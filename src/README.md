@@ -1,0 +1,62 @@
+# Source ownership
+
+This layout groups the recovered routines by their responsibilities. It is an
+inferred organization, not a recovered original source tree. Composition and
+reconstructed routines live together; there is no separate `native` directory.
+
+| Directory | Responsibility |
+| --- | --- |
+| `game/` | Main loop, startup, clock, state storage, stages and notifications |
+| `flight/` | Flight dynamics, aircraft records, steering, targeting and weapons |
+| `world/` | Terrain packets, scenery placements, scene setup and drawing order |
+| `render/` | Models, projection, camera views, clipping, rasterization and display |
+| `cockpit/` | Cockpit assets/scripts, HUD, instruments, labels, text and stores |
+| `menu/` | Title/menu flow, enlistment, pilot files and postflight results |
+| `input/` | Key/event consumers, command selection, dispatch and control actions |
+| `audio/` | Sound sequences/resources, PCM mixing and original audio filtering |
+| `math/` | Fixed-point arithmetic, matrices and matrix routes |
+| `assets/` | Disk/media identity, OFS, hunks, ILBM, hashing and placement contracts |
+| `platform/` | SDL/host input, presentation pacing, file overlay, memory and PCM output |
+| `diagnostics/` | Replay, frame capture, flight/audio traces and frame comparison |
+
+`main.c` owns the executable entry. It opens `game/frontend.c`, polls host input,
+ticks the game and presents the result. That frontend enters `menu/menu.c` or
+`flight/flight.c`; flight connects `flight/records.c`, `world/scene.c`,
+`render/model.c` and `cockpit/hud.c`. Audio enters `audio/mixer.c` through the
+frontend and the existing `audio/sound.c` sequence routines.
+
+Use quoted includes rooted at `src/`, for example:
+
+```c
+#include "input/pending_input.h"
+#include "input/input_events.h"
+#include "input/player_input.h"
+#include "game/globals.h"
+```
+
+The build explicitly lists its connected sources in `CMakeLists.txt`; do not
+glob every C file into the runtime. Some reconstructed helpers, including the
+historical hardware/interrupt helpers, remain unlinked source evidence. Moving
+them does not establish new runtime integration or original-game parity.
+
+`assets/hunk.c` implements game loading; `assets/hunk_format.h` describes the
+disk format. `audio/sound.c` implements game voice sequencing; `audio/mixer.c`
+owns PCM processing. Their separate names avoid ambiguous same-name headers.
+Original routine addresses and symbol names remain in the code.
+
+Build from the repository root with `python scripts/build_native.py` or CMake.
+The playable output remains `build/native/fa18_native.exe` on Windows. Existing
+diagnostic options, preallocation guards and capture cleanup hooks are retained.
+The binary build subdirectory still uses the executable's `native` name; it is
+not a second source tree.
+
+Complete original/native sound acceptance remains open. Named-state cleanup is
+a separate step, and the
+user waived uninterrupted campaign qualification in favor of sufficient
+individual mission testing. Preserve original Escape/menu selection behavior.
+
+The output-preservation test uses
+[`native-output-baseline.json`](../tools/native/fixtures/native-output-baseline.json).
+Its complete hashes and counters were extracted unchanged from the previously
+accepted recording; the fixture records the source commit and file identity.
+Original pilot/input fixtures retain their existing provenance.

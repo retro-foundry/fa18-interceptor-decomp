@@ -1,0 +1,116 @@
+/* Connected C0EFD4 scene slice: view, terrain, scenery and aircraft records.
+ * The HUD/panel slice follows in native/hud.c. */
+#include "world/scene.h"
+#include "render/model.h"
+#include "flight/control_effects.h"
+#include "world/scene_placements.h"
+#include "game/update_sequence.h"
+#include "game/globals.h"
+#include "math/matrix_route.h"
+#include "math/fixed_math.h"
+#include "render/view.h"
+#include "flight/attitude.h"
+#include "cockpit/cockpit.h"
+#include "game/stages.h"
+#include "render/active_planes.h"
+#include "render/display_records.h"
+#include "world/map_packet.h"
+#include "render/polygon_clip.h"
+#include "render/projection.h"
+#include "world/followup_placements.h"
+#include "game/main_loop_control_messages.h"
+#include "world/grid_projection_packet.h"
+#include "render/render_line.h"
+#include "render/render_polygon.h"
+#include "render/plot.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+uint32_t native_scene_project(void) {
+    const int context = rd_u8(CONTEXT_SELECT) != 0;
+    uint32_t factor = 0;
+    /* C2D99C dispatches to the aiming route for an independent camera. Its
+     * final scaled coefficient supersedes C29042's earlier origin output. */
+    if (context) factor = (uint32_t)aim_view_depth_factor();
+    else dispatch_matrix_route(NULL,NULL);
+    seed_projection();
+    if (!context) {
+        const gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        factor = rd_u32(record + 0x1c) & 0x3fffffu; /* C1C5F0/C1C5F4. */
+    }
+    update_view_octant();
+    update_attitude_flags();
+    return factor;
+}
+static int polygon(void *context,gaddr end,int16_t origin) {
+    NativeFrontend *game=context;
+    (void)end; (void)origin;
+    /* C2AA9C -> C246A0 map clipping leaves an observable word in the later
+     * model frame. C1F074 expiry skips initialization and C1F8DE returns it.
+     * Publish the actual clipping owner's retained output, not reference RAM. */
+    uint16_t carry=native_model_retained_result();
+    if(clip_and_draw_polygon_retained(&carry)) ++game->terrain_polygons;
+    native_model_retain_result(carry);
+    return 0; /* Packet walker expects submission success, including rejection. */
+}
+static int32_t followup(void *context,const FollowupPlacementEvent *call) {
+    ScenePlacementCall descriptor={.routine=call->routine,.parameters=call->parameters,.header=call->header,
+        .prior_result=call->prior_result};
+    return native_scene_placement(context,&descriptor);
+}
+static void grid_triangle(void *context) {(void)context;draw_polygon();}
+static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
+    (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
+}
+static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
+    NativeFrontend *game=context;
+    const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
+    const ScenePlacementHooks placements={native_scene_placement,NULL,game};
+    const FollowupPlacementHooks followups={followup,NULL,game};
+    UpdateSequenceResult result={0,0};
+    switch(child) {
+    case UPDATE_COCKPIT_SLIDE: step_cockpit_slide(); break;
+    case UPDATE_LIST_RESET: reset_list(); break;
+    case UPDATE_BUFFERS: {
+        const UpdateSequenceHooks hooks={scene_child,NULL,game};
+        return submit_update_display_buffers(&hooks);
+    }
+    case UPDATE_DISPLAY_PLANES:
+        submit_active_planes(NULL); ++game->scene_frames; break;
+    case UPDATE_MAP: {
+        FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
+        const MapPacketHooks hooks={.context=game,.draw_polygon=polygon};
+        for(int wide=0;wide<2;++wide) {
+            if(!wide && !depth.run_normal_pass) continue;
+            wr_u16(CURRENT_COLOUR,6);
+            if(run_map_packet_pass(frame,wide,&hooks)) {
+                fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
+                        wide,game->ticks,rd_s32(CONTROL_RECORDS+24),
+                        rd_s32(frame-0x28),rd_s8(VIEW_OCTANT),rd_s8(0xc45850)); abort();
+            }
+        }
+        break;
+    }
+    case UPDATE_MATRIX_MARK: draw_fixed_matrix_mark(); break;
+    case UPDATE_PRIMARY_SCENE: visit_scene_placements(0,&placements); break;
+    case UPDATE_ALTERNATE_SCENE: visit_scene_placements(1,&placements); break;
+    case UPDATE_GRID: {
+        const GridProjectionHooks grid={.triangle=grid_triangle,.pixel=grid_pixel};
+        draw_grid_projection_packet(0x4400,&grid); break;
+    }
+    case UPDATE_RANGE_DECISION: result.value=flagged_slot_in_range(); break;
+    case UPDATE_FLAGGED_SCENE: case UPDATE_TRUE_SCENE: case UPDATE_FALSE_SCENE:
+        native_control_effects(); break;
+    case UPDATE_TRUE_FOLLOWUP: case UPDATE_FALSE_FOLLOWUP:
+        visit_followup_placements(&followups); break;
+    case UPDATE_DISPLAY_END:
+        result.value=(uint32_t)prepare_full_display_selection();
+        result.owner_finished=1; break; /* C0DA90/C0DA9C: both unlink C0EFD4. */
+    default: fprintf(stderr,"native scene child unavailable: %u\n",(unsigned)child); abort();
+    }
+    return result;
+}
+int native_scene_draw(NativeFrontend *game) {
+    const UpdateSequenceHooks hooks={scene_child,NULL,game};
+    return run_game_scene_sequence(&hooks);
+}

@@ -1,0 +1,219 @@
+{
+  "scope": "Accepted native startup, Free Flight and final-combat output. This preserves native output, not complete original sound parity.",
+  "provenance": {
+    "commit": "404891aeefd5cdeecacc34daa31771a1ccfdc1e9",
+    "source": "analysis/figures/native_pcm_filter_checkpoint.json",
+    "source_sha256": "25fe7b9d47c23f3e8b02b99b3cc39527932cd37d35599bf41c8c857dd526f0aa",
+    "extraction": "Exact runner identity and complete output hashes/counters; historical allocation and PCM-change reports omitted."
+  },
+  "runner_sha256": "f085a617509d218decd742dca0a2594e6498d0dbf0545045d9f152d380d95480",
+  "cases": {
+    "intro": {
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 3100,
+        "screen": "mode-intro",
+        "mode": 127,
+        "glyphs": 3260,
+        "record_updates": 1,
+        "scene_frames": 0,
+        "terrain_polygons": 0,
+        "model_calls": 0,
+        "hud_frames": 0,
+        "control_frames": 98,
+        "scene_selected": false,
+        "stage": "C0FECE",
+        "game_tick": 0,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 97,
+        "display_yields": 100,
+        "display_pending": true,
+        "displayed_page": 0,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 97,
+        "input_events": 1,
+        "input_queued": 0,
+        "update_iterations": 1276,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 4,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 3100,
+        "voice_publications": 6430,
+        "voice_levels": [
+          [
+            358,
+            6
+          ],
+          [
+            358,
+            6
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 1902,
+        "sample_frames": 2976000,
+        "nonzero_sample_frames": 2857790,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "wav_sha256": "9cdd202837deac0b3dcf2468e75097dc6b5a8037badc5075af206ae5cda6b0e8",
+      "data_sha256": "f09f830b58916668c20636c4d7a782aef74c4621478262e0a2c0ef139b456899",
+      "ppm_sha256": "4db323fe48982af510b6589e020fe40f3c0099ed02b6827ed5a9f7da7e648fe8",
+      "save_sha256": null
+    },
+    "free-flight": {
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 6500,
+        "screen": "scene-setup",
+        "mode": 1,
+        "glyphs": 4428,
+        "record_updates": 529,
+        "scene_frames": 527,
+        "terrain_polygons": 9060,
+        "model_calls": 8597,
+        "hud_frames": 527,
+        "control_frames": 2299,
+        "scene_selected": true,
+        "stage": "C10DAE",
+        "game_tick": 181,
+        "timer_pending": false,
+        "timer_yields": 1194,
+        "display_publications": 2298,
+        "display_yields": 2306,
+        "display_pending": true,
+        "displayed_page": 1,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 2298,
+        "input_events": 7,
+        "input_queued": 0,
+        "update_iterations": 3477,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 10,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 6500,
+        "voice_publications": 13658,
+        "voice_levels": [
+          [
+            764,
+            40
+          ],
+          [
+            766,
+            40
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 5387,
+        "sample_frames": 6240000,
+        "nonzero_sample_frames": 6033317,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "wav_sha256": "bc90dde8c83e7caa981588161eeebcb3bec8294645e31be6d91d2fb67d293db8",
+      "data_sha256": "b238754b0a82d1cf503c18a61a95b7970b1fb4553b6e1f406390b9942224b38b",
+      "ppm_sha256": "ba7825bba0b480098f39c1cfed0c9526ef90af09bb0bbddafe28974bdec71bf0",
+      "save_sha256": null
+    },
+    "final-combat": {
+      "stats": {
+        "frame_owner_exit": false,
+        "frames": 24200,
+        "screen": "scene-setup",
+        "mode": 8,
+        "glyphs": 8544,
+        "record_updates": 4224,
+        "scene_frames": 4222,
+        "terrain_polygons": 24956,
+        "model_calls": 18234,
+        "hud_frames": 4222,
+        "control_frames": 9727,
+        "scene_selected": true,
+        "stage": "C10DAE",
+        "game_tick": 4067,
+        "timer_pending": false,
+        "timer_yields": 9966,
+        "display_publications": 9726,
+        "display_yields": 9734,
+        "display_pending": true,
+        "displayed_page": 1,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 9726,
+        "input_events": 6004,
+        "input_queued": 0,
+        "update_iterations": 12405,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 6009,
+        "host_replay_pending": 576,
+        "replay_started": false,
+        "voice_ticks": 24200,
+        "voice_publications": 54366,
+        "voice_levels": [
+          [
+            594,
+            54
+          ],
+          [
+            596,
+            54
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 51561,
+        "sample_frames": 23232000,
+        "nonzero_sample_frames": 23022568,
+        "audio_device": false,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      },
+      "wav_sha256": "f371c89d38e3da6efeb113d6767bb7e008250a541a955b5e614c990d4597173b",
+      "data_sha256": "dd9e0ccd5597c8646e91b0ed2565ee1811d9753554dda4ee0248471327d76626",
+      "ppm_sha256": "ee7be643cf9aa3ac470d14345d374c0230fc62ba31e1f88036726d236d4c592c",
+      "save_sha256": "d8f715378b939d2f69bd41e8e12be6cf622f4725af1ab193b0ecc644c8522ee8"
+    }
+  }
+}

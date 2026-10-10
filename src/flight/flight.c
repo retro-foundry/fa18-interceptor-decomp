@@ -1,0 +1,443 @@
+/* Connected source stage C0FECE and its scene constructors. */
+#include "flight/flight.h"
+#include "flight/records.h"
+#include "game/setup.h"
+#include "world/scene.h"
+#include "render/model.h"
+#include "cockpit/hud.h"
+#include "game/clock.h"
+#include "input/input.h"
+#include "cockpit/frame_tail.h"
+#include "cockpit/frame_labels.h"
+#include "cockpit/frame_markers.h"
+#include "game/main_loop_timers.h"
+#include "render/render_buffers.h"
+#include "cockpit/cockpit.h"
+#include "input/control_actions.h"
+#include "game/globals.h"
+#include "menu/menu_transition.h"
+#include "world/scene_dispatch.h"
+#include "world/scene_setup.h"
+#include "menu/menu_cold.h"
+#include "game/context_refresh.h"
+#include "world/template_placements.h"
+#include "world/placement_order.h"
+#include "math/fixed_math.h"
+#include "game/stages.h"
+#include "audio/sound.h"
+#include "game/messages.h"
+#include "game/notify.h"
+#include "game/post_input_tick.h"
+#include "game/post_input.h"
+#include "world/scene_bootstrap.h"
+#include "world/template_gates.h"
+#include "game/selector_origin.h"
+#include "flight/control_records.h"
+#include "render/view.h"
+#include "input/input_device_callbacks.h"
+#include "menu/menu_return.h"
+#include "menu/menu_followup.h"
+#include "menu/menu_outcome.h"
+#include "menu/menu_setup.h"
+#include "menu/postflight_completion.h"
+#include "menu/postflight_messages.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+static void refresh_child(void *context,enum ContextRefreshChild child);
+typedef struct {
+    int all;
+    DisplaySortResult sort;
+    uint16_t template_translation_word;
+    int has_template_translation;
+    int retain_template_save;
+} ContextSort;
+static void refresh_native_context_sort(int sort_all,const uint32_t *projection_factor) {
+    ContextSort context={.all=sort_all};
+    /* C1C5F0/C1C5F4 leave the viewed record's masked Z in the ordinary
+     * projection caller. Template rebuilding can replace it below. */
+    if(projection_factor) {
+        context.sort.planar_factor=*projection_factor;
+        context.sort.has_factor=1;
+        /* C1C5D8 publishes the ordinary caller's D5 as projection-origin Z.
+         * Independent views preserve C2E5EE's signed last-row product's
+         * upper word through C2E346's word-only cosine operations and
+         * C1C2C8's save/restore. Two-angle coefficients and the source zoom
+         * limit ($80) bound it to a signed word, retained at matrix +16. */
+        context.template_translation_word=rd_u8(CONTEXT_SELECT)
+            ? (uint16_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX+16)>>16)
+            : (uint16_t)(rd_u32(PROJECTION_ORIGIN+8)>>16);
+        context.has_template_translation=1;
+        context.retain_template_save=1;
+    } else if(!rd_u8(CONTEXT_SELECT)) {
+        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        context.sort.planar_factor=rd_u32(record+0x1c)&0x3fffffu;
+        context.sort.has_factor=1;
+    }
+    /* C2DACC's matrix output survives the context projection's save/restore
+     * at C1C2C8/C1C406. Templates and uncached distance calls may replace it.
+     * Actual C0F812 startup and the reached menu callers replace their
+     * incoming factor through templates or uncached distance calls. Keep
+     * an absent incoming factor distinct from a produced zero; observed
+     * original-only factor probes cover those callers. */
+    const ContextRefreshHooks hooks={refresh_child,NULL,&context};
+    refresh_context_packet(&hooks);
+}
+static void refresh_native_context(const uint32_t *projection_factor) {
+    /* In C0EFD4's frame, C1C870 clears -$2C and a request batch sets it
+     * at C1C98A. Capture that choice before the children consume requests. */
+    refresh_native_context_sort(rd_u8(UPDATE_MASK)!=0,projection_factor);
+}
+static void storage_child(void *context,enum SceneBootstrapChild child) {
+    int32_t *position=context;
+    switch(child) {
+    case BOOTSTRAP_CLEAR_STARTUP: clear_scene_startup_state(); break;
+    case BOOTSTRAP_ENABLE_RECORDS: enable_scene_record_updates(); break;
+    case BOOTSTRAP_CLEAR_BUFFERS: clear_render_buffers(); break; /* C2FD22 work banks */
+    case BOOTSTRAP_PREPARE_PLAYER: prepare_player_record(); break;
+    case BOOTSTRAP_START_POSITION: start_position(position); break;
+    case BOOTSTRAP_SET_OBSERVER: set_observer_position(position[0],position[1],position[2]); break;
+    case BOOTSTRAP_PLACE_VIEW: reset_scene_recorder(); break;
+    case BOOTSTRAP_BUILD_GATES: build_template_bit_gates(); break;
+    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(); break;
+    case BOOTSTRAP_REFRESH_CONTEXT: refresh_native_context(NULL); break;
+    case BOOTSTRAP_RUN: {
+        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        bootstrap_scene(&hooks);break;
+    }
+    case BOOTSTRAP_FREE_VOICES: free_all_voices();break;
+    case BOOTSTRAP_LOAD_MENU_TABLE: load_long_table(0xc08490);break;
+    default: fprintf(stderr,"native storage child unavailable: %u\n",(unsigned)child); abort();
+    }
+}
+void native_flight_initialize(NativeFrontend *game) {
+    /* C11B0E clears sixteen longs through this pointer. Ordinary host
+     * allocation; contents are produced by game owners, never a capture. */
+    wr_u32(LONG_TABLE,0x3000);
+    int32_t position[3]={0};
+    const SceneBootstrapHooks hooks={storage_child,NULL,position};
+    initialize_scene_startup_defaults(); /* C0F550 -> C08EE4 */
+    load_saved_scene_level(); /* C0F556 -> C08EB8 */
+    if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_BEGIN,0,game->frame_context);
+    bootstrap_scene(&hooks);
+    if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_END,0,game->frame_context);
+    game->record_updates=1;
+}
+static void template_sort_factor(void *context,const TemplatePlacementEvent *event) {
+    ContextSort *sort=context;
+    if(event->phase==TEMPLATE_CELL) {
+        /* C1DCF6/C1DCFE replace D5 with the actual signed cell translation.
+         * It survives the rest of this template call and enters the next. */
+        sort->template_translation_word=(uint16_t)((uint32_t)event->y>>16);
+        sort->has_template_translation=1;
+    } else if(event->phase==TEMPLATE_EXPAND_BEGIN && sort->retain_template_save && sort->has_template_translation) {
+        /* C1D3F4 saves D2-D5/A0-A5 before each band expansion. Saved D5's
+         * upper word overlaps C1EE14's later retained model result. The
+         * child restores D5, so publish the incoming translation, not its
+         * internal bitset/count. This alias belongs to C0EFD4's ordinary
+         * projection caller. Startup/menu frames put the save elsewhere;
+         * their existing sort-output publication remains the owner. */
+        native_model_retain_result(sort->template_translation_word);
+    }
+    if(event->phase==TEMPLATE_ORIGIN || event->phase==TEMPLATE_REVERSE_RECORD) {
+        sort->sort.planar_factor=(uint32_t)event->y;
+        sort->sort.has_factor=1;
+    }
+}
+static void refresh_child(void *context,enum ContextRefreshChild child) {
+    ContextSort *sort=context;
+    switch(child) {
+    case CONTEXT_REFRESH_TEMPLATES: {
+        const TemplatePlacementObserver observer={template_sort_factor,sort};
+        refresh_template_placements_observed(&observer);break;
+    }
+    case CONTEXT_REFRESH_SORT:
+        sort_display_list_retained(sort->all,&sort->sort);
+        if(sort->sort.has_output) native_model_retain_result(sort->sort.retained_word);
+        break;
+    case CONTEXT_REFRESH_CACHE: order_placement_cache(); break;
+    case CONTEXT_REFRESH_CONDITION_A: update_condition_a(); break;
+    case CONTEXT_REFRESH_CONDITION_B: update_condition_b(); break;
+    default: fprintf(stderr,"native context child unavailable: %u\n",(unsigned)child); abort();
+    }
+}
+static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value) {
+    const MenuColdHooks cold={0};
+    switch(child) {
+    case MENU_STOP_ZERO: free_voice(0); break;
+    case MENU_STOP_ONE: free_voice(1); break;
+    case MENU_SOUND_PAIR: start_menu_alert_pair(value,&(MenuTransitionHooks){transition_child,NULL,context}); break;
+    case MENU_PAIR_FIRST: play_sound(35,0,40); break;
+    case MENU_PAIR_SECOND: play_sound(36,1,40); break;
+    case MENU_NOISE: play_noise((int32_t)value); break;
+    case MENU_SCRIPTED_NOISE: play_engine(0x300,(int32_t)value); break;
+    case MENU_DELAY_RESET: case MENU_MODE_NINE_RESET: reset_message_sequence(); break;
+    case MENU_DELAY_ROOT: case MENU_MODE_NINE_ROOT: initialize_scene_from_mode(NULL); break;
+    case MENU_DELAY_VIEWPORT: clear_long_table(); break;
+    case MENU_MODE_ONE_ROOT: set_menu_position_preset(&cold,0); break;
+    case MENU_MODE_TWO_ROOT: load_origin_candidate_preset(&(SelectorOriginHooks){0},ORIGIN_ALTERNATE_PRESET); break;
+    case MENU_MODE_RESTORE: native_flight_reset_aircraft(context); break;
+    case MENU_MODE_RESTORE_STATE: load_origin_candidate_preset(&(SelectorOriginHooks){0},ORIGIN_ROOT_PRESET); break;
+    case MENU_MODE_RESTORE_POSITION: set_menu_position_preset(&cold,1); break;
+    case MENU_MODE_RESTORE_ROOT: initialize_scene_from_mode(NULL); break;
+    case MENU_MODE_NINE_POSITION: reset_scene_context(); break; /* C0924A */
+    case MENU_MODE_NINE_VIEW: finish_scene_setup(); break; /* C082B0 */
+    case MENU_REFRESH:
+        /* C0FECE's two-byte local frame places the sort's -$2C test in
+         * its saved A4, byte 2. The reached mode-two and normal mission paths
+         * leave A4 at $C29872 / $C296EE / $C296E4 / $C2968A / $C29662 / $C296DA / $C29702;
+         * Demonstration's C0FECE path leaves it at $C47584. These saved
+         * caller bytes are nonzero at C1E48C, including the demo's $75,
+         * so C1E48C sorts all lists even without requests.
+         * The ordinary C0EFD4 frame keeps its request-derived local. */
+        if(rd_u8(MODE_SELECT)==2 || rd_u8(MODE_SELECT)==4 || rd_u8(MODE_SELECT)==5 ||
+           rd_u8(MODE_SELECT)==6 || rd_u8(MODE_SELECT)==7 || rd_u8(MODE_SELECT)==8 || rd_u8(MODE_SELECT)==127 ||
+           (rd_u8(MODE_SELECT)==3 && !rd_u8(RECORDER_MODE))) refresh_native_context_sort(1,NULL);
+        else refresh_native_context(NULL);
+        break;
+    default: fprintf(stderr,"native flight transition child unavailable: %u\n",(unsigned)child); abort();
+    }
+    return (MenuTransitionResult){0,0};
+}
+static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t value) {
+    (void)context;
+    switch(child) {
+    case MO_COUNTDOWN_RESET: case MO_OUTCOME_RESET: case MO_MESSAGE_RESET:
+    case MO_DELAYED_RESET: reset_message_sequence(); break;
+    case MO_DELAYED_MESSAGE_DISABLED: queue_indexed_menu_message(value,1,0,NULL); break;
+    case MO_DELAYED_MESSAGE_ENABLED: queue_indexed_menu_message(value,1,1,NULL); break;
+    case MO_OUTCOME_MESSAGE: queue_indexed_menu_message(value,1,3,NULL); break;
+    case MO_PAUSE_SCENE: native_records_select_origin(); break; /* C29368 */
+    default: fprintf(stderr,"native outcome child unavailable: %u\n",(unsigned)child); abort();
+    }
+}
+static void cockpit_child(void *context,enum MenuColdChild child) {
+    NativeFrontend *game=context;
+    if(child==MENU_COLD_POSITION) reset_scene_recorder();
+    else if(child==MENU_COLD_UPDATE) { native_control_records_update(); ++game->record_updates; }
+    else { fprintf(stderr,"native cockpit child unavailable: %u\n",(unsigned)child); abort(); }
+}
+void native_flight_reset_aircraft(NativeFrontend *game) {
+    const MenuColdHooks hooks={cockpit_child,NULL,game};
+    refresh_menu_cockpit(&hooks);
+}
+static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address) {
+    (void)context; (void)value; (void)address;
+    if(child==MF_RESET) { reset_message_sequence(); return 0; }
+    fprintf(stderr,"native menu-followup child unavailable: %u\n",(unsigned)child); abort();
+}
+static void return_child(void *context,enum MenuReturnChild child) {
+    if(child==MR_CHOOSE_RESET || child==MR_LEAVE_RESET || child==MR_SELECT_RESET ||
+       child==MR_MESSAGE_RESET || child==MR_CANCEL_RESET) reset_message_sequence();
+    else if(child==MR_CANCEL_REFRESH) native_flight_reset_aircraft(context);
+    else if(child==MR_MESSAGE_CANCEL || child==MR_CONTEXT_CANCEL ||
+            child==MR_SMOOTH_CANCEL || child==MR_END_CANCEL) {
+        native_flight_cancel_context(context);
+    }
+    else if(child==MR_SELECT_KEY) {
+        const MenuReturnHooks hooks={return_child,NULL,context};
+        leave_menu_return_on_key(&hooks);
+    }
+    else { fprintf(stderr,"native menu-return child unavailable: %u\n",(unsigned)child);abort(); }
+}
+void native_flight_cancel_context(NativeFrontend *game) {
+    const MenuReturnHooks hooks={return_child,NULL,game};
+    cancel_menu_return(&hooks);
+}
+static int32_t result_message_child(void *context,enum PostflightMessageChild child) {
+    NativeFrontend *game=context;
+    switch(child) {
+    case PM_RESET_SEQUENCE: reset_message_sequence();return 0;
+    case PM_INDEXED_MESSAGE:
+        queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)rd_u8(MODE_SELECT),0,4,NULL);return 0;
+    case PM_REFRESH_OUTCOME: refresh_postflight_grade();return 0;
+    case PM_RECORD_OUTCOME: {
+        const PostflightMessageHooks hooks={result_message_child,NULL,game};
+        record_postflight_result(&hooks);return 0;
+    }
+    case PM_LOAD_MODE: case PM_LOAD_OUTCOME:
+        /* C1643A's 78-byte config write uses the existing native save overlay. */
+        native_frontend_save_log(game);return 0;
+    default: fprintf(stderr,"native result message child unavailable: %u\n",(unsigned)child);abort();
+    }
+}
+static void stage(void *context,gaddr routine) {
+    NativeFrontend *game=context;
+    const NativeInputReturn prior=game->completed_input_return;
+    int preserves_input=0;
+    /* C0F5F8's prefix/tail assigns no inherited input byte. Each selected
+     * stage must establish its own assignment or preservation contract. */
+    game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
+    const MenuOutcomeHooks outcome={outcome_child,NULL,game};
+    const MenuFollowupHooks followup={followup_child,NULL,game};
+    const MenuReturnHooks returns={return_child,NULL,game};
+    if(routine==0xc0f920) {
+        int32_t position[3]={0};
+        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        reset_sequence_after_bootstrap(&hooks);
+        ++game->record_updates;
+    } else if(routine==0xc0f992) {
+        int32_t position[3]={0};
+        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        begin_sequence_after_bootstrap(&hooks);
+        ++game->record_updates;
+        if(rd_u32(STAGE_CALLBACK)==0xc0fcb4) game->screen=NATIVE_MENU;
+    } else if(routine==0xc0fa04) finish_post_input_followup(NULL);
+    else if(routine==0xc0fa4c) await_viewport_match();
+    else if(routine==0xc0fa80) complete_post_input();
+    else if(routine==0xc0fece) {
+        const MenuTransitionHooks hooks={transition_child,NULL,game};
+        advance_delayed_menu(&hooks);
+        if(rd_u32(STAGE_CALLBACK)!=routine) {
+            game->scene_selected=1;
+            game->screen=NATIVE_SCENE_SETUP;
+        }
+    } else if(routine==0xc101fc) reset_menu_viewport_after_countdown(NULL);
+    else if(routine==0xc10228) enter_menu_mode_four(NULL);
+    else if(routine==0xc10272) leave_menu_after_countdown(&(MenuColdHooks){0},0);
+    else if(routine==0xc1029e) poll_menu_viewport(NULL,0);
+    else if(routine==0xc103e4) leave_menu_after_countdown(&(MenuColdHooks){0},1);
+    else if(routine==0xc10418) poll_menu_viewport(NULL,1);
+    else if(routine==0xc10458) follow_menu_key_or_countdown(&followup);
+    else if(routine==0xc104c2) select_delayed_menu_message(&outcome);
+    else if(routine==0xc105a6) leave_delayed_menu_message(&outcome);
+    else if(routine==0xc105f4) pause_menu_after_countdown(&outcome);
+    else if(routine==0xc10626) start_menu_context_after_countdown(&outcome);
+    else if(routine==0xc1064c) finish_menu_context_three(&returns);
+    else if(routine==0xc102d8) begin_menu_context_ready(NULL);
+    else if(routine==0xc10302 || routine==0xc10362) {
+        const MenuReturnHooks hooks={return_child,NULL,game};
+        if(routine==0xc10302) select_menu_return_message(&hooks);
+        else leave_menu_return_on_key(&hooks);
+    }
+    else if(routine==0xc10678) advance_menu_mode_messages(NULL);
+    else if(routine==0xc1072e) queue_menu_message_four(NULL);
+    else if(routine==0xc1075a) start_menu_outcome(&outcome);
+    else if(routine==0xc1078a) finish_menu_outcome(&outcome);
+    else if(routine==0xc0fb70 || routine==0xc0fbb6) {
+        const MenuReturnHooks hooks={return_child,NULL,game};
+        if(routine==0xc0fb70) choose_menu_exit_after_countdown(&hooks);
+        else leave_menu_on_key_or_message(&hooks);
+    }
+    else if(routine==0xc10900) follow_menu_return_message(&returns);
+    else if(routine==0xc10942) start_menu_smoothing(&returns);
+    else if(routine==0xc10970) follow_menu_return_context(&returns);
+    else if(routine==0xc109ac) complete_menu_return_after_countdown(&returns);
+    else if(routine==0xc108da) queue_menu_attempts_exhausted(&outcome);
+    else if(routine==0xc11788) {
+        ++game->postflight_callbacks;
+        advance_postflight_completion(NULL);
+        if(rd_u32(STAGE_CALLBACK)!=routine) ++game->postflight_resets;
+    }
+    else if(routine==0xc11830) restart_postflight_completion(NULL);
+    /* The marked childless postflight callbacks use D0/D1/A0 and memory
+     * stores only. Their wait/transition routes retain the prior input result. */
+    else if(routine==0xc11872) { expire_postflight_completion(NULL);preserves_input=1; }
+    else if(routine==0xc118a0) queue_postflight_failure(NULL);
+    else if(routine==0xc118e6) { end_postflight_message(NULL);preserves_input=1; }
+    else if(routine==0xc118fc) { follow_postflight_message(NULL);preserves_input=1; }
+    else if(routine==0xc11934) { clear_postflight_phase(NULL);preserves_input=1; }
+    else if(routine==0xc11958) { follow_postflight_message_or_phase(NULL);preserves_input=1; }
+    else if(routine==0xc119d4) { restart_postflight_after_countdown(NULL);preserves_input=1; }
+    else if(routine==0xc1104c) { queue_postflight_end(NULL);preserves_input=1; }
+    else if(routine==0xc0f946) { await_postflight_viewport(NULL);preserves_input=1; }
+    else if(routine==0xc0f974) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
+    else if(routine==0xc11078) raise_postflight_message_event(NULL);
+    else if(routine==0xc110a4) {
+        const PostflightMessageHooks messages={result_message_child,NULL,game};
+        prepare_postflight_result(&messages);
+    }
+    else {
+        const int result=native_setup_stage(game,routine);
+        if(result==NATIVE_SETUP_INPUT_PRESERVED) preserves_input=1;
+        else if(result==NATIVE_SETUP_UNHANDLED) {
+            fprintf(stderr,"native flight stage unavailable: %08X\n",routine);abort();
+        }
+    }
+    if(preserves_input) game->completed_input_return=prior;
+    else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
+}
+static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
+    (void)context;
+    switch(child) {
+    case MT_SAMPLE_BEGIN: case MT_SAMPLE_POLL: native_clock_sample(); break;
+    case MT_COUNT_FIRST: tick_timer(0xc45886u); break;
+    case MT_COUNT_SECOND: tick_timer(0xc45891u); break;
+    case MT_COUNT_THIRD: tick_timer(TONE_MUTE); break;
+    default: fprintf(stderr,"native frame timer child unavailable: %u\n",(unsigned)child); abort();
+    }
+    return (MainTimerBounds){0};
+}
+static int finish_frame_clock(NativeFrontend *game) {
+    const MainTimerHooks hooks={.consume=timer_child};
+    if(!poll_main_loop_timers(&hooks)) { ++game->timer_yields; return 0; }
+    const uint16_t saved_tick=game->flight_saved_tick;
+    if((saved_tick&7)==7) sample_main_loop_readout(&hooks);
+    /* C53F9C releases graphics sprite zero. This runner never allocates
+     * hardware sprites; cockpit/scenery rendering uses host plane storage. */
+    if((saved_tick&31)==8)
+        game->completed_input_return=(NativeInputReturn){(uint8_t)clear_page_plane_tops(),NATIVE_INPUT_RETURN_PAGE_CLEAR};
+    else if(!rd_u8(ORIGIN_DETAIL_MODE) && (saved_tick&31)==16)
+        game->completed_input_return=(NativeInputReturn){(uint8_t)request_cockpit_redraw(),NATIVE_INPUT_RETURN_REDRAW};
+    if(!rd_u8(ORIGIN_GATE_A)) wr_u16(UPDATE_TICK,(uint16_t)(rd_u16(UPDATE_TICK)+1));
+    game->flight_timer_pending=0;
+    game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* C0F380, after the counter. */
+    game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
+    return 1;
+}
+int native_flight_enabled(const NativeFrontend *game) {
+    const uint8_t mode=rd_u8(MODE_SELECT);
+    return (mode==1 || mode==2 || mode==3 || mode==4 || mode==5 || mode==6 || mode==7 || mode==8 || mode==9 || mode==125 || mode==127) &&
+        (game->screen==NATIVE_MODE_INTRO || game->screen==NATIVE_SCENE_SETUP);
+}
+int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
+    if(!native_flight_enabled(game)) return 1;
+    if(game->flight_timer_pending) return finish_frame_clock(game);
+    const uint16_t saved_tick=rd_u16(UPDATE_TICK);
+    if(!stage_already_ran) {
+        /* Independent reference dumps observe C0EFD4 before input/stage.
+         * Keep that boundary separate from C0EFEA frame-body fixtures. */
+        if(game->observe_frame)
+            game->observe_frame(game,NATIVE_FRAME_INPUT_BEGIN,saved_tick,game->frame_context);
+        native_input_process(game); /* C0F3C4, before the C0F5F8 stage tick. */
+        const PostInputTickHooks hooks={stage,NULL,game};
+        run_post_input_tick(&hooks);
+    } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
+    if(game->observe_frame)
+        game->observe_frame(game,NATIVE_FRAME_BODY_BEGIN,saved_tick,game->frame_context);
+    tick_notification_cadence(); /* C11B44 at C0EFEA. */
+    /* C0EFD4 follows its stage tick with the record/context work while
+     * POST_INPUT_AUX permits updates. View/control, projection, terrain and
+     * the HUD/panel slice follow the record/context work. */
+    if(rd_u8(POST_INPUT_AUX)) {
+        game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
+        update_view_controls(); /* C0F002, before the C1C63E record pass. */
+        native_records_update();
+        ++game->record_updates;
+        const uint32_t projection_factor=native_scene_project();
+        refresh_native_context(&projection_factor);
+        if(!native_scene_draw(game)) return NATIVE_FLIGHT_OWNER_EXIT;
+        update_message(); /* C11BFC at C0F12C, before instruments. */
+        update_control_actions(NULL,NULL); /* C12950 at C0F132. */
+        ++game->control_frames;
+        game->completed_input_return=native_hud_draw(saved_tick);
+        ++game->hud_frames;
+        game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
+        game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
+        /* C25312/C2548A precede C0EFD4's game counter increment. Polls
+         * resume on later PAL ticks without repeating physics or drawing. */
+        game->flight_saved_tick=saved_tick;
+        game->flight_timer_pending=1;
+        const MainTimerHooks timers={.consume=timer_child};
+        begin_main_loop_timers(&timers);
+        return finish_frame_clock(game);
+    }
+    /* C11B44 uses D0 only; with POST_INPUT_AUX=0, C12950 exits at its
+     * enable gate before any child or inherited-byte assignment. The
+     * idle scene-label and debug gates then preserve this actual result. */
+    update_control_actions(NULL,NULL); /* C12950 idle branch at C0F370. */
+    ++game->control_frames;
+    game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* The idle branch joins at C0F380 too. */
+    game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
+    return 1;
+}

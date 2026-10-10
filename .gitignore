@@ -1,0 +1,9 @@
+/build/
+/port/build/
+/local/
+/captures/
+/saves-native/
+.vscode/
+__pycache__/
+*.adf
+*.rom
