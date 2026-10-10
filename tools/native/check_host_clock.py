@@ -10,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 
 from report_frame_times import report as timing_report
@@ -99,7 +100,7 @@ def main():
         assert timing['frames'] == timing['presented'] == 6502
         assert not timing['over_work_budget'], 'Visible host-clock gameplay exceeds the 20 ms work budget'
     (args.out / 'report.json').write_text(json.dumps(evidence, indent=2) + '\n')
-    subprocess.run(['python', 'scripts/prune_build_artifacts.py', '--quiet'], cwd=ROOT, check=True)
+    subprocess.run([sys.executable, 'scripts/prune_build_artifacts.py', '--quiet'], cwd=ROOT, check=True)
     print(json.dumps({name: dict(clock=case['clock'], stage=case['stats']['stage']) for name, case in cases.items()}))
 
 

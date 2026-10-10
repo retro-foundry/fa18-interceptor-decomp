@@ -96,6 +96,14 @@ if(BUILD_TESTING)
     add_executable(fa18_frame_pacer_test ../tools/amiga/frame_pacer_test.c)
     target_include_directories(fa18_frame_pacer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME fa18_host_frame_pacing COMMAND fa18_frame_pacer_test)
+    # Clock and fixed-storage checks require no copyrighted game disk.
+    foreach(component clock preallocation)
+        add_executable(fa18_native_${component}_test ../tools/native/native_${component}_test.c)
+        target_link_libraries(fa18_native_${component}_test PRIVATE fa18_native_runtime)
+    endforeach()
+    add_test(NAME fa18_native_clock_precision COMMAND fa18_native_clock_test)
+    add_test(NAME fa18_native_preallocation COMMAND fa18_native_preallocation_test)
+    set_tests_properties(fa18_native_preallocation PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy")
     add_test(NAME fa18_native_artifact_policy
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/test_prune_build_artifacts.py)
     add_test(NAME fa18_native_artifact_cleanup
@@ -104,7 +112,7 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
-    foreach(component clock preallocation pcm_filter postflight_schedule qualification_sequence
+    foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session recorded_patrol_input pcm_buffer
                       music_transition mode_two countermeasures host_keys scene_exit record_expiry)
         set(component_sources ../tools/native/native_${component}_test.c)
@@ -117,9 +125,6 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_${component}_test ${component_sources})
         target_link_libraries(fa18_native_${component}_test PRIVATE fa18_native_runtime)
     endforeach()
-    add_test(NAME fa18_native_clock_precision COMMAND fa18_native_clock_test)
-    add_test(NAME fa18_native_preallocation COMMAND fa18_native_preallocation_test)
-    set_tests_properties(fa18_native_preallocation PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy")
     add_test(NAME fa18_native_pcm_buffers COMMAND fa18_native_pcm_buffer_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/pcm-buffer-pilot-$<CONFIG>)
     foreach(digit 1 2 5 7)

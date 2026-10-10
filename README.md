@@ -6,7 +6,7 @@ It was extracted from the reconstruction repository at commit
 and original disk assets. It builds without the decompilation framework,
 Musashi, an Amiga emulator, Kickstart, translated CPU routines or captured RAM.
 
-Install CMake, a C11 compiler, Git and Python 3.11 or newer. SDL2 2.30.11 is
+Install CMake, a C11 compiler, Git and Python 3.10 or newer. SDL2 2.30.11 is
 fetched at configure time unless an explicit local SDL source is supplied.
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
@@ -27,8 +27,33 @@ cmake --build build/native-cmake --config Release --parallel 8
 ctest --test-dir build/native-cmake -C Release --output-on-failure
 ```
 
-On platforms with a single-configuration generator, select
-`-DCMAKE_BUILD_TYPE=Release` and run `build/native/fa18_native`.
+On Ubuntu 22.04 or newer, install the compiler and SDL backend dependencies:
+
+```sh
+sudo apt-get update
+sudo apt-get install build-essential cmake ninja-build git pkg-config python3 \
+  libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev \
+  libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev \
+  libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev libdbus-1-dev libudev-dev
+python3 scripts/build_native.py
+./build/native/fa18_native --adf local/media/fa18.adf
+```
+
+The script selects Release explicitly and uses `build/linux-cmake` on Linux,
+so a WSL build can share the checkout without replacing the Windows CMake cache.
+The Linux executable is `build/native/fa18_native`; it has no `.exe` suffix.
+It requires a working X11 or Wayland desktop and an audio backend for normal play.
+For Linux tests, run:
+
+```sh
+cmake -S . -B build/linux-cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
+cmake --build build/linux-cmake --parallel 8
+ctest --test-dir build/linux-cmake --output-on-failure
+```
+
+Linux CI builds Release and Debug and uploads a compressed executable with its
+execute permission preserved. Without a local game disk, CI runs the five
+disk-independent pacing, clock, preallocation and artifact checks.
 Tests run from the repository root. Media-dependent checks are registered when
 the local disk is present. Replay checks additionally require their original
 control files under `captures/native`; these files remain local. Native tests

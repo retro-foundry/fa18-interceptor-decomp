@@ -17,7 +17,10 @@ ROOT = Path(__file__).resolve().parents[2]
 
 def sha(path):
     with path.open('rb') as file:
-        return hashlib.file_digest(file, 'sha256').hexdigest()
+        digest = hashlib.sha256()
+        for block in iter(lambda: file.read(1024 * 1024), b''):
+            digest.update(block)
+        return digest.hexdigest()
 
 
 def main():
