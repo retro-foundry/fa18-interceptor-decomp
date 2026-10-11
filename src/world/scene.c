@@ -64,8 +64,13 @@ static void grid_triangle(void *context) {(void)context;draw_polygon();}
 static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
     (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
 }
+typedef struct { NativeFrontend *game;int off_axis; } SceneDraw;
+static int tile_background(int wide,void *context) {
+    (void)context;return prepare_display_records_tile(wide);
+}
 static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
-    NativeFrontend *game=context;
+    SceneDraw *draw=context;
+    NativeFrontend *game=draw->game;
     const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
     const ScenePlacementHooks placements={native_scene_placement,NULL,game};
     const FollowupPlacementHooks followups={followup,NULL,game};
@@ -74,11 +79,13 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_COCKPIT_SLIDE: step_cockpit_slide(); break;
     case UPDATE_LIST_RESET: reset_list(); break;
     case UPDATE_BUFFERS: {
-        const UpdateSequenceHooks hooks={scene_child,NULL,game};
+        const UpdateSequenceHooks hooks={scene_child,NULL,draw};
         return submit_update_display_buffers(&hooks);
     }
-    case UPDATE_DISPLAY_PLANES:
-        submit_active_planes(NULL); ++game->scene_frames; break;
+    case UPDATE_DISPLAY_PLANES: {
+        const ActivePlaneHooks planes={.select_record=tile_background};
+        submit_active_planes(draw->off_axis?&planes:NULL); ++game->scene_frames; break;
+    }
     case UPDATE_MAP: {
         FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
         const MapPacketHooks hooks={.context=game,.draw_polygon=polygon};
@@ -112,7 +119,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     }
     return result;
 }
-int native_scene_draw(NativeFrontend *game) {
-    const UpdateSequenceHooks hooks={scene_child,NULL,game};
+int native_scene_draw(NativeFrontend *game,int off_axis) {
+    SceneDraw draw={game,off_axis};
+    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     return run_game_scene_sequence(&hooks);
 }

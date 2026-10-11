@@ -48,15 +48,31 @@ static int finish_selection(int accepted) {
     wr_u8(DISPLAY_SELECTION_FLAG,(uint8_t)accepted);
     return !accepted;
 }
-int prepare_full_display_selection(void) {
+static int full_selection(int sky) {
     gaddr at=CORNER_RECORDS+2;
     wr_u16(CORNER_RECORDS,4);
     output_pair(&at,0,0); output_pair(&at,319,0);
     output_pair(&at,319,179); output_pair(&at,0,179);
-    return finish_selection(rd_s16(rd_u8(CONTEXT_SELECT)?VIEW_PAN:DISPLAY_MODE_ZERO_THRESHOLD)>0x3840);
+    return finish_selection(sky);
+}
+int prepare_full_display_selection(void) {
+    return full_selection(rd_s16(rd_u8(CONTEXT_SELECT)?VIEW_PAN:DISPLAY_MODE_ZERO_THRESHOLD)>0x3840);
 }
 
-static int select_pairs(void) {
+/* Inverse-matrix row for world Y, without dividing. Side tiles shear view X;
+ * pitch alone cannot say which half-space their forward ray belongs to. */
+static void sky_normal(gaddr matrix,int64_t normal[3]) {
+    int64_t m[9];
+    for(unsigned i=0;i<9;++i) m[i]=rd_s16(matrix+2*i);
+    normal[0]=m[5]*m[6]-m[3]*m[8];
+    normal[1]=m[0]*m[8]-m[2]*m[6];
+    normal[2]=m[2]*m[3]-m[0]*m[5];
+    const int64_t determinant=m[0]*(m[4]*m[8]-m[5]*m[7])-
+        m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
+    if(determinant<0) for(unsigned i=0;i<3;++i) normal[i]=-normal[i];
+}
+
+static int select_pairs(gaddr matrix) {
     int16_t s[8], first = 0, second = 0;
     uint16_t flags = rd_u16(STATUS_CA);
     int branch, i;
@@ -77,7 +93,11 @@ static int select_pairs(void) {
         else goto reject;
     } else branch = 7;
 
-    if(branch==7) return prepare_full_display_selection();
+    if(branch==7) {
+        if(!matrix) return prepare_full_display_selection();
+        int64_t normal[3];sky_normal(matrix,normal);
+        return full_selection(normal[2]>0);
+    }
     at = CORNER_RECORDS + 2;
     wr_u16(CORNER_RECORDS, (uint16_t)((branch == 1 || branch == 5) ? 4 : 5));
     relative_pairs(&at, first, second);
@@ -150,5 +170,20 @@ int prepare_display_records(int wide, const DisplayRecordHooks *hooks) {
     prepare_candidates(wide ? DISPLAY_CANDIDATE_MATRIX_WIDE : DISPLAY_CANDIDATE_MATRIX);
     if (hooks && hooks->project_edges) hooks->project_edges(hooks->context);
     else project_corner_edges();
-    return select_pairs();
+    return select_pairs(0);
+}
+
+int prepare_display_records_tile(int wide) {
+    const gaddr matrix=wide?DISPLAY_CANDIDATE_MATRIX_WIDE:DISPLAY_CANDIDATE_MATRIX;
+    int64_t normal[3];sky_normal(matrix,normal);
+    int sky=1,ground=1;
+    for(int x=-1;x<=1;x+=2) for(int y=-1;y<=1;y+=2) {
+        const int64_t height=x*normal[0]+y*normal[1]+normal[2];
+        if(height<=0) sky=0;
+        if(height>=0) ground=0;
+    }
+    if(sky || ground) return full_selection(sky);
+    prepare_candidates(matrix);
+    project_corner_edges();
+    return select_pairs(matrix);
 }

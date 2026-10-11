@@ -118,13 +118,55 @@ static void check_transitions(NativeFrontend *game,NativeFrontend *before,Native
            last,views,moving,cuts,jumps);
 }
 
+static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
+    NativePresentation *p,NativeWidescreen *wide) {
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
+    native_frontend_start_demo(game);
+    unsigned checked=0;
+    amiga_runtime_memory_lock(1);
+    for(unsigned tick=0;tick<1002;++tick) {
+        native_frontend_tick(game);
+        if(tick<997) continue;
+        memcpy(before,game,sizeof *game);
+        const NativeClockStats clock=native_clock_stats();
+        const uint16_t retained=native_model_retained_result();
+        for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
+            const uint64_t time_us=(uint64_t)game->ticks*20000u;
+            const NativeFrontend *image=native_presentation_draw(p,game,time_us);
+            assert(image!=game);
+            uint8_t centre[320*256];memcpy(centre,image->indices,sizeof centre);
+            const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);
+            native_widescreen_draw(wide,p,game,image,time_us,width);
+            assert(wide->tiles>=2);
+            const unsigned left=(width-320)/2;
+            for(unsigned y=0;y<256;++y)
+                assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
+            /* The disk demo's banked view at this boundary has sky at the
+             * right edge, with no objects in the top outer strip. Previously
+             * that side tile flashed the ground colour instead. */
+            for(unsigned y=1;y<=40;++y) for(unsigned x=width-16;x<width;++x)
+                assert(wide->indices[y*width+x]==5);
+            ++checked;
+            assert(!memcmp(before,game,sizeof *game));
+            const NativeClockStats after=native_clock_stats();
+            assert(!memcmp(&clock,&after,sizeof clock));
+            assert(retained==native_model_retained_result());
+            assert(!amiga_runtime_memory_violations());
+        }
+    }
+    amiga_runtime_memory_lock(0);
+    assert(checked==40);
+    printf("Widescreen banked demo: %u consecutive-frame/aspect checks; sky stable, centre exact, live state/clock/audio unchanged, zero heap violations\n",checked);
+}
+
 int main(int argc,char **argv) {
     assert(argc>=3 && argc<=6);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
+        else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
         else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
     }
     assert(mode==1 || (mode>=3 && mode<=8));
@@ -141,6 +183,11 @@ int main(int argc,char **argv) {
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
     game->presentation=p;
     native_clock_set_source(NULL,NULL);
+    if(test_artifacts) {
+        check_wide_artifacts(game,before,p,wide);
+        native_frontend_close(game);free(wide);free(p);free(before);free(game);
+        return 0;
+    }
     if(test_transitions) {
         check_transitions(game,before,p);
         native_frontend_close(game);free(wide);free(p);free(before);free(game);

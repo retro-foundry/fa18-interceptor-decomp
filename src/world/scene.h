@@ -6,5 +6,5 @@
 uint32_t native_scene_project(void);
 /* Presentation uses captured camera angles; do not advance the live tracker. */
 uint32_t native_scene_project_resolved(void);
-int native_scene_draw(NativeFrontend *game);
+int native_scene_draw(NativeFrontend *game,int off_axis);
 #endif

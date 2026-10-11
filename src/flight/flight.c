@@ -409,7 +409,7 @@ static int draw_scene(NativeFrontend *game,int offset,int presented) {
     if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
     refresh_native_context(&projection_factor);
     if(offset) native_widescreen_shift_view(offset);
-    if(!native_scene_draw(game)) return NATIVE_FLIGHT_OWNER_EXIT;
+    if(!native_scene_draw(game,offset!=0)) return NATIVE_FLIGHT_OWNER_EXIT;
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_tile(NativeFrontend *game,int offset) {

@@ -7,6 +7,7 @@
 #include "render/widescreen.h"
 #include "render/projection.h"
 #include "render/view_transform.h"
+#include "render/display_records.h"
 #include "game/globals.h"
 #include "platform/sdl_memory.h"
 #include "platform/runtime_memory.h"
@@ -16,6 +17,26 @@ static void identity(void) {
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
     for(unsigned m=0;m<3;++m) for(unsigned k=0;k<9;++k)
         wr_s16(matrices[m]+2*k,k%4==0?256:0);
+}
+static void banked_background(void) {
+    /* Original C0D720 ground-plane corners. A 90-degree bank puts sky to
+     * the left and ground to the right, despite an unchanged pitch word. */
+    static const int16_t corners[]={10240,-9216,-11008,-9728,-10240,9216,9728,11008};
+    for(unsigned i=0;i<8;++i) wr_s16(DISPLAY_CANDIDATE_INPUTS+2*i,corners[i]);
+    wr_s32(POSITION_BIAS,-32768);
+    wr_u8(CONTEXT_SELECT,0);wr_u16(STATUS_CA,2);
+    wr_u16(DISPLAY_MODE_ZERO_THRESHOLD,0);wr_u16(DISPLAY_SELECTION_THRESHOLD,0);
+    for(int roll=-1;roll<=1;roll+=2) for(int offset=-640;offset<=640;offset+=320) {
+        if(!offset) continue;
+        identity();
+        for(unsigned i=0;i<9;++i) wr_s16(VIEW_ANGLE_MATRIX+2*i,0);
+        wr_s16(VIEW_ANGLE_MATRIX+2,(int16_t)(roll*168));
+        wr_s16(VIEW_ANGLE_MATRIX+6,(int16_t)(-roll*252));
+        wr_s16(VIEW_ANGLE_MATRIX+16,128);
+        native_widescreen_shift_view(offset);
+        assert(prepare_display_records_tile(0)==(roll*offset>0));
+        assert(rd_u8(DISPLAY_SELECTION_FLAG)==(roll*offset<0));
+    }
 }
 int main(void) {
     assert(amiga_sdl_memory_install());
@@ -29,6 +50,7 @@ int main(void) {
     assert(!SDL_UpdateTexture(texture,NULL,wide->pixels,NATIVE_WIDE_MAX_WIDTH*4));
     assert(!SDL_RenderCopy(renderer,texture,NULL,NULL));assert(!SDL_RenderFlush(renderer));SDL_PollEvent(NULL);
     amiga_runtime_memory_lock(1);
+    banked_background();
     for(int offset=-640;offset<=640;offset+=320) {
         identity();native_widescreen_shift_view(offset);
         for(int local=-200;local<=200;local+=50) {
@@ -62,6 +84,6 @@ int main(void) {
     amiga_runtime_memory_lock(0);
     SDL_DestroyTexture(texture);SDL_DestroyRenderer(renderer);SDL_DestroyWindow(window);SDL_Quit();
     free(wide);free(game);
-    puts("Off-axis rays retain focal length/depth; all aspect resizes use startup buffers, zero heap violations");
+    puts("Off-axis rays retain focal length/depth; both bank directions classify side sky/ground correctly; all aspect resizes use startup buffers, zero heap violations");
     return 0;
 }

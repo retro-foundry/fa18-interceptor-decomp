@@ -30,7 +30,7 @@ mirrors screen X as `159 - 160*x/z`. Original projection, clipping, row strides,
 bitplanes, draw streams and data addresses remain in the native renderer.
 
 The centre image comes from the original isolated presentation body,
-`native_flight_draw_body`: view/context setup, world drawing, message/control
+`native_flight_draw_presentation`: view/context setup, world drawing, message/control
 publication, HUD and markers. Widescreen copies all 320 centre columns without
 rescaling them. Menus, instruments and original UI stay centred at their original
 scale. Blank PAL rows and space beside the cockpit panel remain blank.
@@ -43,6 +43,18 @@ after original view/context setup. Offsets are multiples of 320, so the matrix
 coefficient adjustment is integral. Each original 320-pixel raster/clipping
 submission then covers its own part of the same image plane. The resulting
 side columns contain extra scenery at the original pixel scale.
+
+Side tiles use a presentation-only background selector. The original C0D752
+corner/edge construction assumes a centred view; its whole-viewport decision
+uses the centre camera's pitch. With an off-axis view and a banked aircraft,
+one side can contain only sky while that pitch decision still selects ground.
+This caused coloured blocks and abrupt background changes in the added columns.
+The tile selector derives the world-up half-space from its actual view matrix
+(the inverse matrix's Y row, using integer cofactors). It classifies all four
+tile corner rays, handles whole-sky/whole-ground tiles directly, and retains
+the original corner clipping where the horizon crosses. Its no-crossing
+selection also uses the tile's forward ray. The live and centre selectors keep
+the original C0D752/C0DA38 decisions.
 
 The source's signed division truncates towards zero; changing the horizontal
 sign boundary between tiles can produce a one-pixel quantization difference.
@@ -85,6 +97,12 @@ The native tests cover:
 
 - Known rays outside the original centre frustum: side views retain focal length,
   depth and Y, within source division's one-pixel horizontal quantization.
+- Both 90-degree bank directions with the original C0D720 corner pairs and
+  unequal X/Y/depth scales: side tiles correctly select whole sky or ground,
+  including offsets of 320 and 640 pixels.
+- A consecutive-frame banked demo regression at all eight supported width
+  cases: the formerly incorrect right-side ground strip stays sky; the centre
+  remains exact and complete live state/clock/retained-model and heap checks pass.
 - Repeated SDL window resizes through every typical ratio under the heap guard,
   using a single startup texture and output buffer.
 - Free Flight and every mission setup: rotating typical ratios while comparing
@@ -110,3 +128,17 @@ The GCC Release build under WSL passed the five selected fixed-step,
 preallocation, widescreen geometry, widescreen flight and artifact checks.
 The 32:9 runway image was also inspected. No direct emulator capture was
 needed, and the native artifact pruner ran on both platforms.
+
+The later side-background correction was checked with focused tests only,
+following the user's direction. Release passed widescreen geometry, Free Flight
+widescreen, menu-started widescreen demo, camera transitions, the new widescreen
+artifact regression and cleanup. Debug passed geometry and artifact regressions.
+The artifact regression checks five consecutive PAL frames around demo tick
+1000 at eight aspect ratios (40 compositions). A 32:9 capture of the reproduced
+banked view was inspected before and after; the incorrect ground block became
+sky, and both inspected centre crops stayed identical. Complete RAM, original
+pixels, PCM and counters matched the previous executable over 3000 original
+PAL ticks. The focused demo-start check passed, both Windows builds were updated,
+and no new allocation was added. No full suite was run for this correction.
+This qualifies the reproduced background fault, not every possible visual
+artifact in the added view.
