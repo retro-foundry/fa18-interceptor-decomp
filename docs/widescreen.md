@@ -94,6 +94,15 @@ from selecting different scenery for the same pose. This applies to isolated
 centre/HUD, terrain and canvas draws, with original projection/raster owners
 retained for original-resolution images. Live updates remain unchanged.
 
+The extended canvas also includes the retained prefix of each placement pack.
+C1D10C advances C459AC/C459AE/C459B0 in 24-byte increments according to
+C1E11E's height-dependent thresholds. A wider frustum can see entries in that
+skipped prefix. After rebuilding, the canvas alone resets those offsets before
+source sorting and placement-cache ordering. It does not change group addresses,
+entry order, the 70-entry storage limit, model streams or range/detail selection.
+Original live, isolated centre/HUD and terrain-only paths retain source offsets.
+All writes use the already allocated isolated frontend.
+
 `fa18_native_presentation_temporal` covers the recorded return flight at PAL
 ticks 7225/7232. Before this correction, reusing the previous endpoint from the
 next snapshot changed 33,400 world pixels at 16:9, substituting nearby city
@@ -705,3 +714,40 @@ Both Visual Studio executables and the Release launch copy are updated. No full
 suite or new original-emulator capture was run for this correction.
 Captures and the failing cases (missing labels and an erased prompt's retained
 glyphs) are kept in `build/location-evidence/`.
+
+## Retained placement prefixes in the demo flyby
+
+The reported city/airfield side-area flicker prompted a bounded check of PAL
+ticks 6000-11500. The earlier grid-origin fix holds: all 739 uninterrupted
+endpoints are identical when rendered from either adjacent presentation snapshot.
+Removing the static model's first-vertex depth rejection changed no pixels in
+this window, so that candidate was discarded.
+
+C1D10C's height-dependent placement-prefix offsets do omit visible side scenery.
+Including every already retained entry changes 712 of 1478 sampled half-step/
+endpoint images; 93,112 of 127,064 changed pixels lie outside the original
+320 columns. This is an extended-view presentation policy, not a claim that the
+original prefix thresholds were incorrect for the original viewport.
+
+The new building-visibility regression checks two restored grey structure pixels
+at the recorded return flyby endpoint (220,460,000 microseconds), outside the
+original view at widths 500, 658, 1002 and 1126. Disabling the prefix correction
+fails the first pixel assertion. It also checks the 739 identical endpoints,
+complete live frontend, clock and retained model word, and prohibits allocation
+throughout gameplay. This qualifies the identified omission and snapshot
+consistency; source detail transitions and the remaining visible structures
+are not exhaustively qualified by these two pixels.
+
+Debug and Release pass the focused building-visibility, temporal-scenery, missile-
+spawn, widescreen-seam, Free Flight location and canonical-canvas checks, plus
+artifact cleanup. No full test suite or new original-emulator capture was run.
+Both Visual Studio game executables and the Release launch copy are rebuilt.
+The bounded probes, compressed image sequences, comparison crops and failing
+pixel regression are retained under `build/building-evidence/`.
+
+Production 120 Hz comparisons at PAL ticks 8830 and 11030 keep complete live RAM,
+original bitmaps and reported game counters byte-identical while changing the
+extended image. All gameplay heap violations, SDL pool requests and SDL failures
+remain zero. Presentation/widescreen storage stays at 5,089,736/2,049,112 bytes.
+The reports, original bitmap comparisons and compressed RAM remain in
+`build/building-evidence/production/`.

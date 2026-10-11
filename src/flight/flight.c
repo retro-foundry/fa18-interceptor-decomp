@@ -50,14 +50,14 @@
 
 static void refresh_child(void *context,enum ContextRefreshChild child);
 typedef struct {
-    int all;
+    int all,complete_placements;
     DisplaySortResult sort;
     uint16_t template_translation_word;
     int has_template_translation;
     int retain_template_save;
 } ContextSort;
-static void refresh_native_context_sort(int sort_all,const uint32_t *projection_factor) {
-    ContextSort context={.all=sort_all};
+static void refresh_native_context_sort(int sort_all,const uint32_t *projection_factor,int complete_placements) {
+    ContextSort context={.all=sort_all,.complete_placements=complete_placements};
     /* C1C5F0/C1C5F4 leave the viewed record's masked Z in the ordinary
      * projection caller. Template rebuilding can replace it below. */
     if(projection_factor) {
@@ -90,9 +90,9 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
 static void refresh_native_context(const uint32_t *projection_factor) {
     /* In C0EFD4's frame, C1C870 clears -$2C and a request batch sets it
      * at C1C98A. Capture that choice before the children consume requests. */
-    refresh_native_context_sort(rd_u8(UPDATE_MASK)!=0,projection_factor);
+    refresh_native_context_sort(rd_u8(UPDATE_MASK)!=0,projection_factor,0);
 }
-static void refresh_presented_context(const uint32_t *projection_factor) {
+static void refresh_presented_context(const uint32_t *projection_factor,int complete_placements) {
     /* C1C63E's grid origin/selectors and C1C860's placement sorting belong
      * to the image pose. A captured endpoint can be across a cell boundary
      * from the interpolated records. Republish its source keys and rebuild
@@ -101,7 +101,7 @@ static void refresh_presented_context(const uint32_t *projection_factor) {
      * endpoint too, so even unchanged cell keys need fresh image geometry. */
     publish_resolved_view_keys();
     wr_u8(UPDATE_MASK,(uint8_t)(rd_u8(UPDATE_MASK)|0x0b));
-    refresh_native_context_sort(1,projection_factor);
+    refresh_native_context_sort(1,projection_factor,complete_placements);
 }
 static void storage_child(void *context,enum SceneBootstrapChild child) {
     int32_t *position=context;
@@ -167,6 +167,7 @@ static void refresh_child(void *context,enum ContextRefreshChild child) {
         refresh_template_placements_observed(&observer);break;
     }
     case CONTEXT_REFRESH_SORT:
+        if(sort->complete_placements) retain_complete_placement_packs();
         sort_display_list_retained(sort->all,&sort->sort);
         if(sort->sort.has_output) native_model_retain_result(sort->sort.retained_word);
         break;
@@ -207,7 +208,7 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
          * The ordinary C0EFD4 frame keeps its request-derived local. */
         if(rd_u8(MODE_SELECT)==2 || rd_u8(MODE_SELECT)==4 || rd_u8(MODE_SELECT)==5 ||
            rd_u8(MODE_SELECT)==6 || rd_u8(MODE_SELECT)==7 || rd_u8(MODE_SELECT)==8 || rd_u8(MODE_SELECT)==127 ||
-           (rd_u8(MODE_SELECT)==3 && !rd_u8(RECORDER_MODE))) refresh_native_context_sort(1,NULL);
+           (rd_u8(MODE_SELECT)==3 && !rd_u8(RECORDER_MODE))) refresh_native_context_sort(1,NULL,0);
         else refresh_native_context(NULL);
         break;
     default: fprintf(stderr,"native flight transition child unavailable: %u\n",(unsigned)child); abort();
@@ -420,7 +421,7 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
     if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
-    if(presented) refresh_presented_context(&projection_factor);
+    if(presented) refresh_presented_context(&projection_factor,0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
     if(!(full_height?native_scene_draw_full(game):native_scene_draw(game,x!=0))) return NATIVE_FLIGHT_OWNER_EXIT;
@@ -434,12 +435,12 @@ int native_flight_draw_world_tile(NativeFrontend *game,int x,int y) {
 }
 int native_flight_draw_terrain(NativeFrontend *game,NativeWidescreen *wide) {
     const uint32_t factor=native_scene_project_resolved();
-    refresh_presented_context(&factor);
+    refresh_presented_context(&factor,0);
     return native_scene_draw_terrain(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
 int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     const uint32_t factor=native_scene_project_resolved();
-    refresh_presented_context(&factor);
+    refresh_presented_context(&factor,1);
     return native_scene_draw_canvas(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
 static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {

@@ -37,4 +37,7 @@ typedef struct {
 void refresh_template_placements(void);
 void refresh_template_placements_observed(const TemplatePlacementObserver *observer);
 
+/* Isolated extended canvas: include the retained prefix of all three packs. */
+void retain_complete_placement_packs(void);
+
 #endif

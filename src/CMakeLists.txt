@@ -152,6 +152,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_presentation_location_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_presentation_location COMMAND fa18_native_presentation_location_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-location-$<CONFIG>)
+    add_executable(fa18_native_building_visibility_test ../tools/native/native_building_visibility_test.c)
+    target_link_libraries(fa18_native_building_visibility_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_building_visibility COMMAND fa18_native_building_visibility_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/building-visibility-$<CONFIG>)
     add_executable(fa18_native_widescreen_seams_test ../tools/native/native_widescreen_seams_test.c)
     target_link_libraries(fa18_native_widescreen_seams_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_widescreen_seams COMMAND fa18_native_widescreen_seams_test

@@ -477,3 +477,15 @@ void refresh_template_placements_observed(const TemplatePlacementObserver *obser
 void refresh_template_placements(void) {
     refresh_template_placements_observed(NULL);
 }
+
+/* Extended presentation only, after rebuilding and before sorting/cache order.
+ * C1D10C advances these 24-byte offsets using C1E11E's height-dependent
+ * thresholds. That prefix can contain visible off-axis scenery. Keep every
+ * already retained entry for the canvas; its clipping selects visible pixels.
+ * Group lists still address the same entries and retain their source ordering.
+ * This neither expands the 70-entry packs nor changes the live game policy. */
+void retain_complete_placement_packs(void) {
+    wr_u16(CONTEXT_A,0);
+    wr_u16(CONTEXT_B,0);
+    wr_u16(CONTEXT_APPEND,0);
+}
