@@ -7,7 +7,7 @@ static int fits(size_t bytes,size_t stride,unsigned height,size_t row_bytes) {
 int native_aga_c2p(const uint8_t *src,size_t bytes,unsigned width,unsigned height,
     size_t stride,const NativeAgaPlane planes[8]) {
     if(!src || !planes || !width || !fits(bytes,stride,height,width)) return 0;
-    const size_t row_bytes=((size_t)width+7)/8;
+    const size_t row_bytes=(size_t)(width/8)+(width%8!=0);
     for(unsigned p=0;p<8;++p)
         if(!planes[p].data || planes[p].row_stride<row_bytes || (planes[p].row_stride&1) ||
            !fits(planes[p].bytes,planes[p].row_stride,height,planes[p].row_stride)) return 0;

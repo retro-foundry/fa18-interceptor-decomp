@@ -97,8 +97,8 @@ static int write_presentation_ppm(const char *path,const NativeWidescreen *wide)
     FILE *file=fopen(path,"wb");if(!file) return 0;
     int ok=fprintf(file,"P6\n%u 256\n255\n",wide->width)>0;
     for(unsigned i=0;ok && i<wide->width*256;++i) {
-        const uint16_t c=wide->palette[wide->indices[i]];
-        const uint8_t rgb[]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
+        const uint32_t c=native_widescreen_rgb(wide,wide->indices[i]);
+        const uint8_t rgb[]={(uint8_t)(c>>16),(uint8_t)(c>>8),(uint8_t)c};
         ok=fwrite(rgb,1,3,file)==3;
     }
     if(fclose(file)) ok=0;
@@ -121,6 +121,7 @@ int main(int argc,char **argv) {
     const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
     NativePresentation *presentation=NULL;
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
+    int atmosphere=-1;
     size_t presentation_bytes=0,widescreen_bytes=0;
     unsigned aspect_n=0,aspect_d=0,view_width=320,texture_width=320;int aspect_auto=0,aspect_screen=0;
     unsigned pixel_x=1,pixel_y=1,physical_height=256;int extended_view=0;
@@ -139,7 +140,7 @@ int main(int argc,char **argv) {
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (window default on; original aspect unchanged)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -150,6 +151,12 @@ int main(int argc,char **argv) {
         else if(i+1<argc && !strcmp(argv[i],"--input-anchors-out")) input_anchor_report=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--timing")) timing_mode=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--aspect")) aspect=argv[++i];
+        else if(i+1<argc && !strcmp(argv[i],"--atmosphere")) {
+            const char *value=argv[++i];
+            if(!strcmp(value,"on")) atmosphere=1;
+            else if(!strcmp(value,"off")) atmosphere=0;
+            else {fputs("Atmosphere must be on or off\n",stderr);goto done;}
+        }
         else if(i+1<argc && !strcmp(argv[i],"--presentation-ppm")) presentation_ppm=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--render-hz")) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
@@ -213,6 +220,7 @@ int main(int argc,char **argv) {
         wide=calloc(1,sizeof *wide);
         if(!wide) {fputs("Cannot allocate widescreen output before gameplay\n",stderr);goto done;}
         widescreen_bytes=sizeof *wide;
+        wide->atmosphere.enabled=extended_view && (atmosphere<0?!headless:atmosphere);
     }
     if(!timing_mode) timing_mode=headless?"original":"fixed";
     if(strcmp(timing_mode,"fixed") && strcmp(timing_mode,"original")) {
@@ -464,7 +472,10 @@ int main(int argc,char **argv) {
             uint32_t *output=wide?wide->pixels:pixels;
             const uint8_t *indices=wide?wide->indices:image->indices;
             const uint16_t *palette=wide?wide->palette:image->palette;
-            for(unsigned i=0;i<view_width*256;++i) { uint16_t c=palette[indices[i]]; output[i]=0xff000000u|(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u); }
+            for(unsigned i=0;i<view_width*256;++i) {
+                if(wide) output[i]=0xff000000u|native_widescreen_rgb(wide,indices[i]);
+                else {const uint16_t c=palette[indices[i]];output[i]=0xff000000u|(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);}
+            }
             if(timing) times[5]=SDL_GetPerformanceCounter();
             const SDL_Rect source={0,0,(int)view_width,256};
             if(SDL_RenderSetLogicalSize(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y)) ||

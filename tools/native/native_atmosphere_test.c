@@ -6,6 +6,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
+#include <limits.h>
 static NativeAtmosphere a;
 static uint8_t pixels[1154*256+2],reference[1154*256+2],fog[1154*256+2];
 static uint8_t planar[8][146*256+2];
@@ -15,6 +16,8 @@ int main(void) {
     a.enabled=1;
     assert(native_atmosphere_metres(1024)==1);
     assert(native_atmosphere_metres(256000)==381);
+    assert(native_atmosphere_metres(INT32_MAX)==3196059);
+    assert(native_atmosphere_isqrt(UINT64_MAX)==UINT32_MAX);
     assert(native_atmosphere_density(-20)==256);
     assert(native_atmosphere_density(8000)>90 && native_atmosphere_density(8000)<100);
     assert(native_atmosphere_fog(0,0,0)==0);
@@ -24,7 +27,7 @@ int main(void) {
     for(unsigned l=0;l<32;++l) for(unsigned c=0;c<256;++c) {
         const unsigned out=atm_fog_map[l][c];
         if(!l || c>=16) assert(out==c);
-        else assert(out>=ATM_WORLD_FIRST && out<=ATM_WORLD_HAZE);
+        else assert(out==c || (out>=ATM_WORLD_FIRST && out<=ATM_WORLD_HAZE));
         if(l==31 && c<16) assert(out==ATM_WORLD_HAZE);
     }
     for(unsigned i=1;i<4096;++i) assert(atm_distance_fog[i]>=atm_distance_fog[i-1]);
@@ -78,6 +81,11 @@ int main(void) {
     assert(!native_aga_palette_packet(a.palette,255,2,packet,770));
     assert(!native_aga_palette_packet(a.palette,32,64,packet,193));
     memset(m,0,sizeof m);assert(!native_atmosphere_view(&a,320,200,320,160,100,m,0,original));
+    m[0]=m[4]=m[8]=256;
+    assert(!native_atmosphere_view(&a,320,200,UINT_MAX,160,100,m,0,original));
+    assert(native_atmosphere_view(&a,320,200,320,160,100,m,0,original));
+    a.unit_shift=30;native_atmosphere_primitive(&a,INT32_MAX,INT32_MIN,INT32_MAX);
+    assert(a.primitive_level<=31);
     printf("Atmosphere: palette, altitude/density/fog, banked rays, raster guards and 8-plane round trips pass; state %zu bytes\n",sizeof a);
     return 0;
 }

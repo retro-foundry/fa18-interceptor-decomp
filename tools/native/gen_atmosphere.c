@@ -3,6 +3,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+/* Flight palette at C084D0, checked against the loaded disk by the scene
+ * regression. These sixteen colour definitions are asset metadata. */
 static const unsigned flight_rgb4[16]={0x000,0x800,0x888,0x111,0x151,0x447,0x036,0x444,0x555,0xd92,0x666,0x030,0x333,0x777,0x777,0x333};
 static double smooth(double t) {return t*t*(3-2*t);}
 static unsigned byte(double v) {return v<0?0:v>255?255:(unsigned)floor(v+0.5);}
@@ -56,7 +58,12 @@ int main(int argc,char **argv) {
         if(level && i<16) {
             if(level==31) result=ATM_WORLD_HAZE;
             else {
-                double best=1e30;
+                double best=0;
+                for(unsigned c=0;c<3;++c) {
+                    const unsigned shift=16-8*c;
+                    const double delta=(((rgb[ATM_WORLD_HAZE]>>shift)&255)-(double)((rgb[i]>>shift)&255))*level/31.0;
+                    best+=delta*delta;
+                }
                 for(unsigned candidate=ATM_WORLD_FIRST;candidate<=ATM_WORLD_HAZE;++candidate) {
                     double error=0;
                     for(unsigned c=0;c<3;++c) {

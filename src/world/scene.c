@@ -134,16 +134,28 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
-            memcpy(draw->terrain->indices,draw->terrain->terrain,
-                (size_t)draw->terrain->width*NATIVE_WIDE_HEIGHT);
+            if(!draw->terrain->atmosphere.active)
+                memcpy(draw->terrain->indices,draw->terrain->terrain,
+                    (size_t)draw->terrain->width*NATIVE_WIDE_HEIGHT);
             native_canvas_bind(draw->terrain);
         } else if(draw->terrain) native_terrain_seed_tile(draw->terrain,draw->x,draw->y);
-        draw_fixed_matrix_mark(); break;
+        /* C2EC90's fixed matrix mark is a directional graphic, not a world
+         * position at the previous model's scale. Keep its original colour. */
+        if(draw->canvas) {
+            draw->terrain->atmosphere.object_fog_only=1;
+            draw->terrain->atmosphere.primitive_level=0;
+        }
+        draw_fixed_matrix_mark();
+        if(draw->canvas) draw->terrain->atmosphere.object_fog_only=0;
+        break;
     case UPDATE_PRIMARY_SCENE: visit_scene_placements(0,&placements); break;
     case UPDATE_ALTERNATE_SCENE: visit_scene_placements(1,&placements); break;
     case UPDATE_GRID: {
         const GridProjectionHooks grid={.triangle=grid_triangle,.pixel=grid_pixel};
-        draw_grid_projection_packet(0x4400,&grid); break;
+        if(draw->canvas) draw->terrain->atmosphere.ground_mode=1;
+        draw_grid_projection_packet(0x4400,&grid);
+        if(draw->canvas) draw->terrain->atmosphere.ground_mode=0;
+        break;
     }
     case UPDATE_RANGE_DECISION: result.value=flagged_slot_in_range(); break;
     case UPDATE_FLAGGED_SCENE: case UPDATE_TRUE_SCENE: case UPDATE_FALSE_SCENE:

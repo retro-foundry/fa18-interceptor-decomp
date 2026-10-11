@@ -16,14 +16,25 @@ void native_terrain_background(NativeWidescreen *w) {
     if(determinant<0) for(unsigned i=0;i<3;++i) n[i]=-n[i];
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
     const uint8_t ground=rd_u8(CONDITION_MET_A)?6:4;
+    int16_t matrix[9];for(unsigned i=0;i<9;++i) matrix[i]=(int16_t)m[i];
+    if(native_atmosphere_view(&w->atmosphere,w->width,NATIVE_WIDE_HEIGHT,w->width,cx,cy,
+        matrix,rd_s32(PROJECTION_ORIGIN+4),w->palette))
+        native_atmosphere_sky(&w->atmosphere,w->indices,w->ground_fog,0);
     for(unsigned y=0;y<NATIVE_WIDE_HEIGHT;++y) {
         int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
         for(unsigned x=0;x<w->width;++x,height-=n[0]*90)
-            w->terrain[y*w->width+x]=height>0?5:ground;
+        {
+            const unsigned at=y*w->width+x;
+            w->terrain[at]=height>0?5:ground;
+            if(w->atmosphere.active && height<=0) w->indices[at]=atm_fog_map[w->ground_fog[at]][ground];
+        }
     }
 }
 void native_terrain_polygon(NativeWidescreen *w) {
+    const int previous=w->atmosphere.ground_mode;
+    w->atmosphere.ground_mode=1;
     native_canvas_input(w,w->terrain);
+    w->atmosphere.ground_mode=previous;
 }
 void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     const int left=(int)(w->width-320)/2+x,top=NATIVE_VERTICAL_EXTRA+y;

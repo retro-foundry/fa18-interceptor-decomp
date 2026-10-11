@@ -18,7 +18,7 @@ extern const uint8_t atm_sine_slot[4097];
 extern const uint16_t atm_density[ATM_DENSITY_SAMPLES];
 extern const uint16_t atm_inverse_norm[1024];
 typedef struct NativeAtmosphere {
-    int enabled,active,ground_mode,unit_shift;
+    int enabled,active,ground_mode,unit_shift,object_fog_only;
     uint8_t primitive_level;
     unsigned width,height,stride;
     int cx,cy;
@@ -31,7 +31,7 @@ typedef struct NativeAtmosphere {
     uint8_t ground_fog_by_sine[4097];
 } NativeAtmosphere;
 uint32_t native_atmosphere_isqrt(uint64_t value);
-int32_t native_atmosphere_metres(int64_t game_units);
+int32_t native_atmosphere_metres(int32_t game_units);
 uint16_t native_atmosphere_density(int32_t altitude_m);
 uint8_t native_atmosphere_fog(uint32_t distance_m,int32_t observer_m,int32_t target_m);
 int native_atmosphere_palette(NativeAtmosphere *a,int32_t altitude_ft,const uint16_t original[32]);
@@ -41,4 +41,5 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
     int cx,int cy,const int16_t matrix[9],int32_t camera_asl,const uint16_t original[32]);
 int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *ground_fog,int runs);
 void native_atmosphere_primitive(NativeAtmosphere *a,int32_t x,int32_t y,int32_t z);
+void native_atmosphere_world_primitive(NativeAtmosphere *a,int32_t x,int32_t y,int32_t z);
 #endif

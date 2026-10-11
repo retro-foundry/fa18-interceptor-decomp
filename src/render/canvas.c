@@ -18,10 +18,17 @@ static uint8_t polygon_colour(uint8_t value) {
 }
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
+static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned at,const uint8_t colours[16]) {
+    if(w->atmosphere.active) {
+        const uint8_t value=colours[w->terrain[at]&15u];
+        w->terrain[at]=value;
+        const uint8_t level=w->atmosphere.ground_mode?w->ground_fog[at]:w->atmosphere.primitive_level;
+        w->indices[at]=atm_fog_map[level][value];
+    } else pixels[at]=colours[pixels[at]&15u];
+}
 static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t colours[16]) {
     if(x<0 || x>=(int)w->width || y<0 || y>=NATIVE_WIDE_HEIGHT) return 0;
-    uint8_t *dest=pixels+y*w->width+x;
-    *dest=colours[*dest&15u];return 1;
+    colour_pixel(w,pixels,y*w->width+x,colours);return 1;
 }
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
     NativeCanvasScratch *s=&w->scratch;
@@ -60,8 +67,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
         for(unsigned i=0;i+1<edges;i+=2) {
             const int first=s->intersections[i]<0?0:s->intersections[i];
             const int last=s->intersections[i+1]>=(int)w->width?(int)w->width-1:s->intersections[i+1];
-            uint8_t *row=pixels+y*w->width;
-            for(int x=first;x<=last;++x) {row[x]=colours[row[x]&15u];drawn=1;}
+            for(int x=first;x<=last;++x) {colour_pixel(w,pixels,y*w->width+x,colours);drawn=1;}
         }
     }
     return drawn;
@@ -82,6 +88,15 @@ int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
         s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at)<<shift);
         s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+2)<<shift);
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
+    }
+    if(w->atmosphere.active && !w->atmosphere.ground_mode) {
+        int64_t sum[3]={0};
+        /* CLIP_INPUT's optional common left shift is raster precision, not
+         * physical displacement. Use the original model-space scale here. */
+        for(unsigned i=0;i<count;++i) for(unsigned k=0;k<3;++k)
+            sum[k]+=rd_s16(CLIP_INPUT+4+6*i+2*k);
+        native_atmosphere_primitive(&w->atmosphere,(int32_t)(sum[0]/count),
+            (int32_t)(sum[1]/count),(int32_t)(sum[2]/count));
     }
     unsigned size=0;
     NativeCanvasPoint previous=s->input[count-1];
@@ -117,6 +132,7 @@ int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16
     const int px=159-160*(int32_t)x/z,py=cy-90*(int32_t)y/z;
     const int left=(int)(active->width-320)/2;
     if(px+left<0 || px+left>=(int)active->width || py+56<0 || py+56>=256) return 0;
+    native_atmosphere_primitive(&active->atmosphere,x,y,z);
     *sx=(int16_t)px;*sy=(int16_t)py;return 1;
 }
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
@@ -164,6 +180,7 @@ int native_canvas_segment(const int16_t points[6],int clip) {
         if(a.z<=0) a=crossing(a,b);
         if(b.z<=0) b=crossing(b,a);
     }
+    native_atmosphere_primitive(&active->atmosphere,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
     return native_canvas_line(159-160*a.x/a.z,89-90*a.y/a.z,
         159-160*b.x/b.z,89-90*b.y/b.z);
 }

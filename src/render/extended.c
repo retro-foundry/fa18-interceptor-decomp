@@ -18,7 +18,13 @@ static int16_t word(const NativeFrontend *g,gaddr at) {
     return (int16_t)((unsigned)v[0]*256u+v[1]);
 }
 void native_extended_prepare(NativeWidescreen *w) { native_cockpit_outline(&w->panel); }
+uint32_t native_widescreen_rgb(const NativeWidescreen *w,uint8_t index) {
+    if(w->atmosphere.active) return w->atmosphere.palette[index];
+    const uint16_t c=w->palette[index&31u];
+    return (((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
+}
 static void centre_bitmap(NativeWidescreen *w,const NativeFrontend *centre,int flight) {
+    w->atmosphere.active=0;
     const unsigned left=(w->width-320)/2,top=flight?NATIVE_VERTICAL_EXTRA:NATIVE_VERTICAL_EXTRA/2;
     memset(w->indices,0,(size_t)w->width*NATIVE_WIDE_HEIGHT);
     for(unsigned y=0;y<NATIVE_BITMAP_HEIGHT;++y)
@@ -28,6 +34,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us,unsigned width) {
     if(width<320 || width>NATIVE_WIDE_MAX_WIDTH || (width&1)) width=320;
     w->width=width;w->tiles=w->world_passes=w->polygons=w->segments=w->points=0;
+    w->atmosphere.active=0;
     native_storage_bind(&game->storage);
     if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
         centre=native_presentation_held(p,game);
@@ -63,7 +70,13 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
             if(dest<0 || dest>=(int)width || (layer && dest>=left && dest<left+320)) continue;
             const unsigned source=y*320+x,target=(y+NATIVE_VERTICAL_EXTRA)*width+dest;
             const uint8_t *a=w->hud[layer*2],*b=w->hud[layer*2+1];
-            w->indices[target]=(uint8_t)((w->indices[target]&(a[source]^b[source]))^a[source]);
+            if(w->atmosphere.active) {
+                /* Original overlays are four-plane Boolean operations. A
+                 * transparent operation must retain the complete world index,
+                 * while a drawn HUD pixel keeps its original instrument colour. */
+                if(a[source]!=0 || b[source]!=15)
+                    w->indices[target]=(uint8_t)((w->terrain[target]&(a[source]^b[source]))^a[source]);
+            } else w->indices[target]=(uint8_t)((w->indices[target]&(a[source]^b[source]))^a[source]);
         }
     }
     if(panel) native_panel_extend(w,left+shift,panel_top+NATIVE_VERTICAL_EXTRA);

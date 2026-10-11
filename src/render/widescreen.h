@@ -3,6 +3,7 @@
 #include "render/presentation.h"
 #include "render/canvas.h"
 #include "cockpit/cockpit_assets.h"
+#include "render/atmosphere.h"
 enum { NATIVE_WIDE_MAX_WIDTH=1152,NATIVE_WIDE_HEIGHT=256 };
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
 typedef struct NativeWidescreen {
@@ -13,9 +14,12 @@ typedef struct NativeWidescreen {
     uint8_t hud[4][320*200];
     NativeCanvasScratch scratch;
     NativePanelOutline panel;
+    NativeAtmosphere atmosphere;
+    uint8_t ground_fog[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     unsigned width,tiles;
     unsigned world_passes,polygons,segments,points;
 } NativeWidescreen;
+uint32_t native_widescreen_rgb(const NativeWidescreen *wide,uint8_t index);
 /* Ratios from original 320:256 through 4:1; zero reports unsupported input. */
 unsigned native_widescreen_width(unsigned numerator,unsigned denominator);
 int native_widescreen_ratio(const char *text,unsigned *numerator,unsigned *denominator);

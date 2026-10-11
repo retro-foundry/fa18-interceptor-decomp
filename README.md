@@ -77,6 +77,13 @@ Headless runs default to the original aspect; `--presentation-ppm PATH` captures
 the displayed image separately from the original-state `--ppm` diagnostic.
 See [widescreen behavior and qualification](docs/widescreen.md).
 
+Extended window views also enable an altitude-sensitive sky and distance fog
+automatically. Cockpit instruments keep their original colours. Use
+`--atmosphere off` for the previous colours; original-aspect diagnostics retain
+the original bitmap. The atmosphere renderer uses integer indexed pixels and
+includes portable eight-plane C2P and AGA palette adapters for the later Amiga
+port. See [atmosphere design, allocation and focused validation](docs/atmosphere.md).
+
 The generated Visual Studio solution is
 `build/native-cmake/fa18_interceptor.sln`. The game (`fa18_native`, the default
 startup project) and runtime stay at the top level. Test executables are grouped

@@ -26,6 +26,7 @@
 #include "game/messages.h"
 #include "game/main_loop_timers.h"
 #include "render/canvas.h"
+#include "render/widescreen.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -512,6 +513,17 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     wr_s16(frame-4,(int16_t)low);wr_s16(frame-6,(int16_t)difference);
     wr_s16(frame-8,(int16_t)(extra+bound_shift));
     uint8_t flags=rd_u8(bound+7);wr_u8(frame-0x64,flags);
+    NativeWidescreen *canvas=native_canvas_current();
+    if(canvas && canvas->atmosphere.active) {
+        NativeAtmosphere *a=&canvas->atmosphere;
+        a->unit_shift=bound_shift+8-difference;a->ground_mode=0;
+        /* Attached-view hull points use CAMERA_MATRIX/local coordinates
+         * (C1F158), so their world distance comes from the placement itself. */
+        a->object_fog_only=(flags&1) && (rd_u8(frame-0x7f)&1);
+        const int32_t target_y=a->altitude_m+native_atmosphere_metres(rd_s32(TARGET_POINT+4));
+        if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
+        native_atmosphere_world_primitive(a,rd_s32(TARGET_POINT),rd_s32(TARGET_POINT+4),rd_s32(TARGET_POINT+8));
+    }
     if(rd_s32(PROJECTION_Y)>-0x140 && !rd_u8(ATTITUDE_NEAR) && (flags&0x42)==0x42 &&
        (rd_s16(DISTANCE_GATE)<=0 || !(rd_u8(VISIT_CLOCK)&3)) &&
        edge_alignment(bound+10,rd_s16(frame-0x26),rd_s16(frame-0x22),range)<0) return 0;
@@ -584,6 +596,10 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
     gaddr bound=rd_u32(stream);stream+=4;
     wr_u32(BOUND_RECORD,bound);wr_u32(CONTROL_STREAM,stream);
     int shift=rd_u8(HEADER_BYTE)&15;wr_s16(frame-8,(int16_t)shift);
+    NativeWidescreen *canvas=native_canvas_current();
+    if(canvas && canvas->atmosphere.active) {
+        canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
+    }
     int16_t origin[3]={shift_word(rd_s16(0xc45a72),shift),
         (int16_t)shift_long(rd_s32(TARGET_POINT+4)>>8,shift),shift_word(rd_s16(0xc45a76),shift)};
     for(int k=0;k<3;++k) wr_s16(frame-0x86+2*k,origin[k]);

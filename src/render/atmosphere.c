@@ -12,9 +12,9 @@ uint32_t native_atmosphere_isqrt(uint64_t n) {
     }
     return (uint32_t)result;
 }
-int32_t native_atmosphere_metres(int64_t units) {
+int32_t native_atmosphere_metres(int32_t units) {
     /* C3201A: (position >> 10) * 5 feet. 5 ft = 1.524 metres. */
-    return (int32_t)(units*381/256000);
+    return (int32_t)((int64_t)units*381/256000);
 }
 uint16_t native_atmosphere_density(int32_t h) {
     if(h<=0) return atm_density[0];
@@ -55,7 +55,8 @@ int native_atmosphere_palette(NativeAtmosphere *a,int32_t feet,const uint16_t or
 int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,unsigned stride,
     int cx,int cy,const int16_t matrix[9],int32_t camera_asl,const uint16_t original[32]) {
     a->active=0;
-    if(!a->enabled || !width || width>ATM_MAX_WIDTH || !height || height>ATM_MAX_HEIGHT || stride<width)
+    if(!a->enabled || !width || width>ATM_MAX_WIDTH || !height || height>ATM_MAX_HEIGHT ||
+       stride<width || stride>UINT_MAX/height)
         return 0;
     int64_t m[9],adj[9];for(unsigned i=0;i<9;++i) m[i]=matrix[i];
     adj[0]=m[4]*m[8]-m[5]*m[7];adj[1]=m[2]*m[7]-m[1]*m[8];adj[2]=m[1]*m[5]-m[2]*m[4];
@@ -89,7 +90,7 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
         }
         a->ground_altitude_m=a->altitude_m;a->ground_valid=1;
     }
-    a->ground_mode=0;a->primitive_level=0;a->active=1;return 1;
+    a->ground_mode=0;a->object_fog_only=0;a->primitive_level=0;a->active=1;return 1;
 }
 static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y) {
     int32_t r[3];uint64_t squared=0;
@@ -125,18 +126,29 @@ int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *fog
     return 1;
 }
 void native_atmosphere_primitive(NativeAtmosphere *a,int32_t x,int32_t y,int32_t z) {
-    if(!a->active || a->ground_mode) return;
+    if(!a->active || a->ground_mode || a->object_fog_only) return;
     int64_t world[3];const int32_t point[3]={x,y,z};
     if(a->unit_shift<-8 || a->unit_shift>30) {a->primitive_level=0;return;}
     for(unsigned row=0;row<3;++row) {
         int64_t v=0;for(unsigned k=0;k<3;++k) v+=a->inverse_q16[3*row+k]*point[k];
         v/=65536;
-        v=a->unit_shift>=0?v*(INT64_C(1)<<a->unit_shift):v/(INT64_C(1)<<-a->unit_shift);
+        if(a->unit_shift>=0) {
+            const int64_t factor=INT64_C(1)<<a->unit_shift;
+            if(v>INT32_MAX/factor) v=INT32_MAX;
+            else if(v<INT32_MIN/factor) v=INT32_MIN;
+            else v*=factor;
+        } else v/=INT64_C(1)<<-a->unit_shift;
         /* Game world coordinates are signed 32-bit; bound before squaring. */
         if(v>INT32_MAX) v=INT32_MAX;if(v<INT32_MIN) v=INT32_MIN;
-        world[row]=native_atmosphere_metres(v);
+        world[row]=native_atmosphere_metres((int32_t)v);
     }
     uint64_t square=0;for(unsigned k=0;k<3;++k) square+=(uint64_t)(world[k]*world[k]);
     const int32_t target=(int32_t)(a->altitude_m+world[1]);
     a->primitive_level=native_atmosphere_fog(native_atmosphere_isqrt(square),a->altitude_m,target);
+}
+void native_atmosphere_world_primitive(NativeAtmosphere *a,int32_t x,int32_t y,int32_t z) {
+    const int64_t position[3]={native_atmosphere_metres(x),native_atmosphere_metres(y),native_atmosphere_metres(z)};
+    uint64_t square=0;for(unsigned k=0;k<3;++k) square+=(uint64_t)(position[k]*position[k]);
+    a->primitive_level=native_atmosphere_fog(native_atmosphere_isqrt(square),a->altitude_m,
+        a->altitude_m+(int32_t)position[1]);
 }

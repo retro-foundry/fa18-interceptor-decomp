@@ -41,6 +41,7 @@ void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
     if(width<320 || width>NATIVE_WIDE_MAX_WIDTH || (width&1)) width=320;
     w->width=width;w->tiles=0;
     memset(w->indices,0,(size_t)width*NATIVE_WIDE_HEIGHT);
+    w->atmosphere.active=0;
     memcpy(w->palette,centre->palette,sizeof w->palette);
     const int left=(int)(width-320)/2;
     for(unsigned y=0;y<NATIVE_WIDE_HEIGHT;++y)
