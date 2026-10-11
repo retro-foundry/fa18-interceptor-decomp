@@ -20,6 +20,21 @@ int main(void) {
         assert(now==37+UINT64_C(100000030));
         assert(pal==500 && step.steps==600 && !step.remainder && !step.pal_phase);
     }
+    /* Moving displays changes presentation deadlines alone: three exact
+     * seconds at different monitor rates retain 180 service/150 PAL ticks. */
+    FA18FixedStep moving;FA18FramePacer display;
+    fa18_fixed_step_init(&moving,37,10000003);
+    fa18_frame_pacer_init(&display,37,10000003);
+    uint64_t now=37;unsigned callbacks=0;
+    const unsigned monitors[]={120,144,60};
+    for(unsigned monitor=0;monitor<3;++monitor) {
+        fa18_frame_pacer_retime(&display,now,monitors[monitor]);
+        for(unsigned frame=0;frame<monitors[monitor];++frame) {
+            now=fa18_frame_pacer_next(&display,now);fa18_fixed_step_advance(&moving,now);
+            while(moving.pending) callbacks+=(unsigned)fa18_fixed_step_take(&moving);
+        }
+    }
+    assert(now==37+UINT64_C(30000009) && moving.steps==180 && callbacks==150 && !moving.remainder);
     FA18FixedStep step;fa18_fixed_step_init(&step,0,1000000);
     fa18_fixed_step_advance(&step,3000000);assert(step.pending==180);
     unsigned pal=0;

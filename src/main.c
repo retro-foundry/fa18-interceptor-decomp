@@ -4,6 +4,7 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "platform/frame_pacer.h"
+#include "platform/display_timing.h"
 #include "platform/fixed_step.h"
 #include "render/presentation.h"
 #include "render/widescreen.h"
@@ -100,6 +101,11 @@ static int write_presentation_ppm(const char *path,const NativeWidescreen *wide)
     if(fclose(file)) ok=0;
     return ok;
 }
+static int monitor_render_rate(SDL_Window *window,unsigned *rate) {
+    const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
+    if(display<0 || SDL_GetCurrentDisplayMode(display,&mode)) return 0;
+    *rate=native_display_render_rate(mode.refresh_rate);return 1;
+}
 int main(int argc,char **argv) {
     if(!amiga_sdl_memory_install()) {fputs("Cannot install fixed SDL memory arena before startup\n",stderr);return 1;}
     const char *adf="local/media/fa18.adf",*save_dir="saves-native",*ppm=NULL,*replay=NULL,*data_out=NULL; int headless=0,running=1,result=1;
@@ -109,7 +115,7 @@ int main(int argc,char **argv) {
     const char *input_anchors=NULL,*input_anchor_report=NULL;
     const char *clock_mode=NULL,*clock_report=NULL;
     HostClock host_clock={0};
-    const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0;
+    const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
     NativePresentation *presentation=NULL;
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
     size_t presentation_bytes=0,widescreen_bytes=0;
@@ -128,7 +134,7 @@ int main(int argc,char **argv) {
     NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256];
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--render-hz N (default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -143,7 +149,7 @@ int main(int argc,char **argv) {
         else if(i+1<argc && !strcmp(argv[i],"--render-hz")) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
             if(*end || n>1000) {fputs("Render rate must be 0..1000 Hz\n",stderr);goto done;}
-            render_hz=(unsigned)n;
+            render_hz=(unsigned)n;render_hz_given=1;
         }
         else if(i+1<argc && !strcmp(argv[i],"--clock")) clock_mode=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--clock-report")) clock_report=argv[++i];
@@ -209,6 +215,7 @@ int main(int argc,char **argv) {
         fputs("Timing must be fixed or original\n",stderr);goto done;
     }
     fixed_timing=!strcmp(timing_mode,"fixed");
+    auto_render_hz=!headless && fixed_timing && !render_hz_given;
     if(fixed_timing && headless && !render_hz) {fputs("Headless fixed timing requires a nonzero render rate\n",stderr);goto done;}
     if(!clock_mode) clock_mode=(headless || fixed_timing)?"pal":"host";
     if(fixed_timing && strcmp(clock_mode,"pal")) {
@@ -314,6 +321,7 @@ int main(int argc,char **argv) {
         }
         renderer=SDL_CreateRenderer(window,-1,0); if(!renderer) goto sdl_error;
         if(SDL_GetRendererInfo(renderer,&renderer_info)) goto sdl_error;
+        if(auto_render_hz && !monitor_render_rate(window,&render_hz)) goto sdl_error;
         if(SDL_RenderSetLogicalSize(renderer,(int)view_width,256)) goto sdl_error;
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,(int)texture_width,256); if(!texture) goto sdl_error;
     }
@@ -334,7 +342,7 @@ int main(int argc,char **argv) {
         timing=fopen(frame_times,"w");
         if(!timing) {fprintf(stderr,"Cannot create native frame timing report: %s\n",frame_times);goto done;}
         if(setvbuf(timing,timing_buffer,_IOFBF,sizeof timing_buffer)) goto timing_error;
-        if(fputs("frame,iteration,mode,stage,view,scene_updated,presented,input_us,game_us,audio_us,render_us,convert_us,present_us,wait_us,work_us,total_us,start_interval_us,renderer,presentation,fixed_steps,scene_updates,interpolated\n",timing)==EOF) goto timing_error;
+        if(fputs("frame,iteration,mode,stage,view,scene_updated,presented,input_us,game_us,audio_us,render_us,convert_us,present_us,wait_us,work_us,total_us,start_interval_us,renderer,presentation,fixed_steps,scene_updates,interpolated,render_hz\n",timing)==EOF) goto timing_error;
     }
     startup_memory=amiga_sdl_memory_stats();
     if(!headless) {
@@ -445,6 +453,10 @@ int main(int argc,char **argv) {
                SDL_RenderClear(renderer) || SDL_RenderCopy(renderer,texture,&source,NULL)) goto sdl_error;
             SDL_RenderPresent(renderer);presented=1;
             if(timing) times[6]=SDL_GetPerformanceCounter();
+            if(auto_render_hz) {
+                if(!monitor_render_rate(window,&render_hz)) goto sdl_error;
+                fa18_frame_pacer_retime(&pacer,SDL_GetPerformanceCounter(),render_hz);
+            }
             if(!fixed_timing || render_hz) {
                 uint64_t now=SDL_GetPerformanceCounter(),deadline=fa18_frame_pacer_next(&pacer,now);
                 if(deadline>now) SDL_Delay((uint32_t)((deadline-now)*1000/frequency));
@@ -453,7 +465,7 @@ int main(int argc,char **argv) {
         ++presentation_frames;
         if(timing) {
             times[7]=SDL_GetPerformanceCounter();
-            if(fprintf(timing,"%u,%u,%u,%06X,%u,%u,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%s,%u,%llu,%u,%d\n",
+            if(fprintf(timing,"%u,%u,%u,%06X,%u,%u,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%s,%u,%llu,%u,%d,%u\n",
                 game->ticks,game->update_iterations,native_menu_selected_mode(game),rd_u32(STAGE_CALLBACK),rd_u8(VIEW_MODE),
                 game->scene_frames!=previous_scene,presented,
                 (times[1]-times[0])*microseconds_per_tick,(times[2]-times[1])*microseconds_per_tick,
@@ -463,7 +475,7 @@ int main(int argc,char **argv) {
                 (times[6]-times[0])*microseconds_per_tick,(times[7]-times[0])*microseconds_per_tick,
                 previous_frame_start?(times[0]-previous_frame_start)*microseconds_per_tick:0.0,
                 renderer_info.name?renderer_info.name:"headless",presentation_frames,
-                (unsigned long long)(fixed_timing?fixed.steps:0),game->scene_frames-previous_scene,image!=game)<0) goto timing_error;
+                (unsigned long long)(fixed_timing?fixed.steps:0),game->scene_frames-previous_scene,image!=game,fixed_timing?render_hz:pacer.rate)<0) goto timing_error;
             previous_frame_start=times[0];
         }
         if(amiga_runtime_memory_violations()) goto memory_error;

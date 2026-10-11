@@ -36,11 +36,13 @@ def main():
         def run(name, fixed=False, rate=60, window=False):
             command = [str(args.runner.resolve()), '--adf', str(ROOT / 'local/media/fa18.adf'),
                        '--save-dir', str(work / name), '--frames', '12' if window else '9000',
-                       '--timing', 'fixed' if fixed else 'original', '--render-hz', str(rate),
+                       '--timing', 'fixed' if fixed else 'original',
                        '--clock', 'pal', '--data-out', str(work / f'{name}.dat'),
                        '--ppm', str(work / f'{name}.ppm'), '--flight-trace', str(work / f'{name}.flight.jsonl'), '--wav', str(work / f'{name}.wav'),
                        '--memory-report', str(work / f'{name}.memory.json')]
             command += ['--hidden'] if window else ['--headless', '--replay', str(replay)]
+            if rate is not None:
+                command += ['--render-hz', str(rate)]
             if fixed:
                 command += ['--frame-times', str(work / f'{name}.csv')]
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True,
@@ -64,15 +66,17 @@ def main():
             assert any(int(row['interpolated']) for row in timing_rows)
             assert int(timing_rows[-1]['fixed_steps']) == 10800
         # Exercise real SDL presentation/audio and no-tick display frames.
-        for rate in (60, 144, 0):
+        for rate in (None, 60, 120, 144, 0):
             stats, _ = run(f'window-{rate}', True, rate, True)
             with (work / f'window-{rate}.csv').open(newline='') as file:
                 frames = list(csv.DictReader(file))
             assert stats['frames'] == 12 and stats['audio_device']
             assert len(frames) > stats['frames'] and all(int(row['presented']) for row in frames)
             assert sum(int(row['scene_updated']) for row in frames) == stats['scene_frames']
+            # SDL dummy reports unknown refresh, so automatic mode selects 60.
+            assert {int(row['render_hz']) for row in frames} == {60 if rate is None else rate}
     print('30/60/144 Hz: complete flight RAM, original pixels, PCM and counters identical; '
-          '60/144/uncapped SDL presentation pass; zero gameplay allocations')
+          'automatic/60/120/144/uncapped SDL presentation pass; zero gameplay allocations')
 
 
 if __name__ == '__main__':

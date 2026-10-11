@@ -19,11 +19,14 @@ python scripts/build_native.py
 build/native/fa18_native.exe --adf local/media/fa18.adf
 ```
 
-Window play uses a fixed 60 Hz service clock and draws interpolated aircraft
-and camera poses at 60 Hz. Original game updates, PAL callbacks, timers and
-audio keep their existing cadence. Use `--render-hz 144` for a faster display
-or `--render-hz 0` for uncapped window presentation. All pose snapshots and
-renderer work storage are allocated before gameplay starts.
+Window play uses a fixed 60 Hz service clock and automatically draws interpolated
+aircraft and camera poses at the refresh rate of the monitor containing the
+window. A 120 Hz monitor therefore targets 120 images per second without any
+configuration, and moving between monitors updates presentation pacing.
+Original game updates, PAL callbacks, timers and audio keep their existing
+cadence. `--render-hz N` overrides automatic selection; `--render-hz 0` requests
+uncapped output. All pose snapshots and renderer work storage are allocated
+before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.
 Headless diagnostics retain original tick stepping; `--timing fixed` exercises
 the independent presentation path deterministically. `--timing original`
 retains the previous window/host-clock diagnostic path. See

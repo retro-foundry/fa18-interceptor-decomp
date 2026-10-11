@@ -17,6 +17,14 @@ static void fa18_frame_pacer_init(FA18FramePacer *p, uint64_t now, uint64_t freq
 
 static void fa18_frame_pacer_rate(FA18FramePacer *p,unsigned rate) { p->rate=rate; }
 
+/* Display changes start a fresh presentation period. Old fractional debt
+ * belongs to the old rate; never carry it across a new denominator. */
+static void fa18_frame_pacer_retime(FA18FramePacer *p,uint64_t now,unsigned rate) {
+    if(p->rate!=rate) {
+        p->rate=rate;p->deadline=now;p->remainder=0;
+    }
+}
+
 /* Keep fractional ticks so the clock does not drift on unusual host clocks.
  * Drop host scheduling debt after a missed period; execute every guest frame. */
 static uint64_t fa18_frame_pacer_next(FA18FramePacer *p, uint64_t now) {

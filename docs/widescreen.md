@@ -5,6 +5,9 @@ display returned by `SDL_GetWindowDisplayIndex`. The initial window fits that
 display, and its presentation ratio follows the monitor when the window moves.
 This uses the screen's aspect independently of the window dimensions. SDL
 letterboxes when the window has a different shape.
+Presentation also defaults to that monitor's current refresh rate; see the
+[timing policy](timing.md). Aspect and refresh both follow the window's monitor
+without command-line configuration.
 
 `--aspect auto` follows the renderer output dimensions instead. An explicit
 `--aspect W:H` pins the selected ratio. Supported typical ratios include 16:10,

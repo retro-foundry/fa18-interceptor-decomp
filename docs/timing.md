@@ -1,11 +1,26 @@
 # Fixed service timing and independent presentation
 
-Window play defaults to `--timing fixed --render-hz 60 --clock pal`.
-`--render-hz 144` changes presentation alone; `--render-hz 0` removes the
-window presentation deadline. Headless fixed runs require a nonzero render
+Window play defaults to `--timing fixed --clock pal` and chooses presentation
+rate from the current mode of the monitor containing the window. No render-rate
+option is needed: a reported 120 Hz display targets 120 interpolated images per
+second. `SDL_GetWindowDisplayIndex` and `SDL_GetCurrentDisplayMode` select the
+actual window's monitor, independently of an aspect override. Querying after
+presentation also follows moves between monitors and refresh-mode changes.
+SDL can report zero for unspecified refresh; that case uses 60 Hz.
+
+An explicit `--render-hz N` overrides automatic monitor selection; zero removes
+the window presentation deadline. The timing CSV records the selected rate in
+`render_hz`. Headless fixed runs default to 60 Hz presentation, require a nonzero
 rate and use a deterministic counter. Ordinary headless diagnostics default
-to the existing original tick path. `--timing original --clock host` retains
-the prior microsecond host-acquisition diagnostic.
+to the original tick path. `--timing original --clock host` retains the prior
+microsecond host-acquisition diagnostic and original 50 Hz presentation pacing.
+
+Changing monitor rate resets only the presentation deadline and its fractional
+remainder. Repeated queries of an unchanged rate preserve both. The fixed
+service clock, original PAL/game timers and PCM owners are never reset or
+advanced by that selection. All existing snapshot, widescreen and texture
+capacity is reused; querying a display and retiming the pacer adds no project
+allocation during gameplay.
 
 ## Cadence and authority
 
@@ -83,7 +98,10 @@ behind wall time during an extended stall or sustained overload.
 ## Validation
 
 - `native_fixed_step_test.c`: exact 600 service/500 PAL ticks over ten seconds
-  at seven render rates, fractional host frequencies and retained stall debt.
+  at seven render rates, fractional host frequencies and retained stall debt;
+  changing display rates preserves 180 service/150 PAL ticks over three seconds.
+- `frame_pacer_test.c`: automatic 120/144 Hz selection, unspecified-refresh
+  handling, fractional deadlines and reset/preservation across monitor changes.
 - `native_presentation_test.c`: distinct intermediate aircraft poses/images;
   entire live frontend, clock and retained model state unchanged across
   repeated draws; shortest-turn angle boundaries; zero heap violations.
@@ -94,12 +112,14 @@ behind wall time during an extended stall or sustained overload.
   pause, view, weapon/countermeasure and exit inputs. Complete RAM, final
   original pixels, PCM, gameplay counters and pre-input flight traces agree
   between original stepping and 30/60/144 Hz fixed presentation. SDL dummy
-  windows also exercise 60/144/uncapped presentation with audio enabled.
+  windows also exercise automatic/60/120/144/uncapped presentation with audio
+  enabled and assert the selected rate recorded in the timing CSV.
 - Existing golden output, mission, menu, replay, audio, clock, allocation and
   artifact checks retain their existing assertions.
 
 Timing CSVs keep `frame` as the PAL tick and add `presentation`, `fixed_steps`,
-`scene_updates` and `interpolated`. PAL ticks may repeat or advance in a batch.
+`scene_updates`, `interpolated` and the selected `render_hz`. PAL ticks may repeat
+or advance in a batch.
 `render_us` measures the isolated renderer separately from simulation, audio,
 pixel conversion, SDL presentation and waiting. The timing reader accepts
 both recorded schemas without changing old evidence.
@@ -109,3 +129,11 @@ not establish new independent original-emulator flight or full sound parity,
 and mission setup isolation is distinct from a completed mission outcome.
 The playable path uses readable C and SDL; it has no development interpreter,
 translated CPU execution, ROM or chipset runtime dependency.
+
+On 2026-10-11 the seven affected Windows checks passed. A hidden window on
+the actual desktop selected 120 Hz automatically with the Direct3D renderer,
+with zero project heap violations, SDL gameplay pool requests or arena failures.
+The GCC Release build passed four selected pacing, fixed-step, widescreen
+geometry and cleanup checks under WSL.
+Real movement between multiple physical monitors remains outside that desktop
+smoke check; changing-rate schedule tests exercise its timing transition.
