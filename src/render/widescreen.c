@@ -40,7 +40,9 @@ void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
         memcpy(w->indices+y*width+left,centre->indices+y*320,320);
     /* Menus/cuts remain centred and unscaled. No tile may masquerade as a
      * successful render when the presentation owner declined a flight view. */
-    if(!p || centre==game) return;
+    if(!p || centre==game || !left) return;
+    const uint8_t *origin=p->hud_source.storage.source+SPAN_ORIGIN_Y-0xc00000u;
+    const int shift=(int16_t)((unsigned)origin[0]*256u+origin[1]);
     for(int side=-1;side<=1;side+=2) for(int offset=320;offset<left+320;offset+=320) {
         const NativeFrontend *tile=native_presentation_tile(p,game,time_us,side*offset);
         if(tile==game) continue;
@@ -56,5 +58,24 @@ void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
             if(dest>=0 && dest<(int)width && (dest<left || dest>=left+320))
                 w->indices[y*width+dest]=tile->indices[y*320+x];
         }
+    }
+    if(!p->hud_valid || !shift || left+shift>=(int)width || left+shift+320<=0) return;
+    /* Original C30764/C309B6 panel and C34560 HUD are clipped after the view
+     * translates them. Draw their complete source owners at origin zero and
+     * apply the translation here, clipping only at the widened screen edge.
+     * Two constant backgrounds encode each original bitplane operation:
+     * f(D) = (D & (f(0) ^ f(15))) ^ f(0). This retains opaque black, masks,
+     * single-plane clears/sets and XOR lines without invented cockpit art. */
+    for(unsigned pass=0;pass<2;++pass) {
+        const NativeFrontend *hud=native_presentation_hud(p,game,pass?15:0);
+        if(hud==game) return;
+        memcpy(w->hud[pass],hud->indices,sizeof w->hud[pass]);
+    }
+    for(unsigned y=0;y<200;++y) for(int x=0;x<320;++x) {
+        const int dest=left+shift+x;
+        if(dest<0 || dest>=(int)width || (dest>=left && dest<left+320)) continue;
+        const unsigned source=y*320+x,target=y*width+dest;
+        w->indices[target]=(uint8_t)((w->indices[target]&(w->hud[0][source]^w->hud[1][source]))^
+            w->hud[0][source]);
     }
 }

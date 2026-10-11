@@ -5,6 +5,8 @@
 #include "render/view.h"
 #include "math/matrix.h"
 #include "game/globals.h"
+#include "cockpit/cockpit.h"
+#include "cockpit/hud.h"
 #include <string.h>
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536 };
@@ -136,6 +138,7 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
     wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
 }
 static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
+    if(!offset) p->hud_valid=0;
     native_storage_bind(&game->storage);
     if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
        !continuous(p->current,game)) {
@@ -160,8 +163,9 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         interpolate_camera(p->previous,p->current,alpha);
     }
     const int drawn=(offset?native_flight_draw_tile(work,offset):
-        native_flight_draw_presentation(work,rd_u16(UPDATE_TICK)))==NATIVE_FLIGHT_COMPLETE;
+        native_flight_draw_presentation(work,rd_u16(UPDATE_TICK),p))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
+        if(!offset) p->hud_valid=1;
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
         work->displayed_page=rd_u16(DRAW_PAGE);
@@ -176,4 +180,35 @@ const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFront
 }
 const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
     return draw(p,game,time_us,offset);
+}
+const NativeFrontend *native_presentation_hud(NativePresentation *p,NativeFrontend *game,unsigned background) {
+    if(!p->hud_valid) return game;
+    NativeFrontend *work=&p->work;
+    memcpy(work,&p->hud_source,sizeof *work);
+    native_storage_bind(&work->storage);native_audio_bind(&work->audio);
+    const uint16_t retained=native_model_retained_result();
+    native_model_retain_result(p->hud_retained);
+    /* C082B8 requests a complete panel/instrument redraw. Retain the source's
+     * vertical slide while removing only its 320-column horizontal clipping.
+     * All redraw flags, instrument caches and audio effects are isolated. */
+    const uint16_t lift=rd_u16(REDRAW_STATE_WORD);
+    const uint32_t rows=rd_u32(REDRAW_STATE_LONG);
+    const int8_t flash=rd_s8(BAR_REDRAWS_E);
+    request_cockpit_redraw();
+    /* draw_indicator_bars tests the decremented flashing counter's parity. Force a redraw
+     * without changing the visible flash phase of an already active lamp. */
+    wr_u8(BAR_REDRAWS_E,(uint8_t)(flash>0?flash:1));
+    wr_u16(REDRAW_STATE_WORD,lift);wr_u32(REDRAW_STATE_LONG,rows);
+    wr_u16(SPAN_ORIGIN,0);wr_u16(SPAN_ORIGIN_Y,0);
+    const gaddr table=rd_u32(PAGE_PLANE_TABLE);
+    for(unsigned plane=0;plane<4;++plane) {
+        const gaddr address=rd_u32(table+4*plane);
+        memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
+    }
+    native_hud_draw(rd_u16(UPDATE_TICK));
+    work->displayed_page=rd_u16(DRAW_PAGE);
+    native_display_read_pixels(work);
+    native_model_retain_result(retained);
+    native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+    return work;
 }

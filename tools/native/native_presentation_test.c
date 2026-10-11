@@ -159,15 +159,96 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
     printf("Widescreen banked demo: %u consecutive-frame/aspect checks; sky stable, centre exact, live state/clock/audio unchanged, zero heap violations\n",checked);
 }
 
+static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
+    NativePresentation *p,NativeWidescreen *wide,int demo) {
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
+    unsigned views[12]={0},first_tick[12]={0},checked=0,asset_pixels=0,last=0;
+    unsigned last_view=255,samples=0;
+    if(demo) native_frontend_start_demo(game);
+    amiga_runtime_memory_lock(1);
+    for(unsigned tick=0;tick<(demo?4500u:7300u);++tick) {
+        if(!demo) {
+            static const unsigned times[]={1800,3000,4100,5000,5400,6100,
+                6300,6350,6400,6450,6500,6550,6600,6650,6700};
+            static const int keys[]={32,50,13,50,49,13,
+                264,262,262,264,260,260,264,258,264};
+            for(unsigned k=0;k<sizeof keys/sizeof *keys;++k) {
+                if(tick==times[k]) native_frontend_event(game,keys[k],1);
+                if(tick==times[k]+10) native_frontend_event(game,keys[k],0);
+            }
+        }
+        native_frontend_tick(game);
+        if(last==p->captures) continue;
+        last=p->captures;
+        const unsigned view=rd_u8(VIEW_MODE);
+        if(view!=last_view) {last_view=view;samples=0;}
+        const int shift=rd_s16(SPAN_ORIGIN_Y);
+        if(view>=12 || (view!=0 && view!=1 && view!=2 && view!=6 && view!=10 && view!=11) ||
+           samples>=3 || (demo && (view!=1 || views[1]>=3)) || (!demo && tick<6300) ||
+           rd_s16(REDRAW_STATE_WORD) || rd_u8(CONTEXT_SELECT)) continue;
+        memcpy(before,game,sizeof *game);
+        if(!views[view]) first_tick[view]=game->ticks;
+        const NativeClockStats clock=native_clock_stats();
+        const uint16_t retained=native_model_retained_result();
+        /* pix/inst5's first panel row is static artwork, before the original
+         * instrument windows. It must continue through the centre boundary
+         * when the recorded view moves it left or right. Read the ADF-loaded
+         * planes directly, independently of the new HUD compositor. */
+        uint8_t panel[320]={0};
+        for(unsigned plane=0;plane<4;++plane) {
+            const gaddr image=rd_u32(rd_u32(0xc30752u+4*plane));
+            for(unsigned x=0;x<320;++x)
+                if(rd_u8(image+x/8)&(0x80u>>(x&7))) panel[x]|=(uint8_t)(1u<<(3-plane));
+        }
+        for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
+            const uint64_t time=p->current_us+(p->current_us-p->previous_us)/2;
+            const NativeFrontend *image=native_presentation_draw(p,game,time);
+            assert(image!=game);
+            uint8_t centre[320*256];memcpy(centre,image->indices,sizeof centre);
+            const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);
+            native_widescreen_draw(wide,p,game,image,time,width);
+            const int left=(int)(width-320)/2;
+            for(unsigned y=0;y<256;++y)
+                assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
+            for(int x=0;shift && x<320;++x) {
+                const int dest=left+shift+x;
+                if(dest<0 || dest>=(int)width || (dest>=left && dest<left+320)) continue;
+                assert(wide->indices[145*width+dest]==panel[x]);
+                ++asset_pixels;
+            }
+            if(!shift || shift>=800 || shift<=-800)
+                for(unsigned y=180;y<256;++y) for(unsigned x=0;x<width;++x)
+                    if((int)x<left || (int)x>=left+320) assert(!wide->indices[y*width+x]);
+            ++checked;
+            assert(!memcmp(before,game,sizeof *game));
+            const NativeClockStats after=native_clock_stats();
+            assert(!memcmp(&clock,&after,sizeof clock));
+            assert(retained==native_model_retained_result());
+            assert(!amiga_runtime_memory_violations());
+        }
+        ++views[view];
+        ++samples;
+    }
+    amiga_runtime_memory_lock(0);
+    fprintf(stderr,"cockpit views 1/2/10/11=%u/%u/%u/%u checks=%u asset pixels=%u\n",
+        views[1],views[2],views[10],views[11],checked,asset_pixels);
+    fprintf(stderr,"first side cockpit PAL ticks=%u/%u/%u/%u\n",
+        first_tick[1],first_tick[2],first_tick[10],first_tick[11]);
+    assert(views[1] && asset_pixels>1000);
+    assert(demo || (views[0] && views[2] && views[6] && views[10] && views[11]));
+    printf("Widescreen cockpit: %u %s view/aspect checks, %u unclipped original asset pixels; centre exact, live state/clock/audio unchanged, zero heap violations\n",checked,demo?"demo":"keypad",asset_pixels);
+}
+
 int main(int argc,char **argv) {
-    assert(argc>=3 && argc<=6);
+    assert(argc>=3 && argc<=7);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
         else if(!strcmp(argv[i],"--cadence")) test_cadence=1;
+        else if(!strcmp(argv[i],"--cockpit")) test_cockpit=test_wide=1;
         else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
     }
     assert(mode==1 || (mode>=3 && mode<=8));
@@ -185,6 +266,11 @@ int main(int argc,char **argv) {
     game->presentation=p;
     game->flight_cadence.enabled=test_cadence;
     native_clock_set_source(NULL,NULL);
+    if(test_cockpit) {
+        check_wide_cockpit(game,before,p,wide,test_demo);
+        native_frontend_close(game);free(wide);free(p);free(before);free(game);
+        return 0;
+    }
     if(test_artifacts) {
         check_wide_artifacts(game,before,p,wide);
         native_frontend_close(game);free(wide);free(p);free(before);free(game);

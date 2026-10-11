@@ -91,6 +91,8 @@ invokes it on a separate complete state copy for each intermediate image.
 
 Startup allocates one `NativePresentation`: two complete pose snapshots and
 one complete renderer work frontend, with embedded plane pages and scratch.
+It also reserves a complete pre-HUD frontend for [shifted cockpit composition](widescreen.md),
+retaining the resolved centre independently of subsequent side tiles.
 The flight owner captures after its original projection/camera tracking step
 and before scene/HUD rendering. This records the angles actually used by the
 original frame. No gameplay allocation, file opening, storage growth

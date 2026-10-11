@@ -45,6 +45,7 @@
 #include "menu/postflight_messages.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static void refresh_child(void *context,enum ContextRefreshChild child);
 typedef struct {
@@ -415,11 +416,18 @@ static int draw_scene(NativeFrontend *game,int offset,int presented) {
 int native_flight_draw_tile(NativeFrontend *game,int offset) {
     return draw_scene(game,offset,1);
 }
-static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
+static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
     if(draw_scene(game,0,presented)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;
+    /* Retain the resolved centre immediately before C0F138. Side cockpit
+     * drawing must start from this state each time, not advance its redraw
+     * counters twice or inherit an off-axis tile's projection. */
+    if(presentation) {
+        memcpy(&presentation->hud_source,game,sizeof presentation->hud_source);
+        presentation->hud_retained=native_model_retained_result();
+    }
     game->completed_input_return=native_hud_draw(saved_tick);
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
@@ -427,10 +435,10 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
-    return draw_body(game,saved_tick,0);
+    return draw_body(game,saved_tick,0,NULL);
 }
-int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick) {
-    return draw_body(game,saved_tick,1);
+int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation) {
+    return draw_body(game,saved_tick,1,presentation);
 }
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;

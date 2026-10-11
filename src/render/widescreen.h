@@ -7,6 +7,7 @@ typedef struct {
     uint8_t indices[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint32_t pixels[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint16_t palette[32];
+    uint8_t hud[2][320*200];
     unsigned width,tiles;
 } NativeWidescreen;
 /* Ratios from original 320:256 through 4:1; zero reports unsupported input. */

@@ -32,8 +32,10 @@ bitplanes, draw streams and data addresses remain in the native renderer.
 The centre image comes from the original isolated presentation body,
 `native_flight_draw_presentation`: view/context setup, world drawing, message/control
 publication, HUD and markers. Widescreen copies all 320 centre columns without
-rescaling them. Menus, instruments and original UI stay centred at their original
-scale. Blank PAL rows and space beside the cockpit panel remain blank.
+rescaling them. Menus remain centred at their original scale. Cockpit panels
+and HUD retain the source's horizontal view translation and vertical slide;
+their visible parts continue into the added columns. Blank PAL rows and space
+outside the original panel artwork remain blank.
 
 Additional world tiles use the same interpolated aircraft/camera snapshot,
 eye position, depth, zoom and vertical field of view. For a tile centred
@@ -67,9 +69,34 @@ They expose rows 1 through the original scene limit, capped at 179; they never
 show stale panel pixels from a copied page. Camera cuts, menus and renderer
 owner exits retain the original centre with blank side columns.
 
+## Shifted cockpit and HUD
+
+The original view table C1BAD4 moves the cockpit in 16-pixel words. Ordinary
+side views translate it by 112 or 224 pixels. C30764/C309B6 panel drawing,
+instrument blits and HUD marks then clip against the original 320 columns.
+Copying that already clipped image into a wider view loses the panel and HUD
+parts which should now be visible beside it.
+
+Presentation retains its resolved centre state just before C0F138's HUD body,
+including the retained model word. Side tiles cannot overwrite that owner.
+For a visible shifted cockpit, two isolated copies run the original complete
+panel/instrument/HUD redraw at horizontal origin zero. They keep the original
+vertical slide and active lamp flash phase. Constant backgrounds 0 and 15
+encode the original per-bitplane operation as
+`f(D) = (D & (f(0) ^ f(15))) ^ f(0)`.
+This preserves opaque black instrument windows, masked artwork, individual
+plane clears/sets and XOR marks. The compositor translates those source pixels
+by the original view offset, writing only added columns within the actual wide
+screen bounds. Every centre pixel remains the original presentation result.
+No cockpit artwork is stretched, mirrored or synthesized.
+
+The layer is rebuilt from the current centre each time; forward views, panels
+entirely outside the wide screen, menus and failed centre renders omit it.
+All HUD counters, caches, control effects and sound requests stay isolated.
+
 ## Allocation and state isolation
 
-Two pose snapshots and the renderer work frontend are allocated before the
+Two pose snapshots, the renderer work frontend and a pre-HUD frontend are allocated before the
 gameplay guard, as with fixed timing. Every tile resets that work frontend from
 the same snapshot, reapplies interpolation, disables observers and restores
 live storage/audio bindings and the retained model word afterward. Renderer
@@ -77,14 +104,16 @@ state changes, scene/control side effects and audio requests stay in the work
 copy. No additional physics, input, PAL callback or PCM tick runs for a tile.
 
 Widescreen reserves a single `NativeWidescreen` buffer up front: 1024x256 palette
-indices, 1024x256 ARGB conversion pixels and a palette. The maximum 1024x256 SDL
+indices, 1024x256 ARGB conversion pixels, a palette and two 320x200 HUD operation
+buffers. The maximum 1024x256 SDL
 texture is also created and warmed before the guard. Changing ratio, resizing
 or moving displays changes the active rectangle and logical size, reusing that
 capacity. The SDL fixed arena and project heap/file guards remain enabled.
 `--memory-report` records snapshot and widescreen storage separately.
 
 Wider views cost additional scene submissions: two side tiles for ordinary
-widescreen through 32:9, four at the 4:1 maximum. The fixed scheduler retains its original bounded
+widescreen through 32:9, four at the 4:1 maximum. A visible shifted cockpit adds
+two HUD submissions without scene or physics updates. The fixed scheduler retains its original bounded
 catch-up and PCM backpressure policy when presentation takes longer.
 
 `--ppm` and frame captures still describe original game state. Use
@@ -103,6 +132,9 @@ The native tests cover:
 - A consecutive-frame banked demo regression at all eight supported width
   cases: the formerly incorrect right-side ground strip stays sky; the centre
   remains exact and complete live state/clock/retained-model and heap checks pass.
+- Shifted cockpit artwork in both keypad directions, forward/external view
+  changes and the recorded demo's side cockpit: compare newly visible panel
+  pixels directly with the original ADF-loaded image planes at all eight widths.
 - Repeated SDL window resizes through every typical ratio under the heap guard,
   using a single startup texture and output buffer.
 - Free Flight and every mission setup: rotating typical ratios while comparing
@@ -142,3 +174,29 @@ PAL ticks. The focused demo-start check passed, both Windows builds were updated
 and no new allocation was added. No full suite was run for this correction.
 This qualifies the reproduced background fault, not every possible visual
 artifact in the added view.
+
+The later cockpit clipping correction used focused checks only. Release passed
+preallocation, calibrated demo camera transitions, banked-side artifacts and
+both new cockpit regressions, plus artifact cleanup. Debug passed both cockpit
+regressions and cleanup. Each configuration checks 216 keypad view/aspect
+compositions and 24 recorded-demo compositions; 14,343 newly exposed static
+panel pixels match the original asset planes. Forward/external changes also
+check for a stale side panel. Complete live state, clock and retained model
+remain unchanged, with zero heap violations.
+
+Before/after direct-demo captures at PAL tick 3360, fixed timing and 120 Hz
+presentation reproduce the lost left fuel gauge/HUD edge at 16:9 and 32:9.
+The old executable fails all 68/112 exposed panel-row pixels respectively;
+the corrected image matches the source artwork. Inspected images restore the
+missing instrument and frame portions. Complete RAM, original final pixels,
+PCM and gameplay counters match the previous executable exactly, and the
+centre crops are identical. Both Windows configurations and the Release launch
+copy were updated. The extra frontend and 128,000 HUD bytes are reserved at
+startup; no full suite was run for this correction.
+
+A real hidden SDL/Direct3D window ran 3400 PAL ticks (68 seconds) at 32:9,
+through the recorded side-cockpit transition. Automatic monitor pacing produced
+8161 presentations at the desktop's 120 Hz. SDL gameplay pool requests,
+failures and project heap violations were all zero. Presentation storage is
+5,073,696 bytes and widescreen storage is 1,438,792 bytes on this MSVC build;
+the texture and PCM capacities remain unchanged.

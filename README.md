@@ -49,6 +49,8 @@ Normal play needs no timing configuration. See
 Window play defaults to the aspect ratio of the monitor containing the window,
 and follows it when moved between monitors. Flight views show additional scenery
 at the sides while the original centre view, cockpit and menus keep their scale.
+When a view turns the cockpit sideways, its panel and HUD continue into the
+added columns instead of being clipped at the old 320-pixel boundary.
 Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
 the window dimensions, or `--aspect original` for the original 320x256 output.
 Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
