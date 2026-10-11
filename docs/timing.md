@@ -34,6 +34,15 @@ play also budgets when the next complete flight update may start, using
 controls, AI, weapons and recorded input share the same update cadence.
 Neither an additional image nor its render rate advances those owners.
 
+Each isolated image republishes the original record/observer grid origin and
+template selectors through C1C63E's key-publication suffix, then rebuilds the
+three source scenery packs and sorts all lists for its camera. The snapshot's
+endpoint keys and placement caches cannot qualify a delayed, interpolated pose
+on the other side of a grid boundary. This regeneration uses existing work
+storage and does not execute record motion, recorder/input or camera tracking.
+The return-flight regression at PAL tick 7232 checks exact endpoint image
+continuity and intermediate 120 Hz images at four aspect widths.
+
 The disk table at C2502E has a 67 ms entry at index 15. The original timer
 also uses the UPDATE_TICK phase divisor and its eight-update clock latch;
 it is not a single constant frame delay to remove. The PAL diagnostic

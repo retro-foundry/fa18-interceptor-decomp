@@ -159,6 +159,22 @@ static unsigned visibility_cache(NativePresentation *p,NativeFrontend *game,
     assert(!different);
     return rejected;
 }
+static void view_keys(NativePresentation *p,NativeFrontend *game) {
+    native_storage_bind(&p->work.storage);
+    uint32_t x,z;
+    if(rd_u8(CONTEXT_SELECT)) {
+        x=rd_u32(SELECTOR_ORIGIN)&0x1fffffffu;
+        z=rd_u32(SELECTOR_ORIGIN_THIRD)&0x1fffffffu;
+    } else {
+        const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        x=rd_u32(r+20);z=rd_u32(r+28);
+    }
+    assert(rd_u16(GRID_ORIGIN_X)==(uint16_t)(x>>22));
+    assert(rd_u16(GRID_ORIGIN_Z)==(uint16_t)(z>>22));
+    assert(rd_u8(0xc45850u)==(3u-((x>>22)&3u))+4u*(3u-((z>>22)&3u)));
+    assert(rd_u8(0xc45851u)==(3u-((x>>20)&3u))+4u*(3u-((z>>20)&3u)));
+    native_storage_bind(&game->storage);
+}
 int main(int argc,char **argv) {
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g),*before=calloc(1,sizeof *before),*seed=calloc(1,sizeof *seed);
@@ -198,6 +214,7 @@ int main(int argc,char **argv) {
             native_extended_draw(w,p,g,image,time,widths[i]);
             assert(w->world_passes==1 && w->tiles==0);
             assert(!native_canvas_current());
+            view_keys(p,g);
             for(unsigned y=0;y<256;++y) {
                 const unsigned shared=(w->width-500)/2;
                 if(!i) memcpy(picture+y*500,w->indices+y*w->width+shared,500);

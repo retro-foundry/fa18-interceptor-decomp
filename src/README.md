@@ -37,6 +37,9 @@ one continuous host image plane. `render/canvas.c` shares its projection and
 bounded raster with original model/grid polygons, lines, points and circles.
 The isolated source map owner still runs for its state and carried results;
 subsequent scenery writes directly to the final canvas without world tiles.
+Isolated draws republish the original grid/template keys for their interpolated
+pose, rebuild source scenery packs and sort all lists for the same camera;
+simulation-endpoint placement caches cannot qualify an earlier image pose.
 Scratch, terrain, output and overlay storage are reserved before gameplay.
 `render/widescreen.c` retains the previous horizontal-only compositor and
 matrix shear helpers. Pixel aspect comes from the loaded cockpit BMHD header.

@@ -105,3 +105,9 @@ void run_record_update_stage(const UpdateStageHooks *hooks) {
     while(!advance_record_update_stage(&frame,hooks))
         frame.result=hooks->consume(hooks->context,frame.child);
 }
+void publish_resolved_view_keys(void) {
+    RecordUpdateStageFrame frame={0};
+    const UpdateStageHooks hooks={0};
+    frame.phase=rd_u8(CONTEXT_SELECT)?RECORD_STAGE_AFTER_ORIGIN:RECORD_STAGE_AFTER_RECORDS;
+    if(!advance_record_update_stage(&frame,&hooks)) abort();
+}

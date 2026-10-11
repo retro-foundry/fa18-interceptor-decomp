@@ -83,6 +83,25 @@ the extended policy changes only the skip after a cached negative draw result.
 All writes remain in the existing isolated work frontend. This adds no storage
 or allocation and does not advance the live countdown or game clock.
 
+Interpolation must also republish C1C63E's grid origin and quarter-cell template
+selectors from the rendered record/observer. A snapshot's keys qualify its
+simulation endpoint; using them with a pose across a cell boundary translates
+scenery by an entire cell. Presentation now reuses the original key-publication
+suffix without running motion or camera tracking, requests all three source
+template packs ($0B), and sorts every placement list for that image. Rebuilding
+the packs also prevents endpoint distance/visibility caches and refresh phases
+from selecting different scenery for the same pose. This applies to isolated
+centre/HUD, terrain and canvas draws, with original projection/raster owners
+retained for original-resolution images. Live updates remain unchanged.
+
+`fa18_native_presentation_temporal` covers the recorded return flight at PAL
+ticks 7225/7232. Before this correction, reusing the previous endpoint from the
+next snapshot changed 33,400 world pixels at 16:9, substituting nearby city
+geometry for the bridge. The same endpoint now produces identical world images
+at widths 500, 658, 1002 and 1126. Another 576 actual 120 Hz image/aspect cases
+check that grid keys follow the interpolated records and that live state,
+clock, audio and retained model output remain unchanged. All storage is upfront.
+
 The continuous horizon uses the canonical matrix's inverse world-up row,
 original sky/ground palette indices and condition flag. The previous
 horizontal-only compositor and its matrix shear helpers remain available for
