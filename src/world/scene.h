@@ -7,4 +7,6 @@ uint32_t native_scene_project(void);
 /* Presentation uses captured camera angles; do not advance the live tracker. */
 uint32_t native_scene_project_resolved(void);
 int native_scene_draw(NativeFrontend *game,int off_axis);
+/* Isolated world tile: use all 180 original scene rows, with no panel. */
+int native_scene_draw_full(NativeFrontend *game);
 #endif

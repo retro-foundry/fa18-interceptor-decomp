@@ -10,6 +10,8 @@
 #include "game/clock.h"
 #include "render/presentation.h"
 #include "render/widescreen.h"
+#include "render/extended.h"
+#include "cockpit/cockpit_assets.h"
 #include "render/model.h"
 #include "platform/runtime_memory.h"
 
@@ -119,10 +121,11 @@ static void check_transitions(NativeFrontend *game,NativeFrontend *before,Native
 }
 
 static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
-    NativePresentation *p,NativeWidescreen *wide) {
+    NativePresentation *p,NativeWidescreen *wide,int vertical) {
     static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
     native_frontend_start_demo(game);
     unsigned checked=0;
+    unsigned px,py;assert(native_cockpit_pixel_aspect(&px,&py));
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<1002;++tick) {
         native_frontend_tick(game);
@@ -135,11 +138,13 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
             const NativeFrontend *image=native_presentation_draw(p,game,time_us);
             assert(image!=game);
             uint8_t centre[320*256];memcpy(centre,image->indices,sizeof centre);
-            const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);
-            native_widescreen_draw(wide,p,game,image,time_us,width);
+            const unsigned width=vertical?native_extended_width(ratios[i][0],ratios[i][1],px,py):
+                native_widescreen_width(ratios[i][0],ratios[i][1]);
+            if(vertical) native_extended_draw(wide,p,game,image,time_us,width);
+            else native_widescreen_draw(wide,p,game,image,time_us,width);
             assert(wide->tiles>=2);
             const unsigned left=(width-320)/2;
-            for(unsigned y=0;y<256;++y)
+            for(unsigned y=0;!vertical && y<256;++y)
                 assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
             /* The disk demo's banked view at this boundary has sky at the
              * right edge, with no objects in the top outer strip. Previously
@@ -156,14 +161,15 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
     }
     amiga_runtime_memory_lock(0);
     assert(checked==40);
-    printf("Widescreen banked demo: %u consecutive-frame/aspect checks; sky stable, centre exact, live state/clock/audio unchanged, zero heap violations\n",checked);
+    printf("%s banked demo: %u consecutive-frame/aspect checks; sky stable, live state/clock/audio unchanged, zero heap violations\n",vertical?"Full-height":"Widescreen",checked);
 }
 
 static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
-    NativePresentation *p,NativeWidescreen *wide,int demo) {
+    NativePresentation *p,NativeWidescreen *wide,int demo,int vertical) {
     static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
     unsigned views[12]={0},first_tick[12]={0},checked=0,asset_pixels=0,last=0;
     unsigned last_view=255,samples=0;
+    unsigned px,py;assert(native_cockpit_pixel_aspect(&px,&py));
     if(demo) native_frontend_start_demo(game);
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<(demo?4500u:7300u);++tick) {
@@ -205,20 +211,37 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
             const NativeFrontend *image=native_presentation_draw(p,game,time);
             assert(image!=game);
             uint8_t centre[320*256];memcpy(centre,image->indices,sizeof centre);
-            const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);
-            native_widescreen_draw(wide,p,game,image,time,width);
+            const unsigned width=vertical?native_extended_width(ratios[i][0],ratios[i][1],px,py):
+                native_widescreen_width(ratios[i][0],ratios[i][1]);
+            if(vertical) native_extended_draw(wide,p,game,image,time,width);
+            else native_widescreen_draw(wide,p,game,image,time,width);
             const int left=(int)(width-320)/2;
-            for(unsigned y=0;y<256;++y)
+            for(unsigned y=0;!vertical && y<256;++y)
                 assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
             for(int x=0;shift && x<320;++x) {
                 const int dest=left+shift+x;
-                if(dest<0 || dest>=(int)width || (dest>=left && dest<left+320)) continue;
-                assert(wide->indices[145*width+dest]==panel[x]);
+                if(dest<0 || dest>=(int)width || (!vertical && dest>=left && dest<left+320)) continue;
+                assert(wide->indices[(145+(vertical?NATIVE_VERTICAL_EXTRA:0))*width+dest]==panel[x]);
                 ++asset_pixels;
             }
-            if(!shift || shift>=800 || shift<=-800)
+            if(!vertical && (!shift || shift>=800 || shift<=-800))
                 for(unsigned y=180;y<256;++y) for(unsigned x=0;x<width;++x)
                     if((int)x<left || (int)x>=left+320) assert(!wide->indices[y*width+x]);
+            if(vertical) {
+                unsigned top=0,bottom=0;
+                for(unsigned x=0;x<width;++x) {
+                    top+=wide->indices[x]!=0;
+                    bottom+=wide->indices[255*width+x]!=0;
+                }
+                assert(wide->tiles>=6 && top>width/2);
+                if(view==6) assert(wide->tiles>=9 && bottom>width/2);
+                /* HUD colour 10 comes from the original source drawing. Keep
+                 * every visible central cue after translating the image plane,
+                 * including targets that canonical panning would clip away. */
+                for(unsigned y=1;y<144;++y) for(unsigned x=0;x<320;++x)
+                    if(centre[y*320+x]==10)
+                        assert(wide->indices[(y+NATIVE_VERTICAL_EXTRA)*width+left+x]==10);
+            }
             ++checked;
             assert(!memcmp(before,game,sizeof *game));
             const NativeClockStats after=native_clock_stats();
@@ -236,19 +259,20 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
         first_tick[1],first_tick[2],first_tick[10],first_tick[11]);
     assert(views[1] && asset_pixels>1000);
     assert(demo || (views[0] && views[2] && views[6] && views[10] && views[11]));
-    printf("Widescreen cockpit: %u %s view/aspect checks, %u unclipped original asset pixels; centre exact, live state/clock/audio unchanged, zero heap violations\n",checked,demo?"demo":"keypad",asset_pixels);
+    printf("%s cockpit: %u %s view/aspect checks, %u original asset pixels; live state/clock/audio unchanged, zero heap violations\n",vertical?"Full-height":"Widescreen",checked,demo?"demo":"keypad",asset_pixels);
 }
 
 int main(int argc,char **argv) {
-    assert(argc>=3 && argc<=7);
+    assert(argc>=3 && argc<=8);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0,test_vertical=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
         else if(!strcmp(argv[i],"--cadence")) test_cadence=1;
         else if(!strcmp(argv[i],"--cockpit")) test_cockpit=test_wide=1;
+        else if(!strcmp(argv[i],"--vertical")) test_vertical=test_cockpit=test_wide=1;
         else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
     }
     assert(mode==1 || (mode>=3 && mode<=8));
@@ -266,13 +290,13 @@ int main(int argc,char **argv) {
     game->presentation=p;
     game->flight_cadence.enabled=test_cadence;
     native_clock_set_source(NULL,NULL);
-    if(test_cockpit) {
-        check_wide_cockpit(game,before,p,wide,test_demo);
+    if(test_cockpit && !test_artifacts) {
+        check_wide_cockpit(game,before,p,wide,test_demo,test_vertical);
         native_frontend_close(game);free(wide);free(p);free(before);free(game);
         return 0;
     }
     if(test_artifacts) {
-        check_wide_artifacts(game,before,p,wide);
+        check_wide_artifacts(game,before,p,wide,test_vertical);
         native_frontend_close(game);free(wide);free(p);free(before);free(game);
         return 0;
     }

@@ -55,23 +55,29 @@ def main():
 
         baseline = run('original', 'original')
         assert baseline[0]['hud_frames'] > 100
+        extended_base = run('vertical-base', '5:4')
+        assert extended_base[:2] == baseline[:2]
+        base_left = (extended_base[2] - 320) // 2
+        base_centre = b''.join(extended_base[3][(y * extended_base[2] + base_left) * 3:
+                                                (y * extended_base[2] + base_left + 320) * 3]
+                               for y in range(256))
         for ratio in RATIOS:
             result = run(ratio.replace(':', '-'), ratio)
             assert result[:2] == baseline[:2], ratio
             n, d = map(int, ratio.split(':'))
-            expected = ((256 * n + d) // (2 * d)) * 2
+            expected = ((256 * 11 * n + 10 * d) // (20 * d)) * 2
             assert result[2] == expected, ratio
             left = (expected - 320) // 2
             centre = b''.join(result[3][(y * expected + left) * 3:(y * expected + left + 320) * 3]
                               for y in range(256))
-            assert centre == baseline[3], ratio
+            assert centre == base_centre, ratio
         for ratio in ('16:9', '32:9'):
             assert run('fast-' + ratio.replace(':', '-'), ratio, 144)[:2] == baseline[:2]
         # Dummy display desktop is 1024:768. Default must select the screen,
         # independently of the initial window or its old 320:256 surface.
         default = run('default-screen', None, window=True)
         screen = run('screen', 'screen', window=True)
-        assert default[2:] == screen[2:] and default[2] == 342
+        assert default[2:] == screen[2:] and default[2] == 376
         for ratio in ('auto', 'original', *RATIOS):
             run('window-' + ratio.replace(':', '-'), ratio, 144, True)
         for invalid in ('16:0', '9:16', '5:1', '16:9junk', 'screen', 'auto'):
@@ -79,7 +85,7 @@ def main():
                                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=10)
             assert result.returncode != 0, invalid
     print('All typical ratios: full RAM, native pixels, PCM and counters identical; '
-          'centre presentation exact; 30/144 Hz and SDL screen/auto paths pass; zero heap violations')
+          'full-height centre consistent; 10:11 pixels, 30/144 Hz and SDL screen/auto paths pass; zero heap violations')
 
 
 if __name__ == '__main__':

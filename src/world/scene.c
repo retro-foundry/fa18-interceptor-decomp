@@ -64,7 +64,7 @@ static void grid_triangle(void *context) {(void)context;draw_polygon();}
 static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
     (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
 }
-typedef struct { NativeFrontend *game;int off_axis; } SceneDraw;
+typedef struct { NativeFrontend *game;int off_axis,full_height; } SceneDraw;
 static int tile_background(int wide,void *context) {
     (void)context;return prepare_display_records_tile(wide);
 }
@@ -76,7 +76,10 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     const FollowupPlacementHooks followups={followup,NULL,game};
     UpdateSequenceResult result={0,0};
     switch(child) {
-    case UPDATE_COCKPIT_SLIDE: step_cockpit_slide(); break;
+    case UPDATE_COCKPIT_SLIDE:
+        step_cockpit_slide();
+        if(draw->full_height) wr_u16(LINE_LAST_ROW,179);
+        break;
     case UPDATE_LIST_RESET: reset_list(); break;
     case UPDATE_BUFFERS: {
         const UpdateSequenceHooks hooks={scene_child,NULL,draw};
@@ -120,7 +123,12 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     return result;
 }
 int native_scene_draw(NativeFrontend *game,int off_axis) {
-    SceneDraw draw={game,off_axis};
+    SceneDraw draw={game,off_axis,0};
+    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    return run_game_scene_sequence(&hooks);
+}
+int native_scene_draw_full(NativeFrontend *game) {
+    SceneDraw draw={game,1,1};
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     return run_game_scene_sequence(&hooks);
 }

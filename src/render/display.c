@@ -71,10 +71,17 @@ int native_display_resume(NativeFrontend *game) {
     return 1;
 }
 void native_display_read_pixels(NativeFrontend *game) {
+    const NativePixelRegion full={0,0,320,256};
+    native_display_read_region(game,&full);
+}
+void native_display_read_region(NativeFrontend *game,const NativePixelRegion *region) {
+    if(region->x>320 || region->width>320-region->x ||
+       region->y>256 || region->height>256-region->y) abort();
     gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
     gaddr planes[4];
     for(unsigned p=0;p<4;++p) planes[p]=rd_u32(table+4*p);
-    for(unsigned y=0;y<256;++y) for(unsigned x=0;x<320;++x) {
+    for(unsigned y=region->y;y<region->y+region->height;++y)
+        for(unsigned x=region->x;x<region->x+region->width;++x) {
         uint8_t index=0;
         /* The source bitmap has 200 rows; the host PAL surface has 256.
          * Rows below the bitmap must not read into the next stored plane. */

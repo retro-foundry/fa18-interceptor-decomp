@@ -70,3 +70,7 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity) {
     gaddr mask=reserve(&cursor,bytes);
     native_cockpit_prepare(workspace,mask);return 1;
 }
+int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
+    *x=rd_u8(INSTRUMENT_HEADER+14);*y=rd_u8(INSTRUMENT_HEADER+15);
+    return *x && *y;
+}

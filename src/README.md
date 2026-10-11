@@ -27,11 +27,14 @@ frontend and the existing `audio/sound.c` sequence routines.
 
 Window play schedules the original PAL owners through `platform/fixed_step.h`
 and draws independent interpolated images through `render/presentation.c`.
-Its three complete state buffers are allocated at startup. The original
+Its four complete state buffers are allocated at startup. The original
 scene/control/HUD body also writes game state, so extra presentation calls
 operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
-`render/widescreen.c` composes the original centre and off-axis world tiles
-from that same isolated pose. Its fixed output/conversion buffer and the
+`render/extended.c` composes off-axis world tiles and the original cockpit/HUD
+from that same isolated pose, exposing horizontal and vertical scenery.
+`render/widescreen.c` retains the previous horizontal-only compositor and
+matrix shear helpers. Pixel aspect comes from the loaded cockpit BMHD header.
+Their fixed output/conversion buffer and the
 maximum SDL texture are reserved at startup; monitor/window aspect changes
 reuse them. See [widescreen policy](../docs/widescreen.md).
 

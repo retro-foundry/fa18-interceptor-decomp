@@ -8,13 +8,20 @@ unsigned native_widescreen_width(unsigned n,unsigned d) {
     return (unsigned)(((uint64_t)256*n+d)/(2u*(uint64_t)d))*2;
 }
 void native_widescreen_shift_view(int offset) {
+    native_widescreen_shift_view_2d(offset,0);
+}
+void native_widescreen_shift_view_2d(int x,int y) {
     /* Mirrored projection is 159 - 160*x/z. A tile whose centre is
      * offset pixels to the right sees x' = x + offset*z/160. Integer
      * coefficients preserve zoom, eye position, Y and depth. */
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
-    for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k)
+    for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k) {
         wr_s16(matrices[m]+2*k,(int16_t)(rd_s16(matrices[m]+2*k)+
-            offset/160*rd_s16(matrices[m]+12+2*k)));
+            x/160*rd_s16(matrices[m]+12+2*k)));
+        /* C2EC90/C246A0 mirror Y with a 90-pixel focal length. */
+        wr_s16(matrices[m]+6+2*k,(int16_t)(rd_s16(matrices[m]+6+2*k)+
+            y/90*rd_s16(matrices[m]+12+2*k)));
+    }
 }
 int native_widescreen_ratio(const char *text,unsigned *n,unsigned *d) {
     unsigned values[2]={0,0};

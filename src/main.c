@@ -8,6 +8,8 @@
 #include "platform/fixed_step.h"
 #include "render/presentation.h"
 #include "render/widescreen.h"
+#include "render/extended.h"
+#include "cockpit/cockpit_assets.h"
 #include "diagnostics/replay.h"
 #include "diagnostics/frame_capture.h"
 #include "diagnostics/flight_trace.h"
@@ -120,6 +122,7 @@ int main(int argc,char **argv) {
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
     size_t presentation_bytes=0,widescreen_bytes=0;
     unsigned aspect_n=0,aspect_d=0,view_width=320,texture_width=320;int aspect_auto=0,aspect_screen=0;
+    unsigned pixel_x=1,pixel_y=1,physical_height=256;int extended_view=0;
     const char *wave=NULL;AmigaPcmOutput audio_output={0};int16_t samples[960*2];
     unsigned audio_rate=48000;
     const char *frame_times=NULL;FILE *timing=NULL;int hidden=0,recorded_input_only=0;
@@ -197,14 +200,13 @@ int main(int argc,char **argv) {
     }
     if(headless && !frames) { fputs("Headless runs require --frames N\n",stderr); goto done; }
     if(!aspect) aspect=headless?"original":"screen";
+    extended_view=strcmp(aspect,"original")!=0;
     aspect_auto=!strcmp(aspect,"auto");
     aspect_screen=!strcmp(aspect,"screen");
     if(strcmp(aspect,"original") && !aspect_auto && !aspect_screen && !native_widescreen_ratio(aspect,&aspect_n,&aspect_d)) {
         fputs("Aspect must be original, screen, auto, or W:H between 5:4 and 4:1\n",stderr);goto done;
     }
     if((aspect_auto || aspect_screen) && headless) {fputs("Headless aspect requires an explicit W:H ratio\n",stderr);goto done;}
-    if(aspect_n) view_width=native_widescreen_width(aspect_n,aspect_d);
-    if(aspect_auto) view_width=native_widescreen_width(16,9);
     if(strcmp(aspect,"original")) texture_width=NATIVE_WIDE_MAX_WIDTH;
     if(texture_width>320 || presentation_ppm) {
         wide=calloc(1,sizeof *wide);
@@ -284,6 +286,15 @@ int main(int argc,char **argv) {
         if(read_error || close_error) {fputs("Cannot finish reading replay\n",stderr);goto done;}
     }
     if(!game || !native_frontend_open(game,adf,save_dir,error,sizeof error)) { fprintf(stderr,"%s\n",game?error:"Allocation failed"); goto done; }
+    if(extended_view) {
+        if(!native_cockpit_pixel_aspect(&pixel_x,&pixel_y) ||
+           !native_extended_width(4,1,pixel_x,pixel_y)) {
+            fputs("Original cockpit BMHD pixel aspect exceeds reserved display capacity\n",stderr);goto done;
+        }
+        physical_height=(NATIVE_WIDE_HEIGHT*pixel_y+pixel_x-1)/pixel_x;
+        if(aspect_n) view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
+        if(aspect_auto) view_width=native_extended_width(16,9,pixel_x,pixel_y);
+    }
     if(!native_pcm_filter_begin(&game->audio.output_filter,audio_rate)) {
         fputs("Cannot configure native A500 PCM output filter\n",stderr);goto done;
     }
@@ -307,23 +318,22 @@ int main(int argc,char **argv) {
     }
     if(!headless) {
         SDL_SetMainReady(); if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)) goto sdl_error;
-        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)view_width*3,768,
+        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)view_width*3,(int)physical_height*3,
             SDL_WINDOW_RESIZABLE|(hidden?SDL_WINDOW_HIDDEN:0));
         if(!window) goto sdl_error;
         if(aspect_screen) {
             const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
             if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
-            view_width=native_widescreen_width((unsigned)mode.w,(unsigned)mode.h);
-            if(!view_width) view_width=(uint64_t)(unsigned)mode.w>4u*(uint64_t)(unsigned)mode.h?NATIVE_WIDE_MAX_WIDTH:320;
+            view_width=native_extended_width((unsigned)mode.w,(unsigned)mode.h,pixel_x,pixel_y);
             int scale=3;
-            while(scale>1 && ((int)view_width*scale>mode.w*3/4 || 256*scale>mode.h*3/4)) --scale;
-            SDL_SetWindowSize(window,(int)view_width*scale,256*scale);
+            while(scale>1 && ((int)view_width*scale>mode.w*3/4 || (int)physical_height*scale>mode.h*3/4)) --scale;
+            SDL_SetWindowSize(window,(int)view_width*scale,(int)physical_height*scale);
             SDL_SetWindowPosition(window,SDL_WINDOWPOS_CENTERED_DISPLAY(display),SDL_WINDOWPOS_CENTERED_DISPLAY(display));
         }
         renderer=SDL_CreateRenderer(window,-1,0); if(!renderer) goto sdl_error;
         if(SDL_GetRendererInfo(renderer,&renderer_info)) goto sdl_error;
         if(auto_render_hz && !monitor_render_rate(window,&render_hz)) goto sdl_error;
-        if(SDL_RenderSetLogicalSize(renderer,(int)view_width,256)) goto sdl_error;
+        if(SDL_RenderSetLogicalSize(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y))) goto sdl_error;
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,(int)texture_width,256); if(!texture) goto sdl_error;
     }
     if(fixed_timing || wide) {
@@ -433,15 +443,15 @@ int main(int argc,char **argv) {
             if(aspect_auto) {
                 int output_w,output_h;
                 if(SDL_GetRendererOutputSize(renderer,&output_w,&output_h)) goto sdl_error;
-                const unsigned resized=output_w>0 && output_h>0?native_widescreen_width((unsigned)output_w,(unsigned)output_h):0;
-                view_width=resized?resized:((uint64_t)(unsigned)output_w>4u*(uint64_t)(unsigned)output_h?NATIVE_WIDE_MAX_WIDTH:320);
+                const unsigned resized=output_w>0 && output_h>0?native_extended_width((unsigned)output_w,(unsigned)output_h,pixel_x,pixel_y):0;
+                if(resized) view_width=resized;
             } else if(aspect_screen) {
                 const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
                 if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
-                const unsigned resized=native_widescreen_width((unsigned)mode.w,(unsigned)mode.h);
-                view_width=resized?resized:((uint64_t)(unsigned)mode.w>4u*(uint64_t)(unsigned)mode.h?NATIVE_WIDE_MAX_WIDTH:320);
+                view_width=native_extended_width((unsigned)mode.w,(unsigned)mode.h,pixel_x,pixel_y);
             }
-            native_widescreen_draw(wide,presentation,game,image,simulation_us,view_width);
+            if(extended_view) native_extended_draw(wide,presentation,game,image,simulation_us,view_width);
+            else native_widescreen_draw(wide,presentation,game,image,simulation_us,view_width);
         }
         if(timing) times[4]=times[5]=times[6]=SDL_GetPerformanceCounter();
         if(!headless) {
@@ -451,7 +461,7 @@ int main(int argc,char **argv) {
             for(unsigned i=0;i<view_width*256;++i) { uint16_t c=palette[indices[i]]; output[i]=0xff000000u|(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u); }
             if(timing) times[5]=SDL_GetPerformanceCounter();
             const SDL_Rect source={0,0,(int)view_width,256};
-            if(SDL_RenderSetLogicalSize(renderer,(int)view_width,256) ||
+            if(SDL_RenderSetLogicalSize(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y)) ||
                SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
                SDL_RenderClear(renderer) || SDL_RenderCopy(renderer,texture,&source,NULL)) goto sdl_error;
             SDL_RenderPresent(renderer);presented=1;

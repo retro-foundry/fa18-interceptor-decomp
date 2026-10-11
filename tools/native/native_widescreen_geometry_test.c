@@ -4,7 +4,10 @@
 #include <assert.h>
 #include <stdlib.h>
 #include <stdio.h>
+#include <string.h>
 #include "render/widescreen.h"
+#include "render/extended.h"
+#include "render/display.h"
 #include "render/projection.h"
 #include "render/view_transform.h"
 #include "render/display_records.h"
@@ -38,6 +41,25 @@ static void banked_background(void) {
         assert(rd_u8(DISPLAY_SELECTION_FLAG)==(roll*offset<0));
     }
 }
+static void bounded_decode(NativeFrontend *game) {
+    uint8_t full[320*256];
+    for(unsigned p=0;p<4;++p) {
+        const gaddr plane=0xc60000u+p*0x2000u;
+        wr_u32(PAGE0_PLANE_TABLE+4*p,plane);
+        for(unsigned y=0;y<200;++y) for(unsigned x=0;x<40;++x)
+            wr_u8(plane+y*40+x,(uint8_t)(y+3*x+17*p));
+    }
+    native_display_read_pixels(game);memcpy(full,game->indices,sizeof full);
+    const NativePixelRegion regions[]={{13,34,90,57},{0,199,320,57},{319,179,1,1}};
+    for(unsigned i=0;i<sizeof regions/sizeof *regions;++i) {
+        const NativePixelRegion *r=&regions[i];
+        memset(game->indices,0xcc,sizeof game->indices);
+        native_display_read_region(game,r);
+        for(unsigned y=0;y<256;++y) for(unsigned x=0;x<320;++x)
+            assert(game->indices[y*320+x]==(x>=r->x && x<r->x+r->width &&
+                y>=r->y && y<r->y+r->height?full[y*320+x]:0xcc));
+    }
+}
 int main(void) {
     assert(amiga_sdl_memory_install());
     NativeFrontend *game=calloc(1,sizeof *game);
@@ -50,7 +72,21 @@ int main(void) {
     assert(!SDL_UpdateTexture(texture,NULL,wide->pixels,NATIVE_WIDE_MAX_WIDTH*4));
     assert(!SDL_RenderCopy(renderer,texture,NULL,NULL));assert(!SDL_RenderFlush(renderer));SDL_PollEvent(NULL);
     amiga_runtime_memory_lock(1);
+    bounded_decode(game);
+    assert(native_extended_width(16,9,10,11)==500);
+    assert(native_extended_width(32,9,10,11)==1002);
+    assert(native_extended_width(4,1,10,11)==1126);
+    assert(!native_extended_width(16,9,0,11));
     banked_background();
+    for(int y=-90;y<=90;y+=90) for(int x=-320;x<=320;x+=320) {
+        identity();native_widescreen_shift_view_2d(x,y);
+        const int16_t point[]={(int16_t)(-x/160*256+64),(int16_t)(-y/90*256+64),256};
+        int32_t view[3];rotate_by_view_matrix(point,view);
+        assert(view[0]==64 && view[1]==64 && view[2]==256);
+        assert(project_view_point((int16_t)view[0],(int16_t)view[1],(int16_t)view[2]));
+        assert(abs(rd_s16(PROJECTED_PAIR)+x-(159-160*point[0]/point[2]))<=1);
+        assert(abs(rd_s16(PROJECTED_PAIR+2)+y-(90-90*point[1]/point[2]))<=1);
+    }
     for(int offset=-640;offset<=640;offset+=320) {
         identity();native_widescreen_shift_view(offset);
         for(int local=-200;local<=200;local+=50) {
@@ -79,6 +115,20 @@ int main(void) {
         assert(!SDL_UpdateTexture(texture,&source,wide->pixels,(int)width*4));
         assert(!SDL_RenderClear(renderer));assert(!SDL_RenderCopy(renderer,texture,&source,NULL));SDL_RenderPresent(renderer);
         SDL_Event event;while(SDL_PollEvent(&event)) {}
+        assert(!amiga_runtime_memory_violations() && !amiga_sdl_memory_stats().failures);
+        /* The host changes pixel shape without altering the source raster.
+         * Check the actual SDL viewport, with the bitmap using the full height. */
+        const unsigned full_width=native_extended_width(ratios[i][0],ratios[i][1],10,11);
+        SDL_SetWindowSize(window,(int)full_width*2,256*11/5);
+        assert(!SDL_RenderSetLogicalSize(renderer,(int)full_width*10,256*11));
+        int logical_w,logical_h;SDL_RenderGetLogicalSize(renderer,&logical_w,&logical_h);
+        assert(logical_w==(int)full_width*10 && logical_h==256*11);
+        SDL_Rect viewport;SDL_RenderGetViewport(renderer,&viewport);
+        float sx,sy;SDL_RenderGetScale(renderer,&sx,&sy);
+        assert(abs((int)(viewport.h*sy)-256*11/5)<=1);
+        const SDL_Rect full={0,0,(int)full_width,256};
+        assert(!SDL_UpdateTexture(texture,&full,wide->pixels,(int)full_width*4));
+        assert(!SDL_RenderCopy(renderer,texture,&full,NULL));SDL_RenderPresent(renderer);
         assert(!amiga_runtime_memory_violations() && !amiga_sdl_memory_stats().failures);
     }
     amiga_runtime_memory_lock(0);

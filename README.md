@@ -48,12 +48,16 @@ Normal play needs no timing configuration. See
 
 Window play defaults to the aspect ratio of the monitor containing the window,
 and follows it when moved between monitors. Flight views show additional scenery
-at the sides while the original centre view, cockpit and menus keep their scale.
+at the sides and above, using the full display height. External views also expose
+scenery below. The original artwork's 10:11 pixel aspect controls display scaling;
+the cockpit stays anchored at the bottom and menus remain centred.
 When a view turns the cockpit sideways, its panel and HUD continue into the
 added columns instead of being clipped at the old 320-pixel boundary.
 Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
 the window dimensions, or `--aspect original` for the original 320x256 output.
 Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
+The game retains its original 320x200 bitmaps and Amiga drawing routines;
+the expanded view is composed separately by the host renderer.
 All widescreen output and SDL texture capacity are reserved at startup.
 Headless runs default to the original aspect; `--presentation-ppm PATH` captures
 the displayed image separately from the original-state `--ppm` diagnostic.
