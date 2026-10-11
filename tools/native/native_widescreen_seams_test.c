@@ -128,6 +128,37 @@ static void model_primitives(NativeWidescreen *w) {
     assert(!memcmp(line,w->indices+145*1002+251,500));
     native_canvas_bind(NULL);
 }
+static unsigned visibility_cache(NativePresentation *p,NativeFrontend *game,
+    NativeFrontend *saved,NativeWidescreen *w,uint8_t *image,uint64_t time) {
+    w->width=500;
+    assert(native_presentation_canvas(p,game,time,w)!=game);
+    memcpy(image,w->indices,500*256);
+    memcpy(saved,p->current,sizeof *saved);
+    native_storage_bind(&p->current->storage);
+    unsigned rejected=0;
+    /* The original primary/alternate lists cache a draw rejection at +20
+     * and defer its next attempt using the signed countdown at +18. */
+    static const gaddr lists[]={0xc4e9aau,0xc4f03au},offsets[]={0xc459acu,0xc459aeu};
+    for(unsigned list=0;list<2;++list) {
+        gaddr record=lists[list]+(gaddr)(int32_t)rd_s16(offsets[list]);
+        for(;rd_u16(record)!=0xffffu;record+=24) {
+            if(rd_s16(record+20)<0) {wr_u8(record+18,0x80);++rejected;}
+        }
+    }
+    native_storage_bind(&game->storage);
+    assert(native_presentation_canvas(p,game,time,w)!=game);
+    unsigned different=0,sides=0;
+    for(unsigned y=0;y<256;++y) for(unsigned x=0;x<500;++x) {
+        const unsigned changed=image[y*500+x]!=w->indices[y*500+x];
+        different+=changed;sides+=changed && (x<90 || x>=410);
+    }
+    memcpy(p->current,saved,sizeof *saved);
+    native_storage_bind(&game->storage);
+    if(different) fprintf(stderr,"Visibility cache changes the same pose: tick=%u rejected=%u pixels=%u side_pixels=%u\n",
+        game->ticks,rejected,different,sides);
+    assert(!different);
+    return rejected;
+}
 int main(int argc,char **argv) {
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g),*before=calloc(1,sizeof *before),*seed=calloc(1,sizeof *seed);
@@ -142,7 +173,7 @@ int main(int argc,char **argv) {
     memcpy(g,before,sizeof *g);
     g->presentation=p;g->flight_cadence.enabled=1;native_clock_set_source(NULL,NULL);
     native_frontend_start_demo(g);
-    unsigned samples=0,cockpit=0,external=0;
+    unsigned samples=0,cockpit=0,external=0,cached=0;
     static const unsigned widths[]={500,658,1002,1126};
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<4500;++tick) {
@@ -174,6 +205,7 @@ int main(int argc,char **argv) {
             }
             ++samples;
         }
+        cached+=visibility_cache(p,g,seed,w,picture,time);
         native_storage_bind(&g->storage);
         cockpit+=!rd_u8(CONTEXT_SELECT);external+=rd_u8(CONTEXT_SELECT)!=0;
         assert(!memcmp(before,g,sizeof *g));
@@ -183,9 +215,10 @@ int main(int argc,char **argv) {
         assert(!amiga_runtime_memory_violations());
     }
     amiga_runtime_memory_lock(0);
-    assert(samples>200 && cockpit>0 && external>0);
+    assert(samples>200 && cockpit>0 && external>0 && cached>0);
     printf("Canonical world: %u demo/aspect samples, %u cockpit and %u external poses; zero model tiles, complete shared image invariant, source segment return retained, live state/clock/audio unchanged, zero heap violations\n",
         samples,cockpit,external);
+    printf("%u rejected placement caches rechecked: identical current-pose world pixels with original or expired countdowns\n",cached);
     native_frontend_close(g);free(picture);free(centre);free(w);free(p);free(seed);free(before);free(g);
     return 0;
 }

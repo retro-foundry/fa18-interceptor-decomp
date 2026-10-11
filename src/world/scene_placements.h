@@ -1,6 +1,7 @@
 #ifndef FA18_GAME_SCENE_PLACEMENTS_H
 #define FA18_GAME_SCENE_PLACEMENTS_H
 #include "game/memory.h"
+#include "world/placement_visibility.h"
 
 /* Complete C1CB14/C1CB26: traverse the primary/alternate 24-byte placement
  * list. Descriptor routines remain explicit child owners. No CPU state is
@@ -31,6 +32,7 @@ typedef struct {
     int32_t (*consume)(void *context, const ScenePlacementCall *call);
     void (*observe)(void *context, const ScenePlacementEvent *event);
     void *context;
+    enum PlacementVisibility visibility;
 } ScenePlacementHooks;
 
 void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks);

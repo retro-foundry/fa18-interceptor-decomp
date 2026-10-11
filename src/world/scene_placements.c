@@ -82,8 +82,11 @@ static void visit_placement(gaddr record, uint16_t header,
             wr_u8(record + 18, (uint8_t)countdown);
             /* SUBQ/BGE tests the unwrapped signed subtraction: -128 - 1
              * takes the negative path even though its stored byte is +127. */
-            if (countdown >= 0) return;
-            wr_u8(record + 18, rd_u8(SKIP_RELOAD));
+            if (countdown >= 0) {
+                if(hooks->visibility==PLACEMENT_VISIBILITY_CACHED) return;
+            } else {
+                wr_u8(record + 18, rd_u8(SKIP_RELOAD));
+            }
         }
     }
     wr_u8(record + 19, (uint8_t)(rd_u8(record + 19) - 1));

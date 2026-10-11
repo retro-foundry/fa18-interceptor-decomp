@@ -72,6 +72,17 @@ Source segment returns, including the stride consumed by C20656, endpoint
 exchange and polygon carry remain intact. C2CD14/C2CD1E's point-address tail
 still uses original visibility and the original page-plane address.
 
+Placement visibility caches are also specific to the original camera/frustum.
+C1CB14/C1CB26 and C1CCBC store a rejected draw at placement offset +20 and
+defer its next attempt with the signed countdown at +18. Extended images
+reevaluate those rejected primary/alternate placements and followup placements
+each time, through an explicit `PlacementVisibility` policy. The original live
+renderer and horizontal diagnostic compositor retain cached behavior. Distance
+refresh, range/LOD, descriptor selection and ordering remain source-controlled;
+the extended policy changes only the skip after a cached negative draw result.
+All writes remain in the existing isolated work frontend. This adds no storage
+or allocation and does not advance the live countdown or game clock.
+
 The continuous horizon uses the canonical matrix's inverse world-up row,
 original sky/ground palette indices and condition flag. The previous
 horizontal-only compositor and its matrix shear helpers remain available for
@@ -363,3 +374,40 @@ original emulator capture or shared runtime change was run. Original bitmap
 compatibility and calibrated flight cadence remain intact. Source quantization,
 LOD changes and outer-edge primitive policies still apply; this does not assert
 exhaustive artifact-free coverage of every possible flight attitude or position.
+
+### Rejected placement visibility in added columns
+
+The next focused correction addresses models/scenery disappearing in the flight
+demo's added side area. At direct-demo PAL tick 801, the original countdowns
+hid 121 world pixels, all outside the central 320 columns. Expiring only those
+countdowns in a copy of the same interpolated pose restored the pixels. The
+original frustum's cached rejection was incorrectly inherited by extended
+presentation. The failing regression log remains in
+`build/visibility-regression-before.log`.
+
+The explicit current-image policy now bypasses that rejection/countdown skip
+in both source placement owners. Original mode and live drawing retain the
+original cached policy; source range/LOD and distance refresh remain intact.
+The regression compares the entire 500x256 world at 81 real demo poses with
+original versus expired rejected-placement countdowns. Every image now matches,
+alongside the existing 324 aspect compositions and complete live state, clock,
+audio, retained model and allocation checks.
+
+Release and Debug passed this regression, vertical cockpit, vertical demo and
+banked artifacts. Release also passed all six extended mission setup checks.
+Both configurations' fixed-timing captures at PAL ticks 801, 1001 and 3360
+retain the preceding `9d22593` build's full RAM, original pixels, PCM and
+gameplay counters. The tick-801 presentation restores exactly the reproduced
+121 side pixels; the two other presentation images remain unchanged. Images
+were inspected and evidence is retained in `build/visibility-evidence/`.
+Explicit original mode retains every output, including presentation pixels,
+over 1400 PAL ticks. Both VS executables and the Release launch copy were
+rebuilt. Storage remains 5,073,696 bytes for presentation and 2,048,540 bytes
+for widescreen, reserved before gameplay. No full suite, original emulator
+capture or shared runtime change was run for this correction.
+
+The final real hidden SDL/Direct3D run completed 3400 PAL ticks in 68.31 seconds
+with automatic monitor aspect and 120 Hz output, producing 8162 images. Its
+118 side-cockpit renders had a median 3.61 ms and 95th percentile 3.83 ms.
+SDL gameplay pool requests, failures and project heap violations remained zero.
+The memory report, timings and summary remain in that evidence directory.

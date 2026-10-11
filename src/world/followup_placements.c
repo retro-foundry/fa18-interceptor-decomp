@@ -135,8 +135,11 @@ static void alternate_records(const FollowupPlacementHooks *h) {
             if (rd_s16(GATE)<0) {
                 int countdown=rd_s8(record+18)-1;
                 wr_u8(record+18,(uint8_t)countdown);
-                if (countdown>=0) goto advance;
-                wr_u8(record+18,rd_u8(0xC458BC));
+                if (countdown>=0) {
+                    if(h->visibility==PLACEMENT_VISIBILITY_CACHED) goto advance;
+                } else {
+                    wr_u8(record+18,rd_u8(0xC458BC));
+                }
             }
         }
         wr_u8(record+19,(uint8_t)(rd_u8(record+19)-1)); wr_u8(VISIT,rd_u8(record+19));

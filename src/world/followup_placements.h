@@ -1,6 +1,7 @@
 #ifndef FA18_GAME_FOLLOWUP_PLACEMENTS_H
 #define FA18_GAME_FOLLOWUP_PLACEMENTS_H
 #include "game/memory.h"
+#include "world/placement_visibility.h"
 
 /* Complete C1CCBC. Synchronous semantic observations expose computed data,
  * not CPU state. Descriptor consumers remain required independent children. */
@@ -25,6 +26,7 @@ typedef struct {
     int32_t (*consume)(void *context, const FollowupPlacementEvent *call);
     void (*observe)(void *context, const FollowupPlacementEvent *event);
     void *context;
+    enum PlacementVisibility visibility;
 } FollowupPlacementHooks;
 void visit_followup_placements(const FollowupPlacementHooks *hooks);
 
