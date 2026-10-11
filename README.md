@@ -19,6 +19,16 @@ python scripts/build_native.py
 build/native/fa18_native.exe --adf local/media/fa18.adf
 ```
 
+Window play uses a fixed 60 Hz service clock and draws interpolated aircraft
+and camera poses at 60 Hz. Original game updates, PAL callbacks, timers and
+audio keep their existing cadence. Use `--render-hz 144` for a faster display
+or `--render-hz 0` for uncapped window presentation. All pose snapshots and
+renderer work storage are allocated before gameplay starts.
+Headless diagnostics retain original tick stepping; `--timing fixed` exercises
+the independent presentation path deterministically. `--timing original`
+retains the previous window/host-clock diagnostic path. See
+[timing policy and validation](docs/timing.md).
+
 For a build with standalone tests:
 
 ```powershell
@@ -52,7 +62,7 @@ ctest --test-dir build/linux-cmake --output-on-failure
 ```
 
 Linux CI builds Release and Debug and uploads a compressed executable with its
-execute permission preserved. Without a local game disk, CI runs the five
+execute permission preserved. Without a local game disk, CI runs the six
 disk-independent pacing, clock, preallocation and artifact checks.
 Tests run from the repository root. Media-dependent checks are registered when
 the local disk is present. Replay checks additionally require their original

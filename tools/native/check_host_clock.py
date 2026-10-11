@@ -57,7 +57,7 @@ def main():
             if name.startswith('explicit-'):
                 command += ['--clock', name.split('-', 1)[1]]
             if args.visible:
-                command += ['--frame-times', str((args.out / 'frames.csv').resolve()),
+                command += ['--timing', 'original', '--frame-times', str((args.out / 'frames.csv').resolve()),
                             '--flight-trace', str(folder / 'flight.jsonl')]
             result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=260)
             (args.out / f'{name}.log').write_text(result.stdout + result.stderr)

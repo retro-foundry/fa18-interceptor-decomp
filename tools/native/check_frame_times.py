@@ -14,7 +14,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-PHASES = ('input_us', 'game_us', 'audio_us', 'convert_us', 'present_us', 'wait_us',
+PHASES = ('input_us', 'game_us', 'audio_us', 'render_us', 'convert_us', 'present_us', 'wait_us',
           'work_us', 'total_us', 'start_interval_us')
 
 
@@ -27,7 +27,7 @@ def validate(path, stats, presented):
     for row in rows:
         values = {name: float(row[name]) for name in PHASES}
         assert all(math.isfinite(value) and value >= 0 for value in values.values()), row
-        assert abs(sum(values[name] for name in PHASES[:5]) - values['work_us']) < 0.01, row
+        assert abs(sum(values[name] for name in PHASES[:6]) - values['work_us']) < 0.01, row
         assert abs(values['work_us'] + values['wait_us'] - values['total_us']) < 0.01, row
     return rows
 
@@ -48,7 +48,7 @@ def main():
             command = [str(runner), '--adf', str(ROOT / 'local/media/fa18.adf'),
                        '--save-dir', str(work / name), '--frames', '8' if window else '6500',
                        '--data-out', str(work / f'{name}.dat'), '--ppm', str(work / f'{name}.ppm')]
-            command += ['--hidden'] if window else ['--headless', '--replay', str(replay)]
+            command += ['--hidden', '--timing', 'original'] if window else ['--headless', '--replay', str(replay)]
             if measured:
                 command += ['--frame-times', str(work / f'{name}.csv')]
             if recorded_only:

@@ -1,0 +1,111 @@
+# Fixed service timing and independent presentation
+
+Window play defaults to `--timing fixed --render-hz 60 --clock pal`.
+`--render-hz 144` changes presentation alone; `--render-hz 0` removes the
+window presentation deadline. Headless fixed runs require a nonzero render
+rate and use a deterministic counter. Ordinary headless diagnostics default
+to the existing original tick path. `--timing original --clock host` retains
+the prior microsecond host-acquisition diagnostic.
+
+## Cadence and authority
+
+`platform/fixed_step.h` consumes fixed 1/60-second service steps. An integer
+50/60 phase accumulator delivers exactly fifty original PAL callbacks per
+second. `frontend.c` still performs viewport, audio, menu continuations and
+the C0EFD4 owner at those callbacks. C25312's original threshold/divisor
+comparison and C2548A's periodic latch determine completed game updates.
+Neither an additional image nor its render rate advances those owners.
+
+The disk table at C2502E has a 67 ms entry at index 15. The original timer
+also uses the UPDATE_TICK phase divisor and its eight-update clock latch;
+it is not a single constant frame delay to remove. The PAL diagnostic
+samples quantize actual update intervals, including 60 and 80 ms intervals.
+This change preserves that qualified native PAL trajectory. It does not
+rescale all aircraft dynamics, AI, countdowns or weapon rules to sixty
+original updates per second.
+
+Authority for the unchanged update path is the recovered C1C63E record owner,
+C0F020-C0F2F0 scene/control/HUD body, C25312/C2548A timer owners and C1612C
+display continuation. Their source ordering and original return ownership
+remain intact. The existing golden fixture in
+`tools/native/fixtures/native-output-baseline.json` records prior native
+output and its original evidence provenance.
+
+Physical travel time can be calculated as
+`seconds = 3600 * distance_in_nautical_miles / speed_in_knots` for a constant
+speed, or by integrating speed over time. The recovered speed display uses
+record +0x6E divided by 12; the altitude formatter uses `(record[+0x18] >> 10)
+* 5` feet. The horizontal grid uses different axis divisors. An altitude
+formatter alone does not establish the horizontal distance conversion.
+No guessed physical scale or velocity-based feedback clock is introduced.
+Instead, render-rate comparisons preserve every recorded position, speed,
+timer sample and state boundary, so presentation cannot change travel time.
+Absolute physical calibration and changing the dynamics integration period
+would require their own original distance/velocity evidence and qualification.
+
+## Rendering without committing side effects
+
+The original scene renderer also advances control effects, HUD caches,
+messages and model expiry. The scene/control/HUD body is therefore shared
+as `native_flight_draw_body`, with its original call order retained. The live
+owner still calls it once per original update. `render/presentation.c`
+invokes it on a separate complete state copy for each intermediate image.
+
+Startup allocates one `NativePresentation`: two complete pose snapshots and
+one complete renderer work frontend, with embedded plane pages and scratch.
+The flight owner captures immediately after its record update and before
+projection/rendering. No gameplay allocation, file opening, storage growth
+or lazy initialization is added. The existing heap guard remains enabled.
+`--memory-report` records `presentation_storage_bytes` separately from SDL
+and the fixed PCM ring.
+
+Aircraft positions and angles interpolate between the two observed poses.
+Angles follow the shortest path through the original 28800-unit turn;
+orientation and inverse matrices are rebuilt with the existing source math.
+Independent camera positions and pan/rotation have a separate interpolation
+path. Alpha uses fixed simulation time and the observed update interval,
+giving the usual one-update presentation delay. Discrete stage, view, mode,
+pause and camera changes cut the history. Record type/destruction changes
+and position changes beyond both endpoint velocities also cut interpolation.
+
+Rendering clears observer/update callbacks on the work copy and binds its
+audio/storage locally. It restores the live bindings and retained model word
+before returning. Its page is read synchronously; it does not publish an
+original display continuation. Live state, input-return ownership, clock,
+audio requests and save files receive no presentation writes.
+
+Catch-up handles at most eight service steps before polling/presenting again.
+It retains all pending steps. If the next PAL audio block cannot fit in the
+startup PCM ring, it waits for capacity while continuing to poll and draw.
+Neither queued PCM nor simulation steps are dropped. Simulation can remain
+behind wall time during an extended stall or sustained overload.
+
+## Validation
+
+- `native_fixed_step_test.c`: exact 600 service/500 PAL ticks over ten seconds
+  at seven render rates, fractional host frequencies and retained stall debt.
+- `native_presentation_test.c`: distinct intermediate aircraft poses/images;
+  entire live frontend, clock and retained model state unchanged across
+  repeated draws; shortest-turn angle boundaries; zero heap violations.
+- `check_presentation_missions.py`: render isolation through all six admitted
+  mission setup paths using the existing earned pilot save, without seeding
+  flight state.
+- `check_fixed_timing.py`: 9000 original PAL ticks with normal menu, throttle,
+  pause, view, weapon/countermeasure and exit inputs. Complete RAM, final
+  original pixels, PCM, gameplay counters and pre-input flight traces agree
+  between original stepping and 30/60/144 Hz fixed presentation. SDL dummy
+  windows also exercise 60/144/uncapped presentation with audio enabled.
+- Existing golden output, mission, menu, replay, audio, clock, allocation and
+  artifact checks retain their existing assertions.
+
+Timing CSVs keep `frame` as the PAL tick and add `presentation`, `fixed_steps`,
+`scene_updates` and `interpolated`. PAL ticks may repeat or advance in a batch.
+`render_us` measures the isolated renderer separately from simulation, audio,
+pixel conversion, SDL presentation and waiting. The timing reader accepts
+both recorded schemas without changing old evidence.
+
+These are native output-preservation and render-isolation checks. They do
+not establish new independent original-emulator flight or full sound parity,
+and mission setup isolation is distinct from a completed mission outcome.
+The playable path uses readable C and SDL; it has no development interpreter,
+translated CPU execution, ROM or chipset runtime dependency.

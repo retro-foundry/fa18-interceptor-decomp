@@ -18,6 +18,9 @@ typedef struct {
 int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *wave,
                    char *error,size_t capacity);
 int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frames);
+/* Capacity probe for fixed-step catch-up. Only the callback can remove PCM;
+ * the main thread is the sole producer, so a successful probe stays valid. */
+int amiga_pcm_can_write(AmigaPcmOutput *output,unsigned frames);
 int amiga_pcm_close(AmigaPcmOutput *output);
 /* Device callback consumer; caller owns the audio-device lock. Empty output
  * is silence, as with SDL's former queue; full writes fail without dropping PCM. */

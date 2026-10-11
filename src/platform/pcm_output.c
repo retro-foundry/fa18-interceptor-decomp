@@ -79,6 +79,13 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
     }
     return 1;
 }
+int amiga_pcm_can_write(AmigaPcmOutput *output,unsigned frames) {
+    if(!output->device) return 1;
+    SDL_LockAudioDevice(output->device);
+    const int room=frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
+    SDL_UnlockAudioDevice(output->device);
+    return room;
+}
 int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frames) {
     output->error=NULL;
     if(frames>UINT32_MAX/4 || (output->wave && output->bytes>UINT32_MAX-36-4*frames)) return 0;

@@ -9,6 +9,8 @@ enum NativeFlightResult { NATIVE_FLIGHT_WAIT, NATIVE_FLIGHT_COMPLETE, NATIVE_FLI
 /* A menu selection already ran C0FCB4 in this update; its published flight
  * callback belongs to the following update. */
 int native_flight_tick(NativeFrontend *game,int stage_already_ran);
+/* Original C0F020-C0F2F0 body, also used on isolated presentation storage. */
+int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick);
 /* C10B90 recorder/root refresh after aircraft selection. */
 void native_flight_reset_aircraft(NativeFrontend *game);
 /* C10BAE shared cancel/reset, including C10A24's smoothing cancel child. */

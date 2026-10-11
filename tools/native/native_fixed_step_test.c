@@ -1,0 +1,33 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include <assert.h>
+#include <stdio.h>
+#include "platform/fixed_step.h"
+#include "platform/frame_pacer.h"
+
+int main(void) {
+    const unsigned rates[]={30,60,75,120,144,240,1000};
+    for(unsigned rate=0;rate<sizeof rates/sizeof *rates;++rate) {
+        FA18FixedStep step;FA18FramePacer display;
+        fa18_fixed_step_init(&step,37,10000003);
+        fa18_frame_pacer_init(&display,37,10000003);fa18_frame_pacer_rate(&display,rates[rate]);
+        uint64_t now=37;unsigned pal=0;
+        for(unsigned frame=0;frame<rates[rate]*10;++frame) {
+            now=fa18_frame_pacer_next(&display,now);fa18_fixed_step_advance(&step,now);
+            while(step.pending) pal+=(unsigned)fa18_fixed_step_take(&step);
+        }
+        assert(now==37+UINT64_C(100000030));
+        assert(pal==500 && step.steps==600 && !step.remainder && !step.pal_phase);
+    }
+    FA18FixedStep step;fa18_fixed_step_init(&step,0,1000000);
+    fa18_fixed_step_advance(&step,3000000);assert(step.pending==180);
+    unsigned pal=0;
+    for(unsigned i=0;i<8;++i) pal+=(unsigned)fa18_fixed_step_take(&step);
+    assert(step.pending==172); /* no dropped simulation after a host stall */
+    fa18_fixed_step_advance(&step,3000001);
+    while(step.pending) pal+=(unsigned)fa18_fixed_step_take(&step);
+    assert(pal==150 && step.steps==180 && step.remainder==60);
+    puts("60 Hz fixed service, 50 Hz PAL ownership, seven render rates and retained stall debt pass");
+    return 0;
+}

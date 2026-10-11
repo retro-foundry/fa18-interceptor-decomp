@@ -25,6 +25,12 @@ ticks the game and presents the result. That frontend enters `menu/menu.c` or
 `render/model.c` and `cockpit/hud.c`. Audio enters `audio/mixer.c` through the
 frontend and the existing `audio/sound.c` sequence routines.
 
+Window play schedules the original PAL owners through `platform/fixed_step.h`
+and draws independent interpolated images through `render/presentation.c`.
+Its three complete state buffers are allocated at startup. The original
+scene/control/HUD body also writes game state, so extra presentation calls
+operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
+
 Use quoted includes rooted at `src/`, for example:
 
 ```c

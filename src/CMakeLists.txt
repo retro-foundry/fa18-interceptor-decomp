@@ -60,6 +60,7 @@ add_library(fa18_native_runtime OBJECT diagnostics/replay.c diagnostics/frame_ca
 target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/host_keys.c)
 target_sources(fa18_native_runtime PRIVATE platform/sdl_memory.c)
 target_sources(fa18_native_runtime PRIVATE platform/runtime_memory.c)
+target_sources(fa18_native_runtime PRIVATE render/presentation.c)
 add_executable(fa18_native main.c diagnostics/frame_delta.c)
 # audio/mixer.c:filter uses ordered float operations, including its double denormal
 # offset. Avoid fused contraction or fast-math rewriting in the native mixer.
@@ -96,6 +97,9 @@ if(BUILD_TESTING)
     add_executable(fa18_frame_pacer_test ../tools/amiga/frame_pacer_test.c)
     target_include_directories(fa18_frame_pacer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME fa18_host_frame_pacing COMMAND fa18_frame_pacer_test)
+    add_executable(fa18_native_fixed_step_test ../tools/native/native_fixed_step_test.c)
+    target_include_directories(fa18_native_fixed_step_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME fa18_native_fixed_step COMMAND fa18_native_fixed_step_test)
     # Clock and fixed-storage checks require no copyrighted game disk.
     foreach(component clock preallocation)
         add_executable(fa18_native_${component}_test ../tools/native/native_${component}_test.c)
@@ -114,7 +118,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session recorded_patrol_input pcm_buffer
-                      music_transition mode_two countermeasures host_keys scene_exit record_expiry)
+                      music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation)
         set(component_sources ../tools/native/native_${component}_test.c)
         if(component STREQUAL "mission_success" OR component STREQUAL "campaign_session")
             list(APPEND component_sources ../tools/native/mission_pilot.c)
@@ -125,6 +129,11 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_${component}_test ${component_sources})
         target_link_libraries(fa18_native_${component}_test PRIVATE fa18_native_runtime)
     endforeach()
+    add_test(NAME fa18_native_presentation COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-pilot-$<CONFIG>)
+    add_test(NAME fa18_native_presentation_missions COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
+        --test $<TARGET_FILE:fa18_native_presentation_test>)
     add_test(NAME fa18_native_pcm_buffers COMMAND fa18_native_pcm_buffer_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/pcm-buffer-pilot-$<CONFIG>)
     foreach(digit 1 2 5 7)
@@ -145,7 +154,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
             --out ${CMAKE_CURRENT_BINARY_DIR}/mode-${mode}-$<CONFIG>
             -- ${game_disk} @pilot @frame ${mode})
     endforeach()
-    foreach(check host_clock native_audio_trace frame_times flight_start menu)
+    foreach(check host_clock native_audio_trace frame_times flight_start menu fixed_timing)
         set(check_arguments)
         if(check STREQUAL "host_clock")
             list(APPEND check_arguments --out ${CMAKE_CURRENT_BINARY_DIR}/host-clock-$<CONFIG>)

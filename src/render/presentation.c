@@ -1,0 +1,129 @@
+#include "render/presentation.h"
+#include "flight/flight.h"
+#include "render/display.h"
+#include "render/model.h"
+#include "math/matrix.h"
+#include "game/globals.h"
+#include <string.h>
+
+enum { FULL_TURN=0x7080,ALPHA_ONE=65536 };
+static uint16_t word(const NativeFrontend *g,gaddr address) {
+    const uint8_t *p=g->storage.source+address-0xc00000u;
+    return (uint16_t)(p[0]*256u+p[1]);
+}
+static uint32_t longword(const NativeFrontend *g,gaddr address) {
+    return (uint32_t)word(g,address)*65536u+word(g,address+2);
+}
+static int same_byte(const NativeFrontend *a,const NativeFrontend *b,gaddr address) {
+    return a->storage.source[address-0xc00000u]==b->storage.source[address-0xc00000u];
+}
+static int32_t blend(int32_t a,int32_t b,uint32_t alpha) {
+    return (int32_t)((int64_t)a+((int64_t)b-a)*alpha/ALPHA_ONE);
+}
+uint16_t native_presentation_angle(uint16_t a,uint16_t b,uint32_t alpha) {
+    if(alpha==ALPHA_ONE || a>=FULL_TURN || b>=FULL_TURN) return b;
+    int difference=(int)b-a;
+    if(difference>FULL_TURN/2) difference-=FULL_TURN;
+    if(difference<-FULL_TURN/2) difference+=FULL_TURN;
+    int result=(int)a+(int)((int64_t)difference*alpha/ALPHA_ONE);
+    if(result<0) result+=FULL_TURN;
+    if(result>=FULL_TURN) result-=FULL_TURN;
+    return (uint16_t)result;
+}
+void native_presentation_init(NativePresentation *p) {
+    memset(p,0,sizeof *p);
+    p->previous=&p->snapshots[0];p->current=&p->snapshots[1];
+}
+void native_presentation_capture(NativePresentation *p,const NativeFrontend *game) {
+    NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
+    p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
+    memcpy(p->current,game,sizeof *game);
+    p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();
+    ++p->captures;
+}
+static int continuous(const NativeFrontend *a,const NativeFrontend *b) {
+    return a->screen==b->screen &&
+        longword(a,STAGE_CALLBACK)==longword(b,STAGE_CALLBACK) &&
+        word(a,VIEW_RECORD)==word(b,VIEW_RECORD) &&
+        word(a,ZOOM_SCALE)==word(b,ZOOM_SCALE) &&
+        same_byte(a,b,MODE_SELECT) && same_byte(a,b,VIEW_MODE) &&
+        same_byte(a,b,VIEW_SIDE) && same_byte(a,b,CONTEXT_SELECT) &&
+        same_byte(a,b,CONTEXT_STATE) && same_byte(a,b,CONTEXT_STARTED) &&
+        same_byte(a,b,ORIGIN_DETAIL_MODE) && same_byte(a,b,FIXED_READOUTS) &&
+        same_byte(a,b,PAUSE_A) && same_byte(a,b,POST_INPUT_EVENT);
+}
+static uint64_t magnitude(int64_t x) { return (uint64_t)(x<0?-x:x); }
+static void interpolate_records(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
+    /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
+     * destruction/type changes, or a displacement beyond both endpoint rates. */
+    for(unsigned slot=0;slot<16;++slot) {
+        const gaddr r=CONTROL_RECORDS+512u*slot;
+        if((word(a,r)^word(b,r))&0x80c0u || !same_byte(a,b,r+0x62)) continue;
+        int jump=0;
+        for(unsigned axis=0;axis<3;++axis) {
+            const int64_t delta=(int64_t)(int32_t)longword(b,r+20+4*axis)-(int32_t)longword(a,r+20+4*axis);
+            const uint64_t bound=magnitude((int32_t)longword(a,r+62+4*axis))+
+                magnitude((int32_t)longword(b,r+62+4*axis));
+            if(magnitude(delta)>bound+1) jump=1;
+        }
+        if(jump) continue;
+        for(unsigned axis=0;axis<3;++axis)
+            wr_s32(r+20+4*axis,blend((int32_t)longword(a,r+20+4*axis),(int32_t)longword(b,r+20+4*axis),alpha));
+        uint16_t angles[3];
+        for(unsigned axis=0;axis<3;++axis)
+            angles[axis]=native_presentation_angle(word(a,r+0x66+2*axis),word(b,r+0x66+2*axis),alpha);
+        set_record_orientation(r,angles[0],angles[1],angles[2]);
+    }
+}
+static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
+    /* C2D99C's independent camera has its own observer position and angle
+     * words. A reset exceeding the viewed aircraft's two endpoint rates is
+     * a cut, just as it is for aircraft records. */
+    if(!rd_u8(CONTEXT_SELECT)) return;
+    const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+    for(unsigned axis=0;axis<3;++axis) {
+        const gaddr at=OBSERVER+12+4*axis;
+        const int64_t delta=(int64_t)(int32_t)longword(b,at)-(int32_t)longword(a,at);
+        const uint64_t bound=magnitude((int32_t)longword(a,r+62+4*axis))+
+            magnitude((int32_t)longword(b,r+62+4*axis));
+        if(magnitude(delta)>bound+1) return;
+    }
+    for(unsigned axis=0;axis<3;++axis) {
+        const gaddr at=OBSERVER+12+4*axis;
+        wr_s32(at,blend((int32_t)longword(a,at),(int32_t)longword(b,at),alpha));
+    }
+    wr_u16(VIEW_PAN,native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha));
+    wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
+}
+const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
+    native_storage_bind(&game->storage);
+    if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
+       !continuous(p->current,game)) return game;
+    const uint64_t span=p->current_us-p->previous_us;
+    uint32_t alpha=ALPHA_ONE;
+    if(p->captures>1 && span && continuous(p->previous,p->current)) {
+        const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
+        alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
+    }
+    memcpy(&p->work,p->current,sizeof p->work);
+    NativeFrontend *work=&p->work;
+    work->presentation=NULL;work->observe_frame=NULL;work->begin_update=NULL;
+    work->audio.observe=NULL;
+    native_storage_bind(&work->storage);native_audio_bind(&work->audio);
+    const uint16_t retained=native_model_retained_result();
+    native_model_retain_result(p->retained[p->current==&p->snapshots[1]]);
+    if(alpha!=ALPHA_ONE) {
+        interpolate_records(p->previous,p->current,alpha);
+        interpolate_camera(p->previous,p->current,alpha);
+    }
+    const int drawn=native_flight_draw_body(work,rd_u16(UPDATE_TICK))==NATIVE_FLIGHT_COMPLETE;
+    if(drawn) {
+        /* This page is complete synchronously. Original WaitBOVP/page flips
+         * remain exclusively with the live game's display owner. */
+        work->displayed_page=rd_u16(DRAW_PAGE);
+        native_display_read_pixels(work);++p->draws;
+    }
+    native_model_retain_result(retained);
+    native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+    return drawn?work:game;
+}

@@ -35,11 +35,14 @@ int main(void) {
     const size_t ready=amiga_sdl_memory_stats().requests;
     FILE *stream=tmpfile();assert(stream);
     amiga_runtime_memory_lock(1);
+    assert(amiga_pcm_can_write(&output,AMIGA_PCM_RING_FRAMES));
     assert(amiga_pcm_write(&output,input,AMIGA_PCM_RING_FRAMES-3));
+    assert(amiga_pcm_can_write(&output,3) && !amiga_pcm_can_write(&output,4));
     amiga_pcm_consume(&output,played,AMIGA_PCM_RING_FRAMES-5);
     assert(!memcmp(input,played,4*(AMIGA_PCM_RING_FRAMES-5)));
     assert(amiga_pcm_write(&output,input,AMIGA_PCM_RING_FRAMES-2));
     assert(output.queued_frames==AMIGA_PCM_RING_FRAMES);
+    assert(!amiga_pcm_can_write(&output,1));
     const unsigned position=output.read_frame;
     assert(!amiga_pcm_write(&output,input,1));
     assert(output.read_frame==position && output.queued_frames==AMIGA_PCM_RING_FRAMES);

@@ -1,0 +1,31 @@
+/* Fixed 60 Hz service clock. Original PAL owners still receive 50 ticks/s;
+ * C25312, not the display rate, decides when an original game update ends. */
+#ifndef FA18_FIXED_STEP_H
+#define FA18_FIXED_STEP_H
+#include <stdint.h>
+
+typedef struct {
+    uint64_t frequency,last,remainder,pending,steps;
+    unsigned pal_phase;
+} FA18FixedStep;
+
+static void fa18_fixed_step_init(FA18FixedStep *s,uint64_t now,uint64_t frequency) {
+    *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;
+}
+static void fa18_fixed_step_advance(FA18FixedStep *s,uint64_t now) {
+    const uint64_t elapsed=now-s->last;
+    s->last=now;
+    s->pending+=(elapsed/s->frequency)*60;
+    const uint64_t fraction=(elapsed%s->frequency)*60+s->remainder;
+    s->pending+=fraction/s->frequency;
+    s->remainder=fraction%s->frequency;
+}
+/* Consume one service step, returning whether its PAL owner is due.
+ * Catch-up may be batched by the host, but debt is never discarded. */
+static int fa18_fixed_step_take(FA18FixedStep *s) {
+    --s->pending;++s->steps;
+    s->pal_phase+=50;
+    if(s->pal_phase<60) return 0;
+    s->pal_phase-=60;return 1;
+}
+#endif
