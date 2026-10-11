@@ -1,5 +1,6 @@
 /* Native composition of the source C1C63E -> C22C80 update path. */
 #include "flight/records.h"
+#include "render/presentation.h"
 #include "game/clock.h"
 #include "render/model.h"
 #include "game/globals.h"
@@ -28,6 +29,9 @@
 #include <stdlib.h>
 
 static uint32_t action_view(uint32_t event,int16_t index);
+static void record_initialized(void *context,gaddr record) {
+    if(context) native_presentation_spawn(context,record);
+}
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
@@ -37,16 +41,15 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }
 static FlightActionState action_child(void *context,enum FlightActionChild child,FlightActionState w) {
-    (void)context;
     switch(child) {
     case FA_RELEASE_ACTION: {
         /* C230E8 -> C23716: release copies the selected record and applies
          * the original action descriptor; the parent assigns its own result. */
-        const FlightActionHooks hooks={.consume_values=action_child};
+        const FlightActionHooks hooks={.consume_values=action_child,.initialized=record_initialized,.context=context};
         initialise_flight_record_release(w,&hooks);break;
     }
     case FA_MANOEUVRE_ACTION: {
-        const FlightActionHooks hooks={.consume_values=action_child};
+        const FlightActionHooks hooks={.consume_values=action_child,.initialized=record_initialized,.context=context};
         initialise_flight_record_manoeuvre(w,&hooks);break;
     }
     case FA_ACTION_SOUND: {
@@ -66,7 +69,7 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         set_record_orientation(w.record,(uint16_t)w.y,(uint16_t)w.z,(uint16_t)w.product_a);break;
     case FA_MAGNITUDE_ALERT: play_context_tone_4((int16_t)w.primary);break; /* C3316E */
     case FA_BEGIN_STREAM: case FA_NEXT_STREAM: {
-        const FlightActionHooks hooks={.consume_values=action_child};
+        const FlightActionHooks hooks={.consume_values=action_child,.initialized=record_initialized,.context=context};
         select_next_flight_record_stream(w,&hooks); break; /* C23578 */
     }
     case FA_RESET_STREAM_RECORD: case FA_RESET_NEXT_RECORD:
@@ -86,9 +89,8 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
     return w;
 }
 static DynamicsState region_child(void *context,enum DynamicsChild child,DynamicsState work) {
-    (void)context;
     if(child==DY_REGION_ENTER || child==DY_REGION_ACTIVE) {
-        const DynamicsHooks hooks={.consume_values=region_child};
+        const DynamicsHooks hooks={.consume_values=region_child,.context=context};
         return spawn_region_records(work,&hooks);
     }
     if(child==DY_PLACE_RECORD || child==DY_REGION_RELEASE || child==DY_REGION_REPLACE) {
@@ -99,6 +101,7 @@ static DynamicsState region_child(void *context,enum DynamicsChild child,Dynamic
     if(child==DY_ORIENT_RECORD) {
         set_record_orientation(work.record,(uint16_t)work.z,
             (uint16_t)work.rate_x,(uint16_t)work.rate_y); /* C2D954 */
+        record_initialized(context,work.record);
         return work;
     }
     fprintf(stderr,"native scene region child unavailable: %u\n",(unsigned)child); abort();
@@ -329,7 +332,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
 }
-typedef struct { gaddr companion,viewer; } RecordLoop;
+typedef struct { gaddr companion,viewer; NativePresentation *presentation; } RecordLoop;
 static void record_event(void *context,const RecordUpdateEvent *event) {
     RecordLoop *loop=context;
     if(event->phase==RECORD_UPDATE_ROOT ||
@@ -354,11 +357,11 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
 static int record_child(void *context,enum RecordUpdateChild child,unsigned slot) {
     RecordLoop *loop=context;
     gaddr record=CONTROL_RECORDS+512u*slot;
-    const FlightActionHooks actions={.consume_values=action_child};
+    const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
     FlightActionState work={0}; work.record=record; work.source=loop->companion;
     switch(child) {
     case RECORD_UPDATE_PERIODIC: {
-        const DynamicsHooks regions={.consume_values=region_child};
+        const DynamicsHooks regions={.consume_values=region_child,.context=loop->presentation};
         update_scene_regions((DynamicsState){0},&regions); return 0;
     }
     case RECORD_UPDATE_RELEASE_SELECTION: release_lost_selection(); return 0;
@@ -419,8 +422,8 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
     }
     fprintf(stderr,"native record origin child unavailable: %u\n",(unsigned)child); abort();
 }
-void native_control_records_update(void) {
-    RecordLoop loop={0};
+void native_control_records_update(NativePresentation *presentation) {
+    RecordLoop loop={.presentation=presentation};
     const RecordUpdateHooks records={record_child,record_event,&loop};
     update_control_records(&records);
 }
@@ -428,9 +431,9 @@ void native_records_select_origin(void) {
     const SelectorOriginHooks hooks={origin_child,NULL,NULL};
     select_origin_control_record(&hooks);
 }
-void native_records_update(void) {
+void native_records_update(NativePresentation *presentation) {
     RecordUpdateStageFrame frame={0};
-    RecordLoop loop={0};
+    RecordLoop loop={.presentation=presentation};
     const UpdateStageHooks stage={0};
     const RecordUpdateHooks records={record_child,record_event,&loop};
     while(!advance_record_update_stage(&frame,&stage)) {

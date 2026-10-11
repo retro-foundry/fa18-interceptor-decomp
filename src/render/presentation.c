@@ -41,20 +41,46 @@ void native_presentation_init(NativePresentation *p) {
     memset(p,0,sizeof *p);
     p->previous=&p->snapshots[0];p->current=&p->snapshots[1];
 }
+void native_presentation_spawn(NativePresentation *p,gaddr record) {
+    if(record<CONTROL_RECORDS || record>=CONTROL_RECORDS+16*512u ||
+       (record-CONTROL_RECORDS)%512u) return;
+    p->pending_spawn_mask|=(uint16_t)(1u<<((record-CONTROL_RECORDS)/512u));
+}
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game) {
     NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
     p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
     memcpy(p->current,game,sizeof *game);
+    p->spawn_mask=p->pending_spawn_mask;p->pending_spawn_mask=0;
     p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();
+    for(unsigned slot=0;slot<16;++slot) {
+        const gaddr r=CONTROL_RECORDS+512u*slot;
+        /* Detect other source activation/type changes too. An explicit birth
+         * event also covers replacement by the same type with matching flags. */
+        if((word(p->current,r)&0x40u) &&
+           (!(word(p->previous,r)&0x40u) || !same_byte(p->previous,p->current,r+0x62)))
+            p->spawn_mask|=(uint16_t)(1u<<slot);
+    }
+    const uint16_t view=word(p->current,VIEW_RECORD);
+    const int new_view=view<16*512u && !(view%512u) &&
+        (p->spawn_mask&(1u<<(view/512u)));
     if(!p->captures || p->reset_pending || !continuous(p->previous,p->current) ||
-       !camera_continuous(p->previous,p->current)) {
+       !camera_continuous(p->previous,p->current) || new_view) {
         /* A cut starts a fresh interval for the whole pose. Reusing a pre-cut
          * endpoint can pull the next frame back toward the old camera. */
         memcpy(p->previous,p->current,sizeof *p->previous);
         p->retained[p->previous==&p->snapshots[1]]=p->retained[p->current==&p->snapshots[1]];
         p->previous_us=p->current_us;
         p->reset_pending=0;
+        p->spawn_mask=0;
         ++p->resets;
+    }
+    for(unsigned slot=0;slot<16;++slot) {
+        const gaddr r=CONTROL_RECORDS+512u*slot;
+        /* Seed the complete new record, including packed position/matrices.
+         * The next interval can then move smoothly from this same lifetime. */
+        if(p->spawn_mask&(1u<<slot))
+            memcpy(p->previous->storage.source+r-0xc00000u,
+                p->current->storage.source+r-0xc00000u,512);
     }
     ++p->captures;
 }
@@ -87,12 +113,14 @@ static void publish_render_position(gaddr r,int32_t x,int32_t y,int32_t z) {
      * coordinates, rather than the coarse cell words at +6/+8. */
     wr_u8(r+10,(uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
 }
-static void interpolate_records(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
+static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
+    const NativeFrontend *a=p->previous,*b=p->current;
     /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
      * destruction/type changes, or a displacement beyond both endpoint rates. */
     for(unsigned slot=0;slot<16;++slot) {
         const gaddr r=CONTROL_RECORDS+512u*slot;
-        if((word(a,r)^word(b,r))&0x80c0u || !same_byte(a,b,r+0x62)) continue;
+        if((p->spawn_mask&(1u<<slot)) || !(word(a,r)&word(b,r)&0x40u) ||
+            ((word(a,r)^word(b,r))&0x80c0u) || !same_byte(a,b,r+0x62)) continue;
         int jump=0;
         for(unsigned axis=0;axis<3;++axis) {
             const int64_t delta=(int64_t)(int32_t)longword(b,r+20+4*axis)-(int32_t)longword(a,r+20+4*axis);
@@ -155,13 +183,14 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     }
     memcpy(&p->work,p->current,sizeof p->work);
     NativeFrontend *work=&p->work;
+    work->render_hidden_records=alpha==ALPHA_ONE?0:p->spawn_mask;
     work->presentation=NULL;work->observe_frame=NULL;work->begin_update=NULL;
     work->audio.observe=NULL;
     native_storage_bind(&work->storage);native_audio_bind(&work->audio);
     const uint16_t retained=native_model_retained_result();
     native_model_retain_result(p->retained[p->current==&p->snapshots[1]]);
     if(alpha!=ALPHA_ONE) {
-        interpolate_records(p->previous,p->current,alpha);
+        interpolate_records(p,alpha);
         interpolate_camera(p->previous,p->current,alpha);
     }
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):

@@ -114,7 +114,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
     case BOOTSTRAP_SET_OBSERVER: set_observer_position(position[0],position[1],position[2]); break;
     case BOOTSTRAP_PLACE_VIEW: reset_scene_recorder(); break;
     case BOOTSTRAP_BUILD_GATES: build_template_bit_gates(); break;
-    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(); break;
+    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(NULL); break;
     case BOOTSTRAP_REFRESH_CONTEXT: refresh_native_context(NULL); break;
     case BOOTSTRAP_RUN: {
         const SceneBootstrapHooks hooks={storage_child,NULL,position};
@@ -229,7 +229,7 @@ static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t val
 static void cockpit_child(void *context,enum MenuColdChild child) {
     NativeFrontend *game=context;
     if(child==MENU_COLD_POSITION) reset_scene_recorder();
-    else if(child==MENU_COLD_UPDATE) { native_control_records_update(); ++game->record_updates; }
+    else if(child==MENU_COLD_UPDATE) { native_control_records_update(game->presentation); ++game->record_updates; }
     else { fprintf(stderr,"native cockpit child unavailable: %u\n",(unsigned)child); abort(); }
 }
 void native_flight_reset_aircraft(NativeFrontend *game) {
@@ -488,7 +488,7 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(rd_u8(POST_INPUT_AUX)) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
-        native_records_update();
+        native_records_update(game->presentation);
         ++game->record_updates;
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
         /* C25312/C2548A precede C0EFD4's game counter increment. Polls

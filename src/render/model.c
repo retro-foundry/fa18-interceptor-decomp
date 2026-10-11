@@ -634,6 +634,12 @@ static ContextPublicationResult expiry_selection_child(void *context,enum Contex
 }
 static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     NativeFrontend *game=context;
+    if(game && game->render_hidden_records &&
+       (call->routine==0xc22ac0 || call->routine==0xc22b1a || call->routine==0xc22bba)) {
+        const uint16_t offset=rd_u16(SCRIPT_RECORD);
+        if(offset<16*512u && !(offset%512u) &&
+           (game->render_hidden_records&(1u<<(offset/512u)))) return call->prior_result;
+    }
     if(game) ++game->model_calls;
     if(call->routine==0xc1ee14 || call->routine==0xc1ed48) return native_model_draw(call->parameters,NATIVE_SCENE_MODEL_FRAME);
     if(call->routine==0xc1ed4c) return aircraft_descriptor(call->parameters,NATIVE_SCENE_MODEL_FRAME);

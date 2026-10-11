@@ -16,9 +16,13 @@ struct NativePresentation {
     int reset_pending;
     int hud_valid;
     uint64_t previous_us,current_us;
+    uint16_t pending_spawn_mask,spawn_mask;
 };
 void native_presentation_init(NativePresentation *p);
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game);
+/* Original initialization has finished. The next capture owns its new lifetime;
+ * presentation must reach that endpoint before exposing it. */
+void native_presentation_spawn(NativePresentation *p,uint32_t record);
 /* Time uses the fixed simulation clock, including its sub-PAL fraction.
  * A work-copy result is valid only until the next presentation/tile draw. */
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us);

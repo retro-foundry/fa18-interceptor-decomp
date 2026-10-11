@@ -6,6 +6,9 @@
 static void observe(const FlightActionHooks *h,enum FlightActionPhase p,enum FlightActionValue field,uint32_t v,uint32_t operand) {
     if(h && h->observe) h->observe(h->context,p,field,v,operand);
 }
+static void initialized(const FlightActionHooks *h,gaddr record) {
+    if(h && h->initialized) h->initialized(h->context,record);
+}
 static FlightActionState consume(const FlightActionHooks *h,enum FlightActionChild child) {
     if(h && h->consume) return h->consume(h->context,child);
     abort();
@@ -156,6 +159,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             w.primary=swapped(w.primary); observe(h,FA_SWAP,FA_PRIMARY,0,0); w.detail=swapped(w.detail); observe(h,FA_SWAP,FA_DETAIL,0,0); ASW(primary,FA_PRIMARY,6); ASW(detail,FA_DETAIL,6);
             wr_u16(w.record+6,(uint16_t)w.primary); wr_u16(w.record+8,(uint16_t)w.detail); wr_u16(w.record+12,(uint16_t)w.x); wr_u16(w.record+14,(uint16_t)w.y);
             ASL(selector,FA_SELECTOR,8); longword(h,w.record+16,w.selector); byte(h,0xc45858u,255);
+            initialized(h,w.record);
         }
     }
     code=rd_u8(0xc4579cu); observe(h,FA_TEST_BYTE,FA_PRIMARY,code,0); if((int8_t)code<0) return;
@@ -223,7 +227,10 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     word(h,w.record,rd_u16(w.record)|0x10c0); word(h,w.record,rd_u16(w.record)|0x100); word(h,w.record,rd_u16(w.record)|2); word(h,w.record+118,0);
     W(primary,FA_PRIMARY,rd_u16(w.record+2)); w.primary=word_half(w.primary,w.primary&0x80); observe(h,FA_AND_WORD,FA_PRIMARY,0x80,0); if((uint16_t)w.primary) longword(h,w.record+66,0);
     word(h,w.record+2,rd_u16(w.record+2)&0xff7f); word(h,w.record+44,0xffff); byte(h,0xc45858u,0x8c); byte(h,w.record+56,rd_u8(w.source+56));
-    B(primary,FA_PRIMARY,rd_u8(w.record+98)); w.primary=byte_half(w.primary,w.primary&0xf0); observe(h,FA_AND_BYTE,FA_PRIMARY,0xf0,0); CBYTE(w.primary,48); if((uint8_t)w.primary!=48) return;
+    B(primary,FA_PRIMARY,rd_u8(w.record+98)); w.primary=byte_half(w.primary,w.primary&0xf0); observe(h,FA_AND_BYTE,FA_PRIMARY,0xf0,0); CBYTE(w.primary,48);
+    if((uint8_t)w.primary!=48) {
+        initialized(h,w.record);return;
+    }
     W(z,FA_Z,rd_u16(w.source+148)); W(product_a,FA_PRODUCT_A,rd_u16(w.source+154)); W(product_b,FA_PRODUCT_B,rd_u16(w.source+160)); ASW(z,FA_Z,2); ASW(product_a,FA_PRODUCT_A,2); ASW(product_b,FA_PRODUCT_B,2);
     CBYTE(rd_u8(w.record+98),48);
     if(rd_u8(w.record+98)!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); observe(h,FA_NEG_WORD,FA_Z,0,0); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); observe(h,FA_NEG_WORD,FA_PRODUCT_A,0,0); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); observe(h,FA_NEG_WORD,FA_PRODUCT_B,0,0); }
@@ -231,6 +238,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.primary=rd_u32(w.record+62); w.selector=rd_u32(w.record+66); w.detail=rd_u32(w.record+70); observe(h,FA_LOAD_MOTION,FA_PRIMARY,w.record+62,0);
     AL(z,FA_Z,w.primary); AL(product_a,FA_PRODUCT_A,w.selector); AL(product_b,FA_PRODUCT_B,w.detail);
     wr_u32(w.record+62,w.z); wr_u32(w.record+66,w.product_a); wr_u32(w.record+70,w.product_b); word(h,w.record+76,0xffec);
+    initialized(h,w.record);
 #undef AL
 #undef MULT
 }

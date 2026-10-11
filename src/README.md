@@ -30,6 +30,11 @@ and draws independent interpolated images through `render/presentation.c`.
 Its four complete state buffers are allocated at startup. The original
 scene/control/HUD body also writes game state, so extra presentation calls
 operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
+Original action/region initializers notify presentation when a record starts a
+new lifetime. Capture seeds that slot's complete history; its model becomes
+visible when the delayed image reaches the creation endpoint. Recreating the
+viewed record resets camera history too. Birth masks live in upfront storage,
+and only the isolated image uses the model visibility filter.
 `render/extended.c` composes one canonical world scene and the original cockpit/HUD
 from that same isolated pose, exposing horizontal and vertical scenery.
 `render/terrain.c` draws the original map packets and canonical horizon across

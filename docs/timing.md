@@ -237,3 +237,33 @@ requests or arena failures. The pre/post legacy original diagnostic comparison
 preserved complete RAM, pixels, PCM and every counter over 1500 PAL ticks.
 Release and Debug were rebuilt; all extra cadence state is embedded in the
 startup frontend/snapshots, with no new gameplay allocation or file access.
+
+Record creation also defines an interpolation boundary. The source action
+and region initialization owners notify the native composition explicitly,
+including replacement with identical type/activation flags. Capture seeds the
+complete new 512-byte record into both endpoints, including packed position,
+orientation and matrices. Activation/type transitions cover other setup paths.
+Intermediate images hide the new record's model until presentation reaches its
+creation endpoint; otherwise a current-time missile can appear ahead of its
+interpolated aircraft/camera. Subsequent intervals interpolate that lifetime's
+movement normally. Camera cuts discard pending birth intervals, and recreation
+of the viewed record resets the whole camera pair. Inactive records never blend.
+
+The model filter lives only in the image frontend and retains each skipped
+descriptor's caller result. It does not clear source flags, expire records,
+alter gameplay, or execute the inactive model arm that can reactivate a slot.
+Two embedded 16-bit birth masks and the image visibility field use startup
+capacity: presentation storage is now 5,073,736 bytes on MSVC (40 bytes more).
+
+Focused Release/Debug checks cover the actual direct-demo missile launch at PAL
+tick 4594, 57 original/extended images at widths 320/500/658/1002/1126, the next
+movement interval, all three record-model routes, matching-identity reuse through
+the original fire initializer, and camera cuts/recreation. The preceding
+presentation owner fails the launch-history assertion in a bounded negative
+control. Existing calibrated camera, temporal scenery and preallocation checks
+also pass. Production before/after captures at ticks 4594/4601 (120 Hz, 16:9)
+and 4610 (original aspect, 30 Hz) preserve full RAM, original pixels, PCM and
+counters, with zero gameplay allocation violations. Their final presentation
+pixels also agree; the missile's initial pose is below the cockpit. This
+qualifies lifetime/history and visibility contracts, not exhaustive visual
+acceptance. No full suite was run. Evidence is in `build/spawn-evidence/`.

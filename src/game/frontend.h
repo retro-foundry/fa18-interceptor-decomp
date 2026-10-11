@@ -69,6 +69,8 @@ struct NativeFrontend {
     void *frame_context;
     /* Startup-owned pose history/workspace; presentation never commits it. */
     NativePresentation *presentation;
+    /* Isolated image only: births later than the interpolated scene time. */
+    uint16_t render_hidden_records;
     char config_path[4096];
 };
 int native_frontend_open(NativeFrontend *game,const char *adf,const char *save_dir,char *error,size_t capacity);

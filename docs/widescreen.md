@@ -430,3 +430,12 @@ with automatic monitor aspect and 120 Hz output, producing 8162 images. Its
 118 side-cockpit renders had a median 3.61 ms and 95th percentile 3.83 ms.
 SDL gameplay pool requests, failures and project heap violations remained zero.
 The memory report, timings and summary remain in that evidence directory.
+
+Record birth synchronization is shared by original, horizontal and canonical
+presentation. Source initialization events seed complete per-slot history and
+defer model visibility to the creation endpoint, so a newly released missile
+cannot blend from a previous occupant or appear ahead of its delayed camera.
+The focused launch/reuse regression covers the original image and extended
+widths 500, 658, 1002 and 1126; see [timing policy](timing.md) for qualification.
+Presentation storage is now 5,073,736 bytes on MSVC, reserved at startup;
+widescreen storage remains 2,048,540 bytes. No full suite was run.
