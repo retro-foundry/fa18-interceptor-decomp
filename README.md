@@ -77,6 +77,17 @@ Headless runs default to the original aspect; `--presentation-ppm PATH` captures
 the displayed image separately from the original-state `--ppm` diagnostic.
 See [widescreen behavior and qualification](docs/widescreen.md).
 
+The generated Visual Studio solution is
+`build/native-cmake/fa18_interceptor.sln`. The game (`fa18_native`, the default
+startup project) and runtime stay at the top level. Test executables are grouped
+under **Tests**, SDL projects under **Third Party**, and build utilities under
+**CMakePredefinedTargets**, following the AB3D2 layout. Unused CDash dashboard
+projects are omitted. Reconfigure an existing build to refresh its layout:
+
+```powershell
+cmake -S . -B build/native-cmake
+```
+
 For a build with standalone tests:
 
 ```powershell

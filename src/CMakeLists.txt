@@ -269,3 +269,11 @@ if(BUILD_TESTING)
     set_tests_properties(${native_tests} PROPERTIES WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         FIXTURES_REQUIRED native_artifacts)
 endif()
+
+# Automatically group new checks too; the game and runtime stay at the top.
+get_property(native_targets DIRECTORY PROPERTY BUILDSYSTEM_TARGETS)
+foreach(native_target IN LISTS native_targets)
+    if(native_target MATCHES "_test$")
+        set_target_properties(${native_target} PROPERTIES FOLDER "Tests")
+    endif()
+endforeach()
