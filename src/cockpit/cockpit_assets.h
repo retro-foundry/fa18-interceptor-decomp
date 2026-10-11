@@ -7,4 +7,13 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity);
 int native_cockpit_pixel_aspect(unsigned *x,unsigned *y);
 /* C16982 caches the loaded planes and creates C16AD4's four-plane union. */
 void native_cockpit_prepare(gaddr workspace,gaddr mask);
+enum { NATIVE_PANEL_WIDTH=320,NATIVE_PANEL_HEIGHT=55,NATIVE_PANEL_RIM=3,NATIVE_PANEL_TEXTURE=4 };
+typedef struct {
+    uint16_t left[NATIVE_PANEL_HEIGHT],right[NATIVE_PANEL_HEIGHT];
+    uint8_t profile[2][NATIVE_PANEL_HEIGHT][NATIVE_PANEL_RIM+NATIVE_PANEL_TEXTURE];
+    uint8_t background,join[2];
+} NativePanelOutline;
+/* Startup-only derived silhouette and edge texture from the loaded inst5.
+ * Original bitmap, planes and mask remain unchanged. */
+void native_cockpit_outline(NativePanelOutline *outline);
 #endif

@@ -52,6 +52,14 @@ Their fixed output/conversion buffer and the
 maximum SDL texture are reserved at startup; monitor/window aspect changes
 reuse them. See [widescreen policy](../docs/widescreen.md).
 
+`cockpit/panel_extension.c` owns the user-requested extended silhouette.
+`cockpit_assets.c` derives its outline and edge profiles from the loaded
+`pix/inst5` during startup. `render/extended.c` applies the exterior mask to
+the HUD operations, then draws the sloping side material over the world.
+The source panel, instrument windows and original-resolution output retain
+their owners; `cockpit/hud.c` shares its existing visibility gate with the
+extended compositor.
+
 Use quoted includes rooted at `src/`, for example:
 
 ```c

@@ -184,6 +184,7 @@ int main(int argc,char **argv) {
     assert(g && before && seed && p && w && centre && picture);
     native_presentation_init(p);
     char error[256];assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
+    native_extended_prepare(w);
     memcpy(before,g,sizeof *g);
     amiga_runtime_memory_lock(1);synthetic(w);model_primitives(w);amiga_runtime_memory_lock(0);
     memcpy(g,before,sizeof *g);

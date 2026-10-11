@@ -1,6 +1,8 @@
 #include "render/extended.h"
 #include "game/globals.h"
 #include "flight/flight.h"
+#include "cockpit/hud.h"
+#include "cockpit/panel_extension.h"
 #include <string.h>
 
 unsigned native_extended_width(unsigned n,unsigned d,unsigned px,unsigned py) {
@@ -15,6 +17,7 @@ static int16_t word(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;
     return (int16_t)((unsigned)v[0]*256u+v[1]);
 }
+void native_extended_prepare(NativeWidescreen *w) { native_cockpit_outline(&w->panel); }
 static void centre_bitmap(NativeWidescreen *w,const NativeFrontend *centre,int flight) {
     const unsigned left=(w->width-320)/2,top=flight?NATIVE_VERTICAL_EXTRA:NATIVE_VERTICAL_EXTRA/2;
     memset(w->indices,0,(size_t)w->width*NATIVE_WIDE_HEIGHT);
@@ -31,6 +34,10 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     const int left=(int)(width-320)/2;
     const int shift=word(&p->hud_source,SPAN_ORIGIN_Y);
     const int cockpit=left+shift<(int)width && left+shift+320>0;
+    native_storage_bind(&p->hud_source.storage);
+    const int panel=cockpit && native_hud_panel_visible();
+    native_storage_bind(&game->storage);
+    const int panel_top=145+word(&p->hud_source,REDRAW_STATE_WORD);
     /* Preserve the centre's pre-HUD state before the world reuses work. */
     for(unsigned pass=0;pass<2;++pass) {
         const NativeFrontend *hud=native_presentation_overlay(p,game,pass?15:0,
@@ -41,6 +48,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
         const NativeFrontend *hud=native_presentation_hud(p,game,pass?15:0);
         memcpy(w->hud[pass+2],hud->indices,sizeof w->hud[pass+2]);
     }
+    if(panel) native_panel_clear_corners(w,shift,panel_top);
     if(native_presentation_canvas(p,game,time_us,w)==game) {centre_bitmap(w,game,flight);return;}
     /* Keep original clipped HUD projection in the centre. A target marker
      * visible after panning can lie outside the canonical 320-column HUD;
@@ -55,4 +63,5 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
             w->indices[target]=(uint8_t)((w->indices[target]&(a[source]^b[source]))^a[source]);
         }
     }
+    if(panel) native_panel_extend(w,left+shift,panel_top+NATIVE_VERTICAL_EXTRA);
 }

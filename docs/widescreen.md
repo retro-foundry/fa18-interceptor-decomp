@@ -439,3 +439,43 @@ The focused launch/reuse regression covers the original image and extended
 widths 500, 658, 1002 and 1126; see [timing policy](timing.md) for qualification.
 Presentation storage is now 5,073,736 bytes on MSVC, reserved at startup;
 widescreen storage remains 2,048,540 bytes. No full suite was run.
+
+### User-requested cockpit silhouette
+
+Extended presentation now reveals scenery through the exterior upper corners
+of `pix/inst5` and adds panel sides following the user's marked diagonals.
+The sides slope four source pixels outward per five rows downward, beginning
+where each rounded edge meets its original bitmap boundary. They reuse the
+original edge bevel and adjacent panel texture. Instruments retain their size
+and placement. This artwork extension is a deliberate presentation change;
+`--aspect original` retains the original bitmap and drawing behavior.
+
+At startup, `native_cockpit_outline` scans only contiguous backing pixels from
+each row's exterior and caches the outline and texture in existing widescreen
+storage. The C30752 image-pointer table reverses the ILBM planes before their
+physical display mapping, so cached indices retain original ILBM order.
+`native_panel_clear_corners` changes exterior opaque backing into identity HUD
+operations; it also removes `draw_panel_frame`'s vacated backing strips when
+panning. Interior dark material, black instruments and XOR cues remain opaque
+or retain their original operations. `native_panel_extend` follows the same
+horizontal offset and vertical slide, clips to the output and respects the
+source HUD's panel visibility gates. Original game RAM and source assets are
+never changed by these presentation operations.
+
+Release and Debug passed five focused checks plus artifact cleanup: the new
+60-case outline/pan/slide regression, 216 keypad cockpit/aspect compositions,
+24 demo cockpit/aspect compositions, 324 continuous-scene compositions and
+preallocation. Before/after production captures at demo PAL ticks 3360 and
+4594 in 16:9 and 32:9 preserve full RAM, original pixels, PCM and counters.
+The cockpit images at 3360 show the requested silhouette; external images at
+4594 remain identical. At tick 4610 with original aspect, presentation pixels
+also match. Cockpit images were visually inspected at both extended widths.
+Evidence remains in `build/panel-evidence/`. No full suite or original emulator
+capture was run.
+
+Presentation storage remains 5,073,736 bytes. Widescreen storage is now
+2,049,536 bytes on MSVC, an increase of 996 startup bytes for the derived panel
+cache including alignment. Gameplay heap violations, SDL pool requests and
+SDL failures remain zero in the captures. Both VS configurations and the
+Release launch copy were rebuilt. The calibrated flight cadence and original
+Amiga resolution remain compatible.

@@ -30,6 +30,11 @@ static NativeInputReturn bar_return(NativeInputReturn prior,BarDrawResult bar) {
         return (NativeInputReturn){(uint8_t)bar.line.x_delta,NATIVE_INPUT_RETURN_HUD_LINE};
     return (NativeInputReturn){0};
 }
+int native_hud_panel_visible(void) {
+    if(rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE)) return 0;
+    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
+    return rd_u8(record+0x62)!=0x30 || rd_u8(UPDATE_HUD_MODE);
+}
 NativeInputReturn native_hud_draw(uint16_t saved_tick) {
     NativeInputReturn result={0};
     wr_u16(UPDATE_STAGE_MARKER,0xd0);
@@ -41,8 +46,7 @@ NativeInputReturn native_hud_draw(uint16_t saved_tick) {
         if(rd_u8(MODE_SELECT)==2) result=text_return(result,draw_message_line());
         return result;
     }
-    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
-    if(rd_u8(record+0x62)==0x30 && !rd_u8(UPDATE_HUD_MODE)) return result;
+    if(!native_hud_panel_visible()) return result;
     draw_panel_frame();draw_panel_image();
     draw_postflight_renderer_dispatch();
     draw_postflight_hud();

@@ -287,6 +287,7 @@ int main(int argc,char **argv) {
     }
     if(!game || !native_frontend_open(game,adf,save_dir,error,sizeof error)) { fprintf(stderr,"%s\n",game?error:"Allocation failed"); goto done; }
     if(extended_view) {
+        native_extended_prepare(wide);
         if(!native_cockpit_pixel_aspect(&pixel_x,&pixel_y) ||
            !native_extended_width(4,1,pixel_x,pixel_y)) {
             fputs("Original cockpit BMHD pixel aspect exceeds reserved display capacity\n",stderr);goto done;

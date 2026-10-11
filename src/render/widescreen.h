@@ -2,6 +2,7 @@
 #define FA18_NATIVE_WIDESCREEN_H
 #include "render/presentation.h"
 #include "render/canvas.h"
+#include "cockpit/cockpit_assets.h"
 enum { NATIVE_WIDE_MAX_WIDTH=1152,NATIVE_WIDE_HEIGHT=256 };
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
 typedef struct NativeWidescreen {
@@ -11,6 +12,7 @@ typedef struct NativeWidescreen {
     uint16_t palette[32];
     uint8_t hud[4][320*200];
     NativeCanvasScratch scratch;
+    NativePanelOutline panel;
     unsigned width,tiles;
     unsigned world_passes,polygons,segments,points;
 } NativeWidescreen;

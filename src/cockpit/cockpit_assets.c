@@ -74,3 +74,31 @@ int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
     *x=rd_u8(INSTRUMENT_HEADER+14);*y=rd_u8(INSTRUMENT_HEADER+15);
     return *x && *y;
 }
+static uint8_t panel_pixel(unsigned x,unsigned y) {
+    uint8_t colour=0;
+    const gaddr object=rd_u32(INSTRUMENT_OBJECT);
+    for(unsigned p=0;p<4;++p)
+        if(rd_u8(rd_u32(object+8+4*p)+y*40+x/8)&(0x80u>>(x&7)))
+            /* C30752's image table reverses inst5 planes before the physical
+             * display plane mapping; the resulting index retains ILBM order. */
+            colour|=(uint8_t)(1u<<p);
+    return colour;
+}
+void native_cockpit_outline(NativePanelOutline *o) {
+    memset(o,0,sizeof *o);
+    o->background=panel_pixel(0,0);
+    o->join[0]=o->join[1]=NATIVE_PANEL_HEIGHT;
+    for(unsigned y=0;y<NATIVE_PANEL_HEIGHT;++y) {
+        unsigned l=0,r=NATIVE_PANEL_WIDTH;
+        while(l<r && panel_pixel(l,y)==o->background) ++l;
+        while(r>l && panel_pixel(r-1,y)==o->background) --r;
+        if(l==r) abort();
+        o->left[y]=(uint16_t)l;o->right[y]=(uint16_t)r;
+        if(!l && o->join[0]==NATIVE_PANEL_HEIGHT) o->join[0]=(uint8_t)y;
+        if(r==NATIVE_PANEL_WIDTH && o->join[1]==NATIVE_PANEL_HEIGHT) o->join[1]=(uint8_t)y;
+        for(unsigned d=0;d<NATIVE_PANEL_RIM+NATIVE_PANEL_TEXTURE;++d) {
+            o->profile[0][y][d]=panel_pixel(l+d<r?l+d:r-1,y);
+            o->profile[1][y][d]=panel_pixel(r-l>d?r-1-d:l,y);
+        }
+    }
+}

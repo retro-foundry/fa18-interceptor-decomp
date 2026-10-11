@@ -3,4 +3,6 @@
 #include "game/frontend.h"
 /* Direct instrument/panel slice of C0EFD4; full frame ordering is pending. */
 NativeInputReturn native_hud_draw(uint16_t saved_tick);
+/* Original gates deciding whether the instrument panel is part of this view. */
+int native_hud_panel_visible(void);
 #endif

@@ -12,6 +12,7 @@
 #include "render/widescreen.h"
 #include "render/extended.h"
 #include "cockpit/cockpit_assets.h"
+#include "cockpit/hud.h"
 #include "render/model.h"
 #include "platform/runtime_memory.h"
 
@@ -222,6 +223,7 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
             for(int x=0;shift && x<320;++x) {
                 const int dest=left+shift+x;
                 if(dest<0 || dest>=(int)width || (!vertical && dest>=left && dest<left+320)) continue;
+                if(vertical && (x<wide->panel.left[0] || x>=wide->panel.right[0])) continue;
                 assert(wide->indices[(145+(vertical?NATIVE_VERTICAL_EXTRA:0))*width+dest]==panel[x]);
                 ++asset_pixels;
             }
@@ -241,11 +243,27 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
                  * of treating every old colour-10 world pixel as a HUD cue. */
                 for(unsigned y=0;y<200;++y)
                     memcpy(composed_hud+y*320,wide->indices+(y+56)*width+left,320);
+                native_storage_bind(&p->hud_source.storage);
+                const int panel_visible=native_hud_panel_visible();
+                native_storage_bind(&game->storage);
                 assert(native_presentation_canvas(p,game,time,wide)!=game);
                 for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
                     const unsigned source=y*320+x,target=(y+56)*width+left+x;
                     const uint8_t a=wide->hud[0][source],b=wide->hud[1][source];
-                    assert(composed_hud[source]==((wide->indices[target]&(a^b))^a));
+                    uint8_t expected=(wide->indices[target]&(a^b))^a;
+                    const int panel_x=(int)x-shift;
+                    if(y>=145 && panel_visible && left+shift<(int)width && left+shift+320>0) {
+                        const unsigned row=y-145;
+                        for(unsigned side=0;side<2;++side) {
+                            if(row<wide->panel.join[side]) continue;
+                            const unsigned reach=(row-wide->panel.join[side])*4/5;
+                            const int distance=side?319-panel_x:panel_x;
+                            if(distance>=3 || distance<-(int)reach) continue;
+                            const unsigned d=(unsigned)((int)reach+distance);
+                            expected=wide->panel.profile[side][row][d<3?d:3+(d-3)%4];
+                        }
+                    }
+                    assert(composed_hud[source]==expected);
                 }
             }
             ++checked;
@@ -294,6 +312,7 @@ int main(int argc,char **argv) {
     unsigned n=0,d=0;assert(native_widescreen_ratio("43:18",&n,&d) && n==43 && d==18);
     assert(!native_widescreen_ratio("16:0",&n,&d) && !native_widescreen_ratio("16:9x",&n,&d));
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
+    if(wide) native_extended_prepare(wide);
     unsigned pixel_x=0,pixel_y=0;
     if(test_canvas) assert(native_cockpit_pixel_aspect(&pixel_x,&pixel_y));
     game->presentation=p;
