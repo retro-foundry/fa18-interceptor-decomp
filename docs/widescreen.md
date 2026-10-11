@@ -626,3 +626,34 @@ an increase of 16,000 startup bytes for the page masks; widescreen storage stays
 2,049,112 bytes. The pruned native cache is 2.74 GiB. No original emulator capture
 or shared runtime change was made. Original flight cadence and Amiga-resolution
 drawing remain intact.
+
+### Missile visibility through direct templates
+
+The first recorded launch at PAL tick 4594 also reaches C1ED4C directly through
+the scene template list. The initial birth filter covered C22AC0/C22B1A/C22BBA
+only, so this direct descriptor exposed the current-time missile near the tail
+of the older interpolated aircraft. C1ED4C now shares the image-only visibility
+filter. The first visible missile retains the original wing launch position;
+neither launch offsets nor flight dynamics changed.
+
+The disk-backed spawn check independently transforms the C23A32/C23A56
+hardpoint through the aircraft's matrix and verifies the first visible position.
+It compares 25 rendered scene pairs at five interval fractions and widths
+320/500/658/1002/1126 against the same scene with the newborn inactive. All
+pre-birth images match, while every creation endpoint reveals the missile.
+The preceding renderer fails this pixel assertion even with correct position
+history. Four descriptor routes, following movement, slot reuse and camera
+cuts remain covered. The prior below-cockpit interpretation was incorrect:
+the real demo launch is visible in its external view.
+
+Debug and Release pass the focused spawn, temporal scenery, presentation and
+camera-transition checks, plus artifact cleanup. No full suite was run.
+Production comparisons at 120 Hz remove 5/10/11 misplaced pixels at ticks
+4594 (16:9) and 4595 (32:9/original); presentation at ticks 4600 and 4622 (16:9)
+is unchanged. Every comparison preserves complete RAM, original bitmap, PCM
+and counters. Reports, crops and the failing regression remain in
+`build/missile-wing-evidence/` and `build/missile-wing-negative.log`.
+Both VS executables and the Release launch copy are rebuilt. Runtime storage
+stays 5,089,736 bytes for presentation and 2,049,112 bytes for widescreen;
+all three gameplay allocation counters remain zero. No original emulator
+capture or shared runtime change was made.

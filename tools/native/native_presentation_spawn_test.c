@@ -52,12 +52,30 @@ static void born(NativePresentation *p,gaddr r) {
 static void initialized(void *context,gaddr record) {
     native_presentation_spawn(context,record);
 }
+static void wing_origin(const NativeFrontend *g,gaddr missile) {
+    const gaddr parent=CONTROL_RECORDS;
+    const uint8_t inventory=g->storage.source[parent+95-0xc00000u];
+    const uint8_t aircraft=g->storage.source[parent+98-0xc00000u];
+    const uint8_t category=g->storage.source[parent+99-0xc00000u]&0xf0;
+    /* The source action-motion owner chooses the hardpoint from the stores, then
+     * transforms it through the launching aircraft's inverse matrix. */
+    const unsigned hardpoint=category==0x30?(inventory&15)+2:inventory>>4;
+    const gaddr coefficients=(aircraft==16?0xc23a32u:0xc23a56u)+6*hardpoint;
+    for(unsigned axis=0;axis<3;++axis) {
+        int32_t offset=0;
+        for(unsigned k=0;k<3;++k)
+            offset+=(int16_t)word(g,coefficients+2*k)*
+                (int16_t)word(g,parent+146+6*axis+2*k);
+        assert(lng(g,missile+20+4*axis)==lng(g,parent+20+4*axis)+(offset>>6));
+    }
+}
 int main(int argc,char **argv) {
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g),*saved=calloc(1,sizeof *saved);
     NativePresentation *p=calloc(1,sizeof *p);
     NativeWidescreen *w=calloc(1,sizeof *w);
-    assert(g && saved && p && w);
+    uint8_t *pixels=calloc(NATIVE_WIDE_MAX_WIDTH,NATIVE_WIDE_HEIGHT);
+    assert(g && saved && p && w && pixels);
     char error[256];assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
     native_presentation_init(p);g->presentation=p;g->flight_cadence.enabled=1;
     native_clock_set_source(NULL,NULL);native_frontend_start_demo(g);
@@ -78,6 +96,7 @@ int main(int argc,char **argv) {
     assert(lng(p->current,missile+20)==288672612);
     assert(lng(p->current,missile+24)==1024880);
     assert(lng(p->current,missile+28)==295426221);
+    wing_origin(p->current,missile);
     static const unsigned widths[]={0,500,658,1002,1126};
     unsigned images=0;
     for(unsigned k=0;k<5;++k) for(unsigned f=0;f<=4;++f) {
@@ -88,18 +107,29 @@ int main(int argc,char **argv) {
             assert(lng(v,missile+20+4*a)==lng(p->current,missile+20+4*a));
             assert(word(v,missile+102+2*a)==word(p->current,missile+102+2*a));
         }
+        if(f==4) wing_origin(v,missile);
+        /* Compare the actual scene with the same pose and an inactive missile.
+         * Checking only the three C22xxx entry points missed C1ED4C's direct
+         * template draw, which exposed the new missile beside the old aircraft. */
+        const unsigned size=widths[k]?widths[k]*256:320*256;
+        memcpy(pixels,widths[k]?w->indices:v->indices,size);
+        uint8_t *flags=p->current->storage.source+missile+1-0xc00000u;
+        const uint8_t active=*flags;*flags&=(uint8_t)~0x40u;
+        v=image(p,g,saved,w,time,widths[k]);
+        *flags=active;
+        const int changed=memcmp(pixels,widths[k]?w->indices:v->indices,size)!=0;
+        assert(changed==(f==4));
         ++images;
     }
     /* Hidden records bypass every original record-model arm, including the
      * inactive negative-lifetime arm which would otherwise reactivate a slot.
-     * This launch is initially below the cockpit; pixels alone cannot prove
-     * that its lifetime is correctly synchronized. */
+     * The direct template arm must obey the same lifetime boundary. */
     image(p,g,saved,w,p->current_us,500);
     native_storage_bind(&p->work.storage);
     wr_u16(SCRIPT_RECORD,512);wr_u16(missile,0);wr_s16(missile+76,-1);
     const unsigned model_calls=p->work.model_calls;
-    static const gaddr routes[]={0xc22ac0u,0xc22b1au,0xc22bbau};
-    for(unsigned k=0;k<3;++k) {
+    static const gaddr routes[]={0xc1ed4cu,0xc22ac0u,0xc22b1au,0xc22bbau};
+    for(unsigned k=0;k<4;++k) {
         const ScenePlacementCall call={.routine=routes[k],.prior_result=73};
         assert(native_scene_placement(&p->work,&call)==73);
         assert(!rd_u16(missile) && rd_s16(missile+76)==-1);
@@ -159,6 +189,6 @@ int main(int argc,char **argv) {
     assert(!v->render_hidden_records);++images;
     amiga_runtime_memory_lock(0);
     assert(!amiga_runtime_memory_violations());
-    printf("Spawn history: real demo launch, %u images, three model routes, matching-identity slot reuse and camera cuts; live state/clock/allocations unchanged\n",images);
-    native_frontend_close(g);free(w);free(p);free(saved);free(g);return 0;
+    printf("Spawn history: original wing origin, %u pose checks, 25 visibility image pairs, four model routes, matching-identity slot reuse and camera cuts; live state/clock/allocations unchanged\n",images);
+    native_frontend_close(g);free(pixels);free(w);free(p);free(saved);free(g);return 0;
 }

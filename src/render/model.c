@@ -635,7 +635,11 @@ static ContextPublicationResult expiry_selection_child(void *context,enum Contex
 static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     NativeFrontend *game=context;
     if(game && game->render_hidden_records &&
-       (call->routine==0xc22ac0 || call->routine==0xc22b1a || call->routine==0xc22bba)) {
+       (call->routine==0xc1ed4c || call->routine==0xc22ac0 ||
+        call->routine==0xc22b1a || call->routine==0xc22bba)) {
+        /* C1ED4C also draws control records directly from template placements.
+         * The demo missile reaches that route before the delayed launch pose;
+         * hiding only C22xxx leaves its future position visible near the tail. */
         const uint16_t offset=rd_u16(SCRIPT_RECORD);
         if(offset<16*512u && !(offset%512u) &&
            (game->render_hidden_records&(1u<<(offset/512u)))) return call->prior_result;

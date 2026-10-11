@@ -41,7 +41,9 @@ Original action/region initializers notify presentation when a record starts a
 new lifetime. Capture seeds that slot's complete history; its model becomes
 visible when the delayed image reaches the creation endpoint. Recreating the
 viewed record resets camera history too. Birth masks live in upfront storage,
-and only the isolated image uses the model visibility filter.
+and only the isolated image uses the model visibility filter. It covers direct
+C1ED4C template draws as well as the three C22xxx record-model dispatchers;
+the recorded launch reaches the direct path before its presentation time.
 During C10CFE's flight-message pause, extended drawing retains the last complete
 scene at its exact pose. C32CEE/C330FE glyph footprints are cached separately
 for both original pages; visible text colours come from the live bitmap, without

@@ -264,6 +264,21 @@ control. Existing calibrated camera, temporal scenery and preallocation checks
 also pass. Production before/after captures at ticks 4594/4601 (120 Hz, 16:9)
 and 4610 (original aspect, 30 Hz) preserve full RAM, original pixels, PCM and
 counters, with zero gameplay allocation violations. Their final presentation
-pixels also agree; the missile's initial pose is below the cockpit. This
-qualifies lifetime/history and visibility contracts, not exhaustive visual
+pixels also agree at those sampled times. The subsequent direct-template
+regression below corrects the earlier interpretation that the launch was below
+the cockpit. This qualifies lifetime/history contracts, not exhaustive visual
 acceptance. No full suite was run. Evidence is in `build/spawn-evidence/`.
+
+The demo also draws its new missile through C1ED4C directly, bypassing the
+three C22xxx dispatchers covered by the initial visibility filter. That path
+revealed the current missile beside the older interpolated aircraft's tail.
+C1ED4C now observes the same image-only birth mask. The correctly seeded missile
+becomes visible under the wing when the aircraft/camera reach the launch pose.
+The launch regression independently transforms the original C23A32/C23A56
+hardpoint through the parent matrix, checking the first visible world position.
+It also compares 25 actual scene image pairs, with and without the new missile,
+at five interval fractions and five original/extended widths. All pre-birth
+images match; all creation-endpoint images reveal the missile. The preceding
+renderer fails this pixel assertion despite passing the wing-position check.
+Four record-model routes, subsequent movement, reuse and camera cuts pass in
+Debug and Release. No runtime storage or allocation was added.
