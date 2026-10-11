@@ -60,14 +60,17 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
         const NativeFrontend *hud=native_presentation_hud(p,game,pass?15:0);
         memcpy(w->hud[pass+2],hud->indices,sizeof w->hud[pass+2]);
     }
-    memset(w->indices,0,(size_t)width*NATIVE_WIDE_HEIGHT);
+    if(native_presentation_terrain(p,game,time_us,w)==game) {centre_bitmap(w,game,flight);return;}
+    memcpy(w->indices,w->terrain,(size_t)width*NATIVE_WIDE_HEIGHT);
     /* C2EC90/C246A0 use 90-pixel Y projection. Overlapping +/-90 tiles
      * avoid the source's reserved row zero at band boundaries. The original
      * image plane is translated down 56 pixels, anchoring its panel at 255.
      * Its 320x200 bitmap, 40-byte rows and 180-row raster never grow. */
     for(int band=-1;band<=1;++band) {
-        const unsigned first=band<0?0:band==0?57:236;
-        const unsigned last=band<0?56:band==0?235:255;
+        /* Source polygon edges omit their final raster row. Take that row
+         * from the overlapping lower tile, where it is an interior row. */
+        const unsigned first=band<0?0:band==0?57:235;
+        const unsigned last=band<0?56:band==0?234:255;
         for(int x=-((left+319)/320)*320;x<left+320;x+=320) {
             if(!world_visible(w,first,last,left+x,left,shift,cockpit)) continue;
             const int start=left+x,top=NATIVE_VERTICAL_EXTRA+band*90;
@@ -75,7 +78,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
             const int end=start+320>(int)width?(int)width-start:320;
             const NativePixelRegion region={(unsigned)begin,(unsigned)((int)first-top),
                 (unsigned)(end-begin),last-first+1};
-            const NativeFrontend *tile=native_presentation_world_tile(p,game,time_us,x,band*90,&region);
+            const NativeFrontend *tile=native_presentation_over_terrain(p,game,time_us,x,band*90,&region,w);
             if(tile==game) {centre_bitmap(w,game,flight);return;}
             ++w->tiles;
             for(unsigned y=first;y<=last;++y) for(int col=begin;col<end;++col) {

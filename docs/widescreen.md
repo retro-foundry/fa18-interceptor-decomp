@@ -47,7 +47,7 @@ and HUD retain the source's horizontal view translation and vertical slide;
 their visible parts continue into the added columns. Space outside the panel
 artwork shows world; the original owners still control opaque panel backgrounds.
 
-Additional world tiles use the same interpolated aircraft/camera snapshot,
+Scenery/model tiles use the same interpolated aircraft/camera snapshot,
 eye position, depth and projection scale. For a tile centred `offset_x` pixels
 to the right and `offset_y` pixels down, transform
 `x' = x + offset_x*z/160`, `y' = y + offset_y*z/90`. Apply these shears
@@ -56,25 +56,38 @@ after original view/context setup. Offsets are multiples of 320, so the matrix
 coefficient adjustment is integral. Vertical offsets are -90, 0 and +90.
 The overlapping tiles avoid the original reserved row zero at band boundaries.
 Each original 320-pixel raster/clipping
-submission then covers its own part of the same image plane. The resulting
+submission then covers its own part of the same image plane. The lower band
+also supplies the centre tile's last row, which source polygon edges omit.
+The resulting
 side columns and additional rows contain extra scenery at the original pixel scale.
 
-Side tiles use a presentation-only background selector. The original C0D752
-corner/edge construction assumes a centred view; its whole-viewport decision
-uses the centre camera's pitch. With an off-axis view and a banked aircraft,
-one side can contain only sky while that pitch decision still selects ground.
-This caused coloured blocks and abrupt background changes in the added columns.
-The tile selector derives the world-up half-space from its actual view matrix
-(the inverse matrix's Y row, using integer cofactors). It classifies all four
-tile corner rays, handles whole-sky/whole-ground tiles directly, and retains
-the original corner clipping where the horizon crosses. Its no-crossing
-selection also uses the tile's forward ray. The live and centre selectors keep
-the original C0D752/C0DA38 decisions.
+Terrain and horizon now draw once across the complete host image plane in
+`render/terrain.c`. Independently clipping and rasterizing them in each tile
+produced different rounded intersections at the old viewport edges, including
+an intermittent strip at the lower vertical join. The shared terrain pass
+uses the unsheared interpolated view matrix and original map packet walker,
+tables, order, depth/detail gates and word-space transforms. It clips at the
+first positive depth, projects with the source's 160/90 focal scales into
+wide integer screen coordinates, then rasterizes within the final viewport.
+There is no terrain clipping boundary at the former 320-column or 90-row joins.
+The continuous horizon uses the canonical matrix's inverse world-up row,
+original sky/ground palette indices and condition flag.
+
+Each scenery tile still runs its original background and map owners to retain
+their state changes, clipping results and carried model word. Immediately
+before the matrix-mark/model owners it seeds its original page planes from
+the shared terrain image. Models, grid scenery and cockpit/HUD then draw over
+that image through their existing owners. The tile background selector remains
+available for the horizontal-only compositor; the live and original-resolution
+selectors retain C0D752/C0DA38. The enhanced terrain raster is host presentation,
+not a claim of pixel-exact original Amiga rasterization.
 
 The source's signed division truncates towards zero; changing the horizontal
 sign boundary between tiles can produce a one-pixel quantization difference.
 Original 16-bit geometry, range/LOD decisions and map packet selection remain
-in use. This enhancement does not create higher-resolution geometry or claim
+in use. Models/grid scenery still use tile clipping and source quantization;
+the shared-terrain change does not remove every possible model edge artifact.
+This enhancement does not create higher-resolution geometry or claim
 exhaustive artifact-free coverage of every possible attitude/position.
 
 World tiles call only the scene body, omitting instruments and frame markers.
@@ -124,8 +137,9 @@ live storage/audio bindings and the retained model word afterward. Renderer
 state changes, scene/control side effects and audio requests stay in the work
 copy. No additional physics, input, PAL callback or PCM tick runs for a tile.
 
-Widescreen reserves a single `NativeWidescreen` buffer up front: 1152x256 palette
-indices, 1152x256 ARGB conversion pixels, a palette and four 320x200 HUD operation
+Widescreen reserves a single `NativeWidescreen` buffer up front: 1152x256 output
+indices, a separate 1152x256 immutable terrain base, 1152x256 ARGB conversion
+pixels, a palette and four 320x200 HUD operation
 buffers. The maximum 1152x256 SDL
 texture is also created and warmed before the guard. Changing ratio, resizing
 or moving displays changes the active rectangle and logical size, reusing that
@@ -133,7 +147,8 @@ capacity. The SDL fixed arena and project heap/file guards remain enabled.
 `--memory-report` records snapshot and widescreen storage separately.
 
 Full-height views cost up to nine world submissions for ordinary widescreen,
-fifteen at the largest supported widths. A scene is skipped only when the
+fifteen at the largest supported widths, plus one terrain-only submission.
+A scene is skipped only when the
 actual HUD bitplane operations make every covered output bit opaque; this
 cannot change the image. HUD composition adds two passes, or four for a
 visible shifted cockpit, without scene or physics updates.
@@ -269,3 +284,39 @@ median 5.86 ms and 95th percentile 6.72 ms. SDL gameplay pool requests, failures
 and project heap violations were zero. The frame timings and memory report
 are retained in the same ignored evidence directory. Wider views still cost
 more drawing; this run measures the attached monitor's default 16:9 view.
+
+The subsequent terrain/horizon seam correction uses one continuous terrain
+image instead of independently clipped tile terrain. A bounded demo probe
+found different raster results in overlapping views of the same terrain;
+the reproduced external frame also exposed a green strip at the lower tile
+boundary. Both cockpit and external terrain now share canonical projection,
+horizon classification and viewport rasterization. The lower scenery band
+supplies the source polygon renderer's omitted final row.
+
+Focused Release and Debug checks passed: geometry/bounded decoding, the new
+continuous-terrain regression, vertical cockpit, vertical demo and vertical
+banked artifacts, with artifact cleanup. The new regression covers 324
+demo/aspect compositions across 81 poses (62 cockpit and 19 independent-camera
+poses) at 16:9, 21:9, 32:9 and 4:1. Shared terrain and complete composed centre
+crops match across widths; all original tile plane seeds decode exactly.
+Synthetic checks cover level/banked horizons, polygons spanning every old join,
+near-plane crossings and set/clear/complement operations. Live frontend, clock,
+audio, retained model result and heap guards remain unchanged.
+
+Before/after captures at demo PAL ticks 951, 1001 and 3360 preserve complete
+RAM, original final pixels, PCM and gameplay counters at 16:9 and 32:9. The
+external and side-cockpit images were inspected. Explicit original mode retains
+every output, including presentation pixels, over 1400 PAL ticks. Ignored
+evidence and failing probe results are retained under `build/seam-evidence/`
+and `build/seam-probe.*`. The enhanced terrain raster deliberately replaces
+terrain pixels in extended presentation, including its central columns.
+
+A real hidden Direct3D window ran 3400 PAL ticks over 68 seconds with automatic
+monitor aspect/refresh, producing 8161 presentations at 120 Hz. Its 116
+side-cockpit renders took a median 6.41 ms and 95th percentile 8.44 ms.
+SDL gameplay pool requests, failures and project heap violations were zero.
+Presentation storage remains 5,073,696 bytes; widescreen storage is 2,025,544
+bytes, including the extra 294,912-byte terrain image reserved at startup.
+Both VS configurations and the Release launch copy were rebuilt. No full suite
+or original emulator capture was run for this correction. Model/grid geometry
+still has the original tile clipping and quantization limits.

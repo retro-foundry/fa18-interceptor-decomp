@@ -18,6 +18,9 @@ int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,Nat
 /* Presentation-only off-axis world tile. Never call on the live owner. */
 int native_flight_draw_tile(NativeFrontend *game,int offset);
 int native_flight_draw_world_tile(NativeFrontend *game,int x,int y);
+struct NativeWidescreen;
+int native_flight_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide);
+int native_flight_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y);
 /* C10B90 recorder/root refresh after aircraft selection. */
 void native_flight_reset_aircraft(NativeFrontend *game);
 /* C10BAE shared cancel/reset, including C10A24's smoothing cancel child. */

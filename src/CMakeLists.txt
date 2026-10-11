@@ -63,6 +63,7 @@ target_sources(fa18_native_runtime PRIVATE platform/runtime_memory.c)
 target_sources(fa18_native_runtime PRIVATE render/presentation.c)
 target_sources(fa18_native_runtime PRIVATE render/widescreen.c)
 target_sources(fa18_native_runtime PRIVATE render/extended.c)
+target_sources(fa18_native_runtime PRIVATE render/terrain.c)
 add_executable(fa18_native main.c diagnostics/frame_delta.c)
 # audio/mixer.c:filter uses ordered float operations, including its double denormal
 # offset. Avoid fused contraction or fast-math rewriting in the native mixer.
@@ -125,6 +126,10 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+    add_executable(fa18_native_widescreen_seams_test ../tools/native/native_widescreen_seams_test.c)
+    target_link_libraries(fa18_native_widescreen_seams_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_widescreen_seams COMMAND fa18_native_widescreen_seams_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-seams-$<CONFIG>)
     foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session recorded_patrol_input pcm_buffer
                       music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation)

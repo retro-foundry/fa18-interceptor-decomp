@@ -59,6 +59,8 @@ Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
 The game retains its original 320x200 bitmaps and Amiga drawing routines;
 the expanded view is composed separately by the host renderer.
 All widescreen output and SDL texture capacity are reserved at startup.
+Terrain and horizon draw across one continuous image plane; original models
+and cockpit draw over the shared terrain in isolated presentation storage.
 Headless runs default to the original aspect; `--presentation-ppm PATH` captures
 the displayed image separately from the original-state `--ppm` diagnostic.
 See [widescreen behavior and qualification](docs/widescreen.md).

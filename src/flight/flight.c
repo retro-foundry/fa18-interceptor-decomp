@@ -419,6 +419,17 @@ int native_flight_draw_tile(NativeFrontend *game,int offset) {
 int native_flight_draw_world_tile(NativeFrontend *game,int x,int y) {
     return draw_scene(game,x,y,1,1);
 }
+int native_flight_draw_terrain(NativeFrontend *game,NativeWidescreen *wide) {
+    const uint32_t factor=native_scene_project_resolved();
+    refresh_native_context(&factor);
+    return native_scene_draw_terrain(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
+}
+int native_flight_draw_over_terrain(NativeFrontend *game,NativeWidescreen *wide,int x,int y) {
+    const uint32_t factor=native_scene_project_resolved();
+    refresh_native_context(&factor);
+    if(x || y) native_widescreen_shift_view_2d(x,y);
+    return native_scene_draw_over_terrain(game,wide,x,y)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
+}
 static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
     if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
     update_message(); /* C11BFC at C0F12C, before instruments. */

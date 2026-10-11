@@ -23,6 +23,7 @@
 #include "render/render_line.h"
 #include "render/render_polygon.h"
 #include "render/plot.h"
+#include "render/terrain.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -64,7 +65,18 @@ static void grid_triangle(void *context) {(void)context;draw_polygon();}
 static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
     (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
 }
-typedef struct { NativeFrontend *game;int off_axis,full_height; } SceneDraw;
+typedef struct {
+    NativeFrontend *game;
+    int off_axis,full_height;
+    struct NativeWidescreen *terrain;
+    int terrain_only,x,y;
+} SceneDraw;
+static int terrain_polygon(void *context,gaddr end,int16_t origin) {
+    SceneDraw *draw=context;
+    (void)end;(void)origin;
+    native_terrain_polygon(draw->terrain);
+    return 0;
+}
 static int tile_background(int wide,void *context) {
     (void)context;return prepare_display_records_tile(wide);
 }
@@ -75,6 +87,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     const ScenePlacementHooks placements={native_scene_placement,NULL,game};
     const FollowupPlacementHooks followups={followup,NULL,game};
     UpdateSequenceResult result={0,0};
+    if(draw->terrain_only && child>=UPDATE_MATRIX_MARK && child<=UPDATE_FALSE_SCENE)
+        return result;
     switch(child) {
     case UPDATE_COCKPIT_SLIDE:
         step_cockpit_slide();
@@ -87,11 +101,14 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     }
     case UPDATE_DISPLAY_PLANES: {
         const ActivePlaneHooks planes={.select_record=tile_background};
-        submit_active_planes(draw->off_axis?&planes:NULL); ++game->scene_frames; break;
+        submit_active_planes(draw->off_axis?&planes:NULL);
+        if(draw->terrain_only) native_terrain_background(draw->terrain);
+        ++game->scene_frames; break;
     }
     case UPDATE_MAP: {
         FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
-        const MapPacketHooks hooks={.context=game,.draw_polygon=polygon};
+        const MapPacketHooks hooks={.context=draw->terrain_only?(void *)draw:(void *)game,
+            .draw_polygon=draw->terrain_only?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
             wr_u16(CURRENT_COLOUR,6);
@@ -103,7 +120,11 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         }
         break;
     }
-    case UPDATE_MATRIX_MARK: draw_fixed_matrix_mark(); break;
+    case UPDATE_MATRIX_MARK:
+        /* Retain all source map clipping/raster side effects, including the
+         * model frame's carried word; replace only its bitmap before models. */
+        if(draw->terrain) native_terrain_seed_tile(draw->terrain,draw->x,draw->y);
+        draw_fixed_matrix_mark(); break;
     case UPDATE_PRIMARY_SCENE: visit_scene_placements(0,&placements); break;
     case UPDATE_ALTERNATE_SCENE: visit_scene_placements(1,&placements); break;
     case UPDATE_GRID: {
@@ -123,12 +144,22 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     return result;
 }
 int native_scene_draw(NativeFrontend *game,int off_axis) {
-    SceneDraw draw={game,off_axis,0};
+    SceneDraw draw={.game=game,.off_axis=off_axis};
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     return run_game_scene_sequence(&hooks);
 }
 int native_scene_draw_full(NativeFrontend *game) {
-    SceneDraw draw={game,1,1};
+    SceneDraw draw={.game=game,.off_axis=1,.full_height=1};
+    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    return run_game_scene_sequence(&hooks);
+}
+int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide) {
+    SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.terrain_only=1};
+    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    return run_game_scene_sequence(&hooks);
+}
+int native_scene_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y) {
+    SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.x=x,.y=y};
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     return run_game_scene_sequence(&hooks);
 }

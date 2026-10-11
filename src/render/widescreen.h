@@ -3,8 +3,9 @@
 #include "render/presentation.h"
 enum { NATIVE_WIDE_MAX_WIDTH=1152,NATIVE_WIDE_HEIGHT=256 };
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
-typedef struct {
+typedef struct NativeWidescreen {
     uint8_t indices[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
+    uint8_t terrain[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint32_t pixels[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint16_t palette[32];
     uint8_t hud[4][320*200];

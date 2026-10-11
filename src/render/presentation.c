@@ -139,7 +139,7 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
     wr_u16(VIEW_PAN,native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha));
     wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
 }
-static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,int world,const NativePixelRegion *region) {
+static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,int world,const NativePixelRegion *region,struct NativeWidescreen *wide) {
     if(!world) p->hud_valid=0;
     native_storage_bind(&game->storage);
     if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
@@ -164,15 +164,19 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         interpolate_records(p->previous,p->current,alpha);
         interpolate_camera(p->previous,p->current,alpha);
     }
-    const int drawn=(world==2?native_flight_draw_world_tile(work,x,y):world?native_flight_draw_tile(work,x):
+    const int drawn=(world==3?native_flight_draw_terrain(work,wide):
+        world==4?native_flight_draw_over_terrain(work,wide,x,y):
+        world==2?native_flight_draw_world_tile(work,x,y):world?native_flight_draw_tile(work,x):
         native_flight_draw_presentation(work,rd_u16(UPDATE_TICK),p))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
         if(!world) p->hud_valid=1;
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
         work->displayed_page=rd_u16(DRAW_PAGE);
-        if(region) native_display_read_region(work,region);
-        else native_display_read_pixels(work);
+        if(world!=3) {
+            if(region) native_display_read_region(work,region);
+            else native_display_read_pixels(work);
+        }
         ++p->draws;
     }
     native_model_retain_result(retained);
@@ -180,13 +184,19 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     return drawn?work:game;
 }
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
-    return draw(p,game,time_us,0,0,0,NULL);
+    return draw(p,game,time_us,0,0,0,NULL,NULL);
 }
 const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
-    return draw(p,game,time_us,offset,0,offset!=0,NULL);
+    return draw(p,game,time_us,offset,0,offset!=0,NULL,NULL);
 }
 const NativeFrontend *native_presentation_world_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region) {
-    return draw(p,game,time_us,x,y,2,region);
+    return draw(p,game,time_us,x,y,2,region,NULL);
+}
+const NativeFrontend *native_presentation_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,struct NativeWidescreen *wide) {
+    return draw(p,game,time_us,0,0,3,NULL,wide);
+}
+const NativeFrontend *native_presentation_over_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region,struct NativeWidescreen *wide) {
+    return draw(p,game,time_us,x,y,4,region,wide);
 }
 const NativeFrontend *native_presentation_hud(NativePresentation *p,NativeFrontend *game,unsigned background) {
     return native_presentation_overlay(p,game,background,NATIVE_HUD_CANONICAL);

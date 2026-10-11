@@ -32,6 +32,10 @@ scene/control/HUD body also writes game state, so extra presentation calls
 operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
 `render/extended.c` composes off-axis world tiles and the original cockpit/HUD
 from that same isolated pose, exposing horizontal and vertical scenery.
+`render/terrain.c` draws the original map packets and canonical horizon across
+one continuous host image plane. World tiles seed their original page planes
+from that upfront terrain buffer before drawing models, preserving the source
+map owner's state changes while avoiding terrain joins between tiles.
 `render/widescreen.c` retains the previous horizontal-only compositor and
 matrix shear helpers. Pixel aspect comes from the loaded cockpit BMHD header.
 Their fixed output/conversion buffer and the

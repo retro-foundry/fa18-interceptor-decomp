@@ -25,6 +25,9 @@ const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFront
 /* Shares the interpolated pose, but omits instruments and keeps writes isolated. */
 const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset);
 const NativeFrontend *native_presentation_world_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region);
+struct NativeWidescreen;
+const NativeFrontend *native_presentation_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,struct NativeWidescreen *wide);
+const NativeFrontend *native_presentation_over_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region,struct NativeWidescreen *wide);
 /* Original cockpit/HUD at zero horizontal origin over a constant background.
  * Uses the most recent successful centre's pre-HUD state, not a tile's state.
  * Result is invalidated by the next work draw; never changes the live owner. */

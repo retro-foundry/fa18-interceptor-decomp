@@ -9,4 +9,8 @@ uint32_t native_scene_project_resolved(void);
 int native_scene_draw(NativeFrontend *game,int off_axis);
 /* Isolated world tile: use all 180 original scene rows, with no panel. */
 int native_scene_draw_full(NativeFrontend *game);
+struct NativeWidescreen;
+/* Isolated host terrain pass, or original tile with that common terrain base. */
+int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide);
+int native_scene_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y);
 #endif
