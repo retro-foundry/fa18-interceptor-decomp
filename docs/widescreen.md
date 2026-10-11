@@ -550,3 +550,38 @@ heap violations are zero. The report remains in `build/fullscreen-evidence/`.
 Both VS executables and the Release launch copy are rebuilt. Allocations remain
 upfront; no full suite, original emulator capture or shared runtime change was
 run for this host-window feature.
+
+### Clean material in the sloping cockpit sides
+
+The side extension previously repeated four pixels immediately inside each
+row's bevel. On the right, those pixels include the radio frame and bright
+artwork near the bottom, producing diagonal streaks as the repeated strip
+followed the slope. The bevel profile and fill now have separate startup caches.
+The fill uses the inspected 4x4 stippled material at `pix/inst5` coordinates
+(1,25)..(4,28), clear of instruments and the rounded border. This explicitly
+requested presentation artwork retains the original bitmap and palette.
+
+Only the outer three-pixel bevel follows the slope. The fill repeats in panel
+coordinates, so its phase stays attached to the cockpit when panning or sliding;
+it is no longer sheared along the new edge. The original HUD, instrument copies
+and original-aspect output retain their source owners.
+
+Release and Debug pass the focused cockpit outline, vertical keypad and vertical
+demo regressions plus artifact cleanup. The 60 outline/aspect/pan/slide cases
+independently check the inspected material pixels throughout both fills; 216
+keypad and 24 demo compositions verify complete overlay operations with unchanged
+live state, clock and gameplay allocations. No full suite was run.
+
+Before/after production demo captures at PAL tick 3360 change 309 presentation
+pixels in 16:9 and 560 in 32:9, removing the repeated bright material. The cockpit
+capture was visually inspected. Full RAM, original pixels, PCM and counters
+match the preceding executable in every capture. Presentation pixels also match
+in the external view at tick 4594 (16:9) and at tick 4610 with original aspect.
+Evidence is retained in `build/panel-smear-evidence/`.
+
+Both VS executables and the Release launch copy are rebuilt. All three gameplay
+allocation counters remain zero. Presentation storage remains 5,073,736 bytes;
+widescreen storage is 2,049,112 bytes, 424 bytes smaller after replacing repeated
+row-fill samples with the material patch, still allocated upfront. The pruned
+native cache is 2.67 GiB. No original emulator capture or shared runtime change
+was made; original cadence and Amiga-resolution compatibility remain intact.

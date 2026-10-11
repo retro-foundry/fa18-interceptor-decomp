@@ -34,9 +34,13 @@ void native_panel_extend(NativeWidescreen *w,int left,int top) {
             for(unsigned d=0;d<reach+NATIVE_PANEL_RIM;++d) {
                 const int x=edge+(side?-(int)d:(int)d);
                 if(x<0 || x>=(int)w->width) continue;
-                const unsigned sample=d<NATIVE_PANEL_RIM?d:
-                    NATIVE_PANEL_RIM+(d-NATIVE_PANEL_RIM)%NATIVE_PANEL_TEXTURE;
-                w->indices[(unsigned)row*w->width+x]=w->panel.profile[side][y][sample];
+                /* Only the outer bevel follows the slope. Material belongs
+                 * to panel coordinates, so panning/sliding cannot shear its
+                 * texture or repeat instrument details from the row edge. */
+                const unsigned material_x=(unsigned)(x-left+NATIVE_PANEL_WIDTH)%NATIVE_PANEL_TEXTURE;
+                w->indices[(unsigned)row*w->width+x]=d<NATIVE_PANEL_RIM?
+                    w->panel.profile[side][y][d]:
+                    w->panel.material[y%NATIVE_PANEL_TEXTURE][material_x];
             }
         }
     }

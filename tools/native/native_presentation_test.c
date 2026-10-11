@@ -260,7 +260,8 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
                             const int distance=side?319-panel_x:panel_x;
                             if(distance>=3 || distance<-(int)reach) continue;
                             const unsigned d=(unsigned)((int)reach+distance);
-                            expected=wide->panel.profile[side][row][d<3?d:3+(d-3)%4];
+                            expected=d<3?wide->panel.profile[side][row][d]:
+                                wide->panel.material[row%4][(unsigned)(panel_x+320)%4];
                         }
                     }
                     assert(composed_hud[source]==expected);

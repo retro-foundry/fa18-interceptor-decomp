@@ -10,7 +10,8 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask);
 enum { NATIVE_PANEL_WIDTH=320,NATIVE_PANEL_HEIGHT=55,NATIVE_PANEL_RIM=3,NATIVE_PANEL_TEXTURE=4 };
 typedef struct {
     uint16_t left[NATIVE_PANEL_HEIGHT],right[NATIVE_PANEL_HEIGHT];
-    uint8_t profile[2][NATIVE_PANEL_HEIGHT][NATIVE_PANEL_RIM+NATIVE_PANEL_TEXTURE];
+    uint8_t profile[2][NATIVE_PANEL_HEIGHT][NATIVE_PANEL_RIM];
+    uint8_t material[NATIVE_PANEL_TEXTURE][NATIVE_PANEL_TEXTURE];
     uint8_t background,join[2];
 } NativePanelOutline;
 /* Startup-only derived silhouette and edge texture from the loaded inst5.

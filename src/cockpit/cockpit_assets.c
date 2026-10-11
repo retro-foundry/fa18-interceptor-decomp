@@ -96,9 +96,16 @@ void native_cockpit_outline(NativePanelOutline *o) {
         o->left[y]=(uint16_t)l;o->right[y]=(uint16_t)r;
         if(!l && o->join[0]==NATIVE_PANEL_HEIGHT) o->join[0]=(uint8_t)y;
         if(r==NATIVE_PANEL_WIDTH && o->join[1]==NATIVE_PANEL_HEIGHT) o->join[1]=(uint8_t)y;
-        for(unsigned d=0;d<NATIVE_PANEL_RIM+NATIVE_PANEL_TEXTURE;++d) {
+        for(unsigned d=0;d<NATIVE_PANEL_RIM;++d) {
             o->profile[0][y][d]=panel_pixel(l+d<r?l+d:r-1,y);
             o->profile[1][y][d]=panel_pixel(r-l>d?r-1-d:l,y);
         }
     }
+    /* Presentation artwork: inst5's stippled left panel margin at (1,25),
+     * a 4x4 material patch clear of instruments and the rounded bevel.
+     * Row-edge samples beside the radio contain its frame/lettering; repeating
+     * those samples across the new side used to smear bright diagonal bands. */
+    for(unsigned y=0;y<NATIVE_PANEL_TEXTURE;++y)
+        for(unsigned x=0;x<NATIVE_PANEL_TEXTURE;++x)
+            o->material[y][x]=panel_pixel(1+x,25+y);
 }

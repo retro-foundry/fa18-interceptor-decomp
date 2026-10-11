@@ -60,9 +60,11 @@ maximum SDL texture are reserved at startup; monitor/window aspect changes
 reuse them. See [widescreen policy](../docs/widescreen.md).
 
 `cockpit/panel_extension.c` owns the user-requested extended silhouette.
-`cockpit_assets.c` derives its outline and edge profiles from the loaded
-`pix/inst5` during startup. `render/extended.c` applies the exterior mask to
+`cockpit_assets.c` derives its outline, bevel profiles and clean material patch
+from the loaded `pix/inst5` during startup. `render/extended.c` applies the exterior mask to
 the HUD operations, then draws the sloping side material over the world.
+Only the bevel follows the slope; the stipple repeats in panel coordinates
+from an instrument-free patch of the source artwork, avoiding smeared radio edges.
 The source panel, instrument windows and original-resolution output retain
 their owners; `cockpit/hud.c` shares its existing visibility gate with the
 extended compositor.
