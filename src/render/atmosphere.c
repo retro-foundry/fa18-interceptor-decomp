@@ -47,10 +47,12 @@ static unsigned threshold(int x,int y) {
 static uint8_t fog_step(uint16_t fog,int x,int y) {
     if(fog>=4096) return ATM_FOG_STEPS;
     const unsigned position=fog*ATM_FOG_STEPS;
+    if(!ATM_ORDERED_DITHER) return (uint8_t)((position+2048u)>>12);
     return (uint8_t)((position>>12)+((position&4095u)>threshold(x,y)*16u));
 }
 uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t code) {
     if(material>=16) return material;
+    if(!ATM_DIRECTIONAL_FOG) code&=7u;
     return atm_world_colour[material][code&15u];
 }
 uint8_t native_atmosphere_fog_colour(uint8_t material,uint16_t fog,int x,int y) {
@@ -60,6 +62,7 @@ uint8_t native_atmosphere_model_colour(uint8_t material,uint16_t fog,uint8_t cod
     return native_atmosphere_ground_colour(material,(uint8_t)(fog_step(fog,x,y)|(code&ATM_SUN_BIT)));
 }
 static unsigned sun_threshold(int x,int y) {
+    if(!ATM_ORDERED_DITHER) return 128;
     /* Independent ranks over a 32x32 cell: density retains its 4x4 phase,
      * sunlight has all 64 thresholds for each density rank. Scrambling the
      * coordinates distributes the warm pixels rather than making blocks. */
@@ -110,11 +113,11 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
             a->column_ray[x][k]=(int32_t)(inverse[3*k]*(cx-(int)x)*256/(65536*160));
         for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k)
             a->row_ray[y][k]=(int32_t)((inverse[3*k+1]*(cy-(int)y)*256/90+inverse[3*k+2]*256)/65536);
-        for(unsigned x=0;x<width;++x) {
+        if(ATM_DIRECTIONAL_FOG) for(unsigned x=0;x<width;++x) {
             int32_t dot=0;for(unsigned k=0;k<3;++k) dot+=a->column_ray[x][k]*atm_sun_direction[k];
             a->column_sun[x]=dot;
         }
-        for(unsigned y=0;y<height;++y) {
+        if(ATM_DIRECTIONAL_FOG) for(unsigned y=0;y<height;++y) {
             int32_t dot=0;for(unsigned k=0;k<3;++k) dot+=a->row_ray[y][k]*atm_sun_direction[k];
             a->row_sun[y]=dot;
         }
@@ -135,7 +138,7 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
 }
 static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y,unsigned *sun) {
     int32_t r[3];uint64_t squared=0;
-    int32_t dot=a->column_sun[x]+a->row_sun[y];
+    int32_t dot=ATM_DIRECTIONAL_FOG?a->column_sun[x]+a->row_sun[y]:0;
     for(unsigned k=0;k<3;++k) {
         r[k]=a->column_ray[x][k]+a->row_ray[y][k];
         squared+=(uint64_t)((int64_t)r[k]*r[k]);
@@ -148,7 +151,7 @@ static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y,unsigned *s
     while(n>1023) {n>>=2;++shifts;}
     const uint32_t inverse=atm_inverse_norm[(unsigned)n]>>shifts;
     *sun=0;
-    if(dot>0) {
+    if(ATM_DIRECTIONAL_FOG && dot>0) {
         /* Drop four fractional dot bits before multiplying. The normalised
          * product is at most about 2^28, so this stays a 32-bit multiply even
          * on 68020; no extra 64-bit division/multiply per pixel is required. */
@@ -167,9 +170,10 @@ int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *fog
             const int phase_x=(int)x-a->cx,phase_y=(int)y-a->cy;
             const unsigned position=e>0?atm_sine_slot[e]:0;
             uint8_t sun_bank=0;
-            uint8_t index=e>0?(uint8_t)(ATM_SKY_FIRST+(position>>8)+
-                ((position&255u)>threshold(phase_x,phase_y))):ATM_WORLD_HAZE;
-            if(sun) {
+            const unsigned sky_slot=ATM_ORDERED_DITHER?(position>>8)+
+                ((position&255u)>threshold(phase_x,phase_y)):(position+128u)>>8;
+            uint8_t index=e>0?(uint8_t)(ATM_SKY_FIRST+sky_slot):ATM_WORLD_HAZE;
+            if(ATM_DIRECTIONAL_FOG && sun) {
                 const unsigned sun_limit=sun_threshold(phase_x,phase_y);
                 if(sun>sun_limit) {
                     sun_bank=ATM_SUN_BIT;

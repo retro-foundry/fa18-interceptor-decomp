@@ -3,9 +3,11 @@
 Extended window views now use a daytime sky and distance fog automatically.
 The sky follows the actual camera matrix, including bank, pitch and zoom.
 Its zenith darkens smoothly with ASL altitude while the horizon stays bright.
-Static 4×4 ordered dithering softens the sky and fog transitions.
-Fog also becomes warmer when looking towards the fixed yellow sky marker,
-using a world-space sun direction and generated lookups.
+Ordered dithering and sun-direction colouring are temporarily disabled.
+Sky and fog use the nearest palette colour, with no pixel pattern or warming
+towards the fixed yellow sky marker. Their implementation and generated tables
+remain available for later work through the source switches
+`ATM_ORDERED_DITHER` and `ATM_DIRECTIONAL_FOG`, both currently zero.
 World fog depends on slant distance and the density along the path between
 observer and target; it does not change flight speed or simulation timing.
 
@@ -31,19 +33,19 @@ palette from C084D0. The new 256-entry presentation palette reserves:
 | 0–31 | Original colours, updated from the original display palette |
 | 32–95 | 64 altitude-dependent sky colours |
 | 96–165 | Fourteen distinct world materials, five cool fog candidates each |
-| 166–235 | The same materials, five warm fog candidates each |
+| 166–235 | Inactive warm fog candidates, retained for later work |
 | 236–239 | Reserved |
 | 240 | Fixed cool horizon haze endpoint (RGB8 194,210,219) |
-| 241 | Fixed sun haze endpoint (RGB8 255,230,179) |
+| 241 | Inactive sun haze endpoint (RGB8 255,230,179) |
 | 242–255 | Reserved |
 
 Sky slot 0 and cool world haze have exactly the same RGB8 value. Only sky entries
 change with altitude. Fog level 0 preserves the original index; level 31 maps
 foggable world colours exactly to 240. Intermediate levels search the fixed
 cool fog candidates within the source material's family offline. All other indices are
-identity mappings in the retained discrete reference table. The live dithered
-renderer mixes neighbouring colours within each material's authored fog
-family, retaining the original colour at zero fog and the selected cool or warm
+identity mappings in the retained discrete reference table. The live renderer
+rounds fractional extinction to the nearest authored cool fog colour within
+each material's family, retaining the original colour at zero fog and cool
 haze at full fog. Materials 13/14 and 12/15 share their identical authored RGB
 families; their original indices remain distinct at zero fog.
 Applying fog is explicitly a world-renderer operation;
@@ -72,11 +74,19 @@ rather than a screen-vertical gradient. Terrain, map polygons, ground
 descriptors and grid triangles sample fog per pixel against the sea-level
 ground plane, so a large ocean polygon does not receive one flat fog colour.
 Other world primitives use their centroid or projected position. The existing
-renderer remains flat shaded; the dithered fog lookup retains fractional
-extinction in Q12 rather than rounding it to one of the 32 reference levels.
+renderer remains flat shaded; the fog lookup retains fractional extinction
+in Q12 until choosing the nearest of the six authored colour intervals.
 The ground-plane assumption follows the existing flat map, not a new terrain
-height model. Dithering chooses between neighbouring palette colours; it does
-not add colours, apply a post-process to the instruments or require RGB blending.
+height model. Sky palette positions are rounded to the nearest slot. Directional
+dot-product caches and sun-strength evaluation are skipped, and any stale warm
+bank bit is ignored when selecting world colours. No allocation or palette
+capacity changes are needed.
+
+## Retained dithering and directional colour implementation (disabled)
+
+The following describes the inactive implementation. Its tables and reserved
+storage are retained, but it contributes no dithering or warm pixels with the
+current source switches.
 
 Sky lookup entries retain fractional nonuniform palette positions in Q8.
 A fixed 4×4 Bayer threshold rounds each pixel to its lower or upper sky slot.
@@ -116,6 +126,8 @@ sky, terrain and models. It is independent of frame number, object identity,
 polygon boundaries and the old 320-column edges. Holding a pose produces
 identical pixels; changing aspect preserves the shared centre's pattern.
 The indexed result goes through the same AGA C2P adapter unchanged.
+
+## World and cockpit composition
 
 Original four-plane drawing operations first update an isolated logical
 material image. Their displayed result then passes through the fog lookup.
@@ -159,11 +171,26 @@ On this x64 build the startup-owned atmosphere state is 31,896 bytes. Ground
 fog adds 294,912 bytes to the maximum-width native output owner, which now
 occupies 2,375,920 bytes. No buffers grow during view changes or window resizing.
 Directional colouring adds 9,994 constant bytes and 5,632 bytes of cached
-column/row sun products; it adds no pixel buffers.
+column/row sun products; it adds no pixel buffers. This storage remains reserved
+while the effect is disabled, but its caches are not evaluated.
 A later 320×200 backend needs 64,000 bytes for each chunky/material/fog image
 and 64,000 bytes for one set of eight planar buffers. It can reserve its exact
 display dimensions rather than the native maximum canvas. These figures are
 for rendering resources, not a complete Amiga game memory budget.
+
+With dithering and directional colour disabled, the focused atmosphere and
+live-scene checks pass in Debug and Release. They verify phase-independent
+colour selection, no warm-bank output (including stale warm bits), unchanged
+live game state and instruments, deterministic composition, zero gameplay heap
+violations and eight-plane round trips. The portable core also passes a strict
+Clang C11 compile, and the core and generated tables compile for 68020 with
+vbcc. No full suite was run. The undithered carrier preview is retained in
+ignored `build/atmosphere-disabled`.
+
+## Historical validation
+
+The following records earlier atmosphere versions, including effects that are
+now disabled. Their timings are not measurements of the current build.
 
 Focused Release checks passed for atmosphere, live atmosphere composition,
 building visibility, widescreen geometry/seams, cockpit outline, presentation
@@ -241,5 +268,6 @@ build/native-cmake/native/Release/fa18_preview_atmosphere.exe build/atmosphere-p
 The preview set covers level flight from sea level to 100,000 ft, 45° bank,
 up/down pitch and low/high-altitude sightlines to ground targets. The live
 scene check also writes six ultrawide demo frames for visual inspection.
-Four additional material/sky views show the fog towards, sideways to and away
-from the sun, and towards it with a 45° bank.
+Four additional material/sky views cover directions towards, sideways to and
+away from the sun, and towards it with a 45° bank. Their sun tint and ordered
+patterns are absent while the source switches are disabled.

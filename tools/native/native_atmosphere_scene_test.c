@@ -94,7 +94,8 @@ int main(int argc,char **argv) {
         }
         ++checked;
     }
-    assert(checked==6 && changes && hud && banked && warm);
+    assert(checked==6 && changes && hud && banked);
+    if(ATM_DIRECTIONAL_FOG) assert(warm);else assert(!warm);
     assert(!amiga_runtime_memory_violations());
     amiga_runtime_memory_lock(0);native_frontend_close(g);
     for(unsigned i=0;i<6;++i) assert(!fclose(images[i]));

@@ -3,6 +3,9 @@
 #include <stdint.h>
 #include <stddef.h>
 enum {
+    /* Temporarily disabled at the user's request. The base altitude sky and
+     * distance fog stay enabled; these switches add no runtime configuration. */
+    ATM_ORDERED_DITHER=0, ATM_DIRECTIONAL_FOG=0,
     ATM_SKY_FIRST=32, ATM_SKY_SLOTS=64, ATM_WORLD_FIRST=96,
     ATM_WORLD_HAZE=240, ATM_SUN_HAZE=241, ATM_FOG_STEPS=6,
     ATM_SUN_BIT=8, ATM_FOG_LEVELS=32, ATM_DISTANCE_BINS=4096,

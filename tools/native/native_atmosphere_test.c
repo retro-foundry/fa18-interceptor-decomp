@@ -33,8 +33,8 @@ int main(void) {
     assert(native_atmosphere_fog(15000,0,0)>=15 && native_atmosphere_fog(15000,0,0)<=16);
     assert(native_atmosphere_fog(40000,20000,0)>native_atmosphere_fog(40000,20000,20000));
     assert(native_atmosphere_fog(40000,20000,0)<native_atmosphere_fog(40000,0,0));
-    /* Halfway between two authored fog colours must cover exactly half a
-     * Bayer cell. Endpoints/special colours and negative phase stay exact. */
+    /* A halfway fog sample splits a Bayer cell when dithering is enabled;
+     * otherwise every pixel rounds upwards. Endpoints/phase stay exact. */
     for(unsigned material=0;material<256;++material) {
         unsigned low=0,high=0;
         for(int y=0;y<4;++y) for(int x=0;x<4;++x) {
@@ -49,7 +49,10 @@ int main(void) {
                 high+=c==atm_world_colour[material][2];
             }
         }
-        if(material<16) assert(low==8 && high==8);
+        if(material<16) {
+            if(ATM_ORDERED_DITHER) assert(low==8 && high==8);
+            else assert(!low && high==16);
+        }
     }
     for(unsigned l=0;l<32;++l) for(unsigned c=0;c<256;++c) {
         const unsigned out=atm_fog_map[l][c];
@@ -87,7 +90,16 @@ int main(void) {
     for(unsigned material=0;material<256;++material) {
         assert(native_atmosphere_model_colour((uint8_t)material,0,ATM_SUN_BIT,0,0)==material);
         assert(native_atmosphere_model_colour((uint8_t)material,4096,ATM_SUN_BIT,0,0)==
-            (material<16?ATM_SUN_HAZE:material));
+            (material<16?(ATM_DIRECTIONAL_FOG?ATM_SUN_HAZE:ATM_WORLD_HAZE):material));
+    }
+    /* Disabling dithering makes every held material/fog sample independent
+     * of screen phase, including a stale warm-bank bit from a previous view. */
+    if(!ATM_ORDERED_DITHER && !ATM_DIRECTIONAL_FOG) {
+        for(unsigned material=0;material<16;++material) for(unsigned amount=0;amount<=4096;amount+=64) {
+            const uint8_t expected=native_atmosphere_fog_colour((uint8_t)material,(uint16_t)amount,0,0);
+            for(int y=-4;y<4;++y) for(int x=-4;x<4;++x)
+                assert(native_atmosphere_model_colour((uint8_t)material,(uint16_t)amount,ATM_SUN_BIT,x,y)==expected);
+        }
     }
     uint32_t previous=UINT32_MAX;
     for(int feet=0;feet<=100000;feet+=100) {
@@ -98,8 +110,8 @@ int main(void) {
         assert(!native_atmosphere_palette(&a,feet,original));
     }
     assert(previous<0x030303);
-    /* Uniform test rays between sky samples produce both neighbours,
-     * never a world colour. Drawing the same view cannot change its pattern. */
+    /* Uniform test rays use bracketing sky slots with dithering, or one nearest
+     * slot without it. Drawing the same view cannot change the result. */
     assert(native_atmosphere_view(&a,320,200,320,160,100,m,35000*1024/5,original));
     const unsigned sample=2896; /* sin(45 degrees), Q12 */
     uniform_ray(0,256,256);
@@ -109,11 +121,13 @@ int main(void) {
     for(unsigned y=0;y<4;++y) for(unsigned x=0;x<4;++x) {
         const uint8_t c=pixels[y*320+x];assert(c==sky_lower || c==sky_lower+1);sky_upper+=c==sky_lower+1;
     }
-    assert(sky_upper>0 && sky_upper<16);
-    assert(sky_upper==((sky_position&255u)+7u)/16u);
+    if(ATM_ORDERED_DITHER) {
+        assert(sky_upper>0 && sky_upper<16);
+        assert(sky_upper==((sky_position&255u)+7u)/16u);
+    } else assert(sky_upper==((sky_position&255u)>=128?16u:0u));
     native_atmosphere_sky(&a,reference,NULL,1);assert(!memcmp(pixels,reference,320*200));
-    /* Towards the world sun the warm bank dominates; away from it and at a
-     * perpendicular ray it disappears, even with the same camera altitude. */
+    /* Directional fog warms towards the sun only when enabled. Disabled
+     * output stays cool in every direction at the same camera altitude. */
     for(unsigned direction=0;direction<3;++direction) {
         if(direction==0) uniform_ray(atm_sun_direction[0],atm_sun_direction[1],atm_sun_direction[2]);
         if(direction==1) uniform_ray(-atm_sun_direction[0],-atm_sun_direction[1],-atm_sun_direction[2]);
@@ -121,7 +135,7 @@ int main(void) {
         native_atmosphere_sky(&a,pixels,fog,0);
         unsigned warm=0;
         for(unsigned y=0;y<32;++y) for(unsigned x=0;x<32;++x) warm+=(fog[y*320+x]&ATM_SUN_BIT)!=0;
-        if(!direction) assert(warm>1000);else assert(!warm);
+        if(ATM_DIRECTIONAL_FOG && !direction) assert(warm>1000);else assert(!warm);
     }
     /* Sky and fully fogged ground use exactly the same directional haze at
      * the horizon. A shallow ground ray also has unbiased density/sun ranks. */
@@ -132,7 +146,8 @@ int main(void) {
         assert(pixels[at]==native_atmosphere_ground_colour(6,fog[at]));
         assert(pixels[at]==native_atmosphere_model_colour(6,4096,fog[at],(int)x-160,(int)y-100));
     }
-    assert(horizon_warm>0 && horizon_warm<64);
+    if(ATM_DIRECTIONAL_FOG && ATM_ORDERED_DITHER) assert(horizon_warm>0 && horizon_warm<64);
+    else assert(!horizon_warm);
     uniform_ray(-256,-1,-256);
     for(unsigned i=0;i<=4096;++i) a.ground_fog_by_sine[i]=1024;
     native_atmosphere_sky(&a,pixels,fog,0);
@@ -141,7 +156,8 @@ int main(void) {
         const uint8_t code=fog[y*320+x];assert((code&7)==1 || (code&7)==2);
         if(code&ATM_SUN_BIT) {warm_low+=(code&7)==1;warm_high+=(code&7)==2;}
     }
-    assert(warm_low && warm_low==warm_high);
+    if(ATM_DIRECTIONAL_FOG && ATM_ORDERED_DITHER) assert(warm_low && warm_low==warm_high);
+    else assert(!warm_low && !warm_high);
     a.ground_valid=0;
     /* Exercise the actual matrix-derived sun caches, including a 90-degree
      * bank and a reversed heading. The sun is fixed in the world, not pinned
@@ -155,7 +171,7 @@ int main(void) {
         if(view==4) for(unsigned k=0;k<9;++k) camera[k]/=8;
         assert(native_atmosphere_view(&a,320,200,320,160,100,camera,1000*1024/5,original));
         native_atmosphere_sky(&a,pixels,fog,0);
-        assert((fog[100*320+160]&ATM_SUN_BIT)==(view==2?0:ATM_SUN_BIT));
+        assert((fog[100*320+160]&ATM_SUN_BIT)==(!ATM_DIRECTIONAL_FOG || view==2?0:ATM_SUN_BIT));
     }
     /* Restore the real rays before the guarded raster/C2P cases. */
     a.width=0;
@@ -212,6 +228,7 @@ int main(void) {
     assert(native_atmosphere_view(&a,320,200,320,160,100,m,0,original));
     a.unit_shift=30;native_atmosphere_primitive(&a,INT32_MAX,INT32_MIN,INT32_MAX);
     assert(a.primitive_fog_q12<=4096);
-    printf("Atmosphere: directional sun/away/horizon, independent dither ranks, fractional sky/fog, protected palette, density, banked rays, raster guards and 8-plane round trips pass; state %zu bytes\n",sizeof a);
+    printf("Atmosphere: dither %s, directional fog %s; phase, horizon, protected palette, density, banked/zoomed rays, raster guards and 8-plane round trips pass; state %zu bytes\n",
+        ATM_ORDERED_DITHER?"on":"off",ATM_DIRECTIONAL_FOG?"on":"off",sizeof a);
     return 0;
 }
