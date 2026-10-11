@@ -143,7 +143,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
          * position at the previous model's scale. Keep its original colour. */
         if(draw->canvas) {
             draw->terrain->atmosphere.object_fog_only=1;
-            draw->terrain->atmosphere.primitive_level=0;
+            draw->terrain->atmosphere.primitive_fog_q12=0;
         }
         draw_fixed_matrix_mark();
         if(draw->canvas) draw->terrain->atmosphere.object_fog_only=0;

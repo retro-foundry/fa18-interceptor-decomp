@@ -3,6 +3,7 @@
 Extended window views now use a daytime sky and distance fog automatically.
 The sky follows the actual camera matrix, including bank, pitch and zoom.
 Its zenith darkens smoothly with ASL altitude while the horizon stays bright.
+Static 4×4 ordered dithering softens the sky and fog transitions.
 World fog depends on slant distance and the density along the path between
 observer and target; it does not change flight speed or simulation timing.
 
@@ -35,7 +36,10 @@ Sky slot 0 and world haze have exactly the same RGB8 value. Only sky entries
 change with altitude. Fog level 0 preserves the original index; level 31 maps
 foggable world colours exactly to 240. Intermediate levels search the fixed
 fog candidates and the unchanged source colour offline. All other indices are
-identity mappings. Applying fog is explicitly a world-renderer operation;
+identity mappings in the retained discrete reference table. The live dithered
+renderer mixes neighbouring colours within each material's authored fog
+family, retaining the original colour at zero fog and exact haze at full fog.
+Applying fog is explicitly a world-renderer operation;
 the HUD uses the same original colours without passing through the fog map.
 
 `tools/native/gen_atmosphere.c` generates linked constant tables into ignored
@@ -61,9 +65,25 @@ rather than a screen-vertical gradient. Terrain, map polygons, ground
 descriptors and grid triangles sample fog per pixel against the sea-level
 ground plane, so a large ocean polygon does not receive one flat fog colour.
 Other world primitives use their centroid or projected position. The existing
-renderer remains flat shaded; fog is quantised to the requested 32 levels.
+renderer remains flat shaded; the dithered fog lookup retains fractional
+extinction in Q12 rather than rounding it to one of the 32 reference levels.
 The ground-plane assumption follows the existing flat map, not a new terrain
-height model. Small sky/fog bands remain visible in this indexed palette.
+height model. Dithering chooses between neighbouring palette colours; it does
+not add colours, apply a post-process to the instruments or require RGB blending.
+
+Sky lookup entries retain fractional nonuniform palette positions in Q8.
+A fixed 4×4 Bayer threshold rounds each pixel to its lower or upper sky slot.
+Fog keeps Q12 extinction, interpolates between distance samples and mixes
+adjacent authored 10%-spaced world colours within the same material family.
+This avoids dithering between duplicate results of the old nearest-colour map,
+which would leave much of each fog band unchanged. The existing byte ground
+buffer stores the selected family step, so its capacity does not increase.
+
+The pattern's phase is relative to the camera's projection centre, shared by
+sky, terrain and models. It is independent of frame number, object identity,
+polygon boundaries and the old 320-column edges. Holding a pose produces
+identical pixels; changing aspect preserves the shared centre's pattern.
+The indexed result goes through the same AGA C2P adapter unchanged.
 
 Original four-plane drawing operations first update an isolated logical
 material image. Their displayed result then passes through the fog lookup.
@@ -101,10 +121,11 @@ boundary. The converter and packet builder perform no OS or chipset writes.
 
 ## Allocation and verification
 
-All tables are linked constants (39,890 bytes), never regenerated in the loop.
-On this x64 build the startup-owned atmosphere state is 22,168 bytes. Ground
+All generated tables are linked constants (48,083 bytes), never regenerated in
+the loop. The fixed Bayer matrix adds 16 constant bytes.
+On this x64 build the startup-owned atmosphere state is 26,264 bytes. Ground
 fog adds 294,912 bytes to the maximum-width native output owner, which now
-occupies 2,366,192 bytes. No buffers grow during view changes or window resizing.
+occupies 2,370,288 bytes. No buffers grow during view changes or window resizing.
 A later 320×200 backend needs 64,000 bytes for each chunky/material/fog image
 and 64,000 bytes for one set of eight planar buffers. It can reserve its exact
 display dimensions rather than the native maximum canvas. These figures are
@@ -133,8 +154,20 @@ this host. Reference and run-filled implementations produce identical pixels;
 the live renderer uses the reference path because the measured difference
 was negligible. Actual AGA/C2P throughput is still unmeasured.
 
-Repeated generation produced the same SHA-256:
-`8CD44DF49DCC1E65870DF55F5F90A32695AF63734F307F5031E790623B037089`.
+The dithered update passed the focused core and live-scene checks in Debug and
+Release, and the portable core/tables compile for 68020. A production 120-Hz
+demo run through PAL tick 700 reported zero gameplay heap allocations.
+Core checks
+include exact 50% Bayer coverage, negative phase coordinates, fog endpoints
+and protected colours, neighbouring palette bounds, shared-centre phase across
+aspect ratios, identical reference/run rasters and planar round trips.
+The dithered 320×200 sky benchmark measured 0.234 ms/image for the reference
+loop and 0.252 ms/image for the run loop on this host. The earlier production
+timings above describe the undithered version. Real Amiga throughput is still
+unmeasured. Dithered previews are retained in `build/atmosphere-dither`.
+
+Repeated generation of the fractional tables produced the same SHA-256:
+`381B3D8533BAE7D80664ECAA7D25BAA233C77B17F4DE9B24E5E7E588CDD3FBD0`.
 Build evidence lives in ignored `build/atmosphere-previews` and
 `build/native-cmake/native/atmosphere-scene-Release`.
 

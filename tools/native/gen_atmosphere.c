@@ -16,6 +16,11 @@ static void array(FILE *f,const char *type,const char *name,const char *shape,co
 static unsigned slot(double angle,const double angles[64]) {
     unsigned s=0;while(s<63 && angle>(angles[s]+angles[s+1])*0.5) ++s;return s;
 }
+static unsigned fractional_slot(double angle,const double angles[64]) {
+    unsigned s=0;while(s<63 && angle>=angles[s+1]) ++s;
+    if(s==63) return 63*256;
+    return s*256+(unsigned)floor(256*(angle-angles[s])/(angles[s+1]-angles[s])+0.5);
+}
 int main(int argc,char **argv) {
     if(argc<2 || argc>3) {fputs("gen_atmosphere OUTPUT.c [half_visibility_metres]\n",stderr);return 1;}
     const double half=argc==3?strtod(argv[2],NULL):15000;
@@ -78,17 +83,17 @@ int main(int argc,char **argv) {
         }
         fog[level*256+i]=result;
     }
-    for(unsigned i=0;i<4096;++i) distance[i]=(unsigned)floor(31*(1-pow(2,-(double)i*64/half))+0.5);
+    for(unsigned i=0;i<4096;++i) distance[i]=(unsigned)floor(4096*(1-pow(2,-(double)i*64/half))+0.5);
     for(unsigned i=0;i<721;++i) angle[i]=slot(i/8.0,angles);
-    for(unsigned i=0;i<4097;++i) sine[i]=slot(asin(i/4096.0)*180/pi,angles);
+    for(unsigned i=0;i<4097;++i) sine[i]=fractional_slot(asin(i/4096.0)*180/pi,angles);
     for(unsigned i=0;i<160;++i) density[i]=(unsigned)floor(256*exp(-(double)i*256/8000.0)+0.5);
     for(unsigned i=0;i<1024;++i) inverse[i]=i<256?65535:(unsigned)floor(65535*sqrt(256.0/i)+0.5);
     array(f,"uint8_t","atm_sky_rgb","[101][64][3]",sky,101*64*3);
     array(f,"uint32_t","atm_fixed_rgb","[256]",rgb,256);
     array(f,"uint8_t","atm_fog_map","[32][256]",fog,32*256);
-    array(f,"uint8_t","atm_distance_fog","[4096]",distance,4096);
+    array(f,"uint16_t","atm_distance_fog","[4096]",distance,4096);
     array(f,"uint8_t","atm_angle_slot","[721]",angle,721);
-    array(f,"uint8_t","atm_sine_slot","[4097]",sine,4097);
+    array(f,"uint16_t","atm_sine_slot","[4097]",sine,4097);
     array(f,"uint16_t","atm_density","[160]",density,160);
     array(f,"uint16_t","atm_inverse_norm","[1024]",inverse,1024);
     return fclose(f)!=0;

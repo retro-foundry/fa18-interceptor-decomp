@@ -78,7 +78,8 @@ the displayed image separately from the original-state `--ppm` diagnostic.
 See [widescreen behavior and qualification](docs/widescreen.md).
 
 Extended window views also enable an altitude-sensitive sky and distance fog
-automatically. Cockpit instruments keep their original colours. Use
+automatically, with stable ordered dithering to soften the colour bands.
+Cockpit instruments keep their original colours. Use
 `--atmosphere off` for the previous colours; original-aspect diagnostics retain
 the original bitmap. The atmosphere renderer uses integer indexed pixels and
 includes portable eight-plane C2P and AGA palette adapters for the later Amiga

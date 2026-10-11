@@ -26,7 +26,8 @@ void native_terrain_background(NativeWidescreen *w) {
         {
             const unsigned at=y*w->width+x;
             w->terrain[at]=height>0?5:ground;
-            if(w->atmosphere.active && height<=0) w->indices[at]=atm_fog_map[w->ground_fog[at]][ground];
+            if(w->atmosphere.active && height<=0)
+                w->indices[at]=native_atmosphere_ground_colour(ground,w->ground_fog[at]);
         }
     }
 }

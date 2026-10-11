@@ -12,14 +12,14 @@ enum {
 extern const uint8_t atm_sky_rgb[ATM_ALT_ROWS][ATM_SKY_SLOTS][3];
 extern const uint32_t atm_fixed_rgb[256];
 extern const uint8_t atm_fog_map[ATM_FOG_LEVELS][256];
-extern const uint8_t atm_distance_fog[ATM_DISTANCE_BINS];
+extern const uint16_t atm_distance_fog[ATM_DISTANCE_BINS]; /* extinction Q12, 0..4096 */
 extern const uint8_t atm_angle_slot[ATM_ANGLE_BINS];
-extern const uint8_t atm_sine_slot[4097];
+extern const uint16_t atm_sine_slot[4097]; /* fractional sky slot Q8, 0..63*256 */
 extern const uint16_t atm_density[ATM_DENSITY_SAMPLES];
 extern const uint16_t atm_inverse_norm[1024];
 typedef struct NativeAtmosphere {
     int enabled,active,ground_mode,unit_shift,object_fog_only;
-    uint8_t primitive_level;
+    uint16_t primitive_fog_q12;
     unsigned width,height,stride;
     int cx,cy;
     int32_t altitude_m,altitude_ft;
@@ -28,12 +28,17 @@ typedef struct NativeAtmosphere {
     uint32_t palette[256],palette_changes;
     int64_t inverse_q16[9];
     int32_t column_ray[ATM_MAX_WIDTH][3],row_ray[ATM_MAX_HEIGHT][3];
-    uint8_t ground_fog_by_sine[4097];
+    uint16_t ground_fog_by_sine[4097];
 } NativeAtmosphere;
 uint32_t native_atmosphere_isqrt(uint64_t value);
 int32_t native_atmosphere_metres(int32_t game_units);
 uint16_t native_atmosphere_density(int32_t altitude_m);
 uint8_t native_atmosphere_fog(uint32_t distance_m,int32_t observer_m,int32_t target_m);
+uint16_t native_atmosphere_fog_q12(uint32_t distance_m,int32_t observer_m,int32_t target_m);
+/* Phase coordinates are relative to the view's centre, shared by all primitives.
+ * Ground fog stores a selected colour-family step (0..10), not a palette index. */
+uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t step);
+uint8_t native_atmosphere_fog_colour(uint8_t material,uint16_t fog_q12,int x,int y);
 int native_atmosphere_palette(NativeAtmosphere *a,int32_t altitude_ft,const uint16_t original[32]);
 /* Camera matrix uses the game's Q8 convention; coordinates remain game units.
  * All destinations and this state are supplied/allocated before rendering. */

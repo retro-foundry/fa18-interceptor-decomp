@@ -30,13 +30,15 @@ int main(int argc,char **argv) {
             (int16_t)lround(-256*s),(int16_t)lround(256*c*cp),(int16_t)lround(-256*c*sp),0,(int16_t)lround(256*sp),(int16_t)lround(256*cp)};
         if(!native_atmosphere_view(&a,320,200,320,160,100,m,heights[i]*1024/5,original)) return 1;
         native_atmosphere_sky(&a,pixels,fog,1);
-        for(unsigned p=0;p<sizeof pixels;++p) if(pixels[p]==ATM_WORLD_HAZE) pixels[p]=atm_fog_map[fog[p]][6];
+        for(unsigned p=0;p<sizeof pixels;++p) if(pixels[p]==ATM_WORLD_HAZE)
+            pixels[p]=native_atmosphere_ground_colour(6,fog[p]);
         if(!write_image(argv[1],names[i])) return 1;
     }
     for(unsigned high=0;high<2;++high) {
         for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
-            const uint8_t level=native_atmosphere_fog(x*40000/319,high?20000:0,0);
-            pixels[y*320+x]=atm_fog_map[level][y/50==0?4:y/50==1?6:y/50==2?7:1];
+            const uint16_t fog_q12=native_atmosphere_fog_q12(x*40000/319,high?20000:0,0);
+            pixels[y*320+x]=native_atmosphere_fog_colour(y/50==0?4:y/50==1?6:y/50==2?7:1,
+                fog_q12,(int)x-160,(int)y-100);
         }
         if(!write_image(argv[1],high?"fog_high_altitude_looking_down":"fog_ground_to_40km")) return 1;
     }

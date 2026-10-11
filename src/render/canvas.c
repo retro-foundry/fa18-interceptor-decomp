@@ -18,17 +18,20 @@ static uint8_t polygon_colour(uint8_t value) {
 }
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
-static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned at,const uint8_t colours[16]) {
+static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned x,unsigned y,const uint8_t colours[16]) {
+    const unsigned at=y*w->width+x;
     if(w->atmosphere.active) {
         const uint8_t value=colours[w->terrain[at]&15u];
         w->terrain[at]=value;
-        const uint8_t level=w->atmosphere.ground_mode?w->ground_fog[at]:w->atmosphere.primitive_level;
-        w->indices[at]=atm_fog_map[level][value];
+        w->indices[at]=w->atmosphere.ground_mode?
+            native_atmosphere_ground_colour(value,w->ground_fog[at]):
+            native_atmosphere_fog_colour(value,w->atmosphere.primitive_fog_q12,
+                (int)x-w->atmosphere.cx,(int)y-w->atmosphere.cy);
     } else pixels[at]=colours[pixels[at]&15u];
 }
 static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t colours[16]) {
     if(x<0 || x>=(int)w->width || y<0 || y>=NATIVE_WIDE_HEIGHT) return 0;
-    colour_pixel(w,pixels,y*w->width+x,colours);return 1;
+    colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);return 1;
 }
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
     NativeCanvasScratch *s=&w->scratch;
@@ -67,7 +70,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
         for(unsigned i=0;i+1<edges;i+=2) {
             const int first=s->intersections[i]<0?0:s->intersections[i];
             const int last=s->intersections[i+1]>=(int)w->width?(int)w->width-1:s->intersections[i+1];
-            for(int x=first;x<=last;++x) {colour_pixel(w,pixels,y*w->width+x,colours);drawn=1;}
+            for(int x=first;x<=last;++x) {colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);drawn=1;}
         }
     }
     return drawn;
