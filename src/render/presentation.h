@@ -26,9 +26,13 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
 /* Original initialization has finished. The next capture owns its new lifetime;
  * presentation must reach that endpoint before exposing it. */
 void native_presentation_spawn(NativePresentation *p,uint32_t record);
-/* Observe C330FE's actual seven-row glyph; never advance message state. */
+/* Observe C330FE's actual seven-row glyph, including all-plane erasure;
+ * never advance message state. */
 void native_presentation_text(NativePresentation *p,uint32_t planes,uint32_t offset,
-    uint32_t glyph,unsigned shift);
+    uint32_t glyph,unsigned shift,int erase);
+/* Before C32CEE types new text, discard retained bottom glyph bits that the
+ * live scene/HUD overwrote since the captured pre-draw bitmap. */
+void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *game);
 /* A new screen must not reuse another flight's held scene or glyph history. */
 void native_presentation_new_screen(NativePresentation *p);
 void native_presentation_text_overlay(const NativePresentation *p,const NativeFrontend *game,

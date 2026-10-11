@@ -83,7 +83,8 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
         plot_glyph8(w.glyph,rd_u32(w.planes+4*plane)+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
         if(!plane && game->presentation && native_flight_enabled(game))
-            native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15);
+            native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,
+                !w.colour && !(w.style&0xf0u));
         ++game->glyphs; return w;
     }
     if(which==MC_SEQUENCE_TONE || which==MC_SEQUENCE_RESTART_TONE) {

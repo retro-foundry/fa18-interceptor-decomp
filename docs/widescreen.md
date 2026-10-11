@@ -657,3 +657,51 @@ Both VS executables and the Release launch copy are rebuilt. Runtime storage
 stays 5,089,736 bytes for presentation and 2,049,112 bytes for widescreen;
 all three gameplay allocation counters remain zero. No original emulator
 capture or shared runtime change was made.
+
+## Free Flight location labels and camera approach
+
+The isolated centre and HUD layers now include the original C2B3C2 scene-position
+labels, using C42A02's location stream and C32A44's existing font/layout owner.
+These labels normally follow the live frame's timer owner, so the earlier
+presentation redraw omitted them. Drawing them in isolated storage restores
+the numbered locations without running that timer or changing input selection.
+
+C32CEE's bottom-row location and aircraft prompts also survive viewport redraws.
+The page's glyph mask now clears only the 180 scene rows; its retained twenty
+bottom rows follow the live bitmap's typing/erasure until a new screen clears
+the history. C330FE's all-plane clear also removes that glyph's footprint,
+revealing scenery instead of retaining black erased letters. Only glyph
+footprints are composed over the extended scenery. A live HUD redraw also
+discards retained glyph bits where any original bitplane changed since the
+pre-draw snapshot, before C32CEE types new text. Thus a panel/background redraw
+can remove a prompt without leaving an obsolete glyph mask behind.
+
+The camera approach after selecting a location/aircraft follows the original
+C29042 adjustment route and C29548-C295D0 velocity publication. Presentation
+accepts a continuous observer step when all three displacements exactly match
+the current C45C4A smoothed delta and the source adjustment gates permit it.
+Aircraft speed alone cannot bound this independent camera. Presets, unmatched
+displacements and existing discrete scene/view changes still reset history.
+The original step rate, source smoothing and approach duration are unchanged.
+
+`native_presentation_location_test.c` exercises the actual Free Flight keys with
+calibrated cadence enabled from startup. It checks 180 source label pixels and
+3,330 prompt pixels across five widths (320, 500, 658, 1002 and 1126), then 32
+camera intervals at five fractions, producing 128 changing intermediate images.
+It also checks all 6,400 bottom-row positions after the location prompt is erased,
+including removal of the obsolete glyph mask.
+The selected location/aircraft remain 2/1; an injected displacement inconsistent
+with the retained velocity resets history. Every presentation comparison keeps
+complete live state, clock, retained model output and heap guards unchanged.
+The pre-fix executable failed this regression on a missing location glyph.
+
+Debug and Release pass the focused location, held-message, missile-spawn,
+temporal-scenery, calibrated demo-camera and Free Flight start checks. Production
+before/after captures at PAL ticks 5000 and 5050 retain byte-identical original
+bitmaps, complete RAM and reported game counters while restoring the wide-view
+labels/prompts. Their memory reports show no gameplay allocation violations;
+presentation/widescreen storage stays at 5,089,736/2,049,112 bytes on MSVC.
+Both Visual Studio executables and the Release launch copy are updated. No full
+suite or new original-emulator capture was run for this correction.
+Captures and the failing cases (missing labels and an erased prompt's retained
+glyphs) are kept in `build/location-evidence/`.

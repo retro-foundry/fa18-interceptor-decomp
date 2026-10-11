@@ -458,6 +458,10 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
+    /* C2B3C2 normally follows the live timer/counter owner. Isolated images
+     * need its numbered locations too, without polling or advancing time. */
+    if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
+    else if(game->presentation) native_presentation_redrawn(game->presentation,game);
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {

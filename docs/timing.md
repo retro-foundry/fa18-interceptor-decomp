@@ -282,3 +282,14 @@ images match; all creation-endpoint images reveal the missile. The preceding
 renderer fails this pixel assertion despite passing the wing-position check.
 Four record-model routes, subsequent movement, reuse and camera cuts pass in
 Debug and Release. No runtime storage or allocation was added.
+
+## Continuous setup camera motion
+
+Free Flight's camera approach has its own source velocity at C45C4A, published
+by C29548-C295D0. Its complete three-axis displacement can establish continuous
+motion independently of the viewed aircraft's velocity while C29042's adjustment
+gates are active. This avoids treating every setup-camera step as a cut. The
+existing stage/view reset rules remain, and a displacement that matches neither
+source camera motion nor the aircraft bounds still cuts the complete history.
+Only presentation changes: original smoothing, fixed scheduling and game time
+are retained. See [the focused location/approach qualification](widescreen.md#free-flight-location-labels-and-camera-approach).

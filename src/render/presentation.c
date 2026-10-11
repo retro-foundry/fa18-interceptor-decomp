@@ -9,6 +9,7 @@
 #include "cockpit/hud.h"
 #include "cockpit/frame_tail.h"
 #include "cockpit/frame_markers.h"
+#include "cockpit/frame_labels.h"
 #include <string.h>
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
@@ -46,15 +47,18 @@ void native_presentation_new_screen(NativePresentation *p) {
     p->captures=0;p->hud_valid=0;p->reset_pending=1;
     p->pending_spawn_mask=p->spawn_mask=0;
 }
-void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,gaddr glyph,unsigned shift) {
+void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,gaddr glyph,unsigned shift,int erase) {
     if(planes!=PAGE0_PLANE_TABLE && planes!=PAGE0_PLANE_TABLE+16) return;
     uint8_t *mask=p->text_mask[(planes-PAGE0_PLANE_TABLE)/16];
     /* The same bits are set/cleared in all four planes by C330FE. Track
      * their footprint once, retaining the original glyph/shift/row stride. */
     for(unsigned row=0;row<(450>>6);++row,offset+=40) {
         const uint32_t bits=((uint32_t)rd_u8(glyph+row)<<24)>>shift;
-        for(unsigned byte=0;byte<4;++byte)
-            if(offset+byte<40*200) mask[offset+byte]|=(uint8_t)(bits>>(24-8*byte));
+        for(unsigned byte=0;byte<4;++byte) if(offset+byte<40*200) {
+            const uint8_t pixels=(uint8_t)(bits>>(24-8*byte));
+            if(erase) mask[offset+byte]&=(uint8_t)~pixels;
+            else mask[offset+byte]|=pixels;
+        }
     }
 }
 void native_presentation_text_overlay(const NativePresentation *p,const NativeFrontend *game,
@@ -71,14 +75,31 @@ void native_presentation_text_overlay(const NativePresentation *p,const NativeFr
         }
     }
 }
+void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *game) {
+    if(!p->captures) return;
+    const unsigned page=word(game,DRAW_PAGE)!=0;
+    uint8_t *mask=p->text_mask[page];
+    for(unsigned offset=40*180;offset<40*200;++offset) {
+        if(!mask[offset]) continue;
+        uint8_t changed=0;
+        for(unsigned plane=0;plane<4;++plane) {
+            const gaddr at=rd_u32(PAGE0_PLANE_TABLE+16*page+4*plane)+offset;
+            const uint8_t *before=native_storage_span(&p->current->storage,at,1);
+            changed|=*before^rd_u8(at);
+        }
+        mask[offset]&=(uint8_t)~changed;
+    }
+}
 void native_presentation_spawn(NativePresentation *p,gaddr record) {
     if(record<CONTROL_RECORDS || record>=CONTROL_RECORDS+16*512u ||
        (record-CONTROL_RECORDS)%512u) return;
     p->pending_spawn_mask|=(uint16_t)(1u<<((record-CONTROL_RECORDS)/512u));
 }
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game) {
-    /* This page's scene/HUD is being redrawn before C32CEE emits new text. */
-    memset(p->text_mask[word(game,DRAW_PAGE)!=0],0,sizeof p->text_mask[0]);
+    /* The scene replaces the viewport, but retains the bottom twenty rows
+     * containing C32CEE's location/aircraft prompts. Keep their glyph history
+     * until their original text owner erases them or a new screen starts. */
+    memset(p->text_mask[word(game,DRAW_PAGE)!=0],0,40*180);
     NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
     p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
     memcpy(p->current,game,sizeof *game);
@@ -176,6 +197,20 @@ static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
      * words. A reset exceeding the viewed aircraft's two endpoint rates is
      * a cut, just as it is for aircraft records. */
     if(!b->storage.source[CONTEXT_SELECT-0xc00000u]) return 1;
+    /* C29042's adjustment route (detail >=2, except 5) moves the observer
+     * through C29548-C295D0, independently of the aircraft. Its published
+     * C45C4A velocity must explain the complete three-axis displacement;
+     * stale velocity or a preset/teleport still starts a new history. */
+    const int8_t detail=(int8_t)b->storage.source[ORIGIN_DETAIL_MODE-0xc00000u];
+    int adjusted=detail>=2 && detail!=5 &&
+        b->storage.source[CONTEXT_SMOOTH-0xc00000u] &&
+        !b->storage.source[ORIGIN_GATE_A-0xc00000u];
+    for(unsigned axis=0;axis<3 && adjusted;++axis) {
+        const gaddr at=OBSERVER+12+4*axis;
+        const int64_t delta=(int64_t)(int32_t)longword(b,at)-(int32_t)longword(a,at);
+        adjusted=delta==(int32_t)longword(b,ORIGIN_SMOOTHED_DELTA+4*axis);
+    }
+    if(adjusted) return 1;
     const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)word(b,VIEW_RECORD);
     for(unsigned axis=0;axis<3;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
@@ -304,7 +339,8 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         native_hud_draw_extended(rd_u16(UPDATE_TICK)):native_hud_draw(rd_u16(UPDATE_TICK));
     if(mode!=NATIVE_HUD_CANONICAL) {
         result=native_frame_selection_cleanup(result);
-        native_frame_grid_and_markers(result);
+        result=native_frame_grid_and_markers(result);
+        native_frame_scene_labels(result);
     }
     work->displayed_page=rd_u16(DRAW_PAGE);
     native_display_read_pixels(work);
