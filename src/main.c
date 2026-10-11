@@ -333,6 +333,7 @@ int main(int argc,char **argv) {
         native_presentation_init(presentation);game->presentation=presentation;
     }
     if(start_demo) native_frontend_start_demo(game);
+    game->flight_cadence.enabled=fixed_timing;
     const uint64_t frequency=SDL_GetPerformanceFrequency();
     if(!frequency || frequency>UINT64_MAX/1000000u) {fputs("Unsupported host counter frequency\n",stderr);goto done;}
     const double microseconds_per_tick=1000000.0/(double)frequency;

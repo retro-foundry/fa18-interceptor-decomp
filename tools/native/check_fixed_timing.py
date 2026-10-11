@@ -54,7 +54,7 @@ def main():
                        for suffix in ('dat', 'ppm', 'wav', 'flight.jsonl')}
             return stats, digests
 
-        baseline = run('original')
+        baseline = run('fixed-reference', True)
         assert baseline[0]['hud_frames'] > 100
         for rate in (30, 60, 144):
             actual = run(f'fixed-{rate}', True, rate)

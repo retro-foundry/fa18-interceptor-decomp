@@ -1,0 +1,99 @@
+"""Measure disk-demo travel against displayed knots and compare render rates."""
+import argparse
+import hashlib
+import json
+import math
+import os
+from pathlib import Path
+import shutil
+import struct
+import subprocess
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def travel_ratio(path):
+    with path.open() as file:
+        header = json.loads(next(file))
+        rows = [json.loads(line) for line in file]
+    names = [field['name'] for field in header['fields']]
+    rows = [row for row in rows if 'records' in row and row['frame'] > 600]
+    distance = expected = seconds = 0.0
+    samples = 0
+    for first, second in zip(rows, rows[1:]):
+        a = dict(zip(names, (int(value, 16) for value in first['fields'])))
+        b = dict(zip(names, (int(value, 16) for value in second['fields'])))
+        if a['game_tick'] == b['game_tick']:
+            continue
+        # The disk demo's active aircraft at slot 10. Reject scene placement
+        # discontinuities rather than interpreting teleports as travel.
+        before = bytes.fromhex(first['records'][10])
+        after = bytes.fromhex(second['records'][10])
+        if before[98] != after[98] or not (before[1] & after[1] & 0x40):
+            continue
+        positions = [struct.unpack('>iii',record[20:32]) for record in (before,after)]
+        deltas = [y-x for x,y in zip(*positions)]
+        step_meters = math.sqrt(sum(delta*delta for delta in deltas))*5/1024*.3048
+        knots = int.from_bytes(before[110:112], 'big')/12
+        elapsed = (second['frame']-first['frame'])/50
+        if not knots or step_meters > 200:
+            continue
+        distance += step_meters
+        expected += knots*1852/3600*elapsed
+        seconds += elapsed
+        samples += 1
+    assert samples > 100, 'Insufficient continuous disk-demo flight samples'
+    return dict(samples=samples, seconds=seconds, meters=distance,
+                speed_integral_meters=expected, travel_speed_ratio=distance/expected)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--runner', type=Path, required=True)
+    args = parser.parse_args()
+    work = Path(tempfile.mkdtemp(prefix='flight-cadence-', dir=ROOT/'build'))
+    env = dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy')
+    success = False
+    try:
+        def run(name, rate, fixed=True):
+            paths = {ext: work/f'{name}.{ext}' for ext in ('dat','ppm','wav','jsonl','memory.json')}
+            command = [str(args.runner.resolve()), '--adf', str(ROOT/'local/media/fa18.adf'),
+                       '--save-dir', str(work/name), '--demo', '--headless', '--frames', '1500',
+                       '--timing', 'fixed' if fixed else 'original', '--render-hz', str(rate),
+                       '--data-out', str(paths['dat']), '--ppm', str(paths['ppm']),
+                       '--wav', str(paths['wav']), '--flight-trace', str(paths['jsonl']),
+                       '--memory-report', str(paths['memory.json'])]
+            result = subprocess.run(command, env=env, cwd=ROOT, check=True,
+                                    capture_output=True, text=True, timeout=30)
+            stats = json.loads(result.stdout)
+            memory = json.loads(paths['memory.json'].read_text())
+            assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0
+            assert stats['voice_ticks'] == 1500 and stats['sample_frames'] == 1440000
+            hashes = [hashlib.sha256(paths[ext].read_bytes()).hexdigest()
+                      for ext in ('dat','ppm','wav','jsonl')]
+            return stats,hashes,travel_ratio(paths['jsonl'])
+
+        calibrated = run('fixed-60',60)
+        legacy = run('original',60,False)
+        report = {'fixed':calibrated[2], 'legacy':legacy[2]}
+        (work/'measurement.json').write_text(json.dumps(report,indent=2)+'\n')
+        assert .98 < calibrated[2]['travel_speed_ratio'] < 1.02, report
+        assert legacy[2]['travel_speed_ratio'] > 1.9, report
+        assert calibrated[0]['scene_frames'] < legacy[0]['scene_frames']*.6
+        for rate in (120,144):
+            actual = run(f'fixed-{rate}',rate)
+            assert actual == calibrated, f'Gameplay/PCM/flight trace changed at {rate} Hz'
+        print(json.dumps(report,sort_keys=True))
+        print('Flight distance matches knots; complete state/PCM/trace agree at 60/120/144 Hz; '
+              'PAL audio and upfront allocation checks pass')
+        success = True
+    finally:
+        if success:
+            shutil.rmtree(work)
+        else:
+            print(f'Cadence failure retained in {work}')
+
+
+if __name__ == '__main__':
+    main()

@@ -44,14 +44,16 @@ def main():
         assert data[0x80000 + 0xc4584b - 0xc00000] == 3  # RECORDER_MODE: disk playback.
         original = run('original', 1500, ['--demo', '--headless'])
         assert original[0]['hud_frames'] > 20
+        fixed_reference = run('fixed-reference', 1500, ['--demo', '--headless', '--timing', 'fixed'])
+        assert fixed_reference[0]['scene_frames'] < original[0]['scene_frames'] * .6
         fixed = run('fixed', 1500, ['--demo', '--headless', '--timing', 'fixed',
                                   '--render-hz', '120', '--aspect', '16:9'])
-        assert fixed == original, 'Demo RAM, original pixels, PCM or gameplay counters changed'
+        assert fixed == fixed_reference, 'Demo RAM, original pixels, PCM or counters depend on render rate'
         window, _ = run('window', 12, ['--demo', '--hidden'])
         assert window['audio_device'] and window['scene_frames'] > 0
     assert hashlib.sha256(disk.read_bytes()).digest() == original_disk
     print('--demo draws the disk-recorded flight on its first tick; normal startup unchanged; '
-          '30 seconds of original/fixed gameplay agree; SDL/audio and allocation checks pass')
+          '30 seconds of calibrated gameplay agree at 60/120 Hz; SDL/audio and allocation checks pass')
 
 
 if __name__ == '__main__':

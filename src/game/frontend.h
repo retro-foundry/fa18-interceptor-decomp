@@ -6,6 +6,7 @@
 #include "input/input_display_setup.h"
 #include "assets/ilbm.h"
 #include "platform/host_compat.h"
+#include "flight/cadence.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP };
 typedef struct NativeFrontend NativeFrontend;
@@ -44,6 +45,7 @@ struct NativeFrontend {
     int name_finished;
     int scene_selected;
     int flight_timer_pending;
+    NativeFlightCadence flight_cadence;
     uint16_t flight_saved_tick;
     unsigned timer_yields;
     OuterDisplayState display;

@@ -33,13 +33,17 @@ Window play uses a fixed 60 Hz service clock and automatically draws interpolate
 aircraft and camera poses at the refresh rate of the monitor containing the
 window. A 120 Hz monitor therefore targets 120 images per second without any
 configuration, and moving between monitors updates presentation pacing.
-Original game updates, PAL callbacks, timers and audio keep their existing
-cadence. `--render-hz N` overrides automatic selection; `--render-hz 0` requests
+Flight updates use the elapsed time represented by the original displacement
+and displayed knots, about 139 ms per update. This prevents fast host execution
+from running flight at roughly twice its physical speed. PAL callbacks and audio
+remain at 50 Hz; additional images only interpolate the observed poses.
+`--render-hz N` overrides automatic selection; `--render-hz 0` requests
 uncapped output. All pose snapshots and renderer work storage are allocated
 before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.
 Headless diagnostics retain original tick stepping; `--timing fixed` exercises
 the independent presentation path deterministically. `--timing original`
-retains the previous window/host-clock diagnostic path. See
+retains the previous uncalibrated diagnostic path (including its faster flight).
+Normal play needs no timing configuration. See
 [timing policy and validation](docs/timing.md).
 
 Window play defaults to the aspect ratio of the monitor containing the window,

@@ -275,6 +275,11 @@ void native_frontend_tick(NativeFrontend *game) {
         if(game->screen==NATIVE_SCENE_SETUP && rd_u32(STAGE_CALLBACK)==0xc0fbe0)
             native_frontend_start_menu(game);
         if(game->menu_setup.pending) return;
+        /* Fixed presentation budgets the complete source update, including
+         * input, recorder, AI and weapons. PAL audio/viewport and suspended
+         * timer/display owners above still run at their original rate. */
+        if(!native_flight_cadence_due(&game->flight_cadence,game->ticks,
+                                    native_flight_enabled(game) && rd_u8(POST_INPUT_AUX))) return;
         ++game->update_iterations;
         if(game->begin_update) game->begin_update(game,game->update_context);
     }

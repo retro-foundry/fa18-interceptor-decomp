@@ -28,16 +28,22 @@ allocation during gameplay.
 50/60 phase accumulator delivers exactly fifty original PAL callbacks per
 second. `frontend.c` still performs viewport, audio, menu continuations and
 the C0EFD4 owner at those callbacks. C25312's original threshold/divisor
-comparison and C2548A's periodic latch determine completed game updates.
+comparison and C2548A's periodic latch determine completed game updates. Fixed
+play also budgets when the next complete flight update may start, using
+`flight/cadence.h`. This gate precedes input/recorder processing, so physics,
+controls, AI, weapons and recorded input share the same update cadence.
 Neither an additional image nor its render rate advances those owners.
 
 The disk table at C2502E has a 67 ms entry at index 15. The original timer
 also uses the UPDATE_TICK phase divisor and its eight-update clock latch;
 it is not a single constant frame delay to remove. The PAL diagnostic
 samples quantize actual update intervals, including 60 and 80 ms intervals.
-This change preserves that qualified native PAL trajectory. It does not
-rescale all aircraft dynamics, AI, countdowns or weapon rules to sixty
-original updates per second.
+That limiter is a maximum rate, not the physical duration of a flight update.
+Native execution reached it and made aircraft travel roughly twice as far per
+wall second as their displayed speed implies. The diagnostic original path
+retains its historical trajectory; normal fixed play now uses the calibrated
+flight budget. Neither path rescales aircraft dynamics, AI or weapon rules to
+sixty original updates per second.
 
 Authority for the unchanged update path is the recovered C1C63E record owner,
 C0F020-C0F2F0 scene/control/HUD body, C25312/C2548A timer owners and C1612C
@@ -46,17 +52,34 @@ remain intact. The existing golden fixture in
 `tools/native/fixtures/native-output-baseline.json` records prior native
 output and its original evidence provenance.
 
-Physical travel time can be calculated as
-`seconds = 3600 * distance_in_nautical_miles / speed_in_knots` for a constant
-speed, or by integrating speed over time. The recovered speed display uses
-record +0x6E divided by 12; the altitude formatter uses `(record[+0x18] >> 10)
-* 5` feet. The horizontal grid uses different axis divisors. An altitude
-formatter alone does not establish the horizontal distance conversion.
-No guessed physical scale or velocity-based feedback clock is introduced.
-Instead, render-rate comparisons preserve every recorded position, speed,
-timer sample and state boundary, so presentation cannot change travel time.
-Absolute physical calibration and changing the dynamics integration period
-would require their own original distance/velocity evidence and qualification.
+Physical travel time is `seconds = 3600 * nautical_miles / knots`, or the
+integral of speed for changing flight conditions. C31F4C displays record +0x6E
+divided by 12 with an explicit KTS suffix. C149BE normalizes that speed through
+the record's orthonormal matrix; C14B16 multiplies its components by four for
+displacement. C3201A displays five feet per 1024 position units. The rotation
+mixes the same X/Y/Z components without axis scale factors, establishing a
+common metric for the motion vector. The unequal geographic grid formatters
+(C321D2/C32260) convert map coordinates, not that rotation's distance units.
+
+Consequently an ordinary update represents
+`4 * 5 * 12 * 3600 * 0.3048 / (1024 * 1852)` seconds:
+exactly `10287/74080`, about 138.863 ms (7.2013 updates/second). Fixed play
+uses that constant rational budget, sampled on the existing PAL callbacks.
+Intervals are six or seven PAL ticks with the fractional phase retained.
+It does not feed measured aircraft travel back into the scheduler, so stopping,
+turning, crashing or the source's explicit accelerated-motion mode cannot
+change the update clock. The source timer/display continuations still run;
+their slower boundaries remain authoritative. Scene inactivity and extended
+source waits reset flight debt to prevent a burst after resume. Audio, viewport
+fades and wall-second countdown sampling keep their original clocks.
+
+This is a physical calibration derived from original source scales, not an
+emulation of variable A500 rendering cost or a claim of exact frame timestamps
+on every Amiga. The bounded disk-demo measurement previously traveled at
+2.05625 times its speed integral; calibrated fixed play measures 1.00106.
+Complete RAM, original pixels, PCM, counters and flight traces are compared
+between calibrated render rates. The legacy diagnostic trajectory remains
+available with `--timing original` for historical output fixtures.
 
 ## Rendering without committing side effects
 
@@ -137,10 +160,17 @@ behind wall time during an extended stall or sustained overload.
 - `check_presentation_missions.py`: render isolation through all six admitted
   mission setup paths using the existing earned pilot save, without seeding
   flight state.
-- `check_fixed_timing.py`: 9000 original PAL ticks with normal menu, throttle,
+- `check_flight_cadence.py`: 1500 PAL ticks of the disk-recorded demo, measuring
+  actual travel against integrated knots and comparing complete state/PCM/trace
+  at 60/120/144 Hz, with original-rate audio and zero gameplay heap violations.
+- `native_flight_cadence_test.c`: ten minutes of independently calculated
+  level-flight travel, fractional PAL intervals and scene/wait debt resets.
+- `fa18_native_cadence_camera_transitions`: the existing camera endpoint/cut
+  regression with the calibrated flight cadence enabled.
+- `check_fixed_timing.py`: 9000 PAL ticks with normal menu, throttle,
   pause, view, weapon/countermeasure and exit inputs. Complete RAM, final
   original pixels, PCM, gameplay counters and pre-input flight traces agree
-  between original stepping and 30/60/144 Hz fixed presentation. SDL dummy
+between 30/60/144 Hz calibrated fixed presentation. SDL dummy
   windows also exercise automatic/60/120/144/uncapped presentation with audio
   enabled and assert the selected rate recorded in the timing CSV.
 - Existing golden output, mission, menu, replay, audio, clock, allocation and
@@ -178,3 +208,21 @@ rebuilt executables over 3000 original PAL ticks preserved complete RAM,
 original pixels, PCM and counters byte for byte. Both Windows configurations
 were rebuilt. No full suite was run for this correction, and these checks do
 not replace visual confirmation on the user's display.
+
+The subsequent flight-speed correction passed seven focused Release checks
+(plus artifact cleanup): fixed service scheduling, physical cadence scheduling,
+calibrated camera transitions, the banked widescreen regression, input/pause/
+control render-rate independence, direct demo startup and demo travel speed.
+Debug passed cadence scheduling and calibrated camera transitions (379 captures,
+535 camera frames, 156 intermediate angles, 18 history resets, 10 camera jumps),
+plus cleanup. The new travel regression fails on the previous executable at
+2.05625 times the speed integral. No full suite was run.
+
+A hidden Release window on the actual desktop automatically selected 120 Hz
+with Direct3D. It produced 3601 presentations, 1800 fixed service steps and
+1500 PAL ticks in 30.327 seconds including startup. Its measured travel ratio
+was 1.00106, with zero project gameplay heap violations, SDL gameplay pool
+requests or arena failures. The pre/post legacy original diagnostic comparison
+preserved complete RAM, pixels, PCM and every counter over 1500 PAL ticks.
+Release and Debug were rebuilt; all extra cadence state is embedded in the
+startup frontend/snapshots, with no new gameplay allocation or file access.

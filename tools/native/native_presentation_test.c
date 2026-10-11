@@ -162,11 +162,12 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
 int main(int argc,char **argv) {
     assert(argc>=3 && argc<=6);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
+        else if(!strcmp(argv[i],"--cadence")) test_cadence=1;
         else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
     }
     assert(mode==1 || (mode>=3 && mode<=8));
@@ -182,6 +183,7 @@ int main(int argc,char **argv) {
     assert(!native_widescreen_ratio("16:0",&n,&d) && !native_widescreen_ratio("16:9x",&n,&d));
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
     game->presentation=p;
+    game->flight_cadence.enabled=test_cadence;
     native_clock_set_source(NULL,NULL);
     if(test_artifacts) {
         check_wide_artifacts(game,before,p,wide);

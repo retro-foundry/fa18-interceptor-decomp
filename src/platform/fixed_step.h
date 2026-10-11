@@ -1,5 +1,6 @@
 /* Fixed 60 Hz service clock. Original PAL owners still receive 50 ticks/s;
- * C25312, not the display rate, decides when an original game update ends. */
+ * The flight wall-time budget and C25312 govern original updates independently
+ * of the display rate. */
 #ifndef FA18_FIXED_STEP_H
 #define FA18_FIXED_STEP_H
 #include <stdint.h>

@@ -101,6 +101,9 @@ if(BUILD_TESTING)
     add_executable(fa18_native_fixed_step_test ../tools/native/native_fixed_step_test.c)
     target_include_directories(fa18_native_fixed_step_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME fa18_native_fixed_step COMMAND fa18_native_fixed_step_test)
+    add_executable(fa18_native_flight_cadence_test ../tools/native/native_flight_cadence_test.c)
+    target_include_directories(fa18_native_flight_cadence_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME fa18_native_flight_cadence_schedule COMMAND fa18_native_flight_cadence_test)
     # Clock and fixed-storage checks require no copyrighted game disk.
     foreach(component clock preallocation)
         add_executable(fa18_native_${component}_test ../tools/native/native_${component}_test.c)
@@ -142,6 +145,8 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-demo-pilot-$<CONFIG> 1 --demo)
     add_test(NAME fa18_native_camera_transitions COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/camera-transitions-pilot-$<CONFIG> 1 --transitions)
+    add_test(NAME fa18_native_cadence_camera_transitions COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/cadence-camera-pilot-$<CONFIG> 1 --transitions --cadence)
     add_test(NAME fa18_native_widescreen_demo COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-demo-pilot-$<CONFIG> 1 --demo --wide)
     add_test(NAME fa18_native_widescreen_artifacts COMMAND fa18_native_presentation_test
@@ -174,7 +179,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
             --out ${CMAKE_CURRENT_BINARY_DIR}/mode-${mode}-$<CONFIG>
             -- ${game_disk} @pilot @frame ${mode})
     endforeach()
-    foreach(check host_clock native_audio_trace frame_times flight_start menu fixed_timing demo_start)
+    foreach(check host_clock native_audio_trace frame_times flight_start menu fixed_timing demo_start flight_cadence)
         set(check_arguments)
         if(check STREQUAL "host_clock")
             list(APPEND check_arguments --out ${CMAKE_CURRENT_BINARY_DIR}/host-clock-$<CONFIG>)
