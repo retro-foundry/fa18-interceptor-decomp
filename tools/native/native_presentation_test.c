@@ -13,10 +13,50 @@
 #include "render/model.h"
 #include "platform/runtime_memory.h"
 
+static uint32_t image_long(const NativeFrontend *image,gaddr address) {
+    const uint8_t *v=image->storage.source+address-0xc00000u;
+    return (uint32_t)v[0]<<24|(uint32_t)v[1]<<16|(uint32_t)v[2]<<8|v[3];
+}
+static uint16_t image_word(const NativeFrontend *image,gaddr address) {
+    const uint8_t *v=image->storage.source+address-0xc00000u;
+    return (uint16_t)(v[0]*256u+v[1]);
+}
+static void check_render_pose(const NativeFrontend *image,gaddr record) {
+    assert(image_word(image,record+6)==(uint16_t)((int32_t)image_long(image,record+20)>>22));
+    assert(image_word(image,record+8)==(uint16_t)((int32_t)image_long(image,record+28)>>22));
+    assert(image->storage.source[record+10-0xc00000u]==
+        (3u-((image_long(image,record+20)>>20)&3u))+4u*(3u-((image_long(image,record+28)>>20)&3u)));
+    assert(image_word(image,record+12)==((image_long(image,record+20)&0x3fffffu)>>8));
+    assert(image_word(image,record+14)==((image_long(image,record+28)&0x3fffffu)>>8));
+    assert(image_long(image,record+16)==(uint32_t)((int32_t)image_long(image,record+24)>>8));
+    if(image->storage.source[CONTEXT_SELECT-0xc00000u]) {
+        for(unsigned axis=0;axis<3;++axis) {
+            const uint32_t position=image_long(image,OBSERVER+12+4*axis);
+            assert(image_long(image,OBSERVER+4*axis)==0u-(position&(axis==1?UINT32_MAX:0x3fffffu)));
+        }
+    }
+}
+static uint64_t absolute(int64_t value) { return (uint64_t)(value<0?-value:value); }
+static int camera_jump(const NativePresentation *p,gaddr record) {
+    if(!p->current->storage.source[CONTEXT_SELECT-0xc00000u]) return 0;
+    for(unsigned axis=0;axis<3;++axis) {
+        const int64_t delta=(int64_t)(int32_t)image_long(p->current,OBSERVER+12+4*axis)-
+            (int32_t)image_long(p->previous,OBSERVER+12+4*axis);
+        const uint64_t rates=absolute((int32_t)image_long(p->previous,record+62+4*axis))+
+            absolute((int32_t)image_long(p->current,record+62+4*axis));
+        if(absolute(delta)>rates+1) return 1;
+    }
+    return 0;
+}
+
 int main(int argc,char **argv) {
-    assert(argc>=3 && argc<=5);
+    assert(argc>=3 && argc<=6);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    const int test_wide=argc==5 && !strcmp(argv[4],"--wide");
+    int test_wide=0,test_demo=0;
+    for(int i=4;i<argc;++i) {
+        if(!strcmp(argv[i],"--wide")) test_wide=1;
+        else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
+    }
     assert(mode==1 || (mode>=3 && mode<=8));
     NativeFrontend *game=calloc(1,sizeof *game),*before=calloc(1,sizeof *before);
     NativePresentation *p=calloc(1,sizeof *p);assert(game && before && p);
@@ -36,6 +76,7 @@ int main(int argc,char **argv) {
     assert(native_presentation_angle(100,500,0)==100);
     assert(native_presentation_angle(100,500,65536)==500);
     unsigned seen=0,changed=0,pose_changed=0,wide_seen=0,side_changed=0;
+    unsigned camera_moving=0,camera_cuts=0,last_cut_capture=0;
     amiga_runtime_memory_lock(1);
     const unsigned limit=mode==1?9000:mode==3?18000:12000;
     for(unsigned tick=0;tick<limit;++tick) {
@@ -44,13 +85,14 @@ int main(int argc,char **argv) {
         static const unsigned mission_ticks[]={1800,3000,4500,6500,8000,14500};
         const int mission_keys[]={32,54,282+(int)mode-3,13,13,49};
         const unsigned *times=mode==1?startup:mission_ticks;
-        const int *input=mode==1?keys:mission_keys;
-        const unsigned count=mode==1 || mode==3?6:5;
+        const int demo_keys[]={32,49};
+        const int *input=test_demo?demo_keys:mode==1?keys:mission_keys;
+        const unsigned count=test_demo?2:mode==1 || mode==3?6:5;
         for(unsigned i=0;i<count;++i) {
             if(tick==times[i]) native_frontend_event(game,input[i],1);
             if(tick==times[i]+2) native_frontend_event(game,input[i],0);
         }
-        if(mode==1) {
+        if(mode==1 && !test_demo) {
             if(tick==6250) native_frontend_event(game,'=',1);
             if(tick==8000) native_frontend_event(game,'=',0);
             if(tick==6450) native_frontend_event(game,'p',1);
@@ -61,7 +103,7 @@ int main(int argc,char **argv) {
             if(tick==6702) native_frontend_event(game,'2',0);
         }
         native_frontend_tick(game);
-        if(p->captures<2 || tick<6200 || tick%5) continue;
+        if(p->captures<2 || tick<(test_demo?3100u:6200u) || tick%5) continue;
         memcpy(before,game,sizeof *game);
         const uint16_t retained=native_model_retained_result();
         const NativeClockStats clock=native_clock_stats();
@@ -69,6 +111,23 @@ int main(int argc,char **argv) {
         const NativeFrontend *image=native_presentation_draw(p,game,p->current_us+span/4);
         if(image!=game) {
             ++seen;
+            const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+            const int cut=test_demo && camera_jump(p,record);
+            if(test_demo) {
+                check_render_pose(image,record);
+                if(rd_u8(CONTEXT_SELECT)) {
+                    for(unsigned axis=0;axis<3;++axis)
+                        camera_moving+=image_long(image,OBSERVER+12+4*axis)!=image_long(p->current,OBSERVER+12+4*axis);
+                }
+                if(cut) {
+                    if(last_cut_capture!=p->captures) {++camera_cuts;last_cut_capture=p->captures;}
+                    for(unsigned slot=0;slot<16;++slot) for(unsigned axis=0;axis<3;++axis)
+                        assert(image_long(image,CONTROL_RECORDS+512*slot+20+4*axis)==
+                            image_long(p->current,CONTROL_RECORDS+512*slot+20+4*axis));
+                    for(unsigned axis=0;axis<3;++axis)
+                        assert(image_long(image,OBSERVER+12+4*axis)==image_long(p->current,OBSERVER+12+4*axis));
+                }
+            }
             const int32_t x=rd_s32(CONTROL_RECORDS+20);
             const uint8_t *v=image->storage.source+CONTROL_RECORDS+20-0xc00000u;
             const uint32_t render_x=(uint32_t)v[0]<<24|(uint32_t)v[1]<<16|(uint32_t)v[2]<<8|v[3];
@@ -88,6 +147,8 @@ int main(int argc,char **argv) {
             }
             image=native_presentation_draw(p,game,p->current_us+3*span/4);
             changed+=memcmp(pixels,image->indices,sizeof pixels)!=0;
+            if(test_demo) check_render_pose(image,record);
+            if(cut) assert(!memcmp(pixels,image->indices,sizeof pixels));
         }
         assert(!memcmp(before,game,sizeof *game));
         assert(retained==native_model_retained_result());
@@ -95,11 +156,14 @@ int main(int argc,char **argv) {
         assert(!amiga_runtime_memory_violations());
     }
     amiga_runtime_memory_lock(0);
-    fprintf(stderr,"seen=%u changed=%u pose=%u captures=%u draws=%u stage=%06x screen=%u\n",seen,changed,pose_changed,p->captures,p->draws,rd_u32(STAGE_CALLBACK),game->screen);
+    fprintf(stderr,"seen=%u changed=%u pose=%u captures=%u draws=%u stage=%06x screen=%u mode=%u cameras=%u cuts=%u\n",seen,changed,pose_changed,p->captures,p->draws,rd_u32(STAGE_CALLBACK),game->screen,rd_u8(MODE_SELECT),camera_moving,camera_cuts);
     assert(seen>20 && (mode!=1 || (changed>0 && pose_changed>0)));
-    assert(rd_u8(MODE_SELECT)==mode);
+    /* The disk demonstration selected with 1 advances into its mode-3 flight. */
+    assert(rd_u8(MODE_SELECT)==(test_demo?3:mode));
+    assert(!test_demo || (camera_moving>20 && camera_cuts>0));
     assert(!test_wide || (wide_seen>=8 && side_changed));
     printf("%u isolated renders; %u moving poses; %u distinct intermediate images; live state/clock/audio unchanged, zero heap violations\n",seen,pose_changed,changed);
+    if(test_demo) printf("Demo: %u interpolated camera components, %u atomic camera cuts; packed model positions and observer companions consistent\n",camera_moving,camera_cuts);
     native_frontend_close(game);free(wide);free(p);free(before);free(game);
     return 0;
 }

@@ -77,8 +77,18 @@ and the fixed PCM ring.
 Aircraft positions and angles interpolate between the two observed poses.
 Angles follow the shortest path through the original 28800-unit turn;
 orientation and inverse matrices are rebuilt with the existing source math.
+The presentation copy also republishes C22C80's packed cell words, quarter-cell
+key, local X/Z words and scaled Y long from that same interpolated position.
+The model renderer reads these packed fields, while view aiming reads the full
+position longs; retaining current packed fields beside an older interpolated
+view made the demo aircraft judder.
 Independent camera positions and pan/rotation have a separate interpolation
-path. Alpha uses fixed simulation time and the observed update interval,
+path. Camera publication uses `set_observer_position` to update both its full
+position and masked negative companions, which `seed_projection` consumes.
+Camera jumps cut aircraft and camera history together; the renderer never pairs
+a current camera with an older interpolated aircraft. Pose preset, origin mode,
+camera smoothing, target-point selection and matrix-route changes also cut
+history. Alpha uses fixed simulation time and the observed update interval,
 giving the usual one-update presentation delay. Discrete stage, view, mode,
 pause and camera changes cut the history. Record type/destruction changes
 and position changes beyond both endpoint velocities also cut interpolation.
@@ -105,6 +115,12 @@ behind wall time during an extended stall or sustained overload.
 - `native_presentation_test.c`: distinct intermediate aircraft poses/images;
   entire live frontend, clock and retained model state unchanged across
   repeated draws; shortest-turn angle boundaries; zero heap violations.
+- Its `--demo` path selects the disk's flight demonstration through normal
+  menu input, including its automatic external views and camera jumps. Original
+  and widescreen CTests check packed/full aircraft position agreement, observer
+  companion agreement, moving camera poses and atomic cuts at both quarter and
+  three-quarter interpolation. Every draw still checks complete live-state,
+  clock and retained-model isolation under the gameplay heap guard.
 - `check_presentation_missions.py`: render isolation through all six admitted
   mission setup paths using the existing earned pilot save, without seeding
   flight state.

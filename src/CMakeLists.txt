@@ -138,6 +138,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-pilot-$<CONFIG>)
     add_test(NAME fa18_native_widescreen COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-pilot-$<CONFIG> 1 --wide)
+    add_test(NAME fa18_native_presentation_demo COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-demo-pilot-$<CONFIG> 1 --demo)
+    add_test(NAME fa18_native_widescreen_demo COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-demo-pilot-$<CONFIG> 1 --demo --wide)
     add_test(NAME fa18_native_presentation_missions COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
         --test $<TARGET_FILE:fa18_native_presentation_test>)

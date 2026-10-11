@@ -2,6 +2,7 @@
 #include "flight/flight.h"
 #include "render/display.h"
 #include "render/model.h"
+#include "render/view.h"
 #include "math/matrix.h"
 #include "game/globals.h"
 #include <string.h>
@@ -49,10 +50,27 @@ static int continuous(const NativeFrontend *a,const NativeFrontend *b) {
         same_byte(a,b,MODE_SELECT) && same_byte(a,b,VIEW_MODE) &&
         same_byte(a,b,VIEW_SIDE) && same_byte(a,b,CONTEXT_SELECT) &&
         same_byte(a,b,CONTEXT_STATE) && same_byte(a,b,CONTEXT_STARTED) &&
+        same_byte(a,b,SCENE_POSE_ENTRY) && same_byte(a,b,ORIGIN_GATE_MODE) &&
+        same_byte(a,b,CONTEXT_SMOOTH) && same_byte(a,b,TARGET_ENABLED) &&
+        same_byte(a,b,MATRIX_ROUTE_SELECTOR) &&
         same_byte(a,b,ORIGIN_DETAIL_MODE) && same_byte(a,b,FIXED_READOUTS) &&
         same_byte(a,b,PAUSE_A) && same_byte(a,b,POST_INPUT_EVENT);
 }
 static uint64_t magnitude(int64_t x) { return (uint64_t)(x<0?-x:x); }
+static void publish_render_position(gaddr r,int32_t x,int32_t y,int32_t z) {
+    /* C22C80's publication exposes the same position twice: full fixed-point
+     * longs for the view and packed cell/local coordinates for model placement.
+     * Both consumers must see the interpolated pose (ASR.L #8, ASR.W #6). */
+    wr_s32(r+20,x);wr_s32(r+24,y);wr_s32(r+28,z);
+    const int16_t cell_x=(int16_t)(x>>22),cell_z=(int16_t)(z>>22);
+    wr_s16(r+6,cell_x);wr_s16(r+8,cell_z);
+    wr_u16(r+12,(uint16_t)(((uint32_t)x&0x3fffffu)>>8));
+    wr_u16(r+14,(uint16_t)(((uint32_t)z&0x3fffffu)>>8));
+    wr_s32(r+16,y>>8);
+    /* The following SWAP/ROL #4 uses the quarter-cell bits of the local
+     * coordinates, rather than the coarse cell words at +6/+8. */
+    wr_u8(r+10,(uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
+}
 static void interpolate_records(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
     /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
      * destruction/type changes, or a displacement beyond both endpoint rates. */
@@ -67,31 +85,41 @@ static void interpolate_records(const NativeFrontend *a,const NativeFrontend *b,
             if(magnitude(delta)>bound+1) jump=1;
         }
         if(jump) continue;
+        int32_t position[3];
         for(unsigned axis=0;axis<3;++axis)
-            wr_s32(r+20+4*axis,blend((int32_t)longword(a,r+20+4*axis),(int32_t)longword(b,r+20+4*axis),alpha));
+            position[axis]=blend((int32_t)longword(a,r+20+4*axis),(int32_t)longword(b,r+20+4*axis),alpha);
+        publish_render_position(r,position[0],position[1],position[2]);
         uint16_t angles[3];
         for(unsigned axis=0;axis<3;++axis)
             angles[axis]=native_presentation_angle(word(a,r+0x66+2*axis),word(b,r+0x66+2*axis),alpha);
         set_record_orientation(r,angles[0],angles[1],angles[2]);
     }
 }
-static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
+static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
     /* C2D99C's independent camera has its own observer position and angle
      * words. A reset exceeding the viewed aircraft's two endpoint rates is
      * a cut, just as it is for aircraft records. */
-    if(!rd_u8(CONTEXT_SELECT)) return;
+    if(!rd_u8(CONTEXT_SELECT)) return 1;
     const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
     for(unsigned axis=0;axis<3;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
         const int64_t delta=(int64_t)(int32_t)longword(b,at)-(int32_t)longword(a,at);
         const uint64_t bound=magnitude((int32_t)longword(a,r+62+4*axis))+
             magnitude((int32_t)longword(b,r+62+4*axis));
-        if(magnitude(delta)>bound+1) return;
+        if(magnitude(delta)>bound+1) return 0;
     }
+    return 1;
+}
+static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
+    if(!rd_u8(CONTEXT_SELECT)) return;
+    int32_t position[3];
     for(unsigned axis=0;axis<3;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
-        wr_s32(at,blend((int32_t)longword(a,at),(int32_t)longword(b,at),alpha));
+        position[axis]=blend((int32_t)longword(a,at),(int32_t)longword(b,at),alpha);
     }
+    /* C29042/set_observer_position also publish masked negative coordinates.
+     * seed_projection consumes those companions when constructing TARGET_POINT. */
+    set_observer_position(position[0],position[1],position[2]);
     wr_u16(VIEW_PAN,native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha));
     wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
 }
@@ -101,7 +129,8 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
        !continuous(p->current,game)) return game;
     const uint64_t span=p->current_us-p->previous_us;
     uint32_t alpha=ALPHA_ONE;
-    if(p->captures>1 && span && continuous(p->previous,p->current)) {
+    if(p->captures>1 && span && continuous(p->previous,p->current) &&
+       camera_continuous(p->previous,p->current)) {
         const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
         alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
     }
