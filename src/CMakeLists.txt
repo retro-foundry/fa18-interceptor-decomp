@@ -170,7 +170,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
             --out ${CMAKE_CURRENT_BINARY_DIR}/mode-${mode}-$<CONFIG>
             -- ${game_disk} @pilot @frame ${mode})
     endforeach()
-    foreach(check host_clock native_audio_trace frame_times flight_start menu fixed_timing)
+    foreach(check host_clock native_audio_trace frame_times flight_start menu fixed_timing demo_start)
         set(check_arguments)
         if(check STREQUAL "host_clock")
             list(APPEND check_arguments --out ${CMAKE_CURRENT_BINARY_DIR}/host-clock-$<CONFIG>)

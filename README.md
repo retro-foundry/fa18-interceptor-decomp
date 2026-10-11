@@ -19,6 +19,16 @@ python scripts/build_native.py
 build/native/fa18_native.exe --adf local/media/fa18.adf
 ```
 
+Add `--demo` to start directly in the disk's recorded flight demonstration,
+skipping the title, menu pause and demo introduction:
+
+```powershell
+build/native/fa18_native.exe --adf local/media/fa18.adf --demo
+```
+
+This uses the existing menu selection and scene/recorder setup, with all
+resources allocated before gameplay. The demo keeps its normal flight cadence.
+
 Window play uses a fixed 60 Hz service clock and automatically draws interpolated
 aircraft and camera poses at the refresh rate of the monitor containing the
 window. A 120 Hz monitor therefore targets 120 images per second without any

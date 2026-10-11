@@ -359,6 +359,16 @@ static void stage(void *context,gaddr routine) {
     if(preserves_input) game->completed_input_return=prior;
     else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
+void native_flight_start_demo(NativeFrontend *game) {
+    if(rd_u8(MODE_SELECT)!=127 || rd_u32(STAGE_CALLBACK)!=0xc0fece) {
+        fputs("Native demo shortcut requires the original demonstration selection\n",stderr);abort();
+    }
+    /* C0FECE initializes the selected demo through its original transition
+     * children. C0FA04 then starts the scene and disk recorder through
+     * finish_post_input_followup. Only their preflight waits are skipped. */
+    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fece);
+    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fa04);
+}
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
     (void)context;
     switch(child) {

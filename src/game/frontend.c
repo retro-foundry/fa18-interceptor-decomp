@@ -54,6 +54,16 @@ void native_frontend_start_menu(NativeFrontend *game) {
     native_menu_begin(&game->menu_setup,game->ticks);
     wr_u8(MODE_SELECT,0);
 }
+void native_frontend_start_demo(NativeFrontend *game) {
+    native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+    native_frontend_start_menu(game);
+    /* Complete the menu's startup pause without advancing any game clock.
+     * C1BC72's ordinary 1 key selects the disk-recorded demonstration. */
+    native_menu_resume(&game->menu_setup,game->menu_setup.ready_tick);
+    native_menu_key(game,'1',1);native_menu_key(game,'1',0);
+    native_menu_tick(game);
+    native_flight_start_demo(game);
+}
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
     select_screen(game,NATIVE_ENLISTMENT,rd_u16(PLAYER_LOG+4)?2:1,0);

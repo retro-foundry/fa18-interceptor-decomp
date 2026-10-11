@@ -85,6 +85,8 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down);
 /* Source C11312 reset and native work-buffer ownership. */
 void native_frontend_clear_text(void);
 void native_frontend_start_menu(NativeFrontend *game);
+/* Startup-only shortcut through the original menu/demo setup owners. */
+void native_frontend_start_demo(NativeFrontend *game);
 void native_frontend_enlist(NativeFrontend *game);
 void native_frontend_save_log(NativeFrontend *game);
 const char *native_frontend_screen(const NativeFrontend *game);

@@ -2,6 +2,8 @@
 #define FA18_NATIVE_FLIGHT_H
 #include "game/frontend.h"
 void native_flight_initialize(NativeFrontend *game);
+/* Startup shortcut: skip the demo banner and followup delays, retaining setup. */
+void native_flight_start_demo(NativeFrontend *game);
 /* Modes whose source startup/update composition is connected. */
 int native_flight_enabled(const NativeFrontend *game);
 enum NativeFlightResult { NATIVE_FLIGHT_WAIT, NATIVE_FLIGHT_COMPLETE, NATIVE_FLIGHT_OWNER_EXIT };
