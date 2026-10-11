@@ -1,5 +1,6 @@
 /* Connected source stage C0FECE and its scene constructors. */
 #include "flight/flight.h"
+#include "render/widescreen.h"
 #include "render/presentation.h"
 #include "flight/records.h"
 #include "game/setup.h"
@@ -391,10 +392,18 @@ int native_flight_enabled(const NativeFrontend *game) {
     return (mode==1 || mode==2 || mode==3 || mode==4 || mode==5 || mode==6 || mode==7 || mode==8 || mode==9 || mode==125 || mode==127) &&
         (game->screen==NATIVE_MODE_INTRO || game->screen==NATIVE_SCENE_SETUP);
 }
-int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
+static int draw_scene(NativeFrontend *game,int offset) {
     const uint32_t projection_factor=native_scene_project();
     refresh_native_context(&projection_factor);
+    if(offset) native_widescreen_shift_view(offset);
     if(!native_scene_draw(game)) return NATIVE_FLIGHT_OWNER_EXIT;
+    return NATIVE_FLIGHT_COMPLETE;
+}
+int native_flight_draw_tile(NativeFrontend *game,int offset) {
+    return draw_scene(game,offset);
+}
+int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
+    if(draw_scene(game,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;

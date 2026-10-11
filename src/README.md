@@ -30,6 +30,10 @@ and draws independent interpolated images through `render/presentation.c`.
 Its three complete state buffers are allocated at startup. The original
 scene/control/HUD body also writes game state, so extra presentation calls
 operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
+`render/widescreen.c` composes the original centre and off-axis world tiles
+from that same isolated pose. Its fixed output/conversion buffer and the
+maximum SDL texture are reserved at startup; monitor/window aspect changes
+reuse them. See [widescreen policy](../docs/widescreen.md).
 
 Use quoted includes rooted at `src/`, for example:
 

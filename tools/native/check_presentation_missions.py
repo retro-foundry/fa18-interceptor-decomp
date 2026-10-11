@@ -10,6 +10,7 @@ from tour_pilot_fixture import ROOT, load_tour_result
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--test', type=Path, required=True)
+    parser.add_argument('--wide', action='store_true')
     args = parser.parse_args()
     config, _ = load_tour_result()
     with tempfile.TemporaryDirectory(prefix='presentation-missions-', dir=ROOT / 'build') as directory:
@@ -18,8 +19,10 @@ def main():
             save = work / str(mode)
             save.mkdir()
             (save / 'config').write_bytes(config)
-            result = subprocess.run([str(args.test.resolve()), str(ROOT / 'local/media/fa18.adf'),
-                                     str(save), str(mode)], cwd=ROOT, capture_output=True, text=True,
+            command = [str(args.test.resolve()), str(ROOT / 'local/media/fa18.adf'), str(save), str(mode)]
+            if args.wide:
+                command += ['--wide']
+            result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
                                     timeout=30)
             assert result.returncode == 0, (mode, result.stdout, result.stderr)
             print(f'Mode {mode}: {result.stdout.strip()}')

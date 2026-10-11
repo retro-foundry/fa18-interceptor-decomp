@@ -95,7 +95,7 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
     wr_u16(VIEW_PAN,native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha));
     wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
 }
-const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
+static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
     native_storage_bind(&game->storage);
     if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
        !continuous(p->current,game)) return game;
@@ -116,7 +116,8 @@ const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFront
         interpolate_records(p->previous,p->current,alpha);
         interpolate_camera(p->previous,p->current,alpha);
     }
-    const int drawn=native_flight_draw_body(work,rd_u16(UPDATE_TICK))==NATIVE_FLIGHT_COMPLETE;
+    const int drawn=(offset?native_flight_draw_tile(work,offset):
+        native_flight_draw_body(work,rd_u16(UPDATE_TICK)))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
@@ -126,4 +127,10 @@ const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFront
     native_model_retain_result(retained);
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
     return drawn?work:game;
+}
+const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
+    return draw(p,game,time_us,0);
+}
+const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
+    return draw(p,game,time_us,offset);
 }

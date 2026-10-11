@@ -1,0 +1,60 @@
+#include "render/widescreen.h"
+#include "game/globals.h"
+#include <string.h>
+
+unsigned native_widescreen_width(unsigned n,unsigned d) {
+    if(!n || !d || (uint64_t)n*256<(uint64_t)d*320 || (uint64_t)n>4u*(uint64_t)d) return 0;
+    /* Even width keeps the original centre exactly on the same pixel pair. */
+    return (unsigned)(((uint64_t)256*n+d)/(2u*(uint64_t)d))*2;
+}
+void native_widescreen_shift_view(int offset) {
+    /* Mirrored projection is 159 - 160*x/z. A tile whose centre is
+     * offset pixels to the right sees x' = x + offset*z/160. Integer
+     * coefficients preserve zoom, eye position, Y and depth. */
+    const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
+    for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k)
+        wr_s16(matrices[m]+2*k,(int16_t)(rd_s16(matrices[m]+2*k)+
+            offset/160*rd_s16(matrices[m]+12+2*k)));
+}
+int native_widescreen_ratio(const char *text,unsigned *n,unsigned *d) {
+    unsigned values[2]={0,0};
+    for(unsigned k=0;k<2;++k) {
+        if(*text<'0' || *text>'9') return 0;
+        do {
+            if(values[k]>100000u) return 0;
+            values[k]=values[k]*10u+(unsigned)(*text++-'0');
+        } while(*text>='0' && *text<='9');
+        if(!k && *text++!=':') return 0;
+    }
+    if(*text || !native_widescreen_width(values[0],values[1])) return 0;
+    *n=values[0];*d=values[1];return 1;
+}
+void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
+    NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us,unsigned width) {
+    if(width<320 || width>NATIVE_WIDE_MAX_WIDTH || (width&1)) width=320;
+    w->width=width;w->tiles=0;
+    memset(w->indices,0,(size_t)width*NATIVE_WIDE_HEIGHT);
+    memcpy(w->palette,centre->palette,sizeof w->palette);
+    const int left=(int)(width-320)/2;
+    for(unsigned y=0;y<NATIVE_WIDE_HEIGHT;++y)
+        memcpy(w->indices+y*width+left,centre->indices+y*320,320);
+    /* Menus/cuts remain centred and unscaled. No tile may masquerade as a
+     * successful render when the presentation owner declined a flight view. */
+    if(!p || centre==game) return;
+    for(int side=-1;side<=1;side+=2) for(int offset=320;offset<left+320;offset+=320) {
+        const NativeFrontend *tile=native_presentation_tile(p,game,time_us,side*offset);
+        if(tile==game) continue;
+        ++w->tiles;
+        const int start=left+side*offset;
+        /* Original scene row limit preserves cockpit slide/view transitions.
+         * Never expose stale panel pixels from the copied original bitmap. */
+        const uint8_t *last=tile->storage.source+LINE_LAST_ROW-0xc00000u;
+        unsigned rows=((unsigned)last[0]<<8)|last[1];
+        if(rows>179) rows=179;
+        for(unsigned y=1;y<=rows;++y) for(int x=0;x<320;++x) {
+            const int dest=start+x;
+            if(dest>=0 && dest<(int)width && (dest<left || dest>=left+320))
+                w->indices[y*width+dest]=tile->indices[y*320+x];
+        }
+    }
+}

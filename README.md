@@ -29,6 +29,17 @@ the independent presentation path deterministically. `--timing original`
 retains the previous window/host-clock diagnostic path. See
 [timing policy and validation](docs/timing.md).
 
+Window play defaults to the aspect ratio of the monitor containing the window,
+and follows it when moved between monitors. Flight views show additional scenery
+at the sides while the original centre view, cockpit and menus keep their scale.
+Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
+the window dimensions, or `--aspect original` for the original 320x256 output.
+Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
+All widescreen output and SDL texture capacity are reserved at startup.
+Headless runs default to the original aspect; `--presentation-ppm PATH` captures
+the displayed image separately from the original-state `--ppm` diagnostic.
+See [widescreen behavior and qualification](docs/widescreen.md).
+
 For a build with standalone tests:
 
 ```powershell
@@ -62,8 +73,8 @@ ctest --test-dir build/linux-cmake --output-on-failure
 ```
 
 Linux CI builds Release and Debug and uploads a compressed executable with its
-execute permission preserved. Without a local game disk, CI runs the six
-disk-independent pacing, clock, preallocation and artifact checks.
+execute permission preserved. Without a local game disk, CI runs the
+disk-independent pacing, clock, preallocation, widescreen geometry and artifact checks.
 Tests run from the repository root. Media-dependent checks are registered when
 the local disk is present. Replay checks additionally require their original
 control files under `captures/native`; these files remain local. Native tests
