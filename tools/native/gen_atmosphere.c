@@ -32,6 +32,7 @@ int main(int argc,char **argv) {
     const double bright[6]={256,205,145,90,24,3},widths[6]={90,55,35,18,9,5};
     double angles[64];for(unsigned s=0;s<64;++s) angles[s]=90*pow(s/63.0,1.55);
     unsigned sky[101*64*3],rgb[256]={0},fog[32*256],distance[4096],angle[721],density[160],sine[4097],inverse[1024];
+    unsigned world[16*16],sun[257],horizon_sun[4097],sun_threshold[32*32],families[16],unique=0;
     for(unsigned a=0;a<101;++a) {
         unsigned k=0;const double h=a*1000;while(k<4 && h>heights[k+1]) ++k;
         const double t=(h-heights[k])/(heights[k+1]-heights[k]);
@@ -49,14 +50,35 @@ int main(int argc,char **argv) {
         const unsigned v=flight_rgb4[i];rgb[i]=(((v>>8)&15)*17u<<16)|(((v>>4)&15)*17u<<8)|((v&15)*17u);
     }
     rgb[ATM_WORLD_HAZE]=(byte(horizon[0]*255/63)<<16)|(byte(horizon[1]*255/63)<<8)|byte(horizon[2]*255/63);
-    for(unsigned base=0;base<16;++base) for(unsigned step=0;step<9;++step) {
-        const double t=(step+1)/10.0;unsigned colour=0;
-        for(unsigned c=0;c<3;++c) {
-            const unsigned shift=16-8*c;
-            const double start=(rgb[base]>>shift)&255,end=(rgb[ATM_WORLD_HAZE]>>shift)&255;
-            colour=(colour<<8)|byte(start+(end-start)*t);
+    rgb[ATM_SUN_HAZE]=(255u<<16)|(230u<<8)|179u;
+    /* The flight palette has fourteen distinct materials: share duplicate
+     * families, leaving room for five interior colours in two sun banks. */
+    for(unsigned base=0;base<16;++base) {
+        unsigned earlier=0;while(earlier<base && rgb[earlier]!=rgb[base]) ++earlier;
+        families[base]=earlier<base?families[earlier]:unique++;
+    }
+    if(ATM_WORLD_FIRST+unique*2*(ATM_FOG_STEPS-1)>ATM_WORLD_HAZE) {
+        fprintf(stderr,"Atmosphere requires %u world colours; palette has room for %u\n",
+            unique*2*(ATM_FOG_STEPS-1),ATM_WORLD_HAZE-ATM_WORLD_FIRST);
+        fclose(f);return 1;
+    }
+    for(unsigned base=0;base<16;++base) for(unsigned bank=0;bank<2;++bank) {
+        for(unsigned step=0;step<8;++step) {
+            const unsigned code=step|(bank?ATM_SUN_BIT:0);
+            unsigned index=base;
+            if(step>=ATM_FOG_STEPS) index=bank?ATM_SUN_HAZE:ATM_WORLD_HAZE;
+            else if(step) {
+                index=ATM_WORLD_FIRST+(bank*unique+families[base])*(ATM_FOG_STEPS-1)+step-1;
+                const double t=step/(double)ATM_FOG_STEPS;unsigned colour=0;
+                for(unsigned c=0;c<3;++c) {
+                    const unsigned shift=16-8*c;
+                    const double start=(rgb[base]>>shift)&255,end=(rgb[bank?ATM_SUN_HAZE:ATM_WORLD_HAZE]>>shift)&255;
+                    colour=(colour<<8)|byte(start+(end-start)*t);
+                }
+                rgb[index]=colour;
+            }
+            world[base*16+code]=index;
         }
-        rgb[ATM_WORLD_FIRST+base*9+step]=colour;
     }
     for(unsigned level=0;level<32;++level) for(unsigned i=0;i<256;++i) {
         unsigned result=i;
@@ -69,7 +91,8 @@ int main(int argc,char **argv) {
                     const double delta=(((rgb[ATM_WORLD_HAZE]>>shift)&255)-(double)((rgb[i]>>shift)&255))*level/31.0;
                     best+=delta*delta;
                 }
-                for(unsigned candidate=ATM_WORLD_FIRST;candidate<=ATM_WORLD_HAZE;++candidate) {
+                for(unsigned choice=1;choice<=ATM_FOG_STEPS;++choice) {
+                    const unsigned candidate=world[i*16+choice];
                     double error=0;
                     for(unsigned c=0;c<3;++c) {
                         const unsigned shift=16-8*c;
@@ -88,6 +111,22 @@ int main(int argc,char **argv) {
     for(unsigned i=0;i<4097;++i) sine[i]=fractional_slot(asin(i/4096.0)*180/pi,angles);
     for(unsigned i=0;i<160;++i) density[i]=(unsigned)floor(256*exp(-(double)i*256/8000.0)+0.5);
     for(unsigned i=0;i<1024;++i) inverse[i]=i<256?65535:(unsigned)floor(65535*sqrt(256.0/i)+0.5);
+    /* Quilez's directional fog lobe is authored offline, not evaluated with
+     * pow()/normalise() in the renderer. C2EC90's fixed yellow circle provides
+     * its world direction (-8192,14336,-8192); no simulation state is added. */
+    const double length=sqrt(8192.0*8192*2+14336.0*14336);
+    fprintf(f,"const int16_t atm_sun_direction[3]={%d,%d,%d};\n",
+        (int)lround(-8192*256/length),(int)lround(14336*256/length),(int)lround(-8192*256/length));
+    for(unsigned i=0;i<=256;++i) sun[i]=(unsigned)lround(256*pow(i/256.0,8));
+    for(unsigned i=0;i<=4096;++i) {
+        const double e=asin(i/4096.0)*180/pi,t=fmax(0,1-e/8);
+        horizon_sun[i]=(unsigned)lround(256*t*t);
+    }
+    static const unsigned bayer[4][4]={{0,8,2,10},{12,4,14,6},{3,11,1,9},{15,7,13,5}};
+    for(unsigned y=0;y<32;++y) for(unsigned x=0;x<32;++x) {
+        const unsigned sx=(x+(x>>2))&7u,sy=(y+(y>>2))&7u;
+        sun_threshold[y*32+x]=(bayer[sy>>1][sx>>1]*4+bayer[sy&1][sx&1]/4)*4+2;
+    }
     array(f,"uint8_t","atm_sky_rgb","[101][64][3]",sky,101*64*3);
     array(f,"uint32_t","atm_fixed_rgb","[256]",rgb,256);
     array(f,"uint8_t","atm_fog_map","[32][256]",fog,32*256);
@@ -96,5 +135,9 @@ int main(int argc,char **argv) {
     array(f,"uint16_t","atm_sine_slot","[4097]",sine,4097);
     array(f,"uint16_t","atm_density","[160]",density,160);
     array(f,"uint16_t","atm_inverse_norm","[1024]",inverse,1024);
+    array(f,"uint8_t","atm_world_colour","[16][16]",world,16*16);
+    array(f,"uint16_t","atm_sun_strength","[257]",sun,257);
+    array(f,"uint16_t","atm_horizon_sun","[4097]",horizon_sun,4097);
+    array(f,"uint8_t","atm_sun_threshold","[32][32]",sun_threshold,32*32);
     return fclose(f)!=0;
 }

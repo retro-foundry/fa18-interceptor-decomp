@@ -4,7 +4,8 @@
 #include <stddef.h>
 enum {
     ATM_SKY_FIRST=32, ATM_SKY_SLOTS=64, ATM_WORLD_FIRST=96,
-    ATM_WORLD_HAZE=240, ATM_FOG_LEVELS=32, ATM_DISTANCE_BINS=4096,
+    ATM_WORLD_HAZE=240, ATM_SUN_HAZE=241, ATM_FOG_STEPS=6,
+    ATM_SUN_BIT=8, ATM_FOG_LEVELS=32, ATM_DISTANCE_BINS=4096,
     ATM_ALT_ROWS=101, ATM_ANGLE_BINS=721, ATM_DENSITY_SAMPLES=160,
     ATM_MAX_WIDTH=1152, ATM_MAX_HEIGHT=256
 };
@@ -17,6 +18,11 @@ extern const uint8_t atm_angle_slot[ATM_ANGLE_BINS];
 extern const uint16_t atm_sine_slot[4097]; /* fractional sky slot Q8, 0..63*256 */
 extern const uint16_t atm_density[ATM_DENSITY_SAMPLES];
 extern const uint16_t atm_inverse_norm[1024];
+extern const int16_t atm_sun_direction[3]; /* normalised Q8, towards the fixed yellow mark */
+extern const uint16_t atm_sun_strength[257]; /* max(dot(ray,sun),0)^8, Q8 */
+extern const uint16_t atm_horizon_sun[4097]; /* sky joins directional fog at the horizon, Q8 */
+extern const uint8_t atm_world_colour[16][16]; /* material, packed fog step/sun bank */
+extern const uint8_t atm_sun_threshold[32][32]; /* independent ordered sun/density phases */
 typedef struct NativeAtmosphere {
     int enabled,active,ground_mode,unit_shift,object_fog_only;
     uint16_t primitive_fog_q12;
@@ -28,6 +34,7 @@ typedef struct NativeAtmosphere {
     uint32_t palette[256],palette_changes;
     int64_t inverse_q16[9];
     int32_t column_ray[ATM_MAX_WIDTH][3],row_ray[ATM_MAX_HEIGHT][3];
+    int32_t column_sun[ATM_MAX_WIDTH],row_sun[ATM_MAX_HEIGHT];
     uint16_t ground_fog_by_sine[4097];
 } NativeAtmosphere;
 uint32_t native_atmosphere_isqrt(uint64_t value);
@@ -36,9 +43,11 @@ uint16_t native_atmosphere_density(int32_t altitude_m);
 uint8_t native_atmosphere_fog(uint32_t distance_m,int32_t observer_m,int32_t target_m);
 uint16_t native_atmosphere_fog_q12(uint32_t distance_m,int32_t observer_m,int32_t target_m);
 /* Phase coordinates are relative to the view's centre, shared by all primitives.
- * Ground fog stores a selected colour-family step (0..10), not a palette index. */
-uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t step);
+ * Ground fog packs a selected family step (0..6) with ATM_SUN_BIT. Sun phase
+ * is independent of density phase, and shared by terrain, models and sky. */
+uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t ground_code);
 uint8_t native_atmosphere_fog_colour(uint8_t material,uint16_t fog_q12,int x,int y);
+uint8_t native_atmosphere_model_colour(uint8_t material,uint16_t fog_q12,uint8_t ground_code,int x,int y);
 int native_atmosphere_palette(NativeAtmosphere *a,int32_t altitude_ft,const uint16_t original[32]);
 /* Camera matrix uses the game's Q8 convention; coordinates remain game units.
  * All destinations and this state are supplied/allocated before rendering. */

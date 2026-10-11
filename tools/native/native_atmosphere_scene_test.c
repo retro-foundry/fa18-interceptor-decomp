@@ -37,7 +37,7 @@ int main(int argc,char **argv) {
         images[i]=fopen(path,"wb");assert(images[i]);
         assert(!setvbuf(images[i],image_buffers[i],_IOFBF,sizeof image_buffers[i]));
     }
-    unsigned checked=0,changes=0,hud=0,banked=0;
+    unsigned checked=0,changes=0,hud=0,banked=0,warm=0;
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<11200 && checked<6;++tick) {
         native_frontend_tick(g);
@@ -70,7 +70,8 @@ int main(int argc,char **argv) {
             for(unsigned y=0;y<256;++y) for(unsigned x=0;x<widths[wi];++x) {
                 const unsigned at=y*widths[wi]+x;
                 const uint8_t index=w->indices[at];
-                assert(index<16 || (index>=ATM_SKY_FIRST && index<=ATM_WORLD_HAZE));
+                assert(index<16 || (index>=ATM_SKY_FIRST && index<236) || index==ATM_WORLD_HAZE || index==ATM_SUN_HAZE);
+                warm+=(index>=166 && index<236) || index==ATM_SUN_HAZE;
                 if(index<16) {assert(index==classic->indices[at]);++hud;}
                 if(index!=classic->indices[at]) ++changes;
             }
@@ -93,7 +94,7 @@ int main(int argc,char **argv) {
         }
         ++checked;
     }
-    assert(checked==6 && changes && hud && banked);
+    assert(checked==6 && changes && hud && banked && warm);
     assert(!amiga_runtime_memory_violations());
     amiga_runtime_memory_lock(0);native_frontend_close(g);
     for(unsigned i=0;i<6;++i) assert(!fclose(images[i]));

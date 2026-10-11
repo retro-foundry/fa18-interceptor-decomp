@@ -25,7 +25,7 @@ static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned x,unsigned
         w->terrain[at]=value;
         w->indices[at]=w->atmosphere.ground_mode?
             native_atmosphere_ground_colour(value,w->ground_fog[at]):
-            native_atmosphere_fog_colour(value,w->atmosphere.primitive_fog_q12,
+            native_atmosphere_model_colour(value,w->atmosphere.primitive_fog_q12,w->ground_fog[at],
                 (int)x-w->atmosphere.cx,(int)y-w->atmosphere.cy);
     } else pixels[at]=colours[pixels[at]&15u];
 }

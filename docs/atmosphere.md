@@ -4,6 +4,8 @@ Extended window views now use a daytime sky and distance fog automatically.
 The sky follows the actual camera matrix, including bank, pitch and zoom.
 Its zenith darkens smoothly with ASL altitude while the horizon stays bright.
 Static 4×4 ordered dithering softens the sky and fog transitions.
+Fog also becomes warmer when looking towards the fixed yellow sky marker,
+using a world-space sun direction and generated lookups.
 World fog depends on slant distance and the density along the path between
 observer and target; it does not change flight speed or simulation timing.
 
@@ -28,17 +30,22 @@ palette from C084D0. The new 256-entry presentation palette reserves:
 | --- | --- |
 | 0–31 | Original colours, updated from the original display palette |
 | 32–95 | 64 altitude-dependent sky colours |
-| 96–239 | 16 world colour families with nine fixed fog candidates each |
-| 240 | Fixed horizon haze endpoint |
-| 241–255 | Reserved; fog lookup leaves these unchanged |
+| 96–165 | Fourteen distinct world materials, five cool fog candidates each |
+| 166–235 | The same materials, five warm fog candidates each |
+| 236–239 | Reserved |
+| 240 | Fixed cool horizon haze endpoint (RGB8 194,210,219) |
+| 241 | Fixed sun haze endpoint (RGB8 255,230,179) |
+| 242–255 | Reserved |
 
-Sky slot 0 and world haze have exactly the same RGB8 value. Only sky entries
+Sky slot 0 and cool world haze have exactly the same RGB8 value. Only sky entries
 change with altitude. Fog level 0 preserves the original index; level 31 maps
 foggable world colours exactly to 240. Intermediate levels search the fixed
-fog candidates and the unchanged source colour offline. All other indices are
+cool fog candidates within the source material's family offline. All other indices are
 identity mappings in the retained discrete reference table. The live dithered
 renderer mixes neighbouring colours within each material's authored fog
-family, retaining the original colour at zero fog and exact haze at full fog.
+family, retaining the original colour at zero fog and the selected cool or warm
+haze at full fog. Materials 13/14 and 12/15 share their identical authored RGB
+families; their original indices remain distinct at zero fog.
 Applying fog is explicitly a world-renderer operation;
 the HUD uses the same original colours without passing through the fog map.
 
@@ -74,10 +81,35 @@ not add colours, apply a post-process to the instruments or require RGB blending
 Sky lookup entries retain fractional nonuniform palette positions in Q8.
 A fixed 4×4 Bayer threshold rounds each pixel to its lower or upper sky slot.
 Fog keeps Q12 extinction, interpolates between distance samples and mixes
-adjacent authored 10%-spaced world colours within the same material family.
+adjacent authored 1/6-spaced world colours within the same material family.
 This avoids dithering between duplicate results of the old nearest-colour map,
 which would leave much of each fog band unchanged. The existing byte ground
-buffer stores the selected family step, so its capacity does not increase.
+buffer packs the selected step (bits 0–2, 0–6) and sun bank (bit 3), so its
+capacity does not increase. Models reuse the sun bank from this same pixel,
+while retaining their own distance/altitude extinction.
+
+The directional colour follows the positive view-ray/sun dot product raised
+to the eighth power from [Inigo Quilez's Better fog](https://iquilezles.org/articles/fog).
+The host generator bakes that curve into 257 Q8 entries. The existing fixed
+yellow circle in `draw_fixed_matrix_mark` (C2EC90) supplies the world direction
+(-8192,14336,-8192), normalised to Q8 (-114,199,-114). Using that mark as the
+atmosphere's sun is part of the requested visual enhancement, not recovered
+original fog behaviour. Its high elevation means level ground views have a
+subtle tint; rays towards the marker have a stronger warm lobe.
+
+View setup caches the sun dot product separately for each column and row.
+Pixels reuse the existing inverse-length lookup, followed by one bounded
+32-bit multiply and the sun-strength lookup; there is no additional square
+root, division, power, floating point or RGB blend in the pixel path. Rays
+facing away skip the new multiply. All tables are linked constants.
+
+A generated 32×32 threshold tile gives every one of its 64 sun thresholds
+exactly once for each of the sixteen density thresholds. Independent ranks
+keep the dithered mean colour and extinction unbiased. This also avoids a
+second sun evaluation for each overlapping model or polygon. At the horizon,
+sky and fully fogged terrain select the very same haze index at each pixel.
+A generated eight-degree quadratic falloff fades the sky's warm contribution
+above the horizon, preserving the altitude-dependent upper sky.
 
 The pattern's phase is relative to the camera's projection centre, shared by
 sky, terrain and models. It is independent of frame number, object identity,
@@ -121,11 +153,13 @@ boundary. The converter and packet builder perform no OS or chipset writes.
 
 ## Allocation and verification
 
-All generated tables are linked constants (48,083 bytes), never regenerated in
+All generated tables are linked constants (58,077 bytes), never regenerated in
 the loop. The fixed Bayer matrix adds 16 constant bytes.
-On this x64 build the startup-owned atmosphere state is 26,264 bytes. Ground
+On this x64 build the startup-owned atmosphere state is 31,896 bytes. Ground
 fog adds 294,912 bytes to the maximum-width native output owner, which now
-occupies 2,370,288 bytes. No buffers grow during view changes or window resizing.
+occupies 2,375,920 bytes. No buffers grow during view changes or window resizing.
+Directional colouring adds 9,994 constant bytes and 5,632 bytes of cached
+column/row sun products; it adds no pixel buffers.
 A later 320×200 backend needs 64,000 bytes for each chunky/material/fog image
 and 64,000 bytes for one set of eight planar buffers. It can reserve its exact
 display dimensions rather than the native maximum canvas. These figures are
@@ -166,12 +200,37 @@ loop and 0.252 ms/image for the run loop on this host. The earlier production
 timings above describe the undithered version. Real Amiga throughput is still
 unmeasured. Dithered previews are retained in `build/atmosphere-dither`.
 
-Repeated generation of the fractional tables produced the same SHA-256:
-`381B3D8533BAE7D80664ECAA7D25BAA233C77B17F4DE9B24E5E7E588CDD3FBD0`.
+The directional update passed the focused atmosphere and live-scene checks in
+Debug and Release, including turn/bank/zoom cache refresh, towards/away/perpendicular
+sun rays, independent dither coverage, exact horizon joins, protected colours,
+deterministic widescreen output and eight-plane round trips. The core and
+generated assets compile with vbcc for 68020. No full suite was run.
+
+A paired seven-run desktop comparison used clang `-O2` and an identical
+320×200 camera pose for the previous and directional renderers. Median
+reference sky cost was 0.234 ms before and 0.252 ms after (+0.018 ms, about 8%).
+Five paired runs of additional 320×200 poses measured:
+
+| Camera pose | Previous sky, ms | Directional sky, ms | Added cost, ms |
+| --- | ---: | ---: | ---: |
+| Level | 0.226 | 0.251 | 0.025 |
+| Towards sun | 0.216 | 0.297 | 0.081 |
+| Away from sun | 0.241 | 0.256 | 0.015 |
+| Towards sun, banked 90° | 0.214 | 0.296 | 0.082 |
+
+The cost grows towards the sun, where the tint actually contributes. These
+are desktop sky-pass measurements, not a worst-case or real Amiga timing guarantee. A
+production 120-Hz demo through PAL tick 700 produced identical original storage,
+original bitmap and clock reports with atmosphere on/off, with zero gameplay
+heap or SDL pool requests. Proof, previews and measurements live in ignored
+`build/atmosphere-sun`; actual Amiga throughput remains unmeasured.
+
+Repeated generation of the directional tables produced the same SHA-256:
+`71153EE0D2F9DEB8E58CBDBDC8CA9C8E380AC260ADCB4BF60C8516968B903B6B`.
 Build evidence lives in ignored `build/atmosphere-previews` and
 `build/native-cmake/native/atmosphere-scene-Release`.
 
-Generate the twelve required low-resolution PPM previews and the sky benchmark:
+Generate the sixteen low-resolution PPM previews and the sky benchmark:
 
 ```powershell
 cmake --build build/native-cmake --config Release --target fa18_preview_atmosphere
@@ -182,3 +241,5 @@ build/native-cmake/native/Release/fa18_preview_atmosphere.exe build/atmosphere-p
 The preview set covers level flight from sea level to 100,000 ft, 45° bank,
 up/down pitch and low/high-altitude sightlines to ground targets. The live
 scene check also writes six ultrawide demo frames for visual inspection.
+Four additional material/sky views show the fog towards, sideways to and away
+from the sun, and towards it with a 45° bank.

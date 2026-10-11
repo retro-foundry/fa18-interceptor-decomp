@@ -79,6 +79,7 @@ See [widescreen behavior and qualification](docs/widescreen.md).
 
 Extended window views also enable an altitude-sensitive sky and distance fog
 automatically, with stable ordered dithering to soften the colour bands.
+Fog warms towards the world's fixed yellow sky marker through integer lookups.
 Cockpit instruments keep their original colours. Use
 `--atmosphere off` for the previous colours; original-aspect diagnostics retain
 the original bitmap. The atmosphere renderer uses integer indexed pixels and
