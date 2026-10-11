@@ -57,7 +57,7 @@ add_library(fa18_native_runtime OBJECT diagnostics/replay.c diagnostics/frame_ca
     menu/menu_context_finish.c flight/target_heading.c
     assets/disk.c assets/hunk.c assets/media.c assets/sha256.c
     assets/ilbm.c platform/pcm_output.c platform/host_compat.c platform/guest_memory.c)
-target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/host_keys.c)
+target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/host_keys.c platform/window.c)
 target_sources(fa18_native_runtime PRIVATE platform/sdl_memory.c)
 target_sources(fa18_native_runtime PRIVATE platform/runtime_memory.c)
 target_sources(fa18_native_runtime PRIVATE render/presentation.c)
@@ -99,6 +99,10 @@ else()
 endif()
 
 if(BUILD_TESTING)
+    add_executable(fa18_native_fullscreen_test ../tools/native/native_fullscreen_test.c)
+    target_link_libraries(fa18_native_fullscreen_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_fullscreen COMMAND fa18_native_fullscreen_test)
+    set_tests_properties(fa18_native_fullscreen PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     add_executable(fa18_frame_pacer_test ../tools/amiga/frame_pacer_test.c)
     target_include_directories(fa18_frame_pacer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME fa18_host_frame_pacing COMMAND fa18_frame_pacer_test)

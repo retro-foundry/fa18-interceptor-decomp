@@ -29,6 +29,11 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
+Press **F12** (or **F11**) to toggle desktop fullscreen and return to the window.
+Fullscreen uses the current monitor resolution and refresh rate. Returning to
+windowed mode restores the previous window size and position. Holding the key
+does not repeatedly toggle, and the shortcut is kept out of game input.
+
 Window play uses a fixed 60 Hz service clock and automatically draws interpolated
 aircraft and camera poses at the refresh rate of the monitor containing the
 window. A 120 Hz monitor therefore targets 120 images per second without any

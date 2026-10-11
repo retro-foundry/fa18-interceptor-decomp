@@ -1,5 +1,6 @@
 /* SDL keyboard boundary shared by the playable entry and integration check. */
 #include "platform/host_input.h"
+#include "platform/window.h"
 int native_host_event(NativeFrontend *game,const SDL_Event *event,int recorded_input_only) {
     if(event->type==SDL_QUIT) return 0;
     if(recorded_input_only) return 1;
@@ -14,6 +15,7 @@ int native_host_event(NativeFrontend *game,const SDL_Event *event,int recorded_i
 void native_host_keyboard_event(NativeFrontend *game,const SDL_KeyboardEvent *event) {
     if((event->type!=SDL_KEYDOWN && event->type!=SDL_KEYUP) || event->repeat) return;
     int key=event->keysym.sym;
+    if(native_window_fullscreen_key(key)) return;
     if(key>='a' && key<='z') key-=32;
     if(key==SDLK_RETURN) key='\r';
     if(key==SDLK_BACKSPACE) key='\b';

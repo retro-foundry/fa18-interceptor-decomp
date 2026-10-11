@@ -515,3 +515,38 @@ The banked cockpit capture was visually inspected. Evidence remains in
 are rebuilt. Storage remains 5,073,736 presentation bytes and 2,049,536
 widescreen bytes on MSVC, allocated upfront; all three gameplay allocation
 counters remain zero. No full suite or original emulator capture was run.
+
+### Desktop fullscreen shortcut
+
+F12 and F11 toggle desktop fullscreen once per press, following the native
+Alien Breed 3D example. The host window owner consumes key-down, auto-repeat and
+key-up events before game input. The keys also remain excluded from direct
+host-keyboard delivery. Display shortcuts work independently of recorded-game
+input filtering. `SDL_SetWindowFullscreen` uses only
+`SDL_WINDOW_FULLSCREEN_DESKTOP` or zero; no exclusive resolution is selected.
+Returning to windowed mode restores the preceding window placement and size.
+Automatic monitor aspect and refresh selection remain active.
+
+Before gameplay, the window owner reserves 32 reusable SDL event entries while
+preserving real queued input. The renderer warm-up also reserves an extra copy
+command for viewport changes during resizing, then flushes without presenting
+a startup frame. The original single-copy warm-up allowed one additional SDL
+allocation on a subsequent fullscreen resize; its failing allocation log remains
+in `build/fullscreen-allocation.log`. No texture or game storage is recreated
+by the new window owner. Presentation and widescreen capacity remain unchanged.
+
+Release and Debug pass the focused fullscreen and host-key checks, plus artifact
+cleanup. The fullscreen regression verifies eight round trips, held-key repeat,
+key-up consumption, unrelated-window filtering, unchanged complete game state,
+desktop mode and restored window size/position. It preserves queued input during
+reservation and reports zero gameplay allocations. Dummy video exercises the
+policy; actual Windows/Direct3D runs in both configurations additionally verify
+streaming-texture reuse during real full-window transitions at 2560x1440, 120 Hz.
+
+A bounded production hidden-window demo compares runs with and without F11/F12
+key messages and repeats through SDL over 120 PAL ticks. Full RAM, original
+pixels, PCM and gameplay counters match; SDL pool requests, failures and project
+heap violations are zero. The report remains in `build/fullscreen-evidence/`.
+Both VS executables and the Release launch copy are rebuilt. Allocations remain
+upfront; no full suite, original emulator capture or shared runtime change was
+run for this host-window feature.

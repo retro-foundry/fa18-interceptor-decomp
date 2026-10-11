@@ -16,6 +16,7 @@
 #include "diagnostics/frame_delta.h"
 #include "diagnostics/audio_trace.h"
 #include "platform/host_input.h"
+#include "platform/window.h"
 #include "platform/pcm_output.h"
 #include "platform/sdl_memory.h"
 #include <SDL.h>
@@ -322,6 +323,7 @@ int main(int argc,char **argv) {
         window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)view_width*3,(int)physical_height*3,
             SDL_WINDOW_RESIZABLE|(hidden?SDL_WINDOW_HIDDEN:0));
         if(!window) goto sdl_error;
+        if(native_window_prepare()) goto sdl_error;
         if(aspect_screen) {
             const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
             if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
@@ -369,8 +371,8 @@ int main(int argc,char **argv) {
         for(unsigned i=0;i<320*256;++i) {uint16_t c=game->palette[game->indices[i]];pixels[i]=0xff000000u|(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);}
         uint32_t *startup_pixels=texture_width>320?wide->pixels:pixels;
         if(texture_width>320) for(unsigned i=0;i<texture_width*256;++i) startup_pixels[i]=0xff000000u;
-        if(SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) || SDL_RenderClear(renderer) ||
-           SDL_RenderCopy(renderer,texture,NULL,NULL) || SDL_RenderFlush(renderer)) goto sdl_error;
+        if(SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) ||
+           native_window_prepare_renderer(renderer,texture)) goto sdl_error;
         startup_memory=amiga_sdl_memory_stats();
     }
     host_clock=(HostClock){SDL_GetPerformanceCounter(),frequency};
@@ -393,8 +395,11 @@ int main(int argc,char **argv) {
 
         if(!headless) {
             SDL_Event event;
-            while(SDL_PollEvent(&event))
-                if(!native_host_event(game,&event,recorded_input_only)) running=0;
+            while(SDL_PollEvent(&event)) {
+                const int handled=native_window_event(window,&event);
+                if(handled<0) goto sdl_error;
+                if(!handled && !native_host_event(game,&event,recorded_input_only)) running=0;
+            }
         }
         if(timing) times[1]=SDL_GetPerformanceCounter();
         if(fixed_timing) {

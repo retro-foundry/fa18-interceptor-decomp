@@ -25,6 +25,13 @@ ticks the game and presents the result. That frontend enters `menu/menu.c` or
 `render/model.c` and `cockpit/hud.c`. Audio enters `audio/mixer.c` through the
 frontend and the existing `audio/sound.c` sequence routines.
 
+`platform/window.c` handles F12/F11 desktop-fullscreen shortcuts before game
+input, using `SDL_WINDOW_FULLSCREEN_DESKTOP` and preserving display resolution.
+It reserves SDL resize-event entries and reusable render commands at startup.
+`platform/host_input.c` also excludes these keys from direct game keyboard
+delivery. Window transitions reuse the existing texture and canvas capacity;
+the main loop's monitor-aspect and refresh selection continue normally.
+
 Window play schedules the original PAL owners through `platform/fixed_step.h`
 and draws independent interpolated images through `render/presentation.c`.
 Its four complete state buffers are allocated at startup. The original
