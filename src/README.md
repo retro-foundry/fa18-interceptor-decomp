@@ -59,6 +59,9 @@ the HUD operations, then draws the sloping side material over the world.
 The source panel, instrument windows and original-resolution output retain
 their owners; `cockpit/hud.c` shares its existing visibility gate with the
 extended compositor.
+`hud_bars.c` shares the original panel bitmap copy between original and extended
+HUD entry points. Extended HUD omits the vacated-side fill at that source owner;
+the original path retains it, including its redraw countdown and slide bounds.
 
 Use quoted includes rooted at `src/`, for example:
 

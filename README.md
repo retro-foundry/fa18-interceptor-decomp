@@ -57,6 +57,8 @@ Extended presentation reveals scenery outside the cockpit's rounded upper
 corners and adds textured sides sloping outward toward the bottom. The
 instrument artwork keeps its original size; the outline follows view panning
 and vertical cockpit movement. Original-aspect output retains the Amiga bitmap.
+The extended HUD leaves scenery visible beside a shifted cockpit, omitting
+the original renderer's rectangular side filler.
 Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
 the window dimensions, or `--aspect original` for the original 320x256 output.
 Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.

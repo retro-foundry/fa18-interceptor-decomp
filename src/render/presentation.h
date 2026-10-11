@@ -36,9 +36,10 @@ const NativeFrontend *native_presentation_canvas(NativePresentation *p,NativeFro
  * Uses the most recent successful centre's pre-HUD state, not a tile's state.
  * Result is invalidated by the next work draw; never changes the live owner. */
 const NativeFrontend *native_presentation_hud(NativePresentation *p,NativeFrontend *game,unsigned background);
-enum NativeHudOverlay { NATIVE_HUD_FIXED,NATIVE_HUD_CANONICAL,NATIVE_HUD_ORIGINAL };
+enum NativeHudOverlay { NATIVE_HUD_FIXED,NATIVE_HUD_CANONICAL,NATIVE_HUD_ORIGINAL,NATIVE_HUD_EXTENDED };
 /* FIXED retains external readouts without the panel's background fill;
- * CANONICAL unpans for side columns; ORIGINAL retains centre HUD clipping. */
+ * CANONICAL unpans for side columns; ORIGINAL retains centre HUD clipping;
+ * EXTENDED retains that clipping but omits the vacated-panel side fill. */
 const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFrontend *game,unsigned background,enum NativeHudOverlay mode);
 /* Original turns have 28800 units, not the full uint16_t range. */
 uint16_t native_presentation_angle(uint16_t previous,uint16_t current,uint32_t alpha);

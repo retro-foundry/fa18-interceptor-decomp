@@ -255,7 +255,8 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         const gaddr address=rd_u32(table+4*plane);
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
-    NativeInputReturn result=native_hud_draw(rd_u16(UPDATE_TICK));
+    NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?
+        native_hud_draw_extended(rd_u16(UPDATE_TICK)):native_hud_draw(rd_u16(UPDATE_TICK));
     if(mode!=NATIVE_HUD_CANONICAL) {
         result=native_frame_selection_cleanup(result);
         native_frame_grid_and_markers(result);

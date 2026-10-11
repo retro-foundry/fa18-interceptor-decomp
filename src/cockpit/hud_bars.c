@@ -285,7 +285,7 @@ void draw_compass_tape(void) {
 
 #define FRAME_PLANE_IMAGES 0xC30752u /* pointers to each plane's image */
 
-void draw_panel_frame(void) {
+static void panel_frame(int fill_sides) {
     int16_t origin, row, words, lift = rd_s16(REDRAW_STATE_WORD);
     uint16_t size, modulo;
     int32_t cursor;
@@ -321,6 +321,7 @@ void draw_panel_frame(void) {
             }
         }
     }
+    if (!fill_sides) return;
     origin = rd_s16(SPAN_ORIGIN);
     if (!origin) return;
     row = (int16_t)(rd_s16(LINE_LAST_ROW) - 0x90);
@@ -356,6 +357,10 @@ void draw_panel_frame(void) {
 #endif
     }
 }
+
+void draw_panel_frame(void) { panel_frame(1); }
+/* The extended world already covers columns vacated by a panned panel. */
+void draw_panel_frame_extended(void) { panel_frame(0); }
 
 /* The panel image behind the mark ($C3003A). */
 #define MARK_PANEL_IMAGE 0x00012A88u

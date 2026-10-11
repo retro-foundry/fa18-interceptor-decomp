@@ -35,7 +35,7 @@ int native_hud_panel_visible(void) {
     const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
     return rd_u8(record+0x62)!=0x30 || rd_u8(UPDATE_HUD_MODE);
 }
-NativeInputReturn native_hud_draw(uint16_t saved_tick) {
+static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     NativeInputReturn result={0};
     wr_u16(UPDATE_STAGE_MARKER,0xd0);
     if(rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE)) {
@@ -47,7 +47,8 @@ NativeInputReturn native_hud_draw(uint16_t saved_tick) {
         return result;
     }
     if(!native_hud_panel_visible()) return result;
-    draw_panel_frame();draw_panel_image();
+    if(extended) draw_panel_frame_extended();else draw_panel_frame();
+    draw_panel_image();
     draw_postflight_renderer_dispatch();
     draw_postflight_hud();
     draw_threat_lights();
@@ -73,3 +74,5 @@ NativeInputReturn native_hud_draw(uint16_t saved_tick) {
     wr_u16(UPDATE_STAGE_MARKER,0x1d0);
     return result;
 }
+NativeInputReturn native_hud_draw(uint16_t saved_tick) { return hud_draw(saved_tick,0); }
+NativeInputReturn native_hud_draw_extended(uint16_t saved_tick) { return hud_draw(saved_tick,1); }

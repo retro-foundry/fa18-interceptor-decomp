@@ -41,7 +41,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     /* Preserve the centre's pre-HUD state before the world reuses work. */
     for(unsigned pass=0;pass<2;++pass) {
         const NativeFrontend *hud=native_presentation_overlay(p,game,pass?15:0,
-            cockpit?NATIVE_HUD_ORIGINAL:NATIVE_HUD_FIXED);
+            cockpit?NATIVE_HUD_EXTENDED:NATIVE_HUD_FIXED);
         memcpy(w->hud[pass],hud->indices,sizeof w->hud[pass]);
     }
     if(cockpit && shift) for(unsigned pass=0;pass<2;++pass) {

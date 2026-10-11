@@ -54,6 +54,8 @@ void draw_compass_tape(void);
  * planes, and, while the view is panned (SPAN_ORIGIN), the uncovered side
  * filled with colour 12 down to LINE_LAST_ROW ($C30764). */
 void draw_panel_frame(void);
+/* Same source bitmap copy and redraw countdown, without vacated-side fill. */
+void draw_panel_frame_extended(void);
 
 /* The panel image at PANEL_IMAGE through the four plane masks ($C309B6). */
 void draw_panel_image(void);

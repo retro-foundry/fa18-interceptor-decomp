@@ -455,8 +455,8 @@ each row's exterior and caches the outline and texture in existing widescreen
 storage. The C30752 image-pointer table reverses the ILBM planes before their
 physical display mapping, so cached indices retain original ILBM order.
 `native_panel_clear_corners` changes exterior opaque backing into identity HUD
-operations; it also removes `draw_panel_frame`'s vacated backing strips when
-panning. Interior dark material, black instruments and XOR cues remain opaque
+operations. Extended HUD omits `draw_panel_frame`'s vacated backing strips at
+their source owner. Interior dark material, black instruments and XOR cues remain opaque
 or retain their original operations. `native_panel_extend` follows the same
 horizontal offset and vertical slide, clips to the output and respects the
 source HUD's panel visibility gates. Original game RAM and source assets are
@@ -479,3 +479,39 @@ cache including alignment. Gameplay heap violations, SDL pool requests and
 SDL failures remain zero in the captures. Both VS configurations and the
 Release launch copy were rebuilt. The calibrated flight cadence and original
 Amiga resolution remain compatible.
+
+### Rectangular side filler removed at its drawing owner
+
+The user no longer wants the rectangular dark side areas beside a shifted
+cockpit. `NATIVE_HUD_EXTENDED` now invokes the shared panel bitmap copy without
+its vacated-column fill. Original HUD, original-aspect output and the legacy
+horizontal compositor retain that fill. Transparent rounded corners and the
+requested sloping cockpit edges remain part of extended presentation.
+
+The source fill can extend below a raised panel: its height also includes
+`LINE_LAST_ROW`, whereas the panel copy retains its 55-row asset height.
+Masking just the asset outline therefore did not cover the entire strip.
+Omitting the fill before compositing removes this dependency on its colour,
+height or overlap with the panel. The copy and redraw countdown are shared
+unchanged between the two entry points.
+
+Release and Debug pass the focused cockpit outline, vertical keypad and
+vertical demo checks, plus artifact cleanup. The outline regression adds 18
+pan/slide cases comparing original and extended source panel owners, preserving
+every bitmap pixel and the countdown while exposing 186,048 vacated pixels
+across those cases. Twelve complete lifted/panned demo HUD overlays confirm
+identity operations in those side areas before masking, while original HUD
+retains its opaque backing. Complete live state, clock and allocations remain
+unchanged during overlay drawing. The existing 60 outline cases, 216 keypad
+compositions and 24 demo compositions also pass.
+
+Production captures at PAL ticks 3360 and 3550 (43:18) and 4610 (original)
+match the preceding `61f5d44` executable's full RAM, original pixels, PCM,
+counters and presentation pixels. The earlier corner mask already covered
+those exact normal demo poses; they qualify preservation rather than the
+raised-panel failure. The new source-owner/HUD regression qualifies that case.
+The banked cockpit capture was visually inspected. Evidence remains in
+`build/backing-evidence/`. Both VS configurations and the Release launch copy
+are rebuilt. Storage remains 5,073,736 presentation bytes and 2,049,536
+widescreen bytes on MSVC, allocated upfront; all three gameplay allocation
+counters remain zero. No full suite or original emulator capture was run.
