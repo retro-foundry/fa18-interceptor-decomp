@@ -68,8 +68,9 @@ invokes it on a separate complete state copy for each intermediate image.
 
 Startup allocates one `NativePresentation`: two complete pose snapshots and
 one complete renderer work frontend, with embedded plane pages and scratch.
-The flight owner captures immediately after its record update and before
-projection/rendering. No gameplay allocation, file opening, storage growth
+The flight owner captures after its original projection/camera tracking step
+and before scene/HUD rendering. This records the angles actually used by the
+original frame. No gameplay allocation, file opening, storage growth
 or lazy initialization is added. The existing heap guard remains enabled.
 `--memory-report` records `presentation_storage_bytes` separately from SDL
 and the fixed PCM ring.
@@ -85,8 +86,15 @@ view made the demo aircraft judder.
 Independent camera positions and pan/rotation have a separate interpolation
 path. Camera publication uses `set_observer_position` to update both its full
 position and masked negative companions, which `seed_projection` consumes.
-Camera jumps cut aircraft and camera history together; the renderer never pairs
-a current camera with an older interpolated aircraft. Pose preset, origin mode,
+Presentation builds the camera matrices from the captured/interpolated angles;
+it does not rerun the original limited tracking or key-panning step. Rerunning
+that step from a stale pre-projection angle made transitions inconsistent.
+Camera jumps refresh both complete snapshots and their timestamps together;
+the renderer never pairs a current camera with an older interpolated aircraft.
+The first continuous update after a cut starts from that new endpoint. If a
+live view changes between captures, presentation requests a history refresh at
+the next capture and suspends interpolation in the meantime. These flags and
+counters use the existing startup allocation. Pose preset, origin mode,
 camera smoothing, target-point selection and matrix-route changes also cut
 history. Alpha uses fixed simulation time and the observed update interval,
 giving the usual one-update presentation delay. Discrete stage, view, mode,
@@ -121,6 +129,11 @@ behind wall time during an extended stall or sustained overload.
   companion agreement, moving camera poses and atomic cuts at both quarter and
   three-quarter interpolation. Every draw still checks complete live-state,
   clock and retained-model isolation under the gameplay heap guard.
+- `fa18_native_camera_transitions` uses `--demo` startup for 3000 PAL ticks.
+  At each captured update it checks camera endpoints against the live frame,
+  exact interpolated angles at five fractions, whole-pose cuts and the first
+  endpoint after a cut, without advancing the camera tracker during rendering.
+  It also checks complete live state, clock, retained-model and heap isolation.
 - `check_presentation_missions.py`: render isolation through all six admitted
   mission setup paths using the existing earned pilot save, without seeding
   flight state.
@@ -153,3 +166,15 @@ The GCC Release build passed four selected pacing, fixed-step, widescreen
 geometry and cleanup checks under WSL.
 Real movement between multiple physical monitors remains outside that desktop
 smoke check; changing-rate schedule tests exercise its timing transition.
+
+The subsequent camera transition correction was validated with focused checks
+only, as requested. MSVC Release passed presentation, menu-started demo,
+widescreen demo, direct-start camera transitions and artifact cleanup. Debug
+passed direct-start camera transitions. That regression failed on the previous
+build's stale VIEW_PAN endpoint and now checks 778 captures, 1010 camera frames,
+680 intermediate angles, 30 history resets and 14 camera position jumps.
+The focused demo-start CLI check also passed. Comparing the pre-change and
+rebuilt executables over 3000 original PAL ticks preserved complete RAM,
+original pixels, PCM and counters byte for byte. Both Windows configurations
+were rebuilt. No full suite was run for this correction, and these checks do
+not replace visual confirmation on the user's display.

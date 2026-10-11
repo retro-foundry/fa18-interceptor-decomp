@@ -11,8 +11,10 @@ enum NativeFlightResult { NATIVE_FLIGHT_WAIT, NATIVE_FLIGHT_COMPLETE, NATIVE_FLI
 /* A menu selection already ran C0FCB4 in this update; its published flight
  * callback belongs to the following update. */
 int native_flight_tick(NativeFrontend *game,int stage_already_ran);
-/* Original C0F020-C0F2F0 body, also used on isolated presentation storage. */
+/* Original C0F020-C0F2F0 body, including its camera tracking step. */
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick);
+/* Isolated rendering builds projection from the captured/interpolated camera. */
+int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick);
 /* Presentation-only off-axis world tile. Never call on the live owner. */
 int native_flight_draw_tile(NativeFrontend *game,int offset);
 /* C10B90 recorder/root refresh after aircraft selection. */

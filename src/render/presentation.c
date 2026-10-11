@@ -8,6 +8,8 @@
 #include <string.h>
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536 };
+static int continuous(const NativeFrontend *a,const NativeFrontend *b);
+static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b);
 static uint16_t word(const NativeFrontend *g,gaddr address) {
     const uint8_t *p=g->storage.source+address-0xc00000u;
     return (uint16_t)(p[0]*256u+p[1]);
@@ -40,6 +42,16 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
     p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
     memcpy(p->current,game,sizeof *game);
     p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();
+    if(!p->captures || p->reset_pending || !continuous(p->previous,p->current) ||
+       !camera_continuous(p->previous,p->current)) {
+        /* A cut starts a fresh interval for the whole pose. Reusing a pre-cut
+         * endpoint can pull the next frame back toward the old camera. */
+        memcpy(p->previous,p->current,sizeof *p->previous);
+        p->retained[p->previous==&p->snapshots[1]]=p->retained[p->current==&p->snapshots[1]];
+        p->previous_us=p->current_us;
+        p->reset_pending=0;
+        ++p->resets;
+    }
     ++p->captures;
 }
 static int continuous(const NativeFrontend *a,const NativeFrontend *b) {
@@ -99,8 +111,8 @@ static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
     /* C2D99C's independent camera has its own observer position and angle
      * words. A reset exceeding the viewed aircraft's two endpoint rates is
      * a cut, just as it is for aircraft records. */
-    if(!rd_u8(CONTEXT_SELECT)) return 1;
-    const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+    if(!b->storage.source[CONTEXT_SELECT-0xc00000u]) return 1;
+    const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)word(b,VIEW_RECORD);
     for(unsigned axis=0;axis<3;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
         const int64_t delta=(int64_t)(int32_t)longword(b,at)-(int32_t)longword(a,at);
@@ -126,11 +138,13 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
 static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
     native_storage_bind(&game->storage);
     if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
-       !continuous(p->current,game)) return game;
+       !continuous(p->current,game)) {
+        p->reset_pending=1;
+        return game;
+    }
     const uint64_t span=p->current_us-p->previous_us;
     uint32_t alpha=ALPHA_ONE;
-    if(p->captures>1 && span && continuous(p->previous,p->current) &&
-       camera_continuous(p->previous,p->current)) {
+    if(!p->reset_pending && span) {
         const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
         alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
     }
@@ -146,7 +160,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         interpolate_camera(p->previous,p->current,alpha);
     }
     const int drawn=(offset?native_flight_draw_tile(work,offset):
-        native_flight_draw_body(work,rd_u16(UPDATE_TICK)))==NATIVE_FLIGHT_COMPLETE;
+        native_flight_draw_presentation(work,rd_u16(UPDATE_TICK)))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */

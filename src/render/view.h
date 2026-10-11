@@ -25,6 +25,9 @@ void aim_view(void);
  * bottom-row coefficient. C2DACC produces this depth-sort factor; subsequent
  * yaw/angle publication changes only its low word ($C2DAD0-C2DAF0). */
 int32_t aim_view_depth_factor(void);
+/* Build matrices from an already resolved camera pose, without another
+ * tracking/panning step. Used only by isolated presentation. */
+int32_t view_pose_depth_factor(void);
 
 /* The observer at (x, y, z): its position, and the negated position with x
  * and z kept to 22 bits ($C0915A). */

@@ -26,12 +26,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-uint32_t native_scene_project(void) {
+static uint32_t project(int resolved) {
     const int context = rd_u8(CONTEXT_SELECT) != 0;
     uint32_t factor = 0;
     /* C2D99C dispatches to the aiming route for an independent camera. Its
      * final scaled coefficient supersedes C29042's earlier origin output. */
-    if (context) factor = (uint32_t)aim_view_depth_factor();
+    if (context) factor = (uint32_t)(resolved?view_pose_depth_factor():aim_view_depth_factor());
     else dispatch_matrix_route(NULL,NULL);
     seed_projection();
     if (!context) {
@@ -42,6 +42,8 @@ uint32_t native_scene_project(void) {
     update_attitude_flags();
     return factor;
 }
+uint32_t native_scene_project(void) { return project(0); }
+uint32_t native_scene_project_resolved(void) { return project(1); }
 static int polygon(void *context,gaddr end,int16_t origin) {
     NativeFrontend *game=context;
     (void)end; (void)origin;

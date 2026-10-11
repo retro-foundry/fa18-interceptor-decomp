@@ -4,5 +4,7 @@
 /* Projection caller's depth-sort input: masked record Z in ordinary views,
  * final scaled view coefficient in independent views. */
 uint32_t native_scene_project(void);
+/* Presentation uses captured camera angles; do not advance the live tracker. */
+uint32_t native_scene_project_resolved(void);
 int native_scene_draw(NativeFrontend *game);
 #endif

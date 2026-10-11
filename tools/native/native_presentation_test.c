@@ -37,24 +37,94 @@ static void check_render_pose(const NativeFrontend *image,gaddr record) {
     }
 }
 static uint64_t absolute(int64_t value) { return (uint64_t)(value<0?-value:value); }
-static int camera_jump(const NativePresentation *p,gaddr record) {
-    if(!p->current->storage.source[CONTEXT_SELECT-0xc00000u]) return 0;
+static int camera_jump(const NativeFrontend *a,const NativeFrontend *b,gaddr record) {
+    if(!b->storage.source[CONTEXT_SELECT-0xc00000u]) return 0;
     for(unsigned axis=0;axis<3;++axis) {
-        const int64_t delta=(int64_t)(int32_t)image_long(p->current,OBSERVER+12+4*axis)-
-            (int32_t)image_long(p->previous,OBSERVER+12+4*axis);
-        const uint64_t rates=absolute((int32_t)image_long(p->previous,record+62+4*axis))+
-            absolute((int32_t)image_long(p->current,record+62+4*axis));
+        const int64_t delta=(int64_t)(int32_t)image_long(b,OBSERVER+12+4*axis)-
+            (int32_t)image_long(a,OBSERVER+12+4*axis);
+        const uint64_t rates=absolute((int32_t)image_long(a,record+62+4*axis))+
+            absolute((int32_t)image_long(b,record+62+4*axis));
         if(absolute(delta)>rates+1) return 1;
     }
     return 0;
 }
 
+/* Check real update boundaries, rather than repeatedly drawing one pair of
+ * snapshots at synthetic times. The demo supplies all camera changes. */
+static void check_transitions(NativeFrontend *game,NativeFrontend *before,NativePresentation *p) {
+    native_frontend_start_demo(game);
+    unsigned last=0,views=0,moving=0,cuts=0,jumps=0,resets=0;
+    uint16_t last_pan=0,last_rotate=0;
+    amiga_runtime_memory_lock(1);
+    for(unsigned tick=0;tick<3000;++tick) {
+        native_frontend_tick(game);
+        if(p->captures==last) continue;
+        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        if(last && camera_jump(before,game,record)) {
+            ++jumps;
+            assert(p->previous_us==p->current_us);
+        }
+        if(p->resets!=resets) {
+            ++cuts;
+            assert(p->previous_us==p->current_us);
+            assert(!memcmp(p->previous,p->current,sizeof *p->current));
+            resets=p->resets;
+        } else {
+            /* The first interpolated frame after a cut starts at its new
+             * endpoint, never at a camera from before the cut. */
+            assert(image_word(p->previous,VIEW_PAN)==last_pan);
+            assert(image_word(p->previous,VIEW_ROTATE)==last_rotate);
+        }
+        last=p->captures;
+        last_pan=rd_u16(VIEW_PAN);last_rotate=rd_u16(VIEW_ROTATE);
+        memcpy(before,game,sizeof *game);
+        const NativeClockStats clock=native_clock_stats();
+        const uint16_t retained=native_model_retained_result();
+        /* Camera endpoints must be the angles actually used by the live frame,
+         * after its original tracking step, not the preceding frame's angles. */
+        assert(image_word(p->current,VIEW_PAN)==rd_u16(VIEW_PAN));
+        assert(image_word(p->current,VIEW_ROTATE)==rd_u16(VIEW_ROTATE));
+        const uint64_t span=p->current_us-p->previous_us;
+        for(unsigned fraction=0;fraction<=4;++fraction) {
+            const NativeFrontend *image=native_presentation_draw(p,game,p->current_us+span*fraction/4);
+            assert(image!=game);
+            if(!span) {
+                for(unsigned slot=0;slot<16;++slot) for(unsigned axis=0;axis<3;++axis)
+                    assert(image_long(image,CONTROL_RECORDS+512*slot+20+4*axis)==
+                        image_long(p->current,CONTROL_RECORDS+512*slot+20+4*axis));
+                for(unsigned axis=0;axis<3;++axis)
+                    assert(image_long(image,OBSERVER+12+4*axis)==image_long(p->current,OBSERVER+12+4*axis));
+            }
+            if(p->current->storage.source[CONTEXT_SELECT-0xc00000u]) {
+                for(unsigned axis=0;axis<2;++axis) {
+                    const gaddr at=VIEW_PAN+2*axis;
+                    const uint16_t expected=span?native_presentation_angle(image_word(p->previous,at),
+                        image_word(p->current,at),fraction*16384u):image_word(p->current,at);
+                    assert(image_word(image,at)==expected);
+                    moving+=image_word(image,at)!=image_word(p->current,at);
+                }
+                ++views;
+            }
+            assert(!memcmp(before,game,sizeof *game));
+            const NativeClockStats after=native_clock_stats();
+            assert(!memcmp(&clock,&after,sizeof clock));
+            assert(retained==native_model_retained_result());
+            assert(!amiga_runtime_memory_violations());
+        }
+    }
+    amiga_runtime_memory_lock(0);
+    assert(views>20 && moving>20 && cuts>1 && jumps>0);
+    printf("Demo transitions: %u captures, %u camera frames, %u interpolated angles, %u history resets, %u camera jumps; live state/clock/audio unchanged\n",
+           last,views,moving,cuts,jumps);
+}
+
 int main(int argc,char **argv) {
     assert(argc>=3 && argc<=6);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0;
+    int test_wide=0,test_demo=0,test_transitions=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
+        else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else { assert(!strcmp(argv[i],"--demo"));test_demo=1; }
     }
     assert(mode==1 || (mode>=3 && mode<=8));
@@ -71,6 +141,11 @@ int main(int argc,char **argv) {
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
     game->presentation=p;
     native_clock_set_source(NULL,NULL);
+    if(test_transitions) {
+        check_transitions(game,before,p);
+        native_frontend_close(game);free(wide);free(p);free(before);free(game);
+        return 0;
+    }
     assert(native_presentation_angle(28720,80,32768)==0);
     assert(native_presentation_angle(80,28720,32768)==0);
     assert(native_presentation_angle(100,500,0)==100);
@@ -112,7 +187,7 @@ int main(int argc,char **argv) {
         if(image!=game) {
             ++seen;
             const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
-            const int cut=test_demo && camera_jump(p,record);
+            const int cut=test_demo && !span;
             if(test_demo) {
                 check_render_pose(image,record);
                 if(rd_u8(CONTEXT_SELECT)) {

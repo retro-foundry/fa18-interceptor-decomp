@@ -10,6 +10,8 @@ struct NativePresentation {
     NativeFrontend *previous,*current;
     uint16_t retained[2];
     unsigned captures,draws;
+    unsigned resets;
+    int reset_pending;
     uint64_t previous_us,current_us;
 };
 void native_presentation_init(NativePresentation *p);

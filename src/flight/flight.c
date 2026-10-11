@@ -402,18 +402,21 @@ int native_flight_enabled(const NativeFrontend *game) {
     return (mode==1 || mode==2 || mode==3 || mode==4 || mode==5 || mode==6 || mode==7 || mode==8 || mode==9 || mode==125 || mode==127) &&
         (game->screen==NATIVE_MODE_INTRO || game->screen==NATIVE_SCENE_SETUP);
 }
-static int draw_scene(NativeFrontend *game,int offset) {
-    const uint32_t projection_factor=native_scene_project();
+static int draw_scene(NativeFrontend *game,int offset,int presented) {
+    const uint32_t projection_factor=presented?native_scene_project_resolved():native_scene_project();
+    /* Capture the original camera's resolved endpoint before scene/HUD side
+     * effects. Its tracking step must run once per original update only. */
+    if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
     refresh_native_context(&projection_factor);
     if(offset) native_widescreen_shift_view(offset);
     if(!native_scene_draw(game)) return NATIVE_FLIGHT_OWNER_EXIT;
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_tile(NativeFrontend *game,int offset) {
-    return draw_scene(game,offset);
+    return draw_scene(game,offset,1);
 }
-int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
-    if(draw_scene(game,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
+static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
+    if(draw_scene(game,0,presented)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;
@@ -422,6 +425,12 @@ int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
     return NATIVE_FLIGHT_COMPLETE;
+}
+int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
+    return draw_body(game,saved_tick,0);
+}
+int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick) {
+    return draw_body(game,saved_tick,1);
 }
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
@@ -447,7 +456,6 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
         native_records_update();
         ++game->record_updates;
-        if(game->presentation) native_presentation_capture(game->presentation,game);
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
         /* C25312/C2548A precede C0EFD4's game counter increment. Polls
          * resume on later PAL ticks without repeating physics or drawing. */
