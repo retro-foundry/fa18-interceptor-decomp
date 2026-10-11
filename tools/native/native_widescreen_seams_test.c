@@ -12,6 +12,9 @@
 #include "render/extended.h"
 #include "render/terrain.h"
 #include "render/model.h"
+#include "render/polygon_clip.h"
+#include "render/render_line.h"
+#include "render/plot.h"
 #include "platform/runtime_memory.h"
 
 static void synthetic(NativeWidescreen *w) {
@@ -68,17 +71,74 @@ static void check_seed(NativeFrontend *g,NativeWidescreen *w) {
         }
     }
 }
+static void model_primitives(NativeWidescreen *w) {
+    w->width=500;
+    memset(w->indices,0,500*256);
+    wr_u16(CLIP_INPUT,0);wr_u16(CLIP_INPUT+2,4);
+    static const int16_t quad[4][3]={{-400,-400,100},{400,-400,100},{400,400,100},{-400,400,100}};
+    for(unsigned i=0;i<4;++i) for(unsigned k=0;k<3;++k)
+        wr_s16(CLIP_INPUT+4+6*i+2*k,quad[i][k]);
+    wr_u8(LINE_PLANES,15);wr_s16(LINE_COLOUR,-1);wr_u16(POLY_COMPLEMENT,0);
+    wr_u16(POLY_MASK_BLIT,0);wr_u16(CURRENT_COLOUR,6);wr_u16(LINE_LAST_ROW,179);
+    uint16_t carry=0;
+    native_canvas_bind(w);
+    assert(clip_and_draw_polygon_retained(&carry));
+    for(unsigned i=0;i<500*256;++i) assert(w->indices[i]==6);
+    assert(native_canvas_current()==w);
+    /* Original collapsed-face policy must also survive outside the centre. */
+    static const int16_t collapsed[3][3][2]={
+        {{-100,30},{500,30},{0,30}},
+        {{-20,40},{-20,40},{-20,40}},
+        {{-21,50},{-20,52},{-20,50}}};
+    wr_u8(POINT_XOR_PLANES,0);wr_u16(POLY_VERTICES,3);
+    for(unsigned face=0;face<3;++face) {
+        memset(w->indices,0,500*256);
+        for(unsigned i=0;i<3;++i) for(unsigned k=0;k<2;++k)
+            wr_s16(POLY_VERTICES+2+4*i+2*k,collapsed[face][i][k]);
+        native_canvas_polygon();
+        if(!face) for(unsigned x=0;x<500;++x) assert(w->indices[87*500+x]==6);
+        else if(face==1) assert(w->indices[97*500+70]==6 && !w->indices[97*500+69]);
+        else for(unsigned y=107;y<=108;++y)
+            assert(w->indices[y*500+69]==6 && w->indices[y*500+70]==6);
+    }
+    native_canvas_bind(NULL);
+    const gaddr original_word=plot_pixel(20,40);
+    native_canvas_bind(w);
+    assert(plot_pixel(20,40)==original_word);
+    assert(plot_pixel(20,0)==PIXEL_MASKS);
+    native_canvas_bind(NULL);
+    /* C20656's unusual blitter-stride return must survive the host path. */
+    static const int16_t points[]={20,15,100,-10,-25,100};
+    for(unsigned i=0;i<6;++i) wr_s16(SEGMENT_POINTS+2*i,points[i]);
+    const SegmentDrawResult original=draw_clipped_segment_result();
+    for(unsigned i=0;i<6;++i) wr_s16(SEGMENT_POINTS+2*i,points[i]);
+    native_canvas_bind(w);
+    const SegmentDrawResult shown=draw_clipped_segment_result();
+    assert(shown.drawn && shown.kind==original.kind && shown.y==original.y);
+    assert(shown.line.kind==original.line.kind && shown.line.size==original.line.size &&
+        shown.line.step_both==original.line.step_both && shown.line.x_delta==original.line.x_delta);
+    for(unsigned i=0;i<6;++i) assert(rd_s16(SEGMENT_POINTS+2*i)==points[(i+3)%6]);
+    /* A line crossing both old joins retains its phase over a wider canvas. */
+    uint8_t line[500];
+    wr_u16(CURRENT_COLOUR,13);memset(w->indices,0,500*256);
+    assert(native_canvas_line(-350,0,650,150));
+    memcpy(line,w->indices+145*500,500);
+    w->width=1002;memset(w->indices,0,1002*256);
+    assert(native_canvas_line(-350,0,650,150));
+    assert(!memcmp(line,w->indices+145*1002+251,500));
+    native_canvas_bind(NULL);
+}
 int main(int argc,char **argv) {
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g),*before=calloc(1,sizeof *before),*seed=calloc(1,sizeof *seed);
     NativePresentation *p=calloc(1,sizeof *p);
     NativeWidescreen *w=calloc(1,sizeof *w);
-    uint8_t *centre=calloc(1,320*256),*picture=calloc(1,320*256);
+    uint8_t *centre=calloc(1,320*256),*picture=calloc(1,500*256);
     assert(g && before && seed && p && w && centre && picture);
     native_presentation_init(p);
     char error[256];assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
     memcpy(before,g,sizeof *g);
-    amiga_runtime_memory_lock(1);synthetic(w);amiga_runtime_memory_lock(0);
+    amiga_runtime_memory_lock(1);synthetic(w);model_primitives(w);amiga_runtime_memory_lock(0);
     memcpy(g,before,sizeof *g);
     g->presentation=p;g->flight_cadence.enabled=1;native_clock_set_source(NULL,NULL);
     native_frontend_start_demo(g);
@@ -105,10 +165,12 @@ int main(int argc,char **argv) {
             const NativeFrontend *image=native_presentation_draw(p,g,time);
             assert(image!=g);
             native_extended_draw(w,p,g,image,time,widths[i]);
-            assert(w->tiles>0);
+            assert(w->world_passes==1 && w->tiles==0);
+            assert(!native_canvas_current());
             for(unsigned y=0;y<256;++y) {
-                if(!i) memcpy(picture+y*320,w->indices+y*w->width+left,320);
-                else assert(!memcmp(picture+y*320,w->indices+y*w->width+left,320));
+                const unsigned shared=(w->width-500)/2;
+                if(!i) memcpy(picture+y*500,w->indices+y*w->width+shared,500);
+                else assert(!memcmp(picture+y*500,w->indices+y*w->width+shared,500));
             }
             ++samples;
         }
@@ -122,7 +184,7 @@ int main(int argc,char **argv) {
     }
     amiga_runtime_memory_lock(0);
     assert(samples>200 && cockpit>0 && external>0);
-    printf("Continuous terrain: %u demo/aspect samples, %u cockpit and %u external poses; tile seeds exact, centre invariant, live state/clock/audio unchanged, zero heap violations\n",
+    printf("Canonical world: %u demo/aspect samples, %u cockpit and %u external poses; zero model tiles, complete shared image invariant, source segment return retained, live state/clock/audio unchanged, zero heap violations\n",
         samples,cockpit,external);
     native_frontend_close(g);free(picture);free(centre);free(w);free(p);free(seed);free(before);free(g);
     return 0;

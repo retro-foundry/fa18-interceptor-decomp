@@ -12,5 +12,5 @@ int native_scene_draw_full(NativeFrontend *game);
 struct NativeWidescreen;
 /* Isolated host terrain pass, or original tile with that common terrain base. */
 int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide);
-int native_scene_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y);
+int native_scene_draw_canvas(NativeFrontend *game,struct NativeWidescreen *wide);
 #endif

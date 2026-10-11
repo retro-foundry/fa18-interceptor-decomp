@@ -1,6 +1,9 @@
 #include "render/plot.h"
 
 #include "game/globals.h"
+#ifdef FA18_NATIVE
+#include "render/canvas.h"
+#endif
 
 #define ROW_BYTES 40
 
@@ -13,6 +16,14 @@ static void plane_words(int16_t x, int16_t y, gaddr word[4]) {
 }
 
 static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {
+        native_canvas_plot(x,y,masks==PAIR_MASKS,rows);
+        /* C2ECA8 returns the original last plane word, not a canvas address. */
+        if(y<=0) return masks;
+        gaddr word[4];plane_words(x,y,word);return word[3];
+    }
+#endif
     uint16_t mask, colour = rd_u16(CURRENT_COLOUR) & 15;
     uint8_t planes = rd_u8(LINE_PLANES);
     gaddr word[4];
@@ -74,6 +85,9 @@ void plot_pixel_pair(int16_t x, int16_t y) {
 }
 
 void plot_pixel_block(int16_t x, int16_t y) {
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {native_canvas_plot(x,y,1,2);return;}
+#endif
     if (y >= rd_s16(LINE_LAST_ROW)) {
         plot_pixel_pair(x, y);
         return;

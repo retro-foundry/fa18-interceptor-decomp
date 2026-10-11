@@ -3,6 +3,9 @@
 #include "game/fault.h"
 #include "game/globals.h"
 #include "render/render_polygon.h"
+#ifdef FA18_NATIVE
+#include "render/widescreen.h"
+#endif
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
  * at + 6; flags: started[k] at CLIP_FLAGS + k, passed[k] at + 4 + k. */
@@ -179,6 +182,18 @@ static int project(const ClipOutput *out) {
 }
 
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
+#ifdef FA18_NATIVE
+    NativeWidescreen *canvas=native_canvas_current();
+    if(canvas) {
+        /* Submit unsheared geometry once. Still execute C246A0 on the original
+         * bitmap to preserve its scratch, count and retained-result contract. */
+        const int drawn=native_canvas_input(canvas,canvas->indices);
+        native_canvas_bind(NULL);
+        clip_and_draw_polygon_retained(model_carry);
+        native_canvas_bind(canvas);
+        return drawn;
+    }
+#endif
     int16_t shift = rd_s16(CLIP_INPUT), count = rd_s16(CLIP_INPUT + 2), i;
     gaddr src = CLIP_INPUT + 4;
     ClipOutput out = {.model_carry=model_carry, .first_stage=CLIP_Y_NEG};

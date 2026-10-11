@@ -142,7 +142,7 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
                 native_widescreen_width(ratios[i][0],ratios[i][1]);
             if(vertical) native_extended_draw(wide,p,game,image,time_us,width);
             else native_widescreen_draw(wide,p,game,image,time_us,width);
-            assert(wide->tiles>=2);
+            assert(vertical?(wide->world_passes==1 && wide->tiles==0):wide->tiles>=2);
             const unsigned left=(width-320)/2;
             for(unsigned y=0;!vertical && y<256;++y)
                 assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
@@ -169,6 +169,7 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
     static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
     unsigned views[12]={0},first_tick[12]={0},checked=0,asset_pixels=0,last=0;
     unsigned last_view=255,samples=0;
+    uint8_t composed_hud[320*200];
     unsigned px,py;assert(native_cockpit_pixel_aspect(&px,&py));
     if(demo) native_frontend_start_demo(game);
     amiga_runtime_memory_lock(1);
@@ -233,14 +234,19 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
                     top+=wide->indices[x]!=0;
                     bottom+=wide->indices[255*width+x]!=0;
                 }
-                assert(wide->tiles>=6 && top>width/2);
-                if(view==6) assert(wide->tiles>=9 && bottom>width/2);
-                /* HUD colour 10 comes from the original source drawing. Keep
-                 * every visible central cue after translating the image plane,
-                 * including targets that canonical panning would clip away. */
-                for(unsigned y=1;y<144;++y) for(unsigned x=0;x<320;++x)
-                    if(centre[y*320+x]==10)
-                        assert(wide->indices[(y+NATIVE_VERTICAL_EXTRA)*width+left+x]==10);
+                assert(wide->world_passes==1 && wide->tiles==0 && top>width/2);
+                if(view==6) assert(bottom>width/2);
+                /* Colour 10 is also used by world geometry. Check the actual
+                 * original HUD bit operations over the canonical world instead
+                 * of treating every old colour-10 world pixel as a HUD cue. */
+                for(unsigned y=0;y<200;++y)
+                    memcpy(composed_hud+y*320,wide->indices+(y+56)*width+left,320);
+                assert(native_presentation_canvas(p,game,time,wide)!=game);
+                for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
+                    const unsigned source=y*320+x,target=(y+56)*width+left+x;
+                    const uint8_t a=wide->hud[0][source],b=wide->hud[1][source];
+                    assert(composed_hud[source]==((wide->indices[target]&(a^b))^a));
+                }
             }
             ++checked;
             assert(!memcmp(before,game,sizeof *game));
@@ -265,9 +271,10 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
 int main(int argc,char **argv) {
     assert(argc>=3 && argc<=8);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0,test_vertical=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0,test_vertical=0,test_canvas=0;
     for(int i=4;i<argc;++i) {
         if(!strcmp(argv[i],"--wide")) test_wide=1;
+        else if(!strcmp(argv[i],"--canvas")) test_canvas=test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
         else if(!strcmp(argv[i],"--cadence")) test_cadence=1;
@@ -287,6 +294,8 @@ int main(int argc,char **argv) {
     unsigned n=0,d=0;assert(native_widescreen_ratio("43:18",&n,&d) && n==43 && d==18);
     assert(!native_widescreen_ratio("16:0",&n,&d) && !native_widescreen_ratio("16:9x",&n,&d));
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
+    unsigned pixel_x=0,pixel_y=0;
+    if(test_canvas) assert(native_cockpit_pixel_aspect(&pixel_x,&pixel_y));
     game->presentation=p;
     game->flight_cadence.enabled=test_cadence;
     native_clock_set_source(NULL,NULL);
@@ -370,13 +379,15 @@ int main(int argc,char **argv) {
             if(test_wide && tick%50==0) {
                 static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
                 const unsigned *ratio=ratios[wide_seen%8];
-                const unsigned width=native_widescreen_width(ratio[0],ratio[1]);
-                native_widescreen_draw(wide,p,game,image,p->current_us+span/4,width);
+                const unsigned width=test_canvas?native_extended_width(ratio[0],ratio[1],pixel_x,pixel_y):
+                    native_widescreen_width(ratio[0],ratio[1]);
+                if(test_canvas) native_extended_draw(wide,p,game,image,p->current_us+span/4,width);
+                else native_widescreen_draw(wide,p,game,image,p->current_us+span/4,width);
                 const unsigned left=(width-320)/2;
-                for(unsigned y=0;y<256;++y)
+                for(unsigned y=0;!test_canvas && y<256;++y)
                     assert(!memcmp(pixels+y*320,wide->indices+y*width+left,320));
-                assert(wide->tiles>=2);++wide_seen;
-                for(unsigned y=1;y<100;++y) for(unsigned x=1;x<left;++x)
+                assert(test_canvas?(wide->tiles==0 && wide->world_passes==1):wide->tiles>=2);++wide_seen;
+                for(unsigned y=1;y<(test_canvas?256u:100u);++y) for(unsigned x=1;x<left;++x)
                     side_changed+=wide->indices[y*width+x]!=wide->indices[y*width+x-1];
             }
             image=native_presentation_draw(p,game,p->current_us+3*span/4);

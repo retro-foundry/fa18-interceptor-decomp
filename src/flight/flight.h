@@ -20,7 +20,7 @@ int native_flight_draw_tile(NativeFrontend *game,int offset);
 int native_flight_draw_world_tile(NativeFrontend *game,int x,int y);
 struct NativeWidescreen;
 int native_flight_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide);
-int native_flight_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y);
+int native_flight_draw_canvas(NativeFrontend *game,struct NativeWidescreen *wide);
 /* C10B90 recorder/root refresh after aircraft selection. */
 void native_flight_reset_aircraft(NativeFrontend *game);
 /* C10BAE shared cancel/reset, including C10A24's smoothing cancel child. */

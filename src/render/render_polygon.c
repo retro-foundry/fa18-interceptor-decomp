@@ -15,6 +15,7 @@
 #include "render/render_line.h"
 #ifdef FA18_NATIVE
 #include "render/raster.h"
+#include "render/canvas.h"
 #endif
 
 /* Mask (A) combined with the page plane (B) into the plane (D). */
@@ -200,6 +201,9 @@ fill:
 }
 
 void draw_polygon(void) {
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {native_canvas_polygon();return;}
+#endif
     int bit, given, complement_all = 0;
     uint8_t planes;
 

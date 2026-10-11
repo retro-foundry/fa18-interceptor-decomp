@@ -64,6 +64,7 @@ target_sources(fa18_native_runtime PRIVATE render/presentation.c)
 target_sources(fa18_native_runtime PRIVATE render/widescreen.c)
 target_sources(fa18_native_runtime PRIVATE render/extended.c)
 target_sources(fa18_native_runtime PRIVATE render/terrain.c)
+target_sources(fa18_native_runtime PRIVATE render/canvas.c)
 add_executable(fa18_native main.c diagnostics/frame_delta.c)
 # audio/mixer.c:filter uses ordered float operations, including its double denormal
 # offset. Avoid fused contraction or fast-math rewriting in the native mixer.
@@ -147,6 +148,8 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-pilot-$<CONFIG>)
     add_test(NAME fa18_native_widescreen COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-pilot-$<CONFIG> 1 --wide)
+    add_test(NAME fa18_native_canvas COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/canvas-pilot-$<CONFIG> 1 --canvas)
     add_test(NAME fa18_native_presentation_demo COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-demo-pilot-$<CONFIG> 1 --demo)
     add_test(NAME fa18_native_camera_transitions COMMAND fa18_native_presentation_test
@@ -173,6 +176,9 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     add_test(NAME fa18_native_widescreen_missions COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
         --test $<TARGET_FILE:fa18_native_presentation_test> --wide)
+    add_test(NAME fa18_native_canvas_missions COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
+        --test $<TARGET_FILE:fa18_native_presentation_test> --canvas)
     add_test(NAME fa18_native_widescreen_parity COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/check_widescreen.py --runner $<TARGET_FILE:fa18_native>)
     add_test(NAME fa18_native_pcm_buffers COMMAND fa18_native_pcm_buffer_test

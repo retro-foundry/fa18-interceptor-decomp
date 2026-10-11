@@ -3,6 +3,9 @@
 #include "world/grid_projection_packet.h"
 #include "game/globals.h"
 #include <stdlib.h>
+#ifdef FA18_NATIVE
+#include "render/canvas.h"
+#endif
 
 static int16_t add_word(int16_t left, int16_t right) {
     return (int16_t)((uint16_t)left + (uint16_t)right);
@@ -32,7 +35,7 @@ static uint32_t project_component(int16_t value, int16_t scale, int16_t depth,
 }
 
 static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
-                                           int16_t x, int16_t y) {
+                                           int16_t x, int16_t y,int triangle) {
     GridProjectionPoint point = {0};
     uint32_t horizontal_first = signed_product(rd_s16(VIEW_ANGLE_MATRIX), x);
     uint32_t horizontal_second = signed_product(rd_s16(VIEW_ANGLE_MATRIX + 4), y);
@@ -49,6 +52,19 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
     depth = (int16_t)point.depth; vertical = (int16_t)point.vertical;
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {
+        if(triangle) point.accepted=1;
+        else {
+            int16_t sx=0,sy=0;
+            point.accepted=depth_sum>0 && native_canvas_project(point.horizontal_component,vertical,depth,89,&sx,&sy);
+            if(point.accepted) {point.screen_x=(uint16_t)sx;point.screen_y=(uint16_t)sy;}
+        }
+        return point;
+    }
+#else
+    (void)triangle;
+#endif
     /* BLE follows ADD.W, so its overflow flag tests the signed sum before
      * word wrapping. Later CMP.W instructions compare the wrapped depth. */
     if (depth_sum <= 0 || depth == 0) return point;
@@ -137,9 +153,17 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 for (i = 0; i < 3; ++i) {
                     GridProjectionPoint point = transform_point(&setup,
                         add_word(rd_s16(pairs), record.shifted_x),
-                        add_word(rd_s16(pairs + 2), record.shifted_y));
+                        add_word(rd_s16(pairs + 2), record.shifted_y),1);
                     pairs += 4; point.next_pair = pairs; point.output = output;
                     point.triangle = 1;
+#ifdef FA18_NATIVE
+                    if(native_canvas_current()) {
+                        wr_u16(CLIP_INPUT,0);wr_u16(CLIP_INPUT+2,3);
+                        wr_s16(CLIP_INPUT+4+6*i,point.horizontal_component);
+                        wr_s16(CLIP_INPUT+6+6*i,(int16_t)point.vertical);
+                        wr_s16(CLIP_INPUT+8+6*i,(int16_t)point.depth);
+                    }
+#endif
                     if (point.accepted) {
                         wr_u16(output, (uint16_t)point.screen_x);
                         wr_u16(output + 2, (uint16_t)point.screen_y);
@@ -150,9 +174,13 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 }
                 if (i == 3) hooks->triangle(hooks->context);
             } else {
-                GridProjectionPoint point = transform_point(&setup, record.shifted_x, record.shifted_y);
+                GridProjectionPoint point = transform_point(&setup, record.shifted_x, record.shifted_y,0);
                 if (hooks->point) hooks->point(hooks->context, &setup, &record, &point);
-                if (point.accepted && (int16_t)point.screen_y <= rd_s16(LINE_LAST_ROW))
+                if (point.accepted && (
+#ifdef FA18_NATIVE
+                    native_canvas_current() ||
+#endif
+                    (int16_t)point.screen_y <= rd_s16(LINE_LAST_ROW)))
                     hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);
             }
         }

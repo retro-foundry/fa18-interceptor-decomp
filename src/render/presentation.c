@@ -165,7 +165,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         interpolate_camera(p->previous,p->current,alpha);
     }
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):
-        world==4?native_flight_draw_over_terrain(work,wide,x,y):
+        world==4?native_flight_draw_canvas(work,wide):
         world==2?native_flight_draw_world_tile(work,x,y):world?native_flight_draw_tile(work,x):
         native_flight_draw_presentation(work,rd_u16(UPDATE_TICK),p))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
@@ -173,7 +173,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
         work->displayed_page=rd_u16(DRAW_PAGE);
-        if(world!=3) {
+        if(world!=3 && world!=4) {
             if(region) native_display_read_region(work,region);
             else native_display_read_pixels(work);
         }
@@ -195,8 +195,8 @@ const NativeFrontend *native_presentation_world_tile(NativePresentation *p,Nativ
 const NativeFrontend *native_presentation_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,struct NativeWidescreen *wide) {
     return draw(p,game,time_us,0,0,3,NULL,wide);
 }
-const NativeFrontend *native_presentation_over_terrain(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region,struct NativeWidescreen *wide) {
-    return draw(p,game,time_us,x,y,4,region,wide);
+const NativeFrontend *native_presentation_canvas(NativePresentation *p,NativeFrontend *game,uint64_t time_us,struct NativeWidescreen *wide) {
+    return draw(p,game,time_us,0,0,4,NULL,wide);
 }
 const NativeFrontend *native_presentation_hud(NativePresentation *p,NativeFrontend *game,unsigned background) {
     return native_presentation_overlay(p,game,background,NATIVE_HUD_CANONICAL);

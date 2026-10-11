@@ -1,6 +1,7 @@
 #ifndef FA18_NATIVE_WIDESCREEN_H
 #define FA18_NATIVE_WIDESCREEN_H
 #include "render/presentation.h"
+#include "render/canvas.h"
 enum { NATIVE_WIDE_MAX_WIDTH=1152,NATIVE_WIDE_HEIGHT=256 };
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
 typedef struct NativeWidescreen {
@@ -9,7 +10,9 @@ typedef struct NativeWidescreen {
     uint32_t pixels[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint16_t palette[32];
     uint8_t hud[4][320*200];
+    NativeCanvasScratch scratch;
     unsigned width,tiles;
+    unsigned world_passes,polygons,segments,points;
 } NativeWidescreen;
 /* Ratios from original 320:256 through 4:1; zero reports unsupported input. */
 unsigned native_widescreen_width(unsigned numerator,unsigned denominator);

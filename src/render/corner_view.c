@@ -4,6 +4,9 @@
 #include "render/plot.h"
 #include "game/globals.h"
 #include "render/render_line.h"
+#ifdef FA18_NATIVE
+#include "render/canvas.h"
+#endif
 #include <stdlib.h>
 static void observe(const CornerViewHooks *h,enum CornerViewPhase p,enum CornerViewField f,uint32_t v,uint32_t o) {if(h&&h->observe)h->observe(h->context,p,f,v,o);}
 static CornerViewState restored(const CornerViewHooks *h) {if(h&&h->restored)return h->restored(h->context);abort();}
@@ -227,6 +230,16 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   return;
  }
  w=corner_rotate_view(w,NULL);
+#ifdef FA18_NATIVE
+ struct NativeWidescreen *canvas=native_canvas_current();
+ if(canvas) {
+  if(project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z))
+   native_canvas_plot(rd_s16(PROJECTED_PAIR),rd_s16(PROJECTED_PAIR+2),0,1);
+  /* C2CD14/C2CD1E consume original visibility and the original plane-word
+   * address. Extra host visibility must not change that control-record tail. */
+  native_canvas_bind(NULL);
+ }
+#endif
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
  gaddr destination=w.workspaces;
  if(visible) destination=plot_pixel(rd_s16(PROJECTED_PAIR),rd_s16(PROJECTED_PAIR+2));
@@ -234,6 +247,9 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
  if(!visible || (rd_u16(destination+38)&0x202u))
   wr_u16(destination+38,rd_u16(destination+38)&0xfdffu);
+#ifdef FA18_NATIVE
+ native_canvas_bind(canvas);
+#endif
 }
 static CornerViewState record_frame(CornerViewState w,const CornerViewHooks *h) {
  observe(h,CV_LINK,CV_FRAME,0x3e,0);w=restored(h);L(first_x,CV_FIRST_X,rd_u32(w.frame+8));ASL(first_x,CV_FIRST_X,6);

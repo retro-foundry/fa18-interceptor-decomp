@@ -4,13 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-/* map_packet.c reserves 0x12 projection records. Clipping one plane can
- * introduce at most one crossing per input edge, including concave packets.
- * All temporaries have fixed bounds; no presentation allocation is needed. */
-enum { MAP_VERTICES=0x12,CLIPPED_VERTICES=2*MAP_VERTICES };
-typedef struct { int32_t x,y,z; } Point;
-typedef struct { int32_t x,y; } ScreenPoint;
-
 void native_terrain_background(NativeWidescreen *w) {
     int64_t m[9],n[3];
     for(unsigned i=0;i<9;++i) m[i]=rd_s16(VIEW_ANGLE_MATRIX+2*i);
@@ -29,76 +22,8 @@ void native_terrain_background(NativeWidescreen *w) {
             w->terrain[y*w->width+x]=height>0?5:ground;
     }
 }
-static Point crossing(Point a,Point b) {
-    /* z=1 is the first positive source depth. Projection remains in wide
-     * integers; a near-plane vertex must never wrap a 68000 screen word. */
-    const int64_t denominator=(int64_t)b.z-a.z,factor=1-a.z;
-    Point p={(int32_t)(a.x+((int64_t)b.x-a.x)*factor/denominator),
-             (int32_t)(a.y+((int64_t)b.y-a.y)*factor/denominator),1};
-    return p;
-}
-static uint8_t operation(uint8_t value) {
-    const int given=rd_s16(LINE_COLOUR)>=0;
-    /* The original masked copy moves plane 0 into plane 1. */
-    if(given && rd_u16(POLY_MASK_BLIT)) return (uint8_t)((value&~4u)|((value&8u)>>1));
-    const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
-    const unsigned complement=given?rd_u16(POLY_COMPLEMENT):
-        (rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
-    const unsigned planes=rd_u8(LINE_PLANES)&15u;
-    return (uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
-}
 void native_terrain_polygon(NativeWidescreen *w) {
-    const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
-    if(count<3) return; /* The original clip owner rejects these packets. */
-    if(count>MAP_VERTICES) abort(); /* Packet capacity is a source invariant. */
-    Point input[MAP_VERTICES],clipped[CLIPPED_VERTICES];
-    ScreenPoint screen[CLIPPED_VERTICES];
-    int32_t intersections[CLIPPED_VERTICES];
-    uint8_t colours[16];
-    for(unsigned i=0;i<16;++i) colours[i]=operation((uint8_t)i);
-    for(unsigned i=0;i<count;++i) {
-        const gaddr at=CLIP_INPUT+4+6*i;
-        input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at)<<shift);
-        input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+2)<<shift);
-        input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
-    }
-    unsigned size=0;
-    Point previous=input[count-1];
-    for(unsigned i=0;i<count;++i) {
-        const Point current=input[i];
-        if((previous.z>0)!=(current.z>0)) clipped[size++]=crossing(previous,current);
-        if(current.z>0) clipped[size++]=current;
-        previous=current;
-    }
-    if(size<3) return;
-    const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
-    for(unsigned i=0;i<size;++i) {
-        screen[i].x=cx-160*clipped[i].x/clipped[i].z;
-        screen[i].y=cy-90*clipped[i].y/clipped[i].z;
-    }
-    /* Consistent vertex-row ownership excludes horizontal fill edges.
-     * Rasterize once before viewport
-     * clipping, so neither the 320-column nor the 90-row joins exist here. */
-    for(int y=0;y<NATIVE_WIDE_HEIGHT;++y) {
-        unsigned edges=0;
-        ScreenPoint a=screen[size-1];
-        for(unsigned i=0;i<size;++i) {
-            const ScreenPoint b=screen[i];
-            if((y>a.y && y<=b.y)||(y>b.y && y<=a.y)) {
-                int32_t x=(int32_t)(a.x+((int64_t)b.x-a.x)*(y-a.y)/((int64_t)b.y-a.y));
-                unsigned j=edges++;
-                while(j && intersections[j-1]>x) {intersections[j]=intersections[j-1];--j;}
-                intersections[j]=x;
-            }
-            a=b;
-        }
-        for(unsigned i=0;i+1<edges;i+=2) {
-            const int first=intersections[i]<0?0:intersections[i];
-            const int last=intersections[i+1]>=(int)w->width?(int)w->width-1:intersections[i+1];
-            uint8_t *row=w->terrain+y*w->width;
-            for(int x=first;x<=last;++x) row[x]=colours[row[x]&15u];
-        }
-    }
+    native_canvas_input(w,w->terrain);
 }
 void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     const int left=(int)(w->width-320)/2+x,top=NATIVE_VERTICAL_EXTRA+y;

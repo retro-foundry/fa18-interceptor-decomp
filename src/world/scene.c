@@ -26,6 +26,8 @@
 #include "render/terrain.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
+#include "render/widescreen.h"
 
 static uint32_t project(int resolved) {
     const int context = rd_u8(CONTEXT_SELECT) != 0;
@@ -61,7 +63,11 @@ static int32_t followup(void *context,const FollowupPlacementEvent *call) {
         .prior_result=call->prior_result};
     return native_scene_placement(context,&descriptor);
 }
-static void grid_triangle(void *context) {(void)context;draw_polygon();}
+static void grid_triangle(void *context) {
+    (void)context;
+    NativeWidescreen *w=native_canvas_current();
+    if(w) native_canvas_input(w,w->indices);else draw_polygon();
+}
 static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
     (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
 }
@@ -69,12 +75,13 @@ typedef struct {
     NativeFrontend *game;
     int off_axis,full_height;
     struct NativeWidescreen *terrain;
-    int terrain_only,x,y;
+    int terrain_only,canvas,x,y;
 } SceneDraw;
 static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     SceneDraw *draw=context;
     (void)end;(void)origin;
     native_terrain_polygon(draw->terrain);
+    if(draw->canvas) return polygon(draw->game,end,origin);
     return 0;
 }
 static int tile_background(int wide,void *context) {
@@ -102,13 +109,14 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_DISPLAY_PLANES: {
         const ActivePlaneHooks planes={.select_record=tile_background};
         submit_active_planes(draw->off_axis?&planes:NULL);
-        if(draw->terrain_only) native_terrain_background(draw->terrain);
+        if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
         ++game->scene_frames; break;
     }
     case UPDATE_MAP: {
         FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
-        const MapPacketHooks hooks={.context=draw->terrain_only?(void *)draw:(void *)game,
-            .draw_polygon=draw->terrain_only?terrain_polygon:polygon};
+        const int shared=draw->terrain_only || draw->canvas;
+        const MapPacketHooks hooks={.context=shared?(void *)draw:(void *)game,
+            .draw_polygon=shared?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
             wr_u16(CURRENT_COLOUR,6);
@@ -123,7 +131,11 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_MATRIX_MARK:
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
-        if(draw->terrain) native_terrain_seed_tile(draw->terrain,draw->x,draw->y);
+        if(draw->canvas) {
+            memcpy(draw->terrain->indices,draw->terrain->terrain,
+                (size_t)draw->terrain->width*NATIVE_WIDE_HEIGHT);
+            native_canvas_bind(draw->terrain);
+        } else if(draw->terrain) native_terrain_seed_tile(draw->terrain,draw->x,draw->y);
         draw_fixed_matrix_mark(); break;
     case UPDATE_PRIMARY_SCENE: visit_scene_placements(0,&placements); break;
     case UPDATE_ALTERNATE_SCENE: visit_scene_placements(1,&placements); break;
@@ -158,8 +170,13 @@ int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     return run_game_scene_sequence(&hooks);
 }
-int native_scene_draw_over_terrain(NativeFrontend *game,struct NativeWidescreen *wide,int x,int y) {
-    SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.x=x,.y=y};
+int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
+    if(native_canvas_current()) abort();
+    wide->world_passes=wide->polygons=wide->segments=wide->points=0;
+    SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.canvas=1};
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
-    return run_game_scene_sequence(&hooks);
+    const int result=run_game_scene_sequence(&hooks);
+    native_canvas_bind(NULL);
+    wide->world_passes=(unsigned)(result!=0);
+    return result;
 }

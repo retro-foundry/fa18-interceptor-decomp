@@ -7,6 +7,7 @@
 #include "game/memory.h"
 #ifdef FA18_NATIVE
 #include "render/raster.h"
+#include "render/canvas.h"
 #endif
 
 #define ROW_BYTES 40
@@ -106,6 +107,19 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     int bit;
 
     wr_u16(POLY_PLANE_BITS, rd_u16(CURRENT_COLOUR));
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {
+        native_canvas_line(x0,y0,x1,y1);
+        /* Screen-only world callers discard the line return. The clipped
+         * segment owner below retains its original canonical return instead. */
+        if(x0<0 || x0>=320 || x1<0 || x1>=320 || y0<0 || y0>179 || y1<0 || y1>179)
+            return (LineDrawResult){0};
+        if(!setup_line(x0,y0,x1,y1,last_row,1,0,&line))
+            return (uint16_t)y1<(uint16_t)y0?(LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx}:
+                (LineDrawResult){0};
+        return (LineDrawResult){.kind=LINE_DRAW_SIZE,.size=line.size,.step_both=line.step_both};
+    }
+#endif
     if (!setup_line(x0, y0, x1, y1, last_row, 1, 0, &line)) {
         if((uint16_t)y1<(uint16_t)y0)
             return (LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx};
@@ -171,6 +185,12 @@ static int project_point(gaddr p, int16_t *x, int16_t *y) {
 }
 
 int draw_projected_segment(void) {
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=rd_s16(SEGMENT_POINTS+2*i);
+        return native_canvas_segment(points,0);
+    }
+#endif
     int16_t x0, y0, x1, y1;
     if (!project_point(SEGMENT_POINTS, &x0, &y0) || !project_point(SEGMENT_POINTS + 6, &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
@@ -205,6 +225,19 @@ int draw_clipped_segment(void) {
 }
 
 SegmentDrawResult draw_clipped_segment_result(void) {
+#ifdef FA18_NATIVE
+    struct NativeWidescreen *canvas=native_canvas_current();
+    if(canvas) {
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=rd_s16(SEGMENT_POINTS+2*i);
+        /* C20656 can consume the returned blitter stride as its next vertex
+         * base. Preserve the original result and endpoint exchange exactly. */
+        native_canvas_bind(NULL);
+        SegmentDrawResult result=draw_clipped_segment_result();
+        native_canvas_bind(canvas);
+        result.drawn=native_canvas_segment(points,1);
+        return result;
+    }
+#endif
     gaddr out = POLY_VERTICES;
     int pass;
     SegmentDrawResult result={0};

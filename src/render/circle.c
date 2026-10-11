@@ -7,6 +7,9 @@
 #endif
 #include "game/memory.h"
 #include "render/plot.h"
+#ifdef FA18_NATIVE
+#include "render/canvas.h"
+#endif
 
 static void circle_spans(gaddr table, int16_t radius) {
     int16_t x = radius, y = 0;
@@ -53,6 +56,9 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (radius > 127) radius = 127;
         circle_spans(table, radius);
     }
+#ifdef FA18_NATIVE
+    if(native_canvas_current()) {native_canvas_circle(x,y,radius,table);return;}
+#endif
     span = table + 2;
     top = (int16_t)(y - (radius - 1));
     rising = (int16_t)(radius - 1);

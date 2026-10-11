@@ -47,53 +47,43 @@ and HUD retain the source's horizontal view translation and vertical slide;
 their visible parts continue into the added columns. Space outside the panel
 artwork shows world; the original owners still control opaque panel backgrounds.
 
-Scenery/model tiles use the same interpolated aircraft/camera snapshot,
-eye position, depth and projection scale. For a tile centred `offset_x` pixels
-to the right and `offset_y` pixels down, transform
-`x' = x + offset_x*z/160`, `y' = y + offset_y*z/90`. Apply these shears
-to the first two rows of the view, alternate horizon and attached-camera matrices,
-after original view/context setup. Offsets are multiples of 320, so the matrix
-coefficient adjustment is integral. Vertical offsets are -90, 0 and +90.
-The overlapping tiles avoid the original reserved row zero at band boundaries.
-Each original 320-pixel raster/clipping
-submission then covers its own part of the same image plane. The lower band
-also supplies the centre tile's last row, which source polygon edges omit.
-The resulting
-side columns and additional rows contain extra scenery at the original pixel scale.
+The extended compositor submits one canonical world scene from the same
+interpolated aircraft/camera snapshot. It applies no off-axis matrix shears
+and composes no world tiles. `render/canvas.c` receives the original draw
+streams' polygons, segments, points and circles; `render/terrain.c` supplies
+the canonical horizon and terrain base. Original word-space transforms,
+geometry, range/detail gates, map packets and drawing order remain in use.
+Host projection retains the source's 160/90 focal scales and original image
+plane, with the 56-row vertical translation. Positive-depth polygon/segment
+clipping uses wide integer coordinates; rasterization clips to the final
+viewport. Lines retain their raster phase across that viewport. The source's
+collapsed-face line/dot/pair policy and circle span table remain in use.
+There are no internal clipping boundaries at the old 320-column or 90-row joins.
 
-Terrain and horizon now draw once across the complete host image plane in
-`render/terrain.c`. Independently clipping and rasterizing them in each tile
-produced different rounded intersections at the old viewport edges, including
-an intermittent strip at the lower vertical join. The shared terrain pass
-uses the unsheared interpolated view matrix and original map packet walker,
-tables, order, depth/detail gates and word-space transforms. It clips at the
-first positive depth, projects with the source's 160/90 focal scales into
-wide integer screen coordinates, then rasterizes within the final viewport.
-There is no terrain clipping boundary at the former 320-column or 90-row joins.
+The scene first executes the source background and map owners in isolated
+original bitmaps, preserving their state changes, clipping results and carried
+model word. It also draws terrain into the startup-owned host base. Before
+the matrix-mark/model owners, it copies that base to the final image and binds
+the canvas for the remaining scene. Models and grid scenery draw directly
+there. The original model gate tied to the centre frustum no longer culls
+positive-depth records before their actual primitives reach the wider viewport.
+Grid triangles use their original transformed vertices with shared near clipping.
+Source segment returns, including the stride consumed by C20656, endpoint
+exchange and polygon carry remain intact. C2CD14/C2CD1E's point-address tail
+still uses original visibility and the original page-plane address.
+
 The continuous horizon uses the canonical matrix's inverse world-up row,
-original sky/ground palette indices and condition flag.
+original sky/ground palette indices and condition flag. The previous
+horizontal-only compositor and its matrix shear helpers remain available for
+historical checks. Live and original-resolution drawing retain the original
+projection, clipping, bitmaps, row strides and raster owners. The host raster
+deliberately changes extended presentation pixels, including central columns;
+it does not claim pixel-exact original Amiga rasterization or higher-resolution
+geometry. Source quantization, LOD and outer-edge visibility policies remain.
 
-Each scenery tile still runs its original background and map owners to retain
-their state changes, clipping results and carried model word. Immediately
-before the matrix-mark/model owners it seeds its original page planes from
-the shared terrain image. Models, grid scenery and cockpit/HUD then draw over
-that image through their existing owners. The tile background selector remains
-available for the horizontal-only compositor; the live and original-resolution
-selectors retain C0D752/C0DA38. The enhanced terrain raster is host presentation,
-not a claim of pixel-exact original Amiga rasterization.
-
-The source's signed division truncates towards zero; changing the horizontal
-sign boundary between tiles can produce a one-pixel quantization difference.
-Original 16-bit geometry, range/LOD decisions and map packet selection remain
-in use. Models/grid scenery still use tile clipping and source quantization;
-the shared-terrain change does not remove every possible model edge artifact.
-This enhancement does not create higher-resolution geometry or claim
-exhaustive artifact-free coverage of every possible attitude/position.
-
-World tiles call only the scene body, omitting instruments and frame markers.
-On isolated work storage their scene limit is 179, independent of the cockpit
-slide; the original bitmap height, plane size, row stride and live scene limit
-remain unchanged. The separately drawn panel masks scenery where appropriate.
+The shared world pass omits instruments and frame markers. Its isolated
+original scene limit is 179, independent of the cockpit slide; the live scene
+limit remains unchanged. The separately drawn panel masks scenery where appropriate.
 Menus and renderer owner exits use the original bitmap in the composed layout.
 Camera cuts refresh interpolation through the existing presentation policy.
 
@@ -106,7 +96,7 @@ Copying that already clipped image into a wider view loses the panel and HUD
 parts which should now be visible beside it.
 
 Presentation retains its resolved centre state just before C0F138's HUD body,
-including the retained model word. Side tiles cannot overwrite that owner.
+including the retained model word. The shared world pass cannot overwrite that owner.
 Two isolated copies preserve the original clipped central HUD, including
 target cues that would lie outside the canonical view before its translation.
 They also run the original selection cleanup and grid/aircraft marker owners.
@@ -131,29 +121,28 @@ All HUD counters, caches, control effects and sound requests stay isolated.
 ## Allocation and state isolation
 
 Two pose snapshots, the renderer work frontend and a pre-HUD frontend are allocated before the
-gameplay guard, as with fixed timing. Every tile resets that work frontend from
+gameplay guard, as with fixed timing. Every extra pass resets that work frontend from
 the same snapshot, reapplies interpolation, disables observers and restores
 live storage/audio bindings and the retained model word afterward. Renderer
 state changes, scene/control side effects and audio requests stay in the work
-copy. No additional physics, input, PAL callback or PCM tick runs for a tile.
+copy. No additional physics, input, PAL callback or PCM tick runs for an extra image.
 
 Widescreen reserves a single `NativeWidescreen` buffer up front: 1152x256 output
 indices, a separate 1152x256 immutable terrain base, 1152x256 ARGB conversion
-pixels, a palette and four 320x200 HUD operation
-buffers. The maximum 1152x256 SDL
+pixels, a palette, four 320x200 HUD operation buffers and bounded polygon
+scratch derived from the original `POLY_VERTICES` workspace. Near clipping
+reserves up to two vertices per original edge. No per-primitive or per-frame
+heap allocation occurs. The maximum 1152x256 SDL
 texture is also created and warmed before the guard. Changing ratio, resizing
 or moving displays changes the active rectangle and logical size, reusing that
 capacity. The SDL fixed arena and project heap/file guards remain enabled.
 `--memory-report` records snapshot and widescreen storage separately.
 
-Full-height views cost up to nine world submissions for ordinary widescreen,
-fifteen at the largest supported widths, plus one terrain-only submission.
-A scene is skipped only when the
-actual HUD bitplane operations make every covered output bit opaque; this
-cannot change the image. HUD composition adds two passes, or four for a
-visible shifted cockpit, without scene or physics updates.
-World pixel conversion reads only the source rectangle consumed by each tile;
-geometry still goes through the original raster and clipping owners.
+Full-height views use one shared world submission at every supported width,
+in addition to the original isolated centre body that establishes HUD state.
+HUD composition adds two passes, or four for a visible shifted cockpit,
+without scene or physics updates. World indices are written directly into
+the reserved output; no model tile decoding or overlap composition occurs.
 The fixed scheduler retains its original bounded
 catch-up and PCM backpressure policy when presentation takes longer.
 
@@ -320,3 +309,57 @@ bytes, including the extra 294,912-byte terrain image reserved at startup.
 Both VS configurations and the Release launch copy were rebuilt. No full suite
 or original emulator capture was run for this correction. Model/grid geometry
 still has the original tile clipping and quantization limits.
+
+### Canonical model and grid scene
+
+The subsequent correction removes model tiles from extended presentation as
+well. The user still observed flickering models and seams after terrain was
+unified. Repeated off-axis world submissions rounded and clipped model/grid
+geometry independently. The active compositor now uses one unsheared world
+pass, with shared host primitive projection/rasterization, followed by the
+original isolated HUD operations. Legacy horizontal tile helpers remain for
+historical checks; no active extended model tile is submitted.
+
+The recovered model streams, world tables, range/LOD gates, ordering, circle
+span tables, collapsed-face policy and palette operations remain the authority.
+Source polygon clipping still supplies its original scratch/carry. Segment
+endpoint exchange and C20656's returned stride remain exact. C2ECA8's point
+return remains an original plane-word address; C2CD14/C2CD1E's control tail
+uses original visibility even when a host point is visible in added columns.
+These contracts are separate from the host primitive's extended coverage.
+
+Focused qualification only, as requested:
+
+- Release and Debug passed geometry/bounded decoding, continuous-world seams,
+  vertical cockpit, vertical demo and banked vertical artifacts, plus cleanup.
+  The seam regression checks 324 compositions across 81 demo poses at four
+  widths. The complete shared 500x256 image, including added side scenery,
+  matches across 16:9, 21:9, 32:9 and 4:1. Every composition has one world pass,
+  zero model tiles and no lingering canvas binding. Synthetic checks cover
+  broad model faces, near clipping, collapsed faces, line phase and original
+  segment/point return contracts. Live frontend, clock, audio, retained model
+  word and gameplay heap remain unchanged.
+- Both configurations passed the new extended Free Flight regression with
+  throttle, pause and view input. Release also passed isolated extended drawing
+  through all six mission setups while rotating eight typical ratios.
+  These are bounded individual setup checks, not campaign qualification.
+- Before/after fixed-timing demo captures at PAL ticks 951, 1001 and 3360 retain
+  full RAM, original pixels, PCM and gameplay counters at 16:9 and 32:9.
+  External and side-cockpit presentation images were inspected at both widths.
+  Original mode preserves every output, including presentation pixels, over
+  1400 PAL ticks. Evidence is retained in `build/canvas-evidence/`, compared
+  with the preceding `e5d1389` executable; older failing probes remain intact.
+- The final real hidden SDL/Direct3D window ran 3400 PAL ticks in 68.33 seconds
+  with automatic monitor aspect and 120 Hz presentation, producing 8161
+  images. Its 116 side-cockpit renders took a median 3.79 ms and 95th percentile
+  5.02 ms. SDL gameplay pool requests, failures and project heap violations
+  were zero. The preceding tiled model build's recorded median was 6.41 ms.
+
+Presentation storage remains 5,073,696 bytes. Widescreen storage is 2,048,540
+bytes on MSVC, including 22,980 bytes of polygon/near-clip/intersection scratch
+reserved before gameplay. Ratio and refresh changes reuse existing capacity.
+Both VS configurations and the Release launch copy were rebuilt. No full suite,
+original emulator capture or shared runtime change was run. Original bitmap
+compatibility and calibrated flight cadence remain intact. Source quantization,
+LOD changes and outer-edge primitive policies still apply; this does not assert
+exhaustive artifact-free coverage of every possible flight attitude or position.

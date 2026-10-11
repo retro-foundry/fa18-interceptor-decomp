@@ -1,0 +1,202 @@
+#include "render/canvas.h"
+#include "render/extended.h"
+#include "game/globals.h"
+#include <stdlib.h>
+
+static NativeWidescreen *active;
+NativeWidescreen *native_canvas_current(void) { return active; }
+NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
+    NativeWidescreen *previous=active;active=w;return previous;
+}
+static uint8_t polygon_colour(uint8_t value) {
+    const int given=rd_s16(LINE_COLOUR)>=0;
+    if(given && rd_u16(POLY_MASK_BLIT)) return (uint8_t)((value&~4u)|((value&8u)>>1));
+    const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
+    const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
+    const unsigned planes=rd_u8(LINE_PLANES)&15u;
+    return (uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
+}
+static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
+static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
+static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t colours[16]) {
+    if(x<0 || x>=(int)w->width || y<0 || y>=NATIVE_WIDE_HEIGHT) return 0;
+    uint8_t *dest=pixels+y*w->width+x;
+    *dest=colours[*dest&15u];return 1;
+}
+static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
+    NativeCanvasScratch *s=&w->scratch;
+    uint8_t colours[16];int drawn=0;
+    int32_t minx=s->screen[0].x,maxx=minx,miny=s->screen[0].y,maxy=miny;
+    for(unsigned i=1;i<count;++i) {
+        if(s->screen[i].x<minx) minx=s->screen[i].x;
+        if(s->screen[i].x>maxx) maxx=s->screen[i].x;
+        if(s->screen[i].y<miny) miny=s->screen[i].y;
+        if(s->screen[i].y>maxy) maxy=s->screen[i].y;
+    }
+    const int32_t height=maxy-miny,width=maxx-minx;
+    /* prepare_polygon_to_row keeps distant/edge-on faces as lines or point pairs rather
+     * than silently dropping a polygon whose projected area collapsed. */
+    if(!(height>2?width>1:height==2?width>2:0)) {
+        const int left=(int)(w->width-320)/2;
+        if(height>2 || (height<2 && width>1))
+            return canvas_line(w,pixels,minx-left,miny-56,maxx-left,maxy-56);
+        return canvas_plot(w,pixels,(width?maxx:minx)-left,miny+1-56,
+            height==2 || width!=0,height==2?2:1);
+    }
+    for(unsigned i=0;i<16;++i) colours[i]=polygon_colour((uint8_t)i);
+    for(int y=0;y<NATIVE_WIDE_HEIGHT;++y) {
+        unsigned edges=0;
+        NativeCanvasScreen a=s->screen[count-1];
+        for(unsigned i=0;i<count;++i) {
+            const NativeCanvasScreen b=s->screen[i];
+            if((y>a.y && y<=b.y)||(y>b.y && y<=a.y)) {
+                const int32_t x=(int32_t)(a.x+((int64_t)b.x-a.x)*(y-a.y)/((int64_t)b.y-a.y));
+                unsigned j=edges++;
+                while(j && s->intersections[j-1]>x) {s->intersections[j]=s->intersections[j-1];--j;}
+                s->intersections[j]=x;
+            }
+            a=b;
+        }
+        for(unsigned i=0;i+1<edges;i+=2) {
+            const int first=s->intersections[i]<0?0:s->intersections[i];
+            const int last=s->intersections[i+1]>=(int)w->width?(int)w->width-1:s->intersections[i+1];
+            uint8_t *row=pixels+y*w->width;
+            for(int x=first;x<=last;++x) {row[x]=colours[row[x]&15u];drawn=1;}
+        }
+    }
+    return drawn;
+}
+static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
+    const int64_t denominator=(int64_t)b.z-a.z,factor=1-a.z;
+    NativeCanvasPoint p={(int32_t)(a.x+((int64_t)b.x-a.x)*factor/denominator),
+        (int32_t)(a.y+((int64_t)b.y-a.y)*factor/denominator),1};
+    return p;
+}
+int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
+    NativeCanvasScratch *s=&w->scratch;
+    const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
+    if(count<3) return 0;
+    if(count>NATIVE_CANVAS_VERTICES) abort();
+    for(unsigned i=0;i<count;++i) {
+        const gaddr at=CLIP_INPUT+4+6*i;
+        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at)<<shift);
+        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+2)<<shift);
+        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
+    }
+    unsigned size=0;
+    NativeCanvasPoint previous=s->input[count-1];
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasPoint current=s->input[i];
+        if((previous.z>0)!=(current.z>0)) s->clipped[size++]=crossing(previous,current);
+        if(current.z>0) s->clipped[size++]=current;
+        previous=current;
+    }
+    if(size<3) return 0;
+    const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
+    for(unsigned i=0;i<size;++i) {
+        s->screen[i].x=cx-160*s->clipped[i].x/s->clipped[i].z;
+        s->screen[i].y=cy-90*s->clipped[i].y/s->clipped[i].z;
+    }
+    ++w->polygons;
+    return fill(w,pixels,size);
+}
+void native_canvas_polygon(void) {
+    const unsigned count=rd_u16(POLY_VERTICES);
+    if(count<3) return;
+    if(count>NATIVE_CANVAS_VERTICES) abort();
+    const int left=(int)(active->width-320)/2;
+    for(unsigned i=0;i<count;++i) {
+        active->scratch.screen[i].x=left+rd_s16(POLY_VERTICES+2+4*i);
+        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
+    }
+    ++active->polygons;
+    fill(active,active->indices,count);
+}
+int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
+    if(z<=0) return 0;
+    const int px=159-160*(int32_t)x/z,py=cy-90*(int32_t)y/z;
+    const int left=(int)(active->width-320)/2;
+    if(px+left<0 || px+left>=(int)active->width || py+56<0 || py+56>=256) return 0;
+    *sx=(int16_t)px;*sy=(int16_t)py;return 1;
+}
+static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
+    uint8_t colours[16];
+    const unsigned planes=rd_u8(LINE_PLANES)&15u;
+    const unsigned colour=rd_s16(LINE_COLOUR)>=0?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
+    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)((i&~planes)|(colour&planes));
+    if(y1<y0) {int32_t t=x0;x0=x1;x1=t;t=y0;y0=y1;y1=t;}
+    /* C2FAB2 starts one row below the upper endpoint, including horizontals. */
+    if(y1==y0) ++y1;
+    ++y0;
+    x0+=(int)(w->width-320)/2;x1+=(int)(w->width-320)/2;
+    y0+=56;y1+=56;
+    const int64_t dx=(int64_t)x1-x0,dy=(int64_t)y1-y0;
+    const int64_t ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
+    const int major_x=ax>=ay;
+    const int64_t major=major_x?ax:ay,minor=major_x?ay:ax;
+    const int direction=major_x?(dx<0?-1:1):(dy<0?-1:1);
+    const int start=major_x?x0:y0,limit=major_x?(int)w->width:256;
+    int64_t first=direction>0?-(int64_t)start:(int64_t)start-limit+1;
+    int64_t last=direction>0?(int64_t)limit-1-start:start;
+    if(first<0) first=0;if(last>major) last=major;
+    int drawn=0;
+    /* Skip invisible major-axis steps without resetting the line phase.
+     * Thus aspect changes cannot change its raster in the shared centre. */
+    for(int64_t k=first;k<=last;++k) {
+        const int64_t offset=major?(k*minor+major/2)/major:0;
+        const int x=(int)(x0+(dx<0?-1:1)*(major_x?k:offset));
+        const int y=(int)(y0+(dy<0?-1:1)*(major_x?offset:k));
+        drawn|=pixel(w,pixels,x,y,colours);
+    }
+    ++w->segments;return drawn;
+}
+int native_canvas_line(int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
+    return canvas_line(active,active->indices,x0,y0,x1,y1);
+}
+int native_canvas_segment(const int16_t points[6],int clip) {
+    NativeCanvasPoint a={points[0],points[1],points[2]},b={points[3],points[4],points[5]};
+    if(!clip) {
+        int16_t sx,sy;
+        if(!native_canvas_project((int16_t)a.x,(int16_t)a.y,(int16_t)a.z,89,&sx,&sy) ||
+           !native_canvas_project((int16_t)b.x,(int16_t)b.y,(int16_t)b.z,89,&sx,&sy)) return 0;
+    } else {
+        if(a.z<=0 && b.z<=0) return 0;
+        if(a.z<=0) a=crossing(a,b);
+        if(b.z<=0) b=crossing(b,a);
+    }
+    return native_canvas_line(159-160*a.x/a.z,89-90*a.y/a.z,
+        159-160*b.x/b.z,89-90*b.y/b.z);
+}
+static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows) {
+    const unsigned planes=rd_u8(LINE_PLANES)&15u,colour=rd_u16(CURRENT_COLOUR);
+    const unsigned toggle=rd_s16(LINE_COLOUR)>=0?rd_u8(POINT_XOR_PLANES)&15u:0;
+    uint8_t colours[16];
+    for(unsigned i=0;i<16;++i) colours[i]=toggle?(uint8_t)(i^(toggle&planes)):
+        (uint8_t)((i&~planes)|(colour&planes));
+    const int px=x+(int)(w->width-320)/2,py=y+56;
+    int drawn=0;
+    for(int row=0;row<(toggle?1:rows);++row) {
+        drawn|=pixel(w,pixels,px,py+row,colours);
+        if(pair) drawn|=pixel(w,pixels,px-1,py+row,colours);
+    }
+    ++w->points;return drawn;
+}
+void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
+    canvas_plot(active,active->indices,x,y,pair,rows);
+}
+void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
+    uint8_t colours[16];
+    for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(rd_u16(CURRENT_COLOUR)&15u);
+    int row=y-radius+1,rising=radius-1,falling=radius;
+    gaddr span=table+2;
+    const int left=(int)(active->width-320)/2;
+    for(;;) {
+        int first=x+left+rd_s16(span),last=x+left+rd_s16(span+2);
+        if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
+        for(int col=first;col<=last;++col) pixel(active,active->indices,col,row+56,colours);
+        ++row;
+        if(rising>=0) {span+=4;if(--rising>=0) continue;}
+        span-=4;if(--falling<0) break;
+    }
+    ++active->points;
+}

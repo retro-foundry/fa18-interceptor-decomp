@@ -25,6 +25,7 @@
 #include "game/context_publication.h"
 #include "game/messages.h"
 #include "game/main_loop_timers.h"
+#include "render/canvas.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -113,6 +114,10 @@ static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
 }
 static int first_visible(gaddr p) {
     int16_t z=rd_s16(p+4),x=rd_s16(p),y=rd_s16(p+2);
+    /* The source's +/-1.5z first-point gate is tied to the old viewport.
+     * Canonical host drawing keeps positive-depth/range/LOD decisions and
+     * clips each actual primitive against the final viewport instead. */
+    if(native_canvas_current()) return z>0;
     int16_t extent=(int16_t)(z+(z>>1));
     return z>0 && x<=extent && (int16_t)-x<=extent && y<=extent && (int16_t)-y<=extent;
 }
