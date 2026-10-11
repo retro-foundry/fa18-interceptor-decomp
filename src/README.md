@@ -42,6 +42,11 @@ new lifetime. Capture seeds that slot's complete history; its model becomes
 visible when the delayed image reaches the creation endpoint. Recreating the
 viewed record resets camera history too. Birth masks live in upfront storage,
 and only the isolated image uses the model visibility filter.
+During C10CFE's flight-message pause, extended drawing retains the last complete
+scene at its exact pose. C32CEE/C330FE glyph footprints are cached separately
+for both original pages; visible text colours come from the live bitmap, without
+advancing the message sequence. Redrawing a page or selecting a new screen clears
+its text history. The original-aspect held bitmap remains available.
 `render/extended.c` composes one canonical world scene and the original cockpit/HUD
 from that same isolated pose, exposing horizontal and vertical scenery.
 `render/terrain.c` draws the original map packets and canonical horizon across

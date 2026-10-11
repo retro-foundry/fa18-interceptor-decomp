@@ -17,15 +17,28 @@ struct NativePresentation {
     int hud_valid;
     uint64_t previous_us,current_us;
     uint16_t pending_spawn_mask,spawn_mask;
+    /* C32CEE glyph footprints on each original page, reserved upfront.
+     * Colours remain owned by the live bitmap, including typing/erasure. */
+    uint8_t text_mask[2][40*200];
 };
 void native_presentation_init(NativePresentation *p);
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game);
 /* Original initialization has finished. The next capture owns its new lifetime;
  * presentation must reach that endpoint before exposing it. */
 void native_presentation_spawn(NativePresentation *p,uint32_t record);
+/* Observe C330FE's actual seven-row glyph; never advance message state. */
+void native_presentation_text(NativePresentation *p,uint32_t planes,uint32_t offset,
+    uint32_t glyph,unsigned shift);
+/* A new screen must not reuse another flight's held scene or glyph history. */
+void native_presentation_new_screen(NativePresentation *p);
+void native_presentation_text_overlay(const NativePresentation *p,const NativeFrontend *game,
+    uint8_t *indices,unsigned width,int left,unsigned top);
 /* Time uses the fixed simulation clock, including its sub-PAL fraction.
  * A work-copy result is valid only until the next presentation/tile draw. */
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us);
+/* Extended presentation of a source-held flight scene. Original output still
+ * uses the retained bitmap; this draw never advances its pose or message. */
+const NativeFrontend *native_presentation_held(NativePresentation *p,NativeFrontend *game);
 /* Shares the interpolated pose, but omits instruments and keeps writes isolated. */
 const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset);
 const NativeFrontend *native_presentation_world_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,const NativePixelRegion *region);

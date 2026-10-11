@@ -585,3 +585,44 @@ widescreen storage is 2,049,112 bytes, 424 bytes smaller after replacing repeate
 row-fill samples with the material patch, still allocated upfront. The pruned
 native cache is 2.67 GiB. No original emulator capture or shared runtime change
 was made; original cadence and Amiga-resolution compatibility remain intact.
+
+### Flight messages retain the extended scene
+
+C10CFE disables `POST_INPUT_AUX` while C32CEE types the initial vector and launch
+messages. Presentation previously treated that simulation pause as an unavailable
+scene, centring only the original bitmap and leaving black around it. Extended
+presentation now explicitly draws the captured scene's exact endpoint during
+the hold. Motion does not interpolate forward, the live stage/message sequence
+is not rerun, and resuming flight seeds fresh interpolation history. Palette
+changes still follow the live display. Original-aspect holds retain their bitmap.
+
+The original C330FE glyph calls report their actual seven-row footprints into
+two startup-owned bit masks, one for each source page. The compositor copies
+only those text pixels from the currently displayed live bitmap over the scene.
+Original font shape, colour, partial typing and page-publication cadence retain
+their original owners. Page redraws clear that page's mask; selecting a new
+screen clears both. No text layout or message timing is reimplemented.
+
+Release and Debug pass the focused message, cockpit outline, vertical keypad,
+vertical demo and calibrated camera-transition checks plus artifact cleanup.
+The message regression checks 272 frozen aspect draws at four extended widths,
+each at two presentation times, and 93,660 original text pixels on both pages.
+It independently decodes the first source-font Y at observed bitmap (71,26),
+checks scenery in the added upper corners, unchanged record positions, live
+state/clock/retained output, and cleared text/fresh history when flight resumes.
+No full suite was run. The preceding executable's failing border probe remains
+in `build/message-border-negative.log`.
+
+Before/after production demo captures at PAL ticks 235 (16:9) and 430 (32:9)
+show the original messages over a complete extended scene; both were visually
+inspected. Full RAM, original pixels, PCM and gameplay counters match the
+preceding executable. Original-aspect presentation at tick 350 and the resumed
+16:9 flight image at tick 3360 also match. Evidence is retained in
+`build/message-border-evidence/`.
+
+Debug, Release and the Release launch copy are rebuilt. All three gameplay
+allocation counters remain zero. Presentation storage is now 5,089,736 bytes,
+an increase of 16,000 startup bytes for the page masks; widescreen storage stays
+2,049,112 bytes. The pruned native cache is 2.74 GiB. No original emulator capture
+or shared runtime change was made. Original flight cadence and Amiga-resolution
+drawing remain intact.

@@ -132,6 +132,10 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+    add_executable(fa18_native_presentation_messages_test ../tools/native/native_presentation_messages_test.c)
+    target_link_libraries(fa18_native_presentation_messages_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_presentation_messages COMMAND fa18_native_presentation_messages_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-messages-$<CONFIG>)
     add_executable(fa18_native_cockpit_outline_test ../tools/native/native_cockpit_outline_test.c)
     target_link_libraries(fa18_native_cockpit_outline_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_cockpit_outline COMMAND fa18_native_cockpit_outline_test

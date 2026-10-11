@@ -11,7 +11,7 @@
 #include "cockpit/frame_markers.h"
 #include <string.h>
 
-enum { FULL_TURN=0x7080,ALPHA_ONE=65536 };
+enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
 static int continuous(const NativeFrontend *a,const NativeFrontend *b);
 static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b);
 static uint16_t word(const NativeFrontend *g,gaddr address) {
@@ -41,12 +41,44 @@ void native_presentation_init(NativePresentation *p) {
     memset(p,0,sizeof *p);
     p->previous=&p->snapshots[0];p->current=&p->snapshots[1];
 }
+void native_presentation_new_screen(NativePresentation *p) {
+    memset(p->text_mask,0,sizeof p->text_mask);
+    p->captures=0;p->hud_valid=0;p->reset_pending=1;
+    p->pending_spawn_mask=p->spawn_mask=0;
+}
+void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,gaddr glyph,unsigned shift) {
+    if(planes!=PAGE0_PLANE_TABLE && planes!=PAGE0_PLANE_TABLE+16) return;
+    uint8_t *mask=p->text_mask[(planes-PAGE0_PLANE_TABLE)/16];
+    /* The same bits are set/cleared in all four planes by C330FE. Track
+     * their footprint once, retaining the original glyph/shift/row stride. */
+    for(unsigned row=0;row<(450>>6);++row,offset+=40) {
+        const uint32_t bits=((uint32_t)rd_u8(glyph+row)<<24)>>shift;
+        for(unsigned byte=0;byte<4;++byte)
+            if(offset+byte<40*200) mask[offset+byte]|=(uint8_t)(bits>>(24-8*byte));
+    }
+}
+void native_presentation_text_overlay(const NativePresentation *p,const NativeFrontend *game,
+    uint8_t *indices,unsigned width,int left,unsigned top) {
+    const uint8_t *mask=p->text_mask[game->displayed_page];
+    for(unsigned y=0;y<200 && top+y<256;++y) for(unsigned byte=0;byte<40;++byte) {
+        const uint8_t bits=mask[y*40+byte];
+        if(!bits) continue;
+        for(unsigned bit=0;bit<8;++bit) {
+            const unsigned x=byte*8+bit;
+            const int dest=left+(int)x;
+            if(dest>=0 && dest<(int)width && (bits&(0x80u>>bit)))
+                indices[(top+y)*width+dest]=game->indices[y*320+x];
+        }
+    }
+}
 void native_presentation_spawn(NativePresentation *p,gaddr record) {
     if(record<CONTROL_RECORDS || record>=CONTROL_RECORDS+16*512u ||
        (record-CONTROL_RECORDS)%512u) return;
     p->pending_spawn_mask|=(uint16_t)(1u<<((record-CONTROL_RECORDS)/512u));
 }
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game) {
+    /* This page's scene/HUD is being redrawn before C32CEE emits new text. */
+    memset(p->text_mask[word(game,DRAW_PAGE)!=0],0,sizeof p->text_mask[0]);
     NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
     p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
     memcpy(p->current,game,sizeof *game);
@@ -168,21 +200,30 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
     wr_u16(VIEW_ROTATE,native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
 }
 static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,int world,const NativePixelRegion *region,struct NativeWidescreen *wide) {
-    if(!world) p->hud_valid=0;
+    const int centre=!world || world==DRAW_HELD;
+    if(centre) p->hud_valid=0;
     native_storage_bind(&game->storage);
-    if(!p->captures || !native_flight_enabled(game) || !rd_u8(POST_INPUT_AUX) ||
-       !continuous(p->current,game)) {
+    const int active=rd_u8(POST_INPUT_AUX)!=0;
+    /* C10CFE pauses world updates while C32CEE types flight messages. The
+     * captured scene still exists: redraw its exact endpoint, without motion
+     * interpolation or running the live stage/message sequence again. */
+    const int held=(world==4 || world==DRAW_HELD) && !active && game->scene_selected &&
+        p->current->screen==game->screen && same_byte(p->current,game,MODE_SELECT);
+    if(!p->captures || !native_flight_enabled(game) ||
+       (!active && !held) || (active && !continuous(p->current,game))) {
         p->reset_pending=1;
         return game;
     }
     const uint64_t span=p->current_us-p->previous_us;
     uint32_t alpha=ALPHA_ONE;
-    if(!p->reset_pending && span) {
+    if(!active) p->reset_pending=1;
+    if(active && !p->reset_pending && span) {
         const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
         alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
     }
     memcpy(&p->work,p->current,sizeof p->work);
     NativeFrontend *work=&p->work;
+    if(!active) memcpy(work->palette,game->palette,sizeof work->palette);
     work->render_hidden_records=alpha==ALPHA_ONE?0:p->spawn_mask;
     work->presentation=NULL;work->observe_frame=NULL;work->begin_update=NULL;
     work->audio.observe=NULL;
@@ -195,10 +236,10 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     }
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):
         world==4?native_flight_draw_canvas(work,wide):
-        world==2?native_flight_draw_world_tile(work,x,y):world?native_flight_draw_tile(work,x):
+        world==2?native_flight_draw_world_tile(work,x,y):!centre?native_flight_draw_tile(work,x):
         native_flight_draw_presentation(work,rd_u16(UPDATE_TICK),p))==NATIVE_FLIGHT_COMPLETE;
     if(drawn) {
-        if(!world) p->hud_valid=1;
+        if(centre) p->hud_valid=1;
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
         work->displayed_page=rd_u16(DRAW_PAGE);
@@ -210,10 +251,14 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     }
     native_model_retain_result(retained);
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+    if(drawn && centre) native_presentation_text_overlay(p,game,work->indices,320,0,0);
     return drawn?work:game;
 }
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
     return draw(p,game,time_us,0,0,0,NULL,NULL);
+}
+const NativeFrontend *native_presentation_held(NativePresentation *p,NativeFrontend *game) {
+    return draw(p,game,p->current_us,0,0,DRAW_HELD,NULL,NULL);
 }
 const NativeFrontend *native_presentation_tile(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int offset) {
     return draw(p,game,time_us,offset,0,offset!=0,NULL,NULL);

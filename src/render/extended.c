@@ -28,6 +28,9 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us,unsigned width) {
     if(width<320 || width>NATIVE_WIDE_MAX_WIDTH || (width&1)) width=320;
     w->width=width;w->tiles=w->world_passes=w->polygons=w->segments=w->points=0;
+    native_storage_bind(&game->storage);
+    if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
+        centre=native_presentation_held(p,game);
     memcpy(w->palette,centre->palette,sizeof w->palette);
     const int flight=native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
     if(!p || centre==game || !p->hud_valid) {centre_bitmap(w,centre,flight);return;}
@@ -64,4 +67,5 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
         }
     }
     if(panel) native_panel_extend(w,left+shift,panel_top+NATIVE_VERTICAL_EXTRA);
+    native_presentation_text_overlay(p,game,w->indices,width,left,NATIVE_VERTICAL_EXTRA);
 }
