@@ -21,7 +21,7 @@ limit; browser execution alone does not establish new whole-game parity.
   close succeeds. Both C1643A menu writes and postflight create/close use this
   boundary. Desktop return values and disk-overlay semantics remain unchanged.
 - `scripts/build_web.py` uses a separate `build/web-cmake` cache and copies the
-  three serving files to `build/web`. Generated atmosphere tables are produced
+  HTML, JavaScript, WASM and the supplied logo to `build/web`. Generated atmosphere tables are produced
   by the same generator through Node and NODERAWFS during cross-compilation.
 
 The runtime retains the original 32 MiB fixed SDL arena, upfront presentation

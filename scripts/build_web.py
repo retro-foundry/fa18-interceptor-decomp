@@ -21,8 +21,8 @@ def main():
     subprocess.run(["cmake", "--build", str(build), "--target", "fa18_native", "--parallel", "8"], cwd=ROOT, check=True)
     output = ROOT / "build/web"
     output.mkdir(parents=True, exist_ok=True)
-    for suffix in ("html", "js", "wasm"):
-        source = build / "native" / f"fa18.{suffix}"
+    for name in ("fa18.html", "fa18.js", "fa18.wasm", "retro-foundry.png"):
+        source = build / "native" / name
         if not source.is_file():
             raise SystemExit(f"Browser build did not produce {source.name}")
         shutil.copy2(source, output / source.name)

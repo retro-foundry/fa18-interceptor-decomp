@@ -42,8 +42,9 @@ Open `http://localhost:8000/fa18.html`, drop your supported `.adf` (or use
 **Choose ADF**), then press **Start Game**. The launcher validates the disk with
 the same OFS reader and executable SHA-256 gate as the native port. The disk
 remains in memory for this tab and is never uploaded or included in the build.
-The deployable output is the three files `build/web/fa18.html`, `fa18.js` and
-`fa18.wasm`; serve them together over HTTP. No special isolation headers or
+The deployable output is `build/web/fa18.html`, `fa18.js`, `fa18.wasm` and
+`retro-foundry.png`; serve them together over HTTP. The launcher displays the
+supplied Retro Foundry logo. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
 
 The canvas uses the Perfect Dark example's nearest common display ratio:

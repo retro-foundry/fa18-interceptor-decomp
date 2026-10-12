@@ -120,6 +120,7 @@ target_compile_definitions(fa18_native_runtime PUBLIC FA18_NATIVE SDL_MAIN_HANDL
 target_link_libraries(fa18_native_runtime PUBLIC SDL2-static)
 target_link_libraries(fa18_native PRIVATE fa18_native_runtime)
 if(EMSCRIPTEN)
+    configure_file(../web/retro-foundry.png retro-foundry.png COPYONLY)
     target_sources(fa18_native PRIVATE platform/browser.c)
     target_link_options(fa18_native PRIVATE
         -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576
