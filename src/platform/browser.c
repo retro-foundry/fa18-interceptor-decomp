@@ -5,18 +5,18 @@
 EM_ASYNC_JS(void,native_browser_wait_frame,(void),{
     await new Promise(resolve => requestAnimationFrame(resolve));
 });
-EM_JS(int,browser_initial_size,(int *width,int *height),{
-    const fittedWidth = Module['fa18CanvasWidth'] | 0;
-    const fittedHeight = Module['fa18CanvasHeight'] | 0;
-    if (fittedWidth < 1 || fittedHeight < 1) return -1;
-    HEAP32[width >> 2] = fittedWidth;
-    HEAP32[height >> 2] = fittedHeight;
-    return 0;
+EM_JS(void,browser_output_size,(int width,int height),{
+    Module['fa18CanvasWidth'] = width;
+    Module['fa18CanvasHeight'] = height;
+    Module['fa18FitCanvas']();
 });
 int native_browser_prepare_window(SDL_Window *window) {
-    int width,height;
-    if(browser_initial_size(&width,&height)<0) return SDL_SetError("Browser canvas size was not initialized");
-    SDL_SetWindowSize(window,width,height);
+    int width=0,height=0;
+    /* SDL owns the fixed native render surface. Report it to CSS, never
+     * derive its dimensions or the field of view from the tab's size. */
+    SDL_GetWindowSize(window,&width,&height);
+    if(width<1 || height<1) return SDL_SetError("Browser render buffer size was not initialized");
+    browser_output_size(width,height);
     return 0;
 }
 /* Use the native OFS reader and executable hash gate before enabling Start. */

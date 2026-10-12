@@ -10,10 +10,12 @@ limit; browser execution alone does not establish new whole-game parity.
 ## Ownership
 
 - `web/shell.html` owns the launcher, ADF drop/chooser, localStorage and canvas
-  fitting. Its six aspect ratios and nearest-ratio sizing are copied from the
-  supplied Perfect Dark browser example. Raw disks are required.
-- `platform/browser.c` bridges the fitted canvas to SDL, waits for the browser's
-  `requestAnimationFrame` and exposes the original native media validator.
+  fitting. At launch `screen.width:screen.height` selects the game view within
+  the renderer's existing 5:4..4:1 interval. The tab's visible viewport controls
+  CSS scaling and letterboxing. Raw disks are required.
+- `platform/browser.c` reports SDL's fixed render dimensions to the shell,
+  waits for the browser's `requestAnimationFrame` and exposes the original
+  native media validator.
 - `main.c` retains the existing synchronous loop with Asyncify. Browser waits
   replace desktop presentation deadlines. The fixed 60 Hz service clock, 50 Hz
   original callbacks/PCM and calibrated flight cadence keep their owners.
@@ -28,9 +30,14 @@ limit; browser execution alone does not establish new whole-game parity.
   by the same generator through Node and NODERAWFS during cross-compilation.
 
 The runtime retains the original 32 MiB fixed SDL arena, upfront presentation
-snapshots, output/texture capacity and gameplay heap guard. Browser backing
-dimensions follow fitted CSS pixels; the game still renders through its existing
-low-resolution indexed presentation, including its 10:11 pixel aspect.
+snapshots, output/texture capacity and gameplay heap guard. The browser uses the
+native window's fixed three-times display size, derived from the source renderer
+and original 10:11 pixel aspect. The scene retains its 256-row indexed image and
+screen-selected width. Starting in a narrow or portrait tab still renders that
+same widescreen view. Resizing, zooming and fullscreen change only CSS sizing;
+one uniform scale fits the canvas into the visible tab area while preserving
+its aspect ratio. The non-resizable SDL window keeps its buffer dimensions
+throughout the session.
 
 The pilot log is stored as base64 under `fa18-interceptor:pilot-config`. The
 encoding preserves all 78 bytes. Startup restores it into `/save/config` before
@@ -44,12 +51,17 @@ guessed media or substituted gameplay is used.
 
 `tools/native/check_web.py` runs a real Chromium browser with local media and a
 fresh browser context. It checks drop and file-picker import, invalid suffix and
-damaged disk rejection, six aspect ratios, portrait and one-pixel viewport
-resizes, centred CSS/backing dimensions, browser fullscreen, live SDL keyboard events, active Web
+damaged disk rejection, screen-selected ratios in narrow and portrait launch
+tabs, portrait and one-pixel viewport resizes, centred CSS scaling over a fixed
+buffer, browser fullscreen, live SDL keyboard events, active Web
 Audio with nonzero original PCM, and a bounded demo's allocation report. It also
 uses Space, callsign typing, Backspace and Return through SDL to save `PILOT`,
 checks all 78 bytes in localStorage, reloads during live execution, verifies the
 same saved bytes return and the ADF does not, and rejects a damaged stored log.
+WebGL texture uploads independently verify the actual scene's width and 256
+rows. Display cases include the six common ratios, exact 43:18, 5:4 and the
+renderer's lower/upper aspect limits. Buffer-attribute observation checks that
+tab resizing, high-DPI display scaling, zoom and fullscreen cannot reallocate it.
 
 Native regression checks cover fixed stepping, fullscreen, widescreen geometry
 and the original frontend's exact settled pixels/save bytes. These focused

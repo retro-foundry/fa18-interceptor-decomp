@@ -118,9 +118,10 @@ supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
 the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
 
-At launch the canvas selects the nearest common display ratio:
-16:9, 16:10, 3:2, 4:3, 21:9 or 32:9. Its SDL backing-buffer dimensions and
-widescreen view stay fixed for that session. Resizing the tab, zooming or
+At launch the game uses the screen's reported aspect ratio, within the
+renderer's supported 5:4 to 4:1 interval. Its native SDL backing-buffer dimensions
+and widescreen view stay fixed for that session, independently of the tab's
+dimensions. Resizing the tab, zooming or
 toggling fullscreen only scales the displayed canvas to fit, centred with
 letterboxing. F/A-18 retains its original pixel aspect and fixed internal
 height. Browser animation frames pace presentation;

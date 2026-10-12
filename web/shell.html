@@ -88,8 +88,7 @@
     const startButton = document.getElementById('start');
     const gameViewport = document.getElementById('game-viewport');
     const canvas = document.getElementById('canvas');
-    // Preserve the nearest-ratio policy while fitting the visible viewport.
-    const canvasAspectRatios = [[16, 9], [16, 10], [3, 2], [4, 3], [21, 9], [32, 9]];
+    let displayAspect = null;
     const saveStorageKey = 'fa18-interceptor:pilot-config';
     const graphicsStorageKey = 'fa18-interceptor:graphics';
     let diskReady = false;
@@ -114,41 +113,32 @@
       setStatus(message, true);
     }
     function fitCanvasToViewport() {
+      if (!displayAspect) return;
       const visible = window.visualViewport;
-      const viewportWidth = Math.max(1, Math.floor(visible ? visible.width : window.innerWidth));
-      const viewportHeight = Math.max(1, Math.floor(visible ? visible.height : window.innerHeight));
+      const viewportWidth = visible ? visible.width : window.innerWidth;
+      const viewportHeight = visible ? visible.height : window.innerHeight;
       // Keep the game centered in the visible area, including zoom and panning.
       // Inset-based CSS also constrains it immediately during a window resize.
       gameViewport.style.left = `${visible ? visible.offsetLeft : 0}px`;
       gameViewport.style.top = `${visible ? visible.offsetTop : 0}px`;
       gameViewport.style.right = `${Math.max(0, window.innerWidth - viewportWidth - (visible ? visible.offsetLeft : 0))}px`;
       gameViewport.style.bottom = `${Math.max(0, window.innerHeight - viewportHeight - (visible ? visible.offsetTop : 0))}px`;
-      let selected = [Module.fa18CanvasWidth, Module.fa18CanvasHeight];
-      if (!launching) {
-        const measuredAspect = viewportWidth / viewportHeight;
-        selected = canvasAspectRatios[0];
-        let smallestDifference = Infinity;
-        for (const ratio of canvasAspectRatios) {
-          const difference = Math.abs(measuredAspect - ratio[0] / ratio[1]);
-          if (difference < smallestDifference) { selected = ratio; smallestDifference = difference; }
-        }
-      }
-      let width = viewportWidth;
-      let height = Math.floor(width * selected[1] / selected[0]);
-      if (height > viewportHeight) {
-        height = viewportHeight;
-        width = Math.floor(height * selected[0] / selected[1]);
-      }
-      width = Math.max(1, width);
-      height = Math.max(1, height);
-      canvas.style.setProperty('width', `${width}px`, 'important');
-      canvas.style.setProperty('height', `${height}px`, 'important');
-      // SDL reads these only at startup. Playing resizes CSS, never the buffer
-      // or the game's widescreen field of view.
-      if (!launching) {
-        Module.fa18CanvasWidth = width;
-        Module.fa18CanvasHeight = height;
-      }
+      const selected = Module.fa18CanvasWidth && Module.fa18CanvasHeight ?
+        [Module.fa18CanvasWidth, Module.fa18CanvasHeight] : displayAspect;
+      const scale = Math.min(viewportWidth / selected[0], viewportHeight / selected[1]);
+      // Keep fractional CSS pixels so both dimensions use the same scale.
+      canvas.style.setProperty('width', `${selected[0] * scale}px`, 'important');
+      canvas.style.setProperty('height', `${selected[1] * scale}px`, 'important');
+    }
+    function screenAspect() {
+      const width = Math.floor(window.screen.width);
+      const height = Math.floor(window.screen.height);
+      if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1)
+        throw new Error('this browser did not report valid screen dimensions');
+      // Match the renderer's existing 5:4..4:1 supported aspect interval.
+      if (width * 4 < height * 5) return [5, 4];
+      if (width > height * 4) return [4, 1];
+      return [width, height];
     }
     async function importFiles(fileList) {
       if (launching || importing) return;
@@ -189,7 +179,8 @@
         Module.SDL2 = Module.SDL2 || {};
         Module.SDL2.audioContext = new AudioContextClass({ sampleRate: 48000 });
         Module.SDL2.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
-        fitCanvasToViewport();
+        displayAspect = screenAspect();
+        Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
         launching = true;
         startButton.disabled = true;
         chooser.disabled = true;
@@ -264,7 +255,8 @@
       canvas,
       noInitialRun: true,
       fa18SyncSaves: syncSaves,
-      arguments: ['--adf', '/data/fa18.adf', '--save-dir', '/save', '--aspect', 'auto', '--render-hz', '0'],
+      fa18FitCanvas: fitCanvasToViewport,
+      arguments: ['--adf', '/data/fa18.adf', '--save-dir', '/save', '--render-hz', '0'],
       preRun: [function() {
         Module.FS.mkdir('/data');
         Module.FS.mkdir('/save');

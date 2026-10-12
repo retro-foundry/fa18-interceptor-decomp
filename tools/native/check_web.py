@@ -16,7 +16,6 @@ import time
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[2]
-RATIOS = ((16, 9), (16, 10), (3, 2), (4, 3), (21, 9), (32, 9))
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
@@ -24,10 +23,21 @@ class StaticHandler(SimpleHTTPRequestHandler):
         pass
 
 
-def fitted_size(width, height):
-    n, d = min(RATIOS, key=lambda ratio: abs(width / height - ratio[0] / ratio[1]))
-    fitted_height = width * d // n
-    return (width, max(1, fitted_height)) if fitted_height <= height else (max(1, height * n // d), height)
+def observe_scene_uploads(page):
+    # Inspect the actual SDL texture upload, so a wide CSS rectangle cannot
+    # conceal a game that still renders the narrow launch tab's field of view.
+    page.add_init_script("""{
+        window.fa18SceneUpload = null;
+        for (const Context of [window.WebGLRenderingContext, window.WebGL2RenderingContext]) {
+            if (!Context) continue;
+            const upload = Context.prototype.texSubImage2D;
+            Context.prototype.texSubImage2D = function(...args) {
+                if (args.length >= 9 && args[5] === 256 && args[4] > 0)
+                    window.fa18SceneUpload = [args[4], args[5]];
+                return Reflect.apply(upload, this, args);
+            };
+        }
+    }""")
 
 
 def main():
@@ -55,8 +65,12 @@ def main():
             if args.browser:
                 launch['executable_path'] = str(args.browser.resolve())
             browser = playwright.chromium.launch(**launch)
-            context = browser.new_context(viewport={'width': 1280, 'height': 720})
+            # Reproduce launching in a narrow tab on a widescreen monitor.
+            context = browser.new_context(viewport={'width': 800, 'height': 600},
+                                          screen={'width': 1920, 'height': 1080})
             page = context.new_page()
+            observe_scene_uploads(page)
+            scene_width = 500  # Native 16:9, 256 rows and the original 10:11 pixels.
             page.on('pageerror', lambda error: errors.append(str(error)))
 
             def console(message):
@@ -89,32 +103,42 @@ def main():
                 page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=buffer)
                 viewport = page.evaluate("""() => {
                     const v = window.visualViewport;
-                    return {width: Math.floor(v ? v.width : innerWidth),
-                            height: Math.floor(v ? v.height : innerHeight),
+                    return {width: v ? v.width : innerWidth,
+                            height: v ? v.height : innerHeight,
                             x: v ? v.offsetLeft : 0, y: v ? v.offsetTop : 0};
                 }""")
-                width = min(viewport['width'], viewport['height'] * buffer[0] // buffer[1])
-                height = min(viewport['height'], viewport['width'] * buffer[1] // buffer[0])
-                expected = [max(1, width), max(1, height)]
+                scale = min(viewport['width'] / buffer[0], viewport['height'] / buffer[1])
+                expected = [buffer[0] * scale, buffer[1] * scale]
                 # Let the running renderer present after the CSS resize and
                 # prove that its buffer stayed fixed and drawing fits it.
                 page.evaluate("async () => { for (let i = 0; i < 3; ++i) await new Promise(requestAnimationFrame); }")
                 rect = page.locator('#canvas').bounding_box()
-                assert rect and [rect['width'], rect['height']] == expected, (viewport, rect, expected)
-                assert abs(rect['x'] - viewport['x'] - (viewport['width'] - expected[0]) / 2) <= 1, (viewport, rect)
-                assert abs(rect['y'] - viewport['y'] - (viewport['height'] - expected[1]) / 2) <= 1, (viewport, rect)
+                # Chromium lays out fractional sizes in 1/64 CSS-pixel units.
+                tolerance = 1 / 32
+                assert rect and abs(rect['width'] - expected[0]) <= tolerance and abs(rect['height'] - expected[1]) <= tolerance, (viewport, rect, expected)
+                assert abs(rect['x'] - viewport['x'] - (viewport['width'] - expected[0]) / 2) <= tolerance, (viewport, rect)
+                assert abs(rect['y'] - viewport['y'] - (viewport['height'] - expected[1]) / 2) <= tolerance, (viewport, rect)
+                assert rect['x'] >= viewport['x'] - tolerance and rect['y'] >= viewport['y'] - tolerance, (viewport, rect)
+                assert rect['x'] + rect['width'] <= viewport['x'] + viewport['width'] + tolerance, (viewport, rect)
+                assert rect['y'] + rect['height'] <= viewport['y'] + viewport['height'] + tolerance, (viewport, rect)
                 drawing = page.evaluate("""() => ({size: [Module.ctx.drawingBufferWidth, Module.ctx.drawingBufferHeight],
                     viewport: Array.from(Module.ctx.getParameter(Module.ctx.VIEWPORT))})""")
                 assert drawing['size'] == buffer, drawing
                 x, y, width, height = drawing['viewport']
                 assert 0 <= x <= x + width <= buffer[0] and 0 <= y <= y + height <= buffer[1], drawing
                 assert page.evaluate('window.bufferResizeCount') == 0, 'Drawing buffer changed while playing'
+                assert page.evaluate('window.fa18SceneUpload') == [scene_width, 256], 'Game view no longer matches screen aspect'
                 display_checks.append({'visible': viewport, 'canvas': rect, 'drawing': drawing,
-                                       'device_scale_factor': page.evaluate('devicePixelRatio')})
+                                       'device_scale_factor': page.evaluate('devicePixelRatio'),
+                                       'screen': page.evaluate('[screen.width, screen.height]'),
+                                       'scene_upload': page.evaluate('window.fa18SceneUpload')})
 
             def watch_buffer():
-                check_size = page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]')
+                page.wait_for_function('Module.fa18CanvasWidth > 0 && Module.fa18CanvasHeight > 0 && Module.ctx')
+                check_size = [scene_width * 3, 282 * 3]
+                assert page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]') == check_size, 'Buffer was derived from tab dimensions'
                 page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=check_size)
+                page.wait_for_function('size => JSON.stringify(window.fa18SceneUpload) === JSON.stringify(size)', arg=[scene_width, 256])
                 page.evaluate("""() => {
                     window.bufferResizeCount = 0;
                     new MutationObserver(changes => window.bufferResizeCount += changes.length)
@@ -139,6 +163,7 @@ def main():
             page.locator('#start').click()
             page.wait_for_function("Module.SDL2.audioContext.state === 'running'")
             watch_buffer()
+            check_display()
             for width, height in [(1280, 800), (1200, 800), (1024, 768), (1680, 720),
                                   (1600, 450), (480, 270), (320, 180), (256, 144),
                                   (200, 80), (80, 40), (800, 1200), (1, 1), (640, 360)]:
@@ -231,12 +256,19 @@ def main():
             assert page.locator('#start').is_disabled()
             assert not errors, errors
             context.close()
-            # Select each supported ratio at launch, then keep that buffer
-            # during a high-DPI tab shrink and a visible-viewport zoom.
-            for width, height in [(1280, 720), (1280, 800), (1200, 800),
-                                  (1024, 768), (1680, 720), (1600, 450)]:
-                context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=2)
+            # Source renderer widths independently established for these display
+            # ratios. The launch tab deliberately has a different aspect ratio.
+            # Include 43:18 to catch rounding to a nearby common ratio.
+            for width, height, scene_width, tab_width, tab_height in [
+                    (1920, 1080, 500, 800, 600), (1920, 1200, 450, 480, 800),
+                    (1440, 960, 422, 320, 180), (1600, 1200, 376, 640, 360),
+                    (2520, 1080, 658, 800, 600), (3840, 1080, 1002, 480, 800),
+                    (3440, 1440, 672, 800, 600), (1280, 1024, 352, 640, 360),
+                    (1080, 1920, 352, 800, 600), (5760, 1080, 1126, 800, 600)]:
+                context = browser.new_context(viewport={'width': tab_width, 'height': tab_height},
+                                              screen={'width': width, 'height': height}, device_scale_factor=2)
                 page = context.new_page()
+                observe_scene_uploads(page)
                 page.on('pageerror', lambda error: errors.append(str(error)))
                 page.on('console', console)
                 page.goto(url)
@@ -245,13 +277,14 @@ def main():
                 page.evaluate("Module.arguments.push('--demo')")
                 page.locator('#start').click()
                 watch_buffer()
-                assert page.evaluate('[canvas.width, canvas.height]') == list(fitted_size(width, height))
                 check_display()
                 page.set_viewport_size({'width': 320, 'height': 180})
                 check_display()
                 session = context.new_cdp_session(page)
                 session.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
                 page.wait_for_function('visualViewport.scale === 2')
+                check_display()
+                page.set_viewport_size({'width': 800, 'height': 1200})
                 check_display()
                 context.close()
             assert not errors, errors
@@ -279,7 +312,8 @@ def main():
         server.server_close()
         thread.join()
     assert hashlib.sha256(args.adf.read_bytes()).hexdigest() == seal
-    print('Browser ADF drop/chooser/rejection, six aspect ratios, running small/rapid/high-DPI/zoom resize, '
+    print('Browser ADF drop/chooser/rejection, screen-selected actual scene widths in narrow/portrait tabs, '
+          'fixed buffers through small/rapid/high-DPI/zoom resize, '
           'fullscreen, keyboard, audible PCM, allocation guards, pilot save and fog localStorage reload pass; ADF unchanged')
 
 
