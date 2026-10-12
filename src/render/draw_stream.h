@@ -161,7 +161,8 @@ int draw_offset_run(gaddr *stream);
 /* The ground square in the first workspaces ($C20592), split by the
  * diagonal the eye sees across: a long of two colours, the first when the
  * eye's x offset from the square's corner is the larger. -1 when the second
- * workspace point is outside the view. */
+ * workspace point is outside the original view; extended canvas drawing
+ * clips the emitted faces instead of rejecting the command from one point. */
 int draw_split_square(gaddr *stream);
 
 /* A triangle beside the bound record's edge ($C2168A): colour, a vertex
@@ -179,7 +180,8 @@ int square_diagonal(uint32_t colours, uint16_t *colour);
 /* The ground square in the first workspaces as quads ($C203D0): a long of
  * two colours as for draw_split_square, then a word colour for the second
  * quad drawn while ATTITUDE_LATCH is set. -1 when the second workspace
- * point is outside the view. */
+ * point is outside the original view; extended canvas drawing clips the
+ * emitted faces instead. */
 int draw_square_faces(gaddr *stream);
 
 /* The shadow of the record at SCRIPT_RECORD ($C201A6), in colour 0: its

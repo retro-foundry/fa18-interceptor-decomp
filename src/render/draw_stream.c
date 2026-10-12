@@ -6,10 +6,27 @@
 #include "render/polygon_clip.h"
 #include "render/render_line.h"
 #include "render/projection.h"
+#ifdef FA18_NATIVE
+#include "render/widescreen.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 
 typedef struct { int16_t x, y, z; } Vertex;
+
+/* C203D0/C20592 reject their whole command from the second workspace
+ * point before emitting any faces. This is the original viewport gate. */
+static int reject_square_origin(Vertex corner) {
+#ifdef FA18_NATIVE
+    const NativeWidescreen *canvas=native_canvas_current();
+    /* One corner cannot bound a structure in the added columns or rows.
+     * Let C246A0's canvas path clip each emitted face against the camera
+     * and final image. Compact 320x200 drawing retains the source gate. */
+    if(canvas && (canvas->width>320 || native_canvas_height(canvas)>200)) return 0;
+#endif
+    return corner.x > corner.z || (int16_t)-corner.x > corner.z ||
+        corner.y > corner.z || (int16_t)-corner.y > corner.z;
+}
 
 static int16_t next_word(gaddr *stream) {
     int16_t w = rd_s16(*stream);
@@ -803,7 +820,7 @@ int draw_split_square(gaddr *stream) {
     gaddr in = CLIP_INPUT + 4;
 
     *stream += 4;
-    if (corner.x > corner.z || (int16_t)-corner.x > corner.z || corner.y > corner.z || (int16_t)-corner.y > corner.z)
+    if (reject_square_origin(corner))
         return -1;
     wr_u32(CLIP_INPUT, 3);
     a = (int16_t)((uint16_t)rd_s16(BOUND_OFFSET_X) << (shift & 63));
@@ -908,7 +925,7 @@ int draw_square_faces(gaddr *stream) {
     int drawn;
 
     *stream += 6;
-    if (v1.x > v1.z || (int16_t)-v1.x > v1.z || v1.y > v1.z || (int16_t)-v1.y > v1.z) return -1;
+    if (reject_square_origin(v1)) return -1;
     wr_u32(CLIP_INPUT, 4);
     if (square_diagonal(colours, &colour)) {
         wr_u16(CURRENT_COLOUR, colour);

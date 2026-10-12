@@ -801,3 +801,41 @@ and all reported counters agree; the extended image changes. Both memory reports
 record zero gameplay heap violations. The desktop launch executable is rebuilt.
 This comparison checks preservation of the existing native baseline, not new
 original-emulator parity. No full suite or new original-emulator capture was run.
+
+## Square-command view rejection in the city flyby
+
+C203D0 and C20592 rejected their whole command when the second workspace
+point lay outside the original `+/-z` view boundary. Returning -1 also ended
+the current model sequence. Those point tests were still active in the
+expanded canvas, so structures disappeared inside its added columns or rows.
+Both commands now share their source gate; expanded drawing instead submits
+the actual faces to the existing near-plane and canvas clipper. The original
+bitmap and compact 320x200 canvas retain the source gate and operand consumption.
+Model streams, distance/detail thresholds, face construction and colours keep
+their original owners.
+
+A bounded comparison at 792 recorded city-flyby poses (PAL ticks 6000-11500,
+1002 columns) changed 152 images when just these two gates were bypassed.
+26,495 of 27,855 changed pixels were outside the original 320 columns. At
+tick 8412 the old gate removed structures on the right side despite their
+faces projecting into the displayed image; before/after captures were inspected.
+This is a measured viewport omission, separate from the earlier source
+distance-cutoff transition at tick 6947.
+
+The seam regression checks 240 square-command cases crossing all four old
+view edges and the near plane at widths 500, 658, 1002 and 1126, plus the
+compact canvas's retained source rejection. The building regression checks
+six height/base pixels of the real tick-8412 structure at those four widths,
+in addition to its existing 739 adjacent-snapshot endpoint comparisons.
+The preceding renderer fails both new regressions. These checks qualify the
+identified omission and clipping cases, not every possible scenery transition.
+
+Focused Release checks pass seams, building visibility, temporal scenery and
+missile births; Debug passes seams and building visibility. Production desktop
+captures at tick 8412 (16:9 and 32:9) restore the side structures while preserving
+complete RAM, the original bitmap and all reported game counters. A 60 Hz
+calibrated demo through tick 11500 (16:9) also preserves PCM byte for byte.
+All gameplay allocation guards remain zero; presentation/widescreen storage
+stays at 5,122,168/2,375,960 bytes on MSVC. Evidence and failing regressions are
+retained in ignored `build/building-boundary/`. No full suite or original
+emulator capture was run for this explicitly extended-view correction.

@@ -12,6 +12,7 @@
 #include "render/extended.h"
 #include "render/terrain.h"
 #include "render/model.h"
+#include "render/draw_stream.h"
 #include "render/polygon_clip.h"
 #include "render/render_line.h"
 #include "render/plot.h"
@@ -157,6 +158,79 @@ static void model_primitives(NativeWidescreen *w) {
     assert(!memcmp(line,w->indices+145*1002+251,500));
     native_canvas_bind(NULL);
 }
+
+static void square_origins(NativeWidescreen *w) {
+    /* C203D0/C20592 use one corner as an early viewport test. Place the
+     * real square commands beyond each old edge but inside the expanded
+     * image, then move them across that old boundary without losing faces. */
+    static const unsigned widths[]={500,658,1002,1126};
+    const gaddr colours=0x5400;
+    unsigned checked=0;
+    wr_u32(colours,0x00070007);wr_u16(colours+4,7);
+    wr_u16(BOUND_SHIFT,0);wr_u16(BOUND_OFFSET_X,0);wr_u16(BOUND_OFFSET_Z,0);
+    wr_u16(PROJECTION_WORDS,0);wr_u16(PROJECTION_WORDS+4,0);wr_u8(ATTITUDE_LATCH,0);
+    wr_u8(LINE_PLANES,15);wr_s16(LINE_COLOUR,-1);wr_u16(POLY_COMPLEMENT,0);
+    wr_u16(POLY_MASK_BLIT,0);wr_u16(LINE_LAST_ROW,179);
+    for(unsigned wi=0;wi<4;++wi) for(unsigned edge=0;edge<4;++edge)
+        for(int origin=95;origin<=125;origin+=5) for(unsigned split=0;split<2;++split) {
+            w->width=widths[wi];
+            int x=edge<2?(edge?origin:-origin):0;
+            int y=edge>=2?(edge==3?origin:-origin):0;
+            int dy=edge==3?-10:10;
+            const int16_t points[5][3]={{x-10,y,100},{x,y,100},
+                {x,y+dy,100},{x,y,110},{x-10,y+dy,110}};
+            for(unsigned i=0;i<5;++i) for(unsigned k=0;k<3;++k)
+                wr_s16(WORKSPACES+6*i+2*k,points[i][k]);
+            memset(w->indices,0,(size_t)w->width*256);
+            gaddr stream=colours;native_canvas_bind(w);
+            const int result=split?draw_split_square(&stream):draw_square_faces(&stream);
+            native_canvas_bind(NULL);
+            assert(stream==colours+(split?4:6));
+            if(result<=0) fprintf(stderr,"Square rejected: width=%u edge=%u origin=%d split=%u result=%d\n",w->width,edge,origin,split,result);
+            assert(result>0);
+            unsigned visible=0;
+            for(unsigned at=0;at<w->width*256;++at) visible+=w->indices[at]==7;
+            assert(visible>0);
+            /* The source bitmap keeps its original early-out and consumes
+             * the same operands, even after extended drawing used its clipper. */
+            if(origin>100) {
+                stream=colours;
+                assert((split?draw_split_square(&stream):draw_square_faces(&stream))==-1);
+                assert(stream==colours+(split?4:6));
+            }
+            ++checked;
+        }
+    for(unsigned wi=0;wi<4;++wi) for(unsigned split=0;split<2;++split)
+        for(unsigned behind=0;behind<2;++behind) {
+            w->width=widths[wi];
+            const int16_t points[5][3]={{-10,0,100},{0,0,-1},{0,10,100},
+                {0,0,110},{-10,10,110}};
+            for(unsigned i=0;i<5;++i) for(unsigned k=0;k<3;++k)
+                wr_s16(WORKSPACES+6*i+2*k,k==2 && behind?-100:points[i][k]);
+            memset(w->indices,0,(size_t)w->width*256);
+            gaddr stream=colours;native_canvas_bind(w);
+            const int result=split?draw_split_square(&stream):draw_square_faces(&stream);
+            native_canvas_bind(NULL);
+            if(!behind) assert(result>0);
+            else {
+                assert(result==0);
+                for(unsigned at=0;at<w->width*256;++at) assert(w->indices[at]==0);
+            }
+            ++checked;
+        }
+    /* The compact indexed canvas has no added area and keeps this same
+     * source rejection, including when the canvas owner is bound. */
+    w->width=320;w->raster_height=200;
+    wr_s16(WORKSPACES+6,120);wr_s16(WORKSPACES+8,0);wr_s16(WORKSPACES+10,100);
+    for(unsigned split=0;split<2;++split) {
+        gaddr stream=colours;native_canvas_bind(w);
+        assert((split?draw_split_square(&stream):draw_square_faces(&stream))==-1);
+        native_canvas_bind(NULL);
+        assert(stream==colours+(split?4:6));
+    }
+    w->raster_height=0;
+    printf("Square structures: %u boundary/near-plane command/aspect cases retain visible faces; original bitmap and compact-canvas rejection unchanged\n",checked);
+}
 static unsigned visibility_cache(NativePresentation *p,NativeFrontend *game,
     NativeFrontend *saved,NativeWidescreen *w,uint8_t *image,uint64_t time) {
     w->width=500;
@@ -215,7 +289,7 @@ int main(int argc,char **argv) {
     char error[256];assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
     native_extended_prepare(w);
     memcpy(before,g,sizeof *g);
-    amiga_runtime_memory_lock(1);synthetic(w);model_primitives(w);amiga_runtime_memory_lock(0);
+    amiga_runtime_memory_lock(1);synthetic(w);model_primitives(w);square_origins(w);amiga_runtime_memory_lock(0);
     memcpy(g,before,sizeof *g);
     g->presentation=p;g->flight_cadence.enabled=1;native_clock_set_source(NULL,NULL);
     native_frontend_start_demo(g);
