@@ -17,6 +17,9 @@ limit; browser execution alone does not establish new whole-game parity.
 - `main.c` retains the existing synchronous loop with Asyncify. Browser waits
   replace desktop presentation deadlines. The fixed 60 Hz service clock, 50 Hz
   original callbacks/PCM and calibrated flight cadence keep their owners.
+- Browser builds route plain Escape through the original modified-Escape
+  return command and display one Escape help line in the main menu. Desktop
+  key handling and the original two help lines stay unchanged.
 - `menu/files.c` notifies browser persistence only after the original save-file
   close succeeds. Both C1643A menu writes and postflight create/close use this
   boundary. Desktop return values and disk-overlay semantics remain unchanged.

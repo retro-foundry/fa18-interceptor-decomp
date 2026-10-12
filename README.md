@@ -60,8 +60,9 @@ CSS size and SDL backing-buffer size following the tab. F/A-18's existing
 widescreen renderer follows that canvas while retaining its original pixel
 aspect and fixed internal height. Browser animation frames pace presentation;
 the native fixed service, flight cadence and PAL audio clocks remain unchanged.
-F11, F12 or Alt+Enter toggles canvas fullscreen. Original keyboard and mouse
-input remain available. Audio starts from the **Start Game** button gesture.
+F11, F12 or Alt+Enter toggles canvas fullscreen. Browser play uses plain
+**Esc** to return from flight to the main menu; other keyboard and mouse input
+remains available. Audio starts from the **Start Game** button gesture.
 
 Completed in-game pilot saves store the exact original 78-byte `config` log
 in `localStorage` under `fa18-interceptor:pilot-config`. Opening the page restores

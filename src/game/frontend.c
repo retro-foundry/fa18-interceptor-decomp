@@ -68,10 +68,29 @@ static void graphics_draw(NativeFrontend *game) {
     graphics_text(game,16,165,"ESC ... RETURN TO MENU",0x555u);
 }
 static void graphics_menu_row(NativeFrontend *game) {
+#ifdef __EMSCRIPTEN__
+    if(!game->graphics_menu_chars) return;
+    /* Returning from flight can publish the menu before its source palette.
+     * Draw this host-only row once the menu colours are available. */
+    int orange=0,grey=0;
+    for(unsigned i=1;i<16;++i) {
+        orange|=game->palette[i]==0x961u;
+        grey|=game->palette[i]==0x555u;
+    }
+    if(!orange || !grey) return;
+#endif
     char visible[sizeof graphics_menu_label];
     memcpy(visible,graphics_menu_label,game->graphics_menu_chars);
     visible[game->graphics_menu_chars]=0;
     graphics_text(game,16,154,visible,0x961u);
+#ifdef __EMSCRIPTEN__
+    if(game->graphics_menu_chars==sizeof graphics_menu_label-1) {
+        /* Replace the two original help lines in the browser presentation.
+         * They remain in the source bitmap for desktop and original parity. */
+        memset(game->indices+165*320,0,19*320);
+        graphics_text(game,16,174,"ESC ... RETURNS YOU TO THIS MENU",0x555u);
+    }
+#endif
 }
 int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
     if(game->screen==NATIVE_MENU && (raw&0x7fu)==9) {

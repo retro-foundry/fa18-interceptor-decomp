@@ -75,6 +75,11 @@ CommandRequest select_keyboard_command(uint32_t raw,const CommandSelectionHooks 
     request.origin_mode=rd_u8(ORIGIN_ENABLE);
     observe(h,COMMAND_READ_ORIGIN,request.origin_mode,0);
     request.modifier=rd_u8(KEY_STATE);
+#ifdef __EMSCRIPTEN__
+    /* Browsers do not reliably deliver Shift+Escape. Let plain Escape take
+     * C1C224's existing return-to-menu branch in the web build. */
+    if((uint8_t)request.raw_event==0x45u) request.modifier=1;
+#endif
     observe(h,COMMAND_READ_MODIFIER,request.modifier,0);
     request.detail_state=rd_u8(ORIGIN_DETAIL_MODE);
     observe(h,COMMAND_READ_DETAIL,request.detail_state,0);

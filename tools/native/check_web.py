@@ -97,7 +97,7 @@ def main():
                 assert page.locator('#start').is_disabled()
             load_disk(drop=True)
             # Preserve native bounded diagnostics instead of adding game telemetry.
-            page.evaluate("Module.arguments.push('--demo', '--frames', '350', '--memory-report', '/data/memory.json')")
+            page.evaluate("Module.arguments.push('--demo', '--frames', '650', '--memory-report', '/data/memory.json')")
             page.locator('#start').click()
             page.wait_for_function("Module.SDL2.audioContext.state === 'running'")
             for width, height in [(1280, 800), (1200, 800), (1024, 768), (1680, 720),
@@ -117,11 +117,13 @@ def main():
             page.wait_for_function("document.fullscreenElement === null")
             page.wait_for_function("canvas.width === 1280 && canvas.height === 720")
             page.screenshot(path=str(output / 'flight.png'))
-            page.wait_for_function("Module.FS.analyzePath('/data/memory.json').exists", timeout=30000)
+            page.keyboard.press('Escape')
+            page.wait_for_function("Module.FS.analyzePath('/data/memory.json').exists", timeout=60000)
             memory = json.loads(page.evaluate("Module.FS.readFile('/data/memory.json', {encoding: 'utf8'})"))
             assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0, memory
             assert memory['sdl_gameplay_pool_requests'] == 0, memory
             assert stats[-1]['scene_frames'] > 0 and stats[-1]['audio_device'], stats
+            assert stats[-1]['screen'] == 'menu', stats[-1]
             assert stats[-1]['nonzero_sample_frames'] > 0 and stats[-1]['input_events'] > 0, stats
 
             # Start the original first-tour flow, enter a callsign with actual
@@ -157,7 +159,8 @@ def main():
             assert base64.b64decode(encoded) == bytes(saved)
             # The native graphics submenu writes through the runtime-safe file
             # path; the browser callback must persist that choice independently.
-            page.wait_for_timeout(2000)
+            page.wait_for_timeout(10000)
+            page.screenshot(path=str(output / 'menu.png'))
             page.keyboard.press('9')
             page.wait_for_timeout(200)
             page.keyboard.press('2')
