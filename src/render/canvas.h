@@ -17,6 +17,8 @@ struct NativeWidescreen;
 struct NativeWidescreen *native_canvas_bind(struct NativeWidescreen *wide);
 struct NativeWidescreen *native_canvas_current(void);
 int native_canvas_input(struct NativeWidescreen *wide,uint8_t *pixels);
+/* Map packets retain fractional projection until pixel-centre coverage. */
+int native_canvas_terrain_input(struct NativeWidescreen *wide,uint8_t *pixels);
 void native_canvas_polygon(void);
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy);
 int native_canvas_segment(const int16_t points[6],int clip);

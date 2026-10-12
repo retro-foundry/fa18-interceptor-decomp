@@ -24,6 +24,26 @@ static void synthetic(NativeWidescreen *w) {
     native_terrain_background(w);
     for(unsigned y=0;y<256;++y) for(unsigned x=0;x<500;++x)
         assert(w->terrain[y*500+x]==(y<145?5:4));
+    /* A water packet approaches the horizon from below at y=145.09.
+     * Rounding that edge to row 145 before the source's exclusive-top fill
+     * left a grass strip. Pixel-centre coverage includes that first sea row;
+     * moving the edge below its centre must still leave the row uncovered. */
+    static const int16_t water[4][3]={{-3000,-1,1000},{3000,-1,1000},
+        {3000,-1000,100},{-3000,-1000,100}};
+    wr_u16(CLIP_INPUT,0);wr_u16(CLIP_INPUT+2,4);
+    for(unsigned i=0;i<4;++i) for(unsigned k=0;k<3;++k)
+        wr_s16(CLIP_INPUT+4+6*i+2*k,water[i][k]);
+    wr_u8(LINE_PLANES,15);wr_s16(LINE_COLOUR,-1);
+    wr_u16(POLY_COMPLEMENT,0);wr_u16(POLY_MASK_BLIT,0);wr_u16(CURRENT_COLOUR,6);
+    native_terrain_polygon(w);
+    for(unsigned x=0;x<500;++x) assert(w->terrain[145*500+x]==6);
+    native_terrain_background(w);
+    wr_s16(CLIP_INPUT+6,-10);wr_s16(CLIP_INPUT+12,-10);
+    native_terrain_polygon(w);
+    for(unsigned x=0;x<500;++x) {
+        assert(w->terrain[145*500+x]==4);
+        assert(w->terrain[146*500+x]==6);
+    }
     /* A source polygon spanning both former horizontal joins and both
      * vertical joins. Projection extends beyond the host viewport. */
     static const int16_t quad[4][3]={{-400,-400,100},{400,-400,100},
@@ -82,6 +102,15 @@ static void model_primitives(NativeWidescreen *w) {
     wr_u16(POLY_MASK_BLIT,0);wr_u16(CURRENT_COLOUR,6);wr_u16(LINE_LAST_ROW,179);
     uint16_t carry=0;
     native_canvas_bind(w);
+    /* A wire edge spans the visible image even though both of its endpoints
+     * lie outside it. Near-depth rejection remains separate from coverage. */
+    static const int16_t crossing_line[]={-400,0,100,400,0,100};
+    wr_u16(CURRENT_COLOUR,7);wr_s16(LINE_COLOUR,-1);wr_u8(LINE_PLANES,15);
+    assert(native_canvas_segment(crossing_line,0));
+    for(unsigned x=0;x<500;++x) assert(w->indices[146*500+x]==7);
+    static const int16_t behind_line[]={-400,0,-100,400,0,-100};
+    assert(!native_canvas_segment(behind_line,0));
+    memset(w->indices,0,500*256);wr_u16(CURRENT_COLOUR,6);
     assert(clip_and_draw_polygon_retained(&carry));
     for(unsigned i=0;i<500*256;++i) assert(w->indices[i]==6);
     assert(native_canvas_current()==w);

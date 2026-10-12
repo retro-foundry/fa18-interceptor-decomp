@@ -39,7 +39,7 @@ void native_terrain_background(NativeWidescreen *w) {
 void native_terrain_polygon(NativeWidescreen *w) {
     const int previous=w->atmosphere.ground_mode;
     w->atmosphere.ground_mode=1;
-    native_canvas_input(w,native_canvas_materials(w));
+    native_canvas_terrain_input(w,native_canvas_materials(w));
     w->atmosphere.ground_mode=previous;
 }
 void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {

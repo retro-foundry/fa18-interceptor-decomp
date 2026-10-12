@@ -34,7 +34,7 @@ static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t c
     if(x<0 || x>=(int)w->width || y<0 || y>=(int)native_canvas_height(w)) return 0;
     colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);return 1;
 }
-static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
+static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
     int32_t minx=s->screen[0].x,maxx=minx,miny=s->screen[0].y,maxy=miny;
@@ -44,24 +44,27 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
         if(s->screen[i].y<miny) miny=s->screen[i].y;
         if(s->screen[i].y>maxy) maxy=s->screen[i].y;
     }
-    const int32_t height=maxy-miny,width=maxx-minx;
     /* prepare_polygon_to_row keeps distant/edge-on faces as lines or point pairs rather
      * than silently dropping a polygon whose projected area collapsed. */
-    if(!(height>2?width>1:height==2?width>2:0)) {
-        const int left=(int)(w->width-320)/2;
-        if(height>2 || (height<2 && width>1))
-            return canvas_line(w,pixels,minx-left,miny-NATIVE_VERTICAL_EXTRA,maxx-left,maxy-NATIVE_VERTICAL_EXTRA);
-        return canvas_plot(w,pixels,(width?maxx:minx)-left,miny+1-NATIVE_VERTICAL_EXTRA,
-            height==2 || width!=0,height==2?2:1);
+    if(!subpixel) {
+        const int32_t height=maxy-miny,width=maxx-minx;
+        if(!(height>2?width>1:height==2?width>2:0)) {
+            const int left=(int)(w->width-320)/2;
+            if(height>2 || (height<2 && width>1))
+                return canvas_line(w,pixels,minx-left,miny-NATIVE_VERTICAL_EXTRA,maxx-left,maxy-NATIVE_VERTICAL_EXTRA);
+            return canvas_plot(w,pixels,(width?maxx:minx)-left,miny+1-NATIVE_VERTICAL_EXTRA,
+                height==2 || width!=0,height==2?2:1);
+        }
     }
     for(unsigned i=0;i<16;++i) colours[i]=polygon_colour((uint8_t)i);
     for(int y=0;y<(int)native_canvas_height(w);++y) {
+        const int sample_y=subpixel?y*256+128:y;
         unsigned edges=0;
         NativeCanvasScreen a=s->screen[count-1];
         for(unsigned i=0;i<count;++i) {
             const NativeCanvasScreen b=s->screen[i];
-            if((y>a.y && y<=b.y)||(y>b.y && y<=a.y)) {
-                const int32_t x=(int32_t)(a.x+((int64_t)b.x-a.x)*(y-a.y)/((int64_t)b.y-a.y));
+            if((sample_y>a.y && sample_y<=b.y)||(sample_y>b.y && sample_y<=a.y)) {
+                const int32_t x=(int32_t)(a.x+((int64_t)b.x-a.x)*(sample_y-a.y)/((int64_t)b.y-a.y));
                 unsigned j=edges++;
                 while(j && s->intersections[j-1]>x) {s->intersections[j]=s->intersections[j-1];--j;}
                 s->intersections[j]=x;
@@ -69,8 +72,10 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
             a=b;
         }
         for(unsigned i=0;i+1<edges;i+=2) {
-            const int first=s->intersections[i]<0?0:s->intersections[i];
-            const int last=s->intersections[i+1]>=(int)w->width?(int)w->width-1:s->intersections[i+1];
+            int first=subpixel?(s->intersections[i]+127)>>8:s->intersections[i];
+            int last=subpixel?(s->intersections[i+1]-128)>>8:s->intersections[i+1];
+            if(first<0) first=0;
+            if(last>=(int)w->width) last=(int)w->width-1;
             for(int x=first;x<=last;++x) {colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);drawn=1;}
         }
     }
@@ -82,7 +87,7 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
         (int32_t)(a.y+((int64_t)b.y-a.y)*factor/denominator),1};
     return p;
 }
-int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
+static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
     const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
     if(count<3) return 0;
@@ -112,12 +117,25 @@ int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
     }
     if(size<3) return 0;
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
+    /* Terrain meets the analytic horizon between pixel centres. Rounding
+     * its distant vertices to complete rows before filling leaves intermittent
+     * grass strips in water. Keep eight fractional bits through scan conversion;
+     * model faces retain the source's integer/collapsed-face raster policy. */
+    const int scale=subpixel?256:1;
     for(unsigned i=0;i<size;++i) {
-        s->screen[i].x=cx-160*s->clipped[i].x/s->clipped[i].z;
-        s->screen[i].y=cy-90*s->clipped[i].y/s->clipped[i].z;
+        /* Near clipping keeps each coordinate within its signed input word.
+         * Even the 160*256 numerator fits int32_t, including depth one. */
+        s->screen[i].x=cx*scale-160*scale*s->clipped[i].x/s->clipped[i].z;
+        s->screen[i].y=cy*scale-90*scale*s->clipped[i].y/s->clipped[i].z;
     }
     ++w->polygons;
-    return fill(w,pixels,size);
+    return fill(w,pixels,size,subpixel);
+}
+int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
+    return canvas_input(w,pixels,0);
+}
+int native_canvas_terrain_input(NativeWidescreen *w,uint8_t *pixels) {
+    return canvas_input(w,pixels,1);
 }
 void native_canvas_polygon(void) {
     const unsigned count=rd_u16(POLY_VERTICES);
@@ -129,7 +147,7 @@ void native_canvas_polygon(void) {
         active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
     }
     ++active->polygons;
-    fill(active,native_canvas_pixels(active),count);
+    fill(active,native_canvas_pixels(active),count,0);
 }
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
     if(z<=0) return 0;
@@ -176,9 +194,10 @@ int native_canvas_line(int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
 int native_canvas_segment(const int16_t points[6],int clip) {
     NativeCanvasPoint a={points[0],points[1],points[2]},b={points[3],points[4],points[5]};
     if(!clip) {
-        int16_t sx,sy;
-        if(!native_canvas_project((int16_t)a.x,(int16_t)a.y,(int16_t)a.z,89,&sx,&sy) ||
-           !native_canvas_project((int16_t)b.x,(int16_t)b.y,(int16_t)b.z,89,&sx,&sy)) return 0;
+        /* Positive-depth segments may cross the image with one or both
+         * endpoints outside it. The line raster clips coverage to the canvas;
+         * endpoint visibility must not discard an otherwise visible edge. */
+        if(a.z<=0 || b.z<=0) return 0;
     } else {
         if(a.z<=0 && b.z<=0) return 0;
         if(a.z<=0) a=crossing(a,b);

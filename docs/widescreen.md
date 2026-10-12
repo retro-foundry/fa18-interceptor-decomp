@@ -758,3 +758,46 @@ extended image. All gameplay heap violations, SDL pool requests and SDL failures
 remain zero. Presentation/widescreen storage stays at 5,089,736/2,049,112 bytes.
 The reports, original bitmap comparisons and compressed RAM remain in
 `build/building-evidence/production/`.
+
+## Takeoff terrain edges and line coverage
+
+The 2026-10-12 desktop investigation reproduced a brief grass-coloured band at
+the sea/horizon during the demo takeoff. Map vertices were rounded to integer
+rows before the raster's exclusive-top scan conversion, leaving uncovered
+background pixels. Terrain packets now retain eight fractional projection bits
+and sample pixel centres. Model faces and grid primitives keep their existing
+integer and collapsed-face rules. Projection still uses bounded 32-bit integer
+numerators, existing scratch storage and no gameplay allocation.
+
+Positive-depth projected segments also used to reject the whole edge when an
+endpoint was outside the canvas. They now let the bounded line raster select
+visible coverage. Segments behind the camera still reject. This corrects line
+coverage at viewport edges; it is not proof that whole-building popping is fixed.
+
+The seam regression checks a water edge above and below a pixel centre, a line
+crossing the viewport with both endpoints outside, and behind-camera rejection.
+The preceding renderer fails the new first-sea-row assertion. Focused desktop
+Release checks cover seams, building visibility, temporal scenery and missile
+births; Debug also checks seams. Shared-image comparisons across four widths and
+live-state/clock/heap isolation remain part of those checks.
+
+The city-flyby investigation separately compared 3,168 images at fixed camera
+poses under four source clock phases. Only the outer columns of the 500-pixel
+canvas were checked for phase differences. This is a self-consistency check,
+not an original widescreen reference or acceptance of moving scenery.
+Tracing the disk model streams at width 1002 also found actual distance-cutoff
+transitions: the entry at `C3623E`, placement key `003A4345`, produces no pixels
+at range 513 and a 16-pixel edge at range 511 during PAL tick 6947's interpolation
+interval. Its selected stream word changes from `FFFF` to `21C8`. The source
+cutoff is retained. This identifies one appearance transition, not every reported
+building or the cause of an entire land frame. Whole-building pop-in and the
+reported full-frame takeoff flash remain unqualified. Diagnostic probes, traces,
+compressed takeoff images and the failing raster assertion are kept in ignored
+`build/render-investigation/`.
+
+The subsequent production desktop comparison runs the calibrated demo through
+PAL tick 11500 at 60 Hz and 16:9. Before/after complete game RAM, original bitmap
+and all reported counters agree; the extended image changes. Both memory reports
+record zero gameplay heap violations. The desktop launch executable is rebuilt.
+This comparison checks preservation of the existing native baseline, not new
+original-emulator parity. No full suite or new original-emulator capture was run.
