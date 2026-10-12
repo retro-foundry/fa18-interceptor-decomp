@@ -217,7 +217,8 @@ def main():
         'this directory already mounted as FA18:. The original profile stays\n'
         'unchanged. Open a Workbench Shell and Execute either start script.\n\n'
         'Ctrl-C exits; original Shift-Esc/menu controls remain.\n'
-        'Saves and fa18-rtg.log stay here.\n'
+        'Saves and fa18-rtg.log stay here.\n\n'
+        'Project support: https://www.patreon.com/c/retrofoundry\n'
         , encoding='ascii')
     report = {'target': 'm68k-amigaos-68020-softfloat-rtg', 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),

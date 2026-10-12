@@ -37,6 +37,9 @@ resources allocated before gameplay. The demo keeps its normal flight cadence.
 
 ## Amiga RTG build
 
+See [README-AMIGA.md](README-AMIGA.md) for requirements, preparing a supported
+game ADF, building, Workbench/WinUAE setup and controls.
+
 The AmigaOS backend runs the same native game core on a 68020 or faster CPU,
 with Picasso96/CyberGraphX graphics and ordinary four-channel Paula audio via
 `audio.device`. No FPU or AHI is required. Flight and rendering use integers
