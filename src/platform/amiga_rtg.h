@@ -24,8 +24,8 @@ typedef struct {
     struct IOAudio *control,*request[4][2],*update[4];
     uint8_t *chip_pool;
     uint32_t hashes[4][2],lengths[4][2];
-    unsigned next[4],last[4],submissions;
-    int opened,sent[4][2],update_sent[4],has_last[4],failed;
+    unsigned next[4],last[4],period[4],volume[4],submissions;
+    int opened,sent[4][2],update_sent[4],has_last[4],output_valid[4],failed;
 } NativeAmigaAudio;
 int native_amiga_video_open(NativeAmigaVideo *video,char *error,size_t capacity);
 int native_amiga_video_events(NativeAmigaVideo *video,NativeFrontend *game);

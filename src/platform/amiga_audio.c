@@ -56,7 +56,7 @@ static void update_cancel(NativeAmigaAudio *a,unsigned channel) {
 static void flush(NativeAmigaAudio *a,unsigned channel) {
     if(!command(a,1u<<channel,CMD_FLUSH,0,0,0)) a->failed=1;
     for(unsigned i=0;i<2;++i) if(!reap(a,channel,i)) a->failed=1;
-    a->has_last[channel]=0;a->next[channel]=0;
+    a->has_last[channel]=0;a->output_valid[channel]=0;a->next[channel]=0;
 }
 int native_amiga_audio_open(NativeAmigaAudio *a,char *error,size_t capacity) {
     a->port=CreateMsgPort();
@@ -95,12 +95,16 @@ int native_amiga_audio_open(NativeAmigaAudio *a,char *error,size_t capacity) {
 int native_amiga_audio_update(NativeAmigaAudio *a,const NativeAudio *voices) {
     for(unsigned c=0;c<4;++c) {
         if(!update_ready(a,c)) continue;
+        if(!a->has_last[c]) continue;
+        const unsigned period=(uint16_t)voices->channels[c].period;
         const unsigned volume=(uint16_t)voices->channels[c].volume;
+        const unsigned clipped=volume&64u?64u:volume&63u;
+        if(a->output_valid[c] && a->period[c]==period && a->volume[c]==clipped) continue;
         struct IOAudio *r=a->update[c];
         r->ioa_Request.io_Command=ADCMD_PERVOL;r->ioa_Request.io_Flags=0;
-        r->ioa_Period=(uint16_t)voices->channels[c].period;
-        r->ioa_Volume=volume&64u?64u:volume&63u;
+        r->ioa_Period=period;r->ioa_Volume=clipped;
         SendIO((struct IORequest *)r);a->update_sent[c]=1;
+        a->period[c]=period;a->volume[c]=clipped;a->output_valid[c]=1;
     }
     return !a->failed;
 }
