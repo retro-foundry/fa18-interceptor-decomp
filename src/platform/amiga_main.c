@@ -149,9 +149,13 @@ int main(int argc,char **argv) {
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;
         uint64_t now=native_amiga_clock_now();fa18_fixed_step_advance(&step,now);
-        while(step.pending && (!frames || app.game->ticks<frames)) if(fa18_fixed_step_take(&step)) {
-            if(!pal_tick(sound)) {log_message("Paula I/O or project allocation guard failed\n");goto done;}
-        }
+        /* Retain service debt, but return to Intuition after a bounded catch-up
+         * slice. An unbounded loop can monopolise the task after a debugger,
+         * disk or RTG stall, making an otherwise static title unresponsive. */
+        for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service)
+            if(fa18_fixed_step_take(&step)) {
+                if(!pal_tick(sound)) {log_message("Paula I/O or project allocation guard failed\n");goto done;}
+            }
         now=native_amiga_clock_now();
         if(now>=images.deadline) {
             const uint64_t time_us=step.steps*1000000/60+step.remainder*1000000/step.frequency/60;
@@ -177,8 +181,10 @@ int main(int argc,char **argv) {
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
         }
         if(amiga_runtime_memory_violations()) {log_message("Gameplay allocation guard failed\n");goto done;}
+        /* Paula replies are reaped by its PAL owner. Waiting on its port here
+         * wakes this task without consuming the reply and defeats the timer
+         * yield. Intuition and Ctrl-C are the interactive wake sources. */
         uint32_t signals=1UL<<app.video.window->UserPort->mp_SigBit;
-        if(sound) signals|=1UL<<app.audio.port->mp_SigBit;
         /* Yield only until the next image deadline when it is nearer than
          * the input/service poll interval. A fixed 2 ms wait otherwise adds
          * avoidable missed images to a fog frame already near 16.7 ms. */

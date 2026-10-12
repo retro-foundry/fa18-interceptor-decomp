@@ -21,11 +21,11 @@ typedef struct {
 enum { NATIVE_AMIGA_AUDIO_RATE=48000,NATIVE_AMIGA_AUDIO_FRAMES=960 };
 typedef struct {
     struct MsgPort *port;
-    struct IOAudio *control,*request[4][2];
+    struct IOAudio *control,*request[4][2],*update[4];
     uint8_t *chip_pool;
     uint32_t hashes[4][2],lengths[4][2];
     unsigned next[4],last[4],submissions;
-    int opened,sent[4][2],has_last[4],failed;
+    int opened,sent[4][2],update_sent[4],has_last[4],failed;
 } NativeAmigaAudio;
 int native_amiga_video_open(NativeAmigaVideo *video,char *error,size_t capacity);
 int native_amiga_video_events(NativeAmigaVideo *video,NativeFrontend *game);

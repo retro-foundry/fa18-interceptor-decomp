@@ -26,6 +26,33 @@ static int reap(NativeAmigaAudio *a,unsigned channel,unsigned slot) {
     a->sent[channel][slot]=0;
     return error==0 || error==IOERR_ABORTED;
 }
+/* The game task must never wait for a waveform to finish: title/menu input
+ * and Intuition stay responsive while Paula repeats the current buffer.
+ * Flush/close use reap() after cancelling their requests; replacement uses
+ * this completion probe and only reuses a buffer once audio.device has replied. */
+static int reap_ready(NativeAmigaAudio *a,unsigned channel,unsigned slot) {
+    if(!a->sent[channel][slot]) return 1;
+    if(!CheckIO((struct IORequest *)a->request[channel][slot])) return 0;
+    if(reap(a,channel,slot)) return 1;
+    a->failed=1;return 0;
+}
+static int update_ready(NativeAmigaAudio *a,unsigned channel) {
+    if(!a->update_sent[channel]) return 1;
+    struct IOAudio *r=a->update[channel];
+    if(!CheckIO((struct IORequest *)r)) return 0;
+    const BYTE error=WaitIO((struct IORequest *)r);
+    a->update_sent[channel]=0;
+    if(error==0 || error==IOERR_ABORTED) return 1;
+    a->failed=1;return 0;
+}
+static void update_cancel(NativeAmigaAudio *a,unsigned channel) {
+    if(!a->update_sent[channel]) return;
+    struct IOAudio *r=a->update[channel];
+    if(!CheckIO((struct IORequest *)r)) AbortIO((struct IORequest *)r);
+    const BYTE error=WaitIO((struct IORequest *)r);
+    if(error!=0 && error!=IOERR_ABORTED) a->failed=1;
+    a->update_sent[channel]=0;
+}
 static void flush(NativeAmigaAudio *a,unsigned channel) {
     if(!command(a,1u<<channel,CMD_FLUSH,0,0,0)) a->failed=1;
     for(unsigned i=0;i<2;++i) if(!reap(a,channel,i)) a->failed=1;
@@ -55,13 +82,25 @@ int native_amiga_audio_open(NativeAmigaAudio *a,char *error,size_t capacity) {
         r->ioa_Request.io_Unit=(struct Unit *)(ULONG)(1u<<c);
         r->ioa_AllocKey=a->control->ioa_AllocKey;
     }
+    for(unsigned c=0;c<4;++c) {
+        struct IOAudio *r=(struct IOAudio *)CreateIORequest(a->port,sizeof(struct IOAudio));
+        a->update[c]=r;
+        if(!r) {snprintf(error,capacity,"Cannot allocate Paula control request");return 0;}
+        r->ioa_Request.io_Device=a->control->ioa_Request.io_Device;
+        r->ioa_Request.io_Unit=(struct Unit *)(ULONG)(1u<<c);
+        r->ioa_AllocKey=a->control->ioa_AllocKey;
+    }
     return 1;
 }
 int native_amiga_audio_update(NativeAmigaAudio *a,const NativeAudio *voices) {
     for(unsigned c=0;c<4;++c) {
+        if(!update_ready(a,c)) continue;
         const unsigned volume=(uint16_t)voices->channels[c].volume;
-        if(!command(a,1u<<c,ADCMD_PERVOL,0,(uint16_t)voices->channels[c].period,
-            volume&64u?64u:volume&63u)) a->failed=1;
+        struct IOAudio *r=a->update[c];
+        r->ioa_Request.io_Command=ADCMD_PERVOL;r->ioa_Request.io_Flags=0;
+        r->ioa_Period=(uint16_t)voices->channels[c].period;
+        r->ioa_Volume=volume&64u?64u:volume&63u;
+        SendIO((struct IORequest *)r);a->update_sent[c]=1;
     }
     return !a->failed;
 }
@@ -78,7 +117,7 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
      * period/volume publications still reach Paula every PAL tick. */
     if(a->has_last[c] && a->lengths[c][previous]==bytes && a->hashes[c][previous]==hash &&
         !memcmp(buffer(a,c,previous),event->buffer.data,bytes)) return;
-    if(!reap(a,c,slot)) {a->failed=1;return;}
+    if(!reap_ready(a,c,slot)) return;
     memcpy(buffer(a,c,slot),event->buffer.data,bytes);
     struct IOAudio *r=a->request[c][slot];
     r->ioa_Request.io_Command=CMD_WRITE;r->ioa_Request.io_Flags=ADIOF_PERVOL;
@@ -94,12 +133,14 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
 }
 void native_amiga_audio_close(NativeAmigaAudio *a) {
     if(a->opened) {
+        for(unsigned c=0;c<4;++c) update_cancel(a,c);
         for(unsigned c=0;c<4;++c) flush(a,c);
         a->control->ioa_Request.io_Unit=(struct Unit *)15;
         CloseDevice((struct IORequest *)a->control);
     }
     for(unsigned c=0;c<4;++c) for(unsigned i=0;i<2;++i)
         if(a->request[c][i]) DeleteIORequest((struct IORequest *)a->request[c][i]);
+    for(unsigned c=0;c<4;++c) if(a->update[c]) DeleteIORequest((struct IORequest *)a->update[c]);
     if(a->control) DeleteIORequest((struct IORequest *)a->control);
     if(a->chip_pool) FreeVec(a->chip_pool);
     if(a->port) DeleteMsgPort(a->port);
