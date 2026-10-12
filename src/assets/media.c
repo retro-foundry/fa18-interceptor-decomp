@@ -21,8 +21,12 @@ void fa18_media_inspect(const AmigaOfs *disk,const void *executable,size_t size,
     memset(info,0,sizeof *info); info->ofs=1; info->version="unlisted disk image";
     amiga_sha256_hex(disk->image,disk->size,info->disk_sha256);
     if (executable) amiga_sha256_hex(executable,size,info->executable_sha256);
+    /* The original release and A-Ha release have identical game resources.
+     * Their executables differ only at the security call and prompt text;
+     * the native frontend follows its own existing clearance flow. */
     info->supported=executable && size==331232 &&
-        !strcmp(info->executable_sha256,"d7301e20958548f9b5f1ba744f8ff91fef476306c220eb886e7c90bac2802ffa");
+        (!strcmp(info->executable_sha256,"d7301e20958548f9b5f1ba744f8ff91fef476306c220eb886e7c90bac2802ffa") ||
+         !strcmp(info->executable_sha256,"6615cc0f124da8479917e862450cc3adf61ead68594bb6496060e539e4421d68"));
     for (size_t i=0;i<sizeof versions/sizeof versions[0];++i)
         if (!strcmp(info->disk_sha256,versions[i].sha256)) { info->version=versions[i].name; break; }
 }

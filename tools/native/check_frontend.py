@@ -27,13 +27,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runner", type=Path, default=ROOT / "build/native/fa18_native.exe")
     parser.add_argument("--map", type=Path, default=ROOT / "build/native-cmake/native/fa18_native.map")
+    parser.add_argument("--adf", type=Path, default=ROOT / "local/media/fa18.adf")
     args = parser.parse_args()
     runner = args.runner.resolve()
     link_map = args.map.read_text(errors="replace")
     assert not re.search(r"m68ki?_|fa18_(?:bus_|machine_|recomp_)|glue_|custom_write|wait_blitter", link_map), "emulation symbol in native link"
     for symbol in ("native_frontend_tick", "advance_main_loop_message_sequence", "plot_glyph8", "queue_top_level_menu_messages"):
         assert symbol in link_map, symbol
-    adf = ROOT / "local/media/fa18.adf"
+    adf = args.adf.resolve()
     original_digest = digest(adf.read_bytes())
     with tempfile.TemporaryDirectory(prefix="native-frontend-", dir=ROOT / "build") as temporary:
         work = Path(temporary)

@@ -11,6 +11,9 @@ fetched at configure time unless an explicit local SDL source is supplied.
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
 ignored by Git; the disk is not distributed in this repository.
+The original `FA-18 Interceptor (1988)(Electronic Arts).adf` is supported,
+along with the A-Ha, `[cr]` and `[cr][a]` images whose executable and game
+resources have been checked. Other disk versions still need verification.
 
 Build and launch from the repository root:
 
