@@ -156,6 +156,7 @@ unsigned native_menu_raw_key(int key,int down) {
 void native_menu_key(NativeFrontend *game,int key,int down) {
     unsigned raw=native_menu_raw_key(key,down);
     if(raw==0xff) return;
+    if(native_frontend_graphics_key(game,(uint8_t)raw)) return;
     CommandRequest request=select_keyboard_command(raw,NULL);
     uint32_t event=request.raw_event;
     if(is_indexed_command(request.action)) {
@@ -331,7 +332,9 @@ static void dispatch(NativeFrontend *game,uint8_t raw,int pending) {
                 NATIVE_INPUT_RETURN_COMMAND_SELECTION};
     } else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
-void native_menu_dispatch_raw(NativeFrontend *game,uint8_t raw) { dispatch(game,raw,0); }
+void native_menu_dispatch_raw(NativeFrontend *game,uint8_t raw) {
+    if(!native_frontend_graphics_key(game,raw)) dispatch(game,raw,0);
+}
 void native_menu_dispatch_pending(NativeFrontend *game) { dispatch(game,0,1); }
 typedef struct { NativeFrontend *game; gaddr field; unsigned offset,width; } MenuContext;
 static void observe(void *context,enum MenuTransitionPhase phase,uint32_t value,uint32_t extra,gaddr address) {

@@ -1,7 +1,8 @@
 """Exercise native intro/menu, editing/saving, presentation and omission build.
 
-Settled pixel digests come from original-source OFF ADF runs, 2026-10-06:
-splash frame 1000; menu 3000 after Space at 1800.
+The splash digest comes from original-source OFF ADF runs, 2026-10-06.
+The native menu digest includes the requested graphics-options row; the
+original-source menu digest is retained below as parity provenance.
 The native title now waits for a key as requested, including a long idle hold.
 These are static-screen checks, not a claim about frame timing/fade parity.
 Localized menu fixtures can be supplied separately; they are not original-run
@@ -17,9 +18,10 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+SOURCE_MENU = "6d32c81d93af3cbdaf91a36dac49b31bbaacc5e0d86ecc19784891b30c9497c7"
 SCREENS = {
     "splash": "b7fdc5a1957229042f733eb1030332145cb7ef7cfa5d7eed91af4a2e506d1e2e",
-    "menu": "6d32c81d93af3cbdaf91a36dac49b31bbaacc5e0d86ecc19784891b30c9497c7",
+    "menu": "2bcf55928b07a6470ad57f2b3363617227111b44f5976637ffaf7d50b1877ab8",
 }
 
 def digest(data):
@@ -76,8 +78,12 @@ def main():
         for screen, frames, events in (("splash", 1, None), ("splash", 9000, None), ("menu", 4000, acknowledge)):
             stats, pixels = run(screen, frames, events=events)
             assert stats["screen"] == screen and pixels == screens[screen], (screen, stats, pixels)
-            source = "localized native" if screen == "menu" and args.menu_sha256 != SCREENS["menu"] else "original-source"
+            source = "original-source" if screen == "splash" else "native graphics-options" if args.menu_sha256 == SCREENS["menu"] else "localized native"
             print(f"{screen}: {source} settled pixels match")
+        if args.menu_sha256 == SCREENS["menu"]:
+            original = bytearray((work / "menu.ppm").read_bytes()[len(b"P6\n320 256\n255\n"):])
+            original[154*320*3:161*320*3] = bytes(7*320*3)
+            assert digest(original) == SOURCE_MENU, "graphics row changed original menu pixels"
         shift = replay("shift-acknowledge", [(1800, 304)])
         stats, pixels = run("shift-menu", 4000, events=shift)
         assert stats["screen"] == "menu" and pixels == screens["menu"]

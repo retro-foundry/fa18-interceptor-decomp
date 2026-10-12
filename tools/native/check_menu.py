@@ -1,7 +1,8 @@
 """Exercise connected native menu selection, mission gates and pilot-log controls.
 
 Settled RGB digests: source OFF ADF, Space 1800, digit 3000; mode banners
-frame 3010, missions/log frame 3300. No full gameplay replay or timing claim.
+frame 3010, missions/log frame 3300. The menu digest includes the requested
+native graphics-options row. No full gameplay replay or timing claim.
 """
 import argparse
 import hashlib
@@ -21,7 +22,7 @@ PIXELS = {
     6: "17257c880c09f3b0b91d89853f3831857ae4fe354d1110dab3f867c2fc5c66c1",
     8: "fd8106dcfd44193f9091039faa0051417c46eecf13749101831bde510bf0a28f",
 }
-MENU = "6d32c81d93af3cbdaf91a36dac49b31bbaacc5e0d86ecc19784891b30c9497c7"
+MENU = "2bcf55928b07a6470ad57f2b3363617227111b44f5976637ffaf7d50b1877ab8"
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -76,6 +77,15 @@ def main():
                 key(3000, 48 + digit) + key(5000, 27))
             assert stats["screen"] == "menu" and pixels == MENU, (digit, stats, pixels)
         print("Missions/log: source pixels and Escape -> main menu match", flush=True)
+        for key_value, choice in ((49, b"0"), (50, b"1")):
+            stats, _, save = run(f"graphics-{choice.decode()}", 3400,
+                                 key(3000, 57) + key(3100, key_value))
+            assert stats["screen"] == "graphics-options" and stats["mode"] == 0, stats
+            assert (save / "graphics").read_bytes() == choice
+        stats, pixels, save = run("graphics-return", 4000,
+                                  key(3000, 57) + key(3100, 50) + key(3200, 27))
+        assert stats["screen"] == "menu" and pixels == MENU and (save / "graphics").read_bytes() == b"1"
+        print("Graphics option: fog off/on persist, and Escape restores the full menu", flush=True)
         for number in range(4):
             stats, _, _ = run(f"mission-f{number + 1}", 4900,
                 key(3000, 54) + key(4500, 282 + number))

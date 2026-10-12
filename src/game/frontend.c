@@ -24,6 +24,9 @@
 #include "render/presentation.h"
 #include "assets/placement.h"
 #include "assets/media.h"
+#ifdef __EMSCRIPTEN__
+#include "platform/browser.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -38,6 +41,61 @@
 /* Keep the original immutable image hunk at $012988 outside display pages. */
 enum { PLANE_TABLE=0x1000,PLAYER_LOG=0x2000,PLANE_FIRST=0x34000,PLANE_SECOND=0x40000,PLANE_BYTES=40*200 };
 static int fail(char *error,size_t cap,const char *why) { if(cap) snprintf(error,cap,"Native startup: %s",why); return 0; }
+static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint16_t rgb) {
+    uint8_t colour=0;
+    for(unsigned i=1;i<16;++i) if(game->palette[i]==rgb) { colour=(uint8_t)i;break; }
+    if(!colour) { fprintf(stderr,"Graphics menu colour %03X is absent from the original palette\n",rgb);abort(); }
+    const gaddr font=0xc3d8fcu;
+    for(;*text;++text,x+=7) {
+        const unsigned ch=(unsigned char)*text;
+        if(ch<32 || ch>126) abort();
+        const gaddr glyph=font+(gaddr)(int32_t)rd_s16(font+2*(ch-32));
+        for(int row=0;row<7;++row) {
+            const uint8_t bits=rd_u8(glyph+row);
+            for(int bit=0;bit<7;++bit)
+                if((bits&(0x80u>>bit)) && x+bit<320 && y+row<200)
+                    game->indices[(y+row)*320+x+bit]=colour;
+        }
+    }
+}
+static void graphics_draw(NativeFrontend *game) {
+    memset(game->indices,0,sizeof game->indices);
+    graphics_text(game,16,27,"GRAPHICS OPTIONS",0x55bu);
+    graphics_text(game,16,61,"1 ... FOG OFF",0x282u);
+    graphics_text(game,16,78,"2 ... FOG ON",0x282u);
+    graphics_text(game,16,112,game->fog_enabled?"CURRENT: FOG ON":"CURRENT: FOG OFF",0x961u);
+    graphics_text(game,16,165,"ESC ... RETURN TO MENU",0x555u);
+}
+static void graphics_menu_row(NativeFrontend *game) {
+    graphics_text(game,16,154,"9 ... GRAPHICS OPTIONS",0x961u);
+}
+int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
+    if(game->screen==NATIVE_MENU && (raw&0x7fu)==9) {
+        if(!(raw&0x80u)) {
+            native_frontend_clear_text();reset_message_sequence();
+            game->screen=NATIVE_GRAPHICS_OPTIONS;game->screen_ticks=0;
+            if(game->presentation) native_presentation_new_screen(game->presentation);
+            graphics_draw(game);
+        }
+        return 1;
+    }
+    if(game->screen!=NATIVE_GRAPHICS_OPTIONS) return 0;
+    if(raw&0x80u) return 1;
+    if(raw==0x45u || raw==0x44u) native_frontend_start_menu(game);
+    else if(raw==1u || raw==2u) {
+        const int enabled=raw==2u;
+        const char value=enabled?'1':'0';
+        if(!amiga_host_write_file(game->graphics_path,&value,1,NULL,0)) {
+            fprintf(stderr,"Cannot save graphics setting: %s\n",game->graphics_path);abort();
+        }
+        game->fog_enabled=enabled;
+#ifdef __EMSCRIPTEN__
+        native_browser_sync_saves();
+#endif
+        graphics_draw(game);
+    }
+    return 1;
+}
 static const int8_t *sample_buffer(void *context,gaddr address,uint32_t bytes) {
     return (const int8_t *)native_storage_span(context,address,bytes);
 }
@@ -115,7 +173,15 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     native_clock_set(0);
     if(!save_dir || !*save_dir || snprintf(game->config_path,sizeof game->config_path,"%s/config",save_dir)>=(int)sizeof game->config_path)
         return fail(error,cap,"invalid save directory");
+    if(snprintf(game->graphics_path,sizeof game->graphics_path,"%s/graphics",save_dir)>=(int)sizeof game->graphics_path)
+        return fail(error,cap,"invalid graphics save path");
     if(make_directory(save_dir) && errno!=EEXIST) return fail(error,cap,"cannot create save directory");
+    FILE *graphics=fopen(game->graphics_path,"rb");
+    if(graphics) {
+        const int choice=fgetc(graphics),end=fgetc(graphics),closed=fclose(graphics);
+        if((choice!='0' && choice!='1') || end!=EOF || closed) return fail(error,cap,"invalid saved graphics setting");
+        game->fog_enabled=choice=='1';
+    } else if(errno!=ENOENT) return fail(error,cap,"cannot read saved graphics setting");
     if(!amiga_ofs_open(&disk,path)) return fail(error,cap,"cannot open OFS ADF");
     exe=fa18_media_read_executable(&disk,&size); fa18_media_inspect(&disk,exe,size,&media);
     if(!media.supported) { fail(error,cap,"unsupported executable or damaged game resources"); goto done; }
@@ -204,7 +270,7 @@ void native_frontend_button(NativeFrontend *game,unsigned button,int down) {
     else game->mouse_buttons&=(uint16_t)~mask;
 }
 const char *native_frontend_screen(const NativeFrontend *game) {
-    static const char *names[]={"splash","credits","enlistment","callsign","menu","mode-intro","missions","pilot-log","scene-setup"}; return names[game->screen];
+    static const char *names[]={"splash","credits","enlistment","callsign","menu","mode-intro","missions","pilot-log","scene-setup","graphics-options"}; return names[game->screen];
 }
 void native_frontend_key(NativeFrontend *game,int key) {
     native_storage_bind(&game->storage);
@@ -227,7 +293,9 @@ void native_frontend_key(NativeFrontend *game,int key) {
             unsigned at=(rd_u8(0xc457f8u)+rd_u8(0xc457f9u))%10;
             wr_u8(0xc457e1u+at,(uint8_t)event); wr_u8(0xc457f9u,(uint8_t)(rd_u8(0xc457f9u)+1));
         }
-    } else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
+    } else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
+        native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,1));
+    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
         || game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
         native_menu_key(game,key,1);
 }
@@ -246,6 +314,8 @@ void native_frontend_event(NativeFrontend *game,int key,int down) {
         native_input_enqueue(game,key,down);return;
     }
     if(down) native_frontend_key(game,key);
+    else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
+        native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,0));
     else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
         || game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
         native_menu_key(game,key,0);
@@ -255,7 +325,7 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
     raw=(uint8_t)((raw&0x7f)|(down?0:0x80));
     if(game->menu_setup.pending) { native_input_enqueue_raw(game,raw);return; }
     if(native_flight_enabled(game)) native_input_enqueue_raw(game,raw);
-    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG)
+    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG || game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_menu_dispatch_raw(game,raw);
     else { fprintf(stderr,"native raw replay event outside connected menu/flight screen: %u\n",game->screen);abort(); }
 }
@@ -291,6 +361,7 @@ void native_frontend_tick(NativeFrontend *game) {
     /* Keyboard events received during C0E78A wait for the next source input
      * poll. Menu publication must not overwrite a selection made mid-pause. */
     if(game->input_count && !native_flight_enabled(game)) native_input_process(game);
+    if(game->screen==NATIVE_GRAPHICS_OPTIONS) {graphics_draw(game);return;}
     MainControlHooks hooks={0}; hooks.context=game; hooks.consume_values=child;
     const int flight=native_flight_enabled(game);
     if(!flight) game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
@@ -323,4 +394,5 @@ void native_frontend_tick(NativeFrontend *game) {
                             0,game->frame_context);
     if(game->display_drawing && complete) native_display_finish_frame(game);
     native_display_read_pixels(game);
+    if(game->screen==NATIVE_MENU) graphics_menu_row(game);
 }

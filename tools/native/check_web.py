@@ -155,9 +155,20 @@ def main():
             # no manual persistence call may conceal a missing save hook.
             encoded = page.evaluate("localStorage.getItem('fa18-interceptor:pilot-config')")
             assert base64.b64decode(encoded) == bytes(saved)
+            # The native graphics submenu writes through the runtime-safe file
+            # path; the browser callback must persist that choice independently.
+            page.wait_for_timeout(2000)
+            page.keyboard.press('9')
+            page.wait_for_timeout(200)
+            page.keyboard.press('2')
+            page.wait_for_function("localStorage.getItem('fa18-interceptor:graphics') === '1'", timeout=10000)
+            assert page.evaluate("Module.FS.readFile('/save/graphics', {encoding: 'utf8'})") == '1'
+            page.screenshot(path=str(output / 'graphics.png'))
+            page.keyboard.press('Escape')
             page.reload()
             ready()
             assert page.evaluate("Array.from(Module.FS.readFile('/save/config'))") == saved
+            assert page.evaluate("Module.FS.readFile('/save/graphics', {encoding: 'utf8'})") == '1'
             assert not page.evaluate("Module.FS.analyzePath('/data/fa18.adf').exists")
             page.evaluate("localStorage.setItem('fa18-interceptor:pilot-config', btoa('damaged'))")
             page.reload()
@@ -170,6 +181,7 @@ def main():
                 'pilot_save_bytes': len(saved),
                 'pilot_save_sha256': hashlib.sha256(bytes(saved)).hexdigest(),
                 'storage': 'localStorage', 'reload_exact': True,
+                'fog_reloaded': True,
                 'runtime_errors': errors,
             }, indent=2) + '\n')
             browser.close()
@@ -187,7 +199,7 @@ def main():
         thread.join()
     assert hashlib.sha256(args.adf.read_bytes()).hexdigest() == seal
     print('Browser ADF drop/chooser/rejection, six aspect ratios, portrait/tiny resize, '
-          'fullscreen, keyboard, audible PCM, allocation guards and exact 78-byte localStorage save/reload pass; ADF unchanged')
+          'fullscreen, keyboard, audible PCM, allocation guards, pilot save and fog localStorage reload pass; ADF unchanged')
 
 
 if __name__ == '__main__':

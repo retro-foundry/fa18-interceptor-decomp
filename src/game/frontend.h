@@ -8,7 +8,7 @@
 #include "platform/host_compat.h"
 #include "flight/cadence.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
-    NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP };
+    NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
 typedef struct NativePresentation NativePresentation;
 enum NativeInputReturnOwner { NATIVE_INPUT_RETURN_UNKNOWN, NATIVE_INPUT_RETURN_MESSAGE,
@@ -72,6 +72,8 @@ struct NativeFrontend {
     /* Isolated image only: births later than the interpolated scene time. */
     uint16_t render_hidden_records;
     char config_path[4096];
+    char graphics_path[4096];
+    int fog_enabled;
 };
 int native_frontend_open(NativeFrontend *game,const char *adf,const char *save_dir,char *error,size_t capacity);
 /* Attach read-only diagnostics before the initial C0F812/C08F26 scene,
@@ -94,4 +96,6 @@ void native_frontend_start_demo(NativeFrontend *game);
 void native_frontend_enlist(NativeFrontend *game);
 void native_frontend_save_log(NativeFrontend *game);
 const char *native_frontend_screen(const NativeFrontend *game);
+/* Native-only graphics menu, outside the original MODE_SELECT command table. */
+int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw);
 #endif

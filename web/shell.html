@@ -84,6 +84,7 @@
     // Same nearest-ratio policy and CSS sizing as Perfect Dark's web shell.
     const canvasAspectRatios = [[16, 9], [16, 10], [3, 2], [4, 3], [21, 9], [32, 9]];
     const saveStorageKey = 'fa18-interceptor:pilot-config';
+    const graphicsStorageKey = 'fa18-interceptor:graphics';
     let diskReady = false;
     let importing = false;
     let launching = false;
@@ -184,12 +185,18 @@
     }
     function syncSaves() {
       try {
-        if (!Module.FS.analyzePath('/save/config').exists) return;
-        const saved = Module.FS.readFile('/save/config');
-        if (saved.length !== 78) throw new Error(`pilot save has ${saved.length} bytes; expected 78`);
-        localStorage.setItem(saveStorageKey, btoa(String.fromCharCode(...saved)));
+        if (Module.FS.analyzePath('/save/config').exists) {
+          const saved = Module.FS.readFile('/save/config');
+          if (saved.length !== 78) throw new Error(`pilot save has ${saved.length} bytes; expected 78`);
+          localStorage.setItem(saveStorageKey, btoa(String.fromCharCode(...saved)));
+        }
+        if (Module.FS.analyzePath('/save/graphics').exists) {
+          const saved = new TextDecoder().decode(Module.FS.readFile('/save/graphics'));
+          if (saved !== '0' && saved !== '1') throw new Error(`graphics save has invalid value ${JSON.stringify(saved)}`);
+          localStorage.setItem(graphicsStorageKey, saved);
+        }
       } catch (error) {
-        fail(`Could not save pilot data to localStorage: ${error.message || error}`);
+        fail(`Could not save game data to localStorage: ${error.message || error}`);
       }
     }
     function restoreSaves() {
@@ -198,6 +205,12 @@
       const saved = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
       if (saved.length !== 78) throw new Error(`stored pilot save has ${saved.length} bytes; expected 78. Remove the ${saveStorageKey} localStorage entry to reset it`);
       Module.FS.writeFile('/save/config', saved);
+    }
+    function restoreGraphics() {
+      const saved = localStorage.getItem(graphicsStorageKey);
+      if (saved === null) return;
+      if (saved !== '0' && saved !== '1') throw new Error(`stored graphics setting is invalid. Remove the ${graphicsStorageKey} localStorage entry to reset it`);
+      Module.FS.writeFile('/save/graphics', new TextEncoder().encode(saved));
     }
     document.getElementById('choose').addEventListener('click', () => chooser.click());
     startButton.addEventListener('click', startGame);
@@ -232,7 +245,7 @@
       preRun: [function() {
         Module.FS.mkdir('/data');
         Module.FS.mkdir('/save');
-        try { restoreSaves(); }
+        try { restoreSaves(); restoreGraphics(); }
         catch (error) {
           addRunDependency('pilot-saves');
           rejectRuntime(error);

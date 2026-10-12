@@ -71,6 +71,12 @@ Storage is scoped to the page's origin; clearing browser site data removes the
 save. Private browsing can also discard it. Storage failures and invalid saved
 lengths are shown on the launcher.
 
+From the main menu, press **9** for **Graphics
+Options**, then **1** for fog off or **2** for fog on; **Esc** returns to the
+main menu. Fog defaults to off. The choice applies to the next flight frame
+and is stored separately from the original pilot log under
+`fa18-interceptor:graphics` in `localStorage`.
+
 For focused browser validation, install Playwright and Chromium:
 
 ```console
@@ -133,11 +139,11 @@ Headless runs default to the original aspect; `--presentation-ppm PATH` captures
 the displayed image separately from the original-state `--ppm` diagnostic.
 See [widescreen behavior and qualification](docs/widescreen.md).
 
-Extended window views also enable an altitude-sensitive sky and distance fog
-automatically. Ordered dithering and sun-direction colouring are temporarily
+Extended window views can enable an altitude-sensitive sky and distance fog
+through **Graphics Options**. Ordered dithering and sun-direction colouring are temporarily
 disabled; sky and fog use the nearest palette colour without a pixel pattern.
-Cockpit instruments keep their original colours. Use
-`--atmosphere off` for the previous colours; original-aspect diagnostics retain
+Cockpit instruments keep their original colours. Fog is off by default;
+`--atmosphere on|off` overrides the saved choice at startup. Original-aspect diagnostics retain
 the original bitmap. The atmosphere renderer uses integer indexed pixels and
 includes portable eight-plane C2P and AGA palette adapters for the later Amiga
 port. See [atmosphere design, allocation and focused validation](docs/atmosphere.md).
