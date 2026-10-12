@@ -44,7 +44,11 @@
       .credit-overlay a { width: 38px; height: 38px; }
       .credit-overlay .icon { width: 24px; height: 24px; }
     }
-    canvas { border: 0; display: none; max-height: 100vh; max-width: 100vw; }
+    #game-viewport { position: fixed; inset: 0; display: flex; align-items: center;
+      justify-content: center; overflow: hidden; }
+    #game-viewport[hidden] { display: none; }
+    canvas { border: 0; display: block; min-width: 0; min-height: 0;
+      max-height: 100%; max-width: 100%; object-fit: contain; }
     canvas:focus { outline: none; }
   </style>
 </head>
@@ -62,7 +66,9 @@
     <small>The disk stays in memory for this tab and is never uploaded. Pilot saves persist in this browser.</small>
     <small>Esc returns to the game menu. F11 or Alt+Enter toggles fullscreen.</small>
   </main>
-  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <div id="game-viewport" hidden>
+    <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  </div>
   <nav class="credit-overlay" aria-label="Retro Foundry links">
     <a href="https://discord.gg/gXYDaaaKbm" target="_blank"
        rel="noopener noreferrer" aria-label="Retro Foundry Discord"
@@ -80,8 +86,9 @@
     const status = document.getElementById('status');
     const chooser = document.getElementById('files');
     const startButton = document.getElementById('start');
+    const gameViewport = document.getElementById('game-viewport');
     const canvas = document.getElementById('canvas');
-    // Same nearest-ratio policy and CSS sizing as Perfect Dark's web shell.
+    // Preserve the nearest-ratio policy while fitting the visible viewport.
     const canvasAspectRatios = [[16, 9], [16, 10], [3, 2], [4, 3], [21, 9], [32, 9]];
     const saveStorageKey = 'fa18-interceptor:pilot-config';
     const graphicsStorageKey = 'fa18-interceptor:graphics';
@@ -102,19 +109,29 @@
     }
     function fail(message) {
       launcher.hidden = false;
-      canvas.style.display = 'none';
+      gameViewport.hidden = true;
       startButton.disabled = true;
       setStatus(message, true);
     }
     function fitCanvasToViewport() {
-      const viewportWidth = Math.max(1, window.innerWidth | 0);
-      const viewportHeight = Math.max(1, window.innerHeight | 0);
-      const measuredAspect = viewportWidth / viewportHeight;
-      let selected = canvasAspectRatios[0];
-      let smallestDifference = Infinity;
-      for (const ratio of canvasAspectRatios) {
-        const difference = Math.abs(measuredAspect - ratio[0] / ratio[1]);
-        if (difference < smallestDifference) { selected = ratio; smallestDifference = difference; }
+      const visible = window.visualViewport;
+      const viewportWidth = Math.max(1, Math.floor(visible ? visible.width : window.innerWidth));
+      const viewportHeight = Math.max(1, Math.floor(visible ? visible.height : window.innerHeight));
+      // Keep the game centered in the visible area, including zoom and panning.
+      // Inset-based CSS also constrains it immediately during a window resize.
+      gameViewport.style.left = `${visible ? visible.offsetLeft : 0}px`;
+      gameViewport.style.top = `${visible ? visible.offsetTop : 0}px`;
+      gameViewport.style.right = `${Math.max(0, window.innerWidth - viewportWidth - (visible ? visible.offsetLeft : 0))}px`;
+      gameViewport.style.bottom = `${Math.max(0, window.innerHeight - viewportHeight - (visible ? visible.offsetTop : 0))}px`;
+      let selected = [Module.fa18CanvasWidth, Module.fa18CanvasHeight];
+      if (!launching) {
+        const measuredAspect = viewportWidth / viewportHeight;
+        selected = canvasAspectRatios[0];
+        let smallestDifference = Infinity;
+        for (const ratio of canvasAspectRatios) {
+          const difference = Math.abs(measuredAspect - ratio[0] / ratio[1]);
+          if (difference < smallestDifference) { selected = ratio; smallestDifference = difference; }
+        }
       }
       let width = viewportWidth;
       let height = Math.floor(width * selected[1] / selected[0]);
@@ -126,10 +143,11 @@
       height = Math.max(1, height);
       canvas.style.setProperty('width', `${width}px`, 'important');
       canvas.style.setProperty('height', `${height}px`, 'important');
-      if (Module.fa18CanvasWidth !== width || Module.fa18CanvasHeight !== height) {
+      // SDL reads these only at startup. Playing resizes CSS, never the buffer
+      // or the game's widescreen field of view.
+      if (!launching) {
         Module.fa18CanvasWidth = width;
         Module.fa18CanvasHeight = height;
-        Module.fa18CanvasResizePending = true;
       }
     }
     async function importFiles(fileList) {
@@ -171,11 +189,12 @@
         Module.SDL2 = Module.SDL2 || {};
         Module.SDL2.audioContext = new AudioContextClass({ sampleRate: 48000 });
         Module.SDL2.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
+        fitCanvasToViewport();
         launching = true;
         startButton.disabled = true;
         chooser.disabled = true;
         launcher.hidden = true;
-        canvas.style.display = 'block';
+        gameViewport.hidden = false;
         fitCanvasToViewport();
         canvas.focus();
         Module.callMain(Module.arguments);
@@ -226,6 +245,10 @@
       importFiles(event.dataTransfer.files);
     });
     window.addEventListener('resize', fitCanvasToViewport);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener('resize', fitCanvasToViewport);
+      window.visualViewport.addEventListener('scroll', fitCanvasToViewport);
+    }
     document.addEventListener('fullscreenchange', fitCanvasToViewport);
     document.addEventListener('keydown', event => {
       if (!launching) return;
@@ -233,7 +256,7 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         if (event.repeat) return;
-        const toggle = document.fullscreenElement ? document.exitFullscreen() : canvas.requestFullscreen();
+        const toggle = document.fullscreenElement ? document.exitFullscreen() : gameViewport.requestFullscreen();
         toggle.catch(error => fail(`Could not toggle fullscreen: ${error.message || error}`));
       }
     }, true);
@@ -262,7 +285,7 @@
         if (code) fail(`Game stopped: ${lastRuntimeError || `exit ${code}`}`);
         else {
           launcher.hidden = false;
-          canvas.style.display = 'none';
+          gameViewport.hidden = true;
           setStatus('Game ended. Reload this page to play again.');
         }
       }

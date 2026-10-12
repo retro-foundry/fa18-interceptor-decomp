@@ -118,13 +118,14 @@ supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
 the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
 
-The canvas uses the Perfect Dark example's nearest common display ratio:
-16:9, 16:10, 3:2, 4:3, 21:9 or 32:9. It is centred and letterboxed, with both
-CSS size and SDL backing-buffer size following the tab. F/A-18's existing
-widescreen renderer follows that canvas while retaining its original pixel
-aspect and fixed internal height. Browser animation frames pace presentation;
+At launch the canvas selects the nearest common display ratio:
+16:9, 16:10, 3:2, 4:3, 21:9 or 32:9. Its SDL backing-buffer dimensions and
+widescreen view stay fixed for that session. Resizing the tab, zooming or
+toggling fullscreen only scales the displayed canvas to fit, centred with
+letterboxing. F/A-18 retains its original pixel aspect and fixed internal
+height. Browser animation frames pace presentation;
 the native fixed service, flight cadence and PAL audio clocks remain unchanged.
-F11, F12 or Alt+Enter toggles canvas fullscreen. Browser play uses plain
+F11, F12 or Alt+Enter toggles game fullscreen. Browser play uses plain
 **Esc** to return from flight to the main menu; other keyboard and mouse input
 remains available. Audio starts from the **Start Game** button gesture.
 

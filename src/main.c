@@ -333,11 +333,17 @@ int main(int argc,char **argv) {
     if(!headless) {
         SDL_SetMainReady(); if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)) goto sdl_error;
         window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)view_width*3,(int)physical_height*3,
-            SDL_WINDOW_RESIZABLE|(hidden?SDL_WINDOW_HIDDEN:0));
+            (hidden?SDL_WINDOW_HIDDEN:0)
+#ifndef __EMSCRIPTEN__
+            |SDL_WINDOW_RESIZABLE
+#endif
+            );
         if(!window) goto sdl_error;
         if(native_window_prepare()) goto sdl_error;
 #ifdef __EMSCRIPTEN__
-        if(native_browser_resize(window)) goto sdl_error;
+        /* CSS owns browser resizing. A non-resizable SDL window keeps its
+         * drawing buffer and widescreen view fixed for this session. */
+        if(native_browser_prepare_window(window)) goto sdl_error;
 #endif
         if(aspect_screen) {
             const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
@@ -413,7 +419,6 @@ int main(int argc,char **argv) {
             /* Yield the existing synchronous loop to the browser compositor.
              * Fixed service/game/audio clocks keep their native ownership. */
             native_browser_wait_frame();
-            if(native_browser_resize(window)) goto sdl_error;
 #endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {

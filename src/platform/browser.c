@@ -5,21 +5,18 @@
 EM_ASYNC_JS(void,native_browser_wait_frame,(void),{
     await new Promise(resolve => requestAnimationFrame(resolve));
 });
-EM_JS(int,browser_size,(int *width,int *height),{
+EM_JS(int,browser_initial_size,(int *width,int *height),{
     const fittedWidth = Module['fa18CanvasWidth'] | 0;
     const fittedHeight = Module['fa18CanvasHeight'] | 0;
     if (fittedWidth < 1 || fittedHeight < 1) return -1;
     HEAP32[width >> 2] = fittedWidth;
     HEAP32[height >> 2] = fittedHeight;
-    const pending = Module['fa18CanvasResizePending'] ? 1 : 0;
-    Module['fa18CanvasResizePending'] = false;
-    return pending;
+    return 0;
 });
-int native_browser_resize(SDL_Window *window) {
+int native_browser_prepare_window(SDL_Window *window) {
     int width,height;
-    const int changed=browser_size(&width,&height);
-    if(changed<0) return SDL_SetError("Browser canvas size was not initialized");
-    if(changed) SDL_SetWindowSize(window,width,height);
+    if(browser_initial_size(&width,&height)<0) return SDL_SetError("Browser canvas size was not initialized");
+    SDL_SetWindowSize(window,width,height);
     return 0;
 }
 /* Use the native OFS reader and executable hash gate before enabling Start. */

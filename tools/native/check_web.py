@@ -43,6 +43,7 @@ def main():
     seal = hashlib.sha256(media).hexdigest()
     errors = []
     stats = []
+    display_checks = []
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(('127.0.0.1', 0), partial(StaticHandler, directory=str(args.directory.resolve())))
@@ -83,6 +84,43 @@ def main():
                     page.locator('#files').set_input_files(str(args.adf.resolve()))
                 page.wait_for_function("!document.getElementById('start').disabled")
 
+            def check_display():
+                buffer = page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]')
+                page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=buffer)
+                viewport = page.evaluate("""() => {
+                    const v = window.visualViewport;
+                    return {width: Math.floor(v ? v.width : innerWidth),
+                            height: Math.floor(v ? v.height : innerHeight),
+                            x: v ? v.offsetLeft : 0, y: v ? v.offsetTop : 0};
+                }""")
+                width = min(viewport['width'], viewport['height'] * buffer[0] // buffer[1])
+                height = min(viewport['height'], viewport['width'] * buffer[1] // buffer[0])
+                expected = [max(1, width), max(1, height)]
+                # Let the running renderer present after the CSS resize and
+                # prove that its buffer stayed fixed and drawing fits it.
+                page.evaluate("async () => { for (let i = 0; i < 3; ++i) await new Promise(requestAnimationFrame); }")
+                rect = page.locator('#canvas').bounding_box()
+                assert rect and [rect['width'], rect['height']] == expected, (viewport, rect, expected)
+                assert abs(rect['x'] - viewport['x'] - (viewport['width'] - expected[0]) / 2) <= 1, (viewport, rect)
+                assert abs(rect['y'] - viewport['y'] - (viewport['height'] - expected[1]) / 2) <= 1, (viewport, rect)
+                drawing = page.evaluate("""() => ({size: [Module.ctx.drawingBufferWidth, Module.ctx.drawingBufferHeight],
+                    viewport: Array.from(Module.ctx.getParameter(Module.ctx.VIEWPORT))})""")
+                assert drawing['size'] == buffer, drawing
+                x, y, width, height = drawing['viewport']
+                assert 0 <= x <= x + width <= buffer[0] and 0 <= y <= y + height <= buffer[1], drawing
+                assert page.evaluate('window.bufferResizeCount') == 0, 'Drawing buffer changed while playing'
+                display_checks.append({'visible': viewport, 'canvas': rect, 'drawing': drawing,
+                                       'device_scale_factor': page.evaluate('devicePixelRatio')})
+
+            def watch_buffer():
+                check_size = page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]')
+                page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=check_size)
+                page.evaluate("""() => {
+                    window.bufferResizeCount = 0;
+                    new MutationObserver(changes => window.bufferResizeCount += changes.length)
+                        .observe(canvas, {attributes: true, attributeFilter: ['width', 'height']});
+                }""")
+
             page.goto(url)
             ready()
             assert page.locator('#start').is_disabled()
@@ -100,22 +138,36 @@ def main():
             page.evaluate("Module.arguments.push('--demo', '--frames', '650', '--memory-report', '/data/memory.json')")
             page.locator('#start').click()
             page.wait_for_function("Module.SDL2.audioContext.state === 'running'")
+            watch_buffer()
             for width, height in [(1280, 800), (1200, 800), (1024, 768), (1680, 720),
-                                  (1600, 450), (800, 1200), (1, 1), (1280, 720)]:
+                                  (1600, 450), (480, 270), (320, 180), (256, 144),
+                                  (200, 80), (80, 40), (800, 1200), (1, 1), (640, 360)]:
                 page.set_viewport_size({'width': width, 'height': height})
-                expected = list(fitted_size(width, height))
-                page.wait_for_function("size => canvas.width === size[0] && canvas.height === size[1]", arg=expected)
-                rect = page.locator('#canvas').bounding_box()
-                assert rect and [rect['width'], rect['height']] == expected
-                assert abs(rect['x'] - (width - expected[0]) / 2) <= 1
-                assert abs(rect['y'] - (height - expected[1]) / 2) <= 1
+                check_display()
+            page.screenshot(path=str(output / 'small-flight.png'))
+            session = context.new_cdp_session(page)
+            session.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
+            page.wait_for_function('visualViewport.scale === 2')
+            check_display()
+            page.set_viewport_size({'width': 480, 'height': 270})
+            check_display()
+            page.screenshot(path=str(output / 'zoom-flight.png'))
+            session.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1})
+            page.wait_for_function('visualViewport.scale === 1')
+            # Repeated shrinks scale CSS while leaving the SDL buffer alone.
+            for width, height in [(1600, 450), (800, 450), (480, 270), (320, 180)]:
+                page.set_viewport_size({'width': width, 'height': height})
+            check_display()
             page.keyboard.press('ArrowLeft')
             page.keyboard.press('ArrowRight')
             page.keyboard.press('Alt+Enter')
-            page.wait_for_function("document.fullscreenElement === canvas")
+            page.wait_for_function("document.fullscreenElement === document.getElementById('game-viewport')")
+            check_display()
             page.keyboard.press('F11')
             page.wait_for_function("document.fullscreenElement === null")
-            page.wait_for_function("canvas.width === 1280 && canvas.height === 720")
+            check_display()
+            page.set_viewport_size({'width': 1280, 'height': 720})
+            check_display()
             page.screenshot(path=str(output / 'flight.png'))
             page.keyboard.press('Escape')
             page.wait_for_function("Module.FS.analyzePath('/data/memory.json').exists", timeout=60000)
@@ -178,6 +230,31 @@ def main():
             page.wait_for_function("document.getElementById('status').textContent.includes('expected 78')")
             assert page.locator('#start').is_disabled()
             assert not errors, errors
+            context.close()
+            # Select each supported ratio at launch, then keep that buffer
+            # during a high-DPI tab shrink and a visible-viewport zoom.
+            for width, height in [(1280, 720), (1280, 800), (1200, 800),
+                                  (1024, 768), (1680, 720), (1600, 450)]:
+                context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=2)
+                page = context.new_page()
+                page.on('pageerror', lambda error: errors.append(str(error)))
+                page.on('console', console)
+                page.goto(url)
+                ready()
+                load_disk()
+                page.evaluate("Module.arguments.push('--demo')")
+                page.locator('#start').click()
+                watch_buffer()
+                assert page.evaluate('[canvas.width, canvas.height]') == list(fitted_size(width, height))
+                check_display()
+                page.set_viewport_size({'width': 320, 'height': 180})
+                check_display()
+                session = context.new_cdp_session(page)
+                session.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 2})
+                page.wait_for_function('visualViewport.scale === 2')
+                check_display()
+                context.close()
+            assert not errors, errors
             (output / 'report.json').write_text(json.dumps({
                 'browser': browser.version, 'adf_sha256': seal,
                 'demo': stats[-1], 'memory': memory,
@@ -185,6 +262,7 @@ def main():
                 'pilot_save_sha256': hashlib.sha256(bytes(saved)).hexdigest(),
                 'storage': 'localStorage', 'reload_exact': True,
                 'fog_reloaded': True,
+                'display_checks': display_checks,
                 'runtime_errors': errors,
             }, indent=2) + '\n')
             browser.close()
@@ -201,7 +279,7 @@ def main():
         server.server_close()
         thread.join()
     assert hashlib.sha256(args.adf.read_bytes()).hexdigest() == seal
-    print('Browser ADF drop/chooser/rejection, six aspect ratios, portrait/tiny resize, '
+    print('Browser ADF drop/chooser/rejection, six aspect ratios, running small/rapid/high-DPI/zoom resize, '
           'fullscreen, keyboard, audible PCM, allocation guards, pilot save and fog localStorage reload pass; ADF unchanged')
 
 
