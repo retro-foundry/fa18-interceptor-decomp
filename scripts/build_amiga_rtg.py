@@ -1,0 +1,232 @@
+"""Build the native 68020+ RTG game and a directory mountable in WinUAE."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor, as_completed
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import shutil
+import subprocess
+import sys
+from urllib.request import urlopen
+
+ROOT = Path(__file__).resolve().parents[1]
+SDK_ARCHIVES = (
+    ('CGraphX-DevKit.lha', 'https://aminet.net/dev/misc/CGraphX-DevKit.lha',
+     'dd2610649a692863dc27bbce595520b0ee269a03e03f73a8858396127df0fb0c'),
+)
+
+
+def sdk_headers(directory):
+    """Keep third-party headers/archives local, with pinned source identities."""
+    import lhafile
+    directory.mkdir(parents=True, exist_ok=True)
+    include = directory / 'include'
+    for name, url, digest in SDK_ARCHIVES:
+        archive = directory / name
+        if not archive.is_file():
+            print(f'Downloading {name}', flush=True)
+            with urlopen(url, timeout=60) as response:
+                archive.write_bytes(response.read())
+        if hashlib.sha256(archive.read_bytes()).hexdigest() != digest:
+            raise SystemExit(f'SDK archive hash mismatch: {archive}; expected {digest}')
+        data = lhafile.Lhafile(str(archive))
+        wanted = ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h')
+        for relative in wanted:
+            matches = [n for n in data.namelist() if n.replace('\\', '/').endswith('/' + relative)]
+            if len(matches) != 1:
+                raise SystemExit(f'{name}: expected one {relative}, found {len(matches)}')
+            target = include / relative
+            target.parent.mkdir(parents=True, exist_ok=True)
+            content = data.read(matches[0])
+            if not target.is_file() or target.read_bytes() != content:
+                target.write_bytes(content)
+    return include
+
+
+def core_sources():
+    manifest = (ROOT / 'src/core_sources.cmake').read_text()
+    body = re.fullmatch(r'\s*(?:#[^\n]*\n)*set\(FA18_CORE_SOURCES\s+([^)]*)\)\s*', manifest)
+    if not body:
+        raise SystemExit('Unsupported src/core_sources.cmake syntax')
+    sources = body[1].split()
+    if len(sources) != len(set(sources)) or any(not re.fullmatch(r'[\w/]+\.c', s) for s in sources):
+        raise SystemExit('Invalid/duplicate core source paths')
+    return [ROOT / 'src' / name for name in sources]
+
+
+def winuae_config(profile, executable, output):
+    original = profile.read_bytes()
+    text = original.decode('utf-8-sig')
+    if re.search(r'^filesystem2=.*:FA18:', text, re.M | re.I):
+        raise SystemExit('The source profile already has a FA18: mount; select a profile without one')
+    used = set(re.findall(r'^(?:filesystem2|hardfile2)=[^,]+,([^:]+):', text, re.M))
+    device = next(f'DH{i}' for i in range(100) if f'DH{i}' not in used)
+    derived = output / 'FA18-A1200.uae'
+    pixel_settings = ('gfx_filter_autoscale_rtg=resize\n'
+                      'gfx_filter_bilinear_rtg=false\n'
+                      'win32.rtg_scale_allow=false\n'
+                      'win32.rtg_scale_nonsquarepixels=false\n')
+    derived.write_text(text.rstrip() + f'\nfilesystem2=rw,{device}:FA18:{output.resolve()},-128\n' + pixel_settings,
+                       encoding='utf-8', newline='')
+    if executable:
+        if not executable.is_file():
+            raise SystemExit(f'Missing WinUAE executable: {executable}')
+        (output / 'Launch-WinUAE.cmd').write_text(
+            f'@echo off\r\n"{executable.resolve()}" -f "%~dp0FA18-A1200.uae" -s use_gui=no\r\n', encoding='utf-8', newline='')
+    return {'source_config': str(profile.resolve()), 'source_config_sha256': hashlib.sha256(original).hexdigest(),
+            'derived_config': str(derived), 'derived_config_sha256': hashlib.sha256(derived.read_bytes()).hexdigest(),
+            'device': device, 'volume': 'FA18'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
+    parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
+    parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
+    parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
+    parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
+    parser.add_argument('--jobs', type=int, default=8)
+    parser.add_argument('--rebuild', action='store_true')
+    parser.add_argument('--winuae-config', type=Path, help='Copy this working Workbench/RTG profile and add FA18:')
+    parser.add_argument('--winuae-exe', type=Path, help='Create a Windows launcher for the copied profile')
+    args = parser.parse_args()
+    if args.jobs < 1:
+        parser.error('--jobs must be positive')
+    if args.winuae_exe and not args.winuae_config:
+        parser.error('--winuae-exe requires --winuae-config')
+    vc_path = shutil.which('vc')
+    vbcc = args.vbcc_root or (Path(os.environ['VBCC']) if os.environ.get('VBCC') else Path(vc_path).resolve().parents[1] if vc_path else None)
+    if not vbcc:
+        raise SystemExit('Set VBCC or use --vbcc-root to select a vbcc installation')
+    vbcc = vbcc.resolve()
+    vc = vbcc / 'bin' / ('vc.exe' if os.name == 'nt' else 'vc')
+    ndk = args.ndk_include or vbcc / 'NDK_3.5/Include/INCLUDE_H'
+    if not vc.is_file() or not (ndk / 'exec/execbase.h').is_file():
+        raise SystemExit('Missing vbcc or NDK: use --vbcc-root and --ndk-include')
+    if not args.adf.is_file():
+        raise SystemExit(f'Missing game media: {args.adf}; use --adf with your supported disk')
+    include = args.sdk_include or sdk_headers(ROOT / 'build/amiga-rtg-sdk')
+    for header in ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h'):
+        if not (include / header).is_file():
+            raise SystemExit(f'Missing SDK header: {include / header}')
+    obj = ROOT / 'build/amiga-rtg-obj'
+    output = ROOT / 'build/amiga-rtg'
+    obj.mkdir(parents=True, exist_ok=True)
+    output.mkdir(parents=True, exist_ok=True)
+    (output / 'saves').mkdir(exist_ok=True)
+    env = dict(os.environ, VBCC=str(vbcc))
+    env['PATH'] = str(vbcc / 'bin') + os.pathsep + env.get('PATH', '')
+    generator = obj / ('gen_atmosphere.exe' if os.name == 'nt' else 'gen_atmosphere')
+    host_flags = ['-std=c11', '-O2', '-D_CRT_SECURE_NO_WARNINGS', '-I', str(ROOT / 'src')]
+    if os.name == 'nt':
+        host_flags += ['-fuse-ld=lld']
+    else:
+        host_flags += ['-lm']
+    subprocess.run([args.host_cc, str(ROOT / 'tools/native/gen_atmosphere.c'), *host_flags, '-o', str(generator)], check=True)
+    assets = obj / 'atmosphere_assets.c'
+    subprocess.run([str(generator), str(assets)], check=True)
+    sources = core_sources() + [ROOT / 'src' / name for name in (
+        'platform/file_io_amiga.c', 'platform/amiga_rtg.c', 'platform/amiga_audio.c',
+        'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets]
+    flags = ['+aos68k', '-c99', '-O2', '-cpu=68020', '-DFA18_NATIVE', '-DFA18_AMIGA',
+             '-I' + str(ROOT / 'src'), '-I' + str(vbcc / 'targets/m68k-amigaos/include'),
+             '-I' + str(ndk.resolve()), '-I' + str(include.resolve())]
+    settings = hashlib.sha256(json.dumps(flags).encode())
+    settings.update(b'isolated-vbcc-temporary-directory-v1')
+    settings.update(vc.read_bytes())
+    for directory in (ROOT / 'src', include, ndk):
+        for header in sorted(directory.rglob('*.h')):
+            settings.update(header.read_bytes())
+    common_digest = settings.digest()
+
+    def compile_source(source):
+        relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else Path('generated/atmosphere_assets.c')
+        target = obj / relative.with_suffix('.o')
+        wrapper = obj / 'wrappers' / relative
+        stamp = target.with_suffix('.sha256')
+        digest = hashlib.sha256(common_digest + source.read_bytes()).hexdigest()
+        if not args.rebuild and target.is_file() and stamp.is_file() and stamp.read_text() == digest:
+            return target, ''
+        target.parent.mkdir(parents=True, exist_ok=True)
+        wrapper.parent.mkdir(parents=True, exist_ok=True)
+        # vbcc lacks GCC's forced-include option. Generated wrappers apply the
+        # same runtime allocation guard as the desktop CMake target.
+        wrapper.write_text(f'#include "{(ROOT / "src/platform/runtime_memory.h").as_posix()}"\n#include "{source.as_posix()}"\n')
+        command = [str(vc), *flags, '-c', str(wrapper.relative_to(ROOT)), '-o=' + str(target.relative_to(ROOT))]
+        # The Windows vc driver reuses one assembler filename. Each compiler
+        # needs its own TEMP/TMP directory when building in parallel.
+        temporary = obj / 'temp' / relative.with_suffix('')
+        temporary.mkdir(parents=True, exist_ok=True)
+        compile_env = dict(env, TEMP=str(temporary), TMP=str(temporary))
+        result = subprocess.run(command, cwd=ROOT, env=compile_env, capture_output=True, text=True)
+        if result.returncode or not target.is_file() or re.search(r'\b\d+ errors? found!|\berror \d+:', result.stdout + result.stderr):
+            raise RuntimeError(f'{relative}\n{result.stdout}{result.stderr}')
+        stamp.write_text(digest)
+        return target, result.stdout + result.stderr
+
+    results = {}
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        tasks = {pool.submit(compile_source, source): source for source in sources}
+        failures = []
+        for completed, future in enumerate(as_completed(tasks), 1):
+            try:
+                target, diagnostics = future.result()
+                results[tasks[future]] = (target, diagnostics)
+            except Exception as error:
+                failures.append(str(error))
+            if completed % 40 == 0 or completed == len(tasks):
+                print(f'Compiled/checked {completed}/{len(tasks)} sources', flush=True)
+    (obj / 'compile.log').write_text('\n'.join(v[1] for v in results.values()) + '\n' + '\n'.join(failures))
+    if failures:
+        raise SystemExit('\n'.join(failures))
+    executable = output / 'FA18-RTG'
+    link = [str(vc), '+aos68k', '-cpu=68020',
+            *(str(results[source][0].relative_to(ROOT)) for source in sources),
+            '-lmieee', '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
+    linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
+    (obj / 'link.log').write_text(linked.stdout + linked.stderr)
+    if linked.returncode or not executable.is_file() or 'error ' in linked.stderr:
+        raise SystemExit(linked.stdout + linked.stderr)
+    if executable.read_bytes()[:4] != bytes.fromhex('000003f3'):
+        raise SystemExit('RTG output is not an Amiga Hunk executable')
+    shutil.copy2(args.adf, output / 'fa18.adf')
+    for name, extra in (('StartFA18', ''), ('StartDemo', ' --demo')):
+        (output / name).write_text('Stack 262144\nFA18:FA18-RTG --adf FA18:fa18.adf --save-dir FA18:saves' + extra + '\n', encoding='ascii', newline='\n')
+    (output / 'ReadMe').write_text(
+        'F/A-18 Interceptor - native Amiga RTG\n\n'
+        'WinUAE: AmigaOS 3.0+, 68020 or faster (no FPU needed),\n'
+        'JIT recommended; the original 320x200 bitmap transfers directly\n'
+        'to an exact 320x200 8-bit RTG mode, without scaling or extended view.\n'
+        'Aircraft/camera presentation interpolates at 60 Hz by default;\n'
+        'artwork stays at 1:1. Original PAL service and Paula audio stay 50 Hz.\n'
+        'Picasso96/uaegfx or CyberGraphX. Audio uses the four\n'
+        'Paula channels through audio.device and reserves 1 MiB Chip RAM.\n\n'
+        'Boot your Workbench installation. Add this directory as a directory\n'
+        'hard drive: an unused device name, volume FA18, read/write, priority -128.\n'
+        'In an Amiga Shell: Execute FA18:StartFA18\n'
+        'Demo: Execute FA18:StartDemo\n'
+        'Direct execution also works: FA18:FA18-RTG\n\n'
+        'If supplied, Launch-WinUAE.cmd boots the copied A1200 profile with\n'
+        'this directory already mounted as FA18:. The original profile stays\n'
+        'unchanged. Open a Workbench Shell and Execute either start script.\n\n'
+        'Ctrl-C exits; original Shift-Esc/menu controls remain.\n'
+        'Saves and fa18-rtg.log stay here.\n'
+        , encoding='ascii')
+    report = {'target': 'm68k-amigaos-68020-softfloat-rtg', 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
+              'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
+              'sources': len(sources), 'cpu_or_chipset_emulation': False,
+              'video': {'width': 320, 'height': 200, 'scaling': False, 'extended_view': False,
+                        'presentation_hz': 60, 'interpolation': True},
+              'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in SDK_ARCHIVES]}
+    if args.winuae_config:
+        report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output)
+    (obj / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')
+    print(f'WinUAE directory: {output}\nExecutable: {executable}')
+
+
+if __name__ == '__main__':
+    main()

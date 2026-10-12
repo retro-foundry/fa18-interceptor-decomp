@@ -10,13 +10,15 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 int main(int argc,char **argv) {
     if(argc!=3) return 1;
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeStorage *other=calloc(1,sizeof *other);
+    NativeStorage *before=calloc(1,sizeof *before),*expected=calloc(1,sizeof *expected);
     char error[256];
-    if(!game || !other || !native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {
+    if(!game || !other || !before || !expected || !native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {
         fprintf(stderr,"PCM owner startup: %s\n",game && other?error:"allocation failed");return 1;
     }
     static const gaddr bases[]={0x7000,0xc60000};
@@ -49,8 +51,27 @@ int main(int argc,char **argv) {
         assert(stereo[0]==-9*21*2 && !stereo[1]);
         assert(game->audio.sample_requests==requests);
         native_storage_bind(&game->storage);
+        /* Hardware playback must make exactly the same original buffer
+         * requests and RAM changes, including handoffs at either host rate. */
+        for(unsigned rate=44100;rate<=48000;rate+=3900) {
+            game->audio.streams[0].period=310;game->audio.channels[0].period=310;
+            NativeAudio initial=game->audio;
+            memcpy(before,&game->storage,sizeof *before);
+            int16_t block[1920];
+            native_audio_render(&game->audio,block,960,rate);
+            NativeAudio rendered=game->audio;
+            memcpy(expected,&game->storage,sizeof *expected);
+            memcpy(&game->storage,before,sizeof *before);game->audio=initial;
+            native_audio_advance(&game->audio,960,rate);
+            assert(!memcmp(expected,&game->storage,sizeof *expected));
+            assert(!memcmp(rendered.channels,game->audio.channels,sizeof rendered.channels));
+            assert(!memcmp(rendered.streams,game->audio.streams,sizeof rendered.streams));
+            assert(rendered.sample_requests==game->audio.sample_requests);
+            assert(rendered.sample_frames==game->audio.sample_frames);
+            assert(rendered.pending==game->audio.pending);
+        }
     }
-    native_frontend_close(game);free(other);free(game);
+    native_frontend_close(game);free(other);free(before);free(expected);free(game);
     puts("Two owned PCM banks preserve aligned, signed, live bytes across unrelated global data bindings");
     return 0;
 }

@@ -56,6 +56,8 @@ void native_pcm_filter_process(NativePcmFilter *filter,int16_t *stereo,unsigned 
 void native_audio_bind(NativeAudio *audio);
 void native_audio_request_channel(int channel);
 void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsigned rate);
+/* Advance the same source requests and byte clocks for hardware playback. */
+void native_audio_advance(NativeAudio *audio,unsigned frames,unsigned rate);
 
 /* C5002A registers C50158 on PAL vertical blank at priority -120.
  * Run after C1718E (priority zero), including suspended game updates. */

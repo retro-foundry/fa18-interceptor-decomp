@@ -31,13 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <errno.h>
-#ifdef _WIN32
-#include <direct.h>
-#define make_directory(path) _mkdir(path)
-#else
-#include <sys/stat.h>
-#define make_directory(path) mkdir(path,0755)
-#endif
+#include "platform/file_io.h"
 /* Keep the original immutable image hunk at $012988 outside display pages. */
 enum { PLANE_TABLE=0x1000,PLAYER_LOG=0x2000,PLANE_FIRST=0x34000,PLANE_SECOND=0x40000,PLANE_BYTES=40*200 };
 static int fail(char *error,size_t cap,const char *why) { if(cap) snprintf(error,cap,"Native startup: %s",why); return 0; }
@@ -199,13 +193,13 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         return fail(error,cap,"invalid save directory");
     if(snprintf(game->graphics_path,sizeof game->graphics_path,"%s/graphics",save_dir)>=(int)sizeof game->graphics_path)
         return fail(error,cap,"invalid graphics save path");
-    if(make_directory(save_dir) && errno!=EEXIST) return fail(error,cap,"cannot create save directory");
+    if(!native_file_mkdir(save_dir)) return fail(error,cap,"cannot create save directory");
     FILE *graphics=fopen(game->graphics_path,"rb");
     if(graphics) {
         const int choice=fgetc(graphics),end=fgetc(graphics),closed=fclose(graphics);
         if((choice!='0' && choice!='1') || end!=EOF || closed) return fail(error,cap,"invalid saved graphics setting");
         game->fog_enabled=choice=='1';
-    } else if(errno!=ENOENT) return fail(error,cap,"cannot read saved graphics setting");
+    } else if(!native_file_missing(game->graphics_path)) return fail(error,cap,"cannot read saved graphics setting");
     if(!amiga_ofs_open(&disk,path)) return fail(error,cap,"cannot open OFS ADF");
     exe=fa18_media_read_executable(&disk,&size); fa18_media_inspect(&disk,exe,size,&media);
     if(!media.supported) { fail(error,cap,"unsupported executable or damaged game resources"); goto done; }
@@ -234,7 +228,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         int valid=fread(native_storage_range(PLAYER_LOG,78),1,78,saved)==78 && fgetc(saved)==EOF;
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
-    } else if(errno!=ENOENT) { fail(error,cap,"cannot read saved config"); goto done; }
+    } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
     wr_u32(0xc1ab74u,PLAYER_LOG); wr_u32(0xc456b6u,PLANE_TABLE);
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
@@ -296,6 +290,16 @@ void native_frontend_button(NativeFrontend *game,unsigned button,int down) {
 const char *native_frontend_screen(const NativeFrontend *game) {
     static const char *names[]={"splash","credits","enlistment","callsign","menu","mode-intro","missions","pilot-log","scene-setup","graphics-options"}; return names[game->screen];
 }
+/* C32E1A's original ten-entry raw key ring, shared by host ASCII conversion
+ * and physical Amiga keyboard delivery. C32CEE owns editing/Return timing. */
+static void callsign_raw(NativeFrontend *game,unsigned event) {
+    (void)game;
+    if((event<0x40 || event==0x41 || event==0x44) && rd_u8(0xc457f9u)<10) {
+        const unsigned at=(rd_u8(0xc457f8u)+rd_u8(0xc457f9u))%10;
+        wr_u8(0xc457e1u+at,(uint8_t)event);
+        wr_u8(0xc457f9u,(uint8_t)(rd_u8(0xc457f9u)+1));
+    }
+}
 void native_frontend_key(NativeFrontend *game,int key) {
     native_storage_bind(&game->storage);
     if(key>='a' && key<='z') key-=32;
@@ -313,10 +317,7 @@ void native_frontend_key(NativeFrontend *game,int key) {
          * C331CE translation table; C32CEE owns editing and Return handling. */
         unsigned event=key=='\r'?0x44:key=='\b'?0x41:0xff;
         if(event==0xff) for(unsigned i=0;i<0x40;++i) if(rd_u8(0xc331ceu+i)==(uint8_t)key) { event=i; break; }
-        if(event!=0xff && rd_u8(0xc457f9u)<10) {
-            unsigned at=(rd_u8(0xc457f8u)+rd_u8(0xc457f9u))%10;
-            wr_u8(0xc457e1u+at,(uint8_t)event); wr_u8(0xc457f9u,(uint8_t)(rd_u8(0xc457f9u)+1));
-        }
+        callsign_raw(game,event);
     } else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,1));
     else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
@@ -349,8 +350,14 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
     raw=(uint8_t)((raw&0x7f)|(down?0:0x80));
     if(game->menu_setup.pending) { native_input_enqueue_raw(game,raw);return; }
     if(native_flight_enabled(game)) native_input_enqueue_raw(game,raw);
-    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG || game->screen==NATIVE_GRAPHICS_OPTIONS)
+    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG || game->screen==NATIVE_GRAPHICS_OPTIONS
+        || game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
         native_menu_dispatch_raw(game,raw);
+    else if(game->screen==NATIVE_SPLASH || game->screen==NATIVE_CREDITS) {
+        if(down) native_frontend_key(game,raw&0x7f);
+    } else if(game->screen==NATIVE_CALLSIGN) {
+        if(down) callsign_raw(game,raw&0x7f);
+    } else if(game->screen==NATIVE_ENLISTMENT) return; /* Its source message is still typing. */
     else { fprintf(stderr,"native raw replay event outside connected menu/flight screen: %u\n",game->screen);abort(); }
 }
 void native_frontend_tick(NativeFrontend *game) {

@@ -3,17 +3,7 @@
 #include "assets/abi_13.h"
 #include <stdlib.h>
 #include <string.h>
-#include <sys/stat.h>
-#ifdef _WIN32
-#include <direct.h>
-#include <windows.h>
-#define make_directory(path) _mkdir(path)
-#else
-#include <unistd.h>
-#include <dirent.h>
-#include <fcntl.h>
-#define make_directory(path) mkdir(path,0777)
-#endif
+#include "platform/file_io.h"
 static void word(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8); p[1]=(uint8_t)v; }
 static uint32_t aligned(uint32_t n) { return (n+7u)&~7u; }
 static int add_free(AmigaHostCompat *c,AmigaHostRegion r) {
@@ -151,7 +141,7 @@ static int host_path(AmigaHostCompat *c,const char *name,char *out,size_t size) 
 }
 static int directories(char *path) {
     for (size_t i=1;path[i];++i) if (path[i]=='/' || path[i]=='\\') {
-        char ch=path[i]; path[i]=0; make_directory(path); path[i]=ch;
+        char ch=path[i]; path[i]=0; native_file_mkdir(path); path[i]=ch;
     }
     return 1;
 }
@@ -159,58 +149,22 @@ static AmigaHostFile *file_handle(AmigaHostCompat *c,uint32_t handle) {
     if (!handle || handle>64 || !c->files[handle-1].active) { c->error=209; return NULL; }
     return &c->files[handle-1];
 }
-static intptr_t os_open(const char *path,int create) {
-#ifdef _WIN32
-    return (intptr_t)CreateFileA(path,GENERIC_READ|GENERIC_WRITE,
-        FILE_SHARE_READ|FILE_SHARE_WRITE,NULL,create?CREATE_ALWAYS:OPEN_EXISTING,
-        FILE_ATTRIBUTE_NORMAL,NULL);
-#else
-    return open(path,O_RDWR|(create?O_CREAT|O_TRUNC:0),0666);
-#endif
-}
-static int os_close(intptr_t file) {
-#ifdef _WIN32
-    return CloseHandle((HANDLE)file)!=0;
-#else
-    return close((int)file)==0;
-#endif
-}
-static int32_t os_transfer(intptr_t file,void *bytes,int32_t length,int write_file) {
-#ifdef _WIN32
-    DWORD done=0;
-    int ok=write_file?WriteFile((HANDLE)file,bytes,(DWORD)length,&done,NULL):
-                      ReadFile((HANDLE)file,bytes,(DWORD)length,&done,NULL);
-    return ok?(int32_t)done:-1;
-#else
-    ssize_t done=write_file?write((int)file,bytes,(size_t)length):read((int)file,bytes,(size_t)length);
-    return (int32_t)done;
-#endif
-}
-static int64_t os_seek(intptr_t file,int32_t offset,int32_t mode) {
-#ifdef _WIN32
-    LARGE_INTEGER distance,result;distance.QuadPart=offset;
-    return SetFilePointerEx((HANDLE)file,distance,&result,
-        mode==-1?FILE_BEGIN:mode?FILE_END:FILE_CURRENT)?result.QuadPart:-1;
-#else
-    return lseek((int)file,offset,mode==-1?SEEK_SET:mode?SEEK_END:SEEK_CUR);
-#endif
-}
 static int materialize(AmigaHostFile *f) {
-    f->os_file=os_open(f->overlay_path,1);
+    f->os_file=native_file_open(f->overlay_path,1);
     if(f->os_file==-1) return 0;
-    if(f->size>INT32_MAX || os_transfer(f->os_file,f->data,(int32_t)f->size,1)!=(int32_t)f->size ||
-       f->position>INT32_MAX || os_seek(f->os_file,(int32_t)f->position,-1)<0) {
-        os_close(f->os_file);f->os_file=-1;return 0;
+    if(f->size>INT32_MAX || native_file_transfer(f->os_file,f->data,(int32_t)f->size,1)!=(int32_t)f->size ||
+       f->position>INT32_MAX || native_file_seek(f->os_file,(int32_t)f->position,-1)<0) {
+        native_file_close(f->os_file);f->os_file=-1;return 0;
     }
     f->data=NULL;return 1;
 }
 int amiga_host_write_file(const char *path,const void *first,size_t first_size,
                           const void *second,size_t second_size) {
     if(first_size>INT32_MAX || second_size>INT32_MAX || (!first && first_size) || (!second && second_size)) return 0;
-    intptr_t file=os_open(path,1);if(file==-1) return 0;
-    int ok=os_transfer(file,(void *)first,(int32_t)first_size,1)==(int32_t)first_size;
-    if(ok && second_size) ok=os_transfer(file,(void *)second,(int32_t)second_size,1)==(int32_t)second_size;
-    if(!os_close(file)) ok=0;return ok;
+    intptr_t file=native_file_open(path,1);if(file==-1) return 0;
+    int ok=native_file_transfer(file,(void *)first,(int32_t)first_size,1)==(int32_t)first_size;
+    if(ok && second_size) ok=native_file_transfer(file,(void *)second,(int32_t)second_size,1)==(int32_t)second_size;
+    if(!native_file_close(file)) ok=0;return ok;
 }
 uint32_t amiga_host_open_preallocated(AmigaHostCompat *c,const char *input,int32_t mode,
                                     const char *binding,const uint8_t *original,size_t size) {
@@ -222,7 +176,7 @@ uint32_t amiga_host_open_preallocated(AmigaHostCompat *c,const char *input,int32
     if(index==64) {c->error=103;return 0;}
     AmigaHostFile *f=&c->files[index];memset(f,0,sizeof *f);
     f->preallocated=1;strcpy(f->overlay_path,host);
-    f->os_file=os_open(host,mode==1006);
+    f->os_file=native_file_open(host,mode==1006);
     if(f->os_file==-1) {
         /* Match MODE_OLDFILE's existing ADF lookup; creation happens only on
          * the original write path, never merely because a pilot starts. */
@@ -266,7 +220,7 @@ uint32_t amiga_host_open(AmigaHostCompat *c,const char *input,int32_t mode) {
 int amiga_host_file_close(AmigaHostCompat *c,uint32_t handle) {
     AmigaHostFile *f=file_handle(c,handle); if (!f) return 0;
     if(f->preallocated) {
-        int ok=f->os_file==-1 || os_close(f->os_file);
+        int ok=f->os_file==-1 || native_file_close(f->os_file);
         memset(f,0,sizeof *f);c->error=ok?0:209;return ok;
     }
     int ok=!f->file || fclose(f->file)==0; free(f->data); memset(f,0,sizeof *f); c->error=ok?0:209; return ok;
@@ -274,7 +228,7 @@ int amiga_host_file_close(AmigaHostCompat *c,uint32_t handle) {
 int32_t amiga_host_read(AmigaHostCompat *c,uint32_t h,void *buffer,int32_t length) {
     AmigaHostFile *f=file_handle(c,h); if (!f || length<0) { c->error=115; return -1; }
     if(f->preallocated && f->os_file!=-1) {
-        int32_t n=os_transfer(f->os_file,buffer,length,0);if(n<0) c->error=209;return n;
+        int32_t n=native_file_transfer(f->os_file,buffer,length,0);if(n<0) c->error=209;return n;
     }
     if (f->file) { size_t n=fread(buffer,1,(size_t)length,f->file); if (ferror(f->file)) { c->error=209; return -1; } return (int32_t)n; }
     size_t n=(size_t)length; if (n>f->size-f->position) n=f->size-f->position;
@@ -287,7 +241,7 @@ int32_t amiga_host_write(AmigaHostCompat *c,uint32_t h,const void *buffer,int32_
     if (f->read_only) { c->error=223; return -1; }
     if(f->preallocated) {
         if(f->os_file==-1 && !materialize(f)) {c->error=209;return -1;}
-        int32_t n=os_transfer(f->os_file,(void *)buffer,length,1);if(n<0) c->error=209;return n;
+        int32_t n=native_file_transfer(f->os_file,(void *)buffer,length,1);if(n<0) c->error=209;return n;
     }
     /* MODE_OLDFILE means an existing file, not a read-only handle. The game
      * opens its log with 1005 and writes it in place. Materialize ADF bytes
@@ -308,8 +262,8 @@ int32_t amiga_host_write(AmigaHostCompat *c,uint32_t h,const void *buffer,int32_
 int32_t amiga_host_seek(AmigaHostCompat *c,uint32_t h,int32_t position,int32_t mode) {
     AmigaHostFile *f=file_handle(c,h); if (!f || mode<-1 || mode>1) { c->error=219; return -1; }
     if(f->preallocated && f->os_file!=-1) {
-        int64_t old=os_seek(f->os_file,0,0);
-        if(old<0 || old>INT32_MAX || os_seek(f->os_file,position,mode)<0) {c->error=219;return -1;}
+        int64_t old=native_file_seek(f->os_file,0,0);
+        if(old<0 || old>INT32_MAX || native_file_seek(f->os_file,position,mode)<0) {c->error=219;return -1;}
         return (int32_t)old;
     }
     if (f->file) { long old=ftell(f->file); if (old<0 || fseek(f->file,position,mode==-1?SEEK_SET:mode?SEEK_END:SEEK_CUR)) { c->error=219; return -1; } return (int32_t)old; }
@@ -318,9 +272,9 @@ int32_t amiga_host_seek(AmigaHostCompat *c,uint32_t h,int32_t position,int32_t m
     int32_t old=(int32_t)f->position; f->position=(size_t)next; return old;
 }
 uint32_t amiga_host_lock(AmigaHostCompat *c,const char *input) {
-    char name[256],host[1024]; AmigaOfsEntry entry; struct stat info;
+    char name[256],host[1024]; AmigaOfsEntry entry; NativeFileInfo info;
     if (!path_name(c,input,name) || !host_path(c,name,host,sizeof host)) return 0;
-    if (stat(host,&info) && !amiga_ofs_find(c->disk,name,&entry)) { c->error=205; return 0; }
+    if (!native_file_info(host,&info) && !amiga_ofs_find(c->disk,name,&entry)) { c->error=205; return 0; }
     for (unsigned i=0;i<64;++i) if (!c->locks[i].active) {
         c->locks[i].active=1; strcpy(c->locks[i].path,name); c->error=0; return i+1;
     }
@@ -367,16 +321,12 @@ static int add_directory_entry(void *context,const AmigaOfsEntry *entry) {
     if (!entries) return 0;
     lock->entries=entries; entries[lock->entry_count++]=*entry; return 1;
 }
-static int add_host_entry(AmigaHostLock *lock,const char *directory,const char *name) {
+static int add_host_entry(void *context,const char *name,const NativeFileInfo *info) {
+    AmigaHostLock *lock=context;
     if (!strcmp(name,".") || !strcmp(name,"..")) return 1;
     if (strlen(name)>=sizeof ((AmigaOfsEntry *)0)->name) return 0;
-    char path[1024]; struct stat info;
-    int n=snprintf(path,sizeof path,"%s/%s",directory,name);
-    if (n<0 || (size_t)n>=sizeof path || stat(path,&info)) return 0;
-    AmigaOfsEntry entry={0}; entry.type=(info.st_mode&S_IFDIR)?2:-3; entry.size=(uint32_t)info.st_size;
-    strcpy(entry.name,name);
-    for (char *p=entry.name;*p;++p) if (*p>='A' && *p<='Z') *p=(char)(*p+32);
-    return add_directory_entry(lock,&entry);
+    AmigaOfsEntry entry={0}; entry.type=info->directory?2:-3; entry.size=info->size;
+    strcpy(entry.name,name); return add_directory_entry(lock,&entry);
 }
 int amiga_host_exnext(AmigaHostCompat *c,uint32_t index,uint8_t *fib,size_t size) {
     if (!index || index>64 || !c->locks[index-1].active || size<260) { c->error=205; return 0; }
@@ -386,22 +336,8 @@ int amiga_host_exnext(AmigaHostCompat *c,uint32_t index,uint8_t *fib,size_t size
         if (amiga_ofs_find(c->disk,lock->path,&directory) && directory.type>0 &&
             !amiga_ofs_list(c->disk,lock->path,add_directory_entry,lock)) { c->error=103; return 0; }
         char path[1024]; if (!host_path(c,lock->path,path,sizeof path)) return 0;
-#ifdef _WIN32
-        char pattern[1028]; snprintf(pattern,sizeof pattern,"%s/*",path);
-        WIN32_FIND_DATAA data; HANDLE handle=FindFirstFileA(pattern,&data);
-        if (handle!=INVALID_HANDLE_VALUE) {
-            int ok=1;
-            do { if (!add_host_entry(lock,path,data.cFileName)) { ok=0; break; } } while (FindNextFileA(handle,&data));
-            FindClose(handle); if (!ok) { c->error=103; return 0; }
-        }
-#else
-        DIR *directory_handle=opendir(path);
-        if (directory_handle) {
-            struct dirent *entry; int ok=1;
-            while ((entry=readdir(directory_handle))) if (!add_host_entry(lock,path,entry->d_name)) { ok=0; break; }
-            closedir(directory_handle); if (!ok) { c->error=103; return 0; }
-        }
-#endif
+        if (!native_file_enumerate(path,add_host_entry,lock)) {c->error=103;return 0;}
+
         lock->enumerated=1;
     }
     if (lock->entry_next==lock->entry_count) { c->error=232; return 0; }
@@ -409,14 +345,14 @@ int amiga_host_exnext(AmigaHostCompat *c,uint32_t index,uint8_t *fib,size_t size
 }
 int amiga_host_examine(AmigaHostCompat *c,uint32_t lock,uint8_t *fib,size_t size) {
     if (!lock || lock>64 || !c->locks[lock-1].active || size<260) { c->error=205; return 0; }
-    char host[1024]; const char *name=c->locks[lock-1].path; struct stat info; AmigaOfsEntry entry;
+    char host[1024]; const char *name=c->locks[lock-1].path; NativeFileInfo info; AmigaOfsEntry entry;
     free(c->locks[lock-1].entries); c->locks[lock-1].entries=NULL;
     c->locks[lock-1].entry_count=c->locks[lock-1].entry_next=0; c->locks[lock-1].enumerated=0;
     memset(fib,0,size);
     if (!host_path(c,name,host,sizeof host)) return 0;
-    if (!stat(host,&info)) {
-        int32_t type=(info.st_mode&S_IFDIR)?2:-3; amiga_store_be32(fib+4,(uint32_t)type); amiga_store_be32(fib+120,(uint32_t)type);
-        amiga_store_be32(fib+124,(uint32_t)info.st_size); const char *leaf=strrchr(name,'/'); leaf=leaf?leaf+1:name;
+    if (native_file_info(host,&info)) {
+        int32_t type=info.directory?2:-3; amiga_store_be32(fib+4,(uint32_t)type); amiga_store_be32(fib+120,(uint32_t)type);
+        amiga_store_be32(fib+124,(uint32_t)info.size); const char *leaf=strrchr(name,'/'); leaf=leaf?leaf+1:name;
         snprintf((char *)fib+8,108,"%s",leaf);
     } else if (amiga_ofs_find(c->disk,name,&entry)) {
         amiga_store_be32(fib,entry.block); amiga_store_be32(fib+4,(uint32_t)entry.type); strcpy((char *)fib+8,entry.name);

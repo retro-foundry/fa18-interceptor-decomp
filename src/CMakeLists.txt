@@ -1,71 +1,7 @@
-add_library(fa18_native_runtime OBJECT diagnostics/replay.c diagnostics/frame_capture.c diagnostics/flight_trace.c diagnostics/audio_trace.c menu/files.c menu/postflight_file_callers.c
-    game/frontend.c game/storage.c menu/menu.c flight/flight.c flight/records.c game/setup.c
-    render/raster.c world/scene.c render/model.c render/model_state.c render/display.c cockpit/cockpit_assets.c
-    audio/audio_assets.c audio/mixer.c audio/sound_resources.c menu/menu_start.c render/viewport.c
-    input/input_display_setup.c render/render_page.c
-    cockpit/frame_tail.c cockpit/hud_stream.c
-    cockpit/frame_labels.c cockpit/flight_markers.c
-    cockpit/frame_markers.c flight/control_effects.c
-    flight/record_control_actions.c render/corner_view.c
-    cockpit/stores.c cockpit/hud_stores.c
-    input/input.c input/pending_input.c input/input_events.c
-    input/command_dispatch.c input/view_commands.c input/player_input.c
-    game/clock.c game/main_loop_timers.c
-    input/control_actions.c game/update_sequence.c game/context_publication.c
-    world/scene_placements.c render/draw_stream.c render/active_planes.c
-    render/projection.c render/projection_readouts.c render/circle.c
-    world/followup_placements.c world/grid_projection_packet.c
-    render/model_strips.c render/vertex_tail.c render/history_projection.c
-    cockpit/cockpit_script.c render/faces.c
-    input/flight_commands.c
-    cockpit/hud.c cockpit/postflight_hud.c cockpit/hud_readouts.c
-    cockpit/hud_marks.c cockpit/view_marks.c
-    cockpit/hud_bars.c render/render_span.c
-    cockpit/postflight_variants.c cockpit/message_line.c
-    game/notify.c
-    render/display_records.c render/render_polygon.c render/render_line.c
-    render/render_buffers.c render/plot.c render/clip.c
-    render/polygon_clip.c flight/attitude.c game/stages.c
-    math/matrix_route.c menu/postflight_completion.c menu/postflight_messages.c world/map_detail_component_route.c
-    world/map_detail_fields.c world/map_detail_gate.c world/map_packet.c
-    world/map_packet_column_table.c world/map_packet_control_stream.c world/map_packet_control_walker.c
-    world/map_packet_coordinate_setup.c world/map_packet_depth_stage.c world/map_packet_directory.c
-    world/map_packet_low_filter.c world/map_packet_original_pass.c world/map_packet_pass_runner.c
-    world/map_packet_pass_selector.c world/map_packet_record_stage.c world/map_packet_relative_offset.c
-    world/map_packet_selector.c world/map_packet_stage.c world/map_packet_static_data.c
-    world/map_packet_transform.c world/map_packet_wide_control_stream.c
-    game/main_loop_control_messages.c cockpit/text.c menu/menu_setup.c
-    game/message_reset.c menu/menu_available.c menu/menu_table.c menu/menu_transition.c
-    input/command_selection.c input/indexed_commands.c cockpit/numbers.c
-    world/scene_dispatch.c world/scene_setup.c flight/control_records.c
-    math/matrix.c math/fixed_math.c flight/tracking.c render/view.c
-    game/stage_tables.c game/fault.c menu/menu_cold.c
-    game/context_refresh.c world/template_placements.c
-    world/placement_order.c render/renderer_workspace.c audio/sound.c render/view_transform.c game/messages.c
-    game/post_input_tick.c game/post_input.c world/scene_bootstrap.c world/template_gates.c
-    input/input_device_callbacks.c menu/menu_return.c menu/menu_followup.c menu/menu_outcome.c
-    game/update_stage.c flight/record_update_stage.c flight/flight_record_actions.c
-    flight/flight_dynamics.c flight/flight_recorder.c flight/record_steering.c
-    flight/record_matrix_update.c flight/indexed_record_update.c menu/postflight_scheduler.c
-    flight/candidate_record_update.c flight/candidate_record_scan.c
-    flight/candidate_level_walk.c
-    flight/flight_geometry.c input/control_input.c render/plane_tests.c
-    flight/flight_motion_helpers.c flight/record_region_probe.c
-    game/selector_origin.c
-    flight/main_loop_flight_controls.c
-    input/command_publication.c input/context_commands.c cockpit/cockpit.c
-    menu/menu_context_finish.c flight/target_heading.c
-    assets/disk.c assets/hunk.c assets/media.c assets/sha256.c
-    assets/ilbm.c platform/pcm_output.c platform/host_compat.c platform/guest_memory.c)
-target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/host_keys.c platform/window.c)
+include(core_sources.cmake)
+add_library(fa18_native_runtime OBJECT ${FA18_CORE_SOURCES} platform/pcm_output.c platform/file_io_host.c)
+target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/window.c)
 target_sources(fa18_native_runtime PRIVATE platform/sdl_memory.c)
-target_sources(fa18_native_runtime PRIVATE platform/runtime_memory.c)
-target_sources(fa18_native_runtime PRIVATE render/presentation.c)
-target_sources(fa18_native_runtime PRIVATE render/widescreen.c)
-target_sources(fa18_native_runtime PRIVATE render/extended.c)
-target_sources(fa18_native_runtime PRIVATE cockpit/panel_extension.c)
-target_sources(fa18_native_runtime PRIVATE render/terrain.c)
-target_sources(fa18_native_runtime PRIVATE render/canvas.c)
 add_executable(fa18_gen_atmosphere ../tools/native/gen_atmosphere.c)
 target_include_directories(fa18_gen_atmosphere PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(fa18_gen_atmosphere PRIVATE _CRT_SECURE_NO_WARNINGS)

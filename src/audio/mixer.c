@@ -115,7 +115,7 @@ void native_audio_tick(NativeAudio *audio) {
     ++audio->ticks;
 }
 
-void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsigned rate) {
+static void render_or_advance(NativeAudio *audio,int16_t *stereo,unsigned frames,unsigned rate) {
     if(!rate) { fputs("native sample rate must be nonzero\n",stderr);abort(); }
     for(unsigned c=0;c<4;++c) if(audio->pending & (1u<<c)) service(audio,c,audio->sample_frames);
     audio->pending=0;
@@ -135,10 +135,12 @@ void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsi
                 if(!duration) duration=65536ull*rate;
                 uint64_t amount=duration-audio->streams[c].phase;
                 if(amount>remaining) amount=remaining;
-                unsigned volume=(uint16_t)audio->channels[c].volume;
-                volume=volume&64u?64u:volume&63u;
-                const int value=audio->streams[c].current.data[audio->streams[c].cursor];
-                area+=(int64_t)value*(int)volume*(int64_t)amount;
+                if(stereo) {
+                    unsigned volume=(uint16_t)audio->channels[c].volume;
+                    volume=volume&64u?64u:volume&63u;
+                    const int value=audio->streams[c].current.data[audio->streams[c].cursor];
+                    area+=(int64_t)value*(int)volume*(int64_t)amount;
+                }
                 remaining-=amount;audio->streams[c].phase+=amount;
                 if(audio->streams[c].phase<duration) continue;
                 audio->streams[c].phase=0;
@@ -153,13 +155,24 @@ void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsi
             /* Preserve the existing stopped stream's carried byte phase;
              * the unplayed remainder contributes silence to this average. */
             if(!audio->streams[c].playing) audio->streams[c].phase+=remaining;
-            int output=(int)(area/3546895)*2;
-            if(c==0 || c==3) left+=output; else right+=output;
+            if(stereo) {
+                int output=(int)(area/3546895)*2;
+                if(c==0 || c==3) left+=output; else right+=output;
+            }
         }
-        stereo[2*frame]=(int16_t)left;stereo[2*frame+1]=(int16_t)right;
+        if(stereo) {stereo[2*frame]=(int16_t)left;stereo[2*frame+1]=(int16_t)right;}
     }
-    if(audio->output_filter.rate) native_pcm_filter_process(&audio->output_filter,stereo,frames,rate);
-    for(unsigned frame=0;frame<frames;++frame)
-        if(stereo[2*frame] || stereo[2*frame+1]) ++audio->nonzero_frames;
+    if(stereo) {
+        if(audio->output_filter.rate) native_pcm_filter_process(&audio->output_filter,stereo,frames,rate);
+        for(unsigned frame=0;frame<frames;++frame)
+            if(stereo[2*frame] || stereo[2*frame+1]) ++audio->nonzero_frames;
+    }
     audio->sample_frames+=frames;
+}
+void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsigned rate) {
+    if(!stereo) {fputs("native PCM output is missing\n",stderr);abort();}
+    render_or_advance(audio,stereo,frames,rate);
+}
+void native_audio_advance(NativeAudio *audio,unsigned frames,unsigned rate) {
+    render_or_advance(audio,NULL,frames,rate);
 }

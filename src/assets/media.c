@@ -6,6 +6,8 @@
 #include <ctype.h>
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(FA18_AMIGA)
+#include "platform/file_io.h"
 #else
 #include <dirent.h>
 #include <unistd.h>
@@ -85,7 +87,9 @@ static int consider(const char *directory,const char *name,char *selected,size_t
     size_t n=strlen(name); if (n<4 || name[n-4]!='.' ||
         tolower((unsigned char)name[n-3])!='a' || tolower((unsigned char)name[n-2])!='d' ||
         tolower((unsigned char)name[n-1])!='f') return 1;
-    char candidate[4096]; int written=snprintf(candidate,sizeof candidate,"%s/%s",directory,name);
+    char candidate[4096]; const size_t length=strlen(directory);
+    const char *separator=length && directory[length-1]==':'?"":"/";
+    int written=snprintf(candidate,sizeof candidate,"%s%s%s",directory,separator,name);
     if (written<0 || (size_t)written>=sizeof candidate) return 0;
     FA18MediaInfo info; if (!fa18_media_probe(candidate,&info) || !info.supported) return 1;
     if (*selected && strcmp(hash,info.disk_sha256)) return 0;
@@ -95,10 +99,22 @@ static int consider(const char *directory,const char *name,char *selected,size_t
     }
     return 1;
 }
+#ifdef FA18_AMIGA
+typedef struct { const char *directory;char *path;size_t capacity;char *hash; } MediaScan;
+static int amiga_media_entry(void *context,const char *name,const NativeFileInfo *info) {
+    MediaScan *scan=context;
+    return info->directory || consider(scan->directory,name,scan->path,scan->capacity,scan->hash);
+}
+#endif
 int fa18_media_discover(const char *argv0,char *path,size_t capacity,char *error,size_t error_size) {
     char directory[4096],hash[65]={0}; int ok=1;
     if (!path || !capacity) return 0;
     *path=0;
+#ifdef FA18_AMIGA
+    (void)argv0;strcpy(directory,"PROGDIR:");
+    MediaScan scan={directory,path,capacity,hash};
+    if(!native_file_enumerate(directory,amiga_media_entry,&scan)) goto location_failed;
+#else
 #ifdef _WIN32
     (void)argv0;
     DWORD length=GetModuleFileNameA(NULL,directory,sizeof directory);
@@ -132,6 +148,7 @@ int fa18_media_discover(const char *argv0,char *path,size_t capacity,char *error
     struct dirent *entry;
     while ((entry=readdir(scan))) if (!consider(directory,entry->d_name,path,capacity,hash)) { ok=0; break; }
     closedir(scan);
+#endif
 #endif
     if (!ok) { snprintf(error,error_size,"Multiple distinct supported ADFs or a directory error beside the executable; select one with --adf PATH"); *path=0; return 0; }
     if (!*path) { snprintf(error,error_size,"No supported ADF beside the executable (%s). Add a supported game ADF there or use --adf PATH",directory); return 0; }

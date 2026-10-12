@@ -35,6 +35,54 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
+## Amiga RTG build
+
+The AmigaOS backend runs the same native game core on a 68020 or faster CPU,
+with Picasso96/CyberGraphX graphics and ordinary four-channel Paula audio via
+`audio.device`. No FPU or AHI is required. Flight and rendering use integers
+and fixed point; the desktop/diagnostic PCM filter uses floating point, which
+hardware playback bypasses. Error-report coordinate formatting also uses double
+precision. Host tools generate atmosphere tables before cross-compilation.
+
+Install vbcc's `m68k-amigaos` target, the AmigaOS 3.x NDK, a host Clang compiler
+and Python's `lhafile` package. Set `VBCC` or pass `--vbcc-root`. The build
+downloads pinned CyberGraphX SDK headers into ignored build storage:
+
+```powershell
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+```
+
+Mount `build/amiga-rtg` as a writable directory drive with volume **FA18** and
+an unused device name, priority -128. Boot an existing AmigaOS 3.0+ Workbench
+with RTG enabled. In its Shell, run `Execute FA18:StartFA18`, or
+`Execute FA18:StartDemo`. The executable, supported local ADF, scripts, saves
+and log live in that folder. Ctrl-C exits. Output is an exact 320x200 indexed
+RTG mode, transferring the original bitmap directly at one pixel per pixel.
+There is no bitmap scaling or expanded view. Interpolated aircraft and camera
+poses draw at 60 Hz by default, using the established isolated presentation
+path while retaining bitmap artwork at 1:1. The fixed service clock is 60 Hz;
+original PAL callbacks and audio remain at 50 Hz. `--render-hz N` explicitly
+overrides presentation rate.
+
+To prepare a separate WinUAE configuration from a working Workbench/RTG
+profile, add `--winuae-config PATH`. Add `--winuae-exe PATH` to generate
+`Launch-WinUAE.cmd`. The source profile is copied and an unused directory
+device added; the existing OS disk and other settings are retained. Source and
+derived configuration hashes are recorded in the build report. The derived
+profile resizes the host RTG window to its screen and disables filtering and
+scaling. These files contain local absolute paths; regenerate them after
+relocating the checkout.
+
+The fixed game allocation is about 1.3 MiB Fast RAM and presentation snapshots
+reserve about 4.9 MiB, plus the executable, assets, C runtime and OS. The
+expanded canvas allocation is omitted. Available memory is checked at startup.
+Paula reserves 1 MiB Chip RAM for eight bounded DMA sample buffers.
+No project heap allocations occur during the game loop. Fast RAM and
+DMA-visible Chip RAM have separate owners; `--no-audio` explicitly disables
+sound for diagnostics. `--headless --frames N --data-out FILE` provides a
+bounded native-state check without opening a screen. WinUAE qualification
+does not establish performance on a physical accelerator.
+
 ## Browser build
 
 Activate an Emscripten SDK and install Ninja, then build and serve:
