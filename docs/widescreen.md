@@ -150,6 +150,13 @@ by the original view offset, writing only added columns within the actual wide
 screen bounds. The central HUD keeps its original projection while the world
 extends vertically. External readouts omit the panel background clear so the
 newly exposed lower scenery remains visible.
+Their original 3x5 cell clears belong to the source's dark readout strip.
+Extended composition records the actual glyph and cell footprints while
+drawing its isolated HUD, then paints only the source glyph ink onto scenery.
+Blank padding and empty portions of digit cells retain the complete world
+pixel, including atmosphere indices. This prevents gray blocks around text
+over blue water and sky. The original bitmap and its drawing operations retain
+their existing behavior.
 No cockpit artwork is stretched, mirrored or synthesized.
 
 The layers are rebuilt from the current centre each time. Forward views omit

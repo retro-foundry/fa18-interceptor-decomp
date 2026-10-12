@@ -2,6 +2,7 @@
 #define FA18_NATIVE_PRESENTATION_H
 #include "game/frontend.h"
 #include "render/display.h"
+#include "cockpit/text.h"
 
 /* Four complete, upfront storage owners, including plane pages and scratch.
  * The original renderer writes gameplay state as well as pixels. Reusing it
@@ -20,6 +21,7 @@ struct NativePresentation {
     /* C32CEE glyph footprints on each original page, reserved upfront.
      * Colours remain owned by the live bitmap, including typing/erasure. */
     uint8_t text_mask[2][40*200];
+    NativeTextCoverage hud_text;
 };
 void native_presentation_init(NativePresentation *p);
 void native_presentation_capture(NativePresentation *p,const NativeFrontend *game);

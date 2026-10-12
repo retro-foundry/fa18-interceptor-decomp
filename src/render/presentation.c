@@ -331,10 +331,13 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
     if(mode==NATIVE_HUD_CANONICAL) {wr_u16(SPAN_ORIGIN,0);wr_u16(SPAN_ORIGIN_Y,0);}
     else if(mode==NATIVE_HUD_FIXED) wr_u8(REDRAW_FIRST,0);
     const gaddr table=rd_u32(PAGE_PLANE_TABLE);
+    memset(&p->hud_text,0,sizeof p->hud_text);
     for(unsigned plane=0;plane<4;++plane) {
         const gaddr address=rd_u32(table+4*plane);
+        p->hud_text.planes[plane]=address;
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
+    native_text_coverage_bind(&p->hud_text);
     NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?
         native_hud_draw_extended(rd_u16(UPDATE_TICK)):native_hud_draw(rd_u16(UPDATE_TICK));
     if(mode!=NATIVE_HUD_CANONICAL) {
@@ -342,6 +345,7 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         result=native_frame_grid_and_markers(result);
         native_frame_scene_labels(result);
     }
+    native_text_coverage_bind(NULL);
     work->displayed_page=rd_u16(DRAW_PAGE);
     native_display_read_pixels(work);
     native_model_retain_result(retained);

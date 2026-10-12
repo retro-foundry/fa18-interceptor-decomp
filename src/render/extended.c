@@ -46,6 +46,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     const int cockpit=left+shift<(int)width && left+shift+320>0;
     native_storage_bind(&p->hud_source.storage);
     const int panel=cockpit && native_hud_panel_visible();
+    const int external_readouts=rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE);
     native_storage_bind(&game->storage);
     const int panel_top=145+word(&p->hud_source,REDRAW_STATE_WORD);
     /* Preserve the centre's pre-HUD state before the world reuses work. */
@@ -70,6 +71,17 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
             if(dest<0 || dest>=(int)width || (layer && dest>=left && dest<left+320)) continue;
             const unsigned source=y*320+x,target=(y+NATIVE_VERTICAL_EXTRA)*width+dest;
             const uint8_t *a=w->hud[layer*2],*b=w->hud[layer*2+1];
+            if(external_readouts) {
+                const unsigned offset=y*40+(unsigned)x/8;
+                const uint8_t bit=(uint8_t)(0x80u>>(x&7));
+                if(p->hud_text.cells[offset]&bit) {
+                    /* C327xx writes complete 3x5 cells on the source's fixed
+                     * dark strip. Scenery needs only the original glyph ink;
+                     * spaces and cleared portions must reveal the world. */
+                    if(p->hud_text.ink[offset]&bit) w->indices[target]=a[source];
+                    continue;
+                }
+            }
             if(w->atmosphere.active) {
                 /* Original overlays are four-plane Boolean operations. A
                  * transparent operation must retain the complete world index,

@@ -16,6 +16,14 @@ typedef enum {
     GLYPH_INVERSE /* glyph pixels cleared, rest of the cell set */
 } GlyphMode;
 
+/* Original glyph/cell footprints for an isolated HUD composition. Plane
+ * addresses belong to that work owner; this never changes source drawing. */
+typedef struct {
+    uint8_t ink[40*200],cells[40*200];
+    gaddr planes[4];
+} NativeTextCoverage;
+void native_text_coverage_bind(NativeTextCoverage *coverage);
+
 /* 8-pixel glyph: set (`draw`) or clear the glyph's pixels, leaving the rest
  * of the plane as it is. */
 void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw);

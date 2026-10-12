@@ -5,9 +5,28 @@
 
 #define ROW_BYTES 40
 
+static NativeTextCoverage *coverage;
+void native_text_coverage_bind(NativeTextCoverage *owner) { coverage=owner; }
+static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
+    if(!coverage) return;
+    for(unsigned plane=0;plane<4;++plane) {
+        const gaddr base=coverage->planes[plane];
+        if(dest<base || dest-base>=40*200) continue;
+        const unsigned offset=dest-base;
+        for(unsigned byte=0;byte<4 && offset+byte<40*200;++byte) {
+            const uint8_t mask=(uint8_t)(cell>>(24-8*byte));
+            const uint8_t ink=(uint8_t)(pixels>>(24-8*byte));
+            coverage->cells[offset+byte]|=mask;
+            coverage->ink[offset+byte]=(uint8_t)((coverage->ink[offset+byte]&~mask)|(ink&mask));
+        }
+        break;
+    }
+}
+
 void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
     while (rows-- > 0) {
         uint32_t pixels = ((uint32_t)rd_u8(glyph) << 24) >> shift;
+        cover(dest,pixels,pixels);
         uint32_t plane = rd_u32(dest);
         wr_u32(dest, draw ? (plane | pixels) : (plane & ~pixels));
         glyph += 1;
@@ -18,9 +37,10 @@ void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
 void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
     const uint32_t cell = 0xE0000000u >> shift;
     while (rows-- > 0) {
+        const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)rd_u8(glyph) << 24) >> shift;
+        cover(dest,pixels,cell);
         uint32_t plane = rd_u32(dest) & ~cell;
         if (mode != GLYPH_CLEAR) {
-            uint32_t pixels = ((uint32_t)rd_u8(glyph) << 24) >> shift;
             plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;
         }
         wr_u32(dest, plane);
