@@ -92,6 +92,7 @@ def main():
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
     parser.add_argument('--jobs', type=int, default=8)
     parser.add_argument('--rebuild', action='store_true')
+    parser.add_argument('--output', type=Path, help='Output directory; defaults to build/amiga-rtg')
     parser.add_argument('--winuae-config', type=Path, help='Copy this working Workbench/RTG profile and add FA18:')
     parser.add_argument('--winuae-exe', type=Path, help='Create a Windows launcher for the copied profile')
     args = parser.parse_args()
@@ -115,7 +116,7 @@ def main():
         if not (include / header).is_file():
             raise SystemExit(f'Missing SDK header: {include / header}')
     obj = ROOT / 'build/amiga-rtg-obj'
-    output = ROOT / 'build/amiga-rtg'
+    output = (args.output or ROOT / 'build/amiga-rtg').resolve()
     obj.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
     (output / 'saves').mkdir(exist_ok=True)
