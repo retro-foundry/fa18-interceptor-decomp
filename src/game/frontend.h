@@ -35,6 +35,7 @@ struct NativeFrontend {
     enum NativeScreen screen;
     unsigned ticks,screen_ticks;
     NativeMenuSetup menu_setup;
+    unsigned graphics_menu_chars;
     NativeAudio audio;
     uint16_t palette[32];
     uint8_t indices[320*256];

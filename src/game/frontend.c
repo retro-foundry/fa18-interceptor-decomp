@@ -41,6 +41,7 @@
 /* Keep the original immutable image hunk at $012988 outside display pages. */
 enum { PLANE_TABLE=0x1000,PLAYER_LOG=0x2000,PLANE_FIRST=0x34000,PLANE_SECOND=0x40000,PLANE_BYTES=40*200 };
 static int fail(char *error,size_t cap,const char *why) { if(cap) snprintf(error,cap,"Native startup: %s",why); return 0; }
+static const char graphics_menu_label[]="9 ... GRAPHICS OPTIONS";
 static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint16_t rgb) {
     uint8_t colour=0;
     for(unsigned i=1;i<16;++i) if(game->palette[i]==rgb) { colour=(uint8_t)i;break; }
@@ -67,7 +68,10 @@ static void graphics_draw(NativeFrontend *game) {
     graphics_text(game,16,165,"ESC ... RETURN TO MENU",0x555u);
 }
 static void graphics_menu_row(NativeFrontend *game) {
-    graphics_text(game,16,154,"9 ... GRAPHICS OPTIONS",0x961u);
+    char visible[sizeof graphics_menu_label];
+    memcpy(visible,graphics_menu_label,game->graphics_menu_chars);
+    visible[game->graphics_menu_chars]=0;
+    graphics_text(game,16,154,visible,0x961u);
 }
 int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
     if(game->screen==NATIVE_MENU && (raw&0x7fu)==9) {
@@ -111,6 +115,7 @@ static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t
 }
 void native_frontend_start_menu(NativeFrontend *game) {
     select_screen(game,NATIVE_MENU,0,0);
+    game->graphics_menu_chars=0;
     native_menu_begin(&game->menu_setup,game->ticks);
     wr_u8(MODE_SELECT,0);
 }
@@ -385,9 +390,18 @@ void native_frontend_tick(NativeFrontend *game) {
     if(complete==NATIVE_FLIGHT_OWNER_EXIT)
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
     if((flight || menu) && complete==NATIVE_FLIGHT_COMPLETE) {
-        const MessageSequenceResult message=advance_main_loop_message_sequence((MessageWorking){0},&hooks);
-        if(message.assigned)
-            game->completed_input_return=(NativeInputReturn){message.input_byte,NATIVE_INPUT_RETURN_MESSAGE};
+        /* The source queue puts option 8 at cursor 18 and the help text at
+         * cursor 20. Insert the native-only row between those messages, one
+         * character per update, rather than showing it before the source
+         * menu has drawn. Resume the original help message afterward. */
+        if(game->screen==NATIVE_MENU && rd_u8(0xc457c6u)==20 &&
+           game->graphics_menu_chars<sizeof graphics_menu_label-1)
+            ++game->graphics_menu_chars;
+        else {
+            const MessageSequenceResult message=advance_main_loop_message_sequence((MessageWorking){0},&hooks);
+            if(message.assigned)
+                game->completed_input_return=(NativeInputReturn){message.input_byte,NATIVE_INPUT_RETURN_MESSAGE};
+        }
     }
     if(complete && game->observe_frame)
         game->observe_frame(game,complete==NATIVE_FLIGHT_OWNER_EXIT?NATIVE_FRAME_OWNER_EXIT:NATIVE_FRAME_BODY_END,

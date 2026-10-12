@@ -82,8 +82,20 @@ def main():
             print(f"{screen}: {source} settled pixels match")
         if args.menu_sha256 == SCREENS["menu"]:
             original = bytearray((work / "menu.ppm").read_bytes()[len(b"P6\n320 256\n255\n"):])
+            settled_row = original[154*320*3:161*320*3]
             original[154*320*3:161*320*3] = bytes(7*320*3)
             assert digest(original) == SOURCE_MENU, "graphics row changed original menu pixels"
+            def menu_rows(name, frames):
+                run(name, frames, events=acknowledge)
+                image = (work / f"{name}.ppm").read_bytes()[len(b"P6\n320 256\n255\n"):]
+                return image[154*320*3:161*320*3], image[165*320*3:172*320*3]
+            before, _ = menu_rows("menu-before-9", 2525)
+            typing, help_before = menu_rows("menu-typing-9", 2545)
+            finished, help_after = menu_rows("menu-after-9", 2580)
+            assert before == bytes(len(before))
+            assert any(typing) and typing != finished and help_before == bytes(len(help_before))
+            assert finished == settled_row
+            assert any(help_after)
         shift = replay("shift-acknowledge", [(1800, 304)])
         stats, pixels = run("shift-menu", 4000, events=shift)
         assert stats["screen"] == "menu" and pixels == screens["menu"]
