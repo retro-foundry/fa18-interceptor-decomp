@@ -36,6 +36,8 @@ def main():
     parser.add_argument('--directory', type=Path, default=ROOT / 'build/web')
     parser.add_argument('--browser', type=Path, help='Use an existing Chromium executable')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/web-check')
+    parser.add_argument('--rejected-adf', type=Path,
+                        help='Known damaged ADF that the launcher must reject')
     args = parser.parse_args()
     media = args.adf.read_bytes()
     seal = hashlib.sha256(media).hexdigest()
@@ -88,6 +90,10 @@ def main():
                                           ('damaged.adf', bytes(len(media)), 'unsupported or damaged disk')]:
                 page.locator('#files').set_input_files({'name': name, 'mimeType': 'application/octet-stream', 'buffer': payload})
                 page.wait_for_function("text => document.getElementById('status').textContent.includes(text)", arg=reason)
+                assert page.locator('#start').is_disabled()
+            if args.rejected_adf:
+                page.locator('#files').set_input_files(str(args.rejected_adf.resolve()))
+                page.wait_for_function("document.getElementById('status').textContent.includes('unsupported or damaged disk')")
                 assert page.locator('#start').is_disabled()
             load_disk(drop=True)
             # Preserve native bounded diagnostics instead of adding game telemetry.

@@ -12,8 +12,11 @@ Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
 ignored by Git; the disk is not distributed in this repository.
 The original `FA-18 Interceptor (1988)(Electronic Arts).adf` is supported,
-along with the A-Ha, `[cr]` and `[cr][a]` images whose executable and game
-resources have been checked. Other disk versions still need verification.
+along with A-Ha, `[cr]`, `[cr][a]`, four MAAD images, three MAAD/ACU images,
+MWB/Ikari, Spanish UA/Anybody, UA `[a2]` and UA/Mighty. The port recognizes
+their original or renamed executable and checks its SHA-256 and the 19 fixed
+game resources before starting. The two damaged UA `[a]` and `[a3]` images
+are rejected; AGA fixes and archive/overdump images are outside this set.
 
 Build and launch from the repository root:
 

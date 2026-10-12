@@ -4,6 +4,8 @@ Settled pixel digests come from original-source OFF ADF runs, 2026-10-06:
 splash frame 1000; menu 3000 after Space at 1800.
 The native title now waits for a key as requested, including a long idle hold.
 These are static-screen checks, not a claim about frame timing/fade parity.
+Localized menu fixtures can be supplied separately; they are not original-run
+pixel parity evidence.
 """
 import argparse
 import hashlib
@@ -28,7 +30,10 @@ def main():
     parser.add_argument("--runner", type=Path, default=ROOT / "build/native/fa18_native.exe")
     parser.add_argument("--map", type=Path, default=ROOT / "build/native-cmake/native/fa18_native.map")
     parser.add_argument("--adf", type=Path, default=ROOT / "local/media/fa18.adf")
+    parser.add_argument("--menu-sha256", default=SCREENS["menu"],
+                        help="Expected settled menu pixels for a localized disk")
     args = parser.parse_args()
+    screens = {**SCREENS, "menu": args.menu_sha256}
     runner = args.runner.resolve()
     link_map = args.map.read_text(errors="replace")
     assert not re.search(r"m68ki?_|fa18_(?:bus_|machine_|recomp_)|glue_|custom_write|wait_blitter", link_map), "emulation symbol in native link"
@@ -70,11 +75,12 @@ def main():
             return stats, digest(data[len(header):])
         for screen, frames, events in (("splash", 1, None), ("splash", 9000, None), ("menu", 4000, acknowledge)):
             stats, pixels = run(screen, frames, events=events)
-            assert stats["screen"] == screen and pixels == SCREENS[screen], (screen, stats, pixels)
-            print(f"{screen}: original-source settled pixels match")
+            assert stats["screen"] == screen and pixels == screens[screen], (screen, stats, pixels)
+            source = "localized native" if screen == "menu" and args.menu_sha256 != SCREENS["menu"] else "original-source"
+            print(f"{screen}: {source} settled pixels match")
         shift = replay("shift-acknowledge", [(1800, 304)])
         stats, pixels = run("shift-menu", 4000, events=shift)
-        assert stats["screen"] == "menu" and pixels == SCREENS["menu"]
+        assert stats["screen"] == "menu" and pixels == screens["menu"]
         first = work / "first-tour"
         first.mkdir()
         (first / "config").write_bytes(bytes(78))
@@ -83,9 +89,9 @@ def main():
         stats, pixels = run("first-tour", 4600, save=first, events=editing)
         saved = (first / "config").read_bytes()
         assert len(saved) == 78 and saved[4:6] == b"\0\1" and saved[30:36] == b"PILOT\0", saved.hex()
-        assert stats["screen"] == "menu" and pixels == SCREENS["menu"]
+        assert stats["screen"] == "menu" and pixels == screens["menu"]
         stats, pixels = run("reload", 4000, save=first, events=acknowledge)
-        assert stats["screen"] == "menu" and pixels == SCREENS["menu"]
+        assert stats["screen"] == "menu" and pixels == screens["menu"]
         assert (first / "config").read_bytes() == saved
         print("first tour: callsign/backspace/Return, exact 78-byte save and reload pass")
         stats, pixels = run("window", 2, window=True)

@@ -7,6 +7,7 @@ typedef struct {
     int ofs,supported;
 } FA18MediaInfo;
 void fa18_media_inspect(const AmigaOfs *,const void *executable,size_t size,FA18MediaInfo *);
+uint8_t *fa18_media_read_executable(const AmigaOfs *,size_t *size);
 int fa18_media_probe(const char *path,FA18MediaInfo *);
 /* Search beside the actual executable, not the working directory. Distinct
  * supported images are ambiguous; identical copies use lexical path order. */

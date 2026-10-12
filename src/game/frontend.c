@@ -117,8 +117,8 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         return fail(error,cap,"invalid save directory");
     if(make_directory(save_dir) && errno!=EEXIST) return fail(error,cap,"cannot create save directory");
     if(!amiga_ofs_open(&disk,path)) return fail(error,cap,"cannot open OFS ADF");
-    exe=amiga_ofs_read(&disk,"F-18 Interceptor",&size); fa18_media_inspect(&disk,exe,size,&media);
-    if(!media.supported) { fail(error,cap,"unsupported executable version"); goto done; }
+    exe=fa18_media_read_executable(&disk,&size); fa18_media_inspect(&disk,exe,size,&media);
+    if(!media.supported) { fail(error,cap,"unsupported executable or damaged game resources"); goto done; }
     if(!amiga_hunks_parse(&hunks,exe,size) || hunks.count!=sizeof fa18_placements/sizeof *fa18_placements) { fail(error,cap,"invalid executable hunks"); goto done; }
     for(unsigned i=0;i<hunks.count;++i) {
         AmigaHunkSegment *segment=&hunks.segments[i]; uint32_t base=fa18_placements[i].payload_base;
