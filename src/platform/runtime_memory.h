@@ -13,6 +13,8 @@ FILE *amiga_runtime_fopen(const char *path,const char *mode);
 int amiga_runtime_fclose(FILE *file);
 void amiga_runtime_memory_lock(int locked);
 size_t amiga_runtime_memory_violations(void);
+/* Complete, disjoint presentation owners: use the platform's bulk copier. */
+void amiga_runtime_copy(void *destination,const void *source,size_t bytes);
 #define malloc(size) amiga_runtime_malloc(size)
 #define calloc(count,size) amiga_runtime_calloc(count,size)
 #define realloc(pointer,size) amiga_runtime_realloc(pointer,size)

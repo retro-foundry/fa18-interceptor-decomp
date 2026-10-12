@@ -1,5 +1,6 @@
 /* Cockpit panel pieces drawn with the blitter (see hud_bars.h). */
 #include "cockpit/hud_bars.h"
+#include "render/chunky.h"
 
 #include "flight/control_records.h"
 #include "game/globals.h"
@@ -302,7 +303,11 @@ static void panel_frame(int fill_sides) {
             skip = (uint32_t)(int32_t)(int16_t)(position * 2);
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
-            for (k = 0; k < 4; k++) {
+            gaddr sources[4];
+            for(k=0;k<4;++k) sources[k]=rd_u32(rd_u32(FRAME_PLANE_IMAGES+(gaddr)(4*k)))+skip;
+            const int copied=native_chunky_bitmap(sources,plane_address(0)+(gaddr)cursor,
+                size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
+            for (k = 0; !copied && k < 4; k++) {
                 gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
                 uint32_t image = rd_u32(rd_u32(FRAME_PLANE_IMAGES + (gaddr)(4 * k))) + skip;
 #ifdef FA18_NATIVE

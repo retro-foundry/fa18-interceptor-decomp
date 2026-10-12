@@ -6,6 +6,7 @@
 #include "render/display.h"
 #include "game/globals.h"
 #include "render/render_page.h"
+#include "render/chunky.h"
 #include <stdlib.h>
 
 enum { DISPLAY_FRAME=0x30c0,PLANE_BYTES=40*256 };
@@ -71,24 +72,47 @@ int native_display_resume(NativeFrontend *game) {
     return 1;
 }
 void native_display_read_pixels(NativeFrontend *game) {
+    if(game->chunky) {native_chunky_publish(game);return;}
     const NativePixelRegion full={0,0,320,256};
     native_display_read_region(game,&full);
 }
 void native_display_read_region(NativeFrontend *game,const NativePixelRegion *region) {
     if(region->x>320 || region->width>320-region->x ||
        region->y>256 || region->height>256-region->y) abort();
+    if(game->chunky) {
+        for(unsigned y=region->y;y<region->y+region->height;++y)
+            for(unsigned x=region->x;x<region->x+region->width;++x)
+                game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;
+        return;
+    }
     gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
-    gaddr planes[4];
-    for(unsigned p=0;p<4;++p) planes[p]=rd_u32(table+4*p);
-    for(unsigned y=region->y;y<region->y+region->height;++y)
-        for(unsigned x=region->x;x<region->x+region->width;++x) {
-        uint8_t index=0;
-        /* The source bitmap has 200 rows; the host PAL surface has 256.
-         * Rows below the bitmap must not read into the next stored plane. */
-        if(y>=200) { game->indices[y*320+x]=0;continue; }
-        for(unsigned p=0;p<4;++p)
-            if(rd_u8(planes[p]+y*40+x/8)&(0x80u>>(x&7)))
-                index|=(uint8_t)(1u<<(3-p));
-        game->indices[y*320+x]=index;
+    const uint8_t *planes[4];
+    for(unsigned p=0;p<4;++p) {
+        const gaddr address=rd_u32(table+4*p);
+        planes[p]=region->width && region->height && region->y<200?
+            native_storage_span(&game->storage,address,40*200):NULL;
+    }
+    /* Expand a nibble into four byte lanes, preserving original plane order.
+     * Range validation happens once per plane, rather than four times per
+     * pixel. Numeric stores stay byte-safe on both endian/alignment models. */
+    static const uint32_t spread[16]={
+        0x00000000u,0x00000001u,0x00000100u,0x00000101u,
+        0x00010000u,0x00010001u,0x00010100u,0x00010101u,
+        0x01000000u,0x01000001u,0x01000100u,0x01000101u,
+        0x01010000u,0x01010001u,0x01010100u,0x01010101u
+    };
+    const unsigned end=region->x+region->width;
+    for(unsigned y=region->y;y<region->y+region->height;++y) {
+        for(unsigned x=region->x;x<end;) {
+            /* The source has 200 rows; PAL padding must not read into the
+             * next stored plane, including partial-region diagnostics. */
+            if(y>=200) {game->indices[y*320+x++]=0;continue;}
+            const unsigned at=y*40+x/8,shift=(x&4)?0:4;
+            const uint32_t lanes=(spread[(planes[0][at]>>shift)&15u]<<3)|
+                (spread[(planes[1][at]>>shift)&15u]<<2)|
+                (spread[(planes[2][at]>>shift)&15u]<<1)|spread[(planes[3][at]>>shift)&15u];
+            const unsigned last=(x&~3u)+4<end?(x&~3u)+4:end;
+            for(;x<last;++x) game->indices[y*320+x]=(uint8_t)(lanes>>(24-8*(x&3)));
+        }
     }
 }

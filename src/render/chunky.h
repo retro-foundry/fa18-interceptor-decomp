@@ -1,0 +1,33 @@
+#ifndef FA18_NATIVE_CHUNKY_H
+#define FA18_NATIVE_CHUNKY_H
+#include "game/storage.h"
+#include <stdint.h>
+struct NativeFrontend;
+struct NativeWidescreen;
+enum { NATIVE_CHUNKY_WIDTH=320,NATIVE_CHUNKY_HEIGHT=200,NATIVE_CHUNKY_BYTES=320*200 };
+/* Indexed pages and unfogged material indices. Legacy addresses identify a
+ * colour component and pixel position only; they never back screen bitplanes. */
+typedef struct NativeChunky {
+    uint8_t pages[2][NATIVE_CHUNKY_BYTES],materials[2][NATIVE_CHUNKY_BYTES];
+    uint32_t components[2][4];
+    uint32_t first_component,end_components;
+    NativeStorage *storage;
+    struct NativeWidescreen *canvas;
+    unsigned writes,worlds,plane_accesses;
+    uint16_t canonical_last_row;
+    int semantic_only,presented;
+} NativeChunky;
+void native_chunky_attach(struct NativeFrontend *game,NativeChunky *output,struct NativeWidescreen *canvas,
+    const struct NativeFrontend *layout);
+void native_chunky_detach(NativeChunky *output);
+void native_chunky_storage_bind(NativeStorage *storage);
+NativeChunky *native_chunky_current(void);
+void native_chunky_copy(NativeChunky *destination,const NativeChunky *source);
+int native_chunky_screen_range(uint32_t address,size_t bytes);
+int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes);
+int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits);
+void native_chunky_clear(void);
+void native_chunky_publish(struct NativeFrontend *game);
+void native_chunky_world_target(struct NativeFrontend *game);
+int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride);
+#endif

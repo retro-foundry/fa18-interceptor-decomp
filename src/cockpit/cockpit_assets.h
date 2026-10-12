@@ -7,6 +7,9 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity);
 int native_cockpit_pixel_aspect(unsigned *x,unsigned *y);
 /* C16982 caches the loaded planes and creates C16AD4's four-plane union. */
 void native_cockpit_prepare(gaddr workspace,gaddr mask);
+/* ILBM pixels retained at load time for direct indexed RTG sprite copies. */
+int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
+    unsigned *stride,unsigned *offset,unsigned *bytes);
 enum { NATIVE_PANEL_WIDTH=320,NATIVE_PANEL_HEIGHT=55,NATIVE_PANEL_RIM=3,NATIVE_PANEL_TEXTURE=4 };
 typedef struct {
     uint16_t left[NATIVE_PANEL_HEIGHT],right[NATIVE_PANEL_HEIGHT];

@@ -136,14 +136,51 @@ preserves all eight bits of the underlying atmosphere index. Instruments,
 text and the fixed directional matrix mark retain original colours.
 There is one world canvas, including the extended sides; no new tile passes.
 
-## Future Amiga display backend
+## Amiga RTG display backend
 
-No Amiga application, screen takeover, copper list or OS display backend is
-built yet. `render/atmosphere.c` and `platform/aga_video.c` have no SDL, host
-window, VGA, floating-point or heap dependency. They compile with vbcc for
-68020, as do the generated tables. Their eight-bit output supports 320×200
-and 320×256 as well as the existing extended widths. The original rendering
-and source bitmaps remain available for the later port.
+The native AmigaOS backend opens an exact 320x200, 8-bit RTG screen through
+Picasso96/CyberGraphX. `render/chunky.c` owns indexed live and presentation
+pages. World geometry writes fogged indices as it rasterizes, then original
+HUD glyphs and cached indexed panel sprites draw into the same page. Each
+presentation draws the world once. There are no screen bitplanes, framebuffer
+conversion or black/white HUD composition passes in this backend. Original
+one-bit font/mask assets remain read-only inputs to direct pixel drawing.
+`LoadRGB32` publishes all 256 palette entries before `WritePixelArray` transfers
+the indexed rows. The saved Graphics Options choice enables fog; menus and
+overhead maps retain their original colours. Presentation still
+targets 60 Hz, with ordinary Paula audio and no hardware FPU requirement.
+
+`FA18_COMPACT_VIDEO` reserves only 320x200 indexed buffers and omits the
+desktop RGB conversion buffer. Canvas projection and clipping use the declared
+height and vertical origin, so the original projection centre stays at
+(159,89). Resources are reserved before gameplay; toggling fog never allocates.
+`render/atmosphere.c` and `platform/aga_video.c` have no SDL, host window, VGA,
+floating-point or heap dependency. They and the generated tables compile with
+vbcc for 68020. An AGA screen takeover/copper backend remains unimplemented.
+
+The direct indexed check compares 18 complete world/HUD images at six recorded
+demo poses and three interpolation fractions against `native_bitmap_draw`,
+the original-viewport reference compositor. It also compares 11 title, callsign
+editing, graphics, mission-list and pilot-log images against the bitmap backend.
+Positions, velocities, range scheduler counters and orientations match across
+all 16 aircraft records at each pose. Isolated drawing leaves live game RAM,
+clock and retained renderer state unchanged. Screen-bitplane access guards and
+gameplay heap guards report zero violations. The focused atmosphere, live-scene,
+readout and partial-bitmap checks continue to cover the desktop/reference path.
+Presentation snapshots use Exec `CopyMem` on Amiga. Live rendering preserves
+the original cached cockpit row limit and HUD update phase; isolated images
+redraw their complete HUD without committing those changes to the live game.
+
+A bounded 1000-tick WinUAE demo with the supplied A1200/RTG profile, 16 MiB
+Fast RAM and no FPU measured 56.03 fps with fog and 59.79 fps without fog.
+Both runs retain the 60 Hz target, original PAL/flight cadence and Paula audio;
+their complete live RAM hashes agree, with zero heap or screen-bitplane access
+violations. Indexed image hashes differ as expected with fog. Mean indexed
+scene/HUD cost was 15.64 ms with fog and 5.17 ms without; RTG transfer was about
+0.08 ms. World counts equal live scene captures plus isolated images.
+The compact canvas occupies 503,542 bytes of Fast RAM, indexed owners reserve
+1,024,280 bytes, and the run retains about 6 MB free. These are emulator measurements, not physical
+accelerator performance guarantees; fog remains CPU-limited in this profile.
 
 `native_aga_c2p` converts to eight caller-supplied planar buffers, with the
 index's least significant bit in plane 0 and the leftmost pixel in the byte's

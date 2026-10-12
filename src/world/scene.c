@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "render/widescreen.h"
+#include "render/chunky.h"
 
 static uint32_t project(int resolved) {
     const int context = rd_u8(CONTEXT_SELECT) != 0;
@@ -66,7 +67,7 @@ static int32_t followup(void *context,const FollowupPlacementEvent *call) {
 static void grid_triangle(void *context) {
     (void)context;
     NativeWidescreen *w=native_canvas_current();
-    if(w) native_canvas_input(w,w->indices);else draw_polygon();
+    if(w) native_canvas_input(w,native_canvas_pixels(w));else draw_polygon();
 }
 static void grid_pixel(void *context,int16_t x,int16_t y,int adjacent) {
     (void)context;if(adjacent) plot_pixel_pair(x,y);else plot_pixel(x,y);
@@ -81,7 +82,13 @@ static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     SceneDraw *draw=context;
     (void)end;(void)origin;
     native_terrain_polygon(draw->terrain);
-    if(draw->canvas) return polygon(draw->game,end,origin);
+    if(draw->canvas) {
+        NativeChunky *chunky=native_chunky_current();
+        if(chunky) ++chunky->semantic_only;
+        const int result=polygon(draw->game,end,origin);
+        if(chunky) --chunky->semantic_only;
+        return result;
+    }
     return 0;
 }
 static int tile_background(int wide,void *context) {
@@ -91,7 +98,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     SceneDraw *draw=context;
     NativeFrontend *game=draw->game;
     const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
-    const enum PlacementVisibility visibility=draw->canvas?
+    const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
     const ScenePlacementHooks placements={native_scene_placement,NULL,game,visibility};
     const FollowupPlacementHooks followups={followup,NULL,game,visibility};
@@ -101,6 +108,10 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     switch(child) {
     case UPDATE_COCKPIT_SLIDE:
         step_cockpit_slide();
+        if(game->chunky) {
+            game->chunky->canonical_last_row=rd_u16(LINE_LAST_ROW);
+            if(game->chunky->presented) wr_u16(LINE_LAST_ROW,179);
+        }
         if(draw->full_height) wr_u16(LINE_LAST_ROW,179);
         break;
     case UPDATE_LIST_RESET: reset_list(); break;
@@ -109,8 +120,16 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         return submit_update_display_buffers(&hooks);
     }
     case UPDATE_DISPLAY_PLANES: {
+        if(game->chunky) {
+            unsigned rows=(unsigned)rd_u16(LINE_LAST_ROW)+1;
+            if(rows>200) rows=200;
+            draw->terrain->raster_height=game->chunky->presented?200:rows;
+        }
         const ActivePlaneHooks planes={.select_record=tile_background};
+        NativeChunky *chunky=native_chunky_current();
+        if(chunky) ++chunky->semantic_only;
         submit_active_planes(draw->off_axis?&planes:NULL);
+        if(chunky) --chunky->semantic_only;
         if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
         ++game->scene_frames; break;
     }
@@ -135,8 +154,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
             if(!draw->terrain->atmosphere.active)
-                memcpy(draw->terrain->indices,draw->terrain->terrain,
-                    (size_t)draw->terrain->width*NATIVE_WIDE_HEIGHT);
+                memcpy(native_canvas_pixels(draw->terrain),native_canvas_materials(draw->terrain),
+                    (size_t)draw->terrain->width*native_canvas_height(draw->terrain));
             native_canvas_bind(draw->terrain);
         } else if(draw->terrain) native_terrain_seed_tile(draw->terrain,draw->x,draw->y);
         /* C2EC90's fixed matrix mark is a directional graphic, not a world
@@ -171,8 +190,14 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
 }
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
+    if(game->chunky) {
+        native_chunky_world_target(game);draw.terrain=game->chunky->canvas;draw.canvas=1;
+        if(game->chunky->presented) draw.off_axis=1;
+    }
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
-    return run_game_scene_sequence(&hooks);
+    const int result=run_game_scene_sequence(&hooks);
+    if(game->chunky) native_canvas_bind(NULL);
+    return result;
 }
 int native_scene_draw_full(NativeFrontend *game) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1};

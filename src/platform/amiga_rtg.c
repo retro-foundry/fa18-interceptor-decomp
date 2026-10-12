@@ -37,7 +37,8 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
     v->screen=OpenScreenTags(NULL,SA_DisplayID,mode,SA_Width,width,SA_Height,height,SA_Depth,8,
         SA_Type,CUSTOMSCREEN,SA_Title,(ULONG)"F/A-18 Interceptor RTG",SA_Quiet,TRUE,
         SA_ShowTitle,FALSE,SA_Draggable,FALSE,SA_AutoScroll,FALSE,TAG_DONE);
-    if(!v->screen || !GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_ISCYBERGFX)) {
+    if(!v->screen || !GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_ISCYBERGFX) ||
+       GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_DEPTH)!=8) {
         snprintf(error,capacity,"Cannot open an 8-bit RTG screen (%ux%u)",width,height);return 0;
     }
     v->width=v->screen->Width;v->height=v->screen->Height;
@@ -74,20 +75,14 @@ int native_amiga_video_events(NativeAmigaVideo *v,NativeFrontend *game) {
     }
     return running;
 }
-int native_amiga_video_present(NativeAmigaVideo *v,const NativeFrontend *game) {
-    uint32_t colours[256]={0};
-    for(unsigned i=0;i<32;++i) {
-        const unsigned c=game->palette[i];
-        colours[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
-    }
-    if(!v->palette_valid || memcmp(colours,v->colours,sizeof colours)) {
-        memcpy(v->colours,colours,sizeof colours);v->palette_valid=1;
+int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256]) {
+    if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
+        memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
         if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
         LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);
     }
-    /* native_display_read_pixels owns the original 320x200 displayed page.
-     * Transfer those rows directly: no resampling, padding or extended view. */
-    return WritePixelArray((APTR)game->indices,0,0,(UWORD)v->width,v->window->RPort,0,0,
+    /* Original or fogged 320x200 rows, always transferred at 1:1. */
+    return WritePixelArray((APTR)indices,0,0,(UWORD)v->width,v->window->RPort,0,0,
         (UWORD)v->width,(UWORD)v->height,RECTFMT_LUT8)==v->width*v->height;
 }
 void native_amiga_video_close(NativeAmigaVideo *v) {

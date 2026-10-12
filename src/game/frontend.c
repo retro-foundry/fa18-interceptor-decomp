@@ -22,6 +22,7 @@
 #include "audio/sound.h"
 #include "cockpit/text.h"
 #include "render/presentation.h"
+#include "render/chunky.h"
 #include "assets/placement.h"
 #include "assets/media.h"
 #ifdef __EMSCRIPTEN__
@@ -117,6 +118,7 @@ static const int8_t *sample_buffer(void *context,gaddr address,uint32_t bytes) {
     return (const int8_t *)native_storage_span(context,address,bytes);
 }
 void native_frontend_clear_text(void) {
+    if(native_chunky_current()) {native_chunky_clear();return;}
     memset(native_storage_range(PLANE_FIRST,4*PLANE_BYTES),0,4*PLANE_BYTES);
     memset(native_storage_range(PLANE_SECOND,4*PLANE_BYTES),0,4*PLANE_BYTES);
 }

@@ -39,7 +39,15 @@ typedef struct NativeAtmosphere {
     int32_t column_ray[ATM_MAX_WIDTH][3],row_ray[ATM_MAX_HEIGHT][3];
     int32_t column_sun[ATM_MAX_WIDTH],row_sun[ATM_MAX_HEIGHT];
     uint16_t ground_fog_by_sine[4097];
+    /* Optional original-viewport HUD opacity, owned by the compositor.
+     * Only fog shading is skipped; logical world raster/state still runs. */
+    const uint8_t *occluded;
+    unsigned occlusion_top;
 } NativeAtmosphere;
+static inline int native_atmosphere_visible(const NativeAtmosphere *a,unsigned x,unsigned y) {
+    return !a->occluded || y<a->occlusion_top || y>=a->occlusion_top+200 ||
+        !a->occluded[(y-a->occlusion_top)*320+x];
+}
 uint32_t native_atmosphere_isqrt(uint64_t value);
 int32_t native_atmosphere_metres(int32_t game_units);
 uint16_t native_atmosphere_density(int32_t altitude_m);

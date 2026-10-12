@@ -5,6 +5,7 @@
 #include "render/render_polygon.h"
 #ifdef FA18_NATIVE
 #include "render/widescreen.h"
+#include "render/chunky.h"
 #endif
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
@@ -187,11 +188,14 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     if(canvas) {
         /* Submit unsheared geometry once. Still execute C246A0 on the original
          * bitmap to preserve its scratch, count and retained-result contract. */
-        const int drawn=native_canvas_input(canvas,canvas->indices);
+        const int drawn=native_canvas_input(canvas,native_canvas_pixels(canvas));
+        NativeChunky *chunky=native_chunky_current();
+        if(chunky) ++chunky->semantic_only;
         native_canvas_bind(NULL);
-        clip_and_draw_polygon_retained(model_carry);
+        const int canonical=clip_and_draw_polygon_retained(model_carry);
+        if(chunky) --chunky->semantic_only;
         native_canvas_bind(canvas);
-        return drawn;
+        return chunky && !chunky->presented?canonical:drawn;
     }
 #endif
     int16_t shift = rd_s16(CLIP_INPUT), count = rd_s16(CLIP_INPUT + 2), i;

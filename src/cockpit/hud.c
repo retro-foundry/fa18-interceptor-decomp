@@ -9,6 +9,7 @@
 #include "cockpit/hud_bars.h"
 #include "cockpit/postflight_variants.h"
 #include "cockpit/message_line.h"
+#include "cockpit/cockpit.h"
 
 static NativeInputReturn text_return(NativeInputReturn prior,TextDrawResult text) {
     if(text.kind==TEXT_DRAW_NONE) return prior;
@@ -34,6 +35,16 @@ int native_hud_panel_visible(void) {
     if(rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE)) return 0;
     const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
     return rd_u8(record+0x62)!=0x30 || rd_u8(UPDATE_HUD_MODE);
+}
+void native_hud_present_redraw(int original_branch) {
+    const int external=rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE);
+    const uint16_t lift=rd_u16(REDRAW_STATE_WORD);
+    const uint32_t rows=rd_u32(REDRAW_STATE_LONG);
+    const int8_t flash=rd_s8(BAR_REDRAWS_E);
+    request_cockpit_redraw();
+    wr_u8(BAR_REDRAWS_E,(uint8_t)(flash>0?flash:1));
+    wr_u16(REDRAW_STATE_WORD,lift);wr_u32(REDRAW_STATE_LONG,rows);
+    if(original_branch && external) wr_u8(UPDATE_HUD_MODE,0);
 }
 static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     NativeInputReturn result={0};

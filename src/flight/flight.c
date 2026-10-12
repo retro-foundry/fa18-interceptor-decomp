@@ -2,6 +2,7 @@
 #include "flight/flight.h"
 #include "render/widescreen.h"
 #include "render/presentation.h"
+#include "render/chunky.h"
 #include "flight/records.h"
 #include "game/setup.h"
 #include "world/scene.h"
@@ -44,6 +45,7 @@
 #include "menu/menu_setup.h"
 #include "menu/postflight_completion.h"
 #include "menu/postflight_messages.h"
+#include "platform/runtime_memory.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -421,7 +423,7 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
     if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
-    if(presented) refresh_presented_context(&projection_factor,0);
+    if(presented) refresh_presented_context(&projection_factor,game->chunky?1:0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
     if(!(full_height?native_scene_draw_full(game):native_scene_draw(game,x!=0))) return NATIVE_FLIGHT_OWNER_EXIT;
@@ -445,17 +447,22 @@ int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
 }
 static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
     if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
+    if(game->chunky && presented) wr_u16(LINE_LAST_ROW,game->chunky->canonical_last_row);
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;
     /* Retain the resolved centre immediately before C0F138. Side cockpit
      * drawing must start from this state each time, not advance its redraw
      * counters twice or inherit an off-axis tile's projection. */
-    if(presentation) {
-        memcpy(&presentation->hud_source,game,sizeof presentation->hud_source);
+    if(presentation && !game->chunky) {
+        amiga_runtime_copy(&presentation->hud_source,game,sizeof presentation->hud_source);
         presentation->hud_retained=native_model_retained_result();
     }
+    const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
+    const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
+    if(game->chunky && presented) native_hud_present_redraw(1);
     game->completed_input_return=native_hud_draw(saved_tick);
+    if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */

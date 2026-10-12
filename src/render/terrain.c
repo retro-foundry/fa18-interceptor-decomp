@@ -22,27 +22,28 @@ void native_terrain_background(NativeWidescreen *w) {
      * presented maps; their land/sea colours do not take distance haze. */
     const int overhead=rd_u8(CONTEXT_SELECT) && rd_u16(VIEW_PAN)==0x1c20u;
     w->atmosphere.active=0;
-    if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,NATIVE_WIDE_HEIGHT,w->width,cx,cy,
+    if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,native_canvas_height(w),w->width,cx,cy,
         matrix,rd_s32(PROJECTION_ORIGIN+4),w->palette))
-        native_atmosphere_sky(&w->atmosphere,w->indices,w->ground_fog,0);
-    for(unsigned y=0;y<NATIVE_WIDE_HEIGHT;++y) {
+        native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
+    for(unsigned y=0;y<native_canvas_height(w);++y) {
         int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
         for(unsigned x=0;x<w->width;++x,height-=n[0]*90)
         {
             const unsigned at=y*w->width+x;
-            w->terrain[at]=height>0?5:ground;
-            if(w->atmosphere.active && height<=0)
-                w->indices[at]=native_atmosphere_ground_colour(ground,w->ground_fog[at]);
+            native_canvas_materials(w)[at]=height>0?5:ground;
+            if(w->atmosphere.active && height<=0 && native_atmosphere_visible(&w->atmosphere,x,y))
+                native_canvas_pixels(w)[at]=native_atmosphere_ground_colour(ground,w->ground_fog[at]);
         }
     }
 }
 void native_terrain_polygon(NativeWidescreen *w) {
     const int previous=w->atmosphere.ground_mode;
     w->atmosphere.ground_mode=1;
-    native_canvas_input(w,w->terrain);
+    native_canvas_input(w,native_canvas_materials(w));
     w->atmosphere.ground_mode=previous;
 }
 void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
+    const uint8_t *materials=w->target_materials?w->target_materials:w->terrain;
     const int left=(int)(w->width-320)/2+x,top=NATIVE_VERTICAL_EXTRA+y;
     uint8_t *planes[4];
     const gaddr table=rd_u32(PAGE_PLANE_TABLE);
@@ -58,7 +59,7 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
             const int sx=left+byte*8;
             const int first=sx<0?-sx:0,last=sx+8>(int)w->width?(int)w->width-sx:8;
             for(int bit=first;bit<last;++bit) {
-                const unsigned colour=w->terrain[sy*w->width+sx+bit];
+                const unsigned colour=materials[sy*w->width+sx+bit];
                 /* Four byte lanes, in original plane-table order. */
                 const uint32_t lanes=((colour&8u)<<28)|((colour&4u)<<21)|
                     ((colour&2u)<<14)|((colour&1u)<<7);

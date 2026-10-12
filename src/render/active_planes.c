@@ -6,6 +6,7 @@
 #include "game/hardware.h"
 #include "game/memory.h"
 #include "render/render_polygon.h"
+#include "render/chunky.h"
 
 #ifndef FA18_NATIVE
 static void normalize_busy_count(gaddr count) {
@@ -20,9 +21,13 @@ static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size
                          gaddr busy_count) {
     uint32_t plane = rd_u32(table + (gaddr)(index * 4)) + 0x28u;
 #ifdef FA18_NATIVE
+    NativeChunky *chunky=native_chunky_current();
+    if(chunky && chunky->semantic_only) return;
     unsigned rows=size>>6;
     if(!rows) rows=1024;
-    for(unsigned i=0;i<rows*20u;++i) wr_u16(plane+2*i,control==0x03FA?0xffff:0);
+    for(unsigned i=0;i<rows*20u;++i)
+        if(!native_chunky_span(plane+2*i,0xffff,control==0x03FA?0xffff:0,2))
+            wr_u16(plane+2*i,control==0x03FA?0xffff:0);
     (void)busy_count; /* Hardware poll counters have no host event clock. */
 #else
     if (busy_count) {

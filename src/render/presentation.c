@@ -10,11 +10,18 @@
 #include "cockpit/frame_tail.h"
 #include "cockpit/frame_markers.h"
 #include "cockpit/frame_labels.h"
+#include "platform/runtime_memory.h"
+#include "render/chunky.h"
 #include <string.h>
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
 static int continuous(const NativeFrontend *a,const NativeFrontend *b);
 static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b);
+static void copy_frontend(NativeFrontend *to,const NativeFrontend *from) {
+    NativeChunky *indexed=to->chunky;
+    amiga_runtime_copy(to,from,sizeof *to);to->chunky=indexed;
+    if(indexed) native_chunky_copy(indexed,from->chunky);
+}
 static uint16_t word(const NativeFrontend *g,gaddr address) {
     const uint8_t *p=g->storage.source+address-0xc00000u;
     return (uint16_t)(p[0]*256u+p[1]);
@@ -79,6 +86,14 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
     if(!p->captures) return;
     const unsigned page=word(game,DRAW_PAGE)!=0;
     uint8_t *mask=p->text_mask[page];
+    if(game->chunky) {
+        const uint8_t *before=p->current->chunky->materials[page],*after=game->chunky->materials[page];
+        for(unsigned offset=40*180;offset<40*200;++offset) if(mask[offset]) {
+            for(unsigned bit=0;bit<8;++bit) if(before[offset*8+bit]!=after[offset*8+bit])
+                mask[offset]&=(uint8_t)~(0x80u>>bit);
+        }
+        return;
+    }
     for(unsigned offset=40*180;offset<40*200;++offset) {
         if(!mask[offset]) continue;
         uint8_t changed=0;
@@ -102,7 +117,7 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
     memset(p->text_mask[word(game,DRAW_PAGE)!=0],0,40*180);
     NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
     p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
-    memcpy(p->current,game,sizeof *game);
+    copy_frontend(p->current,game);
     p->spawn_mask=p->pending_spawn_mask;p->pending_spawn_mask=0;
     p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();
     for(unsigned slot=0;slot<16;++slot) {
@@ -120,7 +135,7 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
        !camera_continuous(p->previous,p->current) || new_view) {
         /* A cut starts a fresh interval for the whole pose. Reusing a pre-cut
          * endpoint can pull the next frame back toward the old camera. */
-        memcpy(p->previous,p->current,sizeof *p->previous);
+        copy_frontend(p->previous,p->current);
         p->retained[p->previous==&p->snapshots[1]]=p->retained[p->current==&p->snapshots[1]];
         p->previous_us=p->current_us;
         p->reset_pending=0;
@@ -256,7 +271,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
         alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
     }
-    memcpy(&p->work,p->current,sizeof p->work);
+    copy_frontend(&p->work,p->current);
     NativeFrontend *work=&p->work;
     if(!active) memcpy(work->palette,game->palette,sizeof work->palette);
     work->render_hidden_records=alpha==ALPHA_ONE?0:p->spawn_mask;
@@ -279,18 +294,21 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
          * remain exclusively with the live game's display owner. */
         work->displayed_page=rd_u16(DRAW_PAGE);
         if(world!=3 && world!=4) {
-            if(region) native_display_read_region(work,region);
-            else native_display_read_pixels(work);
+            if(!work->chunky) {
+                if(region) native_display_read_region(work,region);
+                else native_display_read_pixels(work);
+            }
         }
         ++p->draws;
     }
     native_model_retain_result(retained);
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
-    if(drawn && centre) native_presentation_text_overlay(p,game,work->indices,320,0,0);
+    if(drawn && centre) native_presentation_text_overlay(p,game,
+        work->chunky?work->chunky->pages[work->displayed_page]:work->indices,320,0,0);
     return drawn?work:game;
 }
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us) {
-    return draw(p,game,time_us,0,0,0,NULL,NULL);
+    return draw(p,game,time_us,0,0,game->chunky?DRAW_HELD:0,NULL,NULL);
 }
 const NativeFrontend *native_presentation_held(NativePresentation *p,NativeFrontend *game) {
     return draw(p,game,p->current_us,0,0,DRAW_HELD,NULL,NULL);
@@ -313,21 +331,16 @@ const NativeFrontend *native_presentation_hud(NativePresentation *p,NativeFronte
 const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFrontend *game,unsigned background,enum NativeHudOverlay mode) {
     if(!p->hud_valid) return game;
     NativeFrontend *work=&p->work;
-    memcpy(work,&p->hud_source,sizeof *work);
+    copy_frontend(work,&p->hud_source);
     native_storage_bind(&work->storage);native_audio_bind(&work->audio);
     const uint16_t retained=native_model_retained_result();
     native_model_retain_result(p->hud_retained);
     /* C082B8 requests a complete panel/instrument redraw. Retain the source's
      * vertical slide while removing only its 320-column horizontal clipping.
      * All redraw flags, instrument caches and audio effects are isolated. */
-    const uint16_t lift=rd_u16(REDRAW_STATE_WORD);
-    const uint32_t rows=rd_u32(REDRAW_STATE_LONG);
-    const int8_t flash=rd_s8(BAR_REDRAWS_E);
-    request_cockpit_redraw();
+    native_hud_present_redraw(mode==NATIVE_HUD_ORIGINAL);
     /* draw_indicator_bars tests the decremented flashing counter's parity. Force a redraw
      * without changing the visible flash phase of an already active lamp. */
-    wr_u8(BAR_REDRAWS_E,(uint8_t)(flash>0?flash:1));
-    wr_u16(REDRAW_STATE_WORD,lift);wr_u32(REDRAW_STATE_LONG,rows);
     if(mode==NATIVE_HUD_CANONICAL) {wr_u16(SPAN_ORIGIN,0);wr_u16(SPAN_ORIGIN_Y,0);}
     else if(mode==NATIVE_HUD_FIXED) wr_u8(REDRAW_FIRST,0);
     const gaddr table=rd_u32(PAGE_PLANE_TABLE);

@@ -50,6 +50,12 @@ static void bounded_decode(NativeFrontend *game) {
             wr_u8(plane+y*40+x,(uint8_t)(y+3*x+17*p));
     }
     native_display_read_pixels(game);memcpy(full,game->indices,sizeof full);
+    for(unsigned y=0;y<256;++y) for(unsigned x=0;x<320;++x) {
+        unsigned expected=0;
+        if(y<200) for(unsigned p=0;p<4;++p)
+            expected|=(((uint8_t)(y+3*(x/8)+17*p)>>(7-(x&7)))&1u)<<(3-p);
+        assert(full[y*320+x]==expected);
+    }
     const NativePixelRegion regions[]={{13,34,90,57},{0,199,320,57},{319,179,1,1}};
     for(unsigned i=0;i<sizeof regions/sizeof *regions;++i) {
         const NativePixelRegion *r=&regions[i];

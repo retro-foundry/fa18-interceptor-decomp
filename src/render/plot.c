@@ -3,6 +3,7 @@
 #include "game/globals.h"
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
+#include "render/chunky.h"
 #endif
 
 #define ROW_BYTES 40
@@ -37,7 +38,11 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
         if (toggle & 15) {
             for (bit = 0; bit < 4; bit++) {
                 gaddr w = word[3 - bit];
-                if ((toggle & (1 << bit)) && (planes & (1 << bit))) wr_u16(w, (uint16_t)(rd_u16(w) ^ mask));
+                if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
+                    uint32_t value;
+                    if(!native_chunky_read(w,2,&value) || !native_chunky_span(w,mask,value^mask,2))
+                        wr_u16(w,(uint16_t)(rd_u16(w)^mask));
+                }
             }
             return word[3];
         }
@@ -46,8 +51,10 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
         if (!(planes & (1 << bit))) continue;
         for (row = 0; row < rows; row++) {
             gaddr w = word[3 - bit] + (gaddr)(ROW_BYTES * row);
-            if (colour & (1 << bit)) wr_u16(w, (uint16_t)(rd_u16(w) | mask));
-            else wr_u16(w, (uint16_t)(rd_u16(w) & ~mask));
+            if(!native_chunky_span(w,mask,colour&(1<<bit)?mask:0,2)) {
+                if (colour & (1 << bit)) wr_u16(w, (uint16_t)(rd_u16(w) | mask));
+                else wr_u16(w, (uint16_t)(rd_u16(w) & ~mask));
+            }
         }
     }
     return word[3];

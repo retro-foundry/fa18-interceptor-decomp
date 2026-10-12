@@ -139,17 +139,31 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
 static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y,unsigned *sun) {
     int32_t r[3];uint64_t squared=0;
     int32_t dot=ATM_DIRECTIONAL_FOG?a->column_sun[x]+a->row_sun[y]:0;
-    for(unsigned k=0;k<3;++k) {
-        r[k]=a->column_ray[x][k]+a->row_ray[y][k];
-        squared+=(uint64_t)((int64_t)r[k]*r[k]);
+    for(unsigned k=0;k<3;++k) r[k]=a->column_ray[x][k]+a->row_ray[y][k];
+    /* Three signed 15-bit squares fit uint32_t. Normal viewport rays satisfy
+     * this bound: avoid software long-long multiply/divide on 68020 while
+     * retaining the exact norm/LUT reduction, including short zoomed rays. */
+    const int narrow=r[0]>=-32767 && r[0]<=32767 && r[1]>=-32767 && r[1]<=32767 &&
+        r[2]>=-32767 && r[2]<=32767;
+    uint32_t inverse;
+    if(narrow) {
+        uint32_t square=0;
+        for(unsigned k=0;k<3;++k) square+=(uint32_t)(r[k]*r[k]);
+        if(!square) {*sun=0;return 0;}
+        while(square<65536) {square<<=2;r[1]*=2;dot*=2;}
+        unsigned shifts=0;uint32_t n=square>>8;
+        while(n>1023) {n>>=2;++shifts;}
+        inverse=atm_inverse_norm[n]>>shifts;
+    } else {
+        for(unsigned k=0;k<3;++k) squared+=(uint64_t)((int64_t)r[k]*r[k]);
+        if(!squared) {*sun=0;return 0;}
+        /* Preserve small zoomed rays before reducing the square to a LUT bin.
+         * Otherwise a valid ray shorter than 16 Q8 units rounds to zero. */
+        while(squared<65536) {squared<<=2;r[1]*=2;dot*=2;}
+        unsigned shifts=0;uint64_t n=squared>>8;
+        while(n>1023) {n>>=2;++shifts;}
+        inverse=atm_inverse_norm[(unsigned)n]>>shifts;
     }
-    if(!squared) {*sun=0;return 0;}
-    /* Preserve small zoomed rays before reducing the square to a LUT bin.
-     * Otherwise a valid ray shorter than 16 Q8 units rounds to zero. */
-    while(squared<65536) {squared<<=2;r[1]*=2;dot*=2;}
-    unsigned shifts=0;uint64_t n=squared>>8;
-    while(n>1023) {n>>=2;++shifts;}
-    const uint32_t inverse=atm_inverse_norm[(unsigned)n]>>shifts;
     *sun=0;
     if(ATM_DIRECTIONAL_FOG && dot>0) {
         /* Drop four fractional dot bits before multiplying. The normalised
@@ -158,7 +172,7 @@ static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y,unsigned *s
         const unsigned sunlight=(((uint32_t)dot>>4)*inverse)>>20;
         *sun=atm_sun_strength[sunlight>256?256:sunlight];
     }
-    int value=(int)((int64_t)r[1]*inverse/4096);
+    int value=narrow?(r[1]*(int32_t)inverse)/4096:(int)((int64_t)r[1]*inverse/4096);
     return value<-4096?-4096:value>4096?4096:value;
 }
 int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *fog,int runs) {
@@ -166,6 +180,7 @@ int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *fog
     for(unsigned y=0;y<a->height;++y) {
         unsigned start=0;uint8_t last=0;
         for(unsigned x=0;x<a->width;++x) {
+            if(!runs && !native_atmosphere_visible(a,x,y)) continue;
             unsigned sun;const int e=elevation(a,x,y,&sun);
             const int phase_x=(int)x-a->cx,phase_y=(int)y-a->cy;
             const unsigned position=e>0?atm_sine_slot[e]:0;

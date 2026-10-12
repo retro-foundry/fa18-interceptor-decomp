@@ -4,6 +4,7 @@
 #include "game/globals.h"
 
 #define ROW_BYTES 40
+#include "render/chunky.h"
 
 static NativeTextCoverage *coverage;
 void native_text_coverage_bind(NativeTextCoverage *owner) { coverage=owner; }
@@ -27,6 +28,7 @@ void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
     while (rows-- > 0) {
         uint32_t pixels = ((uint32_t)rd_u8(glyph) << 24) >> shift;
         cover(dest,pixels,pixels);
+        if(native_chunky_span(dest,pixels,draw?pixels:0,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
         uint32_t plane = rd_u32(dest);
         wr_u32(dest, draw ? (plane | pixels) : (plane & ~pixels));
         glyph += 1;
@@ -39,6 +41,7 @@ void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
     while (rows-- > 0) {
         const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)rd_u8(glyph) << 24) >> shift;
         cover(dest,pixels,cell);
+        if(native_chunky_span(dest,cell,mode==GLYPH_INVERSE?~pixels:pixels,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
         uint32_t plane = rd_u32(dest) & ~cell;
         if (mode != GLYPH_CLEAR) {
             plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;

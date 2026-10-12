@@ -1,8 +1,12 @@
 #include "game/storage.h"
+#include "render/chunky.h"
 #include <stdio.h>
 #include <stdlib.h>
 static NativeStorage *active;
-void native_storage_bind(NativeStorage *storage) { active=storage; }
+static int indexed;
+void native_storage_bind(NativeStorage *storage) {
+    active=storage;native_chunky_storage_bind(storage);indexed=native_chunky_current()!=NULL;
+}
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
     uint32_t offset=address;
     uint8_t *base=NULL;
@@ -16,6 +20,9 @@ uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t byte
     return base+offset;
 }
 uint8_t *native_storage_range(uint32_t address,size_t bytes) {
+    if(indexed && native_chunky_screen_range(address,bytes)) {
+        fprintf(stderr,"RTG attempted screen bitplane access: %08X + %zu\n",address,bytes);abort();
+    }
     return native_storage_span(active,address,bytes);
 }
 uint8_t native_data_read8(uint32_t a) { return *native_storage_range(a,1); }

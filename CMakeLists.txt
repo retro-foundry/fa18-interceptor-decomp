@@ -8,6 +8,7 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # Local CTest checks need no Continuous/Experimental/Nightly CDash projects.
 option(BUILD_TESTING "Build the testing tree" ON)
+option(FA18_COMPACT_VIDEO "Build indexed 320x200 rendering resources" OFF)
 if(BUILD_TESTING)
     enable_testing()
 endif()

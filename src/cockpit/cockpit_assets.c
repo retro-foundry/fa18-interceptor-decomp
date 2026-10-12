@@ -11,6 +11,9 @@ enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
        INSTRUMENT_OBJECT=0xc1ab08,INSTRUMENT_HEADER=0xc1ab0c,INSTRUMENT_PLANES=0xc1ab20,
        FRAME_OBJECT=0xc1ab38,FRAME_HEADER=0xc1ab3c,FRAME_PLANES=0xc1ab50,
        PANEL_MASK=0xc1ab34,PANEL_WORKSPACE=0xc1ab60,PANEL_SUBIMAGES=0xc1ab64 };
+static uint8_t indexed_instruments[320*55],indexed_frame[288*12];
+static gaddr indexed_sources[2][4];
+static unsigned indexed_strides[2],indexed_sizes[2];
 static gaddr reserve(gaddr *cursor,size_t bytes) {
     gaddr result=*cursor;
     if(bytes>ASSET_END-result) abort();
@@ -32,17 +35,35 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
     }
     gaddr object=reserve(cursor,40);
     unsigned row_bytes=((image.width+15)/16)*2,plane_bytes=row_bytes*image.height;
+    const unsigned asset=slot==INSTRUMENT_OBJECT?0:1;
+    uint8_t *indexed=asset?indexed_frame:indexed_instruments;
+    memcpy(indexed,image.indices,image.width*image.height);
+    indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
     wr_u32(slot,object);wr_u16(object,(uint16_t)row_bytes);
     wr_u16(object+2,(uint16_t)image.height);wr_u8(object+5,(uint8_t)image.planes);
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         gaddr plane=reserve(cursor,plane_bytes);wr_u32(object+8+4*p,plane);
+        if(p<4) indexed_sources[asset][3-p]=plane;
         uint8_t *pixels=native_storage_range(plane,plane_bytes);
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
     }
     for(unsigned i=0;i<32;++i) wr_u16(0xc1aa9c+2*i,image.palette[i]);
     amiga_ilbm_free(&image);return 1;
+}
+int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
+    unsigned *stride,unsigned *offset,unsigned *bytes) {
+    for(unsigned asset=0;asset<2;++asset) {
+        if(sources[0]<indexed_sources[asset][0]) continue;
+        const unsigned delta=sources[0]-indexed_sources[asset][0];
+        int same=delta<indexed_sizes[asset];
+        for(unsigned c=1;c<4;++c) same&=sources[c]==indexed_sources[asset][c]+delta;
+        if(!same) continue;
+        *pixels=asset?indexed_frame:indexed_instruments;*stride=indexed_strides[asset];
+        *offset=delta;*bytes=indexed_sizes[asset];return 1;
+    }
+    return 0;
 }
 void native_cockpit_prepare(gaddr workspace,gaddr mask) {
     /* C16982..C16ACC: source cache offsets and four-plane mask composition.

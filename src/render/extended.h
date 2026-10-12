@@ -9,4 +9,9 @@ unsigned native_extended_width(unsigned n,unsigned d,unsigned pixel_x,unsigned p
 void native_extended_prepare(NativeWidescreen *wide);
 void native_extended_draw(NativeWidescreen *wide,NativePresentation *p,
     NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us,unsigned width);
+/* Original 320x200 viewport and original HUD/artwork. Fog changes only the
+ * isolated world; inactive fog returns the original bitmap without redrawing.
+ * The returned rows have stride 320; palette is atmosphere.palette when active. */
+const uint8_t *native_bitmap_draw(NativeWidescreen *canvas,NativePresentation *p,
+    NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us);
 #endif

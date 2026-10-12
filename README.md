@@ -56,8 +56,14 @@ Mount `build/amiga-rtg` as a writable directory drive with volume **FA18** and
 an unused device name, priority -128. Boot an existing AmigaOS 3.0+ Workbench
 with RTG enabled. In its Shell, run `Execute FA18:StartFA18`, or
 `Execute FA18:StartDemo`. The executable, supported local ADF, scripts, saves
-and log live in that folder. Ctrl-C exits. Output is an exact 320x200 indexed
-RTG mode, transferring the original bitmap directly at one pixel per pixel.
+and log live in that folder. Ctrl-C exits. Output is an exact 320x200, 8-bit
+RTG mode with 256 palette entries. Graphics Options (9, then 2) enables the
+same indexed distance fog and altitude sky as the desktop port, within the
+original viewport. World, HUD and menus draw into indexed RTG pages; screen
+bitplanes and per-frame bitmap conversion are bypassed. Fog is applied during
+the world raster, with one world draw per image. Original ILBM panel images are
+decoded into indexed sprites at startup. Cockpit
+artwork and instruments keep their original colours and one pixel per pixel.
 There is no bitmap scaling or expanded view. Interpolated aircraft and camera
 poses draw at 60 Hz by default, using the established isolated presentation
 path while retaining bitmap artwork at 1:1. The fixed service clock is 60 Hz;
@@ -75,13 +81,20 @@ relocating the checkout.
 
 The fixed game allocation is about 1.3 MiB Fast RAM and presentation snapshots
 reserve about 4.9 MiB, plus the executable, assets, C runtime and OS. The
-expanded canvas allocation is omitted. Available memory is checked at startup.
+fog canvas reserves about 0.48 MiB Fast RAM at startup for the exact 320x200
+indexed buffers and renderer scratch; desktop RGB conversion and maximum-width
+storage are omitted. Four indexed page/material owners reserve another 0.98 MiB
+for the live game and isolated presentation snapshots. Available memory is
+checked at startup.
 Paula reserves 1 MiB Chip RAM for eight bounded DMA sample buffers.
 No project heap allocations occur during the game loop. Fast RAM and
 DMA-visible Chip RAM have separate owners; `--no-audio` explicitly disables
 sound for diagnostics. `--headless --frames N --data-out FILE` provides a
 bounded native-state check without opening a screen. WinUAE qualification
-does not establish performance on a physical accelerator.
+does not establish performance on a physical accelerator. The supplied A1200
+profile with 16 MiB Fast RAM measured about 55 fps with fog and 60 fps without
+fog in a bounded demo, retaining about 6 MB free Fast RAM. The interpolated
+presentation target remains 60 Hz in both cases.
 
 ## Browser build
 

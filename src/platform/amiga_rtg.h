@@ -29,7 +29,7 @@ typedef struct {
 } NativeAmigaAudio;
 int native_amiga_video_open(NativeAmigaVideo *video,char *error,size_t capacity);
 int native_amiga_video_events(NativeAmigaVideo *video,NativeFrontend *game);
-int native_amiga_video_present(NativeAmigaVideo *video,const NativeFrontend *game);
+int native_amiga_video_present(NativeAmigaVideo *video,const uint8_t *indices,const uint32_t colours[256]);
 void native_amiga_video_close(NativeAmigaVideo *video);
 int native_amiga_clock_open(NativeAmigaClock *clock);
 uint64_t native_amiga_clock_now(void);

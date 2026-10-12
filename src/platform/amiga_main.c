@@ -8,6 +8,8 @@
 #include "game/clock.h"
 #include "flight/flight.h"
 #include "render/presentation.h"
+#include "render/extended.h"
+#include "render/chunky.h"
 #include "assets/sha256.h"
 #include <exec/execbase.h>
 #include <exec/memory.h>
@@ -24,6 +26,8 @@ long __stack=262144;
 typedef struct {
     NativeFrontend *game;
     NativePresentation *presentation;
+    NativeWidescreen *canvas;
+    NativeChunky *chunky[4];
     NativeAmigaVideo video;
     NativeAmigaClock clock;
     NativeAmigaAudio audio;
@@ -41,8 +45,12 @@ static void cleanup(void) {
     amiga_runtime_memory_lock(0);
     native_amiga_audio_close(&app.audio);native_amiga_video_close(&app.video);native_amiga_clock_close(&app.clock);
     if(app.game_open) {native_frontend_close(app.game);app.game_open=0;}
+    for(unsigned i=0;i<4;++i) if(app.chunky[i]) {
+        native_chunky_detach(app.chunky[i]);FreeVec(app.chunky[i]);app.chunky[i]=NULL;
+    }
     if(app.game) {FreeVec(app.game);app.game=NULL;}
     if(app.presentation) {FreeVec(app.presentation);app.presentation=NULL;}
+    if(app.canvas) {FreeVec(app.canvas);app.canvas=NULL;}
     if(app.log) {fclose(app.log);app.log=NULL;}
 }
 static int number(const char *text,unsigned *out,unsigned minimum,unsigned maximum) {
@@ -73,7 +81,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--headless")) {headless=1;sound=0;}
         else if(!strcmp(argv[i],"--no-audio")) sound=0;
         else if(!strcmp(argv[i],"--help")) {
-            puts("FA18-RTG [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 RTG, original bitmap at 1:1. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
+            puts("FA18-RTG [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed RTG, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
         } else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) saves=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--log")) log=argv[++i];
@@ -101,6 +109,16 @@ int main(int argc,char **argv) {
         app.presentation=AllocVec(sizeof *app.presentation,MEMF_FAST|MEMF_CLEAR);
         if(!app.presentation) {log_message("Cannot reserve interpolated presentation in Fast RAM\n");return 20;}
         native_presentation_init(app.presentation);app.game->presentation=app.presentation;
+        app.canvas=AllocVec(sizeof *app.canvas,MEMF_FAST|MEMF_CLEAR);
+        if(!app.canvas) {log_message("Cannot reserve 320x200 fog canvas in Fast RAM\n");return 20;}
+        NativeFrontend *owners[4]={app.game,&app.presentation->snapshots[0],&app.presentation->snapshots[1],&app.presentation->work};
+        for(unsigned i=0;i<4;++i) {
+            app.chunky[i]=AllocVec(sizeof *app.chunky[i],MEMF_FAST|MEMF_CLEAR);
+            if(!app.chunky[i]) {log_message("Cannot reserve indexed RTG page owner %u\n",i);return 20;}
+            /* Snapshot data has not been captured yet; component coordinates
+             * use the same source descriptors as the live startup owner. */
+            native_chunky_attach(owners[i],app.chunky[i],app.canvas,app.game);
+        }
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_MICROHZ\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
@@ -109,13 +127,14 @@ int main(int argc,char **argv) {
     app.game->flight_cadence.enabled=!headless;
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
-    log_message("Startup ready; game %lu bytes; indexed RTG %ux%u; original bitmap 320x200, direct 1:1 transfer\n",
+    log_message("Startup ready; game %lu bytes; indexed RTG %ux%u; original artwork at 1:1; direct pixel rendering\n",
         (unsigned long)sizeof *app.game,app.video.width,app.video.height);
-    if(!headless) log_message("Presentation: %u Hz, interpolated; snapshot storage %lu bytes\n",
-        render_hz,(unsigned long)sizeof *app.presentation);
+    if(!headless) log_message("Presentation: %u Hz, interpolated; snapshot storage %lu bytes; fog canvas %lu bytes; RTG 256 colours\n",
+        render_hz,(unsigned long)sizeof *app.presentation,(unsigned long)sizeof *app.canvas);
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
-    unsigned presented=0;
+    unsigned presented=0,fog_images=0;
+    uint64_t pose_cost=0,transfer_cost=0;
     if(!headless) {
         started=native_amiga_clock_now();fa18_fixed_step_init(&step,started,app.clock.frequency);
         fa18_frame_pacer_init(&images,started,app.clock.frequency);fa18_frame_pacer_rate(&images,render_hz);
@@ -136,15 +155,36 @@ int main(int argc,char **argv) {
         now=native_amiga_clock_now();
         if(now>=images.deadline) {
             const uint64_t time_us=step.steps*1000000/60+step.remainder*1000000/step.frequency/60;
+            const uint64_t pose_start=native_amiga_clock_now();
             const NativeFrontend *picture=native_presentation_draw(app.presentation,app.game,time_us);
-            if(!native_amiga_video_present(&app.video,picture)) {log_message("RTG pixel transfer failed\n");goto done;}
+            const uint64_t transfer_start=native_amiga_clock_now();pose_cost+=transfer_start-pose_start;
+            const uint8_t *indices=picture!=app.game && picture->chunky?
+                picture->chunky->pages[picture->displayed_page]:picture->indices;
+            if(!native_flight_enabled(app.game)) app.canvas->atmosphere.active=0;
+            uint32_t original[256]={0};
+            const uint32_t *colours=app.canvas->atmosphere.palette;
+            if(!app.canvas->atmosphere.active) {
+                for(unsigned i=0;i<32;++i) {
+                    const unsigned c=picture->palette[i];
+                    original[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
+                }
+                colours=original;
+            }
+            if(!native_amiga_video_present(&app.video,indices,colours)) {log_message("RTG pixel transfer failed\n");goto done;}
+            transfer_cost+=native_amiga_clock_now()-transfer_start;
+            fog_images+=app.canvas->atmosphere.active!=0;
             ++presented;
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
         }
         if(amiga_runtime_memory_violations()) {log_message("Gameplay allocation guard failed\n");goto done;}
         uint32_t signals=1UL<<app.video.window->UserPort->mp_SigBit;
         if(sound) signals|=1UL<<app.audio.port->mp_SigBit;
-        native_amiga_clock_wait(&app.clock,2000,signals);
+        /* Yield only until the next image deadline when it is nearer than
+         * the input/service poll interval. A fixed 2 ms wait otherwise adds
+         * avoidable missed images to a fog frame already near 16.7 ms. */
+        now=native_amiga_clock_now();
+        const uint64_t due=images.deadline>now?(images.deadline-now)*1000000/app.clock.frequency:0;
+        native_amiga_clock_wait(&app.clock,(unsigned)(due<2000?due:2000),signals);
     }
     result=0;
 done:
@@ -154,6 +194,15 @@ done:
         const unsigned fps100=elapsed?(unsigned)((uint64_t)presented*app.clock.frequency*100/elapsed):0;
         log_message("Presentation completed: %u images, %u.%02u fps, %u isolated draws, %u pose captures\n",
             presented,fps100/100,fps100%100,app.presentation->draws,app.presentation->captures);
+        log_message("Fog: %s; %u atmosphere images; indexed palette 256 entries\n",
+            app.game->fog_enabled?"on":"off",fog_images);
+        if(presented) log_message("Mean presentation cost: indexed scene/HUD %lu us, RTG %lu us\n",
+            (unsigned long)(pose_cost*1000000/app.clock.frequency/presented),
+            (unsigned long)(transfer_cost*1000000/app.clock.frequency/presented));
+        unsigned plane_accesses=0,worlds=0;
+        for(unsigned i=0;i<4;++i) {plane_accesses+=app.chunky[i]->plane_accesses;worlds+=app.chunky[i]->worlds;}
+        log_message("RTG: direct indexed pages; %u world draws; screen bitplane accesses %u; page owners %lu bytes\n",
+            worlds,plane_accesses,(unsigned long)(4*sizeof *app.chunky[0]));
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

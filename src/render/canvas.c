@@ -21,16 +21,17 @@ static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,i
 static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned x,unsigned y,const uint8_t colours[16]) {
     const unsigned at=y*w->width+x;
     if(w->atmosphere.active) {
-        const uint8_t value=colours[w->terrain[at]&15u];
-        w->terrain[at]=value;
-        w->indices[at]=w->atmosphere.ground_mode?
+        const uint8_t value=colours[native_canvas_materials(w)[at]&15u];
+        native_canvas_materials(w)[at]=value;
+        if(!native_atmosphere_visible(&w->atmosphere,x,y)) return;
+        native_canvas_pixels(w)[at]=w->atmosphere.ground_mode?
             native_atmosphere_ground_colour(value,w->ground_fog[at]):
             native_atmosphere_model_colour(value,w->atmosphere.primitive_fog_q12,w->ground_fog[at],
                 (int)x-w->atmosphere.cx,(int)y-w->atmosphere.cy);
     } else pixels[at]=colours[pixels[at]&15u];
 }
 static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t colours[16]) {
-    if(x<0 || x>=(int)w->width || y<0 || y>=NATIVE_WIDE_HEIGHT) return 0;
+    if(x<0 || x>=(int)w->width || y<0 || y>=(int)native_canvas_height(w)) return 0;
     colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);return 1;
 }
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
@@ -49,12 +50,12 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
     if(!(height>2?width>1:height==2?width>2:0)) {
         const int left=(int)(w->width-320)/2;
         if(height>2 || (height<2 && width>1))
-            return canvas_line(w,pixels,minx-left,miny-56,maxx-left,maxy-56);
-        return canvas_plot(w,pixels,(width?maxx:minx)-left,miny+1-56,
+            return canvas_line(w,pixels,minx-left,miny-NATIVE_VERTICAL_EXTRA,maxx-left,maxy-NATIVE_VERTICAL_EXTRA);
+        return canvas_plot(w,pixels,(width?maxx:minx)-left,miny+1-NATIVE_VERTICAL_EXTRA,
             height==2 || width!=0,height==2?2:1);
     }
     for(unsigned i=0;i<16;++i) colours[i]=polygon_colour((uint8_t)i);
-    for(int y=0;y<NATIVE_WIDE_HEIGHT;++y) {
+    for(int y=0;y<(int)native_canvas_height(w);++y) {
         unsigned edges=0;
         NativeCanvasScreen a=s->screen[count-1];
         for(unsigned i=0;i<count;++i) {
@@ -128,13 +129,13 @@ void native_canvas_polygon(void) {
         active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
     }
     ++active->polygons;
-    fill(active,active->indices,count);
+    fill(active,native_canvas_pixels(active),count);
 }
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
     if(z<=0) return 0;
     const int px=159-160*(int32_t)x/z,py=cy-90*(int32_t)y/z;
     const int left=(int)(active->width-320)/2;
-    if(px+left<0 || px+left>=(int)active->width || py+56<0 || py+56>=256) return 0;
+    if(px+left<0 || px+left>=(int)active->width || py+NATIVE_VERTICAL_EXTRA<0 || py+NATIVE_VERTICAL_EXTRA>=(int)native_canvas_height(active)) return 0;
     native_atmosphere_primitive(&active->atmosphere,x,y,z);
     *sx=(int16_t)px;*sy=(int16_t)py;return 1;
 }
@@ -148,13 +149,13 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     if(y1==y0) ++y1;
     ++y0;
     x0+=(int)(w->width-320)/2;x1+=(int)(w->width-320)/2;
-    y0+=56;y1+=56;
+    y0+=NATIVE_VERTICAL_EXTRA;y1+=NATIVE_VERTICAL_EXTRA;
     const int64_t dx=(int64_t)x1-x0,dy=(int64_t)y1-y0;
     const int64_t ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
     const int major_x=ax>=ay;
     const int64_t major=major_x?ax:ay,minor=major_x?ay:ax;
     const int direction=major_x?(dx<0?-1:1):(dy<0?-1:1);
-    const int start=major_x?x0:y0,limit=major_x?(int)w->width:256;
+    const int start=major_x?x0:y0,limit=major_x?(int)w->width:(int)native_canvas_height(w);
     int64_t first=direction>0?-(int64_t)start:(int64_t)start-limit+1;
     int64_t last=direction>0?(int64_t)limit-1-start:start;
     if(first<0) first=0;if(last>major) last=major;
@@ -170,7 +171,7 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     ++w->segments;return drawn;
 }
 int native_canvas_line(int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
-    return canvas_line(active,active->indices,x0,y0,x1,y1);
+    return canvas_line(active,native_canvas_pixels(active),x0,y0,x1,y1);
 }
 int native_canvas_segment(const int16_t points[6],int clip) {
     NativeCanvasPoint a={points[0],points[1],points[2]},b={points[3],points[4],points[5]};
@@ -193,7 +194,7 @@ static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,i
     uint8_t colours[16];
     for(unsigned i=0;i<16;++i) colours[i]=toggle?(uint8_t)(i^(toggle&planes)):
         (uint8_t)((i&~planes)|(colour&planes));
-    const int px=x+(int)(w->width-320)/2,py=y+56;
+    const int px=x+(int)(w->width-320)/2,py=y+NATIVE_VERTICAL_EXTRA;
     int drawn=0;
     for(int row=0;row<(toggle?1:rows);++row) {
         drawn|=pixel(w,pixels,px,py+row,colours);
@@ -202,7 +203,7 @@ static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,i
     ++w->points;return drawn;
 }
 void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
-    canvas_plot(active,active->indices,x,y,pair,rows);
+    canvas_plot(active,native_canvas_pixels(active),x,y,pair,rows);
 }
 void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
     uint8_t colours[16];
@@ -213,7 +214,7 @@ void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
     for(;;) {
         int first=x+left+rd_s16(span),last=x+left+rd_s16(span+2);
         if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
-        for(int col=first;col<=last;++col) pixel(active,active->indices,col,row+56,colours);
+        for(int col=first;col<=last;++col) pixel(active,native_canvas_pixels(active),col,row+NATIVE_VERTICAL_EXTRA,colours);
         ++row;
         if(rising>=0) {span+=4;if(--rising>=0) continue;}
         span-=4;if(--falling<0) break;

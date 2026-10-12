@@ -132,7 +132,7 @@ def main():
     sources = core_sources() + [ROOT / 'src' / name for name in (
         'platform/file_io_amiga.c', 'platform/amiga_rtg.c', 'platform/amiga_audio.c',
         'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets]
-    flags = ['+aos68k', '-c99', '-O2', '-cpu=68020', '-DFA18_NATIVE', '-DFA18_AMIGA',
+    flags = ['+aos68k', '-c99', '-O2', '-cpu=68020', '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO',
              '-I' + str(ROOT / 'src'), '-I' + str(vbcc / 'targets/m68k-amigaos/include'),
              '-I' + str(ndk.resolve()), '-I' + str(include.resolve())]
     settings = hashlib.sha256(json.dumps(flags).encode())
@@ -199,8 +199,11 @@ def main():
     (output / 'ReadMe').write_text(
         'F/A-18 Interceptor - native Amiga RTG\n\n'
         'WinUAE: AmigaOS 3.0+, 68020 or faster (no FPU needed),\n'
-        'JIT recommended; the original 320x200 bitmap transfers directly\n'
-        'to an exact 320x200 8-bit RTG mode, without scaling or extended view.\n'
+        'JIT recommended; exact 320x200 8-bit RTG with 256 colours,\n'
+        'without scaling or extended view. Graphics Options: 9, then 2\n'
+        'enables distance fog and altitude sky; 1 restores original colours.\n'
+        'World/HUD/menus draw directly into indexed RTG pages. Fog shades\n'
+        'pixels during rasterization; no screen bitplanes or frame conversion.\n'
         'Aircraft/camera presentation interpolates at 60 Hz by default;\n'
         'artwork stays at 1:1. Original PAL service and Paula audio stay 50 Hz.\n'
         'Picasso96/uaegfx or CyberGraphX. Audio uses the four\n'
@@ -219,7 +222,10 @@ def main():
     report = {'target': 'm68k-amigaos-68020-softfloat-rtg', 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
-              'video': {'width': 320, 'height': 200, 'scaling': False, 'extended_view': False,
+              'video': {'width': 320, 'height': 200, 'depth': 8, 'palette_entries': 256,
+                        'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
+                        'direct_indexed': True, 'screen_bitplanes': False, 'framebuffer_conversion': False,
+                        'fog_applied': 'rasterization', 'world_draws_per_image': 1,
                         'presentation_hz': 60, 'interpolation': True},
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in SDK_ARCHIVES]}
     if args.winuae_config:

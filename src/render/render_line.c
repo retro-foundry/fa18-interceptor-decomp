@@ -1,5 +1,6 @@
 /* Blitter line drawing. */
 #include "render/render_line.h"
+#include "render/chunky.h"
 
 #include "render/clip.h"
 #include "game/globals.h"
@@ -232,9 +233,13 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
         native_canvas_bind(NULL);
+        NativeChunky *chunky=native_chunky_current();
+        if(chunky) ++chunky->semantic_only;
         SegmentDrawResult result=draw_clipped_segment_result();
+        if(chunky) --chunky->semantic_only;
         native_canvas_bind(canvas);
-        result.drawn=native_canvas_segment(points,1);
+        const int drawn=native_canvas_segment(points,1);
+        if(!chunky || chunky->presented) result.drawn=drawn;
         return result;
     }
 #endif

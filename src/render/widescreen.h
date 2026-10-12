@@ -4,12 +4,19 @@
 #include "render/canvas.h"
 #include "cockpit/cockpit_assets.h"
 #include "render/atmosphere.h"
+#ifdef FA18_COMPACT_VIDEO
+/* The RTG backend reserves only its original-size indexed canvas. */
+enum { NATIVE_WIDE_MAX_WIDTH=320,NATIVE_WIDE_HEIGHT=200 };
+#else
 enum { NATIVE_WIDE_MAX_WIDTH=1152,NATIVE_WIDE_HEIGHT=256 };
+#endif
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
 typedef struct NativeWidescreen {
     uint8_t indices[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     uint8_t terrain[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
+#ifndef FA18_COMPACT_VIDEO
     uint32_t pixels[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
+#endif
     uint16_t palette[32];
     uint8_t hud[4][320*200];
     NativeCanvasScratch scratch;
@@ -18,7 +25,12 @@ typedef struct NativeWidescreen {
     uint8_t ground_fog[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     unsigned width,tiles;
     unsigned world_passes,polygons,segments,points;
+    uint8_t *target_indices,*target_materials;
+    unsigned raster_height;
 } NativeWidescreen;
+static inline uint8_t *native_canvas_pixels(NativeWidescreen *w) {return w->target_indices?w->target_indices:w->indices;}
+static inline uint8_t *native_canvas_materials(NativeWidescreen *w) {return w->target_materials?w->target_materials:w->terrain;}
+static inline unsigned native_canvas_height(const NativeWidescreen *w) {return w->raster_height?w->raster_height:NATIVE_WIDE_HEIGHT;}
 uint32_t native_widescreen_rgb(const NativeWidescreen *wide,uint8_t index);
 /* Ratios from original 320:256 through 4:1; zero reports unsupported input. */
 unsigned native_widescreen_width(unsigned numerator,unsigned denominator);

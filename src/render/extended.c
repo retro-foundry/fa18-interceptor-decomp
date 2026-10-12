@@ -18,6 +18,42 @@ static int16_t word(const NativeFrontend *g,gaddr at) {
     return (int16_t)((unsigned)v[0]*256u+v[1]);
 }
 void native_extended_prepare(NativeWidescreen *w) { native_cockpit_outline(&w->panel); }
+const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
+    NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us) {
+    w->width=320;w->world_passes=w->polygons=w->segments=w->points=0;
+    w->atmosphere.active=0;w->atmosphere.enabled=game->fog_enabled;
+    memcpy(w->palette,centre->palette,sizeof w->palette);
+    if(!game->fog_enabled) return centre->indices;
+    native_storage_bind(&game->storage);
+    if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
+        centre=native_presentation_held(p,game);
+    if(!p || centre==game || !p->hud_valid) return centre->indices;
+    memcpy(w->palette,centre->palette,sizeof w->palette);
+    /* Subsequent draws reuse p->work, including overhead views that retain
+     * original colours. Keep the completed bitmap before that owner changes. */
+    memcpy(w->hud[2],centre->indices,sizeof w->hud[2]);
+    /* C0F138 and its original cleanup/markers run over both Boolean basis
+     * images. Retain the original panel clipping and external readout strip;
+     * every opaque instrument pixel stays in the disk's first 32 colours. */
+    for(unsigned pass=0;pass<2;++pass) {
+        const NativeFrontend *hud=native_presentation_overlay(p,game,pass?15:0,NATIVE_HUD_ORIGINAL);
+        memcpy(w->hud[pass],hud->indices,sizeof w->hud[pass]);
+    }
+    for(unsigned at=0;at<320*200;++at) w->hud[3][at]=w->hud[0][at]==w->hud[1][at];
+    w->atmosphere.occluded=w->hud[3];w->atmosphere.occlusion_top=NATIVE_VERTICAL_EXTRA;
+    const NativeFrontend *world=native_presentation_canvas(p,game,time_us,w);
+    w->atmosphere.occluded=NULL;
+    if(world==game || !w->atmosphere.active)
+        return w->hud[2];
+    uint8_t *pixels=w->indices+NATIVE_VERTICAL_EXTRA*320;
+    const uint8_t *materials=w->terrain+NATIVE_VERTICAL_EXTRA*320;
+    for(unsigned at=0;at<320*200;++at) {
+        const unsigned a=w->hud[0][at],b=w->hud[1][at];
+        if(a!=0 || b!=15) pixels[at]=(uint8_t)((materials[at]&(a^b))^a);
+    }
+    native_presentation_text_overlay(p,game,pixels,320,0,0);
+    return pixels;
+}
 uint32_t native_widescreen_rgb(const NativeWidescreen *w,uint8_t index) {
     if(w->atmosphere.active) return w->atmosphere.palette[index];
     const uint16_t c=w->palette[index&31u];
