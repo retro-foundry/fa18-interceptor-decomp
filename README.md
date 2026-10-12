@@ -29,6 +29,54 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
+## Browser build
+
+Activate an Emscripten SDK and install Ninja, then build and serve:
+
+```console
+python scripts/build_web.py
+python -m http.server 8000 --directory build/web
+```
+
+Open `http://localhost:8000/fa18.html`, drop your supported `.adf` (or use
+**Choose ADF**), then press **Start Game**. The launcher validates the disk with
+the same OFS reader and executable SHA-256 gate as the native port. The disk
+remains in memory for this tab and is never uploaded or included in the build.
+The deployable output is the three files `build/web/fa18.html`, `fa18.js` and
+`fa18.wasm`; serve them together over HTTP. No special isolation headers or
+server backend are required. ADF ZIPs are not accepted.
+
+The canvas uses the Perfect Dark example's nearest common display ratio:
+16:9, 16:10, 3:2, 4:3, 21:9 or 32:9. It is centred and letterboxed, with both
+CSS size and SDL backing-buffer size following the tab. F/A-18's existing
+widescreen renderer follows that canvas while retaining its original pixel
+aspect and fixed internal height. Browser animation frames pace presentation;
+the native fixed service, flight cadence and PAL audio clocks remain unchanged.
+F11, F12 or Alt+Enter toggles canvas fullscreen. Original keyboard and mouse
+input remain available. Audio starts from the **Start Game** button gesture.
+
+Completed in-game pilot saves store the exact original 78-byte `config` log
+in `localStorage` under `fa18-interceptor:pilot-config`. Opening the page restores
+it before game startup, including callsign, mission availability and progress.
+This is the original game's pilot save/load, rather than an emulator snapshot.
+Storage is scoped to the page's origin; clearing browser site data removes the
+save. Private browsing can also discard it. Storage failures and invalid saved
+lengths are shown on the launcher.
+
+For focused browser validation, install Playwright and Chromium:
+
+```console
+python -m pip install playwright
+python -m playwright install chromium
+python tools/native/check_web.py
+```
+
+The check serves the build on a temporary local port and exercises dropped and
+chosen ADFs, invalid disks, all six ratios, portrait/tiny resizes, real keyboard
+input, audio, allocation guards, original callsign editing and exact localStorage
+save/load across a live page reload. `--browser PATH` uses an existing Chromium.
+See [browser implementation and validation](docs/browser.md).
+
 Press **F12** (or **F11**) to toggle desktop fullscreen and return to the window.
 Fullscreen uses the current monitor resolution and refresh rate. Returning to
 windowed mode restores the previous window size and position. Holding the key

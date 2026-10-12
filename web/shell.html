@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:,">
+  <title>F/A-18 Interceptor</title>
+  <style>
+    :root { color-scheme: dark; font-family: system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { align-items: center; background: #080b10; color: #e9eef7; display: flex;
+      justify-content: center; margin: 0; height: 100vh; overflow: hidden; }
+    #launcher { background: #111722; border: 2px dashed #63728a; border-radius: 12px;
+      max-width: 44rem; padding: 2.25rem; text-align: center; width: calc(100% - 2rem); }
+    #launcher.drag { background: #15233a; border-color: #8db9ff; }
+    #launcher.error { border-color: #ef6d78; }
+    #status { min-height: 1.5em; }
+    .actions { display: flex; flex-wrap: wrap; gap: .75rem; justify-content: center; margin-top: 1rem; }
+    button { background: #d7e6ff; border: 0; border-radius: 6px; color: #09101a;
+      cursor: pointer; font: inherit; font-weight: 700; padding: .75rem 1rem; }
+    button:disabled { cursor: not-allowed; opacity: .45; }
+    small { color: #aeb9c9; display: block; margin-top: 1rem; }
+    canvas { border: 0; display: none; max-height: 100vh; max-width: 100vw; }
+    canvas:focus { outline: none; }
+  </style>
+</head>
+<body>
+  <main id="launcher">
+    <h1>F/A-18 Interceptor</h1>
+    <p>Drop your <strong>F/A-18 Interceptor .adf</strong> here.</p>
+    <p id="status" role="status" aria-live="polite">Loading the browser runtime…</p>
+    <div class="actions">
+      <button id="choose" type="button">Choose ADF</button>
+      <button id="start" type="button" disabled>Start Game</button>
+    </div>
+    <input id="files" type="file" accept=".adf,application/octet-stream" hidden>
+    <small>The disk stays in memory for this tab and is never uploaded. Pilot saves persist in this browser.</small>
+    <small>Use the original keyboard and mouse controls. F11 or Alt+Enter toggles fullscreen.</small>
+  </main>
+  <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+  <script>
+    const launcher = document.getElementById('launcher');
+    const status = document.getElementById('status');
+    const chooser = document.getElementById('files');
+    const startButton = document.getElementById('start');
+    const canvas = document.getElementById('canvas');
+    // Same nearest-ratio policy and CSS sizing as Perfect Dark's web shell.
+    const canvasAspectRatios = [[16, 9], [16, 10], [3, 2], [4, 3], [21, 9], [32, 9]];
+    const saveStorageKey = 'fa18-interceptor:pilot-config';
+    let diskReady = false;
+    let importing = false;
+    let launching = false;
+    let lastRuntimeError = '';
+    let resolveRuntime, rejectRuntime;
+    const runtimeReady = new Promise((resolve, reject) => {
+      resolveRuntime = resolve;
+      rejectRuntime = reject;
+    });
+    runtimeReady.catch(error => fail(`Could not initialize the browser runtime: ${error.message || error}`));
+
+    function setStatus(message, error = false) {
+      status.textContent = message;
+      launcher.classList.toggle('error', error);
+    }
+    function fail(message) {
+      launcher.hidden = false;
+      canvas.style.display = 'none';
+      startButton.disabled = true;
+      setStatus(message, true);
+    }
+    function fitCanvasToViewport() {
+      const viewportWidth = Math.max(1, window.innerWidth | 0);
+      const viewportHeight = Math.max(1, window.innerHeight | 0);
+      const measuredAspect = viewportWidth / viewportHeight;
+      let selected = canvasAspectRatios[0];
+      let smallestDifference = Infinity;
+      for (const ratio of canvasAspectRatios) {
+        const difference = Math.abs(measuredAspect - ratio[0] / ratio[1]);
+        if (difference < smallestDifference) { selected = ratio; smallestDifference = difference; }
+      }
+      let width = viewportWidth;
+      let height = Math.floor(width * selected[1] / selected[0]);
+      if (height > viewportHeight) {
+        height = viewportHeight;
+        width = Math.floor(height * selected[0] / selected[1]);
+      }
+      width = Math.max(1, width);
+      height = Math.max(1, height);
+      canvas.style.setProperty('width', `${width}px`, 'important');
+      canvas.style.setProperty('height', `${height}px`, 'important');
+      if (Module.fa18CanvasWidth !== width || Module.fa18CanvasHeight !== height) {
+        Module.fa18CanvasWidth = width;
+        Module.fa18CanvasHeight = height;
+        Module.fa18CanvasResizePending = true;
+      }
+    }
+    async function importFiles(fileList) {
+      if (launching || importing) return;
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      importing = true;
+      diskReady = false;
+      startButton.disabled = true;
+      setStatus('Reading ADF…');
+      try {
+        await runtimeReady;
+        if (files.length !== 1) throw new Error('drop one ADF at a time');
+        const file = files[0];
+        if (!/\.adf$/i.test(file.name)) throw new Error('choose an .adf disk image');
+        if (!file.size || file.size > 16 * 1024 * 1024) throw new Error('ADF must be between 1 byte and 16 MiB');
+        Module.FS.writeFile('/data/fa18.adf', new Uint8Array(await file.arrayBuffer()));
+        if (!Module._fa18_web_validate_adf()) {
+          Module.FS.unlink('/data/fa18.adf');
+          throw new Error('unsupported or damaged disk; use an OFS ADF containing the supported F-18 Interceptor executable');
+        }
+        diskReady = true;
+        startButton.disabled = false;
+        setStatus(`${file.name} ready. Click Start Game.`);
+      } catch (error) {
+        setStatus(`Could not import ADF: ${error.message || error}`, true);
+      } finally {
+        importing = false;
+        chooser.value = '';
+      }
+    }
+    function startGame() {
+      if (!diskReady || launching) return;
+      try {
+        // SDL's browser backend uses this context. Create it in the click
+        // gesture before the synchronous game startup yields to Asyncify.
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) throw new Error('this browser does not provide Web Audio');
+        Module.SDL2 = Module.SDL2 || {};
+        Module.SDL2.audioContext = new AudioContextClass({ sampleRate: 48000 });
+        Module.SDL2.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
+        launching = true;
+        startButton.disabled = true;
+        chooser.disabled = true;
+        launcher.hidden = true;
+        canvas.style.display = 'block';
+        fitCanvasToViewport();
+        canvas.focus();
+        Module.callMain(Module.arguments);
+      } catch (error) {
+        fail(`Could not start game: ${error.message || error}`);
+      }
+    }
+    function syncSaves() {
+      try {
+        if (!Module.FS.analyzePath('/save/config').exists) return;
+        const saved = Module.FS.readFile('/save/config');
+        if (saved.length !== 78) throw new Error(`pilot save has ${saved.length} bytes; expected 78`);
+        localStorage.setItem(saveStorageKey, btoa(String.fromCharCode(...saved)));
+      } catch (error) {
+        fail(`Could not save pilot data to localStorage: ${error.message || error}`);
+      }
+    }
+    function restoreSaves() {
+      const encoded = localStorage.getItem(saveStorageKey);
+      if (encoded === null) return;
+      const saved = Uint8Array.from(atob(encoded), character => character.charCodeAt(0));
+      if (saved.length !== 78) throw new Error(`stored pilot save has ${saved.length} bytes; expected 78. Remove the ${saveStorageKey} localStorage entry to reset it`);
+      Module.FS.writeFile('/save/config', saved);
+    }
+    document.getElementById('choose').addEventListener('click', () => chooser.click());
+    startButton.addEventListener('click', startGame);
+    chooser.addEventListener('change', () => importFiles(chooser.files));
+    document.addEventListener('dragover', event => {
+      event.preventDefault();
+      if (!launching) launcher.classList.add('drag');
+    });
+    document.addEventListener('dragleave', () => launcher.classList.remove('drag'));
+    document.addEventListener('drop', event => {
+      event.preventDefault();
+      launcher.classList.remove('drag');
+      importFiles(event.dataTransfer.files);
+    });
+    window.addEventListener('resize', fitCanvasToViewport);
+    document.addEventListener('fullscreenchange', fitCanvasToViewport);
+    document.addEventListener('keydown', event => {
+      if (!launching) return;
+      if (event.code === 'F11' || event.code === 'F12' || (event.code === 'Enter' && event.altKey)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        if (event.repeat) return;
+        const toggle = document.fullscreenElement ? document.exitFullscreen() : canvas.requestFullscreen();
+        toggle.catch(error => fail(`Could not toggle fullscreen: ${error.message || error}`));
+      }
+    }, true);
+    var Module = {
+      canvas,
+      noInitialRun: true,
+      fa18SyncSaves: syncSaves,
+      arguments: ['--adf', '/data/fa18.adf', '--save-dir', '/save', '--aspect', 'auto', '--render-hz', '0'],
+      preRun: [function() {
+        Module.FS.mkdir('/data');
+        Module.FS.mkdir('/save');
+        try { restoreSaves(); }
+        catch (error) {
+          addRunDependency('pilot-saves');
+          rejectRuntime(error);
+        }
+      }],
+      onRuntimeInitialized() {
+        setStatus('Drop your ADF or choose a file to continue.');
+        resolveRuntime();
+      },
+      print: message => console.log(message),
+      printErr(message) { lastRuntimeError = String(message); console.error(message); },
+      onAbort(reason) { rejectRuntime(new Error(String(reason))); fail(`Game stopped: ${lastRuntimeError || reason}`); },
+      onExit(code) {
+        if (code) fail(`Game stopped: ${lastRuntimeError || `exit ${code}`}`);
+        else {
+          launcher.hidden = false;
+          canvas.style.display = 'none';
+          setStatus('Game ended. Reload this page to play again.');
+        }
+      }
+    };
+    fitCanvasToViewport();
+  </script>
+  {{{ SCRIPT }}}
+</body>
+</html>

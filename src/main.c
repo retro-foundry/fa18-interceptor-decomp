@@ -19,6 +19,9 @@
 #include "platform/window.h"
 #include "platform/pcm_output.h"
 #include "platform/sdl_memory.h"
+#ifdef __EMSCRIPTEN__
+#include "platform/browser.h"
+#endif
 #include <SDL.h>
 #include <stdio.h>
 #include <stdint.h>
@@ -332,6 +335,9 @@ int main(int argc,char **argv) {
             SDL_WINDOW_RESIZABLE|(hidden?SDL_WINDOW_HIDDEN:0));
         if(!window) goto sdl_error;
         if(native_window_prepare()) goto sdl_error;
+#ifdef __EMSCRIPTEN__
+        if(native_browser_resize(window)) goto sdl_error;
+#endif
         if(aspect_screen) {
             const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
             if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
@@ -402,6 +408,12 @@ int main(int argc,char **argv) {
         if(timing) times[0]=SDL_GetPerformanceCounter();
 
         if(!headless) {
+#ifdef __EMSCRIPTEN__
+            /* Yield the existing synchronous loop to the browser compositor.
+             * Fixed service/game/audio clocks keep their native ownership. */
+            native_browser_wait_frame();
+            if(native_browser_resize(window)) goto sdl_error;
+#endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
                 const int handled=native_window_event(window,&event);
@@ -487,10 +499,12 @@ int main(int argc,char **argv) {
                 if(!monitor_render_rate(window,&render_hz)) goto sdl_error;
                 fa18_frame_pacer_retime(&pacer,SDL_GetPerformanceCounter(),render_hz);
             }
+#ifndef __EMSCRIPTEN__
             if(!fixed_timing || render_hz) {
                 uint64_t now=SDL_GetPerformanceCounter(),deadline=fa18_frame_pacer_next(&pacer,now);
                 if(deadline>now) SDL_Delay((uint32_t)((deadline-now)*1000/frequency));
             }
+#endif
         }
         ++presentation_frames;
         if(timing) {

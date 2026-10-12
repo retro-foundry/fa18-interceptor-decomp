@@ -70,6 +70,10 @@ add_executable(fa18_gen_atmosphere ../tools/native/gen_atmosphere.c)
 target_include_directories(fa18_gen_atmosphere PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(fa18_gen_atmosphere PRIVATE _CRT_SECURE_NO_WARNINGS)
 set_property(TARGET fa18_gen_atmosphere PROPERTY FOLDER "Tools")
+if(EMSCRIPTEN)
+    # This build-time generator writes to the host checkout through Node.
+    target_link_options(fa18_gen_atmosphere PRIVATE -sNODERAWFS=1 -sENVIRONMENT=node -sSTACK_SIZE=1048576)
+endif()
 if(NOT MSVC)
     target_link_libraries(fa18_gen_atmosphere PRIVATE m)
 endif()
@@ -115,6 +119,18 @@ target_include_directories(fa18_native_runtime PUBLIC ${CMAKE_CURRENT_SOURCE_DIR
 target_compile_definitions(fa18_native_runtime PUBLIC FA18_NATIVE SDL_MAIN_HANDLED _CRT_SECURE_NO_WARNINGS)
 target_link_libraries(fa18_native_runtime PUBLIC SDL2-static)
 target_link_libraries(fa18_native PRIVATE fa18_native_runtime)
+if(EMSCRIPTEN)
+    target_sources(fa18_native PRIVATE platform/browser.c)
+    target_link_options(fa18_native PRIVATE
+        -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576
+        -sALLOW_MEMORY_GROWTH=1 -sINITIAL_MEMORY=67108864
+        -sSTACK_SIZE=8388608 -sFORCE_FILESYSTEM=1
+        -sENVIRONMENT=web -sEXIT_RUNTIME=1
+        "-sEXPORTED_RUNTIME_METHODS=['FS','callMain']"
+        "--shell-file=${CMAKE_CURRENT_SOURCE_DIR}/../web/shell.html")
+    set_target_properties(fa18_native PROPERTIES OUTPUT_NAME fa18 SUFFIX ".html")
+    set_property(TARGET fa18_native APPEND PROPERTY LINK_DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/../web/shell.html)
+endif()
 add_custom_command(TARGET fa18_native POST_BUILD
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_CURRENT_SOURCE_DIR}/../scripts/prune_build_artifacts.py --quiet
     COMMENT "Bound disposable replay and validation artifacts")

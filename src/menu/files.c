@@ -5,10 +5,20 @@
 #include "game/globals.h"
 #include "menu/menu_followup.h"
 #include "menu/postflight_file_callers.h"
+#ifdef __EMSCRIPTEN__
+#include "platform/browser.h"
+#endif
 #include <stdio.h>
 #include <stdlib.h>
 
 typedef struct { NativeFrontend *game;uint32_t handle,lock; } FileCalls;
+static uint32_t close_save(AmigaHostCompat *host,uint32_t handle) {
+    if(!amiga_host_file_close(host,handle)) return 0;
+#ifdef __EMSCRIPTEN__
+    native_browser_sync_saves();
+#endif
+    return 0xffffffffu;
+}
 static void filename(gaddr address,char path[256]) {
     for(unsigned i=0;i<256;++i) {
         path[i]=(char)rd_u8(address+i);if(!path[i]) return;
@@ -43,7 +53,8 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
         return amiga_host_write(host,calls->handle,native_storage_range(rd_u32(MODE_TABLE),78),78);
     case PFF_READ_LOAD:
         return amiga_host_read(host,calls->handle,native_storage_range(rd_u32(MODE_TABLE),78),78);
-    case PFF_CLOSE_SAVE: case PFF_CLOSE_LOAD:
+    case PFF_CLOSE_SAVE: return (int32_t)close_save(host,calls->handle);
+    case PFF_CLOSE_LOAD:
         return amiga_host_file_close(host,calls->handle)?-1:0;
     }
     abort();
@@ -61,7 +72,7 @@ static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t 
     }
     case MF_FILE_OPEN: return open_file(calls,address,(int32_t)value);
     case MF_FILE_WRITE: return (uint32_t)amiga_host_write(host,value,native_storage_range(address,78),78);
-    case MF_FILE_CLOSE: return amiga_host_file_close(host,value)?0xffffffffu:0;
+    case MF_FILE_CLOSE: return close_save(host,value);
     default: fprintf(stderr,"native config child unavailable: %u\n",(unsigned)child);abort();
     }
 }
