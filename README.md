@@ -50,7 +50,8 @@ the same OFS reader and executable SHA-256 gate as the native port. The disk
 remains in memory for this tab and is never uploaded or included in the build.
 The deployable output is `build/web/fa18.html`, `fa18.js`, `fa18.wasm` and
 `retro-foundry.png`; serve them together over HTTP. The launcher displays the
-supplied Retro Foundry logo. No special isolation headers or
+supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
+the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
 
 The canvas uses the Perfect Dark example's nearest common display ratio:
