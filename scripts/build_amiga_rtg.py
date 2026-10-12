@@ -14,6 +14,7 @@ import sys
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
+AMIGA_RTG_VERSION = '0.9.0'
 SDK_ARCHIVES = (
     ('CGraphX-DevKit.lha', 'https://aminet.net/dev/misc/CGraphX-DevKit.lha',
      'dd2610649a692863dc27bbce595520b0ee269a03e03f73a8858396127df0fb0c'),
@@ -183,7 +184,8 @@ def main():
     (obj / 'compile.log').write_text('\n'.join(v[1] for v in results.values()) + '\n' + '\n'.join(failures))
     if failures:
         raise SystemExit('\n'.join(failures))
-    executable = output / 'FA18-RTG'
+    executable_name = f'FA18-RTG-{AMIGA_RTG_VERSION}'
+    executable = output / executable_name
     link = [str(vc), '+aos68k', '-cpu=68020',
             *(str(results[source][0].relative_to(ROOT)) for source in sources),
             '-lmieee', '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
@@ -195,9 +197,9 @@ def main():
         raise SystemExit('RTG output is not an Amiga Hunk executable')
     shutil.copy2(args.adf, output / 'fa18.adf')
     for name, extra in (('StartFA18', ''), ('StartDemo', ' --demo')):
-        (output / name).write_text('Stack 262144\nFA18:FA18-RTG --adf FA18:fa18.adf --save-dir FA18:saves' + extra + '\n', encoding='ascii', newline='\n')
+        (output / name).write_text('Stack 262144\nFA18:' + executable_name + ' --adf FA18:fa18.adf --save-dir FA18:saves' + extra + '\n', encoding='ascii', newline='\n')
     (output / 'ReadMe').write_text(
-        'F/A-18 Interceptor - native Amiga RTG\n\n'
+        'F/A-18 Interceptor - native Amiga RTG v' + AMIGA_RTG_VERSION + '\n\n'
         'WinUAE: AmigaOS 3.0+, 68020 or faster (no FPU needed),\n'
         'JIT recommended; exact 320x200 8-bit RTG with 256 colours,\n'
         'without scaling or extended view. Graphics Options: 9, then 2\n'
@@ -212,7 +214,7 @@ def main():
         'hard drive: an unused device name, volume FA18, read/write, priority -128.\n'
         'In an Amiga Shell: Execute FA18:StartFA18\n'
         'Demo: Execute FA18:StartDemo\n'
-        'Direct execution also works: FA18:FA18-RTG\n\n'
+        'Direct execution also works: FA18:' + executable_name + '\n\n'
         'If supplied, Launch-WinUAE.cmd boots the copied A1200 profile with\n'
         'this directory already mounted as FA18:. The original profile stays\n'
         'unchanged. Open a Workbench Shell and Execute either start script.\n\n'
@@ -220,7 +222,8 @@ def main():
         'Saves and fa18-rtg.log stay here.\n\n'
         'Project support: https://www.patreon.com/c/retrofoundry\n'
         , encoding='ascii')
-    report = {'target': 'm68k-amigaos-68020-softfloat-rtg', 'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
+    report = {'version': AMIGA_RTG_VERSION, 'target': 'm68k-amigaos-68020-softfloat-rtg',
+              'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
               'video': {'width': 320, 'height': 200, 'depth': 8, 'palette_entries': 256,

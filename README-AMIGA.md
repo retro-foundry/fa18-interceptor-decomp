@@ -1,4 +1,4 @@
-# F/A-18 Interceptor: Amiga RTG
+# F/A-18 Interceptor: Amiga RTG v0.9.0
 
 This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
 exact 320x200, 256-colour RTG screen and keeps the original artwork at its
@@ -42,7 +42,7 @@ python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
 ```
 
 The script downloads pinned CyberGraphX development headers into ignored build
-storage, builds `FA18-RTG`, and creates `build/amiga-rtg/`. That directory also
+storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
 
