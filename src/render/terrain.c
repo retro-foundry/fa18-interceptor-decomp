@@ -17,7 +17,12 @@ void native_terrain_background(NativeWidescreen *w) {
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
     const uint8_t ground=rd_u8(CONDITION_MET_A)?6:4;
     int16_t matrix[9];for(unsigned i=0;i<9;++i) matrix[i]=(int16_t)m[i];
-    if(native_atmosphere_view(&w->atmosphere,w->width,NATIVE_WIDE_HEIGHT,w->width,cx,cy,
+    /* The map's context camera points straight down. Presentation rebuilds
+     * ORIGIN_GATE_MODE, so use the retained view angle for both live and
+     * presented maps; their land/sea colours do not take distance haze. */
+    const int overhead=rd_u8(CONTEXT_SELECT) && rd_u16(VIEW_PAN)==0x1c20u;
+    w->atmosphere.active=0;
+    if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,NATIVE_WIDE_HEIGHT,w->width,cx,cy,
         matrix,rd_s32(PROJECTION_ORIGIN+4),w->palette))
         native_atmosphere_sky(&w->atmosphere,w->indices,w->ground_fog,0);
     for(unsigned y=0;y<NATIVE_WIDE_HEIGHT;++y) {
