@@ -87,6 +87,22 @@ patches and compressed captures remain in ignored diagnostic storage. They
 are absent from playable code. The original reference never takes corrections
 from these trials.
 
+Further isolated checks show the same coupling problem. Retiming the roll
+response alone reduces player local roll RMS from 0.281° to 0.079° and enemy
+roll RMS from 0.091° to 0.026°. It restores the missile hit to sample 637,
+but advances the return crash to **1013**; it is discarded. A bank-filter
+conversion slightly reduces local yaw error but worsens the accumulated
+trajectory. A bank-input-lag experiment survives a landing, but misses the
+enemy and lands with a heading almost opposite the reference. That also fails
+and is discarded. Survival alone cannot waive the trajectory or combat checks.
+
+These tests narrow the remaining issue to coupled update order as well as
+retention: C2D4B2's bank target uses the preceding roll before updating the
+pose, and C149BE's gravity term uses the preceding airspeed. Increasing the
+update rate changes the duration of those dependencies. Future work must
+qualify their complete joint map; independently fixing each scalar decay
+does not establish gameplay equivalence.
+
 Machine-readable summaries and artifact hashes are in
 [local-flight-errors.json](local-flight-errors.json). Reproduce the local check:
 

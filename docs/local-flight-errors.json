@@ -867,5 +867,205 @@
       "yaw_deg": 57.13811018908246,
       "roll_deg": 5.378129588585757
     }
+  },
+  "rejected_additional_trials": {
+    "bank-response": {
+      "trace_sha256": "59a063afa0f3a6766fb4379c120e87ef9f97fd587e1affa6786583a6fc390db7",
+      "events": {
+        "takeoff": [
+          {
+            "sample": 117,
+            "seconds": 25.016666
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 651,
+            "seconds": 99.216666
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 651,
+            "seconds": 99.216666
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 763,
+            "seconds": 114.716666
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 2019,
+            "seconds": 289.216666
+          }
+        ],
+        "player_damage": [
+          {
+            "sample": 2019,
+            "seconds": 289.216666
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2019,
+            "seconds": 289.383333
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 293.95
+          }
+        ]
+      },
+      "finish": {
+        "finished": true,
+        "us": 303950000,
+        "demo_end_us": 293950000,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 17298,
+        "violations": 0,
+        "failed": false
+      },
+      "accepted": false
+    },
+    "bank-input-lag": {
+      "trace_sha256": "e541c6e5a968cd71d3616826c80faea967c2cad540bebe06910a5782a4597964",
+      "events": {
+        "takeoff": [
+          {
+            "sample": 117,
+            "seconds": 25.016666
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 700,
+            "seconds": 105.95
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 2006,
+            "seconds": 287.366666
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2032,
+            "seconds": 290.916666
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.833333
+          }
+        ]
+      },
+      "finish": {
+        "finished": true,
+        "us": 302833333,
+        "demo_end_us": 292833333,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 17230,
+        "violations": 0,
+        "failed": false
+      },
+      "accepted": false
+    },
+    "roll-response": {
+      "trace_sha256": "ca1f41b9e291e4f452623d31996237fa3de012143d0a11703b19854e530eeaf8",
+      "events": {
+        "takeoff": [
+          {
+            "sample": 117,
+            "seconds": 25.016666
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 637,
+            "seconds": 97.283333
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 637,
+            "seconds": 97.283333
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 764,
+            "seconds": 114.85
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1013,
+            "seconds": 149.433333
+          }
+        ],
+        "player_damage": [
+          {
+            "sample": 1013,
+            "seconds": 149.433333
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 1013,
+            "seconds": 149.683333
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 293.95
+          }
+        ]
+      },
+      "finish": {
+        "finished": true,
+        "us": 303950000,
+        "demo_end_us": 293950000,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 17298,
+        "violations": 0,
+        "failed": false
+      },
+      "accepted": false
+    }
   }
 }
