@@ -9,7 +9,7 @@ static uint16_t asl_word(uint16_t value, unsigned count) {
 }
 
 static uint32_t add_address_word(uint32_t address, uint16_t offset) {
-    return (uint32_t)((int64_t)address + (int16_t)offset);
+    return address+(uint32_t)(int32_t)(int16_t)offset;
 }
 
 int fa18_select_map_packet_column_table(const FA18MapPacketColumnTableInput *input,

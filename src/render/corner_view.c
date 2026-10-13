@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Complete corner and view-record construction; original owners in corner_view_source_scope.json. */
 #include "render/corner_view.h"
 #include "render/projection.h"
@@ -29,7 +30,7 @@ static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16
 static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,gaddr at,uint16_t mask) {(void)w;observe(h,CV_LOAD_WORDS,CV_FIRST_X,at,mask);return restored(h);}
 static void store_words(const CornerViewHooks *h,gaddr at,uint16_t mask) {observe(h,CV_STORE_WORDS,CV_FIRST_X,at,mask);}
 static void divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,int16_t divisor) {
- if(divisor){int64_t q=(int64_t)(int32_t)*v/divisor;if(q>=-32768&&q<=32767)*v=((uint32_t)(uint16_t)((int64_t)(int32_t)*v%divisor)<<16)|(uint16_t)q;}
+ if(divisor) *v=native_divs_word((int32_t)*v,divisor);
  observe(h,CV_DIVS,f,(uint16_t)divisor,0);
 }
 static void set_word(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=low_word(*v,n);observe(h,CV_WORD,f,*v,0);}
@@ -38,7 +39,7 @@ static void negate(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h) 
 static void swap(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h) {*v=(*v<<16)|(*v>>16);observe(h,CV_SWAP,f,0,0);}
 static void multiply(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=(uint32_t)((int32_t)S(*v)*(int16_t)n);observe(h,CV_MULS,f,n,0);}
 
-#define AL(f,id,v) do {uint32_t n_=(uint32_t)(v);int64_t sum_=(int64_t)(int32_t)w.f+(int32_t)n_;w.f+=n_;w.less=sum_<0;observe(h,CV_ADD_LONG,id,n_,0);}while(0)
+#define AL(f,id,v) do {uint32_t n_=(uint32_t)(v);int sum_=native_add_sign32((int32_t)w.f,(int32_t)n_);w.f+=n_;w.less=sum_<0;observe(h,CV_ADD_LONG,id,n_,0);}while(0)
 #define ASL(f,id,n) do {w.f=low_word(w.f,(uint16_t)(w.f<<(n)));observe(h,CV_ASL_WORD,id,n,0);}while(0)
 #define ASR(f,id,n) do {unsigned n_=(n)&63u;w.f=n_<32?(uint32_t)((int32_t)w.f>>n_):((int32_t)w.f<0?0xffffffffu:0);observe(h,CV_ASR_LONG,id,n_,0);}while(0)
 #define EXT(f,id) do {w.f=(uint32_t)(int32_t)S(w.f);observe(h,CV_EXT_LONG,id,0,0);}while(0)

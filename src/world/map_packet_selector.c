@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "world/map_packet_selector.h"
 
 #include "assets/hunk.h"
@@ -9,8 +10,7 @@ static int read_word(const uint8_t *stream, size_t size, int16_t *word) {
 }
 
 static int32_t asr_long_8(int32_t value) {
-    if (value >= 0) return value >> 8;
-    return (int32_t)-((-(int64_t)value + 255) >> 8);
+    return native_asr32(value,8);
 }
 
 static uint32_t rol_long_4(uint32_t value) {

@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Complete original main-loop control/flight owners and their real consumers.
  * Source-width arithmetic and actual child outputs remain part of behavior. */
 #include "flight/main_loop_flight_controls.h"
@@ -257,7 +258,7 @@ static uint32_t range_axis(gaddr record,unsigned band,unsigned fine,unsigned ori
     uint32_t cell=sign_word(rd_u16(record+band)); uint16_t delta=(uint16_t)(cell-rd_u16(record+origin_band));
     cell=narrow_word(cell,delta); cell=shift_right(swap_words(cell),2);
     uint32_t fraction=sign_word((uint16_t)(rd_u16(record+fine)-rd_u16(record+origin_fine))),sum=cell+fraction;
-    return (int64_t)(int32_t)cell+(int32_t)fraction<0?0u-sum:sum;
+    return native_add_sign32((int32_t)cell,(int32_t)fraction)<0?0u-sum:sum;
 }
 void classify_main_loop_record_range(FlightWorking w,const FlightHooks *h) {
     gaddr record=w.record; uint8_t counter; uint16_t range; uint32_t dx,dy,dz; int8_t period;
@@ -271,7 +272,7 @@ void classify_main_loop_record_range(FlightWorking w,const FlightHooks *h) {
     }
     and_byte(h,record+57,15); range=rd_u16(record+44); observe(h,FC_TURN_WORD,range,0); if((int16_t)range<0) return;
     observe(h,FC_RANGE_COMPONENTS,record,0); dx=range_axis(record,44,48,6,12); dz=range_axis(record,46,50,8,14);
-    dy=rd_u32(record+52)-rd_u32(record+16); if((int64_t)rd_s32(record+52)-rd_s32(record+16)<0) dy=0u-dy;
+    dy=rd_u32(record+52)-rd_u32(record+16); if(native_sub_sign32(rd_s32(record+52),rd_s32(record+16))<0) dy=0u-dy;
     observe(h,FC_VALUE_LONG,0x7f00,0); observe(h,FC_COMPARE_LONG,dx,0x7f00); if((int32_t)dx>0x7f00) goto distant;
     observe(h,FC_COMPARE_LONG,dy,0x7f00); if((int32_t)dy>0x7f00) goto distant;
     observe(h,FC_COMPARE_LONG,dz,0x7f00); if((int32_t)dz>0x7f00) goto distant;
@@ -296,10 +297,10 @@ void update_main_loop_record_sight(FlightWorking w,const FlightHooks *h) {
     observe(h,FC_COMPARE_WORD,rd_u16(viewer+74),0x3000); if(rd_s16(viewer+74)>0x3000) goto clear_sight;
     observe(h,FC_SIGHT_DIFFERENCE,record,viewer); w=consume(h,FC_SIGHT_VECTOR); record=w.record; viewer=w.viewer;
     a=(uint32_t)((int32_t)(int16_t)w.z*rd_s16(viewer+150)); b=(uint32_t)((int32_t)(int16_t)w.rate*rd_s16(viewer+156)); c=(uint32_t)((int32_t)(int16_t)w.depth*rd_s16(viewer+162));
-    sum=c+a; observe(h,FC_SIGHT_FACING,viewer,0); if((int64_t)(int32_t)sum+(int32_t)b>=0) goto clear_sight;
+    sum=c+a; observe(h,FC_SIGHT_FACING,viewer,0); if(native_add_sign32((int32_t)sum,(int32_t)b)>=0) goto clear_sight;
     sum+=b; observe(h,FC_COMPARE_LONG,sum,0xffd40000); if((int32_t)sum>-0x2c0000) goto clear_sight;
     a=(uint32_t)((int32_t)rd_s16(viewer+150)*rd_s16(record+150)); b=(uint32_t)((int32_t)rd_s16(viewer+156)*rd_s16(record+156)); c=(uint32_t)((int32_t)rd_s16(viewer+162)*rd_s16(record+162));
-    sum=c+a; observe(h,FC_SIGHT_ALIGNMENT,record,viewer); if((int64_t)(int32_t)sum+(int32_t)b<0) goto clear_sight;
+    sum=c+a; observe(h,FC_SIGHT_ALIGNMENT,record,viewer); if(native_add_sign32((int32_t)sum,(int32_t)b)<0) goto clear_sight;
     sum+=b; observe(h,FC_COMPARE_LONG,sum,0xd000000); if((int32_t)sum<0xd000000) goto clear_sight;
     memory_bit(h,record+4,5,FC_MEMORY_BIT_SET); return;
 clear_sight:
@@ -532,11 +533,11 @@ select_nearest_reference:
     observe(h,FC_COMPARE_BYTE,rd_u8(0xc458a7u),3);
     if(rd_s8(0xc458a7u)>=3) L(rate,FC_RATE_LONG,0x300000);
     else { observe(h,FC_COMPARE_BYTE,rd_u8(0xc458a7u),2); L(rate,FC_RATE_LONG,rd_s8(0xc458a7u)>=2?0x240000:0x180000); }
-    negative=(int64_t)(int32_t)w.x-(int32_t)w.value<0; w.x-=w.value; observe(h,FC_X_SUB_LONG,w.value,0); if(negative) { w.x=0u-w.x; observe(h,FC_X_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.x,(int32_t)w.value)<0; w.x-=w.value; observe(h,FC_X_SUB_LONG,w.value,0); if(negative) { w.x=0u-w.x; observe(h,FC_X_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.x,w.rate); if((int32_t)w.x>(int32_t)w.rate) goto prepare_view_projection;
-    negative=(int64_t)(int32_t)w.y-(int32_t)w.speed<0; w.y-=w.speed; observe(h,FC_Y_SUB_LONG,w.speed,0); if(negative) { w.y=0u-w.y; observe(h,FC_Y_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.y,(int32_t)w.speed)<0; w.y-=w.speed; observe(h,FC_Y_SUB_LONG,w.speed,0); if(negative) { w.y=0u-w.y; observe(h,FC_Y_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.y,w.rate); if((int32_t)w.y>(int32_t)w.rate) goto prepare_view_projection;
-    negative=(int64_t)(int32_t)w.z-(int32_t)w.turn<0; w.z-=w.turn; observe(h,FC_Z_SUB_LONG,w.turn,0); if(negative) { w.z=0u-w.z; observe(h,FC_Z_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.z,(int32_t)w.turn)<0; w.z-=w.turn; observe(h,FC_Z_SUB_LONG,w.turn,0); if(negative) { w.z=0u-w.z; observe(h,FC_Z_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.z,w.rate); if((int32_t)w.z>(int32_t)w.rate) goto prepare_view_projection; byte(h,w.record+56,0x80);
 prepare_view_projection:
     W(value,FC_VALUE_WORD,rd_u16(w.record+2)); w.value=narrow_word(w.value,w.value&1); observe(h,FC_VALUE_AND_WORD,1,0);
@@ -630,11 +631,11 @@ selected_control_target:
     w.x+=w.value; observe(h,FC_X_ADD_LONG,w.value,0); w.z+=w.turn; observe(h,FC_Z_ADD_LONG,w.turn,0); L(y,FC_Y_LONG,w.speed);
     w.value=shift_right(w.value,8); observe(h,FC_VALUE_ASR_LONG,8,0); w.speed=shift_right(w.speed,8); observe(h,FC_SPEED_ASR_LONG,8,0); w.turn=shift_right(w.turn,8); observe(h,FC_TURN_ASR_LONG,8,0);
     word(h,w.record+48,(uint16_t)w.value); word(h,w.record+50,(uint16_t)w.turn); longword(h,w.record+52,w.speed); W(value,FC_VALUE_WORD,0x4800);
-    negative=(int64_t)(int32_t)w.x-rd_s32(w.record+20)<0; operand=rd_u32(w.record+20); w.x-=operand; observe(h,FC_X_SUB_LONG,operand,0); if(negative) { w.x=0u-w.x; observe(h,FC_X_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.x,rd_s32(w.record+20))<0; operand=rd_u32(w.record+20); w.x-=operand; observe(h,FC_X_SUB_LONG,operand,0); if(negative) { w.x=0u-w.x; observe(h,FC_X_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.x,w.value); if((int32_t)w.x>(int32_t)w.value) goto distant_control_target;
-    negative=(int64_t)(int32_t)w.y-rd_s32(w.record+24)<0; operand=rd_u32(w.record+24); w.y-=operand; observe(h,FC_Y_SUB_LONG,operand,0); if(negative) { w.y=0u-w.y; observe(h,FC_Y_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.y,rd_s32(w.record+24))<0; operand=rd_u32(w.record+24); w.y-=operand; observe(h,FC_Y_SUB_LONG,operand,0); if(negative) { w.y=0u-w.y; observe(h,FC_Y_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.y,w.value); if((int32_t)w.y>(int32_t)w.value) goto distant_control_target;
-    negative=(int64_t)(int32_t)w.z-rd_s32(w.record+28)<0; operand=rd_u32(w.record+28); w.z-=operand; observe(h,FC_Z_SUB_LONG,operand,0); if(negative) { w.z=0u-w.z; observe(h,FC_Z_NEG_LONG,0,0); }
+    negative=native_sub_sign32((int32_t)w.z,rd_s32(w.record+28))<0; operand=rd_u32(w.record+28); w.z-=operand; observe(h,FC_Z_SUB_LONG,operand,0); if(negative) { w.z=0u-w.z; observe(h,FC_Z_NEG_LONG,0,0); }
     observe(h,FC_COMPARE_LONG,w.z,w.value); if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
     memory_bit(h,w.record+3,0,FC_MEMORY_BIT_SET); goto keep_record;
 distant_control_target:

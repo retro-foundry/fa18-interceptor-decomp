@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Complete C1CCBC through C1D0A2; children C1D0A4/C1D0B6. */
 #include "world/followup_placements.h"
 #include "flight/control_records.h"
@@ -65,7 +66,7 @@ static void selected_records(const FollowupPlacementHooks *h) {
         /* ADD/BGE uses the mathematical signed sum through N/V. The depth
          * can overflow even though x/z terms are bounded after their shift. */
         { int32_t a=rd_s32(e.record+0x10), b=rd_s32(0xC45A78);
-          my=add32(a,b); if ((int64_t)a+b < 0) my=(int32_t)(0u-(uint32_t)my); my >>= 11; }
+          my=add32(a,b); if (native_add_sign32(a,b) < 0) my=(int32_t)(0u-(uint32_t)my); my >>= 11; }
         { int16_t maximum=(int16_t)mx;
           if ((int16_t)mz>maximum) maximum=(int16_t)mz;
           if ((int16_t)my>maximum) maximum=(int16_t)my;

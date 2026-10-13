@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Complete source history, zone exit, candidate scan and triangle consumers.
  * The original instructions and children, not a physics model, are authority. */
 #include "flight/flight_geometry.h"
@@ -36,7 +37,7 @@ static void or_long(const GeometryHooks *h,gaddr a,uint32_t mask) { longword(h,a
 static void add_byte(const GeometryHooks *h,gaddr a,uint8_t v) { uint8_t old=rd_u8(a); wr_u8(a,(uint8_t)(old+v)); observe(h,FG_MEMORY_ADD_BYTE,FG_PRIMARY,old,v); }
 static void add_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old+v)); observe(h,FG_MEMORY_ADD_WORD,FG_PRIMARY,old,v); }
 static void add_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,FG_MEMORY_ADD_LONG,FG_PRIMARY,old,v); }
-static int64_t sub_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,FG_MEMORY_SUB_WORD,FG_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
+static int32_t sub_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,FG_MEMORY_SUB_WORD,FG_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old-v); observe(h,FG_MEMORY_SUB_LONG,FG_PRIMARY,old,v); }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,FG_BYTE,id,w.f,0); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,FG_WORD,id,w.f,0); } while(0)
@@ -162,7 +163,7 @@ void check_record_zone_exit_complete(GeometryState w,const GeometryHooks *h) {
 }
 
 void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHooks *h) {
-    int64_t signed_sum;
+    int32_t signed_sum;
     for(;;) {
         L(x,FG_X,rd_u32(w.table)); P(table,FG_TABLE,w.table+4);
         if((int32_t)w.x<0) { P(table,FG_TABLE,w.table-2); L(rate_z,FG_RATE_Z,1); return; }
@@ -180,7 +181,7 @@ void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHoo
         AW(x,FG_X,rd_u16(w.scene+12)); AL(y,FG_Y,rd_u32(w.scene+16)); AW(z,FG_Z,rd_u16(w.scene+14));
         SW(x,FG_X,w.geometry); SL(y,FG_Y,w.record); SW(z,FG_Z,rd_u16(frame-66));
         NEGW(x,FG_X); NEGW(y,FG_Y); NEGW(z,FG_Z); MUL(rate_x,FG_RATE_X,w.x); MUL(rate_y,FG_RATE_Y,w.y); MUL(rate_z,FG_RATE_Z,w.z);
-        AL(rate_z,FG_RATE_Z,w.rate_x); signed_sum=(int64_t)(int32_t)w.rate_z+(int32_t)w.rate_y; AL(rate_z,FG_RATE_Z,w.rate_y);
+        AL(rate_z,FG_RATE_Z,w.rate_x); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,FG_RATE_Z,w.rate_y);
         if(signed_sum<0) continue;
         do { uint32_t value=rd_u32(w.table); observe(h,FG_TEST_LONG,FG_PRIMARY,value,0); P(table,FG_TABLE,w.table+4); if((int32_t)value<0) break; } while(1);
         P(table,FG_TABLE,w.table-2); L(rate_z,FG_RATE_Z,0); return;
@@ -190,12 +191,12 @@ void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHoo
 /* Each cube component uses the source's SUB/BLT absolute-value route, including
  * signed overflow. Later components remain untouched when an earlier one exits. */
 static GeometryState candidate_cube(GeometryState w,uint32_t bound,const GeometryHooks *h) {
-    int64_t difference;
-    difference=(int64_t)(int32_t)w.rate_x-(int32_t)w.x; SL(rate_x,FG_RATE_X,w.x); if(difference<0) NEGL(rate_x,FG_RATE_X);
+    int32_t difference;
+    difference=native_sub_sign32((int32_t)w.rate_x,(int32_t)w.x); SL(rate_x,FG_RATE_X,w.x); if(difference<0) NEGL(rate_x,FG_RATE_X);
     CL(w.rate_x,bound); if((int32_t)w.rate_x>(int32_t)bound) { w.child_equal=0; return w; }
-    difference=(int64_t)(int32_t)w.rate_y-(int32_t)w.y; SL(rate_y,FG_RATE_Y,w.y); if(difference<0) NEGL(rate_y,FG_RATE_Y);
+    difference=native_sub_sign32((int32_t)w.rate_y,(int32_t)w.y); SL(rate_y,FG_RATE_Y,w.y); if(difference<0) NEGL(rate_y,FG_RATE_Y);
     CL(w.rate_y,bound); if((int32_t)w.rate_y>(int32_t)bound) { w.child_equal=0; return w; }
-    difference=(int64_t)(int32_t)w.rate_z-(int32_t)w.z; SL(rate_z,FG_RATE_Z,w.z); if(difference<0) NEGL(rate_z,FG_RATE_Z);
+    difference=native_sub_sign32((int32_t)w.rate_z,(int32_t)w.z); SL(rate_z,FG_RATE_Z,w.z); if(difference<0) NEGL(rate_z,FG_RATE_Z);
     CL(w.rate_z,bound); w.child_equal=(int32_t)w.rate_z<=(int32_t)bound; return w;
 }
 static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h) {
@@ -209,17 +210,17 @@ static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,c
     SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,rd_u16(frame-66)); return w;
 }
 static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
-    int64_t sum;
+    int32_t sum;
     P(root,FG_ROOT,w.root+6); L(y,FG_Y,w.primary); L(z,FG_Z,w.detail); L(rate_x,FG_RATE_X,w.x);
     W(rate_y,FG_RATE_Y,rd_u16(w.record)); P(record,FG_RECORD,w.record+2); EL(rate_y,FG_RATE_Y); SL(y,FG_Y,w.rate_y);
     SW(z,FG_Z,rd_u16(w.record)); P(record,FG_RECORD,w.record+2); W(rate_y,FG_RATE_Y,rd_u16(w.record)); P(record,FG_RECORD,w.record+2); EL(rate_y,FG_RATE_Y); SL(rate_x,FG_RATE_X,w.rate_y);
     load_words(&w,w.root,0xc0,-1,h); P(root,FG_ROOT,w.root+4); MUL(rate_y,FG_RATE_Y,w.y); MUL(rate_z,FG_RATE_Z,w.z); AL(rate_z,FG_RATE_Z,w.rate_y);
     W(rate_y,FG_RATE_Y,rd_u16(w.root)); P(root,FG_ROOT,w.root+2); MUL(rate_y,FG_RATE_Y,w.rate_x);
-    sum=(int64_t)(int32_t)w.rate_z+(int32_t)w.rate_y; AL(rate_z,FG_RATE_Z,w.rate_y); w.child_equal=sum>=0; return w;
+    sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,FG_RATE_Z,w.rate_y); w.child_equal=sum>=0; return w;
 }
 static GeometryState candidate_plane_run(GeometryState w,gaddr frame,const GeometryHooks *h) {
     for(;;) {
-        int64_t remaining;
+        int32_t remaining;
         w=candidate_plane_dot(w,h); if(w.child_equal) return w;
         remaining=sub_word(h,frame-30,1); if(remaining<=0 || !rd_u16(frame-30)) return w;
     }
@@ -234,7 +235,7 @@ static GeometryState candidate_special_point(GeometryState w,gaddr frame,gaddr o
 }
 
 void update_candidate_record_complete(GeometryState w,const GeometryHooks *h) {
-    gaddr frame; int64_t signed_sum,remaining; uint32_t old; int outside;
+    gaddr frame; int32_t signed_sum,remaining; uint32_t old; int outside;
     byte(h,0xc4589fu,0); L(primary,FG_PRIMARY,0); observe(h,FG_BEGIN_FRAME,FG_PRIMARY,92,0);
     if(!h || !h->frame || !h->stack) abort(); frame=h->frame(h->context);
     P(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,rd_u16(0xc459b6u));
@@ -318,7 +319,7 @@ edge:
     old=w.rate_x; w.rate_x=w.rate_z; w.rate_z=old; observe(h,FG_EXCHANGE,FG_RATE_X,FG_RATE_Z,0);
     W(x,FG_X,rd_u16(w.face)); W(z,FG_Z,rd_u16(w.face+4)); W(primary,FG_PRIMARY,rd_u16(frame-90)); ASW(x,FG_X,w.primary); ASW(z,FG_Z,w.primary);
     AW(x,FG_X,rd_u16(w.scene+12)); AW(z,FG_Z,rd_u16(w.scene+14)); SW(x,FG_X,w.geometry); SW(z,FG_Z,rd_u16(frame-66)); NEGW(x,FG_X); NEGW(z,FG_Z);
-    MUL(rate_x,FG_RATE_X,w.x); MUL(rate_z,FG_RATE_Z,w.z); signed_sum=(int64_t)(int32_t)w.rate_z+(int32_t)w.rate_x; AL(rate_z,FG_RATE_Z,w.rate_x);
+    MUL(rate_x,FG_RATE_X,w.x); MUL(rate_z,FG_RATE_Z,w.z); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_x); AL(rate_z,FG_RATE_Z,w.rate_x);
     if(signed_sum>=0) goto rejected_edge;
     if(!test_word(h,frame-48)) goto edge;
     CB(rd_u8(w.scene+98),32);
@@ -327,16 +328,16 @@ edge:
     W(x,FG_X,rd_u16(w.table+2)); AND_W(x,FG_X,128); if(!(uint16_t)w.x) goto clear_edge_acceptance;
     W(primary,FG_PRIMARY,rd_u16(frame-70)); W(detail,FG_DETAIL,rd_u16(frame-74)); w=candidate_edge_line(w,h);
     W(z,FG_Z,rd_u16(indexed(w.scene,w.detail))); W(rate_x,FG_RATE_X,rd_u16(indexed(w.scene+4,w.detail))); w=candidate_relative_edge_point(w,frame,h);
-    MUL(rate_z,FG_RATE_Z,w.z); MUL(rate_y,FG_RATE_Y,w.rate_x); signed_sum=(int64_t)(int32_t)w.rate_y+(int32_t)w.rate_z; AL(rate_y,FG_RATE_Y,w.rate_z); if(signed_sum<0) goto clear_edge_acceptance;
+    MUL(rate_z,FG_RATE_Z,w.z); MUL(rate_y,FG_RATE_Y,w.rate_x); signed_sum=native_add_sign32((int32_t)w.rate_y,(int32_t)w.rate_z); AL(rate_y,FG_RATE_Y,w.rate_z); if(signed_sum<0) goto clear_edge_acceptance;
     W(detail,FG_DETAIL,rd_u16(frame-72)); W(z,FG_Z,rd_u16(indexed(w.scene,w.detail))); W(rate_x,FG_RATE_X,rd_u16(indexed(w.scene+4,w.detail))); w=candidate_relative_edge_point(w,frame,h);
-    MUL(y,FG_Y,w.z); MUL(x,FG_X,w.rate_x); signed_sum=(int64_t)(int32_t)w.x+(int32_t)w.y; AL(x,FG_X,w.y); if(signed_sum>=0) goto clear_edge_acceptance;
+    MUL(y,FG_Y,w.z); MUL(x,FG_X,w.rate_x); signed_sum=native_add_sign32((int32_t)w.x,(int32_t)w.y); AL(x,FG_X,w.y); if(signed_sum>=0) goto clear_edge_acceptance;
     W(primary,FG_PRIMARY,rd_u16(frame-72)); W(detail,FG_DETAIL,rd_u16(frame-74)); w=candidate_edge_line(w,h);
     W(z,FG_Z,rd_u16(indexed(w.scene,w.detail))); W(rate_x,FG_RATE_X,rd_u16(indexed(w.scene+4,w.detail))); w=candidate_relative_edge_point(w,frame,h);
-    MUL(rate_z,FG_RATE_Z,w.z); MUL(rate_y,FG_RATE_Y,w.rate_x); signed_sum=(int64_t)(int32_t)w.rate_y+(int32_t)w.rate_z; AL(rate_y,FG_RATE_Y,w.rate_z); if(signed_sum>=0) goto clear_edge_acceptance;
+    MUL(rate_z,FG_RATE_Z,w.z); MUL(rate_y,FG_RATE_Y,w.rate_x); signed_sum=native_add_sign32((int32_t)w.rate_y,(int32_t)w.rate_z); AL(rate_y,FG_RATE_Y,w.rate_z); if(signed_sum>=0) goto clear_edge_acceptance;
     W(primary,FG_PRIMARY,rd_u16(frame-70)); W(detail,FG_DETAIL,rd_u16(frame-74)); P(face,FG_FACE,indexed(w.scene,w.detail));
     W(rate_y,FG_RATE_Y,rd_u16(indexed(w.scene,w.primary))); W(rate_z,FG_RATE_Z,rd_u16(indexed(w.scene+4,w.primary))); W(z,FG_Z,w.rate_y); W(rate_x,FG_RATE_X,w.rate_z);
     SW(rate_y,FG_RATE_Y,rd_u16(indexed(w.scene,w.detail))); SW(rate_z,FG_RATE_Z,rd_u16(indexed(w.scene+4,w.detail))); ASW(rate_y,FG_RATE_Y,1); ASW(rate_z,FG_RATE_Z,1); AW(z,FG_Z,w.rate_y); AW(rate_x,FG_RATE_X,w.rate_z);
-    w=candidate_relative_edge_point(w,frame,h); MUL(y,FG_Y,w.z); MUL(x,FG_X,w.rate_x); signed_sum=(int64_t)(int32_t)w.x+(int32_t)w.y; AL(x,FG_X,w.y); if(signed_sum<0) goto clear_edge_acceptance;
+    w=candidate_relative_edge_point(w,frame,h); MUL(y,FG_Y,w.z); MUL(x,FG_X,w.rate_x); signed_sum=native_add_sign32((int32_t)w.x,(int32_t)w.y); AL(x,FG_X,w.y); if(signed_sum<0) goto clear_edge_acceptance;
     W(primary,FG_PRIMARY,146); W(detail,FG_DETAIL,rd_u16(indexed(w.table+4,w.primary))); W(x,FG_X,rd_u16(indexed(w.table+16,w.primary)));
     MUL(detail,FG_DETAIL,rd_u16(indexed(w.scene+4,w.primary))); MUL(x,FG_X,rd_u16(indexed(w.scene+16,w.primary))); AL(x,FG_X,w.detail); CL(w.x,0xe000000);
     if((int32_t)w.x<0xe000000) goto clear_edge_acceptance;
@@ -453,8 +454,8 @@ terminal:
     B(rate_z,FG_RATE_Z,rd_u8(w.scene+98)); AND_B(rate_z,FG_RATE_Z,240); CB(w.rate_z,16); if((uint8_t)w.rate_z!=16) goto final_height;
     AND_W(primary,FG_PRIMARY,15); if((uint16_t)w.primary) goto final_height;
     W(detail,FG_DETAIL,rd_u16(w.scene+166)); B(y,FG_Y,rd_u8(w.scene+125)); AND_W(y,FG_Y,15); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL);
-    signed_sum=(int64_t)(int32_t)w.detail+(int32_t)w.x; AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
-    W(detail,FG_DETAIL,rd_u16(w.scene+172)); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); signed_sum=(int64_t)(int32_t)w.detail+(int32_t)w.x; AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
+    signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
+    W(detail,FG_DETAIL,rd_u16(w.scene+172)); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
     W(detail,FG_DETAIL,rd_u16(w.scene+178)); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); AL(detail,FG_DETAIL,w.x); goto final_height;
 terminal_height:
     L(detail,FG_DETAIL,rd_u32(w.scene+16));

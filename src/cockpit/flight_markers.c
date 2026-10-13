@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Complete source grid, scene-label and record-marker consumers.
  * Source bytes and actual projection/drawing children are the authority. */
 #include "cockpit/flight_markers.h"
@@ -37,7 +38,7 @@ static void or_long(const MarkerHooks *h,gaddr a,uint32_t mask) { longword(h,a,r
 static void add_byte(const MarkerHooks *h,gaddr a,uint8_t v) { uint8_t old=rd_u8(a); wr_u8(a,(uint8_t)(old+v)); observe(h,MM_MEMORY_ADD_BYTE,MM_OFFSET,old,v); }
 static void add_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old+v)); observe(h,MM_MEMORY_ADD_WORD,MM_OFFSET,old,v); }
 static void add_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,MM_MEMORY_ADD_LONG,MM_OFFSET,old,v); }
-static int64_t sub_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,MM_MEMORY_SUB_WORD,MM_OFFSET,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
+static int32_t sub_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,MM_MEMORY_SUB_WORD,MM_OFFSET,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old-v); observe(h,MM_MEMORY_SUB_LONG,MM_OFFSET,old,v); }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,MM_BYTE,id,w.f,0); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,MM_WORD,id,w.f,0); } while(0)
@@ -274,7 +275,7 @@ choose_marker:
 
 /* C2B564: two original grid runs followed by all sixteen control records. */
 int draw_view_grid_and_markers(MarkerState w,const MarkerHooks *h) {
-    gaddr frame; int64_t remaining; uint32_t old,origin_offset=0; unsigned axis;
+    gaddr frame; int32_t remaining; uint32_t old,origin_offset=0; unsigned axis;
     const int native_values=h && h->consume_values;
     observe(h,MM_TEST_BYTE,MM_OFFSET,rd_u8(0xc457adu),0); if(rd_s8(0xc457adu)<=0) return 0;
     if(!test_byte(h,0xc45785u)) return 0;

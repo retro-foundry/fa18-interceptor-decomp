@@ -1,0 +1,37 @@
+/* Host-only wide oracle checks the hardware implementation at overflow edges.
+ * This test is not part of an Amiga executable. */
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include "math/integer.h"
+#include <assert.h>
+#include <stdio.h>
+static int sign(int64_t value) {return (value>0)-(value<0);}
+static void check(int32_t a,int32_t b) {
+    assert(native_add_sign32(a,b)==sign((int64_t)a+b));
+    assert(native_sub_sign32(a,b)==sign((int64_t)a-b));
+    for(unsigned shift=0;shift<32;++shift) {
+        const int64_t denominator=INT64_C(1)<<shift;
+        const int32_t expected=a<0?(int32_t)-((-(int64_t)a+denominator-1)/denominator):(int32_t)((int64_t)a/denominator);
+        assert(native_asr32(a,shift)==expected);
+    }
+    const int16_t divisor=(int16_t)b;
+    if(divisor) {
+        const int64_t quotient=(int64_t)a/divisor;
+        const uint32_t expected=quotient>=-32768 && quotient<=32767?
+            ((uint32_t)(uint16_t)((int64_t)a%divisor)<<16)|(uint16_t)quotient:(uint32_t)a;
+        assert(native_divs_word(a,divisor)==expected);
+    }
+}
+int main(void) {
+    const int32_t bounds[]={INT32_MIN,INT32_MIN+1,-65536,-32768,-1,0,1,32767,65535,INT32_MAX-1,INT32_MAX};
+    for(unsigned a=0;a<sizeof bounds/sizeof *bounds;++a)
+        for(unsigned b=0;b<sizeof bounds/sizeof *bounds;++b) check(bounds[a],bounds[b]);
+    uint32_t random=0x38402318u;
+    for(unsigned i=0;i<100000;++i) {
+        random=random*1664525u+1013904223u;const int32_t a=(int32_t)random;
+        random=random*1664525u+1013904223u;check(a,(int32_t)random);
+    }
+    puts("32-bit source ADD/SUB signs, arithmetic shifts and packed DIVS match wide host oracle");
+    return 0;
+}

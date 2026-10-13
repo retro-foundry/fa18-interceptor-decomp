@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "world/map_packet_transform.h"
 
 static int16_t add_word(int16_t left, int16_t right) {
@@ -9,8 +10,7 @@ static int32_t add_long(int32_t left, int32_t right) {
 }
 
 static int32_t asr_long_8(int32_t value) {
-    if (value >= 0) return value >> 8;
-    return (int32_t)-((-(int64_t)value + 255) >> 8);
+    return native_asr32(value,8);
 }
 
 static int16_t asl_word(int16_t value, unsigned count) {

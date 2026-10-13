@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Static template selection and placement refresh, complete $C1D10C.
  * Addresses cite source-owned tables/state, not a physical-world or LOD
  * interpretation. CPU registers and instruction/event timing belong in glue. */
@@ -169,7 +170,7 @@ static void expand_bands(const TemplateContext *c, gaddr cursor) {
  * while the stored/shifted result still wraps to 32 bits. */
 static int32_t magnitude_add(int32_t value, int32_t adjustment, unsigned shift) {
     int32_t sum = long_add(value, adjustment);
-    if ((int64_t)value + adjustment < 0) sum = long_negate(sum);
+    if (native_add_sign32(value,adjustment) < 0) sum = long_negate(sum);
     return long_asr(sum, shift);
 }
 

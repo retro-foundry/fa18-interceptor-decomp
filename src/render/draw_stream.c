@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Commands of an object's draw stream. */
 #include "render/draw_stream.h"
 
@@ -562,7 +563,7 @@ int draw_side_face(gaddr *stream) {
     if ((grid & 63) >= 16) ax = az = 0;
     ax = (int16_t)(ax + rd_s16(PROJECTION_WORDS));
     az = (int16_t)(az + rd_s16(PROJECTION_WORDS + 4));
-    side = (int64_t)((int32_t)ax * ex) + (int32_t)az * ez >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
+    side = native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
     first = next_word(stream);
     p0 = get(vertex_at(first));
     put(in, p0);
@@ -862,7 +863,7 @@ static int eye_side(int16_t a, int16_t b) {
     if ((grid & 63) >= 16) ax = az = 0;
     ax = (int16_t)(ax + rd_s16(PROJECTION_WORDS));
     az = (int16_t)(az + rd_s16(PROJECTION_WORDS + 4));
-    return (int64_t)((int32_t)ax * ex) + (int32_t)az * ez >= 0;
+    return native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0;
 }
 
 int draw_side_triangle(gaddr *stream) {

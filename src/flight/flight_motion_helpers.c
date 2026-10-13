@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Original motion projection, slot publication and collision helpers.
  * Source: sealed C26322/C26352/C26C72/C26CC0/C26D8A owners. */
 #include "flight/flight_motion_helpers.h"
@@ -160,7 +161,7 @@ done:
     w.scene=saved_scene;w.face=saved_face;return w;
 }
 MotionState test_face_motion(MotionState w,gaddr frame,const MotionHooks *h) {
-    uint32_t old; int hit=0; int64_t signed_sum;
+    uint32_t old; int hit=0; int32_t signed_sum;
     const gaddr saved_scene=w.scene,saved_face=w.face;
     observe(h,MH_SAVE_CURSORS,MH_VALUE,0,0); store_byte(h,frame-32,0); load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
@@ -200,7 +201,7 @@ MotionState test_face_motion(MotionState w,gaddr frame,const MotionHooks *h) {
         SW(x,MH_X,w.point_x); SL(y,MH_Y,w.record); SW(z,MH_Z,w.table); NEG(x,MH_X); NEG(y,MH_Y); NEG(z,MH_Z);
         MUL(nx,MH_NX,w.x); MUL(ny,MH_NY,w.y); MUL(nz,MH_NZ,w.z); AL(nz,MH_NZ,w.nx);
         /* BGE consumes N xor V from the last signed ADD, including overflow. */
-        signed_sum=(int64_t)(int32_t)w.nz+(int32_t)w.ny; AL(nz,MH_NZ,w.ny);
+        signed_sum=native_add_sign32((int32_t)w.nz,(int32_t)w.ny); AL(nz,MH_NZ,w.ny);
         if(signed_sum<0) break;
     }
 done:

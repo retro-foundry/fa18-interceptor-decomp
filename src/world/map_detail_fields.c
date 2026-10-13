@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "world/map_detail_fields.h"
 
 static const uint16_t map_detail_limit_lookup[18] = {
@@ -15,8 +16,7 @@ static int32_t asl_long_4(int32_t value) {
 }
 
 static int32_t asr_long_8(int32_t value) {
-    if (value >= 0) return value >> 8;
-    return (int32_t)-((-(int64_t)value + 255) >> 8);
+    return native_asr32(value,8);
 }
 
 static int32_t negate_long(int32_t value) {

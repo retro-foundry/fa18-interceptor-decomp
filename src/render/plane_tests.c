@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Plane-side tests over face streams. */
 #include "render/plane_tests.h"
 
@@ -44,7 +45,7 @@ static int face_behind(gaddr face, gaddr record, int16_t shift,
 
     /* The sign of the true sum of the last addition (BLT after ADD.L). */
     sum = (int32_t)((uint32_t)(n[2] * e[2]) + (uint32_t)(n[0] * e[0]));
-    return (int64_t)sum + (int32_t)(n[1] * e[1]) < 0;
+    return native_add_sign32(sum,(int32_t)(n[1] * e[1])) < 0;
 }
 
 int faces_all_behind(gaddr *stream, gaddr record, int16_t shift,
@@ -66,7 +67,7 @@ int faces_all_behind(gaddr *stream, gaddr record, int16_t shift,
 /* The sign of the true sum of the last ADD.L. */
 static int sum_not_negative(int32_t first, int32_t second, int32_t third) {
     int32_t sum = (int32_t)((uint32_t)first + (uint32_t)second);
-    return (int64_t)sum + third >= 0;
+    return native_add_sign32(sum,third) >= 0;
 }
 
 static FaceTestResult point_result(const int16_t point[3], const int16_t normal[3], const int16_t eye[3]) {
@@ -114,7 +115,7 @@ int face_toward_eye(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]
 static int16_t abs_dot(const int16_t a[3], const int16_t b[3]) {
     int32_t first = (int32_t)((uint32_t)(a[2] * b[2]) + (uint32_t)(a[0] * b[0]));
     int32_t sum = (int32_t)((uint32_t)first + (uint32_t)(a[1] * b[1]));
-    if ((int64_t)first + a[1] * b[1] < 0) sum = (int32_t)(0u - (uint32_t)sum);
+    if (native_add_sign32(first,a[1] * b[1]) < 0) sum = (int32_t)(0u - (uint32_t)sum);
     return (int16_t)(sum >> 4);
 }
 

@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "menu/postflight_scheduler.h"
 #include "game/globals.h"
 #include <stdlib.h>
@@ -155,7 +156,7 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
         delta=reference[i]-position[i];
         observe(h,SCHEDULE_DISTANCE_SUBTRACT,position[i],i,0);
         /* SUB.L/BGE tests the unwrapped signed difference, not delta's sign. */
-        if((int64_t)(int32_t)reference[i]-(int32_t)position[i]<0) {
+        if(native_sub_sign32((int32_t)reference[i],(int32_t)position[i])<0) {
             delta=0u-delta; observe(h,SCHEDULE_DISTANCE_NEGATE,0,i,0);
         }
         observe(h,SCHEDULE_DISTANCE_COMPARE,delta,limit,i);
@@ -194,10 +195,10 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     observe(h,SCHEDULE_TARGET_POSITION,0,0,CONTROL_RECORDS+0x1614);
     px=rd_u32(record+0x14); pz=rd_u32(record+0x1c);
     delta=x-px; observe(h,SCHEDULE_TARGET_SUBTRACT_X,px,0,0);
-    if((int64_t)(int32_t)x-(int32_t)px<0) { delta=0u-delta; observe(h,SCHEDULE_TARGET_NEGATE_X,0,0,0); }
+    if(native_sub_sign32((int32_t)x,(int32_t)px)<0) { delta=0u-delta; observe(h,SCHEDULE_TARGET_NEGATE_X,0,0,0); }
     x=delta;
     delta=z-pz; observe(h,SCHEDULE_TARGET_SUBTRACT_Z,pz,0,0);
-    if((int64_t)(int32_t)z-(int32_t)pz<0) { delta=0u-delta; observe(h,SCHEDULE_TARGET_NEGATE_Z,0,0,0); }
+    if(native_sub_sign32((int32_t)z,(int32_t)pz)<0) { delta=0u-delta; observe(h,SCHEDULE_TARGET_NEGATE_Z,0,0,0); }
     observe(h,SCHEDULE_TARGET_COMPARE_X,x,0x10000,0);
     if((int32_t)x>0x10000) goto outside;
     observe(h,SCHEDULE_TARGET_COMPARE_Z,delta,0x10000,0);

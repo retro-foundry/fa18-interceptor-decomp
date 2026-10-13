@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Source block $C26EBE-$C270AA: bounded candidate selection and proximity. */
 #include "flight/candidate_record_scan.h"
 
@@ -253,7 +254,7 @@ int candidate_horizontal_edge_negative(const CandidateProbe *probe,
                                   rd_s16(candidate + 0xE)) - probe->eye_z);
     int32_t first = (int32_t)dx * from_z;
     int32_t second = (int32_t)dz * from_x;
-    return (int64_t)first + second < 0;
+    return native_add_sign32(first,second) < 0;
 }
 
 CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe,
@@ -313,7 +314,7 @@ static int edge_side_negative(const CandidateProbe *probe,
                               int16_t x, int16_t z) {
     int32_t a = (int32_t)dz * relative_point_x(probe, x);
     int32_t b = (int32_t)dx * relative_point_z(probe, z);
-    return (int64_t)a + b < 0;
+    return native_add_sign32(a,b) < 0;
 }
 
 void settle_candidate_edge_detail(const CandidateProbe *probe,

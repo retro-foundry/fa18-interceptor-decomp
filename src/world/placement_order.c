@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Placement-cache ordering, complete $C1E540-$C1EBAE.
  * Source positions mix signed words, signed longs and packed cell offsets.
  * Preserve those widths and the original two-stage geometric tests. */
@@ -108,7 +109,7 @@ static int32_t dot_value(const int16_t normal[3], OrderPoint p) {
 static int dot_negative(const int16_t normal[3], OrderPoint p) {
     int32_t yz = add32((int32_t)(int16_t)p.y * normal[1],
                       (int32_t)(int16_t)p.z * normal[2]);
-    return (int64_t)yz + (int32_t)(int16_t)p.x * normal[0] < 0;
+    return native_add_sign32(yz,(int32_t)(int16_t)p.x * normal[0]) < 0;
 }
 
 static OrderPoint from_candidate(gaddr vertex, gaddr record, unsigned shift,
@@ -174,7 +175,7 @@ static int behind_edge_groups(gaddr edges, gaddr record, unsigned shift,
             pz = (int32_t)(int16_t)nz * z;
             visit(observer, (PlacementOrderEvent){.phase=ORDER_EDGE, .cursor=edges, .point=vertex,
                 .normal={px,rd_s16(other + 2),add32(px,pz)}});
-            if ((int64_t)px + pz >= 0) {
+            if (native_add_sign32(px,pz) >= 0) {
                 if (!closing) {
                     do { offset = rd_s16(edges); edges += 2; } while (offset >= 0);
                     visit(observer, (PlacementOrderEvent){.phase=ORDER_EDGE_CURSOR, .cursor=edges});

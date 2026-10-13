@@ -1,3 +1,4 @@
+#include "math/integer.h"
 /* Control records. */
 #include "flight/control_records.h"
 
@@ -696,7 +697,7 @@ void steer_record_pitch(gaddr record, int16_t climb) {
  * one's N xor V). */
 static int true_sum_negative(int32_t a, int32_t b, int32_t c) {
     int32_t first = (int32_t)((uint32_t)a + (uint32_t)b);
-    return (int64_t)first + c < 0;
+    return native_add_sign32(first,c) < 0;
 }
 
 static int32_t column_dot(gaddr record, const int16_t v[3]) {

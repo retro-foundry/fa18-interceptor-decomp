@@ -32,8 +32,8 @@ static gaddr geometry(gaddr table, uint16_t offset) {
 }
 
 static void record_components(gaddr record, int16_t x, int16_t z, int16_t dx, int16_t dz, int32_t height) {
-    uint32_t x_fixed = (uint32_t)((int64_t)x * 0x400000 + (int64_t)dx * 256);
-    uint32_t z_fixed = (uint32_t)((int64_t)z * 0x400000 + (int64_t)dz * 256);
+    uint32_t x_fixed = ((uint32_t)(int32_t)x<<22)+((uint32_t)(int32_t)dx<<8);
+    uint32_t z_fixed = ((uint32_t)(int32_t)z<<22)+((uint32_t)(int32_t)dz<<8);
 
     wr_s16(record + 6, x);
     wr_s16(record + 8, z);

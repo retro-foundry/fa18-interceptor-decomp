@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "math/matrix.h"
 
 #include "game/globals.h"
@@ -143,13 +144,13 @@ uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t 
 static uint32_t transform_ratio(int32_t numerator, int16_t *divisor) {
     int32_t dividend = numerator;
     const int rounded = *divisor > 0x147;
-    int64_t quotient;
+    int32_t quotient;
     uint32_t packed;
     /* C2E0EA and the corresponding alternate-axis sites scale D3 itself.
      * Subsequent ratios must use that retained divisor. */
     if (!rounded) *divisor = (int16_t)((uint16_t)*divisor << 6);
     else dividend >>= 6;
-    quotient = (int64_t)dividend / *divisor;
+    quotient = dividend==INT32_MIN && *divisor==-1?INT32_MAX:dividend / *divisor;
     if (quotient < -32768 || quotient > 32767)
         packed = (uint32_t)dividend;
     else

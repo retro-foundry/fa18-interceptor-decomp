@@ -1,3 +1,4 @@
+#include "math/integer.h"
 #include "world/map_packet_depth_stage.h"
 
 static int32_t negate_long(int32_t value) {
@@ -5,8 +6,7 @@ static int32_t negate_long(int32_t value) {
 }
 
 static int32_t asr_long(int32_t value, unsigned shift) {
-    if (value >= 0) return value >> shift;
-    return (int32_t)-((-(int64_t)value + ((INT64_C(1) << shift) - 1)) >> shift);
+    return native_asr32(value,shift);
 }
 
 int fa18_prepare_map_packet_depth_stage(
