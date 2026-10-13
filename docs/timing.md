@@ -79,6 +79,12 @@ measurable. Physical Amiga throughput is still unqualified.
   This adds trajectory coverage absent from the earlier distance-only test;
   it does not establish bit-identical high-frequency trajectories or campaign
   completion against original hardware.
+  The same regression passes as a native 68040 Amiga executable in WinUAE
+  with JIT disabled, using the RTG build's objects and an isolated OS disk.
+  A fresh Chromium/Wasm demo completes 90 seconds in 90.45 seconds, with
+  4,952 active 60 Hz flight steps and interpolation enabled. Its 3,601
+  post-takeoff trace samples remain above the runway with no collision damage,
+  browser errors or gameplay allocation violations.
 - `native_simulation_time_test.c`: ten minutes at 50 and 60 Hz produce identical
   distance, turns and countdowns, including signed long-motion precision.
 - `native_simulation_game_test.c`: actual demo aircraft move on every measured
