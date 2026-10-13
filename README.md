@@ -35,7 +35,7 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
-## Amiga RTG build
+## Amiga RTG and AGA builds
 
 See [README-AMIGA.md](README-AMIGA.md) for requirements, preparing a supported
 game ADF, building, Workbench/WinUAE setup and controls.
@@ -53,7 +53,17 @@ downloads pinned CyberGraphX SDK headers into ignored build storage:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
+
+The AGA script adds `FA18-AGA-060-0.9.0` beside `FA18-RTG-0.9.0` in the same
+`build/amiga-rtg` directory. Run `Execute FA18:StartAGA060` or
+`Execute FA18:StartDemoAGA060` on AGA with a 68060, 2 MiB Chip and at least
+16 MiB Fast RAM. It uses the Kalms 060 five-plane C2P for original colours
+and the Kalms 040/060 eight-plane C2P for fog. Two display buffers reserve
+128,000 Chip bytes in addition to Paula's 1 MiB pool. The renderer, assets,
+saves and interpolated presentation are shared with RTG; only AGA performs
+the final chunky-to-planar conversion. See the Amiga readme for details.
 
 Mount `build/amiga-rtg` as a writable directory drive with volume **FA18** and
 an unused device name, priority -128. Boot an existing AmigaOS 3.0+ Workbench

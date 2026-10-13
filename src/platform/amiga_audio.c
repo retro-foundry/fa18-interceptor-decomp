@@ -1,6 +1,6 @@
 /* Original signed eight-bit samples, periods and volumes on all four Paula
  * channels. audio.device owns DMA; no AHI or software PCM output is involved. */
-#include "platform/amiga_rtg.h"
+#include "platform/amiga.h"
 #include "platform/amiga_os.h"
 #include <devices/audio.h>
 #include <exec/memory.h>

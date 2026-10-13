@@ -1,6 +1,6 @@
 /* Native AmigaOS entry. Same game, renderer, timing policy and mixer as the
- * desktop port; RTG/Paula replace SDL at the platform boundary. */
-#include "platform/amiga_rtg.h"
+ * desktop port; Amiga video/Paula replace SDL at the platform boundary. */
+#include "platform/amiga.h"
 #include "platform/amiga_os.h"
 #include "platform/fixed_step.h"
 #include "platform/frame_pacer.h"
@@ -72,7 +72,7 @@ static int pal_tick(int sound) {
     return !app.audio.failed && !amiga_runtime_memory_violations();
 }
 int main(int argc,char **argv) {
-    const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log="PROGDIR:fa18-rtg.log",*data=NULL;
+    const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
     unsigned render_hz=60,frames=0;
     int demo=0,headless=0,sound=1,result=20;
     app.console=argc!=0;
@@ -81,23 +81,27 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--headless")) {headless=1;sound=0;}
         else if(!strcmp(argv[i],"--no-audio")) sound=0;
         else if(!strcmp(argv[i],"--help")) {
-            puts("FA18-RTG [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed RTG, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
+            puts("FA18-" NATIVE_AMIGA_LABEL " [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed Amiga display, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
         } else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) saves=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--log")) log=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--data-out")) data=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--render-hz") && number(argv[i+1],&render_hz,1,60)) ++i;
         else if(i+1<argc && !strcmp(argv[i],"--frames") && number(argv[i+1],&frames,1,10000000)) ++i;
-        else {fprintf(stderr,"Invalid RTG argument: %s\n",argv[i]);return 20;}
+        else {fprintf(stderr,"Invalid Amiga argument: %s\n",argv[i]);return 20;}
     }
     if(headless && !frames) {fputs("Headless diagnostics require --frames N\n",stderr);return 20;}
     atexit(cleanup);
     /* vbcc's startup owns DOSBase and closes it after C shutdown. */
     if(!DOSBase || DOSBase->dl_lib.lib_Version<37) return 20;
-    app.log=fopen(log,"w");if(!app.log) {fprintf(stderr,"Cannot create RTG log: %s\n",log);return 20;}
-    log_message("F/A-18 Interceptor native Amiga RTG; 68020+, no FPU required; SDL/CPU emulation: none\n");
+    app.log=fopen(log,"w");if(!app.log) {fprintf(stderr,"Cannot create Amiga log: %s\n",log);return 20;}
+    log_message("F/A-18 Interceptor native Amiga " NATIVE_AMIGA_LABEL "; " NATIVE_AMIGA_CPU ", no FPU required; SDL/CPU emulation: none\n");
+#ifdef FA18_AMIGA_AGA060
+    if(!(SysBase->AttnFlags&AFF_68060)) {
+#else
     if(!(SysBase->AttnFlags&AFF_68020)) {
-        log_message("This build requires a 68020 or faster CPU\n");return 20;
+#endif
+        log_message("This build requires a " NATIVE_AMIGA_CPU " CPU\n");return 20;
     }
     app.game=AllocVec(sizeof *app.game,MEMF_FAST|MEMF_CLEAR);
     if(!app.game) {log_message("Cannot reserve game state in Fast RAM\n");return 20;}
@@ -114,7 +118,7 @@ int main(int argc,char **argv) {
         NativeFrontend *owners[4]={app.game,&app.presentation->snapshots[0],&app.presentation->snapshots[1],&app.presentation->work};
         for(unsigned i=0;i<4;++i) {
             app.chunky[i]=AllocVec(sizeof *app.chunky[i],MEMF_FAST|MEMF_CLEAR);
-            if(!app.chunky[i]) {log_message("Cannot reserve indexed RTG page owner %u\n",i);return 20;}
+            if(!app.chunky[i]) {log_message("Cannot reserve indexed page owner %u\n",i);return 20;}
             /* Snapshot data has not been captured yet; component coordinates
              * use the same source descriptors as the live startup owner. */
             native_chunky_attach(owners[i],app.chunky[i],app.canvas,app.game);
@@ -127,9 +131,9 @@ int main(int argc,char **argv) {
     app.game->flight_cadence.enabled=!headless;
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
-    log_message("Startup ready; game %lu bytes; indexed RTG %ux%u; original artwork at 1:1; direct pixel rendering\n",
+    log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",
         (unsigned long)sizeof *app.game,app.video.width,app.video.height);
-    if(!headless) log_message("Presentation: %u Hz, interpolated; snapshot storage %lu bytes; fog canvas %lu bytes; RTG 256 colours\n",
+    if(!headless) log_message("Presentation: %u Hz, interpolated; snapshot storage %lu bytes; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
         render_hz,(unsigned long)sizeof *app.presentation,(unsigned long)sizeof *app.canvas);
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
@@ -174,7 +178,7 @@ int main(int argc,char **argv) {
                 }
                 colours=original;
             }
-            if(!native_amiga_video_present(&app.video,indices,colours)) {log_message("RTG pixel transfer failed\n");goto done;}
+            if(!native_amiga_video_present(&app.video,indices,colours,app.canvas->atmosphere.active)) {log_message("Amiga display transfer failed\n");goto done;}
             transfer_cost+=native_amiga_clock_now()-transfer_start;
             fog_images+=app.canvas->atmosphere.active!=0;
             ++presented;
@@ -202,12 +206,12 @@ done:
             presented,fps100/100,fps100%100,app.presentation->draws,app.presentation->captures);
         log_message("Fog: %s; %u atmosphere images; indexed palette 256 entries\n",
             app.game->fog_enabled?"on":"off",fog_images);
-        if(presented) log_message("Mean presentation cost: indexed scene/HUD %lu us, RTG %lu us\n",
+        if(presented) log_message("Mean presentation cost: indexed scene/HUD %lu us, " NATIVE_AMIGA_LABEL " %lu us\n",
             (unsigned long)(pose_cost*1000000/app.clock.frequency/presented),
             (unsigned long)(transfer_cost*1000000/app.clock.frequency/presented));
         unsigned plane_accesses=0,worlds=0;
         for(unsigned i=0;i<4;++i) {plane_accesses+=app.chunky[i]->plane_accesses;worlds+=app.chunky[i]->worlds;}
-        log_message("RTG: direct indexed pages; %u world draws; screen bitplane accesses %u; page owners %lu bytes\n",
+        log_message(NATIVE_AMIGA_LABEL ": direct indexed pages; %u world draws; renderer bitplane accesses %u; page owners %lu bytes\n",
             worlds,plane_accesses,(unsigned long)(4*sizeof *app.chunky[0]));
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",

@@ -1,9 +1,16 @@
-# F/A-18 Interceptor: Amiga RTG v0.9.0
+# F/A-18 Interceptor: Amiga RTG and AGA v0.9.0
 
 This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
 exact 320x200, 256-colour RTG screen and keeps the original artwork at its
 native size. World, cockpit, menus and HUD render directly into indexed RTG
 pages. Paula audio uses `audio.device`; it does not require AHI or an FPU.
+
+The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
+into two Chip RAM screen buffers. Both executables live in `build/amiga-rtg`
+and share `fa18.adf` and `saves`:
+
+- `FA18-RTG-0.9.0`: 68020+ and RTG.
+- `FA18-AGA-060-0.9.0`: 68060 and AGA, with no RTG driver required.
 
 Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 
@@ -18,6 +25,12 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
   supplied A1200 WinUAE profile was tested with 16 MiB Fast RAM.
 - A legally obtained, supported F/A-18 Interceptor game ADF.
+
+For AGA, use an A1200/A4000 with a 68060 accelerator, 2 MiB Chip RAM and
+at least 16 MiB Fast RAM. Keep at least 1 MiB plus 128,000 bytes of Chip RAM
+free for Paula audio and the two display buffers, with additional memory for
+Workbench and screen resources. Use the accelerator's appropriate 68060
+system support libraries. The build does not require an FPU.
 
 ## Prepare the game ADF
 
@@ -39,12 +52,26 @@ and an AmigaOS 3.x NDK. From this directory run:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
 
 The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
+
+The AGA script compiles and links for `68060`, using vbcc and its
+`vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.0`, `StartAGA060` and
+`StartDemoAGA060` to the same directory without replacing the RTG executable
+or its launch scripts. The AGA build needs no CyberGraphX development SDK.
+
+The original 32-colour output uses Kalms' dedicated
+[`c2p1x1_5_c5_060`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_5_c5_060.s).
+Fog uses his eight-plane
+[`c2p1x1_8_c5_040`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_8_c5_040.s),
+which is optimized for both 040 and 060. The upstream `normal/` directory has
+no eight-plane routine named `_060`. The public-domain assembly is vendored
+at a pinned revision; its notice is included in `Kalms-C2P-ReadMe.txt`.
 
 To generate a separate WinUAE configuration from an existing Workbench RTG
 profile:
@@ -57,6 +84,12 @@ python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev `
 
 This writes `FA18-A1200.uae` and `Launch-WinUAE.cmd` inside the build directory.
 The source configuration remains unchanged.
+
+The AGA script accepts the same configuration options, using an existing
+working AGA/68060 Workbench profile. It writes `FA18-AGA-060.uae` and
+`Launch-WinUAE-AGA060.cmd` alongside the RTG profile and launcher. Install
+the correct 060 system libraries in Workbench before using that profile;
+changing the CPU selection alone is insufficient for an old 040 installation.
 
 ## Run in Workbench or WinUAE
 
@@ -71,6 +104,19 @@ Execute FA18:StartFA18
 For the recorded demonstration, run `Execute FA18:StartDemo`. `Ctrl-C` exits.
 `Launch-WinUAE.cmd` starts the generated WinUAE profile when one was requested.
 
+For AGA, select the AGA chipset and a 68060 CPU in WinUAE, with 2 MiB Chip
+RAM and 16 MiB or more Fast RAM. Mount the same directory and run
+`Execute FA18:StartAGA060` or `Execute FA18:StartDemoAGA060`. RTG may remain
+available for Workbench; the AGA executable opens a native chipset screen.
+The two builds write separate `fa18-rtg.log` and `fa18-aga060.log` files.
+
 Graphics Options uses `9`, then `2`, to enable distance fog and the altitude
 sky. Use `9`, then `1`, to restore the original colours. Presentation targets
 60 Hz while the original PAL game services and Paula audio remain at 50 Hz.
+AGA swaps are synchronized to the chipset display: PAL displays at most
+50 complete images per second, NTSC at most 60. This does not change the
+60 Hz service/presentation target or disable interpolation. Performance on
+a physical accelerator still needs hardware qualification.
+
+Converter, screen-swap and game regression checks are recorded in
+[the AGA/060 qualification notes](docs/amiga-aga060.md).

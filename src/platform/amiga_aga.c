@@ -1,0 +1,118 @@
+/* OS-owned AGA screen; Fast chunky rendering, bounded Chip display pool. */
+#include "platform/amiga.h"
+#include "platform/amiga_os.h"
+#include "platform/aga_video.h"
+#include "platform/kalms_c2p/kalms_c2p.h"
+#include <exec/memory.h>
+#include <graphics/gfxbase.h>
+#include <graphics/displayinfo.h>
+#include <graphics/modeid.h>
+#include <intuition/intuitionbase.h>
+#include <proto/exec.h>
+#include <proto/graphics.h>
+#include <proto/intuition.h>
+#include <stdio.h>
+#include <string.h>
+
+struct GfxBase *GfxBase;
+struct IntuitionBase *IntuitionBase;
+enum { PLANE_BYTES=320*200/8, FRAME_BYTES=PLANE_BYTES*8, DISPLAY_POOL_BYTES=FRAME_BYTES*2 };
+typedef struct {
+    struct BitMap bitmap[2];
+    struct ScreenBuffer *buffer[2];
+    struct MsgPort *replies;
+    uint8_t *chip_pool;
+    unsigned front,pending;
+    int high_planes[2];
+} AgaDisplay;
+
+static void finish_flip(AgaDisplay *a) {
+    /* Each accepted flip replies once when the old bitmap is safe and once
+     * when the new bitmap is displayed. Never convert into a DMA-owned page. */
+    while(a->pending) {
+        WaitPort(a->replies);
+        while(GetMsg(a->replies)) --a->pending;
+    }
+}
+int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
+    GfxBase=(struct GfxBase *)OpenLibrary("graphics.library",39);
+    IntuitionBase=(struct IntuitionBase *)OpenLibrary("intuition.library",39);
+    if(!GfxBase || !IntuitionBase || !(GfxBase->ChipRevBits0&GFXF_AA_LISA)) {
+        snprintf(error,capacity,"AGA requires AmigaOS 3.0+ and an AGA chipset");return 0;
+    }
+    AgaDisplay *a=AllocVec(sizeof *a,MEMF_FAST|MEMF_CLEAR);v->backend=a;
+    if(!a) {snprintf(error,capacity,"Cannot reserve AGA display state in Fast RAM");return 0;}
+    a->chip_pool=AllocVec(DISPLAY_POOL_BYTES,MEMF_CHIP|MEMF_CLEAR);
+    a->replies=CreateMsgPort();
+    if(!a->chip_pool || !a->replies) {
+        snprintf(error,capacity,"Cannot reserve AGA display pool (128000 Chip bytes) and reply port");return 0;
+    }
+    for(unsigned page=0;page<2;++page) {
+        InitBitMap(&a->bitmap[page],8,320,200);
+        for(unsigned plane=0;plane<8;++plane)
+            a->bitmap[page].Planes[plane]=a->chip_pool+page*FRAME_BYTES+plane*PLANE_BYTES;
+    }
+    /* Fixed low-resolution, noninterlaced 320x200 screen on PAL or NTSC.
+     * Intuition owns the copper list and preserves Workbench/multitasking. */
+    const ULONG mode=(GfxBase->DisplayFlags&PAL)?PAL_MONITOR_ID:NTSC_MONITOR_ID;
+    v->screen=OpenScreenTags(NULL,SA_DisplayID,mode,SA_Width,320,SA_Height,200,
+        SA_Depth,8,SA_BitMap,(ULONG)&a->bitmap[0],SA_Type,CUSTOMSCREEN,
+        SA_Title,(ULONG)"F/A-18 Interceptor AGA 060",SA_Quiet,TRUE,SA_ShowTitle,FALSE,
+        SA_Draggable,FALSE,SA_AutoScroll,FALSE,TAG_DONE);
+    if(!v->screen) {snprintf(error,capacity,"Cannot open 320x200 256-colour AGA screen");return 0;}
+    v->width=v->screen->Width;v->height=v->screen->Height;
+    if(v->width!=320 || v->height!=200 || v->screen->RastPort.BitMap->BytesPerRow!=40) {
+        snprintf(error,capacity,"AGA screen does not have the required 320x200 planar layout");return 0;
+    }
+    for(unsigned page=0;page<2;++page) {
+        a->buffer[page]=AllocScreenBuffer(v->screen,&a->bitmap[page],0);
+        if(!a->buffer[page]) {snprintf(error,capacity,"Cannot allocate AGA screen buffer");return 0;}
+        a->buffer[page]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort=a->replies;
+        a->buffer[page]->sb_DBufInfo->dbi_DispMessage.mn_ReplyPort=a->replies;
+    }
+    v->window=OpenWindowTags(NULL,WA_CustomScreen,(ULONG)v->screen,WA_Left,0,WA_Top,0,
+        WA_Width,320,WA_Height,200,WA_Borderless,TRUE,WA_Activate,TRUE,WA_RMBTrap,TRUE,
+        WA_ReportMouse,TRUE,WA_MouseQueue,32,WA_RptQueue,0,
+        WA_IDCMP,IDCMP_RAWKEY|IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS|IDCMP_CLOSEWINDOW|IDCMP_DELTAMOVE,TAG_DONE);
+    if(!v->window) {snprintf(error,capacity,"Cannot open AGA input window");return 0;}
+    c2p1x1_5_c5_060_init(320,200,0);
+    c2p1x1_8_c5_040_init(320,200,0,PLANE_BYTES);
+    return 1;
+}
+int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256],int extended_palette) {
+    AgaDisplay *a=v->backend;finish_flip(a);
+    const unsigned back=a->front^1;
+    uint8_t *planes=a->chip_pool+back*FRAME_BYTES;
+    if(extended_palette) c2p1x1_8_c5_040(indices,planes);
+    else {
+        if(a->high_planes[back]) memset(planes+5*PLANE_BYTES,0,3*PLANE_BYTES);
+        c2p1x1_5_c5_060(indices,planes);
+    }
+    a->high_planes[back]=extended_palette;
+    if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
+        memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
+        if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
+        LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);
+    }
+    while(!ChangeScreenBuffer(v->screen,a->buffer[back])) WaitTOF();
+    a->pending=2;a->front=back;
+    return 1;
+}
+void native_amiga_video_close(NativeAmigaVideo *v) {
+    AgaDisplay *a=v->backend;
+    if(a && a->pending) finish_flip(a);
+    if(v->window) {CloseWindow(v->window);v->window=NULL;}
+    if(a) for(unsigned page=0;page<2;++page) if(a->buffer[page]) {
+        a->buffer[page]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort=NULL;
+        a->buffer[page]->sb_DBufInfo->dbi_DispMessage.mn_ReplyPort=NULL;
+        FreeScreenBuffer(v->screen,a->buffer[page]);
+    }
+    if(v->screen) {CloseScreen(v->screen);v->screen=NULL;}
+    if(a) {
+        if(a->replies) DeleteMsgPort(a->replies);
+        if(a->chip_pool) FreeVec(a->chip_pool);
+        FreeVec(a);v->backend=NULL;
+    }
+    if(IntuitionBase) {CloseLibrary((struct Library *)IntuitionBase);IntuitionBase=NULL;}
+    if(GfxBase) {CloseLibrary((struct Library *)GfxBase);GfxBase=NULL;}
+}
