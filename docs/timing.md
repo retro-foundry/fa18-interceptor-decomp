@@ -1,6 +1,14 @@
 # Simulation and presentation timing
 
-The playable builds use time-scaled physics at these fixed rates:
+**Gameplay regression, 2026-10-13:** the current time adapter fails the full
+desktop demo against its original-timing path. Recorded controls match, but
+the enemy hit is delayed, the player crashes, and playback stalls before the
+return and landing. The 90-second and distance-only checks below did not expose
+this. The timing change is **not gameplay-qualified**. See the
+[whole-demo qualification](demo-gameplay-qualification.md) and run
+`fa18_native_demo_gameplay` before accepting further timing changes.
+
+The configured simulation and presentation rates are:
 
 | Platform | Flight simulation | Presentation interpolation |
 | --- | ---: | --- |
@@ -69,6 +77,13 @@ measurable. Physical Amiga throughput is still unqualified.
 
 ## Focused validation
 
+- `fa18_native_demo_gameplay`: desktop-only full recording against
+  `--timing original`, comparing C0EFD4/pre-input cores at the same recorded
+  byte positions. This is currently a **failing regression**, including enemy
+  hit/removal, player survival, AI, camera and actor lifetime transitions,
+  touchdown, stopping and recording completion. Both observers are checked
+  against a freshly linked desktop executable. The passing short tests below
+  do not override this failure.
 - `native_simulation_flight_test.c`: compare the player aircraft's throttle
   phase, hold counter and all three stick ramps against the pre-adapter source
   path at the same recorded byte cursor. Both rates match 586 samples exactly

@@ -125,6 +125,19 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+    if(NOT FA18_COMPACT_VIDEO AND NOT EMSCRIPTEN)
+        add_executable(fa18_native_demo_trace ../tools/native/native_demo_trace.c)
+        target_link_libraries(fa18_native_demo_trace PRIVATE fa18_native_runtime)
+        set_property(TARGET fa18_native_demo_trace PROPERTY FOLDER "Tests")
+        add_test(NAME fa18_native_demo_gameplay
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/native/check_demo_gameplay.py
+                --runner $<TARGET_FILE:fa18_native_demo_trace>
+                --desktop $<TARGET_FILE:fa18_native>
+                --adf ${game_disk}
+                --output ${PROJECT_SOURCE_DIR}/build/desktop-demo-original-oracle)
+        set_tests_properties(fa18_native_demo_gameplay PROPERTIES
+            LABELS "desktop;gameplay" RUN_SERIAL TRUE TIMEOUT 240)
+    endif()
     add_executable(fa18_native_simulation_flight_test ../tools/native/native_simulation_flight_test.c)
     target_link_libraries(fa18_native_simulation_flight_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_simulation_flight COMMAND fa18_native_simulation_flight_test

@@ -1,0 +1,876 @@
+{
+  "passed": false,
+  "failures": [
+    "enemy_hit: original samples [637], current samples [696]",
+    "enemy_removed: original samples [739], current samples []",
+    "landing_stop: original samples [2033], current samples []",
+    "missile_launch: original samples [600], current samples [599]",
+    "missile_removed: original samples [637], current samples [696]",
+    "player_damage: original samples [], current samples [757]",
+    "player_removed: original samples [], current samples [757]",
+    "recording_end: original samples [2045], current samples []",
+    "touchdown: original samples [1922], current samples [757]",
+    "ai_states transitions differ at recorded input positions",
+    "camera transitions differ at recorded input positions",
+    "lifecycle transitions differ at recorded input positions",
+    "Recording coverage: original 2045, current 757",
+    "Player survival differs"
+  ],
+  "original": {
+    "events": {
+      "takeoff": [
+        {
+          "sample": 118,
+          "seconds": 16.08
+        }
+      ],
+      "missile_launch": [
+        {
+          "sample": 600,
+          "seconds": 48.6
+        }
+      ],
+      "missile_removed": [
+        {
+          "sample": 637,
+          "seconds": 51.1
+        }
+      ],
+      "enemy_hit": [
+        {
+          "sample": 637,
+          "seconds": 51.1
+        }
+      ],
+      "enemy_removed": [
+        {
+          "sample": 739,
+          "seconds": 58.0
+        }
+      ],
+      "touchdown": [
+        {
+          "sample": 1922,
+          "seconds": 137.84
+        }
+      ],
+      "landing_stop": [
+        {
+          "sample": 2033,
+          "seconds": 145.34
+        }
+      ],
+      "recording_end": [
+        {
+          "sample": 2045,
+          "seconds": 146.14
+        }
+      ]
+    },
+    "ai_states": [
+      {
+        "sample": 0,
+        "state": 0
+      },
+      {
+        "sample": 1,
+        "state": 6
+      },
+      {
+        "sample": 77,
+        "state": 1
+      },
+      {
+        "sample": 108,
+        "state": 6
+      },
+      {
+        "sample": 184,
+        "state": 1
+      },
+      {
+        "sample": 215,
+        "state": 6
+      },
+      {
+        "sample": 291,
+        "state": 1
+      },
+      {
+        "sample": 315,
+        "state": 6
+      },
+      {
+        "sample": 377,
+        "state": 1
+      },
+      {
+        "sample": 394,
+        "state": 6
+      },
+      {
+        "sample": 425,
+        "state": 1
+      },
+      {
+        "sample": 428,
+        "state": 6
+      },
+      {
+        "sample": 552,
+        "state": 1
+      },
+      {
+        "sample": 559,
+        "state": 9
+      },
+      {
+        "sample": 637,
+        "state": 1
+      },
+      {
+        "sample": 652,
+        "state": 6
+      }
+    ],
+    "camera": [
+      {
+        "sample": 0,
+        "view": [
+          0,
+          0
+        ]
+      },
+      {
+        "sample": 15,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 27,
+        "view": [
+          0,
+          6
+        ]
+      },
+      {
+        "sample": 47,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 61,
+        "view": [
+          0,
+          1
+        ]
+      },
+      {
+        "sample": 78,
+        "view": [
+          0,
+          2
+        ]
+      },
+      {
+        "sample": 92,
+        "view": [
+          0,
+          3
+        ]
+      },
+      {
+        "sample": 478,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 487,
+        "view": [
+          0,
+          5
+        ]
+      },
+      {
+        "sample": 595,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 745,
+        "view": [
+          0,
+          3
+        ]
+      },
+      {
+        "sample": 828,
+        "view": [
+          0,
+          1
+        ]
+      },
+      {
+        "sample": 856,
+        "view": [
+          0,
+          8
+        ]
+      },
+      {
+        "sample": 882,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1028,
+        "view": [
+          0,
+          6
+        ]
+      },
+      {
+        "sample": 1057,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 1193,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1197,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 1204,
+        "view": [
+          0,
+          6
+        ]
+      },
+      {
+        "sample": 1209,
+        "view": [
+          0,
+          5
+        ]
+      },
+      {
+        "sample": 1213,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1287,
+        "view": [
+          0,
+          3
+        ]
+      },
+      {
+        "sample": 1310,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1316,
+        "view": [
+          0,
+          5
+        ]
+      },
+      {
+        "sample": 1335,
+        "view": [
+          0,
+          6
+        ]
+      },
+      {
+        "sample": 1347,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 1506,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1515,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 1545,
+        "view": [
+          0,
+          5
+        ]
+      },
+      {
+        "sample": 1578,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1815,
+        "view": [
+          0,
+          2
+        ]
+      },
+      {
+        "sample": 1908,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 1912,
+        "view": [
+          0,
+          6
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "sample": 600,
+        "slot": 1,
+        "active": true,
+        "kind": 1
+      },
+      {
+        "sample": 637,
+        "slot": 1,
+        "active": false,
+        "kind": 1
+      },
+      {
+        "sample": 739,
+        "slot": 10,
+        "active": false,
+        "kind": 18
+      }
+    ],
+    "invalid_angles": [],
+    "sample_count": 2045,
+    "last_sample": 2045,
+    "finish": {
+      "finished": true,
+      "us": 156140000,
+      "demo_end_us": 146140000,
+      "screen": 8,
+      "mode": 3,
+      "stage": 12651950,
+      "player_active": 1,
+      "record_updates": 2083,
+      "violations": 0,
+      "failed": false
+    }
+  },
+  "current": {
+    "events": {
+      "takeoff": [
+        {
+          "sample": 118,
+          "seconds": 25.15
+        }
+      ],
+      "missile_launch": [
+        {
+          "sample": 599,
+          "seconds": 91.933333
+        }
+      ],
+      "missile_removed": [
+        {
+          "sample": 696,
+          "seconds": 105.383333
+        }
+      ],
+      "enemy_hit": [
+        {
+          "sample": 696,
+          "seconds": 105.383333
+        }
+      ],
+      "touchdown": [
+        {
+          "sample": 757,
+          "seconds": 113.983333
+        }
+      ],
+      "player_damage": [
+        {
+          "sample": 757,
+          "seconds": 113.983333
+        }
+      ],
+      "player_removed": [
+        {
+          "sample": 757,
+          "seconds": 115.966666
+        }
+      ]
+    },
+    "ai_states": [
+      {
+        "sample": 0,
+        "state": 0
+      },
+      {
+        "sample": 1,
+        "state": 6
+      },
+      {
+        "sample": 76,
+        "state": 1
+      },
+      {
+        "sample": 107,
+        "state": 6
+      },
+      {
+        "sample": 183,
+        "state": 1
+      },
+      {
+        "sample": 214,
+        "state": 6
+      },
+      {
+        "sample": 290,
+        "state": 1
+      },
+      {
+        "sample": 295,
+        "state": 6
+      },
+      {
+        "sample": 326,
+        "state": 1
+      },
+      {
+        "sample": 332,
+        "state": 6
+      },
+      {
+        "sample": 487,
+        "state": 1
+      },
+      {
+        "sample": 489,
+        "state": 6
+      },
+      {
+        "sample": 551,
+        "state": 1
+      },
+      {
+        "sample": 554,
+        "state": 6
+      },
+      {
+        "sample": 616,
+        "state": 1
+      },
+      {
+        "sample": 618,
+        "state": 6
+      },
+      {
+        "sample": 649,
+        "state": 1
+      },
+      {
+        "sample": 651,
+        "state": 6
+      },
+      {
+        "sample": 682,
+        "state": 1
+      },
+      {
+        "sample": 684,
+        "state": 6
+      },
+      {
+        "sample": 696,
+        "state": 1
+      },
+      {
+        "sample": 709,
+        "state": 6
+      }
+    ],
+    "camera": [
+      {
+        "sample": 0,
+        "view": [
+          0,
+          0
+        ]
+      },
+      {
+        "sample": 14,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 26,
+        "view": [
+          0,
+          6
+        ]
+      },
+      {
+        "sample": 46,
+        "view": [
+          0,
+          7
+        ]
+      },
+      {
+        "sample": 60,
+        "view": [
+          0,
+          1
+        ]
+      },
+      {
+        "sample": 77,
+        "view": [
+          0,
+          2
+        ]
+      },
+      {
+        "sample": 91,
+        "view": [
+          0,
+          3
+        ]
+      },
+      {
+        "sample": 477,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 486,
+        "view": [
+          0,
+          5
+        ]
+      },
+      {
+        "sample": 594,
+        "view": [
+          0,
+          4
+        ]
+      },
+      {
+        "sample": 744,
+        "view": [
+          0,
+          3
+        ]
+      }
+    ],
+    "lifecycle": [
+      {
+        "sample": 599,
+        "slot": 1,
+        "active": true,
+        "kind": 1
+      },
+      {
+        "sample": 696,
+        "slot": 1,
+        "active": false,
+        "kind": 1
+      },
+      {
+        "sample": 757,
+        "slot": 0,
+        "active": false,
+        "kind": 17
+      }
+    ],
+    "invalid_angles": [],
+    "sample_count": 757,
+    "last_sample": 757,
+    "finish": {
+      "finished": true,
+      "us": 600000000,
+      "demo_end_us": 0,
+      "screen": 8,
+      "mode": 3,
+      "stage": 12654472,
+      "player_active": 0,
+      "record_updates": 35553,
+      "violations": 0,
+      "failed": false
+    }
+  },
+  "control_history": {
+    "common_samples": 757,
+    "differences": 0,
+    "first_differences": []
+  },
+  "trajectory": {
+    "0": {
+      "first_position_difference_sample": 84,
+      "maximum_separation": {
+        "sample": 757,
+        "separation_feet": 22635.825802182306,
+        "original_xyz": [
+          289502472,
+          831508,
+          291175348
+        ],
+        "current_xyz": [
+          287077870,
+          7420,
+          295039670
+        ]
+      }
+    },
+    "1": {
+      "first_position_difference_sample": 600,
+      "maximum_separation": {
+        "sample": 600,
+        "separation_feet": 12361.50283178803,
+        "original_xyz": [
+          288672612,
+          1024880,
+          295426221
+        ],
+        "current_xyz": [
+          291029200,
+          774096,
+          296316603
+        ]
+      }
+    },
+    "10": {
+      "first_position_difference_sample": 2,
+      "maximum_separation": {
+        "sample": 738,
+        "separation_feet": 13650.258699189133,
+        "original_xyz": [
+          289519256,
+          750,
+          292331724
+        ],
+        "current_xyz": [
+          287523443,
+          690007,
+          290499544
+        ]
+      }
+    }
+  },
+  "record_fields": {
+    "0": {
+      "expiry_timer": {
+        "differing_samples": 0,
+        "first_difference": null,
+        "maximum_absolute_difference": 0
+      },
+      "fuel": {
+        "differing_samples": 756,
+        "first_difference": {
+          "sample": 2,
+          "original": 6399991,
+          "current": 6399993
+        },
+        "maximum_absolute_difference": 1412
+      },
+      "speed_readout": {
+        "differing_samples": 674,
+        "first_difference": {
+          "sample": 84,
+          "original": 69,
+          "current": 8
+        },
+        "maximum_absolute_difference": 184
+      },
+      "hit_counter": {
+        "differing_samples": 0,
+        "first_difference": null,
+        "maximum_absolute_difference": 0
+      },
+      "bank_filter": {
+        "differing_samples": 597,
+        "first_difference": {
+          "sample": 161,
+          "original": -7,
+          "current": 0
+        },
+        "maximum_absolute_difference": 31334
+      }
+    },
+    "1": {
+      "expiry_timer": {
+        "differing_samples": 0,
+        "first_difference": null,
+        "maximum_absolute_difference": 0
+      },
+      "fuel": {
+        "differing_samples": 37,
+        "first_difference": {
+          "sample": 600,
+          "original": 5664681,
+          "current": 5664704
+        },
+        "maximum_absolute_difference": 23
+      },
+      "speed_readout": {
+        "differing_samples": 16,
+        "first_difference": {
+          "sample": 600,
+          "original": 9283,
+          "current": 13364
+        },
+        "maximum_absolute_difference": 7133
+      },
+      "hit_counter": {
+        "differing_samples": 0,
+        "first_difference": null,
+        "maximum_absolute_difference": 0
+      },
+      "bank_filter": {
+        "differing_samples": 10,
+        "first_difference": {
+          "sample": 600,
+          "original": -3005,
+          "current": -484
+        },
+        "maximum_absolute_difference": 2521
+      }
+    },
+    "10": {
+      "expiry_timer": {
+        "differing_samples": 378,
+        "first_difference": {
+          "sample": 296,
+          "original": 25,
+          "current": 30
+        },
+        "maximum_absolute_difference": 80
+      },
+      "fuel": {
+        "differing_samples": 736,
+        "first_difference": {
+          "sample": 2,
+          "original": 6399998,
+          "current": 6400000
+        },
+        "maximum_absolute_difference": 117431
+      },
+      "speed_readout": {
+        "differing_samples": 697,
+        "first_difference": {
+          "sample": 2,
+          "original": 7963,
+          "current": 7921
+        },
+        "maximum_absolute_difference": 2883
+      },
+      "hit_counter": {
+        "differing_samples": 0,
+        "first_difference": null,
+        "maximum_absolute_difference": 0
+      },
+      "bank_filter": {
+        "differing_samples": 135,
+        "first_difference": {
+          "sample": 553,
+          "original": -25,
+          "current": 0
+        },
+        "maximum_absolute_difference": 3182
+      }
+    }
+  },
+  "desktop_only": true,
+  "oracle": "Native original-timing demo; original CPU execution not claimed",
+  "comparison": "C0EFD4/pre-input, same recorded byte cursor; no wall-time fitting",
+  "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+  "identity": {
+    "original": {
+      "trace_sha256": "3b9a0cda365a863c9fe093bc71f40991063f92083c1d60b4a7aec8bc79a363bb",
+      "runner_sha256": "8a62f9a41fb82a6327cd2e0725d1566a801e5327a264654982c8611a564f5eb4"
+    },
+    "current": {
+      "trace_sha256": "874d93d9820b190bc20c759826e62fdf5e8ea7571f3447c01b1dff7cf5cd3186",
+      "runner_sha256": "8a62f9a41fb82a6327cd2e0725d1566a801e5327a264654982c8611a564f5eb4"
+    }
+  },
+  "oracle_self_comparison_passed": true,
+  "desktop_validation": {
+    "original": {
+      "samples": 2051,
+      "matched": 2051,
+      "differences": [],
+      "trace_bytes": 18748444,
+      "executable_sha256": "ed82030f947f05e40c1012af06d354cd0908212b4d406d3a438c0708dc9f8f24",
+      "simulation_hz": null,
+      "interpolation_enabled": false,
+      "passed": true
+    },
+    "current": {
+      "samples": 1683,
+      "matched": 1683,
+      "differences": [],
+      "trace_bytes": 232383408,
+      "executable_sha256": "ed82030f947f05e40c1012af06d354cd0908212b4d406d3a438c0708dc9f8f24",
+      "simulation_hz": 60,
+      "interpolation_enabled": true,
+      "passed": true
+    }
+  },
+  "checked_runtime_commit": "5978f46",
+  "checked_date": "2026-10-13",
+  "status": "Gameplay regression reproduced; physics fix not qualified"
+}
