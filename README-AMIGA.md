@@ -148,11 +148,10 @@ Converter, screen-swap and game regression checks are recorded in
 The 040 build's checks and WinUAE settings are in
 [the AGA/040 qualification notes](docs/amiga-aga040.md).
 Current 50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).
-# Performance diagnostics
+## Performance diagnostics
 
 `--profile --demo --frames 1000` records frontend, Paula-control and hardware
 audio-clock costs in the build's log. Display deadlines and actual pixel
 transfers are counted separately. The 50/60 Hz service loop does not imply
 50/60 distinct flight poses: the current source simulation retains its
-approximately 7.2 Hz update budget. See [timing and measured limits](docs/amiga-timing.md).
-
+approximately 7.2 Hz update budget. See [timing and measured limits](https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-timing.md).
