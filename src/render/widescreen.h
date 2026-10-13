@@ -27,6 +27,7 @@ typedef struct NativeWidescreen {
     unsigned world_passes,polygons,segments,points;
     uint8_t *target_indices,*target_materials;
     unsigned raster_height;
+    int raster_suppressed; /* Preserve coverage/results during simulation catch-up. */
 } NativeWidescreen;
 static inline uint8_t *native_canvas_pixels(NativeWidescreen *w) {return w->target_indices?w->target_indices:w->indices;}
 static inline uint8_t *native_canvas_materials(NativeWidescreen *w) {return w->target_materials?w->target_materials:w->terrain;}

@@ -1,6 +1,7 @@
 /* Complete original main-loop control/flight owners and their real consumers.
  * Source-width arithmetic and actual child outputs remain part of behavior. */
 #include "flight/main_loop_flight_controls.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 static void observe(const FlightHooks *h,enum FlightPhase p,uint32_t v,uint32_t other) {
     if(h && h->observe) h->observe(h->context,p,v,other);
@@ -107,7 +108,8 @@ publish_motion:
             else { code=value_byte(h,record+98); observe(h,FC_COMPARE_BYTE,code,20); longword(h,frame-32,code==20?2700:1800); }
         }
     }
-    record=lookup(h,rd_u32(0xc18210u)); n=value_long(h,record+24); observe(h,FC_VALUE_SUB_LONG,rd_u32(frame-20),0); n-=rd_u32(frame-20);
+    record=lookup(h,rd_u32(0xc18210u)); n=value_long(h,record+24); observe(h,FC_VALUE_SUB_LONG,rd_u32(frame-20),0);
+    n+=(uint32_t)native_simulation_delta(record+24,(int32_t)(0u-rd_u32(frame-20)));
     record=lookup(h,rd_u32(0xc18210u)); longword(h,record+24,n); threshold=rd_u32(frame-32); observe(h,FC_SPEED_LONG,threshold,0); observe(h,FC_COMPARE_LONG,n,threshold);
     if((int32_t)n>(int32_t)threshold) goto airborne;
     pointer=lookup(h,rd_u32(frame-52)); code=value_byte(h,pointer); observe(h,FC_VALUE_AND_BYTE,0xfb,0); byte(h,pointer,code&0xfb);
@@ -324,7 +326,7 @@ FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks 
     if(!(uint8_t)w.value) goto unclassified_record;
     observe(h,FC_COMPARE_BYTE,w.value,0x30); if((uint8_t)w.value==0x30) goto autonomous_motion;
     observe(h,FC_COMPARE_BYTE,w.value,0x20); if((uint8_t)w.value==0x20) goto keep_record;
-    value=rd_u16(w.record+76); wr_u16(w.record+76,(uint16_t)(value-1)); observe(h,FC_MEMORY_SUB_WORD,value,1);
+    value=rd_u16(w.record+76); wr_u16(w.record+76,(uint16_t)(value+native_simulation_delta(w.record+76,-1))); observe(h,FC_MEMORY_SUB_WORD,value,1);
     if(!byte_bit(h,w.record,4) || !test_byte(h,0xc4578eu)) goto keep_record;
     if(byte_bit(h,w.record+32,1)) {
         longword(h,w.record+52,0); word(h,w.record+44,rd_u16(w.record+6)); word(h,w.record+46,rd_u16(w.record+8)); word(h,w.record+48,rd_u16(w.record+12)); word(h,w.record+50,rd_u16(w.record+14));
@@ -426,7 +428,7 @@ autonomous_motion:
     w.value=rd_u32(w.record+62); w.speed=rd_u32(w.record+66); w.turn=rd_u32(w.record+70); observe(h,FC_MOTION_LOAD,w.record,0);
     if(byte_bit(h,w.record,7)) {
         W(x,FC_X_WORD,rd_u16(w.record+76));
-        if((int16_t)w.x>0) { observe(h,FC_COMPARE_WORD,w.x,5); if((int16_t)w.x<5) { value=rd_u16(w.record+76); wr_u16(w.record+76,(uint16_t)(value-1)); observe(h,FC_MEMORY_SUB_WORD,value,1); } else word(h,w.record+76,4); }
+        if((int16_t)w.x>0) { observe(h,FC_COMPARE_WORD,w.x,5); if((int16_t)w.x<5) { value=rd_u16(w.record+76); wr_u16(w.record+76,(uint16_t)(value+native_simulation_delta(w.record+76,-1))); observe(h,FC_MEMORY_SUB_WORD,value,1); } else word(h,w.record+76,4); }
         value=rd_u16(w.record+76); observe(h,FC_TEST_WORD,value,0);
         if((int16_t)value<=0) {
             observe(h,FC_COMPARE_BYTE,rd_u8(w.record+98),48);
@@ -438,8 +440,8 @@ autonomous_motion:
         else { --w.turn; observe(h,FC_TURN_SUB_LONG,1,0); } goto publish_autonomous_motion;
     }
     W(x,FC_X_WORD,rd_u16(w.record+76));
-    if((int16_t)w.x<0) { add_word(h,w.record+76,1); L(rate,FC_RATE_LONG,6); goto check_motion_reset; }
-    add_word(h,w.record+76,1); L(rate,FC_RATE_LONG,2); observe(h,FC_COMPARE_WORD,rd_u16(w.record+76),3); if(rd_s16(w.record+76)<3) goto decelerate_motion;
+    if((int16_t)w.x<0) { add_word(h,w.record+76,(uint16_t)native_simulation_delta(w.record+76,1)); L(rate,FC_RATE_LONG,6); goto check_motion_reset; }
+    add_word(h,w.record+76,(uint16_t)native_simulation_delta(w.record+76,1)); L(rate,FC_RATE_LONG,2); observe(h,FC_COMPARE_WORD,rd_u16(w.record+76),3); if(rd_s16(w.record+76)<3) goto decelerate_motion;
     L(rate,FC_RATE_LONG,3); observe(h,FC_COMPARE_BYTE,rd_u8(w.record+98),48); if(rd_u8(w.record+98)!=48) goto decelerate_motion;
     W(y,FC_Y_WORD,rd_u16(0xc46184u));
     if(!bit(h,w.y,6)) goto reset_motion;
@@ -473,6 +475,9 @@ decelerate_motion:
     if((int32_t)w.speed>-768) { w.speed-=60; observe(h,FC_SPEED_SUB_LONG,60,0); }
     else { w.speed+=0xfffffd00; observe(h,FC_SPEED_ADD_LONG,0xfffffd00,0); w.speed=shift_right(w.speed,1); observe(h,FC_SPEED_ASR_LONG,1,0); }
 publish_autonomous_motion:
+    w.value=native_simulation_long(w.record+62,rd_u32(w.record+62),w.value);
+    w.speed=native_simulation_long(w.record+66,rd_u32(w.record+66),w.speed);
+    w.turn=native_simulation_long(w.record+70,rd_u32(w.record+70),w.turn);
     wr_u32(w.record+62,w.value); wr_u32(w.record+66,w.speed); wr_u32(w.record+70,w.turn); observe(h,FC_MOTION_STORE,0,0);
     observe(h,FC_TEST_LONG,w.value,0); if((int32_t)w.value<0) { w.value=0u-w.value; observe(h,FC_VALUE_NEG_LONG,0,0); }
     observe(h,FC_TEST_LONG,w.speed,0); if((int32_t)w.speed<0) { w.speed=0u-w.speed; observe(h,FC_SPEED_NEG_LONG,0,0); }
@@ -484,7 +489,11 @@ publish_autonomous_motion:
 unclassified_record:
     if(!byte_bit(h,w.record+1,6)) return w;
     B(speed,FC_SPEED_BYTE,rd_u8(0xc45788u)); w.speed=narrow_byte(w.speed,w.speed|rd_u8(0xc457aeu)); observe(h,FC_SPEED_OR_BYTE,rd_u8(0xc457aeu),0);
-    if(!(uint8_t)w.speed) { value=rd_u16(w.record+76); wr_u16(w.record+76,(uint16_t)(value-1)); observe(h,FC_MEMORY_SUB_WORD,value,1); if((int32_t)(int16_t)value-1<=0) goto clear_record; }
+    if(!(uint8_t)w.speed) {
+        value=rd_u16(w.record+76);const int32_t delta=native_simulation_delta(w.record+76,-1);
+        wr_u16(w.record+76,(uint16_t)(value+delta));observe(h,FC_MEMORY_SUB_WORD,value,1);
+        if((int32_t)(int16_t)value+delta<=0) goto clear_record;
+    }
     W(speed,FC_SPEED_WORD,rd_u16(w.record)); w.speed=narrow_word(w.speed,w.speed&0x400); observe(h,FC_SPEED_AND_WORD,0x400,0);
     if(!(uint16_t)w.speed) { W(speed,FC_SPEED_WORD,rd_u16(w.record+76)); observe(h,FC_COMPARE_WORD,w.speed,50); if((int16_t)w.speed>=50) goto accelerate_heading;
         observe(h,FC_COMPARE_WORD,w.speed,12); if((int16_t)w.speed<12) word(h,w.record,rd_u16(w.record)|0x400); }

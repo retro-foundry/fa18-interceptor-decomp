@@ -1,4 +1,5 @@
 #include "render/atmosphere.h"
+#include "platform/cooperative.h"
 #include <string.h>
 #include <limits.h>
 
@@ -130,8 +131,14 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
         a->ground_fog_by_sine[0]=4096;
         if(optical<=UINT_MAX) {
             const unsigned distance=(unsigned)optical;
-            for(unsigned i=1;i<=4096;++i) a->ground_fog_by_sine[i]=fog_at_distance(distance/i);
-        } else for(unsigned i=1;i<=4096;++i) a->ground_fog_by_sine[i]=fog_at_distance(optical/i);
+            for(unsigned i=1;i<=4096;++i) {
+                if(!(i&255u)) native_cooperative_poll();
+                a->ground_fog_by_sine[i]=fog_at_distance(distance/i);
+            }
+        } else for(unsigned i=1;i<=4096;++i) {
+            if(!(i&255u)) native_cooperative_poll();
+            a->ground_fog_by_sine[i]=fog_at_distance(optical/i);
+        }
         a->ground_altitude_m=a->altitude_m;a->ground_valid=1;
     }
     a->ground_mode=0;a->object_fog_only=0;a->primitive_fog_q12=0;a->active=1;return 1;
@@ -178,6 +185,7 @@ static int elevation(const NativeAtmosphere *a,unsigned x,unsigned y,unsigned *s
 int native_atmosphere_sky(const NativeAtmosphere *a,uint8_t *pixels,uint8_t *fog,int runs) {
     if(!a->active || !pixels) return 0;
     for(unsigned y=0;y<a->height;++y) {
+        if(!(y&7u)) native_cooperative_poll();
         unsigned start=0;uint8_t last=0;
         for(unsigned x=0;x<a->width;++x) {
             if(!runs && !native_atmosphere_visible(a,x,y)) continue;

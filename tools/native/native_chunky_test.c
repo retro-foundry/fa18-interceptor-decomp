@@ -36,12 +36,20 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
     assert(native_file_mkdir(directory));
     assert(snprintf(path,sizeof path,"%s/config",directory)<(int)sizeof path);
     assert(snprintf(graphics,sizeof graphics,"%s/graphics",directory)<(int)sizeof graphics);
-    for(unsigned direct=0;direct<2;++direct) {
+    for(unsigned direct=0;direct<3;++direct) {
         FILE *f=fopen(path,"wb");assert(f);const uint8_t empty[78]={0};
         assert(fwrite(empty,1,sizeof empty,f)==sizeof empty && !fclose(f));
         f=fopen(graphics,"wb");assert(f);assert(fwrite("0",1,1,f)==1 && !fclose(f));
         assert(native_frontend_open(g,adf,directory,error,sizeof error));
-        if(direct) native_chunky_attach(g,owner,w,g);
+        if(direct) {
+            native_chunky_attach(g,owner,w,g);owner->defer_publication=direct==2;
+            /* The Amiga entry seeds the already-decoded startup title. */
+            if(direct==2) {
+                memcpy(owner->pages[g->displayed_page],g->indices,NATIVE_CHUNKY_BYTES);
+                memcpy(owner->materials[g->displayed_page],g->indices,NATIVE_CHUNKY_BYTES);
+                native_chunky_changed(owner,g->displayed_page);
+            }
+        }
         unsigned checkpoint=0;
         for(unsigned tick=0;tick<=7150;++tick) {
             if(direct) {memcpy(previous,owner->pages,sizeof previous);memcpy(revisions,owner->revision,sizeof revisions);}
@@ -66,7 +74,8 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
                 memcpy(expected+checkpoint*NATIVE_CHUNKY_BYTES,g->indices,NATIVE_CHUNKY_BYTES);
                 memcpy(palettes[checkpoint],g->palette,sizeof g->palette);
             } else {
-                if(memcmp(expected+checkpoint*NATIVE_CHUNKY_BYTES,g->indices,NATIVE_CHUNKY_BYTES)) {
+                const uint8_t *pixels=direct==2?owner->pages[g->displayed_page]:g->indices;
+                if(memcmp(expected+checkpoint*NATIVE_CHUNKY_BYTES,pixels,NATIVE_CHUNKY_BYTES)) {
                     fprintf(stderr,"indexed menu %u (%s) differs\n",checkpoint,screens[checkpoint]);
                     uint32_t rgb[256]={0};
                     for(unsigned i=0;i<32;++i) {
@@ -78,9 +87,9 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
                         const uint16_t c=g->palette[i];
                         rgb[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
                     }
-                    image(directory,"menu-indexed",g->indices,rgb);
+                    image(directory,"menu-indexed",pixels,rgb);
                 }
-                assert(!memcmp(expected+checkpoint*NATIVE_CHUNKY_BYTES,g->indices,NATIVE_CHUNKY_BYTES));
+                assert(!memcmp(expected+checkpoint*NATIVE_CHUNKY_BYTES,pixels,NATIVE_CHUNKY_BYTES));
                 assert(!memcmp(palettes[checkpoint],g->palette,sizeof g->palette));
             }
             ++checkpoint;
@@ -90,11 +99,15 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
         assert(fread(log,1,sizeof log,f)==sizeof log && !fclose(f));
         assert(!memcmp(log+30,"PILOT\0",6));
         native_frontend_close(g);
-        if(direct) {assert(!owner->plane_accesses);native_chunky_detach(owner);}
+        if(direct) {
+            assert(!owner->plane_accesses);
+            if(direct==2) assert(!owner->publishes);
+            native_chunky_detach(owner);
+        }
     }
     assert(!remove(path));
     assert(!remove(graphics));
-    printf("Direct indexed menus: 11 matching title, callsign editing, graphics, missions and pilot-log images\n");
+    printf("Indexed menus: 11 matching images with publication and 11 direct images without diagnostic copies\n");
 }
 int main(int argc,char **argv) {
     assert(argc==3 && NATIVE_WIDE_HEIGHT==200 && NATIVE_WIDE_MAX_WIDTH==320);

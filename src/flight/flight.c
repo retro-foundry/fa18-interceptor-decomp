@@ -398,16 +398,16 @@ static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
 }
 static int finish_frame_clock(NativeFrontend *game) {
     const MainTimerHooks hooks={.consume=timer_child};
-    if(!poll_main_loop_timers(&hooks)) { ++game->timer_yields; return 0; }
+    if(!poll_main_loop_timers(&hooks) && !native_simulation_time_active()) { ++game->timer_yields; return 0; }
     const uint16_t saved_tick=game->flight_saved_tick;
-    if((saved_tick&7)==7) sample_main_loop_readout(&hooks);
+    if(native_simulation_source_due() && (saved_tick&7)==7) sample_main_loop_readout(&hooks);
     /* C53F9C releases graphics sprite zero. This runner never allocates
      * hardware sprites; cockpit/scenery rendering uses host plane storage. */
-    if((saved_tick&31)==8)
+    if(native_simulation_source_due() && (saved_tick&31)==8)
         game->completed_input_return=(NativeInputReturn){(uint8_t)clear_page_plane_tops(),NATIVE_INPUT_RETURN_PAGE_CLEAR};
-    else if(!rd_u8(ORIGIN_DETAIL_MODE) && (saved_tick&31)==16)
+    else if(native_simulation_source_due() && !rd_u8(ORIGIN_DETAIL_MODE) && (saved_tick&31)==16)
         game->completed_input_return=(NativeInputReturn){(uint8_t)request_cockpit_redraw(),NATIVE_INPUT_RETURN_REDRAW};
-    if(!rd_u8(ORIGIN_GATE_A)) wr_u16(UPDATE_TICK,(uint16_t)(rd_u16(UPDATE_TICK)+1));
+    if(native_simulation_source_due() && !rd_u8(ORIGIN_GATE_A)) wr_u16(UPDATE_TICK,(uint16_t)(rd_u16(UPDATE_TICK)+1));
     game->flight_timer_pending=0;
     game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* C0F380, after the counter. */
     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
@@ -489,11 +489,11 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
             game->observe_frame(game,NATIVE_FRAME_INPUT_BEGIN,saved_tick,game->frame_context);
         native_input_process(game); /* C0F3C4, before the C0F5F8 stage tick. */
         const PostInputTickHooks hooks={stage,NULL,game};
-        run_post_input_tick(&hooks);
+        if(native_simulation_source_due()) run_post_input_tick(&hooks);
     } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)
         game->observe_frame(game,NATIVE_FRAME_BODY_BEGIN,saved_tick,game->frame_context);
-    tick_notification_cadence(); /* C11B44 at C0EFEA. */
+    if(native_simulation_source_due()) tick_notification_cadence(); /* C11B44 at C0EFEA. */
     /* C0EFD4 follows its stage tick with the record/context work while
      * POST_INPUT_AUX permits updates. View/control, projection, terrain and
      * the HUD/panel slice follow the record/context work. */

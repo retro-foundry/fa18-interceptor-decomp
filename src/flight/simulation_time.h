@@ -1,0 +1,36 @@
+#ifndef FA18_SIMULATION_TIME_H
+#define FA18_SIMULATION_TIME_H
+#include <stdint.h>
+
+/* C149BE/C14B16 movement and C31F4C/C3201A speed/distance scales establish
+ * 10287/74080 seconds per unscaled source increment. The Amiga adapter
+ * integrates those increments at its selected 50/60 Hz simulation rate.
+ * Remainders retain sub-unit motion/control/countdown precision. */
+enum { NATIVE_SIMULATION_FIELDS=1024 };
+typedef struct {
+    uint32_t address;
+    int32_t remainder;
+    int32_t applied;
+    unsigned step;
+} NativeSimulationField;
+typedef struct {
+    unsigned rate,steps,source_steps;
+    uint32_t denominator,source_phase;
+    int source_due;
+    NativeSimulationField fields[NATIVE_SIMULATION_FIELDS];
+} NativeSimulationTime;
+void native_simulation_time_init(NativeSimulationTime *time,unsigned rate);
+NativeSimulationTime *native_simulation_time_bind(NativeSimulationTime *time);
+void native_simulation_time_step(NativeSimulationTime *time);
+int native_simulation_time_active(void);
+int native_simulation_source_due(void);
+/* Address identifies the original numeric accumulator; calls are made at
+ * time-dependent arithmetic, never at pointers, flags, teleports or setup. */
+int32_t native_simulation_delta(uint32_t address,int32_t source_increment);
+int32_t native_simulation_applied(uint32_t address,int32_t source_increment);
+uint8_t native_simulation_byte(uint32_t address,uint8_t old,uint8_t target);
+uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target);
+uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target);
+uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target);
+void native_simulation_time_reset(uint32_t address,uint32_t bytes);
+#endif

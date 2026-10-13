@@ -31,6 +31,7 @@ typedef struct {
 typedef struct {
     VoiceOutput channels[4];
     unsigned ticks, publications;
+    int external_service; /* Amiga wall-clock owner, independent of raster work. */
     struct {
         NativePcmBuffer current, next;
         uint32_t cursor;

@@ -4,6 +4,7 @@
 #include "game/globals.h"
 #include "flight/control_records.h"
 #include "math/fixed_math.h"
+#include "flight/simulation_time.h"
 
 static uint8_t phase(gaddr record) { return rd_u8(record + 0x2B); }
 static void set_phase(gaddr record, uint8_t value) { wr_u8(record + 0x2B, value); }
@@ -13,7 +14,7 @@ static void set_header(gaddr record, uint16_t value) { wr_u16(record + 2, value)
 static void phase_rise(gaddr record, int16_t index, int16_t step) {
     int8_t value;
     set_header(record, header(record) & (uint16_t)~0x0400u);
-    value = (int8_t)(phase(record) + step);
+    value = (int8_t)(phase(record) + native_simulation_delta(record+0x2b,step));
     set_phase(record, (uint8_t)value);
     if (value < 0x78) return;
 
@@ -40,7 +41,7 @@ static void phase_fall(gaddr record, int16_t index, int16_t step) {
     set_header(record, bits);
     if (bits & 0x0008u) {
         set_header(record, bits & (uint16_t)~0x0008u);
-        set_phase(record, (uint8_t)(phase(record) - 1));
+        set_phase(record, (uint8_t)(phase(record) + native_simulation_delta(record+0x2b,-1)));
         wr_u8(BAR_REDRAWS_A, 2);
         if (index == rd_s16(TARGET_RECORD)) wr_u8(FIRE_STATE, 0xFC);
         return;
@@ -48,7 +49,7 @@ static void phase_fall(gaddr record, int16_t index, int16_t step) {
 
     value = (int8_t)phase(record);
     if (value >= 0) {
-        value = (int8_t)(value - 4);
+        value = (int8_t)(value + native_simulation_delta(record+0x2b,-4));
         set_phase(record, (uint8_t)value);
         if (value >= 0) return;
         if (rd_u8(record + 4) & 0x08u) {
@@ -62,7 +63,7 @@ static void phase_fall(gaddr record, int16_t index, int16_t step) {
         return;
     }
 
-    value = (int8_t)(value - step);
+    value = (int8_t)(value + native_simulation_delta(record+0x2b,-step));
     set_phase(record, (uint8_t)value);
     if (value < -0x20) set_phase(record, 0xE0);
 }
@@ -115,7 +116,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
         if (controls == 0) {
             wr_u8(record + 0x39, (rd_u8(record + 0x39) & 0xF0u) | 1u);
         } else {
-            uint8_t count = (uint8_t)((rd_u8(record + 0x39) & 0x0Fu) + 1u);
+            uint8_t count = (uint8_t)((rd_u8(record + 0x39) & 0x0Fu) + native_simulation_delta(record+0x39,1));
             if (count > 8) count = 8;
             else wr_u8(record + 0x39, (rd_u8(record + 0x39) & 0xF0u) | count);
             step = (int16_t)(count >> 1);
@@ -158,7 +159,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
     if (!rd_u32(record + 0x72)) return INDEXED_EMPTY_ROUTE;
     if (!(header(record) & 0x0008u)) return INDEXED_OTHER_ROUTE;
 
-    wr_u32(record + 0x72, rd_u32(record + 0x72) - 0x600u);
+    wr_u32(record + 0x72, rd_u32(record + 0x72) + (uint32_t)native_simulation_delta(record+0x72,-0x600));
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
     if (!(rd_u8(record + 0x7C) & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
@@ -256,7 +257,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
     int16_t reduction = (int16_t)(magnitude >> 9);
     uint16_t h = header(record);
 
-    wr_u32(record + 0x72, rd_u32(record + 0x72) - (uint32_t)(int32_t)reduction);
+    wr_u32(record + 0x72, rd_u32(record + 0x72) + (uint32_t)native_simulation_delta(record+0x72,-reduction));
     if (phase_value >= 0) {
         work->current_word_6c = (int16_t)-work->neg_word_6c;
         if (h & 0x0080u) {
@@ -305,6 +306,7 @@ void update_indexed_record(IndexedRecordWork *work) {
 void finish_indexed_record_update(IndexedRecordWork *work) {
     gaddr record = work->record;
     gaddr word_6c = record + 0x6C;
+    const uint16_t before=rd_u16(word_6c);
     uint16_t h = header(record);
     int16_t value = (int16_t)-work->neg_word_6c;
     int use_bounded_decay = 0;
@@ -335,6 +337,7 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
         else wr_u16(word_6c, (uint16_t)value);
     }
+    wr_u16(word_6c,native_simulation_word(word_6c,before,rd_u16(word_6c)));
     work->helper_record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(SCRIPT_RECORD);
     work->helper_m6c = rd_s16(work->helper_record + 0x6C);
     work->helper_m6e = rd_s16(work->helper_record + 0x6E);

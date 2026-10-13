@@ -49,6 +49,7 @@ static unsigned width(uint16_t size) { return (size&63u)?size&63u:64u; }
 static unsigned height(uint16_t size) { return (size>>6)?size>>6:1024u; }
 
 void native_raster_panel_copy(gaddr image,gaddr dest,uint16_t size,int16_t modulo) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
     for(unsigned y=0;y<height(size);++y)
@@ -56,6 +57,7 @@ void native_raster_panel_copy(gaddr image,gaddr dest,uint16_t size,int16_t modul
             pixel_word(dest+y*stride+2*x,0xffff,source_word(image+y*stride+2*x));
 }
 void native_raster_panel_image(gaddr mask,gaddr image,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
     int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
@@ -67,6 +69,7 @@ void native_raster_panel_image(gaddr mask,gaddr image,gaddr dest,uint16_t size,i
         }
 }
 void native_raster_bar(gaddr dest,uint16_t size,int16_t modulo,uint16_t first,uint16_t last,int set) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int stride=2*(int)words+(int16_t)((uint16_t)modulo&0xfffeu);
     for(unsigned y=0;y<height(size);++y)
@@ -77,6 +80,7 @@ void native_raster_bar(gaddr dest,uint16_t size,int16_t modulo,uint16_t first,ui
         }
 }
 void native_raster_panel_inverted(gaddr mask,gaddr pattern,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
     int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
@@ -88,6 +92,7 @@ void native_raster_panel_inverted(gaddr mask,gaddr pattern,gaddr dest,uint16_t s
         }
 }
 void native_raster_compass(gaddr image,gaddr dest,uint16_t size,int16_t source_modulo,int16_t dest_modulo,uint16_t first,uint16_t last,unsigned shift) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);uint16_t previous=0;
     int source_stride=2*(int)words+(int16_t)((uint16_t)source_modulo&0xfffeu);
     int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
@@ -100,6 +105,7 @@ void native_raster_compass(gaddr image,gaddr dest,uint16_t size,int16_t source_m
         }
 }
 void native_raster_mark_clear(gaddr image,gaddr dest,uint16_t size,int16_t dest_modulo) {
+    if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<words;++x) {

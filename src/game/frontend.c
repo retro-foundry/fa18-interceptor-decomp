@@ -380,10 +380,10 @@ int native_frontend_pal_tick(NativeFrontend *game) {
     native_audio_bind(&game->audio);
     native_clock_set(game->ticks);
     native_viewport_tick(game);
-    native_audio_tick(&game->audio);
+    if(!game->audio.external_service) native_audio_tick(&game->audio);
     return native_menu_resume(&game->menu_setup,game->ticks);
 }
-void native_frontend_update(NativeFrontend *game) {
+static void update(NativeFrontend *game) {
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
     native_clock_set(game->ticks);
     if(game->menu_setup.pending) return;
@@ -404,7 +404,7 @@ void native_frontend_update(NativeFrontend *game) {
         /* Fixed presentation budgets the complete source update, including
          * input, recorder, AI and weapons. PAL audio/viewport and suspended
          * timer/display owners above still run at their original rate. */
-        if(!native_flight_cadence_due(&game->flight_cadence,game->ticks,
+        if(!native_simulation_time_active() && !native_flight_cadence_due(&game->flight_cadence,game->ticks,
                                     native_flight_enabled(game) && rd_u8(POST_INPUT_AUX))) return;
         ++game->update_iterations;
         if(game->begin_update) game->begin_update(game,game->update_context);
@@ -455,6 +455,14 @@ void native_frontend_update(NativeFrontend *game) {
     if(game->display_drawing && complete) native_display_finish_frame(game);
     native_display_read_pixels(game);
     if(game->screen==NATIVE_MENU) graphics_menu_row(game);
+}
+void native_frontend_update(NativeFrontend *game) {
+    native_storage_bind(&game->storage);
+    const int timed=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
+    NativeSimulationTime *previous=native_simulation_time_bind(timed?&game->simulation_time:NULL);
+    if(timed) native_simulation_time_step(&game->simulation_time);
+    update(game);
+    native_simulation_time_bind(previous);
 }
 void native_frontend_tick(NativeFrontend *game) {
     if(native_frontend_pal_tick(game)) native_frontend_update(game);

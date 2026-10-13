@@ -20,20 +20,29 @@ uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t byte
     return base+offset;
 }
 uint8_t *native_storage_range(uint32_t address,size_t bytes) {
+    /* Indexed screen components are validated as low buffer addresses at
+     * attach. Source data needs one range check, without screen-owner lookup. */
+    if(active && address>=0xc00000u && address<0xc80000u && bytes<=0xc80000u-address)
+        return active->source+(address-0xc00000u);
     if(indexed && native_chunky_screen_range(address,bytes)) {
         fprintf(stderr,"RTG attempted screen bitplane access: %08X + %zu\n",address,bytes);abort();
     }
     return native_storage_span(active,address,bytes);
 }
-uint8_t native_data_read8(uint32_t a) { return *native_storage_range(a,1); }
-uint16_t native_data_read16(uint32_t a) { const uint8_t *p=native_storage_range(a,2); return (uint16_t)(p[0]<<8|p[1]); }
+static inline uint8_t *scalar(uint32_t address,unsigned bytes) {
+    if(active && address>=0xc00000u && address<=0xc80000u-bytes)
+        return active->source+(address-0xc00000u);
+    return native_storage_range(address,bytes);
+}
+uint8_t native_data_read8(uint32_t a) { return *scalar(a,1); }
+uint16_t native_data_read16(uint32_t a) { const uint8_t *p=scalar(a,2); return (uint16_t)(p[0]<<8|p[1]); }
 uint32_t native_data_read32(uint32_t a) {
-    const uint8_t *p=native_storage_range(a,4);
+    const uint8_t *p=scalar(a,4);
     return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
 }
-void native_data_write8(uint32_t a,uint8_t v) { *native_storage_range(a,1)=v; }
-void native_data_write16(uint32_t a,uint16_t v) { uint8_t *p=native_storage_range(a,2); p[0]=(uint8_t)(v>>8); p[1]=(uint8_t)v; }
+void native_data_write8(uint32_t a,uint8_t v) { *scalar(a,1)=v; }
+void native_data_write16(uint32_t a,uint16_t v) { uint8_t *p=scalar(a,2); p[0]=(uint8_t)(v>>8); p[1]=(uint8_t)v; }
 void native_data_write32(uint32_t a,uint32_t v) {
-    uint8_t *p=native_storage_range(a,4);
+    uint8_t *p=scalar(a,4);
     p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;
 }

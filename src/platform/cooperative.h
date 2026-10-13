@@ -1,0 +1,12 @@
+#ifndef FA18_COOPERATIVE_H
+#define FA18_COOPERATIVE_H
+/* Optional hardware service at bounded work boundaries. No task, allocation
+ * or frontend copy; desktop/browser retain their existing audio owners. */
+void native_cooperative_set(void (*service)(void *),void *context);
+void native_cooperative_service(void);
+#ifdef FA18_AMIGA
+#define native_cooperative_poll() native_cooperative_service()
+#else
+#define native_cooperative_poll() ((void)0)
+#endif
+#endif

@@ -1,6 +1,7 @@
 #include "render/canvas.h"
 #include "render/extended.h"
 #include "game/globals.h"
+#include "platform/cooperative.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -20,6 +21,7 @@ static uint8_t polygon_colour(uint8_t value) {
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
 static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned x,unsigned y,const uint8_t colours[16]) {
+    if(w->raster_suppressed) return;
     const unsigned at=y*w->width+x;
     if(w->atmosphere.active) {
         const uint8_t value=colours[native_canvas_materials(w)[at]&15u];
@@ -76,6 +78,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     for(int y=first_y;y<=last_y;++y) {
+        if(!(y&15)) native_cooperative_poll();
         const int sample_y=subpixel?y*256+128:y;
         unsigned edges=0;
         NativeCanvasScreen a=s->screen[count-1];
@@ -95,6 +98,9 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
             if(first<0) first=0;
             if(last>=(int)w->width) last=(int)w->width-1;
             if(first>last) continue;
+            /* Only coverage is observable without a raster: one covered span
+             * establishes the same return as filling every remaining row. */
+            if(w->raster_suppressed) return 1;
             if(solid) {memset(pixels+y*w->width+first,colours[0],(size_t)(last-first+1));drawn=1;}
             else if(model_shades) {
                 uint8_t *materials=native_canvas_materials(w)+y*w->width;
@@ -214,6 +220,7 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
         const int x=(int)(x0+(dx<0?-1:1)*(major_x?k:offset));
         const int y=(int)(y0+(dy<0?-1:1)*(major_x?offset:k));
         drawn|=pixel(w,pixels,x,y,colours);
+        if(drawn && w->raster_suppressed) break;
     }
     ++w->segments;return drawn;
 }

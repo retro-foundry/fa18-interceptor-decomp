@@ -1,4 +1,4 @@
-# Live Amiga presentation and unchanged game speed
+# Amiga simulation, live presentation and game speed
 
 All Amiga executables display the live indexed pages, with interpolation
 disabled. They allocate one indexed owner and no pose snapshots or work-copy
@@ -6,13 +6,84 @@ frontends. This removes about 5.6 MiB of Fast allocations and the full
 frontend/indexed-buffer copies previously made for interpolated images.
 Desktop/browser interpolation is unchanged.
 
-PAL AGA selects a 50 Hz service/display loop; NTSC AGA and RTG select 60 Hz.
-`FA18FixedStep` converts elapsed EClock time into those service steps and
-retains the original 50 Hz owner for game logic, clock requests and Paula
-waveform updates. At 60 Hz, its fractional phase produces exactly five game
-ticks for six service steps. The existing unscaled flight-update cadence is
-preserved. Movement, timers, recording and music consequently do not run
-20% faster on NTSC or RTG. `--render-hz` changes presentation alone.
+PAL AGA selects 50 Hz flight simulation; NTSC AGA and RTG select 60 Hz.
+Each due step advances aircraft physics. A fixed-storage integer timing adapter
+scales the source's motion, angular response, control ramps, fuel and countdown
+increments, carrying fractional remainders. The source distance/speed units
+establish 10287/74080 seconds per unscaled increment; the adapter uses
+74080/(Hz*10287) of that increment at each actual simulation step. This preserves
+the browser's calibrated gameplay speed while increasing temporal resolution.
+Pointers, flags, teleports, initialization and event counts remain unscaled.
+
+Recorded input retains its original sample format and cadence, with held input
+applied on every simulation step. Original menu/viewport services retain 50 Hz.
+Paula has a separate 50 Hz EClock owner, serviced at bounded actor, raster-row,
+fog-table and AGA flip boundaries. Rendering cannot hold its control clock until
+an entire fog image finishes. Desktop/browser entry points retain their existing
+cadence and interpolation; their timing adapter is inactive.
+
+Catch-up retains every simulation step and writes the latest due world raster.
+It still computes geometry/visibility results on intermediate steps; covered
+polygons can stop after establishing their first visible span. Persistent cockpit
+delta writes continue on both indexed pages. The live world respects the source's
+last world row (144 in a front cockpit), preserving the instrument artwork below
+it. The earlier live path incorrectly used the isolated presentation's 200-row
+world, erasing cockpit artwork after its redraw counters expired.
+`--render-hz` changes presentation alone.
+
+Amiga presentation reads the indexed pages directly. The diagnostic `indices`
+array is published once at shutdown, removing its remaining 64 KB copy from
+each simulation step. Source scalar reads/writes validate their known source
+range directly; indexed components are validated in the separate low buffer
+range when attached. Byte-safe big-endian access and failure checks remain.
+Under sustained catch-up, each eight-step slice may draw its latest image so
+the world cannot wait indefinitely for the clock debt to reach zero.
+
+## Current focused checks
+
+`native_simulation_time_test.c` integrates ten minutes at 50 and 60 Hz. Travel,
+turns and countdowns agree exactly between rates, including large signed motion
+increments. `native_simulation_game_test.c` runs the actual disk demo at both
+rates with fog off/on and with seven of eight world rasters suppressed. Aircraft
+positions move on every measured simulation step, with travel within 0.1% of
+the independently integrated displayed knots. Thirty complete game-RAM samples
+per run agree between full-raster and catch-up execution. Each 30-second run
+retains exactly 1,500 PAL/music ticks and 1,440,000 audio-clock sample intervals.
+
+The live cockpit check holds an aircraft front view and exercises 64 successive
+world/HUD frames, including catch-up. Both 320x55 instrument panels remain
+byte-identical after their initial redraw, with fog off and on. Images are emitted
+for review. Existing 11 menu and 18 snapshot world/HUD image comparisons pass.
+
+The menu check also compares all 11 images directly from the indexed owner
+with diagnostic publication disabled. It includes title, edited callsign,
+graphics options, missions and pilot log.
+
+Current WinUAE 6.0.3 runs use JIT disabled, 8 MiB Fast and 2 MiB Chip, on an
+isolated Workbench disk. PAL AGA/040, RTG and NTSC AGA/060 complete with zero
+heap violations and zero renderer bitplane accesses. Logs record 627 flight
+steps in a 1,000-PAL-tick PAL run and 752 in its RTG counterpart; the first
+373 PAL ticks are the demo's startup phase. The 600-PAL-tick NTSC 060 checks
+record 272 flight steps. Each run makes one diagnostic bitmap publication.
+Both converters retain eight reference comparisons, 360 flips, palette-only
+updates and stable Chip RAM after repeated screen closes.
+
+In paired 1,000-tick RTG tests, the source-range and direct-publication changes
+reduce mean frontend cost from 18,463 to 14,326 microseconds per PAL game tick.
+The bounded catch-up raster rule increases actual world draws from 12 to 94,
+preventing the picture from waiting for all clock debt to clear. Fog remains
+expensive: its corresponding run averages 23,018 microseconds per PAL game tick
+with 91 world draws. These measurements do not demonstrate sustained 50/60 Hz
+rendering or physical-board performance. Music advances independently of the
+slower simulation/render task, so voice-RAM hashes need not match across runs
+with different elapsed times.
+
+## Earlier optimization measurements
+
+The following measurements qualify the earlier audio/renderer optimization
+batches, before the actual simulation adapter and live cockpit correction.
+Their state hashes and throughput are historical, rather than current-build
+performance claims.
 
 ## Focused checks, 2026-10-13
 
@@ -104,12 +175,9 @@ from 17,815 to 14,891 microseconds per game tick; the longest tick fell from
 delay source music control. Hardware audio clock/request work averaged about
 65 microseconds per tick; PCM intervals are no longer the dominant cost.
 
-The 50/60 Hz service cadence is not a 50/60 Hz flight simulation. The existing
-source flight-update budget is 10,287/74,080 seconds, about 7.2 updates/sec.
-It was introduced in `cff4034`, following the web/desktop 60 Hz service loop
-in `39942ff`. Web/desktop interpolate the resulting poses; Amiga no longer
-does. These CPU optimizations preserve that existing simulation and game speed.
-They do not establish smooth 50/60 Hz physical flight updates or real-board
-throughput. Raising the simulation rate while retaining game speed requires
-addressing its per-update motion, control, AI, weapon and recorder timing.
+These historical timings do not establish current 50/60 Hz physical throughput.
+The current Amiga loop retains clock debt under load and prioritizes simulation
+over world pixel work; sustained accelerator throughput still needs measurement
+on physical hardware. Logs distinguish complete flight steps, PAL services,
+wall-clock music ticks, display deadlines and actual pixel transfers.
 

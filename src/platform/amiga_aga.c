@@ -2,6 +2,7 @@
 #include "platform/amiga.h"
 #include "platform/amiga_os.h"
 #include "platform/aga_video.h"
+#include "platform/cooperative.h"
 #include "platform/kalms_c2p/kalms_c2p.h"
 #include <exec/memory.h>
 #include <graphics/gfxbase.h>
@@ -30,6 +31,7 @@ static void finish_flip(AgaDisplay *a) {
     /* Each accepted flip replies once when the old bitmap is safe and once
      * when the new bitmap is displayed. Never convert into a DMA-owned page. */
     while(a->pending) {
+        native_cooperative_poll();
         WaitPort(a->replies);
         while(GetMsg(a->replies)) --a->pending;
     }
@@ -102,7 +104,9 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
     }
     a->high_planes[back]=extended_palette;
     if(!palette(v,colours)) return 0;
-    while(!ChangeScreenBuffer(v->screen,a->buffer[back])) WaitTOF();
+    while(!ChangeScreenBuffer(v->screen,a->buffer[back])) {
+        native_cooperative_poll();WaitTOF();
+    }
     a->pending=2;a->front=back;++v->transfers;
     return 1;
 }

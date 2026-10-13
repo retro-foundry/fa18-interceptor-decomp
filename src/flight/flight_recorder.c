@@ -4,6 +4,7 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "input/player_input.h"
+#include "flight/simulation_time.h"
 
 enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
 
@@ -11,7 +12,7 @@ void record_flight_input(void) {
     uint8_t mode;
     gaddr cursor, words;
 
-    if (!rd_u8(RECORDER_ON) || !(rd_u16(COCKPIT_FLAGS) & 0x40)) return;
+    if (!native_simulation_source_due() || !rd_u8(RECORDER_ON) || !(rd_u16(COCKPIT_FLAGS) & 0x40)) return;
     mode = rd_u8(RECORDER_MODE);
     if (mode != RECORDING && mode != PLAYING) return;
     if (rd_u8(POST_INPUT_EVENT)) return;
@@ -51,7 +52,7 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
     uint8_t mode = rd_u8(RECORDER_MODE);
     uint8_t stick;
 
-    if (!rd_u16(CHOSEN_RECORD) && mode > 0 && mode <= 3) {
+    if (native_simulation_source_due() && !rd_u16(CHOSEN_RECORD) && mode > 0 && mode <= 3) {
         gaddr bytes = rd_u32(PLAYBACK_BYTES);
         gaddr words = rd_u32(PLAYBACK_WORDS);
         uint32_t word_end;
@@ -139,7 +140,10 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         wr_u8(player + 4, rd_u8(player + 4) & (uint8_t)~0x10u);
     }
     stick = rd_u8(player + 0x65);
-    wr_u8(player + 0x28, (uint8_t)ramp(rd_s8(player + 0x28), stick & 0x30, 0x10, 1, 20));
-    wr_u8(player + 0x29, (uint8_t)ramp(rd_s8(player + 0x29), stick & 0xC0, 0x40, 1, 20));
-    wr_u8(player + 0x2A, (uint8_t)ramp(rd_s8(player + 0x2A), stick & 0x0C, 0x04, 3, 60));
+    const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
+    for(unsigned i=0;i<3;++i) {
+        const gaddr at=player+0x28+i;const uint8_t old=rd_u8(at);
+        const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
+        wr_u8(at,(stick&masks[i])?native_simulation_byte(at,old,target):0);
+    }
 }

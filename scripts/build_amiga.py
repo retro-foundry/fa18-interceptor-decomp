@@ -251,7 +251,9 @@ def main(backend="rtg"):
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
                         'presentation_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
                         'service_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
-                        'game_audio_timing_hz': 50, 'interpolation': False,
+                        'simulation_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
+                        'pal_services_hz': 50, 'audio_timing_hz': 50,
+                        'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
     if aga:

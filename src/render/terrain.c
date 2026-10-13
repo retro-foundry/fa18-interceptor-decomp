@@ -1,10 +1,12 @@
 #include "render/terrain.h"
 #include "render/extended.h"
 #include "game/globals.h"
+#include "platform/cooperative.h"
 #include <stdlib.h>
 #include <string.h>
 
 void native_terrain_background(NativeWidescreen *w) {
+    if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     int64_t m[9],n[3];
     for(unsigned i=0;i<9;++i) m[i]=rd_s16(VIEW_ANGLE_MATRIX+2*i);
     /* Inverse matrix's world-up row, as in display_records.c. */
@@ -26,6 +28,7 @@ void native_terrain_background(NativeWidescreen *w) {
         matrix,rd_s32(PROJECTION_ORIGIN+4),w->palette))
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
+        if(!(y&15u)) native_cooperative_poll();
         int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
         for(unsigned x=0;x<w->width;++x,height-=n[0]*90)
         {

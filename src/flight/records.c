@@ -30,6 +30,7 @@
 
 static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,gaddr record) {
+    native_simulation_time_reset(record,512);
     if(context) native_presentation_spawn(context,record);
 }
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {
@@ -354,7 +355,9 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
     }
     return w;
 }
+#include "platform/cooperative.h"
 static int record_child(void *context,enum RecordUpdateChild child,unsigned slot) {
+    native_cooperative_poll();
     RecordLoop *loop=context;
     gaddr record=CONTROL_RECORDS+512u*slot;
     const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};

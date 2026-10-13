@@ -110,7 +110,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         step_cockpit_slide();
         if(game->chunky) {
             game->chunky->canonical_last_row=rd_u16(LINE_LAST_ROW);
-            if(game->chunky->presented) wr_u16(LINE_LAST_ROW,179);
+            if(game->chunky->presented && !game->chunky->live) wr_u16(LINE_LAST_ROW,179);
         }
         if(draw->full_height) wr_u16(LINE_LAST_ROW,179);
         break;
@@ -123,7 +123,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         if(game->chunky) {
             unsigned rows=(unsigned)rd_u16(LINE_LAST_ROW)+1;
             if(rows>200) rows=200;
-            draw->terrain->raster_height=game->chunky->presented?200:rows;
+            draw->terrain->raster_height=game->chunky->presented && !game->chunky->live?200:rows;
         }
         const ActivePlaneHooks planes={.select_record=tile_background};
         NativeChunky *chunky=native_chunky_current();
@@ -153,7 +153,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
-            if(!draw->terrain->atmosphere.active)
+            if(!draw->terrain->raster_suppressed && !draw->terrain->atmosphere.active)
                 memcpy(native_canvas_pixels(draw->terrain),native_canvas_materials(draw->terrain),
                     (size_t)draw->terrain->width*native_canvas_height(draw->terrain));
             native_canvas_bind(draw->terrain);
@@ -191,6 +191,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
     if(game->chunky) {
+        game->chunky->presented=game->presentation==NULL;
         native_chunky_world_target(game);draw.terrain=game->chunky->canvas;draw.canvas=1;
         if(game->chunky->presented) draw.off_axis=1;
     }

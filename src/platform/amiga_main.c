@@ -6,6 +6,7 @@
 #include "platform/fixed_step.h"
 #include "platform/frame_pacer.h"
 #include "platform/runtime_memory.h"
+#include "platform/cooperative.h"
 #include "game/clock.h"
 #include "flight/flight.h"
 #include "render/extended.h"
@@ -17,6 +18,8 @@
 #include <intuition/intuition.h>
 #include <proto/exec.h>
 #include <proto/dos.h>
+#undef NOTIFY_CODE /* NDK dos/notify.h uses this name for a different ABI. */
+#include "game/globals.h"
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -34,6 +37,9 @@ typedef struct {
     FILE *log;
     int game_open,console,profile;
     uint64_t tick_cost[3],max_tick_cost;
+    FA18FixedStep audio_step;
+    uint64_t audio_due,simulation_us;
+    unsigned sound;
 } AmigaApplication;
 static AmigaApplication app;
 static void log_message(const char *format,...) {
@@ -42,6 +48,7 @@ static void log_message(const char *format,...) {
     if(app.console) {va_start(args,format);vfprintf(stdout,format,args);va_end(args);fflush(stdout);}
 }
 static void cleanup(void) {
+    native_cooperative_set(NULL,NULL);
     amiga_runtime_memory_lock(0);
     native_amiga_audio_close(&app.audio);native_amiga_video_close(&app.video);native_amiga_clock_close(&app.clock);
     if(app.game_open) {native_frontend_close(app.game);app.game_open=0;}
@@ -75,6 +82,31 @@ static int pal_tick(int sound) {
         if(end-start>app.max_tick_cost) app.max_tick_cost=end-start;
     }
     return !app.audio.failed && !amiga_runtime_memory_violations();
+}
+static uint64_t simulation_clock(void *context) {
+    (void)context;return app.simulation_us;
+}
+static void audio_service(void *context) {
+    (void)context;
+    const uint64_t now=native_amiga_clock_now();
+    if(now<app.audio_due || app.audio.failed) return;
+    fa18_fixed_step_advance(&app.audio_step,now);
+    /* The task keeps all music clock debt. Raster checkpoints normally service
+     * one tick; a bounded batch also handles disk/debugger pauses cooperatively. */
+    for(unsigned i=0;i<8 && app.audio_step.pending;++i) {
+        (void)fa18_fixed_step_take(&app.audio_step);
+        const uint64_t start=app.profile?native_amiga_clock_now():0;
+        native_audio_tick(&app.game->audio);
+        if(app.sound && !native_amiga_audio_update(&app.audio,&app.game->audio)) return;
+        const uint64_t output=app.profile?native_amiga_clock_now():0;
+        native_audio_advance(&app.game->audio,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
+        if(app.profile) {
+            app.tick_cost[1]+=output-start;
+            app.tick_cost[2]+=native_amiga_clock_now()-output;
+        }
+    }
+    app.audio_due=app.audio_step.pending?now:
+        now+(app.clock.frequency-app.audio_step.remainder+49)/50;
 }
 int main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
@@ -124,6 +156,7 @@ int main(int argc,char **argv) {
         app.chunky=AllocVec(sizeof *app.chunky,MEMF_FAST|MEMF_CLEAR);
         if(!app.chunky) {log_message("Cannot reserve indexed page owner in Fast RAM\n");return 20;}
         native_chunky_attach(app.game,app.chunky,app.canvas,app.game);
+        app.chunky->defer_publication=1; /* The display uses these pages directly. */
         /* The startup splash is already decoded into indices. It is not
          * drawn into the live pages by a later game tick while title-held. */
         const unsigned title_page=app.game->displayed_page;
@@ -136,23 +169,29 @@ int main(int argc,char **argv) {
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
     app.game->flight_cadence.enabled=!headless;
+    if(!headless) native_simulation_time_init(&app.game->simulation_time,app.video.service_hz);
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
     log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",
         (unsigned long)sizeof *app.game,app.video.width,app.video.height);
     if(!headless) {
         if(!render_hz) render_hz=app.video.service_hz;
-        log_message("Presentation: %u Hz, no interpolation; service %u Hz; original game/audio timing 50 Hz; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
+        log_message("Presentation: %u Hz, no interpolation; simulation %u Hz; PAL services/audio 50 Hz; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
             render_hz,app.video.service_hz,(unsigned long)sizeof *app.canvas);
     }
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
-    unsigned presented=0,fog_images=0;
+    unsigned presented=0,fog_images=0;int picture_fog=0;
     unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
     uint64_t game_cost=0,transfer_cost=0;
     if(!headless) {
         started=native_amiga_clock_now();fa18_fixed_step_init_rate(&step,started,app.clock.frequency,app.video.service_hz);
         fa18_frame_pacer_init(&images,started,app.clock.frequency);fa18_frame_pacer_rate(&images,render_hz);
+        app.sound=sound;app.game->audio.external_service=1;
+        fa18_fixed_step_init_rate(&app.audio_step,started,app.clock.frequency,50);
+        app.audio_due=started+(app.clock.frequency+49)/50;
+        native_clock_set_source(simulation_clock,NULL);
+        native_cooperative_set(audio_service,NULL);
     }
     amiga_runtime_memory_lock(1);int running=1;
     while(running && (!frames || app.game->ticks<frames)) {
@@ -163,38 +202,56 @@ int main(int argc,char **argv) {
         running=native_amiga_video_events(&app.video,app.game);
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;
+        audio_service(NULL);
         uint64_t now=native_amiga_clock_now();fa18_fixed_step_advance(&step,now);
         /* Retain service debt, but return to Intuition after a bounded catch-up
          * slice. An unbounded loop can monopolise the task after a debugger,
          * disk or RTG stall, making an otherwise static title unresponsive. */
         const uint64_t game_start=native_amiga_clock_now();
-        for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service)
-            if(fa18_fixed_step_take(&step)) {
-                if(!pal_tick(sound)) {log_message("Paula I/O or project allocation guard failed\n");goto done;}
+        for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service) {
+            const int pal=fa18_fixed_step_take(&step);
+            app.simulation_us=step.steps*1000000/app.video.service_hz;
+            int ready=1;if(pal) ready=native_frontend_pal_tick(app.game);
+            const int flight=native_flight_enabled(app.game) && rd_u8(POST_INPUT_AUX);
+            /* Physics consumes every step. Only the newest due image writes
+             * pixels; geometry/visibility results are retained during catch-up. */
+            app.game->simulation_draw=now>=images.deadline && (!step.pending || service==7);
+            const unsigned worlds=app.chunky->worlds;
+            const uint64_t start=app.profile?native_amiga_clock_now():0;
+            if(ready && (pal || flight)) native_frontend_update(app.game);
+            if(app.profile) {
+                const uint64_t cost=native_amiga_clock_now()-start;
+                app.tick_cost[0]+=cost;if(cost>app.max_tick_cost) app.max_tick_cost=cost;
             }
+            if(app.chunky->worlds!=worlds) picture_fog=app.canvas->atmosphere.active!=0;
+            audio_service(NULL);
+            if(app.audio.failed || amiga_runtime_memory_violations()) {
+                log_message("Paula I/O or project allocation guard failed\n");goto done;
+            }
+        }
         now=native_amiga_clock_now();game_cost+=now-game_start;
         if(now>=images.deadline) {
             const NativeFrontend *picture=app.game;
             const uint64_t transfer_start=native_amiga_clock_now();
-            if(!native_flight_enabled(app.game)) app.canvas->atmosphere.active=0;
+            if(!native_flight_enabled(app.game)) picture_fog=0;
             const unsigned page=picture->displayed_page;
-            const int fog=app.canvas->atmosphere.active!=0;
+            const int fog=picture_fog;
             const uint32_t revision=app.chunky->revision[page];
             const int changed=transferred_page!=page || transferred_revision!=revision || transferred_fog!=fog;
             const uint8_t *indices=changed?app.chunky->pages[page]:NULL;
             uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
-            if(!app.canvas->atmosphere.active) {
+            if(!fog) {
                 for(unsigned i=0;i<32;++i) {
                     const unsigned c=picture->palette[i];
                     original[i]=(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
                 }
                 colours=original;
             }
-            if(!native_amiga_video_present(&app.video,indices,colours,app.canvas->atmosphere.active)) {log_message("Amiga display transfer failed\n");goto done;}
+            if(!native_amiga_video_present(&app.video,indices,colours,fog)) {log_message("Amiga display transfer failed\n");goto done;}
             transferred_page=page;transferred_revision=revision;transferred_fog=fog;
             transfer_cost+=native_amiga_clock_now()-transfer_start;
-            fog_images+=app.canvas->atmosphere.active!=0;
+            fog_images+=fog;
             ++presented;
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
         }
@@ -212,6 +269,10 @@ int main(int argc,char **argv) {
     }
     result=0;
 done:
+    native_cooperative_set(NULL,NULL);native_clock_set_source(NULL,NULL);
+    /* Populate the diagnostic bitmap once, rather than copying 64 KB per
+     * simulation step when the display already reads the live indexed page. */
+    if(app.chunky) native_chunky_publish(app.game);
     amiga_runtime_memory_lock(0);
     if(!headless) {
         const uint64_t elapsed=native_amiga_clock_now()-started;
@@ -227,7 +288,9 @@ done:
             app.chunky->worlds,app.chunky->plane_accesses,(unsigned long)sizeof *app.chunky);
         log_message("Display work: %u pixel transfers, %u palette loads, %u bitmap publications; unchanged images retain the displayed bitmap\n",
             app.video.transfers,app.video.palette_loads,app.chunky->publishes);
-        if(app.profile && app.game->ticks) log_message("Profile per game tick: frontend %lu us, Paula controls %lu us, audio clock/requests %lu us; longest complete tick %lu us\n",
+        log_message("Simulation: %u complete flight steps at %u Hz; music ticks %u at 50 Hz\n",
+            app.game->simulation_time.steps,app.game->simulation_time.rate,app.game->audio.ticks);
+        if(app.profile && app.game->ticks) log_message("Profile per PAL game tick: frontend %lu us, Paula controls %lu us, audio clock/requests %lu us; longest frontend step %lu us\n",
             (unsigned long)(app.tick_cost[0]*1000000/app.clock.frequency/app.game->ticks),
             (unsigned long)(app.tick_cost[1]*1000000/app.clock.frequency/app.game->ticks),
             (unsigned long)(app.tick_cost[2]*1000000/app.clock.frequency/app.game->ticks),

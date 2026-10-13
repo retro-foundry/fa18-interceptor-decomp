@@ -21,7 +21,7 @@ static int is_wait(enum InputDisplayChild child) {
 }
 static int await_child(void *context,enum InputDisplayChild child) {
     NativeFrontend *game=context;
-    if(!is_wait(child)) return 1;
+    if(!is_wait(child) || game->simulation_time.rate) return 1;
     if(!game->display_wait_pending) {
         game->display_wait_tick=game->ticks;
         game->display_wait_pending=1;
@@ -37,6 +37,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
     if(is_wait(child) || child==IDS_WAIT_BLIT) return 0;
     switch(child) {
     case IDS_LOAD_VIEW:
+        if(game->chunky && native_simulation_time_active() && !game->simulation_draw) return 0;
         game->displayed_page=rd_u16(DISPLAY_FRAME-2);
         if(game->displayed_page>1) abort();
         ++game->display_publications;
@@ -72,7 +73,10 @@ int native_display_resume(NativeFrontend *game) {
     return 1;
 }
 void native_display_read_pixels(NativeFrontend *game) {
-    if(game->chunky) {native_chunky_publish(game);return;}
+    if(game->chunky) {
+        if(!game->chunky->defer_publication) native_chunky_publish(game);
+        return;
+    }
     const NativePixelRegion full={0,0,320,256};
     native_display_read_region(game,&full);
 }

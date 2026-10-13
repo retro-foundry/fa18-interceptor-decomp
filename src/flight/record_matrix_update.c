@@ -5,6 +5,7 @@
 #include "math/matrix.h"
 #include "flight/tracking.h"
 #include "flight/control_records.h"
+#include "flight/simulation_time.h"
 
 void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                           RecordMatrixSideHook side_hook, void *context) {
@@ -140,10 +141,12 @@ static void smooth_record_velocity(gaddr record, uint32_t d[8]) {
     int i;
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
-        d[5 + i] = signed_word(rd_u16(record + 0x56 + (gaddr)lane));
+        const gaddr at=record+0x56+(gaddr)lane;const uint16_t before=rd_u16(at);
+        d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
         d[lane] = halve_sum_word(d[lane], d[5 + i]);
-        wr_u16(record + 0x56 + (gaddr)lane, (uint16_t)d[lane]);
+        d[lane]=low_word(d[lane],native_simulation_word(at,before,(uint16_t)d[lane]));
+        wr_u16(at, (uint16_t)d[lane]);
     }
 }
 
@@ -233,6 +236,7 @@ void update_record_nonclass_matrix(gaddr record, RecordMatrixRun *run,
 
 int update_record_class30_matrix(gaddr record) {
     uint16_t angle = rd_u16(record + 0x6A);
+    const uint16_t before=angle;
     int tracked = rd_s16(record + 0x4C) > 0 && !rd_u8(POST_INPUT_EVENT);
 
     if (tracked) {
@@ -249,6 +253,7 @@ int update_record_class30_matrix(gaddr record) {
         } else {
             angle = 0;
         }
+        angle=native_simulation_angle(record+0x6a,before,angle);
         wr_u16(record + 0x6A, angle);
         track_direction(&elevation, &azimuth, rd_s32(record + 0x3E),
                         rd_s32(record + 0x42), rd_s32(record + 0x46), 0x7D0);
@@ -323,7 +328,7 @@ static void add_response_to_velocity(gaddr record) {
     velocity = record + ((old & 0x04u) ? 0x58 : 0x56);
     delta = rd_s16(0xC3D69Cu);
     if (rd_s16(velocity) < 0) delta = (int16_t)-delta;
-    wr_u16(velocity, (uint16_t)(rd_u16(velocity) + delta));
+    wr_u16(velocity, (uint16_t)(rd_u16(velocity) + native_simulation_delta(velocity,delta)));
 }
 
 static uint16_t speed_adjusted_first_angle(gaddr record, uint16_t old_first) {
@@ -331,6 +336,7 @@ static uint16_t speed_adjusted_first_angle(gaddr record, uint16_t old_first) {
                       (uint16_t)((int16_t)(0x50 - rd_s16(record + 0x26)) >> 2));
     uint16_t angle = (uint16_t)(old_first + speed);
     wr_u16(record + 0x56, 0);
+    speed=native_simulation_word(record+0x26,rd_u16(record+0x26),speed);
     wr_u16(record + 0x26, speed);
     if (sw(angle) >= 0x7080) angle = 0;
     else if (sw(angle) < 0x3840 && sw(angle) > 0x12C0)
@@ -396,6 +402,10 @@ int finish_record_matrix_angles(gaddr record, uint16_t angles[3]) {
     }
 
 write_orientation:
+    for(unsigned i=0;i<3;++i) {
+        const gaddr at=record+0x66+2*i;
+        angles[i]=native_simulation_angle(at,rd_u16(at),angles[i]);
+    }
     set_record_orientation(record, angles[0], angles[1], angles[2]);
     return 1;
 }

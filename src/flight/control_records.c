@@ -9,6 +9,7 @@
 #include "math/matrix.h"
 #include "game/stages.h"
 #include "flight/tracking.h"
+#include "flight/simulation_time.h"
 
 gaddr control_record(uint16_t selector) {
     /* The original adds the doubled high-byte index as a signed word. */
@@ -110,7 +111,7 @@ void ease_record_26(int16_t target) {
     gaddr r = rd_u32(CURRENT_RECORD);
     int16_t value = rd_s16(r + 0x26);
     int16_t step = (int16_t)((int16_t)(value - target) >> 3);
-    wr_s16(r + 0x26, (int16_t)(value - step));
+    wr_s16(r + 0x26, (int16_t)(value+native_simulation_delta(r+0x26,-step)));
 }
 
 void mark_record_pending(gaddr record) {
@@ -420,7 +421,7 @@ void update_record_76_78(void) {
             else next = (int16_t)(current - 1);
         }
     }
-    wr_s16(r + 0x78, next);
+    wr_s16(r + 0x78, (int16_t)native_simulation_word(r+0x78,(uint16_t)current,(uint16_t)next));
     wr_s16(r + 0x76, table_by_magnitude(TABLE_76_TARGET, rd_s16(r + 0x6E)));
 }
 

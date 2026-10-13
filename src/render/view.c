@@ -6,6 +6,7 @@
 #include "math/matrix.h"
 #include "game/memory.h"
 #include "flight/tracking.h"
+#include "flight/simulation_time.h"
 
 #define ZOOM_MAXIMUM 0x80
 
@@ -47,7 +48,7 @@ void pan_view_from_keys(void) {
                 if (pan < 0) pan = (int16_t)(pan + FULL_TURN);
             }
         }
-        wr_s16(VIEW_PAN, pan);
+        wr_s16(VIEW_PAN, (int16_t)native_simulation_angle(VIEW_PAN,rd_u16(VIEW_PAN),(uint16_t)pan));
     } else if ((keys = rd_u8(STICK_X)) != 0) {
         if (!(keys & 0x08)) {
             rotate = (int16_t)(rotate + PAN_STEP);
@@ -56,7 +57,7 @@ void pan_view_from_keys(void) {
             rotate = (int16_t)(rotate - PAN_STEP);
             if (rotate < 0) rotate = (int16_t)(rotate + FULL_TURN);
         }
-        wr_s16(VIEW_ROTATE, rotate);
+        wr_s16(VIEW_ROTATE, (int16_t)native_simulation_angle(VIEW_ROTATE,rd_u16(VIEW_ROTATE),(uint16_t)rotate));
     }
 }
 

@@ -18,7 +18,7 @@ typedef struct NativeChunky {
     unsigned published_page,publishes;
     int published_valid;
     uint16_t canonical_last_row;
-    int semantic_only,presented;
+    int semantic_only,presented,live,defer_publication;
 } NativeChunky;
 void native_chunky_attach(struct NativeFrontend *game,NativeChunky *output,struct NativeWidescreen *canvas,
     const struct NativeFrontend *layout);
@@ -34,4 +34,6 @@ void native_chunky_publish(struct NativeFrontend *game);
 void native_chunky_changed(NativeChunky *output,unsigned page);
 void native_chunky_world_target(struct NativeFrontend *game);
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride);
+/* Skip only bitmap work aimed at an owned image during simulation catch-up. */
+int native_chunky_skip_raster(uint32_t destination);
 #endif

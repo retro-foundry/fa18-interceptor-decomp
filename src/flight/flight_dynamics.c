@@ -4,6 +4,7 @@
 #include "flight/flight_recorder.h"
 #include "flight/record_steering.h"
 #include "math/fixed_math.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                                    RecordMatrixSideHook side_hook, void *context) {
@@ -51,7 +52,10 @@ static void add_byte(const DynamicsHooks *h,gaddr a,uint8_t v) { uint8_t old=rd_
 static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old+v)); observe(h,DY_MEMORY_ADD_WORD,DY_PRIMARY,old,v); }
 static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,DY_MEMORY_ADD_LONG,DY_PRIMARY,old,v); }
 static int64_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,DY_MEMORY_SUB_WORD,DY_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
-static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old-v); observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v); }
+static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) {
+    uint32_t old=rd_u32(a);wr_u32(a,old-(uint32_t)native_simulation_applied(a,(int32_t)v));
+    observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v);
+}
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,DY_BYTE,id,w.f,0); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,DY_WORD,id,w.f,0); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,DY_LONG,id,w.f,0); } while(0)
@@ -231,7 +235,9 @@ resume_matrix:
     W(rate_x,DY_RATE_X,rd_u16(w.record+150)); W(rate_y,DY_RATE_Y,rd_u16(w.record+156)); W(rate_z,DY_RATE_Z,rd_u16(w.record+162)); ASW(rate_x,DY_RATE_X,2); ASW(rate_y,DY_RATE_Y,2); ASW(rate_z,DY_RATE_Z,2);
     W(primary,DY_PRIMARY,rd_u16(w.record)); AND_W(primary,DY_PRIMARY,256); if((uint16_t)w.primary) { and_word(h,w.record,0xfeff); goto zero_rates; }
     B(primary,DY_PRIMARY,rd_u8(w.record+98)); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48); if((uint8_t)w.primary!=48) goto root_flight;
-    L(z,DY_Z,rd_u32(w.record+24)); signed_value=(int64_t)(int32_t)w.z+rd_s32(w.record+66); AL(z,DY_Z,rd_u32(w.record+66));
+    L(z,DY_Z,rd_u32(w.record+24));
+    const int32_t vertical=native_simulation_delta(w.record+24,rd_s32(w.record+66));
+    signed_value=(int64_t)(int32_t)w.z+vertical; AL(z,DY_Z,(uint32_t)vertical);
     if(signed_value<=0 || !w.z) { change_bit(h,w.record,7,1); L(z,DY_Z,0); }
     longword(h,w.record+24,w.z); load_longs(&w,w.record+62,0xe0,h); if(bit(h,w.record,7)) goto record_timer; goto integrate;
 zero_rates:
@@ -247,10 +253,12 @@ resume_root:
 integrate:
     if(!bit(h,w.record,4)) { saved=w; observe(h,DY_SAVE_RATES,DY_PRIMARY,0,0); goto action_decay; }
     L(primary,DY_PRIMARY,0x1fffffffu); L(x,DY_X,rd_u32(w.record+20)); L(z,DY_Z,rd_u32(w.record+28));
-    signed_value=(int64_t)(int32_t)w.x+(int32_t)w.rate_x; AL(x,DY_X,w.rate_x);
+    const int32_t motion_x=native_simulation_delta(w.record+20,(int32_t)w.rate_x);
+    const int32_t motion_z=native_simulation_delta(w.record+28,(int32_t)w.rate_z);
+    signed_value=(int64_t)(int32_t)w.x+motion_x; AL(x,DY_X,(uint32_t)motion_x);
     if(signed_value<0) L(z,DY_Z,0); /* The source clears Z here, leaving the negative X value. */
     else { CL(w.x,w.primary); if((int32_t)w.x>(int32_t)w.primary) L(x,DY_X,w.primary); }
-    signed_value=(int64_t)(int32_t)w.z+(int32_t)w.rate_z; AL(z,DY_Z,w.rate_z);
+    signed_value=(int64_t)(int32_t)w.z+motion_z; AL(z,DY_Z,(uint32_t)motion_z);
     if(signed_value<0) L(z,DY_Z,0); else { CL(w.z,w.primary); if((int32_t)w.z>(int32_t)w.primary) L(z,DY_Z,w.primary); }
     longword(h,w.record+20,w.x); longword(h,w.record+28,w.z); CB(rd_u8(w.record+98),21); if(rd_u8(w.record+98)==21) longword(h,w.record+24,0xb000);
 publish:
@@ -801,7 +809,7 @@ aim_target:
     W(primary,DY_PRIMARY,rd_u16(w.record+44)); if((int16_t)w.primary<0) goto clear_control_flags;
     B(detail,DY_DETAIL,rd_u8(w.record+98)); AND_B(detail,DY_DETAIL,240); CB(w.detail,0);
     if(!(uint8_t)w.detail) {
-        sub_word(h,w.record+38,1); CW(rd_u16(w.record+38),10); if(rd_s16(w.record+38)>=10) goto clear_control_flags;
+        sub_word(h,w.record+38,(uint16_t)-native_simulation_delta(w.record+38,-1)); CW(rd_u16(w.record+38),10); if(rd_s16(w.record+38)>=10) goto clear_control_flags;
     }
     SW(primary,DY_PRIMARY,rd_u16(w.record+6)); EL(primary,DY_PRIMARY); L(rate_x,DY_RATE_X,14); ALL(primary,DY_PRIMARY,14);
     W(detail,DY_DETAIL,rd_u16(w.record+46)); SW(detail,DY_DETAIL,rd_u16(w.record+8)); EL(detail,DY_DETAIL); ALL(detail,DY_DETAIL,14);

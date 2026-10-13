@@ -1,5 +1,6 @@
 /* Turning a pair of angles toward a direction. */
 #include "flight/tracking.h"
+#include "flight/simulation_time.h"
 
 #include "math/fixed_math.h"
 #include "game/globals.h"
@@ -113,8 +114,8 @@ void track_direction(int32_t *elevation, int32_t *azimuth, int32_t x, int32_t y,
         *elevation = pitch;
         *azimuth = heading;
     } else {
-        *elevation = step_angle(*elevation, pitch, max_step);
-        *azimuth = step_angle(*azimuth, heading, max_step);
+        *elevation = native_simulation_angle(TRACKED_PITCH,(uint16_t)*elevation,(uint16_t)step_angle(*elevation, pitch, max_step));
+        *azimuth = native_simulation_angle(TRACKED_HEADING,(uint16_t)*azimuth,(uint16_t)step_angle(*azimuth, heading, max_step));
     }
     wr_s16(TRACKED_PITCH, (int16_t)*elevation);
     wr_s16(TRACKED_HEADING, (int16_t)*azimuth);

@@ -27,11 +27,15 @@ void native_chunky_attach(NativeFrontend *g,NativeChunky *o,NativeWidescreen *ca
         fputs("Indexed RTG requires the compact 320x200 canvas\n",stderr);abort();
     }
     memset(o,0,sizeof *o);o->storage=&g->storage;o->canvas=canvas;
+    o->live=g==layout && !g->presentation;
     o->first_component=UINT32_MAX;
     if(g!=layout) memcpy(g->storage.source+PAGE0_PLANE_TABLE-0xc00000u,
         layout->storage.source+PAGE0_PLANE_TABLE-0xc00000u,32);
     for(unsigned page=0;page<2;++page) for(unsigned component=0;component<4;++component) {
         const uint32_t base=be32(native_storage_span(&g->storage,PAGE0_PLANE_TABLE+16*page+4*component,4));
+        if(base>sizeof g->storage.buffers-40*200) {
+            fputs("Indexed screen component outside buffer storage\n",stderr);abort();
+        }
         o->components[page][component]=base;
         if(base<o->first_component) o->first_component=base;
         if(base+40*200>o->end_components) o->end_components=base+40*200;
@@ -67,6 +71,10 @@ int native_chunky_screen_range(uint32_t address,size_t bytes) {
         }
     }
     return 0;
+}
+int native_chunky_skip_raster(uint32_t destination) {
+    unsigned page,component,offset;
+    return active && active->semantic_only && resolve(destination,&page,&component,&offset);
 }
 int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes) {
     unsigned page,component,offset;
@@ -116,9 +124,11 @@ void native_chunky_world_target(NativeFrontend *g) {
     o->presented=g->presentation==NULL;
     w->width=320;w->target_indices=o->pages[rd_u16(DRAW_PAGE)];w->target_materials=o->materials[rd_u16(DRAW_PAGE)];
     /* The canvas raster writes these arrays directly, outside span()/bitmap(). */
-    native_chunky_changed(o,rd_u16(DRAW_PAGE));
+    w->raster_suppressed=o->semantic_only ||
+        (native_simulation_time_active() && !g->simulation_draw);
+    if(!w->raster_suppressed) native_chunky_changed(o,rd_u16(DRAW_PAGE));
     memcpy(w->palette,g->palette,sizeof w->palette);w->atmosphere.enabled=g->fog_enabled;
-    w->atmosphere.occluded=NULL;++o->worlds;
+    w->atmosphere.occluded=NULL;if(!w->raster_suppressed) ++o->worlds;
 }
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride) {
     unsigned page,component,offset,source_stride,source_offset,source_bytes;

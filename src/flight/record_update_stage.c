@@ -1,6 +1,7 @@
 /* C22C80: source-ordered control-record update dispatch. */
 #include "flight/record_update_stage.h"
 #include "game/globals.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 
 static gaddr record_at(unsigned slot) { return CONTROL_RECORDS+slot*512u; }
@@ -96,28 +97,28 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
             gaddr counter=WORKSPACE_RECORDS+4+slot*32u;
-            last=rd_u16(counter); wr_u16(counter,(uint16_t)(last-1));
+            last=rd_u16(counter); wr_u16(counter,(uint16_t)(last+native_simulation_delta(counter,-1)));
         }
         observe(hooks,RECORD_UPDATE_COUNTDOWNS,0,last,0,0,0);
     }
     periodic=rd_u16(0xc458dau)&15u;
     observe(hooks,RECORD_UPDATE_PERIODIC_GATE,0,periodic,0,0,0);
-    if(periodic==3) { f->child=RECORD_UPDATE_PERIODIC; f->phase=CONTROL_RECORDS_AFTER_PERIODIC; return 0; }
+    if(native_simulation_source_due() && periodic==3) { f->child=RECORD_UPDATE_PERIODIC; f->phase=CONTROL_RECORDS_AFTER_PERIODIC; return 0; }
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
     for(slot=0;slot<15;++slot)
         wr_u16(record_at(slot)+2,(uint16_t)(rd_u16(record_at(slot)+2)&0xfffeu));
     gate=rd_u8(POST_INPUT_EVENT); first=rd_u8(0xc4584fu); second=rd_u8(0xc4584eu);
     if(!gate) {
-        if((int8_t)first>0) wr_u8(0xc4584fu,(uint8_t)(first-1));
-        if((int8_t)second>0) wr_u8(0xc4584eu,(uint8_t)(second-1));
+        if((int8_t)first>0) wr_u8(0xc4584fu,(uint8_t)(first+native_simulation_delta(0xc4584fu,-1)));
+        if((int8_t)second>0) wr_u8(0xc4584eu,(uint8_t)(second+native_simulation_delta(0xc4584eu,-1)));
     }
     observe(hooks,RECORD_UPDATE_RELEASE_GATE,0,gate,first|(uint32_t)second<<8,0,0);
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
     wr_u16(0xc459b4u,0); wr_u16(0xc459b6u,0);
     gate=rd_u8(POST_INPUT_EVENT); root_countdown=rd_u16(CONTROL_RECORDS+0x4cu);
-    if(!gate) wr_u16(CONTROL_RECORDS+0x4cu,(uint16_t)(root_countdown-1));
+    if(!gate) wr_u16(CONTROL_RECORDS+0x4cu,(uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1)));
     root_header=rd_u16(CONTROL_RECORDS)&0xfffdu; wr_u16(CONTROL_RECORDS,root_header);
     observe(hooks,RECORD_UPDATE_ROOT,0,root_header,gate?0x10000u:root_countdown,CONTROL_RECORDS,record_at(4));
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;

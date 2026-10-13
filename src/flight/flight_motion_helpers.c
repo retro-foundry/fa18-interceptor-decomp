@@ -2,6 +2,7 @@
  * Source: sealed C26322/C26352/C26C72/C26CC0/C26D8A owners. */
 #include "flight/flight_motion_helpers.h"
 #include "render/plane_tests.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 static void observe(const MotionHooks *h,enum MotionPhase p,enum MotionValue f,uint32_t v,uint32_t o) {
     if(h && h->observe) h->observe(h->context,p,f,v,o);
@@ -16,7 +17,7 @@ static void store_byte(const MotionHooks *h,gaddr a,uint8_t v) { wr_u8(a,v); obs
 static void store_word(const MotionHooks *h,gaddr a,uint16_t v) { wr_u16(a,v); observe(h,MH_STORE_WORD,MH_VALUE,v,0); }
 static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { wr_u32(a,v); observe(h,MH_STORE_LONG,MH_VALUE,v,0); }
 static void add_position(const MotionHooks *h,gaddr a,uint32_t v) {
-    uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,MH_MEMORY_ADD_LONG,MH_VALUE,old,v);
+    uint32_t old=rd_u32(a); wr_u32(a,old+(uint32_t)native_simulation_delta(a,(int32_t)v)); observe(h,MH_MEMORY_ADD_LONG,MH_VALUE,old,v);
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
     w->x=rd_u32(a); w->y=rd_u32(a+4); w->z=rd_u32(a+8); observe(h,MH_LOAD_POSITION,MH_VALUE,a,0);
