@@ -61,7 +61,7 @@ def main():
                                    'sha256': digest(getattr(args, name))}
                             for name in ('legacy', 'pinned', 'current', 'shadow', 'reference')},
               'oracle_identity': identity(legacy['rows'], pinned, actual_tick='frame'),
-              'parallel_reference_identity': identity(reference['rows'], legacy['rows']),
+              'parallel_reference_identity': identity(legacy['rows'], reference['rows']),
               'fast_model_identity_with_parallel_reference': identity(current['rows'], shadow['rows']),
               'gameplay': compare(legacy, current)}
     if len(current['rows']) != len(shadow['rows']):
