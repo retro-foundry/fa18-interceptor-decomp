@@ -1,4 +1,4 @@
-/* Run on AGA/68060: compare the real assembly with the portable C oracle,
+/* Run on the selected AGA CPU: compare real assembly with the portable C oracle,
  * then exercise native screen flips, palette changes and resource release. */
 #include "platform/amiga.h"
 #include "platform/amiga_os.h"
@@ -25,10 +25,14 @@ int main(void) {
     NativeAmigaVideo video={0};int result=20;
     const ULONG chip_before=AvailMem(MEMF_CHIP);
     if(!src || !actual || !expected) goto done;
+#ifdef FA18_AMIGA_AGA040
+    if(!(SysBase->AttnFlags&AFF_68040)) {puts("68040 required");goto done;}
+#else
     if(!(SysBase->AttnFlags&AFF_68060)) {puts("68060 required");goto done;}
-    c2p1x1_5_c5_060_init(320,200,0);
+#endif
+    native_amiga_c2p_original_init(320,200,PLANE);
     c2p1x1_8_c5_040_init(320,200,0,PLANE);
-    for(unsigned depth=5;depth<=8;depth+=3) for(unsigned pattern=0;pattern<4;++pattern) {
+    for(unsigned depth=NATIVE_AMIGA_C2P_ORIGINAL_PLANES;depth<=8;depth+=8-NATIVE_AMIGA_C2P_ORIGINAL_PLANES) for(unsigned pattern=0;pattern<4;++pattern) {
         uint32_t random=0x91820374;const unsigned mask=(1u<<depth)-1;
         for(unsigned i=0;i<PIXELS;++i) {
             random=random*1664525u+1013904223u;
@@ -40,7 +44,7 @@ int main(void) {
             planes[p].data=expected+p*PLANE;planes[p].bytes=PLANE;planes[p].row_stride=40;
         }
         if(!native_aga_c2p(src,PIXELS,320,200,320,planes)) goto done;
-        if(depth==5) c2p1x1_5_c5_060(src,actual+GUARD);
+        if(depth!=8) native_amiga_c2p_original(src,actual+GUARD);
         else c2p1x1_8_c5_040(src,actual+GUARD);
         if(memcmp(expected,actual+GUARD,PLANE*depth) || !check_guards(actual,PLANE*depth)) {
             printf("C2P mismatch/guard overwrite: depth %u pattern %u\n",depth,pattern);goto done;

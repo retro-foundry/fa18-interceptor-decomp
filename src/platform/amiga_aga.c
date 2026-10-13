@@ -57,7 +57,7 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
     const ULONG mode=(GfxBase->DisplayFlags&PAL)?PAL_MONITOR_ID:NTSC_MONITOR_ID;
     v->screen=OpenScreenTags(NULL,SA_DisplayID,mode,SA_Width,320,SA_Height,200,
         SA_Depth,8,SA_BitMap,(ULONG)&a->bitmap[0],SA_Type,CUSTOMSCREEN,
-        SA_Title,(ULONG)"F/A-18 Interceptor AGA 060",SA_Quiet,TRUE,SA_ShowTitle,FALSE,
+        SA_Title,(ULONG)"F/A-18 Interceptor " NATIVE_AMIGA_LABEL,SA_Quiet,TRUE,SA_ShowTitle,FALSE,
         SA_Draggable,FALSE,SA_AutoScroll,FALSE,TAG_DONE);
     if(!v->screen) {snprintf(error,capacity,"Cannot open 320x200 256-colour AGA screen");return 0;}
     v->width=v->screen->Width;v->height=v->screen->Height;
@@ -75,7 +75,7 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
         WA_ReportMouse,TRUE,WA_MouseQueue,32,WA_RptQueue,0,
         WA_IDCMP,IDCMP_RAWKEY|IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS|IDCMP_CLOSEWINDOW|IDCMP_DELTAMOVE,TAG_DONE);
     if(!v->window) {snprintf(error,capacity,"Cannot open AGA input window");return 0;}
-    c2p1x1_5_c5_060_init(320,200,0);
+    native_amiga_c2p_original_init(320,200,PLANE_BYTES);
     c2p1x1_8_c5_040_init(320,200,0,PLANE_BYTES);
     return 1;
 }
@@ -85,8 +85,9 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
     uint8_t *planes=a->chip_pool+back*FRAME_BYTES;
     if(extended_palette) c2p1x1_8_c5_040(indices,planes);
     else {
-        if(a->high_planes[back]) memset(planes+5*PLANE_BYTES,0,3*PLANE_BYTES);
-        c2p1x1_5_c5_060(indices,planes);
+        if(a->high_planes[back]) memset(planes+NATIVE_AMIGA_C2P_ORIGINAL_PLANES*PLANE_BYTES,0,
+                                      (8-NATIVE_AMIGA_C2P_ORIGINAL_PLANES)*PLANE_BYTES);
+        native_amiga_c2p_original(indices,planes);
     }
     a->high_planes[back]=extended_palette;
     if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {

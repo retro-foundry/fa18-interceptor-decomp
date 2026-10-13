@@ -15,6 +15,13 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 AMIGA_RTG_VERSION = '0.9.0'
+AMIGA_TARGETS = {
+    'rtg': {'cpu': '68020', 'label': 'RTG'},
+    'aga060': {'cpu': '68060', 'label': 'AGA-060', 'define': 'FA18_AMIGA_AGA060',
+               'c2p': 'c2p1x1_5_c5_060'},
+    'aga040': {'cpu': '68040', 'label': 'AGA-040', 'define': 'FA18_AMIGA_AGA040',
+               'c2p': 'c2p1x1_6_c5_040'},
+}
 SDK_ARCHIVES = (
     ('CGraphX-DevKit.lha', 'https://aminet.net/dev/misc/CGraphX-DevKit.lha',
      'dd2610649a692863dc27bbce595520b0ee269a03e03f73a8858396127df0fb0c'),
@@ -66,11 +73,12 @@ def winuae_config(profile, executable, output, target='rtg'):
         raise SystemExit('The source profile already has a FA18: mount; select a profile without one')
     used = set(re.findall(r'^(?:filesystem2|hardfile2)=[^,]+,([^:]+):', text, re.M))
     device = next(f'DH{i}' for i in range(100) if f'DH{i}' not in used)
-    aga = target == 'aga060'
-    if aga and not (re.search(r'^cpu_model=68060\s*$', text, re.M) and
+    spec = AMIGA_TARGETS[target]
+    aga = target != 'rtg'
+    if aga and not (re.search(r'^cpu_model=' + spec['cpu'] + r'\s*$', text, re.M) and
                     re.search(r'^chipset=aga\s*$', text, re.M)):
-        raise SystemExit('Use a working AGA/68060 Workbench profile for the AGA build, with its CPU support libraries installed')
-    derived = output / ('FA18-AGA-060.uae' if aga else 'FA18-A1200.uae')
+        raise SystemExit(f'Use a working AGA/{spec["cpu"]} Workbench profile, with its CPU support libraries installed')
+    derived = output / (f'FA18-{spec["label"]}.uae' if aga else 'FA18-A1200.uae')
     pixel_settings = '' if aga else ('gfx_filter_autoscale_rtg=resize\n'
                       'gfx_filter_bilinear_rtg=false\n'
                       'win32.rtg_scale_allow=false\n'
@@ -80,7 +88,7 @@ def winuae_config(profile, executable, output, target='rtg'):
     if executable:
         if not executable.is_file():
             raise SystemExit(f'Missing WinUAE executable: {executable}')
-        launcher = 'Launch-WinUAE-AGA060.cmd' if aga else 'Launch-WinUAE.cmd'
+        launcher = f'Launch-WinUAE-{spec["label"].replace("-", "")}.cmd' if aga else 'Launch-WinUAE.cmd'
         (output / launcher).write_text(
             f'@echo off\r\n"{executable.resolve()}" -f "%~dp0{derived.name}" -s use_gui=no\r\n', encoding='utf-8', newline='')
     return {'source_config': str(profile.resolve()), 'source_config_sha256': hashlib.sha256(original).hexdigest(),
@@ -88,10 +96,17 @@ def winuae_config(profile, executable, output, target='rtg'):
             'device': device, 'volume': 'FA18'}
 
 
+def assembly_names(backend):
+    if backend == 'rtg':
+        return ()
+    return (AMIGA_TARGETS[backend]['c2p'], 'c2p1x1_8_c5_040') + (
+        ('c2p_040_init_adapter',) if backend == 'aga040' else ())
+
+
 def main(backend="rtg"):
-    aga = backend == "aga060"
-    cpu = "68060" if aga else "68020"
-    label = "AGA-060" if aga else "RTG"
+    spec = AMIGA_TARGETS[backend]
+    aga = backend != 'rtg'
+    cpu, label = spec['cpu'], spec['label']
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
@@ -124,7 +139,7 @@ def main(backend="rtg"):
         for header in ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h'):
             if not (include / header).is_file():
                 raise SystemExit(f'Missing SDK header: {include / header}')
-    obj = ROOT / ('build/amiga-aga060-obj' if aga else 'build/amiga-rtg-obj')
+    obj = ROOT / f'build/amiga-{backend}-obj'
     output = (args.output or ROOT / 'build/amiga-rtg').resolve()
     obj.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
@@ -150,7 +165,7 @@ def main(backend="rtg"):
     if include:
         flags += ['-I' + str(include.resolve())]
     if aga:
-        flags += ['-DFA18_AMIGA_AGA060']
+        flags += ['-D' + spec['define']]
     settings = hashlib.sha256(json.dumps(flags).encode())
     settings.update(b'isolated-vbcc-temporary-directory-v1')
     settings.update(vc.read_bytes())
@@ -204,10 +219,10 @@ def main(backend="rtg"):
     assembly_objects = []
     if aga:
         assembler = vbcc / 'bin' / ('vasmm68k_mot.exe' if os.name == 'nt' else 'vasmm68k_mot')
-        for name in ('c2p1x1_5_c5_060', 'c2p1x1_8_c5_040'):
+        for name in assembly_names(backend):
             source = ROOT / 'src/platform/kalms_c2p' / (name + '.s')
             assembled = obj / (name + '.o')
-            subprocess.run([str(assembler), '-Fhunk', '-m68060', '-DBPLX=320', '-DBPLY=200',
+            subprocess.run([str(assembler), '-Fhunk', '-m' + cpu, '-DBPLX=320', '-DBPLY=200',
                             '-DBPLSIZE=8000', '-o', str(assembled), str(source)], check=True, env=env)
             assembly_objects.append(str(assembled.relative_to(ROOT)))
     link = [str(vc), '+aos68k', '-cpu=' + cpu,
@@ -220,7 +235,8 @@ def main(backend="rtg"):
     if executable.read_bytes()[:4] != bytes.fromhex('000003f3'):
         raise SystemExit('Amiga output is not an Amiga Hunk executable')
     shutil.copy2(args.adf, output / 'fa18.adf')
-    launchers = (('StartAGA060', ''), ('StartDemoAGA060', ' --demo')) if aga else (('StartFA18', ''), ('StartDemo', ' --demo'))
+    suffix = label.replace('-', '')
+    launchers = ((f'Start{suffix}', ''), (f'StartDemo{suffix}', ' --demo')) if aga else (('StartFA18', ''), ('StartDemo', ' --demo'))
     for name, extra in launchers:
         (output / name).write_text('Stack 262144\nFA18:' + executable_name + ' --adf FA18:fa18.adf --save-dir FA18:saves' + extra + '\n', encoding='ascii', newline='\n')
     shutil.copy2(ROOT / 'README-AMIGA.md', output / 'ReadMe')
@@ -237,7 +253,7 @@ def main(backend="rtg"):
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
     if aga:
         report['video'].update(display_chip_bytes=128000, double_buffered=True,
-                               c2p_original='c2p1x1_5_c5_060', c2p_fog='c2p1x1_8_c5_040',
+                               c2p_original=spec['c2p'], c2p_fog='c2p1x1_8_c5_040',
                                c2p_revision='d8ecf79a3325615305dd800ae7704b518e0d9dda')
     if args.winuae_config:
         report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output, backend)

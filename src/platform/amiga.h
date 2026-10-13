@@ -8,6 +8,11 @@
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-aga060.log"
 #define NATIVE_AMIGA_CPU "68060"
 #define NATIVE_AMIGA_VIDEO_DESCRIPTION "Kalms C2P to double buffered AGA"
+#elif defined(FA18_AMIGA_AGA040)
+#define NATIVE_AMIGA_LABEL "AGA-040"
+#define NATIVE_AMIGA_LOG "PROGDIR:fa18-aga040.log"
+#define NATIVE_AMIGA_CPU "68040+"
+#define NATIVE_AMIGA_VIDEO_DESCRIPTION "Kalms C2P to double buffered AGA"
 #else
 #define NATIVE_AMIGA_LABEL "RTG"
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-rtg.log"

@@ -53,6 +53,7 @@ downloads pinned CyberGraphX SDK headers into ignored build storage:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
 
@@ -64,6 +65,12 @@ and the Kalms 040/060 eight-plane C2P for fog. Two display buffers reserve
 128,000 Chip bytes in addition to Paula's 1 MiB pool. The renderer, assets,
 saves and interpolated presentation are shared with RTG; only AGA performs
 the final chunky-to-planar conversion. See the Amiga readme for details.
+
+The 040 script adds `FA18-AGA-040-0.9.0` to the same directory. Run
+`Execute FA18:StartAGA040` or `Execute FA18:StartDemoAGA040` on AGA/68040.
+It uses Kalms' 040 six-plane converter for original colours and eight-plane
+converter for fog, with the same display buffers, memory requirements and
+Paula audio as the 060 build.
 
 Mount `build/amiga-rtg` as a writable directory drive with volume **FA18** and
 an unused device name, priority -128. Boot an existing AmigaOS 3.0+ Workbench

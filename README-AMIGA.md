@@ -6,10 +6,11 @@ native size. World, cockpit, menus and HUD render directly into indexed RTG
 pages. Paula audio uses `audio.device`; it does not require AHI or an FPU.
 
 The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
-into two Chip RAM screen buffers. Both executables live in `build/amiga-rtg`
+into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
 and share `fa18.adf` and `saves`:
 
 - `FA18-RTG-0.9.0`: 68020+ and RTG.
+- `FA18-AGA-040-0.9.0`: 68040+ and AGA, with no RTG driver required.
 - `FA18-AGA-060-0.9.0`: 68060 and AGA, with no RTG driver required.
 
 Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
@@ -26,10 +27,10 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
   supplied A1200 WinUAE profile was tested with 16 MiB Fast RAM.
 - A legally obtained, supported F/A-18 Interceptor game ADF.
 
-For AGA, use an A1200/A4000 with a 68060 accelerator, 2 MiB Chip RAM and
+For AGA, use an A1200/A4000 with a 68040 or 68060, 2 MiB Chip RAM and
 at least 16 MiB Fast RAM. Keep at least 1 MiB plus 128,000 bytes of Chip RAM
 free for Paula audio and the two display buffers, with additional memory for
-Workbench and screen resources. Use the accelerator's appropriate 68060
+Workbench and screen resources. Use the accelerator's appropriate 040/060
 system support libraries. The build does not require an FPU.
 
 ## Prepare the game ADF
@@ -52,6 +53,7 @@ and an AmigaOS 3.x NDK. From this directory run:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
 
@@ -60,18 +62,28 @@ storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
 
-The AGA script compiles and links for `68060`, using vbcc and its
+The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
 `vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.0`, `StartAGA060` and
 `StartDemoAGA060` to the same directory without replacing the RTG executable
 or its launch scripts. The AGA build needs no CyberGraphX development SDK.
 
-The original 32-colour output uses Kalms' dedicated
+The 040 script adds `FA18-AGA-040-0.9.0`, `StartAGA040` and `StartDemoAGA040`
+to that same directory. It has its own 68040 object cache and does not replace
+the 060 executable or scripts.
+
+The 060 build's original 32-colour output uses Kalms' dedicated
 [`c2p1x1_5_c5_060`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_5_c5_060.s).
 Fog uses his eight-plane
 [`c2p1x1_8_c5_040`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_8_c5_040.s),
 which is optimized for both 040 and 060. The upstream `normal/` directory has
 no eight-plane routine named `_060`. The public-domain assembly is vendored
 at a pinned revision; its notice is included in `Kalms-C2P-ReadMe.txt`.
+
+The 040 build uses
+[`c2p1x1_6_c5_040`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_6_c5_040.s)
+for original colours. This converter writes six planes; the sixth is zero for
+the original 32-colour indices. It uses the same eight-plane converter for fog,
+with both routines assembled for 68040. Display memory stays at 128,000 bytes.
 
 To generate a separate WinUAE configuration from an existing Workbench RTG
 profile:
@@ -91,6 +103,9 @@ working AGA/68060 Workbench profile. It writes `FA18-AGA-060.uae` and
 the correct 060 system libraries in Workbench before using that profile;
 changing the CPU selection alone is insufficient for an old 040 installation.
 
+The 040 script uses a working AGA/68040 profile to generate `FA18-AGA-040.uae`
+and `Launch-WinUAE-AGA040.cmd`, alongside the existing profiles.
+
 ## Run in Workbench or WinUAE
 
 Mount `build/amiga-rtg` as a writable directory drive with an unused device
@@ -108,7 +123,9 @@ For AGA, select the AGA chipset and a 68060 CPU in WinUAE, with 2 MiB Chip
 RAM and 16 MiB or more Fast RAM. Mount the same directory and run
 `Execute FA18:StartAGA060` or `Execute FA18:StartDemoAGA060`. RTG may remain
 available for Workbench; the AGA executable opens a native chipset screen.
-The two builds write separate `fa18-rtg.log` and `fa18-aga060.log` files.
+For 040, select a 68040 CPU and run `Execute FA18:StartAGA040` or
+`Execute FA18:StartDemoAGA040`, with the same memory settings. The builds
+write separate `fa18-rtg.log`, `fa18-aga040.log` and `fa18-aga060.log` files.
 
 Graphics Options uses `9`, then `2`, to enable distance fog and the altitude
 sky. Use `9`, then `1`, to restore the original colours. Presentation targets
@@ -120,3 +137,5 @@ a physical accelerator still needs hardware qualification.
 
 Converter, screen-swap and game regression checks are recorded in
 [the AGA/060 qualification notes](docs/amiga-aga060.md).
+The 040 build's checks and WinUAE settings are in
+[the AGA/040 qualification notes](docs/amiga-aga040.md).
