@@ -42,9 +42,14 @@ Focused checks:
 - Complete desktop demo traces retained before and after the arithmetic changes
   to ensure that optimisation does not hide or add to the known timing failure.
 
-The current 040 RTG compiler-object audit passes without wide arithmetic
-references. These are arithmetic/build checks, not a new physical-hardware FPS
-measurement. The cost measurements below describe their recorded earlier builds.
+The 020/040 RTG and 040/060 AGA builds all pass the compiler-object audit
+without wide arithmetic references, including the AGA assembly objects. The
+optional 040 RTG benchmark also passes. The final 600-second desktop demo trace
+is byte-identical to the pre-optimisation trace: SHA-256
+`874d93d9820b190bc20c759826e62fdf5e8ea7571f3447c01b1dff7cf5cd3186`.
+This preserves the known failure rather than resolving it. These are
+arithmetic/build checks, not a new physical-hardware FPS measurement. The cost
+measurements below describe their recorded earlier builds.
 
 ## Earlier compiler and runtime measurements
 
