@@ -1,0 +1,61 @@
+/* Deterministic RTG core benchmark: identical 60 Hz steps and image schedule.
+ * Run on an isolated AmigaOS/WinUAE setup; no JIT or wall-clock audio drift. */
+#include "platform/amiga.h"
+#include "render/chunky.h"
+#include "render/widescreen.h"
+#include "game/clock.h"
+#include "assets/sha256.h"
+#include "platform/runtime_memory.h"
+#include <exec/memory.h>
+#include <proto/exec.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+long __stack=262144;
+static uint64_t simulation_us;
+static uint64_t clock_read(void *context) {(void)context;return simulation_us;}
+int main(int argc,char **argv) {
+    if(argc!=4) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8)");return 20;}
+    char *end;unsigned interval=(unsigned)strtoul(argv[3],&end,10);
+    if(!*argv[3] || *end || (interval!=1 && interval!=8)) return 20;
+    int opened=0,attached=0,result=20;
+    NativeFrontend *g=AllocVec(sizeof *g,MEMF_FAST|MEMF_CLEAR);
+    NativeChunky *o=AllocVec(sizeof *o,MEMF_FAST|MEMF_CLEAR);
+    NativeWidescreen *w=AllocVec(sizeof *w,MEMF_FAST|MEMF_CLEAR);
+    NativeAmigaClock clock={0};char error[256];
+    if(!g || !o || !w || !native_amiga_clock_open(&clock)) goto done;
+    if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {puts(error);goto done;}
+    opened=1;
+    native_chunky_attach(g,o,w,g);attached=1;o->defer_publication=1;g->flight_cadence.enabled=1;
+    native_simulation_time_init(&g->simulation_time,60);native_frontend_start_demo(g);
+    native_clock_set_source(clock_read,NULL);amiga_runtime_memory_lock(1);
+    unsigned phase=0;uint64_t cost=0,max=0,draw_cost=0,skip_cost=0;unsigned draws=0,skips=0;
+    for(unsigned step=0;step<1200;++step) {
+        simulation_us=(uint64_t)(step+1)*1000000/60;
+        phase+=50;const int pal=phase>=60;if(pal) phase-=60;
+        g->simulation_draw=step%interval==interval-1;
+        const unsigned worlds=o->worlds;
+        const uint64_t start=native_amiga_clock_now();
+        native_frontend_step(g,pal,simulation_us);
+        const uint64_t elapsed=native_amiga_clock_now()-start;
+        cost+=elapsed;if(elapsed>max) max=elapsed;
+        if(o->worlds!=worlds) {draw_cost+=elapsed;++draws;}
+        else if(g->simulation_time.steps) {skip_cost+=elapsed;++skips;}
+        if(pal) native_audio_advance(&g->audio,960,48000);
+    }
+    char ram[65],pixels[65];amiga_sha256_hex(&g->storage,sizeof g->storage,ram);
+    amiga_sha256_hex(o->pages,sizeof o->pages,pixels);
+    printf("fog=%d interval=%u pal=%u physics=%u worlds=%u us=%lu draw_mean_us=%lu skip_mean_us=%lu max_us=%lu ram=%s pixels=%s violations=%lu planes=%u\n",
+        g->fog_enabled,interval,g->ticks,g->simulation_time.steps,o->worlds,
+        (unsigned long)(cost*1000000/clock.frequency),
+        (unsigned long)(draws?draw_cost*1000000/clock.frequency/draws:0),
+        (unsigned long)(skips?skip_cost*1000000/clock.frequency/skips:0),
+        (unsigned long)(max*1000000/clock.frequency),ram,pixels,
+        (unsigned long)amiga_runtime_memory_violations(),o->plane_accesses);
+    result=g->ticks==1000 && g->simulation_time.steps==752 && !amiga_runtime_memory_violations() && !o->plane_accesses?0:20;
+done:
+    amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
+    if(opened) native_frontend_close(g);if(attached) native_chunky_detach(o);
+    native_storage_bind(NULL);native_amiga_clock_close(&clock);
+    if(w) FreeVec(w);if(o) FreeVec(o);if(g) FreeVec(g);return result;
+}

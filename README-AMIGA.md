@@ -10,6 +10,7 @@ into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
 and share `fa18.adf` and `saves`:
 
 - `FA18-RTG-0.9.0`: 68020+ and RTG.
+- `FA18-RTG-040-0.9.0`: RTG build tuned for 68040+.
 - `FA18-AGA-040-0.9.0`: 68040+ and AGA, with no RTG driver required.
 - `FA18-AGA-060-0.9.0`: 68060 and AGA, with no RTG driver required.
 
@@ -53,6 +54,7 @@ and an AmigaOS 3.x NDK. From this directory run:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040
 python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
@@ -61,6 +63,13 @@ The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
+
+For a 68040 accelerator, use the additional `--cpu 68040` build and run
+`Execute FA18:StartRTG040` (or `StartDemoRTG040`). It lives beside the 68020+
+executable and shares the same ADF and saves. Both RTG builds use vbcc `-O3`,
+`-speed` and bounded inlining, with integer physics and regular Paula audio.
+The exact compiler flags are recorded in each object directory's
+`build-report.json`. See [measured costs and test limits](docs/amiga-performance.md).
 
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
 `vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.0`, `StartAGA060` and

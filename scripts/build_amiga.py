@@ -112,6 +112,11 @@ def main(backend="rtg"):
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
+    if not aga:
+        parser.add_argument('--cpu', choices=('68020', '68040'), default=cpu,
+                            help='RTG CPU target; 68040 adds a separate RTG-040 executable')
+        parser.add_argument('--benchmark', action='store_true',
+                            help='Also build the deterministic indexed-renderer benchmark')
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
     parser.add_argument('--jobs', type=int, default=8)
     parser.add_argument('--rebuild', action='store_true')
@@ -119,6 +124,10 @@ def main(backend="rtg"):
     parser.add_argument('--winuae-config', type=Path, help='Copy a working Workbench profile for this target and add FA18:')
     parser.add_argument('--winuae-exe', type=Path, help='Create a Windows launcher for the copied profile')
     args = parser.parse_args()
+    if not aga:
+        cpu = args.cpu
+        if cpu == '68040':
+            label = 'RTG-040'
     if args.jobs < 1:
         parser.error('--jobs must be positive')
     if args.winuae_exe and not args.winuae_config:
@@ -139,7 +148,7 @@ def main(backend="rtg"):
         for header in ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h'):
             if not (include / header).is_file():
                 raise SystemExit(f'Missing SDK header: {include / header}')
-    obj = ROOT / f'build/amiga-{backend}-obj'
+    obj = ROOT / f'build/amiga-{backend}{"040" if label == "RTG-040" else ""}-obj'
     output = (args.output or ROOT / 'build/amiga-rtg').resolve()
     obj.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
@@ -159,13 +168,20 @@ def main(backend="rtg"):
         'platform/file_io_amiga.c', 'platform/amiga_aga.c' if aga else 'platform/amiga_rtg.c',
         'platform/amiga_common.c', 'platform/amiga_audio.c',
         'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets]
-    flags = ['+aos68k', '-c99', '-O2', '-cpu=' + cpu, '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO',
+    # vbcc -O3 enables interprocedural optimizations; -speed favours execution
+    # time. Inline the small access wrappers, but keep large routines and loops
+    # compact for the accelerator's instruction cache.
+    optimization = ['-O2'] if aga else ['-O3', '-speed', '-inline-depth=3',
+                                        '-inline-size=8', '-unroll-size=0']
+    flags = ['+aos68k', '-c99', *optimization, '-cpu=' + cpu, '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO',
              '-I' + str(ROOT / 'src'), '-I' + str(vbcc / 'targets/m68k-amigaos/include'),
              '-I' + str(ndk.resolve())]
     if include:
         flags += ['-I' + str(include.resolve())]
     if aga:
         flags += ['-D' + spec['define']]
+    elif cpu == '68040':
+        flags += ['-DFA18_AMIGA_RTG040']
     settings = hashlib.sha256(json.dumps(flags).encode())
     settings.update(b'isolated-vbcc-temporary-directory-v1')
     settings.update(vc.read_bytes())
@@ -175,7 +191,8 @@ def main(backend="rtg"):
     common_digest = settings.digest()
 
     def compile_source(source):
-        relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else Path('generated/atmosphere_assets.c')
+        relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else (
+            source.relative_to(ROOT) if source.is_relative_to(ROOT / 'tools') else Path('generated/atmosphere_assets.c'))
         target = obj / relative.with_suffix('.o')
         wrapper = obj / 'wrappers' / relative
         stamp = target.with_suffix('.sha256')
@@ -234,14 +251,28 @@ def main(backend="rtg"):
         raise SystemExit(linked.stdout + linked.stderr)
     if executable.read_bytes()[:4] != bytes.fromhex('000003f3'):
         raise SystemExit('Amiga output is not an Amiga Hunk executable')
+    benchmark = None
+    if not aga and args.benchmark:
+        benchmark_object, diagnostics = compile_source(ROOT / 'tools/native/native_rtg_benchmark.c')
+        (obj / 'benchmark-compile.log').write_text(diagnostics)
+        benchmark = output / f'FA18-{label}-Bench-{AMIGA_RTG_VERSION}'
+        entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
+        benchmark_link = [str(benchmark_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
+        tested = subprocess.run(benchmark_link + ['-o=' + str(benchmark.relative_to(ROOT))],
+                                cwd=ROOT, env=env, capture_output=True, text=True)
+        (obj / 'benchmark-link.log').write_text(tested.stdout + tested.stderr)
+        if tested.returncode or not benchmark.is_file() or benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
+            raise SystemExit('Cannot link Amiga renderer benchmark:\n' + tested.stdout + tested.stderr)
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
-    launchers = ((f'Start{suffix}', ''), (f'StartDemo{suffix}', ' --demo')) if aga else (('StartFA18', ''), ('StartDemo', ' --demo'))
+    launchers = (('StartFA18', ''), ('StartDemo', ' --demo')) if label == 'RTG' else (
+        (f'Start{suffix}', ''), (f'StartDemo{suffix}', ' --demo'))
     for name, extra in launchers:
         (output / name).write_text('Stack 262144\nFA18:' + executable_name + ' --adf FA18:fa18.adf --save-dir FA18:saves' + extra + '\n', encoding='ascii', newline='\n')
     shutil.copy2(ROOT / 'README-AMIGA.md', output / 'ReadMe')
     shutil.copy2(ROOT / 'src/platform/kalms_c2p/upstream-readme.txt', output / 'Kalms-C2P-ReadMe.txt')
     report = {'version': AMIGA_RTG_VERSION, 'target': f'm68k-amigaos-{cpu}-softfloat-{backend}',
+              'compiler_flags': flags,
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
@@ -260,6 +291,9 @@ def main(backend="rtg"):
         report['video'].update(display_chip_bytes=128000, double_buffered=True,
                                c2p_original=spec['c2p'], c2p_fog='c2p1x1_8_c5_040',
                                c2p_revision='d8ecf79a3325615305dd800ae7704b518e0d9dda')
+    if benchmark:
+        report['benchmark'] = {'executable': benchmark.name,
+                               'sha256': hashlib.sha256(benchmark.read_bytes()).hexdigest()}
     if args.winuae_config:
         report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output, backend)
     (obj / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')

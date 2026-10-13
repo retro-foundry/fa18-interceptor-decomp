@@ -137,7 +137,7 @@ int main(int argc,char **argv) {
     log_message("F/A-18 Interceptor native Amiga " NATIVE_AMIGA_LABEL "; " NATIVE_AMIGA_CPU ", no FPU required; SDL/CPU emulation: none\n");
 #ifdef FA18_AMIGA_AGA060
     if(!(SysBase->AttnFlags&AFF_68060)) {
-#elif defined(FA18_AMIGA_AGA040)
+#elif defined(FA18_AMIGA_AGA040) || defined(FA18_AMIGA_RTG040)
     if(!(SysBase->AttnFlags&AFF_68040)) {
 #else
     if(!(SysBase->AttnFlags&AFF_68020)) {

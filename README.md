@@ -53,6 +53,7 @@ downloads pinned CyberGraphX SDK headers into ignored build storage:
 
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040
 python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
@@ -99,9 +100,14 @@ profile resizes the host RTG window to its screen and disables filtering and
 scaling. These files contain local absolute paths; regenerate them after
 relocating the checkout.
 
+The optional `--cpu 68040` RTG build adds `FA18-RTG-040-0.9.0`,
+`StartRTG040` and `StartDemoRTG040` to the same directory. Its CPU-specific
+code generation and bounded speed optimizations are documented with measured
+results in [Amiga performance](docs/amiga-performance.md).
+
 The fixed game allocation is about 1.3 MiB Fast RAM, plus the executable,
 assets, C runtime and OS. There are no Amiga presentation snapshots. The
-fog canvas reserves about 0.48 MiB Fast RAM at startup for the exact 320x200
+fog canvas reserves about 0.51 MiB Fast RAM at startup for the exact 320x200
 indexed buffers and renderer scratch; desktop RGB conversion and maximum-width
 storage are omitted. One indexed page/material owner reserves another 0.25 MiB
 for the live game. Available memory is

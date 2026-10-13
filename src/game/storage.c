@@ -3,9 +3,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 static NativeStorage *active;
+/* The Amiga scalar inline path shares this binding; it owns no extra memory. */
+uint8_t *native_storage_source;
 static int indexed;
 void native_storage_bind(NativeStorage *storage) {
-    active=storage;native_chunky_storage_bind(storage);indexed=native_chunky_current()!=NULL;
+    active=storage;native_storage_source=storage?storage->source:NULL;
+    native_chunky_storage_bind(storage);indexed=native_chunky_current()!=NULL;
 }
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
     uint32_t offset=address;
@@ -29,6 +32,7 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes) {
     }
     return native_storage_span(active,address,bytes);
 }
+#if !defined(FA18_AMIGA) || !defined(__VBCC__) || !defined(__M68K__)
 static inline uint8_t *scalar(uint32_t address,unsigned bytes) {
     if(active && address>=0xc00000u && address<=0xc80000u-bytes)
         return active->source+(address-0xc00000u);
@@ -46,3 +50,4 @@ void native_data_write32(uint32_t a,uint32_t v) {
     uint8_t *p=scalar(a,4);
     p[0]=(uint8_t)(v>>24);p[1]=(uint8_t)(v>>16);p[2]=(uint8_t)(v>>8);p[3]=(uint8_t)v;
 }
+#endif

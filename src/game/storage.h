@@ -9,10 +9,37 @@ void native_storage_bind(NativeStorage *storage);
 /* Explicit owner for retained host views; unaffected by later global binds. */
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes);
 uint8_t *native_storage_range(uint32_t address,size_t bytes);
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+/* Native 68k is already big endian. Resolve known source addresses in the
+ * caller and use the CPU's word/long accesses, including unaligned 020+ data.
+ * Inline assembly avoids C alignment/type-alias assumptions about byte storage.
+ * Low buffers and invalid addresses still use the checked component owner. */
+extern uint8_t *native_storage_source;
+static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
+    if(native_storage_source && address>=0xc00000u && address<=0xc80000u-bytes)
+        return native_storage_source+(address-0xc00000u);
+    return native_storage_range(address,bytes);
+}
+__regsused("d0") static uint16_t native_storage_load16(__reg("a0") const uint8_t *p) =
+    "\tmove.w\t(a0),d0";
+__regsused("d0") static uint32_t native_storage_load32(__reg("a0") const uint8_t *p) =
+    "\tmove.l\t(a0),d0";
+__regsused("") static void native_storage_store16(__reg("a0") uint8_t *p,__reg("d0") uint16_t v) =
+    "\tmove.w\td0,(a0)";
+__regsused("") static void native_storage_store32(__reg("a0") uint8_t *p,__reg("d0") uint32_t v) =
+    "\tmove.l\td0,(a0)";
+static inline uint8_t native_data_read8(uint32_t a) {return *native_data_scalar(a,1);}
+static inline uint16_t native_data_read16(uint32_t a) {return native_storage_load16(native_data_scalar(a,2));}
+static inline uint32_t native_data_read32(uint32_t a) {return native_storage_load32(native_data_scalar(a,4));}
+static inline void native_data_write8(uint32_t a,uint8_t v) {*native_data_scalar(a,1)=v;}
+static inline void native_data_write16(uint32_t a,uint16_t v) {native_storage_store16(native_data_scalar(a,2),v);}
+static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_store32(native_data_scalar(a,4),v);}
+#else
 uint8_t native_data_read8(uint32_t address);
 uint16_t native_data_read16(uint32_t address);
 uint32_t native_data_read32(uint32_t address);
 void native_data_write8(uint32_t address,uint8_t value);
 void native_data_write16(uint32_t address,uint16_t value);
 void native_data_write32(uint32_t address,uint32_t value);
+#endif
 #endif

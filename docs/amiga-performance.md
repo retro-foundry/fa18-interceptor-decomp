@@ -1,0 +1,122 @@
+# RTG performance checks
+
+The 68040 RTG build is `FA18-RTG-040-0.9.0`, launched with `StartRTG040`
+or `StartDemoRTG040`. Build it with `python scripts/build_amiga_rtg.py --cpu 68040`.
+It lives beside the existing 68020+ RTG and AGA executables. It requires no FPU.
+Both RTG targets now use vbcc `-O3 -speed -inline-depth=3 -inline-size=8
+-unroll-size=0`, with the appropriate `-cpu`. Small access wrappers can inline;
+large dispatch routines and loops stay compact. AGA retains its existing `-O2`.
+Compiler flags and executable hashes are recorded in the ignored object
+directory's `build-report.json`.
+
+The initial `-O3` experiment allowed larger inline routines. It expanded the
+large flight dispatchers and took minutes to compile them. The selected small
+inline threshold avoids this expansion. `-O2 -speed` was also measured on the
+same final code and CPU target; the selected flags reduced full-step cost by
+about 16% without fog and 18% with fog. No fast-math or FPU flags are enabled.
+The installed toolchain's `-O4` whole-program trial failed to link its C startup
+(`undefined _main`), including a trial with explicit startup-root annotations.
+Its failure log and input identity are retained in local diagnostic storage.
+That executable is not part of the distribution; the selected `-O3` build
+passes the runtime comparisons below.
+
+## Exact hot-path changes
+
+The native Amiga storage accessor uses 68k word/long loads and stores instead
+of assembling big-endian words from bytes. Inline assembly preserves odd-address
+020+ accesses without introducing C alignment or type-alias assumptions.
+Source-range checks and indexed screen-component guards remain active.
+The portable desktop/browser accessors retain their existing byte implementation.
+
+The background half-plane is tested once per span boundary rather than with
+64-bit arithmetic at every pixel. Polygon edges retain the directed original
+endpoint and carry exact quotient/remainder values between rows. Lines retain
+their clipped starting phase and carry the same rounding remainder between
+pixels. This removes repeated software 64-bit divisions without changing
+coverage, clipping, colours or collapsed faces. The edge cache adds 30,640
+startup-owned Fast bytes; it introduces no frame allocations or frontend copies.
+
+The simulation adapter reduces its fraction exactly and computes its native
+32-bit limit once. Physics still runs at the selected 50/60 Hz rate, with the
+same calibrated travel and countdowns. See [timing](amiga-timing.md).
+Fog distance conversion and square root use exact 32-bit arithmetic when their
+inputs fit. Camera-ray formulas cancel common factors before dividing; the
+normal viewport rays therefore use native 32-bit division. Wide arithmetic is
+retained for outlying inputs. Tests compare 200 camera matrices/centres against
+the previous formulas, including centres outside the viewport and all supported
+width limits. These arithmetic changes preserve sky and fog colours exactly.
+
+## Controlled 68040 measurements
+
+WinUAE 6.0.3, JIT disabled (`cachesize=0`), `cpu_speed=max`, 8 MiB Fast and
+2 MiB Chip. The Workbench disk and emulator configuration were derived copies;
+the user's original disk and settings were unchanged.
+
+A deterministic benchmark runs 1,200 service steps at 60 Hz: 1,000 PAL services
+and 752 active flight steps after the demo startup. It measures the actual live
+indexed renderer without display waits or wall-clock audio variation.
+
+| Mean complete flight step | Previous build | Optimized 040, `-O2 -speed` | Optimized 040, selected flags |
+| --- | ---: | ---: | ---: |
+| Fog off | 42.36 ms | 24.04 ms | 20.36 ms |
+| Fog on | 136.33 ms | 110.49 ms | 90.60 ms |
+
+The selected build is about 2.1 times faster without fog and 1.5 times faster
+with fog in this test. These are individual bounded runs; host scheduling adds
+variation (the optimized full-step fog mean ranged from about 88 to 91 ms
+during this batch). With seven of eight world rasters suppressed by the
+benchmark, mean intermediate-step cost falls from 10.74 to 7.44 ms; suppression
+is an explicit benchmark parameter, not a new gameplay setting.
+
+The actual RTG window/Paula demo retains all 1,200 service steps and 752 flight
+steps. Its fog-off run completes 1,000 PAL ticks in about 20.05 seconds, and
+world draws increase from 95 to 407 in the paired run. Display deadlines and
+HUD transfers are counted separately from full world draws. The fog-on run
+takes about 22.92 seconds for the same simulation interval, so it still falls
+behind real time under this interpreter setup. RTG transfer itself averages
+about 0.25 ms; fog evaluation and game/scene work dominate.
+
+These measurements do not qualify a physical board or establish sustained
+60 full world images per second. Even the unfogged full-step mean exceeds the
+16.67 ms budget in this emulator; catch-up is still needed. The interpreter's
+`max` CPU setting is not a calibrated 68040 clock. Physical hardware throughput
+requires a board measurement. The game retains its 60 Hz RTG simulation,
+no interpolation, 320x200 indexed output and original drawing detail.
+
+## Reproducing the bounded check
+
+Build the optional benchmark alongside the game:
+
+```console
+python scripts/build_amiga_rtg.py --cpu 68040 --benchmark
+```
+
+On the Amiga, with the standard `FA18:` directory mount:
+
+```text
+Stack 262144
+FA18:FA18-RTG-040-Bench-0.9.0 FA18:fa18.adf FA18:saves 1
+```
+
+The saved Graphics Options choice selects fog. The final argument `1` draws
+every world frame; `8` exercises deterministic catch-up. The check prints total
+core time, full-draw and intermediate-step means, the longest step, complete
+game-RAM and indexed-page hashes, and allocation/screen-plane guard counts.
+It excludes RTG transfer and hardware audio; use the actual game's `--profile
+--demo --frames 1000` for the end-to-end path.
+
+## Correctness checks
+
+All four deterministic schedules (fog off/on, draw interval 1/8) retain the
+previous complete game-RAM and indexed-page hashes. The Amiga scalar-access
+check passes 4,096 mixed-width/odd-address/end-of-bank/rebinding cases.
+Host checks compare 524 full RAM and indexed-page samples per fog mode over
+4,000 demo ticks. A differential raster check also compares 2,500 clipped or
+offscreen lines and 1,000 directed/near-clipped polygons with the previous
+renderer, including fractional terrain coverage.
+
+The existing actual-demo timing/cockpit check passes at 50/60 Hz, with fog
+off/on and full/catch-up rendering. Signed time scaling also matches the
+unreduced fraction for 200,000 increments including signed 32-bit extremes.
+These checks qualify these optimizations against the existing native port;
+they are not a new whole-game original-execution parity claim.
