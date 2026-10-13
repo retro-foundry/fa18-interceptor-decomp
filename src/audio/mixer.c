@@ -174,5 +174,40 @@ void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsi
     render_or_advance(audio,stereo,frames,rate);
 }
 void native_audio_advance(NativeAudio *audio,unsigned frames,unsigned rate) {
-    render_or_advance(audio,NULL,frames,rate);
+    if(!rate) {fputs("native sample rate must be nonzero\n",stderr);abort();}
+    for(unsigned c=0;c<4;++c) if(audio->pending&(1u<<c)) service(audio,c,audio->sample_frames);
+    audio->pending=0;
+    /* Paula renders the waveform. Skip whole output intervals that cannot
+     * request another buffer, rather than emulating 48000 PCM intervals/sec.
+     * Retain the old period until the next byte, then latch the published
+     * period. A handoff interval uses the original channel order and service
+     * path, including multiple handoffs within that interval. */
+    while(frames) {
+        unsigned skip=frames;
+        for(unsigned c=0;c<4;++c) if(audio->streams[c].playing) {
+            const uint64_t first=(uint64_t)(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
+            const unsigned period=(uint16_t)audio->channels[c].period;
+            const uint64_t duration=(uint64_t)(period?period:65536u)*rate;
+            const uint64_t until=first-audio->streams[c].phase+
+                (audio->streams[c].current.bytes-audio->streams[c].cursor-1)*duration;
+            const uint64_t safe=(until-1)/3546895u;
+            if(safe<skip) skip=(unsigned)safe;
+        }
+        if(!skip) {render_or_advance(audio,NULL,1,rate);--frames;continue;}
+        const uint64_t elapsed=(uint64_t)skip*3546895u;
+        for(unsigned c=0;c<4;++c) if(audio->streams[c].playing) {
+            const uint64_t first=(uint64_t)(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
+            const uint64_t until=first-audio->streams[c].phase;
+            if(elapsed<until) audio->streams[c].phase+=elapsed;
+            else {
+                const unsigned period=(uint16_t)audio->channels[c].period;
+                const uint64_t duration=(uint64_t)(period?period:65536u)*rate;
+                const uint64_t rest=elapsed-until;
+                audio->streams[c].cursor+=1+(unsigned)(rest/duration);
+                audio->streams[c].phase=rest%duration;
+                audio->streams[c].period=(uint16_t)period;
+            }
+        }
+        audio->sample_frames+=skip;frames-=skip;
+    }
 }

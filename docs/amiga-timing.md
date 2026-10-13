@@ -43,3 +43,18 @@ screen flips and repeated fog changes, with stable Chip RAM after three
 screen open/close cycles. All RTG, AGA/040 and AGA/060 executables rebuilt.
 These checks prove timing/state consistency and emulator execution, not
 physical accelerator frame-rate performance.
+# Hardware audio scheduling cost
+
+Hardware Paula playback now advances the source byte clock in batches between
+buffer handoffs. It no longer runs the PCM interval loop at 48 kHz. Handoff
+intervals retain the PCM implementation's channel order and exact timestamps;
+period changes still latch at the next source byte. Desktop PCM is unchanged.
+
+`native_audio_advance_test.c` compares 8,000 title/demo blocks at 44.1/48 kHz,
+including zero-length, one-frame and 4,096-frame blocks. All 3,288 requests,
+stream cursors/phases, output levels and original voice RAM match PCM execution.
+An isolated PAL WinUAE 68040 test with JIT disabled and 8 MiB Fast RAM retains
+the same 300-tick game RAM, bitmap and 30 Paula submissions. RTG mean game
+service cost fell from 3,214 to 1,835 microseconds per display deadline in that
+paired run. This is emulator evidence; physical board throughput is unqualified.
+
