@@ -5,6 +5,7 @@
 #include <string.h>
 
 static NativeAudio *active_audio;
+#ifndef FA18_AMIGA
 int native_pcm_filter_begin(NativePcmFilter *filter,unsigned rate) {
     /* Original rc_calculate_a0, double M_PI and SoftFloat tangent/rounding:
      * 6200/20000 Hz fixed poles, followed by the three 7000 Hz LED poles.
@@ -37,6 +38,7 @@ void native_pcm_filter_process(NativePcmFilter *filter,int16_t *stereo,unsigned 
         stereo[2*frame+channel]=(int16_t)output;
     }
 }
+#endif
 void native_audio_bind(NativeAudio *audio) { active_audio=audio; }
 void native_audio_request_channel(int channel) {
     if(channel<0 || channel>=4 || !active_audio) {
@@ -59,7 +61,7 @@ void native_audio_request_channel(int channel) {
     active_audio->pending |= 1u << channel;
 }
 
-static void service(NativeAudio *audio,unsigned channel,uint64_t output_frame) {
+static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
     const gaddr voice=audio->observe?rd_u32(rd_u32(rd_u32(VOICE_TABLE+4*channel)+4)):0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
@@ -115,6 +117,7 @@ void native_audio_tick(NativeAudio *audio) {
     ++audio->ticks;
 }
 
+#ifndef FA18_AMIGA
 static void render_or_advance(NativeAudio *audio,int16_t *stereo,unsigned frames,unsigned rate) {
     if(!rate) { fputs("native sample rate must be nonzero\n",stderr);abort(); }
     for(unsigned c=0;c<4;++c) if(audio->pending & (1u<<c)) service(audio,c,audio->sample_frames);
@@ -173,8 +176,9 @@ void native_audio_render(NativeAudio *audio,int16_t *stereo,unsigned frames,unsi
     if(!stereo) {fputs("native PCM output is missing\n",stderr);abort();}
     render_or_advance(audio,stereo,frames,rate);
 }
+#endif
 void native_audio_advance(NativeAudio *audio,unsigned frames,unsigned rate) {
-    if(!rate) {fputs("native sample rate must be nonzero\n",stderr);abort();}
+    if(!rate || rate>65535u) {fputs("native hardware byte clock requires rate 1..65535\n",stderr);abort();}
     for(unsigned c=0;c<4;++c) if(audio->pending&(1u<<c)) service(audio,c,audio->sample_frames);
     audio->pending=0;
     /* Paula renders the waveform. Skip whole output intervals that cannot
@@ -183,27 +187,55 @@ void native_audio_advance(NativeAudio *audio,unsigned frames,unsigned rate) {
      * period. A handoff interval uses the original channel order and service
      * path, including multiple handoffs within that interval. */
     while(frames) {
-        unsigned skip=frames;
+        unsigned skip=frames>960u?960u:frames;
+        const uint32_t horizon=skip*3546895u;
         for(unsigned c=0;c<4;++c) if(audio->streams[c].playing) {
-            const uint64_t first=(uint64_t)(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
+            const uint32_t first=(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
             const unsigned period=(uint16_t)audio->channels[c].period;
-            const uint64_t duration=(uint64_t)(period?period:65536u)*rate;
-            const uint64_t until=first-audio->streams[c].phase+
-                (audio->streams[c].current.bytes-audio->streams[c].cursor-1)*duration;
-            const uint64_t safe=(until-1)/3546895u;
-            if(safe<skip) skip=(unsigned)safe;
+            const uint32_t duration=(period?period:65536u)*rate;
+            uint32_t until=first-(uint32_t)audio->streams[c].phase;
+            const uint32_t bytes=audio->streams[c].current.bytes-audio->streams[c].cursor-1;
+            if(until>horizon || bytes>(horizon-until)/duration) continue;
+            until+=bytes*duration;
+            const unsigned safe=(until-1)/3546895u;
+            if(safe<skip) skip=safe;
         }
-        if(!skip) {render_or_advance(audio,NULL,1,rate);--frames;continue;}
-        const uint64_t elapsed=(uint64_t)skip*3546895u;
+        if(!skip) {
+#if !defined(FA18_AMIGA) && !defined(FA18_HARDWARE_AUDIO_TEST)
+            render_or_advance(audio,NULL,1,rate);
+#else
+            for(unsigned c=0;c<4;++c) {
+                if(!audio->streams[c].playing) continue;
+                uint32_t remaining=3546895u;
+                while(remaining && audio->streams[c].playing) {
+                    const uint32_t duration=(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
+                    uint32_t amount=duration-audio->streams[c].phase;
+                    if(amount>remaining) amount=remaining;
+                    remaining-=amount;audio->streams[c].phase+=amount;
+                    if(audio->streams[c].phase<duration) continue;
+                    audio->streams[c].phase=0;
+                    if(++audio->streams[c].cursor==audio->streams[c].current.bytes) {
+                        audio->streams[c].current=audio->streams[c].next;audio->streams[c].cursor=0;
+                        service(audio,c,audio->sample_frames+1);
+                    }
+                    audio->streams[c].period=(uint16_t)audio->channels[c].period;
+                }
+                if(!audio->streams[c].playing) audio->streams[c].phase+=remaining;
+            }
+            ++audio->sample_frames;
+#endif
+            --frames;continue;
+        }
+        const uint32_t elapsed=skip*3546895u;
         for(unsigned c=0;c<4;++c) if(audio->streams[c].playing) {
-            const uint64_t first=(uint64_t)(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
-            const uint64_t until=first-audio->streams[c].phase;
+            const uint32_t first=(audio->streams[c].period?audio->streams[c].period:65536u)*rate;
+            const uint32_t until=first-(uint32_t)audio->streams[c].phase;
             if(elapsed<until) audio->streams[c].phase+=elapsed;
             else {
                 const unsigned period=(uint16_t)audio->channels[c].period;
-                const uint64_t duration=(uint64_t)(period?period:65536u)*rate;
-                const uint64_t rest=elapsed-until;
-                audio->streams[c].cursor+=1+(unsigned)(rest/duration);
+                const uint32_t duration=(period?period:65536u)*rate;
+                const uint32_t rest=elapsed-until;
+                audio->streams[c].cursor+=1+rest/duration;
                 audio->streams[c].phase=rest%duration;
                 audio->streams[c].period=(uint16_t)period;
             }

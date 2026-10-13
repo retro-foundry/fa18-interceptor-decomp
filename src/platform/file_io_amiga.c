@@ -46,7 +46,7 @@ int native_file_close(intptr_t file) {return Close((BPTR)file)!=0;}
 int32_t native_file_transfer(intptr_t file,void *bytes,int32_t length,int writing) {
     return writing?Write((BPTR)file,bytes,length):Read((BPTR)file,bytes,length);
 }
-int64_t native_file_seek(intptr_t file,int32_t offset,int32_t mode) {
+NativeFileOffset native_file_seek(intptr_t file,int32_t offset,int32_t mode) {
     if(Seek((BPTR)file,offset,mode==-1?OFFSET_BEGINNING:mode?OFFSET_END:OFFSET_CURRENT)<0) return -1;
     return Seek((BPTR)file,0,OFFSET_CURRENT);
 }

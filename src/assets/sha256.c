@@ -32,8 +32,12 @@ void amiga_sha256_hex(const void *data,size_t size,char hex[65]) {
     const uint8_t *p=data; size_t left=size;
     while (left>=64) { compress(h,p);p+=64;left-=64; }
     uint8_t tail[128]={0}; if (left) memcpy(tail,p,left); tail[left]=0x80;
-    size_t padded=left<56?64:128; uint64_t bits=(uint64_t)size*8;
-    for (unsigned i=0;i<8;++i) tail[padded-1-i]=(uint8_t)(bits>>(8*i));
+    size_t padded=left<56?64:128;
+    const uint32_t low=(uint32_t)size<<3,high=(uint32_t)(size>>29);
+    for(unsigned i=0;i<4;++i) {
+        tail[padded-1-i]=(uint8_t)(low>>(8*i));
+        tail[padded-5-i]=(uint8_t)(high>>(8*i));
+    }
     compress(h,tail); if (padded==128) compress(h,tail+64);
     static const char digits[]="0123456789abcdef";
     for (unsigned i=0;i<32;++i) { uint8_t v=(uint8_t)(h[i/4]>>(24-8*(i%4)));hex[2*i]=digits[v>>4];hex[2*i+1]=digits[v&15]; }

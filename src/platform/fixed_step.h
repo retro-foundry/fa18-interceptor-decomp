@@ -5,23 +5,24 @@
 #ifndef FA18_FIXED_STEP_H
 #define FA18_FIXED_STEP_H
 #include <stdint.h>
+#include "platform/counter.h"
 
 typedef struct {
-    uint64_t frequency,last,remainder,pending,steps;
+    NativeCounter frequency,last,remainder,pending,steps;
     unsigned pal_phase,rate;
 } FA18FixedStep;
 
-static void fa18_fixed_step_init_rate(FA18FixedStep *s,uint64_t now,uint64_t frequency,unsigned rate) {
+static void fa18_fixed_step_init_rate(FA18FixedStep *s,NativeCounter now,NativeCounter frequency,unsigned rate) {
     *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;s->rate=rate;
 }
-static void fa18_fixed_step_init(FA18FixedStep *s,uint64_t now,uint64_t frequency) {
+static void fa18_fixed_step_init(FA18FixedStep *s,NativeCounter now,NativeCounter frequency) {
     fa18_fixed_step_init_rate(s,now,frequency,60);
 }
-static void fa18_fixed_step_advance(FA18FixedStep *s,uint64_t now) {
-    const uint64_t elapsed=now-s->last;
+static void fa18_fixed_step_advance(FA18FixedStep *s,NativeCounter now) {
+    const NativeCounter elapsed=now-s->last;
     s->last=now;
     s->pending+=(elapsed/s->frequency)*s->rate;
-    const uint64_t fraction=(elapsed%s->frequency)*s->rate+s->remainder;
+    const NativeCounter fraction=(elapsed%s->frequency)*s->rate+s->remainder;
     s->pending+=fraction/s->frequency;
     s->remainder=fraction%s->frequency;
 }

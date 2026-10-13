@@ -3,6 +3,7 @@
  * handle tour/name; C0FBE0 queues the main menu. C32CEE is reused directly.
  * Executable hunks supply only original tables, fonts, strings and BSS. */
 #include "game/frontend.h"
+#include "platform/counter.h"
 #include "game/memory.h"
 #include "game/main_loop_control_messages.h"
 #include "menu/menu_setup.h"
@@ -467,7 +468,7 @@ void native_frontend_update(NativeFrontend *game) {
 void native_frontend_tick(NativeFrontend *game) {
     if(native_frontend_pal_tick(game)) native_frontend_update(game);
 }
-void native_frontend_step(NativeFrontend *game,int pal_due,uint64_t microseconds) {
+void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds) {
     game->simulation_us=microseconds;
     native_storage_bind(&game->storage);
     const int ready=!pal_due || native_frontend_pal_tick(game);

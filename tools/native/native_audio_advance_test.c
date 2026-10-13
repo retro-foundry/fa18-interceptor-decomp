@@ -10,6 +10,10 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#ifdef FA18_TEST_CLOCK32
+void native_audio_advance_clock32(NativeAudio *,unsigned,unsigned);
+#define native_audio_advance native_audio_advance_clock32
+#endif
 
 typedef struct {NativeAudioEvent events[256];unsigned count;} Events;
 static void record(void *context,const NativeAudioEvent *event) {

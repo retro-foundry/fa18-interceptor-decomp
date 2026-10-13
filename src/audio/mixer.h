@@ -1,6 +1,7 @@
 #ifndef FA18_NATIVE_AUDIO_H
 #define FA18_NATIVE_AUDIO_H
 #include "audio/sound.h"
+#include "platform/counter.h"
 
 /* C500D8 supplies an address/length at a buffer request. Resolve that identity
  * once into an owned host span; PCM byte playback does not use game addresses. */
@@ -10,7 +11,7 @@ enum NativeAudioEventKind { NATIVE_AUDIO_REQUEST, NATIVE_AUDIO_STOP };
 typedef struct {
     enum NativeAudioEventKind kind;
     unsigned channel,tick;
-    uint64_t output_frame;
+    NativeCounter output_frame;
     gaddr voice;
     VoiceSample sample;
     NativePcmBuffer buffer;
@@ -35,7 +36,7 @@ typedef struct {
     struct {
         NativePcmBuffer current, next;
         uint32_t cursor;
-        uint64_t phase;
+        NativeCounter phase;
         uint16_t period;
         int playing;
     } streams[4];

@@ -31,7 +31,7 @@ typedef struct {
      * profile for this context's lifetime. These ignore writable overlays. */
     const char *const *read_only_prefixes; size_t read_only_prefix_count;
     int exited; int32_t exit_code;
-    uint32_t last_alert; uint64_t alert_count;
+    uint32_t last_alert,alert_count;
     uint32_t input_handlers[16]; size_t input_handler_count;
     uint8_t keyboard_matrix[16],gameport_type[2],gameport_trigger[2][8];
     /* Packed InputEvents, separated by gameport unit. Host transition time is
@@ -39,7 +39,7 @@ typedef struct {
     uint8_t gameport_events[2][128][22],gameport_buttons[2];
     unsigned gameport_head[2],gameport_tail[2];
     uint8_t sprite_allocated;
-    struct { uint32_t request; uint64_t deadline; unsigned device; } pending[64];
+    struct { uint32_t request,deadline; unsigned device; } pending[64];
     size_t pending_count;
     uint32_t synchronous_request;
     unsigned wait_kind; uint32_t wait_value;

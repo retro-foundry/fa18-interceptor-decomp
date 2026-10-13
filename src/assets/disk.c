@@ -50,7 +50,7 @@ int amiga_ofs_open(AmigaOfs *disk, const char *path) {
     if (!file) return 0;
     long size;
     if (fseek(file,0,SEEK_END) || (size=ftell(file))<2*BLOCK || size%BLOCK ||
-        (uint64_t)size/BLOCK>UINT32_MAX || fseek(file,0,SEEK_SET)) { fclose(file); return 0; }
+        (size_t)size/BLOCK>UINT32_MAX || fseek(file,0,SEEK_SET)) { fclose(file); return 0; }
     disk->image = size > 0 ? malloc((size_t)size) : NULL;
     if (!disk->image || fread(disk->image, 1, (size_t)size, file) != (size_t)size) {
         fclose(file);

@@ -25,8 +25,8 @@ int amiga_host_init(AmigaHostCompat *c,const AmigaGuestMemory *m,const AmigaOfs 
         while (start<end) {
             uint32_t next=end,after=start;
             for (size_t i=0;i<count;++i) {
-                uint64_t re=(uint64_t)reserved[i].base+reserved[i].size;
-                if (re>0x1000000) return 0;
+                if(reserved[i].base>0x1000000u || reserved[i].size>0x1000000u-reserved[i].base) return 0;
+                const uint32_t re=reserved[i].base+reserved[i].size;
                 uint32_t low=reserved[i].base&~7u;
                 if (!reserved[i].size) continue;
                 if (low<=start && re>start) { if (re>after) after=aligned((uint32_t)re); }
@@ -262,13 +262,14 @@ int32_t amiga_host_write(AmigaHostCompat *c,uint32_t h,const void *buffer,int32_
 int32_t amiga_host_seek(AmigaHostCompat *c,uint32_t h,int32_t position,int32_t mode) {
     AmigaHostFile *f=file_handle(c,h); if (!f || mode<-1 || mode>1) { c->error=219; return -1; }
     if(f->preallocated && f->os_file!=-1) {
-        int64_t old=native_file_seek(f->os_file,0,0);
+        NativeFileOffset old=native_file_seek(f->os_file,0,0);
         if(old<0 || old>INT32_MAX || native_file_seek(f->os_file,position,mode)<0) {c->error=219;return -1;}
         return (int32_t)old;
     }
     if (f->file) { long old=ftell(f->file); if (old<0 || fseek(f->file,position,mode==-1?SEEK_SET:mode?SEEK_END:SEEK_CUR)) { c->error=219; return -1; } return (int32_t)old; }
-    int64_t next=(mode==-1?0:mode?f->size:f->position)+(int64_t)position;
-    if (next<0 || (uint64_t)next>f->size) { c->error=219; return -1; }
+    const uint32_t base=mode==-1?0:mode?f->size:f->position;
+    if(position<0?0u-(uint32_t)position>base:(uint32_t)position>f->size-base) { c->error=219; return -1; }
+    const uint32_t next=base+(uint32_t)position;
     int32_t old=(int32_t)f->position; f->position=(size_t)next; return old;
 }
 uint32_t amiga_host_lock(AmigaHostCompat *c,const char *input) {

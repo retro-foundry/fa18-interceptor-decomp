@@ -6,10 +6,10 @@ int amiga_guest_memory_valid(const AmigaGuestMemory *memory) {
     if (!memory || !memory->banks || !memory->count) return 0;
     for (size_t i=0; i<memory->count; ++i) {
         const AmigaGuestBank *bank=&memory->banks[i];
-        uint64_t end=(uint64_t)bank->base+bank->size;
-        if (!bank->bytes || !bank->size || end>0x1000000u) return 0;
+        if(!bank->bytes || !bank->size || bank->base>0x1000000u || bank->size>0x1000000u-bank->base) return 0;
+        const uint32_t end=bank->base+bank->size;
         for (size_t j=0; j<i; ++j)
-            if (bank->base<(uint64_t)memory->banks[j].base+memory->banks[j].size &&
+            if (bank->base<memory->banks[j].base+memory->banks[j].size &&
                 memory->banks[j].base<end) return 0;
     }
     return 1;

@@ -66,7 +66,7 @@ int native_chunky_screen_range(uint32_t address,size_t bytes) {
     if(address>=active->end_components || (address<active->first_component && bytes<=active->first_component-address)) return 0;
     for(unsigned p=0;p<2;++p) for(unsigned c=0;c<4;++c) {
         const uint32_t base=active->components[p][c];
-        if((uint64_t)address+bytes>base && address<(uint64_t)base+40*200) {
+        if((address>=base || bytes>base-address) && (address<base || address-base<40*200)) {
             ++active->plane_accesses;return 1;
         }
     }

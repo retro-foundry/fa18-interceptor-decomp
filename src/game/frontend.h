@@ -1,6 +1,7 @@
 #ifndef FA18_NATIVE_FRONTEND_H
 #define FA18_NATIVE_FRONTEND_H
 #include "game/storage.h"
+#include "platform/counter.h"
 #include "menu/menu_start.h"
 #include "audio/mixer.h"
 #include "input/input_display_setup.h"
@@ -50,7 +51,7 @@ struct NativeFrontend {
     int flight_timer_pending;
     NativeFlightCadence flight_cadence;
     NativeSimulationTime simulation_time;
-    uint64_t simulation_us; /* Absolute fixed-service time, including menus. */
+    NativeCounter simulation_us; /* Absolute fixed-service time, including menus. */
     int simulation_draw;
     uint16_t flight_saved_tick;
     unsigned timer_yields;
@@ -97,7 +98,7 @@ int native_frontend_pal_tick(NativeFrontend *game);
 void native_frontend_update(NativeFrontend *game);
 /* Every selected 50/60 Hz step; original menu, viewport and audio owners
  * advance only when pal_due is set. */
-void native_frontend_step(NativeFrontend *game,int pal_due,uint64_t microseconds);
+void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds);
 void native_frontend_key(NativeFrontend *game,int key);
 void native_frontend_event(NativeFrontend *game,int key,int down);
 /* Raw Amiga events from recordings retain their original key identities. */

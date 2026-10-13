@@ -1,6 +1,7 @@
 #ifndef FA18_AMIGA_H
 #define FA18_AMIGA_H
 #include <stdint.h>
+#include "platform/counter.h"
 #include <stddef.h>
 #include "game/frontend.h"
 #ifdef FA18_AMIGA_AGA060
@@ -38,7 +39,7 @@ typedef struct {
 typedef struct {
     struct MsgPort *port;
     struct timerequest *request;
-    uint32_t frequency;
+    uint32_t frequency,us_per_tick_q12;
     int opened;
 } NativeAmigaClock;
 enum { NATIVE_AMIGA_AUDIO_RATE=48000,NATIVE_AMIGA_AUDIO_FRAMES=960 };
@@ -56,7 +57,7 @@ int native_amiga_video_events(NativeAmigaVideo *video,NativeFrontend *game);
 int native_amiga_video_present(NativeAmigaVideo *video,const uint8_t *indices,const uint32_t colours[256],int extended_palette);
 void native_amiga_video_close(NativeAmigaVideo *video);
 int native_amiga_clock_open(NativeAmigaClock *clock);
-uint64_t native_amiga_clock_now(void);
+NativeCounter native_amiga_clock_now(void);
 void native_amiga_clock_wait(NativeAmigaClock *clock,unsigned microseconds,uint32_t wake_signals);
 void native_amiga_clock_close(NativeAmigaClock *clock);
 int native_amiga_audio_open(NativeAmigaAudio *audio,char *error,size_t capacity);

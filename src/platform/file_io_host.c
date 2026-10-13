@@ -82,7 +82,7 @@ int32_t native_file_transfer(intptr_t file,void *bytes,int32_t length,int writin
     return done<0?-1:(int32_t)done;
 #endif
 }
-int64_t native_file_seek(intptr_t file,int32_t offset,int32_t mode) {
+NativeFileOffset native_file_seek(intptr_t file,int32_t offset,int32_t mode) {
 #ifdef _WIN32
     LARGE_INTEGER amount,result;amount.QuadPart=offset;
     return SetFilePointerEx((HANDLE)file,amount,&result,mode==-1?FILE_BEGIN:mode?FILE_END:FILE_CURRENT)?result.QuadPart:-1;

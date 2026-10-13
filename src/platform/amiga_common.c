@@ -1,5 +1,6 @@
 /* Shared Intuition input and cooperative timer.device pacing. */
 #include "platform/amiga.h"
+#include "platform/counter.h"
 #include "platform/amiga_os.h"
 #include <devices/inputevent.h>
 #include <devices/timer.h>
@@ -35,11 +36,13 @@ int native_amiga_clock_open(NativeAmigaClock *c) {
     c->request=(struct timerequest *)CreateIORequest(c->port,sizeof *c->request);
     if(!c->request || OpenDevice(TIMERNAME,UNIT_MICROHZ,(struct IORequest *)c->request,0)) return 0;
     c->opened=1;TimerBase=c->request->tr_node.io_Device;
-    struct EClockVal stamp;c->frequency=ReadEClock(&stamp);return c->frequency!=0;
+    struct EClockVal stamp;c->frequency=ReadEClock(&stamp);
+    if(c->frequency) c->us_per_tick_q12=(UINT32_C(1000000)<<12)/c->frequency;
+    return c->frequency!=0;
 }
-uint64_t native_amiga_clock_now(void) {
+NativeCounter native_amiga_clock_now(void) {
     struct EClockVal stamp;ReadEClock(&stamp);
-    return ((uint64_t)stamp.ev_hi<<32)|stamp.ev_lo;
+    return stamp.ev_lo;
 }
 void native_amiga_clock_wait(NativeAmigaClock *c,unsigned microseconds,uint32_t signals) {
     c->request->tr_node.io_Command=TR_ADDREQUEST;

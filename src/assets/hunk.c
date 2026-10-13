@@ -82,7 +82,7 @@ int amiga_hunks_parse(AmigaHunks *hunks, const uint8_t *file, size_t size) {
                 uint32_t target = next(&r);
                 if (r.bad || target >= count || n > (size - r.pos) / 4 ||
                     n > UINT32_MAX - current->reloc_count ||
-                    (uint64_t)current->reloc_count+n > SIZE_MAX/sizeof(AmigaHunkReloc))
+                    (size_t)(current->reloc_count+n) > SIZE_MAX/sizeof(AmigaHunkReloc))
                     return amiga_hunks_free(hunks), 0;
                 AmigaHunkReloc *grown = realloc(current->relocs,
                     (current->reloc_count + n) * sizeof *grown);

@@ -2,6 +2,7 @@
  * and ordinary Paula audio; original gameplay time remains independent of
  * PAL/NTSC/RTG display cadence. */
 #include "platform/amiga.h"
+#include "platform/counter.h"
 #include "platform/amiga_os.h"
 #include "platform/fixed_step.h"
 #include "platform/frame_pacer.h"
@@ -33,13 +34,13 @@ typedef struct {
     NativeAmigaVideo video;
     NativeAmigaClock clock;
     NativeAmigaAudio audio;
-    int16_t samples[NATIVE_AMIGA_AUDIO_FRAMES*2];
     FILE *log;
     int game_open,console,profile;
-    uint64_t tick_cost[3],max_tick_cost;
+    NativeCounter tick_cost[3],max_tick_cost;
     FA18FixedStep audio_step;
-    uint64_t audio_due,simulation_us;
+    NativeCounter audio_due,simulation_us;
     unsigned sound;
+    uint32_t simulation_seconds,simulation_fraction,simulation_period,simulation_remainder,simulation_phase;
 } AmigaApplication;
 static AmigaApplication app;
 static void log_message(const char *format,...) {
@@ -68,37 +69,39 @@ static int write_data(const char *path,const NativeFrontend *g) {
     return fclose(file)==0 && ok;
 }
 static int pal_tick(int sound) {
-    const uint64_t start=app.profile?native_amiga_clock_now():0;
+    const NativeCounter start=app.profile?native_amiga_clock_now():0;
     native_frontend_tick(app.game);
-    const uint64_t frontend=app.profile?native_amiga_clock_now():0;
+    const NativeCounter frontend=app.profile?native_amiga_clock_now():0;
     if(sound && !native_amiga_audio_update(&app.audio,&app.game->audio)) return 0;
-    const uint64_t output=app.profile?native_amiga_clock_now():0;
-    if(app.game->flight_cadence.enabled)
-        native_audio_advance(&app.game->audio,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
-    else native_audio_render(&app.game->audio,app.samples,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
+    const NativeCounter output=app.profile?native_amiga_clock_now():0;
+    native_audio_advance(&app.game->audio,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
     if(app.profile) {
-        const uint64_t end=native_amiga_clock_now();
+        const NativeCounter end=native_amiga_clock_now();
         app.tick_cost[0]+=frontend-start;app.tick_cost[1]+=output-frontend;app.tick_cost[2]+=end-output;
         if(end-start>app.max_tick_cost) app.max_tick_cost=end-start;
     }
     return !app.audio.failed && !amiga_runtime_memory_violations();
 }
-static uint64_t simulation_clock(void *context) {
-    (void)context;return app.simulation_us;
+static NativeTimeSample simulation_clock(void *context) {
+    (void)context;return (NativeTimeSample){app.simulation_seconds,app.simulation_fraction};
+}
+static uint32_t microseconds(uint32_t ticks) {
+    const uint32_t seconds=ticks/app.clock.frequency,remainder=ticks%app.clock.frequency;
+    return seconds*1000000u+((remainder*app.clock.us_per_tick_q12)>>12);
 }
 static void audio_service(void *context) {
     (void)context;
-    const uint64_t now=native_amiga_clock_now();
-    if(now<app.audio_due || app.audio.failed) return;
+    const NativeCounter now=native_amiga_clock_now();
+    if(!native_counter_reached(now,app.audio_due) || app.audio.failed) return;
     fa18_fixed_step_advance(&app.audio_step,now);
     /* The task keeps all music clock debt. Raster checkpoints normally service
      * one tick; a bounded batch also handles disk/debugger pauses cooperatively. */
     for(unsigned i=0;i<8 && app.audio_step.pending;++i) {
         (void)fa18_fixed_step_take(&app.audio_step);
-        const uint64_t start=app.profile?native_amiga_clock_now():0;
+        const NativeCounter start=app.profile?native_amiga_clock_now():0;
         native_audio_tick(&app.game->audio);
         if(app.sound && !native_amiga_audio_update(&app.audio,&app.game->audio)) return;
-        const uint64_t output=app.profile?native_amiga_clock_now():0;
+        const NativeCounter output=app.profile?native_amiga_clock_now():0;
         native_audio_advance(&app.game->audio,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
         if(app.profile) {
             app.tick_cost[1]+=output-start;
@@ -149,7 +152,6 @@ int main(int argc,char **argv) {
     char error[512];
     if(!native_frontend_open(app.game,adf,saves,error,sizeof error)) {log_message("%s\n",error);return 20;}
     app.game_open=1;
-    if(headless && !native_pcm_filter_begin(&app.game->audio.output_filter,NATIVE_AMIGA_AUDIO_RATE)) return 20;
     if(!headless) {
         app.canvas=AllocVec(sizeof *app.canvas,MEMF_FAST|MEMF_CLEAR);
         if(!app.canvas) {log_message("Cannot reserve 320x200 fog canvas in Fast RAM\n");return 20;}
@@ -180,14 +182,16 @@ int main(int argc,char **argv) {
             render_hz,app.video.service_hz,(unsigned long)sizeof *app.canvas);
     }
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
-    FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
+    FA18FixedStep step={0};FA18FramePacer images={0};NativeCounter started=0;
     unsigned presented=0,fog_images=0;int picture_fog=0;
     unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
-    uint64_t game_cost=0,transfer_cost=0;
+    NativeCounter game_cost=0,transfer_cost=0;
     if(!headless) {
         started=native_amiga_clock_now();fa18_fixed_step_init_rate(&step,started,app.clock.frequency,app.video.service_hz);
         fa18_frame_pacer_init(&images,started,app.clock.frequency);fa18_frame_pacer_rate(&images,render_hz);
         app.sound=sound;app.game->audio.external_service=1;
+        app.simulation_period=1000000u/app.video.service_hz;
+        app.simulation_remainder=1000000u%app.video.service_hz;
         fa18_fixed_step_init_rate(&app.audio_step,started,app.clock.frequency,50);
         app.audio_due=started+(app.clock.frequency+49)/50;
         native_clock_set_source(simulation_clock,NULL);
@@ -203,22 +207,26 @@ int main(int argc,char **argv) {
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;
         audio_service(NULL);
-        uint64_t now=native_amiga_clock_now();fa18_fixed_step_advance(&step,now);
+        NativeCounter now=native_amiga_clock_now();fa18_fixed_step_advance(&step,now);
         /* Retain service debt, but return to Intuition after a bounded catch-up
          * slice. An unbounded loop can monopolise the task after a debugger,
          * disk or RTG stall, making an otherwise static title unresponsive. */
-        const uint64_t game_start=native_amiga_clock_now();
+        const NativeCounter game_start=native_amiga_clock_now();
         for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service) {
             const int pal=fa18_fixed_step_take(&step);
-            app.simulation_us=step.steps*1000000/app.video.service_hz;
+            uint32_t delta=app.simulation_period;
+            app.simulation_phase+=app.simulation_remainder;
+            if(app.simulation_phase>=app.video.service_hz) {app.simulation_phase-=app.video.service_hz;++delta;}
+            app.simulation_us+=delta;app.simulation_fraction+=delta;
+            if(app.simulation_fraction>=1000000u) {app.simulation_fraction-=1000000u;++app.simulation_seconds;}
             /* Physics consumes every step. Only the newest due image writes
              * pixels; geometry/visibility results are retained during catch-up. */
-            app.game->simulation_draw=now>=images.deadline && (!step.pending || service==7);
+            app.game->simulation_draw=native_counter_reached(now,images.deadline) && (!step.pending || service==7);
             const unsigned worlds=app.chunky->worlds;
-            const uint64_t start=app.profile?native_amiga_clock_now():0;
+            const NativeCounter start=app.profile?native_amiga_clock_now():0;
             native_frontend_step(app.game,pal,app.simulation_us);
             if(app.profile) {
-                const uint64_t cost=native_amiga_clock_now()-start;
+                const NativeCounter cost=native_amiga_clock_now()-start;
                 app.tick_cost[0]+=cost;if(cost>app.max_tick_cost) app.max_tick_cost=cost;
             }
             if(app.chunky->worlds!=worlds) picture_fog=app.canvas->atmosphere.active!=0;
@@ -228,9 +236,9 @@ int main(int argc,char **argv) {
             }
         }
         now=native_amiga_clock_now();game_cost+=now-game_start;
-        if(now>=images.deadline) {
+        if(native_counter_reached(now,images.deadline)) {
             const NativeFrontend *picture=app.game;
-            const uint64_t transfer_start=native_amiga_clock_now();
+            const NativeCounter transfer_start=native_amiga_clock_now();
             if(!native_flight_enabled(app.game)) picture_fog=0;
             const unsigned page=picture->displayed_page;
             const int fog=picture_fog;
@@ -262,7 +270,9 @@ int main(int argc,char **argv) {
          * the input/service poll interval. A fixed 2 ms wait otherwise adds
          * avoidable missed images to a fog frame already near 16.7 ms. */
         now=native_amiga_clock_now();
-        const uint64_t due=images.deadline>now?(images.deadline-now)*1000000/app.clock.frequency:0;
+        const uint32_t remaining=native_counter_reached(now,images.deadline)?0:images.deadline-now;
+        const uint32_t due=remaining>=(app.clock.frequency+499u)/500u?2000u:
+            (remaining*app.clock.us_per_tick_q12)>>12;
         native_amiga_clock_wait(&app.clock,(unsigned)(due<2000?due:2000),signals);
     }
     result=0;
@@ -273,15 +283,15 @@ done:
     if(app.chunky) native_chunky_publish(app.game);
     amiga_runtime_memory_lock(0);
     if(!headless) {
-        const uint64_t elapsed=native_amiga_clock_now()-started;
-        const unsigned fps100=elapsed?(unsigned)((uint64_t)presented*app.clock.frequency*100/elapsed):0;
+        const NativeCounter elapsed=native_amiga_clock_now()-started;
+        const unsigned fps100=presented && elapsed/presented?(app.clock.frequency*100u)/(elapsed/presented):0;
         log_message("Presentation completed: %u deadlines, %u.%02u Hz; service steps %lu; game ticks %u; interpolation disabled\n",
             presented,fps100/100,fps100%100,(unsigned long)step.steps,app.game->ticks);
         log_message("Fog: %s; %u atmosphere images; indexed palette 256 entries\n",
             app.game->fog_enabled?"on":"off",fog_images);
         if(presented) log_message("Mean presentation cost: game services/scene/HUD %lu us, " NATIVE_AMIGA_LABEL " %lu us\n",
-            (unsigned long)(game_cost*1000000/app.clock.frequency/presented),
-            (unsigned long)(transfer_cost*1000000/app.clock.frequency/presented));
+            (unsigned long)(microseconds(game_cost/presented)),
+            (unsigned long)(microseconds(transfer_cost/presented)));
         log_message(NATIVE_AMIGA_LABEL ": direct indexed pages; %u world draws; renderer bitplane accesses %u; page owner %lu bytes\n",
             app.chunky->worlds,app.chunky->plane_accesses,(unsigned long)sizeof *app.chunky);
         log_message("Display work: %u pixel transfers, %u palette loads, %u bitmap publications; unchanged images retain the displayed bitmap\n",
@@ -289,10 +299,10 @@ done:
         log_message("Simulation: %u complete flight steps at %u Hz; music ticks %u at 50 Hz\n",
             app.game->simulation_time.steps,app.game->simulation_time.rate,app.game->audio.ticks);
         if(app.profile && app.game->ticks) log_message("Profile per PAL game tick: frontend %lu us, Paula controls %lu us, audio clock/requests %lu us; longest frontend step %lu us\n",
-            (unsigned long)(app.tick_cost[0]*1000000/app.clock.frequency/app.game->ticks),
-            (unsigned long)(app.tick_cost[1]*1000000/app.clock.frequency/app.game->ticks),
-            (unsigned long)(app.tick_cost[2]*1000000/app.clock.frequency/app.game->ticks),
-            (unsigned long)(app.max_tick_cost*1000000/app.clock.frequency));
+            (unsigned long)(microseconds(app.tick_cost[0]/app.game->ticks)),
+            (unsigned long)(microseconds(app.tick_cost[1]/app.game->ticks)),
+            (unsigned long)(microseconds(app.tick_cost[2]/app.game->ticks)),
+            (unsigned long)(microseconds(app.max_tick_cost)));
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

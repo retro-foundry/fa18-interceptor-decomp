@@ -8,9 +8,10 @@
 #ifndef FA18_FLIGHT_CADENCE_H
 #define FA18_FLIGHT_CADENCE_H
 #include <stdint.h>
+#include "platform/counter.h"
 
 typedef struct {
-    uint64_t deadline;
+    NativeCounter deadline;
     int enabled,active;
 } NativeFlightCadence;
 
@@ -19,11 +20,11 @@ typedef struct {
 static int native_flight_cadence_due(NativeFlightCadence *cadence,unsigned tick,int flight) {
     if(!cadence->enabled) return 1;
     if(!flight) { cadence->active=0;return 1; }
-    const uint64_t now=(uint64_t)tick*7408u;
+    const NativeCounter now=(NativeCounter)tick*7408u;
     if(!cadence->active) {
         cadence->active=1;cadence->deadline=now+51435u;return 1;
     }
-    if(now<cadence->deadline) return 0;
+    if(!native_counter_reached(now,cadence->deadline)) return 0;
     /* A scene pause/slow source owner must not bank a burst of flight work.
      * Keep fractional phase during ordinary PAL quantization (6/7 ticks). */
     if(now-cadence->deadline>=51435u) cadence->deadline=now;
