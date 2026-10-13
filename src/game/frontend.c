@@ -50,12 +50,25 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
             const uint8_t bits=rd_u8(glyph+row);
             for(int bit=0;bit<7;++bit)
                 if((bits&(0x80u>>bit)) && x+bit<320 && y+row<200)
-                    game->indices[(y+row)*320+x+bit]=colour;
+                {
+                    const unsigned at=(y+row)*320+x+bit;
+                    game->indices[at]=colour;
+                    if(game->chunky) {
+                        NativeChunky *o=game->chunky;const unsigned page=game->displayed_page;
+                        if(o->pages[page][at]!=colour) native_chunky_changed(o,page);
+                        o->pages[page][at]=o->materials[page][at]=colour;
+                    }
+                }
         }
     }
 }
 static void graphics_draw(NativeFrontend *game) {
     memset(game->indices,0,sizeof game->indices);
+    if(game->chunky) {
+        NativeChunky *o=game->chunky;const unsigned page=game->displayed_page;
+        memset(o->pages[page],0,NATIVE_CHUNKY_BYTES);memset(o->materials[page],0,NATIVE_CHUNKY_BYTES);
+        native_chunky_changed(o,page);
+    }
     graphics_text(game,16,27,"GRAPHICS OPTIONS",0x55bu);
     graphics_text(game,16,61,"1 ... FOG OFF",0x282u);
     graphics_text(game,16,78,"2 ... FOG ON",0x282u);

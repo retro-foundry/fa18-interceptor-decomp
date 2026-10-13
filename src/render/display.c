@@ -80,6 +80,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
     if(region->x>320 || region->width>320-region->x ||
        region->y>256 || region->height>256-region->y) abort();
     if(game->chunky) {
+        game->chunky->published_valid=0;
         for(unsigned y=region->y;y<region->y+region->height;++y)
             for(unsigned x=region->x;x<region->x+region->width;++x)
                 game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;

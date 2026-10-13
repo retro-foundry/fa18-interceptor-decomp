@@ -43,7 +43,7 @@ screen flips and repeated fog changes, with stable Chip RAM after three
 screen open/close cycles. All RTG, AGA/040 and AGA/060 executables rebuilt.
 These checks prove timing/state consistency and emulator execution, not
 physical accelerator frame-rate performance.
-# Hardware audio scheduling cost
+## Hardware audio scheduling cost
 
 Hardware Paula playback now advances the source byte clock in batches between
 buffer handoffs. It no longer runs the PCM interval loop at 48 kHz. Handoff
@@ -57,4 +57,22 @@ An isolated PAL WinUAE 68040 test with JIT disabled and 8 MiB Fast RAM retains
 the same 300-tick game RAM, bitmap and 30 Paula submissions. RTG mean game
 service cost fell from 3,214 to 1,835 microseconds per display deadline in that
 paired run. This is emulator evidence; physical board throughput is unqualified.
+
+## Changed-image presentation
+
+Indexed pages carry revisions at span, bitmap, clear and direct-world writes.
+Publication reuses an unchanged decoded image. Amiga display deadlines retain
+the existing bitmap when its page/revision and fog format are unchanged;
+palette changes still reach the screen independently. An AGA palette-only
+update performs neither C2P nor a screen flip. RTG remains a direct LUT8 transfer.
+The startup title and native graphics-menu text are also placed in these live
+pages, so they are visible without relying on a separate diagnostic bitmap.
+
+The log distinguishes display deadlines from actual pixel transfers and
+palette loads. A deadline count is not a count of distinct animated frames.
+Both 040 and 060 converters passed eight reference comparisons, 360 flips,
+palette-only updates, fog transitions and three stable Chip RAM close cycles.
+Host checks compare 11 menu images and 18 fogged world/HUD images; each menu
+tick also checks that a page cannot change without changing its revision.
+JIT-disabled PAL 040/060 demo runs retain the prior 300-tick RAM and bitmap.
 

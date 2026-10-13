@@ -113,6 +113,12 @@ int main(int argc,char **argv) {
         app.chunky=AllocVec(sizeof *app.chunky,MEMF_FAST|MEMF_CLEAR);
         if(!app.chunky) {log_message("Cannot reserve indexed page owner in Fast RAM\n");return 20;}
         native_chunky_attach(app.game,app.chunky,app.canvas,app.game);
+        /* The startup splash is already decoded into indices. It is not
+         * drawn into the live pages by a later game tick while title-held. */
+        const unsigned title_page=app.game->displayed_page;
+        amiga_runtime_copy(app.chunky->pages[title_page],app.game->indices,NATIVE_CHUNKY_BYTES);
+        amiga_runtime_copy(app.chunky->materials[title_page],app.game->indices,NATIVE_CHUNKY_BYTES);
+        native_chunky_changed(app.chunky,title_page);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_MICROHZ\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
@@ -131,6 +137,7 @@ int main(int argc,char **argv) {
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
     unsigned presented=0,fog_images=0;
+    unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
     uint64_t game_cost=0,transfer_cost=0;
     if(!headless) {
         started=native_amiga_clock_now();fa18_fixed_step_init_rate(&step,started,app.clock.frequency,app.video.service_hz);
@@ -158,8 +165,12 @@ int main(int argc,char **argv) {
         if(now>=images.deadline) {
             const NativeFrontend *picture=app.game;
             const uint64_t transfer_start=native_amiga_clock_now();
-            const uint8_t *indices=app.chunky->pages[picture->displayed_page];
             if(!native_flight_enabled(app.game)) app.canvas->atmosphere.active=0;
+            const unsigned page=picture->displayed_page;
+            const int fog=app.canvas->atmosphere.active!=0;
+            const uint32_t revision=app.chunky->revision[page];
+            const int changed=transferred_page!=page || transferred_revision!=revision || transferred_fog!=fog;
+            const uint8_t *indices=changed?app.chunky->pages[page]:NULL;
             uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
             if(!app.canvas->atmosphere.active) {
@@ -170,6 +181,7 @@ int main(int argc,char **argv) {
                 colours=original;
             }
             if(!native_amiga_video_present(&app.video,indices,colours,app.canvas->atmosphere.active)) {log_message("Amiga display transfer failed\n");goto done;}
+            transferred_page=page;transferred_revision=revision;transferred_fog=fog;
             transfer_cost+=native_amiga_clock_now()-transfer_start;
             fog_images+=app.canvas->atmosphere.active!=0;
             ++presented;
@@ -193,7 +205,7 @@ done:
     if(!headless) {
         const uint64_t elapsed=native_amiga_clock_now()-started;
         const unsigned fps100=elapsed?(unsigned)((uint64_t)presented*app.clock.frequency*100/elapsed):0;
-        log_message("Presentation completed: %u images, %u.%02u fps; service steps %lu; game ticks %u; interpolation disabled\n",
+        log_message("Presentation completed: %u deadlines, %u.%02u Hz; service steps %lu; game ticks %u; interpolation disabled\n",
             presented,fps100/100,fps100%100,(unsigned long)step.steps,app.game->ticks);
         log_message("Fog: %s; %u atmosphere images; indexed palette 256 entries\n",
             app.game->fog_enabled?"on":"off",fog_images);
@@ -202,6 +214,8 @@ done:
             (unsigned long)(transfer_cost*1000000/app.clock.frequency/presented));
         log_message(NATIVE_AMIGA_LABEL ": direct indexed pages; %u world draws; renderer bitplane accesses %u; page owner %lu bytes\n",
             app.chunky->worlds,app.chunky->plane_accesses,(unsigned long)sizeof *app.chunky);
+        log_message("Display work: %u pixel transfers, %u palette loads, %u bitmap publications; unchanged images retain the displayed bitmap\n",
+            app.video.transfers,app.video.palette_loads,app.chunky->publishes);
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

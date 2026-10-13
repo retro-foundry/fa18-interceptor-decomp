@@ -71,6 +71,14 @@ int main(void) {
                     pixel|=((bitmap->Planes[p][y*40+x/8]>>(7-(x&7)))&1)<<p;
                 if(pixel!=src[y*320+x]) {puts("AGA screen pixel mismatch");goto done;}
             }
+            const unsigned transfers=video.transfers,loads=video.palette_loads;
+            colours[1]^=0x010101u;
+            if(!native_amiga_video_present(&video,NULL,colours,fog) ||
+               !native_amiga_video_present(&video,NULL,colours,fog) ||
+               video.transfers!=transfers || video.palette_loads!=loads+1 ||
+               video.screen->RastPort.BitMap!=bitmap) {
+                puts("Palette-only update converted/flipped pixels or reloaded an unchanged palette");goto done;
+            }
         }
         native_amiga_video_close(&video);
         printf("AGA close cycle %u: Chip %lu bytes\n",cycle+1,(ULONG)AvailMem(MEMF_CHIP));fflush(stdout);

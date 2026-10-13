@@ -47,7 +47,10 @@ void blit_mask_between_planes(void) {
 uint32_t clear_page_plane_tops(void) {
     NativeChunky *chunky=native_chunky_current();
     if(chunky) {
-        for(unsigned page=0;page<2;++page) {memset(chunky->pages[page],0,320);memset(chunky->materials[page],0,320);}
+        for(unsigned page=0;page<2;++page) {
+            memset(chunky->pages[page],0,320);memset(chunky->materials[page],0,320);
+            native_chunky_changed(chunky,page);
+        }
         return 0;
     }
     const uint32_t pattern=0; /* C2F59A-C2F5AA, shared by all ten stores. */

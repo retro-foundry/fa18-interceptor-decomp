@@ -27,6 +27,7 @@ typedef struct {
     unsigned width,height,service_hz;
     uint32_t colours[256],packet[770];
     int palette_valid;
+    unsigned transfers,palette_loads;
     void *backend; /* Owned by the selected display implementation. */
 } NativeAmigaVideo;
 typedef struct {
@@ -46,6 +47,7 @@ typedef struct {
 } NativeAmigaAudio;
 int native_amiga_video_open(NativeAmigaVideo *video,char *error,size_t capacity);
 int native_amiga_video_events(NativeAmigaVideo *video,NativeFrontend *game);
+/* NULL indices changes only the palette, without a transfer or AGA flip. */
 int native_amiga_video_present(NativeAmigaVideo *video,const uint8_t *indices,const uint32_t colours[256],int extended_palette);
 void native_amiga_video_close(NativeAmigaVideo *video);
 int native_amiga_clock_open(NativeAmigaClock *clock);

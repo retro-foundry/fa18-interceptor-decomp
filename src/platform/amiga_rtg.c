@@ -54,11 +54,13 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
     if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
         memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
         if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
-        LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);
+        LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);++v->palette_loads;
     }
+    if(!indices) return 1;
     /* Original or fogged 320x200 rows, always transferred at 1:1. */
-    return WritePixelArray((APTR)indices,0,0,(UWORD)v->width,v->window->RPort,0,0,
+    const int ok=WritePixelArray((APTR)indices,0,0,(UWORD)v->width,v->window->RPort,0,0,
         (UWORD)v->width,(UWORD)v->height,RECTFMT_LUT8)==v->width*v->height;
+    if(ok) ++v->transfers;return ok;
 }
 void native_amiga_video_close(NativeAmigaVideo *v) {
     if(v->window) {CloseWindow(v->window);v->window=NULL;}

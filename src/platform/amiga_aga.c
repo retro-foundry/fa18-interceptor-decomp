@@ -34,6 +34,14 @@ static void finish_flip(AgaDisplay *a) {
         while(GetMsg(a->replies)) --a->pending;
     }
 }
+static int palette(NativeAmigaVideo *v,const uint32_t colours[256]) {
+    if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
+        memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
+        if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
+        LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);++v->palette_loads;
+    }
+    return 1;
+}
 int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
     GfxBase=(struct GfxBase *)OpenLibrary("graphics.library",39);
     IntuitionBase=(struct IntuitionBase *)OpenLibrary("intuition.library",39);
@@ -81,7 +89,9 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
     return 1;
 }
 int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256],int extended_palette) {
-    AgaDisplay *a=v->backend;finish_flip(a);
+    AgaDisplay *a=v->backend;
+    if(!indices) return palette(v,colours);
+    finish_flip(a);
     const unsigned back=a->front^1;
     uint8_t *planes=a->chip_pool+back*FRAME_BYTES;
     if(extended_palette) c2p1x1_8_c5_040(indices,planes);
@@ -91,13 +101,9 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
         native_amiga_c2p_original(indices,planes);
     }
     a->high_planes[back]=extended_palette;
-    if(!v->palette_valid || memcmp(colours,v->colours,sizeof v->colours)) {
-        memcpy(v->colours,colours,sizeof v->colours);v->palette_valid=1;
-        if(!native_aga_palette_packet(colours,0,256,v->packet,770)) return 0;
-        LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);
-    }
+    if(!palette(v,colours)) return 0;
     while(!ChangeScreenBuffer(v->screen,a->buffer[back])) WaitTOF();
-    a->pending=2;a->front=back;
+    a->pending=2;a->front=back;++v->transfers;
     return 1;
 }
 void native_amiga_video_close(NativeAmigaVideo *v) {

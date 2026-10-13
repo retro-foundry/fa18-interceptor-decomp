@@ -9,6 +9,12 @@
 #include <stdio.h>
 
 static NativeChunky *owners[5],*active;
+void native_chunky_changed(NativeChunky *o,unsigned page) {
+    if(page>1) abort();
+    ++o->revision[page];
+    /* Invalidate even if a 32-bit revision eventually wraps. */
+    if(o->published_page==page) o->published_valid=0;
+}
 NativeChunky *native_chunky_current(void) {return active;}
 void native_chunky_storage_bind(NativeStorage *storage) {
     active=NULL;
@@ -41,6 +47,7 @@ void native_chunky_copy(NativeChunky *to,const NativeChunky *from) {
     if(!to || !from) {fputs("Indexed presentation owner is missing\n",stderr);abort();}
     amiga_runtime_copy(to->pages,from->pages,sizeof to->pages);
     amiga_runtime_copy(to->materials,from->materials,sizeof to->materials);
+    native_chunky_changed(to,0);native_chunky_changed(to,1);
 }
 static int resolve(uint32_t address,unsigned *page,unsigned *component,unsigned *offset) {
     if(!active || address<active->first_component || address>=active->end_components) return 0;
@@ -65,15 +72,18 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
     if(active->semantic_only) return 1;
+    int changed=0;
     for(unsigned byte=0;byte<bytes && offset+byte<40*200;++byte) {
         const unsigned shift=8*(bytes-1-byte);
         const uint8_t mask=(uint8_t)(coverage>>shift),value=(uint8_t)(ink>>shift);
         unsigned at=(offset+byte)*8;
         for(unsigned bit=0;bit<8;++bit,++at) if(mask&(0x80u>>bit)) {
             const uint8_t colour=(uint8_t)((active->materials[page][at]&~component)|((value&(0x80u>>bit))?component:0));
+            changed|=active->pages[page][at]!=colour;
             active->materials[page][at]=colour;active->pages[page][at]=colour;++active->writes;
         }
     }
+    if(changed) native_chunky_changed(active,page);
     return 1;
 }
 int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits) {
@@ -91,16 +101,22 @@ int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits) {
 void native_chunky_clear(void) {
     if(!active) return;
     memset(active->pages,0,sizeof active->pages);memset(active->materials,0,sizeof active->materials);
+    native_chunky_changed(active,0);native_chunky_changed(active,1);
 }
 void native_chunky_publish(NativeFrontend *g) {
     if(!g->chunky || g->displayed_page>1) abort();
-    amiga_runtime_copy(g->indices,g->chunky->pages[g->displayed_page],NATIVE_CHUNKY_BYTES);
+    NativeChunky *o=g->chunky;const unsigned page=g->displayed_page;
+    if(o->published_valid && o->published_page==page && o->published_revision==o->revision[page]) return;
+    amiga_runtime_copy(g->indices,o->pages[page],NATIVE_CHUNKY_BYTES);
     memset(g->indices+NATIVE_CHUNKY_BYTES,0,sizeof g->indices-NATIVE_CHUNKY_BYTES);
+    o->published_valid=1;o->published_page=page;o->published_revision=o->revision[page];++o->publishes;
 }
 void native_chunky_world_target(NativeFrontend *g) {
     NativeChunky *o=g->chunky;NativeWidescreen *w=o->canvas;
     o->presented=g->presentation==NULL;
     w->width=320;w->target_indices=o->pages[rd_u16(DRAW_PAGE)];w->target_materials=o->materials[rd_u16(DRAW_PAGE)];
+    /* The canvas raster writes these arrays directly, outside span()/bitmap(). */
+    native_chunky_changed(o,rd_u16(DRAW_PAGE));
     memcpy(w->palette,g->palette,sizeof w->palette);w->atmosphere.enabled=g->fog_enabled;
     w->atmosphere.occluded=NULL;++o->worlds;
 }
@@ -111,11 +127,14 @@ int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned
        !native_cockpit_indexed_image(sources,&pixels,&source_stride,&source_offset,&source_bytes) ||
        stride!=(int)source_stride || source_offset+(rows?rows-1:0)*source_stride+words*2>source_bytes) return 0;
     if(active->semantic_only) return 1;
+    int changed=0;
     for(unsigned y=0;y<rows;++y) for(unsigned x=0;x<words*16;++x) {
         const unsigned dest=(offset+y*stride)*8+x;
         if(dest>=320*200) continue;
         const uint8_t colour=pixels[(source_offset+y*source_stride)*8+x]&15u;
+        changed|=active->pages[page][dest]!=colour;
         active->materials[page][dest]=colour;active->pages[page][dest]=colour;
     }
+    if(changed) native_chunky_changed(active,page);
     active->writes+=rows*words*16;return 1;
 }

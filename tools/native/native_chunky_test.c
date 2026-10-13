@@ -32,6 +32,7 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
         {2560,120},{2600,8},{2640,116},{2680,13},{3000,57},{3100,50},{3200,27},
         {3400,54},{5000,27},{5400,56},{6900,27}};
     uint16_t palettes[11][32];char path[1024],graphics[1024],error[256];
+    uint8_t previous[2][NATIVE_CHUNKY_BYTES];uint32_t revisions[2];
     assert(native_file_mkdir(directory));
     assert(snprintf(path,sizeof path,"%s/config",directory)<(int)sizeof path);
     assert(snprintf(graphics,sizeof graphics,"%s/graphics",directory)<(int)sizeof graphics);
@@ -43,11 +44,22 @@ static void menus(NativeFrontend *g,NativeChunky *owner,NativeWidescreen *w,uint
         if(direct) native_chunky_attach(g,owner,w,g);
         unsigned checkpoint=0;
         for(unsigned tick=0;tick<=7150;++tick) {
+            if(direct) {memcpy(previous,owner->pages,sizeof previous);memcpy(revisions,owner->revision,sizeof revisions);}
             for(unsigned e=0;e<sizeof events/sizeof events[0];++e) {
                 if(tick==events[e][0]) native_frontend_event(g,(int)events[e][1],1);
                 if(tick==events[e][0]+2) native_frontend_event(g,(int)events[e][1],0);
             }
             native_frontend_tick(g);
+            if(direct) {
+                for(unsigned page=0;page<2;++page)
+                    if(revisions[page]==owner->revision[page])
+                        assert(!memcmp(previous[page],owner->pages[page],NATIVE_CHUNKY_BYTES));
+                if(owner->published_valid && owner->published_page==g->displayed_page) {
+                    assert(!memcmp(g->indices,owner->pages[g->displayed_page],NATIVE_CHUNKY_BYTES));
+                    const unsigned published=owner->publishes;
+                    native_chunky_publish(g);assert(owner->publishes==published);
+                }
+            }
             if(checkpoint>=11 || tick!=checkpoints[checkpoint]) continue;
             assert(!strcmp(native_frontend_screen(g),screens[checkpoint]));
             if(!direct) {

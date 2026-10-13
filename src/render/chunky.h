@@ -14,6 +14,9 @@ typedef struct NativeChunky {
     NativeStorage *storage;
     struct NativeWidescreen *canvas;
     unsigned writes,worlds,plane_accesses;
+    uint32_t revision[2],published_revision;
+    unsigned published_page,publishes;
+    int published_valid;
     uint16_t canonical_last_row;
     int semantic_only,presented;
 } NativeChunky;
@@ -28,6 +31,7 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
 int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits);
 void native_chunky_clear(void);
 void native_chunky_publish(struct NativeFrontend *game);
+void native_chunky_changed(NativeChunky *output,unsigned page);
 void native_chunky_world_target(struct NativeFrontend *game);
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride);
 #endif
