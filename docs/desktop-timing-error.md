@@ -114,6 +114,13 @@ preserving the full demo's combat, return, landing and post-recording behavior.
 Passing a local filter or takeoff check cannot waive those failures. Guidance,
 synthetic recorded controls and altered hit/AI rules are not qualification.
 
+The subsequent [complete-update measurements](local-flight-errors.md) verify
+2,087 complete source updates from identical live starting states. They isolate
+a correction to C2D4B2's rotation response: the missile's cumulative roll RMS
+error falls from 11.975 to 5.378 degrees. The player's numeric trajectory is
+unchanged and still fails the return. This is an incremental filter correction;
+the entire timing change remains unqualified.
+
 ## Reproduce the focused desktop check
 
 With the disk in `local/media/fa18.adf` and the pinned executable available:

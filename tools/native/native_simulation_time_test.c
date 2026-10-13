@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <limits.h>
+#include <math.h>
 
 static void exact_fraction(unsigned hz) {
     NativeSimulationTime time;native_simulation_time_init(&time,hz);
@@ -54,11 +55,40 @@ static int64_t travel(unsigned hz) {
     assert(angle==(uint16_t)((600LL*80*74080/10287)%28800));assert(!large);
     native_simulation_time_bind(NULL);free(time);return distance;
 }
+/* The two source half sums retain 1/4 of the old response and then rotate
+ * by the new response. Check the joint map at each fine time through one source quantum.
+ * A linearly scaled filter or using its final state as the motion rate
+ * fails by hundreds of words here. The original table's angle unit is eight
+ * words; the independent analytical tolerance is three words. */
+static void rotation_response(unsigned hz,int16_t initial) {
+    NativeSimulationTime time;native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);
+    const double rho=74080.0/(hz*10287.0);
+    int16_t state=initial;int32_t total=0;unsigned steps=0;
+    while(steps*rho<1) {
+        /* Source C2D4B2 halves (old+input), then (input+that), with input=0. */
+        const int16_t target=(int16_t)((state>>1)>>1);uint16_t motion;
+        native_simulation_time_step(&time);
+        state=(int16_t)native_simulation_rotation_response(1,(uint16_t)state,(uint16_t)target,&motion);
+        total+=native_simulation_delta(2,(int16_t)motion);++steps;
+        const double remaining=pow(.25,steps*rho);
+        assert(fabs(state-initial*remaining)<3);
+        assert(fabs(total-initial*(1-remaining)/3)<3);
+    }
+    native_simulation_time_reset(1,1);
+    uint16_t motion;
+    const uint16_t reset=native_simulation_rotation_response(1,0,0,&motion);
+    assert(reset==0 && motion==0);
+    native_simulation_time_bind(NULL);
+    assert(native_simulation_rotation_response(1,123,456,&motion)==456 && motion==456);
+}
 int main(void) {
     exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
     assert(native_simulation_word(2,65535,0)==0);
     const int64_t pal=travel(50),ntsc=travel(60);assert(pal==ntsc);
+    rotation_response(50,4000);rotation_response(50,-4000);
+    rotation_response(60,4000);rotation_response(60,-4000);
     puts("Actual 50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
     return 0;
 }

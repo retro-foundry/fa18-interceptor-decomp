@@ -153,8 +153,9 @@ static void smooth_record_velocity(gaddr record, uint32_t d[8]) {
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
         d[lane] = halve_sum_word(d[lane], d[5 + i]);
-        d[lane]=low_word(d[lane],native_simulation_word(at,before,(uint16_t)d[lane]));
-        wr_u16(at, (uint16_t)d[lane]);
+        uint16_t motion;
+        wr_u16(at,native_simulation_rotation_response(at,before,(uint16_t)d[lane],&motion));
+        d[lane]=low_word(d[lane],motion);
     }
 }
 

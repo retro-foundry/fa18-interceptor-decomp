@@ -1,5 +1,6 @@
 #include "flight/simulation_time.h"
 #include "flight/simulation_scale_table.h"
+#include "flight/rotation_response_table.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -65,6 +66,22 @@ uint8_t native_simulation_byte(uint32_t address,uint8_t old,uint8_t target) {
 uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target) {
     return (uint16_t)(old+native_simulation_delta(address,(int16_t)(target-old)));
 }
+static int32_t rotation_scaled(int16_t error,uint16_t coefficient,int32_t *carry) {
+    /* Signed 16x16 product, unsigned magnitude and shifts: no divide or
+     * wide arithmetic. Both generated coefficients are below 65536. */
+    const int32_t total=(int32_t)error*coefficient+*carry;
+    const uint32_t magnitude=total<0?0u-(uint32_t)total:(uint32_t)total;
+    const int32_t whole=(int32_t)(magnitude>>16);
+    const int32_t delta=total<0?-whole:whole;
+    *carry=total-(int32_t)((uint32_t)delta<<16);return delta;
+}
+uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint16_t target,uint16_t *motion) {
+    if(!active) {*motion=target;return target;}
+    NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);
+    const uint16_t *coefficients=rotation_response_q16[active->rate==60];
+    *motion=(uint16_t)(old+rotation_scaled(error,coefficients[1],&f->rotation_motion_remainder));
+    return (uint16_t)(old+rotation_scaled(error,coefficients[0],&f->rotation_remainder));
+}
 uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target) {
     return old+(uint32_t)native_simulation_delta(address,(int32_t)(target-old));
 }
@@ -82,6 +99,6 @@ void native_simulation_time_reset(uint32_t address,uint32_t bytes) {
     if(!active) return;
     for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i) {
         NativeSimulationField *f=&active->fields[i];
-        if(f->address>=address && f->address-address<bytes) {f->remainder=0;f->applied=0;f->step=0;}
+        if(f->address>=address && f->address-address<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=0;}
     }
 }
