@@ -7,6 +7,14 @@
 #include "flight/control_records.h"
 #include "flight/simulation_time.h"
 
+#ifndef FA18_AMIGA
+static NativeMatrixObserver matrix_observer;
+static void *matrix_context;
+void native_matrix_observer(NativeMatrixObserver observer,void *context) {
+    matrix_observer=observer;matrix_context=context;
+}
+#endif
+
 void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                           RecordMatrixSideHook side_hook, void *context) {
     gaddr record = input->record;
@@ -195,6 +203,9 @@ smoothing:
 
 void update_record_nonclass_matrix(gaddr record, RecordMatrixRun *run,
                                    RecordMatrixSideHook side_hook, void *context) {
+#ifndef FA18_AMIGA
+    if(matrix_observer) matrix_observer(matrix_context,record,run,0);
+#endif
     uint32_t *d = run->d;
     int path = choose_record_motion(record, d);
     int i;
@@ -249,6 +260,9 @@ void update_record_nonclass_matrix(gaddr record, RecordMatrixRun *run,
         run->angles[i]=(uint16_t)angle;
     }
     run->orientation_written = finish_record_matrix_angles(record, run->angles);
+#ifndef FA18_AMIGA
+    if(matrix_observer) matrix_observer(matrix_context,record,run,1);
+#endif
 }
 
 int update_record_class30_matrix(gaddr record) {

@@ -27,6 +27,13 @@
 #include "game/fault.h"
 #include <stdio.h>
 #include <stdlib.h>
+#ifndef FA18_AMIGA
+static NativeRecordsObserver records_observer;
+static void *records_context;
+void native_records_observer(NativeRecordsObserver observer,void *context) {
+    records_observer=observer;records_context=context;
+}
+#endif
 
 static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,gaddr record) {
@@ -439,6 +446,9 @@ void native_records_select_origin(void) {
     select_origin_control_record(&hooks);
 }
 void native_records_update(NativePresentation *presentation) {
+#ifndef FA18_AMIGA
+    if(records_observer) records_observer(records_context,0);
+#endif
     RecordUpdateStageFrame frame={0};
     RecordLoop loop={.presentation=presentation};
     const UpdateStageHooks stage={0};
@@ -453,4 +463,7 @@ void native_records_update(NativePresentation *presentation) {
             frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
         }
     }
+#ifndef FA18_AMIGA
+    if(records_observer) records_observer(records_context,1);
+#endif
 }

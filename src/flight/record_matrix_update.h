@@ -27,6 +27,10 @@ typedef void (*RecordMatrixSideHook)(void *context, enum RecordMatrixSidePhase p
                                     uint32_t d[8]);
 void update_record_nonclass_matrix(gaddr record, RecordMatrixRun *run,
                                    RecordMatrixSideHook side_hook, void *context);
+#ifndef FA18_AMIGA
+typedef void (*NativeMatrixObserver)(void *context,gaddr record,const RecordMatrixRun *run,int completed);
+void native_matrix_observer(NativeMatrixObserver observer,void *context);
+#endif
 
 /* Whole C2D408 call carried as C arguments/results. The working words are
  * temporary caller compatibility, not a CPU/register-file reference. */
