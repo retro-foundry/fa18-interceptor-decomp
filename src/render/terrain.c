@@ -5,6 +5,21 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The original per-pixel half-plane test is monotone along a row. Locate its
+ * single boundary with exact integer comparisons, including height == 0 on
+ * the ground side. Avoid software 64-bit arithmetic for every background pixel. */
+static unsigned horizon_boundary(int64_t height,int64_t step,unsigned width) {
+    const int sky=height>0;
+    if(!width || (height-step*(width-1)>0)==sky) return width;
+    unsigned first=1,last=width-1;
+    while(first<last) {
+        const unsigned middle=first+(last-first)/2;
+        if((height-step*middle>0)==sky) first=middle+1;
+        else last=middle;
+    }
+    return first;
+}
+
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     int64_t m[9],n[3];
@@ -29,12 +44,16 @@ void native_terrain_background(NativeWidescreen *w) {
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();
-        int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
-        for(unsigned x=0;x<w->width;++x,height-=n[0]*90)
-        {
+        const int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
+        const unsigned boundary=horizon_boundary(height,n[0]*90,w->width);
+        const unsigned ground_first=height>0?boundary:0;
+        const unsigned ground_last=height>0?w->width:boundary;
+        uint8_t *materials=native_canvas_materials(w)+y*w->width;
+        memset(materials,height>0?5:ground,boundary);
+        memset(materials+boundary,height>0?ground:5,w->width-boundary);
+        if(w->atmosphere.active) for(unsigned x=ground_first;x<ground_last;++x) {
             const unsigned at=y*w->width+x;
-            native_canvas_materials(w)[at]=height>0?5:ground;
-            if(w->atmosphere.active && height<=0 && native_atmosphere_visible(&w->atmosphere,x,y))
+            if(native_atmosphere_visible(&w->atmosphere,x,y))
                 native_canvas_pixels(w)[at]=native_atmosphere_ground_colour(ground,w->ground_fog[at]);
         }
     }
