@@ -36,6 +36,10 @@ vector and multiply its components by four; C3201A displays five feet per
 
 `flight/simulation_time.c` applies `74080/(Hz*10287)` of that increment on
 each 50/60 Hz step, retaining fractional remainders in fixed startup storage.
+Four byte-contribution tables per rate perform the exact scale with 32-bit
+adds and a bounded remainder carry. Both rates together use 12 KiB; the scaler
+performs no multiplication, division or 64-bit arithmetic during gameplay.
+`tools/native/gen_simulation_scale.py --check` verifies the generated tables.
 Movement, angular responses, fuel and countdowns use this adapter.
 Pointers, flags, initialization, teleports and event counts retain
 source semantics. Recorded input keeps its original file format and sampling
