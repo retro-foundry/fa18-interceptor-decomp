@@ -7,6 +7,17 @@
 #include "platform/frame_pacer.h"
 
 int main(void) {
+    /* Ten wall-clock seconds: PAL AGA has 500 service steps, NTSC/RTG 600,
+     * while both advance exactly 500 original game/audio ticks. */
+    for(unsigned hz=50;hz<=60;hz+=10) {
+        FA18FixedStep clock;fa18_fixed_step_init_rate(&clock,37,10000003,hz);
+        unsigned ticks=0;
+        for(unsigned frame=1;frame<=hz*10;++frame) {
+            fa18_fixed_step_advance(&clock,37+(uint64_t)frame*10000003/hz);
+            while(clock.pending) ticks+=(unsigned)fa18_fixed_step_take(&clock);
+        }
+        assert(clock.steps==hz*10 && ticks==500 && !clock.remainder && !clock.pal_phase);
+    }
     const unsigned rates[]={30,60,75,120,144,240,1000};
     for(unsigned rate=0;rate<sizeof rates/sizeof *rates;++rate) {
         FA18FixedStep step;FA18FramePacer display;
@@ -43,6 +54,6 @@ int main(void) {
     fa18_fixed_step_advance(&step,3000001);
     while(step.pending) pal+=(unsigned)fa18_fixed_step_take(&step);
     assert(pal==150 && step.steps==180 && step.remainder==60);
-    puts("60 Hz fixed service, 50 Hz PAL ownership, seven render rates and retained stall debt pass");
+    puts("50/60 Hz service with equal game time, seven render rates and retained stall debt pass");
     return 0;
 }

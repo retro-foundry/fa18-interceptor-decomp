@@ -1,5 +1,11 @@
 # AGA/68040 build
 
+Current Amiga builds use live presentation, with interpolation disabled.
+PAL AGA loops at 50 Hz; NTSC AGA and RTG at 60 Hz. Original game/audio timing
+stays 50 Hz at both rates, preserving elapsed-time gameplay speed. The checks
+below record the initial interpolated build; see the Amiga readme for the
+current memory and timing policy.
+
 Build `scripts/build_amiga_aga040.py` with the same vbcc/NDK installation as
 RTG and AGA/060. `FA18-AGA-040-0.9.0`, `StartAGA040` and `StartDemoAGA040`
 go into the shared `build/amiga-rtg` directory. Compiler, assembler and linker

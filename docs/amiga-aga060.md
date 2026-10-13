@@ -1,5 +1,11 @@
 # AGA/68060 backend and qualification
 
+Current Amiga builds use live presentation, with interpolation disabled.
+PAL AGA loops at 50 Hz; NTSC AGA and RTG at 60 Hz. Original game/audio timing
+stays 50 Hz at both rates, preserving elapsed-time gameplay speed. The checks
+below record the initial interpolated build; see the Amiga readme for the
+current memory and timing policy.
+
 The AGA build uses the existing compact 320x200 indexed renderer and the same
 game, interpolation, fog rasterization, input and Paula audio as RTG. Only the
 display backend and compiler CPU target differ. Build and launch instructions

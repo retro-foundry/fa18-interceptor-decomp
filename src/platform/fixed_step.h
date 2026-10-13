@@ -1,4 +1,5 @@
-/* Fixed 60 Hz service clock. Original PAL owners still receive 50 ticks/s;
+/* Fixed service clock (desktop/RTG 60 Hz, PAL AGA 50 Hz). Original PAL
+ * owners still receive 50 ticks/s at either rate;
  * The flight wall-time budget and C25312 govern original updates independently
  * of the display rate. */
 #ifndef FA18_FIXED_STEP_H
@@ -7,17 +8,20 @@
 
 typedef struct {
     uint64_t frequency,last,remainder,pending,steps;
-    unsigned pal_phase;
+    unsigned pal_phase,rate;
 } FA18FixedStep;
 
+static void fa18_fixed_step_init_rate(FA18FixedStep *s,uint64_t now,uint64_t frequency,unsigned rate) {
+    *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;s->rate=rate;
+}
 static void fa18_fixed_step_init(FA18FixedStep *s,uint64_t now,uint64_t frequency) {
-    *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;
+    fa18_fixed_step_init_rate(s,now,frequency,60);
 }
 static void fa18_fixed_step_advance(FA18FixedStep *s,uint64_t now) {
     const uint64_t elapsed=now-s->last;
     s->last=now;
-    s->pending+=(elapsed/s->frequency)*60;
-    const uint64_t fraction=(elapsed%s->frequency)*60+s->remainder;
+    s->pending+=(elapsed/s->frequency)*s->rate;
+    const uint64_t fraction=(elapsed%s->frequency)*s->rate+s->remainder;
     s->pending+=fraction/s->frequency;
     s->remainder=fraction%s->frequency;
 }
@@ -26,7 +30,7 @@ static void fa18_fixed_step_advance(FA18FixedStep *s,uint64_t now) {
 static int fa18_fixed_step_take(FA18FixedStep *s) {
     --s->pending;++s->steps;
     s->pal_phase+=50;
-    if(s->pal_phase<60) return 0;
-    s->pal_phase-=60;return 1;
+    if(s->pal_phase<s->rate) return 0;
+    s->pal_phase-=s->rate;return 1;
 }
 #endif

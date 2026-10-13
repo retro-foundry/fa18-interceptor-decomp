@@ -35,7 +35,7 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
        GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_DEPTH)!=8) {
         snprintf(error,capacity,"Cannot open an 8-bit RTG screen (%ux%u)",width,height);return 0;
     }
-    v->width=v->screen->Width;v->height=v->screen->Height;
+    v->width=v->screen->Width;v->height=v->screen->Height;v->service_hz=60;
     if(v->width!=width || v->height!=height) {
         snprintf(error,capacity,"RTG screen is %ux%u; exact 320x200 output is required",v->width,v->height);return 0;
     }

@@ -24,11 +24,11 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
   enabled.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
-  supplied A1200 WinUAE profile was tested with 16 MiB Fast RAM.
+  live builds were checked with 8 MiB Fast RAM; 16 MiB gives more headroom.
 - A legally obtained, supported F/A-18 Interceptor game ADF.
 
 For AGA, use an A1200/A4000 with a 68040 or 68060, 2 MiB Chip RAM and
-at least 16 MiB Fast RAM. Keep at least 1 MiB plus 128,000 bytes of Chip RAM
+at least 8 MiB Fast RAM. Keep at least 1 MiB plus 128,000 bytes of Chip RAM
 free for Paula audio and the two display buffers, with additional memory for
 Workbench and screen resources. Use the accelerator's appropriate 040/060
 system support libraries. The build does not require an FPU.
@@ -120,7 +120,7 @@ For the recorded demonstration, run `Execute FA18:StartDemo`. `Ctrl-C` exits.
 `Launch-WinUAE.cmd` starts the generated WinUAE profile when one was requested.
 
 For AGA, select the AGA chipset and a 68060 CPU in WinUAE, with 2 MiB Chip
-RAM and 16 MiB or more Fast RAM. Mount the same directory and run
+RAM and 8 MiB or more Fast RAM. Mount the same directory and run
 `Execute FA18:StartAGA060` or `Execute FA18:StartDemoAGA060`. RTG may remain
 available for Workbench; the AGA executable opens a native chipset screen.
 For 040, select a 68040 CPU and run `Execute FA18:StartAGA040` or
@@ -128,14 +128,23 @@ For 040, select a 68040 CPU and run `Execute FA18:StartAGA040` or
 write separate `fa18-rtg.log`, `fa18-aga040.log` and `fa18-aga060.log` files.
 
 Graphics Options uses `9`, then `2`, to enable distance fog and the altitude
-sky. Use `9`, then `1`, to restore the original colours. Presentation targets
-60 Hz while the original PAL game services and Paula audio remain at 50 Hz.
-AGA swaps are synchronized to the chipset display: PAL displays at most
-50 complete images per second, NTSC at most 60. This does not change the
-60 Hz service/presentation target or disable interpolation. Performance on
-a physical accelerator still needs hardware qualification.
+sky. Use `9`, then `1`, to restore the original colours.
+
+Amiga builds display the live game directly, with interpolation disabled.
+The service/display loop runs at 50 Hz for PAL AGA, 60 Hz for NTSC AGA and
+60 Hz for RTG. The fixed clock retains the game's original 50 Hz timing for
+movement, timers and Paula music; a 60 Hz loop does not make gameplay 20%
+faster. Native flight updates keep their existing real-time cadence.
+`--render-hz N` overrides display presentation alone.
+
+There are no interpolation snapshots or copied presentation frames. One
+indexed page owner uses about 0.25 MiB Fast RAM, alongside the approximately
+1.3 MiB game and 0.48 MiB fog canvas. AGA still reserves 128,000 Chip bytes
+for its display buffers; Paula reserves a separate 1 MiB Chip pool.
+Performance on a physical accelerator still needs hardware qualification.
 
 Converter, screen-swap and game regression checks are recorded in
 [the AGA/060 qualification notes](docs/amiga-aga060.md).
 The 040 build's checks and WinUAE settings are in
 [the AGA/040 qualification notes](docs/amiga-aga040.md).
+Current 50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).

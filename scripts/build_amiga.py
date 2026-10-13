@@ -249,7 +249,10 @@ def main(backend="rtg"):
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
-                        'presentation_hz': 60, 'interpolation': True},
+                        'presentation_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
+                        'service_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
+                        'game_audio_timing_hz': 50, 'interpolation': False,
+                        'snapshot_bytes': 0, 'indexed_page_owners': 1},
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
     if aga:
         report['video'].update(display_chip_bytes=128000, double_buffered=True,

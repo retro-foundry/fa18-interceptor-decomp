@@ -63,7 +63,7 @@ The AGA script adds `FA18-AGA-060-0.9.0` beside `FA18-RTG-0.9.0` in the same
 16 MiB Fast RAM. It uses the Kalms 060 five-plane C2P for original colours
 and the Kalms 040/060 eight-plane C2P for fog. Two display buffers reserve
 128,000 Chip bytes in addition to Paula's 1 MiB pool. The renderer, assets,
-saves and interpolated presentation are shared with RTG; only AGA performs
+saves and live presentation are shared with RTG; only AGA performs
 the final chunky-to-planar conversion. See the Amiga readme for details.
 
 The 040 script adds `FA18-AGA-040-0.9.0` to the same directory. Run
@@ -84,11 +84,11 @@ bitplanes and per-frame bitmap conversion are bypassed. Fog is applied during
 the world raster, with one world draw per image. Original ILBM panel images are
 decoded into indexed sprites at startup. Cockpit
 artwork and instruments keep their original colours and one pixel per pixel.
-There is no bitmap scaling or expanded view. Interpolated aircraft and camera
-poses draw at 60 Hz by default, using the established isolated presentation
-path while retaining bitmap artwork at 1:1. The fixed service clock is 60 Hz;
-original PAL callbacks and audio remain at 50 Hz. `--render-hz N` explicitly
-overrides presentation rate.
+There is no bitmap scaling or expanded view. Amiga interpolation is disabled;
+the live indexed pages are displayed directly. The service/display loop is
+50 Hz for PAL AGA and 60 Hz for NTSC AGA or RTG. Original game timers,
+flight cadence and Paula audio keep the same real-time speed through the
+fixed 50 Hz game clock. `--render-hz N` overrides display presentation alone.
 
 To prepare a separate WinUAE configuration from a working Workbench/RTG
 profile, add `--winuae-config PATH`. Add `--winuae-exe PATH` to generate
@@ -99,12 +99,12 @@ profile resizes the host RTG window to its screen and disables filtering and
 scaling. These files contain local absolute paths; regenerate them after
 relocating the checkout.
 
-The fixed game allocation is about 1.3 MiB Fast RAM and presentation snapshots
-reserve about 4.9 MiB, plus the executable, assets, C runtime and OS. The
+The fixed game allocation is about 1.3 MiB Fast RAM, plus the executable,
+assets, C runtime and OS. There are no Amiga presentation snapshots. The
 fog canvas reserves about 0.48 MiB Fast RAM at startup for the exact 320x200
 indexed buffers and renderer scratch; desktop RGB conversion and maximum-width
-storage are omitted. Four indexed page/material owners reserve another 0.98 MiB
-for the live game and isolated presentation snapshots. Available memory is
+storage are omitted. One indexed page/material owner reserves another 0.25 MiB
+for the live game. Available memory is
 checked at startup.
 Paula reserves 1 MiB Chip RAM for eight bounded DMA sample buffers.
 No project heap allocations occur during the game loop. Fast RAM and
@@ -113,8 +113,9 @@ sound for diagnostics. `--headless --frames N --data-out FILE` provides a
 bounded native-state check without opening a screen. WinUAE qualification
 does not establish performance on a physical accelerator. The supplied A1200
 profile with 16 MiB Fast RAM measured about 55 fps with fog and 60 fps without
-fog in a bounded demo, retaining about 6 MB free Fast RAM. The interpolated
-presentation target remains 60 Hz in both cases.
+fog in an earlier interpolated bounded demo, retaining about 6 MB free Fast
+RAM. Those historical figures do not qualify the current live presentation
+path or physical hardware speed.
 
 ## Browser build
 

@@ -55,6 +55,7 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
     /* Fixed low-resolution, noninterlaced 320x200 screen on PAL or NTSC.
      * Intuition owns the copper list and preserves Workbench/multitasking. */
     const ULONG mode=(GfxBase->DisplayFlags&PAL)?PAL_MONITOR_ID:NTSC_MONITOR_ID;
+    v->service_hz=(GfxBase->DisplayFlags&PAL)?50:60;
     v->screen=OpenScreenTags(NULL,SA_DisplayID,mode,SA_Width,320,SA_Height,200,
         SA_Depth,8,SA_BitMap,(ULONG)&a->bitmap[0],SA_Type,CUSTOMSCREEN,
         SA_Title,(ULONG)"F/A-18 Interceptor " NATIVE_AMIGA_LABEL,SA_Quiet,TRUE,SA_ShowTitle,FALSE,

@@ -1,0 +1,45 @@
+# Live Amiga presentation and unchanged game speed
+
+All Amiga executables display the live indexed pages, with interpolation
+disabled. They allocate one indexed owner and no pose snapshots or work-copy
+frontends. This removes about 5.6 MiB of Fast allocations and the full
+frontend/indexed-buffer copies previously made for interpolated images.
+Desktop/browser interpolation is unchanged.
+
+PAL AGA selects a 50 Hz service/display loop; NTSC AGA and RTG select 60 Hz.
+`FA18FixedStep` converts elapsed EClock time into those service steps and
+retains the original 50 Hz owner for game logic, clock requests and Paula
+waveform updates. At 60 Hz, its fractional phase produces exactly five game
+ticks for six service steps. The existing unscaled flight-update cadence is
+preserved. Movement, timers, recording and music consequently do not run
+20% faster on NTSC or RTG. `--render-hz` changes presentation alone.
+
+## Focused checks, 2026-10-13
+
+The fixed-step test runs ten exact seconds at both service rates: 500/600
+service steps, respectively, and exactly 500 game ticks in each case. Existing
+display-rate and retained-debt checks still pass.
+
+WinUAE 6.0.3, 68040, JIT disabled, 8 MiB Z3 Fast and 2 MiB Chip RAM, using an
+isolated Workbench copy and normal Paula audio:
+
+| Mode | Service steps | Game ticks | Waveform submissions | Free Fast RAM |
+| --- | ---: | ---: | ---: | ---: |
+| PAL AGA | 300 | 300 | 30 | 3,563,392 bytes |
+| NTSC AGA | 360 | 300 | 30 | 3,566,960 bytes |
+| RTG | 360 | 300 | 30 | 3,515,512 bytes |
+
+All three completed demo runs produced byte-identical complete source/buffer
+state files. RAM SHA-256:
+`953054c468aa2ca5be73ddd5f7ea6b525267733ab59074ad6e8a6acd1538152f`.
+Their original-colour bitmap SHA-256 also matched:
+`57357227db5feb1e1a40ab80064c02809cb77ece612c33e5d78f03bb61924331`.
+The PAL fog run retained that RAM hash, displayed fog and completed with
+30 waveform submissions. Every run returned success with zero allocation
+guard violations and zero renderer screen-bitplane accesses.
+
+The converters also passed eight full-frame reference comparisons, 360
+screen flips and repeated fog changes, with stable Chip RAM after three
+screen open/close cycles. All RTG, AGA/040 and AGA/060 executables rebuilt.
+These checks prove timing/state consistency and emulator execution, not
+physical accelerator frame-rate performance.

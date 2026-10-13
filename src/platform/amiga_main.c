@@ -1,5 +1,6 @@
-/* Native AmigaOS entry. Same game, renderer, timing policy and mixer as the
- * desktop port; Amiga video/Paula replace SDL at the platform boundary. */
+/* Native AmigaOS entry. Live game rendering, hardware-selected loop cadence,
+ * and ordinary Paula audio; original gameplay time remains independent of
+ * PAL/NTSC/RTG display cadence. */
 #include "platform/amiga.h"
 #include "platform/amiga_os.h"
 #include "platform/fixed_step.h"
@@ -7,7 +8,6 @@
 #include "platform/runtime_memory.h"
 #include "game/clock.h"
 #include "flight/flight.h"
-#include "render/presentation.h"
 #include "render/extended.h"
 #include "render/chunky.h"
 #include "assets/sha256.h"
@@ -25,9 +25,8 @@
 long __stack=262144;
 typedef struct {
     NativeFrontend *game;
-    NativePresentation *presentation;
     NativeWidescreen *canvas;
-    NativeChunky *chunky[4];
+    NativeChunky *chunky;
     NativeAmigaVideo video;
     NativeAmigaClock clock;
     NativeAmigaAudio audio;
@@ -45,11 +44,8 @@ static void cleanup(void) {
     amiga_runtime_memory_lock(0);
     native_amiga_audio_close(&app.audio);native_amiga_video_close(&app.video);native_amiga_clock_close(&app.clock);
     if(app.game_open) {native_frontend_close(app.game);app.game_open=0;}
-    for(unsigned i=0;i<4;++i) if(app.chunky[i]) {
-        native_chunky_detach(app.chunky[i]);FreeVec(app.chunky[i]);app.chunky[i]=NULL;
-    }
+    if(app.chunky) {native_chunky_detach(app.chunky);FreeVec(app.chunky);app.chunky=NULL;}
     if(app.game) {FreeVec(app.game);app.game=NULL;}
-    if(app.presentation) {FreeVec(app.presentation);app.presentation=NULL;}
     if(app.canvas) {FreeVec(app.canvas);app.canvas=NULL;}
     if(app.log) {fclose(app.log);app.log=NULL;}
 }
@@ -73,7 +69,7 @@ static int pal_tick(int sound) {
 }
 int main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
-    unsigned render_hz=60,frames=0;
+    unsigned render_hz=0,frames=0;
     int demo=0,headless=0,sound=1,result=20;
     app.console=argc!=0;
     for(int i=1;i<argc;++i) {
@@ -112,19 +108,11 @@ int main(int argc,char **argv) {
     app.game_open=1;
     if(headless && !native_pcm_filter_begin(&app.game->audio.output_filter,NATIVE_AMIGA_AUDIO_RATE)) return 20;
     if(!headless) {
-        app.presentation=AllocVec(sizeof *app.presentation,MEMF_FAST|MEMF_CLEAR);
-        if(!app.presentation) {log_message("Cannot reserve interpolated presentation in Fast RAM\n");return 20;}
-        native_presentation_init(app.presentation);app.game->presentation=app.presentation;
         app.canvas=AllocVec(sizeof *app.canvas,MEMF_FAST|MEMF_CLEAR);
         if(!app.canvas) {log_message("Cannot reserve 320x200 fog canvas in Fast RAM\n");return 20;}
-        NativeFrontend *owners[4]={app.game,&app.presentation->snapshots[0],&app.presentation->snapshots[1],&app.presentation->work};
-        for(unsigned i=0;i<4;++i) {
-            app.chunky[i]=AllocVec(sizeof *app.chunky[i],MEMF_FAST|MEMF_CLEAR);
-            if(!app.chunky[i]) {log_message("Cannot reserve indexed page owner %u\n",i);return 20;}
-            /* Snapshot data has not been captured yet; component coordinates
-             * use the same source descriptors as the live startup owner. */
-            native_chunky_attach(owners[i],app.chunky[i],app.canvas,app.game);
-        }
+        app.chunky=AllocVec(sizeof *app.chunky,MEMF_FAST|MEMF_CLEAR);
+        if(!app.chunky) {log_message("Cannot reserve indexed page owner in Fast RAM\n");return 20;}
+        native_chunky_attach(app.game,app.chunky,app.canvas,app.game);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_MICROHZ\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
@@ -135,14 +123,17 @@ int main(int argc,char **argv) {
     if(demo) native_frontend_start_demo(app.game);
     log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",
         (unsigned long)sizeof *app.game,app.video.width,app.video.height);
-    if(!headless) log_message("Presentation: %u Hz, interpolated; snapshot storage %lu bytes; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
-        render_hz,(unsigned long)sizeof *app.presentation,(unsigned long)sizeof *app.canvas);
+    if(!headless) {
+        if(!render_hz) render_hz=app.video.service_hz;
+        log_message("Presentation: %u Hz, no interpolation; service %u Hz; original game/audio timing 50 Hz; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
+            render_hz,app.video.service_hz,(unsigned long)sizeof *app.canvas);
+    }
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     FA18FixedStep step={0};FA18FramePacer images={0};uint64_t started=0;
     unsigned presented=0,fog_images=0;
-    uint64_t pose_cost=0,transfer_cost=0;
+    uint64_t game_cost=0,transfer_cost=0;
     if(!headless) {
-        started=native_amiga_clock_now();fa18_fixed_step_init(&step,started,app.clock.frequency);
+        started=native_amiga_clock_now();fa18_fixed_step_init_rate(&step,started,app.clock.frequency,app.video.service_hz);
         fa18_frame_pacer_init(&images,started,app.clock.frequency);fa18_frame_pacer_rate(&images,render_hz);
     }
     amiga_runtime_memory_lock(1);int running=1;
@@ -158,18 +149,16 @@ int main(int argc,char **argv) {
         /* Retain service debt, but return to Intuition after a bounded catch-up
          * slice. An unbounded loop can monopolise the task after a debugger,
          * disk or RTG stall, making an otherwise static title unresponsive. */
+        const uint64_t game_start=native_amiga_clock_now();
         for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service)
             if(fa18_fixed_step_take(&step)) {
                 if(!pal_tick(sound)) {log_message("Paula I/O or project allocation guard failed\n");goto done;}
             }
-        now=native_amiga_clock_now();
+        now=native_amiga_clock_now();game_cost+=now-game_start;
         if(now>=images.deadline) {
-            const uint64_t time_us=step.steps*1000000/60+step.remainder*1000000/step.frequency/60;
-            const uint64_t pose_start=native_amiga_clock_now();
-            const NativeFrontend *picture=native_presentation_draw(app.presentation,app.game,time_us);
-            const uint64_t transfer_start=native_amiga_clock_now();pose_cost+=transfer_start-pose_start;
-            const uint8_t *indices=picture!=app.game && picture->chunky?
-                picture->chunky->pages[picture->displayed_page]:picture->indices;
+            const NativeFrontend *picture=app.game;
+            const uint64_t transfer_start=native_amiga_clock_now();
+            const uint8_t *indices=app.chunky->pages[picture->displayed_page];
             if(!native_flight_enabled(app.game)) app.canvas->atmosphere.active=0;
             uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
@@ -201,20 +190,18 @@ int main(int argc,char **argv) {
     result=0;
 done:
     amiga_runtime_memory_lock(0);
-    if(app.presentation) {
+    if(!headless) {
         const uint64_t elapsed=native_amiga_clock_now()-started;
         const unsigned fps100=elapsed?(unsigned)((uint64_t)presented*app.clock.frequency*100/elapsed):0;
-        log_message("Presentation completed: %u images, %u.%02u fps, %u isolated draws, %u pose captures\n",
-            presented,fps100/100,fps100%100,app.presentation->draws,app.presentation->captures);
+        log_message("Presentation completed: %u images, %u.%02u fps; service steps %lu; game ticks %u; interpolation disabled\n",
+            presented,fps100/100,fps100%100,(unsigned long)step.steps,app.game->ticks);
         log_message("Fog: %s; %u atmosphere images; indexed palette 256 entries\n",
             app.game->fog_enabled?"on":"off",fog_images);
-        if(presented) log_message("Mean presentation cost: indexed scene/HUD %lu us, " NATIVE_AMIGA_LABEL " %lu us\n",
-            (unsigned long)(pose_cost*1000000/app.clock.frequency/presented),
+        if(presented) log_message("Mean presentation cost: game services/scene/HUD %lu us, " NATIVE_AMIGA_LABEL " %lu us\n",
+            (unsigned long)(game_cost*1000000/app.clock.frequency/presented),
             (unsigned long)(transfer_cost*1000000/app.clock.frequency/presented));
-        unsigned plane_accesses=0,worlds=0;
-        for(unsigned i=0;i<4;++i) {plane_accesses+=app.chunky[i]->plane_accesses;worlds+=app.chunky[i]->worlds;}
-        log_message(NATIVE_AMIGA_LABEL ": direct indexed pages; %u world draws; renderer bitplane accesses %u; page owners %lu bytes\n",
-            worlds,plane_accesses,(unsigned long)(4*sizeof *app.chunky[0]));
+        log_message(NATIVE_AMIGA_LABEL ": direct indexed pages; %u world draws; renderer bitplane accesses %u; page owner %lu bytes\n",
+            app.chunky->worlds,app.chunky->plane_accesses,(unsigned long)sizeof *app.chunky);
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

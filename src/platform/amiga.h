@@ -24,7 +24,7 @@ struct Screen;struct Window;struct MsgPort;struct timerequest;struct IOAudio;
 typedef struct {
     struct Screen *screen;
     struct Window *window;
-    unsigned width,height;
+    unsigned width,height,service_hz;
     uint32_t colours[256],packet[770];
     int palette_valid;
     void *backend; /* Owned by the selected display implementation. */

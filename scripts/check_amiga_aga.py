@@ -33,7 +33,8 @@ def verify(work, executable_name):
             assert record['result'] == 0 and record['heap_violations'] == 0, (name, record)
             records[name] = record
             if name in ('aga-title.log', 'aga-demo.log', 'aga-fog.log', 'rtg-demo.log'):
-                assert '320x200' in text and '60 Hz, interpolated' in text
+                assert '320x200' in text and 'no interpolation' in text
+                assert ('service 50 Hz' if name.startswith('aga') else 'service 60 Hz') in text
                 audio = re.search(r'Paula: (\d+) waveform submissions', text)
                 assert audio and int(audio[1]) > 0
     assert (work / 'rtg-state.bin').read_bytes() == (work / 'aga-state.bin').read_bytes()
