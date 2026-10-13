@@ -87,6 +87,10 @@ void native_frontend_mouse(NativeFrontend *game,int dx,int dy);
 void native_frontend_button(NativeFrontend *game,unsigned button,int down);
 void native_frontend_close(NativeFrontend *game);
 void native_frontend_tick(NativeFrontend *game);
+/* Separate original PAL services from simulation: a 60 Hz simulation must
+ * not advance music, palette fades or PAL menu waits sixty times/sec. */
+int native_frontend_pal_tick(NativeFrontend *game);
+void native_frontend_update(NativeFrontend *game);
 void native_frontend_key(NativeFrontend *game,int key);
 void native_frontend_event(NativeFrontend *game,int key,int down);
 /* Raw Amiga events from recordings retain their original key identities. */

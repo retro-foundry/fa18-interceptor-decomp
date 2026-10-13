@@ -375,13 +375,18 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
     } else if(game->screen==NATIVE_ENLISTMENT) return; /* Its source message is still typing. */
     else { fprintf(stderr,"native raw replay event outside connected menu/flight screen: %u\n",game->screen);abort(); }
 }
-void native_frontend_tick(NativeFrontend *game) {
+int native_frontend_pal_tick(NativeFrontend *game) {
     native_storage_bind(&game->storage); ++game->ticks; ++game->screen_ticks;
     native_audio_bind(&game->audio);
     native_clock_set(game->ticks);
     native_viewport_tick(game);
     native_audio_tick(&game->audio);
-    if(!native_menu_resume(&game->menu_setup,game->ticks)) return;
+    return native_menu_resume(&game->menu_setup,game->ticks);
+}
+void native_frontend_update(NativeFrontend *game) {
+    native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+    native_clock_set(game->ticks);
+    if(game->menu_setup.pending) return;
     if(game->display_pending && !native_display_resume(game)) {
         native_display_read_pixels(game); return;
     }
@@ -450,4 +455,7 @@ void native_frontend_tick(NativeFrontend *game) {
     if(game->display_drawing && complete) native_display_finish_frame(game);
     native_display_read_pixels(game);
     if(game->screen==NATIVE_MENU) graphics_menu_row(game);
+}
+void native_frontend_tick(NativeFrontend *game) {
+    if(native_frontend_pal_tick(game)) native_frontend_update(game);
 }
