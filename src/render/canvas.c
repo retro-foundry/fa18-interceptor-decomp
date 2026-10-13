@@ -77,20 +77,64 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     const int height=(int)native_canvas_height(w);
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
+    /* Divide at each edge's first visible row, then carry quotient/remainder.
+     * Keep the original directed endpoint and truncation toward zero: simply
+     * reversing an edge would move fractional intersections by one pixel. */
+    unsigned edge_count=0;
+    NativeCanvasScreen a=s->screen[count-1];
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasScreen b=s->screen[i];
+        if(a.y!=b.y) {
+            const int32_t bottom=a.y<b.y?a.y:b.y,top=a.y>b.y?a.y:b.y;
+            int64_t first=subpixel?(((int64_t)bottom-128)>>8)+1:(int64_t)bottom+1;
+            int64_t last=subpixel?((int64_t)top-128)>>8:top;
+            if(first<first_y) first=first_y;if(last>last_y) last=last_y;
+            if(first<=last) {
+                NativeCanvasEdge *edge=&s->edges[edge_count++];
+                const int64_t dx=(int64_t)b.x-a.x,dy=(int64_t)b.y-a.y;
+                const uint32_t width=(uint32_t)(dx<0?-dx:dx);
+                const uint32_t denominator=(uint32_t)(dy<0?-dy:dy);
+                const int64_t offset=(subpixel?first*256+128:first)-a.y;
+                const uint64_t numerator=(uint64_t)width*(uint32_t)(dy<0?-offset:offset);
+                edge->first=(unsigned)first;edge->last=(unsigned)last;edge->origin=a.x;
+                edge->negative=dx<0;edge->descending=dy<0;edge->denominator=denominator;
+                edge->quotient=(uint32_t)(numerator/denominator);
+                edge->remainder=(uint32_t)(numerator-(uint64_t)edge->quotient*denominator);
+                edge->quotient_step=edge->remainder_step=0;
+                if(first<last) {
+                    const uint64_t advance=(uint64_t)width*(subpixel?256:1);
+                    edge->quotient_step=(uint32_t)(advance/denominator);
+                    edge->remainder_step=(uint32_t)(advance-(uint64_t)edge->quotient_step*denominator);
+                }
+            }
+        }
+        a=b;
+    }
     for(int y=first_y;y<=last_y;++y) {
         if(!(y&15)) native_cooperative_poll();
-        const int sample_y=subpixel?y*256+128:y;
         unsigned edges=0;
-        NativeCanvasScreen a=s->screen[count-1];
-        for(unsigned i=0;i<count;++i) {
-            const NativeCanvasScreen b=s->screen[i];
-            if((sample_y>a.y && sample_y<=b.y)||(sample_y>b.y && sample_y<=a.y)) {
-                const int32_t x=(int32_t)(a.x+((int64_t)b.x-a.x)*(sample_y-a.y)/((int64_t)b.y-a.y));
+        for(unsigned i=0;i<edge_count;++i) {
+            NativeCanvasEdge *edge=&s->edges[i];
+            if((unsigned)y>=edge->first && (unsigned)y<=edge->last) {
+                const int32_t x=(int32_t)((uint32_t)edge->origin+
+                    (edge->negative?0u-edge->quotient:edge->quotient));
                 unsigned j=edges++;
                 while(j && s->intersections[j-1]>x) {s->intersections[j]=s->intersections[j-1];--j;}
                 s->intersections[j]=x;
+                if((unsigned)y<edge->last) {
+                    if(edge->descending) {
+                        edge->quotient-=edge->quotient_step;
+                        if(edge->remainder<edge->remainder_step) {
+                            --edge->quotient;edge->remainder+=edge->denominator-edge->remainder_step;
+                        } else edge->remainder-=edge->remainder_step;
+                    } else {
+                        edge->quotient+=edge->quotient_step;
+                        if(edge->remainder>=edge->denominator-edge->remainder_step) {
+                            ++edge->quotient;edge->remainder-=edge->denominator-edge->remainder_step;
+                        } else edge->remainder+=edge->remainder_step;
+                    }
+                }
             }
-            a=b;
         }
         for(unsigned i=0;i+1<edges;i+=2) {
             int first=subpixel?(s->intersections[i]+127)>>8:s->intersections[i];
@@ -213,14 +257,22 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     int64_t last=direction>0?(int64_t)limit-1-start:start;
     if(first<0) first=0;if(last>major) last=major;
     int drawn=0;
+    int64_t offset=0,remainder=0;
+    if(major && first<=last) {
+        const int64_t numerator=first*minor+major/2;
+        offset=numerator/major;remainder=numerator-offset*major;
+    }
     /* Skip invisible major-axis steps without resetting the line phase.
      * Thus aspect changes cannot change its raster in the shared centre. */
     for(int64_t k=first;k<=last;++k) {
-        const int64_t offset=major?(k*minor+major/2)/major:0;
         const int x=(int)(x0+(dx<0?-1:1)*(major_x?k:offset));
         const int y=(int)(y0+(dy<0?-1:1)*(major_x?offset:k));
         drawn|=pixel(w,pixels,x,y,colours);
         if(drawn && w->raster_suppressed) break;
+        if(major) {
+            if(remainder>=major-minor) {++offset;remainder-=major-minor;}
+            else remainder+=minor;
+        }
     }
     ++w->segments;return drawn;
 }

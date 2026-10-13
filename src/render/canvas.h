@@ -8,9 +8,16 @@ enum { NATIVE_CANVAS_VERTICES=(0x600-2)/4,NATIVE_CANVAS_CLIPPED=2*NATIVE_CANVAS_
 typedef struct { int32_t x,y,z; } NativeCanvasPoint;
 typedef struct { int32_t x,y; } NativeCanvasScreen;
 typedef struct {
+    unsigned first,last;
+    int32_t origin;
+    uint32_t quotient,remainder,denominator,quotient_step,remainder_step;
+    int negative,descending;
+} NativeCanvasEdge;
+typedef struct {
     NativeCanvasPoint input[NATIVE_CANVAS_VERTICES],clipped[NATIVE_CANVAS_CLIPPED];
     NativeCanvasScreen screen[NATIVE_CANVAS_CLIPPED];
     int32_t intersections[NATIVE_CANVAS_CLIPPED];
+    NativeCanvasEdge edges[NATIVE_CANVAS_CLIPPED];
 } NativeCanvasScratch;
 struct NativeWidescreen;
 /* Bound only while the isolated canonical world owner executes. */
