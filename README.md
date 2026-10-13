@@ -43,9 +43,10 @@ game ADF, building, Workbench/WinUAE setup and controls.
 The AmigaOS backend runs the same native game core on a 68020 or faster CPU,
 with Picasso96/CyberGraphX graphics and ordinary four-channel Paula audio via
 `audio.device`. No FPU or AHI is required. Flight and rendering use integers
-and fixed point; the desktop/diagnostic PCM filter uses floating point, which
-hardware playback bypasses. Error-report coordinate formatting also uses double
-precision. Host tools generate atmosphere tables before cross-compilation.
+and fixed point. Hardware builds exclude the desktop PCM filter and reject
+software 64-bit arithmetic references in game objects. Host tools generate
+atmosphere and simulation lookup tables before cross-compilation; see
+[the arithmetic checks](docs/amiga-performance.md).
 
 Install vbcc's `m68k-amigaos` target, the AmigaOS 3.x NDK, a host Clang compiler
 and Python's `lhafile` package. Set `VBCC` or pass `--vbcc-root`. The build

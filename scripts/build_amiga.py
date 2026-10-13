@@ -11,6 +11,7 @@ import re
 import shutil
 import subprocess
 import sys
+from amiga_math_audit import audit as audit_math
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -164,7 +165,12 @@ def main(backend="rtg"):
     subprocess.run([args.host_cc, str(ROOT / 'tools/native/gen_atmosphere.c'), *host_flags, '-o', str(generator)], check=True)
     assets = obj / 'atmosphere_assets.c'
     subprocess.run([str(generator), str(assets)], check=True)
-    sources = core_sources() + [ROOT / 'src' / name for name in (
+    # Hardware uses live indexed pages and Paula. Desktop-only presentation,
+    # PCM/replay diagnostics and expanded-view compositors are not linked.
+    omitted = {'render/presentation.c', 'render/extended.c',
+               'diagnostics/replay.c', 'diagnostics/frame_capture.c',
+               'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c'}
+    sources = [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted] + [ROOT / 'src' / name for name in (
         'platform/file_io_amiga.c', 'platform/amiga_aga.c' if aga else 'platform/amiga_rtg.c',
         'platform/amiga_common.c', 'platform/amiga_audio.c',
         'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets]
@@ -242,9 +248,11 @@ def main(backend="rtg"):
             subprocess.run([str(assembler), '-Fhunk', '-m' + cpu, '-DBPLX=320', '-DBPLY=200',
                             '-DBPLSIZE=8000', '-o', str(assembled), str(source)], check=True, env=env)
             assembly_objects.append(str(assembled.relative_to(ROOT)))
+    math_audit = audit_math([results[source][0] for source in sources] +
+                            [ROOT / path for path in assembly_objects])
     link = [str(vc), '+aos68k', '-cpu=' + cpu,
             *(str(results[source][0].relative_to(ROOT)) for source in sources),
-            *assembly_objects, '-lmieee', '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
+            *assembly_objects, '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
     linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
     (obj / 'link.log').write_text(linked.stdout + linked.stderr)
     if linked.returncode or not executable.is_file() or 'error ' in linked.stderr:
@@ -255,6 +263,7 @@ def main(backend="rtg"):
     if not aga and args.benchmark:
         benchmark_object, diagnostics = compile_source(ROOT / 'tools/native/native_rtg_benchmark.c')
         (obj / 'benchmark-compile.log').write_text(diagnostics)
+        benchmark_audit = audit_math([benchmark_object])
         benchmark = output / f'FA18-{label}-Bench-{AMIGA_RTG_VERSION}'
         entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
         benchmark_link = [str(benchmark_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
@@ -276,6 +285,9 @@ def main(backend="rtg"):
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
+              'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
+                             'simulation_scale_runtime_divisions': 0,
+                             'ground_fog_divisions_per_altitude_change': 6},
               'video': {'width': 320, 'height': 200, 'depth': 8, 'palette_entries': 256,
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
@@ -293,7 +305,8 @@ def main(backend="rtg"):
                                c2p_revision='d8ecf79a3325615305dd800ae7704b518e0d9dda')
     if benchmark:
         report['benchmark'] = {'executable': benchmark.name,
-                               'sha256': hashlib.sha256(benchmark.read_bytes()).hexdigest()}
+                               'sha256': hashlib.sha256(benchmark.read_bytes()).hexdigest(),
+                               'arithmetic': benchmark_audit}
     if args.winuae_config:
         report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output, backend)
     (obj / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')

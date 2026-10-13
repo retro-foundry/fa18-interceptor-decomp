@@ -34,6 +34,35 @@ if(NOT MSVC)
 endif()
 set_property(TARGET fa18_preview_atmosphere PROPERTY FOLDER "Tools")
 if(BUILD_TESTING)
+    foreach(canvas_mode reference amiga32)
+        add_executable(fa18_native_canvas_${canvas_mode}_test ../tools/native/native_canvas_math_test.c
+            render/canvas.c render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
+        target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE FA18_NATIVE FA18_COMPACT_VIDEO)
+        # The probe owns its actual renderer implementation; the linked host
+        # runtime supplies ordinary storage access, not duplicate raster APIs.
+        foreach(api canvas_bind canvas_current canvas_input canvas_terrain_input canvas_polygon
+                    canvas_project canvas_segment canvas_line canvas_plot canvas_circle
+                    atmosphere_isqrt atmosphere_metres atmosphere_density atmosphere_fog
+                    atmosphere_fog_q12 atmosphere_fog_colour atmosphere_model_colour
+                    atmosphere_palette atmosphere_view atmosphere_sky atmosphere_primitive
+                    atmosphere_world_primitive cooperative_service cooperative_set)
+            target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE
+                native_${api}=native_${api}_raster_probe)
+        endforeach()
+        if(canvas_mode STREQUAL "amiga32")
+            target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE FA18_AMIGA)
+        endif()
+        target_link_libraries(fa18_native_canvas_${canvas_mode}_test PRIVATE fa18_native_runtime)
+    endforeach()
+    add_test(NAME fa18_native_canvas_math COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_canvas_math.py
+        --reference $<TARGET_FILE:fa18_native_canvas_reference_test>
+        --amiga $<TARGET_FILE:fa18_native_canvas_amiga32_test>)
+    add_executable(fa18_native_atmosphere32_test ../tools/native/native_atmosphere32_test.c
+        render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
+    target_compile_definitions(fa18_native_atmosphere32_test PRIVATE FA18_AMIGA FA18_COMPACT_VIDEO)
+    target_include_directories(fa18_native_atmosphere32_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME fa18_native_atmosphere32 COMMAND fa18_native_atmosphere32_test)
     add_executable(fa18_native_integer_test ../tools/native/native_integer_test.c)
     target_include_directories(fa18_native_integer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
     add_test(NAME fa18_native_integer COMMAND fa18_native_integer_test)

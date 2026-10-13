@@ -31,7 +31,11 @@
 static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,gaddr record) {
     native_simulation_time_reset(record,512);
+#ifndef FA18_AMIGA
     if(context) native_presentation_spawn(context,record);
+#else
+    (void)context;
+#endif
 }
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {
     (void)context;

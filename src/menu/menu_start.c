@@ -16,7 +16,8 @@ static void menu_setup_child(void *context,enum MenuSetupCall call,uint32_t valu
         /* Nominal C0E78A conversion for the menu's short pause. No input/game
          * update runs during this host-clock pause; source CPU timing is not
          * reproduced by this conversion. */
-        setup->ready_tick+=(unsigned)((value*66ull*50+7093790-1)/7093790);
+        /* Only source delay $C000 reaches this private owner: the product fits 32 bits. */
+        setup->ready_tick+=(unsigned)((value*66u*50+7093790-1)/7093790);
         setup->pending=1;
         break;
     case MENU_SETUP_SCRIPT: load_long_table(value); break;

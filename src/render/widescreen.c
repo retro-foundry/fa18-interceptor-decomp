@@ -2,11 +2,13 @@
 #include "game/globals.h"
 #include <string.h>
 
+#ifndef FA18_AMIGA
 unsigned native_widescreen_width(unsigned n,unsigned d) {
     if(!n || !d || (uint64_t)n*256<(uint64_t)d*320 || (uint64_t)n>4u*(uint64_t)d) return 0;
     /* Even width keeps the original centre exactly on the same pixel pair. */
     return (unsigned)(((uint64_t)256*n+d)/(2u*(uint64_t)d))*2;
 }
+#endif
 void native_widescreen_shift_view(int offset) {
     native_widescreen_shift_view_2d(offset,0);
 }
@@ -23,6 +25,7 @@ void native_widescreen_shift_view_2d(int x,int y) {
             y/90*rd_s16(matrices[m]+12+2*k)));
     }
 }
+#ifndef FA18_AMIGA
 int native_widescreen_ratio(const char *text,unsigned *n,unsigned *d) {
     unsigned values[2]={0,0};
     for(unsigned k=0;k<2;++k) {
@@ -87,3 +90,5 @@ void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
             w->hud[0][source]);
     }
 }
+
+#endif

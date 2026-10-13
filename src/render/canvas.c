@@ -4,6 +4,12 @@
 #include "platform/cooperative.h"
 #include <stdlib.h>
 #include <string.h>
+#include "math/integer.h"
+#ifdef FA18_AMIGA
+typedef int32_t CanvasValue;
+#else
+typedef int64_t CanvasValue;
+#endif
 
 static NativeWidescreen *active;
 NativeWidescreen *native_canvas_current(void) { return active; }
@@ -72,8 +78,8 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
         shades[i]=native_atmosphere_model_colour(colours[i],w->atmosphere.primitive_fog_q12,0,0,0);
     /* The edge rule is min_y < sample_y <= max_y. Keep that exact rule,
      * including pixel-centre Q8 terrain sampling, while avoiding empty rows. */
-    const int64_t low=subpixel?(((int64_t)miny-128)>>8)+1:(int64_t)miny+1;
-    const int64_t high=subpixel?((int64_t)maxy-128)>>8:maxy;
+    const CanvasValue low=subpixel?(((CanvasValue)miny-128)>>8)+1:(CanvasValue)miny+1;
+    const CanvasValue high=subpixel?((CanvasValue)maxy-128)>>8:maxy;
     const int height=(int)native_canvas_height(w);
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
@@ -86,15 +92,27 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
         const NativeCanvasScreen b=s->screen[i];
         if(a.y!=b.y) {
             const int32_t bottom=a.y<b.y?a.y:b.y,top=a.y>b.y?a.y:b.y;
-            int64_t first=subpixel?(((int64_t)bottom-128)>>8)+1:(int64_t)bottom+1;
-            int64_t last=subpixel?((int64_t)top-128)>>8:top;
+            CanvasValue first=subpixel?(((CanvasValue)bottom-128)>>8)+1:(CanvasValue)bottom+1;
+            CanvasValue last=subpixel?((CanvasValue)top-128)>>8:top;
             if(first<first_y) first=first_y;if(last>last_y) last=last_y;
             if(first<=last) {
                 NativeCanvasEdge *edge=&s->edges[edge_count++];
-                const int64_t dx=(int64_t)b.x-a.x,dy=(int64_t)b.y-a.y;
+                const CanvasValue dy=(CanvasValue)b.y-a.y;
+#ifndef FA18_AMIGA
+                const CanvasValue dx=(CanvasValue)b.x-a.x;
                 const uint32_t width=(uint32_t)(dx<0?-dx:dx);
+#endif
                 const uint32_t denominator=(uint32_t)(dy<0?-dy:dy);
-                const int64_t offset=(subpixel?first*256+128:first)-a.y;
+                const CanvasValue offset=(subpixel?first*256+128:first)-a.y;
+#ifdef FA18_AMIGA
+                edge->first=(unsigned)first;edge->last=(unsigned)last;edge->origin=a.x;
+                edge->negative=b.x<a.x;edge->descending=dy<0;edge->denominator=denominator;
+                const uint32_t span=b.x<a.x?(uint32_t)a.x-(uint32_t)b.x:(uint32_t)b.x-(uint32_t)a.x;
+                edge->quotient=native_muldiv32(span,(uint32_t)(dy<0?-offset:offset),denominator,&edge->remainder);
+                edge->quotient_step=edge->remainder_step=0;
+                if(first<last) edge->quotient_step=native_muldiv32(span,subpixel?256u:1u,
+                    denominator,&edge->remainder_step);
+#else
                 const uint64_t numerator=(uint64_t)width*(uint32_t)(dy<0?-offset:offset);
                 edge->first=(unsigned)first;edge->last=(unsigned)last;edge->origin=a.x;
                 edge->negative=dx<0;edge->descending=dy<0;edge->denominator=denominator;
@@ -106,6 +124,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
                     edge->quotient_step=(uint32_t)(advance/denominator);
                     edge->remainder_step=(uint32_t)(advance-(uint64_t)edge->quotient_step*denominator);
                 }
+#endif
             }
         }
         a=b;
@@ -161,10 +180,16 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     return drawn;
 }
 static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
-    const int64_t denominator=(int64_t)b.z-a.z,factor=1-a.z;
-    NativeCanvasPoint p={(int32_t)(a.x+((int64_t)b.x-a.x)*factor/denominator),
-        (int32_t)(a.y+((int64_t)b.y-a.y)*factor/denominator),1};
-    return p;
+    /* Near-clipped endpoints stay signed words. Their difference times the
+     * crossing distance fits an unsigned 32-bit product, including -32768. */
+    const int32_t factor=1-a.z,denominator=b.z-a.z;
+    const uint32_t distance=(uint32_t)(factor<0?-factor:factor);
+    const uint32_t divisor=(uint32_t)(denominator<0?-denominator:denominator);
+    const int32_t dx=b.x-a.x,dy=b.y-a.y;
+    const uint32_t x=(uint32_t)(dx<0?-dx:dx)*distance/divisor;
+    const uint32_t y=(uint32_t)(dy<0?-dy:dy)*distance/divisor;
+    return (NativeCanvasPoint){a.x+(dx<0?-(int32_t)x:(int32_t)x),
+        a.y+(dy<0?-(int32_t)y:(int32_t)y),1};
 }
 static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
@@ -178,7 +203,7 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
     }
     if(w->atmosphere.active && !w->atmosphere.ground_mode) {
-        int64_t sum[3]={0};
+        CanvasValue sum[3]={0};
         /* CLIP_INPUT's optional common left shift is raster precision, not
          * physical displacement. Use the original model-space scale here. */
         for(unsigned i=0;i<count;++i) for(unsigned k=0;k<3;++k)
@@ -247,24 +272,32 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     ++y0;
     x0+=(int)(w->width-320)/2;x1+=(int)(w->width-320)/2;
     y0+=NATIVE_VERTICAL_EXTRA;y1+=NATIVE_VERTICAL_EXTRA;
-    const int64_t dx=(int64_t)x1-x0,dy=(int64_t)y1-y0;
-    const int64_t ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
+    const CanvasValue dx=(CanvasValue)x1-x0,dy=(CanvasValue)y1-y0;
+    const CanvasValue ax=dx<0?-dx:dx,ay=dy<0?-dy:dy;
     const int major_x=ax>=ay;
-    const int64_t major=major_x?ax:ay,minor=major_x?ay:ax;
+    const CanvasValue major=major_x?ax:ay,minor=major_x?ay:ax;
     const int direction=major_x?(dx<0?-1:1):(dy<0?-1:1);
     const int start=major_x?x0:y0,limit=major_x?(int)w->width:(int)native_canvas_height(w);
-    int64_t first=direction>0?-(int64_t)start:(int64_t)start-limit+1;
-    int64_t last=direction>0?(int64_t)limit-1-start:start;
+    CanvasValue first=direction>0?-(CanvasValue)start:(CanvasValue)start-limit+1;
+    CanvasValue last=direction>0?(CanvasValue)limit-1-start:start;
     if(first<0) first=0;if(last>major) last=major;
     int drawn=0;
-    int64_t offset=0,remainder=0;
+    CanvasValue offset=0,remainder=0;
     if(major && first<=last) {
-        const int64_t numerator=first*minor+major/2;
+#ifdef FA18_AMIGA
+        uint32_t r;
+        offset=(int32_t)native_muldiv32((uint32_t)first,(uint32_t)minor,(uint32_t)major,&r);
+        r+=(uint32_t)major/2;
+        if(r>=(uint32_t)major) {++offset;r-=(uint32_t)major;}
+        remainder=(int32_t)r;
+#else
+        const CanvasValue numerator=first*minor+major/2;
         offset=numerator/major;remainder=numerator-offset*major;
+#endif
     }
     /* Skip invisible major-axis steps without resetting the line phase.
      * Thus aspect changes cannot change its raster in the shared centre. */
-    for(int64_t k=first;k<=last;++k) {
+    for(CanvasValue k=first;k<=last;++k) {
         const int x=(int)(x0+(dx<0?-1:1)*(major_x?k:offset));
         const int y=(int)(y0+(dy<0?-1:1)*(major_x?offset:k));
         drawn|=pixel(w,pixels,x,y,colours);

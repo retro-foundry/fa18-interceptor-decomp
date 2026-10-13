@@ -61,9 +61,9 @@ void native_model_prepare_ground_bounds(void) {
 }
 static void missing(const char *part,gaddr at) {
     fprintf(stderr,"native model missing %s at %06X\n",part,at);
-    fprintf(stderr,"native model player position x=%.3f y=%.3f z=%.3f; pose_index=%u mode=%u stage=%06X\n",
-        rd_s32(CONTROL_RECORDS+20)/256.0,rd_s32(CONTROL_RECORDS+24)/256.0,
-        rd_s32(CONTROL_RECORDS+28)/256.0,rd_u8(SCENE_POSE_ENTRY),rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK));
+    fprintf(stderr,"native model player position in source units x=%ld y=%ld z=%ld; pose_index=%u mode=%u stage=%06X\n",
+        (long)rd_s32(CONTROL_RECORDS+20),(long)rd_s32(CONTROL_RECORDS+24),
+        (long)rd_s32(CONTROL_RECORDS+28),rd_u8(SCENE_POSE_ENTRY),rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK));
     fflush(stderr);abort();
 }
 static int16_t word(gaddr *p) { int16_t n=rd_s16(*p); *p+=2; return n; }

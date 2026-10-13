@@ -1,5 +1,53 @@
 # RTG performance checks
 
+## 32-bit hardware arithmetic, 2026-10-13
+
+The Amiga game uses 32-bit integer arithmetic throughout its simulation,
+geometry, fog, scheduling and Paula byte-clock code. Hardware builds reject
+game object references to software 64-bit arithmetic and double-precision
+IEEE helpers. Desktop-only presentation/replay modules and PCM integration
+are excluded from the hardware link. The standard SDK/CRT implementation is
+outside this object audit. The following changes do not qualify the outstanding
+[full-demo timing regression](demo-gameplay-qualification.md).
+
+| Owner | Hardware arithmetic |
+| --- | --- |
+| Simulation scaling | Exact byte-contribution lookups, 12 KiB for both rates; no runtime multiplication or division |
+| ADD/SUB branch signs | Original overflow-aware comparisons using 32-bit signs, with wrapped record values retained |
+| Polygon/line setup | 32-bit quotient/remainder arithmetic; exact bitwise rational carry for extreme clipped products |
+| Ground fog | Six precomputed displayed-colour boundaries; six divisions per altitude change instead of 4,096 |
+| Fog view/distance | 32-bit cofactors, inverse ratios, norm lookup and scaled square roots |
+| EClock/presentation | Wrapping low-word clock, separate game seconds/microseconds, precomputed presentation period |
+| Paula requests | Bounded 960-frame byte-clock intervals, 32-bit products and handoffs; hardware produces the waveform |
+
+Ordinary Q8 camera rotations and power-of-two zooms retain exact inverse
+coefficients. Very large zoom/shear coefficients discard common low bits before
+cofactor calculation. Distant fog vectors shrink before squaring, and model fog
+uses Q8 inverse coefficients. These approximations affect atmospheric shading;
+collision, control and gameplay calculations retain their exact arithmetic.
+Remaining original variable divisions use native 32-bit arithmetic; converting
+all of them to approximate reciprocals would need separate gameplay evidence.
+
+Focused checks:
+
+- 100,000 randomized integer cases against a wide host oracle, including signed
+  overflow, shifts and exact product quotient/remainder.
+- 100,000 exact metre conversions and 143,360 displayed ground-fog comparisons.
+- 33 exact reference/Amiga raster and sky image comparisons, including extreme
+  near-clipped polygons, fractional terrain and clipped line phases.
+- 8,000 audio blocks at 44.1/48 kHz with PCM-identical request order, voice RAM,
+  periods and byte phases, using the actual hardware boundary branch.
+- Two-hour 50/60 Hz schedules across EClock wrap and a separate seconds/
+  microseconds callback test.
+- Complete desktop demo traces retained before and after the arithmetic changes
+  to ensure that optimisation does not hide or add to the known timing failure.
+
+The current 040 RTG compiler-object audit passes without wide arithmetic
+references. These are arithmetic/build checks, not a new physical-hardware FPS
+measurement. The cost measurements below describe their recorded earlier builds.
+
+## Earlier compiler and runtime measurements
+
 The 68040 RTG build is `FA18-RTG-040-0.9.0`, launched with `StartRTG040`
 or `StartDemoRTG040`. Build it with `python scripts/build_amiga_rtg.py --cpu 68040`.
 It lives beside the existing 68020+ RTG and AGA executables. It requires no FPU.
@@ -36,8 +84,9 @@ pixels. This removes repeated software 64-bit divisions without changing
 coverage, clipping, colours or collapsed faces. The edge cache adds 30,640
 startup-owned Fast bytes; it introduces no frame allocations or frontend copies.
 
-The simulation adapter reduces its fraction exactly and computes its native
-32-bit limit once. Physics still runs at the selected 50/60 Hz rate, with the
+The earlier simulation adapter reduced its fraction exactly and computed its
+native 32-bit limit once. The current scaler uses exact lookup tables instead.
+Physics still runs at the selected 50/60 Hz rate, with the
 same calibrated travel and countdowns. See [timing](amiga-timing.md).
 Fog distance conversion and square root use exact 32-bit arithmetic when their
 inputs fit. Camera-ray formulas cancel common factors before dividing; the

@@ -2,13 +2,14 @@
 #include "render/extended.h"
 #include "game/globals.h"
 #include "platform/cooperative.h"
+#include "math/view_matrix32.h"
 #include <stdlib.h>
 #include <string.h>
 
 /* The original per-pixel half-plane test is monotone along a row. Locate its
  * single boundary with exact integer comparisons, including height == 0 on
  * the ground side. Avoid software 64-bit arithmetic for every background pixel. */
-static unsigned horizon_boundary(int64_t height,int64_t step,unsigned width) {
+static unsigned horizon_boundary(NativeAtmosphereValue height,NativeAtmosphereValue step,unsigned width) {
     const int sky=height>0;
     if(!width || (height-step*(width-1)>0)==sky) return width;
     unsigned first=1,last=width-1;
@@ -22,8 +23,12 @@ static unsigned horizon_boundary(int64_t height,int64_t step,unsigned width) {
 
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
-    int64_t m[9],n[3];
+    NativeAtmosphereValue m[9],n[3];
     for(unsigned i=0;i<9;++i) m[i]=rd_s16(VIEW_ANGLE_MATRIX+2*i);
+#ifdef FA18_AMIGA
+    int16_t small[9];for(unsigned i=0;i<9;++i) small[i]=(int16_t)m[i];
+    native_view_normal32(small,n);
+#else
     /* Inverse matrix's world-up row, as in display_records.c. */
     n[0]=m[5]*m[6]-m[3]*m[8];
     n[1]=m[0]*m[8]-m[2]*m[6];
@@ -31,6 +36,7 @@ void native_terrain_background(NativeWidescreen *w) {
     const int64_t determinant=m[0]*(m[4]*m[8]-m[5]*m[7])-
         m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
     if(determinant<0) for(unsigned i=0;i<3;++i) n[i]=-n[i];
+#endif
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
     const uint8_t ground=rd_u8(CONDITION_MET_A)?6:4;
     int16_t matrix[9];for(unsigned i=0;i<9;++i) matrix[i]=(int16_t)m[i];
@@ -44,7 +50,7 @@ void native_terrain_background(NativeWidescreen *w) {
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();
-        const int64_t height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
+        const NativeAtmosphereValue height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
         const unsigned boundary=horizon_boundary(height,n[0]*90,w->width);
         const unsigned ground_first=height>0?boundary:0;
         const unsigned ground_last=height>0?w->width:boundary;

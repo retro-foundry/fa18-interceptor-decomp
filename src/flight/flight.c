@@ -422,7 +422,9 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     const uint32_t projection_factor=presented?native_scene_project_resolved():native_scene_project();
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
+#ifndef FA18_AMIGA
     if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
+#endif
     if(presented) refresh_presented_context(&projection_factor,game->chunky?1:0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
@@ -454,10 +456,14 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     /* Retain the resolved centre immediately before C0F138. Side cockpit
      * drawing must start from this state each time, not advance its redraw
      * counters twice or inherit an off-axis tile's projection. */
+#ifndef FA18_AMIGA
     if(presentation && !game->chunky) {
         amiga_runtime_copy(&presentation->hud_source,game,sizeof presentation->hud_source);
         presentation->hud_retained=native_model_retained_result();
     }
+#else
+    (void)presentation;
+#endif
     const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
     const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
     if(game->chunky && presented) native_hud_present_redraw(1);
@@ -469,7 +475,9 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     /* C2B3C2 normally follows the live timer/counter owner. Isolated images
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
+#ifndef FA18_AMIGA
     else if(game->presentation) native_presentation_redrawn(game->presentation,game);
+#endif
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {

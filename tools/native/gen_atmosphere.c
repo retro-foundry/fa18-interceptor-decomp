@@ -107,6 +107,20 @@ int main(int argc,char **argv) {
         fog[level*256+i]=result;
     }
     for(unsigned i=0;i<4096;++i) distance[i]=(unsigned)floor(4096*(1-pow(2,-(double)i*64/half))+0.5);
+    /* First optical metre producing each displayed fog level. Hardware fills
+     * sine ranges at these six boundaries, avoiding 4096 per-altitude divides. */
+    fprintf(f,"const uint32_t atm_ground_distance_threshold[ATM_FOG_STEPS]={");
+    for(unsigned level=1;level<=ATM_FOG_STEPS;++level) {
+        unsigned metres=0;
+        for(;;++metres) {
+            const unsigned bin=metres>>6,part=metres&63u;
+            const unsigned value=bin>=4095?distance[4095]:
+                (distance[bin]*(64-part)+distance[bin+1]*part+32)>>6;
+            if(((value*ATM_FOG_STEPS+2048u)>>12)>=level) break;
+        }
+        fprintf(f,"%s%uu",level>1?",":"",metres);
+    }
+    fprintf(f,"};\n");
     for(unsigned i=0;i<721;++i) angle[i]=slot(i/8.0,angles);
     for(unsigned i=0;i<4097;++i) sine[i]=fractional_slot(asin(i/4096.0)*180/pi,angles);
     for(unsigned i=0;i<160;++i) density[i]=(unsigned)floor(256*exp(-(double)i*256/8000.0)+0.5);

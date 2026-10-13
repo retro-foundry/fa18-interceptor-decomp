@@ -3,6 +3,7 @@
 #include "game/frontend.h"
 #include "render/display.h"
 #include "cockpit/text.h"
+#ifndef FA18_AMIGA
 
 /* Four complete, upfront storage owners, including plane pages and scratch.
  * The original renderer writes gameplay state as well as pixels. Reusing it
@@ -62,4 +63,5 @@ enum NativeHudOverlay { NATIVE_HUD_FIXED,NATIVE_HUD_CANONICAL,NATIVE_HUD_ORIGINA
 const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFrontend *game,unsigned background,enum NativeHudOverlay mode);
 /* Original turns have 28800 units, not the full uint16_t range. */
 uint16_t native_presentation_angle(uint16_t previous,uint16_t current,uint32_t alpha);
+#endif /* desktop/browser presentation */
 #endif

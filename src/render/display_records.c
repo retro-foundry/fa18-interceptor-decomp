@@ -4,6 +4,8 @@
 #include "render/clip.h"
 #include "game/globals.h"
 #include "game/memory.h"
+#include "render/atmosphere.h"
+#include "math/view_matrix32.h"
 
 static int16_t rounded_product(int16_t x, int16_t y, int16_t z, gaddr row) {
     uint32_t sum = (uint32_t)((int32_t)x * rd_s16(row));
@@ -61,7 +63,11 @@ int prepare_full_display_selection(void) {
 
 /* Inverse-matrix row for world Y, without dividing. Side tiles shear view X;
  * pitch alone cannot say which half-space their forward ray belongs to. */
-static void sky_normal(gaddr matrix,int64_t normal[3]) {
+static void sky_normal(gaddr matrix,NativeAtmosphereValue normal[3]) {
+#ifdef FA18_AMIGA
+    int16_t m[9];for(unsigned i=0;i<9;++i) m[i]=rd_s16(matrix+2*i);
+    native_view_normal32(m,normal);
+#else
     int64_t m[9];
     for(unsigned i=0;i<9;++i) m[i]=rd_s16(matrix+2*i);
     normal[0]=m[5]*m[6]-m[3]*m[8];
@@ -70,6 +76,7 @@ static void sky_normal(gaddr matrix,int64_t normal[3]) {
     const int64_t determinant=m[0]*(m[4]*m[8]-m[5]*m[7])-
         m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
     if(determinant<0) for(unsigned i=0;i<3;++i) normal[i]=-normal[i];
+#endif
 }
 
 static int select_pairs(gaddr matrix) {
@@ -95,7 +102,7 @@ static int select_pairs(gaddr matrix) {
 
     if(branch==7) {
         if(!matrix) return prepare_full_display_selection();
-        int64_t normal[3];sky_normal(matrix,normal);
+        NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
         return full_selection(normal[2]>0);
     }
     at = CORNER_RECORDS + 2;
@@ -175,10 +182,10 @@ int prepare_display_records(int wide, const DisplayRecordHooks *hooks) {
 
 int prepare_display_records_tile(int wide) {
     const gaddr matrix=wide?DISPLAY_CANDIDATE_MATRIX_WIDE:DISPLAY_CANDIDATE_MATRIX;
-    int64_t normal[3];sky_normal(matrix,normal);
+    NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
     int sky=1,ground=1;
     for(int x=-1;x<=1;x+=2) for(int y=-1;y<=1;y+=2) {
-        const int64_t height=x*normal[0]+y*normal[1]+normal[2];
+        const NativeAtmosphereValue height=x*normal[0]+y*normal[1]+normal[2];
         if(height<=0) sky=0;
         if(height>=0) ground=0;
     }

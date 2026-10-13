@@ -2,6 +2,13 @@
 #define FA18_ATMOSPHERE_H
 #include <stdint.h>
 #include <stddef.h>
+#ifdef FA18_AMIGA
+typedef int32_t NativeAtmosphereValue;
+typedef uint32_t NativeAtmosphereUnsigned;
+#else
+typedef int64_t NativeAtmosphereValue;
+typedef uint64_t NativeAtmosphereUnsigned;
+#endif
 enum {
     /* Temporarily disabled at the user's request. The base altitude sky and
      * distance fog stay enabled; these switches add no runtime configuration. */
@@ -17,6 +24,7 @@ extern const uint8_t atm_sky_rgb[ATM_ALT_ROWS][ATM_SKY_SLOTS][3];
 extern const uint32_t atm_fixed_rgb[256];
 extern const uint8_t atm_fog_map[ATM_FOG_LEVELS][256];
 extern const uint16_t atm_distance_fog[ATM_DISTANCE_BINS]; /* extinction Q12, 0..4096 */
+extern const uint32_t atm_ground_distance_threshold[ATM_FOG_STEPS];
 extern const uint8_t atm_angle_slot[ATM_ANGLE_BINS];
 extern const uint16_t atm_sine_slot[4097]; /* fractional sky slot Q8, 0..63*256 */
 extern const uint16_t atm_density[ATM_DENSITY_SAMPLES];
@@ -35,7 +43,7 @@ typedef struct NativeAtmosphere {
     int palette_valid,ground_valid;
     int32_t ground_altitude_m;
     uint32_t palette[256],palette_changes;
-    int64_t inverse_q16[9];
+    NativeAtmosphereValue inverse_q16[9];
     int32_t column_ray[ATM_MAX_WIDTH][3],row_ray[ATM_MAX_HEIGHT][3];
     int32_t column_sun[ATM_MAX_WIDTH],row_sun[ATM_MAX_HEIGHT];
     uint16_t ground_fog_by_sine[4097];
@@ -48,7 +56,7 @@ static inline int native_atmosphere_visible(const NativeAtmosphere *a,unsigned x
     return !a->occluded || y<a->occlusion_top || y>=a->occlusion_top+200 ||
         !a->occluded[(y-a->occlusion_top)*320+x];
 }
-uint32_t native_atmosphere_isqrt(uint64_t value);
+uint32_t native_atmosphere_isqrt(NativeAtmosphereUnsigned value);
 int32_t native_atmosphere_metres(int32_t game_units);
 uint16_t native_atmosphere_density(int32_t altitude_m);
 uint8_t native_atmosphere_fog(uint32_t distance_m,int32_t observer_m,int32_t target_m);

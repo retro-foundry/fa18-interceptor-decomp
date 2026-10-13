@@ -10,6 +10,7 @@ static int sign(int64_t value) {return (value>0)-(value<0);}
 static void check(int32_t a,int32_t b) {
     assert(native_add_sign32(a,b)==sign((int64_t)a+b));
     assert(native_sub_sign32(a,b)==sign((int64_t)a-b));
+    assert(native_average32(a,b)==((int64_t)a+b)/2);
     for(unsigned shift=0;shift<32;++shift) {
         const int64_t denominator=INT64_C(1)<<shift;
         const int32_t expected=a<0?(int32_t)-((-(int64_t)a+denominator-1)/denominator):(int32_t)((int64_t)a/denominator);
@@ -30,7 +31,11 @@ int main(void) {
     uint32_t random=0x38402318u;
     for(unsigned i=0;i<100000;++i) {
         random=random*1664525u+1013904223u;const int32_t a=(int32_t)random;
-        random=random*1664525u+1013904223u;check(a,(int32_t)random);
+        random=random*1664525u+1013904223u;const uint32_t b=random;check(a,(int32_t)b);
+        random=random*1664525u+1013904223u;const uint32_t d=random?random:1;
+        const uint64_t product=(uint64_t)(uint32_t)a*b;uint32_t remainder;
+        assert(native_muldiv32((uint32_t)a,b,d,&remainder)==(uint32_t)(product/d));
+        assert(remainder==product%d);
     }
     puts("32-bit source ADD/SUB signs, arithmetic shifts and packed DIVS match wide host oracle");
     return 0;

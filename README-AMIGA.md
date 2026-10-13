@@ -21,6 +21,10 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 - AmigaOS 3.0 or later.
 - 68020 or faster. The build uses integer and fixed-point game and rendering
   code; no FPU is required.
+  The hardware game uses 32-bit arithmetic; build checks reject software
+  64-bit arithmetic references. Simulation scaling uses exact lookup tables,
+  and fog uses six displayed-colour boundaries. See
+  [arithmetic checks and limits](docs/amiga-performance.md).
 - Picasso96/uaegfx or CyberGraphX, with an exact 320x200, 8-bit RTG mode
   enabled.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
