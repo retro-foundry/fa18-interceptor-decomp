@@ -1,5 +1,10 @@
 # Whole-demo timing regression — 2026-10-13
 
+This is the historical `5978f46` result against the uncalibrated source-wait
+path. The user subsequently specified the calibrated pre-change ~7.2 Hz model
+as the oracle. See [the current desktop measurements](desktop-timing-error.md)
+for that pinned baseline, the independent observer checks and remaining failures.
+
 The current 60 Hz time adapter at `5978f46` fails the desktop demo. The
 [machine-readable result](demo-gameplay-qualification.json) retains event,
 field, media and executable evidence. Do not treat

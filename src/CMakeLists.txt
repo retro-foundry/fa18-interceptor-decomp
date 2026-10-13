@@ -180,7 +180,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
                 --runner $<TARGET_FILE:fa18_native_demo_trace>
                 --desktop $<TARGET_FILE:fa18_native>
                 --adf ${game_disk}
-                --output ${PROJECT_SOURCE_DIR}/build/desktop-demo-original-oracle)
+                --output ${PROJECT_SOURCE_DIR}/build/desktop-demo-gameplay)
         set_tests_properties(fa18_native_demo_gameplay PROPERTIES
             LABELS "desktop;gameplay" RUN_SERIAL TRUE TIMEOUT 240)
     endif()

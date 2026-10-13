@@ -1,11 +1,12 @@
 # Simulation and presentation timing
 
 **Gameplay regression, 2026-10-13:** the current time adapter fails the full
-desktop demo against its original-timing path. Recorded controls match, but
-the enemy hit is delayed, the player crashes, and playback stalls before the
-return and landing. The 90-second and distance-only checks below did not expose
-this. The timing change is **not gameplay-qualified**. See the
-[whole-demo qualification](demo-gameplay-qualification.md) and run
+desktop demo against the pinned, calibrated pre-change ~7.2 Hz model. The
+enemy hit is delayed and the player crashes during the return. The recording
+now completes, but combat, trajectory, AI and landing still differ. The
+90-second and distance-only checks below did not expose this. The timing
+change is **not gameplay-qualified**. See the
+[desktop error measurements](desktop-timing-error.md) and run
 `fa18_native_demo_gameplay` before accepting further timing changes.
 
 The configured simulation and presentation rates are:

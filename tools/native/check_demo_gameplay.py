@@ -1,4 +1,4 @@
-"""Check the whole desktop disk demo against the native original-timing path.
+"""Check the whole desktop disk demo against the pre-adapter calibrated path.
 
 Compare at recorded byte positions and at C0EFD4/pre-input, never by fitting
 wall-clock offsets. Exit 1 for gameplay differences; retain compressed traces
@@ -73,8 +73,28 @@ def load(path):
     return {'header': header, 'rows': rows, 'ending': ending, 'finish': finish}
 
 
+def recorded_checkpoints(trace):
+    """Observe the last fine state before the next recorded command.
+
+    The source's pre-input state is the held interval endpoint; the first
+    high-rate state after consuming a command is near its start. Keep event
+    detection at every fine step, and numeric comparisons at this boundary.
+    """
+    result = {}
+    for row in trace['rows']:
+        if row['sample'] <= 0:
+            continue
+        if trace['header']['rate'] and 'source_due' in row:
+            if row['source_due']:
+                result[row['sample']] = row
+        else:
+            result.setdefault(row['sample'], row)
+    return result
+
+
 def summarize(trace):
-    events, checkpoints, lifecycle = {}, {}, []
+    events, lifecycle = {}, []
+    checkpoints = recorded_checkpoints(trace)
     previous = None
     ai_states, camera = [], []
     invalid_angles = []
@@ -84,8 +104,6 @@ def summarize(trace):
 
     for row in trace['rows']:
         player, missile, enemy = (row['core'][slot] for slot in (0, 1, 10))
-        if row['sample'] > 0:
-            checkpoints.setdefault(row['sample'], row)
         state = enemy[5]
         if active(enemy) and (not ai_states or ai_states[-1]['state'] != state):
             ai_states.append({'sample': row['sample'], 'state': state})
@@ -241,14 +259,14 @@ def run(command, log):
     return result
 
 
-def verify_desktop(exe, adf, work, name, trace):
+def verify_desktop(exe, adf, work, name, trace, timing=None):
     """Validate sparse observer cores against the real, fully rendered executable."""
     path = work / f'desktop-{name}.jsonl'
     saves = Path(tempfile.mkdtemp(prefix=f'desktop-{name}-saves-', dir=work))
     (saves / 'graphics').write_text('0')
     frames = trace['finish']['us'] // 20000
     result = run([str(exe), '--adf', str(adf), '--save-dir', str(saves), '--demo', '--headless',
-         '--timing', trace['header']['timing'], '--aspect', 'original', '--frames', str(frames),
+         '--timing', timing or trace['header']['timing'], '--aspect', 'original', '--frames', str(frames),
          '--flight-trace', str(path)], work / f'desktop-{name}.log')
     expected = {row['iteration']: row for row in trace['rows']}
     matched, differences = 0, []
@@ -272,13 +290,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner', type=Path, required=True, help='fa18_native_demo_trace executable')
     parser.add_argument('--desktop', type=Path, help='Also verify against fa18_native executable')
+    parser.add_argument('--legacy-desktop', type=Path,
+                        help='Pinned pre-adapter desktop executable (b6dfcdc), for oracle identity')
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
     parser.add_argument('--output', type=Path, default=ROOT / 'build/desktop-demo-original-oracle')
     args = parser.parse_args()
     work = args.output.resolve()
     work.mkdir(parents=True, exist_ok=True)
     traces, identity = {}, {}
-    for name, rate in (('original', 0), ('current', 60)):
+    for name, rate in (('original', 'legacy'), ('current', 60)):
         path = work / f'{name}.jsonl'
         saves = Path(tempfile.mkdtemp(prefix=f'{name}-saves-', dir=work))
         (saves / 'graphics').write_text('0')
@@ -294,15 +314,19 @@ def main():
     if compare(traces['original'], traces['original'])['failures']:
         raise RuntimeError('Oracle self-comparison failed; acceptance check is not valid')
     report = compare(traces['original'], traces['current'])
-    report.update(desktop_only=True, oracle='Native original-timing demo; original CPU execution not claimed',
+    report.update(desktop_only=True, oracle='Native pre-adapter calibrated ~7.2 Hz demo; original CPU execution not claimed',
                   comparison='C0EFD4/pre-input, same recorded byte cursor; no wall-time fitting',
                   adf_sha256=hashlib.sha256(args.adf.read_bytes()).hexdigest(), identity=identity,
                   oracle_self_comparison_passed=True)
-    if args.desktop:
+    if args.desktop or args.legacy_desktop:
         report['desktop_validation'] = {}
-        for name, trace in traces.items():
+        for name, exe in (('original', args.legacy_desktop), ('current', args.desktop)):
+            if exe is None:
+                continue
+            trace = traces[name]
             print(f'Verifying {name} trace against desktop executable...', flush=True)
-            validation = verify_desktop(args.desktop.resolve(), args.adf.resolve(), work, name, trace)
+            validation = verify_desktop(exe.resolve(), args.adf.resolve(), work, name, trace,
+                                        'fixed' if name == 'original' else None)
             report['desktop_validation'][name] = validation
             if not validation['passed']:
                 report['failures'].append(f'{name}: diagnostic observer differs from desktop executable')
