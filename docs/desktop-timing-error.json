@@ -1764,6 +1764,167 @@
       },
       "strict_passed": false,
       "status": "discarded; player removed at sample 1505; no recording completion"
+    },
+    "scaled_velocity": {
+      "events": {
+        "takeoff": [
+          {
+            "sample": 118,
+            "seconds": 25.15
+          },
+          {
+            "sample": 759,
+            "seconds": 114.216666
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 680,
+            "seconds": 103.266666
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 680,
+            "seconds": 103.266666
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 759,
+            "seconds": 114.2
+          },
+          {
+            "sample": 759,
+            "seconds": 116.25
+          }
+        ],
+        "player_damage": [
+          {
+            "sample": 759,
+            "seconds": 114.2
+          }
+        ],
+        "player_removed": [
+          {
+            "sample": 759,
+            "seconds": 116.233333
+          }
+        ]
+      },
+      "strict_passed": false,
+      "status": "discarded; full demo fails",
+      "player_errors": {
+        "150": {
+          "altitude_ft": 10.556640625,
+          "pitch_deg": 0.35000000000002274,
+          "yaw_deg": 0.0,
+          "roll_deg": 0.0
+        },
+        "300": {
+          "altitude_ft": 141.708984375,
+          "pitch_deg": -0.625,
+          "yaw_deg": -6.462500000000034,
+          "roll_deg": 2.625
+        },
+        "599": {
+          "altitude_ft": -956.73828125,
+          "pitch_deg": 3.9000000000000057,
+          "yaw_deg": -31.475000000000023,
+          "roll_deg": 9.574999999999989
+        }
+      }
+    },
+    "fractional_velocity_and_motion": {
+      "events": {
+        "takeoff": [
+          {
+            "sample": 117,
+            "seconds": 25.016666
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 650,
+            "seconds": 99.05
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 650,
+            "seconds": 99.05
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 758,
+            "seconds": 114.016666
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1631,
+            "seconds": 235.316666
+          }
+        ],
+        "player_damage": [
+          {
+            "sample": 1631,
+            "seconds": 235.316666
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 1631,
+            "seconds": 235.5
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 293.95
+          }
+        ]
+      },
+      "strict_passed": false,
+      "status": "discarded; full demo fails",
+      "player_errors": {
+        "150": {
+          "altitude_ft": 54.130859375,
+          "pitch_deg": -1.224999999999966,
+          "yaw_deg": 0.0,
+          "roll_deg": 0.0
+        },
+        "300": {
+          "altitude_ft": 667.36328125,
+          "pitch_deg": -1.7750000000000057,
+          "yaw_deg": -2.9125000000000227,
+          "roll_deg": 3.125
+        },
+        "599": {
+          "altitude_ft": 1709.189453125,
+          "pitch_deg": 0.8125,
+          "yaw_deg": 2.0,
+          "roll_deg": 0.7874999999999659
+        }
+      },
+      "legacy_identity": {
+        "matched_boundaries": 2051,
+        "different_boundaries": 0,
+        "passed": true
+      }
     }
   },
   "desktop_executable_sha256": "2d4539c1278cb9e3ac7d5c4c3971d8c32fc8da7233502d6022fb4fd05e6238e2",

@@ -88,6 +88,19 @@ reduced the sample-300 roll error from 3.125 to 0.938 degrees. However, it hit
 the enemy early at sample 634 and lost the player at sample 1505; playback did
 not complete. The trial was discarded and its patch/trace retained locally.
 
+C149BE's movement path also retains velocity through `attenuate_offset`,
+using quarter/half response branches independently of position integration.
+That retention still runs as a full source update on each fine tick. A plain
+time scale on the published velocity reduced sample-150 altitude error from
+100.5 to 10.6 feet, but crashed at sample 759. This also incorrectly treated
+the grounded X/Z projection as damping: those axes bypass the attenuator.
+A second trial preserved those algebraic axes and used fractional retention
+plus the joint velocity/movement map for the actual filter branches. It
+preserved all 2,051 legacy checkpoints, but the high-rate pitch/yaw errors
+remained and the return still crashed at sample 1631. Both trials were
+discarded. Improving an early altitude sample cannot establish a flight fix;
+angular/control response and motion must be qualified together.
+
 A separate reference-guidance feasibility trial completed the demo without
 player damage. It corrected only poses/velocities, leaving hits, damage,
 lifetimes and AI flags independent. Nevertheless, strict event/state checks
