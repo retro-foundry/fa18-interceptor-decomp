@@ -4,6 +4,19 @@
 #include <limits.h>
 
 uint32_t native_atmosphere_isqrt(uint64_t n) {
+    /* Most visible primitives have a 32-bit squared distance. Keep the exact
+     * restoring square root, but avoid paired-register arithmetic and the
+     * sixteen empty high-bit iterations on the 68k path. */
+    if(n<=UINT32_MAX) {
+        uint32_t value=(uint32_t)n,result=0,bit=UINT32_C(1)<<30;
+        while(bit>value) bit>>=2;
+        while(bit) {
+            if(value>=result+bit) {value-=result+bit;result=(result>>1)+bit;}
+            else result>>=1;
+            bit>>=2;
+        }
+        return result;
+    }
     uint64_t result=0,bit=UINT64_C(1)<<62;
     while(bit>n) bit>>=2;
     while(bit) {
@@ -15,6 +28,7 @@ uint32_t native_atmosphere_isqrt(uint64_t n) {
 }
 int32_t native_atmosphere_metres(int32_t units) {
     /* C3201A: (position >> 10) * 5 feet. 5 ft = 1.524 metres. */
+    if(units>=INT32_MIN/381 && units<=INT32_MAX/381) return units*381/256000;
     return (int32_t)((int64_t)units*381/256000);
 }
 uint16_t native_atmosphere_density(int32_t h) {
@@ -35,7 +49,10 @@ static uint16_t fog_at_distance(uint64_t optical_m) {
     return (uint16_t)((atm_distance_fog[bin]*(64-fraction)+atm_distance_fog[bin+1]*fraction+32)>>6);
 }
 uint16_t native_atmosphere_fog_q12(uint32_t distance,int32_t observer,int32_t target) {
-    return fog_at_distance((uint64_t)distance*path_density(observer,target)/256);
+    const unsigned density=path_density(observer,target);
+    if(density<=256 && distance<=UINT32_MAX/256)
+        return fog_at_distance(distance*density/256);
+    return fog_at_distance((uint64_t)distance*density/256);
 }
 uint8_t native_atmosphere_fog(uint32_t distance,int32_t observer,int32_t target) {
     return (uint8_t)((native_atmosphere_fog_q12(distance,observer,target)*31u+2048)>>12);
@@ -105,10 +122,22 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
     if(a->width!=width || a->height!=height || a->cx!=cx || a->cy!=cy ||
        memcmp(a->inverse_q16,inverse,sizeof inverse)) {
         memcpy(a->inverse_q16,inverse,sizeof inverse);
-        for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k)
-            a->column_ray[x][k]=(int32_t)(inverse[3*k]*(cx-(int)x)*256/(65536*160));
-        for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k)
-            a->row_ray[y][k]=(int32_t)((inverse[3*k+1]*(cy-(int)y)*256/90+inverse[3*k+2]*256)/65536);
+        /* Cancel the common 256 before division. Normal view centres and the
+         * checked +/-16 Q16 inverse keep these products within int32_t.
+         * For rows, trunc((trunc(A*256/90)+B*256)/65536) ==
+         * trunc((A+90*B)/23040): a nonzero final remainder is at least
+         * 1/23040, greater than the inner rounding error 1/65536. */
+        const int narrow_x=cx>=0 && cx<=(int)width,narrow_y=cy>=0 && cy<=(int)height;
+        for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k) {
+            const int distance=cx-(int)x;
+            a->column_ray[x][k]=narrow_x?((int32_t)inverse[3*k]*distance)/40960:
+                (int32_t)(inverse[3*k]*distance/40960);
+        }
+        for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k) {
+            const int distance=cy-(int)y;
+            a->row_ray[y][k]=narrow_y?((int32_t)inverse[3*k+1]*distance+(int32_t)inverse[3*k+2]*90)/23040:
+                (int32_t)((inverse[3*k+1]*distance+inverse[3*k+2]*90)/23040);
+        }
         if(ATM_DIRECTIONAL_FOG) for(unsigned x=0;x<width;++x) {
             int32_t dot=0;for(unsigned k=0;k<3;++k) dot+=a->column_ray[x][k]*atm_sun_direction[k];
             a->column_sun[x]=dot;

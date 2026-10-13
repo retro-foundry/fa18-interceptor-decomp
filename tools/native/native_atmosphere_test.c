@@ -10,6 +10,27 @@
 static NativeAtmosphere a;
 static uint8_t pixels[1154*256+2],reference[1154*256+2],fog[1154*256+2];
 static uint8_t planar[8][146*256+2];
+static void camera_rays(void) {
+    static NativeAtmosphere probe;probe.enabled=1;
+    uint16_t original[32]={0};uint32_t random=0x47352a87;unsigned checked=0;
+    for(unsigned sample=0;sample<200;++sample) {
+        int16_t matrix[9];
+        for(unsigned i=0;i<9;++i) {
+            random=random*1664525u+1013904223u;matrix[i]=(int16_t)((int)(random%1024)-512);
+        }
+        const unsigned width=sample%3==0?17:sample%3==1?320:1152,height=256;
+        const int cx=sample%4==0?-1000:sample%4==1?(int)width+1000:(int)width/2;
+        const int cy=sample%5==0?-1000:sample%5==1?(int)height+1000:(int)height/2;
+        if(!native_atmosphere_view(&probe,width,height,width,cx,cy,matrix,0,original)) continue;
+        for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k)
+            assert(probe.column_ray[x][k]==(int32_t)(probe.inverse_q16[3*k]*(cx-(int)x)*256/(65536*160)));
+        for(unsigned y=0;y<height;++y) for(unsigned k=0;k<3;++k)
+            assert(probe.row_ray[y][k]==(int32_t)((probe.inverse_q16[3*k+1]*(cy-(int)y)*256/90+
+                probe.inverse_q16[3*k+2]*256)/65536));
+        ++checked;
+    }
+    assert(checked>100);
+}
 static void uniform_ray(int32_t x,int32_t y,int32_t z) {
     for(unsigned col=0;col<a.width;++col) {
         memset(a.column_ray[col],0,sizeof a.column_ray[col]);a.column_sun[col]=0;
@@ -20,6 +41,7 @@ static void uniform_ray(int32_t x,int32_t y,int32_t z) {
     }
 }
 int main(void) {
+    camera_rays();
     uint16_t original[32]={0};int16_t m[9]={256,0,0,0,256,0,0,0,256};
     uint32_t packet[770];
     a.enabled=1;
@@ -27,6 +49,16 @@ int main(void) {
     assert(native_atmosphere_metres(256000)==381);
     assert(native_atmosphere_metres(INT32_MAX)==3196059);
     assert(native_atmosphere_isqrt(UINT64_MAX)==UINT32_MAX);
+    uint32_t random=0x4837a541;
+    for(unsigned i=0;i<10000;++i) {
+        random=random*1664525u+1013904223u;
+        const int32_t units=(int32_t)random;
+        assert(native_atmosphere_metres(units)==(int32_t)((int64_t)units*381/256000));
+        const uint32_t root=native_atmosphere_isqrt(random);
+        assert((uint64_t)root*root<=random && (uint64_t)(root+1)*(root+1)>random);
+    }
+    assert(native_atmosphere_isqrt(UINT32_MAX)==65535);
+    assert(native_atmosphere_isqrt(UINT64_C(1)<<32)==65536);
     assert(native_atmosphere_density(-20)==256);
     assert(native_atmosphere_density(8000)>90 && native_atmosphere_density(8000)<100);
     assert(native_atmosphere_fog(0,0,0)==0);
