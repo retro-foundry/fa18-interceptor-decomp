@@ -56,7 +56,11 @@ uint16_t native_atmosphere_fog_q12(uint32_t distance_m,int32_t observer_m,int32_
 /* Phase coordinates are relative to the view's centre, shared by all primitives.
  * Ground fog packs a selected family step (0..6) with ATM_SUN_BIT. Sun phase
  * is independent of density phase, and shared by terrain, models and sky. */
-uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t ground_code);
+static inline uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t code) {
+    if(material>=16) return material;
+    if(!ATM_DIRECTIONAL_FOG) code&=7u;
+    return atm_world_colour[material][code&15u];
+}
 uint8_t native_atmosphere_fog_colour(uint8_t material,uint16_t fog_q12,int x,int y);
 uint8_t native_atmosphere_model_colour(uint8_t material,uint16_t fog_q12,uint8_t ground_code,int x,int y);
 int native_atmosphere_palette(NativeAtmosphere *a,int32_t altitude_ft,const uint16_t original[32]);

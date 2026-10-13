@@ -50,11 +50,6 @@ static uint8_t fog_step(uint16_t fog,int x,int y) {
     if(!ATM_ORDERED_DITHER) return (uint8_t)((position+2048u)>>12);
     return (uint8_t)((position>>12)+((position&4095u)>threshold(x,y)*16u));
 }
-uint8_t native_atmosphere_ground_colour(uint8_t material,uint8_t code) {
-    if(material>=16) return material;
-    if(!ATM_DIRECTIONAL_FOG) code&=7u;
-    return atm_world_colour[material][code&15u];
-}
 uint8_t native_atmosphere_fog_colour(uint8_t material,uint16_t fog,int x,int y) {
     return native_atmosphere_ground_colour(material,fog_step(fog,x,y));
 }
@@ -127,11 +122,16 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
     native_atmosphere_palette(a,(int32_t)((int64_t)camera_asl*5/1024),original);
     if(!a->ground_valid || a->ground_altitude_m!=a->altitude_m) {
         const unsigned density=path_density(a->altitude_m,0);
-        const uint64_t optical=(uint64_t)(a->altitude_m>0?a->altitude_m:0)*4096*density;
+        /* floor(N/(i*256)) == floor(floor(N/256)/i). Factor the common
+         * 256 out before the 4096-entry loop. Ordinary flight altitudes then
+         * need hardware 32-bit division, rather than a software 64-bit divide
+         * for every entry whenever altitude changes. */
+        const uint64_t optical=(uint64_t)(a->altitude_m>0?a->altitude_m:0)*16*density;
         a->ground_fog_by_sine[0]=4096;
-        for(unsigned i=1;i<=4096;++i) {
-            a->ground_fog_by_sine[i]=fog_at_distance(optical/((uint64_t)i*256));
-        }
+        if(optical<=UINT_MAX) {
+            const unsigned distance=(unsigned)optical;
+            for(unsigned i=1;i<=4096;++i) a->ground_fog_by_sine[i]=fog_at_distance(distance/i);
+        } else for(unsigned i=1;i<=4096;++i) a->ground_fog_by_sine[i]=fog_at_distance(optical/i);
         a->ground_altitude_m=a->altitude_m;a->ground_valid=1;
     }
     a->ground_mode=0;a->object_fog_only=0;a->primitive_fog_q12=0;a->active=1;return 1;

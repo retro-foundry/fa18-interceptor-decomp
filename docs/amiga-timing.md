@@ -76,3 +76,40 @@ Host checks compare 11 menu images and 18 fogged world/HUD images; each menu
 tick also checks that a page cannot change without changing its revision.
 JIT-disabled PAL 040/060 demo runs retain the prior 300-tick RAM and bitmap.
 
+## Renderer CPU work and remaining timing limits
+
+Native work-bank clears now validate each contiguous bank once and clear it
+in bulk. Longword data reads/writes resolve one checked span, while retaining
+big-endian bytes and screen-plane access guards. Polygon filling visits only
+rows allowed by its existing edge rule. Solid unfogged spans use bulk fills;
+uniform model fog resolves the 16 material shades once per primitive.
+
+The altitude fog table factors its common 256 denominator before its 4,096
+divisions. Flight-altitude values that fit use 32-bit division; larger values
+retain 64-bit arithmetic. This identity changes neither rounding nor fog.
+Ground colour lookup is inline at raster writes, without another fog pass.
+
+`native_amiga_render_test.c` samples original RAM and both live indexed pages
+over 4,000 demo ticks. Before/after optimization hashes match at all 524
+sampled states with fog off and all 524 with fog on. Atmosphere component
+checks retain horizon, palette, zoomed rays, guards and eight-plane round trips.
+Six live 1,000-tick runs on PAL 040, NTSC 060 and RTG (JIT off, 8 MiB Fast,
+2 MiB Chip) have identical game RAM, matching images per fog setting, 42 Paula
+submissions each, and no heap or renderer bitplane violations.
+
+`--profile` reports frontend, Paula-control and audio-clock costs plus the
+longest complete game tick. In paired RTG fog runs, mean frontend cost fell
+from 17,815 to 14,891 microseconds per game tick; the longest tick fell from
+219,666 to 188,304 microseconds. Those long synchronous render ticks can still
+delay source music control. Hardware audio clock/request work averaged about
+65 microseconds per tick; PCM intervals are no longer the dominant cost.
+
+The 50/60 Hz service cadence is not a 50/60 Hz flight simulation. The existing
+source flight-update budget is 10,287/74,080 seconds, about 7.2 updates/sec.
+It was introduced in `cff4034`, following the web/desktop 60 Hz service loop
+in `39942ff`. Web/desktop interpolate the resulting poses; Amiga no longer
+does. These CPU optimizations preserve that existing simulation and game speed.
+They do not establish smooth 50/60 Hz physical flight updates or real-board
+throughput. Raising the simulation rate while retaining game speed requires
+addressing its per-update motion, control, AI, weapon and recorder timing.
+

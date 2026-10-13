@@ -9,19 +9,29 @@
 #endif
 
 static void clear_longs(gaddr buffer, int count) {
+#ifdef FA18_NATIVE
+    /* Work banks are ordinary contiguous host storage, separate from the
+     * indexed display pages. Validate once, rather than once per word. */
+    memset(native_storage_range(buffer,(size_t)count*4),0,(size_t)count*4);
+#else
     int i;
     for (i = 0; i < count; i++) wr_u32(buffer + (gaddr)(4 * i), 0);
+#endif
 }
 
 void clear_render_buffers(void) {
     int i, used = rd_u8(FIFTH_BUFFER_USED) != 0;
     /* The original clears the buffers interleaved, a long of each at a
      * time; they do not overlap. */
+#ifdef FA18_NATIVE
+    for(i=0;i<4+used;++i) clear_longs(rd_u32(RENDER_BUFFERS_A+4*(gaddr)i),RENDER_BUFFER_LONGS);
+#else
     for (i = 0; i < RENDER_BUFFER_LONGS; i++) {
         int b;
         for (b = 0; b < 4; b++) wr_u32(rd_u32(RENDER_BUFFERS_A + (gaddr)(4 * b)) + (gaddr)(4 * i), 0);
         if (used) wr_u32(rd_u32(RENDER_BUFFERS_A + 16) + (gaddr)(4 * i), 0);
     }
+#endif
     for (i = 0; i < 5; i++) clear_longs(rd_u32(RENDER_BUFFERS_B + (gaddr)(4 * i)), RENDER_BUFFER_LONGS);
 }
 

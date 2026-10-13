@@ -32,7 +32,8 @@ typedef struct {
     NativeAmigaAudio audio;
     int16_t samples[NATIVE_AMIGA_AUDIO_FRAMES*2];
     FILE *log;
-    int game_open,console;
+    int game_open,console,profile;
+    uint64_t tick_cost[3],max_tick_cost;
 } AmigaApplication;
 static AmigaApplication app;
 static void log_message(const char *format,...) {
@@ -60,11 +61,19 @@ static int write_data(const char *path,const NativeFrontend *g) {
     return fclose(file)==0 && ok;
 }
 static int pal_tick(int sound) {
+    const uint64_t start=app.profile?native_amiga_clock_now():0;
     native_frontend_tick(app.game);
+    const uint64_t frontend=app.profile?native_amiga_clock_now():0;
     if(sound && !native_amiga_audio_update(&app.audio,&app.game->audio)) return 0;
+    const uint64_t output=app.profile?native_amiga_clock_now():0;
     if(app.game->flight_cadence.enabled)
         native_audio_advance(&app.game->audio,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
     else native_audio_render(&app.game->audio,app.samples,NATIVE_AMIGA_AUDIO_FRAMES,NATIVE_AMIGA_AUDIO_RATE);
+    if(app.profile) {
+        const uint64_t end=native_amiga_clock_now();
+        app.tick_cost[0]+=frontend-start;app.tick_cost[1]+=output-frontend;app.tick_cost[2]+=end-output;
+        if(end-start>app.max_tick_cost) app.max_tick_cost=end-start;
+    }
     return !app.audio.failed && !amiga_runtime_memory_violations();
 }
 int main(int argc,char **argv) {
@@ -76,8 +85,9 @@ int main(int argc,char **argv) {
         if(!strcmp(argv[i],"--demo")) demo=1;
         else if(!strcmp(argv[i],"--headless")) {headless=1;sound=0;}
         else if(!strcmp(argv[i],"--no-audio")) sound=0;
+        else if(!strcmp(argv[i],"--profile")) app.profile=1;
         else if(!strcmp(argv[i],"--help")) {
-            puts("FA18-" NATIVE_AMIGA_LABEL " [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed Amiga display, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
+            puts("FA18-" NATIVE_AMIGA_LABEL " [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--profile] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed Amiga display, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
         } else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) saves=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--log")) log=argv[++i];
@@ -87,6 +97,7 @@ int main(int argc,char **argv) {
         else {fprintf(stderr,"Invalid Amiga argument: %s\n",argv[i]);return 20;}
     }
     if(headless && !frames) {fputs("Headless diagnostics require --frames N\n",stderr);return 20;}
+    if(headless && app.profile) {fputs("EClock profiling requires the display loop\n",stderr);return 20;}
     atexit(cleanup);
     /* vbcc's startup owns DOSBase and closes it after C shutdown. */
     if(!DOSBase || DOSBase->dl_lib.lib_Version<37) return 20;
@@ -216,6 +227,11 @@ done:
             app.chunky->worlds,app.chunky->plane_accesses,(unsigned long)sizeof *app.chunky);
         log_message("Display work: %u pixel transfers, %u palette loads, %u bitmap publications; unchanged images retain the displayed bitmap\n",
             app.video.transfers,app.video.palette_loads,app.chunky->publishes);
+        if(app.profile && app.game->ticks) log_message("Profile per game tick: frontend %lu us, Paula controls %lu us, audio clock/requests %lu us; longest complete tick %lu us\n",
+            (unsigned long)(app.tick_cost[0]*1000000/app.clock.frequency/app.game->ticks),
+            (unsigned long)(app.tick_cost[1]*1000000/app.clock.frequency/app.game->ticks),
+            (unsigned long)(app.tick_cost[2]*1000000/app.clock.frequency/app.game->ticks),
+            (unsigned long)(app.max_tick_cost*1000000/app.clock.frequency));
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

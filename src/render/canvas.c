@@ -2,6 +2,7 @@
 #include "render/extended.h"
 #include "game/globals.h"
 #include <stdlib.h>
+#include <string.h>
 
 static NativeWidescreen *active;
 NativeWidescreen *native_canvas_current(void) { return active; }
@@ -57,7 +58,24 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
         }
     }
     for(unsigned i=0;i<16;++i) colours[i]=polygon_colour((uint8_t)i);
-    for(int y=0;y<(int)native_canvas_height(w);++y) {
+    int solid=!w->atmosphere.active;
+    for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
+    /* With the current uniform model fog, each of the 16 possible material
+     * results has one shade for the complete primitive. Retain the per-pixel
+     * route when ground distance, ordered phase or HUD occlusion is needed. */
+    const int model_shades=w->atmosphere.active && !w->atmosphere.ground_mode &&
+        !w->atmosphere.occluded && !ATM_ORDERED_DITHER && !ATM_DIRECTIONAL_FOG;
+    uint8_t shades[16];
+    if(model_shades) for(unsigned i=0;i<16;++i)
+        shades[i]=native_atmosphere_model_colour(colours[i],w->atmosphere.primitive_fog_q12,0,0,0);
+    /* The edge rule is min_y < sample_y <= max_y. Keep that exact rule,
+     * including pixel-centre Q8 terrain sampling, while avoiding empty rows. */
+    const int64_t low=subpixel?(((int64_t)miny-128)>>8)+1:(int64_t)miny+1;
+    const int64_t high=subpixel?((int64_t)maxy-128)>>8:maxy;
+    const int height=(int)native_canvas_height(w);
+    const int first_y=low<0?0:low>=height?height:(int)low;
+    const int last_y=high<0?-1:high>=height?height-1:(int)high;
+    for(int y=first_y;y<=last_y;++y) {
         const int sample_y=subpixel?y*256+128:y;
         unsigned edges=0;
         NativeCanvasScreen a=s->screen[count-1];
@@ -76,7 +94,18 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
             int last=subpixel?(s->intersections[i+1]-128)>>8:s->intersections[i+1];
             if(first<0) first=0;
             if(last>=(int)w->width) last=(int)w->width-1;
-            for(int x=first;x<=last;++x) {colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);drawn=1;}
+            if(first>last) continue;
+            if(solid) {memset(pixels+y*w->width+first,colours[0],(size_t)(last-first+1));drawn=1;}
+            else if(model_shades) {
+                uint8_t *materials=native_canvas_materials(w)+y*w->width;
+                uint8_t *output=native_canvas_pixels(w)+y*w->width;
+                for(int x=first;x<=last;++x) {
+                    const unsigned material=materials[x]&15u;
+                    materials[x]=colours[material];output[x]=shades[material];
+                }
+                drawn=1;
+            }
+            else for(int x=first;x<=last;++x) {colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);drawn=1;}
         }
     }
     return drawn;
