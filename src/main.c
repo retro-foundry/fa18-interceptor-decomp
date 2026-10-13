@@ -35,6 +35,9 @@ static uint64_t host_microseconds(void *context) {
     return (elapsed/clock->frequency)*1000000u+
         (elapsed%clock->frequency)*1000000u/clock->frequency;
 }
+static uint64_t simulation_microseconds(void *context) {
+    return ((const NativeFrontend *)context)->simulation_us;
+}
 typedef struct {
     NativeFrameCapture *capture;
     NativeReplay *replay;
@@ -366,6 +369,10 @@ int main(int argc,char **argv) {
         presentation_bytes=sizeof *presentation;
         native_presentation_init(presentation);game->presentation=presentation;
     }
+    if(fixed_timing) {
+        native_simulation_time_init(&game->simulation_time,60);
+        game->simulation_draw=1;
+    }
     if(start_demo) native_frontend_start_demo(game);
     game->flight_cadence.enabled=fixed_timing;
     const uint64_t frequency=SDL_GetPerformanceFrequency();
@@ -406,7 +413,8 @@ int main(int argc,char **argv) {
     FA18FramePacer virtual_pacer;fa18_frame_pacer_init(&virtual_pacer,host_clock.origin,frequency);
     if(render_hz) fa18_frame_pacer_rate(&virtual_pacer,render_hz);
     uint64_t virtual_now=host_clock.origin;
-    native_clock_set_source(!strcmp(clock_mode,"host")?host_microseconds:NULL,&host_clock);
+    if(fixed_timing) native_clock_set_source(simulation_microseconds,game);
+    else native_clock_set_source(!strcmp(clock_mode,"host")?host_microseconds:NULL,&host_clock);
     amiga_runtime_memory_lock(1);
     while(running && (!frames || game->ticks<frames) &&
           (loop.anchor_count?(!loop.anchor_complete && !loop.anchor_failed):(!iterations || loop.iteration<iterations))) {
@@ -436,20 +444,24 @@ int main(int argc,char **argv) {
         /* A bounded batch retains all debt. Rendering and event polling run
          * between batches, even after a long host stall. */
         for(unsigned service=0;service<(fixed_timing?8u:1u);++service) {
+            int pal_due=1;
             if(fixed_timing) {
                 if(!fixed.pending) break;
                 /* A host stall can create more PCM than the fixed ring holds.
                  * Keep simulation debt until its next complete audio block
                  * fits; the callback drains it while we poll/draw normally. */
                 if(fixed.pal_phase+50>=60 && !amiga_pcm_can_write(&audio_output,audio_rate/50)) break;
-                if(!fa18_fixed_step_take(&fixed)) continue;
+                pal_due=fa18_fixed_step_take(&fixed);
             }
             if((frames && game->ticks>=frames) ||
                (loop.anchor_count?(loop.anchor_complete || loop.anchor_failed):(iterations && loop.iteration>=iterations))) break;
             while(next<events && host_events[next].frame<=game->ticks) {deliver_event(game,&host_events[next]);++next;}
-            native_frontend_tick(game);
+            if(fixed_timing)
+                native_frontend_step(game,pal_due,fixed.steps*1000000u/60);
+            else native_frontend_tick(game);
             if(amiga_runtime_memory_violations()) goto memory_error;
             if(trace.failed || (delta && delta->failed)) goto done;
+            if(!pal_due) continue;
             const uint64_t audio_begin=timing?SDL_GetPerformanceCounter():0;
             /* Audio advances with the original 20 ms owner, never with an
              * extra interpolated image. Both configured rates are integral. */
@@ -531,6 +543,7 @@ int main(int argc,char **argv) {
         }
         if(amiga_runtime_memory_violations()) goto memory_error;
     }
+    const uint64_t wall_elapsed_us=host_microseconds(&host_clock);
     amiga_runtime_memory_lock(0);gameplay_memory=amiga_sdl_memory_stats();
     if(clock_report) {
         const NativeClockStats stats=native_clock_stats();
@@ -553,7 +566,13 @@ int main(int argc,char **argv) {
             && fwrite(game->storage.source,1,sizeof game->storage.source,file)==sizeof game->storage.source;
         if(fclose(file) || !written) { fprintf(stderr,"Cannot write native data: %s\n",data_out); goto done; }
     }
-    printf("{\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
+    putchar('{');
+    if(!headless) printf("\"wall_elapsed_us\":%llu,",(unsigned long long)wall_elapsed_us);
+    if(game->simulation_time.rate)
+        printf("\"simulation_hz\":%u,\"simulation_steps\":%u,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
+            game->simulation_time.rate,game->simulation_time.steps,(unsigned long long)game->simulation_us,
+            presentation?"true":"false");
+    printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
     if(running && loop.anchor_count && !loop.anchor_complete) {
         fprintf(stderr,"Native anchored input incomplete at native update %u, source position %u: %s\n",
             loop.iteration,loop.source_iteration,loop.anchor_failed?"declared event skipped a key or invalid source position":"--frames limit reached before all declared events");goto done;

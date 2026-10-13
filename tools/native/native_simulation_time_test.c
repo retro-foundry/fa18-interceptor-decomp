@@ -16,6 +16,9 @@ static int64_t travel(unsigned hz) {
     for(unsigned i=0;i<seconds*hz;++i) {
         native_simulation_time_step(time);
         distance+=native_simulation_delta(1,600*12*4);
+        /* User-visible wall-time contract: one nautical mile at 600 knots
+         * takes six seconds at either simulation rate. */
+        if(i+1==6*hz) assert(llabs(distance-1852LL*256000/381)<=1);
         countdown+=native_simulation_delta(2,-1);
         angle=native_simulation_angle(3,angle,(uint16_t)((angle+80)%28800));
         large+=native_simulation_delta(4,i<hz*seconds/2?2000000000:-2000000000);

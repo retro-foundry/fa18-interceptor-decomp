@@ -13,7 +13,7 @@ import tempfile
 ROOT = Path(__file__).resolve().parents[2]
 
 
-def travel_ratio(path):
+def travel_ratio(path,simulation_hz=0):
     with path.open() as file:
         header = json.loads(next(file))
         rows = [json.loads(line) for line in file]
@@ -24,7 +24,7 @@ def travel_ratio(path):
     for first, second in zip(rows, rows[1:]):
         a = dict(zip(names, (int(value, 16) for value in first['fields'])))
         b = dict(zip(names, (int(value, 16) for value in second['fields'])))
-        if a['game_tick'] == b['game_tick']:
+        if not simulation_hz and a['game_tick'] == b['game_tick']:
             continue
         # The disk demo's active aircraft at slot 10. Reject scene placement
         # discontinuities rather than interpreting teleports as travel.
@@ -36,7 +36,8 @@ def travel_ratio(path):
         deltas = [y-x for x,y in zip(*positions)]
         step_meters = math.sqrt(sum(delta*delta for delta in deltas))*5/1024*.3048
         knots = int.from_bytes(before[110:112], 'big')/12
-        elapsed = (second['frame']-first['frame'])/50
+        elapsed = ((second['iteration']-first['iteration'])/simulation_hz if simulation_hz
+                   else (second['frame']-first['frame'])/50)
         if not knots or step_meters > 200:
             continue
         distance += step_meters
@@ -72,7 +73,10 @@ def main():
             assert stats['voice_ticks'] == 1500 and stats['sample_frames'] == 1440000
             hashes = [hashlib.sha256(paths[ext].read_bytes()).hexdigest()
                       for ext in ('dat','ppm','wav','jsonl')]
-            return stats,hashes,travel_ratio(paths['jsonl'])
+            if fixed:
+                assert stats['simulation_hz'] == 60 and stats['interpolation_enabled']
+                assert stats['simulation_steps'] > 1000 and stats['simulation_us'] == 30000000
+            return stats,hashes,travel_ratio(paths['jsonl'],60 if fixed else 0)
 
         calibrated = run('fixed-60',60)
         legacy = run('original',60,False)
@@ -80,7 +84,7 @@ def main():
         (work/'measurement.json').write_text(json.dumps(report,indent=2)+'\n')
         assert .98 < calibrated[2]['travel_speed_ratio'] < 1.02, report
         assert legacy[2]['travel_speed_ratio'] > 1.9, report
-        assert calibrated[0]['scene_frames'] < legacy[0]['scene_frames']*.6
+        assert calibrated[0]['scene_frames'] >= calibrated[0]['simulation_steps']
         for rate in (120,144):
             actual = run(f'fixed-{rate}',rate)
             assert actual == calibrated, f'Gameplay/PCM/flight trace changed at {rate} Hz'

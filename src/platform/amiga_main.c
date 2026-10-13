@@ -211,14 +211,12 @@ int main(int argc,char **argv) {
         for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service) {
             const int pal=fa18_fixed_step_take(&step);
             app.simulation_us=step.steps*1000000/app.video.service_hz;
-            int ready=1;if(pal) ready=native_frontend_pal_tick(app.game);
-            const int flight=native_flight_enabled(app.game) && rd_u8(POST_INPUT_AUX);
             /* Physics consumes every step. Only the newest due image writes
              * pixels; geometry/visibility results are retained during catch-up. */
             app.game->simulation_draw=now>=images.deadline && (!step.pending || service==7);
             const unsigned worlds=app.chunky->worlds;
             const uint64_t start=app.profile?native_amiga_clock_now():0;
-            if(ready && (pal || flight)) native_frontend_update(app.game);
+            native_frontend_step(app.game,pal,app.simulation_us);
             if(app.profile) {
                 const uint64_t cost=native_amiga_clock_now()-start;
                 app.tick_cost[0]+=cost;if(cost>app.max_tick_cost) app.max_tick_cost=cost;

@@ -467,3 +467,10 @@ void native_frontend_update(NativeFrontend *game) {
 void native_frontend_tick(NativeFrontend *game) {
     if(native_frontend_pal_tick(game)) native_frontend_update(game);
 }
+void native_frontend_step(NativeFrontend *game,int pal_due,uint64_t microseconds) {
+    game->simulation_us=microseconds;
+    native_storage_bind(&game->storage);
+    const int ready=!pal_due || native_frontend_pal_tick(game);
+    const int flight=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
+    if(ready && (pal_due || flight)) native_frontend_update(game);
+}

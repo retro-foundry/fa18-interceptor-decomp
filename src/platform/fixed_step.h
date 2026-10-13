@@ -1,7 +1,7 @@
 /* Fixed service clock (desktop/RTG 60 Hz, PAL AGA 50 Hz). Original PAL
  * owners still receive 50 ticks/s at either rate;
- * The flight wall-time budget and C25312 govern original updates independently
- * of the display rate. */
+ * Each service step can advance time-scaled flight physics, while presentation
+ * and original PAL menu/viewport/audio owners keep separate clocks. */
 #ifndef FA18_FIXED_STEP_H
 #define FA18_FIXED_STEP_H
 #include <stdint.h>

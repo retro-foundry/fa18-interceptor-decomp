@@ -85,10 +85,10 @@ the world raster, with one world draw per image. Original ILBM panel images are
 decoded into indexed sprites at startup. Cockpit
 artwork and instruments keep their original colours and one pixel per pixel.
 There is no bitmap scaling or expanded view. Amiga interpolation is disabled;
-the live indexed pages are displayed directly. The service/display loop is
-50 Hz for PAL AGA and 60 Hz for NTSC AGA or RTG. Original game timers,
-flight cadence and Paula audio keep the same real-time speed through the
-fixed 50 Hz game clock. `--render-hz N` overrides display presentation alone.
+the live indexed pages are displayed directly. Flight simulation runs at
+50 Hz for PAL AGA and 60 Hz for NTSC AGA or RTG. Time-scaled steps preserve
+travel speed, controls and countdowns; menu/viewport and Paula owners retain
+50 Hz. `--render-hz N` overrides display presentation alone.
 
 To prepare a separate WinUAE configuration from a working Workbench/RTG
 profile, add `--winuae-config PATH`. Add `--winuae-exe PATH` to generate
@@ -181,14 +181,14 @@ Fullscreen uses the current monitor resolution and refresh rate. Returning to
 windowed mode restores the previous window size and position. Holding the key
 does not repeatedly toggle, and the shortcut is kept out of game input.
 
-Window play uses a fixed 60 Hz service clock and automatically draws interpolated
+Window play uses fixed 60 Hz flight simulation and automatically draws interpolated
 aircraft and camera poses at the refresh rate of the monitor containing the
 window. A 120 Hz monitor therefore targets 120 images per second without any
 configuration, and moving between monitors updates presentation pacing.
-Flight updates use the elapsed time represented by the original displacement
-and displayed knots, about 139 ms per update. This prevents fast host execution
-from running flight at roughly twice its physical speed. PAL callbacks and audio
-remain at 50 Hz; additional images only interpolate the observed poses.
+Each physics step scales the original increments to 1/60 second, retaining
+fractional motion. Travel agrees with elapsed time and displayed knots:
+at a constant 600 knots, one nautical mile takes six seconds. PAL callbacks
+and audio remain at 50 Hz; additional images interpolate the 60 Hz poses.
 `--render-hz N` overrides automatic selection; `--render-hz 0` requests
 uncapped output. All pose snapshots and renderer work storage are allocated
 before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.

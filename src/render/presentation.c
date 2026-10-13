@@ -116,7 +116,8 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
      * until their original text owner erases them or a new screen starts. */
     memset(p->text_mask[word(game,DRAW_PAGE)!=0],0,40*180);
     NativeFrontend *swap=p->previous;p->previous=p->current;p->current=swap;
-    p->previous_us=p->current_us;p->current_us=(uint64_t)game->ticks*20000u;
+    p->previous_us=p->current_us;
+    p->current_us=game->simulation_time.rate?game->simulation_us:(uint64_t)game->ticks*20000u;
     copy_frontend(p->current,game);
     p->spawn_mask=p->pending_spawn_mask;p->pending_spawn_mask=0;
     p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();

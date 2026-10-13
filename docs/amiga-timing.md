@@ -4,7 +4,8 @@ All Amiga executables display the live indexed pages, with interpolation
 disabled. They allocate one indexed owner and no pose snapshots or work-copy
 frontends. This removes about 5.6 MiB of Fast allocations and the full
 frontend/indexed-buffer copies previously made for interpolated images.
-Desktop/browser interpolation is unchanged.
+Desktop/browser use 60 Hz physics with interpolation; Amiga uses the rates
+below without interpolation. See [the shared timing contract](timing.md).
 
 PAL AGA selects 50 Hz flight simulation; NTSC AGA and RTG select 60 Hz.
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
@@ -19,8 +20,8 @@ Recorded input retains its original sample format and cadence, with held input
 applied on every simulation step. Original menu/viewport services retain 50 Hz.
 Paula has a separate 50 Hz EClock owner, serviced at bounded actor, raster-row,
 fog-table and AGA flip boundaries. Rendering cannot hold its control clock until
-an entire fog image finishes. Desktop/browser entry points retain their existing
-cadence and interpolation; their timing adapter is inactive.
+an entire fog image finishes. Desktop/browser use the same time adapter at
+60 Hz, with an independent interpolation layer above those physics steps.
 
 Catch-up retains every simulation step and writes the latest due world raster.
 It still computes geometry/visibility results on intermediate steps; covered

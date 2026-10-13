@@ -9,6 +9,7 @@
 #include "flight/flight.h"
 #include "render/chunky.h"
 #include "render/widescreen.h"
+#include "render/presentation.h"
 #include "cockpit/cockpit.h"
 #include "cockpit/hud.h"
 #include "platform/runtime_memory.h"
@@ -22,6 +23,53 @@
 static uint64_t now;
 static uint64_t clock_read(void *context) {(void)context;return now;}
 static char full_hashes[2][30][65];
+static int32_t image_position(NativeFrontend *g,uint32_t address) {
+    const uint8_t *p=native_storage_span(&g->storage,address,4);
+    return (int32_t)((uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3]);
+}
+static void interpolated(const char *adf,const char *saves) {
+    NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *p=calloc(1,sizeof *p);
+    char error[256];assert(g && p);assert(native_frontend_open(g,adf,saves,error,sizeof error));
+    native_presentation_init(p);g->presentation=p;g->simulation_draw=1;
+    native_simulation_time_init(&g->simulation_time,60);
+    native_frontend_start_demo(g);native_clock_set_source(clock_read,NULL);
+    unsigned phase=0,blends=0,samples=0,moving=0;double distance=0,expected=0;
+    const uint32_t actor=CONTROL_RECORDS+512*10;
+    amiga_runtime_memory_lock(1);
+    for(unsigned step=0;step<1800;++step) {
+        now=(uint64_t)(step+1)*1000000/60;phase+=50;const int pal=phase>=60;if(pal) phase-=60;
+        int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=rd_s32(actor+20+4*k);
+        const unsigned speed=rd_u16(actor+110);
+        native_frontend_step(g,pal,now);if(pal) native_audio_advance(&g->audio,960,48000);
+        if(step>720 && speed && (rd_u8(actor+1)&0x40)) {
+            double square=0;for(unsigned k=0;k<3;++k) {
+                const double delta=(int32_t)(rd_u32(actor+20+4*k)-(uint32_t)before[k]);square+=delta*delta;
+            }
+            const double metres=sqrt(square)*5/1024*.3048;
+            if(metres<=200) {distance+=metres;expected+=speed/12.0*1852/3600/60;++samples;moving+=square>0;}
+        }
+        if(p->current_us!=now || p->previous_us==p->current_us) continue;
+        const uint64_t span=p->current_us-p->previous_us;assert(span==16666 || span==16667);
+        if(p->spawn_mask&(1u<<10)) continue;
+        char prior[65],after[65];amiga_sha256_hex(&g->storage,sizeof g->storage,prior);
+        const unsigned physics=g->simulation_time.steps,audio=g->audio.ticks;
+        const NativeFrontend *frame=native_presentation_draw(p,g,now+span/2);assert(frame!=g);
+        const uint32_t alpha=(uint32_t)((span/2)*65536/span);
+        for(unsigned k=0;k<3;++k) {
+            const int32_t a=image_position(p->previous,actor+20+4*k),b=image_position(p->current,actor+20+4*k);
+            const int32_t target=(int32_t)((int64_t)a+((int64_t)b-a)*alpha/65536);
+            assert(image_position((NativeFrontend *)frame,actor+20+4*k)==target);
+        }
+        amiga_sha256_hex(&g->storage,sizeof g->storage,after);
+        assert(!strcmp(prior,after) && physics==g->simulation_time.steps && audio==g->audio.ticks);++blends;
+    }
+    assert(blends>300 && samples>1000 && moving==samples && fabs(distance/expected-1)<.001);
+    assert(g->ticks==1500 && g->audio.ticks==1500 && g->audio.sample_frames==1440000);
+    assert(!amiga_runtime_memory_violations());
+    amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
+    native_frontend_close(g);free(p);free(g);
+    printf("Desktop/browser: 60 Hz moving steps, %u interpolated poses at 16.667 ms boundaries; travel ratio %.6f; live state/audio unchanged\n",blends,distance/expected);
+}
 static void cockpit(const char *adf,const char *saves,int fog) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
     NativeWidescreen *w=calloc(1,sizeof *w);char error[256];assert(g && o && w);
@@ -81,13 +129,11 @@ static void run(const char *adf,const char *saves,unsigned hz,int timed,int catc
     for(unsigned step=0;step<hz*30;++step) {
         g->simulation_draw=!catchup || step%8==7;
         now=(uint64_t)(step+1)*1000000/hz;phase+=50;const int pal=phase>=hz;
-        int ready=1;if(pal) {phase-=hz;ready=native_frontend_pal_tick(g);}
+        if(pal) phase-=hz;
         const int flight=native_flight_enabled(g) && rd_u8(POST_INPUT_AUX);
         int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=rd_s32(actor+20+4*k);
         const unsigned speed=rd_u16(actor+110),kind=rd_u8(actor+98),active=rd_u8(actor+1)&0x40;
-        if(ready && (pal || (timed && flight))) {
-            native_frontend_update(g);physics+=timed && flight;
-        }
+        native_frontend_step(g,pal,now);physics+=timed && flight;
         if(pal) native_audio_advance(&g->audio,960,48000);
         if(timed && (step+1)%hz==0) {
             char hash[65];amiga_sha256_hex(&g->storage,sizeof g->storage,hash);
@@ -112,7 +158,7 @@ static void run(const char *adf,const char *saves,unsigned hz,int timed,int catc
         assert(!memcmp(g->indices,o->pages[g->displayed_page],320*200));
     }
     printf("%s %u Hz: physics %u, record updates %u, samples %u, moving %u, metres %.6f, knots integral %.6f, ratio %.6f\n",
-        catchup?"catch-up":timed?"timed":"browser reference",hz,physics,g->record_updates,samples,moving,distance,expected,distance/expected);
+        catchup?"catch-up":timed?"timed":"legacy reference",hz,physics,g->record_updates,samples,moving,distance,expected,distance/expected);
     if(timed) {
         assert(physics==g->simulation_time.steps);
         assert(samples>500 && moving>samples*.95);
@@ -129,6 +175,7 @@ int main(int argc,char **argv) {
     run(argv[1],argv[2],60,0,0);run(argv[1],argv[2],50,1,0);run(argv[1],argv[2],60,1,0);
     run(argv[1],argv[2],50,1,1);run(argv[1],argv[2],60,1,1);
     cockpit(argv[1],argv[2],fog);
+    interpolated(argv[1],argv[2]);
     }
     return 0;
 }

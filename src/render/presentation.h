@@ -39,7 +39,7 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
 void native_presentation_new_screen(NativePresentation *p);
 void native_presentation_text_overlay(const NativePresentation *p,const NativeFrontend *game,
     uint8_t *indices,unsigned width,int left,unsigned top);
-/* Time uses the fixed simulation clock, including its sub-PAL fraction.
+/* Time uses the fixed simulation clock, including its sub-step fraction.
  * A work-copy result is valid only until the next presentation/tile draw. */
 const NativeFrontend *native_presentation_draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us);
 /* Extended presentation of a source-held flight scene. Original output still
