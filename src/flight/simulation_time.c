@@ -7,13 +7,19 @@
 static NativeSimulationTime *active;
 void native_simulation_time_init(NativeSimulationTime *time,unsigned rate) {
     if(rate!=50 && rate!=60) abort();
-    memset(time,0,sizeof *time);time->rate=rate;time->denominator=rate*10287u;
+    memset(time,0,sizeof *time);time->rate=rate;
+    /* Reduce 74080/(rate*10287) exactly. Every old accumulator remainder
+     * was a multiple of this common divisor, including signed increments.
+     * This keeps ordinary position deltas within the native 32-bit divide. */
+    const unsigned divisor=rate==60?20:10;
+    time->numerator=74080u/divisor;time->denominator=rate*10287u/divisor;
+    time->narrow_limit=(INT32_MAX-(int32_t)time->denominator)/(int32_t)time->numerator;
 }
 NativeSimulationTime *native_simulation_time_bind(NativeSimulationTime *time) {
     NativeSimulationTime *previous=active;active=time && time->rate?time:NULL;return previous;
 }
 void native_simulation_time_step(NativeSimulationTime *time) {
-    ++time->steps;time->source_phase+=74080u;
+    ++time->steps;time->source_phase+=time->numerator;
     time->source_due=time->source_phase>=time->denominator;
     if(time->source_due) {time->source_phase-=time->denominator;++time->source_steps;}
 }
@@ -33,13 +39,13 @@ int32_t native_simulation_delta(uint32_t address,int32_t increment) {
     NativeSimulationField *f=field(address);const int32_t denominator=(int32_t)active->denominator;
     /* Ordinary rates, angles and countdowns fit hardware signed DIV.L.
      * Retain full precision for larger source motion increments. */
-    const int32_t limit=(INT32_MAX-denominator)/74080;
+    const int32_t limit=active->narrow_limit;
     if(increment>=-limit && increment<=limit) {
-        const int32_t numerator=increment*74080+f->remainder;
+        const int32_t numerator=increment*(int32_t)active->numerator+f->remainder;
         const int32_t result=numerator/denominator;
         f->remainder=numerator-result*denominator;f->applied=result;f->step=active->steps;return result;
     }
-    const int64_t numerator=(int64_t)increment*74080+f->remainder;
+    const int64_t numerator=(int64_t)increment*active->numerator+f->remainder;
     const int32_t result=(int32_t)(numerator/denominator);
     f->remainder=(int32_t)(numerator-(int64_t)result*denominator);f->applied=result;f->step=active->steps;return result;
 }

@@ -15,7 +15,8 @@ typedef struct {
 } NativeSimulationField;
 typedef struct {
     unsigned rate,steps,source_steps;
-    uint32_t denominator,source_phase;
+    uint32_t numerator,denominator,source_phase;
+    int32_t narrow_limit;
     int source_due;
     NativeSimulationField fields[NATIVE_SIMULATION_FIELDS];
 } NativeSimulationTime;

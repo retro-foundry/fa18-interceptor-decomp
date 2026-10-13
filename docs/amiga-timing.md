@@ -15,6 +15,12 @@ establish 10287/74080 seconds per unscaled increment; the adapter uses
 74080/(Hz*10287) of that increment at each actual simulation step. This preserves
 the browser's calibrated gameplay speed while increasing temporal resolution.
 Pointers, flags, teleports, initialization and event counts remain unscaled.
+The adapter stores this fraction in lowest terms (7408/51435 at 50 Hz,
+3704/30861 at 60 Hz) and computes its 32-bit limit once at startup. This removes
+repeated limit divisions and keeps more source position increments within native
+32-bit arithmetic. Signed division and fractional remainders remain exact;
+200,000 mixed increments, including signed 32-bit extremes, match the unreduced
+fraction step for step.
 
 Recorded input retains its original sample format and cadence, with held input
 applied on every simulation step. Original menu/viewport services retain 50 Hz.

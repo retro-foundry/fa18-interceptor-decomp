@@ -6,6 +6,28 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <limits.h>
+
+static void exact_fraction(unsigned hz) {
+    NativeSimulationTime time;native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);
+    int64_t remainder=0;uint32_t random=0x71329a45;
+    for(unsigned i=0;i<100000;++i) {
+        random=random*1664525u+1013904223u;
+        int32_t increment=(int32_t)random;
+        if(i%3==0) increment=(int16_t)random;
+        if(i%97==0) increment=INT32_MIN;
+        if(i%101==0) increment=INT32_MAX;
+        native_simulation_time_step(&time);
+        const int64_t numerator=(int64_t)increment*74080+remainder;
+        const int32_t expected=(int32_t)(numerator/(hz*10287u));
+        remainder=numerator-(int64_t)expected*(hz*10287u);
+        assert(native_simulation_delta(1,increment)==expected);
+        assert(native_simulation_applied(1,0)==expected);
+        assert(time.source_steps==(uint64_t)(i+1)*74080/(hz*10287u));
+    }
+    native_simulation_time_bind(NULL);
+}
 
 /* Independent constant-speed travel oracle, expressed in knots/metres,
  * source distance units and elapsed seconds, rather than frame counts. */
@@ -33,6 +55,7 @@ static int64_t travel(unsigned hz) {
     native_simulation_time_bind(NULL);free(time);return distance;
 }
 int main(void) {
+    exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
     assert(native_simulation_word(2,65535,0)==0);
     const int64_t pal=travel(50),ntsc=travel(60);assert(pal==ntsc);
