@@ -17,8 +17,10 @@ static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset)
 static void store_byte(const MotionHooks *h,gaddr a,uint8_t v) { wr_u8(a,v); observe(h,MH_STORE_BYTE,MH_VALUE,v,0); }
 static void store_word(const MotionHooks *h,gaddr a,uint16_t v) { wr_u16(a,v); observe(h,MH_STORE_WORD,MH_VALUE,v,0); }
 static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { wr_u32(a,v); observe(h,MH_STORE_LONG,MH_VALUE,v,0); }
-static void add_position(const MotionHooks *h,gaddr a,uint32_t v) {
-    uint32_t old=rd_u32(a); wr_u32(a,old+(uint32_t)native_simulation_delta(a,(int32_t)v)); observe(h,MH_MEMORY_ADD_LONG,MH_VALUE,old,v);
+/* C26322/C26C72 project points onto a collision plane. Corrections are
+ * geometric offsets, not rates to multiply by the timestep. */
+static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
+    uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,MH_MEMORY_ADD_LONG,MH_VALUE,old,v);
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
     w->x=rd_u32(a); w->y=rd_u32(a+4); w->z=rd_u32(a+8); observe(h,MH_LOAD_POSITION,MH_VALUE,a,0);
@@ -77,7 +79,7 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     if(!w.selector) return w;
     L(y,MH_Y,rd_u32(w.record+24)); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
     w=divide_projection(w,0,h);
-    add_position(h,w.record+20,w.value); store_long(h,w.record+24,0); add_position(h,w.record+28,w.x);
+    add_projection(h,w.record+20,w.value); store_long(h,w.record+24,0); add_projection(h,w.record+28,w.x);
     return w;
 }
 void project_scene_motion(MotionState w,gaddr frame,const MotionHooks *h) {
@@ -87,7 +89,7 @@ void project_scene_motion(MotionState w,gaddr frame,const MotionHooks *h) {
     if(w.selector) {
         L(y,MH_Y,rd_u32(w.scene+4)); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
         w=divide_projection(w,2,h);
-        add_position(h,w.scene,w.value); store_long(h,w.scene+4,0); add_position(h,w.scene+8,w.x);
+        add_projection(h,w.scene,w.value); store_long(h,w.scene+4,0); add_projection(h,w.scene+8,w.x);
         ASL(value,MH_VALUE,8); ASL(x,MH_X,8);
     }
     L(value,MH_VALUE,0);

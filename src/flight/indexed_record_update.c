@@ -110,7 +110,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
             wr_u16(CONTROL_ACCUMULATOR_Y, 0);
         }
         set_header(record, header(record) & (uint16_t)~0x0008u);
-    } else {
+    } else if(native_simulation_source_due()) {
         if (index == 0) {
             distance = (int16_t)(rd_u16(CONTROL_ACCUMULATOR_COMPANION) -
                                  rd_u16(CONTROL_ACCUMULATOR_Y));

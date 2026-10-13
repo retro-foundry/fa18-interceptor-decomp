@@ -262,6 +262,7 @@ static uint32_t range_axis(gaddr record,unsigned band,unsigned fine,unsigned ori
 }
 void classify_main_loop_record_range(FlightWorking w,const FlightHooks *h) {
     gaddr record=w.record; uint8_t counter; uint16_t range; uint32_t dx,dy,dz; int8_t period;
+    if(!native_simulation_source_due()) return;
     counter=rd_u8(record+57); wr_u8(record+57,(uint8_t)(counter+16)); observe(h,FC_MEMORY_ADD_BYTE,counter,16);
     range=rd_u16(record+74); observe(h,FC_COMPARE_WORD,range,0x480);
     if((int16_t)range>=0x480) {
@@ -293,6 +294,7 @@ distant_flags:
 }
 void update_main_loop_record_sight(FlightWorking w,const FlightHooks *h) {
     uint8_t counter; uint32_t a,b,c,sum; gaddr record=w.record,viewer=w.viewer;
+    if(!native_simulation_source_due()) return;
     counter=value_byte(h,record+57); observe(h,FC_VALUE_AND_BYTE,0xf0,0); counter&=0xf0; observe(h,FC_COMPARE_BYTE,counter,16); if(counter!=16) return;
     observe(h,FC_COMPARE_WORD,rd_u16(viewer+74),0x3000); if(rd_s16(viewer+74)>0x3000) goto clear_sight;
     observe(h,FC_SIGHT_DIFFERENCE,record,viewer); w=consume(h,FC_SIGHT_VECTOR); record=w.record; viewer=w.viewer;

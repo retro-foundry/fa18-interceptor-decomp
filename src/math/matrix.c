@@ -5,6 +5,7 @@
 
 #include "flight/control_records.h"
 #include "math/fixed_math.h"
+#include "flight/simulation_time.h"
 
 /* A 2.14 product, as the 68000 code keeps it: MULS then ASR.L #14. */
 static int32_t mul14(int16_t x, int16_t y) {
@@ -343,7 +344,8 @@ void adjust_matrix_record_depth(gaddr record, uint32_t d3, uint32_t d5,
         if (d1 > 0) d1 = d1 > 7 ? (int16_t)(d1 >> 3) : 1;
         else d1 = d1 < -7 ? (int16_t)(d1 >> 3) : -1;
     }
-    d7 = replace_low_word(d7, (int16_t)((int16_t)d7 - d1));
+    d7 = replace_low_word(d7, (int16_t)((int16_t)d7 +
+        native_simulation_delta(record+0x54,-d1)));
     wr_u16(record + 0x54, (uint16_t)d7);
 
     d4 = (int16_t)d7;

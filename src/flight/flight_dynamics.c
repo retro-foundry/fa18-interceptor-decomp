@@ -54,6 +54,10 @@ static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=r
 static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,DY_MEMORY_ADD_LONG,DY_PRIMARY,old,v); }
 static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,DY_MEMORY_SUB_WORD,DY_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) {
+    uint32_t old=rd_u32(a);wr_u32(a,old-v);
+    observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v);
+}
+static void undo_record_motion(const DynamicsHooks *h,gaddr a,uint32_t v) {
     uint32_t old=rd_u32(a);wr_u32(a,old-(uint32_t)native_simulation_applied(a,(int32_t)v));
     observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v);
 }
@@ -306,7 +310,12 @@ view_decay:
 candidate:
     if(bit(h,w.record,2)) { w=restore_rates(w,saved,h); goto record_timer; }
     load_longs(&w,w.record+20,0x1c,h); observe(h,DY_LOAD_LONGS,DY_PRIMARY,0,0xe0); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w=restored(h,w);
-    SL(x,DY_X,w.rate_x); SL(y,DY_Y,w.rate_y); SL(z,DY_Z,w.rate_z); DYNAMICS_WAIT(DY_MOTION_CANDIDATE,DYNAMICS_AFTER_CANDIDATE);
+    /* C26322 probes the segment just travelled, not a full source quantum
+     * behind the fine-step position. Keep the rate registers for responses. */
+    SL(x,DY_X,native_simulation_applied(w.record+20,(int32_t)w.rate_x));
+    SL(y,DY_Y,native_simulation_applied(w.record+24,(int32_t)w.rate_y));
+    SL(z,DY_Z,native_simulation_applied(w.record+28,(int32_t)w.rate_z));
+    DYNAMICS_WAIT(DY_MOTION_CANDIDATE,DYNAMICS_AFTER_CANDIDATE);
 resume_candidate: w=restore_rates(w,saved,h);
     if(w.child_equal) goto no_collision;
     W(detail,DY_DETAIL,rd_u16(0xc459b4u)); observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,5);
@@ -315,7 +324,8 @@ resume_candidate: w=restore_rates(w,saved,h);
     B(x,DY_X,rd_u8(w.record+98)); AND_B(x,DY_X,240); CB(w.x,0); if(!(uint8_t)w.x) goto collision_position;
     B(x,DY_X,rd_u8(w.record+98)); AND_B(x,DY_X,240); CB(w.x,0);
     if(!(uint8_t)w.x) { L(x,DY_X,w.rate_x); L(y,DY_Y,w.rate_y); L(z,DY_Z,w.rate_z); ASL(x,DY_X,2); ASL(y,DY_Y,2); ASL(z,DY_Z,2); SL(rate_x,DY_RATE_X,w.x); SL(rate_y,DY_RATE_Y,w.y); SL(rate_z,DY_RATE_Z,w.z); }
-    if(!bit(h,w.record+3,7)) sub_long(h,w.record+24,w.rate_y); sub_long(h,w.record+20,w.rate_x); sub_long(h,w.record+28,w.rate_z);
+    if(!bit(h,w.record+3,7)) undo_record_motion(h,w.record+24,w.rate_y);
+    undo_record_motion(h,w.record+20,w.rate_x); undo_record_motion(h,w.record+28,w.rate_z);
 collision_position:
     load_longs(&w,w.record+20,0x1c,h); AND_L(x,DY_X,0x3fffff); AND_L(z,DY_Z,0x3fffff); w=publish_record_coordinates(w,h); W(x,DY_X,rd_u16(w.record+110));
     observe(h,DY_TEST_WORD,DY_PRIMARY,w.detail,0); if((uint16_t)w.detail) goto collision_class;
