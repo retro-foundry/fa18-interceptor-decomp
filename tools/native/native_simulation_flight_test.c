@@ -1,0 +1,120 @@
+/* The distance-only test missed a takeoff failure in the player aircraft.
+ * Compare the disk demo's discrete controls with the pre-adapter source path,
+ * then exercise takeoff, climb and turns through 90 seconds of live physics. */
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+#include "game/frontend.h"
+#include "game/clock.h"
+#include "game/globals.h"
+#include "flight/flight.h"
+#include "flight/record_matrix_update.h"
+#include "math/matrix.h"
+#include "render/chunky.h"
+#include "render/widescreen.h"
+#include "platform/file_io.h"
+#include <assert.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+typedef struct { uint32_t cursor;uint8_t controls[5]; } InputSample;
+static InputSample reference[1024];
+static unsigned references;
+static uint64_t now;
+static uint64_t clock_read(void *context) { (void)context;return now; }
+
+static void identity_rotation(NativeFrontend *g,unsigned rate) {
+    const gaddr record=CONTROL_RECORDS+512*15;
+    const uint16_t angles[][3]={{101,713,211},{28791,6023,28763},{27823,4111,1183}};
+    wr_u16(STREAM_MODE,0);wr_u8(POST_INPUT_EVENT,0);wr_u8(RECORD_UPDATES_ON,0);
+    wr_u8(record+0x62,0x20);wr_u8(record+3,0);wr_u8(record+5,0);
+    native_simulation_time_init(&g->simulation_time,rate);
+    native_simulation_time_bind(&g->simulation_time);
+    for(unsigned pose=0;pose<sizeof angles/sizeof *angles;++pose) {
+        set_record_orientation(record,angles[pose][0],angles[pose][1],angles[pose][2]);
+        wr_u32(record+0x50,0);wr_u16(record+0x54,0);
+        wr_u32(record+0x56,0);wr_u16(record+0x5a,0);wr_u16(record+0x26,0);
+        for(unsigned step=0;step<rate*2;++step) {
+            RecordMatrixRun run={0};
+            native_simulation_time_step(&g->simulation_time);
+            update_record_nonclass_matrix(record,&run,NULL,NULL);
+            for(unsigned axis=0;axis<3;++axis)
+                assert(rd_u16(record+0x66+2*axis)==angles[pose][axis]);
+        }
+    }
+    native_simulation_time_bind(NULL);
+}
+
+static void demo(const char *adf,const char *saves,unsigned rate) {
+    NativeFrontend *g=calloc(1,sizeof *g);char error[256];assert(g);
+#ifdef FA18_COMPACT_VIDEO
+    NativeChunky *o=calloc(1,sizeof *o);NativeWidescreen *w=calloc(1,sizeof *w);assert(o && w);
+#endif
+    assert(native_frontend_open(g,adf,saves,error,sizeof error));
+#ifdef FA18_COMPACT_VIDEO
+    native_chunky_attach(g,o,w,g);
+#endif
+    g->flight_cadence.enabled=1;g->simulation_draw=0;
+    if(rate) native_simulation_time_init(&g->simulation_time,rate);
+    native_frontend_start_demo(g);native_clock_set_source(clock_read,NULL);
+    const unsigned hz=rate?rate:50;
+    unsigned phase=0,matched=0,moving=0,airborne=0;
+    uint32_t last_cursor=0;int32_t takeoff_height=0;
+    for(unsigned step=0;step<hz*90;++step) {
+        now=(uint64_t)(step+1)*1000000/hz;
+        phase+=50;const int pal=phase>=hz;if(pal) phase-=hz;
+        const unsigned before=g->record_updates;
+        const int32_t x=rd_s32(CONTROL_RECORDS+20),z=rd_s32(CONTROL_RECORDS+28);
+        native_frontend_step(g,pal,now);
+        if(before==g->record_updates) continue;
+        const uint32_t cursor=rd_u32(PLAYBACK_BYTES);
+        if(!cursor) continue;
+        if(!takeoff_height) takeoff_height=rd_s32(CONTROL_RECORDS+24);
+        const uint8_t controls[5]={rd_u8(CONTROL_RECORDS+0x2b),rd_u8(CONTROL_RECORDS+0x39)&15,
+            rd_u8(CONTROL_RECORDS+0x28),rd_u8(CONTROL_RECORDS+0x29),rd_u8(CONTROL_RECORDS+0x2a)};
+        if(!rate) {
+            if(cursor==last_cursor) continue;
+            assert(references<sizeof reference/sizeof *reference);
+            reference[references].cursor=cursor;
+            memcpy(reference[references++].controls,controls,sizeof controls);
+        } else {
+            if(cursor!=last_cursor) {
+                unsigned index=0;
+                while(index<references && reference[index].cursor!=cursor) ++index;
+                assert(index<references);
+                if(memcmp(reference[index].controls,controls,sizeof controls)) {
+                    fprintf(stderr,"%u Hz demo control mismatch at cursor %u: throttle %u vs %u\n",
+                        rate,cursor,controls[0],reference[index].controls[0]);
+                    for(unsigned k=0;k<5;++k) fprintf(stderr," field %u: %u vs %u\n",k,controls[k],reference[index].controls[k]);
+                    abort();
+                }
+                ++matched;
+            }
+            if(matched>=150) {
+                assert(rd_s32(CONTROL_RECORDS+24)>=takeoff_height);
+                assert(!(rd_u16(CONTROL_RECORDS)&0x200)); /* collision damage */
+                ++airborne;
+                moving+=x!=rd_s32(CONTROL_RECORDS+20) || z!=rd_s32(CONTROL_RECORDS+28);
+            }
+        }
+        last_cursor=cursor;
+    }
+    if(rate) {
+        assert(matched>550 && airborne>hz*50 && moving==airborne);
+        assert(g->simulation_time.steps>hz*75);
+        printf("%u Hz: %u exact recorded control samples; %u moving airborne steps through takeoff/climb/turns\n",
+               rate,matched,airborne);
+        identity_rotation(g,rate);
+    } else printf("Source reference: %u recorded control samples\n",references);
+    native_clock_set_source(NULL,NULL);native_frontend_close(g);
+#ifdef FA18_COMPACT_VIDEO
+    native_chunky_detach(o);free(w);free(o);
+#endif
+    free(g);
+}
+int main(int argc,char **argv) {
+    assert(argc==3 && native_file_mkdir(argv[2]));
+    demo(argv[1],argv[2],0);demo(argv[1],argv[2],50);demo(argv[1],argv[2],60);
+    return 0;
+}

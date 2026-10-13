@@ -227,10 +227,27 @@ void update_record_nonclass_matrix(gaddr record, RecordMatrixRun *run,
         }
     }
 
+    int16_t baseline[3];
+    if(native_simulation_time_active()) {
+        /* Extracting the quantized matrix is not an angular velocity. Remove
+         * its identity round-trip error before integrating a source rotation. */
+        for(unsigned at=0;at<9;++at)
+            wr_u32(MATRIX_TRANSFORM_PRODUCT+4*at,
+                   (uint32_t)((int32_t)rd_s16(record+0x80+2*at)*16384));
+        extract_transform_angles(baseline,NULL);
+    }
     run->last_term = build_transform_product(record + 0x80, (uint16_t)d[0],
                                               (uint16_t)d[2], (uint16_t)d[4]);
     extract_transform_angles(run->transformed_angles, &run->transform);
-    for (i = 0; i < 3; i++) run->angles[i] = (uint16_t)run->transformed_angles[i];
+    for (i = 0; i < 3; i++) {
+        int angle=run->transformed_angles[i];
+        if(native_simulation_time_active()) {
+            angle+=rd_u16(record+0x66+2*i)-baseline[i];
+            if(angle<0) angle+=28800;
+            if(angle>=28800) angle-=28800;
+        }
+        run->angles[i]=(uint16_t)angle;
+    }
     run->orientation_written = finish_record_matrix_angles(record, run->angles);
 }
 

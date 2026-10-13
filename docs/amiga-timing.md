@@ -9,7 +9,7 @@ below without interpolation. See [the shared timing contract](timing.md).
 
 PAL AGA selects 50 Hz flight simulation; NTSC AGA and RTG select 60 Hz.
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
-scales the source's motion, angular response, control ramps, fuel and countdown
+scales the source's motion, angular response, fuel and countdown
 increments, carrying fractional remainders. The source distance/speed units
 establish 10287/74080 seconds per unscaled increment; the adapter uses
 74080/(Hz*10287) of that increment at each actual simulation step. This preserves
@@ -23,7 +23,13 @@ repeated limit divisions and keeps more source position increments within native
 fraction step for step.
 
 Recorded input retains its original sample format and cadence, with held input
-applied on every simulation step. Original menu/viewport services retain 50 Hz.
+applied on every simulation step. Its discrete throttle history and stick
+ramps advance with each input sample; subdividing that history twice lost
+brief pulses and broke the demo's takeoff at 60 Hz. Angular damping scales
+with elapsed time, and matrix extraction rounding is excluded from angular
+velocity. The player-aircraft regression checks 90 seconds of takeoff, climb
+and turns at both rates against the earlier recording's control history.
+Original menu/viewport services retain 50 Hz.
 Paula has a separate 50 Hz EClock owner, serviced at bounded actor, raster-row,
 fog-table and AGA flip boundaries. Rendering cannot hold its control clock until
 an entire fog image finishes. Desktop/browser use the same time adapter at

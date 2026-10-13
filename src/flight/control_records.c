@@ -256,6 +256,13 @@ static void ease_field(gaddr record, gaddr field, int16_t target, int shift) {
     int16_t v = rd_s16(field);
     wr_s16(field, (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift)));
     nudge_outside_dead_zone(record, field);
+    wr_u16(field,native_simulation_word(field,(uint16_t)v,rd_u16(field)));
+}
+
+static void decay_control_response(gaddr field,int16_t shift) {
+    const uint16_t before=rd_u16(field);
+    decay_toward_zero(field,shift);
+    wr_u16(field,native_simulation_word(field,before,rd_u16(field)));
 }
 
 int16_t steer_record_56(gaddr r, int16_t target) {
@@ -442,7 +449,8 @@ void update_record_56_from_66(gaddr r) {
     shift = rd_s16(r + 0x6C) >= 0x6C0 ? 1 : 0;
     target = angle >= 0x3840 ? 0x40 : -0x40;
     value = rd_s16(r + 0x56);
-    wr_s16(r + 0x56, (int16_t)(value - (int16_t)((int16_t)(value - target) >> shift)));
+    wr_u16(r + 0x56,native_simulation_word(r+0x56,(uint16_t)value,
+        (uint16_t)(value - (int16_t)((int16_t)(value - target) >> shift))));
 }
 
 /* File one bank; 0 when a list was full (the whole filing stops). */
@@ -498,6 +506,7 @@ int16_t ease_record_58(gaddr r, int16_t target) {
     old = rd_s16(value);
     wr_s16(value, (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2)));
     nudge_outside_dead_zone(r, value);
+    wr_u16(value,native_simulation_word(value,(uint16_t)old,rd_u16(value)));
     return target;
 }
 
@@ -578,7 +587,7 @@ void update_matrix_side_record(void) {
         if (rd_u16(header) & 0x80) {
             update_record_56_from_66(record);
         } else if (rd_s16(record + 0x56) != 0 && rd_s16(record + 0x26) == 0) {
-            decay_toward_zero(record + 0x56, index == 0 ? 2 : 1);
+            decay_control_response(record + 0x56, index == 0 ? 2 : 1);
         }
     }
 
@@ -588,10 +597,10 @@ void update_matrix_side_record(void) {
         if (!(rd_u8(record + 4) & 0x02) && rd_s16(record + 0x6E) != 0)
             ease_record_58(record, target);
         else
-            decay_toward_zero(record + 0x58, 1);
+            decay_control_response(record + 0x58, 1);
     } else if (z == 0 || !(rd_u16(header) & 0x80)) {
         wr_u16(MATRIX_SIDE_TARGET_Y, 0);
-        if (rd_s16(record + 0x58) != 0) decay_toward_zero(record + 0x58, 1);
+        if (rd_s16(record + 0x58) != 0) decay_control_response(record + 0x58, 1);
     }
 
     if (z != 0) {
@@ -604,8 +613,8 @@ void update_matrix_side_record(void) {
         if (!(rd_u16(header) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
         } else if ((rd_u8(record + 4) & 0x02) || rd_s16(record + 0x6E) == 0) {
-            decay_toward_zero(record + 0x58, 1);
-            decay_toward_zero(record + 0x5A, 1);
+            decay_control_response(record + 0x58, 1);
+            decay_control_response(record + 0x5A, 1);
         } else {
             int16_t angle = rd_s16(record + 0x6A);
             ease_record_58(record, target);
@@ -618,7 +627,7 @@ void update_matrix_side_record(void) {
     } else {
         wr_u16(MATRIX_SIDE_TARGET_Z, 0);
         if (rd_u16(header) & 0x80) update_record_5a(record);
-        if (rd_s16(record + 0x5A) != 0) decay_toward_zero(record + 0x5A, 1);
+        if (rd_s16(record + 0x5A) != 0) decay_control_response(record + 0x5A, 1);
     }
 
     if (index != 0) return;

@@ -140,10 +140,15 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         wr_u8(player + 4, rd_u8(player + 4) & (uint8_t)~0x10u);
     }
     stick = rd_u8(player + 0x65);
+    /* These bytes are discrete input history, not angular displacement.
+     * Playback supplies one sample per source quantum. Advancing a fraction
+     * of the ramp after every repeated sample loses short stick pulses. The
+     * held response is integrated by the matrix owner at every 50/60 Hz step. */
+    if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
     for(unsigned i=0;i<3;++i) {
         const gaddr at=player+0x28+i;const uint8_t old=rd_u8(at);
         const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
-        wr_u8(at,(stick&masks[i])?native_simulation_byte(at,old,target):0);
+        wr_u8(at,target);
     }
 }

@@ -28,10 +28,18 @@ vector and multiply its components by four; C3201A displays five feet per
 
 `flight/simulation_time.c` applies `74080/(Hz*10287)` of that increment on
 each 50/60 Hz step, retaining fractional remainders in fixed startup storage.
-Movement, angular responses, control ramps, fuel and countdowns use this
-adapter. Pointers, flags, initialization, teleports and event counts retain
+Movement, angular responses, fuel and countdowns use this adapter.
+Pointers, flags, initialization, teleports and event counts retain
 source semantics. Recorded input keeps its original file format and sampling
-cadence, with held input applied on every physics step. Increasing update
+cadence. The integer throttle hold counter, throttle phase and stick ramps
+advance once per input sample, preserving brief recorded pulses and their
+afterburner transitions. Their held response feeds physics on every step.
+Scaling both the hold counter and the response lost these pulses and delayed
+the demo's throttle at 60 Hz until its takeoff inputs were no longer safe.
+Angular control damping now uses the same time scale as angular displacement.
+The matrix integrator subtracts the identity extraction error before measuring
+a rotation, so a fractional angle does not drift when angular velocity is zero.
+Increasing update
 frequency increases temporal resolution without multiplying travel speed.
 This calibrates the original game's units; it does not replace its aircraft
 model with a new aerodynamic model.
@@ -61,6 +69,16 @@ measurable. Physical Amiga throughput is still unqualified.
 
 ## Focused validation
 
+- `native_simulation_flight_test.c`: compare the player aircraft's throttle
+  phase, hold counter and all three stick ramps against the pre-adapter source
+  path at the same recorded byte cursor. Both rates match 586 samples exactly
+  over 90 seconds, taking off, climbing and turning without collision damage.
+  The player moves on all 3,030/3,636 measured airborne steps at 50/60 Hz.
+  Fractional orientation words remain stable during two seconds of zero
+  angular velocity. The test runs with desktop and compact Amiga rendering.
+  This adds trajectory coverage absent from the earlier distance-only test;
+  it does not establish bit-identical high-frequency trajectories or campaign
+  completion against original hardware.
 - `native_simulation_time_test.c`: ten minutes at 50 and 60 Hz produce identical
   distance, turns and countdowns, including signed long-motion precision.
 - `native_simulation_game_test.c`: actual demo aircraft move on every measured
