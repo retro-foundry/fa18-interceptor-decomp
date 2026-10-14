@@ -34,6 +34,14 @@ static void record(FILE *out,gaddr r) {
     for(unsigned i=0;i<164;++i) fprintf(out,"%02x",rd_u8(r+i));
     fputc('"',out);
 }
+static void correction_step(void *context,unsigned actor,const int32_t *delta,unsigned phase) {
+    DemoTrace *t=context;
+    fprintf(t->out,"{\"demo_correction_step\":true,\"us\":%llu,\"physics_step\":%u,\"actor\":%u,\"phase\":%u,\"delta\":[",
+        now,t->game->simulation_time.steps,actor,phase);
+    for(unsigned i=0;i<NATIVE_DEMO_CORRECTION_FIELDS;++i)
+        fprintf(t->out,"%s%d",i?",":"",delta[i]);
+    fputs("]}\n",t->out);
+}
 static void flight_stage(void *context,unsigned r,enum NativeFlightStage stage,int completed,const int32_t point[3]) {
     DemoTrace *t=context;unsigned slot;
     if(r<CONTROL_RECORDS || (r-CONTROL_RECORDS)%512) abort();
@@ -122,6 +130,7 @@ int main(int argc,char **argv) {
     if(correct) g->demo_corrections=&corrections;
     native_frontend_start_demo(g);native_clock_set_source(rate?read_clock:NULL,NULL);
     t.game=g;
+    if(correct) {corrections.observe=correction_step;corrections.observe_context=&t;}
     if(stages) {
         t.flight_stages=fopen(argv[7],"wb");
         if(!t.flight_stages) {native_frontend_close(g);fclose(t.out);free(g);free(p);return 1;}

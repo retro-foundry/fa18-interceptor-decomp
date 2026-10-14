@@ -16,17 +16,33 @@ Original-timing runs remain separate offline measurements.
 ## Demo corrections
 
 `demo_corrections.c` assists only MODE_SELECT=3, RECORDER_MODE=3: the original
-demonstration. A small table contains offline player, enemy and missile poses
-every three original inputs, approximately 0.417 seconds. It contains no
-control program or simulator. Its source matches all 2,051 pinned pre-adapter
-reference boundaries. A fingerprint of the actual recorded bytes/words guards
-the table's identity; other recordings receive ordinary physics.
+demonstration. An offline pose table contains player/enemy checkpoints every
+three original inputs (approximately 0.417 seconds), plus missile checkpoints
+every input while the real missile is active. It contains no control program
+or simulator. Its source matches all 2,051 pinned pre-adapter reference
+boundaries. A fingerprint of the actual recorded bytes/words guards its
+identity; other recordings receive ordinary physics.
 
-At each checkpoint, the measured position/attitude error is distributed across
-sixteen fine updates, approximately 0.27–0.32 seconds. Shortest-angle wrapping
-handles heading/roll crossings. Corrections precede live physics, so the usual
-movement, collision, region, projection and presentation owners see the result.
-Actor kind/life/damage changes cancel unsuitable pending corrections.
+Aircraft corrections retain their qualified sixteen-update linear schedule.
+Missile position errors use a seven/eight-update cubic Hermite schedule that
+retains corrective velocity across checkpoints. Attitude corrections ease
+toward the shortest-angle interpolation of adjacent offline orientations.
+Corrections precede live physics, so movement, collision, region, projection
+and presentation owners see the result. Actor kind/life/damage changes cancel
+unsuitable pending corrections.
+
+The separate [missile speed ramp fix](missile-retiming.md) reduces unassisted
+60 Hz local speed RMS error from 160.241 to 0.0412 knots. Dense checkpoints
+are not a substitute for that ordinary simulation fix. Remaining nonlinear
+attitude/controller drift is measured separately.
+
+At the known held-input endpoints, the assisted missile's 60 Hz position RMS
+is 8.744 metres (peak 15.353), compared with 58.085 (peak 123.423) before this
+batch. Pitch/yaw/roll peaks are 2.263/3.863/3.500 degrees. Directly observed
+corrective movement peaks at 2.376 metres per fine step; successive corrective
+steps differ by at most 0.761 metres. Across 50/60/x7, the trajectory peak stays
+below 15.354 metres and the corrective-step change below 1.005 metres. These
+are assisted playback measurements, not ordinary flight trajectory parity.
 
 Only position and attitude, their derived fractional coordinates and orientation
 matrices are written. Input, velocities, response fields, AI state, hit/damage,
@@ -35,7 +51,7 @@ the landing succeeds through the normal collision code. Guidance stops at the
 recording wrap; a fresh demo resets its small state. Ordinary flight modes
 reject even pending corrections.
 
-The table occupies 51,908 bytes and correction state 216 bytes on this desktop
+The table occupies 56,560 bytes and correction state 328 bytes on this desktop
 build. There are no per-frame RAM copies or allocations. Correction arithmetic
 uses 32-bit adds and shifts, without floating point, division or 64-bit math.
 The assisted playback is currently wired into the desktop/browser source owner;
@@ -62,7 +78,11 @@ identity. `check_assisted_demo.py` accepts a maximum shift of one checkpoint
 interval (three original inputs) and still requires every outcome and healthy
 player survival. The old strict unassisted comparator remains unchanged in
 its acceptance logic and is retained as a numerical diagnostic. Assisted demo
-results are reported separately from it.
+results are reported separately from it. The regression also requires missile
+endpoint position errors <=20 metres, orientation errors <=6 degrees,
+corrective steps <=3 metres and changes between corrective steps <=1.25 metres
+at every tested rate. These bounds protect the measured improvement; they do
+not alter physics or supply an outcome.
 
 ```powershell
 build/native/fa18_native.exe --adf local/media/fa18.adf --demo

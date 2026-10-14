@@ -72,14 +72,14 @@
         ],
         "missile_removed": [
           {
-            "sample": 636,
-            "seconds": 97.06
+            "sample": 635,
+            "seconds": 97.02
           }
         ],
         "enemy_hit": [
           {
-            "sample": 636,
-            "seconds": 97.06
+            "sample": 635,
+            "seconds": 97.02
           }
         ],
         "enemy_removed": [
@@ -122,10 +122,10 @@
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 938,
-        "actor_frames": 15005,
-        "skipped": 1107,
-        "state_bytes": 216,
+        "checkpoints": 962,
+        "actor_frames": 15061,
+        "skipped": 1108,
+        "state_bytes": 328,
         "maximum_error": [
           [
             11162,
@@ -136,16 +136,16 @@
             916
           ],
           [
-            76600,
-            8872,
-            79601,
-            330,
-            2029,
-            838
+            7527,
+            3095,
+            8906,
+            253,
+            372,
+            318
           ],
           [
             8567,
-            6744,
+            6743,
             38232,
             614,
             350,
@@ -158,12 +158,24 @@
         "matched": 14642,
         "differences": [],
         "trace_bytes": 97933781,
-        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "executable_sha256": "a46ca908027515efe4416b4f0fefd970420662f8f17872c4726324c89081c8d6",
         "simulation_hz": 50,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "7c9fe3180a1a74257e269af2a087d0f32ef2ae7d4fc69b4dc214deb9bc9eaecb"
+      "trace_sha256": "08bbeb30533805e31ff2ed34f6ede81eb7b8dc70f1eab86440bdaa64f99519ba",
+      "missile_motion": {
+        "endpoint_cases": 36,
+        "position_peak_metres": 13.297566768064227,
+        "position_rms_metres": 7.7889116157246185,
+        "angle_peak_degrees": [
+          3.1625,
+          4.65,
+          3.975
+        ],
+        "correction_step_peak_metres": 2.5537956542383276,
+        "correction_change_peak_metres": 1.0044829022939996
+      }
     },
     "60": {
       "passed": true,
@@ -236,13 +248,13 @@
         "missile_removed": [
           {
             "sample": 635,
-            "seconds": 97.033333
+            "seconds": 97.016666
           }
         ],
         "enemy_hit": [
           {
             "sample": 635,
-            "seconds": 97.033333
+            "seconds": 97.016666
           }
         ],
         "enemy_removed": [
@@ -285,10 +297,10 @@
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 938,
-        "actor_frames": 15008,
-        "skipped": 1105,
-        "state_bytes": 216,
+        "checkpoints": 962,
+        "actor_frames": 15113,
+        "skipped": 1108,
+        "state_bytes": 328,
         "maximum_error": [
           [
             11603,
@@ -299,12 +311,12 @@
             875
           ],
           [
-            52293,
-            9203,
-            82100,
-            316,
-            1070,
-            768
+            7685,
+            3256,
+            9890,
+            181,
+            309,
+            280
           ],
           [
             7672,
@@ -321,12 +333,24 @@
         "matched": 17496,
         "differences": [],
         "trace_bytes": 116504211,
-        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "executable_sha256": "a46ca908027515efe4416b4f0fefd970420662f8f17872c4726324c89081c8d6",
         "simulation_hz": 60,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "59e7a0fb199e52b7e5c282a9e0184bed8e546c1f5f3170646c84dde5fcfbb963"
+      "trace_sha256": "6c7b1889cf2cb0751ccc0346014671bad14757d3be466a98abd9acc811213bca",
+      "missile_motion": {
+        "endpoint_cases": 36,
+        "position_peak_metres": 15.353164630010957,
+        "position_rms_metres": 8.743574125952227,
+        "angle_peak_degrees": [
+          2.2625,
+          3.8625,
+          3.5
+        ],
+        "correction_step_peak_metres": 2.3758945368277975,
+        "correction_change_peak_metres": 0.7611434662035859
+      }
     },
     "x7": {
       "passed": true,
@@ -398,14 +422,14 @@
         ],
         "missile_removed": [
           {
-            "sample": 636,
-            "seconds": 97.085347
+            "sample": 635,
+            "seconds": 97.045672
           }
         ],
         "enemy_hit": [
           {
-            "sample": 636,
-            "seconds": 97.085347
+            "sample": 635,
+            "seconds": 97.045672
           }
         ],
         "enemy_removed": [
@@ -448,10 +472,10 @@
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 938,
-        "actor_frames": 15007,
-        "skipped": 1105,
-        "state_bytes": 216,
+        "checkpoints": 962,
+        "actor_frames": 15065,
+        "skipped": 1108,
+        "state_bytes": 328,
         "maximum_error": [
           [
             11159,
@@ -462,16 +486,16 @@
             913
           ],
           [
-            78283,
-            8677,
-            78019,
-            333,
-            1991,
-            860
+            7000,
+            3119,
+            4772,
+            294,
+            367,
+            392
           ],
           [
             12387,
-            5652,
+            6380,
             56182,
             633,
             364,
@@ -484,34 +508,25 @@
         "matched": 14759,
         "differences": [],
         "trace_bytes": 98703505,
-        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "executable_sha256": "a46ca908027515efe4416b4f0fefd970420662f8f17872c4726324c89081c8d6",
         "simulation_hz": 50.409254398755714,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "64ef01e6d96049c3830e889dddde71f290f8bc91b5284933e24ed908417aa81c"
+      "trace_sha256": "d19f6e2966d2df68ab27649242f0d17ddecab80967690f7fb5d2132190af5146",
+      "missile_motion": {
+        "endpoint_cases": 36,
+        "position_peak_metres": 10.929594606294168,
+        "position_rms_metres": 7.2553285779670444,
+        "angle_peak_degrees": [
+          3.675,
+          4.5875,
+          4.9
+        ],
+        "correction_step_peak_metres": 1.692913870610751,
+        "correction_change_peak_metres": 0.46662067577076216
+      }
     }
   },
-  "passed": true,
-  "reference_commit": "b6dfcdc",
-  "checkpoint_source_matched_original_boundaries": 2051,
-  "checkpoint_bytes": 51908,
-  "current_correction_state_bytes": 216,
-  "correction_duration_frames": 16,
-  "normal_modes_excluded": [
-    0,
-    1,
-    2,
-    4,
-    5,
-    6,
-    7
-  ],
-  "realtime_desktop": {
-    "simulation_seconds": 30,
-    "wall_seconds": 30.016363,
-    "interpolation": true,
-    "active_physics_steps": 1352
-  },
-  "fresh_complete_check_passed": true
+  "passed": true
 }

@@ -17,13 +17,13 @@ enlistment and qualification inputs; no flight state is supplied.
 | Internal mode | Covered objective | Physics steps | Simulation seconds through menu return | Outcome |
 | ---: | --- | ---: | ---: | --- |
 | 3 | Patrol | 28,770 | 799.867 | Runway landing, result and next mission |
-| 4 | Escort | 44,201 | 961.683 | Carrier arrest, result and next mission |
-| 5 | Stolen aircraft proximity sequence and combat | 53,016 | 1,109.383 | Carrier arrest, result and next mission |
-| 6 | Rescue pod deployment and site contact | 38,177 | 868.683 | Carrier arrest, result and next mission |
-| 7 | Cruise missile interception | 35,194 | 800.583 | Carrier arrest, result and next mission |
-| 8 | Four counted aircraft expiries | 74,462 | 1,456.983 | Carrier arrest, sixth result and next-mission wrap |
+| 4 | Escort | 44,501 | 966.683 | Carrier arrest, result and next mission |
+| 5 | Stolen aircraft proximity sequence and combat | 55,282 | 1,147.167 | Carrier arrest, result and next mission |
+| 6 | Rescue pod deployment and site contact | 38,160 | 868.383 | Carrier arrest, result and next mission |
+| 7 | Cruise missile interception | 36,152 | 816.567 | Carrier arrest, result and next mission |
+| 8 | Four counted aircraft expiries | 78,328 | 1,521.383 | Carrier arrest, sixth result and next-mission wrap |
 
-The six routes cover 273,820 fine physics steps and 5,997.183 seconds of
+The six routes cover 281,193 fine physics steps and 6,120.050 seconds of
 simulation. These are unpaced desktop tests, rather than measurements of
 visible frame performance or real hardware.
 
@@ -31,7 +31,7 @@ The actual executable replays each generated input sequence with the same
 complete final 1 MiB game RAM, all 78 saved pilot bytes, physics-step count and
 simulation timestamp. All six sealed sequences have then been replayed again
 with the same results. Their controls and expected hashes are retained in
-[`desktop-missions-60`](../tools/native/fixtures/desktop-missions-60/qualification.json).
+[`desktop-missions-60-missile-slew`](../tools/native/fixtures/desktop-missions-60-missile-slew/qualification.json).
 Every successful executable run reports zero game heap violations, SDL
 allocation failures, queued input and crash resets.
 
@@ -45,6 +45,13 @@ qualification, all six original recorded mission inputs, saves and the final
 wrap reproduce their established pilot-log hashes. This checks preserved
 unadapted behavior separately from the finer-rate flight routes; it is not an
 independently executed original Amiga whole-flight comparison.
+
+The missile-speed timestep fix is qualified by these fresh routes. The older
+`desktop-missions-60` inputs/hashes remain sealed historical evidence, available
+with `--fixtures tools/native/fixtures/desktop-missions-60`. The diagnostic pilot
+uses earlier carrier descent in mode five and a descending glide target with
+feedforward in the rescue route; it supplies keyboard input only. Failed
+approaches remain retained, and no landing or mission gate was changed.
 
 ## Bugs exposed by the checks
 

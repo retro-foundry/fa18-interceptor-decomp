@@ -529,6 +529,7 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
             printf("{\"approach_height_ready\":true,\"tick\":%u,\"height\":%.6f,\"home_height\":%.6f,\"height_limit\":%.6f,\"distance\":%.6f}\n",
                 game->ticks,position[1],pilot->home[1],approach_height_limit,approach_distance);
     }
+    double approach_slope=0;
     if(pilot->phase>=2) {
         /* Pilot input: intercept the centerline and descend onto the wire
          * region before the starting pose, rather than flying past it. */
@@ -541,7 +542,13 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
             point[1]=pilot->home[1];
             if(pilot->mission_check_route)
                 point[1]+=pilot->escort_flight?-8:(rd_u8(CONTROL_RECORDS+4)&0xc0u)?-4:2;
-            if(pilot->early_wire_descent && before_home<1500) point[1]=pilot->home[1]-4;
+            if(pilot->early_wire_descent==2) {
+                /* Keep clearance over the carrier's rear edge, then descend
+                 * along a shallow glide path through the observed wire. */
+                const double glide=before_home*0.01-1;
+                point[1]=pilot->home[1]+clamp(glide,-4,30);
+                if(glide>-4 && glide<30) approach_slope=-0.01;
+            } else if(pilot->early_wire_descent && before_home<1500) point[1]=pilot->home[1]-4;
         }
         if(pilot->patrol_flight) {
             /* Validation runway approach: aim beyond the starting position
@@ -561,6 +568,9 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     double direction[3]={-sin(yaw),fabs(yaw_error)>0.3?0:
         clamp((point[1]-position[1])/(pilot->mission_check_route && !pilot->escort_flight && pilot->phase>=2?600:3000)-
               vertical_speed/fmax(speed,30),-descent,descent),cos(yaw)};
+    /* Height error and vertical-speed damping both oppose a moving descent
+     * target. Feed forward its slope to avoid lagging above the wire. */
+    if(fabs(yaw_error)<=0.3) direction[1]=clamp(direction[1]+2*approach_slope,-descent,descent);
     const int carrier_turn_descent=(pilot->mode==5 || pilot->mission_check_route) && pilot->carrier_wire_return &&
         pilot->wait_for_approach_height && pilot->phase==1 &&
         (approach_distance<1800 || pilot->touchdown_descent_started);

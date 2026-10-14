@@ -110,7 +110,9 @@ int main(int argc,char **argv) {
     p.campaign_flight=1;p.patrol_flight=mode==3;
     p.carrier_wire_return=p.wait_for_approach_height=p.mission_check_route=mode!=3;
     p.touchdown_approach=p.approach_at_standoff_height=mode!=3;
-    p.early_wire_descent=rate==50;
+    /* The changed missile flight time changes the combat/return handoff.
+     * Aim below deck height before the wire, using ordinary pilot controls. */
+    p.early_wire_descent=mode==6?2:rate==50 || mode==5;
     /* The pilot selects combat and return controls from live observations. */
     g->flight_cadence.enabled=1;g->simulation_draw=1;
     native_presentation_init(presentation);if(rate) g->presentation=presentation;

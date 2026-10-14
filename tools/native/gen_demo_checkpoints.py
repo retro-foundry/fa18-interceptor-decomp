@@ -34,7 +34,12 @@ def generate(trace_path):
               f' * Trace SHA256: {hashlib.sha256(trace_path.read_bytes()).hexdigest()} */',
               f'static const uint32_t DEMO_RECORDING_FINGERPRINT={fingerprint}u;',
               'static const DemoCheckpoint demo_checkpoints[]={']
-    for end_input in range(0, 2045, 3):
+    # Aircraft retain the qualified three-input spacing. Missiles get every
+    # original interval during their actual lifetime, reducing chase lag.
+    inputs = set(range(0, 2045, 3))
+    inputs.update(sample-1 for sample,row in samples.items()
+                  if 0 < sample <= 2045 and active(row['core'][1]))
+    for end_input in sorted(inputs):
         row = samples[end_input + 1]
         actors = []
         for slot in (0, 1, 10):
@@ -43,7 +48,8 @@ def generate(trace_path):
             angles = [integer(core, at) for at in (102, 104, 106)]
             actors.append('{%d,%d,%d,{%s},{%s}}' % (core[98], active(core), damage(core),
                            ','.join(map(str, positions)), ','.join(map(str, angles))))
-        result.append('    {%d,{%s}},' % (end_input, ','.join(actors)))
+        mask = 7 if end_input % 3 == 0 else 2
+        result.append('    {%d,%d,{%s}},' % (end_input, mask, ','.join(actors)))
     result += ['};', 'enum { DEMO_CHECKPOINT_COUNT=sizeof demo_checkpoints/sizeof demo_checkpoints[0] };', '']
     return '\n'.join(result)
 

@@ -7,9 +7,42 @@ unassisted comparison in check_demo_gameplay.py separate from this acceptance.
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import tempfile
-from check_demo_gameplay import ROOT, compress, lines, load, run, summarize, verify_desktop
+from check_demo_gameplay import (ROOT, active, damage, integer, compress, lines, load,
+                                recorded_checkpoints, run, summarize, verify_desktop)
+
+
+def missile_motion(reference, current, path):
+    """Known held-input endpoints and directly observed corrective movement.
+
+    Fine sample N ends immediately before source input N+1. No fitted time
+    offset, interpolated outcomes or simulation state writes enter this check.
+    """
+    source = recorded_checkpoints(reference)
+    errors, angles = [], []
+    metres = 5 * .3048 / 1024  # C3201A position-to-feet scale.
+    for sample, row in recorded_checkpoints(current).items():
+        if sample + 1 not in source:
+            continue
+        a, b = source[sample + 1]['core'][1], row['core'][1]
+        if not (active(a) and active(b)) or damage(a) or damage(b):
+            continue
+        errors.append(math.dist([integer(a, at, 4, True) for at in (20, 24, 28)],
+                                [integer(b, at, 4, True) for at in (20, 24, 28)]) * metres)
+        angles.append([((integer(b, at) - integer(a, at) + 14400) % 28800 - 14400) / 80
+                       for at in (102, 104, 106)])
+    steps = [row for row in lines(path) if row.get('demo_correction_step') and row['actor'] == 1]
+    changes = [math.dist(a['delta'][:3], b['delta'][:3]) * metres for a, b in zip(steps, steps[1:])
+               if b['physics_step'] == a['physics_step'] + 1]
+    if not errors or not changes:
+        raise ValueError('Missing missile endpoints or directly observed correction steps')
+    return dict(endpoint_cases=len(errors), position_peak_metres=max(errors),
+        position_rms_metres=math.sqrt(sum(x*x for x in errors) / len(errors)),
+        angle_peak_degrees=[max(abs(row[i]) for row in angles) for i in range(3)],
+        correction_step_peak_metres=max(math.dist(row['delta'][:3], (0, 0, 0)) * metres for row in steps),
+        correction_change_peak_metres=max(changes))
 
 
 def qualify(reference, current):
@@ -67,6 +100,14 @@ def main():
         run([str(args.runner.resolve()), str(args.adf.resolve()), str(saves), rate, '305', str(path), 'correct', '1'],
             work/f'assisted-{rate}.log')
         current = load(path);result = qualify(reference, current)
+        motion = missile_motion(reference, current, path)
+        result['missile_motion'] = motion
+        # Guard the improved playback against large trajectory/step regressions
+        # independently of successful hit/landing outcomes.
+        if (motion['endpoint_cases'] < 30 or motion['position_peak_metres'] > 20 or
+            max(motion['angle_peak_degrees']) > 6 or motion['correction_step_peak_metres'] > 3 or
+            motion['correction_change_peak_metres'] > 1.25):
+            result['failures'].append('Missile trajectory/correction movement exceeds its qualified bounds')
         correction = next(row for row in lines(path) if row.get('demo_corrections'))
         result['corrections'] = correction
         if not correction['checkpoints'] or not correction['actor_frames']:

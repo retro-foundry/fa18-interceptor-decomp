@@ -16,14 +16,14 @@ from region_pilot_fixture import load_region_pilot
 from tour_pilot_fixture import load_tour_pilot
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60'
+FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-missile-slew'
 
 
 def sha(data):
     return hashlib.sha256(data).hexdigest()
 
 
-def seal(path):
+def seal(path, fixtures):
     report = json.loads(path.read_text())
     cases = [case for case in report['cases'] if case['rate'] == '60']
     assert len(cases) == 6 and {case['mode'] for case in cases} == set(range(3, 9))
@@ -31,7 +31,7 @@ def seal(path):
     work = path.resolve().parent
     manifest = dict(schema=1, simulation_hz=60, demo_guidance=False, flight_state_seeded=False,
                     adf_sha256=report['adf_sha256'], runner_sha256=report['runner_sha256'], cases=[])
-    FIXTURES.mkdir(exist_ok=True)
+    fixtures.mkdir(exist_ok=True)
 
     def write_once(target, data):
         if target.exists():
@@ -48,13 +48,13 @@ def seal(path):
         keys = (directory / 'flight.e9k').read_bytes()
         assert sha(keys) == case['input_sha256']
         name = f'mission-{mode}.e9k.gz'
-        write_once(FIXTURES / name, gzip.compress(keys, mtime=0))
+        write_once(fixtures / name, gzip.compress(keys, mtime=0))
         finish = next(row for row in case['endings'] if row.get('finished'))
         manifest['cases'].append(dict(mode=mode, initial_config_hex=initial.hex(), initial_config_sha256=sha(initial),
             input=name, input_sha256=sha(keys), frames=finish['tick'], physics_steps=finish['physics_steps'], simulation_us=finish['us'],
             saved_config_hex=(directory / 'pilot/config').read_bytes().hex(), saved_config_sha256=case['saved_config_sha256'],
             final_ram_sha256=case['final_ram_sha256'], next_mode=mode + 1 if mode < 8 else 3))
-    write_once(FIXTURES / 'qualification.json', (json.dumps(manifest, indent=2) + '\n').encode())
+    write_once(fixtures / 'qualification.json', (json.dumps(manifest, indent=2) + '\n').encode())
 
 
 def main():
@@ -62,12 +62,13 @@ def main():
     parser.add_argument('--runner', type=Path, default=ROOT / 'build/native/fa18_native.exe')
     parser.add_argument('--out', type=Path, default=ROOT / 'build/desktop-full-mission-regression')
     parser.add_argument('--seal-from', type=Path, help='Create immutable fixtures from a fully verified 60 Hz diagnostic report')
+    parser.add_argument('--fixtures', type=Path, default=FIXTURES, help='Versioned sealed qualification; historical inputs remain unchanged')
     args = parser.parse_args()
     if args.seal_from:
-        seal(args.seal_from)
+        seal(args.seal_from, args.fixtures)
         print('Sealed six qualified desktop mission inputs')
         return 0
-    manifest = json.loads((FIXTURES / 'qualification.json').read_text())
+    manifest = json.loads((args.fixtures / 'qualification.json').read_text())
     adf = ROOT / 'local/media/fa18.adf'
     assert sha(adf.read_bytes()) == manifest['adf_sha256']
     out = args.out.resolve()
@@ -94,7 +95,7 @@ def main():
         initial = bytes.fromhex(reference['initial_config_hex'])
         assert sha(initial) == reference['initial_config_sha256']
         (save / 'config').write_bytes(initial)
-        controls = gzip.decompress((FIXTURES / reference['input']).read_bytes())
+        controls = gzip.decompress((args.fixtures / reference['input']).read_bytes())
         assert sha(controls) == reference['input_sha256']
         replay = directory / 'flight.e9k'
         replay.write_bytes(controls)
