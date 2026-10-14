@@ -39,6 +39,20 @@ These are native subsystem and desktop rendering checks, not fresh original
 Amiga execution or universal trajectory parity. Desktop is the only platform
 built/tested in this batch.
 
+The full assisted demo passes at 50, 60 and x7, including the enemy hit, healthy
+landing and recording completion. Ordinary gameplay is separately qualified:
+all six missions at 60 Hz reach their objectives, land, save earned progress and
+return to the menu. Their normal-key replays in the actual desktop executable
+match all 1 MiB of final RAM and the saves. All six saved pilots also admit the
+expected Next Mission through normal keys after a cold restart. There are no
+gameplay allocation violations or demo corrections in these mission flights.
+
+[hud-tracking.json](hud-tracking.json) records the executable hash and outcomes.
+The new immutable `desktop-missions-60-hud-tracking` fixtures retain these
+qualified keyboard routes for regression. Historical fixture sets stay intact.
+The missile trajectory measurements in [demo-playback.json](demo-playback.json)
+are unchanged; its executable identity has been refreshed for this build.
+
 ```powershell
 ctest --test-dir build/native-cmake -C Release -R '^fa18_native_hud_tracking$' --output-on-failure
 ```

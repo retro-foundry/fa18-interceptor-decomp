@@ -43,6 +43,8 @@ Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
 60 Hz with interpolation. Use `--interpolation off` to display the latest
 simulation pose without blending; `--interpolation on` restores the default.
 See [demo playback and full desktop checks](docs/demo-playback.md).
+See [HUD tracking and closing-speed qualification](docs/hud-tracking.md) for
+seeker and weapon-cue behavior at the fine update rate.
 
 All six ordinary missions have also completed at 60 Hz through takeoff,
 objectives, landing, save, menu return and cold Next Mission selection, with

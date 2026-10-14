@@ -16,7 +16,7 @@ from region_pilot_fixture import load_region_pilot
 from tour_pilot_fixture import load_tour_pilot
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-gun-timing'
+FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-hud-tracking'
 
 
 def sha(data):
