@@ -15,6 +15,13 @@ void native_simulation_time_init(NativeSimulationTime *time,unsigned rate) {
     time->whole=rate==60?simulation_whole_60:simulation_whole_50;
     time->remainder=rate==60?simulation_remainder_60:simulation_remainder_50;
 }
+#ifndef FA18_AMIGA
+void native_simulation_time_init_source_x7(NativeSimulationTime *time) {
+    native_simulation_time_init(time,50);
+    time->numerator=1;time->denominator=7;
+    time->whole=simulation_whole_x7;time->remainder=simulation_remainder_x7;
+}
+#endif
 NativeSimulationTime *native_simulation_time_bind(NativeSimulationTime *time) {
     NativeSimulationTime *previous=active;active=time && time->rate?time:NULL;return previous;
 }
@@ -79,6 +86,9 @@ uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint1
     if(!active) {*motion=target;return target;}
     NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);
     const uint16_t *coefficients=rotation_response_q16[active->rate==60];
+#ifndef FA18_AMIGA
+    if(active->numerator==1 && active->denominator==7) coefficients=rotation_response_x7_q16;
+#endif
     *motion=(uint16_t)(old+rotation_scaled(error,coefficients[1],&f->rotation_motion_remainder));
     return (uint16_t)(old+rotation_scaled(error,coefficients[0],&f->rotation_remainder));
 }

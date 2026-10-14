@@ -61,9 +61,14 @@ static int64_t travel(unsigned hz) {
  * fails by hundreds of words here. The original table's angle unit is eight
  * words; the independent analytical tolerance is three words. */
 static void rotation_response(unsigned hz,int16_t initial) {
-    NativeSimulationTime time;native_simulation_time_init(&time,hz);
+    NativeSimulationTime time;
+#ifndef FA18_AMIGA
+    if(hz==7) native_simulation_time_init_source_x7(&time);
+    else
+#endif
+        native_simulation_time_init(&time,hz);
     native_simulation_time_bind(&time);
-    const double rho=74080.0/(hz*10287.0);
+    const double rho=(double)time.numerator/time.denominator;
     int16_t state=initial;int32_t total=0;unsigned steps=0;
     while(steps*rho<1) {
         /* Source C2D4B2 halves (old+input), then (input+that), with input=0. */
@@ -82,6 +87,32 @@ static void rotation_response(unsigned hz,int16_t initial) {
     native_simulation_time_bind(NULL);
     assert(native_simulation_rotation_response(1,123,456,&motion)==456 && motion==456);
 }
+#ifndef FA18_AMIGA
+static void source_x7(void) {
+    NativeSimulationTime time;native_simulation_time_init_source_x7(&time);
+    native_simulation_time_bind(&time);
+    int64_t remainder=0;uint32_t random=0x71329a45;
+    int64_t distance=0;
+    for(unsigned i=0;i<100002;++i) {
+        random=random*1664525u+1013904223u;
+        int32_t increment=(int32_t)random;
+        if(i%3==0) increment=(int16_t)random;
+        if(i%97==0) increment=INT32_MIN;
+        if(i%101==0) increment=INT32_MAX;
+        native_simulation_time_step(&time);
+        const int64_t total=increment+remainder;
+        const int32_t expected=(int32_t)(total/7);
+        remainder=total-(int64_t)expected*7;
+        assert(native_simulation_delta(1,increment)==expected);
+        assert(native_simulation_applied(1,0)==expected);
+        assert(time.source_steps==(i+1)/7 && time.source_due==((i+1)%7==0));
+        distance+=native_simulation_delta(2,600*12*4);
+        if((i+1)%7==0) assert(distance==(int64_t)(i+1)/7*(600*12*4));
+    }
+    native_simulation_time_bind(NULL);
+    rotation_response(7,4000);rotation_response(7,-4000);
+}
+#endif
 int main(void) {
     exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
@@ -89,6 +120,9 @@ int main(void) {
     const int64_t pal=travel(50),ntsc=travel(60);assert(pal==ntsc);
     rotation_response(50,4000);rotation_response(50,-4000);
     rotation_response(60,4000);rotation_response(60,-4000);
+#ifndef FA18_AMIGA
+    source_x7();
+#endif
     puts("Actual 50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
     return 0;
 }

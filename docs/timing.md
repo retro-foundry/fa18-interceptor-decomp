@@ -14,6 +14,10 @@ and support-query errors from stable-mode numerical drift. The
 [damaged-aircraft speed slew](desktop-damage-speed.md) is corrected, but leaves
 the player trajectory and the return crash unchanged.
 
+The requested [seven-step source-multiple experiment](source-x7-timing.md)
+runs at exactly 50.409254 Hz. It also fails the complete desktop demo and is
+kept as a diagnostic option, without changing default timing.
+
 The configured simulation and presentation rates are:
 
 | Platform | Flight simulation | Presentation interpolation |

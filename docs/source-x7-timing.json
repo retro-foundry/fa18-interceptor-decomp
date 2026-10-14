@@ -1,0 +1,3146 @@
+{
+  "format": "FA18_SOURCE_X7_QUALIFICATION_V1",
+  "passed": false,
+  "frequency_numerator": 518560,
+  "frequency_denominator": 10287,
+  "simulation_hz": 50.409254398755714,
+  "original_hz": 7.201322056965101,
+  "source_step_fraction": [
+    1,
+    7
+  ],
+  "clock": {
+    "checked_physics_steps": 14997,
+    "complete_seven_step_source_intervals": 2142,
+    "passed": true
+  },
+  "standard_60_identity": {
+    "matched_pre_input_boundaries": 17563,
+    "all_sixteen_cores_identical": true
+  },
+  "live_stage_identity": {
+    "matched_pre_input_boundaries": 1509,
+    "stage_snapshots": 21684,
+    "query_pairs": 2223,
+    "passed": true
+  },
+  "full_demo": {
+    "passed": false,
+    "failures": [
+      "enemy_hit: original samples [637], current samples [681]",
+      "enemy_removed: original samples [739], current samples [1008]",
+      "landing_stop: original samples [2033], current samples []",
+      "missile_launch: original samples [600], current samples [599]",
+      "missile_removed: original samples [637], current samples [681]",
+      "player_damage: original samples [], current samples [1796]",
+      "player_removed: original samples [], current samples [1796]",
+      "recording_end: original samples [2045], current samples []",
+      "takeoff: original samples [118], current samples [117, 1796]",
+      "touchdown: original samples [1922], current samples [1796, 1796]",
+      "ai_states transitions differ at recorded input positions",
+      "camera transitions differ at recorded input positions",
+      "lifecycle transitions differ at recorded input positions",
+      "Recording coverage: original 2045, current 1796",
+      "Player survival differs"
+    ],
+    "original": {
+      "events": {
+        "takeoff": [
+          {
+            "sample": 118,
+            "seconds": 25.08
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 600,
+            "seconds": 92.0
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 739,
+            "seconds": 111.32
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.58
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2033,
+            "seconds": 291.0
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.66
+          }
+        ]
+      },
+      "ai_states": [
+        {
+          "sample": 0,
+          "state": 0
+        },
+        {
+          "sample": 1,
+          "state": 6
+        },
+        {
+          "sample": 77,
+          "state": 1
+        },
+        {
+          "sample": 108,
+          "state": 6
+        },
+        {
+          "sample": 184,
+          "state": 1
+        },
+        {
+          "sample": 215,
+          "state": 6
+        },
+        {
+          "sample": 291,
+          "state": 1
+        },
+        {
+          "sample": 315,
+          "state": 6
+        },
+        {
+          "sample": 377,
+          "state": 1
+        },
+        {
+          "sample": 394,
+          "state": 6
+        },
+        {
+          "sample": 425,
+          "state": 1
+        },
+        {
+          "sample": 428,
+          "state": 6
+        },
+        {
+          "sample": 552,
+          "state": 1
+        },
+        {
+          "sample": 559,
+          "state": 9
+        },
+        {
+          "sample": 637,
+          "state": 1
+        },
+        {
+          "sample": 652,
+          "state": 6
+        }
+      ],
+      "camera": [
+        {
+          "sample": 0,
+          "view": [
+            0,
+            0
+          ]
+        },
+        {
+          "sample": 15,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 27,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 47,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 61,
+          "view": [
+            0,
+            1
+          ]
+        },
+        {
+          "sample": 78,
+          "view": [
+            0,
+            2
+          ]
+        },
+        {
+          "sample": 92,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 478,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 487,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 595,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 745,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 828,
+          "view": [
+            0,
+            1
+          ]
+        },
+        {
+          "sample": 856,
+          "view": [
+            0,
+            8
+          ]
+        },
+        {
+          "sample": 882,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1028,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1057,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1193,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1197,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1204,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1209,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1213,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1287,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 1310,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1316,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1335,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1347,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1506,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1515,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1545,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1578,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1815,
+          "view": [
+            0,
+            2
+          ]
+        },
+        {
+          "sample": 1908,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1912,
+          "view": [
+            0,
+            6
+          ]
+        }
+      ],
+      "lifecycle": [
+        {
+          "sample": 600,
+          "slot": 1,
+          "active": true,
+          "kind": 1
+        },
+        {
+          "sample": 637,
+          "slot": 1,
+          "active": false,
+          "kind": 1
+        },
+        {
+          "sample": 739,
+          "slot": 10,
+          "active": false,
+          "kind": 18
+        }
+      ],
+      "invalid_angles": [],
+      "sample_count": 2045,
+      "last_sample": 2045,
+      "finish": {
+        "finished": true,
+        "us": 302660000,
+        "demo_end_us": 292660000,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 2071,
+        "violations": 0,
+        "failed": false
+      }
+    },
+    "current": {
+      "events": {
+        "takeoff": [
+          {
+            "sample": 117,
+            "seconds": 25.035085
+          },
+          {
+            "sample": 1796,
+            "seconds": 258.266069
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.947402
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 681,
+            "seconds": 103.41355
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 681,
+            "seconds": 103.41355
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 1008,
+            "seconds": 148.742529
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1796,
+            "seconds": 258.246231
+          },
+          {
+            "sample": 1796,
+            "seconds": 260.269669
+          }
+        ],
+        "player_damage": [
+          {
+            "sample": 1796,
+            "seconds": 258.246231
+          }
+        ],
+        "player_removed": [
+          {
+            "sample": 1796,
+            "seconds": 260.249832
+          }
+        ]
+      },
+      "ai_states": [
+        {
+          "sample": 0,
+          "state": 0
+        },
+        {
+          "sample": 1,
+          "state": 6
+        },
+        {
+          "sample": 76,
+          "state": 1
+        },
+        {
+          "sample": 107,
+          "state": 6
+        },
+        {
+          "sample": 183,
+          "state": 1
+        },
+        {
+          "sample": 214,
+          "state": 6
+        },
+        {
+          "sample": 290,
+          "state": 1
+        },
+        {
+          "sample": 295,
+          "state": 6
+        },
+        {
+          "sample": 326,
+          "state": 1
+        },
+        {
+          "sample": 331,
+          "state": 6
+        },
+        {
+          "sample": 548,
+          "state": 1
+        },
+        {
+          "sample": 579,
+          "state": 6
+        },
+        {
+          "sample": 655,
+          "state": 1
+        },
+        {
+          "sample": 702,
+          "state": 6
+        }
+      ],
+      "camera": [
+        {
+          "sample": 0,
+          "view": [
+            0,
+            0
+          ]
+        },
+        {
+          "sample": 14,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 26,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 46,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 60,
+          "view": [
+            0,
+            1
+          ]
+        },
+        {
+          "sample": 77,
+          "view": [
+            0,
+            2
+          ]
+        },
+        {
+          "sample": 91,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 477,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 486,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 594,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 744,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 827,
+          "view": [
+            0,
+            1
+          ]
+        },
+        {
+          "sample": 855,
+          "view": [
+            0,
+            8
+          ]
+        },
+        {
+          "sample": 881,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1027,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1056,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1192,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1196,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1203,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1208,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1212,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1286,
+          "view": [
+            0,
+            3
+          ]
+        },
+        {
+          "sample": 1309,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1315,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1334,
+          "view": [
+            0,
+            6
+          ]
+        },
+        {
+          "sample": 1346,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1505,
+          "view": [
+            0,
+            4
+          ]
+        },
+        {
+          "sample": 1514,
+          "view": [
+            0,
+            7
+          ]
+        },
+        {
+          "sample": 1544,
+          "view": [
+            0,
+            5
+          ]
+        },
+        {
+          "sample": 1577,
+          "view": [
+            0,
+            4
+          ]
+        }
+      ],
+      "lifecycle": [
+        {
+          "sample": 599,
+          "slot": 1,
+          "active": true,
+          "kind": 1
+        },
+        {
+          "sample": 681,
+          "slot": 1,
+          "active": false,
+          "kind": 1
+        },
+        {
+          "sample": 1008,
+          "slot": 10,
+          "active": false,
+          "kind": 18
+        },
+        {
+          "sample": 1796,
+          "slot": 0,
+          "active": false,
+          "kind": 17
+        }
+      ],
+      "invalid_angles": [],
+      "sample_count": 1796,
+      "last_sample": 1796,
+      "finish": {
+        "finished": true,
+        "us": 304983681,
+        "demo_end_us": 0,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12654472,
+        "player_active": 0,
+        "record_updates": 14998,
+        "physics_steps": 14997,
+        "violations": 0,
+        "failed": false
+      }
+    },
+    "control_history": {
+      "common_samples": 1796,
+      "differences": 0,
+      "first_differences": []
+    },
+    "trajectory": {
+      "0": {
+        "first_position_difference_sample": 84,
+        "maximum_separation": {
+          "sample": 1674,
+          "separation_feet": 108806.88653452412,
+          "original_xyz": [
+            267299740,
+            610004,
+            290378336
+          ],
+          "current_xyz": [
+            281366936,
+            495652,
+            273096496
+          ]
+        }
+      },
+      "1": {
+        "first_position_difference_sample": 600,
+        "maximum_separation": {
+          "sample": 619,
+          "separation_feet": 6532.693733436809,
+          "original_xyz": [
+            288624032,
+            960804,
+            294467209
+          ],
+          "current_xyz": [
+            289173355,
+            1308238,
+            293297808
+          ]
+        }
+      },
+      "10": {
+        "first_position_difference_sample": 1,
+        "maximum_separation": {
+          "sample": 724,
+          "separation_feet": 24890.41898463278,
+          "original_xyz": [
+            289519256,
+            750,
+            292331724
+          ],
+          "current_xyz": [
+            290713646,
+            3112758,
+            296188398
+          ]
+        }
+      }
+    },
+    "record_fields": {
+      "0": {
+        "expiry_timer": {
+          "differing_samples": 1795,
+          "first_difference": {
+            "sample": 1,
+            "original": -9,
+            "current": -10
+          },
+          "maximum_absolute_difference": 1
+        },
+        "fuel": {
+          "differing_samples": 1795,
+          "first_difference": {
+            "sample": 1,
+            "original": 6399996,
+            "current": 6399993
+          },
+          "maximum_absolute_difference": 63
+        },
+        "speed_readout": {
+          "differing_samples": 1694,
+          "first_difference": {
+            "sample": 102,
+            "original": 1307,
+            "current": 1309
+          },
+          "maximum_absolute_difference": 331
+        },
+        "hit_counter": {
+          "differing_samples": 0,
+          "first_difference": null,
+          "maximum_absolute_difference": 0
+        },
+        "bank_filter": {
+          "differing_samples": 1634,
+          "first_difference": {
+            "sample": 161,
+            "original": -7,
+            "current": 0
+          },
+          "maximum_absolute_difference": 28698
+        }
+      },
+      "1": {
+        "expiry_timer": {
+          "differing_samples": 0,
+          "first_difference": null,
+          "maximum_absolute_difference": 0
+        },
+        "fuel": {
+          "differing_samples": 37,
+          "first_difference": {
+            "sample": 600,
+            "original": 5664681,
+            "current": 5664771
+          },
+          "maximum_absolute_difference": 90
+        },
+        "speed_readout": {
+          "differing_samples": 16,
+          "first_difference": {
+            "sample": 600,
+            "original": 9283,
+            "current": 15351
+          },
+          "maximum_absolute_difference": 7133
+        },
+        "hit_counter": {
+          "differing_samples": 0,
+          "first_difference": null,
+          "maximum_absolute_difference": 0
+        },
+        "bank_filter": {
+          "differing_samples": 10,
+          "first_difference": {
+            "sample": 600,
+            "original": -3005,
+            "current": -3158
+          },
+          "maximum_absolute_difference": 153
+        }
+      },
+      "10": {
+        "expiry_timer": {
+          "differing_samples": 738,
+          "first_difference": {
+            "sample": 1,
+            "original": 75,
+            "current": 74
+          },
+          "maximum_absolute_difference": 80
+        },
+        "fuel": {
+          "differing_samples": 731,
+          "first_difference": {
+            "sample": 8,
+            "original": 6399967,
+            "current": 6399971
+          },
+          "maximum_absolute_difference": 60494
+        },
+        "speed_readout": {
+          "differing_samples": 697,
+          "first_difference": {
+            "sample": 1,
+            "original": 8050,
+            "current": 7929
+          },
+          "maximum_absolute_difference": 2921
+        },
+        "hit_counter": {
+          "differing_samples": 0,
+          "first_difference": null,
+          "maximum_absolute_difference": 0
+        },
+        "bank_filter": {
+          "differing_samples": 190,
+          "first_difference": {
+            "sample": 549,
+            "original": 0,
+            "current": -2
+          },
+          "maximum_absolute_difference": 14302
+        }
+      }
+    }
+  },
+  "local": {
+    "format": "FA18_LOCAL_UPDATE_ERROR_V1",
+    "rate": 50.409254398755714,
+    "probe_sha256": "574206ea1e9924165f66d0f174a13a344c39d3c9c3df07aa484578ac27f9102d",
+    "source_replay": {
+      "finished": true,
+      "cases": 2087,
+      "source_replay_errors": 0,
+      "violations": 0
+    },
+    "live_identity": {
+      "matched_boundaries": 2051,
+      "observed_pre_input_calls": 2882,
+      "authority_sha256": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd"
+    },
+    "endpoint": "known timestep fraction between adjacent fine states; no fitted time offset",
+    "scope": "identical entry, fresh fine accumulators per case; not cumulative gameplay qualification",
+    "actors": {
+      "player": {
+        "altitude_ft": {
+          "cases": 2064,
+          "mean_error": -0.027506037275920544,
+          "rms_error": 0.8885673164426131,
+          "maximum_absolute_error": 8.1103515625,
+          "worst_sample": 581,
+          "maximum_minimum_bracket_error": 5.595703125
+        },
+        "pitch_deg": {
+          "cases": 2064,
+          "mean_error": 0.005208333333332976,
+          "rms_error": 0.08321272764809351,
+          "maximum_absolute_error": 0.6624999999999943,
+          "worst_sample": 1931,
+          "maximum_minimum_bracket_error": 0.6500000000000057
+        },
+        "yaw_deg": {
+          "cases": 2064,
+          "mean_error": -0.0003088662790704229,
+          "rms_error": 0.08834765566023262,
+          "maximum_absolute_error": 0.5500000000000114,
+          "worst_sample": 749,
+          "maximum_minimum_bracket_error": 0.4124999999999943
+        },
+        "roll_deg": {
+          "cases": 2064,
+          "mean_error": 0.002767684108526763,
+          "rms_error": 0.27559575289991906,
+          "maximum_absolute_error": 3.3249999999999886,
+          "worst_sample": 785,
+          "maximum_minimum_bracket_error": 2.2624999999999886
+        },
+        "velocity_x_mps": {
+          "cases": 2064,
+          "mean_error": -0.06222850272753319,
+          "rms_error": 7.920497386267004,
+          "maximum_absolute_error": 47.50037037037036,
+          "worst_sample": 746,
+          "maximum_minimum_bracket_error": 42.14157407407406
+        },
+        "velocity_y_mps": {
+          "cases": 2064,
+          "mean_error": -0.0889186315676141,
+          "rms_error": 3.6247484090946815,
+          "maximum_absolute_error": 33.781851851851854,
+          "worst_sample": 580,
+          "maximum_minimum_bracket_error": 29.752037037037038
+        },
+        "velocity_z_mps": {
+          "cases": 2064,
+          "mean_error": -0.21125704313809943,
+          "rms_error": 8.59619103387616,
+          "maximum_absolute_error": 41.88435185185185,
+          "worst_sample": 749,
+          "maximum_minimum_bracket_error": 36.82564814814816
+        },
+        "speed_knots": {
+          "cases": 2064,
+          "mean_error": 0.00512758397932609,
+          "rms_error": 0.541955423927601,
+          "maximum_absolute_error": 4.3333333333332575,
+          "worst_sample": 440,
+          "maximum_minimum_bracket_error": 4.3333333333332575
+        },
+        "acceleration": {
+          "cases": 2064,
+          "mean_error": 0.005329457364341085,
+          "rms_error": 0.09075480212378369,
+          "maximum_absolute_error": 1.0,
+          "worst_sample": 1,
+          "maximum_minimum_bracket_error": 1
+        },
+        "pitch_response": {
+          "cases": 2064,
+          "mean_error": -0.030523255813953487,
+          "rms_error": 1.8026412576760715,
+          "maximum_absolute_error": 64.0,
+          "worst_sample": 1931,
+          "maximum_minimum_bracket_error": 64
+        },
+        "yaw_response": {
+          "cases": 2064,
+          "mean_error": -0.00048449612403100775,
+          "rms_error": 0.022011272658140596,
+          "maximum_absolute_error": 1.0,
+          "worst_sample": 1946,
+          "maximum_minimum_bracket_error": 1
+        },
+        "roll_response": {
+          "cases": 2064,
+          "mean_error": 0.08236434108527131,
+          "rms_error": 8.156951189824436,
+          "maximum_absolute_error": 96.0,
+          "worst_sample": 198,
+          "maximum_minimum_bracket_error": 96
+        },
+        "gravity_term": {
+          "cases": 2064,
+          "mean_error": -0.003391472868217054,
+          "rms_error": 3.901835684062869,
+          "maximum_absolute_error": 56.0,
+          "worst_sample": 91,
+          "maximum_minimum_bracket_error": 56
+        },
+        "speed_offset": {
+          "cases": 2064,
+          "mean_error": -0.001937984496124031,
+          "rms_error": 0.04402254531628119,
+          "maximum_absolute_error": 1.0,
+          "worst_sample": 1830,
+          "maximum_minimum_bracket_error": 1
+        },
+        "bank_response": {
+          "cases": 2064,
+          "mean_error": -0.564437984496124,
+          "rms_error": 24.18526082318054,
+          "maximum_absolute_error": 168.0,
+          "worst_sample": 781,
+          "maximum_minimum_bracket_error": 168
+        }
+      },
+      "missile": {
+        "altitude_ft": {
+          "cases": 35,
+          "mean_error": 0.64453125,
+          "rms_error": 5.009077279273313,
+          "maximum_absolute_error": 11.611328125,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 9.8388671875
+        },
+        "pitch_deg": {
+          "cases": 35,
+          "mean_error": 0.03392857142857305,
+          "rms_error": 1.18483912410082,
+          "maximum_absolute_error": 3.8249999999999886,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 3.8249999999999886
+        },
+        "yaw_deg": {
+          "cases": 35,
+          "mean_error": -0.2539285714285687,
+          "rms_error": 0.7006342789623837,
+          "maximum_absolute_error": 2.6374999999999886,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 2.6374999999999886
+        },
+        "roll_deg": {
+          "cases": 35,
+          "mean_error": 0.16607142857142695,
+          "rms_error": 2.9781278575162435,
+          "maximum_absolute_error": 7.650000000000034,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 7.649999999999977
+        },
+        "velocity_x_mps": {
+          "cases": 35,
+          "mean_error": 16.773338624338624,
+          "rms_error": 30.300396173969894,
+          "maximum_absolute_error": 82.69694444444443,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 75.7948148148148
+        },
+        "velocity_y_mps": {
+          "cases": 35,
+          "mean_error": 2.3725687830687834,
+          "rms_error": 17.536589746625655,
+          "maximum_absolute_error": 33.781851851851854,
+          "worst_sample": 615,
+          "maximum_minimum_bracket_error": 32.28138888888889
+        },
+        "velocity_z_mps": {
+          "cases": 35,
+          "mean_error": -47.65225396825398,
+          "rms_error": 70.41024051199156,
+          "maximum_absolute_error": 118.57944444444445,
+          "worst_sample": 609,
+          "maximum_minimum_bracket_error": 100.95972222222224
+        },
+        "speed_knots": {
+          "cases": 35,
+          "mean_error": 84.75714285714285,
+          "rms_error": 136.78001542274959,
+          "maximum_absolute_error": 240.0,
+          "worst_sample": 607,
+          "maximum_minimum_bracket_error": 200.0
+        },
+        "acceleration": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 35,
+          "mean_error": 13.714285714285714,
+          "rms_error": 113.36212519431447,
+          "maximum_absolute_error": 333.0,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 328
+        },
+        "yaw_response": {
+          "cases": 35,
+          "mean_error": -8.142857142857142,
+          "rms_error": 61.70366972184764,
+          "maximum_absolute_error": 258.0,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 258
+        },
+        "roll_response": {
+          "cases": 35,
+          "mean_error": 26.914285714285715,
+          "rms_error": 279.6652080102718,
+          "maximum_absolute_error": 668.0,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 665
+        },
+        "gravity_term": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        }
+      },
+      "enemy": {
+        "altitude_ft": {
+          "cases": 728,
+          "mean_error": -0.1052487551510989,
+          "rms_error": 1.0345701567044494,
+          "maximum_absolute_error": 7.333984375,
+          "worst_sample": 653,
+          "maximum_minimum_bracket_error": 4.794921875
+        },
+        "pitch_deg": {
+          "cases": 728,
+          "mean_error": 0.002918956043956161,
+          "rms_error": 0.10552841591691796,
+          "maximum_absolute_error": 1.4375,
+          "worst_sample": 653,
+          "maximum_minimum_bracket_error": 1.0
+        },
+        "yaw_deg": {
+          "cases": 728,
+          "mean_error": 0.0003949175824175746,
+          "rms_error": 0.03160852033380076,
+          "maximum_absolute_error": 0.45000000000001705,
+          "worst_sample": 653,
+          "maximum_minimum_bracket_error": 0.3499999999999943
+        },
+        "roll_deg": {
+          "cases": 728,
+          "mean_error": -0.0005666208791207542,
+          "rms_error": 0.08715468557130517,
+          "maximum_absolute_error": 0.9625000000000341,
+          "worst_sample": 565,
+          "maximum_minimum_bracket_error": 0.75
+        },
+        "velocity_x_mps": {
+          "cases": 728,
+          "mean_error": 0.07784976597476559,
+          "rms_error": 3.5510214265940556,
+          "maximum_absolute_error": 35.79675925925926,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 33.310277777777785
+        },
+        "velocity_y_mps": {
+          "cases": 728,
+          "mean_error": -0.42864481583231573,
+          "rms_error": 4.120306475445547,
+          "maximum_absolute_error": 28.29444444444445,
+          "worst_sample": 653,
+          "maximum_minimum_bracket_error": 25.50787037037037
+        },
+        "velocity_z_mps": {
+          "cases": 728,
+          "mean_error": -0.9689999236874244,
+          "rms_error": 12.602676120958863,
+          "maximum_absolute_error": 153.9475,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 143.27277777777778
+        },
+        "speed_knots": {
+          "cases": 728,
+          "mean_error": 0.11939102564102574,
+          "rms_error": 0.7969806709486074,
+          "maximum_absolute_error": 10.583333333333371,
+          "worst_sample": 586,
+          "maximum_minimum_bracket_error": 10.0
+        },
+        "acceleration": {
+          "cases": 728,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 728,
+          "mean_error": 0.03571428571428571,
+          "rms_error": 3.4089410556475044,
+          "maximum_absolute_error": 42.0,
+          "worst_sample": 653,
+          "maximum_minimum_bracket_error": 42
+        },
+        "yaw_response": {
+          "cases": 728,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 0
+        },
+        "roll_response": {
+          "cases": 728,
+          "mean_error": 0.01098901098901099,
+          "rms_error": 2.545735498980448,
+          "maximum_absolute_error": 29.0,
+          "worst_sample": 565,
+          "maximum_minimum_bracket_error": 29
+        },
+        "gravity_term": {
+          "cases": 728,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 728,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 2,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 728,
+          "mean_error": 0.11401098901098901,
+          "rms_error": 4.580626906564522,
+          "maximum_absolute_error": 50.0,
+          "worst_sample": 564,
+          "maximum_minimum_bracket_error": 48
+        }
+      }
+    },
+    "mode_transitions": [
+      {
+        "sample": 1,
+        "pal_tick": 440,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 77,
+        "pal_tick": 962,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 108,
+        "pal_tick": 1177,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 117,
+        "pal_tick": 1240,
+        "actor": "player",
+        "modes": {
+          "before": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 118,
+        "pal_tick": 1247,
+        "actor": "player",
+        "modes": {
+          "before": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 184,
+        "pal_tick": 1705,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 215,
+        "pal_tick": 1920,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 291,
+        "pal_tick": 2448,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 295,
+        "pal_tick": 2476,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 305,
+        "pal_tick": 2545,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 314,
+        "pal_tick": 2608,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 315,
+        "pal_tick": 2615,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 377,
+        "pal_tick": 3045,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 383,
+        "pal_tick": 3087,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 384,
+        "pal_tick": 3094,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 385,
+        "pal_tick": 3101,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 393,
+        "pal_tick": 3156,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 394,
+        "pal_tick": 3163,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 425,
+        "pal_tick": 3378,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 427,
+        "pal_tick": 3392,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 428,
+        "pal_tick": 3399,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 552,
+        "pal_tick": 4260,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 556,
+        "pal_tick": 4288,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ]
+        }
+      },
+      {
+        "sample": 557,
+        "pal_tick": 4295,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ]
+        }
+      },
+      {
+        "sample": 558,
+        "pal_tick": 4302,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ]
+        }
+      },
+      {
+        "sample": 559,
+        "pal_tick": 4309,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ]
+        }
+      },
+      {
+        "sample": 600,
+        "pal_tick": 4594,
+        "actor": "missile",
+        "modes": {
+          "before": [
+            false,
+            false,
+            false,
+            false,
+            0,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 636,
+        "pal_tick": 4843,
+        "actor": "missile",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ],
+          "lower": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ],
+          "upper": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 636,
+        "pal_tick": 4843,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "lower": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 637,
+        "pal_tick": 4850,
+        "actor": "missile",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            1,
+            0
+          ],
+          "source": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ],
+          "lower": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ],
+          "upper": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 637,
+        "pal_tick": 4850,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            9
+          ],
+          "source": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "upper": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ]
+        }
+      },
+      {
+        "sample": 651,
+        "pal_tick": 4948,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "lower": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 652,
+        "pal_tick": 4955,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            1
+          ],
+          "source": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 724,
+        "pal_tick": 5454,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            true,
+            false,
+            true,
+            18,
+            6
+          ],
+          "source": [
+            true,
+            true,
+            true,
+            true,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            true,
+            true,
+            true,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            true,
+            true,
+            true,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 739,
+        "pal_tick": 5559,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            true,
+            true,
+            true,
+            18,
+            6
+          ],
+          "source": [
+            false,
+            true,
+            true,
+            true,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            true,
+            true,
+            true,
+            18,
+            6
+          ],
+          "upper": [
+            false,
+            true,
+            true,
+            true,
+            18,
+            6
+          ]
+        }
+      },
+      {
+        "sample": 1922,
+        "pal_tick": 13772,
+        "actor": "player",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            17,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ],
+          "lower": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ],
+          "upper": [
+            true,
+            false,
+            true,
+            false,
+            17,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 2033,
+        "pal_tick": 14543,
+        "actor": "missile",
+        "modes": {
+          "before": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ],
+          "source": [
+            false,
+            false,
+            false,
+            false,
+            0,
+            0
+          ],
+          "lower": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ],
+          "upper": [
+            false,
+            true,
+            false,
+            false,
+            1,
+            0
+          ]
+        }
+      },
+      {
+        "sample": 1,
+        "pal_tick": 15122,
+        "actor": "enemy",
+        "modes": {
+          "before": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            0
+          ],
+          "source": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "lower": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ],
+          "upper": [
+            true,
+            false,
+            false,
+            false,
+            18,
+            6
+          ]
+        }
+      }
+    ]
+  },
+  "telemetry": {
+    "comparison": "last fine pre-input state before next recorded command; no fitted time offset",
+    "phase_uncertainty_seconds": 0.019837627275532243,
+    "first_player_damage_sample": 1796,
+    "legacy_samples": 2045,
+    "current_samples": 1796,
+    "actors": {
+      "player": {
+        "altitude_ft": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 2715.1708984375,
+          "worst_sample": 1148,
+          "rms_difference": 1616.0181517666986,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 2715.1708984375,
+            "worst_sample": 1148
+          }
+        },
+        "pitch_deg": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 6.099999999999994,
+          "worst_sample": 1624,
+          "rms_difference": 2.700317381789689,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 6.099999999999994,
+            "worst_sample": 1624
+          }
+        },
+        "yaw_deg": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 93.48750000000001,
+          "worst_sample": 1391,
+          "rms_difference": 47.17657046773108,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 93.48750000000001,
+            "worst_sample": 1391
+          }
+        },
+        "roll_deg": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 15.574999999999989,
+          "worst_sample": 784,
+          "rms_difference": 4.016245908528458,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 15.574999999999989,
+            "worst_sample": 784
+          }
+        },
+        "velocity_x_mps": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 418.37194444444447,
+          "worst_sample": 1437,
+          "rms_difference": 160.88712796250186,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 418.37194444444447,
+            "worst_sample": 1437
+          }
+        },
+        "velocity_y_mps": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 32.41,
+          "worst_sample": 1578,
+          "rms_difference": 15.041244427456222,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 32.41,
+            "worst_sample": 1578
+          }
+        },
+        "velocity_z_mps": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 430.24703703703705,
+          "worst_sample": 1341,
+          "rms_difference": 178.1683365809355,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 430.24703703703705,
+            "worst_sample": 1341
+          }
+        },
+        "speed_knots": {
+          "paired_samples": 1795,
+          "maximum_absolute_difference": 27.58333333333337,
+          "worst_sample": 1558,
+          "rms_difference": 10.412910186174747,
+          "before_player_damage": {
+            "paired_samples": 1795,
+            "maximum_absolute_difference": 27.58333333333337,
+            "worst_sample": 1558
+          }
+        }
+      },
+      "enemy": {
+        "altitude_ft": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 15207.626953125,
+          "worst_sample": 723,
+          "rms_difference": 5107.84996558747,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 15207.626953125,
+            "worst_sample": 723
+          }
+        },
+        "pitch_deg": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 91.31249999999997,
+          "worst_sample": 656,
+          "rms_difference": 24.89749476546196,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 91.31249999999997,
+            "worst_sample": 656
+          }
+        },
+        "yaw_deg": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 145.61249999999995,
+          "worst_sample": 584,
+          "rms_difference": 49.646938070043056,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 145.61249999999995,
+            "worst_sample": 584
+          }
+        },
+        "roll_deg": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 141.09999999999997,
+          "worst_sample": 581,
+          "rms_difference": 22.93165350214588,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 141.09999999999997,
+            "worst_sample": 581
+          }
+        },
+        "velocity_x_mps": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 238.95944444444447,
+          "worst_sample": 680,
+          "rms_difference": 52.64358540366626,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 238.95944444444447,
+            "worst_sample": 680
+          }
+        },
+        "velocity_y_mps": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 355.2238888888889,
+          "worst_sample": 666,
+          "rms_difference": 105.33812135724921,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 355.2238888888889,
+            "worst_sample": 666
+          }
+        },
+        "velocity_z_mps": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 580.0361111111112,
+          "worst_sample": 585,
+          "rms_difference": 169.39162908636263,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 580.0361111111112,
+            "worst_sample": 585
+          }
+        },
+        "speed_knots": {
+          "paired_samples": 738,
+          "maximum_absolute_difference": 243.41666666666663,
+          "worst_sample": 652,
+          "rms_difference": 78.28359629408526,
+          "before_player_damage": {
+            "paired_samples": 738,
+            "maximum_absolute_difference": 243.41666666666663,
+            "worst_sample": 652
+          }
+        }
+      },
+      "missile": {
+        "altitude_ft": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 3798.37890625,
+          "worst_sample": 636,
+          "rms_difference": 2311.3544029020754,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 3798.37890625,
+            "worst_sample": 636
+          }
+        },
+        "pitch_deg": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 34.89999999999998,
+          "worst_sample": 621,
+          "rms_difference": 16.715100668904803,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 34.89999999999998,
+            "worst_sample": 621
+          }
+        },
+        "yaw_deg": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 169.55,
+          "worst_sample": 630,
+          "rms_difference": 100.2510549373287,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 169.55,
+            "worst_sample": 630
+          }
+        },
+        "roll_deg": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 133.25,
+          "worst_sample": 628,
+          "rms_difference": 62.955650748353385,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 133.25,
+            "worst_sample": 628
+          }
+        },
+        "velocity_x_mps": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 380.7317592592592,
+          "worst_sample": 621,
+          "rms_difference": 256.06331487387655,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 380.7317592592592,
+            "worst_sample": 621
+          }
+        },
+        "velocity_y_mps": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 412.6701851851852,
+          "worst_sample": 622,
+          "rms_difference": 201.6654062915753,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 412.6701851851852,
+            "worst_sample": 622
+          }
+        },
+        "velocity_z_mps": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 1358.3905555555557,
+          "worst_sample": 627,
+          "rms_difference": 834.2082067556585,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 1358.3905555555557,
+            "worst_sample": 627
+          }
+        },
+        "speed_knots": {
+          "paired_samples": 37,
+          "maximum_absolute_difference": 594.4166666666666,
+          "worst_sample": 601,
+          "rms_difference": 243.0974880602455,
+          "before_player_damage": {
+            "paired_samples": 37,
+            "maximum_absolute_difference": 594.4166666666666,
+            "worst_sample": 601
+          }
+        }
+      }
+    }
+  },
+  "artifacts": {
+    "damage-slew-qualification\\original.jsonl.gz": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd",
+    "source-x7-checked.jsonl.gz": "312a0b3c879d6392086c1dc32551654a63ad656e41b2c79f6fb5c091aa25b5c7",
+    "source-x7-records.jsonl.gz": "574206ea1e9924165f66d0f174a13a344c39d3c9c3df07aa484578ac27f9102d",
+    "source-x7-stages-ordered.jsonl.gz": "5527982c6b876aefb86e472b336d2b145a3ea72ba710b5c0c9c65671f993a859",
+    "source-x7-unchanged60.jsonl.gz": "3efa9d8791c6da0c80182b12a3076f7bcfb4eee5edcba18a32a3208e51fb147b"
+  }
+}

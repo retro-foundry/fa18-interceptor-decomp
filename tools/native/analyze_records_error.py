@@ -28,8 +28,12 @@ def read_probe(path):
         header = json.loads(next(stream))
         if header.get('format') != 'FA18_RECORDS_ERROR_V1' or header.get('boundary') != 'C1C63E/C22C80':
             raise ValueError('Expected complete-flight-update probe at C1C63E/C22C80')
-        if header.get('rate') not in (50, 60):
-            raise ValueError('Expected a 50 or 60 Hz probe')
+        source_x7 = header.get('timing') == 'x7'
+        if source_x7:
+            if header.get('source_substeps') != 7 or header.get('rate') != 518560 / 10287:
+                raise ValueError('Expected the exact seven-step source clock')
+        elif header.get('rate') not in (50, 60):
+            raise ValueError('Expected a 50, 60 Hz or source-x7 probe')
         for line in stream:
             total += len(line)
             if total > LIMIT:
@@ -49,6 +53,8 @@ def read_probe(path):
                     raise ValueError('Incomplete actor core')
                 if not (row['steps'] - 1) * row['numerator'] < row['denominator'] <= row['steps'] * row['numerator']:
                     raise ValueError('Fine states do not bracket the source endpoint')
+                if source_x7 and (row['numerator'], row['denominator'], row['steps']) != (1, 7, 7):
+                    raise ValueError('Source-x7 case must contain exactly seven equal fine steps')
                 cases.append(row)
     if not finish or not finish.get('cases') or finish.get('source_replay_errors') != 0 or finish.get('violations') != 0:
         raise ValueError('Source replay is incomplete or differs from the live original update')

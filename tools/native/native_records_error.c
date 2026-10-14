@@ -21,7 +21,7 @@ typedef struct {
     NativeSimulationTime fine;
     FILE *out;
     uint8_t lower[16][164],upper[16][164];
-    unsigned rate,cases,errors,steps;
+    unsigned rate,source_x7,cases,errors,steps;
     uint16_t retained;
     /* Optional detailed capture, bounded to one source and nine fine steps.
      * These snapshots are desktop diagnostic storage only. */
@@ -70,6 +70,7 @@ static void observe(void *context,int completed) {
         memcpy(&p->scratch,&p->entry,sizeof p->scratch);p->audio=p->game->audio;p->audio.observe=NULL;
         native_model_retain_result(p->retained);
         native_simulation_time_init(&p->fine,p->rate);
+        if(p->source_x7) native_simulation_time_init_source_x7(&p->fine);
         p->fine.source_phase=p->fine.denominator-p->fine.numerator;
         native_simulation_time_bind(&p->fine);p->steps=0;
         do {
@@ -116,19 +117,24 @@ static void observe(void *context,int completed) {
 }
 int main(int argc,char **argv) {
     if(argc<6 || argc>7 || (argc==7 && strcmp(argv[6],"stages"))) {
-        puts("native_records_error ADF SAVES RATE(50|60) MAX-SECONDS OUTPUT [stages]");return 1;
+        puts("native_records_error ADF SAVES RATE(50|60|x7) MAX-SECONDS OUTPUT [stages]");return 1;
     }
-    char *end;const unsigned rate=(unsigned)strtoul(argv[3],&end,10);
-    if(*end || (rate!=50 && rate!=60)) return 1;
+    const int source_x7=!strcmp(argv[3],"x7");
+    char *end;const unsigned rate=source_x7?50:(unsigned)strtoul(argv[3],&end,10);
+    if(!source_x7 && (*end || (rate!=50 && rate!=60))) return 1;
     const unsigned seconds=(unsigned)strtoul(argv[4],&end,10);
     if(*end || !seconds || seconds>600) return 1;
     RecordsProbe *p=calloc(1,sizeof *p);NativeFrontend *g=calloc(1,sizeof *g);
-    if(!p || !g) return 1;p->game=g;p->rate=rate;p->out=fopen(argv[5],"wb");if(!p->out) return 1;
+    if(!p || !g) return 1;p->game=g;p->rate=rate;p->source_x7=source_x7;p->out=fopen(argv[5],"wb");if(!p->out) return 1;
     p->capture_stages=argc==7;
     char error[256];if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {puts(error);return 1;}
     g->flight_cadence.enabled=1;g->simulation_draw=1;native_frontend_start_demo(g);native_clock_set_source(NULL,NULL);
     g->observe_frame=live;g->frame_context=p;
-    fprintf(p->out,"{\"format\":\"FA18_RECORDS_ERROR_V1\",\"rate\":%u,\"boundary\":\"C1C63E/C22C80\",\"capture_stages\":%s}\n",rate,p->capture_stages?"true":"false");
+    const double reported_rate=source_x7?(double)NATIVE_SIMULATION_X7_HZ_NUMERATOR/NATIVE_SIMULATION_X7_HZ_DENOMINATOR:rate;
+    fprintf(p->out,"{\"format\":\"FA18_RECORDS_ERROR_V1\",\"rate\":%.17g,\"boundary\":\"C1C63E/C22C80\",\"capture_stages\":%s",
+        reported_rate,p->capture_stages?"true":"false");
+    if(source_x7) fputs(",\"timing\":\"x7\",\"source_substeps\":7",p->out);
+    fputs("}\n",p->out);
     native_records_observer(observe,p);amiga_runtime_memory_lock(1);
     for(unsigned step=0;step<seconds*50;++step) {
         native_frontend_step(g,1,(uint64_t)(step+1)*20000);native_audio_advance(&g->audio,960,48000);

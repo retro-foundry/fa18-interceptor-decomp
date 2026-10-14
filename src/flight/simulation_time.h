@@ -23,6 +23,13 @@ typedef struct {
     NativeSimulationField fields[NATIVE_SIMULATION_FIELDS];
 } NativeSimulationTime;
 void native_simulation_time_init(NativeSimulationTime *time,unsigned rate);
+#ifndef FA18_AMIGA
+enum { NATIVE_SIMULATION_X7_HZ_NUMERATOR=518560, NATIVE_SIMULATION_X7_HZ_DENOMINATOR=10287 };
+/* Desktop qualification of seven equal steps per calibrated source interval.
+ * The internal rate flag stays 50; the diagnostic clock supplies the exact
+ * 518560/10287 Hz timestamps. This does not select a shipping timing policy. */
+void native_simulation_time_init_source_x7(NativeSimulationTime *time);
+#endif
 NativeSimulationTime *native_simulation_time_bind(NativeSimulationTime *time);
 void native_simulation_time_step(NativeSimulationTime *time);
 int native_simulation_time_active(void);
