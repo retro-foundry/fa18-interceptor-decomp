@@ -259,7 +259,7 @@ def run(command, log):
     return result
 
 
-def verify_desktop(exe, adf, work, name, trace, timing=None):
+def verify_desktop(exe, adf, work, name, trace, timing=None, extra_arguments=()):
     """Validate sparse observer cores against the real, fully rendered executable."""
     path = work / f'desktop-{name}.jsonl'
     saves = Path(tempfile.mkdtemp(prefix=f'desktop-{name}-saves-', dir=work))
@@ -267,7 +267,7 @@ def verify_desktop(exe, adf, work, name, trace, timing=None):
     frames = trace['finish']['us'] // 20000
     result = run([str(exe), '--adf', str(adf), '--save-dir', str(saves), '--demo', '--headless',
          '--timing', timing or trace['header']['timing'], '--aspect', 'original', '--frames', str(frames),
-         '--flight-trace', str(path)], work / f'desktop-{name}.log')
+         '--flight-trace', str(path), *extra_arguments], work / f'desktop-{name}.log')
     expected = {row['iteration']: row for row in trace['rows']}
     matched, differences = 0, []
     for row in lines(path):
@@ -326,7 +326,8 @@ def main():
             trace = traces[name]
             print(f'Verifying {name} trace against desktop executable...', flush=True)
             validation = verify_desktop(exe.resolve(), args.adf.resolve(), work, name, trace,
-                                        'fixed' if name == 'original' else None)
+                                        'fixed' if name == 'original' else None,
+                                        ('--demo-corrections', 'off') if name == 'current' else ())
             report['desktop_validation'][name] = validation
             if not validation['passed']:
                 report['failures'].append(f'{name}: diagnostic observer differs from desktop executable')

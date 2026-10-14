@@ -1,4 +1,5 @@
 #include "game/frontend.h"
+#include "flight/demo_corrections.h"
 #include "menu/menu.h"
 #include "game/clock.h"
 #include "game/globals.h"
@@ -37,6 +38,10 @@ static uint64_t host_microseconds(void *context) {
 }
 static uint64_t simulation_microseconds(void *context) {
     return ((const NativeFrontend *)context)->simulation_us;
+}
+static uint64_t service_microseconds(const FA18FixedStep *fixed,unsigned denominator) {
+    return (fixed->steps/fixed->rate)*1000000u*denominator+
+           (fixed->steps%fixed->rate)*1000000u*denominator/fixed->rate;
 }
 typedef struct {
     NativeFrameCapture *capture;
@@ -125,6 +130,9 @@ int main(int argc,char **argv) {
     const char *clock_mode=NULL,*clock_report=NULL;
     HostClock host_clock={0};
     const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
+    unsigned simulation_rate=60,simulation_numerator=60,simulation_denominator=1;
+    int source_x7=0,assist_demo=1,simulation_rate_given=0;
+    NativeDemoCorrections demo_corrections={0};demo_corrections.stride=1;
     NativePresentation *presentation=NULL;
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
     int atmosphere=-1;
@@ -146,7 +154,7 @@ int main(int argc,char **argv) {
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz 50|60|x7 (default 60; fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -156,6 +164,24 @@ int main(int argc,char **argv) {
         else if(i+1<argc && !strcmp(argv[i],"--input-anchors")) input_anchors=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--input-anchors-out")) input_anchor_report=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--timing")) timing_mode=argv[++i];
+        else if(i+1<argc && !strcmp(argv[i],"--simulation-hz")) {
+            simulation_rate_given=1;
+            const char *value=argv[++i];
+            if(!strcmp(value,"x7")) {
+                source_x7=1;simulation_rate=50;
+                simulation_numerator=NATIVE_SIMULATION_X7_HZ_NUMERATOR;
+                simulation_denominator=NATIVE_SIMULATION_X7_HZ_DENOMINATOR;
+            } else if(!strcmp(value,"50") || !strcmp(value,"60")) {
+                source_x7=0;simulation_rate=(unsigned)strtoul(value,NULL,10);
+                simulation_numerator=simulation_rate;simulation_denominator=1;
+            } else {fputs("Simulation rate must be 50, 60 or x7\n",stderr);goto done;}
+        }
+        else if(i+1<argc && !strcmp(argv[i],"--demo-corrections")) {
+            const char *value=argv[++i];
+            if(!strcmp(value,"on")) assist_demo=1;
+            else if(!strcmp(value,"off")) assist_demo=0;
+            else {fputs("Demo corrections must be on or off\n",stderr);goto done;}
+        }
         else if(i+1<argc && !strcmp(argv[i],"--aspect")) aspect=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--atmosphere")) {
             const char *value=argv[++i];
@@ -233,6 +259,9 @@ int main(int argc,char **argv) {
         fputs("Timing must be fixed or original\n",stderr);goto done;
     }
     fixed_timing=!strcmp(timing_mode,"fixed");
+    if(simulation_rate_given && !fixed_timing) {
+        fputs("Simulation rate selection requires --timing fixed\n",stderr);goto done;
+    }
     auto_render_hz=!headless && fixed_timing && !render_hz_given;
     if(fixed_timing && headless && !render_hz) {fputs("Headless fixed timing requires a nonzero render rate\n",stderr);goto done;}
     if(!clock_mode) clock_mode=(headless || fixed_timing)?"pal":"host";
@@ -370,13 +399,19 @@ int main(int argc,char **argv) {
         native_presentation_init(presentation);game->presentation=presentation;
     }
     if(fixed_timing) {
-        native_simulation_time_init(&game->simulation_time,60);
+        native_simulation_time_init(&game->simulation_time,simulation_rate);
+        if(source_x7) native_simulation_time_init_source_x7(&game->simulation_time);
+        if(assist_demo) game->demo_corrections=&demo_corrections;
         game->simulation_draw=1;
     }
     if(start_demo) native_frontend_start_demo(game);
     game->flight_cadence.enabled=fixed_timing;
     const uint64_t frequency=SDL_GetPerformanceFrequency();
     if(!frequency || frequency>UINT64_MAX/1000000u) {fputs("Unsupported host counter frequency\n",stderr);goto done;}
+    if(frequency>UINT64_MAX/simulation_numerator/simulation_denominator ||
+       frequency>UINT64_MAX/1000000u/simulation_denominator) {
+        fputs("Host counter frequency exceeds the rational simulation clock\n",stderr);goto done;
+    }
     const double microseconds_per_tick=1000000.0/(double)frequency;
     FA18FramePacer pacer;
     if(!amiga_pcm_open(&audio_output,audio_rate,!headless,wave,error,sizeof error)) {
@@ -409,7 +444,8 @@ int main(int argc,char **argv) {
      * cannot create pacing debt before the first game frame. */
     fa18_frame_pacer_init(&pacer,host_clock.origin,frequency);
     if(fixed_timing && render_hz) fa18_frame_pacer_rate(&pacer,render_hz);
-    FA18FixedStep fixed;fa18_fixed_step_init(&fixed,host_clock.origin,frequency);
+    FA18FixedStep fixed;fa18_fixed_step_init_fraction(&fixed,host_clock.origin,frequency,
+                                                    simulation_numerator,simulation_denominator);
     FA18FramePacer virtual_pacer;fa18_frame_pacer_init(&virtual_pacer,host_clock.origin,frequency);
     if(render_hz) fa18_frame_pacer_rate(&virtual_pacer,render_hz);
     uint64_t virtual_now=host_clock.origin;
@@ -450,14 +486,14 @@ int main(int argc,char **argv) {
                 /* A host stall can create more PCM than the fixed ring holds.
                  * Keep simulation debt until its next complete audio block
                  * fits; the callback drains it while we poll/draw normally. */
-                if(fixed.pal_phase+50>=60 && !amiga_pcm_can_write(&audio_output,audio_rate/50)) break;
+                if(fixed.pal_phase+fixed.pal_step>=fixed.rate && !amiga_pcm_can_write(&audio_output,audio_rate/50)) break;
                 pal_due=fa18_fixed_step_take(&fixed);
             }
             if((frames && game->ticks>=frames) ||
                (loop.anchor_count?(loop.anchor_complete || loop.anchor_failed):(iterations && loop.iteration>=iterations))) break;
             while(next<events && host_events[next].frame<=game->ticks) {deliver_event(game,&host_events[next]);++next;}
             if(fixed_timing)
-                native_frontend_step(game,pal_due,fixed.steps*1000000u/60);
+                native_frontend_step(game,pal_due,service_microseconds(&fixed,simulation_denominator));
             else native_frontend_tick(game);
             if(amiga_runtime_memory_violations()) goto memory_error;
             if(trace.failed || (delta && delta->failed)) goto done;
@@ -477,8 +513,8 @@ int main(int argc,char **argv) {
         const NativeFrontend *image=game;
         uint64_t simulation_us=(uint64_t)game->ticks*20000u;
         if(fixed_timing) {
-            simulation_us=(fixed.steps/60)*1000000u+
-                (fixed.steps%60)*1000000u/60+fixed.remainder*1000000u/frequency/60;
+            simulation_us=service_microseconds(&fixed,simulation_denominator)+
+                (fixed.remainder*1000000u/fixed.frequency)*simulation_denominator/simulation_numerator;
         } else if(presentation) simulation_us=presentation->current_us+presentation->current_us-presentation->previous_us;
         if(presentation) {
             image=native_presentation_draw(presentation,game,simulation_us);
@@ -569,8 +605,8 @@ int main(int argc,char **argv) {
     putchar('{');
     if(!headless) printf("\"wall_elapsed_us\":%llu,",(unsigned long long)wall_elapsed_us);
     if(game->simulation_time.rate)
-        printf("\"simulation_hz\":%u,\"simulation_steps\":%u,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
-            game->simulation_time.rate,game->simulation_time.steps,(unsigned long long)game->simulation_us,
+        printf("\"simulation_hz\":%.17g,\"simulation_steps\":%u,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
+            (double)simulation_numerator/simulation_denominator,game->simulation_time.steps,(unsigned long long)game->simulation_us,
             presentation?"true":"false");
     printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
     if(running && loop.anchor_count && !loop.anchor_complete) {

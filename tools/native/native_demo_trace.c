@@ -1,13 +1,11 @@
-/* Read-only, bounded desktop demo observer. Zero keeps the uncalibrated
- * source timer/display waits. "legacy" uses the pre-adapter calibrated
- * cadence; an optional parallel reference never writes to the fast model. */
+/* Bounded desktop demo observer. "legacy" runs the offline calibrated
+ * oracle. Optional checkpoint assistance is explicit; no second simulation. */
 #include "game/frontend.h"
 #include "game/clock.h"
 #include "game/globals.h"
 #include "flight/records.h"
+#include "flight/demo_corrections.h"
 #include "render/presentation.h"
-#include "render/canvas.h"
-#include "render/model.h"
 #include "platform/runtime_memory.h"
 #include <stdio.h>
 #include <stdlib.h>
@@ -20,43 +18,16 @@ struct DemoTrace {
     FILE *out;
     FILE *flight_stages;
     unsigned stage_samples;
+    int recording_fingerprinted;
     uint32_t cursor,stage;
     uint16_t flags[16],headers[16],view;
     uint8_t kinds[16],states[16],damage[16],mode,recorder,side;
     unsigned samples;
-    /* Desktop experiment only. Neither frontend is copied per frame. The
-     * reference owns its own RAM/audio/clock and never receives corrections. */
-    DemoTrace *reference;
     NativeFrontend *game;
-    uint16_t retained;
-    unsigned reference_ticks;
     int failed;
 };
 
 static void observe(NativeFrontend *,enum NativeFrameBoundary,uint16_t,void *);
-
-static void reference_step(DemoTrace *t,NativeFrontend *fine,uint32_t cursor) {
-    DemoTrace *ref=t->reference;
-    if(!ref || !fine->simulation_time.steps || cursor<rd_u32(RECORDER_START)) return;
-    const uint64_t fine_now=now;
-    const uint16_t fine_retained=native_model_retained_result();
-    struct NativeWidescreen *canvas=native_canvas_bind(NULL);
-    native_clock_set_source(NULL,NULL);native_model_retain_result(ref->retained);
-    /* Same recorded-input cursor, never a fitted wall-clock offset. The
-     * complete coarse state for this interval is computed ahead of the fine
-     * path. No reference hit/damage/lifetime/AI flags are copied to it. */
-    while((!ref->samples || ref->cursor<cursor) && ref->reference_ticks<30000) {
-        now=(uint64_t)++ref->reference_ticks*20000;
-        native_frontend_step(ref->game,1,now);
-        native_audio_advance(&ref->game->audio,960,48000);
-        if(ferror(ref->out) || ftell(ref->out)>512L*1024*1024) {t->failed=1;break;}
-    }
-    if(ref->cursor<cursor) t->failed=1;
-    ref->retained=native_model_retained_result();
-    native_storage_bind(&fine->storage);native_audio_bind(&fine->audio);
-    native_model_retain_result(fine_retained);native_canvas_bind(canvas);
-    now=fine_now;native_clock_set_source(read_clock,NULL);native_clock_set(fine->ticks);
-}
 
 static void record(FILE *out,gaddr r) {
     fputc('"',out);
@@ -83,10 +54,18 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,
     if(boundary!=NATIVE_FRAME_INPUT_BEGIN || !g->update_iterations) return;
     DemoTrace *t=context;
     const uint32_t cursor=rd_u32(PLAYBACK_BYTES),stage=rd_u32(STAGE_CALLBACK);
-    if(t->reference) reference_step(t,g,cursor);
     const uint16_t view=rd_u16(VIEW_RECORD);
     const uint8_t mode=rd_u8(MODE_SELECT),recorder=rd_u8(RECORDER_MODE),side=rd_u8(VIEW_SIDE);
     int event=!t->samples || stage!=t->stage || view!=t->view || side!=t->side || mode!=t->mode || recorder!=t->recorder;
+    if(!t->recording_fingerprinted && t->cursor<=rd_u32(RECORDER_START) && cursor==rd_u32(RECORDER_START)+1 && recorder==3) {
+        uint32_t fingerprint=2166136261u;
+        const gaddr starts[2]={rd_u32(RECORDER_START),rd_u32(RECORDER_WORDS)};
+        const unsigned sizes[2]={2045,2045*4};
+        for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
+            fingerprint=(fingerprint^rd_u8(starts[lane]+i))*16777619u;
+        fprintf(t->out,"{\"demo_recording_fingerprint\":%u,\"recording_samples\":2045}\n",fingerprint);
+        t->recording_fingerprinted=1;
+    }
     for(unsigned slot=0;slot<16;++slot) {
         const gaddr r=CONTROL_RECORDS+512*slot;
         const uint16_t flags=rd_u16(r),header=rd_u16(r+2);
@@ -112,7 +91,7 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,
     t->cursor=cursor;t->stage=stage;t->view=view;t->side=side;t->mode=mode;t->recorder=recorder;
 }
 int main(int argc,char **argv) {
-    if(argc!=6 && argc!=8) {puts("native_demo_trace ADF SAVES RATE(0=original|legacy=pre-adapter|50|60|x7) MAX-SECONDS OUTPUT [shadow REFERENCE-OUTPUT|stages STAGE-OUTPUT]");return 1;}
+    if(argc!=6 && argc!=8) {puts("native_demo_trace ADF SAVES RATE(0=original|legacy=pre-adapter|50|60|x7) MAX-SECONDS OUTPUT [stages STAGE-OUTPUT|correct CHECKPOINT-STRIDE]");return 1;}
     char *end;
     const int legacy=!strcmp(argv[3],"legacy");
     const int x7=!strcmp(argv[3],"x7");
@@ -124,9 +103,14 @@ int main(int argc,char **argv) {
     const double reported_rate=x7?(double)hz_numerator/hz_denominator:rate;
     const char *timing=x7?"x7":legacy?"legacy":rate?"fixed":"original";
     if(*end || !seconds || seconds>600) return 1;
-    const int shadow=argc==8 && !strcmp(argv[6],"shadow");
     const int stages=argc==8 && !strcmp(argv[6],"stages");
-    if(argc==8 && ((!shadow && !stages) || (shadow && (!rate || x7)))) return 1;
+    const int correct=argc==8 && !strcmp(argv[6],"correct");
+    if(argc==8 && ((!stages && !correct) || (correct && !rate))) return 1;
+    NativeDemoCorrections corrections={0};
+    if(correct) {
+        corrections.stride=(unsigned)strtoul(argv[7],&end,10);
+        if(*end || !corrections.stride || corrections.stride>8) return 1;
+    }
     NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *p=calloc(1,sizeof *p);
     DemoTrace t={0};t.out=fopen(argv[5],"wb");
     if(!g || !p || !t.out) {free(g);free(p);if(t.out) fclose(t.out);return 1;}
@@ -135,6 +119,7 @@ int main(int argc,char **argv) {
     native_presentation_init(p);g->presentation=(rate || legacy)?p:NULL;g->simulation_draw=1;
     g->flight_cadence.enabled=rate!=0 || legacy;if(rate) native_simulation_time_init(&g->simulation_time,rate);
     if(x7) native_simulation_time_init_source_x7(&g->simulation_time);
+    if(correct) g->demo_corrections=&corrections;
     native_frontend_start_demo(g);native_clock_set_source(rate?read_clock:NULL,NULL);
     t.game=g;
     if(stages) {
@@ -145,35 +130,14 @@ int main(int argc,char **argv) {
             reported_rate,timing,rd_u32(RECORDER_START));
         native_records_flight_observer(flight_stage,&t);
     }
-    DemoTrace reference={0};
-    if(shadow) {
-        t.reference=&reference;
-        reference.game=calloc(1,sizeof *reference.game);reference.out=fopen(argv[7],"wb");
-        if(!reference.game || !reference.out) {
-            free(reference.game);if(reference.out) fclose(reference.out);
-            native_frontend_close(g);fclose(t.out);free(g);free(p);return 1;
-        }
-        t.retained=native_model_retained_result();native_clock_set_source(NULL,NULL);
-        if(!native_frontend_open(reference.game,argv[1],argv[2],error,sizeof error)) {
-            puts(error);free(reference.game);fclose(reference.out);
-            native_frontend_close(g);fclose(t.out);free(g);free(p);return 1;
-        }
-        reference.game->flight_cadence.enabled=1;reference.game->simulation_draw=1;
-        native_frontend_start_demo(reference.game);
-        reference.retained=native_model_retained_result();
-        reference.game->observe_frame=observe;reference.game->frame_context=&reference;
-        native_storage_bind(&g->storage);native_audio_bind(&g->audio);native_model_retain_result(t.retained);
-        native_clock_set_source(read_clock,NULL);
-        fprintf(reference.out,"{\"format\":\"FA18_DESKTOP_DEMO_V2\",\"boundary\":\"C0EFD4/pre-input\","
-            "\"rate\":0,\"timing\":\"legacy\",\"recording_start\":%u,\"recording_capacity\":%u,"
-            "\"record_size\":164,\"record_count\":16}\n",rd_u32(RECORDER_START),rd_u32(RECORDER_SIZE));
-    }
     fprintf(t.out,"{\"format\":\"FA18_DESKTOP_DEMO_V2\",\"boundary\":\"C0EFD4/pre-input\","
         "\"rate\":%.17g,\"timing\":\"%s\",\"recording_start\":%u,\"recording_capacity\":%u,"
         "\"record_size\":164,\"record_count\":16",
         reported_rate,timing,rd_u32(RECORDER_START),rd_u32(RECORDER_SIZE));
     if(x7) fprintf(t.out,",\"clock_hz_numerator\":%u,\"clock_hz_denominator\":%u,\"source_substeps\":7",
         hz_numerator,hz_denominator);
+    if(correct) fprintf(t.out,",\"demo_assisted\":true,\"checkpoint_stride\":%u,\"correction_fields\":\"position/attitude\"",
+        corrections.stride);
     fputs("}\n",t.out);
     g->observe_frame=observe;g->frame_context=&t;
     unsigned phase=0;uint32_t cursor=rd_u32(PLAYBACK_BYTES);uint64_t ending=0;
@@ -197,7 +161,7 @@ int main(int argc,char **argv) {
         const long stage_bytes=t.flight_stages?ftell(t.flight_stages):0;
         if(t.failed || ferror(t.out) || (t.flight_stages && ferror(t.flight_stages)) ||
            stage_bytes<0 || ftell(t.out)>512L*1024*1024-stage_bytes) {
-            fputs("Demo trace write/budget/reference failure\n",stderr);failed=1;break;
+            fputs("Demo trace write/budget failure\n",stderr);failed=1;break;
         }
         if(ending && (g->screen==NATIVE_MENU || now-ending>=10000000)) break;
         cursor=next;
@@ -208,16 +172,15 @@ int main(int argc,char **argv) {
         g->record_updates,g->simulation_time.steps,(unsigned)amiga_runtime_memory_violations(),failed?"true":"false");
     printf("steps=%u updates=%u ticks=%u samples=%u violations=%u\n",g->simulation_time.steps,
         g->record_updates,g->ticks,t.samples,(unsigned)amiga_runtime_memory_violations());
-    if(t.reference) {
-        fprintf(t.out,"{\"reference_experiment\":true,\"reference_ticks\":%u,"
-            "\"frontend_bytes\":%zu,\"writes_to_fast_model\":false}\n",
-            reference.reference_ticks,sizeof *g);
-        native_storage_bind(&reference.game->storage);
-        fprintf(reference.out,"{\"finished\":true,\"us\":%llu,\"demo_end_us\":0,\"screen\":%u,"
-            "\"mode\":%u,\"stage\":%u,\"player_active\":%u,\"violations\":%u,\"failed\":%s}\n",
-            (uint64_t)reference.reference_ticks*20000,reference.game->screen,
-            rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK),
-            (rd_u16(CONTROL_RECORDS)&0x40)!=0,(unsigned)amiga_runtime_memory_violations(),failed?"true":"false");
+    if(correct) {
+        fprintf(t.out,"{\"demo_corrections\":true,\"checkpoints\":%u,\"actor_frames\":%u,\"skipped\":%u,\"state_bytes\":%zu,\"maximum_error\":[",
+            corrections.corrections,corrections.frames,corrections.skipped,sizeof corrections);
+        for(unsigned actor=0;actor<3;++actor) {
+            fprintf(t.out,"%s[",actor?",":"");
+            for(unsigned i=0;i<NATIVE_DEMO_CORRECTION_FIELDS;++i) fprintf(t.out,"%s%u",i?",":"",corrections.maximum_error[actor][i]);
+            fputc(']',t.out);
+        }
+        fputs("]}\n",t.out);
     }
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
     if(t.flight_stages) {
@@ -226,7 +189,6 @@ int main(int argc,char **argv) {
             t.stage_samples,now,failed?"true":"false",(unsigned)amiga_runtime_memory_violations());
         if(fclose(t.flight_stages)) failed=1;
     }
-    if(t.reference) {native_frontend_close(reference.game);free(reference.game);if(fclose(reference.out)) failed=1;}
     native_frontend_close(g);
     free(p);free(g);if(fclose(t.out)) failed=1;return failed;
 }

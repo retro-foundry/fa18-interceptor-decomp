@@ -9,12 +9,21 @@
 
 typedef struct {
     NativeCounter frequency,last,remainder,pending,steps;
-    unsigned pal_phase,rate;
+    unsigned pal_phase,rate,pal_step;
 } FA18FixedStep;
 
 static void fa18_fixed_step_init_rate(FA18FixedStep *s,NativeCounter now,NativeCounter frequency,unsigned rate) {
-    *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;s->rate=rate;
+    *s=(FA18FixedStep){0};s->last=now;s->frequency=frequency;s->rate=rate;s->pal_step=50;
 }
+#ifndef FA18_AMIGA
+/* Desktop experiment: the frequency ratio is exact; PAL still advances at
+ * fifty ticks per second. Hardware builds retain their integer-rate path. */
+static void fa18_fixed_step_init_fraction(FA18FixedStep *s,NativeCounter now,NativeCounter frequency,
+                                         unsigned numerator,unsigned denominator) {
+    fa18_fixed_step_init_rate(s,now,frequency*denominator,numerator);
+    s->pal_step=50*denominator;
+}
+#endif
 static void fa18_fixed_step_init(FA18FixedStep *s,NativeCounter now,NativeCounter frequency) {
     fa18_fixed_step_init_rate(s,now,frequency,60);
 }
@@ -30,7 +39,7 @@ static void fa18_fixed_step_advance(FA18FixedStep *s,NativeCounter now) {
  * Catch-up may be batched by the host, but debt is never discarded. */
 static int fa18_fixed_step_take(FA18FixedStep *s) {
     --s->pending;++s->steps;
-    s->pal_phase+=50;
+    s->pal_phase+=s->pal_step;
     if(s->pal_phase<s->rate) return 0;
     s->pal_phase-=s->rate;return 1;
 }

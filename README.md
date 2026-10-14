@@ -35,6 +35,13 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
+Desktop demo playback now uses small, gradual position/attitude corrections
+from offline checkpoints so the old recording completes at the finer update
+rate. Ordinary gameplay runs its own simulation; there is no second 7 Hz model.
+Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
+`--demo-corrections off` for an unassisted diagnostic. The default remains
+60 Hz with interpolation. See [demo playback and full desktop checks](docs/demo-playback.md).
+
 ## Amiga RTG and AGA builds
 
 See [README-AMIGA.md](README-AMIGA.md) for requirements, preparing a supported

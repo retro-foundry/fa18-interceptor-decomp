@@ -1,0 +1,517 @@
+{
+  "desktop_only": true,
+  "second_runtime_simulation": false,
+  "rates": {
+    "50": {
+      "passed": true,
+      "failures": [],
+      "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+      "event_tolerance_input_samples": 3,
+      "original_events": {
+        "takeoff": [
+          {
+            "sample": 118,
+            "seconds": 25.08
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 600,
+            "seconds": 92.0
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 739,
+            "seconds": 111.32
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.58
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2033,
+            "seconds": 291.0
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.66
+          }
+        ]
+      },
+      "current_events": {
+        "takeoff": [
+          {
+            "sample": 116,
+            "seconds": 24.86
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.94
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 636,
+            "seconds": 97.06
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 636,
+            "seconds": 97.06
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 738,
+            "seconds": 111.24
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.64
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2035,
+            "seconds": 291.4
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.84
+          }
+        ]
+      },
+      "current_finish": {
+        "finished": true,
+        "us": 302840000,
+        "demo_end_us": 292840000,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 14359,
+        "physics_steps": 14357,
+        "violations": 0,
+        "failed": false
+      },
+      "corrections": {
+        "demo_corrections": true,
+        "checkpoints": 938,
+        "actor_frames": 15005,
+        "skipped": 1107,
+        "state_bytes": 216,
+        "maximum_error": [
+          [
+            11162,
+            10178,
+            13890,
+            206,
+            292,
+            916
+          ],
+          [
+            76600,
+            8872,
+            79601,
+            330,
+            2029,
+            838
+          ],
+          [
+            8567,
+            6744,
+            38232,
+            614,
+            350,
+            2594
+          ]
+        ]
+      },
+      "desktop_identity": {
+        "samples": 14642,
+        "matched": 14642,
+        "differences": [],
+        "trace_bytes": 97933781,
+        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "simulation_hz": 50,
+        "interpolation_enabled": true,
+        "passed": true
+      },
+      "trace_sha256": "7c9fe3180a1a74257e269af2a087d0f32ef2ae7d4fc69b4dc214deb9bc9eaecb"
+    },
+    "60": {
+      "passed": true,
+      "failures": [],
+      "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+      "event_tolerance_input_samples": 3,
+      "original_events": {
+        "takeoff": [
+          {
+            "sample": 118,
+            "seconds": 25.08
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 600,
+            "seconds": 92.0
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 739,
+            "seconds": 111.32
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.58
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2033,
+            "seconds": 291.0
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.66
+          }
+        ]
+      },
+      "current_events": {
+        "takeoff": [
+          {
+            "sample": 116,
+            "seconds": 24.85
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.933333
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 635,
+            "seconds": 97.033333
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 635,
+            "seconds": 97.033333
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 738,
+            "seconds": 111.233333
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.633333
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2035,
+            "seconds": 291.433333
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.833333
+          }
+        ]
+      },
+      "current_finish": {
+        "finished": true,
+        "us": 302833333,
+        "demo_end_us": 292833333,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 17230,
+        "physics_steps": 17228,
+        "violations": 0,
+        "failed": false
+      },
+      "corrections": {
+        "demo_corrections": true,
+        "checkpoints": 938,
+        "actor_frames": 15008,
+        "skipped": 1105,
+        "state_bytes": 216,
+        "maximum_error": [
+          [
+            11603,
+            10250,
+            14056,
+            219,
+            284,
+            875
+          ],
+          [
+            52293,
+            9203,
+            82100,
+            316,
+            1070,
+            768
+          ],
+          [
+            7672,
+            6558,
+            34197,
+            680,
+            225,
+            1772
+          ]
+        ]
+      },
+      "desktop_identity": {
+        "samples": 17496,
+        "matched": 17496,
+        "differences": [],
+        "trace_bytes": 116504211,
+        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "simulation_hz": 60,
+        "interpolation_enabled": true,
+        "passed": true
+      },
+      "trace_sha256": "59e7a0fb199e52b7e5c282a9e0184bed8e546c1f5f3170646c84dde5fcfbb963"
+    },
+    "x7": {
+      "passed": true,
+      "failures": [],
+      "scope": "intentionally assisted recorded demo, not exact original trajectory parity",
+      "event_tolerance_input_samples": 3,
+      "original_events": {
+        "takeoff": [
+          {
+            "sample": 118,
+            "seconds": 25.08
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 600,
+            "seconds": 92.0
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 637,
+            "seconds": 97.14
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 739,
+            "seconds": 111.32
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.58
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2033,
+            "seconds": 291.0
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.66
+          }
+        ]
+      },
+      "current_events": {
+        "takeoff": [
+          {
+            "sample": 116,
+            "seconds": 24.856546
+          }
+        ],
+        "missile_launch": [
+          {
+            "sample": 599,
+            "seconds": 91.947402
+          }
+        ],
+        "missile_removed": [
+          {
+            "sample": 636,
+            "seconds": 97.085347
+          }
+        ],
+        "enemy_hit": [
+          {
+            "sample": 636,
+            "seconds": 97.085347
+          }
+        ],
+        "enemy_removed": [
+          {
+            "sample": 738,
+            "seconds": 111.249413
+          }
+        ],
+        "touchdown": [
+          {
+            "sample": 1922,
+            "seconds": 275.64383
+          }
+        ],
+        "landing_stop": [
+          {
+            "sample": 2035,
+            "seconds": 291.434582
+          }
+        ],
+        "recording_end": [
+          {
+            "sample": 2045,
+            "seconds": 292.843053
+          }
+        ]
+      },
+      "current_finish": {
+        "finished": true,
+        "us": 302861055,
+        "demo_end_us": 292843053,
+        "screen": 8,
+        "mode": 3,
+        "stage": 12651914,
+        "player_active": 1,
+        "record_updates": 14478,
+        "physics_steps": 14476,
+        "violations": 0,
+        "failed": false
+      },
+      "corrections": {
+        "demo_corrections": true,
+        "checkpoints": 938,
+        "actor_frames": 15007,
+        "skipped": 1105,
+        "state_bytes": 216,
+        "maximum_error": [
+          [
+            11159,
+            9898,
+            14070,
+            211,
+            288,
+            913
+          ],
+          [
+            78283,
+            8677,
+            78019,
+            333,
+            1991,
+            860
+          ],
+          [
+            12387,
+            5652,
+            56182,
+            633,
+            364,
+            2556
+          ]
+        ]
+      },
+      "desktop_identity": {
+        "samples": 14759,
+        "matched": 14759,
+        "differences": [],
+        "trace_bytes": 98703505,
+        "executable_sha256": "59f6bd019e51011132173292a16ebbab35b77c2f68b774054742f61170f792ac",
+        "simulation_hz": 50.409254398755714,
+        "interpolation_enabled": true,
+        "passed": true
+      },
+      "trace_sha256": "64ef01e6d96049c3830e889dddde71f290f8bc91b5284933e24ed908417aa81c"
+    }
+  },
+  "passed": true,
+  "reference_commit": "b6dfcdc",
+  "checkpoint_source_matched_original_boundaries": 2051,
+  "checkpoint_bytes": 51908,
+  "current_correction_state_bytes": 216,
+  "correction_duration_frames": 16,
+  "normal_modes_excluded": [
+    0,
+    1,
+    2,
+    4,
+    5,
+    6,
+    7
+  ],
+  "realtime_desktop": {
+    "simulation_seconds": 30,
+    "wall_seconds": 30.016363,
+    "interpolation": true,
+    "active_physics_steps": 1352
+  },
+  "fresh_complete_check_passed": true
+}

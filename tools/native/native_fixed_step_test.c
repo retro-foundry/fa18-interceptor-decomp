@@ -7,6 +7,20 @@
 #include "platform/frame_pacer.h"
 
 int main(void) {
+#ifndef FA18_AMIGA
+    /* The requested source multiple has a rational rate. Jittered host
+     * arrivals and catch-up keep exact step/PAL counters at every boundary. */
+    FA18FixedStep rational;fa18_fixed_step_init_fraction(&rational,37,10000003,518560,10287);
+    uint64_t elapsed=0;unsigned rational_pal=0;
+    for(unsigned frame=0;frame<30000;++frame) {
+        elapsed+=frame%17==0?2000003:70001;
+        fa18_fixed_step_advance(&rational,37+elapsed);
+        const uint64_t expected=elapsed*518560/(UINT64_C(10000003)*10287);
+        assert(rational.steps+rational.pending==expected);
+        while(rational.pending) rational_pal+=(unsigned)fa18_fixed_step_take(&rational);
+        assert(rational_pal==rational.steps*50*10287/518560);
+    }
+#endif
     /* Ten wall-clock seconds: PAL AGA has 500 service steps, NTSC/RTG 600,
      * while both advance exactly 500 original game/audio ticks. */
     for(unsigned hz=50;hz<=60;hz+=10) {

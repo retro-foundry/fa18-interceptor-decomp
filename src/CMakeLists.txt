@@ -2,6 +2,7 @@ include(core_sources.cmake)
 add_library(fa18_native_runtime OBJECT ${FA18_CORE_SOURCES} platform/pcm_output.c platform/file_io_host.c)
 target_sources(fa18_native_runtime PRIVATE platform/host_input.c platform/window.c)
 target_sources(fa18_native_runtime PRIVATE platform/sdl_memory.c)
+target_sources(fa18_native_runtime PRIVATE flight/demo_corrections.c)
 add_executable(fa18_gen_atmosphere ../tools/native/gen_atmosphere.c)
 target_include_directories(fa18_gen_atmosphere PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(fa18_gen_atmosphere PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -189,6 +190,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_demo_trace ../tools/native/native_demo_trace.c)
         target_link_libraries(fa18_native_demo_trace PRIVATE fa18_native_runtime)
         set_property(TARGET fa18_native_demo_trace PROPERTY FOLDER "Tests")
+        add_executable(fa18_native_demo_corrections_test ../tools/native/native_demo_corrections_test.c)
+        target_link_libraries(fa18_native_demo_corrections_test PRIVATE fa18_native_runtime)
+        add_test(NAME fa18_native_demo_corrections COMMAND fa18_native_demo_corrections_test
+            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/demo-corrections-$<CONFIG>)
         add_test(NAME fa18_native_demo_gameplay
             COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/native/check_demo_gameplay.py
                 --runner $<TARGET_FILE:fa18_native_demo_trace>
@@ -197,6 +202,12 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
                 --output ${PROJECT_SOURCE_DIR}/build/desktop-demo-gameplay)
         set_tests_properties(fa18_native_demo_gameplay PROPERTIES
             LABELS "desktop;gameplay" RUN_SERIAL TRUE TIMEOUT 240)
+        add_test(NAME fa18_native_assisted_demo_gameplay
+            COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/tools/native/check_assisted_demo.py
+                --runner $<TARGET_FILE:fa18_native_demo_trace> --desktop $<TARGET_FILE:fa18_native>
+                --adf ${game_disk} --output ${PROJECT_SOURCE_DIR}/build/desktop-assisted-demo)
+        set_tests_properties(fa18_native_assisted_demo_gameplay PROPERTIES
+            LABELS "desktop;gameplay;assisted-demo" RUN_SERIAL TRUE TIMEOUT 240)
     endif()
     add_executable(fa18_native_simulation_flight_test ../tools/native/native_simulation_flight_test.c)
     target_link_libraries(fa18_native_simulation_flight_test PRIVATE fa18_native_runtime)

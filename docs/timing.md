@@ -1,22 +1,25 @@
 # Simulation and presentation timing
 
-**Gameplay regression, 2026-10-13:** the current time adapter fails the full
-desktop demo against the pinned, calibrated pre-change ~7.2 Hz model. The
-enemy hit is delayed and the player crashes during the return. The recording
-now completes, but combat, trajectory, AI and landing still differ. The
-90-second and distance-only checks below did not expose this. The timing
-change is **not gameplay-qualified**. See the
-[desktop error measurements](desktop-timing-error.md) and run
-`fa18_native_demo_gameplay` before accepting further timing changes.
+**Current target, 2026-10-14:** close variable-rate gameplay, with small demo
+corrections permitted instead of exact replay of the original ~7.2 Hz inputs.
+All flight calculations run at the selected fine rate. There is no second live
+simulation. The [retimed roll response](roll-retiming.md) reduces local roll
+error, and [assisted desktop playback](demo-playback.md) now completes the shot,
+healthy landing and recording at 50, 60 and the exact x7 source multiple.
+
+The strict unassisted old-recording comparison is retained as a numerical
+diagnostic; its trajectory still diverges. The
+[earlier desktop measurements](desktop-timing-error.md) explain that history.
+Assisted playback and ordinary physics are checked and reported separately.
 
 The [ordered desktop stage trace](desktop-flight-stages.md) separates contact
 and support-query errors from stable-mode numerical drift. The
-[damaged-aircraft speed slew](desktop-damage-speed.md) is corrected, but leaves
-the player trajectory and the return crash unchanged.
+[damaged-aircraft speed slew](desktop-damage-speed.md) is corrected; its isolated
+batch preserved the then-current player trajectory.
 
 The requested [seven-step source-multiple experiment](source-x7-timing.md)
-runs at exactly 50.409254 Hz. It also fails the complete desktop demo and is
-kept as a diagnostic option, without changing default timing.
+runs at exactly 50.409254 Hz. Its unassisted original recording still diverges;
+assisted playback completes. The default simulation remains 60 Hz.
 
 The configured simulation and presentation rates are:
 
