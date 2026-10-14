@@ -184,6 +184,9 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_records_error ../tools/native/native_records_error.c)
         target_link_libraries(fa18_native_records_error PRIVATE fa18_native_runtime)
         set_property(TARGET fa18_native_records_error PROPERTY FOLDER "Tests")
+        add_test(NAME fa18_native_missile_slew COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/check_missile_slew.py
+            --probe $<TARGET_FILE:fa18_native_records_error> --adf ${game_disk})
         add_executable(fa18_native_matrix_error ../tools/native/native_matrix_error.c)
         target_link_libraries(fa18_native_matrix_error PRIVATE fa18_native_runtime)
         set_property(TARGET fa18_native_matrix_error PROPERTY FOLDER "Tests")

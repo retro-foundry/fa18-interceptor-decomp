@@ -507,11 +507,13 @@ selected_reference_heading:
     W(speed,FC_SPEED_WORD,0x4200);
 approach_heading:
     longword(h,w.record+52,0); W(value,FC_VALUE_WORD,rd_u16(w.record+108)); observe(h,FC_COMPARE_WORD,w.value,w.speed);
-    if((int16_t)w.value<=(int16_t)w.speed) { AW(value,FC_VALUE_ADD_WORD,0x240); observe(h,FC_COMPARE_WORD,w.value,w.speed); if((int16_t)w.value>(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
-    else { SW(value,FC_VALUE_SUB_WORD,0x240); observe(h,FC_COMPARE_WORD,w.value,w.speed); if((int16_t)w.value<(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
+    /* C23A7E's unclassified-record missile slew: per-source-update rates,
+     * not assignments. Scale before the target clamps, as for aircraft. */
+    if((int16_t)w.value<=(int16_t)w.speed) { AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(w.record+108,0x240)); observe(h,FC_COMPARE_WORD,w.value,w.speed); if((int16_t)w.value>(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
+    else { SW(value,FC_VALUE_SUB_WORD,(uint16_t)-native_simulation_delta(w.record+108,-0x240)); observe(h,FC_COMPARE_WORD,w.value,w.speed); if((int16_t)w.value<(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
     word(h,w.record+108,(uint16_t)w.value); word(h,w.record+110,(uint16_t)w.value); goto keep_record;
 accelerate_heading:
-    W(value,FC_VALUE_WORD,rd_u16(w.record+108)); AW(value,FC_VALUE_ADD_WORD,0x1e0); observe(h,FC_COMPARE_WORD,w.value,0x4200); if((int16_t)w.value>0x4200) W(value,FC_VALUE_WORD,0x4200);
+    W(value,FC_VALUE_WORD,rd_u16(w.record+108)); AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(w.record+108,0x1e0)); observe(h,FC_COMPARE_WORD,w.value,0x4200); if((int16_t)w.value>0x4200) W(value,FC_VALUE_WORD,0x4200);
     word(h,w.record+108,(uint16_t)w.value); word(h,w.record+110,(uint16_t)w.value);
     if(!byte_bit(h,w.record+1,1)) goto track_target;
     word(h,w.record,rd_u16(w.record)&0xfffe); if(!byte_bit(h,w.record+1,3)) goto track_target; goto select_reference_target;
