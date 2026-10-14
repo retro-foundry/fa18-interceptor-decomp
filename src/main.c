@@ -131,7 +131,7 @@ int main(int argc,char **argv) {
     HostClock host_clock={0};
     const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
     unsigned simulation_rate=60,simulation_numerator=60,simulation_denominator=1;
-    int source_x7=0,assist_demo=1,simulation_rate_given=0;
+    int source_x7=0,assist_demo=1,simulation_rate_given=0,interpolation=1;
     NativeDemoCorrections demo_corrections={0};demo_corrections.stride=1;
     NativePresentation *presentation=NULL;
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
@@ -154,7 +154,7 @@ int main(int argc,char **argv) {
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz 50|60|x7 (default 60; fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz 50|60|x7 (default 60; fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -181,6 +181,12 @@ int main(int argc,char **argv) {
             if(!strcmp(value,"on")) assist_demo=1;
             else if(!strcmp(value,"off")) assist_demo=0;
             else {fputs("Demo corrections must be on or off\n",stderr);goto done;}
+        }
+        else if(i+1<argc && !strcmp(argv[i],"--interpolation")) {
+            const char *value=argv[++i];
+            if(!strcmp(value,"on")) interpolation=1;
+            else if(!strcmp(value,"off")) interpolation=0;
+            else {fputs("Interpolation must be on or off\n",stderr);goto done;}
         }
         else if(i+1<argc && !strcmp(argv[i],"--aspect")) aspect=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--atmosphere")) {
@@ -397,6 +403,7 @@ int main(int argc,char **argv) {
         if(!presentation) {fputs("Cannot allocate presentation snapshots before gameplay\n",stderr);goto done;}
         presentation_bytes=sizeof *presentation;
         native_presentation_init(presentation);game->presentation=presentation;
+        presentation->interpolation_enabled=interpolation;
     }
     if(fixed_timing) {
         native_simulation_time_init(&game->simulation_time,simulation_rate);
@@ -574,7 +581,7 @@ int main(int argc,char **argv) {
                 (times[6]-times[0])*microseconds_per_tick,(times[7]-times[0])*microseconds_per_tick,
                 previous_frame_start?(times[0]-previous_frame_start)*microseconds_per_tick:0.0,
                 renderer_info.name?renderer_info.name:"headless",presentation_frames,
-                (unsigned long long)(fixed_timing?fixed.steps:0),game->scene_frames-previous_scene,image!=game,fixed_timing?render_hz:pacer.rate)<0) goto timing_error;
+                (unsigned long long)(fixed_timing?fixed.steps:0),game->scene_frames-previous_scene,interpolation && image!=game,fixed_timing?render_hz:pacer.rate)<0) goto timing_error;
             previous_frame_start=times[0];
         }
         if(amiga_runtime_memory_violations()) goto memory_error;
@@ -607,7 +614,7 @@ int main(int argc,char **argv) {
     if(game->simulation_time.rate)
         printf("\"simulation_hz\":%.17g,\"simulation_steps\":%u,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
             (double)simulation_numerator/simulation_denominator,game->simulation_time.steps,(unsigned long long)game->simulation_us,
-            presentation?"true":"false");
+            presentation && presentation->interpolation_enabled?"true":"false");
     printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
     if(running && loop.anchor_count && !loop.anchor_complete) {
         fprintf(stderr,"Native anchored input incomplete at native update %u, source position %u: %s\n",

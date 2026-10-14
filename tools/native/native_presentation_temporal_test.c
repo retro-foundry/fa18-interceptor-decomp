@@ -47,7 +47,8 @@ int main(int argc,char **argv) {
     uint8_t *pictures=calloc(4,NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT);
     assert(g && saved && p && w && pictures);
     char error[256];assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
-    native_presentation_init(p);g->presentation=p;g->flight_cadence.enabled=1;
+    native_presentation_init(p);assert(p->interpolation_enabled);
+    g->presentation=p;g->flight_cadence.enabled=1;
     native_clock_set_source(NULL,NULL);native_frontend_start_demo(g);
     amiga_runtime_memory_lock(1);
     /* The recorded return flight crosses a coarse X cell at PAL tick 7232.
@@ -74,6 +75,20 @@ int main(int argc,char **argv) {
         if(changed) fprintf(stderr,"Same demo pose across cell boundary: width=%u changed=%u\n",widths[i],changed);
         assert(!changed);
     }
+    /* Turning blending off must display the new endpoint even at the start
+     * and middle of its render interval, in every widescreen canvas. */
+    p->interpolation_enabled=0;
+    for(unsigned i=0;i<4;++i) {
+        const uint64_t span=p->current_us-p->previous_us;
+        canvas(p,g,w,saved,p->current_us+span,widths[i]);
+        uint8_t *endpoint=pictures+i*NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT;
+        memcpy(endpoint,w->indices,widths[i]*256);
+        for(unsigned phase=0;phase<2;++phase) {
+            canvas(p,g,w,saved,p->current_us+phase*span/2,widths[i]);
+            assert(!memcmp(endpoint,w->indices,widths[i]*256));
+        }
+    }
+    p->interpolation_enabled=1;
     /* Exercise actual 120 Hz images on both sides of the interpolated crossing,
      * including the former second jump inside the same snapshot interval. */
     unsigned images=0;
@@ -84,6 +99,6 @@ int main(int argc,char **argv) {
     }
     amiga_runtime_memory_lock(0);
     assert(!amiga_runtime_memory_violations());
-    printf("Temporal scenery: four identical endpoint images, %u interpolated images, no live-state or allocation changes\n",images);
+    printf("Temporal scenery: four identical endpoint images, eight unblended endpoint images, %u interpolated images, no live-state or allocation changes\n",images);
     native_frontend_close(g);free(pictures);free(w);free(p);free(saved);free(g);return 0;
 }

@@ -15,6 +15,8 @@ struct NativePresentation {
     uint16_t hud_retained;
     unsigned captures,draws;
     unsigned resets;
+    /* Widescreen still needs isolated snapshots when pose blending is off. */
+    int interpolation_enabled;
     int reset_pending;
     int hud_valid;
     uint64_t previous_us,current_us;

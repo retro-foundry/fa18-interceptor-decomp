@@ -85,6 +85,12 @@ steps to the same time. Interpolation blends the preceding and current poses
 at the render fraction. Camera cuts and entity births reset the relevant
 history. Isolated rendering advances neither live physics nor audio.
 
+`--interpolation off` renders the latest captured simulation pose on every
+image, including widescreen terrain and camera views. It keeps the selected
+simulation rate, audio clock, demo correction setting and render pacing.
+Snapshots still isolate renderer writes and retain the widescreen HUD; only
+pose blending is disabled. `--interpolation on` is the default.
+
 Desktop automatically selects its monitor's presentation refresh. Explicit
 `--render-hz N` changes image pacing alone. Browser uses the same native loop
 and retains its fixed canvas dimensions and aspect-preserving CSS scaling.
@@ -133,7 +139,15 @@ measurable. Physical Amiga throughput is still unqualified.
   boundaries without changing live game RAM, physics counts or audio.
 - `check_flight_cadence.py`: the desktop executable has byte-identical game
   state, live endpoint images, PCM and flight traces at 60/120/144 Hz image
-  rates. The travel/speed-integral ratio is 0.999316 over 1,078 samples.
+  rates. The travel/speed-integral ratio is 0.999309 over 1,078 samples,
+  with demo position corrections disabled for the distance measurement.
+  Explicit interpolation on/off and unblended 16:9 rendering preserve those
+  same outputs, physics counts and travel. Unblended frame logs report zero
+  interpolated images, and invalid/incomplete interpolation options fail.
+- `native_presentation_temporal_test.c`: unblended images at the start and
+  middle of a snapshot interval match its latest endpoint at four widescreen
+  widths, including a coarse terrain-cell crossing. Live RAM, clocks and
+  renderer state remain unchanged, with zero gameplay allocation violations.
 - Real-time desktop and browser checks run a 30-second demo, reporting the
   simulation rate, actual physics count, interpolation and elapsed wall time.
   Desktop measures 30.008911 seconds and Chromium/Wasm 30.015 seconds for

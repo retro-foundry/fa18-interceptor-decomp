@@ -47,6 +47,7 @@ uint16_t native_presentation_angle(uint16_t a,uint16_t b,uint32_t alpha) {
 }
 void native_presentation_init(NativePresentation *p) {
     memset(p,0,sizeof *p);
+    p->interpolation_enabled=1;
     p->previous=&p->snapshots[0];p->current=&p->snapshots[1];
 }
 void native_presentation_new_screen(NativePresentation *p) {
@@ -268,7 +269,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     const uint64_t span=p->current_us-p->previous_us;
     uint32_t alpha=ALPHA_ONE;
     if(!active) p->reset_pending=1;
-    if(active && !p->reset_pending && span) {
+    if(active && p->interpolation_enabled && !p->reset_pending && span) {
         const uint64_t elapsed=time_us>p->current_us?time_us-p->current_us:0;
         alpha=elapsed>=span?ALPHA_ONE:(uint32_t)(elapsed*ALPHA_ONE/span);
     }

@@ -40,7 +40,9 @@ from offline checkpoints so the old recording completes at the finer update
 rate. Ordinary gameplay runs its own simulation; there is no second 7 Hz model.
 Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
 `--demo-corrections off` for an unassisted diagnostic. The default remains
-60 Hz with interpolation. See [demo playback and full desktop checks](docs/demo-playback.md).
+60 Hz with interpolation. Use `--interpolation off` to display the latest
+simulation pose without blending; `--interpolation on` restores the default.
+See [demo playback and full desktop checks](docs/demo-playback.md).
 
 All six ordinary missions have also completed at 60 Hz through takeoff,
 objectives, landing, save, menu return and cold Next Mission selection, with
@@ -209,7 +211,9 @@ fractional motion. Travel agrees with elapsed time and displayed knots:
 at a constant 600 knots, one nautical mile takes six seconds. PAL callbacks
 and audio remain at 50 Hz; additional images interpolate the 60 Hz poses.
 `--render-hz N` overrides automatic selection; `--render-hz 0` requests
-uncapped output. All pose snapshots and renderer work storage are allocated
+uncapped output. `--interpolation off` disables pose blending while retaining
+the selected simulation and presentation rates and the widescreen view.
+All pose snapshots and renderer work storage are allocated
 before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.
 Headless diagnostics retain original tick stepping; `--timing fixed` exercises
 the independent presentation path deterministically. `--timing original`

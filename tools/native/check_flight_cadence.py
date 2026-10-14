@@ -1,5 +1,6 @@
 """Measure disk-demo travel against displayed knots and compare render rates."""
 import argparse
+import csv
 import hashlib
 import json
 import math
@@ -57,14 +58,20 @@ def main():
     env = dict(os.environ, SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy')
     success = False
     try:
-        def run(name, rate, fixed=True):
+        def run(name, rate, fixed=True, interpolation=None, aspect=None):
             paths = {ext: work/f'{name}.{ext}' for ext in ('dat','ppm','wav','jsonl','memory.json')}
             command = [str(args.runner.resolve()), '--adf', str(ROOT/'local/media/fa18.adf'),
                        '--save-dir', str(work/name), '--demo', '--headless', '--frames', '1500',
+                       '--demo-corrections', 'off',
                        '--timing', 'fixed' if fixed else 'original', '--render-hz', str(rate),
                        '--data-out', str(paths['dat']), '--ppm', str(paths['ppm']),
                        '--wav', str(paths['wav']), '--flight-trace', str(paths['jsonl']),
                        '--memory-report', str(paths['memory.json'])]
+            if interpolation is not None:
+                command += ['--interpolation', interpolation,
+                            '--frame-times', str(work/f'{name}.csv')]
+            if aspect:
+                command += ['--aspect', aspect]
             result = subprocess.run(command, env=env, cwd=ROOT, check=True,
                                     capture_output=True, text=True, timeout=30)
             stats = json.loads(result.stdout)
@@ -74,8 +81,12 @@ def main():
             hashes = [hashlib.sha256(paths[ext].read_bytes()).hexdigest()
                       for ext in ('dat','ppm','wav','jsonl')]
             if fixed:
-                assert stats['simulation_hz'] == 60 and stats['interpolation_enabled']
+                assert stats['simulation_hz'] == 60
+                assert stats['interpolation_enabled'] == (interpolation != 'off')
                 assert stats['simulation_steps'] > 1000 and stats['simulation_us'] == 30000000
+            if interpolation == 'off':
+                with (work/f'{name}.csv').open(newline='') as file:
+                    assert all(int(row['interpolated']) == 0 for row in csv.DictReader(file))
             return stats,hashes,travel_ratio(paths['jsonl'],60 if fixed else 0)
 
         calibrated = run('fixed-60',60)
@@ -88,9 +99,21 @@ def main():
         for rate in (120,144):
             actual = run(f'fixed-{rate}',rate)
             assert actual == calibrated, f'Gameplay/PCM/flight trace changed at {rate} Hz'
+        assert run('explicit-on',144,interpolation='on') == calibrated
+        for name,rate,aspect in (('unblended-60',60,None),
+                                ('unblended-144',144,None),
+                                ('unblended-wide-144',144,'16:9')):
+            stats,hashes,travel=run(name,rate,interpolation='off',aspect=aspect)
+            stats['interpolation_enabled']=True
+            assert (stats,hashes,travel) == calibrated, f'Interpolation option changed gameplay: {name}'
+        for arguments in (['--interpolation','invalid'],['--interpolation']):
+            invalid=subprocess.run([str(args.runner.resolve()),*arguments],cwd=ROOT,env=env,
+                                   capture_output=True,text=True,timeout=10)
+            assert invalid.returncode != 0 and ('Interpolation must be on or off' in invalid.stderr
+                or 'Unknown/incomplete option: --interpolation' in invalid.stderr)
         print(json.dumps(report,sort_keys=True))
         print('Flight distance matches knots; complete state/PCM/trace agree at 60/120/144 Hz; '
-              'PAL audio and upfront allocation checks pass')
+              'interpolation on/off, widescreen, PAL audio and upfront allocation checks pass')
         success = True
     finally:
         if success:
