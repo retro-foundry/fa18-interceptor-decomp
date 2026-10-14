@@ -504,6 +504,15 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
         native_input_process(game); /* C0F3C4, before the C0F5F8 stage tick. */
         const PostInputTickHooks hooks={stage,NULL,game};
         if(native_simulation_source_due()) run_post_input_tick(&hooks);
+        else {
+            /* The camera advances each fine update. Its context-three/four
+             * states can otherwise both pass between source stage polls,
+             * permanently blocking mission entry or the result camera.
+             * Poll only these state waits; countdowns and mission clocks
+             * still belong to run_post_input_tick at their source cadence. */
+            const gaddr routine=rd_u32(STAGE_CALLBACK);
+            if(routine==0xc1064c || routine==0xc10970) stage(game,routine);
+        }
     } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)
         game->observe_frame(game,NATIVE_FRAME_BODY_BEGIN,saved_tick,game->frame_context);
