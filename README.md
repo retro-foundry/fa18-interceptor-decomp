@@ -6,8 +6,13 @@ It was extracted from the reconstruction repository at commit
 and original disk assets. It builds without the decompilation framework,
 Musashi, an Amiga emulator, Kickstart, translated CPU routines or captured RAM.
 
-Install CMake, a C11 compiler, Git and Python 3.10 or newer. SDL3 3.4.18 is
-fetched at configure time (on Linux, with the X11/Wayland, ALSA or PulseAudio development packages SDL3 builds against; `build/_deps/sdl3-src` is reused when present) unless an explicit local SDL source is supplied.
+The recommended way to build on Linux is the nix flake, which supplies the
+compiler, CMake, Emscripten and SDL3 (see [Building with nix](#building-with-nix)).
+Without nix you need CMake, a C11 compiler, Git, Python 3.10 or newer and SDL3
+3.2 or newer. SDL3 is never downloaded: an installed copy is found automatically,
+otherwise set `FA18_SDL3_SOURCE_DIR` (CMake or environment variable) to an SDL3
+source tree. Windows builds use CMake directly.
+
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
 ignored by Git; the disk is not distributed in this repository.
@@ -18,12 +23,20 @@ their original or renamed executable and checks its SHA-256 and the 19 fixed
 game resources before starting. The two damaged UA `[a]` and `[a3]` images
 are rejected; AGA fixes and archive/overdump images are outside this set.
 
-Build and launch from the repository root:
+Build and launch from the repository root. On Linux with nix:
+
+```sh
+nix build .#native
+result/bin/fa18_native --adf local/media/fa18.adf
+```
+
+On Windows, or on Linux without nix:
 
 ```powershell
 python scripts/build_native.py
 build/native/fa18_native.exe --adf local/media/fa18.adf
 ```
+(`build/native/fa18_native` on Linux.)
 
 Add `--demo` to start directly in the disk's recorded flight demonstration,
 skipping the title, menu pause and demo introduction:
@@ -147,21 +160,56 @@ fog in an earlier interpolated bounded demo, retaining about 6 MB free Fast
 RAM. Those historical figures do not qualify the current live presentation
 path or physical hardware speed.
 
+## Building with nix
+
+`flake.nix` pins the toolchain and SDL3 through `flake.lock`, so a build does not
+depend on host packages. Enable flakes (`experimental-features = nix-command flakes`)
+and run from this directory:
+
+```sh
+nix build .#native        # result/bin/fa18_native
+nix build .#web           # result/fa18.html, fa18.js, fa18.wasm, retro-foundry.png
+nix build .#sdl3-emscripten
+nix develop               # shell with cmake, ninja, gcc, node, emscripten, SDL3, Python + Playwright
+```
+
+With [direnv](https://direnv.net/), `direnv allow` loads the same shell
+automatically through `.envrc`.
+
+- **Native:** `packages.native` links the dynamic `libSDL3.so.0` and is patched to
+  use the system loader (`/lib64/ld-linux-x86-64.so.2` or the aarch64 equivalent)
+  with no rpath. The binary runs on non-nix Linux hosts that have SDL3 installed.
+  It still needs a glibc at least as new as nixpkgs' (currently 2.43 symbols).
+  SDL loads the X11/Wayland/audio libraries from the host at run time.
+- **Browser:** `sdl3-emscripten.nix` compiles nixpkgs' SDL3 source for Emscripten
+  once, as its own package. `packages.web` links it through `SDL3_DIR`, so game
+  changes do not rebuild SDL3.
+- **Dev shell:** it sets `FA18_SDL3_SOURCE_DIR` to nixpkgs' SDL3 source and
+  `EM_CACHE` to `build/emscripten-cache`. Inside it, `python scripts/build_native.py`,
+  `python scripts/build_web.py` and the CMake test commands below work as on any
+  host, building incrementally in `build/` instead of the nix sandbox.
+- Flakes only see files known to git; `git add` new source files before
+  `nix build`. Run `nix flake update` to move the nixpkgs pin.
+
 ## Browser build
 
-Activate an Emscripten SDK and install Ninja, then build and serve:
+With nix, build and serve:
 
 ```console
-python scripts/build_web.py
-python -m http.server 8000 --directory build/web
+nix build .#web
+python -m http.server 8000 --directory result
 ```
+
+Without the flake's package, run `python scripts/build_web.py` inside
+`nix develop`, or with an activated Emscripten SDK, Ninja and `FA18_SDL3_SOURCE_DIR`
+set to an SDL3 source tree, and serve `build/web` instead.
 
 Open `http://localhost:8000/fa18.html`, drop your supported `.adf` (or use
 **Choose ADF**), then press **Start Game**. The launcher validates the disk with
 the same OFS reader and executable SHA-256 gate as the native port. The disk
 remains in memory for this tab and is never uploaded or included in the build.
-The deployable output is `build/web/fa18.html`, `fa18.js`, `fa18.wasm` and
-`retro-foundry.png`; serve them together over HTTP. The launcher displays the
+The deployable output (`result/` or `build/web/`) is `fa18.html`, `fa18.js`,
+`fa18.wasm` and `retro-foundry.png`; serve them together over HTTP. The launcher displays the
 supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
 the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
@@ -192,13 +240,15 @@ main menu. Fog defaults to off. The choice applies to the next flight frame
 and is stored separately from the original pilot log under
 `fa18-interceptor:graphics` in `localStorage`.
 
-For focused browser validation, install Playwright and Chromium:
+For focused browser validation, run inside `nix develop` (Playwright and its
+Chromium are provided), after `python scripts/build_web.py`:
 
 ```console
-python -m pip install playwright
-python -m playwright install chromium
 python tools/native/check_web.py
 ```
+
+Outside nix, install them first with `python -m pip install playwright` and
+`python -m playwright install chromium`.
 
 The check serves the build on a temporary local port and exercises dropped and
 chosen ADFs, invalid disks, all six ratios, portrait/tiny resizes, real keyboard
@@ -277,18 +327,23 @@ the original bitmap. The atmosphere renderer uses integer indexed pixels and
 includes portable eight-plane C2P and AGA palette adapters for the later Amiga
 port. See [atmosphere design, allocation and focused validation](docs/atmosphere.md).
 
-The generated Visual Studio solution is
-`build/native-cmake/fa18_interceptor.sln`. The game (`fa18_native`, the default
-startup project) and runtime stay at the top level. Test executables are grouped
-under **Tests**, SDL projects under **Third Party**, and build utilities under
-**CMakePredefinedTargets**, following the AB3D2 layout. Unused CDash dashboard
-projects are omitted. Reconfigure an existing build to refresh its layout:
+## Building and testing with CMake
+
+`scripts/build_native.py` builds Release with CMake. On Windows it writes
+`build/native-cmake` (the generated Visual Studio solution is
+`build/native-cmake/fa18_interceptor.sln`); on Linux it uses `build/linux-cmake`,
+so a WSL build can share the checkout without replacing the Windows cache. The
+game (`fa18_native`, the default startup project) and runtime stay at the top
+level. Test executables are grouped under **Tests**, SDL projects under
+**Third Party**, and build utilities under **CMakePredefinedTargets**, following
+the AB3D2 layout. Unused CDash dashboard projects are omitted. Reconfigure an
+existing build to refresh its layout:
 
 ```powershell
 cmake -S . -B build/native-cmake
 ```
 
-For a build with standalone tests:
+For a build with standalone tests on Windows:
 
 ```powershell
 cmake -S . -B build/native-cmake -DBUILD_TESTING=ON
@@ -296,29 +351,27 @@ cmake --build build/native-cmake --config Release --parallel 8
 ctest --test-dir build/native-cmake -C Release --output-on-failure
 ```
 
-On Ubuntu 22.04 or newer, install the compiler and SDL backend dependencies:
-
-```sh
-sudo apt-get update
-sudo apt-get install build-essential cmake ninja-build git pkg-config python3 \
-  libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev \
-  libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev \
-  libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev libdbus-1-dev libudev-dev
-python3 scripts/build_native.py
-./build/native/fa18_native --adf local/media/fa18.adf
-```
-
-The script selects Release explicitly and uses `build/linux-cmake` on Linux,
-so a WSL build can share the checkout without replacing the Windows CMake cache.
-The Linux executable is `build/native/fa18_native`; it has no `.exe` suffix.
-It requires a working X11 or Wayland desktop and an audio backend for normal play.
-For Linux tests, run:
+On Linux, run these inside `nix develop`:
 
 ```sh
 cmake -S . -B build/linux-cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=ON
 cmake --build build/linux-cmake --parallel 8
 ctest --test-dir build/linux-cmake --output-on-failure
 ```
+
+Without nix, install a compiler, CMake, Ninja, Python 3 and SDL3 3.2 or newer.
+If your distribution has no SDL3 package, build it from a source tree through
+`FA18_SDL3_SOURCE_DIR`; on Ubuntu its backends need:
+
+```sh
+sudo apt-get install build-essential cmake ninja-build git pkg-config python3 \
+  libasound2-dev libpulse-dev libx11-dev libxext-dev libxrandr-dev \
+  libxcursor-dev libxfixes-dev libxi-dev libxss-dev libwayland-dev \
+  libxkbcommon-dev libegl1-mesa-dev libgl1-mesa-dev libdbus-1-dev libudev-dev
+```
+
+The Linux executable is `build/native/fa18_native` (no `.exe` suffix). It
+requires a working X11 or Wayland desktop and an audio backend for normal play.
 
 Linux CI builds Release and Debug and uploads a compressed executable with its
 execute permission preserved. Without a local game disk, CI runs the
