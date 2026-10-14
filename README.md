@@ -38,7 +38,12 @@ resources allocated before gameplay. The demo keeps its normal flight cadence.
 Desktop demo playback interpolates offline original-tick poses at the current
 fine simulation time for the player, missile and enemy. Ordinary gameplay runs
 its own simulation; there is no second 7 Hz model.
-Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
+Use `--simulation-hz original|50|60|x7` to select the calibrated original
+~7.2 Hz flight cadence, 50 Hz, 60 Hz, or the diagnostic source multiple. This
+option selects fixed wall-clock timing automatically, including headless runs.
+The original choice runs unscaled flight calculations through the existing
+cadence owner; menus and audio retain their 50 Hz services and demo corrections
+are unused. Use
 `--demo-corrections off` for an unassisted diagnostic. The default remains
 60 Hz with interpolation. Use `--interpolation off` to display the latest
 simulation pose without blending; `--interpolation on` restores the default.
@@ -240,6 +245,18 @@ The extended HUD leaves scenery visible beside a shifted cockpit, omitting
 the original renderer's rectangular side filler.
 Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
 the window dimensions, or `--aspect original` for the original 320x256 output.
+Use `--aspect amiga` for that same 320x256 raster displayed at **4:3**, with
+16:15 pixel aspect and letterboxing when the window is resized. This preserves
+the original bitmap and viewport; `--aspect 4:3` instead requests an expanded
+view. For example:
+
+```console
+build/native/fa18_native.exe --simulation-hz original --aspect amiga --interpolation off
+build/native/fa18_native.exe --simulation-hz 50 --aspect amiga
+build/native/fa18_native.exe --simulation-hz 60 --aspect amiga
+```
+
+The defaults remain 60 Hz simulation with interpolation and monitor-aspect output.
 Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
 The game retains its original 320x200 bitmaps and Amiga drawing routines;
 the expanded view is composed separately by the host renderer.

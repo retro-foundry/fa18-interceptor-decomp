@@ -131,7 +131,7 @@ int main(int argc,char **argv) {
     HostClock host_clock={0};
     const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
     unsigned simulation_rate=60,simulation_numerator=60,simulation_denominator=1;
-    int source_x7=0,assist_demo=1,simulation_rate_given=0,interpolation=1;
+    int source_x7=0,source_original=0,assist_demo=1,simulation_rate_given=0,interpolation=1;
     NativeDemoCorrections demo_corrections={0};demo_corrections.stride=1;
     NativePresentation *presentation=NULL;
     NativeWidescreen *wide=NULL;const char *aspect=NULL,*presentation_ppm=NULL;
@@ -154,7 +154,7 @@ int main(int argc,char **argv) {
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz 50|60|x7 (default 60; fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|W:H (window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -167,14 +167,19 @@ int main(int argc,char **argv) {
         else if(i+1<argc && !strcmp(argv[i],"--simulation-hz")) {
             simulation_rate_given=1;
             const char *value=argv[++i];
-            if(!strcmp(value,"x7")) {
-                source_x7=1;simulation_rate=50;
+            if(!strcmp(value,"original")) {
+                /* PAL services continue at 50 Hz. The existing cadence owner
+                 * gates unscaled flight updates at 74080/10287 Hz. */
+                source_original=1;source_x7=0;simulation_rate=50;
+                simulation_numerator=50;simulation_denominator=1;
+            } else if(!strcmp(value,"x7")) {
+                source_original=0;source_x7=1;simulation_rate=50;
                 simulation_numerator=NATIVE_SIMULATION_X7_HZ_NUMERATOR;
                 simulation_denominator=NATIVE_SIMULATION_X7_HZ_DENOMINATOR;
             } else if(!strcmp(value,"50") || !strcmp(value,"60")) {
-                source_x7=0;simulation_rate=(unsigned)strtoul(value,NULL,10);
+                source_original=0;source_x7=0;simulation_rate=(unsigned)strtoul(value,NULL,10);
                 simulation_numerator=simulation_rate;simulation_denominator=1;
-            } else {fputs("Simulation rate must be 50, 60 or x7\n",stderr);goto done;}
+            } else {fputs("Simulation rate must be original, 50, 60 or x7\n",stderr);goto done;}
         }
         else if(i+1<argc && !strcmp(argv[i],"--demo-corrections")) {
             const char *value=argv[++i];
@@ -246,21 +251,25 @@ int main(int argc,char **argv) {
     }
     if(headless && !frames) { fputs("Headless runs require --frames N\n",stderr); goto done; }
     if(!aspect) aspect=headless?"original":"screen";
-    extended_view=strcmp(aspect,"original")!=0;
+    const int amiga_aspect=!strcmp(aspect,"amiga");
+    extended_view=strcmp(aspect,"original")!=0 && !amiga_aspect;
+    /* 320x256 PAL raster displayed on a 4:3 screen: pixel aspect 16:15.
+     * Only SDL presentation changes; bitmap dimensions remain untouched. */
+    if(amiga_aspect) {pixel_x=16;pixel_y=15;physical_height=240;}
     aspect_auto=!strcmp(aspect,"auto");
     aspect_screen=!strcmp(aspect,"screen");
-    if(strcmp(aspect,"original") && !aspect_auto && !aspect_screen && !native_widescreen_ratio(aspect,&aspect_n,&aspect_d)) {
-        fputs("Aspect must be original, screen, auto, or W:H between 5:4 and 4:1\n",stderr);goto done;
+    if(extended_view && !aspect_auto && !aspect_screen && !native_widescreen_ratio(aspect,&aspect_n,&aspect_d)) {
+        fputs("Aspect must be amiga, original, screen, auto, or W:H between 5:4 and 4:1\n",stderr);goto done;
     }
     if((aspect_auto || aspect_screen) && headless) {fputs("Headless aspect requires an explicit W:H ratio\n",stderr);goto done;}
-    if(strcmp(aspect,"original")) texture_width=NATIVE_WIDE_MAX_WIDTH;
+    if(extended_view) texture_width=NATIVE_WIDE_MAX_WIDTH;
     if(texture_width>320 || presentation_ppm) {
         wide=calloc(1,sizeof *wide);
         if(!wide) {fputs("Cannot allocate widescreen output before gameplay\n",stderr);goto done;}
         widescreen_bytes=sizeof *wide;
         wide->atmosphere.enabled=0;
     }
-    if(!timing_mode) timing_mode=headless?"original":"fixed";
+    if(!timing_mode) timing_mode=simulation_rate_given?"fixed":headless?"original":"fixed";
     if(strcmp(timing_mode,"fixed") && strcmp(timing_mode,"original")) {
         fputs("Timing must be fixed or original\n",stderr);goto done;
     }
@@ -406,9 +415,9 @@ int main(int argc,char **argv) {
         presentation->interpolation_enabled=interpolation;
     }
     if(fixed_timing) {
-        native_simulation_time_init(&game->simulation_time,simulation_rate);
+        if(!source_original) native_simulation_time_init(&game->simulation_time,simulation_rate);
         if(source_x7) native_simulation_time_init_source_x7(&game->simulation_time);
-        if(assist_demo) game->demo_corrections=&demo_corrections;
+        if(assist_demo && !source_original) game->demo_corrections=&demo_corrections;
         game->simulation_draw=1;
     }
     if(start_demo) native_frontend_start_demo(game);
@@ -615,6 +624,10 @@ int main(int argc,char **argv) {
         printf("\"simulation_hz\":%.17g,\"simulation_steps\":%u,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
             (double)simulation_numerator/simulation_denominator,game->simulation_time.steps,(unsigned long long)game->simulation_us,
             presentation && presentation->interpolation_enabled?"true":"false");
+    else if(source_original)
+        printf("\"simulation_hz\":%.17g,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
+            74080.0/10287.0,(unsigned long long)game->simulation_us,
+            presentation && presentation->interpolation_enabled?"true":"false");
     printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
     if(running && loop.anchor_count && !loop.anchor_complete) {
         fprintf(stderr,"Native anchored input incomplete at native update %u, source position %u: %s\n",
@@ -665,11 +678,11 @@ done:
         FILE *file=fopen(memory_report,"w");
         if(!file) {fprintf(stderr,"Cannot write memory report: %s\n",memory_report);result=1;}
         else {
-            int failed=fprintf(file,"{\"sdl_arena_bytes\":%u,\"sdl_startup_bytes\":%zu,\"sdl_peak_bytes\":%zu,\"sdl_gameplay_pool_requests\":%zu,\"sdl_failures\":%zu,\"project_gameplay_heap_violations\":%zu,\"pcm_ring_frames\":%u,\"presentation_storage_bytes\":%zu,\"widescreen_storage_bytes\":%zu,\"os_driver_allocations_observed\":false}\n",
+            int failed=fprintf(file,"{\"sdl_arena_bytes\":%u,\"sdl_startup_bytes\":%zu,\"sdl_peak_bytes\":%zu,\"sdl_gameplay_pool_requests\":%zu,\"sdl_failures\":%zu,\"project_gameplay_heap_violations\":%zu,\"pcm_ring_frames\":%u,\"presentation_storage_bytes\":%zu,\"widescreen_storage_bytes\":%zu,\"display_width\":%u,\"display_height\":256,\"display_pixel_aspect\":[%u,%u],\"os_driver_allocations_observed\":false}\n",
                 AMIGA_SDL_MEMORY_BYTES,startup_memory.used,final_memory.peak,
                 gameplay_memory.requests>=startup_memory.requests?gameplay_memory.requests-startup_memory.requests:0,
                 final_memory.failures,amiga_runtime_memory_violations(),AMIGA_PCM_RING_FRAMES,
-                presentation_bytes,widescreen_bytes)<0;
+                presentation_bytes,widescreen_bytes,view_width,pixel_x,pixel_y)<0;
             if(fclose(file) || failed) result=1;
         }
     }
