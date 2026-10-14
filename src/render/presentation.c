@@ -359,8 +359,10 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
     native_text_coverage_bind(&p->hud_text);
+    NativeSimulationTime *hud_time=native_simulation_time_bind(&work->simulation_time);
     NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?
         native_hud_draw_extended(rd_u16(UPDATE_TICK)):native_hud_draw(rd_u16(UPDATE_TICK));
+    native_simulation_time_bind(hud_time);
     if(mode!=NATIVE_HUD_CANONICAL) {
         result=native_frame_selection_cleanup(result);
         result=native_frame_grid_and_markers(result);

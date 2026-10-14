@@ -39,6 +39,9 @@ int native_simulation_source_due(void);
  * time-dependent arithmetic, never at pointers, flags, teleports or setup. */
 int32_t native_simulation_delta(uint32_t address,int32_t source_increment);
 int32_t native_simulation_applied(uint32_t address,int32_t source_increment);
+/* C33B38 range sample: retain source units despite alternating fine interval
+ * lengths. A first/discontinuous sample keeps its original difference. */
+int16_t native_simulation_range_rate(uint32_t address,int16_t difference);
 #ifndef FA18_AMIGA
 /* Read-only presentation check of a completed fine-step displacement. */
 int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t address,int32_t *result);

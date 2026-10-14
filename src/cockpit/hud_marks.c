@@ -7,6 +7,7 @@
 #include "render/plot.h"
 #include "render/render_line.h"
 #include "cockpit/view_marks.h"
+#include "flight/simulation_time.h"
 
 #define HUD_COLOUR  10
 #define HUD_FRAME_LINES 5
@@ -133,14 +134,19 @@ static void step_seeker(int16_t tx, int16_t ty) {
     int fast = (rd_u32(WARNING_CAUSES) & 0x4000) != 0;
 
     if (!kind || tx <= 0) {
+        if(sx>0) native_simulation_time_reset(SEEKER_MARK,4);
         wr_u16(SEEKER_MARK, 0xFFFF);
         wr_u16(SEEKER_MARK + 2, (uint16_t)sx); /* the old x, as the original stores it */
     } else if (sx <= 0) {
+        native_simulation_time_reset(SEEKER_MARK,4);
         wr_u16(SEEKER_MARK, 0x9F);
         wr_u16(SEEKER_MARK + 2, 0x5B);
     } else {
-        wr_u16(SEEKER_MARK, (uint16_t)seek(sx, tx, fast));
-        wr_u16(SEEKER_MARK + 2, (uint16_t)seek(sy, ty, fast));
+        /* C342D0 makes four capped pixel steps per original update.
+         * Retain its nonlinear seek and signed rounding, but integrate those
+         * increments over the selected fine timestep (including subpixels). */
+        wr_u16(SEEKER_MARK, native_simulation_word(SEEKER_MARK,(uint16_t)sx,(uint16_t)seek(sx, tx, fast)));
+        wr_u16(SEEKER_MARK + 2, native_simulation_word(SEEKER_MARK+2,(uint16_t)sy,(uint16_t)seek(sy, ty, fast)));
     }
 }
 

@@ -473,7 +473,13 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
     const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
     if(game->chunky && presented) native_hud_present_redraw(1);
+    /* Isolated HUD redraws use their copied fine timestep/carry too. Without
+     * this binding C342D0 slews four whole source pixels on each image, while
+     * the live seeker advances only a fraction of that amount. */
+    NativeSimulationTime *hud_time=NULL;
+    if(presented) hud_time=native_simulation_time_bind(&game->simulation_time);
     game->completed_input_return=native_hud_draw(saved_tick);
+    if(presented) native_simulation_time_bind(hud_time);
     if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);

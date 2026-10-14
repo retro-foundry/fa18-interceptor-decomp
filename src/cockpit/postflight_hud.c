@@ -11,6 +11,7 @@
 #include "render/render_line.h"
 #include "cockpit/text.h"
 #include "cockpit/view_marks.h"
+#include "flight/simulation_time.h"
 
 #define LAYOUT_ALTITUDE_VALUE 0xC33270u
 #define LAYOUT_ALTITUDE_LABEL 0xC3328Cu
@@ -433,13 +434,17 @@ display:
     if (rd_s16(record + 0x4A) > 0x7F00) goto transform;
     if (rd_u8(POST_INPUT_EVENT)) {
         draw_signed_readout(rd_s16(RANGE_RATE));
-    } else if (!(rd_u8(record + 4) & 1)) {
+    } else if (!(rd_u8(record + 4) & 1) || !native_simulation_source_due()) {
         draw_signed_readout(rd_s16(RANGE_RATE));
     } else {
-        /* A new range this pass: the rate is its change. */
+        /* C33B38's closing-speed thresholds are in range per original
+         * quantum, not per fine frame. Sample the live range at the original
+         * elapsed cadence; keep the readout/cue units without dividing or
+         * running another model. Projection and seeker movement remain fine. */
         int16_t range = rd_s16(record + 0x4A);
         wr_u8(record + 4, (uint8_t)(rd_u8(record + 4) & ~1u));
         int16_t rate = (int16_t)(range - rd_s16(POSTFLIGHT_RANGE_LAST));
+        rate=native_simulation_range_rate(POSTFLIGHT_RANGE_LAST,rate);
         wr_s16(RANGE_RATE, rate);
         wr_s16(POSTFLIGHT_RANGE_LAST, range);
         draw_signed_readout(rate);

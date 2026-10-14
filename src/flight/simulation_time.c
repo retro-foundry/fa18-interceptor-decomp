@@ -68,6 +68,27 @@ int32_t native_simulation_applied(uint32_t address,int32_t increment) {
     NativeSimulationField *f=field(address);
     return f->step==active->steps?f->applied:0;
 }
+int16_t native_simulation_range_rate(uint32_t address,int16_t difference) {
+    if(!active) return difference;
+    NativeSimulationField *f=field(address);
+    const unsigned elapsed=active->steps-f->step;
+    const int contiguous=f->step && active->source_steps==f->response_step+1;
+    f->step=active->steps;f->response_step=active->source_steps;
+    /* Samples normally span 7/8/9 fine updates. Resuming a hidden/paused HUD
+     * retains C33B38's original accumulated difference, not a guessed time. */
+    if(!contiguous || elapsed<7 || elapsed>9) return difference;
+    /* round(denominator * 16384 / (elapsed * numerator)), generated offline. */
+    static const uint16_t q14[2][3]={{16251,14220,12640},{19501,17064,15168}};
+    unsigned coefficient=q14[active->rate==60][elapsed-7];
+#ifndef FA18_AMIGA
+    static const uint16_t x7_q14[3]={16384,14336,12743};
+    if(active->denominator==7) coefficient=x7_q14[elapsed-7];
+#endif
+    const unsigned magnitude=difference<0?0u-(unsigned)(int)difference:(unsigned)difference;
+    const uint32_t high=(magnitude>>8)*coefficient;
+    const unsigned scaled=(high>>6)+(((high&63u)*256u+(magnitude&255u)*coefficient)>>14);
+    return (int16_t)(difference<0?-(int)scaled:(int)scaled);
+}
 #ifndef FA18_AMIGA
 int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t address,int32_t *result) {
     *result=0;if(!time->rate) return 0;

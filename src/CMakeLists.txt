@@ -268,6 +268,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_presentation_temporal_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_presentation_temporal COMMAND fa18_native_presentation_temporal_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-temporal-$<CONFIG>)
+    add_executable(fa18_native_hud_tracking_test ../tools/native/native_hud_tracking_test.c)
+    target_link_libraries(fa18_native_hud_tracking_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_hud_tracking COMMAND fa18_native_hud_tracking_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/hud-tracking-$<CONFIG>)
     add_executable(fa18_native_presentation_location_test ../tools/native/native_presentation_location_test.c)
     target_link_libraries(fa18_native_presentation_location_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_presentation_location COMMAND fa18_native_presentation_location_test
