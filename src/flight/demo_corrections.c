@@ -105,7 +105,12 @@ void native_demo_corrections_before(NativeDemoCorrections *s,const NativeSimulat
     if(!running(s,t)) return;
     const unsigned input=rd_u32(PLAYBACK_BYTES)-rd_u32(RECORDER_START);
     const DemoCheckpoint *interval=missile_interval(s,input);
-    const unsigned reference_phase=t->source_phase>=t->numerator?t->source_phase-t->numerator:0;
+    /* The fine clock has already advanced, but C1B27E's player input pass
+     * has not consumed the next recorded command yet. At source_due the
+     * cursor still names the ending interval: wrap back to its late phase,
+     * rather than jumping to the beginning of that same interval. */
+    const unsigned reference_phase=t->source_phase>=t->numerator?
+        t->source_phase-t->numerator:t->source_phase+t->denominator-t->numerator;
     for(unsigned actor=0;actor<3;++actor) {
         NativeDemoActorCorrection *a=&s->actor[actor];
         const int holding=actor==1 && !a->frames && a->duration;

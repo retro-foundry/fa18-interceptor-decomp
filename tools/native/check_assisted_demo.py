@@ -38,11 +38,56 @@ def missile_motion(reference, current, path):
                if b['physics_step'] == a['physics_step'] + 1]
     if not errors or not changes:
         raise ValueError('Missing missile endpoints or directly observed correction steps')
+    # Measure the complete motion, not just assistance writes. A source-phase
+    # wrap used to reverse the attitude target for one frame; endpoint errors
+    # and a successful missile hit both missed that visible oscillation.
+    moving = [row for row in current['rows']
+              if active(row['core'][1]) and not damage(row['core'][1])]
+    turning_changes = []
+    for a, b, c in zip(moving, moving[1:], moving[2:]):
+        if c['physics_step'] - a['physics_step'] != 2:
+            continue
+        def turn(x, y, at):
+            return (integer(y['core'][1], at) - integer(x['core'][1], at) + 14400) % 28800 - 14400
+        turning_changes.append(max(abs(turn(b, c, at) - turn(a, b, at)) / 80
+                                   for at in (102, 104, 106)))
+    midpoint_cases, midpoint_failures, cuts = 0, [], []
+    for row in lines(path):
+        if not row.get('demo_missile_presentation'):
+            continue
+        if not row['span_us']:
+            cuts.append(row['physics_step'])
+            continue
+        a, b, rendered = map(bytes.fromhex, row['poses'])
+        alpha = (row['span_us'] // 2) * 65536 // row['span_us']
+        for at in (20, 24, 28, 102, 104, 106):
+            size = 4 if at < 32 else 2
+            previous, current_value, actual = (integer(core, at, size, at < 32)
+                                              for core in (a, b, rendered))
+            difference = current_value - previous
+            if size == 2:
+                difference = (difference + 14400) % 28800 - 14400
+            fraction = abs(difference) * alpha // 65536
+            expected = previous + (-fraction if difference < 0 else fraction)
+            if size == 2:
+                expected %= 28800
+            error = actual - expected
+            if size == 2:
+                error = (error + 14400) % 28800 - 14400
+            if abs(error) > 1:
+                midpoint_failures.append(dict(step=row['physics_step'], field=at, error=error))
+        midpoint_cases += 1
+    if not turning_changes or not midpoint_cases:
+        raise ValueError('Missing complete missile motion or rendered midpoint evidence')
     return dict(endpoint_cases=len(errors), position_peak_metres=max(errors),
         position_rms_metres=math.sqrt(sum(x*x for x in errors) / len(errors)),
         angle_peak_degrees=[max(abs(row[i]) for row in angles) for i in range(3)],
         correction_step_peak_metres=max(math.dist(row['delta'][:3], (0, 0, 0)) * metres for row in steps),
-        correction_change_peak_metres=max(changes))
+        correction_change_peak_metres=max(changes),
+        turning_change_peak_degrees=max(turning_changes),
+        turning_change_rms_degrees=math.sqrt(sum(x*x for x in turning_changes) / len(turning_changes)),
+        rendered_midpoint_cases=midpoint_cases, rendered_midpoint_failures=midpoint_failures,
+        presentation_cuts=cuts)
 
 
 def qualify(reference, current):
@@ -108,6 +153,9 @@ def main():
             max(motion['angle_peak_degrees']) > 6 or motion['correction_step_peak_metres'] > 3 or
             motion['correction_change_peak_metres'] > 1.25):
             result['failures'].append('Missile trajectory/correction movement exceeds its qualified bounds')
+        if (motion['turning_change_rms_degrees'] > .55 or motion['rendered_midpoint_cases'] < 200 or
+            motion['rendered_midpoint_failures']):
+            result['failures'].append('Missile attitude jitter or rendered interpolation regressed')
         correction = next(row for row in lines(path) if row.get('demo_corrections'))
         result['corrections'] = correction
         if not correction['checkpoints'] or not correction['actor_frames']:

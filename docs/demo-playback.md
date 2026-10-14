@@ -31,18 +31,33 @@ Corrections precede live physics, so movement, collision, region, projection
 and presentation owners see the result. Actor kind/life/damage changes cancel
 unsuitable pending corrections.
 
+The correction runs before C1B27E consumes the next recorded input, but after
+the fine clock advances. Its reference phase therefore wraps back into the
+ending interval on a source-due frame. Previously it clamped to zero, chasing
+the start of that same interval for one frame and causing repeated attitude
+reversals. This fix changes only the demo assistance; ordinary physics and
+the recorded input stream retain their owners.
+
 The separate [missile speed ramp fix](missile-retiming.md) reduces unassisted
 60 Hz local speed RMS error from 160.241 to 0.0412 knots. Dense checkpoints
 are not a substitute for that ordinary simulation fix. Remaining nonlinear
 attitude/controller drift is measured separately.
 
 At the known held-input endpoints, the assisted missile's 60 Hz position RMS
-is 8.744 metres (peak 15.353), compared with 58.085 (peak 123.423) before this
-batch. Pitch/yaw/roll peaks are 2.263/3.863/3.500 degrees. Directly observed
-corrective movement peaks at 2.376 metres per fine step; successive corrective
-steps differ by at most 0.761 metres. Across 50/60/x7, the trajectory peak stays
-below 15.354 metres and the corrective-step change below 1.005 metres. These
+is 8.806 metres (peak 15.456), compared with 58.085 (peak 123.423) before the
+missile speed/correction work. Pitch/yaw/roll peaks are 2.275/3.863/3.925
+degrees. Directly observed corrective movement peaks at 2.387 metres per fine
+step; successive corrective steps differ by at most 0.777 metres. Across
+50/60/x7, the trajectory peak stays below 15.457 metres and the corrective-step
+change below 1.006 metres. These
 are assisted playback measurements, not ordinary flight trajectory parity.
+
+Whole-motion angular step-change RMS (largest pitch/yaw/roll change per frame)
+falls from 0.647 to 0.336 degrees at 60 Hz, from 0.735 to 0.469 at 50 Hz,
+and from 0.656 to 0.432 at x7. The 60 Hz peak falls from 3.000 to 2.175
+degrees. This measures total missile motion, including the live steering,
+rather than assistance writes alone. Residual steering changes remain; these
+results do not establish constant angular acceleration or eliminate all jerk.
 
 Only position and attitude, their derived fractional coordinates and orientation
 matrices are written. Input, velocities, response fields, AI state, hit/damage,
@@ -68,10 +83,18 @@ allocations. The position/attitude adjustments do not fabricate outcomes.
 
 The freshly linked standalone executable matches all sixteen actor cores at
 14,642 / 17,496 / 14,759 pre-completion boundaries for 50 / 60 / x7, with
-interpolation enabled. A 30-second windowed widescreen replay takes 30.016
-seconds and performs 1,352 active 60 Hz physics updates after startup.
+interpolation enabled. The earlier 30-second windowed widescreen pacing check
+took 30.016 seconds and performed 1,352 active 60 Hz physics updates after startup.
 Focused checks cover normal-mode isolation, pose-only writes, recording-wrap
 cancellation, new-demo reset, exact rational clocks and retained catch-up debt.
+
+The full-demo observer also renders genuine halfway frames during the missile
+lifetime. All six position/attitude fields match the expected interpolation
+within one fixed-point unit at 250 / 303 / 253 non-cut intervals for
+50 / 60 / x7. Spawn/camera cuts start new histories and are reported separately.
+No skipped missile interpolation was found between those cuts. These rendering
+checks leave live actor cores unchanged, as verified against the actual desktop
+executable at every physics boundary.
 
 [demo-playback.json](demo-playback.json) retains events, hashes and executable
 identity. `check_assisted_demo.py` accepts a maximum shift of one checkpoint
@@ -83,6 +106,9 @@ endpoint position errors <=20 metres, orientation errors <=6 degrees,
 corrective steps <=3 metres and changes between corrective steps <=1.25 metres
 at every tested rate. These bounds protect the measured improvement; they do
 not alter physics or supply an outcome.
+It additionally requires whole-motion angular step-change RMS <=0.55 degrees
+and at least 200 correct rendered midpoint intervals. The prior phase-clamp
+implementation fails the new motion bound at all three rates.
 
 ```powershell
 build/native/fa18_native.exe --adf local/media/fa18.adf --demo

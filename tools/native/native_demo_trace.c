@@ -34,6 +34,12 @@ static void record(FILE *out,gaddr r) {
     for(unsigned i=0;i<164;++i) fprintf(out,"%02x",rd_u8(r+i));
     fputc('"',out);
 }
+static void snapshot_record(FILE *out,const NativeFrontend *game,gaddr r) {
+    const uint8_t *core=game->storage.source+r-0xc00000u;
+    fputc('"',out);
+    for(unsigned i=0;i<164;++i) fprintf(out,"%02x",core[i]);
+    fputc('"',out);
+}
 static void correction_step(void *context,unsigned actor,const int32_t *delta,unsigned phase) {
     DemoTrace *t=context;
     fprintf(t->out,"{\"demo_correction_step\":true,\"us\":%llu,\"physics_step\":%u,\"actor\":%u,\"phase\":%u,\"delta\":[",
@@ -159,6 +165,22 @@ int main(int argc,char **argv) {
         now=(uint64_t)(step+1)*1000000*hz_denominator/hz_numerator;
         phase+=50*hz_denominator;int pal=phase>=hz_numerator;if(pal) phase-=hz_numerator;
         native_frontend_step(g,pal,now);
+        if(correct && (rd_u16(CONTROL_RECORDS+512)&0x40) &&
+           !(rd_u16(CONTROL_RECORDS+512)&0x200) && p->captures) {
+            /* Render a genuine halfway presentation, separately from the
+             * pre-input physics trace. Missing interpolation is visible here
+             * even when a correction-only movement check looks smooth. */
+            const uint64_t span=p->current_us-p->previous_us;
+            const NativeFrontend *rendered=native_presentation_draw(p,g,p->current_us+span/2);
+            fprintf(t.out,"{\"demo_missile_presentation\":true,\"physics_step\":%u,\"span_us\":%llu,\"resets\":%u,\"view\":%u,\"poses\":[",
+                g->simulation_time.steps,span,p->resets,rd_u16(VIEW_RECORD));
+            const NativeFrontend *poses[3]={p->previous,p->current,rendered};
+            for(unsigned i=0;i<3;++i) {
+                if(i) fputc(',',t.out);
+                snapshot_record(t.out,poses[i],CONTROL_RECORDS+512);
+            }
+            fputs("]}\n",t.out);
+        }
         if(pal) native_audio_advance(&g->audio,960,48000);
         const uint32_t next=rd_u32(PLAYBACK_BYTES);
         if(!ending && cursor && next<cursor && rd_u8(RECORDER_MODE)==3) {

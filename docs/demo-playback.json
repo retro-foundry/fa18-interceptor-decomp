@@ -122,15 +122,25 @@
       },
       "missile_motion": {
         "endpoint_cases": 36,
-        "position_peak_metres": 13.297566768064227,
-        "position_rms_metres": 7.7889116157246185,
+        "position_peak_metres": 13.213798593016522,
+        "position_rms_metres": 7.834374590008318,
         "angle_peak_degrees": [
-          3.1625,
+          3.15,
           4.65,
-          3.975
+          3.9875
         ],
-        "correction_step_peak_metres": 2.5537956542383276,
-        "correction_change_peak_metres": 1.0044829022939996
+        "correction_step_peak_metres": 2.5410766924979598,
+        "correction_change_peak_metres": 1.0051816746265956,
+        "turning_change_peak_degrees": 2.8,
+        "turning_change_rms_degrees": 0.46872751268812207,
+        "rendered_midpoint_cases": 250,
+        "rendered_midpoint_failures": [],
+        "presentation_cuts": [
+          4290,
+          4291,
+          4292,
+          4410
+        ]
       },
       "corrections": {
         "demo_corrections": true,
@@ -148,12 +158,12 @@
             916
           ],
           [
-            7527,
-            3095,
-            8906,
-            253,
+            7871,
+            3356,
+            8827,
+            252,
             372,
-            318
+            319
           ],
           [
             8567,
@@ -170,12 +180,12 @@
         "matched": 14642,
         "differences": [],
         "trace_bytes": 97933781,
-        "executable_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+        "executable_sha256": "4576e4a6021307edc4c45473d65cc39333da5cdb28ee76bbc5125a27f0770aa0",
         "simulation_hz": 50,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "93546536eeddc59f632209c4cf2964eebb5250d1a3d3a24886246695c3371e1e"
+      "trace_sha256": "9f4e2a0e49c6809e65428ae0196dafb7642da94887f453e6bb8f03cc9523988b"
     },
     "60": {
       "passed": true,
@@ -297,15 +307,23 @@
       },
       "missile_motion": {
         "endpoint_cases": 36,
-        "position_peak_metres": 15.353164630010957,
-        "position_rms_metres": 8.743574125952227,
+        "position_peak_metres": 15.45620584353509,
+        "position_rms_metres": 8.806162297716902,
         "angle_peak_degrees": [
-          2.2625,
+          2.275,
           3.8625,
-          3.5
+          3.925
         ],
-        "correction_step_peak_metres": 2.3758945368277975,
-        "correction_change_peak_metres": 0.7611434662035859
+        "correction_step_peak_metres": 2.38663288929478,
+        "correction_change_peak_metres": 0.7771635964393168,
+        "turning_change_peak_degrees": 2.175,
+        "turning_change_rms_degrees": 0.33631530246669916,
+        "rendered_midpoint_cases": 303,
+        "rendered_midpoint_failures": [],
+        "presentation_cuts": [
+          5148,
+          5292
+        ]
       },
       "corrections": {
         "demo_corrections": true,
@@ -323,12 +341,12 @@
             875
           ],
           [
-            7685,
-            3256,
-            9890,
-            181,
+            7264,
+            3528,
+            9887,
+            182,
             309,
-            280
+            314
           ],
           [
             7672,
@@ -345,12 +363,12 @@
         "matched": 17496,
         "differences": [],
         "trace_bytes": 116504211,
-        "executable_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+        "executable_sha256": "4576e4a6021307edc4c45473d65cc39333da5cdb28ee76bbc5125a27f0770aa0",
         "simulation_hz": 60,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "92955433af50ed35696821363dd85a606f96baacef67d6fb6d7072f10134ced1"
+      "trace_sha256": "2ea1048e6ca3c3ed4cb16e2474717e50f621188ddecf12a6723b7cc93149c766"
     },
     "x7": {
       "passed": true,
@@ -472,15 +490,25 @@
       },
       "missile_motion": {
         "endpoint_cases": 36,
-        "position_peak_metres": 10.929594606294168,
-        "position_rms_metres": 7.2553285779670444,
+        "position_peak_metres": 11.714618798702222,
+        "position_rms_metres": 7.409105124018818,
         "angle_peak_degrees": [
           3.675,
-          4.5875,
-          4.9
+          4.6,
+          5.0375
         ],
-        "correction_step_peak_metres": 1.692913870610751,
-        "correction_change_peak_metres": 0.46662067577076216
+        "correction_step_peak_metres": 1.798312472852051,
+        "correction_change_peak_metres": 0.46662067577076216,
+        "turning_change_peak_degrees": 2.0875,
+        "turning_change_rms_degrees": 0.4320756163396566,
+        "rendered_midpoint_cases": 253,
+        "rendered_midpoint_failures": [],
+        "presentation_cuts": [
+          4325,
+          4326,
+          4327,
+          4446
+        ]
       },
       "corrections": {
         "demo_corrections": true,
@@ -498,12 +526,12 @@
             913
           ],
           [
-            7000,
-            3119,
-            4772,
+            7521,
+            3300,
+            4774,
             294,
-            367,
-            392
+            368,
+            403
           ],
           [
             12387,
@@ -520,13 +548,28 @@
         "matched": 14759,
         "differences": [],
         "trace_bytes": 98703505,
-        "executable_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+        "executable_sha256": "4576e4a6021307edc4c45473d65cc39333da5cdb28ee76bbc5125a27f0770aa0",
         "simulation_hz": 50.409254398755714,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "9a6bf1b33ab6f0302e815b761cfa787374f3a5c7d197612757fa840559c525e2"
+      "trace_sha256": "efbef9363c90eaa0ea7be0807581b524019d308c64892a3849cf6ea2589d28a0"
     }
   },
-  "passed": true
+  "passed": true,
+  "missile_turning_before": {
+    "50": {
+      "turning_change_peak_degrees": 3.2125,
+      "turning_change_rms_degrees": 0.7350274668229255
+    },
+    "60": {
+      "turning_change_peak_degrees": 3.0,
+      "turning_change_rms_degrees": 0.6469455715956797
+    },
+    "x7": {
+      "turning_change_peak_degrees": 2.625,
+      "turning_change_rms_degrees": 0.6556475993319917
+    }
+  },
+  "qualification_scope": "Complete assisted desktop demos and rendered missile midpoint poses; offline retained native original model, not fresh Amiga execution or whole-game parity"
 }
