@@ -22,8 +22,8 @@ TARGET = "fa18_port"
 MAX_ARRAY_VALUES = 256
 # Hand-written logic files in port/ stay well below this.
 MAX_FILE_LITERALS = 600
-EXTERNAL_LIBRARIES = {"SDL2-static", "SDL2::SDL2", "SDL2::SDL2-static",
-                      "SDL2main", "SDL2::SDL2main", "m"}
+EXTERNAL_LIBRARIES = {"SDL3-static", "SDL3::SDL3", "SDL3::SDL3-static",
+                      "m"}
 KEYWORDS = {"PRIVATE", "PUBLIC", "INTERFACE", "WIN32", "MACOSX_BUNDLE",
             "EXCLUDE_FROM_ALL", "STATIC", "SHARED", "OBJECT"}
 # Build steps a native port does not need and that could generate data files.

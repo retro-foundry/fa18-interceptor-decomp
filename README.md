@@ -2,12 +2,12 @@
 
 This repository contains the playable native C port of the 1988 Amiga game.
 It was extracted from the reconstruction repository at commit
-`ffcd1e6300724fcb20d186f67eeead4bd5c37f43` on 2026-10-10. The runtime uses SDL2
+`ffcd1e6300724fcb20d186f67eeead4bd5c37f43` on 2026-10-10. The runtime uses SDL3
 and original disk assets. It builds without the decompilation framework,
 Musashi, an Amiga emulator, Kickstart, translated CPU routines or captured RAM.
 
-Install CMake, a C11 compiler, Git and Python 3.10 or newer. SDL2 2.30.11 is
-fetched at configure time unless an explicit local SDL source is supplied.
+Install CMake, a C11 compiler, Git and Python 3.10 or newer. SDL3 3.4.18 is
+fetched at configure time (on Linux, with the X11/Wayland, ALSA or PulseAudio development packages SDL3 builds against; `build/_deps/sdl3-src` is reused when present) unless an explicit local SDL source is supplied.
 Place your supported game disk at `local/media/fa18.adf`, or pass `--adf FILE`
 when launching. Game media, captures, saves and build products are local and
 ignored by Git; the disk is not distributed in this repository.

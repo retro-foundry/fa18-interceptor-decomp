@@ -14,7 +14,8 @@
 #include "game/globals.h"
 #include "platform/sdl_memory.h"
 #include "platform/runtime_memory.h"
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 
 static void identity(void) {
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
@@ -71,12 +72,12 @@ int main(void) {
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeWidescreen *wide=calloc(1,sizeof *wide);assert(game && wide);
     native_storage_bind(&game->storage);wr_s16(LINE_LAST_ROW,179);
-    SDL_SetMainReady();assert(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
-    SDL_Window *window=SDL_CreateWindow("widescreen allocation check",0,0,960,768,SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE);assert(window);
-    SDL_Renderer *renderer=SDL_CreateRenderer(window,-1,SDL_RENDERER_SOFTWARE);assert(renderer);
+    SDL_SetMainReady();assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
+    SDL_Window *window=SDL_CreateWindow("widescreen allocation check",960,768,SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE);assert(window);
+    SDL_Renderer *renderer=SDL_CreateRenderer(window,SDL_SOFTWARE_RENDERER);assert(renderer);
     SDL_Texture *texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,NATIVE_WIDE_MAX_WIDTH,256);assert(texture);
-    assert(!SDL_UpdateTexture(texture,NULL,wide->pixels,NATIVE_WIDE_MAX_WIDTH*4));
-    assert(!SDL_RenderCopy(renderer,texture,NULL,NULL));assert(!SDL_RenderFlush(renderer));SDL_PollEvent(NULL);
+    assert(SDL_UpdateTexture(texture,NULL,wide->pixels,NATIVE_WIDE_MAX_WIDTH*4));
+    assert(SDL_RenderTexture(renderer,texture,NULL,NULL));assert(SDL_FlushRenderer(renderer));SDL_PollEvent(NULL);
     amiga_runtime_memory_lock(1);
     bounded_decode(game);
     assert(native_extended_width(16,9,10,11)==500);
@@ -112,29 +113,30 @@ int main(void) {
     for(unsigned pass=0;pass<3;++pass) for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
         const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);assert(width>=320 && width<=1024);
         SDL_SetWindowSize(window,(int)width*2,512);
-        int actual_w,actual_h;assert(!SDL_GetRendererOutputSize(renderer,&actual_w,&actual_h));
+        int actual_w,actual_h;assert(SDL_GetRenderOutputSize(renderer,&actual_w,&actual_h));
         assert(native_widescreen_width((unsigned)actual_w,(unsigned)actual_h)==width);
         native_widescreen_draw(wide,NULL,game,game,0,width);
         assert(!wide->tiles);
         const SDL_Rect source={0,0,(int)width,256};
-        assert(!SDL_RenderSetLogicalSize(renderer,(int)width,256));
-        assert(!SDL_UpdateTexture(texture,&source,wide->pixels,(int)width*4));
-        assert(!SDL_RenderClear(renderer));assert(!SDL_RenderCopy(renderer,texture,&source,NULL));SDL_RenderPresent(renderer);
+        const SDL_FRect source_f={0,0,(float)width,256};
+        assert(SDL_SetRenderLogicalPresentation(renderer,(int)width,256,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        assert(SDL_UpdateTexture(texture,&source,wide->pixels,(int)width*4));
+        assert(SDL_RenderClear(renderer));assert(SDL_RenderTexture(renderer,texture,&source_f,NULL));SDL_RenderPresent(renderer);
         SDL_Event event;while(SDL_PollEvent(&event)) {}
         assert(!amiga_runtime_memory_violations() && !amiga_sdl_memory_stats().failures);
         /* The host changes pixel shape without altering the source raster.
          * Check the actual SDL viewport, with the bitmap using the full height. */
         const unsigned full_width=native_extended_width(ratios[i][0],ratios[i][1],10,11);
         SDL_SetWindowSize(window,(int)full_width*2,256*11/5);
-        assert(!SDL_RenderSetLogicalSize(renderer,(int)full_width*10,256*11));
-        int logical_w,logical_h;SDL_RenderGetLogicalSize(renderer,&logical_w,&logical_h);
+        assert(SDL_SetRenderLogicalPresentation(renderer,(int)full_width*10,256*11,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        int logical_w,logical_h;SDL_GetRenderLogicalPresentation(renderer,&logical_w,&logical_h,NULL);
         assert(logical_w==(int)full_width*10 && logical_h==256*11);
-        SDL_Rect viewport;SDL_RenderGetViewport(renderer,&viewport);
-        float sx,sy;SDL_RenderGetScale(renderer,&sx,&sy);
-        assert(abs((int)(viewport.h*sy)-256*11/5)<=1);
+        SDL_FRect presented;assert(SDL_GetRenderLogicalPresentationRect(renderer,&presented));
+        assert(abs((int)(presented.h+0.5f)-256*11/5)<=1);
         const SDL_Rect full={0,0,(int)full_width,256};
-        assert(!SDL_UpdateTexture(texture,&full,wide->pixels,(int)full_width*4));
-        assert(!SDL_RenderCopy(renderer,texture,&full,NULL));SDL_RenderPresent(renderer);
+        const SDL_FRect full_f={0,0,(float)full_width,256};
+        assert(SDL_UpdateTexture(texture,&full,wide->pixels,(int)full_width*4));
+        assert(SDL_RenderTexture(renderer,texture,&full_f,NULL));SDL_RenderPresent(renderer);
         assert(!amiga_runtime_memory_violations() && !amiga_sdl_memory_stats().failures);
     }
     amiga_runtime_memory_lock(0);

@@ -1,5 +1,5 @@
 #include "platform/sdl_memory.h"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -57,14 +57,14 @@ static void release(void *pointer) {
     }
 }
 static void *SDLCALL pool_malloc(size_t bytes) {
-    SDL_AtomicLock(&lock);void *result=allocate(bytes);SDL_AtomicUnlock(&lock);return result;
+    SDL_LockSpinlock(&lock);void *result=allocate(bytes);SDL_UnlockSpinlock(&lock);return result;
 }
 static void SDLCALL pool_free(void *pointer) {
-    SDL_AtomicLock(&lock);release(pointer);SDL_AtomicUnlock(&lock);
+    SDL_LockSpinlock(&lock);release(pointer);SDL_UnlockSpinlock(&lock);
 }
 static void *SDLCALL pool_calloc(size_t count,size_t bytes) {
     if(bytes && count>SIZE_MAX/bytes) {
-        SDL_AtomicLock(&lock);++stats.requests;++stats.failures;SDL_AtomicUnlock(&lock);return NULL;
+        SDL_LockSpinlock(&lock);++stats.requests;++stats.failures;SDL_UnlockSpinlock(&lock);return NULL;
     }
     void *result=pool_malloc(count*bytes);
     if(result) memset(result,0,count*bytes);
@@ -73,22 +73,22 @@ static void *SDLCALL pool_calloc(size_t count,size_t bytes) {
 static void *SDLCALL pool_realloc(void *pointer,size_t bytes) {
     if(!pointer) return pool_malloc(bytes);
     if(!bytes) {pool_free(pointer);return NULL;}
-    SDL_AtomicLock(&lock);
+    SDL_LockSpinlock(&lock);
     Block *block=(Block *)pointer-1;
     void *result=pointer;
     if(bytes>block->value.bytes) {
         result=allocate(bytes);
         if(result) {memcpy(result,pointer,block->value.bytes);release(pointer);}
     }
-    SDL_AtomicUnlock(&lock);return result;
+    SDL_UnlockSpinlock(&lock);return result;
 }
 int amiga_sdl_memory_install(void) {
     if(installed) return 1;
     memset(arena.bytes,0,sizeof arena.bytes);
     Block *first=(Block *)arena.bytes;first->value.bytes=sizeof arena.bytes-sizeof *first;
-    if(SDL_SetMemoryFunctions(pool_malloc,pool_calloc,pool_realloc,pool_free)) return 0;
+    if(!SDL_SetMemoryFunctions(pool_malloc,pool_calloc,pool_realloc,pool_free)) return 0;
     installed=1;return 1;
 }
 AmigaSdlMemoryStats amiga_sdl_memory_stats(void) {
-    SDL_AtomicLock(&lock);AmigaSdlMemoryStats result=stats;SDL_AtomicUnlock(&lock);return result;
+    SDL_LockSpinlock(&lock);AmigaSdlMemoryStats result=stats;SDL_UnlockSpinlock(&lock);return result;
 }

@@ -1,7 +1,7 @@
 # Browser build
 
 The browser target compiles the existing C game, renderer, original disk loader
-and PCM mixer to WebAssembly. It requires Emscripten's SDL2 browser backend,
+and PCM mixer to WebAssembly. It requires SDL3 built for Emscripten from the pinned release (no emsdk port is used),
 WebGL and Web Audio. It has no CPU interpreter, Amiga chipset emulator, Kickstart
 dependency or embedded game disk. This platform build inherits the native
 port's original-behavior qualification and remaining complete audio-acceptance

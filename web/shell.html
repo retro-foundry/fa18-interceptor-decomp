@@ -176,9 +176,9 @@
         // gesture before the synchronous game startup yields to Asyncify.
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) throw new Error('this browser does not provide Web Audio');
-        Module.SDL2 = Module.SDL2 || {};
-        Module.SDL2.audioContext = new AudioContextClass({ sampleRate: 48000 });
-        Module.SDL2.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
+        Module.SDL3 = Module.SDL3 || {};
+        Module.SDL3.audioContext = new AudioContextClass({ sampleRate: 48000 });
+        Module.SDL3.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
         displayAspect = screenAspect();
         Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
         launching = true;

@@ -162,7 +162,7 @@ def main():
             # Preserve native bounded diagnostics instead of adding game telemetry.
             page.evaluate("Module.arguments.push('--demo', '--frames', '650', '--memory-report', '/data/memory.json')")
             page.locator('#start').click()
-            page.wait_for_function("Module.SDL2.audioContext.state === 'running'")
+            page.wait_for_function("Module.SDL3.audioContext.state === 'running'")
             watch_buffer()
             check_display()
             for width, height in [(1280, 800), (1200, 800), (1024, 768), (1680, 720),
@@ -199,7 +199,7 @@ def main():
             page.wait_for_function("Module.FS.analyzePath('/data/memory.json').exists", timeout=60000)
             memory = json.loads(page.evaluate("Module.FS.readFile('/data/memory.json', {encoding: 'utf8'})"))
             assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0, memory
-            assert memory['sdl_gameplay_pool_requests'] == 0, memory
+            assert memory['sdl_gameplay_growth_bytes'] == 0, memory
             assert stats[-1]['scene_frames'] > 0 and stats[-1]['audio_device'], stats
             assert stats[-1]['screen'] == 'menu', stats[-1]
             assert stats[-1]['nonzero_sample_frames'] > 0 and stats[-1]['input_events'] > 0, stats
