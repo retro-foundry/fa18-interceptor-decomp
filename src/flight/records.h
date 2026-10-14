@@ -3,6 +3,11 @@
 #include <stdint.h>
 struct NativePresentation;
 void native_records_update(struct NativePresentation *presentation);
+/* Optional demo pose publication after dynamics/collisions and before the
+ * camera origin consumes those records. No second pass over the records. */
+void native_records_update_with_pose(struct NativePresentation *,void (*pose)(void *),void *context);
+/* C22C80 full/packed coordinates for a supplied pose; no physics or flags. */
+void native_record_pose_position(uint32_t record,int32_t x,int32_t y,int32_t z);
 #ifndef FA18_AMIGA
 typedef void (*NativeRecordsObserver)(void *context,int completed);
 void native_records_observer(NativeRecordsObserver observer,void *context);

@@ -50,8 +50,9 @@ gameplay allocation violations or demo corrections in these mission flights.
 [hud-tracking.json](hud-tracking.json) records the executable hash and outcomes.
 The new immutable `desktop-missions-60-hud-tracking` fixtures retain these
 qualified keyboard routes for regression. Historical fixture sets stay intact.
-The missile trajectory measurements in [demo-playback.json](demo-playback.json)
-are unchanged; its executable identity has been refreshed for this build.
+Subsequent demo pose interpolation is qualified separately in
+[demo-playback.json](demo-playback.json). The HUD qualification above records
+the executable and outcomes of this HUD batch.
 
 ```powershell
 ctest --test-dir build/native-cmake -C Release -R '^fa18_native_hud_tracking$' --output-on-failure

@@ -498,6 +498,12 @@ int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
 int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation) {
     return draw_body(game,saved_tick,1,presentation);
 }
+#ifndef FA18_AMIGA
+static void demo_pose(void *context) {
+    NativeFrontend *game=context;
+    native_demo_corrections_after(game->demo_corrections,&game->simulation_time);
+}
+#endif
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
     if(game->flight_timer_pending) return finish_frame_clock(game);
@@ -535,13 +541,12 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
      * the HUD/panel slice follow the record/context work. */
     if(rd_u8(POST_INPUT_AUX)) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
-#ifndef FA18_AMIGA
-        if(game->demo_corrections) native_demo_corrections_before(game->demo_corrections,&game->simulation_time);
-#endif
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
-        native_records_update(game->presentation);
 #ifndef FA18_AMIGA
-        if(game->demo_corrections) native_demo_corrections_after(game->demo_corrections,&game->simulation_time);
+        if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);
+        else native_records_update(game->presentation);
+#else
+        native_records_update(game->presentation);
 #endif
         ++game->record_updates;
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;

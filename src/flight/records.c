@@ -1,5 +1,6 @@
 /* Native composition of the source C1C63E -> C22C80 update path. */
 #include "flight/records.h"
+#include "game/memory.h"
 #include "render/presentation.h"
 #include "game/clock.h"
 #include "render/model.h"
@@ -27,6 +28,14 @@
 #include "game/fault.h"
 #include <stdio.h>
 #include <stdlib.h>
+void native_record_pose_position(uint32_t r,int32_t x,int32_t y,int32_t z) {
+    /* C22C80: full position, coarse cells and masked fractional companions. */
+    wr_s32(r+20,x);wr_s32(r+24,y);wr_s32(r+28,z);
+    wr_s16(r+6,(int16_t)(x>>22));wr_s16(r+8,(int16_t)(z>>22));
+    wr_u16(r+12,(uint16_t)(((uint32_t)x&0x3fffffu)>>8));
+    wr_u16(r+14,(uint16_t)(((uint32_t)z&0x3fffffu)>>8));wr_s32(r+16,y>>8);
+    wr_u8(r+10,(uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
+}
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;
 static void *records_context;
@@ -470,7 +479,7 @@ void native_records_select_origin(void) {
     const SelectorOriginHooks hooks={origin_child,NULL,NULL};
     select_origin_control_record(&hooks);
 }
-void native_records_update(NativePresentation *presentation) {
+void native_records_update_with_pose(NativePresentation *presentation,void (*pose)(void *),void *context) {
 #ifndef FA18_AMIGA
     if(records_observer) records_observer(records_context,0);
 #endif
@@ -481,6 +490,7 @@ void native_records_update(NativePresentation *presentation) {
     while(!advance_record_update_stage(&frame,&stage)) {
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);
+            if(pose) pose(context);
             frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
         } else {
             const SelectorOriginHooks origin={origin_child,NULL,NULL};
@@ -491,4 +501,7 @@ void native_records_update(NativePresentation *presentation) {
 #ifndef FA18_AMIGA
     if(records_observer) records_observer(records_context,1);
 #endif
+}
+void native_records_update(NativePresentation *presentation) {
+    native_records_update_with_pose(presentation,NULL,NULL);
 }

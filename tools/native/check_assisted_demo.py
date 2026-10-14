@@ -125,6 +125,77 @@ def qualify(reference, current):
             'current_finish': actual['finish']}
 
 
+def current_time_poses(reference, current, path):
+    """Independent rational-time oracle for every corrected demo actor.
+
+    Compare published poses with the two actual original-tick states, never
+    with a held past endpoint or just with the correction's reported target.
+    """
+    source = recorded_checkpoints(reference)
+    fine = {row['physics_step']: row for row in current['rows']}
+    slots, fields = (0, 1, 10), (20, 24, 28, 102, 104, 106)
+    counts, peaks, previous = [0, 0, 0], [[0]*6 for _ in slots], [None]*3
+    failures, published, images = [], 0, [0, 0, 0]
+    for row in lines(path):
+        if row.get('demo_pose_presentation'):
+            alpha = (row['span_us']//2)*65536//row['span_us']
+            a, b, image = row['poses']
+            for actor, slot in enumerate(slots):
+                if not row['mask'] & (1 << slot):
+                    continue
+                for lane in range(6):
+                    difference = b[actor][lane]-a[actor][lane]
+                    if lane >= 3:
+                        difference = (difference+14400) % 28800-14400
+                    part = abs(difference)*alpha//65536
+                    expected = a[actor][lane]+(-part if difference < 0 else part)
+                    error = image[actor][lane]-expected
+                    if lane >= 3:
+                        error = (error+14400) % 28800-14400
+                    if abs(error)>1:
+                        failures.append(dict(actor=actor, step=row['physics_step'], lane=lane, reason='rendered midpoint skipped interpolation'))
+                images[actor] += 1
+            continue
+        if not row.get('demo_correction_step'):
+            continue
+        actor, sample, phase, denominator = (row[k] for k in
+            ('actor', 'reference_input', 'phase', 'reference_denominator'))
+        numerator = 1 if denominator == 7 else 3704 if current['header']['rate'] == 60 else 7408
+        if phase != (row['physics_step']*numerator) % denominator:
+            failures.append(dict(actor=actor, step=row['physics_step'], reason='reference phase is not current simulation time'))
+        a, b = source[sample]['core'][slots[actor]], source[sample+1]['core'][slots[actor]]
+        expected = []
+        for lane, at in enumerate(fields):
+            size = 4 if lane < 3 else 2
+            x, y = integer(a, at, size, lane < 3), integer(b, at, size, lane < 3)
+            difference = y-x if lane < 3 else (y-x+14400) % 28800-14400
+            part = abs(difference)*phase//denominator
+            value = x+(-part if difference < 0 else part)
+            expected.append(value if lane < 3 else value % 28800)
+            error = row['actual'][lane]-expected[-1]
+            if lane >= 3:
+                error = (error+14400) % 28800-14400
+            peaks[actor][lane] = max(peaks[actor][lane], abs(error))
+            if abs(error) > (4 if lane < 3 else 1):
+                failures.append(dict(actor=actor, step=row['physics_step'], lane=lane, error=error))
+        stamp = (sample-1)*denominator+phase
+        if previous[actor] and stamp <= previous[actor][0]:
+            failures.append(dict(actor=actor, step=row['physics_step'], reason='reference time reversed or held'))
+        previous[actor] = (stamp, row['actual'])
+        next_row = fine.get(row['physics_step']+1)
+        if next_row:
+            core = next_row['core'][slots[actor]]
+            actual = [integer(core, at, 4 if i < 3 else 2, i < 3) for i, at in enumerate(fields)]
+            if actual != row['actual']:
+                failures.append(dict(actor=actor, step=row['physics_step'], reason='published pose overwritten after assistance'))
+            published += 1
+        counts[actor] += 1
+    return dict(passed=not failures and min(counts) >= 200 and min(images) >= 200, actor_cases=counts,
+                rendered_actor_midpoints=images,
+                maximum_error_fixed_units=peaks, published_pose_cases=published,
+                failures=failures, scope='all three actors at the current fine time, independent original-tick interpolation')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner', type=Path, required=True)
@@ -147,11 +218,13 @@ def main():
         current = load(path);result = qualify(reference, current)
         motion = missile_motion(reference, current, path)
         result['missile_motion'] = motion
+        result['current_time_poses'] = current_time_poses(reference, current, path)
+        if not result['current_time_poses']['passed']:
+            result['failures'].append('Current-time pose interpolation or publication failed')
         # Guard the improved playback against large trajectory/step regressions
         # independently of successful hit/landing outcomes.
         if (motion['endpoint_cases'] < 30 or motion['position_peak_metres'] > 20 or
-            max(motion['angle_peak_degrees']) > 6 or motion['correction_step_peak_metres'] > 3 or
-            motion['correction_change_peak_metres'] > 1.25):
+            max(motion['angle_peak_degrees']) > 6 or motion['correction_step_peak_metres'] > 3):
             result['failures'].append('Missile trajectory/correction movement exceeds its qualified bounds')
         if (motion['turning_change_rms_degrees'] > .55 or motion['rendered_midpoint_cases'] < 200 or
             motion['rendered_midpoint_failures']):

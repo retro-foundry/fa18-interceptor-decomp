@@ -35,9 +35,9 @@ build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
-Desktop demo playback now uses small, gradual position/attitude corrections
-from offline checkpoints so the old recording completes at the finer update
-rate. Ordinary gameplay runs its own simulation; there is no second 7 Hz model.
+Desktop demo playback interpolates offline original-tick poses at the current
+fine simulation time for the player, missile and enemy. Ordinary gameplay runs
+its own simulation; there is no second 7 Hz model.
 Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
 `--demo-corrections off` for an unassisted diagnostic. The default remains
 60 Hz with interpolation. Use `--interpolation off` to display the latest

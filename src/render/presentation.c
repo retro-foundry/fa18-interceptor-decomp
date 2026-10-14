@@ -1,5 +1,7 @@
 #include "render/presentation.h"
 #include "flight/flight.h"
+#include "flight/records.h"
+#include "flight/demo_corrections.h"
 #include "render/display.h"
 #include "render/model.h"
 #include "render/view.h"
@@ -121,6 +123,9 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
     p->current_us=game->simulation_time.rate?game->simulation_us:(uint64_t)game->ticks*20000u;
     copy_frontend(p->current,game);
     p->spawn_mask=p->pending_spawn_mask;p->pending_spawn_mask=0;
+    p->demo_pose_mask=game->storage.source[MODE_SELECT-0xc00000u]==3 && game->storage.source[RECORDER_MODE-0xc00000u]==3?
+        (uint16_t)native_demo_corrections_continuity(game->demo_corrections,&game->simulation_time):0;
+    if(p->current->simulation_time.steps!=p->previous->simulation_time.steps+1) p->demo_pose_mask=0;
     p->retained[p->current==&p->snapshots[1]]=native_model_retained_result();
     for(unsigned slot=0;slot<16;++slot) {
         const gaddr r=CONTROL_RECORDS+512u*slot;
@@ -142,6 +147,7 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
         p->previous_us=p->current_us;
         p->reset_pending=0;
         p->spawn_mask=0;
+        p->demo_pose_mask=0;
         ++p->resets;
     }
     for(unsigned slot=0;slot<16;++slot) {
@@ -169,20 +175,6 @@ static int continuous(const NativeFrontend *a,const NativeFrontend *b) {
         same_byte(a,b,PAUSE_A) && same_byte(a,b,POST_INPUT_EVENT);
 }
 static uint64_t magnitude(int64_t x) { return (uint64_t)(x<0?-x:x); }
-static void publish_render_position(gaddr r,int32_t x,int32_t y,int32_t z) {
-    /* C22C80's publication exposes the same position twice: full fixed-point
-     * longs for the view and packed cell/local coordinates for model placement.
-     * Both consumers must see the interpolated pose (ASR.L #8, ASR.W #6). */
-    wr_s32(r+20,x);wr_s32(r+24,y);wr_s32(r+28,z);
-    const int16_t cell_x=(int16_t)(x>>22),cell_z=(int16_t)(z>>22);
-    wr_s16(r+6,cell_x);wr_s16(r+8,cell_z);
-    wr_u16(r+12,(uint16_t)(((uint32_t)x&0x3fffffu)>>8));
-    wr_u16(r+14,(uint16_t)(((uint32_t)z&0x3fffffu)>>8));
-    wr_s32(r+16,y>>8);
-    /* The following SWAP/ROL #4 uses the quarter-cell bits of the local
-     * coordinates, rather than the coarse cell words at +6/+8. */
-    wr_u8(r+10,(uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
-}
 static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
     const NativeFrontend *a=p->previous,*b=p->current;
     /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
@@ -198,11 +190,15 @@ static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
                 magnitude((int32_t)longword(b,r+62+4*axis));
             if(magnitude(delta)>bound+1) jump=1;
         }
-        if(jump) continue;
+        /* Consecutive validated demo poses follow the offline trajectory.
+         * Their live velocity is deliberately not overwritten and therefore
+         * cannot serve as its displacement bound. Birth/type/camera guards
+         * above still apply; ordinary records retain the velocity bound. */
+        if(jump && !(p->demo_pose_mask&(1u<<slot))) continue;
         int32_t position[3];
         for(unsigned axis=0;axis<3;++axis)
             position[axis]=blend((int32_t)longword(a,r+20+4*axis),(int32_t)longword(b,r+20+4*axis),alpha);
-        publish_render_position(r,position[0],position[1],position[2]);
+        native_record_pose_position(r,position[0],position[1],position[2]);
         uint16_t angles[3];
         for(unsigned axis=0;axis<3;++axis)
             angles[axis]=native_presentation_angle(word(a,r+0x66+2*axis),word(b,r+0x66+2*axis),alpha);

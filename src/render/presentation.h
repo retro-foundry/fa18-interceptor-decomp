@@ -21,6 +21,7 @@ struct NativePresentation {
     int hud_valid;
     uint64_t previous_us,current_us;
     uint16_t pending_spawn_mask,spawn_mask;
+    uint16_t demo_pose_mask;
     /* C32CEE glyph footprints on each original page, reserved upfront.
      * Colours remain owned by the live bitmap, including typing/erasure. */
     uint8_t text_mask[2][40*200];

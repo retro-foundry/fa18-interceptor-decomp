@@ -40,12 +40,28 @@ static void snapshot_record(FILE *out,const NativeFrontend *game,gaddr r) {
     for(unsigned i=0;i<164;++i) fprintf(out,"%02x",core[i]);
     fputc('"',out);
 }
-static void correction_step(void *context,unsigned actor,const int32_t *delta,unsigned phase) {
+static void snapshot_pose(FILE *out,const NativeFrontend *game,unsigned slot) {
+    const unsigned offsets[6]={20,24,28,102,104,106};
+    fputc('[',out);
+    for(unsigned i=0;i<6;++i) {
+        const uint8_t *v=game->storage.source+CONTROL_RECORDS+512*slot+offsets[i]-0xc00000u;
+        const uint32_t value=i<3?((uint32_t)v[0]<<24)|((uint32_t)v[1]<<16)|((uint32_t)v[2]<<8)|v[3]:v[0]*256u+v[1];
+        fprintf(out,"%s%d",i?",":"",(int32_t)value);
+    }
+    fputc(']',out);
+}
+static void correction_step(void *context,unsigned actor,const int32_t *delta,const int32_t *reference,unsigned input,unsigned phase) {
     DemoTrace *t=context;
     fprintf(t->out,"{\"demo_correction_step\":true,\"us\":%llu,\"physics_step\":%u,\"actor\":%u,\"phase\":%u,\"delta\":[",
         now,t->game->simulation_time.steps,actor,phase);
     for(unsigned i=0;i<NATIVE_DEMO_CORRECTION_FIELDS;++i)
         fprintf(t->out,"%s%d",i?",":"",delta[i]);
+    fprintf(t->out,"],\"reference_input\":%u,\"reference_denominator\":%u,\"reference\":[",input,t->game->simulation_time.denominator);
+    for(unsigned i=0;i<6;++i) fprintf(t->out,"%s%d",i?",":"",reference[i]);
+    fputs("],\"actual\":[",t->out);
+    const unsigned slots[3]={0,1,10},offsets[6]={20,24,28,102,104,106};
+    const gaddr r=CONTROL_RECORDS+512*slots[actor];
+    for(unsigned i=0;i<6;++i) fprintf(t->out,"%s%d",i?",":"",i<3?rd_s32(r+offsets[i]):rd_u16(r+offsets[i]));
     fputs("]}\n",t->out);
 }
 static void flight_stage(void *context,unsigned r,enum NativeFlightStage stage,int completed,const int32_t point[3]) {
@@ -123,7 +139,9 @@ int main(int argc,char **argv) {
     NativeDemoCorrections corrections={0};
     if(correct) {
         corrections.stride=(unsigned)strtoul(argv[7],&end,10);
-        if(*end || !corrections.stride || corrections.stride>8) return 1;
+        if(*end || corrections.stride!=1) {
+            fputs("Current-time demo playback requires checkpoint stride 1\n",stderr);return 1;
+        }
     }
     NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *p=calloc(1,sizeof *p);
     DemoTrace t={0};t.out=fopen(argv[5],"wb");
@@ -165,21 +183,34 @@ int main(int argc,char **argv) {
         now=(uint64_t)(step+1)*1000000*hz_denominator/hz_numerator;
         phase+=50*hz_denominator;int pal=phase>=hz_numerator;if(pal) phase-=hz_numerator;
         native_frontend_step(g,pal,now);
-        if(correct && (rd_u16(CONTROL_RECORDS+512)&0x40) &&
-           !(rd_u16(CONTROL_RECORDS+512)&0x200) && p->captures) {
+        const int missile_pose=correct && (rd_u16(CONTROL_RECORDS+512)&0x40) && !(rd_u16(CONTROL_RECORDS+512)&0x200);
+        if(correct && p->captures && (missile_pose || p->demo_pose_mask)) {
             /* Render a genuine halfway presentation, separately from the
              * pre-input physics trace. Missing interpolation is visible here
              * even when a correction-only movement check looks smooth. */
             const uint64_t span=p->current_us-p->previous_us;
             const NativeFrontend *rendered=native_presentation_draw(p,g,p->current_us+span/2);
+            const NativeFrontend *poses[3]={p->previous,p->current,rendered};
+            if(missile_pose) {
             fprintf(t.out,"{\"demo_missile_presentation\":true,\"physics_step\":%u,\"span_us\":%llu,\"resets\":%u,\"view\":%u,\"poses\":[",
                 g->simulation_time.steps,span,p->resets,rd_u16(VIEW_RECORD));
-            const NativeFrontend *poses[3]={p->previous,p->current,rendered};
             for(unsigned i=0;i<3;++i) {
                 if(i) fputc(',',t.out);
                 snapshot_record(t.out,poses[i],CONTROL_RECORDS+512);
             }
             fputs("]}\n",t.out);
+            }
+            if(p->demo_pose_mask && span) {
+                fprintf(t.out,"{\"demo_pose_presentation\":true,\"physics_step\":%u,\"span_us\":%llu,\"mask\":%u,\"poses\":[",
+                    g->simulation_time.steps,span,p->demo_pose_mask);
+                const unsigned slots[3]={0,1,10};
+                for(unsigned i=0;i<3;++i) {
+                    if(i) fputc(',',t.out);fputc('[',t.out);
+                    for(unsigned actor=0;actor<3;++actor) {if(actor) fputc(',',t.out);snapshot_pose(t.out,poses[i],slots[actor]);}
+                    fputc(']',t.out);
+                }
+                fputs("]}\n",t.out);
+            }
         }
         if(pal) native_audio_advance(&g->audio,960,48000);
         const uint32_t next=rd_u32(PLAYBACK_BYTES);

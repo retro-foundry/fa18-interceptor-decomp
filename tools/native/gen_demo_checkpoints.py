@@ -7,7 +7,7 @@ recording. This intentionally assisted demo is separate from physics parity.
 import argparse
 import hashlib
 from pathlib import Path
-from check_demo_gameplay import active, damage, integer, lines, load, recorded_checkpoints, summarize
+from check_demo_gameplay import active, damage, ground, integer, lines, load, recorded_checkpoints, summarize
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,11 +34,8 @@ def generate(trace_path):
               f' * Trace SHA256: {hashlib.sha256(trace_path.read_bytes()).hexdigest()} */',
               f'static const uint32_t DEMO_RECORDING_FINGERPRINT={fingerprint}u;',
               'static const DemoCheckpoint demo_checkpoints[]={']
-    # Aircraft retain the qualified three-input spacing. Missiles get every
-    # original interval during their actual lifetime, reducing chase lag.
-    inputs = set(range(0, 2045, 3))
-    inputs.update(sample-1 for sample,row in samples.items()
-                  if 0 < sample <= 2045 and active(row['core'][1]))
+    # All actors share adjacent original-tick interpolation at the fine time.
+    inputs = range(2045)
     for end_input in sorted(inputs):
         row = samples[end_input + 1]
         actors = []
@@ -46,10 +43,9 @@ def generate(trace_path):
             core = row['core'][slot]
             positions = [integer(core, at, 4, True) for at in (20, 24, 28)]
             angles = [integer(core, at) for at in (102, 104, 106)]
-            actors.append('{%d,%d,%d,{%s},{%s}}' % (core[98], active(core), damage(core),
+            actors.append('{%d,%d,%d,%d,{%s},{%s}}' % (core[98], active(core), damage(core), ground(core),
                            ','.join(map(str, positions)), ','.join(map(str, angles))))
-        mask = 7 if end_input % 3 == 0 else 2
-        result.append('    {%d,%d,{%s}},' % (end_input, mask, ','.join(actors)))
+        result.append('    {%d,{%s}},' % (end_input, ','.join(actors)))
     result += ['};', 'enum { DEMO_CHECKPOINT_COUNT=sizeof demo_checkpoints/sizeof demo_checkpoints[0] };', '']
     return '\n'.join(result)
 
