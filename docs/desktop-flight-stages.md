@@ -46,6 +46,11 @@ controller/contact ordering error. They do not qualify a correction or the
 full demo. The accepted 60 Hz model still hits at sample 645 and crashes at
 1632. Failed coupled experiments remain outside playable code.
 
+The [zero-rate ground query correction](desktop-ground-query.md) subsequently
+fixes the stale Y offset, with an explicit contract check at both rates. It
+leaves this demo's actor trajectory unchanged; the contact response difference
+in the table above still requires correction.
+
 [desktop-flight-stages.json](desktop-flight-stages.json) retains transition
 states, source identity and capture hashes. Reproduce the desktop-only evidence:
 

@@ -33,6 +33,7 @@ def analyze(path, output):
         raise ValueError('Capture has no ordered flight stages; run the probe with stages')
     output.mkdir(parents=True, exist_ok=True)
     departures, supports, coverage = [], [], Counter()
+    ground_queries, ground_query_errors = Counter(), []
     fields = list(state(cases[0]['cores']['before']))
     with (output / 'stages.csv').open('w', newline='', encoding='utf-8') as stream:
         writer = csv.writer(stream)
@@ -59,6 +60,14 @@ def analyze(path, output):
                     raise ValueError('Incomplete query input point')
                 actor = ACTORS[row['slot']]
                 coverage[actor, STAGES[stage], 'original' if step == 0 else 'fine'] += 1
+                if stage == 4 and ground(before) and integer(before, 66, 4, signed=True) == 0:
+                    model = 'original' if step == 0 else 'fine'
+                    ground_queries[actor, model] += 1
+                    height = integer(before, 24, 4, signed=True)
+                    if query_point[1] != height:
+                        ground_query_errors.append({'sample': row['sample'], 'pal_tick': row['tick'],
+                                                    'actor': actor, 'step': step, 'model': model,
+                                                    'actor_y': height, 'query_y': query_point[1]})
                 for boundary, point in (('before', a), ('after', b)):
                     writer.writerow([row['sample'], row['tick'], actor, step,
                                      1 if step == 0 else step * row['numerator'] / row['denominator'],
@@ -81,6 +90,10 @@ def analyze(path, output):
               'source_replay': finish, 'scope': 'identical source entry; fresh fine accumulators; not cumulative qualification',
               'coverage': [{'actor': actor, 'stage': stage, 'model': model, 'snapshots': count}
                            for (actor, stage, model), count in sorted(coverage.items())],
+              'ground_query': {'passed': not ground_query_errors,
+                               'checked': [{'actor': actor, 'model': model, 'queries': count}
+                                           for (actor, model), count in sorted(ground_queries.items())],
+                               'violations': len(ground_query_errors), 'first_violations': ground_query_errors[:16]},
               'ground_transitions': departures, 'support_transitions': supports}
     (output / 'stages.json').write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
     return report
@@ -90,6 +103,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('probe', type=Path)
     parser.add_argument('--output', required=True, type=Path)
+    parser.add_argument('--check-ground-query', action='store_true',
+                        help='Fail if a grounded actor with zero vertical rate has a displaced query Y')
     args = parser.parse_args()
     try:
         report = analyze(args.probe, args.output)
@@ -97,6 +112,9 @@ def main():
         parser.exit(1, f'Ordered flight stage analysis failed: {error}\n')
     print(f"{report['rate']} Hz: {report['source_replay']['cases']} original updates reproduced; "
           f"{len(report['ground_transitions'])} contact cases, {len(report['support_transitions'])} support cases")
+    if args.check_ground_query and (not report['ground_query']['checked'] or not report['ground_query']['passed']):
+        print(f"Ground query contract failed: {report['ground_query']['violations']} displaced zero-rate queries")
+        return 1
     return 0
 
 

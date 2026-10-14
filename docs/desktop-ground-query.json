@@ -1,0 +1,421 @@
+{
+  "scope": "desktop only; clamped ground query corrected; full timing gameplay remains failing",
+  "parent_commit": "b49e39c",
+  "runtime_reference_feedback": false,
+  "full_gameplay_passed": false,
+  "failures": [
+    "enemy_hit: original samples [637], current samples [645]",
+    "enemy_removed: original samples [739], current samples [764]",
+    "landing_stop: original samples [2033], current samples [1632]",
+    "missile_launch: original samples [600], current samples [599]",
+    "missile_removed: original samples [637], current samples [645]",
+    "player_damage: original samples [], current samples [1632]",
+    "takeoff: original samples [118], current samples [117]",
+    "touchdown: original samples [1922], current samples [1632]",
+    "ai_states transitions differ at recorded input positions",
+    "camera transitions differ at recorded input positions",
+    "lifecycle transitions differ at recorded input positions",
+    "Recorded control history differs at 331 common input samples"
+  ],
+  "unchanged_full_demo_actor_boundaries": 17563,
+  "rates": {
+    "50": {
+      "before": {
+        "passed": false,
+        "checked": [
+          {
+            "actor": "player",
+            "model": "fine",
+            "queries": 1931
+          },
+          {
+            "actor": "player",
+            "model": "original",
+            "queries": 277
+          }
+        ],
+        "violations": 1826,
+        "first_violations": [
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 1,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30766
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 2,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 3,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 4,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 5,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 6,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 7,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 1,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30766
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 2,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 3,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 4,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 5,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 6,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 7,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          },
+          {
+            "sample": 3,
+            "pal_tick": 448,
+            "actor": "player",
+            "step": 1,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30766
+          },
+          {
+            "sample": 3,
+            "pal_tick": 448,
+            "actor": "player",
+            "step": 2,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30767
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "checked": [
+          {
+            "actor": "player",
+            "model": "fine",
+            "queries": 1931
+          },
+          {
+            "actor": "player",
+            "model": "original",
+            "queries": 277
+          }
+        ],
+        "violations": 0,
+        "first_violations": []
+      },
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "live_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd"
+      },
+      "capture_sha256": "425937397657eba68255866a250060c4152aa23b065bcc8eaacce591cb7a09bb",
+      "capture_bytes": 104739629
+    },
+    "60": {
+      "before": {
+        "passed": false,
+        "checked": [
+          {
+            "actor": "player",
+            "model": "fine",
+            "queries": 2482
+          },
+          {
+            "actor": "player",
+            "model": "original",
+            "queries": 277
+          }
+        ],
+        "violations": 2347,
+        "first_violations": [
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 1,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30717
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 2,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 3,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 4,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 5,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 6,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30717
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 7,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 8,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 1,
+            "pal_tick": 440,
+            "actor": "player",
+            "step": 9,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 1,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30717
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 2,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 3,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 4,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 5,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 6,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30717
+          },
+          {
+            "sample": 2,
+            "pal_tick": 441,
+            "actor": "player",
+            "step": 7,
+            "model": "fine",
+            "actor_y": 30472,
+            "query_y": 30718
+          }
+        ]
+      },
+      "after": {
+        "passed": true,
+        "checked": [
+          {
+            "actor": "player",
+            "model": "fine",
+            "queries": 2482
+          },
+          {
+            "actor": "player",
+            "model": "original",
+            "queries": 277
+          }
+        ],
+        "violations": 0,
+        "first_violations": []
+      },
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "live_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd"
+      },
+      "capture_sha256": "ac08c8d4cfe5f3f66ede758ecbd7ae437bc81455959242d763729b7193a817c5",
+      "capture_bytes": 124750120
+    }
+  },
+  "desktop_validation": {
+    "samples": 17563,
+    "matched": 17563,
+    "differences": [],
+    "trace_bytes": 116944103,
+    "executable_sha256": "437bd9a2ec2f40682c132755e1a74f3bb04c5c431d109495ae16d83da38b47c8",
+    "simulation_hz": 60,
+    "interpolation_enabled": true,
+    "passed": true
+  }
+}

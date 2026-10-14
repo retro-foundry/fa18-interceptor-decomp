@@ -310,10 +310,11 @@ view_decay:
 candidate:
     if(bit(h,w.record,2)) { w=restore_rates(w,saved,h); goto record_timer; }
     load_longs(&w,w.record+20,0x1c,h); observe(h,DY_LOAD_LONGS,DY_PRIMARY,0,0xe0); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w=restored(h,w);
-    /* C26322 probes the segment just travelled, not a full source quantum
-     * behind the fine-step position. Keep the rate registers for responses. */
+    /* C26322/C26EBE receives a point, rather than two segment endpoints.
+     * C149BE can clamp Y and clear its stored rate after scaling an attempted
+     * descent. That discarded increment must not lift the query off the deck. */
     SL(x,DY_X,native_simulation_applied(w.record+20,(int32_t)w.rate_x));
-    SL(y,DY_Y,native_simulation_applied(w.record+24,(int32_t)w.rate_y));
+    SL(y,DY_Y,w.rate_y?native_simulation_applied(w.record+24,(int32_t)w.rate_y):0);
     SL(z,DY_Z,native_simulation_applied(w.record+28,(int32_t)w.rate_z));
     DYNAMICS_WAIT(DY_MOTION_CANDIDATE,DYNAMICS_AFTER_CANDIDATE);
 resume_candidate: w=restore_rates(w,saved,h);
