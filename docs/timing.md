@@ -9,6 +9,11 @@ change is **not gameplay-qualified**. See the
 [desktop error measurements](desktop-timing-error.md) and run
 `fa18_native_demo_gameplay` before accepting further timing changes.
 
+The [ordered desktop stage trace](desktop-flight-stages.md) separates contact
+and support-query errors from stable-mode numerical drift. The
+[damaged-aircraft speed slew](desktop-damage-speed.md) is corrected, but leaves
+the player trajectory and the return crash unchanged.
+
 The configured simulation and presentation rates are:
 
 | Platform | Flight simulation | Presentation interpolation |
