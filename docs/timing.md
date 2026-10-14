@@ -162,3 +162,6 @@ measurable. Physical Amiga throughput is still unqualified.
 Earlier service-loop and full-update-gate measurements are preserved in
 [timing history](timing.history.md); they do not describe the current playable
 simulation policy.
+
+The separate [gun-round timestep audit](gun-retiming.md) corrects travel, gravity,
+lifetime and burst accounting while retaining fine-rate collision checks.

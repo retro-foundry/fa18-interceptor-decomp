@@ -417,6 +417,23 @@ static DynamicsState damp_scene_velocity(DynamicsState w,gaddr address,uint32_t 
     L(y,DY_Y,w.primary); if(duplicate_x) L(y,DY_Y,w.primary);
     ASL(y,DY_Y,w.z); SL(primary,DY_PRIMARY,w.y); L(y,DY_Y,w.x); ASL(y,DY_Y,w.z); SL(x,DY_X,w.y); return w;
 }
+static DynamicsState step_scene_velocity(DynamicsState w,gaddr address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
+    const uint32_t old[3]={rd_u32(address),rd_u32(address+4),rd_u32(address+8)};
+    w=damp_scene_velocity(w,address,gravity,duplicate_x,h);
+    w.primary=native_simulation_long(address,old[0],w.primary);
+    w.detail=native_simulation_long(address+4,old[1],w.detail);
+    w.x=native_simulation_long(address+8,old[2],w.x);
+    return w;
+}
+static void add_scene_motion(const DynamicsHooks *h,gaddr address,uint32_t motion) {
+    add_long(h,address,(uint32_t)native_simulation_delta(address,(int32_t)motion));
+}
+static void subtract_scene_motion(const DynamicsHooks *h,gaddr address,uint32_t motion) {
+    /* Collision retries undo geometric travel. Scaling the signed reverse
+     * increment cancels its fractional carry as well as the integer travel. */
+    const uint32_t reverse=(uint32_t)native_simulation_delta(address,(int32_t)(0u-motion));
+    sub_long(h,address,0u-reverse);
+}
 DynamicsState collide_scene_motion(DynamicsState w,const DynamicsHooks *h) {
     gaddr frame; int32_t difference,signed_sum; uint32_t saved_scan; int component;
     L(primary,DY_PRIMARY,0); B(detail,DY_DETAIL,rd_u8(0xc457bdu)); OR_B(detail,DY_DETAIL,rd_u8(0xc457aeu)); if((uint8_t)w.detail) return w;
@@ -468,12 +485,20 @@ fallback_motion:
     W(rate_z,DY_RATE_Z,rd_u16(0xc459a6u)); EL(rate_z,DY_RATE_Z); w=scene_reference_distance(w,frame,h); if(!w.child_equal) goto ordinary_velocity;
     L(rate_x,DY_RATE_X,8);
 approach:
-    w=damp_scene_velocity(w,w.scene+24,32,0,h); store_values(w,w.scene+24,7,1,h); add_long(h,w.scene,w.primary); add_long(h,w.scene+4,w.detail); add_long(h,w.scene+8,w.x);
+    w=step_scene_velocity(w,w.scene+24,32,0,h); store_values(w,w.scene+24,7,1,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     W(rate_z,DY_RATE_Z,rd_u16(0xc459a8u)); EL(rate_z,DY_RATE_Z); w=scene_reference_distance(w,frame,h); if(w.child_equal) goto hit;
     SB(rate_x,DY_RATE_X,1); if((int8_t)w.rate_x>0) goto approach; goto miss;
 ordinary_velocity:
-    w=damp_scene_velocity(w,w.scene+12,256,1,h); store_values(w,w.scene+12,7,1,h);
-    if(!test_word(h,w.scene+36)) word(h,w.scene+36,1); else { add_long(h,w.scene,w.primary); add_long(h,w.scene+4,w.detail); add_long(h,w.scene+8,w.x); }
+    w=step_scene_velocity(w,w.scene+12,256,1,h); store_values(w,w.scene+12,7,1,h);
+    if(!test_word(h,w.scene+36)) word(h,w.scene+36,1); else {
+        if(native_simulation_time_active() && !(rd_u16(w.scene+38)&0x3000u)) {
+            /* C266AE is v'=v-g; p'=p+v'. Its fractional affine map uses
+             * v_fine - g*(1-rho)/2 for displacement, not Euler's v_fine.
+             * g=256; byte tables/carry give rho*128 without a wide product. */
+            w.detail-=128u-(uint32_t)native_simulation_delta(w.scene+36,128);
+        }
+        add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
+    }
     goto miss;
 map_chain:
     P(root,DY_ROOT,w.root+10); P(record,DY_RECORD,w.record+10);
@@ -491,13 +516,13 @@ collision_candidate:
     SWAP(rate_x,DY_RATE_X); if(!bit(h,frame-1,4)) goto convex_mesh;
     W(rate_x,DY_RATE_X,7);
 component_retry:
-    load_longs(&w,w.scene+24,7,h); add_long(h,w.scene,w.primary); add_long(h,w.scene+4,w.detail); add_long(h,w.scene+8,w.x);
+    load_longs(&w,w.scene+24,7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     B(primary,DY_PRIMARY,rd_u8(frame-2)); EW(primary,DY_PRIMARY); word(h,0xc459b8u,(uint16_t)w.primary);
     saved_scan=w.rate_x; observe(h,DY_SAVE_SCAN,DY_PRIMARY,0,0); L(rate_z,DY_RATE_Z,0); B(primary,DY_PRIMARY,rd_u8(frame-4)); AND_B(primary,DY_PRIMARY,16); component=(uint8_t)w.primary!=0;
     w=consume(h,component?DY_COMPONENT_COLLISION:DY_FACE_COLLISION,w); observe(h,DY_RESTORE_SCAN,DY_PRIMARY,0,0); w.rate_x=saved_scan; w=restored(h,w);
     observe(h,DY_TEST_WORD,DY_PRIMARY,w.rate_z,0); if((uint16_t)w.rate_z) goto component_hit;
     if(decrement(&w.rate_x,DY_RATE_X,h)) goto component_retry;
-    load_longs(&w,w.scene+12,7,h); sub_long(h,w.scene,w.primary); sub_long(h,w.scene+4,w.detail); sub_long(h,w.scene+8,w.x); goto next_descriptor;
+    load_longs(&w,w.scene+12,7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+4,w.detail); subtract_scene_motion(h,w.scene+8,w.x); goto next_descriptor;
 component_hit:
     B(primary,DY_PRIMARY,rd_u8(frame-4)); AND_B(primary,DY_PRIMARY,16); if((uint8_t)w.primary) goto hit;
     P(record,DY_RECORD,rd_u32(0xc1ab74u)); add_word(h,w.record+60,1); W(primary,DY_PRIMARY,rd_u16(0xc459b8u)); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); W(rate_z,DY_RATE_Z,w.primary); SWAP(rate_z,DY_RATE_Z);
@@ -509,7 +534,7 @@ component_hit:
 convex_mesh:
     word(h,frame-28,8); P(geometry,DY_GEOMETRY,w.root); P(table,DY_TABLE,w.record);
 mesh_retry:
-    load_longs(&w,w.scene+24,7,h); add_long(h,w.scene,w.primary); add_long(h,w.scene+4,w.detail); add_long(h,w.scene+8,w.x);
+    load_longs(&w,w.scene+24,7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     P(root,DY_ROOT,w.geometry+14); P(record,DY_RECORD,w.table+14); word(h,frame-30,rd_u16(w.root)); P(root,DY_ROOT,w.root+2);
     load_longs(&w,w.scene,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); AL(primary,DY_PRIMARY,rd_u32(frame-56)); AL(x,DY_X,rd_u32(frame-60));
 plane:

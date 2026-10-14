@@ -16,6 +16,13 @@
 enum { CONTROL_FRAME=0x4500,ACTION_FRAME=0x4600,AIM_FRAME=0x4900,
        DIRECTION_FRAME=0x4940,NORMAL_FRAME=0x4980,COLLISION_FRAME=0x4a00 };
 static uint32_t action_child(void *context,enum RecordActionChild child);
+#ifndef FA18_AMIGA
+static void (*effects_observer)(void *,int);
+static void *effects_context;
+void native_control_effects_observer(void (*observe)(void *,int),void *context) {
+    effects_observer=observe;effects_context=context;
+}
+#endif
 static gaddr collision_frame(void *context) {(void)context;return COLLISION_FRAME;}
 static DynamicsState collision_child(void *context,enum DynamicsChild child,DynamicsState w) {
     (void)context;
@@ -96,6 +103,12 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
     return (MessageWorking){0};
 }
 void native_control_effects(void) {
+#ifndef FA18_AMIGA
+    if(effects_observer) effects_observer(effects_context,0);
+#endif
     const MainControlHooks controls={.consume=control_child};
     advance_main_loop_control_records(CONTROL_FRAME,&controls);
+#ifndef FA18_AMIGA
+    if(effects_observer) effects_observer(effects_context,1);
+#endif
 }

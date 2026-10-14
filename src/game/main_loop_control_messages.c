@@ -1,6 +1,7 @@
 /* Complete original main-loop control records and message-sequence owner.
  * Actual sound, record-update, code-check and glyph children remain distinct. */
 #include "game/main_loop_control_messages.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 #define CONTROL_SELECTED_RECORD 0xc18214u
 #define CONTROL_RECORDS 0xc45c72u
@@ -64,13 +65,14 @@ void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
     gaddr record,flags,request,cooldown,player; uint8_t packed,remaining,mode; uint16_t index,value;
     observe(h,MC_PRIMARY_LONG,0,0); byte(h,frame-3,0); byte(h,frame-1,0); byte(h,frame-2,0);
     consume(h,MC_RESET_FACE_STATE); longword(h,frame-8,CONTROL_REQUEST); longword(h,frame-12,CONTROL_COOLDOWN);
-    cooldown=lookup(h,rd_u32(frame-12)); remaining=primary_byte(h,cooldown); observe(h,MC_PRIMARY_SUB_BYTE,1,0); byte(h,cooldown,(uint8_t)(remaining-1));
+    cooldown=lookup(h,rd_u32(frame-12)); remaining=primary_byte(h,cooldown); observe(h,MC_PRIMARY_SUB_BYTE,1,0);
+    if(native_simulation_source_due()) byte(h,cooldown,(uint8_t)(remaining-1));
     word(h,frame-16,0);
     for(;;) {
         index=primary_word(h,frame-16); observe(h,MC_COMPARE_WORD,index,20); if((int16_t)index>=20) break;
         observe(h,MC_PRIMARY_EXT_LONG,(uint32_t)(int32_t)(int16_t)index,0); observe(h,MC_PRIMARY_SHIFT_LONG,6,0);
         record=lookup(h,(uint32_t)(int32_t)(int16_t)index<<6); record=lookup(h,record+CONTROL_RECORDS); longword(h,CONTROL_SELECTED_RECORD,record);
-        if(!test_byte(h,0xc457bdu) && !test_byte(h,0xc457aeu)) {
+        if(native_simulation_source_due() && !test_byte(h,0xc457bdu) && !test_byte(h,0xc457aeu)) {
             value=primary_word(h,record+40); observe(h,MC_PRIMARY_SUB_WORD,1,0);
             record=lookup(h,rd_u32(CONTROL_SELECTED_RECORD)); word(h,record+40,(uint16_t)(value-1));
         }
@@ -79,6 +81,9 @@ void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
         if(!packed) { value=primary_word(h,0xc458c6u); if(bit(h,value,3)) goto consider_request; }
         if(!test_byte(h,0xc4588bu)) goto update_record;
 consider_request:
+        /* C1518C admits one burst round per source quantum. Motion and
+         * collision still run every fine step; ammunition is not a rate. */
+        if(!native_simulation_source_due()) goto update_record;
         flags=lookup(h,rd_u32(frame-20)); value=primary_word(h,flags); if(bit(h,value,0)) goto update_record;
         if(test_byte(h,frame-3)) goto wait_for_cooldown;
         request=lookup(h,rd_u32(frame-8)); packed=primary_byte(h,request); observe(h,MC_PRIMARY_AND_BYTE,0xf0,0); packed&=0xf0; observe(h,MC_TEST_BYTE,packed,0);
@@ -118,7 +123,7 @@ update_record:
         if(bit(h,value,0)) { index=primary_word(h,frame-16); observe(h,MC_PRIMARY_EXT_LONG,(uint32_t)(int32_t)(int16_t)index,0); consume(h,MC_ADVANCE_RECORD); }
         add_word(h,frame-16,2);
     }
-    if(!test_byte(h,frame-1)) {
+    if(native_simulation_source_due() && !test_byte(h,frame-1)) {
         cooldown=lookup(h,rd_u32(frame-12)); byte(h,cooldown,0); request=lookup(h,rd_u32(frame-8)); packed=primary_byte(h,request);
         observe(h,MC_PRIMARY_AND_BYTE,0x0f,0); observe(h,MC_PRIMARY_OR_BYTE,0x50,0); byte(h,request,(uint8_t)((packed&0x0f)|0x50));
     }

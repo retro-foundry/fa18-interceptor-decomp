@@ -1,0 +1,86 @@
+{
+  "desktop_only": true,
+  "live_second_simulation": false,
+  "demo_guidance": false,
+  "probe_sha256": "142c51b8029caccf1a088b1f6f074c4cc52c13bf01e21b0ccc83f7705a866a0c",
+  "rates": {
+    "50": {
+      "source_replay": {
+        "finished": true,
+        "cases": 3051,
+        "round_cases": 1200,
+        "hits": 0,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "free_position_units": {
+        "cases": 1140,
+        "rms": 0.4631555000893887,
+        "maximum": 0.8806857875083279
+      },
+      "free_velocity_units": {
+        "cases": 1140,
+        "rms": 0.10272678185719997,
+        "maximum": 0.10272678185719997
+      },
+      "lifetime_error_quanta": 0,
+      "firing_intervals": 60,
+      "round_entries": 1200,
+      "startup_transitions": 0,
+      "expiry_transitions": 60
+    },
+    "60": {
+      "source_replay": {
+        "finished": true,
+        "cases": 3051,
+        "round_cases": 1200,
+        "hits": 0,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "free_position_units": {
+        "cases": 1140,
+        "rms": 0.7374340772572427,
+        "maximum": 1.1348361456917684
+      },
+      "free_velocity_units": {
+        "cases": 1140,
+        "rms": 0.7140928725697282,
+        "maximum": 0.7140928725702906
+      },
+      "lifetime_error_quanta": 0,
+      "firing_intervals": 60,
+      "round_entries": 1200,
+      "startup_transitions": 0,
+      "expiry_transitions": 60
+    },
+    "x7": {
+      "source_replay": {
+        "finished": true,
+        "cases": 3051,
+        "round_cases": 1200,
+        "hits": 0,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "free_position_units": {
+        "cases": 1140,
+        "rms": 0.0,
+        "maximum": 0.0
+      },
+      "free_velocity_units": {
+        "cases": 1140,
+        "rms": 0.0,
+        "maximum": 0.0
+      },
+      "lifetime_error_quanta": 0,
+      "firing_intervals": 60,
+      "round_entries": 1200,
+      "startup_transitions": 0,
+      "expiry_transitions": 60
+    }
+  },
+  "passed": true,
+  "capture_scope": "actual unadapted C1518C owner entries; free rounds; no aircraft hit in local scenario",
+  "fresh_original_amiga_execution": false
+}

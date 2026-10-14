@@ -1,6 +1,7 @@
 /* Complete C153FC/C15688/C159AE/C15AD4/C181A0/C15138 original owners.
  * Direction, collision, rendering and sound consumers retain real child calls. */
 #include "flight/record_control_actions.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 #define SELECTED_CONTROL 0xc18214u
 #define CONTROL_VECTOR 0xc45a52u
@@ -70,7 +71,8 @@ void advance_control_record_action(gaddr frame,const RecordActionHooks *h) {
         flags=lookup(h,rd_u32(frame-4)); value=primary_word(h,flags);
         if(bit(h,value,8)) for(i=0;i<3;++i) {
             result=primary_long(h,0xc461c2u+4*i); observe(h,RA_PRIMARY_ASR_LONG,2,0); result=shifted(result,2);
-            x=lookup(h,rd_u32(i==0?frame-10:i==1?frame-14:frame-18)); add_long(h,x,result);
+            x=lookup(h,rd_u32(i==0?frame-10:i==1?frame-14:frame-18));
+            add_long(h,x,(uint32_t)native_simulation_delta(x,(int32_t)result));
         }
     }
 draw_record:
@@ -94,6 +96,7 @@ static uint32_t position_component(gaddr coefficients,int16_t x,int16_t y,int16_
 }
 void initialise_control_record_action(gaddr frame,const RecordActionHooks *h) {
     gaddr flags,record; uint16_t value; uint32_t v,mode; unsigned i;
+    native_simulation_time_reset(rd_u32(SELECTED_CONTROL),64);
     flags=lookup(h,rd_u32(SELECTED_CONTROL)); flags=lookup(h,flags+38); value=primary_word(h,flags); longword(h,frame-10,flags);
     if(bit(h,value,12)) {
         observe(h,RA_PRIMARY_LONG,0,0); word(h,frame-4,0xfff8); record=lookup(h,rd_u32(SELECTED_CONTROL)); word(h,record+40,30); word(h,frame-6,0); word(h,frame-2,0);
