@@ -31,7 +31,7 @@ The actual executable replays each generated input sequence with the same
 complete final 1 MiB game RAM, all 78 saved pilot bytes, physics-step count and
 simulation timestamp. All six sealed sequences have then been replayed again
 with the same results. Their controls and expected hashes are retained in
-[`desktop-missions-60-missile-slew`](../tools/native/fixtures/desktop-missions-60-missile-slew/qualification.json).
+[`desktop-missions-60-gun-timing`](../tools/native/fixtures/desktop-missions-60-gun-timing/qualification.json).
 Every successful executable run reports zero game heap violations, SDL
 allocation failures, queued input and crash resets.
 
@@ -46,7 +46,9 @@ wrap reproduce their established pilot-log hashes. This checks preserved
 unadapted behavior separately from the finer-rate flight routes; it is not an
 independently executed original Amiga whole-flight comparison.
 
-The missile-speed timestep fix is qualified by these fresh routes. The older
+Both the missile-speed and [gun timestep fixes](gun-retiming.md) are qualified
+by these fresh complete routes, with full RAM/save agreement and cold progression.
+The preceding `desktop-missions-60-missile-slew` version is also preserved. The older
 `desktop-missions-60` inputs/hashes remain sealed historical evidence, available
 with `--fixtures tools/native/fixtures/desktop-missions-60`. The diagnostic pilot
 uses earlier carrier descent in mode five and a descending glide target with
@@ -70,7 +72,12 @@ conservation, visits to the original patrol regions, a gun fallback and more
 precise carrier approaches. Those changes are confined to test tools and are
 not linked into the playable executable.
 
-## Additional rate checks
+## Historical additional rate checks
+
+The lower-rate routes below predate the missile-speed and gun timestep fixes.
+They remain historical evidence and do not qualify the current 50 Hz/x7
+ordinary missions. Local projectile comparisons and complete demos have been
+repeated at those rates; full ordinary mission checks in this batch use 60 Hz.
 
 | Mode | 60 Hz | 50 Hz | Exact x7 / 50.409254 Hz |
 | ---: | --- | --- | --- |
@@ -88,7 +95,7 @@ compressed telemetry, input sequences and final RAM remain under
 `build/desktop-full-missions/qualification` and
 `build/desktop-full-missions/qualification-low-rates`.
 
-The lower-rate results do not qualify all missions at 50 Hz or x7. They do not
+These historical lower-rate results do not qualify all missions at 50 Hz or x7. They do not
 yet distinguish inadequate automatic-pilot inputs from timestep errors in the
 failed routes. Those rates retain their existing implementation and require
 further investigation. No failure predicate, weapon rule, damage rule or

@@ -209,7 +209,7 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
         printf("{\"patrol_finishing_shot\":true,\"tick\":%u,\"target\":%u,\"range\":%.3f}\n",
             game->ticks,selected,range);
     }
-    const int gun=weapon==0x10u && ((rd_u8(target+60)&15u)<2 ||
+    const int gun=weapon==0x10u && (pilot->gun_only || (rd_u8(target+60)&15u)<2 ||
         (pilot->mission_check_route && !rd_u8(CONTROL_RECORDS+95))) && local[2]>0 &&
         local[2]<speed*20 && fabs(x)<0.03 && fabs(y)<0.03;
     if(pilot->campaign_flight && pilot->cruise_flight && getenv("FA18_MISSION_TRACE") && game->ticks%100<3)
@@ -225,7 +225,10 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
 static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     if(!pilot->complete_flight || (pilot->mode==5 && !pilot->formation_done) || pilot->objective ||
        rd_u8(PLAYER_PHASE)==0xff || rd_u8(PLAYER_PHASE)==1) return 0;
-    if(pilot->campaign_flight && (!rd_u8(CONTROL_RECORDS+95) || pilot->cruise_flight) &&
+    if(pilot->gun_only && (rd_u8(CONTROL_RECORDS+99)&0xf0u)!=0x10u) {
+        held(pilot,game,&pilot->fire,0);return 1;
+    }
+    if(pilot->campaign_flight && (pilot->gun_only || !rd_u8(CONTROL_RECORDS+95) || pilot->cruise_flight) &&
        (rd_u8(CONTROL_RECORDS+99)&0xf0u)==0x10u)
         return final_patrol_gun(pilot,game);
     if(pilot->final_sequence && !pilot->new_final_flight && rd_u8(SCENE_DISPATCH_AUX)>=3) {
@@ -712,7 +715,7 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
              * existing observed-motion gun aiming input. */
             cruise_gun=weapon==0x10u || !active;
         }
-        const uint8_t wanted=cruise_gun?0x10u:pilot->new_final_flight && !rd_u8(SCENE_DISPATCH_AUX) && (stock&15u)?0x30u:
+        const uint8_t wanted=pilot->gun_only || cruise_gun?0x10u:pilot->new_final_flight && !rd_u8(SCENE_DISPATCH_AUX) && (stock&15u)?0x30u:
             pilot->final_sequence && !pilot->new_final_flight && rd_u8(SCENE_DISPATCH_AUX)>=3?
             ((rd_u8(target+60)&15u)>=2 && (stock&15u)?0x30u:0x10u):
             (stock&0xf0u)?0x20u:(stock&15u)?0x30u:0x10u;

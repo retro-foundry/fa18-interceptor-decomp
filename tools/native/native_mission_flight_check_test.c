@@ -78,7 +78,7 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
     }
     if(p->rescue_drop_tick && g->ticks==p->rescue_drop_tick+12) mission_pilot_event(p,g,102,0);
     if(p->rescue_drop_tick && g->ticks==p->rescue_drop_tick+14) mission_pilot_event(p,g,304,0);
-    if((p->mode==4 || p->mode==5 || p->mode==7 || p->mode==8) && p->started) for(unsigned i=0;i<2;++i) {
+    if((p->mode==4 || p->mode==5 || p->mode==7 || p->mode==8) && p->started) for(unsigned i=0;i<(p->gun_only?3u:2u);++i) {
         if(g->ticks==p->started+700+20*i) mission_pilot_event(p,g,13,1);
         if(g->ticks==p->started+702+20*i) mission_pilot_event(p,g,13,0);
     }
@@ -86,7 +86,7 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
 }
 
 int main(int argc,char **argv) {
-    if(argc!=7) {fputs("mission_flight_check ADF SAVES RATE(legacy|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX\n",stderr);return 2;}
+    if(argc!=7 && (argc!=8 || strcmp(argv[7],"gun"))) {fputs("mission_flight_check ADF SAVES RATE(legacy|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun]\n",stderr);return 2;}
     char *end,error[256],path[4096];
     const int legacy=!strcmp(argv[3],"legacy"),x7=!strcmp(argv[3],"x7");
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
@@ -96,7 +96,7 @@ int main(int argc,char **argv) {
     unsigned numerator=x7?NATIVE_SIMULATION_X7_HZ_NUMERATOR:rate?rate:50;
     unsigned denominator=x7?NATIVE_SIMULATION_X7_HZ_DENOMINATOR:1;
     NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *presentation=calloc(1,sizeof *presentation);
-    MissionPilot p={0};Evidence e={0};int opened=0,result=1;
+    MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=argc==8;
     if(!g || !presentation || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
     p.keys=fopen(path,"wb");if(!p.keys) goto done;fputs("E9K_INPUT_V1\n",p.keys);
     if(snprintf(path,sizeof path,"%s.jsonl",argv[6])>=(int)sizeof path) goto done;

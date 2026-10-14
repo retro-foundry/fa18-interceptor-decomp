@@ -16,7 +16,7 @@ from region_pilot_fixture import load_region_pilot
 from tour_pilot_fixture import load_tour_pilot
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-missile-slew'
+FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-gun-timing'
 
 
 def sha(data):
@@ -26,11 +26,18 @@ def sha(data):
 def seal(path, fixtures):
     report = json.loads(path.read_text())
     cases = [case for case in report['cases'] if case['rate'] == '60']
-    assert len(cases) == 6 and {case['mode'] for case in cases} == set(range(3, 9))
+    gun_only = report.get('gun_only', False)
+    if gun_only:
+        assert len(cases) == 1 and cases[0]['mode'] == 4 and cases[0]['gun_combat']['passed']
+        assert cases[0]['gun_combat']['hit_increments'][0] >= 3 and cases[0]['gun_combat']['hit_increments'][1:] == [0, 0]
+    else:
+        assert len(cases) == 6 and {case['mode'] for case in cases} == set(range(3, 9))
     assert all(case['passed'] and case['actual']['ram_equal'] for case in cases)
     work = path.resolve().parent
     manifest = dict(schema=1, simulation_hz=60, demo_guidance=False, flight_state_seeded=False,
                     adf_sha256=report['adf_sha256'], runner_sha256=report['runner_sha256'], cases=[])
+    if gun_only:
+        manifest.update(gun_only=True, gun_combat=cases[0]['gun_combat'])
     fixtures.mkdir(exist_ok=True)
 
     def write_once(target, data):
@@ -66,7 +73,7 @@ def main():
     args = parser.parse_args()
     if args.seal_from:
         seal(args.seal_from, args.fixtures)
-        print('Sealed six qualified desktop mission inputs')
+        print('Sealed qualified desktop mission inputs')
         return 0
     manifest = json.loads((args.fixtures / 'qualification.json').read_text())
     adf = ROOT / 'local/media/fa18.adf'

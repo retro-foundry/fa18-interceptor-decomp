@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "simulation_hz": 60,
+  "demo_guidance": false,
+  "flight_state_seeded": false,
+  "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+  "runner_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+  "cases": [
+    {
+      "mode": 4,
+      "initial_config_hex": "0001000000030300000000b40000000000000000000100000000000000004e4557000000000000000000000000000000000000000000000100010000000000000000000000000000000000000000",
+      "initial_config_sha256": "7bc9e00e8691143313b0c9f3a1739a05799f9b7e49c5c5683bafbf7f0d5e77b4",
+      "input": "mission-4.e9k.gz",
+      "input_sha256": "19d0fbe8ea9c8b7954ddfd30749d1c2606342108d630c2f86ba3fcbb7bd8ce2e",
+      "frames": 49403,
+      "physics_steps": 45784,
+      "simulation_us": 988066666,
+      "saved_config_hex": "0001000000040400000001d70000000000000000000101000000000000004e45570000000000000000000000000000000000000000000002000200de000600000000000000000000000600000000",
+      "saved_config_sha256": "a047b4fdeecd3c136bd92a37eaa9b61a30ee0b6c11289da7ea556257263e0c89",
+      "final_ram_sha256": "274d6f1f34e3926833da2142ed1ce4c3e53148e9c74c96a7a2b0547ae3a5b43d",
+      "next_mode": 5
+    }
+  ],
+  "gun_only": true,
+  "gun_combat": {
+    "passed": true,
+    "hit_increments": [
+      6,
+      0,
+      0
+    ],
+    "ammunition_consumed": 189
+  }
+}

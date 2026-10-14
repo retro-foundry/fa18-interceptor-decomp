@@ -4,7 +4,7 @@
   "default_simulation_hz": 60,
   "interpolation_enabled": true,
   "ordinary_mission_demo_guidance": false,
-  "runner_sha256": "a46ca908027515efe4416b4f0fefd970420662f8f17872c4726324c89081c8d6",
+  "runner_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
   "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
   "default_missions_complete": true,
   "cases": [
@@ -19,7 +19,7 @@
       "simulation_us": 799866666,
       "saved_config_hex": "0001000000030300000000e00000000000000000000100000000000000004e4557000000000000000000000000000000000000000000000100010000000000000000000000000000000000000000",
       "saved_config_sha256": "67c10fded87134e04363175304e00cc8788b3cab9c8ade5809c6cb196ac2e20c",
-      "final_ram_sha256": "c96d67791a6822f5838980384086c680654abcac0d609f45703da4befd42e3c3",
+      "final_ram_sha256": "db94c5d2dc4b7d02e60f5d3f1a42e09feb9875ff94397bba7483bffe5b78d69d",
       "next_mode": 4
     },
     {
@@ -33,7 +33,7 @@
       "simulation_us": 966683333,
       "saved_config_hex": "0001000000040400000001d70000000000000000000101000000000000004e4557000000000000000000000000000000000000000000000200020018000000000000000100010000000300000000",
       "saved_config_sha256": "56a3c35e2808961c5c4bb4f6ef1e722fafa4443e903e7eacdae133dbc8b2b3c5",
-      "final_ram_sha256": "cc8c03852cff1d93a6faee1944cb62ddff2117eced58d7bc282551e08edc33b8",
+      "final_ram_sha256": "9a3f3df34cf99c292dea778df13668b4c75b222afa5243d3be6ef4029d0bf49b",
       "next_mode": 5
     },
     {
@@ -47,7 +47,7 @@
       "simulation_us": 1147166666,
       "saved_config_hex": "0001000000050500000002500000000000000000000101010000000000004e455700000000000000000000000000000000000000000000030003000f000000020002000400010000000300000000",
       "saved_config_sha256": "63e92d5c770c29264355946eea6f111f5e5bdb895f15517dd0cdb10c94f02c20",
-      "final_ram_sha256": "08b5f44f5aa8f05b165c1870006ad19cce36ad458e5f88507781527a151ed888",
+      "final_ram_sha256": "3e2e2fd18ce9d4e5afb0a844fc7c995b6dc49b8c2bca64e9ae065add3fc6347e",
       "next_mode": 6
     },
     {
@@ -61,7 +61,7 @@
       "simulation_us": 868383333,
       "saved_config_hex": "00010000000606000000026c0000000000000000000101010100000000004e455700000000000000000000000000000000000000000000040004000c000000000000000400030000000600000000",
       "saved_config_sha256": "d8e1e1e730d0c281f1fd4ede18b453434d8a8af9a1e779ebf7999e1b89a25152",
-      "final_ram_sha256": "07c93b79b008f4056da41da6298d68f803d3b16238178ce313735ec775dc72dd",
+      "final_ram_sha256": "197e4d348cd7352eddda8017a27382f76569ba3d1e2d8852eb806a402d87609c",
       "next_mode": 7
     },
     {
@@ -75,7 +75,7 @@
       "simulation_us": 816566666,
       "saved_config_hex": "0001000000070700000002f10000000000000000000101010101000000004e4557000000000000000000000000000000000000000000000500050000000000000000000500040000000400000000",
       "saved_config_sha256": "5cbef4de3823f2c162c104e1c11b893a97f2e26e3415f9ef09ee27b921dd2b9d",
-      "final_ram_sha256": "67e48114d5241dce30eecea2a4f3cf7af33506a5f6129c017b4bda983daf65a7",
+      "final_ram_sha256": "4de3f98587d65f5cc0eaeffdb565c0aab57e54b32f005036507cf83b6c9f323e",
       "next_mode": 8
     },
     {
@@ -89,7 +89,7 @@
       "simulation_us": 1521383333,
       "saved_config_hex": "0001000000080800000005170000000000000000000101010101010000004e4557000000000000000000000000000000000000000000000600060021000000030003000700050000000900000000",
       "saved_config_sha256": "2a379e03430bc77c8c4a5f74f73329977fb44a8315b061ed19282f5ac4ff38f7",
-      "final_ram_sha256": "43784ff3812b9bbd6b5cb0cb552c9709fa83614e6cd60713f52de8eaf977ff7e",
+      "final_ram_sha256": "6ba5ee153e5a80b7fc2d17567f7e40c8fc5881b76dc7fc01ce9003d6aa3356f3",
       "next_mode": 3
     }
   ],
@@ -1880,6 +1880,16 @@
     ]
   },
   "scope": "Six individual complete 60 Hz desktop mission routes, earned availability, normal keys, full final RAM and saves, cold progression, original recorded native tour, and one 16:9/144 Hz full flight. Lower-rate failures retained and unqualified; no Amiga or browser runtime checked.",
-  "fixtures": "tools/native/fixtures/desktop-missions-60-missile-slew",
-  "reference_runner_sha256": "ae49e5dc322f970fff0a60f26399be9a70cfc98275a2bd31c71a465a8defb7a8"
+  "fixtures": "tools/native/fixtures/desktop-missions-60-gun-timing",
+  "reference_runner_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+  "missile_and_gun_retiming_requalification": {
+    "rates": [
+      "60"
+    ],
+    "all_six_completed": true,
+    "full_final_ram_equal": true,
+    "cold_progression_completed": true,
+    "demo_guidance": false,
+    "input_state_seeded": false
+  }
 }

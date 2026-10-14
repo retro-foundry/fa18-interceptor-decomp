@@ -67,6 +67,7 @@ def main():
     parser.add_argument('--modes', nargs='+', type=int, choices=range(3, 9), default=list(range(3, 9)))
     parser.add_argument('--seconds', type=int, default=1200)
     parser.add_argument('--verify-playable', action='store_true', help='Replay successful fixed-rate flights in the actual desktop executable; require full final RAM and save equality')
+    parser.add_argument('--gun-only', action='store_true', help='Select the cannon through ordinary keys in the diagnostic combat pilot')
     args = parser.parse_args()
     out = args.out.resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -74,7 +75,7 @@ def main():
     env.update(SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy')
     adf = ROOT / 'local/media/fa18.adf'
     report = dict(schema=1, desktop_only=True, demo_guidance=False, flight_state_seeded=False,
-                  test_sha256=sha(args.test), runner_sha256=sha(args.runner), adf_sha256=sha(adf), cases=[])
+                  test_sha256=sha(args.test), runner_sha256=sha(args.runner), adf_sha256=sha(adf), gun_only=args.gun_only, cases=[])
     # Obtain an actual qualified log through the existing sealed normal inputs.
     # This prepares availability only, and is not fine-rate qualification proof.
     qualified = out / 'qualified-pilot'
@@ -110,16 +111,22 @@ def main():
             (save / 'config').write_bytes(configs[mode])
             prefix = case / 'flight'
             command = [str(args.test.resolve()), str(adf), str(save), rate, str(mode), str(args.seconds), str(prefix)]
+            if args.gun_only:
+                command.append('gun')
             run = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True, timeout=240)
             (case / 'run.log').write_text(run.stdout + run.stderr)
             trace = prefix.with_suffix('.jsonl')
             endings = []
+            gun_hits, gun_ammo = [], []
             if trace.exists():
                 with trace.open() as source:
                     for line in source:
                         row = json.loads(line)
                         if row.get('finished') or 'cold_reload' in row:
                             endings.append(row)
+                        if 'hits' in row:
+                            gun_hits.append(row['hits'])
+                            gun_ammo.append(row['gun'])
                 compress(trace)
             case_result = dict(rate=rate, mode=mode, directory=str(case.relative_to(out)), returncode=run.returncode, initial_config_sha256=hashlib.sha256(configs[mode]).hexdigest(),
                                saved_config_sha256=sha(save / 'config'), input_sha256=sha(prefix.with_suffix('.e9k')), endings=endings, log=run.stdout.strip())
@@ -131,6 +138,14 @@ def main():
                 case_result['final_ram_sha256'] = sha(final)
                 compress(final)
             case_result['passed'] = run.returncode == 0 and case_result.get('actual', {'passed': True})['passed']
+            if args.gun_only:
+                gun_used = bool(gun_hits and max(h[0] for h in gun_hits) - gun_hits[0][0] >= 3 and
+                    max(h[1] for h in gun_hits) == gun_hits[0][1] and max(h[2] for h in gun_hits) == gun_hits[0][2] and
+                    min(gun_ammo) < gun_ammo[0])
+                case_result['gun_combat'] = dict(passed=gun_used,
+                    hit_increments=[max(h[i] for h in gun_hits)-gun_hits[0][i] for i in range(3)] if gun_hits else [],
+                    ammunition_consumed=gun_ammo[0]-min(gun_ammo) if gun_ammo else None)
+                case_result['passed'] &= gun_used
             report['cases'].append(case_result)
             report['all_completed'] = all(c['passed'] for c in report['cases'])
             (out / 'qualification.json').write_text(json.dumps(report, indent=2) + '\n')

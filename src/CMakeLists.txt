@@ -284,6 +284,11 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_gun_timing PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_gun_timing COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/check_gun_timing.py --probe $<TARGET_FILE:fa18_native_gun_timing>)
+    add_test(NAME fa18_native_gun_escort COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_desktop_mission_regression.py
+        --runner $<TARGET_FILE:fa18_native>
+        --fixtures ${PROJECT_SOURCE_DIR}/tools/native/fixtures/desktop-gun-escort-60
+        --out ${PROJECT_SOURCE_DIR}/build/desktop-gun-escort-regression)
     foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session mission_flight_check recorded_patrol_input pcm_buffer
                       music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation)

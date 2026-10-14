@@ -5,6 +5,7 @@
 #include <stdio.h>
 
 typedef struct {
+    unsigned gun_only;
     double home[3], forward[3], previous_x, previous_y;
     double feedback_scale;
     unsigned feedback_tick;

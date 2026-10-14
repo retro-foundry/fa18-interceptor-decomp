@@ -47,3 +47,32 @@ claim. [gun-retiming.json](gun-retiming.json) retains the measurements.
 cmake --build build/native-cmake --config Release --target fa18_native_gun_timing --parallel 8
 ctest --test-dir build/native-cmake -C Release -R '^fa18_native_gun_timing$' --output-on-failure
 ```
+
+## Live cannon damage and complete escort
+
+A separate read-only diagnostic pilot selects the cannon through ordinary
+weapon keys and forbids missile fire. At 60 Hz, the escort earns six gun hits,
+spends 189 ammunition units and earns zero infrared/radar missile hits. Enemy
+record eight advances damage 0 -> 1 -> 2; its destruction flag first appears
+on the third hit. Further in-flight rounds can still strike the wreck through
+the unchanged collision code. No hit, damage, lifetime or objective is seeded.
+
+The route completes takeoff, combat, carrier arrest, saved result and menu
+return. The actual desktop executable matches the diagnostic's complete final
+RAM and saved pilot log, then cold-loads mode five. Its normal-key sequence is
+sealed in [desktop-gun-escort-60](../tools/native/fixtures/desktop-gun-escort-60/qualification.json).
+`fa18_native_gun_escort` replays it and checks the complete RAM/save/clock
+hashes. All six ordinary missile-based routes also complete after the gun fix;
+they are not used as a substitute for this cannon damage check.
+
+```powershell
+ctest --test-dir build/native-cmake -C Release -R '^fa18_native_gun_escort$' --output-on-failure
+# Generate a new ordinary-key cannon-only diagnostic route:
+python tools/native/check_full_missions.py --runner build/native/fa18_native.exe --out build/gun-escort-new --rates 60 --modes 4 --seconds 1800 --gun-only --verify-playable
+```
+
+The first attempted cannon route still allowed the diagnostic pilot's automatic
+weapon choice to switch back to radar missiles. That run is retained as a
+failed cannon qualification. The current check requires at least three gun
+hits, consumed ammunition and zero missile-hit increments as well as a complete
+mission. No gameplay rule was changed to make the test pass.

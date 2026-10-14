@@ -82,5 +82,30 @@
   },
   "passed": true,
   "capture_scope": "actual unadapted C1518C owner entries; free rounds; no aircraft hit in local scenario",
-  "fresh_original_amiga_execution": false
+  "fresh_original_amiga_execution": false,
+  "live_60hz_cannon_escort": {
+    "passed": true,
+    "gun_combat": {
+      "passed": true,
+      "hit_increments": [
+        6,
+        0,
+        0
+      ],
+      "ammunition_consumed": 189
+    },
+    "final_ram_equal": true,
+    "saved_equal": true,
+    "cold_progression_passed": true,
+    "runner_sha256": "65b57d9a69a2affdb8c041a858a8bfbb841bfb8d0cc9e9e658aa2b58b0cd6ebf",
+    "input_sha256": "19d0fbe8ea9c8b7954ddfd30749d1c2606342108d630c2f86ba3fcbb7bd8ce2e",
+    "final_ram_sha256": "274d6f1f34e3926833da2142ed1ce4c3e53148e9c74c96a7a2b0547ae3a5b43d",
+    "fixtures": "tools/native/fixtures/desktop-gun-escort-60",
+    "damage_progression": [
+      0,
+      1,
+      2
+    ],
+    "third_hit_destruction": true
+  }
 }
