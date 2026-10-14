@@ -172,7 +172,10 @@ static void load_record_velocity(gaddr record, uint32_t d[8],
             update_matrix_side_record();
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_AFTER, d);
         }
-        for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], rd_u16(record + 0x56 + (gaddr)(2 * i)));
+        for(i=0;i<3;i++) {
+            const gaddr at=record+0x56+2*i;
+            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(at,rd_u16(at)):rd_u16(at));
+        }
         return;
     }
 

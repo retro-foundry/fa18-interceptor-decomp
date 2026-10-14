@@ -95,6 +95,24 @@ uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint1
 uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target) {
     return old+(uint32_t)native_simulation_delta(address,(int32_t)(target-old));
 }
+uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16_t target,unsigned shift) {
+    if(!active) return target;if(shift<1 || shift>2) abort();
+    NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);
+    const uint16_t *c=control_response_q16[active->rate==60][shift-1];
+#ifndef FA18_AMIGA
+    if(active->numerator==1 && active->denominator==7) c=control_response_x7_q16[shift-1];
+#endif
+    f->response_state=(uint16_t)(old+rotation_scaled(error,c[0],&f->rotation_remainder));
+    f->response_motion=(uint16_t)(old+rotation_scaled(error,c[1],&f->rotation_motion_remainder));
+    f->response_step=active->steps;return f->response_state;
+}
+uint16_t native_simulation_control_motion(uint32_t address,uint16_t state) {
+    if(!active) return state;NativeSimulationField *f=field(address);
+    return f->response_step==active->steps && f->response_state==state?f->response_motion:state;
+}
+void native_simulation_response_clear(uint32_t address) {
+    if(active) {NativeSimulationField *f=field(address);f->response_step=0;f->rotation_remainder=f->rotation_motion_remainder=0;}
+}
 uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target) {
     if(!active) return target;
     if(old>=28800 || target>=28800) abort();
@@ -109,6 +127,6 @@ void native_simulation_time_reset(uint32_t address,uint32_t bytes) {
     if(!active) return;
     for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i) {
         NativeSimulationField *f=&active->fields[i];
-        if(f->address>=address && f->address-address<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=0;}
+        if(f->address>=address && f->address-address<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=f->response_step=0;}
     }
 }

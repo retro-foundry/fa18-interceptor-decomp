@@ -113,6 +113,32 @@ static void source_x7(void) {
     rotation_response(7,4000);rotation_response(7,-4000);
 }
 #endif
+static void control_response(unsigned hz,unsigned shift,int16_t initial) {
+    NativeSimulationTime time;
+#ifndef FA18_AMIGA
+    if(hz==7) native_simulation_time_init_source_x7(&time);
+    else
+#endif
+        native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);
+    const double rho=(double)time.numerator/time.denominator,q=1.0-1.0/(1u<<shift);
+    int16_t state=initial;int32_t total=0;unsigned steps=0;
+    while(steps*rho<1) {
+        const int16_t target=(int16_t)(state-(state>>shift));
+        native_simulation_time_step(&time);
+        state=(int16_t)native_simulation_control_response(1,(uint16_t)state,(uint16_t)target,shift);
+        const int16_t motion=(int16_t)native_simulation_control_motion(1,(uint16_t)state);
+        total+=native_simulation_delta(2,motion);++steps;
+        const double remaining=pow(q,steps*rho);
+        assert(fabs(state-initial*remaining)<3);
+        assert(fabs(total-initial*q*(1-remaining)/(1-q))<3);
+    }
+    native_simulation_response_clear(1);
+    assert(native_simulation_control_motion(1,(uint16_t)state)==(uint16_t)state);
+    native_simulation_time_bind(NULL);
+    assert(native_simulation_control_response(1,123,456,shift)==456);
+    assert(native_simulation_control_motion(1,123)==123);
+}
 int main(void) {
     exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
@@ -123,6 +149,13 @@ int main(void) {
 #ifndef FA18_AMIGA
     source_x7();
 #endif
+    for(unsigned shift=1;shift<=2;++shift) for(int sign=-1;sign<=1;sign+=2) {
+        control_response(50,shift,(int16_t)(sign*4000));
+        control_response(60,shift,(int16_t)(sign*4000));
+#ifndef FA18_AMIGA
+        control_response(7,shift,(int16_t)(sign*4000));
+#endif
+    }
     puts("Actual 50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
     return 0;
 }

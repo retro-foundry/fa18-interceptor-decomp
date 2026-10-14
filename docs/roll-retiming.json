@@ -1,0 +1,87 @@
+{
+  "scope": "desktop; variable-rate source response and joint motion; no second runtime model",
+  "reference_commit": "b6dfcdc",
+  "rates": {
+    "50": {
+      "rate": 50,
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "live_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd"
+      },
+      "local_rms": {
+        "player": {
+          "altitude_ft": 0.8826115901102153,
+          "pitch_deg": 0.08303332932299279,
+          "yaw_deg": 0.08856752099162128,
+          "roll_deg": 0.08028858380170736
+        },
+        "missile": {
+          "altitude_ft": 4.962309921212599,
+          "pitch_deg": 1.1667099966846717,
+          "yaw_deg": 0.7010813328053688,
+          "roll_deg": 2.9200160936369968
+        },
+        "enemy": {
+          "altitude_ft": 1.0288059143467758,
+          "pitch_deg": 0.10632072483371852,
+          "yaw_deg": 0.031885039027119054,
+          "roll_deg": 0.026243667539262897
+        }
+      },
+      "probe_sha256": "51ee38ddbf3e184d9294d53508d0a29e7f0181690ee8be33e2c7f80f8796a380"
+    },
+    "60": {
+      "rate": 60,
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "live_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "99446957dbf656f70a1293883fba000c9ceeec99b257a77d95e1c22ba66395fd"
+      },
+      "local_rms": {
+        "player": {
+          "altitude_ft": 0.9964679665919717,
+          "pitch_deg": 0.08477182419510246,
+          "yaw_deg": 0.08895923876078994,
+          "roll_deg": 0.08053284276068104
+        },
+        "missile": {
+          "altitude_ft": 5.589464387541067,
+          "pitch_deg": 1.2575639325135235,
+          "yaw_deg": 0.7322065667505352,
+          "roll_deg": 2.984051024409621
+        },
+        "enemy": {
+          "altitude_ft": 1.1608210289912115,
+          "pitch_deg": 0.10851965129369592,
+          "yaw_deg": 0.028573224512902656,
+          "roll_deg": 0.026267177526098043
+        }
+      },
+      "probe_sha256": "a874f36dbe001ad1f105fcc15dac2f9a2f927877c8b7dfe9dd8097c157b678ba"
+    }
+  },
+  "added_accumulator_bytes": 8192,
+  "added_hardware_coefficients_bytes": 16,
+  "new_runtime_divisions": 0,
+  "new_runtime_wide_arithmetic": false,
+  "checks": [
+    "signed timestep and travel",
+    "analytical response/motion at 50/60/x7",
+    "90-second actual control/takeoff/climb/turn fixture",
+    "real damaged-aircraft slew/end clamps",
+    "2087 original whole-RAM replays at both rates"
+  ]
+}

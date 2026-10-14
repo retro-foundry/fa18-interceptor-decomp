@@ -12,7 +12,8 @@ typedef struct {
     int32_t remainder;
     int32_t applied;
     int32_t rotation_remainder,rotation_motion_remainder;
-    unsigned step;
+    unsigned step,response_step;
+    uint16_t response_state,response_motion;
 } NativeSimulationField;
 typedef struct {
     unsigned rate,steps,source_steps;
@@ -43,6 +44,11 @@ uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target);
 /* C2D4B2 retains a quarter of the response and applies the new response to
  * rotation. Return its fine state and the jointly retimed rotation input. */
 uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint16_t source_target,uint16_t *motion);
+/* C13A's roll filter and its following angular displacement form one map.
+ * shift=1/2 describes source retention 1/2 or 3/4 respectively. */
+uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16_t source_target,unsigned shift);
+uint16_t native_simulation_control_motion(uint32_t address,uint16_t state);
+void native_simulation_response_clear(uint32_t address);
 uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target);
 uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target);
 void native_simulation_time_reset(uint32_t address,uint32_t bytes);
