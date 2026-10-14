@@ -76,7 +76,8 @@ def main():
             def console(message):
                 if message.type == 'error':
                     errors.append(message.text)
-                elif message.type == 'log' and message.text.startswith('{"frame_owner_exit"'):
+                elif (message.type == 'log' and message.text.startswith('{')
+                      and '"frame_owner_exit":' in message.text):
                     stats.append(json.loads(message.text))
 
             page.on('console', console)
