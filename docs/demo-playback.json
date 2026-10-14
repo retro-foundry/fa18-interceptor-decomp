@@ -123,16 +123,16 @@
       "missile_motion": {
         "endpoint_cases": 36,
         "position_peak_metres": 13.893867604087369,
-        "position_rms_metres": 7.399958376263497,
+        "position_rms_metres": 7.402434676413232,
         "angle_peak_degrees": [
           0.6,
-          0.4375,
+          0.3375,
           1.05
         ],
-        "correction_step_peak_metres": 1.940378036078882,
-        "correction_change_peak_metres": 1.6806649536104916,
+        "correction_step_peak_metres": 0.664062021242934,
+        "correction_change_peak_metres": 0.4259423496297708,
         "turning_change_peak_degrees": 2.5,
-        "turning_change_rms_degrees": 0.2821799001200228,
+        "turning_change_rms_degrees": 0.2795007329547138,
         "rendered_midpoint_cases": 250,
         "rendered_midpoint_failures": [],
         "presentation_cuts": [
@@ -146,12 +146,13 @@
         "passed": true,
         "actor_cases": [
           14172,
-          248,
+          254,
           5101
         ],
+        "missile_launch_pose_cases": 6,
         "rendered_actor_midpoints": [
           14027,
-          243,
+          249,
           5059
         ],
         "maximum_error_fixed_units": [
@@ -180,16 +181,16 @@
             0
           ]
         ],
-        "published_pose_cases": 19521,
+        "published_pose_cases": 19527,
         "failures": [],
         "scope": "all three actors at the current fine time, independent original-tick interpolation"
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 19521,
-        "actor_frames": 19521,
-        "skipped": 23055,
-        "state_bytes": 136,
+        "checkpoints": 19527,
+        "actor_frames": 19527,
+        "skipped": 23049,
+        "state_bytes": 144,
         "maximum_error": [
           [
             722,
@@ -200,10 +201,10 @@
             74
           ],
           [
-            1228,
-            516,
-            826,
-            60,
+            428,
+            209,
+            117,
+            75,
             65,
             136
           ],
@@ -222,12 +223,12 @@
         "matched": 14642,
         "differences": [],
         "trace_bytes": 97933781,
-        "executable_sha256": "7a2c6b3266b89392fa415b8717ac3031de1190a95af7fa3f1d2ade497cf91fb0",
+        "executable_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
         "simulation_hz": 50,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "5b6c8e91ee6a5fc967312d10ffbcad1e416ca4b1d322ae5c1154e23daab52ae4"
+      "trace_sha256": "4087cc5c3f540dfc425cad98be6723f40eaa55aaef716ef6f320cac6c3a1f175"
     },
     "60": {
       "passed": true,
@@ -350,16 +351,16 @@
       "missile_motion": {
         "endpoint_cases": 36,
         "position_peak_metres": 8.321600274478723,
-        "position_rms_metres": 4.862858512016789,
+        "position_rms_metres": 4.854031274252721,
         "angle_peak_degrees": [
           0.3875,
-          0.475,
+          0.2375,
           1.0
         ],
-        "correction_step_peak_metres": 2.2043902196269523,
-        "correction_change_peak_metres": 1.9612480866344448,
+        "correction_step_peak_metres": 0.6016504656793451,
+        "correction_change_peak_metres": 0.5952194751537411,
         "turning_change_peak_degrees": 2.0625,
-        "turning_change_rms_degrees": 0.21884631338356822,
+        "turning_change_rms_degrees": 0.21543064276491694,
         "rendered_midpoint_cases": 302,
         "rendered_midpoint_failures": [],
         "presentation_cuts": [
@@ -373,12 +374,13 @@
         "passed": true,
         "actor_cases": [
           17005,
-          298,
+          306,
           6121
         ],
+        "missile_launch_pose_cases": 8,
         "rendered_actor_midpoints": [
           16854,
-          293,
+          301,
           6075
         ],
         "maximum_error_fixed_units": [
@@ -407,16 +409,16 @@
             1
           ]
         ],
-        "published_pose_cases": 23424,
+        "published_pose_cases": 23432,
         "failures": [],
         "scope": "all three actors at the current fine time, independent original-tick interpolation"
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 23424,
-        "actor_frames": 23424,
-        "skipped": 27666,
-        "state_bytes": 136,
+        "checkpoints": 23432,
+        "actor_frames": 23432,
+        "skipped": 27658,
+        "state_bytes": 144,
         "maximum_error": [
           [
             619,
@@ -427,11 +429,11 @@
             63
           ],
           [
-            1065,
-            473,
-            973,
-            54,
-            64,
+            389,
+            184,
+            115,
+            71,
+            63,
             117
           ],
           [
@@ -449,12 +451,12 @@
         "matched": 17496,
         "differences": [],
         "trace_bytes": 116504211,
-        "executable_sha256": "7a2c6b3266b89392fa415b8717ac3031de1190a95af7fa3f1d2ade497cf91fb0",
+        "executable_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
         "simulation_hz": 60,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "9e26927e9ec6c9b4c6bfe770a650cd0bde705b3d5d3b04430a80bbb9c73f72d6"
+      "trace_sha256": "48991da46cb768a09f2c853b1afac7c6ff3e7e112674c513626fb13ccc47f5a2"
     },
     "x7": {
       "passed": true,
@@ -577,16 +579,16 @@
       "missile_motion": {
         "endpoint_cases": 36,
         "position_peak_metres": 14.338977063483174,
-        "position_rms_metres": 12.454782262448196,
+        "position_rms_metres": 12.463241239279627,
         "angle_peak_degrees": [
           0.65,
           0.85,
           1.7125
         ],
-        "correction_step_peak_metres": 2.0001331709394528,
-        "correction_change_peak_metres": 1.7471192161528188,
+        "correction_step_peak_metres": 0.7290482080791154,
+        "correction_change_peak_metres": 0.7246462649913024,
         "turning_change_peak_degrees": 2.5625,
-        "turning_change_rms_degrees": 0.3359723961583632,
+        "turning_change_rms_degrees": 0.3333578422362254,
         "rendered_midpoint_cases": 254,
         "rendered_midpoint_failures": [],
         "presentation_cuts": [
@@ -599,12 +601,13 @@
         "passed": true,
         "actor_cases": [
           14288,
-          251,
+          257,
           5144
         ],
+        "missile_launch_pose_cases": 6,
         "rendered_actor_midpoints": [
           14145,
-          247,
+          253,
           5104
         ],
         "maximum_error_fixed_units": [
@@ -633,16 +636,16 @@
             1
           ]
         ],
-        "published_pose_cases": 19683,
+        "published_pose_cases": 19689,
         "failures": [],
         "scope": "all three actors at the current fine time, independent original-tick interpolation"
       },
       "corrections": {
         "demo_corrections": true,
-        "checkpoints": 19683,
-        "actor_frames": 19683,
-        "skipped": 23241,
-        "state_bytes": 136,
+        "checkpoints": 19689,
+        "actor_frames": 19689,
+        "skipped": 23235,
+        "state_bytes": 144,
         "maximum_error": [
           [
             723,
@@ -653,12 +656,12 @@
             74
           ],
           [
-            1225,
-            528,
-            864,
-            80,
+            471,
+            222,
+            139,
+            83,
             64,
-            139
+            138
           ],
           [
             1507,
@@ -675,77 +678,114 @@
         "matched": 14759,
         "differences": [],
         "trace_bytes": 98703505,
-        "executable_sha256": "7a2c6b3266b89392fa415b8717ac3031de1190a95af7fa3f1d2ade497cf91fb0",
+        "executable_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
         "simulation_hz": 50.409254398755714,
         "interpolation_enabled": true,
         "passed": true
       },
-      "trace_sha256": "fd19bf41d0906f8f1edaabd1b3aa914528f326c8e1241bab80e8cba5b69c12c2"
+      "trace_sha256": "3cf63579edcb8902993182550acd356cfd984e4857ff3aab68df269f8b16f89f"
     }
   },
   "passed": true,
-  "missile_turning_before": {
+  "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+  "normal_mission_regressions": {
     "50": {
-      "turning_change_peak_degrees": 3.2125,
-      "turning_change_rms_degrees": 0.7350274668229255
+      "path": "build/missile-physics/sealed-replay50/qualification.json",
+      "passed": true,
+      "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+      "cases": [
+        {
+          "mode": 3,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 4
+        },
+        {
+          "mode": 4,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 5
+        },
+        {
+          "mode": 5,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 6
+        },
+        {
+          "mode": 6,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 7
+        },
+        {
+          "mode": 7,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 8
+        },
+        {
+          "mode": 8,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 3
+        }
+      ]
     },
     "60": {
-      "turning_change_peak_degrees": 3.0,
-      "turning_change_rms_degrees": 0.6469455715956797
-    },
-    "x7": {
-      "turning_change_peak_degrees": 2.625,
-      "turning_change_rms_degrees": 0.6556475993319917
+      "path": "build/missile-physics/sealed-replay60/qualification.json",
+      "passed": true,
+      "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+      "cases": [
+        {
+          "mode": 3,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 4
+        },
+        {
+          "mode": 4,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 5
+        },
+        {
+          "mode": 5,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 6
+        },
+        {
+          "mode": 6,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 7
+        },
+        {
+          "mode": 7,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 8
+        },
+        {
+          "mode": 8,
+          "passed": true,
+          "ram_equal": true,
+          "saved_equal": true,
+          "cold_next_mode": 3
+        }
+      ]
     }
-  },
-  "qualification_scope": "Current-time original-tick pose interpolation for all three demo actors, real rendered midpoint poses and complete assisted desktop outcomes; no second simulation or fresh original-hardware execution",
-  "normal_missions": {
-    "passed": true,
-    "executable_sha256": "7a2c6b3266b89392fa415b8717ac3031de1190a95af7fa3f1d2ade497cf91fb0",
-    "unchanged_fixture_set": "desktop-missions-60-hud-tracking",
-    "cases": [
-      {
-        "mode": 3,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 4
-      },
-      {
-        "mode": 4,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 5
-      },
-      {
-        "mode": 5,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 6
-      },
-      {
-        "mode": 6,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 7
-      },
-      {
-        "mode": 7,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 8
-      },
-      {
-        "mode": 8,
-        "passed": true,
-        "final_ram_equal": true,
-        "saved_equal": true,
-        "next_mode": 3
-      }
-    ]
   }
 }

@@ -31,6 +31,22 @@ static inline uint32_t native_divs_word(int32_t value,int16_t divisor) {
     const int32_t remainder=value-quotient*divisor;
     return ((uint32_t)(uint16_t)remainder<<16)|(uint16_t)quotient;
 }
+/* C2D496's response numerator is a sign-extended word and its guarded
+ * positive divisor is 1..15. A reciprocal plus one correction gives the
+ * exact DIVS.W quotient/remainder across that whole domain, without DIV. */
+static inline uint32_t native_divs_small_word(int16_t value,unsigned divisor) {
+    static const uint16_t reciprocal[16]={0,0,32768,21846,16384,13108,10923,9363,
+        8192,7282,6554,5958,5462,5042,4682,4370};
+    if(divisor==1) return (uint16_t)value;
+    const unsigned magnitude=value<0?0u-(unsigned)(int)value:(unsigned)value;
+    unsigned quotient=(magnitude*reciprocal[divisor])>>16;
+    unsigned product=quotient*divisor;
+    if(product>magnitude) {--quotient;product-=divisor;}
+    int remainder=(int)(magnitude-product);
+    int result=(int)quotient;
+    if(value<0) {remainder=-remainder;result=-result;}
+    return ((uint32_t)(uint16_t)remainder<<16)|(uint16_t)result;
+}
 /* floor(a*b/d), low quotient word and exact remainder, using only 32-bit
  * operations. Normal word-sized raster inputs take one hardware divide.
  * Extreme clipped terrain edges carry the rational product bit by bit. */

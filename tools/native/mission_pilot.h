@@ -17,6 +17,7 @@ typedef struct {
     unsigned mode, trace;
     int force_return, formation_started, formation_done;
     int complete_flight, combat_started, return_started;
+    int gun_aiming; /* Keep world-turn and local sight feedback histories distinct. */
     int tour_flight, new_final_flight;
     int campaign_flight;
     int patrol_flight; /* Validation approach only: observe aircraft, do not fire. */

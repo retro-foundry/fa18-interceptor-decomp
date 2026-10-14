@@ -57,6 +57,14 @@ uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16
 uint16_t native_simulation_control_motion(uint32_t address,uint16_t state);
 void native_simulation_response_clear(uint32_t address);
 uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target);
+/* C149BE's airborne attenuator retains 3/4 of world velocity, then moves
+ * with its new value. Retiming state and displacement together preserves
+ * that order. These long fields have their own existing accumulator slots. */
+int32_t native_simulation_velocity_response(uint32_t address,int32_t old,int32_t target,int32_t *motion);
+int32_t native_simulation_velocity_motion(uint32_t address,int32_t state);
+/* Read the lower integer bound of a countdown with a carried fraction.
+ * Used for C2D496's missile response divisor, never for lifetime events. */
+int16_t native_simulation_countdown_floor(uint32_t address,int16_t state);
 uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target);
 void native_simulation_time_reset(uint32_t address,uint32_t bytes);
 #endif

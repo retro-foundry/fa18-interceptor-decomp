@@ -1,0 +1,797 @@
+{
+  "desktop_only": true,
+  "second_live_original_model": false,
+  "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+  "source": "retained calibrated native original model; no fresh original-Amiga execution",
+  "source_authority": "build/hud-tracking/demo-qualified/original.jsonl.gz",
+  "rates": {
+    "50": {
+      "before_local": {
+        "altitude_ft": {
+          "cases": 35,
+          "mean_error": 1.2755520169435552,
+          "rms_error": 4.74082289844063,
+          "maximum_absolute_error": 11.338792969804604,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 9.7265625
+        },
+        "pitch_deg": {
+          "cases": 35,
+          "mean_error": 0.04676151265041665,
+          "rms_error": 1.1667099966846717,
+          "maximum_absolute_error": 3.7639207613390835,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 3.7624999999999886
+        },
+        "yaw_deg": {
+          "cases": 35,
+          "mean_error": -0.2523914783245893,
+          "rms_error": 0.7010813328053688,
+          "maximum_absolute_error": 2.6473086528077587,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 2.612499999999983
+        },
+        "roll_deg": {
+          "cases": 35,
+          "mean_error": 0.1381315566183256,
+          "rms_error": 2.9200160936369968,
+          "maximum_absolute_error": 7.637499999999989,
+          "worst_sample": 631,
+          "maximum_minimum_bracket_error": 7.637499999999989
+        },
+        "velocity_x_mps": {
+          "cases": 35,
+          "mean_error": 19.29583019179894,
+          "rms_error": 29.840416182955916,
+          "maximum_absolute_error": 82.30469328703703,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 75.7948148148148
+        },
+        "velocity_y_mps": {
+          "cases": 35,
+          "mean_error": 5.209620866402116,
+          "rms_error": 16.171102931371557,
+          "maximum_absolute_error": 33.0705787037037,
+          "worst_sample": 616,
+          "maximum_minimum_bracket_error": 31.938425925925927
+        },
+        "velocity_z_mps": {
+          "cases": 35,
+          "mean_error": -18.80070519179895,
+          "rms_error": 27.871460627007025,
+          "maximum_absolute_error": 47.017037037037,
+          "worst_sample": 613,
+          "maximum_minimum_bracket_error": 41.84148148148154
+        },
+        "speed_knots": {
+          "cases": 35,
+          "mean_error": -0.032903617710583,
+          "rms_error": 0.05026110626554539,
+          "maximum_absolute_error": 0.07677510799136034,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "acceleration": {
+          "cases": 35,
+          "mean_error": 0.056830453563714856,
+          "rms_error": 0.056830453563714856,
+          "maximum_absolute_error": 0.056830453563714856,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 35,
+          "mean_error": 14.937955106448625,
+          "rms_error": 111.85711813969058,
+          "maximum_absolute_error": 332.71584773218143,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 328
+        },
+        "yaw_response": {
+          "cases": 35,
+          "mean_error": -8.607806232644245,
+          "rms_error": 61.14006956022132,
+          "maximum_absolute_error": 260.3529967602592,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 257
+        },
+        "roll_response": {
+          "cases": 35,
+          "mean_error": 21.317691298981796,
+          "rms_error": 269.93837941287717,
+          "maximum_absolute_error": 666.8863390928726,
+          "worst_sample": 631,
+          "maximum_minimum_bracket_error": 665
+        },
+        "gravity_term": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 35,
+          "mean_error": -4.879300370256091,
+          "rms_error": 28.866330276142534,
+          "maximum_absolute_error": 170.7755129589632,
+          "worst_sample": 610,
+          "maximum_minimum_bracket_error": 0
+        }
+      },
+      "after_local": {
+        "altitude_ft": {
+          "cases": 35,
+          "mean_error": -0.18496959277855984,
+          "rms_error": 2.0610329742957667,
+          "maximum_absolute_error": 5.520993061765996,
+          "worst_sample": 628,
+          "maximum_minimum_bracket_error": 5.380859375
+        },
+        "pitch_deg": {
+          "cases": 35,
+          "mean_error": -0.024252545510647504,
+          "rms_error": 1.2429512439416193,
+          "maximum_absolute_error": 3.7749999999999773,
+          "worst_sample": 628,
+          "maximum_minimum_bracket_error": 3.7749999999999773
+        },
+        "yaw_deg": {
+          "cases": 35,
+          "mean_error": -0.13091450362542048,
+          "rms_error": 0.5066358269197284,
+          "maximum_absolute_error": 2.2873633234341137,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 2.2624999999999886
+        },
+        "roll_deg": {
+          "cases": 35,
+          "mean_error": 0.019544122184508635,
+          "rms_error": 2.9027670020090537,
+          "maximum_absolute_error": 7.637499999999989,
+          "worst_sample": 631,
+          "maximum_minimum_bracket_error": 7.637499999999989
+        },
+        "velocity_x_mps": {
+          "cases": 35,
+          "mean_error": -1.1711239666005306,
+          "rms_error": 2.7607333310002327,
+          "maximum_absolute_error": 9.826462673611115,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 9.763726851851857
+        },
+        "velocity_y_mps": {
+          "cases": 35,
+          "mean_error": -0.33577099867724813,
+          "rms_error": 4.362779793532169,
+          "maximum_absolute_error": 12.067388599537036,
+          "worst_sample": 628,
+          "maximum_minimum_bracket_error": 12.014421296296291
+        },
+        "velocity_z_mps": {
+          "cases": 35,
+          "mean_error": 0.6944332423941795,
+          "rms_error": 1.6787600568125454,
+          "maximum_absolute_error": 3.962955729166732,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 3.9440740740741376
+        },
+        "speed_knots": {
+          "cases": 35,
+          "mean_error": -0.032903617710583,
+          "rms_error": 0.05026110626554539,
+          "maximum_absolute_error": 0.07677510799136034,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "acceleration": {
+          "cases": 35,
+          "mean_error": 0.056830453563714856,
+          "rms_error": 0.056830453563714856,
+          "maximum_absolute_error": 0.056830453563714856,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 35,
+          "mean_error": -0.9334271829682186,
+          "rms_error": 115.2052209101461,
+          "maximum_absolute_error": 332.9431695464363,
+          "worst_sample": 628,
+          "maximum_minimum_bracket_error": 332
+        },
+        "yaw_response": {
+          "cases": 35,
+          "mean_error": -7.934082844800987,
+          "rms_error": 57.90541837079737,
+          "maximum_absolute_error": 266.3300485961123,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 264
+        },
+        "roll_response": {
+          "cases": 35,
+          "mean_error": 11.587480715828452,
+          "rms_error": 266.01440930070453,
+          "maximum_absolute_error": 666.8863390928726,
+          "worst_sample": 631,
+          "maximum_minimum_bracket_error": 665
+        },
+        "gravity_term": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 35,
+          "mean_error": -4.879300370256091,
+          "rms_error": 28.866330276142534,
+          "maximum_absolute_error": 170.7755129589632,
+          "worst_sample": 610,
+          "maximum_minimum_bracket_error": 0
+        }
+      },
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "source_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "9bac9bbd5b5b9fdf03381351020aa7035f5ab2c91bcec04e8d626aa3b0a02240"
+      },
+      "before_natural": {
+        "passed": false,
+        "rate": 50,
+        "missile_pose_corrections": false,
+        "original_hit_sample": 637,
+        "actual_hit": [
+          {
+            "sample": 633,
+            "seconds": 96.76
+          }
+        ],
+        "current_time_errors": {
+          "position_metres": {
+            "cases": 235,
+            "rms": 95.530816333363,
+            "peak": 128.7164260955551
+          },
+          "pitch_deg": {
+            "cases": 235,
+            "rms": 1.4630469614053865,
+            "peak": 4.060714494021568
+          },
+          "yaw_deg": {
+            "cases": 235,
+            "rms": 1.607445350145618,
+            "peak": 3.375
+          },
+          "roll_deg": {
+            "cases": 235,
+            "rms": 4.352620485133587,
+            "peak": 9.84034412365122
+          },
+          "speed_knots": {
+            "cases": 235,
+            "rms": 11.770598026720258,
+            "peak": 19.211747837075865
+          }
+        },
+        "trace_sha256": "85e9124b02929b840d88bde13722b69b472db768f36003197ec69777767b0c50",
+        "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+      },
+      "after_natural": {
+        "passed": true,
+        "rate": 50,
+        "missile_pose_corrections": false,
+        "original_hit_sample": 637,
+        "actual_hit": [
+          {
+            "sample": 635,
+            "seconds": 97.04
+          }
+        ],
+        "current_time_errors": {
+          "position_metres": {
+            "cases": 249,
+            "rms": 26.560023228946775,
+            "peak": 46.182372051719874
+          },
+          "pitch_deg": {
+            "cases": 249,
+            "rms": 2.0793237163096165,
+            "peak": 5.277449207737936
+          },
+          "yaw_deg": {
+            "cases": 249,
+            "rms": 2.3908547971303484,
+            "peak": 8.9375
+          },
+          "roll_deg": {
+            "cases": 249,
+            "rms": 3.7824576274385966,
+            "peak": 6.270165500145822
+          },
+          "speed_knots": {
+            "cases": 249,
+            "rms": 11.434910930312034,
+            "peak": 19.211747837075865
+          }
+        },
+        "trace_sha256": "090be9b0ba95e1a84abca3b3ab47747fa2a53054f79296960606a3952fb111ed",
+        "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+      },
+      "mission_replay": {
+        "path": "build/missile-physics/sealed-replay50/qualification.json",
+        "passed": true,
+        "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+        "cases": [
+          {
+            "mode": 3,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 4
+          },
+          {
+            "mode": 4,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 5
+          },
+          {
+            "mode": 5,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 6
+          },
+          {
+            "mode": 6,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 7
+          },
+          {
+            "mode": 7,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 8
+          },
+          {
+            "mode": 8,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 3
+          }
+        ]
+      }
+    },
+    "60": {
+      "before_local": {
+        "altitude_ft": {
+          "cases": 35,
+          "mean_error": 1.4645696661789378,
+          "rms_error": 5.284590955971069,
+          "maximum_absolute_error": 12.516758962017414,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 11.5625
+        },
+        "pitch_deg": {
+          "cases": 35,
+          "mean_error": 0.05406838167231995,
+          "rms_error": 1.2575639325135235,
+          "maximum_absolute_error": 3.8999999999999773,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 3.8999999999999773
+        },
+        "yaw_deg": {
+          "cases": 35,
+          "mean_error": -0.2661812519284155,
+          "rms_error": 0.7322065667505352,
+          "maximum_absolute_error": 2.8133031857451307,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 2.625
+        },
+        "roll_deg": {
+          "cases": 35,
+          "mean_error": 0.10784615087935719,
+          "rms_error": 2.984051024409621,
+          "maximum_absolute_error": 7.864754319654416,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 7.8125
+        },
+        "velocity_x_mps": {
+          "cases": 35,
+          "mean_error": 20.75848578042328,
+          "rms_error": 32.19091720579366,
+          "maximum_absolute_error": 87.57806712962963,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 86.25518518518518
+        },
+        "velocity_y_mps": {
+          "cases": 35,
+          "mean_error": 5.606165013227513,
+          "rms_error": 17.489432284979806,
+          "maximum_absolute_error": 35.25052083333333,
+          "worst_sample": 615,
+          "maximum_minimum_bracket_error": 35.02509259259259
+        },
+        "velocity_z_mps": {
+          "cases": 35,
+          "mean_error": -20.346383267195765,
+          "rms_error": 30.154547804118348,
+          "maximum_absolute_error": 50.70954861111111,
+          "worst_sample": 613,
+          "maximum_minimum_bracket_error": 49.42953703703711
+        },
+        "speed_knots": {
+          "cases": 35,
+          "mean_error": -0.026978556001212503,
+          "rms_error": 0.041210425005387144,
+          "maximum_absolute_error": 0.06294996400294295,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "acceleration": {
+          "cases": 35,
+          "mean_error": 0.6681965442764579,
+          "rms_error": 0.6681965442764579,
+          "maximum_absolute_error": 0.6681965442764579,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 35,
+          "mean_error": 15.854520209811787,
+          "rms_error": 118.54737504976232,
+          "maximum_absolute_error": 337.3272138228942,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 336
+        },
+        "yaw_response": {
+          "cases": 35,
+          "mean_error": -10.94456186362234,
+          "rms_error": 65.6223878387759,
+          "maximum_absolute_error": 294.74163066954645,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 262
+        },
+        "roll_response": {
+          "cases": 35,
+          "mean_error": 21.191345263807467,
+          "rms_error": 279.29988353020457,
+          "maximum_absolute_error": 676.2629589632829,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 676
+        },
+        "gravity_term": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 35,
+          "mean_error": -57.36944615859303,
+          "rms_error": 339.40222058647413,
+          "maximum_absolute_error": 2007.9306155507559,
+          "worst_sample": 610,
+          "maximum_minimum_bracket_error": 0
+        }
+      },
+      "after_local": {
+        "altitude_ft": {
+          "cases": 35,
+          "mean_error": -0.1784730491649954,
+          "rms_error": 2.0730447576208024,
+          "maximum_absolute_error": 5.685643634837338,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 4.365234375
+        },
+        "pitch_deg": {
+          "cases": 35,
+          "mean_error": -0.006030449706884545,
+          "rms_error": 1.2625224310469982,
+          "maximum_absolute_error": 3.8999999999999773,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 3.8999999999999773
+        },
+        "yaw_deg": {
+          "cases": 35,
+          "mean_error": -0.15381450555383833,
+          "rms_error": 0.5831569122449967,
+          "maximum_absolute_error": 2.808467197624175,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 2.75
+        },
+        "roll_deg": {
+          "cases": 35,
+          "mean_error": 0.06153771983955565,
+          "rms_error": 2.9860829644534874,
+          "maximum_absolute_error": 7.864754319654416,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 7.8125
+        },
+        "velocity_x_mps": {
+          "cases": 35,
+          "mean_error": -1.2085079365079363,
+          "rms_error": 2.83581041055318,
+          "maximum_absolute_error": 10.143480902777778,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 9.677986111111125
+        },
+        "velocity_y_mps": {
+          "cases": 35,
+          "mean_error": -0.3304134424603176,
+          "rms_error": 4.385297597898692,
+          "maximum_absolute_error": 12.421591435185181,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 12.400254629629629
+        },
+        "velocity_z_mps": {
+          "cases": 35,
+          "mean_error": 0.6949727182539648,
+          "rms_error": 1.719165443551517,
+          "maximum_absolute_error": 4.0301099537037395,
+          "worst_sample": 633,
+          "maximum_minimum_bracket_error": 3.901203703703686
+        },
+        "speed_knots": {
+          "cases": 35,
+          "mean_error": -0.026978556001212503,
+          "rms_error": 0.041210425005387144,
+          "maximum_absolute_error": 0.06294996400294295,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "acceleration": {
+          "cases": 35,
+          "mean_error": 0.6681965442764579,
+          "rms_error": 0.6681965442764579,
+          "maximum_absolute_error": 0.6681965442764579,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "pitch_response": {
+          "cases": 35,
+          "mean_error": 4.0370024683739585,
+          "rms_error": 117.85753618394786,
+          "maximum_absolute_error": 337.3272138228942,
+          "worst_sample": 626,
+          "maximum_minimum_bracket_error": 336
+        },
+        "yaw_response": {
+          "cases": 35,
+          "mean_error": -9.258060783708734,
+          "rms_error": 68.50054733740728,
+          "maximum_absolute_error": 271.59935205183587,
+          "worst_sample": 618,
+          "maximum_minimum_bracket_error": 257
+        },
+        "roll_response": {
+          "cases": 35,
+          "mean_error": 19.83005245294662,
+          "rms_error": 281.3744307861294,
+          "maximum_absolute_error": 676.2629589632829,
+          "worst_sample": 620,
+          "maximum_minimum_bracket_error": 676
+        },
+        "gravity_term": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "speed_offset": {
+          "cases": 35,
+          "mean_error": 0.0,
+          "rms_error": 0.0,
+          "maximum_absolute_error": 0.0,
+          "worst_sample": 601,
+          "maximum_minimum_bracket_error": 0
+        },
+        "bank_response": {
+          "cases": 35,
+          "mean_error": -57.36944615859303,
+          "rms_error": 339.40222058647413,
+          "maximum_absolute_error": 2007.9306155507559,
+          "worst_sample": 610,
+          "maximum_minimum_bracket_error": 0
+        }
+      },
+      "source_replay": {
+        "finished": true,
+        "cases": 2087,
+        "source_replay_errors": 0,
+        "violations": 0
+      },
+      "source_identity": {
+        "matched_boundaries": 2051,
+        "observed_pre_input_calls": 2882,
+        "authority_sha256": "9bac9bbd5b5b9fdf03381351020aa7035f5ab2c91bcec04e8d626aa3b0a02240"
+      },
+      "before_natural": {
+        "passed": false,
+        "rate": 60,
+        "missile_pose_corrections": false,
+        "original_hit_sample": 637,
+        "actual_hit": [
+          {
+            "sample": 633,
+            "seconds": 96.75
+          }
+        ],
+        "current_time_errors": {
+          "position_metres": {
+            "cases": 281,
+            "rms": 101.37412339842696,
+            "peak": 136.26417041234635
+          },
+          "pitch_deg": {
+            "cases": 281,
+            "rms": 1.4343508415853345,
+            "peak": 3.983935630731321
+          },
+          "yaw_deg": {
+            "cases": 281,
+            "rms": 1.6645704513828343,
+            "peak": 3.4
+          },
+          "roll_deg": {
+            "cases": 281,
+            "rms": 4.51033433772801,
+            "peak": 10.97735612909496
+          },
+          "speed_knots": {
+            "cases": 281,
+            "rms": 13.845964467352745,
+            "peak": 22.211747837075865
+          }
+        },
+        "trace_sha256": "119f70b8c79d2b29ec00d62755c2b042324940ed924894e77083802e36ace0a2",
+        "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+      },
+      "after_natural": {
+        "passed": true,
+        "rate": 60,
+        "missile_pose_corrections": false,
+        "original_hit_sample": 637,
+        "actual_hit": [
+          {
+            "sample": 635,
+            "seconds": 97.033333
+          }
+        ],
+        "current_time_errors": {
+          "position_metres": {
+            "cases": 298,
+            "rms": 26.03022795777688,
+            "peak": 45.73579010450261
+          },
+          "pitch_deg": {
+            "cases": 298,
+            "rms": 2.0013894639455225,
+            "peak": 4.946652733223163
+          },
+          "yaw_deg": {
+            "cases": 298,
+            "rms": 2.4387062428323367,
+            "peak": 8.9
+          },
+          "roll_deg": {
+            "cases": 298,
+            "rms": 4.009516822292861,
+            "peak": 8.763963011568013
+          },
+          "speed_knots": {
+            "cases": 298,
+            "rms": 13.44523014905133,
+            "peak": 22.211747837075865
+          }
+        },
+        "trace_sha256": "2486517d1b2f659ec1aeb4287462e8547d6acb202fddfd827f477c9eb7a9a1e8",
+        "scope": "original aircraft pose inputs; unassisted missile, including inherited live launch speed"
+      },
+      "mission_replay": {
+        "path": "build/missile-physics/sealed-replay60/qualification.json",
+        "passed": true,
+        "exe_sha256": "95708994e7bf03744097228acbf68d51006ff35ff707fd8a2c2a1971688cf7e1",
+        "cases": [
+          {
+            "mode": 3,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 4
+          },
+          {
+            "mode": 4,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 5
+          },
+          {
+            "mode": 5,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 6
+          },
+          {
+            "mode": 6,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 7
+          },
+          {
+            "mode": 7,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 8
+          },
+          {
+            "mode": 8,
+            "passed": true,
+            "ram_equal": true,
+            "saved_equal": true,
+            "cold_next_mode": 3
+          }
+        ]
+      }
+    }
+  },
+  "arithmetic": {
+    "new_gameplay_float": false,
+    "new_gameplay_64_bit": false,
+    "new_gameplay_division": false,
+    "small_division_table_bytes": 32,
+    "exhaustive_word_division_cases": 983040,
+    "wide_host_velocity_cases": 20000
+  },
+  "rejected_aircraft_trial": {
+    "path": "build/missile-physics/all-velocity",
+    "reason": "recorded throttle trim differs at cursor 131635; not included"
+  }
+}

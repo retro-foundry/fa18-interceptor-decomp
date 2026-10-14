@@ -40,11 +40,14 @@ def main():
             'Original missile acceleration, speed cap and final clamped step must be observed'
         metrics = summarize(path, work / f'analysis-{rate}', None)
         speed = metrics['actors']['missile']['speed_knots']
+        velocity = {axis: metrics['actors']['missile'][f'velocity_{axis}_mps'] for axis in ('x','y','z')}
         assert speed['cases'] > 30 and speed['maximum_absolute_error'] <= 1 / 12, \
             f'{rate} Hz missile speed differs by more than one original speed unit: {speed}'
+        assert all(value['cases']>30 and value['rms_error']<5 for value in velocity.values()), \
+            f'{rate} Hz missile world-velocity damping regressed: {velocity}'
         for csv in (work / f'analysis-{rate}').glob('*.csv'):
             compress(csv)
-        report['rates'][str(rate)] = {'speed_knots': speed,
+        report['rates'][str(rate)] = {'speed_knots': speed, 'velocity_mps': velocity,
             'source_replay': metrics['source_replay']}
         print(f'{rate} Hz: missile speed RMS={speed["rms_error"]:.6g} knots, '
               f'max={speed["maximum_absolute_error"]:.6g}; original replay unchanged', flush=True)

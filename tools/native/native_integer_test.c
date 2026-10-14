@@ -25,6 +25,10 @@ static void check(int32_t a,int32_t b) {
     }
 }
 int main(void) {
+    for(unsigned divisor=1;divisor<=15;++divisor) for(int value=-32768;value<=32767;++value) {
+        const uint32_t expected=((uint32_t)(uint16_t)(value%(int)divisor)<<16)|(uint16_t)(value/(int)divisor);
+        assert(native_divs_small_word((int16_t)value,divisor)==expected);
+    }
     const int32_t bounds[]={INT32_MIN,INT32_MIN+1,-65536,-32768,-1,0,1,32767,65535,INT32_MAX-1,INT32_MAX};
     for(unsigned a=0;a<sizeof bounds/sizeof *bounds;++a)
         for(unsigned b=0;b<sizeof bounds/sizeof *bounds;++b) check(bounds[a],bounds[b]);

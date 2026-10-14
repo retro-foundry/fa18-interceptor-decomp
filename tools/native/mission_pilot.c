@@ -163,7 +163,7 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
     const double speed=198+(rd_s16(CONTROL_RECORDS+108)>>6);
     const double range=sqrt(nearest);
     double time=fmin(range/speed,20);
-    if(pilot->campaign_flight && pilot->cruise_flight) {
+    if(pilot->campaign_flight && (pilot->cruise_flight || pilot->mission_check_route)) {
         /* A receding low target needs an intercept estimate, rather than
          * range divided by absolute bullet speed. Source C2436A retains
          * the 198-plus-aircraft-speed projectile; only aim keys change. */
@@ -186,15 +186,58 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
         local[i]+=0.5*time*(time+1)*rd_s16(CONTROL_RECORDS+152+2*i)/16384.0;
     const double x=atan2(local[0],local[2]);
     const double y=atan2(local[1]-local[2]*67.0/1024,hypot(local[0],local[2]));
-    if(pilot->target!=selected || !pilot->combat_started) {
+    if(pilot->mission_check_route && (local[2]<=0 || fabs(x)>.3 || fabs(y)>.3)) {
+        /* A target behind the aircraft is a transit turn, not a gun-sight
+         * error. Local +/-pi steering produced repeated rolling dives. */
+        const double yaw=rd_u16(CONTROL_RECORDS+104)*6.283185307179586/28800;
+        const double attitude=angle_delta(rd_u16(CONTROL_RECORDS+102)*6.283185307179586/28800,0);
+        const double wanted=atan2(-(rd_s32(target+20)-rd_s32(CONTROL_RECORDS+20)),
+            rd_s32(target+28)-rd_s32(CONTROL_RECORDS+28));
+        if(pilot->gun_aiming || pilot->target!=selected || !pilot->combat_started) {
+            pilot->previous_x=yaw;pilot->previous_y=attitude;
+        }
+        pilot->gun_aiming=0;pilot->combat_started=1;pilot->target=selected;
+        const double clearance=(rd_u16(target+2)&0x80u)?400:2000;
+        const double height=fmax(rd_s32(target+24)/256.0+400,pilot->home[1]+clearance);
+        const double flying_speed=rd_s16(CONTROL_RECORDS+110)/64.0;
+        const double slope=clamp((height-rd_s32(CONTROL_RECORDS+24)/256.0)/6000-
+            rd_s32(CONTROL_RECORDS+66)/256.0/fmax(flying_speed,30),-.12,.12);
+        const double elevator=attitude+atan(slope)+10*feedback_delta(pilot,attitude,pilot->previous_y);
+        const double rudder=angle_delta(wanted,yaw)-10*feedback_delta(pilot,yaw,pilot->previous_x);
+        pilot->previous_x=yaw;pilot->previous_y=attitude;
+        const double bank=angle_delta(rd_u16(CONTROL_RECORDS+106)*6.283185307179586/28800,0);
+        const double wanted_speed=fmax(90,rd_s16(target+110)/64.0+clamp((range-600)/100,-20,25));
+        command_throttle(pilot,game,flying_speed<wanted_speed-1?291:flying_speed>wanted_speed+1?285:288);
+        held(pilot,game,&pilot->roll,bank>.02?275:bank<-.02?276:0);
+        held(pilot,game,&pilot->rudder,rudder>.006?46:rudder<-.006?44:0);
+        held(pilot,game,&pilot->pitch,elevator>.006?274:elevator<-.006?273:0);
+        held(pilot,game,&pilot->fire,0);return 1;
+    }
+    if(pilot->target!=selected || !pilot->combat_started || !pilot->gun_aiming) {
         pilot->previous_x=x;pilot->previous_y=y;pilot->combat_started=1;
     }
+    pilot->gun_aiming=1;
     pilot->target=selected;
-    const double rudder=x+4*feedback_delta(pilot,x,pilot->previous_x),elevator=y+4*feedback_delta(pilot,y,pilot->previous_y);
+    const double rudder=x+4*feedback_delta(pilot,x,pilot->previous_x);
+    double elevator=y+4*feedback_delta(pilot,y,pilot->previous_y);
+    if(pilot->mission_check_route) {
+        /* Keyboard pilot only: retain room to recover from a low gun pass
+         * before the objective camera temporarily takes input away. */
+        const double height=rd_s32(CONTROL_RECORDS+24)/256.0;
+        const double clearance=(rd_u16(target+2)&0x80u)?400:2000;
+        if(height<pilot->home[1]+clearance) {
+            const double attitude=angle_delta(rd_u16(CONTROL_RECORDS+102)*6.283185307179586/28800,0);
+            const double flying_speed=rd_s16(CONTROL_RECORDS+110)/64.0;
+            const double slope=clamp((pilot->home[1]+clearance-height)/6000-
+                rd_s32(CONTROL_RECORDS+66)/256.0/fmax(flying_speed,30),-0.12,0.12);
+            elevator=fmax(elevator,attitude+atan(slope));
+        }
+    }
     pilot->previous_x=x;pilot->previous_y=y;
     const double bank=angle_delta(rd_u16(CONTROL_RECORDS+106)*6.283185307179586/28800,0);
     const double target_speed=rd_s16(target+110)/64.0;
-    const double wanted=target_speed+clamp((range-600)/100,-20,25);
+    const double wanted=pilot->mission_check_route?fmax(90,target_speed+clamp((range-600)/100,-20,25)):
+        target_speed+clamp((range-600)/100,-20,25);
     const double actual=rd_s16(CONTROL_RECORDS+110)/64.0;
     const int throttle=pilot->campaign_flight && pilot->cruise_flight?
         (range>850?291:range<500?285:288):actual<wanted-1?291:actual>wanted+1?285:288;
@@ -228,7 +271,8 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     if(pilot->gun_only && (rd_u8(CONTROL_RECORDS+99)&0xf0u)!=0x10u) {
         held(pilot,game,&pilot->fire,0);return 1;
     }
-    if(pilot->campaign_flight && (pilot->gun_only || !rd_u8(CONTROL_RECORDS+95) || pilot->cruise_flight) &&
+    if(pilot->campaign_flight && (pilot->gun_only || !rd_u8(CONTROL_RECORDS+95) || pilot->cruise_flight ||
+       (pilot->mission_check_route && pilot->final_flight)) &&
        (rd_u8(CONTROL_RECORDS+99)&0xf0u)==0x10u)
         return final_patrol_gun(pilot,game);
     if(pilot->final_sequence && !pilot->new_final_flight && rd_u8(SCENE_DISPATCH_AUX)>=3) {
@@ -544,7 +588,7 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
         if(pilot->touchdown_approach) {
             point[1]=pilot->home[1];
             if(pilot->mission_check_route)
-                point[1]+=pilot->escort_flight?-8:(rd_u8(CONTROL_RECORDS+4)&0xc0u)?-4:2;
+                point[1]+=(rd_u8(CONTROL_RECORDS+4)&0xc0u)?-4:2;
             if(pilot->early_wire_descent==2) {
                 /* Keep clearance over the carrier's rear edge, then descend
                  * along a shallow glide path through the observed wire. */
@@ -569,7 +613,7 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
      * feedback; observed vertical speed damps the selected height approach. */
     const double descent=pilot->final_sequence && pilot->phase==1?0.25:0.12;
     double direction[3]={-sin(yaw),fabs(yaw_error)>0.3?0:
-        clamp((point[1]-position[1])/(pilot->mission_check_route && !pilot->escort_flight && pilot->phase>=2?600:3000)-
+        clamp((point[1]-position[1])/(pilot->mission_check_route && pilot->phase>=2?600:3000)-
               vertical_speed/fmax(speed,30),-descent,descent),cos(yaw)};
     /* Height error and vertical-speed damping both oppose a moving descent
      * target. Feed forward its slope to avoid lagging above the wire. */
@@ -577,10 +621,12 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     const int carrier_turn_descent=(pilot->mode==5 || pilot->mission_check_route) && pilot->carrier_wire_return &&
         pilot->wait_for_approach_height && pilot->phase==1 &&
         (approach_distance<1800 || pilot->touchdown_descent_started);
-    if(pilot->patrol_flight || carrier_turn_descent) {
+    if(pilot->patrol_flight || carrier_turn_descent || (pilot->mission_check_route && pilot->phase==1)) {
         /* The test pilot holds its approach height through the return turn.
          * The mode-five wire route must also descend during its standoff
-         * orbit to reach the requested height. Keys remain the only output;
+         * orbit to reach the requested height. A low cruise-missile intercept
+         * also needs height control during the initial return turn.
+         * Keys remain the only output;
          * the original controls all motion. */
         direction[1]=clamp((point[1]-position[1])/6000-
                           vertical_speed/fmax(speed,30),-0.12,0.12);
@@ -610,8 +656,8 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     /* Original A/raw $20 invokes COMMAND_HOOK for the F/A-18 arrestor. */
     held(pilot,game,&pilot->hook,pilot->phase>=2 && !(rd_u16(CONTROL_RECORDS+2)&0x8000)?97:0);
     held(pilot,game,&pilot->roll,bank>0.02?275:bank< -0.02?276:0);
-    const double yaw_deadband=pilot->mission_check_route && !pilot->escort_flight?0.001:0.006;
-    const double pitch_deadband=pilot->mission_check_route && !pilot->escort_flight?0.0005:0.006;
+    const double yaw_deadband=pilot->mission_check_route?0.001:0.006;
+    const double pitch_deadband=pilot->mission_check_route?0.0005:0.006;
     held(pilot,game,&pilot->rudder,yaw_control>yaw_deadband?46:yaw_control< -yaw_deadband?44:0);
     held(pilot,game,&pilot->pitch,pilot->phase==3?0:pitch_control>pitch_deadband?274:pitch_control< -pitch_deadband?273:0);
     held(pilot,game,&pilot->fire,0);
@@ -715,7 +761,9 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
              * existing observed-motion gun aiming input. */
             cruise_gun=weapon==0x10u || !active;
         }
-        const uint8_t wanted=pilot->gun_only || cruise_gun?0x10u:pilot->new_final_flight && !rd_u8(SCENE_DISPATCH_AUX) && (stock&15u)?0x30u:
+        const int final_gun=pilot->mission_check_route && pilot->final_flight &&
+            rd_u8(SCENE_DISPATCH_AUX)>=3;
+        const uint8_t wanted=pilot->gun_only || cruise_gun || final_gun?0x10u:pilot->new_final_flight && !rd_u8(SCENE_DISPATCH_AUX) && (stock&15u)?0x30u:
             pilot->final_sequence && !pilot->new_final_flight && rd_u8(SCENE_DISPATCH_AUX)>=3?
             ((rd_u8(target+60)&15u)>=2 && (stock&15u)?0x30u:0x10u):
             (stock&0xf0u)?0x20u:(stock&15u)?0x30u:0x10u;

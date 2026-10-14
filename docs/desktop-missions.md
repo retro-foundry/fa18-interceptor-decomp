@@ -1,6 +1,6 @@
 # Full desktop mission checks, 2026-10-14
 
-All six ordinary missions complete at the default 60 Hz simulation rate with
+All six ordinary missions complete at 50 Hz and the default 60 Hz rate with
 presentation interpolation enabled. Demo assistance is disabled throughout
 these flights. Each route takes off, raises gear, reaches the original objective,
 lowers gear, lands, stops, earns and saves its result, returns to the menu, and
@@ -17,13 +17,13 @@ enlistment and qualification inputs; no flight state is supplied.
 | Internal mode | Covered objective | Physics steps | Simulation seconds through menu return | Outcome |
 | ---: | --- | ---: | ---: | --- |
 | 3 | Patrol | 28,770 | 799.867 | Runway landing, result and next mission |
-| 4 | Escort | 44,501 | 966.683 | Carrier arrest, result and next mission |
-| 5 | Stolen aircraft proximity sequence and combat | 55,282 | 1,147.167 | Carrier arrest, result and next mission |
+| 4 | Escort | 41,460 | 915.983 | Carrier arrest, result and next mission |
+| 5 | Stolen aircraft proximity sequence and combat | 50,833 | 1,072.983 | Carrier arrest, result and next mission |
 | 6 | Rescue pod deployment and site contact | 38,160 | 868.383 | Carrier arrest, result and next mission |
-| 7 | Cruise missile interception | 36,152 | 816.567 | Carrier arrest, result and next mission |
-| 8 | Four counted aircraft expiries | 78,328 | 1,521.383 | Carrier arrest, sixth result and next-mission wrap |
+| 7 | Cruise missile interception | 37,377 | 836.983 | Carrier arrest, result and next mission |
+| 8 | Final patrol aircraft sequence | 74,487 | 1,457.383 | Carrier arrest, sixth result and next-mission wrap |
 
-The six routes cover 281,193 fine physics steps and 6,120.050 seconds of
+The six routes cover 271,087 fine physics steps and 5,951.583 seconds of
 simulation. These are unpaced desktop tests, rather than measurements of
 visible frame performance or real hardware.
 
@@ -31,7 +31,7 @@ The actual executable replays each generated input sequence with the same
 complete final 1 MiB game RAM, all 78 saved pilot bytes, physics-step count and
 simulation timestamp. All six sealed sequences have then been replayed again
 with the same results. Their controls and expected hashes are retained in
-[`desktop-missions-60-gun-timing`](../tools/native/fixtures/desktop-missions-60-gun-timing/qualification.json).
+[`desktop-missions-60-missile-damping`](../tools/native/fixtures/desktop-missions-60-missile-damping/qualification.json).
 Every successful executable run reports zero game heap violations, SDL
 allocation failures, queued input and crash resets.
 
@@ -40,13 +40,14 @@ the default demo-correction setting. Its final RAM and save match the ordinary
 60 Hz reference exactly: normal missions receive no demo pose corrections,
 and the extra presentation frames leave simulation unchanged.
 
-The existing original-timing native tour also repeats successfully: enlistment,
+The earlier original-timing native tour reproduced enlistment,
 qualification, all six original recorded mission inputs, saves and the final
-wrap reproduce their established pilot-log hashes. This checks preserved
-unadapted behavior separately from the finer-rate flight routes; it is not an
+wrap with its established pilot-log hashes. That historical check covers
+unadapted behavior separately from the current finer-rate routes; it is not an
 independently executed original Amiga whole-flight comparison.
 
-Both the missile-speed and [gun timestep fixes](gun-retiming.md) are qualified
+The [missile damping/turn lookup](missile-retiming.md), missile-speed and
+[gun timestep fixes](gun-retiming.md) are qualified
 by these fresh complete routes, with full RAM/save agreement and cold progression.
 The preceding `desktop-missions-60-missile-slew` version is also preserved. The older
 `desktop-missions-60` inputs/hashes remain sealed historical evidence, available
@@ -54,6 +55,24 @@ with `--fixtures tools/native/fixtures/desktop-missions-60`. The diagnostic pilo
 uses earlier carrier descent in mode five and a descending glide target with
 feedforward in the rescue route; it supplies keyboard input only. Failed
 approaches remain retained, and no landing or mission gate was changed.
+
+## Completed 50 Hz flights
+
+All six 50 Hz routes also reproduce their complete final RAM, earned save and
+cold Next Mission in the actual executable. Patrol, escort, rescue and cruise
+interception use fresh adaptive routes. Stolen-aircraft and final-patrol checks
+use preserved ordinary cannon inputs independently reverified on the current
+build. The fresh automatic pilot fails those two routes; those failed captures
+remain under `build/missile-physics/final-missions50`. They are not substituted
+with supplied flight states or outcomes. The successful version is sealed in
+[`desktop-missions-50-missile-damping`](../tools/native/fixtures/desktop-missions-50-missile-damping/qualification.json).
+
+The final-patrol diagnostic permits a bounded hour-long run so that a late
+combat completion has time to return. The successful 60 Hz route completes in
+24 minutes. Test-only gun navigation separates world-heading turns from local
+sight feedback, estimates projectile intercepts, and preserves ground-attack
+clearance. The carrier input uses the actual arrestor geometry and a more
+precise final approach. None of this pilot code is linked into the game.
 
 ## Bugs exposed by the checks
 
@@ -74,10 +93,10 @@ not linked into the playable executable.
 
 ## Historical additional rate checks
 
-The lower-rate routes below predate the missile-speed and gun timestep fixes.
-They remain historical evidence and do not qualify the current 50 Hz/x7
-ordinary missions. Local projectile comparisons and complete demos have been
-repeated at those rates; full ordinary mission checks in this batch use 60 Hz.
+The routes below predate the missile-speed and gun timestep fixes and remain
+historical evidence. Current 50/60 Hz qualification is described above. Exact
+x7 remains a complete-demo/local-physics diagnostic, not a newly qualified
+six-mission rate.
 
 | Mode | 60 Hz | 50 Hz | Exact x7 / 50.409254 Hz |
 | ---: | --- | --- | --- |

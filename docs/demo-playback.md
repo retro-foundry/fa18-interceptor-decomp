@@ -92,9 +92,11 @@ removal, healthy touchdown and stop, sample 2045 completion, and ten further
 seconds of observation. Isolated checks cover ordinary-mode/recorder rejection,
 pose-only writes, same-time idempotence, recording-wrap cancellation, clock
 arithmetic, HUD consistency and retained render cuts. Normal mission regression
-uses the immutable HUD-qualified keyboard routes, without demo assistance.
-All six normal mission replays remain byte-identical in final RAM and saves to
-those sealed routes, and each cold Next Mission check passes on this executable.
+uses new immutable missile-damping keyboard routes, without demo assistance.
+All six missions complete at 50 and 60 Hz and reproduce their full final RAM
+and saves; each cold Next Mission check passes. Two 50 Hz routes use preserved
+cannon inputs independently reverified on this executable. Historical route
+fixtures remain unchanged. See [the mission report](desktop-missions.md).
 
 ```powershell
 build/native/fa18_native.exe --adf local/media/fa18.adf --demo

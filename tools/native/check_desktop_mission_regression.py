@@ -1,4 +1,4 @@
-"""Replay six sealed 60 Hz mission flights in the desktop executable.
+"""Replay six sealed 50/60 Hz mission flights in the desktop executable.
 
 Only earned availability and ordinary keyboard inputs enter the game. Full
 final RAM, the earned save, menu return and cold Next Mission must reproduce
@@ -16,7 +16,7 @@ from region_pilot_fixture import load_region_pilot
 from tour_pilot_fixture import load_tour_pilot
 
 ROOT = Path(__file__).resolve().parents[2]
-FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-hud-tracking'
+FIXTURES = ROOT / 'tools/native/fixtures/desktop-missions-60-missile-damping'
 
 
 def sha(data):
@@ -25,7 +25,10 @@ def sha(data):
 
 def seal(path, fixtures):
     report = json.loads(path.read_text())
-    cases = [case for case in report['cases'] if case['rate'] == '60']
+    rates = {case['rate'] for case in report['cases']}
+    assert len(rates)==1 and rates <= {'50','60'}
+    rate = int(next(iter(rates)))
+    cases = report['cases']
     gun_only = report.get('gun_only', False)
     if gun_only:
         assert len(cases) == 1 and cases[0]['mode'] == 4 and cases[0]['gun_combat']['passed']
@@ -34,7 +37,7 @@ def seal(path, fixtures):
         assert len(cases) == 6 and {case['mode'] for case in cases} == set(range(3, 9))
     assert all(case['passed'] and case['actual']['ram_equal'] for case in cases)
     work = path.resolve().parent
-    manifest = dict(schema=1, simulation_hz=60, demo_guidance=False, flight_state_seeded=False,
+    manifest = dict(schema=1, simulation_hz=rate, demo_guidance=False, flight_state_seeded=False,
                     adf_sha256=report['adf_sha256'], runner_sha256=report['runner_sha256'], cases=[])
     if gun_only:
         manifest.update(gun_only=True, gun_combat=cases[0]['gun_combat'])
@@ -57,7 +60,7 @@ def seal(path, fixtures):
         name = f'mission-{mode}.e9k.gz'
         write_once(fixtures / name, gzip.compress(keys, mtime=0))
         finish = next(row for row in case['endings'] if row.get('finished'))
-        manifest['cases'].append(dict(mode=mode, initial_config_hex=initial.hex(), initial_config_sha256=sha(initial),
+        manifest['cases'].append(dict(mode=mode, weapon_strategy=case.get('weapon_strategy','normal'), initial_config_hex=initial.hex(), initial_config_sha256=sha(initial),
             input=name, input_sha256=sha(keys), frames=finish['tick'], physics_steps=finish['physics_steps'], simulation_us=finish['us'],
             saved_config_hex=(directory / 'pilot/config').read_bytes().hex(), saved_config_sha256=case['saved_config_sha256'],
             final_ram_sha256=case['final_ram_sha256'], next_mode=mode + 1 if mode < 8 else 3))
@@ -68,7 +71,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--runner', type=Path, default=ROOT / 'build/native/fa18_native.exe')
     parser.add_argument('--out', type=Path, default=ROOT / 'build/desktop-full-mission-regression')
-    parser.add_argument('--seal-from', type=Path, help='Create immutable fixtures from a fully verified 60 Hz diagnostic report')
+    parser.add_argument('--seal-from', type=Path, help='Create immutable fixtures from a fully verified 50/60 Hz diagnostic report')
     parser.add_argument('--fixtures', type=Path, default=FIXTURES, help='Versioned sealed qualification; historical inputs remain unchanged')
     args = parser.parse_args()
     if args.seal_from:
@@ -76,6 +79,8 @@ def main():
         print('Sealed qualified desktop mission inputs')
         return 0
     manifest = json.loads((args.fixtures / 'qualification.json').read_text())
+    rate = manifest['simulation_hz']
+    assert rate in (50,60)
     adf = ROOT / 'local/media/fa18.adf'
     assert sha(adf.read_bytes()) == manifest['adf_sha256']
     out = args.out.resolve()
@@ -87,7 +92,7 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     env = {k: v for k, v in os.environ.items() if not k.startswith(('FA18_', 'SDL_'))}
     env.update(SDL_AUDIODRIVER='dummy', SDL_VIDEODRIVER='dummy')
-    report = dict(schema=1, simulation_hz=60, desktop_only=True, demo_guidance=False, flight_state_seeded=False,
+    report = dict(schema=1, simulation_hz=rate, desktop_only=True, demo_guidance=False, flight_state_seeded=False,
                   runner_sha256=sha(args.runner.read_bytes()), reference_runner_sha256=manifest['runner_sha256'], cases=[])
     next_input = out / 'next.e9k'
     next_input.write_text('E9K_INPUT_V1\nF 1800 K 32 0 0 1\nF 1802 K 32 0 0 0\nF 3000 K 55 0 0 1\nF 3002 K 55 0 0 0\n')
@@ -108,7 +113,7 @@ def main():
         replay.write_bytes(controls)
         data = directory / 'final.dat'
         memory = directory / 'memory.json'
-        base = [str(args.runner.resolve()), '--headless', '--timing', 'fixed', '--simulation-hz', '60',
+        base = [str(args.runner.resolve()), '--headless', '--timing', 'fixed', '--simulation-hz', str(rate),
                 '--demo-corrections', 'off', '--adf', str(adf), '--save-dir', str(save)]
         run = subprocess.run([*base, '--replay', str(replay), '--frames', str(reference['frames']),
                               '--data-out', str(data), '--memory-report', str(memory)],

@@ -132,6 +132,44 @@ uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint1
 uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target) {
     return old+(uint32_t)native_simulation_delta(address,(int32_t)(target-old));
 }
+static int32_t velocity_scaled(int32_t error,uint16_t coefficient,int32_t *carry) {
+    const int negative=error<0;
+    const uint32_t magnitude=negative?0u-(uint32_t)error:(uint32_t)error;
+    /* Split the magnitude before multiplication, including INT32_MIN.
+     * A signed carried fraction never exceeds one output unit. */
+    const uint32_t low=(magnitude&65535u)*coefficient;
+    int32_t whole=(int32_t)((magnitude>>16)*coefficient+(low>>16));
+    int32_t fraction=(int32_t)(low&65535u);
+    if(negative) {whole=-whole;fraction=-fraction;}
+    fraction+=*carry;
+    if(fraction>=65536) {++whole;fraction-=65536;}
+    else if(fraction<=-65536) {--whole;fraction+=65536;}
+    if(whole>0 && fraction<0) {--whole;fraction+=65536;}
+    else if(whole<0 && fraction>0) {++whole;fraction-=65536;}
+    *carry=fraction;return whole;
+}
+int32_t native_simulation_velocity_response(uint32_t address,int32_t old,int32_t target,int32_t *motion) {
+    if(!active) {*motion=target;return target;}
+    NativeSimulationField *f=field(address);
+    const uint16_t *c=control_response_q16[active->rate==60][1];
+#ifndef FA18_AMIGA
+    if(active->numerator==1 && active->denominator==7) c=control_response_x7_q16[1];
+#endif
+    const int32_t error=(int32_t)((uint32_t)target-(uint32_t)old);
+    *motion=(int32_t)((uint32_t)old+(uint32_t)velocity_scaled(error,c[1],&f->rotation_motion_remainder));
+    f->applied=*motion;f->step=f->response_step=active->steps;
+    return (int32_t)((uint32_t)old+(uint32_t)velocity_scaled(error,c[0],&f->rotation_remainder));
+}
+int32_t native_simulation_velocity_motion(uint32_t address,int32_t state) {
+    if(!active) return state;
+    NativeSimulationField *f=field(address);
+    return f->response_step && f->step==active->steps && f->response_step==active->steps?f->applied:state;
+}
+int16_t native_simulation_countdown_floor(uint32_t address,int16_t state) {
+    if(!active) return state;
+    NativeSimulationField *f=field(address);
+    return (int16_t)(state-(f->step==active->steps && f->remainder<0));
+}
 uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16_t target,unsigned shift) {
     if(!active) return target;if(shift<1 || shift>2) abort();
     NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);

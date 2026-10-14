@@ -254,6 +254,15 @@ root_flight:
         saved_record=w.record; observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); DYNAMICS_WAIT(DY_ROOT_FLIGHT,DYNAMICS_AFTER_ROOT);
 resume_root:
         observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record=saved_record; w=restored(h,w); load_longs(&w,w.record+62,0xe0,h);
+        if((rd_u8(w.record+98)&0xf0)==0) {
+            w.rate_x=(uint32_t)native_simulation_velocity_motion(w.record+62,(int32_t)w.rate_x);
+            /* A filtered velocity can cross zero in the air while its
+             * jointly integrated motion is nonzero. Only ground contact
+             * makes C149BE's cleared Y rate cancel that motion. */
+            if(w.rate_y || !(rd_u16(w.record+2)&0x80u))
+                w.rate_y=(uint32_t)native_simulation_velocity_motion(w.record+66,(int32_t)w.rate_y);
+            w.rate_z=(uint32_t)native_simulation_velocity_motion(w.record+70,(int32_t)w.rate_z);
+        }
     }
 integrate:
     if(!bit(h,w.record,4)) { saved=w; observe(h,DY_SAVE_RATES,DY_PRIMARY,0,0); goto action_decay; }

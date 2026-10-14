@@ -6,6 +6,7 @@
 #include "flight/tracking.h"
 #include "flight/control_records.h"
 #include "flight/simulation_time.h"
+#include "math/integer.h"
 
 #ifndef FA18_AMIGA
 static NativeMatrixObserver matrix_observer;
@@ -43,15 +44,6 @@ static uint32_t low_byte(uint32_t old, uint8_t value) {
 }
 static uint32_t signed_word(uint16_t value) {
     return (uint32_t)(int32_t)(int16_t)value;
-}
-
-/* DIVS.W leaves remainder above quotient, and leaves the dividend untouched
- * on quotient overflow. The call sites here guard a zero divisor. */
-static uint32_t divide_word(uint32_t dividend, int16_t divisor) {
-    int32_t value = (int32_t)dividend;
-    int32_t quotient = value / divisor;
-    if (quotient != (int16_t)quotient) return dividend;
-    return ((uint32_t)(uint16_t)(value % divisor) << 16) | (uint16_t)quotient;
 }
 
 static uint32_t halve_sum_word(uint32_t lhs, uint32_t rhs) {
@@ -196,11 +188,17 @@ static void load_record_velocity(gaddr record, uint32_t d[8],
             }
         }
         d[3] = low_word(d[3], rd_u16(record + 0x26));
+        /* C2D496 divides by the post-decrement launch response countdown.
+         * Its fine stored word truncates the negative carried fraction.
+         * Select the lower integer divisor for that fractional countdown;
+         * the stored timer/lifetime and every guidance update are retained. */
+        if((rd_u8(record+0x62)&0xf0u)==0)
+            d[3]=low_word(d[3],(uint16_t)native_simulation_countdown_floor(record+0x26,(int16_t)d[3]));
         if ((int16_t)d[3] <= 0) goto smoothing;
         if ((int16_t)d[3] > 15) d[3] = 15;
     }
 divide:
-    for (i = 0; i < 3; i++) d[2 * i] = divide_word(signed_word((uint16_t)d[2 * i]), (int16_t)d[3]);
+    for (i = 0; i < 3; i++) d[2 * i] = native_divs_small_word((int16_t)d[2 * i], (uint16_t)d[3]);
 smoothing:
     smooth_record_velocity(record, d);
 }

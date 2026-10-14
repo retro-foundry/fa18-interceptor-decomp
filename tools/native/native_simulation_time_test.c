@@ -139,6 +139,76 @@ static void control_response(unsigned hz,unsigned shift,int16_t initial) {
     assert(native_simulation_control_response(1,123,456,shift)==456);
     assert(native_simulation_control_motion(1,123)==123);
 }
+static void velocity_response(unsigned hz,int32_t initial) {
+    NativeSimulationTime time;
+#ifndef FA18_AMIGA
+    if(hz==7) native_simulation_time_init_source_x7(&time);
+    else
+#endif
+        native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);
+    const double rho=(double)time.numerator/time.denominator;
+    int32_t state=initial,motion=0,total=0;
+    assert(native_simulation_velocity_motion(1,initial)==initial);
+    for(unsigned step=1;step<=10;++step) {
+        native_simulation_time_step(&time);
+        const int32_t target=state-(state>>2);
+        state=native_simulation_velocity_response(1,state,target,&motion);
+        assert(native_simulation_velocity_motion(1,state)==motion);
+        assert(native_simulation_velocity_motion(2,123)==123);
+        total+=native_simulation_delta(3,motion);
+        const double remaining=pow(.75,step*rho);
+        assert(fabs(state-initial*remaining)<5);
+        assert(fabs(total-initial*3*(1-remaining))<5);
+    }
+    native_simulation_time_reset(1,3);
+    assert(native_simulation_velocity_motion(1,123)==123);
+    if(hz!=7) {
+        const int32_t before=hz==50?5:8,target=hz==50?-28:-52;
+        const int32_t zero=native_simulation_velocity_response(4,before,target,&motion);
+        assert(zero==0 && motion!=0 && native_simulation_velocity_motion(4,zero)==motion);
+    }
+    native_simulation_time_bind(NULL);
+    assert(native_simulation_velocity_response(1,123,456,&motion)==456 && motion==456);
+}
+static void response_countdown(unsigned hz) {
+    NativeSimulationTime time;native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);int16_t value=20;
+    for(unsigned step=1;step<=hz;++step) {
+        native_simulation_time_step(&time);
+        value=(int16_t)(value+native_simulation_delta(1,-1));
+        const int64_t remaining=(int64_t)20*time.denominator-(int64_t)step*time.numerator;
+        const int16_t lower=(int16_t)(remaining/time.denominator);
+        assert(native_simulation_countdown_floor(1,value)==lower);
+    }
+    native_simulation_time_reset(1,1);
+    assert(native_simulation_countdown_floor(1,123)==123);
+    native_simulation_time_bind(NULL);
+    assert(native_simulation_countdown_floor(1,123)==123);
+}
+static void velocity_precision(unsigned hz) {
+    NativeSimulationTime time;native_simulation_time_init(&time,hz);
+    native_simulation_time_bind(&time);
+    const double rho=(double)time.numerator/time.denominator;
+    const double response=(1-pow(.75,rho))/.25;
+    const unsigned coefficients[2]={(unsigned)round(response*65536),
+        (unsigned)round((rho-.75*response)/(.25*rho)*65536)};
+    int64_t carry[2]={0};uint32_t random=0xabcda74;
+    for(unsigned i=0;i<10000;++i) {
+        random=random*1664525u+1013904223u;
+        const int32_t error=i==0?INT32_MIN:i==1?INT32_MAX:(int32_t)random;
+        native_simulation_time_step(&time);int32_t motion;
+        const int32_t state=native_simulation_velocity_response(1,0,error,&motion);
+        const int32_t actual[2]={state,motion};
+        for(unsigned lane=0;lane<2;++lane) {
+            const int64_t scaled=(int64_t)error*coefficients[lane]+carry[lane];
+            const int32_t expected=(int32_t)(scaled/65536);
+            carry[lane]=scaled-(int64_t)expected*65536;
+            assert(actual[lane]==expected);
+        }
+    }
+    native_simulation_time_bind(NULL);
+}
 int main(void) {
     exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
@@ -156,6 +226,12 @@ int main(void) {
         control_response(7,shift,(int16_t)(sign*4000));
 #endif
     }
+    for(int sign=-1;sign<=1;sign+=2) {
+        velocity_response(50,sign*90000);velocity_response(60,sign*90000);
+        velocity_response(7,sign*90000);
+    }
+    response_countdown(50);response_countdown(60);
+    velocity_precision(50);velocity_precision(60);
     puts("Actual 50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
     return 0;
 }

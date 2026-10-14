@@ -46,10 +46,12 @@ See [demo playback and full desktop checks](docs/demo-playback.md).
 See [HUD tracking and closing-speed qualification](docs/hud-tracking.md) for
 seeker and weapon-cue behavior at the fine update rate.
 
-All six ordinary missions have also completed at 60 Hz through takeoff,
+All six ordinary missions have also completed at 50 and 60 Hz through takeoff,
 objectives, landing, save, menu return and cold Next Mission selection, with
 demo corrections disabled. The [desktop mission report](docs/desktop-missions.md)
-includes the reproducible regression command and the incomplete lower-rate checks.
+includes the reproducible regression commands and the qualified keyboard routes.
+The [missile timestep checks](docs/missile-retiming.md) separately compare
+uncorrected missile physics against the calibrated original model.
 
 ## Amiga RTG and AGA builds
 

@@ -39,8 +39,13 @@ static void add_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=rd_u3
 static void subtract_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=rd_u32(a); wr_u32(a,v-n); observe(h,FC_MEMORY_SUB_LONG,v,n); }
 static void and_byte(const FlightHooks *h,gaddr a,uint8_t mask) { byte(h,a,rd_u8(a)&mask); }
 static void or_byte(const FlightHooks *h,gaddr a,uint8_t mask) { byte(h,a,rd_u8(a)|mask); }
+static int quarter_attenuator(uint32_t value,uint32_t speed) {
+    const int16_t sum=(int16_t)((uint16_t)value+(uint16_t)speed);
+    const int16_t size=sum<0?(int16_t)-sum:sum;
+    return size>4; /* C149BE/attenuate_offset's source-width branch. */
+}
 void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
-    FlightWorking w={0}; gaddr record,pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold,base; unsigned i,scale;
+    FlightWorking w={0}; gaddr record,pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold,base; unsigned i,scale,filtered=0;
     index=rd_u16(0xc459b4u); base=0xc46184u+((uint32_t)(int32_t)(int16_t)index<<9);
     observe(h,FC_CONTROL_SETUP,frame,0);
     wr_u16(frame-36,index); wr_u32(0xc18210u,base); wr_u32(frame-40,base);
@@ -65,17 +70,20 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
         }
         v=value_word(h,frame-2); observe(h,FC_VALUE_EXT_LONG,sign_word(v),0); m=rd_u16(frame-8); observe(h,FC_SPEED_WORD,m,0); observe(h,FC_SPEED_EXT_LONG,sign_word(m),0);
         w.value=sign_word(v);w.speed=sign_word(m);
+        if(quarter_attenuator(w.value,w.speed)) filtered|=1;
         w=consume_input(h,FC_ATTENUATE_X,w);
         m=rd_u16(frame-6); observe(h,FC_SPEED_WORD,m,0); observe(h,FC_SPEED_EXT_LONG,sign_word(m),0);
         n=rd_u16(frame-12); observe(h,FC_TURN_WORD,n,0); observe(h,FC_TURN_EXT_LONG,sign_word(n),0);
         word(h,frame-2,(uint16_t)w.value);
         w.value=sign_word((uint16_t)m);w.speed=sign_word((uint16_t)n);
+        if(quarter_attenuator(w.value,w.speed)) filtered|=4;
         w=consume_input(h,FC_ATTENUATE_Z,w); word(h,frame-6,(uint16_t)w.value);
     }
     record=lookup(h,rd_u32(0xc18210u)); n=value_long(h,record+66); observe(h,FC_VALUE_ASR_LONG,2,0); n=shift_right(n,2); word(h,frame-10,(uint16_t)n);
     if(test_byte(h,0xc457a0u) && !test_word(h,frame-36)) { observe(h,FC_VALUE_ASR_WORD,4,0); word(h,frame-10,(uint16_t)((int16_t)n>>4)); }
     v=value_word(h,frame-4); observe(h,FC_VALUE_EXT_LONG,sign_word(v),0); m=rd_u16(frame-10); observe(h,FC_SPEED_WORD,m,0); observe(h,FC_SPEED_EXT_LONG,sign_word(m),0);
     w.value=sign_word(v);w.speed=sign_word(m);
+    if(quarter_attenuator(w.value,w.speed)) filtered|=2;
     w=consume_input(h,FC_ATTENUATE_Y,w); code=rd_u8(0xc4579fu); observe(h,FC_SPEED_BYTE,code,0); word(h,frame-4,(uint16_t)w.value);
     if(!bit(h,code,0)) { record=lookup(h,rd_u32(0xc18210u)); v=rd_u16(record+118); observe(h,FC_SPEED_WORD,v,0); add_word(h,frame-4,v); }
     scale=2;
@@ -85,7 +93,18 @@ publish_motion:
     threshold=sign_word(rd_u16(frame-6)); observe(h,FC_TURN_WORD,(uint16_t)threshold,0); observe(h,FC_TURN_EXT_LONG,threshold,0); observe(h,FC_TURN_ASL_LONG,scale,0); threshold<<=scale;
     longword(h,frame-28,scale==2?0x6000:0x60000); longword(h,frame-16,n); longword(h,frame-20,m); longword(h,frame-24,threshold);
     if(scale==2 && test_byte(h,0xc457a0u) && !test_word(h,frame-36)) { scale=6; goto publish_motion; }
-    for(i=0;i<3;++i) { n=value_long(h,frame-16-4*i); observe(h,FC_VALUE_NEG_LONG,0,0); n=0u-n; record=lookup(h,rd_u32(0xc18210u)); longword(h,record+62+4*i,n); }
+    for(i=0;i<3;++i) {
+        n=value_long(h,frame-16-4*i); observe(h,FC_VALUE_NEG_LONG,0,0); n=0u-n;
+        record=lookup(h,rd_u32(0xc18210u));
+        /* C149BE/attenuate_offset: retime the missile's quarter-filter lanes.
+         * Grounded X/Z and the small-value source branches bypass it. */
+        if((rd_u8(record+98)&0xf0)==0 && (filtered&(1u<<i)) && native_simulation_time_active()) {
+            int32_t motion;
+            n=(uint32_t)native_simulation_velocity_response(record+62+4*i,rd_s32(record+62+4*i),(int32_t)n,&motion);
+            wr_u32(frame-16-4*i,0u-(uint32_t)motion);
+        }
+        longword(h,record+62+4*i,n);
+    }
     if(test_byte(h,0xc457aeu)) { observe(h,FC_VALUE_LONG,0,0); longword(h,frame-28,0); longword(h,frame-20,0); }
     if(!test_word(h,frame-36)) {
         code=value_byte(h,0xc4579fu); observe(h,FC_VALUE_SUB_BYTE,3,0);

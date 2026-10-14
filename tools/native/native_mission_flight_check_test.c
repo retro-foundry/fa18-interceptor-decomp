@@ -92,7 +92,7 @@ int main(int argc,char **argv) {
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
     if(!legacy && !x7 && (*end || (rate!=50 && rate!=60))) return 2;
     unsigned mode=(unsigned)strtoul(argv[4],&end,10);if(*end || mode<3 || mode>8) return 2;
-    unsigned seconds=(unsigned)strtoul(argv[5],&end,10);if(*end || seconds<180 || seconds>1800) return 2;
+    unsigned seconds=(unsigned)strtoul(argv[5],&end,10);if(*end || seconds<180 || seconds>3600) return 2;
     unsigned numerator=x7?NATIVE_SIMULATION_X7_HZ_NUMERATOR:rate?rate:50;
     unsigned denominator=x7?NATIVE_SIMULATION_X7_HZ_DENOMINATOR:1;
     NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *presentation=calloc(1,sizeof *presentation);
@@ -112,7 +112,7 @@ int main(int argc,char **argv) {
     p.touchdown_approach=p.approach_at_standoff_height=mode!=3;
     /* The changed missile flight time changes the combat/return handoff.
      * Aim below deck height before the wire, using ordinary pilot controls. */
-    p.early_wire_descent=mode==6?2:rate==50 || mode==5;
+    p.early_wire_descent=mode!=3?2:0;
     /* The pilot selects combat and return controls from live observations. */
     g->flight_cadence.enabled=1;g->simulation_draw=1;
     native_presentation_init(presentation);if(rate) g->presentation=presentation;
