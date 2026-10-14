@@ -12,6 +12,13 @@ diagnostic; its trajectory still diverges. The
 [earlier desktop measurements](desktop-timing-error.md) explain that history.
 Assisted playback and ordinary physics are checked and reported separately.
 
+[Complete ordinary desktop mission checks](desktop-missions.md) now pass for
+all six missions at the default 60 Hz, with presentation interpolation enabled
+and demo guidance disabled. Each successful route has been repeated in the
+playable executable with exact final game RAM and pilot-save equality, followed
+by cold Next Mission selection. Additional 50 Hz and x7 mission checks are
+partially successful and remain unqualified; their failures are retained.
+
 The [ordered desktop stage trace](desktop-flight-stages.md) separates contact
 and support-query errors from stable-mode numerical drift. The
 [damaged-aircraft speed slew](desktop-damage-speed.md) is corrected; its isolated

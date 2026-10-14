@@ -42,6 +42,11 @@ Use `--simulation-hz 50|60|x7` with fixed timing to compare rates, or
 `--demo-corrections off` for an unassisted diagnostic. The default remains
 60 Hz with interpolation. See [demo playback and full desktop checks](docs/demo-playback.md).
 
+All six ordinary missions have also completed at 60 Hz through takeoff,
+objectives, landing, save, menu return and cold Next Mission selection, with
+demo corrections disabled. The [desktop mission report](docs/desktop-missions.md)
+includes the reproducible regression command and the incomplete lower-rate checks.
+
 ## Amiga RTG and AGA builds
 
 See [README-AMIGA.md](README-AMIGA.md) for requirements, preparing a supported

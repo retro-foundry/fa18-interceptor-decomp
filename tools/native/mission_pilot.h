@@ -6,6 +6,12 @@
 
 typedef struct {
     double home[3], forward[3], previous_x, previous_y;
+    double feedback_scale;
+    unsigned feedback_tick;
+    int timed_feedback; /* Diagnostic only: derivative gains use elapsed PAL time. */
+    int mission_check_route; /* Higher return clearance, then a powered wire approach. */
+    unsigned patrol_waypoint;
+    int early_wire_descent;
     unsigned scene, phase, target, started, objective, target_press, completions, grade;
     unsigned mode, trace;
     int force_return, formation_started, formation_done;

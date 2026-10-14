@@ -1,0 +1,116 @@
+# Full desktop mission checks, 2026-10-14
+
+All six ordinary missions complete at the default 60 Hz simulation rate with
+presentation interpolation enabled. Demo assistance is disabled throughout
+these flights. Each route takes off, raises gear, reaches the original objective,
+lowers gear, lands, stops, earns and saves its result, returns to the menu, and
+cold-loads the next mission. The final mission wraps back to mode three.
+
+The diagnostic pilot emits normal keyboard inputs and observes game state.
+It cannot write aircraft positions, velocities, AI, weapon hits, damage,
+objectives or result flags. Availability comes from actual earned 78-byte pilot
+logs. The new qualification save is obtained by replaying the existing original
+enlistment and qualification inputs; no flight state is supplied.
+
+## Completed 60 Hz flights
+
+| Internal mode | Covered objective | Physics steps | Simulation seconds through menu return | Outcome |
+| ---: | --- | ---: | ---: | --- |
+| 3 | Patrol | 28,770 | 799.867 | Runway landing, result and next mission |
+| 4 | Escort | 44,201 | 961.683 | Carrier arrest, result and next mission |
+| 5 | Stolen aircraft proximity sequence and combat | 53,016 | 1,109.383 | Carrier arrest, result and next mission |
+| 6 | Rescue pod deployment and site contact | 38,177 | 868.683 | Carrier arrest, result and next mission |
+| 7 | Cruise missile interception | 35,194 | 800.583 | Carrier arrest, result and next mission |
+| 8 | Four counted aircraft expiries | 74,462 | 1,456.983 | Carrier arrest, sixth result and next-mission wrap |
+
+The six routes cover 273,820 fine physics steps and 5,997.183 seconds of
+simulation. These are unpaced desktop tests, rather than measurements of
+visible frame performance or real hardware.
+
+The actual executable replays each generated input sequence with the same
+complete final 1 MiB game RAM, all 78 saved pilot bytes, physics-step count and
+simulation timestamp. All six sealed sequences have then been replayed again
+with the same results. Their controls and expected hashes are retained in
+[`desktop-missions-60`](../tools/native/fixtures/desktop-missions-60/qualification.json).
+Every successful executable run reports zero game heap violations, SDL
+allocation failures, queued input and crash resets.
+
+A separate full patrol run uses 16:9 rendering, a 144 Hz presentation clock and
+the default demo-correction setting. Its final RAM and save match the ordinary
+60 Hz reference exactly: normal missions receive no demo pose corrections,
+and the extra presentation frames leave simulation unchanged.
+
+The existing original-timing native tour also repeats successfully: enlistment,
+qualification, all six original recorded mission inputs, saves and the final
+wrap reproduce their established pilot-log hashes. This checks preserved
+unadapted behavior separately from the finer-rate flight routes; it is not an
+independently executed original Amiga whole-flight comparison.
+
+## Bugs exposed by the checks
+
+`graphics_menu_row` could abort on desktop after cold loading a pilot or changing
+screens, because it tried to draw the native row before the menu colours were
+available. All platforms now wait for that palette, as the browser already did.
+
+Fine updates could advance the camera through context states three and four
+between the slower source-stage polls. `C1064C` waited forever for state three,
+blocking mission entry. `C10970` had the corresponding state-four wait. Those
+two state waits now poll every fine update, while their countdown and mission
+clock owners retain their existing cadence. The fix adds no physics arithmetic.
+
+The validation pilot also needed elapsed-time derivative gains, countermeasure
+conservation, visits to the original patrol regions, a gun fallback and more
+precise carrier approaches. Those changes are confined to test tools and are
+not linked into the playable executable.
+
+## Additional rate checks
+
+| Mode | 60 Hz | 50 Hz | Exact x7 / 50.409254 Hz |
+| ---: | --- | --- | --- |
+| 3 | Complete | Complete | Complete |
+| 4 | Complete | Carrier arrest not completed | Carrier arrest not completed |
+| 5 | Complete | Combat objective not completed | Complete |
+| 6 | Complete | Carrier arrest not completed | Complete |
+| 7 | Complete | Complete | Complete |
+| 8 | Complete | Combat objective not completed | Carrier arrest not completed |
+
+Successful lower-rate routes also reproduce exact final RAM and saved logs in
+the actual desktop executable. Failures include missed carrier wires, landing
+collisions, incomplete combat and an enemy destruction of the player. Their
+compressed telemetry, input sequences and final RAM remain under
+`build/desktop-full-missions/qualification` and
+`build/desktop-full-missions/qualification-low-rates`.
+
+The lower-rate results do not qualify all missions at 50 Hz or x7. They do not
+yet distinguish inadequate automatic-pilot inputs from timestep errors in the
+failed routes. Those rates retain their existing implementation and require
+further investigation. No failure predicate, weapon rule, damage rule or
+mission-success gate was relaxed to produce the completed 60 Hz results.
+
+## Repeat the desktop regression
+
+From the native repository root, using a Release executable:
+
+```powershell
+python tools/native/check_desktop_mission_regression.py --runner build/native/fa18_native.exe --out build/desktop-full-mission-regression
+```
+
+`fa18_native_desktop_full_missions` registers the same check with CTest. It
+retains a fresh output directory for each run and fails on any final RAM,
+saved-log, simulation-count, menu or next-mission difference. Compressed
+controls contain no captured game RAM or original game media.
+
+For further read-only flight-pilot investigations:
+
+```powershell
+cmake --build build/native-cmake --config Release --target fa18_native_mission_flight_check_test --parallel 8
+python tools/native/check_full_missions.py --runner build/native/fa18_native.exe --out build/desktop-full-missions-new --rates 60 50 x7 --seconds 1800 --verify-playable
+```
+
+The diagnostic keeps failures and continues through all requested missions.
+It samples all sixteen record cores at events and at least once per second,
+caps each telemetry file at 32 MiB, compresses final RAM and traces, and observes
+the existing 512 MiB capture and 4 GiB artifact limits. Desktop was the only
+runtime tested in this batch. These are repeated individual mission routes,
+consistent with the accepted mission criterion; no uninterrupted campaign is
+required.
