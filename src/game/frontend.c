@@ -77,7 +77,6 @@ static void graphics_draw(NativeFrontend *game) {
     graphics_text(game,16,165,"ESC ... RETURN TO MENU",0x555u);
 }
 static void graphics_menu_row(NativeFrontend *game) {
-#ifdef __EMSCRIPTEN__
     if(!game->graphics_menu_chars) return;
     /* Returning from flight can publish the menu before its source palette.
      * Draw this host-only row once the menu colours are available. */
@@ -87,7 +86,6 @@ static void graphics_menu_row(NativeFrontend *game) {
         grey|=game->palette[i]==0x555u;
     }
     if(!orange || !grey) return;
-#endif
     char visible[sizeof graphics_menu_label];
     memcpy(visible,graphics_menu_label,game->graphics_menu_chars);
     visible[game->graphics_menu_chars]=0;
