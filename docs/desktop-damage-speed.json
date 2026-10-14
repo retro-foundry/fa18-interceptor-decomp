@@ -1,0 +1,83 @@
+{
+  "scope": "desktop only; C23A7E damaged speed slew corrected; complete flight timing remains failing",
+  "parent_commit": "d13b101",
+  "reference_commit": "b6dfcdc",
+  "runtime_reference_feedback": false,
+  "full_gameplay_passed": false,
+  "failures": [
+    "enemy_hit: original samples [637], current samples [645]",
+    "enemy_removed: original samples [739], current samples [764]",
+    "landing_stop: original samples [2033], current samples [1632]",
+    "missile_launch: original samples [600], current samples [599]",
+    "missile_removed: original samples [637], current samples [645]",
+    "player_damage: original samples [], current samples [1632]",
+    "takeoff: original samples [118], current samples [117]",
+    "touchdown: original samples [1922], current samples [1632]",
+    "ai_states transitions differ at recorded input positions",
+    "camera transitions differ at recorded input positions",
+    "lifecycle transitions differ at recorded input positions",
+    "Recorded control history differs at 331 common input samples"
+  ],
+  "desktop_validation": {
+    "original": {
+      "samples": 2051,
+      "matched": 2051,
+      "differences": [],
+      "trace_bytes": 18529821,
+      "executable_sha256": "c907ce62db7e2249be6dabdb5769ca6e1e4038010b26136558bbc1f90229dd66",
+      "simulation_hz": null,
+      "interpolation_enabled": false,
+      "passed": true
+    },
+    "current": {
+      "samples": 17563,
+      "matched": 17563,
+      "differences": [],
+      "trace_bytes": 116944103,
+      "executable_sha256": "157ce46600f172cea410a1fd31e80271cc1b5b1fa03d5d73f5a972a93b2458ce",
+      "simulation_hz": 60,
+      "interpolation_enabled": true,
+      "passed": true
+    }
+  },
+  "local_source_replay": {
+    "finished": true,
+    "cases": 2087,
+    "source_replay_errors": 0,
+    "violations": 0
+  },
+  "live_identity": {
+    "matched_boundaries": 2051,
+    "observed_pre_input_calls": 2882,
+    "authority_sha256": "4774b86a98c200289d836e6fc31912f250ac262522faa8b3cc91e3e3857c8a45"
+  },
+  "player_records_identical_to_parent": 17563,
+  "parent_fine_boundaries": 17563,
+  "current_fine_boundaries": 17563,
+  "first_enemy_change_from_parent": {
+    "sample": 645,
+    "seconds": 98.316666,
+    "byte_offsets": [
+      23,
+      31,
+      64,
+      65,
+      73,
+      108,
+      109,
+      110,
+      111
+    ]
+  },
+  "test": "native_damage_speed_test: 7 start speeds at each of 50/60 Hz, 2 seconds per case; exact elapsed-time slew including clamps; inactive source branch checked",
+  "diagnostics": {
+    "records-damage-speed.jsonl": {
+      "sha256": "41f79832c7963c7d12794e13ac815452c27a6e5f6aa5944ebdb7bd9dd16869eb",
+      "bytes": 24495903
+    },
+    "records-damage-slew.jsonl": {
+      "sha256": "80f7c3f8d454e7aaadf9bdd0d1d0572fef719c03fb94a2c6a1460da1df7adfa8",
+      "bytes": 24495903
+    }
+  }
+}

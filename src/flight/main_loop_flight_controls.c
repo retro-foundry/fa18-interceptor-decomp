@@ -334,8 +334,10 @@ FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks 
     if(byte_bit(h,w.record+32,1)) {
         longword(h,w.record+52,0); word(h,w.record+44,rd_u16(w.record+6)); word(h,w.record+46,rd_u16(w.record+8)); word(h,w.record+48,rd_u16(w.record+12)); word(h,w.record+50,rd_u16(w.record+14));
         W(value,FC_VALUE_WORD,rd_u16(w.record+108)); observe(h,FC_COMPARE_WORD,w.value,0x1200);
-        if((int16_t)w.value<=0x1200) { AW(value,FC_VALUE_ADD_WORD,0x90); observe(h,FC_COMPARE_WORD,w.value,0x1200); if((int16_t)w.value>0x1200) W(value,FC_VALUE_WORD,0x1200); }
-        else { SW(value,FC_VALUE_SUB_WORD,0x90); observe(h,FC_COMPARE_WORD,w.value,0x1200); if((int16_t)w.value<0x1200) W(value,FC_VALUE_WORD,0x1200); }
+        /* C23A7E damaged-aircraft slew: scale the constant rate before its
+         * endpoint clamp. Scaling a clamped increment creates a false decay. */
+        if((int16_t)w.value<=0x1200) { AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(w.record+108,0x90)); observe(h,FC_COMPARE_WORD,w.value,0x1200); if((int16_t)w.value>0x1200) W(value,FC_VALUE_WORD,0x1200); }
+        else { SW(value,FC_VALUE_SUB_WORD,(uint16_t)-native_simulation_delta(w.record+108,-0x90)); observe(h,FC_COMPARE_WORD,w.value,0x1200); if((int16_t)w.value<0x1200) W(value,FC_VALUE_WORD,0x1200); }
         word(h,w.record+108,(uint16_t)w.value); word(h,w.record+110,(uint16_t)w.value); word(h,w.record+2,rd_u16(w.record+2)&0xdff7); goto keep_record;
     }
     if(byte_bit(h,w.record+2,0)) goto route_motion;

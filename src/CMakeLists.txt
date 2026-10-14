@@ -164,6 +164,11 @@ if(BUILD_TESTING)
 endif()
 if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     set(game_disk ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
+    add_executable(fa18_native_damage_speed_test ../tools/native/native_damage_speed_test.c)
+    target_link_libraries(fa18_native_damage_speed_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_damage_speed COMMAND fa18_native_damage_speed_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/damage-speed-$<CONFIG>)
+    set_tests_properties(fa18_native_damage_speed PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy")
     add_executable(fa18_native_audio_advance_test ../tools/native/native_audio_advance_test.c)
     target_link_libraries(fa18_native_audio_advance_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_audio_advance COMMAND fa18_native_audio_advance_test
