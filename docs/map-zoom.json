@@ -1,0 +1,120 @@
+{
+  "desktop_only": true,
+  "second_live_simulation": false,
+  "rates": {
+    "legacy": {
+      "zoom_seconds": 12.64,
+      "finished_us": 125980000,
+      "overview_pose": [
+        276824064,
+        50331648,
+        281018368
+      ],
+      "final_position": [
+        264187402,
+        2928,
+        286094979
+      ],
+      "standalone_ram_equal": false,
+      "midpoint_checks": 0
+    },
+    "50": {
+      "zoom_seconds": 13.2,
+      "finished_us": 126620000,
+      "overview_pose": [
+        276824064,
+        50331648,
+        281018368
+      ],
+      "final_position": [
+        264187132,
+        3261,
+        286094526
+      ],
+      "standalone_ram_equal": true,
+      "midpoint_checks": 21
+    },
+    "60": {
+      "zoom_seconds": 12.5,
+      "finished_us": 125933333,
+      "overview_pose": [
+        276824064,
+        50331648,
+        281018368
+      ],
+      "final_position": [
+        264187138,
+        3172,
+        286094558
+      ],
+      "standalone_ram_equal": true,
+      "midpoint_checks": 24
+    },
+    "x7": {
+      "zoom_seconds": 13.330885,
+      "finished_us": 126762438,
+      "overview_pose": [
+        276824064,
+        50331648,
+        281018368
+      ],
+      "final_position": [
+        264187218,
+        3230,
+        286094600
+      ],
+      "standalone_ram_equal": true,
+      "midpoint_checks": 21
+    }
+  },
+  "passed": true,
+  "scope": "free-flight mode one camera script, ordinary-key map/location/aircraft transition; desktop only",
+  "runner_sha256": "06929d96686c0c7eeda93e8261b154e1d91dffe15ff082a28e3d2745eb8407e5",
+  "ordinary_mission_regression": {
+    "passed": true,
+    "cases": [
+      {
+        "mode": 3,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 4
+      },
+      {
+        "mode": 4,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 5
+      },
+      {
+        "mode": 5,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 6
+      },
+      {
+        "mode": 6,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 7
+      },
+      {
+        "mode": 7,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 8
+      },
+      {
+        "mode": 8,
+        "passed": true,
+        "final_ram_equal": true,
+        "saved_equal": true,
+        "next_mode": 3
+      }
+    ]
+  }
+}

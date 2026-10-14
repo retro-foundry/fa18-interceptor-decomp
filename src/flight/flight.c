@@ -511,7 +511,14 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
              * Poll only these state waits; countdowns and mission clocks
              * still belong to run_post_input_tick at their source cadence. */
             const gaddr routine=rd_u32(STAGE_CALLBACK);
-            if(routine==0xc1064c || routine==0xc10970) stage(game,routine);
+            /* Selection input publishes camera gates before this stage.
+             * Consume its handoff in the same fine frame: C10A24 clears
+             * smoothing and leaves state five before origin projection.
+             * Otherwise the direct-view arm can teleport onto the aircraft
+             * while waiting for the next source-stage poll. Neither handler
+             * decrements the shared countdown. */
+            if(routine==0xc1064c || routine==0xc10970 ||
+               (rd_u8(MODE_SELECT)==1 && (routine==0xc10a24 || routine==0xc10ae6))) stage(game,routine);
         }
     } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)

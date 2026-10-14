@@ -39,6 +39,10 @@ int native_simulation_source_due(void);
  * time-dependent arithmetic, never at pointers, flags, teleports or setup. */
 int32_t native_simulation_delta(uint32_t address,int32_t source_increment);
 int32_t native_simulation_applied(uint32_t address,int32_t source_increment);
+#ifndef FA18_AMIGA
+/* Read-only presentation check of a completed fine-step displacement. */
+int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t address,int32_t *result);
+#endif
 uint8_t native_simulation_byte(uint32_t address,uint8_t old,uint8_t target);
 uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target);
 /* C2D4B2 retains a quarter of the response and applies the new response to

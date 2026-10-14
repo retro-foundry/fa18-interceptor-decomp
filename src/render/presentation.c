@@ -225,7 +225,13 @@ static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
     for(unsigned axis=0;axis<3 && adjusted;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
         const int64_t delta=(int64_t)(int32_t)longword(b,at)-(int32_t)longword(a,at);
-        adjusted=delta==(int32_t)longword(b,ORIGIN_SMOOTHED_DELTA+4*axis);
+        /* Fine displacement must match its actual completed accumulator,
+         * rather than the larger source-unit camera velocity. A held frame
+         * has no applied increment. Presets/stale velocities remain cuts. */
+        int32_t movement=(int32_t)longword(b,ORIGIN_SMOOTHED_DELTA+4*axis);
+        if(b->simulation_time.rate && b->storage.source[MODE_SELECT-0xc00000u]==1)
+            native_simulation_time_applied(&b->simulation_time,SELECTOR_ORIGIN+4*axis,&movement);
+        adjusted=delta==movement;
     }
     if(adjusted) return 1;
     const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)word(b,VIEW_RECORD);

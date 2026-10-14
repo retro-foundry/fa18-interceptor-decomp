@@ -32,9 +32,10 @@ void native_simulation_time_step(NativeSimulationTime *time) {
 }
 int native_simulation_time_active(void) {return active!=NULL;}
 int native_simulation_source_due(void) {return !active || active->source_due;}
+static unsigned field_index(uint32_t address) {return (address^(address>>9)^(address>>18))&(NATIVE_SIMULATION_FIELDS-1);}
 static NativeSimulationField *field(uint32_t address) {
     if(!address) abort();
-    unsigned hash=(address^(address>>9)^(address>>18))&(NATIVE_SIMULATION_FIELDS-1);
+    unsigned hash=field_index(address);
     for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
         NativeSimulationField *f=&active->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
         if(!f->address || f->address==address) {f->address=address;return f;}
@@ -67,6 +68,21 @@ int32_t native_simulation_applied(uint32_t address,int32_t increment) {
     NativeSimulationField *f=field(address);
     return f->step==active->steps?f->applied:0;
 }
+#ifndef FA18_AMIGA
+int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t address,int32_t *result) {
+    *result=0;if(!time->rate) return 0;
+    const unsigned hash=field_index(address);
+    for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
+        const NativeSimulationField *f=&time->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
+        if(!f->address) return 0;
+        if(f->address==address) {
+            if(f->step!=time->steps) return 0;
+            *result=f->applied;return 1;
+        }
+    }
+    return 0;
+}
+#endif
 uint8_t native_simulation_byte(uint32_t address,uint8_t old,uint8_t target) {
     return (uint8_t)(old+native_simulation_delta(address,(int8_t)(target-old)));
 }

@@ -1,5 +1,6 @@
 #include "game/selector_origin.h"
 #include "game/globals.h"
+#include "flight/simulation_time.h"
 #include <stdlib.h>
 
 static void observe(const SelectorOriginHooks *h, enum SelectorOriginPhase phase,
@@ -82,6 +83,7 @@ static void small_candidate(const SelectorOriginHooks *h,int alternate) {
     observe(h,ORIGIN_SMALL_RESTORE,0,0,0,0);
 }
 static void countdown(const SelectorOriginHooks *h) {
+    if(rd_u8(MODE_SELECT)==1 && !native_simulation_source_due()) return;
     uint8_t old=rd_u8(ORIGIN_DETAIL_COUNTER),value=(uint8_t)(old-1u);
     wr_u8(ORIGIN_DETAIL_COUNTER,value); observe(h,ORIGIN_COUNTDOWN,0,value,old,0);
     /* Preserve the source's signed byte countdown, including wraparound. */
@@ -112,7 +114,8 @@ static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
     store_triple(ORIGIN_SMOOTHED_DELTA,delta);
     origin=load_triple(SELECTOR_ORIGIN);
     observe(h,ORIGIN_ADD,0,0,0,0);
-    for(i=0;i<3;++i) origin.component[i]+=delta.component[i];
+    for(i=0;i<3;++i) origin.component[i]+=rd_u8(MODE_SELECT)==1
+        ?(uint32_t)native_simulation_delta(SELECTOR_ORIGIN+4*i,(int32_t)delta.component[i]):delta.component[i];
     store_triple(SELECTOR_ORIGIN,origin); companion(h,origin);
 }
 static void adjustment_mode(const SelectorOriginHooks *h) {
@@ -127,6 +130,17 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     magnitude=absolute[0];
     if((int32_t)absolute[1]>(int32_t)magnitude) magnitude=absolute[1];
     if((int32_t)absolute[2]>(int32_t)magnitude) magnitude=absolute[2];
+    /* Free-flight selection camera waypoints/filter/countdown retain their original
+     * elapsed-time cadence. Fine frames integrate their published velocity;
+     * aircraft flight calculations still run every selected simulation step. */
+    if(rd_u8(MODE_SELECT)==1 && native_simulation_time_active() && !native_simulation_source_due()) {
+        if(mode!=6 && (int32_t)magnitude>0x240) {
+            const SelectorOriginTriple velocity=load_triple(ORIGIN_SMOOTHED_DELTA);
+            for(i=0;i<3;++i) origin.component[i]+=(uint32_t)native_simulation_delta(SELECTOR_ORIGIN+4*i,(int32_t)velocity.component[i]);
+            store_triple(SELECTOR_ORIGIN,origin);companion(h,origin);
+        }
+        return;
+    }
     observe(h,ORIGIN_DELTAS,0,0,0,0); observe(h,ORIGIN_DISPATCH,0,mode,0,0);
     switch(mode) {
     case 0:

@@ -280,6 +280,11 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_widescreen_seams_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_widescreen_seams COMMAND fa18_native_widescreen_seams_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-seams-$<CONFIG>)
+    add_executable(fa18_native_map_zoom_test ../tools/native/native_map_zoom_test.c)
+    target_link_libraries(fa18_native_map_zoom_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_map_zoom COMMAND ${Python3_EXECUTABLE}
+        ${PROJECT_SOURCE_DIR}/tools/native/check_map_zoom.py --probe $<TARGET_FILE:fa18_native_map_zoom_test>
+        --runner $<TARGET_FILE:fa18_native>)
     add_executable(fa18_native_gun_timing ../tools/native/native_gun_timing.c ../tools/native/gun_discovery.c)
     target_link_libraries(fa18_native_gun_timing PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_gun_timing COMMAND ${Python3_EXECUTABLE}
