@@ -121,7 +121,7 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,
     t->cursor=cursor;t->stage=stage;t->view=view;t->side=side;t->mode=mode;t->recorder=recorder;
 }
 int main(int argc,char **argv) {
-    if(argc!=6 && argc!=8) {puts("native_demo_trace ADF SAVES RATE(0=original|legacy=pre-adapter|50|60|x7) MAX-SECONDS OUTPUT [stages STAGE-OUTPUT|correct CHECKPOINT-STRIDE]");return 1;}
+    if(argc!=6 && argc!=8) {puts("native_demo_trace ADF SAVES RATE(0=original|legacy=pre-adapter|50|60|x7) MAX-SECONDS OUTPUT [stages STAGE-OUTPUT|correct 1|natural-missile 1]");return 1;}
     char *end;
     const int legacy=!strcmp(argv[3],"legacy");
     const int x7=!strcmp(argv[3],"x7");
@@ -134,10 +134,12 @@ int main(int argc,char **argv) {
     const char *timing=x7?"x7":legacy?"legacy":rate?"fixed":"original";
     if(*end || !seconds || seconds>600) return 1;
     const int stages=argc==8 && !strcmp(argv[6],"stages");
-    const int correct=argc==8 && !strcmp(argv[6],"correct");
+    const int natural_missile=argc==8 && !strcmp(argv[6],"natural-missile");
+    const int correct=argc==8 && (!strcmp(argv[6],"correct") || natural_missile);
     if(argc==8 && ((!stages && !correct) || (correct && !rate))) return 1;
     NativeDemoCorrections corrections={0};
     if(correct) {
+        if(natural_missile) corrections.actor_mask=5;
         corrections.stride=(unsigned)strtoul(argv[7],&end,10);
         if(*end || corrections.stride!=1) {
             fputs("Current-time demo playback requires checkpoint stride 1\n",stderr);return 1;
@@ -169,8 +171,8 @@ int main(int argc,char **argv) {
         reported_rate,timing,rd_u32(RECORDER_START),rd_u32(RECORDER_SIZE));
     if(x7) fprintf(t.out,",\"clock_hz_numerator\":%u,\"clock_hz_denominator\":%u,\"source_substeps\":7",
         hz_numerator,hz_denominator);
-    if(correct) fprintf(t.out,",\"demo_assisted\":true,\"checkpoint_stride\":%u,\"correction_fields\":\"position/attitude\"",
-        corrections.stride);
+    if(correct) fprintf(t.out,",\"demo_assisted\":true,\"checkpoint_stride\":%u,\"correction_fields\":\"position/attitude\",\"demo_correction_actor_mask\":%u",
+        corrections.stride,corrections.actor_mask?corrections.actor_mask:7);
     fputs("}\n",t.out);
     g->observe_frame=observe;g->frame_context=&t;
     unsigned phase=0;uint32_t cursor=rd_u32(PLAYBACK_BYTES);uint64_t ending=0;

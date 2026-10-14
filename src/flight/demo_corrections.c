@@ -27,9 +27,9 @@ static int32_t fraction(int32_t difference,uint32_t alpha) {
 }
 void native_demo_corrections_reset(NativeDemoCorrections *s) {
     if(!s) return;
-    const unsigned stride=s->stride;
+    const unsigned stride=s->stride,actor_mask=s->actor_mask;
     const NativeDemoCorrectionObserver observe=s->observe;void *context=s->observe_context;
-    memset(s,0,sizeof *s);s->stride=stride;s->observe=observe;s->observe_context=context;
+    memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;s->observe=observe;s->observe_context=context;
 }
 static int damaged(gaddr r) {return (rd_u16(r)&0x200)!=0 || (rd_u8(r+32)&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
@@ -64,7 +64,23 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
     const uint32_t reciprocal=t->denominator==7?613566756u:t->rate==60?139171u:83502u;
     const uint32_t alpha=(t->source_phase*reciprocal)>>16;
     for(unsigned actor=0;actor<3;++actor) {
+        if(s->actor_mask && !(s->actor_mask&(1u<<actor))) continue;
         const DemoActorCheckpoint *a=&left->actor[actor],*b=&right->actor[actor];
+        DemoActorCheckpoint launch;
+        if(actor==1 && !a->active && b->active && left->actor[0].active && right->actor[0].active) {
+            /* C2377E copies the owning aircraft's pose into its paired
+             * missile. Its first recorded endpoint includes the first turn.
+             * Interpolate that launch interval too: the previous inactive
+             * record has no pose. Derive its origin from the two recorded
+             * aircraft poses and the first recorded attachment offset. */
+            launch=*b;
+            for(unsigned lane=0;lane<3;++lane) {
+                launch.position[lane]=(int32_t)((uint32_t)left->actor[0].position[lane]+
+                    (uint32_t)b->position[lane]-(uint32_t)right->actor[0].position[lane]);
+                launch.angle[lane]=left->actor[0].angle[lane];
+            }
+            a=&launch;
+        }
         const gaddr r=CONTROL_RECORDS+512*slots[actor];
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
            !(rd_u16(r)&0x40) || rd_u8(r+98)!=a->kind || (unsigned)damaged(r)!=a->damaged ||

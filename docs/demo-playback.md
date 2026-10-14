@@ -38,6 +38,14 @@ active/type/damage/ground states. Ground-transition guards prevent a reference
 pose from lifting an aircraft after actual touchdown. Real collisions still
 supply the missile hit and landing outcomes.
 
+The launch interval has an inactive missile at its left endpoint. Leaving that
+interval unguided caused several raw flight frames followed by a handoff to the
+recorded path. It now derives the launch origin from the two recorded aircraft
+poses and the first missile attachment offset (C2377E's parent-pose copy), then
+interpolates to the first active missile endpoint. Activation and first-frame
+render cuts still come from the live game. The independent time/pose check
+also covers those launch frames at 50, 60 and x7.
+
 The source recording fingerprint, MODE_SELECT=3 and RECORDER_MODE=3 confine this
 to the shipped demonstration. Other recordings/modes reject assistance. A
 recording wrap stops it; a new demo resets it. Ordinary mission flights are
@@ -51,11 +59,16 @@ live velocity fields cannot explain the corrected trajectory. Spawn, type and
 camera-cut checks remain in place. Ordinary records keep their velocity bounds.
 This removes a separate one-frame interpolation skip observed at 50 Hz and x7.
 
-The reference table occupies 155,420 bytes and its desktop state 136 bytes.
+The reference table occupies 155,420 bytes and its desktop state 144 bytes.
 Arithmetic uses 32-bit products, adds and shifts, without runtime division,
 floating point or 64-bit correction math. There are no correction-time RAM
 copies or allocations. This batch builds/tests desktop only; Amiga assistance
 remains disabled.
+
+`native_demo_trace ... natural-missile 1` is a desktop diagnostic that guides
+only the aircraft poses. The missile keeps all its own simulated state. Its
+trace declares actor mask 5 and emits no missile correction writes; this
+separates missile error from the aircraft's cumulative trajectory drift.
 
 ## Qualification
 

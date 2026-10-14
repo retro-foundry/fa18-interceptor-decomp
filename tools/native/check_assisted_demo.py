@@ -135,7 +135,7 @@ def current_time_poses(reference, current, path):
     fine = {row['physics_step']: row for row in current['rows']}
     slots, fields = (0, 1, 10), (20, 24, 28, 102, 104, 106)
     counts, peaks, previous = [0, 0, 0], [[0]*6 for _ in slots], [None]*3
-    failures, published, images = [], 0, [0, 0, 0]
+    failures, published, images, birth_cases = [], 0, [0, 0, 0], 0
     for row in lines(path):
         if row.get('demo_pose_presentation'):
             alpha = (row['span_us']//2)*65536//row['span_us']
@@ -164,10 +164,17 @@ def current_time_poses(reference, current, path):
         if phase != (row['physics_step']*numerator) % denominator:
             failures.append(dict(actor=actor, step=row['physics_step'], reason='reference phase is not current simulation time'))
         a, b = source[sample]['core'][slots[actor]], source[sample+1]['core'][slots[actor]]
+        birth = actor==1 and not active(a) and active(b)
+        birth_cases += birth
         expected = []
         for lane, at in enumerate(fields):
             size = 4 if lane < 3 else 2
             x, y = integer(a, at, size, lane < 3), integer(b, at, size, lane < 3)
+            if birth:
+                parent_a, parent_b = source[sample]['core'][0], source[sample+1]['core'][0]
+                x = integer(parent_a,at,size,lane<3)
+                if lane<3:
+                    x += y-integer(parent_b,at,size,True)
             difference = y-x if lane < 3 else (y-x+14400) % 28800-14400
             part = abs(difference)*phase//denominator
             value = x+(-part if difference < 0 else part)
@@ -190,7 +197,8 @@ def current_time_poses(reference, current, path):
                 failures.append(dict(actor=actor, step=row['physics_step'], reason='published pose overwritten after assistance'))
             published += 1
         counts[actor] += 1
-    return dict(passed=not failures and min(counts) >= 200 and min(images) >= 200, actor_cases=counts,
+    return dict(passed=not failures and min(counts) >= 200 and min(images) >= 200 and birth_cases>=5, actor_cases=counts,
+                missile_launch_pose_cases=birth_cases,
                 rendered_actor_midpoints=images,
                 maximum_error_fixed_units=peaks, published_pose_cases=published,
                 failures=failures, scope='all three actors at the current fine time, independent original-tick interpolation')

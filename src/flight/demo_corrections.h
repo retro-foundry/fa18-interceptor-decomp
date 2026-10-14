@@ -9,6 +9,7 @@ typedef struct NativeDemoCorrections {
     unsigned initialized,last_cursor,stopped,stride;
     unsigned corrections,frames,skipped;
     unsigned pose_step[3],last_step,continuous_mask;
+    unsigned actor_mask; /* Desktop diagnostic subset; zero guides all three. */
     uint32_t maximum_error[3][NATIVE_DEMO_CORRECTION_FIELDS];
     /* Optional desktop diagnostics; no callback is bound in ordinary play. */
     NativeDemoCorrectionObserver observe;

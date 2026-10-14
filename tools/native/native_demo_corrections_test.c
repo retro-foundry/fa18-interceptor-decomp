@@ -86,6 +86,12 @@ int main(int argc,char **argv) {
         if(!pose_byte(at)) assert(before[actor][at]==after[actor][at]);
     core(before);native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
     assert(!memcmp(before,after,sizeof before) && !amiga_runtime_memory_violations());
+    /* The diagnostic can hold aircraft to the offline path while leaving
+     * every missile byte to its own simulation, including launch frames. */
+    corrections.actor_mask=5;core(before);
+    native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
+    assert(!memcmp(before[1],after[1],sizeof before[1]));
+    native_demo_corrections_reset(&corrections);assert(corrections.actor_mask==5);
     amiga_runtime_memory_lock(0);native_frontend_close(g);free(g);
     puts("Real aircraft/missile checkpoints: normal modes and recorders unchanged, pose-only writes, same-time idempotent poses, wrap/reset and zero allocation violations pass");
     return 0;
