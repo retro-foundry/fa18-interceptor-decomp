@@ -32,11 +32,40 @@ Component masks, framebuffer-end clipping, write counts, publication validity
 and revision wrap retain the scalar adapter's behavior. The tables add 336
 bytes of CPU data, no DMA memory and no gameplay allocation.
 
-The same target profile now measures 149.89 ms per complete step, with unchanged
-complete game-RAM and indexed-page hashes and zero heap/plane guard violations.
-Host checks compare 1,572,864 cases with an independent scalar oracle; the
-indexed menus/world and simulation checks also pass. This is progress toward
-the goal; 50/60 full world images per second remains unmet.
+This span change measures 149.89 ms per complete step in the same profile.
+The subsequent four-plane panel and line changes measure 85.61 ms. The masked
+panel falls from 56.58 to 9.23 ms; fixed HUD marks fall from about 37.9 to
+3.25 ms. The complete HUD now costs 26.67 ms and scene work 53.33 ms. This is
+about 11.7 complete core steps per second before display/audio output, so
+50/60 full world images per second remains unmet.
+
+The framebuffer and cached artwork were already indexed, but some HUD routines
+still traversed every colour component separately. The original C309B6/C30EAA
+unshifted `$0FCE` panel image now combines the four components before storing
+indexed pixels. Ordinary HUD lines use one original Bresenham walk for every
+enabled component, retaining original word alignment, clipping and address
+spill. Both paths preserve bit-write counts, revision changes and publication
+invalidation, including revision wrap and displayed/material differences.
+Source aliases, overlapping panel rows and line walks outside the owned page
+retain their existing word-raster handling. These changes add no allocation
+or DMA memory and retain all geometry, colours and simulation cadence.
+
+A matching A4000 ROM/profile with 16 MiB motherboard Fast memory gives the same
+149.89 ms span-only result as the earlier 16 MiB Z3 profile. Moving game data
+between these Fast configurations provides no measurable benefit here. The
+new HUD timing uses the verified A4000 profile. An A1200-ROM attempt with only
+motherboard Fast produced no benchmark result and is rejected as evidence.
+
+Complete game-RAM and indexed-page hashes remain unchanged, with zero heap or
+plane guard violations. Host checks compare 1,572,864 scalar span cases, 64
+four-plane panel cases and 648 accepted line cases against the preceding
+component rasterizer. Another 120 line cases verify rejection without writes.
+These cover both pages, component masks, all line directions, horizontal and
+vertical lines, odd word offsets, clipped ends, buffer ends and fog/material
+differences. The indexed menu/world and simulation checks pass. Complete RAM
+and both indexed pages also match at 524 samples in each fog mode over 4,000
+demo ticks. These are optimizations against the existing native baseline,
+not a new whole-game original-execution parity claim.
 
 ## Sea background and base renderer, 2026-10-15
 

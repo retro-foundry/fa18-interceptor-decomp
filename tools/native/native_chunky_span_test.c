@@ -6,6 +6,7 @@
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "render/chunky.h"
+#include "render/raster.h"
 #include "render/widescreen.h"
 #include <assert.h>
 #include <stdio.h>
@@ -46,6 +47,90 @@ static void check(NativeChunky *o,unsigned page,unsigned plane,unsigned mask,uns
     assert(o->writes==writes && o->revision[page]==revision+(unsigned)changed);
     assert(o->published_valid==!changed && !o->plane_accesses);
 }
+static void panels(NativeChunky *o) {
+    NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
+    assert(before && expected);
+    const uint32_t mask=0x50001u,sources[4]={0x51001u,0x52001u,0x53001u,0x54001u};
+    const unsigned widths[4]={1,3,18,20},heights[4]={1,3,12,55};
+    for(unsigned test=0;test<64;++test) {
+        const unsigned words=widths[test&3u],rows=heights[(test>>2)&3u],page=(test>>4)&1u;
+        const int source_stride=2*(int)words+2*(int)(test&1u),dest_stride=40;
+        const unsigned extent=(rows-1)*dest_stride+2*words,offset=test&1u?8000-extent:183;
+        uint32_t destinations[4];
+        for(unsigned c=0;c<4;++c) destinations[c]=o->components[page][c]+offset;
+        for(unsigned at=0;at<64000;++at) {
+            o->materials[page][at]=(uint8_t)(at*37u+test);
+            o->pages[page][at]=(test&8u)?o->materials[page][at]:(uint8_t)(at*19u+test+0x58u);
+        }
+        const unsigned source_bytes=(rows-1)*source_stride+2*words;
+        for(unsigned at=0;at<source_bytes;++at) {
+            wr_u8(mask+at,test&2u?(uint8_t)(at*73u+test):0);
+            for(unsigned c=0;c<4;++c)
+                wr_u8(sources[c]+at,test&4u?(uint8_t)(at*31u+c*57u+test):0);
+        }
+        o->writes=0;o->revision[page]=UINT32_MAX-2;o->published_page=page;o->published_valid=1;
+        memcpy(before,o,sizeof *o);
+        for(unsigned c=0;c<4;++c)
+            native_raster_panel_image(mask,sources[c],destinations[c],(uint16_t)((rows<<6)|words),
+                (int16_t)(source_stride-2*words),(int16_t)(dest_stride-2*words));
+        memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
+        assert(native_chunky_panel_image(mask,sources,destinations,words,rows,source_stride,dest_stride));
+        assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
+        assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
+        assert(o->writes==expected->writes && !memcmp(o->revision,expected->revision,sizeof o->revision));
+        assert(o->published_valid==expected->published_valid && !o->plane_accesses);
+        memcpy(before,o,sizeof *o);
+        assert(!native_chunky_panel_image(destinations[0],sources,destinations,words,rows,source_stride,dest_stride));
+        assert(!native_chunky_panel_image(mask,sources,destinations,words,rows,source_stride,2*(int)words-2));
+        destinations[1]=o->components[page^1][1]+offset;
+        assert(!native_chunky_panel_image(mask,sources,destinations,words,rows,source_stride,dest_stride));
+        assert(!memcmp(o,before,sizeof *o));
+    }
+    free(expected);free(before);
+}
+static unsigned lines(NativeChunky *o) {
+    NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
+    assert(before && expected);
+    static const int16_t ends[][5]={
+        {20,30,250,30,199},{250,30,20,30,199},{40,10,40,190,199},
+        {40,190,40,10,199},{20,20,290,90,199},{290,90,20,20,199},
+        {290,20,20,90,199},{20,90,290,20,199},{80,10,120,190,199},
+        {120,190,80,10,199},{120,10,80,190,199},{80,190,120,10,199},
+        {15,0,15,0,199},{16,198,16,198,199},{0,0,319,198,199},
+        {319,0,0,198,199},{20,10,290,150,90},{290,10,20,150,90},
+        {0,50,1023,50,199},{319,50,-500,50,199},{-1,10,30,50,199},
+        {0,198,1023,198,199},{319,198,0,400,400},{0,199,319,199,200}
+    };
+    unsigned cases=0,rejected=0;
+    for(unsigned test=0;test<sizeof ends/sizeof *ends;++test)
+        for(unsigned page=0;page<2;++page) for(unsigned enabled=0;enabled<16;++enabled) {
+            LineSetup line;
+            const int16_t *e=ends[test];
+            assert(setup_line(e[0],e[1],e[2],e[3],e[4],1,0,&line));
+            uint32_t planes[4];
+            for(unsigned c=0;c<4;++c) planes[c]=o->components[page][c];
+            const uint8_t colour=(uint8_t)(test*3u+enabled*7u);
+            for(unsigned at=0;at<64000;++at) {
+                o->materials[page][at]=(uint8_t)(at*37u+test);
+                o->pages[page][at]=(test&1u)?o->materials[page][at]:(uint8_t)(at*19u+test+0x58u);
+            }
+            o->writes=0;o->revision[page]=UINT32_MAX-2;o->published_page=page;o->published_valid=1;
+            memcpy(before,o,sizeof *o);
+            if(!native_chunky_line(planes,&line,enabled,colour)) {
+                assert(!memcmp(o,before,sizeof *o));++rejected;continue;
+            }
+            memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
+            for(unsigned bit=0;bit<4;++bit) if(enabled&(1u<<bit))
+                native_raster_line(planes[3-bit],&line,colour&(1u<<bit)?PLANE_SET:PLANE_CLEAR,0);
+            assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
+            assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
+            assert(o->writes==expected->writes && !memcmp(o->revision,expected->revision,sizeof o->revision));
+            assert(o->published_valid==expected->published_valid && !o->plane_accesses);
+            ++cases;
+        }
+    assert(cases>500 && rejected>0);
+    free(expected);free(before);return cases;
+}
 int main(void) {
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeChunky *owner=calloc(1,sizeof *owner);
@@ -59,11 +144,13 @@ int main(void) {
     for(unsigned page=0;page<2;++page) for(unsigned plane=0;plane<4;++plane)
         for(unsigned mask=0;mask<256;++mask) for(unsigned ink=0;ink<256;++ink)
             for(unsigned bytes=1;bytes<=4;bytes*=2) {check(owner,page,plane,mask,ink,bytes);++cases;}
+    panels(owner);
+    const unsigned line_cases=lines(owner);
     assert(!native_chunky_span(0xc00000u,UINT32_MAX,0,4));
     owner->semantic_only=1;owner->writes=0;
     assert(native_chunky_span(owner->components[0][0],UINT32_MAX,UINT32_MAX,4) && !owner->writes);
     native_chunky_detach(owner);native_storage_bind(NULL);
     free(canvas);free(owner);free(game);
-    printf("Indexed spans: %u scalar-oracle cases, fog/material separation, clipping, counters and revision wrap passed\n",cases);
+    printf("Indexed spans: %u scalar-oracle cases, 64 panel and %u line comparisons passed\n",cases,line_cases);
     return 0;
 }

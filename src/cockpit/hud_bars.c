@@ -195,6 +195,20 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         if ((int16_t)size < 0) return;
     }
     mask += skip;
+#ifdef FA18_NATIVE
+    {
+        gaddr sources[4],destinations[4];
+        if(con0!=0x0fce) abort();
+        for(k=0;k<4;++k) {
+            sources[k]=rd_u32(rd_u32(images+(gaddr)(4*k)))+skip;
+            destinations[k]=plane_address((int16_t)(4*k))+(gaddr)cursor;
+        }
+        const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
+        const int source_stride=2*(int)width+(int16_t)(source_modulo&0xfffeu);
+        const int destination_stride=2*(int)width+(int16_t)((uint16_t)(source_modulo-1+modulo)&0xfffeu);
+        if(native_chunky_panel_image(mask,sources,destinations,width,height,source_stride,destination_stride)) return;
+    }
+#endif
     for (k = 0; k < 4; k++) {
         gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
         uint32_t image = rd_u32(rd_u32(images + (gaddr)(4 * k))) + skip;

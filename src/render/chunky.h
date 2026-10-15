@@ -1,6 +1,7 @@
 #ifndef FA18_NATIVE_CHUNKY_H
 #define FA18_NATIVE_CHUNKY_H
 #include "game/storage.h"
+#include "render/render_line.h"
 #include <stdint.h>
 struct NativeFrontend;
 struct NativeWidescreen;
@@ -34,6 +35,12 @@ void native_chunky_publish(struct NativeFrontend *game);
 void native_chunky_changed(NativeChunky *output,unsigned page);
 void native_chunky_world_target(struct NativeFrontend *game);
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride);
+/* C309B6/C30EAA's four unshifted $0FCE planes, composed together. Returns
+ * zero when these addresses are not one owned indexed page. */
+int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint32_t destinations[4],
+    unsigned words,unsigned rows,int source_stride,int destination_stride);
+/* One original Bresenham walk for all enabled colour components. */
+int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned enabled,uint8_t colour);
 /* Skip only bitmap work aimed at an owned image during simulation catch-up. */
 int native_chunky_skip_raster(uint32_t destination);
 #endif

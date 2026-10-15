@@ -129,7 +129,13 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
 
 #ifdef FA18_NATIVE
     planes = rd_u32(PAGE_PLANE_TABLE);
-    for(bit=0;bit<4;++bit) {
+    int indexed=0;
+    if(native_chunky_current()) {
+        uint32_t addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=rd_u32(planes+4*c);
+        const uint8_t colour=rd_s16(LINE_COLOUR)>=0?rd_u8(LINE_COLOUR+1):rd_u8(POLY_PLANE_BITS+1);
+        indexed=native_chunky_line(addresses,&line,rd_u8(LINE_PLANES),colour);
+    }
+    for(bit=0;!indexed && bit<4;++bit) {
         if(!((rd_u8(LINE_PLANES)>>bit)&1)) continue;
         native_raster_line(rd_u32(planes+4u*(3-bit)),&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);

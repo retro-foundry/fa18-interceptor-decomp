@@ -9,12 +9,14 @@
 #include <stdio.h>
 
 static NativeChunky *owners[5],*active;
-void native_chunky_changed(NativeChunky *o,unsigned page) {
+static void changed_by(NativeChunky *o,unsigned page,unsigned count) {
     if(page>1) abort();
-    ++o->revision[page];
+    if(!count) return;
+    o->revision[page]+=count;
     /* Invalidate even if a 32-bit revision eventually wraps. */
     if(o->published_page==page) o->published_valid=0;
 }
+void native_chunky_changed(NativeChunky *o,unsigned page) {changed_by(o,page,1);}
 NativeChunky *native_chunky_current(void) {return active;}
 void native_chunky_storage_bind(NativeStorage *storage) {
     active=NULL;
@@ -128,6 +130,111 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
         materials+=8;pixels+=8;
     }
     if(changed) native_chunky_changed(active,page);
+    return 1;
+}
+static int source_overlaps_image(uint32_t address,size_t bytes) {
+    return address<active->end_components &&
+        (address>=active->first_component || bytes>active->first_component-address);
+}
+int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint32_t destinations[4],
+    unsigned words,unsigned rows,int source_stride,int destination_stride) {
+    unsigned page,component,offset;
+    if(!resolve(destinations[0],&page,&component,&offset) || component!=8) return 0;
+    for(unsigned c=1;c<4;++c) {
+        unsigned p,bit,at;
+        if(!resolve(destinations[c],&p,&bit,&at) || p!=page || bit!=(8u>>c) || at!=offset) return 0;
+    }
+    if(active->semantic_only) return 1;
+    /* Rows must not overlap: the original walks each complete plane before
+     * the next. Source aliases and unusual blits retain that scalar owner. */
+    if(!words || !rows || words>64 || rows>1024 || source_stride<(int)(2*words) ||
+       destination_stride<(int)(2*words)) return 0;
+    const size_t source_bytes=(rows-1)*(unsigned)source_stride+2*words;
+    if((rows-1)*(unsigned)destination_stride+2*words>8000u-offset ||
+       source_overlaps_image(mask,source_bytes)) return 0;
+    for(unsigned c=0;c<4;++c) if(source_overlaps_image(sources[c],source_bytes)) return 0;
+    const uint8_t *mask_data=native_storage_range(mask,source_bytes),*image[4];
+    for(unsigned c=0;c<4;++c) image[c]=native_storage_range(sources[c],source_bytes);
+    unsigned changes=0,writes=0;
+    for(unsigned y=0;y<rows;++y) {
+        const unsigned from=y*(unsigned)source_stride;
+        uint8_t *materials=active->materials[page]+8*(offset+y*(unsigned)destination_stride);
+        uint8_t *pixels=active->pages[page]+8*(offset+y*(unsigned)destination_stride);
+        for(unsigned x=0;x<words;++x) {
+            const unsigned at=from+2*x;
+            const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
+            uint16_t ink[4];unsigned any=a;
+            for(unsigned c=0;c<4;++c) {
+                ink[c]=(uint16_t)((unsigned)image[c][at]<<8|image[c][at+1]);any|=ink[c];
+            }
+            if(!any) continue;
+            uint32_t material[4],shown[4];
+            for(unsigned g=0;g<4;++g) {
+                material[g]=load_four(materials+16*x+4*g);shown[g]=load_four(pixels+16*x+4*g);
+            }
+            /* $0FCE is B | (~A & C). Fold the four original plane writes
+             * locally, including the first write's displayed-material handoff.
+             * Preserve each word/plane's revision and bit-write accounting. */
+            for(unsigned c=0;c<4;++c) {
+                const unsigned coverage=a|ink[c];int changed=0;
+                for(unsigned g=0;g<4;++g) {
+                    const unsigned shift=12-4*g,n=(coverage>>shift)&15u;
+                    if(!n) continue;
+                    const uint32_t cover=spread_four[4][n];
+                    material[g]=(material[g]&~spread_four[3-c][n])|
+                        spread_four[3-c][((ink[c]>>shift)&15u)&n];
+                    const uint32_t after=(shown[g]&~cover)|(material[g]&cover);
+                    changed|=after!=shown[g];shown[g]=after;writes+=nibble_pixels[n];
+                }
+                changes+=(unsigned)changed;
+            }
+            for(unsigned g=0;g<4;++g) {
+                store_four(materials+16*x+4*g,material[g]);store_four(pixels+16*x+4*g,shown[g]);
+            }
+        }
+    }
+    active->writes+=writes;changed_by(active,page,changes);return 1;
+}
+int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned enabled,uint8_t colour) {
+    if(!active) return 0;
+    enabled&=15u;
+    if(active->semantic_only || !enabled) return 1;
+    unsigned page=0,offset=0;
+    for(unsigned c=0;c<4;++c) {
+        unsigned p,bit,at;
+        const uint32_t start=(planes[c]+(uint32_t)line->offset)&~1u;
+        if(!resolve(start,&p,&bit,&at) || bit!=(8u>>c) || (c && (p!=page || at!=offset))) return 0;
+        page=p;offset=at;
+    }
+    const int direction=(line->con1&(line->x_major?0x04u:0x08u))?-1:1;
+    unsigned dots=line->size>>6;if(!dots) dots=1024;
+    const int first=(int)(offset*8)+(line->x&15);
+    /* Validate the complete original address walk before changing any pixel.
+     * Outlying source spill/alias cases remain with the word-raster owner. */
+    for(unsigned pass=0;pass<2;++pass) {
+        int at=first,negative=(line->con1&0x40u)!=0;
+        int16_t error=line->error;
+        const unsigned first_bit=enabled&(0u-enabled),remaining=enabled^first_bit;
+        unsigned changes=0;
+        for(unsigned dot=0;dot<dots;++dot) {
+            if(!pass) {if((unsigned)at>=NATIVE_CHUNKY_BYTES) return 0;}
+            else {
+                const uint8_t material=active->materials[page][at],before=active->pages[page][at];
+                /* The old owner writes enabled bits from low to high. Its
+                 * first write also replaces a fogged displayed byte with the
+                 * underlying material; later changes are individual bits. */
+                const uint8_t first_colour=(uint8_t)((material&~first_bit)|(colour&first_bit));
+                changes+=(before!=first_colour)+nibble_pixels[(material^colour)&remaining];
+                const uint8_t after=(uint8_t)((material&~enabled)|(colour&enabled));
+                active->materials[page][at]=active->pages[page][at]=after;
+            }
+            error=(int16_t)(error+(negative?line->step_minor:line->step_both));
+            at+=line->x_major?direction:320;
+            if(!negative) at+=line->x_major?320:direction;
+            negative=error<0;
+        }
+        if(pass) {active->writes+=dots*nibble_pixels[enabled];changed_by(active,page,changes);}
+    }
     return 1;
 }
 int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits) {
