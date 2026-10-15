@@ -21,10 +21,11 @@ static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes
         return native_storage_buffers+address;
     return NULL;
 }
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
+#define FA18_NATIVE_STORAGE_INLINE 1
 /* Native 68k is already big endian. Resolve known source addresses in the
  * caller and use the CPU's word/long accesses, including unaligned 020+ data.
- * Inline assembly avoids C alignment/type-alias assumptions about byte storage.
+ * Compiler-specific views retain odd-address access and byte-storage aliasing.
  * Indexed components and invalid addresses still use the checked owner. */
 extern uint8_t *native_storage_source;
 static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
@@ -33,11 +34,11 @@ static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);
 }
-#if defined(FA18_AMIGA_PACKED_STORAGE)
-/* vbcc: pack(1) permits odd word/long addresses on our 020+ targets.
- * The hardware build supplies -no-alias-opt: these views alias byte storage.
- * C accesses let the optimizer retain base pointers and fold addressing;
- * register-bound assembly loads otherwise look like opaque function calls. */
+#if defined(FA18_AMIGA_PACKED_STORAGE) || (defined(__GNUC__) && defined(__m68k__))
+/* Packed views permit odd word/long addresses on our 020+ targets. The
+ * hardware build disables alias assumptions; GCC also uses -mno-strict-align.
+ * C accesses let the optimizer retain base pointers, fold addressing and
+ * combine word updates while these views continue to alias byte storage. */
 #pragma pack(push,1)
 typedef struct {uint16_t value;} NativeStorageWord;
 typedef struct {uint32_t value;} NativeStorageLong;

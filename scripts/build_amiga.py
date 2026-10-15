@@ -121,6 +121,8 @@ def main(backend="rtg"):
     parser.add_argument('--display-benchmark', action='store_true',
                         help='Also build empty-screen, cockpit and full-frame platform measurements')
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
+    parser.add_argument('--gcc-root', type=Path,
+                        help='Optional m68k-amiga-elf GCC prefix for the RTG-040 game core; OS/CRT boundaries use vbcc')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
@@ -142,6 +144,8 @@ def main(backend="rtg"):
             label = 'RTG-040'
     if args.jobs < 1:
         parser.error('--jobs must be positive')
+    if args.gcc_root and (aga or cpu != '68040'):
+        parser.error('--gcc-root currently requires RTG --cpu 68040')
     if args.winuae_exe and not args.winuae_config:
         parser.error('--winuae-exe requires --winuae-config')
     vc_path = shutil.which('vc')
@@ -160,7 +164,7 @@ def main(backend="rtg"):
         for header in ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h'):
             if not (include / header).is_file():
                 raise SystemExit(f'Missing SDK header: {include / header}')
-    obj = ROOT / f'build/amiga-{backend}{"040" if label == "RTG-040" else ""}-obj'
+    obj = ROOT / f'build/amiga-{backend}{"040" if label == "RTG-040" else ""}{"-gcc" if args.gcc_root else ""}-obj'
     output = (args.output or ROOT / 'build/amiga-rtg').resolve()
     obj.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
@@ -201,7 +205,18 @@ def main(backend="rtg"):
         flags += ['-D' + spec['define']]
     elif cpu == '68040':
         flags += ['-DFA18_AMIGA_RTG040']
+    gcc = None
+    gcc_layout = None
+    if args.gcc_root:
+        from amiga_gcc import GccCoreCompiler, VBCC_BOUNDARIES
+        gcc_sources = [source for source in hardware_core_sources()
+                       if source.relative_to(ROOT / 'src').as_posix() not in VBCC_BOUNDARIES]
+        gcc_sources.append(ROOT / 'src/render/atmosphere.c')
+        gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources)
+        gcc_layout = gcc.verify_layout(obj, vc, flags, env)
     settings = hashlib.sha256(json.dumps(flags).encode())
+    if gcc:
+        settings.update(json.dumps(gcc.identity(), sort_keys=True).encode())
     settings.update(b'isolated-vbcc-temporary-directory-v1')
     settings.update(vc.read_bytes())
     for directory in (ROOT / 'src', ndk, *([include] if include else [])):
@@ -229,6 +244,10 @@ def main(backend="rtg"):
         temporary = obj / 'temp' / relative.with_suffix('')
         temporary.mkdir(parents=True, exist_ok=True)
         compile_env = dict(env, TEMP=str(temporary), TMP=str(temporary))
+        if gcc and gcc.uses(source):
+            diagnostics = gcc.compile(wrapper, target, compile_env)
+            stamp.write_text(digest)
+            return target, diagnostics
         result = subprocess.run(command, cwd=ROOT, env=compile_env, capture_output=True, text=True)
         if result.returncode or not target.is_file() or re.search(r'\b\d+ errors? found!|\berror \d+:', result.stdout + result.stderr):
             raise RuntimeError(f'{relative}\n{result.stdout}{result.stderr}')
@@ -300,6 +319,7 @@ def main(backend="rtg"):
             raise SystemExit('Cannot link Amiga display benchmark:\n' + tested.stdout + tested.stderr)
     division_check = None
     memory_check = None
+    storage_check = None
     if args.arithmetic_check:
         division_object, diagnostics = compile_source(ROOT / 'tools/native/native_division_test.c')
         (obj / 'division-compile.log').write_text(diagnostics)
@@ -325,6 +345,19 @@ def main(backend="rtg"):
         (obj / 'memory-link.log').write_text(checked.stdout + checked.stderr)
         if checked.returncode or not memory_check.is_file() or memory_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
             raise SystemExit('Cannot link Amiga memory check:\n' + checked.stdout + checked.stderr)
+        if gcc:
+            storage_object, diagnostics = compile_source(ROOT / 'tools/native/native_storage_test.c')
+            (obj / 'storage-compile.log').write_text(diagnostics)
+            storage_audit = audit_math([storage_object])
+            storage_check = output / f'FA18-{label}-StorageCheck-{AMIGA_RTG_VERSION}'
+            checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu, str(storage_object),
+                                      *(str(results[source][0]) for source in sources
+                                        if source != ROOT / 'src/platform/amiga_main.c'),
+                                      '-lamiga', '-o=' + str(storage_check)],
+                                     cwd=ROOT, env=env, capture_output=True, text=True)
+            (obj / 'storage-link.log').write_text(checked.stdout + checked.stderr)
+            if checked.returncode or not storage_check.is_file():
+                raise SystemExit('Cannot link GCC storage check:\n' + checked.stdout + checked.stderr)
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
     launchers = (('StartFA18', ''), ('StartDemo', ' --demo')) if label == 'RTG' else (
@@ -354,6 +387,14 @@ def main(backend="rtg"):
                         'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
+    if gcc:
+        report['gcc_core'] = {**gcc.identity(), 'layout': gcc_layout,
+                              'sources': sum(gcc.uses(source) for source in sources),
+                              'object_format': 'ELF converted to Amiga Hunk before arithmetic audit'}
+    if storage_check:
+        report['storage_check'] = {'executable': storage_check.name,
+                                   'sha256': hashlib.sha256(storage_check.read_bytes()).hexdigest(),
+                                   'arithmetic': storage_audit}
     if aga:
         report['video'].update(display_chip_bytes=128000, double_buffered=True,
                                c2p_original16='c2p1x1_4_c5_gen', c2p_original=spec['c2p'],

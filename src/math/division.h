@@ -21,6 +21,13 @@ __regsused("d0/d1/a1") static int32_t native_divs_reciprocal(
     "\tsub.l\td0,d2\n\tcmp.l\td1,d2\n\tbcs.s\t*+4\n\taddq.l\t#1,d3\n"
     "\tmove.l\td3,d0\n\tmove.l\ta1,d1\n\ttst.l\td1\n\tbpl.s\t*+4\n\tneg.l\td0\n"
     "\tmovem.l\t(sp)+,d2/d3";
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && !defined(FA18_AMIGA_AGA060)
+static inline uint32_t native_mulhi32(uint32_t a,uint32_t b) {
+    uint32_t high;
+    __asm__("mulu.l %2,%0:%1":"=&d"(high),"+d"(a):"d"(b):"cc");
+    return high;
+}
+
 #else
 static inline uint32_t native_mulhi32(uint32_t a,uint32_t b) {
     const uint32_t low=(a&65535u)*(b&65535u);

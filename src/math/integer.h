@@ -30,10 +30,18 @@ __regsused("d0") static uint32_t native_divs_packed(__reg("d0") int32_t value,__
     "\tdivs.w\td1,d0";
 __regsused("d0") static uint32_t native_divu_packed(__reg("d0") uint32_t value,__reg("d1") uint16_t divisor) =
     "\tdivu.w\td1,d0";
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+static inline uint32_t native_divs_packed(int32_t value,int16_t divisor) {
+    __asm__("divs.w %1,%0":"+d"(value):"dm"(divisor):"cc");return (uint32_t)value;
+}
+static inline uint32_t native_divu_packed(uint32_t value,uint16_t divisor) {
+    __asm__("divu.w %1,%0":"+d"(value):"dm"(divisor):"cc");return value;
+}
+
 #endif
 static inline uint32_t native_divs_word(int32_t value,int16_t divisor) {
     if(!divisor || (value==INT32_MIN && divisor==-1)) return (uint32_t)value;
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     return native_divs_packed(value,divisor);
 #else
     const int32_t quotient=value/divisor;
@@ -44,7 +52,7 @@ static inline uint32_t native_divs_word(int32_t value,int16_t divisor) {
 }
 static inline uint32_t native_divu_word(uint32_t value,uint16_t divisor) {
     if(!divisor) abort();
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     return native_divu_packed(value,divisor);
 #else
     const uint32_t q=value/divisor;

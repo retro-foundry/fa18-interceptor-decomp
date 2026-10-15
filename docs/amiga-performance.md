@@ -2,9 +2,65 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The verified packaged build below reaches
-21.25 images/s, so this target remains open. Historical 50/60 FPS targets
+RTG is the runtime priority. The GCC RTG-040 build reaches 32.22 images/s
+in the short flight, but only 19.99/s in the longer flight, so this target
+remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## GCC RTG-040 core, 2026-10-15
+
+The optional `--gcc-root` build uses m68k-amiga-elf GCC 15.2.0 for 172 game
+modules. AmigaOS calls, generated data, storage binding, clock callbacks and
+the CRT memory implementation retain their vbcc boundary. The build compares
+twelve layout sizes/offsets between the compilers, uses the existing stack
+calling convention and converts ELF objects to Amiga Hunk before the existing
+arithmetic audit and final vbcc link. There is no FPU or software 64-bit math
+dependency. The cache and report include both compiler identities and the
+module partition.
+
+GCC uses the same exact reciprocal tables and packed DIVS/DIVU word semantics.
+Its native scalar views and indexed four-byte accesses use 020+ word/long
+instructions. `-mno-strict-align` permits the target's unaligned accesses;
+structure packing and public layouts are unchanged. Fully opaque cached
+cockpit words update sixteen indexed pixels in four longword groups, retaining
+material high bits, displayed bytes, write counts and revision publication.
+
+On the cached/no-JIT nominal WinUAE 68040/25 MHz profile, the complete
+1,200-step/1,000-PAL-tick benchmark reduces the CPU step from **70.138 to
+46.802 ms**, with identical complete RAM and indexed pages. With ordinary
+Paula output the packaged build transfers 150 fresh world images in 4.655248
+seconds (**32.22/s**). The extended run transfers 750 fresh worlds in
+37.504012 seconds (**19.99/s**); its 752 scene frames contain 6,683 model
+calls. This longer result prevents treating the short result as acceptance of
+the 30 FPS goal. Paula controls and audio clock/requests average 0.195 and
+0.281 ms per PAL tick respectively in that run.
+
+An earlier GCC scalar-assembly candidate reaches 31.24/s and 19.33/s in the
+same short/long flights. Packed C views remove redundant word updates and
+reduce the long deterministic step from 48.485 to 46.802 ms. All 172 final
+GCC object bodies (code, data and relocations, excluding their Hunk unit
+filenames) match the qualified packed-C trial. The production executable has
+also been tested directly; its different link order receives its own timings.
+
+The native checks pass 262,140 division cases, 4,096 storage cases, 2,048
+clipping cases, 36,864 span cases, 128 panels, 512 opaque bitmaps, 648 lines,
+131,072 inclusive fills and 8,704 point cases. The packaged MemoryCheck is
+byte-identical to the previously qualified 3,120-case binary. Both current host
+replays retain all 524 full RAM/page hashes over 4,000 ticks. The native base
+replay matches ten full RAM/page samples across the same 4,000 ticks. The long
+native fog replay is deferred under the user's base-game priority. Both
+actual game runs report zero heap/bitplane-access violations; the short final
+bitmap also matches the preceding packaged build. All four vbcc hardware
+builds and their arithmetic audits pass; AGA receives build/audit checks only.
+
+Artifacts and package identities are under
+`build/amiga-hardware-performance/gcc-final/`, `gcc-long-profile/` and
+`gcc-scenery-profile/`. The compiler tools are from
+[Bartman's toolchain](https://github.com/BartmanAbyss/vscode-amiga-debug), pinned
+locally to commit `055097bba74dd1b2f764dcb90781d2017bd1d499`; the installed
+tool manifest retains Git blob and SHA-256 verification. A private LTO build
+regresses to 24.95/s versus the preceding non-LTO 26.98/s and is excluded.
+An earlier six-byte tuple-view trial saves only 0.231 ms and is also excluded.
 
 ## Source clipping helpers, 2026-10-15
 

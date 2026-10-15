@@ -95,14 +95,14 @@ static const uint32_t spread_four[5][16]={SPREAD_FOUR(1u),SPREAD_FOUR(2u),
 #undef SPREAD_FOUR
 static const uint8_t nibble_pixels[16]={0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4};
 static inline uint32_t load_four(const uint8_t *p) {
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     return native_storage_load32(p);
 #else
     return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
 #endif
 }
 static inline void store_four(uint8_t *p,uint32_t value) {
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     native_storage_store32(p,value);
 #else
     p[0]=(uint8_t)(value>>24);p[1]=(uint8_t)(value>>16);
@@ -176,6 +176,37 @@ static int source_overlaps_image(uint32_t address,size_t bytes) {
     return address<active->end_components &&
         (address>=active->first_component || bytes>active->first_component-address);
 }
+/* The indexed cache contains four-bit colours. Full mask words replace
+ * every low nibble and publish the retained material high nibble too. */
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+__regsused("d0/d1") static uint32_t panel_opaque(
+    __reg("a0") uint8_t *material,__reg("a1") uint8_t *pixels,
+    __reg("a2") const uint8_t *ink) =
+    "\tmoveq\t#0,d1\n"
+    "\tmove.l\t(0,a0),d0\n\tand.l\t#$f0f0f0f0,d0\n\tor.l\t(0,a2),d0\n"
+    "\tcmp.l\t(0,a1),d0\n\tsne\td1\n\trol.l\t#8,d1\n"
+    "\tmove.l\td0,(0,a0)\n\tmove.l\td0,(0,a1)\n"
+    "\tmove.l\t(4,a0),d0\n\tand.l\t#$f0f0f0f0,d0\n\tor.l\t(4,a2),d0\n"
+    "\tcmp.l\t(4,a1),d0\n\tsne\td1\n\trol.l\t#8,d1\n"
+    "\tmove.l\td0,(4,a0)\n\tmove.l\td0,(4,a1)\n"
+    "\tmove.l\t(8,a0),d0\n\tand.l\t#$f0f0f0f0,d0\n\tor.l\t(8,a2),d0\n"
+    "\tcmp.l\t(8,a1),d0\n\tsne\td1\n\trol.l\t#8,d1\n"
+    "\tmove.l\td0,(8,a0)\n\tmove.l\td0,(8,a1)\n"
+    "\tmove.l\t(12,a0),d0\n\tand.l\t#$f0f0f0f0,d0\n\tor.l\t(12,a2),d0\n"
+    "\tcmp.l\t(12,a1),d0\n\tsne\td1\n\trol.l\t#8,d1\n"
+    "\tmove.l\td0,(12,a0)\n\tmove.l\td0,(12,a1)\n"
+    "\tmove.l\td1,d0";
+#else
+static uint32_t panel_opaque(uint8_t *material,uint8_t *pixels,const uint8_t *ink) {
+    unsigned changed=0;
+    for(unsigned i=0;i<16;i+=4) {
+        const uint32_t after=(load_four(material+i)&0xf0f0f0f0u)|load_four(ink+i);
+        changed|=load_four(pixels+i)!=after;
+        store_four(material+i,after);store_four(pixels+i,after);
+    }
+    return changed;
+}
+#endif
 int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint32_t destinations[4],
     unsigned words,unsigned rows,int source_stride,int destination_stride) {
     unsigned page,component,offset;
@@ -208,6 +239,10 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
             const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
             if(cached) {
                 if(!a) continue;
+                if(a==65535u) {
+                    changes|=panel_opaque(materials+16*x,pixels+16*x,indexed+8*(indexed_offset+at))!=0;
+                    writes+=64;continue;
+                }
                 for(unsigned g=0;g<4;++g) {
                     const unsigned n=(a>>(12-4*g))&15u;
                     if(!n) continue;

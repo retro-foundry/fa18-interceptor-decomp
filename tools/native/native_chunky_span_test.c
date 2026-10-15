@@ -263,7 +263,7 @@ static unsigned lines(NativeChunky *o) {
     free(expected);free(before);return cases;
 }
 int main(int argc,char **argv) {
-    assert(argc==2);
+    assert(argc==2 || (argc==3 && !strcmp(argv[2],"--panels")));
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeChunky *owner=calloc(1,sizeof *owner);
     NativeWidescreen *canvas=calloc(1,sizeof *canvas);
@@ -272,6 +272,11 @@ int main(int argc,char **argv) {
     for(unsigned page=0;page<2;++page) for(unsigned p=0;p<4;++p)
         wr_u32(PAGE0_PLANE_TABLE+16*page+4*p,0x10000u+0x10000u*page+8000u*p);
     native_chunky_attach(game,owner,canvas,game);native_storage_bind(&game->storage);
+    if(argc==3) {
+        panels(owner);cached_panels(owner,argv[1]);
+        puts("Indexed panels: 128 scalar-oracle cases; pixels, materials, writes, revisions, guards and publication passed");
+        goto done;
+    }
     unsigned cases=0;
     for(unsigned page=0;page<2;++page) for(unsigned plane=0;plane<4;++plane)
         for(unsigned mask=0;mask<256;++mask) for(unsigned ink=0;ink<256;++ink)
@@ -284,8 +289,9 @@ int main(int argc,char **argv) {
     assert(!native_chunky_span(0xc00000u,UINT32_MAX,0,4));
     owner->semantic_only=1;owner->writes=0;
     assert(native_chunky_span(owner->components[0][0],UINT32_MAX,UINT32_MAX,4) && !owner->writes);
+    printf("Indexed spans: %u scalar-oracle cases, 128 panel, %u opaque bitmap, %u line and 131072 inclusive-fill comparisons passed\n",cases,bitmap_cases,line_cases);
+done:
     native_chunky_detach(owner);native_storage_bind(NULL);
     free(canvas);free(owner);free(game);
-    printf("Indexed spans: %u scalar-oracle cases, 128 panel, %u opaque bitmap, %u line and 131072 inclusive-fill comparisons passed\n",cases,bitmap_cases,line_cases);
     return 0;
 }

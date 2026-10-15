@@ -66,6 +66,21 @@ python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
 
+RTG-040 can also compile the game core with
+[Bartman's m68k-amiga-elf GCC](https://github.com/BartmanAbyss/vscode-amiga-debug).
+Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`:
+
+```powershell
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --benchmark --arithmetic-check
+```
+
+This keeps the AmigaOS, allocation, clock and storage-binding modules on vbcc.
+It checks 12 shared layout values, converts GCC ELF objects to Amiga Hunk,
+and audits those actual linked objects. The core uses integer arithmetic,
+explicit 68k word accesses and the 040's unaligned-access support. GCC objects
+use a separate `build/amiga-rtg040-gcc-obj` cache. The option currently accepts
+RTG/68040 only; the qualified compiler version is recorded with the results.
+
 The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
@@ -73,8 +88,8 @@ and a concise Amiga-readable `ReadMe`.
 
 For a 68040 accelerator, use the additional `--cpu 68040` build and run
 `Execute FA18:StartRTG040` (or `StartDemoRTG040`). It lives beside the 68020+
-executable and shares the same ADF and saves. All RTG and AGA builds use vbcc `-O3`,
-`-speed` and bounded inlining, with integer physics and regular Paula audio.
+executable and shares the same ADF and saves. Default RTG and AGA builds use
+vbcc `-O3`, `-speed` and bounded inlining, with integer physics and regular Paula audio.
 The exact compiler flags are recorded in each object directory's
 `build-report.json`. See [measured costs and test limits](docs/amiga-performance.md).
 
@@ -83,6 +98,9 @@ checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.0` on the
 Amiga. It checks copies and fills against byte oracles, including returned
 pointers, guards, odd alignments and lengths across 64 KB. The check performs
 startup allocations; gameplay retains its allocation guard.
+With `--gcc-root`, the arithmetic check also builds
+`FA18-RTG-040-StorageCheck-0.9.0` to exercise the GCC scalar-access instructions,
+including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
 `vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.0`, `StartAGA060` and

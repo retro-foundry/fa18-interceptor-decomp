@@ -9,14 +9,14 @@ static inline uint32_t native_canvas_byte_lanes(unsigned byte) {
     uint32_t word=byte;word|=word<<8;word|=word<<16;return word;
 }
 static inline uint32_t native_canvas_span_load(const uint8_t *p) {
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     return native_storage_load32(p);
 #else
     uint32_t word;memcpy(&word,p,4);return word;
 #endif
 }
 static inline void native_canvas_span_store(uint8_t *p,uint32_t word) {
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA) && ((defined(__VBCC__) && defined(__M68K__)) || (defined(__GNUC__) && defined(__m68k__)))
     native_storage_store32(p,word);
 #else
     memcpy(p,&word,4);

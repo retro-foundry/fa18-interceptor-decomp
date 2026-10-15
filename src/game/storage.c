@@ -38,7 +38,7 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes) {
     }
     return native_storage_span(active,address,bytes);
 }
-#if !defined(FA18_AMIGA) || !defined(__VBCC__) || !defined(__M68K__)
+#ifndef FA18_NATIVE_STORAGE_INLINE
 static inline uint8_t *scalar(uint32_t address,unsigned bytes) {
     if(active && address>=0xc00000u && address<=0xc80000u-bytes)
         return active->source+(address-0xc00000u);
