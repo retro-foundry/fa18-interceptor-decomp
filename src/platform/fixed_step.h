@@ -35,6 +35,11 @@ static void fa18_fixed_step_advance(FA18FixedStep *s,NativeCounter now) {
     s->pending+=fraction/s->frequency;
     s->remainder=fraction%s->frequency;
 }
+/* Earliest counter value that produces another service. Pending work is
+ * already due. Round up so fractional PAL/NTSC periods never wake early. */
+static NativeCounter fa18_fixed_step_deadline(const FA18FixedStep *s) {
+    return s->pending?s->last:s->last+(s->frequency-s->remainder+s->rate-1)/s->rate;
+}
 /* Consume one service step, returning whether its PAL owner is due.
  * Catch-up may be batched by the host, but debt is never discarded. */
 static int fa18_fixed_step_take(FA18FixedStep *s) {

@@ -108,6 +108,24 @@ python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev `
 ```
 
 This writes `FA18-A1200.uae` and `Launch-WinUAE.cmd` inside the build directory.
+
+To isolate display and cockpit costs on an Amiga, add `--display-benchmark`
+to any of the four build commands. For example:
+
+```text
+FA18:FA18-RTG-040-DisplayLayers-0.9.0 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers.log
+FA18:FA18-AGA-040-DisplayLayers-0.9.0 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers-aga.log
+```
+
+Use a separate save directory and 60..600 frames. The diagnostic checks timer
+completion, cancellation and Ctrl-C, then measures the empty paced loop, fresh
+blank transfers, VBlank waits, cached cockpit, cockpit artwork, HUD, forced
+cockpit redraw and full game steps. It uses the actual RTG/AGA backend, with
+audio output disabled. Cockpit layers use a reached demo pose; they do not
+advance flight physics. Only the full-step layer draws new worlds. Its raw
+rate and the blank/cached transfer rates are not the normal game's flight FPS.
+Run the actual game with `--profile` for the normal loop's costs. See
+[the performance evidence](docs/amiga-performance.md).
 The source configuration remains unchanged.
 
 The AGA script accepts the same configuration options, using an existing

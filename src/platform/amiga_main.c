@@ -166,7 +166,7 @@ int main(int argc,char **argv) {
         amiga_runtime_copy(app.chunky->materials[title_page],app.game->indices,NATIVE_CHUNKY_BYTES);
         native_chunky_changed(app.chunky,title_page);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
-        if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_MICROHZ\n");return 20;}
+        if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_ECLOCK\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
@@ -221,7 +221,7 @@ int main(int argc,char **argv) {
             if(app.simulation_fraction>=1000000u) {app.simulation_fraction-=1000000u;++app.simulation_seconds;}
             /* Physics consumes every step. Only the newest due image writes
              * pixels; geometry/visibility results are retained during catch-up. */
-            app.game->simulation_draw=native_counter_reached(now,images.deadline) && (!step.pending || service==7);
+            app.game->simulation_draw=native_counter_reached(native_amiga_clock_now(),images.deadline) && (!step.pending || service==7);
             const unsigned worlds=app.chunky->worlds;
             const NativeCounter start=app.profile?native_amiga_clock_now():0;
             native_frontend_step(app.game,pal,app.simulation_us);
@@ -266,14 +266,16 @@ int main(int argc,char **argv) {
          * wakes this task without consuming the reply and defeats the timer
          * yield. Intuition and Ctrl-C are the interactive wake sources. */
         uint32_t signals=1UL<<app.video.window->UserPort->mp_SigBit;
-        /* Yield only until the next image deadline when it is nearer than
-         * the input/service poll interval. A fixed 2 ms wait otherwise adds
-         * avoidable missed images to a fog frame already near 16.7 ms. */
+        /* Exec wakes us for Intuition, Ctrl-C or the earliest image, service
+         * or music deadline. Keep overdue work running; do not arm zero-time
+         * requests or poll a CIA timer every 2 ms between 50/60 Hz services. */
+        NativeCounter deadline=images.deadline;
+        const NativeCounter service_due=fa18_fixed_step_deadline(&step);
+        if(native_counter_reached(deadline,service_due)) deadline=service_due;
+        if(native_counter_reached(deadline,app.audio_due)) deadline=app.audio_due;
         now=native_amiga_clock_now();
-        const uint32_t remaining=native_counter_reached(now,images.deadline)?0:images.deadline-now;
-        const uint32_t due=remaining>=(app.clock.frequency+499u)/500u?2000u:
-            (remaining*app.clock.us_per_tick_q12)>>12;
-        native_amiga_clock_wait(&app.clock,(unsigned)(due<2000?due:2000),signals);
+        if(!native_counter_reached(now,deadline) &&
+           (native_amiga_clock_wait(&app.clock,deadline-now,signals)&SIGBREAKF_CTRL_C)) running=0;
     }
     result=0;
 done:

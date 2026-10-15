@@ -1,5 +1,95 @@
 # RTG performance checks
 
+## Empty display, cockpit layers and interrupt waits, 2026-10-15
+
+The DisplayLayers diagnostic builds with --display-benchmark on all four
+Amiga targets. It uses the production video backend, EClock, frame pacer and
+fixed service clock. It tests 64 timer completions, 65 signal cancellations
+(including Ctrl-C), and a zero-delay call before measuring display work.
+The cockpit comes from the normal 600-service demo setup: 500 PAL ticks,
+152 completed flight steps, no fog. Cockpit-only passes retain that pose;
+the final layer advances another 120 complete 60 Hz service steps. These
+isolated layers have no hardware audio. They measure their stated work,
+not the normal game's fresh-world rate.
+
+The same nominal 68040/25 MHz, cached, no-JIT A4000 profile described below
+reports EClock 709379 Hz, CacheControl flags $80001111 and Fast RAM for both
+game state and indexed pages. A debugger query outside the timing windows
+also reports CACR $80008000. Both CPU caches are enabled. Original Workbench
+media and configuration remain untouched.
+
+Over 120 presentations, the empty RTG loop holds its 60 Hz schedule and AGA
+holds its 50 Hz schedule. The first image is immediate, so finite-run rates
+read about 60.4/50.4 Hz. Actual WaitTOF windows are about 2.02 seconds for
+120 RTG waits and 2.39 seconds for 120 PAL AGA waits. Fresh blank images pass
+non-NULL pixel data every time; the empty-loop case passes NULL and performs
+no transfer. A cached cockpit also forces 120 complete pixel transfers.
+
+The old RTG loop made 949 timer waits for 120 empty presentations, or 714
+when transferring fresh blank frames. The revised loop makes 119 in either
+case. It waits for the earliest presentation, simulation or music deadline,
+and immediately continues overdue work. UNIT_ECLOCK accepts relative counter
+ticks directly, removing microsecond conversion/divisions from the wait.
+The request lifecycle still uses SendIO, Wait, CheckIO, AbortIO when needed,
+and WaitIO before reuse. Its private idle-port signal is cleared before
+arming a new request. Ctrl-C returned by Wait is now propagated to the main
+loop instead of consumed and discarded. The render-due check also samples
+the current clock inside each bounded catch-up slice.
+
+Interrupt ownership remains with AmigaOS: timer.device wakes Exec, Intuition
+delivers input, graphics.library replies to AGA buffer swaps at VBlank, and
+audio.device owns Paula DMA completion. Game, rendering and device calls run
+in task context. The 50 Hz music owner retains its cooperative checkpoints.
+The OS 3.5 NDK timer.device, exec.library and graphics.library autodocs specify
+the timer and SafeMessage/DispMessage contracts used here; this does not add
+a custom interrupt handler or change the Chip RAM pools.
+
+The layered measurements expose a separate AGA stall. Previously conversion
+waited for both SafeMessage (old bitmap can be written) and DispMessage
+(another swap can be submitted). A private timing build measures roughly
+29.2 ms waiting for replies, 29.9 ms converting, 0.52 ms checking/loading the
+palette, and 0.14 ms submitting each blank frame. Conversion now starts after
+SafeMessage and overlaps the remaining display wait. DispMessage is consumed
+before the next swap; shutdown drains both. The same two 64,000-byte buffers
+and converters remain in use.
+
+| Layer, no hardware audio | RTG-040 | PAL AGA-040 |
+| --- | ---: | ---: |
+| Empty task/presentation schedule | 60 Hz | 50 Hz |
+| Raw full blank transfer, before separated flip waits | 4.18 ms | 59.69 ms |
+| Raw full blank transfer, after separated flip waits | 4.18 ms | 39.97 ms |
+| Fresh blank transfers on the normal image schedule | 60 Hz | 25 Hz |
+| Cached cockpit, forcing full transfers | 60 Hz | 25 Hz |
+
+AGA's conversion alone is still about 30 ms in this emulation profile,
+above the 20 ms budget. Empty-loop pacing is correct, but fresh AGA display
+output does not yet reach 50 Hz. A physical-board measurement remains needed.
+
+The cockpit layers also reveal remaining CPU work: in RTG, forcing the frame
+art and panel image to repaint costs 47.27 ms plus transfer; ordinary HUD calls
+on the reached pose average 29.79 ms, and requesting every cockpit readout
+again costs 97.88 ms. A cached cockpit remains cheap to display. The forced
+full-step layer averages 106.98 ms of computation plus 4.18 ms transfer after
+these preceding HUD-only mutations. It is a different workload from the
+unchanged 76.47 ms deterministic core benchmark below. Full cockpit redraw
+figures are deliberately forced work, not the normal redraw frequency.
+
+The actual game with normal Paula and the revised deadline loop completes
+500 PAL ticks / 600 service calls / 152 flight steps with zero allocation
+or plane violations. It transfers 20 fresh worlds in 9.246018 seconds of
+active flight, or 2.16 full world images/s. Its final bitmap hash matches the
+earlier controlled 2.02 FPS baseline. Wall-clock audio/render phase changes
+the final RAM hash; there is no claim of whole-RAM parity between those runs.
+This short result does not establish sustained FPS improvement. The 50/60
+fresh-world goal remains unmet.
+
+Focused host checks cover every EClock fractional remainder at 50/60 Hz
+(1,418,758 next-deadline cases), low-word wrap, two-hour service schedules
+and retained catch-up debt. All four target builds and arithmetic audits pass.
+The actual RTG-040/AGA-040 timer checks and layered runs complete successfully. The
+ignored hardware-performance directory retains the before/after logs,
+private instrumentation and executable/configuration/startup hashes.
+
 ## Hardware-timed HUD investigation, 2026-10-15
 
 The 50/60 FPS goal requires fully rendered and displayed world images at the

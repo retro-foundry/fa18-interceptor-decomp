@@ -34,7 +34,7 @@ int native_amiga_video_events(NativeAmigaVideo *v,NativeFrontend *game) {
 int native_amiga_clock_open(NativeAmigaClock *c) {
     c->port=CreateMsgPort();if(!c->port) return 0;
     c->request=(struct timerequest *)CreateIORequest(c->port,sizeof *c->request);
-    if(!c->request || OpenDevice(TIMERNAME,UNIT_MICROHZ,(struct IORequest *)c->request,0)) return 0;
+    if(!c->request || OpenDevice(TIMERNAME,UNIT_ECLOCK,(struct IORequest *)c->request,0)) return 0;
     c->opened=1;TimerBase=c->request->tr_node.io_Device;
     struct EClockVal stamp;c->frequency=ReadEClock(&stamp);
     if(c->frequency) c->us_per_tick_q12=(UINT32_C(1000000)<<12)/c->frequency;
@@ -44,13 +44,21 @@ NativeCounter native_amiga_clock_now(void) {
     struct EClockVal stamp;ReadEClock(&stamp);
     return stamp.ev_lo;
 }
-void native_amiga_clock_wait(NativeAmigaClock *c,unsigned microseconds,uint32_t signals) {
+uint32_t native_amiga_clock_wait(NativeAmigaClock *c,uint32_t ticks,uint32_t signals) {
+    if(!ticks) return 0;
+    const uint32_t timer_signal=1UL<<c->port->mp_SigBit;
+    /* WaitIO reaps the previous reply, but a completed request can leave its
+     * port signal set. Clear only our idle port before arming the next timer. */
+    SetSignal(0,timer_signal);
     c->request->tr_node.io_Command=TR_ADDREQUEST;
-    c->request->tr_time.tv_secs=microseconds/1000000;c->request->tr_time.tv_micro=microseconds%1000000;
+    /* UNIT_ECLOCK uses the timeval's two longs as EClock high/low words.
+     * No microsecond conversion or division in this interrupt-driven wait. */
+    c->request->tr_time.tv_secs=0;c->request->tr_time.tv_micro=ticks;
     SendIO((struct IORequest *)c->request);
-    Wait((1UL<<c->port->mp_SigBit)|signals|SIGBREAKF_CTRL_C);
+    const uint32_t received=Wait(timer_signal|signals|SIGBREAKF_CTRL_C);
     if(!CheckIO((struct IORequest *)c->request)) AbortIO((struct IORequest *)c->request);
     WaitIO((struct IORequest *)c->request);
+    return received&(signals|SIGBREAKF_CTRL_C);
 }
 void native_amiga_clock_close(NativeAmigaClock *c) {
     if(c->opened) CloseDevice((struct IORequest *)c->request);

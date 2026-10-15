@@ -118,6 +118,8 @@ def main(backend="rtg"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--arithmetic-check', action='store_true',
                         help='Also build the target integer division check')
+    parser.add_argument('--display-benchmark', action='store_true',
+                        help='Also build empty-screen, cockpit and full-frame platform measurements')
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
@@ -280,6 +282,19 @@ def main(backend="rtg"):
         (obj / 'benchmark-link.log').write_text(tested.stdout + tested.stderr)
         if tested.returncode or not benchmark.is_file() or benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
             raise SystemExit('Cannot link Amiga renderer benchmark:\n' + tested.stdout + tested.stderr)
+    display_benchmark = None
+    if args.display_benchmark:
+        display_object, diagnostics = compile_source(ROOT / 'tools/native/native_amiga_layers.c')
+        (obj / 'display-benchmark-compile.log').write_text(diagnostics)
+        display_audit = audit_math([display_object])
+        display_benchmark = output / f'FA18-{label}-DisplayLayers-{AMIGA_RTG_VERSION}'
+        entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
+        display_link = [str(display_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
+        tested = subprocess.run(display_link + ['-o=' + str(display_benchmark.relative_to(ROOT))],
+                                cwd=ROOT, env=env, capture_output=True, text=True)
+        (obj / 'display-benchmark-link.log').write_text(tested.stdout + tested.stderr)
+        if tested.returncode or not display_benchmark.is_file() or display_benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
+            raise SystemExit('Cannot link Amiga display benchmark:\n' + tested.stdout + tested.stderr)
     division_check = None
     if args.arithmetic_check:
         division_object, diagnostics = compile_source(ROOT / 'tools/native/native_division_test.c')
@@ -334,6 +349,10 @@ def main(backend="rtg"):
         report['division_check'] = {'executable': division_check.name,
                                     'sha256': hashlib.sha256(division_check.read_bytes()).hexdigest(),
                                     'arithmetic': division_audit}
+    if display_benchmark:
+        report['display_benchmark'] = {'executable': display_benchmark.name,
+                                       'sha256': hashlib.sha256(display_benchmark.read_bytes()).hexdigest(),
+                                       'arithmetic': display_audit}
     if args.winuae_config:
         report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output, backend)
     (obj / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')

@@ -18,6 +18,7 @@
 struct GfxBase *GfxBase;
 struct IntuitionBase *IntuitionBase;
 enum { PLANE_BYTES=320*200/8, FRAME_BYTES=PLANE_BYTES*8, DISPLAY_POOL_BYTES=FRAME_BYTES*2 };
+enum { FLIP_SAFE=1,FLIP_DISPLAYED=2 };
 typedef struct {
     struct BitMap bitmap[2];
     struct ScreenBuffer *buffer[2];
@@ -27,13 +28,19 @@ typedef struct {
     int high_planes[2];
 } AgaDisplay;
 
-static void finish_flip(AgaDisplay *a) {
-    /* Each accepted flip replies once when the old bitmap is safe and once
-     * when the new bitmap is displayed. Never convert into a DMA-owned page. */
-    while(a->pending) {
+static void finish_flip(AgaDisplay *a,unsigned required) {
+    /* SafeMessage releases the old bitmap for writing. DispMessage releases
+     * the next swap. Conversion can run between these two VBlank replies;
+     * waiting for both before writing serializes an extra display period. */
+    while(a->pending&required) {
         native_cooperative_poll();
         WaitPort(a->replies);
-        while(GetMsg(a->replies)) --a->pending;
+        struct Message *message;
+        while((message=GetMsg(a->replies))) {
+            struct DBufInfo *info=a->buffer[a->front]->sb_DBufInfo;
+            if(message==&info->dbi_SafeMessage) a->pending&=~FLIP_SAFE;
+            if(message==&info->dbi_DispMessage) a->pending&=~FLIP_DISPLAYED;
+        }
     }
 }
 static int palette(NativeAmigaVideo *v,const uint32_t colours[256]) {
@@ -93,7 +100,7 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
 int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256],int extended_palette) {
     AgaDisplay *a=v->backend;
     if(!indices) return palette(v,colours);
-    finish_flip(a);
+    finish_flip(a,FLIP_SAFE);
     const unsigned back=a->front^1;
     uint8_t *planes=a->chip_pool+back*FRAME_BYTES;
     if(extended_palette) c2p1x1_8_c5_040(indices,planes);
@@ -103,16 +110,17 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
         native_amiga_c2p_original(indices,planes);
     }
     a->high_planes[back]=extended_palette;
+    finish_flip(a,FLIP_DISPLAYED);
     if(!palette(v,colours)) return 0;
     while(!ChangeScreenBuffer(v->screen,a->buffer[back])) {
         native_cooperative_poll();WaitTOF();
     }
-    a->pending=2;a->front=back;++v->transfers;
+    a->pending=FLIP_SAFE|FLIP_DISPLAYED;a->front=back;++v->transfers;
     return 1;
 }
 void native_amiga_video_close(NativeAmigaVideo *v) {
     AgaDisplay *a=v->backend;
-    if(a && a->pending) finish_flip(a);
+    if(a && a->pending) finish_flip(a,FLIP_SAFE|FLIP_DISPLAYED);
     if(v->window) {CloseWindow(v->window);v->window=NULL;}
     if(a) for(unsigned page=0;page<2;++page) if(a->buffer[page]) {
         a->buffer[page]->sb_DBufInfo->dbi_SafeMessage.mn_ReplyPort=NULL;

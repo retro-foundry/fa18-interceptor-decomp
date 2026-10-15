@@ -58,7 +58,8 @@ int native_amiga_video_present(NativeAmigaVideo *video,const uint8_t *indices,co
 void native_amiga_video_close(NativeAmigaVideo *video);
 int native_amiga_clock_open(NativeAmigaClock *clock);
 NativeCounter native_amiga_clock_now(void);
-void native_amiga_clock_wait(NativeAmigaClock *clock,unsigned microseconds,uint32_t wake_signals);
+/* Relative EClock ticks; returns consumed input/break signals from Wait(). */
+uint32_t native_amiga_clock_wait(NativeAmigaClock *clock,uint32_t ticks,uint32_t wake_signals);
 void native_amiga_clock_close(NativeAmigaClock *clock);
 int native_amiga_audio_open(NativeAmigaAudio *audio,char *error,size_t capacity);
 int native_amiga_audio_update(NativeAmigaAudio *audio,const NativeAudio *voices);

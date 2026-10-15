@@ -40,6 +40,16 @@ int main(void) {
             while(step.pending) pal+=(unsigned)fa18_fixed_step_take(&step);
         }
         assert(pal==50*7200 && step.steps==hz*7200 && !step.remainder);
+        /* Every fractional position, across low-word wrap: next deadline
+         * wakes once a service is due, and the preceding tick is too early. */
+        for(uint32_t remainder=0;remainder<frequency;++remainder) {
+            fa18_fixed_step_init_rate(&step,start,frequency,hz);step.remainder=remainder;
+            const uint32_t due=fa18_fixed_step_deadline(&step);
+            FA18FixedStep before=step;
+            fa18_fixed_step_advance(&before,due-1);assert(!before.pending);
+            fa18_fixed_step_advance(&step,due);assert(step.pending==1);
+            assert(fa18_fixed_step_deadline(&step)==due);
+        }
     }
     puts("Amiga 32-bit clocks: two-hour PAL/NTSC schedules, EClock wrap, and seconds/microseconds ABI pass");
     return 0;
