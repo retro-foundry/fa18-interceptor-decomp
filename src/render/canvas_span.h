@@ -1,6 +1,7 @@
 #ifndef FA18_CANVAS_SPAN_H
 #define FA18_CANVAS_SPAN_H
 #include "game/storage.h"
+#include "platform/amiga_memory.h"
 #include <stdint.h>
 #include <string.h>
 
@@ -137,28 +138,10 @@ __regsused("d0/d1/a0") static void native_canvas_cross_blocks(__reg("a0") uint8_
     "\tbne.s\t.loop\n"
     "\tmovem.l\t(sp)+,d2/d3/d4\n"
     "\teinline\n";
-__regsused("d0/a0") static void native_canvas_fill_blocks(__reg("a0") uint8_t *p,__reg("d0") unsigned blocks,__reg("d1") uint32_t ink) =
-    "\tinline\n"
-    ".loop\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tmove.l\td1,(a0)+\n"
-    "\tsubq.l\t#1,d0\n"
-    "\tbne.s\t.loop\n"
-    "\teinline\n";
 #endif
 static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
-    while(count && ((uintptr_t)p&3u)) {*p++=(uint8_t)ink;--count;}
-    const unsigned blocks=count>>5;
-    if(blocks) {native_canvas_fill_blocks(p,blocks,ink);p+=blocks<<5;count&=31u;}
-    while(count>=4) {native_canvas_span_store(p,ink);p+=4;count-=4;}
-    while(count) {*p++=(uint8_t)ink;--count;}
+    amiga_fill_span(p,count,ink);
 #else
     memset(p,(uint8_t)ink,count);
 #endif

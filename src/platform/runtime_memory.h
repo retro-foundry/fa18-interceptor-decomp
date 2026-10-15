@@ -2,6 +2,14 @@
 #define AMIGA_RUNTIME_MEMORY_H
 #include <stdlib.h>
 #include <stdio.h>
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+/* The SDK otherwise expands these calls to its slow inline string loops.
+ * Keep other SDK string helpers, and route copies/clears through the CPU
+ * implementations linked from amiga_memory.c, including aggregate helpers. */
+#include <string.h>
+#undef memcpy
+#undef memset
+#endif
 /* Forced include on the native runner/runtime only. Startup loaders may use
  * the heap; project malloc/calloc/realloc/free are rejected in gameplay.
  * SDL uses its own fixed arena. CRT/OS internals are not intercepted. */

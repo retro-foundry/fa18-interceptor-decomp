@@ -78,6 +78,12 @@ executable and shares the same ADF and saves. All RTG and AGA builds use vbcc `-
 The exact compiler flags are recorded in each object directory's
 `build-report.json`. See [measured costs and test limits](docs/amiga-performance.md).
 
+Add `--arithmetic-check` to build the selected target's division and CPU-memory
+checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.0` on the
+Amiga. It checks copies and fills against byte oracles, including returned
+pointers, guards, odd alignments and lengths across 64 KB. The check performs
+startup allocations; gameplay retains its allocation guard.
+
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
 `vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.0`, `StartAGA060` and
 `StartDemoAGA060` to the same directory without replacing the RTG executable

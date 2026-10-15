@@ -3,8 +3,76 @@
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The verified packaged build below reaches
-19.39 images/s, so this target remains open. Historical 50/60 FPS targets
+20.48 images/s, so this target remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Native CPU copies and fills, 2026-10-15
+
+The native C memory routines now use Exec `CopyMem` and 32-byte register
+fills. Canvas solid spans share the fill kernel. The forced runtime include
+loads `string.h` and removes only its `memcpy`/`memset` macros, which otherwise
+expand calls into the SDK's inline loops. The linked standard symbols also
+serve compiler-generated copies and clears. Byte prefixes, full longwords,
+tails, return pointers and conversion of fill values to unsigned bytes retain
+their C API semantics. The block kernel saves D2-D7/A1. It writes existing
+CPU allocations; RTG bitmap transfers retain their separate locked copy.
+
+An independent Fast RAM microbenchmark repeats 200 operations per method in
+each of two rounds, with both buffers confirmed as `MEMF_FAST`. On the same
+cached, no-JIT nominal WinUAE 68040/25 MHz profile:
+
+| 64,000-byte CPU operation | Mean cost |
+| --- | ---: |
+| SDK inline copy | 3.405 ms |
+| Exec `CopyMem` | 0.666 ms |
+| Register copy | 0.713 ms |
+| Previous canvas longword fill | 1.421 ms |
+| Register fill | 0.572 ms |
+| SDK inline `memset` | 3.408 ms |
+
+These measure ordinary CPU buffers. The game retains the existing register
+copy for its locked RTG bitmap.
+
+The packaged build reduces the paired complete step from **48.425 to
+45.800 ms**. Deterministic full RAM and both indexed pages match the reference.
+Actual RTG flight with ordinary Paula audio transfers 150 fresh worlds in
+7.323259 seconds, or **20.48 world images/s**, versus 19.39/s previously.
+It retains 600 services, 500 PAL ticks, 152 flight steps, 152 world draws,
+zero heap/bitplane-access violations and the final bitmap
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+Wall-clock audio phase changes the live game RAM hash. The 30 FPS target
+remains unmet.
+
+The native memory check calls the linked functions through volatile function
+pointers and uses volatile byte oracles. Each compiler target passes 1,664
+copies and 1,456 fills, covering source/destination alignments, zero counts,
+32-byte boundaries, 64 KB boundaries, 128,001-byte tails, value truncation,
+returned pointers and guards. Both RTG 020 and 040 checks run on the 040 test
+machine; this qualifies their compiled memory routines, not 020 performance.
+The current native span check passes 5,832 cases and its full host counterpart
+passes 313,416. All 524 RAM/page samples over 4,000 ticks still match in each
+fog mode. All four hardware builds and arithmetic audits pass. AGA receives
+build/audit checks only. The packaged binaries match the tested binaries.
+`--arithmetic-check` now also builds the target's standalone `MemoryCheck`;
+its identity is recorded in `build-report.json`.
+
+The initial symbol-only override left the SDK macros active, so its copy-only
+trial did not route game calls through the replacement. The final objects
+explicitly reference `_memcpy` and `_memset`, and the linked module supplies
+both symbols. Final identities, complete logs, native byte checks, host replay
+checks and the verified comparison remain in
+`build/amiga-hardware-performance/memory-final/`; the independent microbenchmark
+is in `memory-micro/`.
+
+Projection-reuse and incremental-horizon trials remain excluded. A counter
+profile shows zero strict-interior faces among 1,672 canvas submissions in the
+bounded run, explaining why the projection shortcut yields no gain. A batch
+clipper preserves the checked RAM/image bytes but regresses from 48.422 to
+49.582 ms at `-O2`; both attempted `-O3` forms fail inside vbcc's optimiser.
+The incremental horizon passes 233,472 native boundary/sample comparisons but
+saves only about 0.14 ms per complete step. Sources, successful checks and
+failing cases remain in `projection-reuse/`, `projection2-reuse/`,
+`projection-counts/`, `batch-clip/`, `batch3-clip/` and `horizon-cursor/`.
 
 ## Indexed mask rows and direct RTG copies, 2026-10-15
 

@@ -182,7 +182,7 @@ def main(backend="rtg"):
     # PCM/replay diagnostics and expanded-view compositors are not linked.
     sources = hardware_core_sources() + [ROOT / 'src' / name for name in (
         'platform/file_io_amiga.c', 'platform/amiga_aga.c' if aga else 'platform/amiga_rtg.c',
-        'platform/amiga_common.c', 'platform/amiga_audio.c',
+        'platform/amiga_common.c', 'platform/amiga_audio.c', 'platform/amiga_memory.c',
         'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets, integer_assets]
     # vbcc -O3 enables interprocedural optimizations; -speed favours execution
     # time. Inline the small access wrappers, but keep large routines and loops
@@ -299,6 +299,7 @@ def main(backend="rtg"):
         if tested.returncode or not display_benchmark.is_file() or display_benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
             raise SystemExit('Cannot link Amiga display benchmark:\n' + tested.stdout + tested.stderr)
     division_check = None
+    memory_check = None
     if args.arithmetic_check:
         division_object, diagnostics = compile_source(ROOT / 'tools/native/native_division_test.c')
         (obj / 'division-compile.log').write_text(diagnostics)
@@ -311,6 +312,19 @@ def main(backend="rtg"):
         (obj / 'division-link.log').write_text(checked.stdout + checked.stderr)
         if checked.returncode or not division_check.is_file() or division_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
             raise SystemExit('Cannot link Amiga division check:\n' + checked.stdout + checked.stderr)
+        memory_object, diagnostics = compile_source(ROOT / 'tools/native/native_amiga_memory_test.c')
+        (obj / 'memory-compile.log').write_text(diagnostics)
+        memory_runtime = results[ROOT / 'src/platform/amiga_memory.c'][0]
+        allocation_runtime = results[ROOT / 'src/platform/runtime_memory.c'][0]
+        memory_audit = audit_math([memory_object, memory_runtime, allocation_runtime])
+        memory_check = output / f'FA18-{label}-MemoryCheck-{AMIGA_RTG_VERSION}'
+        checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu,
+                                  str(memory_object), str(memory_runtime), str(allocation_runtime),
+                                  '-lamiga', '-o=' + str(memory_check)],
+                                 cwd=ROOT, env=env, capture_output=True, text=True)
+        (obj / 'memory-link.log').write_text(checked.stdout + checked.stderr)
+        if checked.returncode or not memory_check.is_file() or memory_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
+            raise SystemExit('Cannot link Amiga memory check:\n' + checked.stdout + checked.stderr)
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
     launchers = (('StartFA18', ''), ('StartDemo', ' --demo')) if label == 'RTG' else (
@@ -354,6 +368,10 @@ def main(backend="rtg"):
         report['division_check'] = {'executable': division_check.name,
                                     'sha256': hashlib.sha256(division_check.read_bytes()).hexdigest(),
                                     'arithmetic': division_audit}
+    if memory_check:
+        report['memory_check'] = {'executable': memory_check.name,
+                                 'sha256': hashlib.sha256(memory_check.read_bytes()).hexdigest(),
+                                 'arithmetic': memory_audit}
     if display_benchmark:
         report['display_benchmark'] = {'executable': display_benchmark.name,
                                        'sha256': hashlib.sha256(display_benchmark.read_bytes()).hexdigest(),
