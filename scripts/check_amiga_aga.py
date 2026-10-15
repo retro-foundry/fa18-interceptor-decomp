@@ -13,7 +13,7 @@ import re
 import shutil
 import subprocess
 import sys
-from build_amiga import AMIGA_TARGETS, AMIGA_RTG_VERSION, assembly_names, core_sources
+from build_amiga import AMIGA_TARGETS, AMIGA_RTG_VERSION, assembly_names, hardware_core_sources
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'build/amiga-rtg'
@@ -100,9 +100,9 @@ def main(backend='aga060'):
     subprocess.run([str(vc), *flags, '-c', 'tools/native/native_amiga_aga_test.c', '-o=' + str(obj)],
                    cwd=ROOT, env=env, check=True)
     build = ROOT / f'build/amiga-{backend}-obj'
-    objects = [build / source.relative_to(ROOT / 'src').with_suffix('.o') for source in core_sources()]
+    objects = [build / source.relative_to(ROOT / 'src').with_suffix('.o') for source in hardware_core_sources()]
     objects += [build / name for name in
-                ('platform/file_io_amiga.o', 'render/atmosphere.o', 'generated/atmosphere_assets.o',
+                ('platform/file_io_amiga.o', 'render/atmosphere.o', 'generated/atmosphere_assets.o', 'generated/integer_tables.o',
                  'platform/amiga_aga.o', 'platform/aga_video.o')]
     objects += [build / (name + '.o') for name in assembly_names(backend)]
     subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu, str(obj), *map(str, objects),

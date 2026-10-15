@@ -157,6 +157,9 @@ indexed page owner uses about 0.25 MiB Fast RAM, alongside the approximately
 1.3 MiB game and 0.48 MiB fog canvas. AGA still reserves 128,000 Chip bytes
 for its display buffers; Paula reserves a separate 1 MiB Chip pool.
 Performance on a physical accelerator still needs hardware qualification.
+Exact reciprocal arithmetic adds 256 KiB of constant CPU data. Original packed
+word divisions retain their remainder and overflow behavior. See
+[the arithmetic and base-renderer checks](docs/amiga-performance.md).
 
 Converter, screen-swap and game regression checks are recorded in
 [the AGA/060 qualification notes](docs/amiga-aga060.md).

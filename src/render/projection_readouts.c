@@ -1,6 +1,7 @@
 /* Complete shared point projection, packed readouts and bounded HUD sweeps.
  * Original projection modes, layouts, glyph tables and child calls are retained. */
 #include "render/projection_readouts.h"
+#include "math/integer.h"
 #include <stdlib.h>
 static void observe(const ReadoutHooks *h,enum ReadoutPhase p,enum ReadoutValue f,uint32_t v,uint32_t o) {
     if(h && h->observe) h->observe(h->context,p,f,v,o);
@@ -43,11 +44,9 @@ static ReadoutState pop_word(ReadoutState w,enum ReadoutValue field,const Readou
     observe(h,PR_POP_WORD,field,0,0); if(!h || !h->restored) abort(); return h->restored(h->context);
 }
 static void divide(uint32_t *v,int16_t divisor,enum ReadoutValue field,const ReadoutHooks *h) {
-    int32_t dividend=(int32_t)*v,quotient,remainder;
     /* Original callers test positive depth before either division. */
     if(!divisor) abort();
-    quotient=dividend/divisor; remainder=dividend%divisor;
-    if(quotient==(int16_t)quotient) *v=((uint32_t)(uint16_t)remainder<<16)|(uint16_t)quotient;
+    *v=native_divs_word((int32_t)*v,divisor);
     observe(h,PR_DIVIDE,field,(uint16_t)divisor,0);
 }
 

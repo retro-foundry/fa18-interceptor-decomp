@@ -145,18 +145,13 @@ uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t 
 static uint32_t transform_ratio(int32_t numerator, int16_t *divisor) {
     int32_t dividend = numerator;
     const int rounded = *divisor > 0x147;
-    int32_t quotient;
     uint32_t packed;
     /* C2E0EA and the corresponding alternate-axis sites scale D3 itself.
      * Subsequent ratios must use that retained divisor. */
     if (!rounded) *divisor = (int16_t)((uint16_t)*divisor << 6);
     else dividend >>= 6;
-    quotient = dividend==INT32_MIN && *divisor==-1?INT32_MAX:dividend / *divisor;
-    if (quotient < -32768 || quotient > 32767)
-        packed = (uint32_t)dividend;
-    else
-        packed = ((uint32_t)(uint16_t)(int16_t)(dividend % *divisor) << 16) |
-                 (uint16_t)(int16_t)quotient;
+    if(!*divisor) abort(); /* Original DIVS.W would trap. */
+    packed=native_divs_word(dividend,*divisor);
     if (rounded) {
         int16_t remainder = (int16_t)(packed >> 16);
         int16_t half = (int16_t)((*divisor < 0 ? -(int32_t)*divisor : *divisor) >> 1);

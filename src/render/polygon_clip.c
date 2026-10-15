@@ -2,6 +2,7 @@
 
 #include "game/fault.h"
 #include "game/globals.h"
+#include "math/integer.h"
 #include "render/render_polygon.h"
 #ifdef FA18_NATIVE
 #include "render/widescreen.h"
@@ -44,14 +45,9 @@ static int inside(int stage, ClipPoint p) {
 
 /* 68000 DIVS.W: on overflow the dividend's words stand in. */
 static void divs_w(int32_t dividend, int16_t divisor, int16_t *quotient, int16_t *remainder) {
-    int32_t q = dividend / divisor;
-    if (q != (int16_t)q) {
-        *quotient = (int16_t)dividend;
-        *remainder = (int16_t)((uint32_t)dividend >> 16);
-        return;
-    }
-    *quotient = (int16_t)q;
-    *remainder = (int16_t)(dividend % divisor);
+    if(!divisor) abort();
+    const uint32_t packed=native_divs_word(dividend,divisor);
+    *quotient=(int16_t)packed;*remainder=(int16_t)(packed>>16);
 }
 
 static int16_t rounded(int32_t dividend, int16_t divisor, int16_t half) {

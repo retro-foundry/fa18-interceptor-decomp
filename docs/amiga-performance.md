@@ -26,7 +26,7 @@ calling the general atmosphere/point compositor at every pixel.
 
 `native_muldiv32` also recognizes products that fit 32 bits when one factor
 exceeds 16 bits. Two word products prove the bound without an overflow-check
-division. Such fractional terrain edges use a native division; larger products
+division. Such fractional terrain edges use the reciprocal path below; larger products
 retain the exact existing rational carry. Directed overflow-boundary cases and
 100,000 randomized products match a wide quotient/remainder oracle.
 
@@ -42,6 +42,61 @@ pixel change from the exact base-renderer optimization. Another 685-case
 comparison with the preceding renderer includes 512 randomized clipped lines,
 plane masks and suppressed-raster coverage returns. All four hardware executables
 build and pass the object arithmetic audit.
+
+## Original word divisions and exact reciprocals, 2026-10-15
+
+The observed original projection at `$C24CFE` (`project_clamp_and_submit_polygon_tuple_list.asm`
+in the reconstruction project's `source_amiga/observed`) uses two `MULS.W` /
+`DIVS.W` pairs per vertex. The original rounded divider at `$C25996` and
+square-root refinement at `$C2564E` also use word division. The original does
+contain divisions; the port had additionally compiled several quotient and
+remainder expressions into separate long divides. Textual instruction counts
+in bounded observed files do not measure divisions executed per frame.
+
+Fixed math, matrix ratios and the reconstructed clipping/projection helpers now
+use one packed `DIVS.W` or `DIVU.W` on Amiga, retaining the original overflow
+result and remainder. A true long division computes its remainder with
+`n - q*d`, avoiding a second divide. Host builds retain portable integer C.
+
+The software canvas adds divisions beyond the original blitter renderer. Its
+signed-word depths and near-clip denominators use an offline-generated table
+of `floor(2^32/d)` and an exact quotient correction. Unsigned powers of two use
+shifts. This preserves truncation, negative numerators and complete offscreen
+quotients; it does not approximate the scene or reduce drawing detail.
+The table adds 256 KiB of constant CPU data, with no Chip allocation or
+per-frame initialization. Larger rational-edge denominators retain the long
+divide and exact wide-product carry.
+
+020/040 use a full-result multiply for the high product word. The signed
+projection kernel explicitly saves its callee-saved registers under vbcc's
+calling convention. 060 uses four word products to obtain the same high word,
+avoiding an unimplemented full-result multiply instruction.
+
+Build a standalone target check with `--arithmetic-check` on any Amiga builder;
+run the corresponding `FA18-*-DivisionCheck-0.9.0` on the Amiga with a 262144-byte
+stack. It compares 262,140 cases with independent C division, covering every
+nonzero word denominator, signed quotients, remainders and packed overflow.
+Host integer checks also cover directed boundaries and 100,000 random products.
+All four target-check executables pass under the 040 interpreter, exercising
+both the 020/040 assembly and the 060 word-product implementation. This is not
+a 060 hardware timing measurement. AGA conversion passes eight full-frame
+comparisons and 360 flips, with stable Chip RAM across three close cycles.
+Both actual 040 frontends complete 500 demo ticks with fog off and Paula audio,
+returning zero with no heap violations. In this short startup-inclusive run,
+RTG draws 81 worlds over 152 flight steps and PAL AGA draws 57 over 127;
+simulation steps, presentation deadlines and pixel transfers remain distinct.
+
+A paired, JIT-disabled WinUAE `cpu_speed=max` run, without concurrent builds,
+measured 20.10 ms for the sea-fixed baseline before the base-renderer/division
+changes and 19.59 ms for the updated complete fog-off flight steps.
+The interval-eight catch-up sample was 19.35 / 19.74 ms for drawn steps, so
+these short interpreter measurements do not establish a consistent frame-rate
+gain. Both schedules retain identical complete RAM and indexed-page hashes,
+with zero heap and screen-plane violations. They exclude display/audio output.
+The slower `cpu_speed=real` pair measures 457.59 / 455.59 ms, a 0.4% change;
+division removal alone does not resolve the hardware-like emulation slowdown.
+Neither interpreter `max` nor an approximate `real` profile qualifies a physical
+68040/25. Sustained 50–60 full images per second remains unqualified.
 
 ## 32-bit hardware arithmetic, 2026-10-13
 

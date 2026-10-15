@@ -25,6 +25,15 @@ static void check(int32_t a,int32_t b) {
     }
 }
 int main(void) {
+    for(unsigned d=1;d<=65535u;++d) {
+        const uint32_t values[]={0,1,d-1,d,d+1,65535u,65536u,2147483647u,2147483648u,UINT32_MAX};
+        for(unsigned i=0;i<sizeof values/sizeof *values;++i) {
+            uint32_t remainder;const uint32_t n=values[i];
+            assert(native_divu32_16(n,(uint16_t)d,&remainder)==n/d && remainder==n%d);
+            const int32_t signed_n=(int32_t)n;
+            assert(native_divs32_16(signed_n,(uint16_t)d)==(int64_t)signed_n/d);
+        }
+    }
     const uint32_t factors[]={0,1,255,256,65535,65536,65537,65538,81920,8388607,UINT32_MAX};
     for(unsigned i=0;i<sizeof factors/sizeof *factors;++i)
         for(unsigned j=0;j<sizeof factors/sizeof *factors;++j)
@@ -46,6 +55,12 @@ int main(void) {
         random=random*1664525u+1013904223u;const uint32_t b=random;check(a,(int32_t)b);
         random=random*1664525u+1013904223u;const uint32_t d=random?random:1;
         const uint64_t product=(uint64_t)(uint32_t)a*b;uint32_t remainder;
+        assert(native_mulhi32((uint32_t)a,b)==(uint32_t)(product>>32));
+        const uint16_t small=(uint16_t)(d?d:1);
+        if(small) {
+            assert(native_divu32_16((uint32_t)a,small,&remainder)==(uint32_t)a/small);
+            assert(remainder==(uint32_t)a%small);
+        }
         assert(native_muldiv32((uint32_t)a,b,d,&remainder)==(uint32_t)(product/d));
         assert(remainder==product%d);
     }

@@ -297,7 +297,7 @@ point:
 }
 
 static void unsigned_divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t divisor) {
- if(divisor&&*v/divisor<=0xffffu)*v=((*v%divisor)<<16)|(*v/divisor);observe(h,CV_DIVU,f,divisor,0);
+ if(divisor)*v=native_divu_word(*v,divisor);observe(h,CV_DIVU,f,divisor,0);
 }
 static void or_frame_word(const CornerViewHooks *h,gaddr at,uint16_t value) {word(h,at,rd_u16(at)|value);}
 /* C2D082, also the C2CD28 tail: all three layers consume the original

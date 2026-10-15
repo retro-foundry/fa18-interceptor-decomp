@@ -15,12 +15,20 @@ if(NOT MSVC)
     target_link_libraries(fa18_gen_atmosphere PRIVATE m)
 endif()
 file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/generated)
+set(integer_assets ${CMAKE_CURRENT_BINARY_DIR}/generated/integer_tables.c)
+add_custom_command(OUTPUT ${integer_assets}
+    COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/gen_integer_tables.py ${integer_assets}
+    DEPENDS ../scripts/gen_integer_tables.py VERBATIM)
+add_library(fa18_integer_tables STATIC ${integer_assets})
+set_property(TARGET fa18_integer_tables PROPERTY FOLDER "Core")
+target_link_libraries(fa18_native_runtime PUBLIC fa18_integer_tables)
 set(atmosphere_assets ${CMAKE_CURRENT_BINARY_DIR}/generated/atmosphere_assets.c)
 add_custom_command(OUTPUT ${atmosphere_assets}
     COMMAND fa18_gen_atmosphere ${atmosphere_assets}
     DEPENDS fa18_gen_atmosphere ../tools/native/gen_atmosphere.c
     VERBATIM)
 add_library(fa18_atmosphere STATIC render/atmosphere.c platform/aga_video.c ${atmosphere_assets})
+target_link_libraries(fa18_atmosphere PUBLIC fa18_integer_tables)
 target_include_directories(fa18_atmosphere PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 if(FA18_COMPACT_VIDEO)
     target_compile_definitions(fa18_atmosphere PUBLIC FA18_COMPACT_VIDEO)
@@ -64,9 +72,11 @@ if(BUILD_TESTING)
         render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
     target_compile_definitions(fa18_native_atmosphere32_test PRIVATE FA18_AMIGA FA18_COMPACT_VIDEO)
     target_include_directories(fa18_native_atmosphere32_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(fa18_native_atmosphere32_test PRIVATE fa18_integer_tables)
     add_test(NAME fa18_native_atmosphere32 COMMAND fa18_native_atmosphere32_test)
     add_executable(fa18_native_integer_test ../tools/native/native_integer_test.c)
     target_include_directories(fa18_native_integer_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(fa18_native_integer_test PRIVATE fa18_integer_tables)
     add_test(NAME fa18_native_integer COMMAND fa18_native_integer_test)
     add_executable(fa18_native_clock32_test ../tools/native/native_clock32_test.c
         ../tools/native/clock32_test_adapter.c)

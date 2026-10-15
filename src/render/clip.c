@@ -1,18 +1,14 @@
 #include "render/clip.h"
 
 #include "game/globals.h"
+#include "math/integer.h"
 
 /* 68000 DIVS.W: on overflow the dividend's words stand in for the quotient
  * and remainder. */
 static void divs_w(int32_t dividend, int16_t divisor, int16_t *quotient, int16_t *remainder) {
-    int32_t q = dividend / divisor;
-    if (q != (int16_t)q) {
-        *quotient = (int16_t)dividend;
-        *remainder = (int16_t)((uint32_t)dividend >> 16);
-        return;
-    }
-    *quotient = (int16_t)q;
-    *remainder = (int16_t)(dividend % divisor);
+    if(!divisor) abort();
+    const uint32_t packed=native_divs_word(dividend,divisor);
+    *quotient=(int16_t)packed;*remainder=(int16_t)(packed>>16);
 }
 
 /* A quotient, rounded away from zero (by the quotient's sign) when the

@@ -67,6 +67,13 @@ def core_sources():
     return [ROOT / 'src' / name for name in sources]
 
 
+def hardware_core_sources():
+    omitted = {'render/presentation.c', 'render/extended.c',
+               'diagnostics/replay.c', 'diagnostics/frame_capture.c',
+               'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c'}
+    return [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted]
+
+
 def winuae_config(profile, executable, output, target='rtg'):
     original = profile.read_bytes()
     text = original.decode('utf-8-sig')
@@ -109,6 +116,8 @@ def main(backend="rtg"):
     aga = backend != 'rtg'
     cpu, label = spec['cpu'], spec['label']
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--arithmetic-check', action='store_true',
+                        help='Also build the target integer division check')
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
@@ -165,15 +174,14 @@ def main(backend="rtg"):
     subprocess.run([args.host_cc, str(ROOT / 'tools/native/gen_atmosphere.c'), *host_flags, '-o', str(generator)], check=True)
     assets = obj / 'atmosphere_assets.c'
     subprocess.run([str(generator), str(assets)], check=True)
+    integer_assets = obj / 'integer_tables.c'
+    subprocess.run([sys.executable, str(ROOT / 'scripts/gen_integer_tables.py'), str(integer_assets)], check=True)
     # Hardware uses live indexed pages and Paula. Desktop-only presentation,
     # PCM/replay diagnostics and expanded-view compositors are not linked.
-    omitted = {'render/presentation.c', 'render/extended.c',
-               'diagnostics/replay.c', 'diagnostics/frame_capture.c',
-               'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c'}
-    sources = [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted] + [ROOT / 'src' / name for name in (
+    sources = hardware_core_sources() + [ROOT / 'src' / name for name in (
         'platform/file_io_amiga.c', 'platform/amiga_aga.c' if aga else 'platform/amiga_rtg.c',
         'platform/amiga_common.c', 'platform/amiga_audio.c',
-        'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets]
+        'platform/amiga_main.c', 'render/atmosphere.c', 'platform/aga_video.c')] + [assets, integer_assets]
     # vbcc -O3 enables interprocedural optimizations; -speed favours execution
     # time. Inline the small access wrappers, but keep large routines and loops
     # compact for the accelerator's instruction cache.
@@ -198,7 +206,7 @@ def main(backend="rtg"):
 
     def compile_source(source):
         relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else (
-            source.relative_to(ROOT) if source.is_relative_to(ROOT / 'tools') else Path('generated/atmosphere_assets.c'))
+            source.relative_to(ROOT) if source.is_relative_to(ROOT / 'tools') else Path('generated') / source.name)
         target = obj / relative.with_suffix('.o')
         wrapper = obj / 'wrappers' / relative
         stamp = target.with_suffix('.sha256')
@@ -272,6 +280,19 @@ def main(backend="rtg"):
         (obj / 'benchmark-link.log').write_text(tested.stdout + tested.stderr)
         if tested.returncode or not benchmark.is_file() or benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
             raise SystemExit('Cannot link Amiga renderer benchmark:\n' + tested.stdout + tested.stderr)
+    division_check = None
+    if args.arithmetic_check:
+        division_object, diagnostics = compile_source(ROOT / 'tools/native/native_division_test.c')
+        (obj / 'division-compile.log').write_text(diagnostics)
+        division_audit = audit_math([division_object])
+        division_check = output / f'FA18-{label}-DivisionCheck-{AMIGA_RTG_VERSION}'
+        checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu,
+                                  str(division_object), str(results[integer_assets][0]),
+                                  '-lamiga', '-o=' + str(division_check)],
+                                 cwd=ROOT, env=env, capture_output=True, text=True)
+        (obj / 'division-link.log').write_text(checked.stdout + checked.stderr)
+        if checked.returncode or not division_check.is_file() or division_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
+            raise SystemExit('Cannot link Amiga division check:\n' + checked.stdout + checked.stderr)
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
     launchers = (('StartFA18', ''), ('StartDemo', ' --demo')) if label == 'RTG' else (
@@ -286,6 +307,8 @@ def main(backend="rtg"):
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
               'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
+                             'reciprocal_table_bytes': 262144,
+                             'reciprocal_table_memory': 'constant CPU data; no Chip allocation',
                              'simulation_scale_runtime_divisions': 0,
                              'ground_fog_divisions_per_altitude_change': 6},
               'video': {'width': 320, 'height': 200, 'depth': 8, 'palette_entries': 256,
@@ -307,6 +330,10 @@ def main(backend="rtg"):
         report['benchmark'] = {'executable': benchmark.name,
                                'sha256': hashlib.sha256(benchmark.read_bytes()).hexdigest(),
                                'arithmetic': benchmark_audit}
+    if division_check:
+        report['division_check'] = {'executable': division_check.name,
+                                    'sha256': hashlib.sha256(division_check.read_bytes()).hexdigest(),
+                                    'arithmetic': division_audit}
     if args.winuae_config:
         report['winuae'] = winuae_config(args.winuae_config, args.winuae_exe, output, backend)
     (obj / 'build-report.json').write_text(json.dumps(report, indent=2) + '\n')

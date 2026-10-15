@@ -11,6 +11,17 @@ typedef int32_t CanvasValue;
 typedef int64_t CanvasValue;
 #endif
 
+/* Original tuples have signed-word depth; near clipping inserts depth one.
+ * Preserve the complete software-canvas quotient, including offscreen values,
+ * while replacing its added long divides with exact reciprocal lookups. */
+static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
+#ifdef FA18_AMIGA
+    return native_divs32_16(numerator,(uint16_t)depth);
+#else
+    return numerator/depth;
+#endif
+}
+
 static NativeWidescreen *active;
 NativeWidescreen *native_canvas_current(void) { return active; }
 NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
@@ -191,8 +202,15 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
     const uint32_t distance=(uint32_t)(factor<0?-factor:factor);
     const uint32_t divisor=(uint32_t)(denominator<0?-denominator:denominator);
     const int32_t dx=b.x-a.x,dy=b.y-a.y;
-    const uint32_t x=(uint32_t)(dx<0?-dx:dx)*distance/divisor;
-    const uint32_t y=(uint32_t)(dy<0?-dy:dy)*distance/divisor;
+    uint32_t x,y;
+#ifdef FA18_AMIGA
+    uint32_t remainder;
+    x=native_divu32_16((uint32_t)(dx<0?-dx:dx)*distance,(uint16_t)divisor,&remainder);
+    y=native_divu32_16((uint32_t)(dy<0?-dy:dy)*distance,(uint16_t)divisor,&remainder);
+#else
+    x=(uint32_t)(dx<0?-dx:dx)*distance/divisor;
+    y=(uint32_t)(dy<0?-dy:dy)*distance/divisor;
+#endif
     return (NativeCanvasPoint){a.x+(dx<0?-(int32_t)x:(int32_t)x),
         a.y+(dy<0?-(int32_t)y:(int32_t)y),1};
 }
@@ -234,8 +252,8 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
     for(unsigned i=0;i<size;++i) {
         /* Near clipping keeps each coordinate within its signed input word.
          * Even the 160*256 numerator fits int32_t, including depth one. */
-        s->screen[i].x=cx*scale-160*scale*s->clipped[i].x/s->clipped[i].z;
-        s->screen[i].y=cy*scale-90*scale*s->clipped[i].y/s->clipped[i].z;
+        s->screen[i].x=cx*scale-project_ratio(160*scale*s->clipped[i].x,s->clipped[i].z);
+        s->screen[i].y=cy*scale-project_ratio(90*scale*s->clipped[i].y,s->clipped[i].z);
     }
     ++w->polygons;
     return fill(w,pixels,size,subpixel);
@@ -260,7 +278,7 @@ void native_canvas_polygon(void) {
 }
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
     if(z<=0) return 0;
-    const int px=159-160*(int32_t)x/z,py=cy-90*(int32_t)y/z;
+    const int px=159-project_ratio(160*(int32_t)x,z),py=cy-project_ratio(90*(int32_t)y,z);
     const int left=(int)(active->width-320)/2;
     if(px+left<0 || px+left>=(int)active->width || py+NATIVE_VERTICAL_EXTRA<0 || py+NATIVE_VERTICAL_EXTRA>=(int)native_canvas_height(active)) return 0;
     native_atmosphere_primitive(&active->atmosphere,x,y,z);
@@ -345,8 +363,8 @@ int native_canvas_segment(const int16_t points[6],int clip) {
         if(b.z<=0) b=crossing(b,a);
     }
     native_atmosphere_primitive(&active->atmosphere,(a.x+b.x)/2,(a.y+b.y)/2,(a.z+b.z)/2);
-    return native_canvas_line(159-160*a.x/a.z,89-90*a.y/a.z,
-        159-160*b.x/b.z,89-90*b.y/b.z);
+    return native_canvas_line(159-project_ratio(160*a.x,a.z),89-project_ratio(90*a.y,a.z),
+        159-project_ratio(160*b.x,b.z),89-project_ratio(90*b.y,b.z));
 }
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows) {
     const unsigned planes=rd_u8(LINE_PLANES)&15u,colour=rd_u16(CURRENT_COLOUR);

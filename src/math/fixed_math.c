@@ -1,5 +1,6 @@
 /* Fixed-point trigonometry. */
 #include "math/fixed_math.h"
+#include "math/integer.h"
 
 #include "audio/sound.h"
 #include "game/globals.h"
@@ -36,17 +37,12 @@ int16_t attenuate_offset(int16_t x, int16_t y) {
 }
 
 int16_t rounded_divide(int32_t dividend, int16_t divisor) {
+    if(!divisor) abort(); /* Original DIVS.W would trap. */
     int16_t half = (int16_t)((int16_t)(divisor < 0 ? -divisor : divisor) >> 1);
-    int32_t q = dividend / divisor;
+    const uint32_t packed=native_divs_word(dividend,divisor);
     int16_t quotient, remainder;
 
-    if (q >= -32768 && q <= 32767) {
-        quotient = (int16_t)q;
-        remainder = (int16_t)(dividend % divisor);
-    } else {
-        quotient = (int16_t)dividend;
-        remainder = (int16_t)(dividend >> 16);
-    }
+    quotient=(int16_t)packed;remainder=(int16_t)(packed>>16);
     if (remainder < 0) remainder = (int16_t)-remainder;
     if (half > remainder) return quotient;
     return (int16_t)(quotient < 0 ? quotient - 1 : quotient + 1);
@@ -124,8 +120,7 @@ int32_t random_bits(int32_t count) {
 
 /* DIVU.W quotient: on overflow the dividend's low word stays. */
 static uint16_t divu_word(uint32_t dividend, uint16_t divisor) {
-    uint32_t q = dividend / divisor;
-    return (uint16_t)(q > 0xFFFF ? dividend : q);
+    return (uint16_t)native_divu_word(dividend,divisor);
 }
 
 static uint16_t newton_sqrt(uint32_t x) {
@@ -158,7 +153,7 @@ int32_t long_divide(int32_t dividend, int32_t divisor, int32_t *remainder) {
     n = dividend < 0 ? 0u - (uint32_t)dividend : (uint32_t)dividend;
     d = divisor < 0 ? 0u - (uint32_t)divisor : (uint32_t)divisor;
     q = n / d;
-    r = n % d;
+    r = n - q*d;
     if ((dividend ^ divisor) < 0) q = 0u - q;
     if (dividend < 0) r = 0u - r;
     *remainder = (int32_t)r;
@@ -168,9 +163,7 @@ int32_t long_divide(int32_t dividend, int32_t divisor, int32_t *remainder) {
 /* 68000 DIVU.W: quotient in the low word, remainder in the high word; on
  * overflow the dividend is left as it was. */
 static uint32_t divu_w(uint32_t dividend, uint16_t divisor) {
-    uint32_t q = dividend / divisor;
-    if (q > 0xFFFF) return dividend;
-    return (dividend % divisor) << 16 | q;
+    return native_divu_word(dividend,divisor);
 }
 
 /* sqrt(1 + (small/large)^2) from the table, for a table index made from the

@@ -1,5 +1,6 @@
 /* Complete C1FF9C/C1FFA4, C2ED70/C2EE4A and eight original view crossings. */
 #include "render/segment_projection.h"
+#include "math/integer.h"
 #include <stdlib.h>
 static void observe(const SegmentProjectionHooks *h,enum SegmentProjectionPhase p,enum SegmentProjectionField f,uint32_t v,uint32_t o) {if(h&&h->observe)h->observe(h->context,p,f,v,o);}
 static SegmentProjectionState restored(const SegmentProjectionHooks *h) {if(h&&h->restored)return h->restored(h->context);abort();}
@@ -22,7 +23,7 @@ static SegmentProjectionState restore(SegmentProjectionState w,const SegmentProj
 static SegmentProjectionState load_words(SegmentProjectionState w,const SegmentProjectionHooks *h,gaddr at,uint16_t mask) {(void)w;observe(h,SP_LOAD_WORDS,SP_FIRST_X,at,mask);return restored(h);}
 static void store_words(const SegmentProjectionHooks *h,gaddr at,uint16_t mask) {observe(h,SP_STORE_WORDS,SP_FIRST_X,at,mask);}
 static void divide(uint32_t *v,enum SegmentProjectionField f,const SegmentProjectionHooks *h,int16_t divisor) {
- if(divisor){int64_t q=(int64_t)(int32_t)*v/divisor;if(q>=-32768&&q<=32767)*v=((uint32_t)(uint16_t)((int64_t)(int32_t)*v%divisor)<<16)|(uint16_t)q;}
+ if(divisor)*v=native_divs_word((int32_t)*v,divisor);
  observe(h,SP_DIVS,f,(uint16_t)divisor,0);
 }
 static void set_word(uint32_t *v,enum SegmentProjectionField f,const SegmentProjectionHooks *h,uint16_t n) {*v=low_word(*v,n);observe(h,SP_WORD,f,*v,0);}
