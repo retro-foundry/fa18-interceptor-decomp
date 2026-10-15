@@ -47,7 +47,7 @@ typedef struct {
     struct MsgPort *port;
     struct IOAudio *control,*request[4][2],*update[4];
     uint8_t *chip_pool;
-    uint32_t hashes[4][2],lengths[4][2];
+    uint32_t lengths[4][2];
     unsigned next[4],last[4],period[4],volume[4],submissions;
     int opened,sent[4][2],update_sent[4],has_last[4],output_valid[4],failed;
 } NativeAmigaAudio;

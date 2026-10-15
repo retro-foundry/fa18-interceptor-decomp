@@ -131,6 +131,52 @@ still costly. The 76.47 ms forced-full-draw benchmark therefore does not imply
 13 FPS in actual play. This short actual RTG-040 run establishes the remaining
 slowdown; it does not qualify sustained 50/60 FPS or the other frontends.
 
+## Paula isolation and waveform comparison, 2026-10-15
+
+A controlled audio comparison uses the same 25 MHz profile, demo, 500 PAL
+ticks and 152 flight steps. Each run transfers 19 new worlds during flight:
+
+| Audio mode before this change | Active flight time | New world images/s |
+| --- | ---: | ---: |
+| Normal Paula output and audio service | 9.381451 s | 2.02 |
+| --no-audio: output off, music/sample clocks retained | 9.169726 s | 2.07 |
+| Private diagnostic: entire audio service bypassed | 8.975577 s | 2.11 |
+
+All return zero with no heap or screen-plane guard violations. The first two
+also retain identical final game-RAM and bitmap hashes. Bypassing the entire
+service changes audio RAM and is only a diagnostic; it retains the same
+flight/model counts and final bitmap in this run. Audio accounts for about
+4.3% of active time here, so removing it does not resolve the frame-rate gap.
+It also affects spikes: the longest frontend step falls from 226.63 to
+151.78 ms with Paula output disabled. This maximum covers the whole test,
+including startup/scene transitions, rather than a steady-flight percentile.
+
+The waveform event path hashed every sample byte before comparing the bytes
+exactly. Its measured hash scans consume 125.27 ms in the instrumented run,
+with one scan taking 9.97 ms. The local vbcc vc.lib implementation of
+memcmp (string/memcmp.c) also reads Chip RAM one byte at a time.
+The audio event now compares bytes directly through native 32-bit loads and
+a 16-bit tail. Identical loops retain their running DMA buffer; changes to a
+reused source buffer are still detected. Hash bookkeeping is removed.
+The 1 MiB Chip pool, buffer slots, request/queue handling, periods, volumes
+and PAL music cadence retain their existing owners.
+
+The comparison check passes 9,216 cases on both the host and actual 68040
+code under WinUAE: empty/even lengths through 131,070 bytes, every byte of
+short buffers, first/middle/last changes in long buffers, restored samples,
+word/tail boundaries and unaligned views. All four Amiga builds and their
+object arithmetic audits pass. The actual display/audio runs also return
+zero with 152 flight steps and no heap/plane violations.
+
+The instrumented waveform-event total falls from 353.76 to 116.02 ms; its
+maximum falls from 30.13 to 6.77 ms. In the normal display run, the longest
+frontend step falls to 170.88 ms and active flight takes 9.209008 s. That run
+transfers 18 new worlds (1.95 FPS); the instrumented run transfers 19 (2.05
+FPS). World-image counts in this bounded sample are sensitive to
+deadline/catch-up phase. These results establish cheaper waveform handling and
+smaller spikes, not a sustained world-FPS gain. The 50/60 FPS goal remains
+unmet, and scene/state work is still the main cost.
+
 ## Sea background and base renderer, 2026-10-15
 
 The 32-bit Amiga horizon test mixed signed heights with unsigned span

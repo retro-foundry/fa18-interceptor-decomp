@@ -2,6 +2,7 @@
  * channels. audio.device owns DMA; no AHI or software PCM output is involved. */
 #include "platform/amiga.h"
 #include "platform/amiga_os.h"
+#include "platform/amiga_audio_buffers.h"
 #include <devices/audio.h>
 #include <exec/memory.h>
 #include <exec/errors.h>
@@ -114,13 +115,13 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
     if(event->kind==NATIVE_AUDIO_STOP || !event->sample.active) {flush(a,c);return;}
     const unsigned bytes=event->buffer.bytes;
     if(!bytes || bytes>BUFFER_BYTES-2 || (bytes&1u) || !event->buffer.data) {a->failed=1;return;}
-    uint32_t hash=2166136261u;
-    for(unsigned i=0;i<bytes;++i) hash=(hash^(uint8_t)event->buffer.data[i])*16777619u;
     const unsigned previous=a->last[c],slot=a->next[c];
     /* Identical next buffers are the original waveform loop. Keep DMA running;
-     * period/volume publications still reach Paula every PAL tick. */
-    if(a->has_last[c] && a->lengths[c][previous]==bytes && a->hashes[c][previous]==hash &&
-        !memcmp(buffer(a,c,previous),event->buffer.data,bytes)) return;
+     * period/volume publications still reach Paula every PAL tick. Compare
+     * bytes directly: hashing every loop first adds a multiply per sample
+     * without replacing this exact check, including mutable source buffers. */
+    if(a->has_last[c] && a->lengths[c][previous]==bytes &&
+        native_amiga_audio_equal(buffer(a,c,previous),event->buffer.data,bytes)) return;
     if(!reap_ready(a,c,slot)) return;
     memcpy(buffer(a,c,slot),event->buffer.data,bytes);
     struct IOAudio *r=a->request[c][slot];
@@ -132,7 +133,7 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
     SendIO((struct IORequest *)r);a->sent[c][slot]=1;++a->submissions;
     /* Queue the replacement before finishing the previous waveform's cycle. */
     if(a->has_last[c] && !command(a,1u<<c,ADCMD_FINISH,ADIOF_SYNCCYCLE,0,0)) a->failed=1;
-    a->hashes[c][slot]=hash;a->lengths[c][slot]=bytes;
+    a->lengths[c][slot]=bytes;
     a->last[c]=slot;a->next[c]=slot^1u;a->has_last[c]=1;
 }
 void native_amiga_audio_close(NativeAmigaAudio *a) {
