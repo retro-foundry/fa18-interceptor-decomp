@@ -112,6 +112,25 @@ violations. The 4,000-tick replay in both fog modes and focused storage,
 raster, indexed-image and simulation checks pass. This remains well above the
 16.67/20 ms full-image budget.
 
+All four Amiga target builds and their object arithmetic audits pass. A derived
+timing build of the actual RTG-040 entry point also counts new world images
+transferred during active flight, with the normal display loop and Paula
+audio. Its interval starts when the simulation's completed-step counter first
+advances, not when `native_flight_enabled` becomes true: that flag includes
+the intro. A pending startup world is excluded when the interval opens.
+The first two counter attempts are retained as rejected diagnostics.
+
+In the same nominal 25 MHz/cached/no-JIT profile, 500 PAL ticks complete with
+152 flight steps, 21 total world draws and zero heap/plane guard violations.
+The active interval transfers 19 newly drawn worlds in 9,381,310 microseconds:
+**2.02 full world images per second**. The startup-inclusive 18.85 presentation
+deadlines/second and 218 pixel transfers include menus or repeated worlds and
+are not flight FPS. The normal catch-up path preserves every simulation step
+but only draws the latest due world; its intermediate geometry/state work is
+still costly. The 76.47 ms forced-full-draw benchmark therefore does not imply
+13 FPS in actual play. This short actual RTG-040 run establishes the remaining
+slowdown; it does not qualify sustained 50/60 FPS or the other frontends.
+
 ## Sea background and base renderer, 2026-10-15
 
 The 32-bit Amiga horizon test mixed signed heights with unsigned span
