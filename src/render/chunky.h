@@ -15,6 +15,9 @@ typedef struct NativeChunky {
     NativeStorage *storage;
     struct NativeWidescreen *canvas;
     unsigned writes,worlds,plane_accesses;
+    int disjoint_components; /* Checked once at attachment for fused points. */
+    /* Publication tokens: a fused primitive increments once if its final
+     * displayed pixels change. Their delta is not a plane-operation count. */
     uint32_t revision[2],published_revision;
     unsigned published_page,publishes;
     int published_valid;
@@ -41,6 +44,9 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
     unsigned words,unsigned rows,int source_stride,int destination_stride);
 /* One original Bresenham walk for all enabled colour components. */
 int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned enabled,uint8_t colour);
+/* Original single/pair/square masks, applied to all enabled components at
+ * once. Invalid planes/row spill return zero before changing any pixels. */
+int native_chunky_points(const uint32_t planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle);
 /* Skip only bitmap work aimed at an owned image during simulation catch-up. */
 int native_chunky_skip_raster(uint32_t destination);
 #endif

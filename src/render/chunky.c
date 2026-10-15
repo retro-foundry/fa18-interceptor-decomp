@@ -42,6 +42,11 @@ void native_chunky_attach(NativeFrontend *g,NativeChunky *o,NativeWidescreen *ca
         if(base<o->first_component) o->first_component=base;
         if(base+40*200>o->end_components) o->end_components=base+40*200;
     }
+    o->disjoint_components=1;
+    for(unsigned i=0;i<8;++i) for(unsigned j=0;j<i;++j) {
+        const uint32_t a=o->components[i/4][i%4],b=o->components[j/4][j%4];
+        if(a<b+8000u && b<a+8000u) o->disjoint_components=0;
+    }
     for(unsigned i=0;i<5;++i) if(!owners[i]) {owners[i]=o;g->chunky=o;return;}
     fputs("Too many indexed graphics owners\n",stderr);abort();
 }
@@ -167,55 +172,41 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
             const unsigned at=from+2*x;
             const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
             if(cached) {
-                /* C16AD4's mask is the union of these immutable four planes:
-                 * every covered pixel receives all four components. The
-                 * already-decoded ILBM supplies their exact combined colour. */
                 if(!a) continue;
-                unsigned changed=0;
                 for(unsigned g=0;g<4;++g) {
                     const unsigned n=(a>>(12-4*g))&15u;
                     if(!n) continue;
                     uint8_t *m=materials+16*x+4*g,*p=pixels+16*x+4*g;
                     const uint32_t material=load_four(m),before=load_four(p);
                     const uint32_t ink=load_four(indexed+8*(indexed_offset+at)+4*g)&0x0f0f0f0fu;
-                    const uint32_t cover=spread_four[4][n],first_bits=spread_four[3][n];
-                    const uint32_t first=(material&~first_bits)|(ink&first_bits);
-                    if(((before^first)&cover)!=0) changed|=8u;
-                    uint32_t delta=(material^ink)&cover&0x07070707u;
-                    delta|=delta>>16;delta|=delta>>8;changed|=delta&7u;
+                    const uint32_t cover=spread_four[4][n];
                     const uint32_t after=(material&~(cover&0x0f0f0f0fu))|(ink&cover);
-                    store_four(m,after);store_four(p,(before&~cover)|(after&cover));
+                    const uint32_t shown=(before&~cover)|(after&cover);
+                    changes|=before!=shown;store_four(m,after);store_four(p,shown);
                     writes+=4*nibble_pixels[n];
                 }
-                changes+=nibble_pixels[changed];continue;
+                continue;
             }
             uint16_t ink[4];unsigned any=a;
             for(unsigned c=0;c<4;++c) {
                 ink[c]=(uint16_t)((unsigned)image[c][at]<<8|image[c][at+1]);any|=ink[c];
             }
             if(!any) continue;
-            uint32_t material[4],shown[4];
+            /* $0FCE: clear A in every component, then OR the four B planes.
+             * The last covered plane publishes the final material byte. */
             for(unsigned g=0;g<4;++g) {
-                material[g]=load_four(materials+16*x+4*g);shown[g]=load_four(pixels+16*x+4*g);
-            }
-            /* $0FCE is B | (~A & C). Fold the four original plane writes
-             * locally, including the first write's displayed-material handoff.
-             * Preserve each word/plane's revision and bit-write accounting. */
-            for(unsigned c=0;c<4;++c) {
-                const unsigned coverage=a|ink[c];int changed=0;
-                for(unsigned g=0;g<4;++g) {
-                    const unsigned shift=12-4*g,n=(coverage>>shift)&15u;
-                    if(!n) continue;
-                    const uint32_t cover=spread_four[4][n];
-                    material[g]=(material[g]&~spread_four[3-c][n])|
-                        spread_four[3-c][((ink[c]>>shift)&15u)&n];
-                    const uint32_t after=(shown[g]&~cover)|(material[g]&cover);
-                    changed|=after!=shown[g];shown[g]=after;writes+=nibble_pixels[n];
-                }
-                changes+=(unsigned)changed;
-            }
-            for(unsigned g=0;g<4;++g) {
-                store_four(materials+16*x+4*g,material[g]);store_four(pixels+16*x+4*g,shown[g]);
+                const unsigned shift=12-4*g,n=(a>>shift)&15u;
+                const unsigned i0=(ink[0]>>shift)&15u,i1=(ink[1]>>shift)&15u;
+                const unsigned i2=(ink[2]>>shift)&15u,i3=(ink[3]>>shift)&15u;
+                const unsigned coverage=n|i0|i1|i2|i3;
+                if(!coverage) continue;
+                uint8_t *m=materials+16*x+4*g,*p=pixels+16*x+4*g;
+                const uint32_t material=load_four(m),before=load_four(p);
+                const uint32_t colour=spread_four[3][i0]|spread_four[2][i1]|spread_four[1][i2]|spread_four[0][i3];
+                const uint32_t after=(material&~(spread_four[4][n]&0x0f0f0f0fu))|colour;
+                const uint32_t cover=spread_four[4][coverage],shown=(before&~cover)|(after&cover);
+                changes|=before!=shown;store_four(m,after);store_four(p,shown);
+                writes+=nibble_pixels[n|i0]+nibble_pixels[n|i1]+nibble_pixels[n|i2]+nibble_pixels[n|i3];
             }
         }
     }
@@ -240,18 +231,13 @@ int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned e
     for(unsigned pass=0;pass<2;++pass) {
         int at=first,negative=(line->con1&0x40u)!=0;
         int16_t error=line->error;
-        const unsigned first_bit=enabled&(0u-enabled),remaining=enabled^first_bit;
         unsigned changes=0;
         for(unsigned dot=0;dot<dots;++dot) {
             if(!pass) {if((unsigned)at>=NATIVE_CHUNKY_BYTES) return 0;}
             else {
                 const uint8_t material=active->materials[page][at],before=active->pages[page][at];
-                /* The old owner writes enabled bits from low to high. Its
-                 * first write also replaces a fogged displayed byte with the
-                 * underlying material; later changes are individual bits. */
-                const uint8_t first_colour=(uint8_t)((material&~first_bit)|(colour&first_bit));
-                changes+=(before!=first_colour)+nibble_pixels[(material^colour)&remaining];
                 const uint8_t after=(uint8_t)((material&~enabled)|(colour&enabled));
+                changes|=before!=after;
                 active->materials[page][at]=active->pages[page][at]=after;
             }
             error=(int16_t)(error+(negative?line->step_minor:line->step_both));
@@ -333,4 +319,30 @@ int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned
     }
     if(changed) native_chunky_changed(active,page);
     active->writes+=rows*words*16;return 1;
+}
+
+int native_chunky_points(const uint32_t planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle) {
+    if(!active || !active->disjoint_components || !rows || rows>2) return 0;
+    unsigned page,component,offset;
+    if(!resolve(planes[0],&page,&component,&offset) || component!=8 ||
+       offset+(rows-1)*40+2>8000) return 0;
+    for(unsigned c=1;c<4;++c) if(planes[c]!=active->components[page][c]+offset) return 0;
+    enabled&=15u;
+    if(active->semantic_only || !enabled || !mask) return 1;
+    /* Locate only the covered bits; ordinary marks touch one or two pixels. */
+    static const uint8_t first_bit[16]={0,3,2,2,1,1,1,1,0,0,0,0,0,0,0,0};
+    unsigned changed=0,writes=0;
+    for(unsigned row=0;row<rows;++row) {
+        uint8_t *m=active->materials[page]+(offset+40*row)*8,*p=active->pages[page]+(offset+40*row)*8;
+        uint16_t pending=mask;
+        while(pending) {
+            unsigned bit=0;uint16_t high=pending;
+            if(!(high&0xff00u)) {high=(uint16_t)(high<<8);bit=8;}
+            if(!(high&0xf000u)) {high=(uint16_t)(high<<4);bit+=4;}
+            bit+=first_bit[high>>12];pending=(uint16_t)(pending&~(0x8000u>>bit));
+            const uint8_t after=toggle?(uint8_t)(m[bit]^enabled):(uint8_t)((m[bit]&~enabled)|(colour&enabled));
+            changed|=p[bit]!=after;m[bit]=p[bit]=after;++writes;
+        }
+    }
+    active->writes+=writes*nibble_pixels[enabled];changed_by(active,page,changed);return 1;
 }

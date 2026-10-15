@@ -14,6 +14,14 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The component oracle retains pixel semantics; fused operations publish only
+ * their final image change, rather than counting intermediate plane writes. */
+static void dirty_token(NativeChunky *oracle,const NativeChunky *before,unsigned page) {
+    const int changed=memcmp(oracle->pages[page],before->pages[page],NATIVE_CHUNKY_BYTES)!=0;
+    oracle->revision[page]=before->revision[page]+(unsigned)changed;
+    oracle->published_valid=before->published_valid && !changed;
+}
+
 static void check(NativeChunky *o,unsigned page,unsigned plane,unsigned mask,unsigned value,unsigned bytes) {
     const unsigned component=1u<<(3-plane);
     const unsigned offset=(mask&1u)?7999u-((mask^value)&3u):37u;
@@ -75,6 +83,7 @@ static void panels(NativeChunky *o) {
             native_raster_panel_image(mask,sources[c],destinations[c],(uint16_t)((rows<<6)|words),
                 (int16_t)(source_stride-2*words),(int16_t)(dest_stride-2*words));
         memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
+        dirty_token(expected,before,page);
         assert(native_chunky_panel_image(mask,sources,destinations,words,rows,source_stride,dest_stride));
         assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
         assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
@@ -130,6 +139,7 @@ static void cached_panels(NativeChunky *o,const char *adf) {
             native_raster_panel_image(mask,sources[c],destinations[c],(uint16_t)((rows<<6)|words),
                 (int16_t)(36-2*words),(int16_t)(40-2*words));
         memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
+        dirty_token(expected,before,page);
         assert(native_chunky_panel_image(mask,sources,destinations,words,rows,36,40));
         assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
         assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
@@ -242,6 +252,7 @@ static unsigned lines(NativeChunky *o) {
             memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
             for(unsigned bit=0;bit<4;++bit) if(enabled&(1u<<bit))
                 native_raster_line(planes[3-bit],&line,colour&(1u<<bit)?PLANE_SET:PLANE_CLEAR,0);
+            dirty_token(o,before,page);
             assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
             assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
             assert(o->writes==expected->writes && !memcmp(o->revision,expected->revision,sizeof o->revision));

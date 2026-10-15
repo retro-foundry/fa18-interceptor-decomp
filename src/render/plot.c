@@ -36,6 +36,7 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
     if (rd_s16(LINE_COLOUR) >= 0) {
         uint8_t toggle = rd_u8(POINT_XOR_PLANES);
         if (toggle & 15) {
+            if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {
                 gaddr w = word[3 - bit];
                 if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
@@ -47,6 +48,7 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
             return word[3];
         }
     }
+    if(native_chunky_points(word,mask,(unsigned)rows,planes,colour,0)) return word[3];
     for (bit = 0; bit < 4; bit++) {
         if (!(planes & (1 << bit))) continue;
         for (row = 0; row < rows; row++) {

@@ -1,5 +1,58 @@
 # RTG performance checks
 
+## Indexed HUD primitives, 2026-10-15
+
+The original C2ECA8 point/pair/square paths now resolve their four plane
+addresses together and apply the enabled colour bits once per covered indexed pixel. SET/CLEAR,
+XOR, one/two-row masks and the original returned plane address are retained.
+Unusual plane layouts and row spills return to the existing scalar owner
+before any pixel is changed. Attachment checks component ranges once; owners
+with overlapping components also retain the scalar address resolver. A
+sixteen-entry bit-position table visits only covered pixels. No DMA allocation
+or per-frame heap allocation is added.
+
+Panel images fold C16AD4's original $0FCE expression directly into their final
+material/display bytes. Cached artwork similarly omits intermediate plane
+updates. Lines and fused primitives now increment their publication token
+once when final displayed pixels change. Game logic never reads its numeric
+delta; the display clients compare tokens for equality. Diagnostic component
+write counts remain exact. Tests retain their original component-order pixel
+oracles and check publication against the final image, including wraparound.
+
+Paired cached/no-JIT nominal 68040/25 MHz runs reduce the uninstrumented
+complete step from 61.828 to 57.844 ms (6.4%), with identical full RAM and both
+indexed-page hashes. The actual RTG/audio loop transfers 150 fresh worlds
+in 9.609773 seconds of active flight, or 15.60 world images/s, versus 14.68/s
+before. Both runs finish 500 PAL ticks / 152 flight steps with result 0 and
+zero heap/plane violations. Final bitmap SHA-256 remains
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`;
+wall-clock audio phase changes the live RAM hash. This remains below 50/60 FPS.
+
+The point oracle checks 139,264 host cases and a directed 8,704-case native
+040 set: all word masks, enabled components, colours, XOR, material/display
+differences, odd addresses, page/row ends, token wrap, aliases and semantic-only
+calls. Existing span/panel/line/fill oracles pass. All 524 full-RAM and indexed
+page samples over 4,000 ticks match in each fog mode. Binaries, source/config
+hashes and complete paired logs remain in
+`build/amiga-hardware-performance/indexed-ops/`.
+
+A paired RTG repeat retains 57.842 ms / 15.60 world images/s, including the
+packaged production executable. A private clipping tuple-view experiment
+retains every checked RAM/image byte but saves only 0.833 ms per complete
+step. It is rejected under the current substantial-gain priority; production
+clipping is unchanged. Complete paired logs and identities remain in
+`build/amiga-hardware-performance/indexed-rtg-final/`. Runtime work now
+prioritizes RTG; this batch adds no AGA runtime claim.
+
+The final packaged RTG build, including the overlap guard, retains 57.847 ms
+per complete step and transfers 150 fresh worlds in 9.610603 seconds
+(15.60/s). Its native point oracle passes 8,704 cases plus the overlapping
+owner-table guards; the full replay still matches all 524 samples per fog
+mode. Both focused CMake renderer tests and all four hardware builds/arithmetic
+audits pass. Final identities and complete
+core/flight/oracle logs remain in
+`build/amiga-hardware-performance/indexed-guard/`.
+
 ## Present each ready world during catch-up, 2026-10-15
 
 The Amiga loop previously retained all simulation debt but permitted a world
