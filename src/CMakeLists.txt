@@ -68,6 +68,9 @@ if(BUILD_TESTING)
         ${PROJECT_SOURCE_DIR}/tools/native/check_canvas_math.py
         --reference $<TARGET_FILE:fa18_native_canvas_reference_test>
         --amiga $<TARGET_FILE:fa18_native_canvas_amiga32_test>)
+    add_executable(fa18_native_canvas_span_test ../tools/native/native_canvas_span_test.c)
+    target_include_directories(fa18_native_canvas_span_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_test(NAME fa18_native_canvas_spans COMMAND fa18_native_canvas_span_test)
     add_executable(fa18_native_atmosphere32_test ../tools/native/native_atmosphere32_test.c
         render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
     target_compile_definitions(fa18_native_atmosphere32_test PRIVATE FA18_AMIGA FA18_COMPACT_VIDEO)

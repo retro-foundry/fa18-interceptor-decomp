@@ -1,5 +1,59 @@
 # RTG performance checks
 
+## Packed masked-colour spans, 2026-10-15
+
+A deeper profile separates edge setup from scanline processing. In the
+600-service / 500-PAL-tick / 152-flight-step case, 608 non-rejected fills
+spend about 0.57 ms per flight step preparing edges and 11.94 ms processing
+rows. There are 7,752 solid spans covering 2,185,152 pixels, and 8,968 masked
+spans covering 2,716,392 pixels. Division setup is a small part of this fill
+cost. The masked-colour byte loop is recurring work worth optimizing.
+
+The ordinary 16-entry colour map is exactly (pixel & keep) ^ flip. The special
+POLY_MASK_BLIT map instead preserves bits 0/1/3 and copies bit 3 into bit 2.
+render/canvas_span.h applies either operation to four indexed pixels with
+repeated 32-bit masks. Leading alignment bytes and clipped tails retain byte
+writes. Upper pixel bits are discarded exactly as by the old nibble lookup.
+Repeated masks make the result independent of host byte order. Polygon
+coverage, clipping, collapsed faces, return values, fog drawing and original
+state/cadence remain unchanged; no cache or DMA allocation is added.
+
+In the same instrumented profile, row processing falls from 11.94 to 7.55 ms
+per flight step (about 37%). Span counts and covered-pixel counts are unchanged.
+Without the extra scene instrumentation, the deterministic complete step falls
+from 75.64 to 71.18 ms. Complete RAM and both indexed-page hashes remain the
+same, with zero heap/plane guard violations. This is still above the 16.67/20
+ms budget before presentation and hardware audio.
+
+The host span check compares 245,820 cases against the original per-pixel
+expression: all 4,096 colour/plane/complement combinations, the special map,
+every byte value, four alignments, short spans, word boundaries and 256-byte
+spans with guards. The native 040 build passes a directed 3,900-case subset.
+Both arithmetic modes retain all 1,453 saved raster outputs, and the
+4,000-tick comparison retains all 524 full-RAM and indexed-page samples in each
+fog mode. All four Amiga builds and arithmetic audits pass.
+
+The actual audio/display loop completes 500 PAL ticks / 152 flight steps and
+transfers 20 fresh worlds in 9.023923 seconds, or 2.21 full world images/s.
+Its final bitmap matches the preceding run. Wall-clock music/render phase
+changes its final RAM hash; complete RAM parity is established by the fixed
+step core and replay checks above, not by comparing unlike wall-clock runs.
+The longest frontend step is 123.81 ms. Sustained 50/60 FPS remains unmet.
+
+An investigated CRT replacement was rejected before emulator testing. Although
+vc.lib contains byte-loop memcpy/memset functions, the installed vbcc string.h
+expands game calls to inline longword routines. The game objects have no
+external memcpy/memset references. No SDK or memory-library replacement is
+included. The ignored build directory retains that rejected source/object
+audit alongside the accepted span profiles and source/executable/config hashes.
+
+Another identified cost is low-buffer scalar access: model frames at $4000
+and grid scratch at $4400 still use the checked range/bitplane-owner route
+on each read/write, whereas source-bank scalars already have an inline path.
+The indexed pages occupy $34000..$3BCFF and $40000..$47CFF. A future direct
+CPU-buffer path must retain the original owner checks for every access that
+overlaps those pages, including boundary-crossing and mixed-width accesses.
+
 ## Bulk cockpit copies and static redraw ownership, 2026-10-15
 
 The full cockpit is not repainted every frame. C30764's panel-frame owner

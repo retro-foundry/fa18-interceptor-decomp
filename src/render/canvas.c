@@ -1,4 +1,5 @@
 #include "render/canvas.h"
+#include "render/canvas_span.h"
 #include "render/extended.h"
 #include "game/globals.h"
 #include "platform/cooperative.h"
@@ -27,18 +28,19 @@ NativeWidescreen *native_canvas_current(void) { return active; }
 NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
     NativeWidescreen *previous=active;active=w;return previous;
 }
-static void polygon_colours(uint8_t colours[16]) {
+static int polygon_colours(uint8_t colours[16]) {
     const int given=rd_s16(LINE_COLOUR)>=0;
     if(given && rd_u16(POLY_MASK_BLIT)) {
         for(unsigned value=0;value<16;++value) colours[value]=(uint8_t)((value&~4u)|((value&8u)>>1));
-        return;
+        return 1;
     }
     const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
     const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
     const unsigned planes=rd_u8(LINE_PLANES)&15u;
-    if(planes==15u && !(complement&15u)) {memset(colours,(int)(colour&15u),16);return;}
+    if(planes==15u && !(complement&15u)) {memset(colours,(int)(colour&15u),16);return 0;}
     for(unsigned value=0;value<16;++value)
         colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
+    return 0;
 }
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
@@ -94,9 +96,14 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
-    if(!w->raster_suppressed) polygon_colours(colours);
+    const int cross=!w->raster_suppressed?polygon_colours(colours):0;
     int solid=!w->atmosphere.active;
     if(!w->raster_suppressed) for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
+    uint32_t keep=0,flip=0;
+    if(!w->raster_suppressed && !w->atmosphere.active && !solid) {
+        keep=native_canvas_byte_lanes(colours[15]^colours[0]);
+        flip=native_canvas_byte_lanes(colours[0]);
+    }
     /* With the current uniform model fog, each of the 16 possible material
      * results has one shade for the complete primitive. Retain the per-pixel
      * route when ground distance, ordered phase or HUD occlusion is needed. */
@@ -188,11 +195,9 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
             if(w->raster_suppressed) return 1;
             if(solid) {memset(pixels+y*w->width+first,colours[0],(size_t)(last-first+1));drawn=1;}
             else if(!w->atmosphere.active) {
-                /* Masked/complement base spans use the same sixteen-entry
-                 * map without a function call, fog test and row multiply at
-                 * every pixel. Coverage and source nibbles remain exact. */
-                uint8_t *at=pixels+y*w->width+first,*end=at+(last-first+1);
-                do {*at=colours[*at&15u];} while(++at!=end);
+                /* Apply the same colour-component operation to four indexed
+                 * pixels at once; alignment bytes and clipped tails are exact. */
+                native_canvas_map_span(pixels+y*w->width+first,(unsigned)(last-first+1),keep,flip,cross);
                 drawn=1;
             }
             else if(model_shades) {
