@@ -27,10 +27,154 @@ static inline void native_canvas_span_store(uint8_t *p,uint32_t word) {
 static inline uint8_t native_canvas_span_byte(uint8_t byte,uint32_t keep,uint32_t flip,int cross) {
     return cross?(uint8_t)((byte&11u)|((byte&8u)>>1)):(uint8_t)((byte&keep)^flip);
 }
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+/* Aligned 32-byte blocks; callers retain prefix/tail bytes and require
+ * blocks>0. Preserve nonvolatile temporaries explicitly: __regsused lists
+ * volatile registers only. These kernels use ordinary 020+ integer ops. */
+__regsused("d0/a0") static void native_canvas_map_blocks(__reg("a0") uint8_t *p,__reg("d0") unsigned blocks,__reg("d1") uint32_t keep,__reg("d2") uint32_t flip) =
+    "\tinline\n"
+    "\tmove.l\td3,-(sp)\n"
+    ".loop\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tand.l\td1,d3\n"
+    "\teor.l\td2,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tsubq.l\t#1,d0\n"
+    "\tbne.s\t.loop\n"
+    "\tmove.l\t(sp)+,d3\n"
+    "\teinline\n";
+__regsused("d0/d1/a0") static void native_canvas_cross_blocks(__reg("a0") uint8_t *p,__reg("d0") unsigned blocks) =
+    "\tinline\n"
+    "\tmovem.l\td2/d3/d4,-(sp)\n"
+    "\tmove.l\t#$0b0b0b0b,d1\n"
+    "\tmove.l\t#$08080808,d2\n"
+    ".loop\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tmove.l\t(a0),d3\n"
+    "\tmove.l\td3,d4\n"
+    "\tand.l\td1,d3\n"
+    "\tand.l\td2,d4\n"
+    "\tlsr.l\t#1,d4\n"
+    "\tor.l\td4,d3\n"
+    "\tmove.l\td3,(a0)+\n"
+    "\tsubq.l\t#1,d0\n"
+    "\tbne.s\t.loop\n"
+    "\tmovem.l\t(sp)+,d2/d3/d4\n"
+    "\teinline\n";
+__regsused("d0/a0") static void native_canvas_fill_blocks(__reg("a0") uint8_t *p,__reg("d0") unsigned blocks,__reg("d1") uint32_t ink) =
+    "\tinline\n"
+    ".loop\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tmove.l\td1,(a0)+\n"
+    "\tsubq.l\t#1,d0\n"
+    "\tbne.s\t.loop\n"
+    "\teinline\n";
+#endif
+static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+    while(count && ((uintptr_t)p&3u)) {*p++=(uint8_t)ink;--count;}
+    const unsigned blocks=count>>5;
+    if(blocks) {native_canvas_fill_blocks(p,blocks,ink);p+=blocks<<5;count&=31u;}
+    while(count>=4) {native_canvas_span_store(p,ink);p+=4;count-=4;}
+    while(count) {*p++=(uint8_t)ink;--count;}
+#else
+    memset(p,(uint8_t)ink,count);
+#endif
+}
 static void native_canvas_map_span(uint8_t *p,unsigned count,uint32_t keep,uint32_t flip,int cross) {
     while(count && ((uintptr_t)p&3u)) {
         *p=native_canvas_span_byte(*p,keep,flip,cross);++p;--count;
     }
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+    const unsigned blocks=count>>5;
+    if(blocks) {
+        if(cross) native_canvas_cross_blocks(p,blocks);
+        else native_canvas_map_blocks(p,blocks,keep,flip);
+        p+=blocks<<5;count&=31u;
+    }
+#endif
     if(cross) while(count>=4) {
         const uint32_t word=native_canvas_span_load(p);
         native_canvas_span_store(p,(word&0x0b0b0b0bu)|((word&0x08080808u)>>1));

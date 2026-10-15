@@ -124,5 +124,31 @@ int main(void) {
         coverage=native_canvas_line(endpoints[0],endpoints[1],endpoints[2],endpoints[3]);
         report(test++);
     }
+
+    static const int16_t shapes[][25]={
+        {4,20,20,300,20,300,180,20,180},
+        {8,20,20,300,20,300,180,200,180,200,80,120,80,120,180,20,180},
+        {10,160,10,190,65,300,70,220,110,250,190,160,140,70,190,100,110,20,70,130,65},
+        {4,20,20,300,180,300,20,20,180},
+        {12,20,20,300,20,300,70,240,70,240,120,180,120,180,180,120,180,120,120,60,120,60,70,20,70},
+        {6,10,30,100,30,100,30,200,30,300,30,10,30},
+        {8,-1000,-1000,1000,-1000,1000,1000,200,1000,200,80,120,80,120,1000,-1000,1000},
+        {4,0,0,319,0,319,199,0,199}
+    };
+    static const int shifts[][2]={{0,0},{-159,-89},{159,89},{-321,201}};
+    for(unsigned shape=0;shape<8;++shape) for(unsigned reverse=0;reverse<2;++reverse)
+        for(unsigned shift=0;shift<4;++shift) for(unsigned mask=0;mask<16;++mask) for(unsigned suppress=0;suppress<2;++suppress) {
+            setup();canvas.raster_suppressed=(int)suppress;
+            wr_u8(LINE_PLANES,(uint8_t)mask);wr_u16(POLY_COMPLEMENT,(uint16_t)(mask&3u));
+            wr_u16(POLY_MASK_BLIT,(uint16_t)(mask&4u));
+            for(unsigned at=0;at<320*200;++at) canvas.indices[at]=(uint8_t)(at*37u+shape);
+            const unsigned count=(unsigned)shapes[shape][0];wr_u16(POLY_VERTICES,(uint16_t)count);
+            for(unsigned i=0;i<count;++i) {
+                const unsigned index=reverse?count-1-i:i;
+                wr_s16(POLY_VERTICES+2+4*i,(int16_t)(shapes[shape][1+2*index]+shifts[shift][0]));
+                wr_s16(POLY_VERTICES+4+4*i,(int16_t)(shapes[shape][2+2*index]+shifts[shift][1]));
+            }
+            native_canvas_polygon();report(test++);
+        }
     return 0;
 }

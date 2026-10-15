@@ -61,6 +61,39 @@ static int pixel(NativeWidescreen *w,uint8_t *pixels,int x,int y,const uint8_t c
     if(x<0 || x>=(int)w->width || y<0 || y>=(int)native_canvas_height(w)) return 0;
     colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);return 1;
 }
+/* Two-intersection rows share the existing intersection scratch. Leave
+ * edge DDAs untouched so a third crossing can retain the general walk. */
+static int paired_rows(NativeCanvasScratch *s,unsigned edge_count,int first_y,int last_y) {
+    for(int y=first_y;y<=last_y;++y) s->intersections[3*y]=0;
+    for(unsigned i=0;i<edge_count;++i) {
+        const NativeCanvasEdge *edge=&s->edges[i];
+        uint32_t quotient=edge->quotient,remainder=edge->remainder;
+        const uint32_t step=edge->quotient_step,part=edge->remainder_step,denominator=edge->denominator;
+        const uint32_t origin=(uint32_t)edge->origin;
+        const int negative=edge->negative,descending=edge->descending;
+        int32_t *row=s->intersections+3*edge->first;
+        for(unsigned y=edge->first;y<=edge->last;++y,row+=3) {
+            if(row[0]==2) return 0;
+            const int32_t x=(int32_t)(origin+(negative?0u-quotient:quotient));
+            if(!row[0]) row[1]=x;
+            else if(x<row[1]) {row[2]=row[1];row[1]=x;}
+            else row[2]=x;
+            ++row[0];
+            if(y<edge->last) {
+                if(descending) {
+                    quotient-=step;
+                    if(remainder<part) {--quotient;remainder+=denominator-part;}
+                    else remainder-=part;
+                } else {
+                    quotient+=step;
+                    if(remainder>=denominator-part) {++quotient;remainder-=denominator-part;}
+                    else remainder+=part;
+                }
+            }
+        }
+    }
+    return 1;
+}
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
@@ -158,10 +191,15 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
         }
         a=b;
     }
+    /* Three scratch words per row fit the compact RTG canvas. Larger or
+     * multi-crossing polygons retain the original general scan. */
+    const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
+        paired_rows(s,edge_count,first_y,last_y);
     for(int y=first_y;y<=last_y;++y) {
         if(!(y&15)) native_cooperative_poll();
-        unsigned edges=0;
-        for(unsigned i=0;i<edge_count;++i) {
+        int32_t *intersections=paired?s->intersections+3*y+1:s->intersections;
+        unsigned edges=paired?(unsigned)s->intersections[3*y]:0;
+        if(!paired) for(unsigned i=0;i<edge_count;++i) {
             NativeCanvasEdge *edge=&s->edges[i];
             if((unsigned)y>=edge->first && (unsigned)y<=edge->last) {
                 const int32_t x=(int32_t)((uint32_t)edge->origin+
@@ -185,15 +223,15 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
             }
         }
         for(unsigned i=0;i+1<edges;i+=2) {
-            int first=subpixel?(s->intersections[i]+127)>>8:s->intersections[i];
-            int last=subpixel?(s->intersections[i+1]-128)>>8:s->intersections[i+1];
+            int first=subpixel?(intersections[i]+127)>>8:intersections[i];
+            int last=subpixel?(intersections[i+1]-128)>>8:intersections[i+1];
             if(first<0) first=0;
             if(last>=(int)w->width) last=(int)w->width-1;
             if(first>last) continue;
             /* Only coverage is observable without a raster: one covered span
              * establishes the same return as filling every remaining row. */
             if(w->raster_suppressed) return 1;
-            if(solid) {memset(pixels+y*w->width+first,colours[0],(size_t)(last-first+1));drawn=1;}
+            if(solid) {native_canvas_fill_span(pixels+y*w->width+first,(unsigned)(last-first+1),native_canvas_byte_lanes(colours[0]));drawn=1;}
             else if(!w->atmosphere.active) {
                 /* Apply the same colour-component operation to four indexed
                  * pixels at once; alignment bytes and clipped tails are exact. */

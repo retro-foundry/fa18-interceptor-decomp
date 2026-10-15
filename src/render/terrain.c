@@ -1,4 +1,5 @@
 #include "render/terrain.h"
+#include "render/canvas_span.h"
 #include "render/extended.h"
 #include "game/globals.h"
 #include "platform/cooperative.h"
@@ -58,8 +59,9 @@ void native_terrain_background(NativeWidescreen *w) {
         const unsigned ground_first=height>0?boundary:0;
         const unsigned ground_last=height>0?w->width:boundary;
         uint8_t *materials=native_canvas_materials(w)+y*w->width;
-        memset(materials,height>0?5:ground,boundary);
-        memset(materials+boundary,height>0?ground:5,w->width-boundary);
+        if(boundary) native_canvas_fill_span(materials,boundary,native_canvas_byte_lanes(height>0?5:ground));
+        if(boundary<w->width) native_canvas_fill_span(materials+boundary,w->width-boundary,
+            native_canvas_byte_lanes(height>0?ground:5));
         if(w->atmosphere.active) for(unsigned x=ground_first;x<ground_last;++x) {
             const unsigned at=y*w->width+x;
             if(native_atmosphere_visible(&w->atmosphere,x,y))

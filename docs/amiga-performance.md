@@ -1,5 +1,63 @@
 # RTG performance checks
 
+## Edge-first rows and bulk indexed spans, 2026-10-15
+
+The compact renderer now walks each edge once into a two-intersection row
+table, using three words per row in the existing intersection scratch. A
+third crossing, a taller canvas or suppressed drawing retains the general
+scanner. Initial edge DDAs remain untouched until that choice is complete.
+Directed endpoints, quotient/remainder stepping, fractional terrain sampling
+and collapsed-face rules are retained. This preserves the previous native
+renderer; it is not a new original-blitter parity claim.
+
+Aligned indexed colour maps and opaque fills use 32-byte blocks on native
+020+ builds, with exact prefix/tail bytes. Assembly explicitly preserves its
+nonvolatile temporary registers. Horizon materials use the same bounded fill
+and omit empty spans. Other compilers retain the portable path. No division,
+heap allocation, DMA object or additional scratch storage is introduced.
+
+Cached/no-JIT nominal WinUAE 68040/25 MHz complete-step measurements:
+
+| Renderer | Mean complete step |
+| --- | ---: |
+| Previous packaged build | 55.049 ms |
+| Edge-first row table | 53.958 ms |
+| Row table plus bulk pixel spans | 52.843 ms |
+| Final build, including horizon fills | 51.449 ms |
+
+The final build saves 3.600 ms (6.5%). Actual RTG flight with ordinary Paula
+audio transfers 150 fresh worlds in 8.640861 seconds: 17.35 world images/s,
+versus 16.32/s before. All accepted runs retain 500 PAL ticks and 152 flight steps;
+the deterministic core draws all 152 worlds. Complete deterministic RAM and
+both indexed-page hashes match. The final bitmap remains
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+The live RAM hash varies with wall-clock audio phase. Sustained 50/60 FPS
+remains unmet.
+
+The raster check pins 3,501 image/material/coverage records from the preceding
+general scanner, including concave/intersecting polygons, clipping, masks and
+suppressed drawing, in both host-wide and Amiga-32 modes. Span tests pass
+313,416 host cases and 5,832 native 040 cases, with byte guards, all alignments,
+zero lengths, 32-byte boundaries, viewport-sized tails and opaque colours.
+All 524 full-RAM/page samples over 4,000 ticks still match in each fog mode.
+Focused CMake checks and all four hardware builds/arithmetic audits pass.
+Production canvas/terrain code/data bytes match their measured candidates.
+
+A separate instrumented profile leaves about 14.1 ms in HUD work, 12.6 ms in
+follow-up placements/models and 10.4 ms in map submission. Nested phase timers
+overlap and include instrumentation overhead; they guide the next RTG CPU
+work rather than replacing complete-step measurements. A two-slot row table
+was slightly slower and was rejected. A global `inline-size=32` trial reached
+an Amiga CPU exception before its first benchmark report; production retains
+the existing compiler settings. The initial bulk prototype's native boundary
+failure is retained alongside its corrected ABI tests.
+
+Complete identities, rejected cases and accepted logs remain under
+`build/amiga-hardware-performance/paired-rows/`, `bulk2-rows/`,
+`bulk-background/`, `inline32/`, `row-inline-run/` and `bulk-final/`.
+The protected Workbench source HDF hash is unchanged. This batch qualifies
+RTG/040 runtime performance and adds no AGA runtime claim.
+
 ## Specialized original clipping stages, 2026-10-15
 
 C2469E, C247C0, C248B2 and C24996 now compile as four fixed clipping planes,

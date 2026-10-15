@@ -11,7 +11,7 @@ static uint8_t original(uint8_t before,unsigned colour,unsigned planes,unsigned 
 int main(int argc,char **argv) {
     if(argc!=1 && (argc!=2 || strcmp(argv[1],"--quick"))) return 20;
     const unsigned maps=argc==2?64:4096;
-    const unsigned lengths[]={0,1,2,3,4,7,15,31,32,33,63,64,65,255,256};
+    const unsigned lengths[]={0,1,2,3,4,7,15,31,32,33,63,64,65,255,256,319,320,321};
     unsigned cases=0;
     for(unsigned map=0;map<=maps;++map) {
         const unsigned key=argc==2?(map*977u)&4095u:map;
@@ -22,7 +22,7 @@ int main(int argc,char **argv) {
         const uint32_t keep=native_canvas_byte_lanes(first^last),flip=native_canvas_byte_lanes(first);
         for(unsigned offset=0;offset<4;++offset)
             for(unsigned length=0;length<sizeof lengths/sizeof *lengths;++length) {
-                uint8_t actual[292],expected[292];
+                uint8_t actual[356],expected[356];
                 for(unsigned i=0;i<sizeof actual;++i) actual[i]=expected[i]=(uint8_t)(i*53u+map);
                 const unsigned start=16+offset,count=lengths[length];
                 for(unsigned i=0;i<count;++i)
@@ -35,5 +35,15 @@ int main(int argc,char **argv) {
                 ++cases;
             }
     }
+    for(unsigned colour=0;colour<256;colour+=argc==2?17:1) for(unsigned offset=0;offset<4;++offset)
+        for(unsigned length=0;length<sizeof lengths/sizeof *lengths;++length) {
+            uint8_t actual[356],expected[356];
+            for(unsigned i=0;i<sizeof actual;++i) actual[i]=expected[i]=(uint8_t)(i*53u+colour);
+            const unsigned start=16+offset,count=lengths[length];
+            memset(expected+start,(int)colour,count);
+            native_canvas_fill_span(actual+start,count,native_canvas_byte_lanes(colour));
+            if(memcmp(actual,expected,sizeof actual)) {puts("solid span mismatch");return 20;}
+            ++cases;
+        }
     printf("Canvas spans: %u independent byte comparisons passed\n",cases);return 0;
 }
