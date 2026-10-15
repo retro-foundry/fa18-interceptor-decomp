@@ -1,6 +1,6 @@
 #ifndef FA18_BROWSER_H
 #define FA18_BROWSER_H
-#include <SDL.h>
+#include <SDL3/SDL.h>
 /* Browser compositor pacing and publication of SDL's fixed buffer to CSS. */
 void native_browser_wait_frame(void);
 int native_browser_prepare_window(SDL_Window *window);

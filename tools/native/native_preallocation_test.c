@@ -2,7 +2,7 @@
 #undef NDEBUG
 #endif
 #include <assert.h>
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <stdint.h>
 #include <string.h>
 #include "platform/sdl_memory.h"
@@ -11,6 +11,9 @@
 
 int main(void) {
     assert(amiga_sdl_memory_install());
+    /* SDL3 keeps its per-thread error string and TLS table until SDL_Quit;
+     * allocate them here so later accounting sees only the checks' storage. */
+    SDL_SetError("warm");SDL_ClearError();
     const size_t initial=amiga_sdl_memory_stats().used;
     unsigned char *first=SDL_malloc(257),*second=SDL_calloc(39,7);
     assert(first && second && (uintptr_t)first%16==0 && (uintptr_t)second%16==0);
@@ -28,7 +31,7 @@ int main(void) {
 
     char error[256];AmigaPcmOutput output={0};
     assert(amiga_pcm_open(&output,48000,1,NULL,error,sizeof error));
-    SDL_PauseAudioDevice(output.device,1);
+    assert(SDL_PauseAudioStreamDevice(output.stream));
     int16_t *input=calloc(AMIGA_PCM_RING_FRAMES,4);
     int16_t *played=calloc(AMIGA_PCM_RING_FRAMES+8,4);assert(input && played);
     for(unsigned i=0;i<AMIGA_PCM_RING_FRAMES*2;++i) input[i]=(int16_t)(i*17);

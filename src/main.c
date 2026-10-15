@@ -23,7 +23,8 @@
 #ifdef __EMSCRIPTEN__
 #include "platform/browser.h"
 #endif
-#include <SDL.h>
+#include <SDL3/SDL.h>
+#include <SDL3/SDL_main.h>
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -115,10 +116,12 @@ static int write_presentation_ppm(const char *path,const NativeWidescreen *wide)
     if(fclose(file)) ok=0;
     return ok;
 }
-static int monitor_render_rate(SDL_Window *window,unsigned *rate) {
-    const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
-    if(display<0 || SDL_GetCurrentDisplayMode(display,&mode)) return 0;
-    *rate=native_display_render_rate(mode.refresh_rate);return 1;
+/* SDL_GetDisplayForWindow rewrites a window property, which is an SDL pool
+ * request on every call. Cache the id and refresh it on display changes. */
+static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
+    const SDL_DisplayMode *mode=display?SDL_GetCurrentDisplayMode(display):NULL;
+    if(!mode) return 0;
+    *rate=native_display_render_rate((int)(mode->refresh_rate+0.5f));return 1;
 }
 int main(int argc,char **argv) {
     if(!amiga_sdl_memory_install()) {fputs("Cannot install fixed SDL memory arena before startup\n",stderr);return 1;}
@@ -144,13 +147,13 @@ int main(int argc,char **argv) {
     const char *frame_times=NULL;FILE *timing=NULL;int hidden=0,recorded_input_only=0;
     char timing_buffer[4096];
     const char *memory_report=NULL;AmigaSdlMemoryStats startup_memory={0},gameplay_memory={0};
-    SDL_RendererInfo renderer_info={0};uint64_t previous_frame_start=0;
+    const char *renderer_name=NULL;uint64_t previous_frame_start=0;
     NativeFrameCapture capture={0};capture.replay=&loop;capture.count=1;
     const char *flight_trace=NULL;FA18FlightTrace trace={0};FrameDiagnostics diagnostics={0};
     const char *delta_path=NULL;FA18FrameDelta *delta=NULL;
     const char *audio_trace_path=NULL;NativeAudioTrace audio_trace={0};
     unsigned capture_budget_mib=512;
-    NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256];
+    NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_DisplayID display=0; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256];
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
@@ -378,33 +381,32 @@ int main(int argc,char **argv) {
         game->observe_frame=observe_frame;game->frame_context=&diagnostics;
     }
     if(!headless) {
-        SDL_SetMainReady(); if(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS|SDL_INIT_TIMER)) goto sdl_error;
-        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",SDL_WINDOWPOS_CENTERED,SDL_WINDOWPOS_CENTERED,(int)view_width*3,(int)physical_height*3,
-            (hidden?SDL_WINDOW_HIDDEN:0)
-#ifndef __EMSCRIPTEN__
-            |SDL_WINDOW_RESIZABLE
-#endif
-            );
+        SDL_SetMainReady(); if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS)) goto sdl_error;
+        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",(int)view_width*3,(int)physical_height*3,
+            /* Not resizable: tiling compositors float fixed-size windows. */
+            (hidden?SDL_WINDOW_HIDDEN:0));
         if(!window) goto sdl_error;
-        if(native_window_prepare()) goto sdl_error;
+        if(native_window_prepare(window)) goto sdl_error;
 #ifdef __EMSCRIPTEN__
         /* CSS owns browser resizing. A non-resizable SDL window keeps its
          * drawing buffer and widescreen view fixed for this session. */
         if(native_browser_prepare_window(window)) goto sdl_error;
 #endif
         if(aspect_screen) {
-            const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
-            if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
-            view_width=native_extended_width((unsigned)mode.w,(unsigned)mode.h,pixel_x,pixel_y);
+            display=SDL_GetDisplayForWindow(window);
+            const SDL_DisplayMode *mode=display?SDL_GetDesktopDisplayMode(display):NULL;
+            if(!mode) goto sdl_error;
+            view_width=native_extended_width((unsigned)mode->w,(unsigned)mode->h,pixel_x,pixel_y);
             int scale=3;
-            while(scale>1 && ((int)view_width*scale>mode.w*3/4 || (int)physical_height*scale>mode.h*3/4)) --scale;
+            while(scale>1 && ((int)view_width*scale>mode->w*3/4 || (int)physical_height*scale>mode->h*3/4)) --scale;
             SDL_SetWindowSize(window,(int)view_width*scale,(int)physical_height*scale);
             SDL_SetWindowPosition(window,SDL_WINDOWPOS_CENTERED_DISPLAY(display),SDL_WINDOWPOS_CENTERED_DISPLAY(display));
         }
-        renderer=SDL_CreateRenderer(window,-1,0); if(!renderer) goto sdl_error;
-        if(SDL_GetRendererInfo(renderer,&renderer_info)) goto sdl_error;
-        if(auto_render_hz && !monitor_render_rate(window,&render_hz)) goto sdl_error;
-        if(SDL_RenderSetLogicalSize(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y))) goto sdl_error;
+        renderer=SDL_CreateRenderer(window,NULL); if(!renderer) goto sdl_error;
+        renderer_name=SDL_GetRendererName(renderer); if(!renderer_name) goto sdl_error;
+        if(!display) display=SDL_GetDisplayForWindow(window);
+        if(auto_render_hz && !monitor_render_rate(display,&render_hz)) goto sdl_error;
+        if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),SDL_LOGICAL_PRESENTATION_LETTERBOX)) goto sdl_error;
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,(int)texture_width,256); if(!texture) goto sdl_error;
     }
     if(fixed_timing || wide) {
@@ -444,13 +446,13 @@ int main(int argc,char **argv) {
         /* Populate SDL's reusable render-command/vertex and initial event
          * caches before gameplay. Pending real events remain queued. Flush
          * executes the normal pipeline without presenting an extra frame. */
-        /* SDL_events.c: polling also creates its sentinel queue entry.
+        /* Polling also creates the event queue's sentinel entry.
          * NULL warms that path while preserving every queued real event. */
         SDL_PollEvent(NULL);
         for(unsigned i=0;i<320*256;++i) {uint16_t c=game->palette[game->indices[i]];pixels[i]=0xff000000u|(((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);}
         uint32_t *startup_pixels=texture_width>320?wide->pixels:pixels;
         if(texture_width>320) for(unsigned i=0;i<texture_width*256;++i) startup_pixels[i]=0xff000000u;
-        if(SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) ||
+        if(!SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) ||
            native_window_prepare_renderer(renderer,texture)) goto sdl_error;
         startup_memory=amiga_sdl_memory_stats();
     }
@@ -482,6 +484,10 @@ int main(int argc,char **argv) {
 #endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
+                if(event.type==SDL_EVENT_WINDOW_DISPLAY_CHANGED && event.window.windowID==SDL_GetWindowID(window)) {
+                    display=SDL_GetDisplayForWindow(window);
+                    if(!display) goto sdl_error;
+                }
                 const int handled=native_window_event(window,&event);
                 if(handled<0) goto sdl_error;
                 if(!handled && !native_host_event(game,&event,recorded_input_only)) running=0;
@@ -539,13 +545,13 @@ int main(int argc,char **argv) {
             wide->atmosphere.enabled=extended_view && game->fog_enabled;
             if(aspect_auto) {
                 int output_w,output_h;
-                if(SDL_GetRendererOutputSize(renderer,&output_w,&output_h)) goto sdl_error;
+                if(!SDL_GetRenderOutputSize(renderer,&output_w,&output_h)) goto sdl_error;
                 const unsigned resized=output_w>0 && output_h>0?native_extended_width((unsigned)output_w,(unsigned)output_h,pixel_x,pixel_y):0;
                 if(resized) view_width=resized;
             } else if(aspect_screen) {
-                const int display=SDL_GetWindowDisplayIndex(window);SDL_DisplayMode mode;
-                if(display<0 || SDL_GetDesktopDisplayMode(display,&mode)) goto sdl_error;
-                view_width=native_extended_width((unsigned)mode.w,(unsigned)mode.h,pixel_x,pixel_y);
+                const SDL_DisplayMode *mode=display?SDL_GetDesktopDisplayMode(display):NULL;
+                if(!mode) goto sdl_error;
+                view_width=native_extended_width((unsigned)mode->w,(unsigned)mode->h,pixel_x,pixel_y);
             }
             if(extended_view) native_extended_draw(wide,presentation,game,image,simulation_us,view_width);
             else native_widescreen_draw(wide,presentation,game,image,simulation_us,view_width);
@@ -561,13 +567,14 @@ int main(int argc,char **argv) {
             }
             if(timing) times[5]=SDL_GetPerformanceCounter();
             const SDL_Rect source={0,0,(int)view_width,256};
-            if(SDL_RenderSetLogicalSize(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y)) ||
-               SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
-               SDL_RenderClear(renderer) || SDL_RenderCopy(renderer,texture,&source,NULL)) goto sdl_error;
+            const SDL_FRect source_f={0,0,(float)view_width,256};
+            if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),SDL_LOGICAL_PRESENTATION_LETTERBOX) ||
+               !SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
+               !SDL_RenderClear(renderer) || !SDL_RenderTexture(renderer,texture,&source_f,NULL)) goto sdl_error;
             SDL_RenderPresent(renderer);presented=1;
             if(timing) times[6]=SDL_GetPerformanceCounter();
             if(auto_render_hz) {
-                if(!monitor_render_rate(window,&render_hz)) goto sdl_error;
+                if(!monitor_render_rate(display,&render_hz)) goto sdl_error;
                 fa18_frame_pacer_retime(&pacer,SDL_GetPerformanceCounter(),render_hz);
             }
 #ifndef __EMSCRIPTEN__
@@ -589,7 +596,7 @@ int main(int argc,char **argv) {
                 (times[7]-times[6])*microseconds_per_tick,
                 (times[6]-times[0])*microseconds_per_tick,(times[7]-times[0])*microseconds_per_tick,
                 previous_frame_start?(times[0]-previous_frame_start)*microseconds_per_tick:0.0,
-                renderer_info.name?renderer_info.name:"headless",presentation_frames,
+                renderer_name?renderer_name:"headless",presentation_frames,
                 (unsigned long long)(fixed_timing?fixed.steps:0),game->scene_frames-previous_scene,interpolation && image!=game,fixed_timing?render_hz:pacer.rate)<0) goto timing_error;
             previous_frame_start=times[0];
         }
@@ -628,7 +635,7 @@ int main(int argc,char **argv) {
         printf("\"simulation_hz\":%.17g,\"simulation_us\":%llu,\"interpolation_enabled\":%s,",
             74080.0/10287.0,(unsigned long long)game->simulation_us,
             presentation && presentation->interpolation_enabled?"true":"false");
-    printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.device?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
+    printf("\"frame_owner_exit\":%s,\"frames\":%u,\"screen\":\"%s\",\"mode\":%u,\"glyphs\":%u,\"record_updates\":%u,\"scene_frames\":%u,\"terrain_polygons\":%u,\"model_calls\":%u,\"hud_frames\":%u,\"control_frames\":%u,\"scene_selected\":%s,\"stage\":\"%06X\",\"game_tick\":%u,\"timer_pending\":%s,\"timer_yields\":%u,\"display_publications\":%u,\"display_yields\":%u,\"display_pending\":%s,\"displayed_page\":%u,\"postflight_callbacks\":%u,\"postflight_resets\":%u,\"input_passes\":%u,\"input_events\":%u,\"input_queued\":%u,\"update_iterations\":%u,\"replay_iterations\":%u,\"replay_events\":%zu,\"host_replay_events\":%zu,\"host_replay_pending\":%zu,\"replay_started\":%s,\"voice_ticks\":%u,\"voice_publications\":%u,\"voice_levels\":[[%d,%d],[%d,%d],[%d,%d],[%d,%d]],\"sample_requests\":%u,\"sample_frames\":%u,\"nonzero_sample_frames\":%u,\"audio_device\":%s,\"frame_capture_complete\":%s,\"frame_before_tick\":%u,\"frame_after_tick\":%u,\"frame_saved_tick\":%u,\"cpu_emulation\":false,\"chipset_emulation\":false}\n",capture.owner_exit?"true":"false",game->ticks,native_frontend_screen(game),native_menu_selected_mode(game),game->glyphs,game->record_updates,game->scene_frames,game->terrain_polygons,game->model_calls,game->hud_frames,game->control_frames,game->scene_selected?"true":"false",rd_u32(STAGE_CALLBACK),rd_u16(UPDATE_TICK),game->flight_timer_pending?"true":"false",game->timer_yields,game->display_publications,game->display_yields,game->display_pending?"true":"false",game->displayed_page,game->postflight_callbacks,game->postflight_resets,game->input_passes,game->input_events,game->input_count,game->update_iterations,loop.iteration,loop.next,next,events-next,loop.started?"true":"false",game->audio.ticks,game->audio.publications,game->audio.channels[0].period,game->audio.channels[0].volume,game->audio.channels[1].period,game->audio.channels[1].volume,game->audio.channels[2].period,game->audio.channels[2].volume,game->audio.channels[3].period,game->audio.channels[3].volume,game->audio.sample_requests,game->audio.sample_frames,game->audio.nonzero_frames,audio_output.stream?"true":"false",capture.complete?"true":"false",capture.before_tick,capture.after_tick,capture.saved_tick);
     if(running && loop.anchor_count && !loop.anchor_complete) {
         fprintf(stderr,"Native anchored input incomplete at native update %u, source position %u: %s\n",
             loop.iteration,loop.source_iteration,loop.anchor_failed?"declared event skipped a key or invalid source position":"--frames limit reached before all declared events");goto done;
@@ -678,9 +685,10 @@ done:
         FILE *file=fopen(memory_report,"w");
         if(!file) {fprintf(stderr,"Cannot write memory report: %s\n",memory_report);result=1;}
         else {
-            int failed=fprintf(file,"{\"sdl_arena_bytes\":%u,\"sdl_startup_bytes\":%zu,\"sdl_peak_bytes\":%zu,\"sdl_gameplay_pool_requests\":%zu,\"sdl_failures\":%zu,\"project_gameplay_heap_violations\":%zu,\"pcm_ring_frames\":%u,\"presentation_storage_bytes\":%zu,\"widescreen_storage_bytes\":%zu,\"display_width\":%u,\"display_height\":256,\"display_pixel_aspect\":[%u,%u],\"os_driver_allocations_observed\":false}\n",
+            int failed=fprintf(file,"{\"sdl_arena_bytes\":%u,\"sdl_startup_bytes\":%zu,\"sdl_peak_bytes\":%zu,\"sdl_gameplay_pool_requests\":%zu,\"sdl_gameplay_growth_bytes\":%zu,\"sdl_failures\":%zu,\"project_gameplay_heap_violations\":%zu,\"pcm_ring_frames\":%u,\"presentation_storage_bytes\":%zu,\"widescreen_storage_bytes\":%zu,\"display_width\":%u,\"display_height\":256,\"display_pixel_aspect\":[%u,%u],\"os_driver_allocations_observed\":false}\n",
                 AMIGA_SDL_MEMORY_BYTES,startup_memory.used,final_memory.peak,
                 gameplay_memory.requests>=startup_memory.requests?gameplay_memory.requests-startup_memory.requests:0,
+                gameplay_memory.used>startup_memory.used?gameplay_memory.used-startup_memory.used:0,
                 final_memory.failures,amiga_runtime_memory_violations(),AMIGA_PCM_RING_FRAMES,
                 presentation_bytes,widescreen_bytes,view_width,pixel_x,pixel_y)<0;
             if(fclose(file) || failed) result=1;

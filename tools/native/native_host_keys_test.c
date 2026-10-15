@@ -1,6 +1,7 @@
 /* SDL key queue -> playable host boundary -> real Free Flight input/body. */
 #include "game/frontend.h"
 #include "menu/menu.h"
+#include <SDL3/SDL_main.h>
 #include "platform/host_input.h"
 #include "diagnostics/frame_capture.h"
 #include "game/globals.h"
@@ -20,12 +21,12 @@ typedef struct {
 
 static int key_event(NativeFrontend *game,int key,int down,unsigned modifiers,int repeat) {
     SDL_Event event={0};
-    event.type=down?SDL_KEYDOWN:SDL_KEYUP;
-    event.key.state=down?SDL_PRESSED:SDL_RELEASED;
-    event.key.repeat=(uint8_t)repeat;
-    event.key.keysym.sym=key;event.key.keysym.mod=(uint16_t)modifiers;
-    event.key.keysym.scancode=SDL_GetScancodeFromKey(key);
-    if(SDL_PushEvent(&event)!=1) return 0;
+    event.type=down?SDL_EVENT_KEY_DOWN:SDL_EVENT_KEY_UP;
+    event.key.down=down!=0;
+    event.key.repeat=repeat!=0;
+    event.key.key=(SDL_Keycode)key;event.key.mod=(SDL_Keymod)modifiers;
+    event.key.scancode=SDL_GetScancodeFromKey((SDL_Keycode)key,NULL);
+    if(!SDL_PushEvent(&event)) return 0;
     while(SDL_PollEvent(&event))
         if(!native_host_event(game,&event,0)) return 0;
     return 1;
@@ -84,15 +85,15 @@ static int recorded_input_boundary(NativeFrontend *game) {
     if(!before) return 0;
     memcpy(before,game,sizeof *before);
     SDL_Event events[5]={{0}};
-    events[0].type=SDL_KEYDOWN;events[0].key.keysym.sym=SDLK_SPACE;
-    events[1].type=SDL_MOUSEMOTION;events[1].motion.xrel=5;events[1].motion.yrel=-7;
-    events[2].type=SDL_MOUSEBUTTONDOWN;events[2].button.button=SDL_BUTTON_LEFT;
-    events[3].type=SDL_MOUSEBUTTONDOWN;events[3].button.button=SDL_BUTTON_RIGHT;
-    events[4].type=SDL_KEYUP;events[4].key.keysym.sym=SDLK_SPACE;
+    events[0].type=SDL_EVENT_KEY_DOWN;events[0].key.key=SDLK_SPACE;
+    events[1].type=SDL_EVENT_MOUSE_MOTION;events[1].motion.xrel=5;events[1].motion.yrel=-7;
+    events[2].type=SDL_EVENT_MOUSE_BUTTON_DOWN;events[2].button.button=SDL_BUTTON_LEFT;
+    events[3].type=SDL_EVENT_MOUSE_BUTTON_DOWN;events[3].button.button=SDL_BUTTON_RIGHT;
+    events[4].type=SDL_EVENT_KEY_UP;events[4].key.key=SDLK_SPACE;
     for(unsigned i=0;i<5;++i)
         if(!native_host_event(game,&events[i],1) || memcmp(before,game,sizeof *before)) {free(before);return 0;}
     free(before);
-    SDL_Event quit={0};quit.type=SDL_QUIT;
+    SDL_Event quit={0};quit.type=SDL_EVENT_QUIT;
     if(native_host_event(game,&quit,0) || native_host_event(game,&quit,1)) return 0;
     const uint8_t x=game->mouse_x_counter,y=game->mouse_y_counter;
     const uint16_t buttons=game->mouse_buttons;
@@ -106,7 +107,7 @@ static int recorded_input_boundary(NativeFrontend *game) {
 int main(int argc,char **argv) {
     if(argc!=4 || !mapping()) return 1;
     SDL_SetMainReady();
-    if(SDL_Init(SDL_INIT_EVENTS)) return 1;
+    if(!SDL_Init(SDL_INIT_EVENTS)) return 1;
     NativeFrontend *game=calloc(1,sizeof *game);char error[256];int result=1;
     HostKeysRun run={.prefix=argv[3]};
     if(!game) goto done;
@@ -130,7 +131,7 @@ int main(int argc,char **argv) {
         if(game->ticks==6360 && !key_event(game,SDLK_PERIOD,1,0,0)) goto done;
         if(game->ticks==6440 && !key_event(game,SDLK_PERIOD,0,0,0)) goto done;
         for(unsigned i=0;i<sizeof keypad/sizeof *keypad;++i) {
-            const unsigned tick=6520+80*i,modifiers=(i&1)?KMOD_NUM:0;
+            const unsigned tick=6520+80*i,modifiers=(i&1)?SDL_KMOD_NUM:0;
             if(game->ticks==tick && !key_event(game,keypad[i],1,modifiers,0)) goto done;
             if(game->ticks==tick+8 && !key_event(game,keypad[i],0,modifiers,0)) goto done;
         }

@@ -1,9 +1,10 @@
 #include "platform/pcm_output.h"
-#include <SDL.h>
+#include <SDL3/SDL.h>
 #include <string.h>
 #include <errno.h>
 #include <stdlib.h>
 
+enum { PCM_CALLBACK_FRAMES=1024,PCM_WARM_CALLBACKS=6 };
 void amiga_pcm_consume(AmigaPcmOutput *output,int16_t *samples,unsigned frames) {
     unsigned count=frames<output->queued_frames?frames:output->queued_frames;
     unsigned first=AMIGA_PCM_RING_FRAMES-output->read_frame;
@@ -14,12 +15,22 @@ void amiga_pcm_consume(AmigaPcmOutput *output,int16_t *samples,unsigned frames) 
     output->read_frame=(output->read_frame+count)%AMIGA_PCM_RING_FRAMES;
     output->queued_frames-=count;
 }
-static void consume(void *context,Uint8 *bytes,int length) {
-    /* SDL serializes this callback with SDL_LockAudioDevice. Only copied PCM
-     * crosses threads; the callback never executes game/sample sequencing. */
-    amiga_pcm_consume(context,(int16_t *)bytes,(unsigned)length/4);
+static void SDLCALL consume(void *context,SDL_AudioStream *stream,int additional,int total) {
+    /* SDL runs this callback with the stream locked, serialized with
+     * SDL_LockAudioStream. Only copied PCM crosses threads; the callback
+     * never executes game/sample sequencing. */
+    int16_t samples[2*PCM_CALLBACK_FRAMES];
+    (void)total;
     AmigaPcmOutput *output=context;
-    if(output->startup_callbacks<2) ++output->startup_callbacks;
+    while(additional>0) {
+        unsigned frames=(unsigned)additional/4;
+        if(!frames) break;
+        if(frames>PCM_CALLBACK_FRAMES) frames=PCM_CALLBACK_FRAMES;
+        amiga_pcm_consume(output,samples,frames);
+        if(!SDL_PutAudioStreamData(stream,samples,(int)(4*frames))) break;
+        additional-=(int)(4*frames);
+    }
+    if(output->startup_callbacks<PCM_WARM_CALLBACKS) ++output->startup_callbacks;
 }
 
 static void little32(uint8_t *p,uint32_t n) {
@@ -50,27 +61,30 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
             if(capacity) snprintf(error,capacity,"Cannot allocate fixed PCM ring");
             amiga_pcm_close(output);return 0;
         }
-        SDL_AudioSpec spec={0};spec.freq=(int)rate;spec.format=AUDIO_S16SYS;
-        spec.channels=2;spec.samples=1024;spec.callback=consume;spec.userdata=output;
-        if(SDL_InitSubSystem(SDL_INIT_AUDIO)==0)
-            output->device=SDL_OpenAudioDevice(NULL,0,&spec,NULL,0);
-        if(!output->device) {
+        const SDL_AudioSpec spec={SDL_AUDIO_S16,2,(int)rate};
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"1024");
+        if(SDL_InitSubSystem(SDL_INIT_AUDIO))
+            output->stream=SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,consume,output);
+        if(!output->stream) {
             if(capacity) snprintf(error,capacity,"Cannot open PCM audio: %s",SDL_GetError());
             amiga_pcm_close(output);return 0;
         }
-        SDL_PauseAudioDevice(output->device,0);
-        /* SDL_audio.c converts after releasing the callback's mixer lock.
-         * Its second callback therefore proves the first complete conversion
-         * ran, including SDL_audiocvt.c's lazy EnsureStreamBufferSize storage.
-         * Warm with the empty ring before gameplay; no game/sample sequencing
-         * or captured WAV samples run on this startup handshake. */
-        const Uint64 deadline=SDL_GetTicks64()+5000;
+        if(!SDL_ResumeAudioStreamDevice(output->stream)) {
+            if(capacity) snprintf(error,capacity,"Cannot start PCM audio: %s",SDL_GetError());
+            amiga_pcm_close(output);return 0;
+        }
+        /* The audio thread feeds the stream through SDL's chunk queue, which
+         * allocates a chunk per in-flight callback. Several callbacks with
+         * the empty ring fill that queue's pool before gameplay; no
+         * game/sample sequencing or captured WAV samples run on this
+         * startup handshake. */
+        const Uint64 deadline=SDL_GetTicks()+5000;
         for(;;) {
-            SDL_LockAudioDevice(output->device);
+            SDL_LockAudioStream(output->stream);
             const unsigned callbacks=output->startup_callbacks;
-            SDL_UnlockAudioDevice(output->device);
-            if(callbacks>=2) break;
-            if(SDL_GetAudioDeviceStatus(output->device)!=SDL_AUDIO_PLAYING || SDL_GetTicks64()>=deadline) {
+            SDL_UnlockAudioStream(output->stream);
+            if(callbacks>=PCM_WARM_CALLBACKS) break;
+            if(SDL_AudioStreamDevicePaused(output->stream) || SDL_GetTicks()>=deadline) {
                 if(capacity) snprintf(error,capacity,"Cannot initialize PCM device callback buffers");
                 amiga_pcm_close(output);return 0;
             }
@@ -80,19 +94,19 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
     return 1;
 }
 int amiga_pcm_can_write(AmigaPcmOutput *output,unsigned frames) {
-    if(!output->device) return 1;
-    SDL_LockAudioDevice(output->device);
+    if(!output->stream) return 1;
+    SDL_LockAudioStream(output->stream);
     const int room=frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
-    SDL_UnlockAudioDevice(output->device);
+    SDL_UnlockAudioStream(output->stream);
     return room;
 }
 int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frames) {
     output->error=NULL;
     if(frames>UINT32_MAX/4 || (output->wave && output->bytes>UINT32_MAX-36-4*frames)) return 0;
-    if(output->device) {
-        SDL_LockAudioDevice(output->device);
+    if(output->stream) {
+        SDL_LockAudioStream(output->stream);
         if(frames>AMIGA_PCM_RING_FRAMES-output->queued_frames) {
-            SDL_UnlockAudioDevice(output->device);
+            SDL_UnlockAudioStream(output->stream);
             output->error="Fixed PCM ring exhausted; queued PCM was preserved";
             return 0;
         }
@@ -102,7 +116,7 @@ int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frame
         if(first) memcpy(output->ring+2*write,samples,4*first);
         if(frames>first) memcpy(output->ring,samples+2*first,4*(frames-first));
         output->queued_frames+=frames;
-        SDL_UnlockAudioDevice(output->device);
+        SDL_UnlockAudioStream(output->stream);
     }
     if(output->wave) {
         uint8_t bytes[4096];
@@ -122,7 +136,7 @@ int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frame
 }
 int amiga_pcm_close(AmigaPcmOutput *output) {
     int result=1;
-    if(output->device) SDL_CloseAudioDevice(output->device);
+    if(output->stream) SDL_DestroyAudioStream(output->stream);
     free(output->ring);
     if(output->wave) {
         if(fseek(output->wave,0,SEEK_SET) || !header(output)) result=0;
