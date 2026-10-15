@@ -17,5 +17,13 @@ The 040 build uses `c2p1x1_6_c5_040.s` for original colours (indices 0..31
 leave the sixth plane zero), and `c2p1x1_8_c5_040.s` for fog, assembled for
 68040. The six-plane initializer changes d5; `c2p_040_init_adapter.s` supplies
 a stack ABI entry that preserves d3/d5, keeping vbcc's saved registers intact.
-This adapter is local integration code; all three upstream converter sources
+This adapter is local integration code; all four upstream converter sources
 remain unmodified at the revision above.
+
+`c2p1x1_4_c5_gen.s`, from the same revision, handles any base image whose
+complete byte range contains only indices 0..15. A full range check selects
+it; other base images retain the CPU-specific converter above. The backend
+tracks the plane count written to each back buffer and clears stale higher
+planes when changing to a lower depth. The eight-plane screen and 128,000-byte
+Chip display allocation remain the same. The upstream four-plane file is
+unmodified; its public-domain notice is the collection notice above.

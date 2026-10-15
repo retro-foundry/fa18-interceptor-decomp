@@ -25,7 +25,7 @@ typedef struct {
     struct MsgPort *replies;
     uint8_t *chip_pool;
     unsigned front,pending;
-    int high_planes[2];
+    unsigned written_planes[2];
 } AgaDisplay;
 
 static void finish_flip(AgaDisplay *a,unsigned required) {
@@ -93,8 +93,22 @@ int native_amiga_video_open(NativeAmigaVideo *v,char *error,size_t capacity) {
         WA_ReportMouse,TRUE,WA_MouseQueue,32,WA_RptQueue,0,
         WA_IDCMP,IDCMP_RAWKEY|IDCMP_MOUSEMOVE|IDCMP_MOUSEBUTTONS|IDCMP_CLOSEWINDOW|IDCMP_DELTAMOVE,TAG_DONE);
     if(!v->window) {snprintf(error,capacity,"Cannot open AGA input window");return 0;}
+    c2p1x1_4_c5_gen_init(320,200,0);
     native_amiga_c2p_original_init(320,200,PLANE_BYTES);
     c2p1x1_8_c5_040_init(320,200,0,PLANE_BYTES);
+    return 1;
+}
+/* A base image may still use all 32 original colours. Check the complete
+ * byte range before using the four-plane kernel; sparse high bits in menus
+ * or retained image edges must select the original converter too. */
+static int four_colour_bits(const uint8_t *src) {
+    for(unsigned i=0;i<320u*200u;i+=32) {
+        const uint32_t bits=native_storage_load32(src+i)|native_storage_load32(src+i+4)|
+            native_storage_load32(src+i+8)|native_storage_load32(src+i+12)|
+            native_storage_load32(src+i+16)|native_storage_load32(src+i+20)|
+            native_storage_load32(src+i+24)|native_storage_load32(src+i+28);
+        if(bits&0xf0f0f0f0u) return 0;
+    }
     return 1;
 }
 int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const uint32_t colours[256],int extended_palette) {
@@ -103,13 +117,13 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
     finish_flip(a,FLIP_SAFE);
     const unsigned back=a->front^1;
     uint8_t *planes=a->chip_pool+back*FRAME_BYTES;
-    if(extended_palette) c2p1x1_8_c5_040(indices,planes);
-    else {
-        if(a->high_planes[back]) memset(planes+NATIVE_AMIGA_C2P_ORIGINAL_PLANES*PLANE_BYTES,0,
-                                      (8-NATIVE_AMIGA_C2P_ORIGINAL_PLANES)*PLANE_BYTES);
-        native_amiga_c2p_original(indices,planes);
-    }
-    a->high_planes[back]=extended_palette;
+    const unsigned depth=extended_palette?8:four_colour_bits(indices)?4:NATIVE_AMIGA_C2P_ORIGINAL_PLANES;
+    if(a->written_planes[back]>depth)
+        memset(planes+depth*PLANE_BYTES,0,(a->written_planes[back]-depth)*PLANE_BYTES);
+    if(depth==8) c2p1x1_8_c5_040(indices,planes);
+    else if(depth==4) c2p1x1_4_c5_gen(indices,planes);
+    else native_amiga_c2p_original(indices,planes);
+    a->written_planes[back]=depth;
     finish_flip(a,FLIP_DISPLAYED);
     if(!palette(v,colours)) return 0;
     while(!ChangeScreenBuffer(v->screen,a->buffer[back])) {

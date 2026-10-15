@@ -1,5 +1,60 @@
 # RTG performance checks
 
+## AGA four-plane conversion, 2026-10-15
+
+Both AGA builds now use the pinned, unmodified Kalms four-plane converter
+when every byte of a base image is below 16. Images needing the original
+32 colours retain the existing CPU-specific converter. The complete range
+is checked, including its last byte. Each back buffer remembers its written
+depth so higher planes are cleared before a lower-depth image replaces it.
+The screen remains eight planes and the display pool remains 128,000 Chip
+bytes; this changes conversion work, not image colours or game detail.
+
+On the same cached/no-JIT nominal 68040/25 MHz profile, full-frame conversion
+falls from 29.68 ms to 16.18 ms. Classification costs 2.00 ms; the measured
+combined path costs 18.19 ms, about 39% less than the previous converter.
+Paired production-backend runs use the same current game/core objects:
+
+| Layer | Before | After |
+| --- | ---: | ---: |
+| Empty paced loop, no pixel transfers | 50.81 Hz | 50.81 Hz |
+| Fresh blank, raw | 24.99 FPS | 49.63 FPS |
+| Fresh blank, paced | 24.97 FPS | 49.98 FPS |
+| Cached cockpit, paced | 25 FPS | 49.49 FPS |
+| Frozen pose with HUD, raw | 17.26 FPS | 21.62 FPS |
+| Forced cockpit/HUD redraw, raw | 12.37 FPS | 14.34 FPS |
+| Full game step at the reached pose, raw | 8.94 FPS | 9.93 FPS |
+
+Each layer runs 60 iterations; both runs end with result 0 and zero heap/
+plane violations. VBlank independently measures approximately 50 Hz. These
+blank/cached/HUD rates are not normal flight FPS. The actual PAL AGA loop
+still transfers only sixteen fresh worlds in 6.869435 seconds of active
+flight (2.32 world images/s), versus sixteen in 7.067690 seconds (2.26/s)
+with the previous backend. Both actual runs complete with result 0, no
+heap violations and the same final bitmap. The accepted deterministic core remains
+63.43 ms; scene/HUD computation still prevents sustained 50/60 FPS.
+
+The native 040 check passes twelve complete converter/oracle comparisons
+with output guards, then 360 flips through 16-, 32- and 256-colour images,
+including a single high-colour final pixel. Palette-only calls do not
+convert or flip images. All three screen-close Chip measurements are
+1,965,544 bytes after initial OS resource caching. The 060 functional check
+also passes all twelve comparisons and 360 flips, with 1,965,392 Chip bytes
+after each close. It uses the previously qualified A1200/JIT profile and
+060 support libraries in the derived disk; it establishes functionality,
+not hardware speed. The nominal A4000/060 attempt did not boot and remains
+unqualified. All four hardware builds and arithmetic audits pass. Unique
+configs, startup files, source/executable
+hashes and complete kernel/layer/game logs are retained under
+`build/amiga-hardware-performance/depth16-*` and `c2p-depth-*`.
+
+The emulator's nominal CPU setting is not physical accelerator calibration.
+A separate checked Fast-RAM instruction probe measures about 13.9 million
+dependent register ADDQ operations/s, including loop and interrupt overhead,
+with this profile. Instruction mix/cache effects prevent uniform rescaling
+of game timings. The probe and its source/config identity are retained as
+`calibration-v2*`; its earlier incomplete metadata probe remains rejected.
+
 ## Transparent native word access, 2026-10-15
 
 The normal hardware builds now use byte-aligned C word/long views with vbcc's

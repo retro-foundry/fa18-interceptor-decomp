@@ -26,10 +26,12 @@ Waiting yields to Exec. Shutdown drains outstanding replies before closing
 the screen and releasing the pool. Fast RAM owns renderer pages and backend
 metadata; Paula's existing 1 MiB Chip pool remains a separate owner.
 
-The five-plane Kalms 060 routine handles the original palette; the eight-plane
-040/060 routine handles fog. Selection follows the renderer's explicit
-atmosphere state. When either display page returns to original colours, its
-three upper planes are cleared once, avoiding stale fog bits. Vendored
+The four-plane Kalms routine handles base images whose complete byte range
+contains only indices 0..15; the five-plane 060 routine handles other
+original images. The eight-plane 040/060 routine handles fog. Each buffer's
+stale higher planes are cleared when reducing depth. Current checks and
+paired 040 performance results are in [Amiga performance](amiga-performance.md).
+Vendored
 sources, revision and public-domain notice are recorded under
 `src/platform/kalms_c2p`.
 

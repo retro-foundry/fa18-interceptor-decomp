@@ -107,7 +107,7 @@ def winuae_config(profile, executable, output, target='rtg'):
 def assembly_names(backend):
     if backend == 'rtg':
         return ()
-    return (AMIGA_TARGETS[backend]['c2p'], 'c2p1x1_8_c5_040') + (
+    return ('c2p1x1_4_c5_gen', AMIGA_TARGETS[backend]['c2p'], 'c2p1x1_8_c5_040') + (
         ('c2p_040_init_adapter',) if backend == 'aga040' else ())
 
 
@@ -342,7 +342,9 @@ def main(backend="rtg"):
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
     if aga:
         report['video'].update(display_chip_bytes=128000, double_buffered=True,
-                               c2p_original=spec['c2p'], c2p_fog='c2p1x1_8_c5_040',
+                               c2p_original16='c2p1x1_4_c5_gen', c2p_original=spec['c2p'],
+                               c2p_selection='four planes only when every base pixel is below 16',
+                               c2p_fog='c2p1x1_8_c5_040',
                                c2p_revision='d8ecf79a3325615305dd800ae7704b518e0d9dda')
     if benchmark:
         report['benchmark'] = {'executable': benchmark.name,

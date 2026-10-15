@@ -11,11 +11,14 @@ RTG and AGA/060. `FA18-AGA-040-0.9.0`, `StartAGA040` and `StartDemoAGA040`
 go into the shared `build/amiga-rtg` directory. Compiler, assembler and linker
 target 68040; this executable requires a 68040 or faster CPU and AGA.
 
-The game, 320x200 renderer, interpolation, memory pools and Paula audio stay
-shared. `c2p1x1_6_c5_040` converts original colours and
-`c2p1x1_8_c5_040` converts fog. Original indices are 0..31, so the sixth output
-plane is zero. Two upper planes are cleared on either page when leaving fog.
-Both eight-plane display buffers still total 128,000 Chip bytes.
+The game, 320x200 renderer, memory pools and Paula audio stay shared.
+`c2p1x1_4_c5_gen` converts base images containing only indices 0..15 after
+a complete byte-range check. `c2p1x1_6_c5_040` handles other original images
+(indices 0..31, with the sixth output plane zero); `c2p1x1_8_c5_040` handles
+fog. Each buffer's stale higher planes are cleared when reducing depth.
+Both eight-plane display buffers still total 128,000 Chip bytes. Current
+converter/display checks and paired performance results are in
+[Amiga performance](amiga-performance.md).
 
 The upstream six-plane initializer modifies d5. A small local assembly wrapper
 preserves d3/d5 around it for vbcc's stack ABI. The upstream converter itself

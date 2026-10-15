@@ -1,6 +1,9 @@
 #ifndef FA18_KALMS_C2P_H
 #define FA18_KALMS_C2P_H
 /* vbcc register ABI; upstream routines preserve d2-d7/a2-a6. */
+/* Four-plane converter is selected only after checking every indexed byte. */
+void c2p1x1_4_c5_gen_init(__reg("d0") unsigned width,__reg("d1") unsigned height,__reg("d3") unsigned y);
+void c2p1x1_4_c5_gen(__reg("a0") const void *chunky,__reg("a1") void *planes);
 void c2p1x1_5_c5_060_init(__reg("d0") unsigned width,__reg("d1") unsigned height,__reg("d3") unsigned y);
 void c2p1x1_5_c5_060(__reg("a0") const void *chunky,__reg("a1") void *planes);
 /* Unlike the other init routines, the six-plane init also clobbers d5.

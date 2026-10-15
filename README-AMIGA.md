@@ -84,6 +84,11 @@ The 040 script adds `FA18-AGA-040-0.9.0`, `StartAGA040` and `StartDemoAGA040`
 to that same directory. It has its own 68040 object cache and does not replace
 the 060 executable or scripts.
 
+Both AGA builds use Kalms' four-plane converter when a complete base image
+contains only indices 0..15. The selection checks every pixel; frames using
+more colours retain the converters below. Higher planes are cleared when
+changing back to fewer colours, with the same 128,000-byte display pool.
+
 The 060 build's original 32-colour output uses Kalms' dedicated
 [`c2p1x1_5_c5_060`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_5_c5_060.s).
 Fog uses his eight-plane
@@ -94,7 +99,7 @@ at a pinned revision; its notice is included in `Kalms-C2P-ReadMe.txt`.
 
 The 040 build uses
 [`c2p1x1_6_c5_040`](https://github.com/Kalmalyzer/kalms-c2p/blob/main/normal/c2p1x1_6_c5_040.s)
-for original colours. This converter writes six planes; the sixth is zero for
+for base images requiring more than 16 colours. This converter writes six planes; the sixth is zero for
 the original 32-colour indices. It uses the same eight-plane converter for fog,
 with both routines assembled for 68040. Display memory stays at 128,000 bytes.
 
