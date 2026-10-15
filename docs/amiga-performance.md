@@ -1,5 +1,47 @@
 # RTG performance checks
 
+## Transparent native word access, 2026-10-15
+
+The normal hardware builds now use byte-aligned C word/long views with vbcc's
+`-no-alias-opt` option. `#pragma pack(1)` makes the views valid at odd
+020+ addresses; the build option disables type-based alias assumptions for
+the underlying byte banks. Compile-time assertions check their alignment.
+Other compilation paths retain the previous access implementation.
+
+The former inline assembly fixed every access to A0/D0 and was opaque to
+vbcc's memory analysis. A directed compiler probe reduces three adjacent
+word loads/adds from twelve instructions to three. The actual HUD-mark
+translation unit also shrinks, without changing its calculations. This is
+an access-code improvement, not a gameplay/detail/timing change.
+
+Model entry points additionally resolve the original frame's used
+-$96..-1 area once and retain live field reads/writes through that view.
+Vertex input/output and the view matrix similarly use complete checked
+views. This isolated part saved only 0.35 ms (67.89 to 67.54 ms); the broader
+accessor change then reduces the core result to 63.43 ms. The immediate
+before/after pair repeats the 67.54 ms baseline under the same nominal
+68040/25 MHz, cached/no-JIT configuration. Complete RAM and indexed-page
+hashes remain identical, with zero allocation/plane violations.
+
+The actual audio/display loop transfers twenty fresh worlds in 7.933735
+seconds of active flight, or 2.52 world images/s, versus 2.37 before the
+accessor change. Its final bitmap is unchanged. Wall-clock music/render
+phase changes the live RAM hash; deterministic core and replay comparisons
+establish RAM parity. The image rate remains far below 50/60 FPS.
+
+All four hardware builds and arithmetic audits pass. Native 040 checks cover
+4,096 mixed-width/odd-address/bank-end/rebinding cases and 14,112 indexed
+owner boundary cases; all twelve real owner aborts are caught. Portable
+storage checks, including mixed byte/word/long aliases, and the 4,000-tick
+RAM/page replay comparison pass. Compiler probes, per-phase/core/live logs,
+source/config/executable hashes and the comparison summary are retained in
+the ignored hardware-performance directory.
+
+Additional coarse native profiles measure mask line/fill/clear/lane/bar work
+and both text paths. Neither mask fill/clear nor text alone accounts for a
+large enough part of the complete frame to justify making it the main
+optimization target; those paths are unchanged in this batch.
+
 ## CPU workspace scalar access, 2026-10-15
 
 The scalar storage adapter now resolves ordinary low-buffer CPU workspace

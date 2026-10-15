@@ -33,6 +33,30 @@ static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);
 }
+#if defined(FA18_AMIGA_PACKED_STORAGE)
+/* vbcc: pack(1) permits odd word/long addresses on our 020+ targets.
+ * The hardware build supplies -no-alias-opt: these views alias byte storage.
+ * C accesses let the optimizer retain base pointers and fold addressing;
+ * register-bound assembly loads otherwise look like opaque function calls. */
+#pragma pack(push,1)
+typedef struct {uint16_t value;} NativeStorageWord;
+typedef struct {uint32_t value;} NativeStorageLong;
+#pragma pack(pop)
+typedef char NativeStorageViewAlignment[
+    __alignof(NativeStorageWord)==1 && __alignof(NativeStorageLong)==1?1:-1];
+static inline uint16_t native_storage_load16(const uint8_t *p) {
+    return ((const NativeStorageWord *)p)->value;
+}
+static inline uint32_t native_storage_load32(const uint8_t *p) {
+    return ((const NativeStorageLong *)p)->value;
+}
+static inline void native_storage_store16(uint8_t *p,uint16_t value) {
+    ((NativeStorageWord *)p)->value=value;
+}
+static inline void native_storage_store32(uint8_t *p,uint32_t value) {
+    ((NativeStorageLong *)p)->value=value;
+}
+#else
 __regsused("d0") static uint16_t native_storage_load16(__reg("a0") const uint8_t *p) =
     "\tmove.w\t(a0),d0";
 __regsused("d0") static uint32_t native_storage_load32(__reg("a0") const uint8_t *p) =
@@ -41,6 +65,7 @@ __regsused("") static void native_storage_store16(__reg("a0") uint8_t *p,__reg("
     "\tmove.w\td0,(a0)";
 __regsused("") static void native_storage_store32(__reg("a0") uint8_t *p,__reg("d0") uint32_t v) =
     "\tmove.l\td0,(a0)";
+#endif
 static inline uint8_t native_data_read8(uint32_t a) {return *native_data_scalar(a,1);}
 static inline uint16_t native_data_read16(uint32_t a) {return native_storage_load16(native_data_scalar(a,2));}
 static inline uint32_t native_data_read32(uint32_t a) {return native_storage_load32(native_data_scalar(a,4));}
@@ -53,8 +78,15 @@ static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_st
 static inline uint16_t native_storage_load16(const uint8_t *p) {
     return (uint16_t)((unsigned)p[0]<<8|p[1]);
 }
+static inline uint32_t native_storage_load32(const uint8_t *p) {
+    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
+}
 static inline void native_storage_store16(uint8_t *p,uint16_t value) {
     p[0]=(uint8_t)(value>>8);p[1]=(uint8_t)value;
+}
+static inline void native_storage_store32(uint8_t *p,uint32_t value) {
+    p[0]=(uint8_t)(value>>24);p[1]=(uint8_t)(value>>16);
+    p[2]=(uint8_t)(value>>8);p[3]=(uint8_t)value;
 }
 uint8_t native_data_read8(uint32_t address);
 uint16_t native_data_read16(uint32_t address);

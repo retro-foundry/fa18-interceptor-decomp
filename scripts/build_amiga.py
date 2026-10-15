@@ -187,9 +187,12 @@ def main(backend="rtg"):
     # vbcc -O3 enables interprocedural optimizations; -speed favours execution
     # time. Inline the small access wrappers, but keep large routines and loops
     # compact for the accelerator's instruction cache.
-    optimization = ['-O3', '-speed', '-inline-depth=3',
+    # Packed scalar views alias the byte-backed game banks. Keep vbcc's
+    # pointer/flow optimizations, but disable its type-based alias assumptions.
+    optimization = ['-O3', '-speed', '-no-alias-opt', '-inline-depth=3',
                     '-inline-size=8', '-unroll-size=0']
     flags = ['+aos68k', '-c99', *optimization, '-cpu=' + cpu, '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO',
+             '-DFA18_AMIGA_PACKED_STORAGE',
              '-I' + str(ROOT / 'src'), '-I' + str(vbcc / 'targets/m68k-amigaos/include'),
              '-I' + str(ndk.resolve())]
     if include:

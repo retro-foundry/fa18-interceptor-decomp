@@ -92,28 +92,31 @@ static int16_t dot_view(const uint8_t *matrix,const int16_t point[3]) {
     for(int k=0;k<3;++k) sum+=(uint32_t)((int32_t)point[k]*(int16_t)native_storage_load16(matrix+2*k));
     return (int16_t)((int32_t)sum>>8);
 }
-static int16_t dot(gaddr matrix,const int16_t point[3]) {
-    return dot_view(native_storage_range(matrix,6),point);
-}
+/* C1EE14 allocates $98 bytes. Resolve its used -$96..-1 field area once
+ * per entry; children continue to share live bytes, without field snapshots. */
 static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
-    int16_t point[3]; int down=8-rd_s16(frame-6),shift=rd_s16(frame-8);
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    const uint8_t *input_words=native_storage_range(input,flat?4:6);
+    uint8_t *output_words=native_storage_range(output,6);
+    const uint8_t *matrix=native_storage_range(VIEW_ANGLE_MATRIX,18);
+    int16_t point[3]; int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
-        int32_t origin=(int32_t)(rd_u32(frame-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
+        int32_t origin=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
         point[k]=(int16_t)shift_long(origin,down);
     }
-    point[0]=(int16_t)(point[0]+shift_word(rd_s16(input),shift));
-    if(flat) point[2]=(int16_t)(point[2]+shift_word(rd_s16(input+2),shift));
+    point[0]=(int16_t)(point[0]+shift_word((int16_t)native_storage_load16(input_words),shift));
+    if(flat) point[2]=(int16_t)(point[2]+shift_word((int16_t)native_storage_load16(input_words+2),shift));
     else {
-        point[1]=(int16_t)(point[1]+shift_word(rd_s16(input+2),shift));
-        point[2]=(int16_t)(point[2]+shift_word(rd_s16(input+4),shift));
+        point[1]=(int16_t)(point[1]+shift_word((int16_t)native_storage_load16(input_words+2),shift));
+        point[2]=(int16_t)(point[2]+shift_word((int16_t)native_storage_load16(input_words+4),shift));
     }
     for(int row=0;row<3;++row) {
         int16_t value;
         if(flat) {
             int16_t horizontal[3]={point[0],0,point[2]};
-            value=(int16_t)(dot(VIEW_ANGLE_MATRIX+6*row,horizontal)+rd_s16(frame-0x78+2*row));
-        } else value=dot(VIEW_ANGLE_MATRIX+6*row,point);
-        wr_s16(output+2*row,value);
+            value=(int16_t)(dot_view(matrix+6*row,horizontal)+(int16_t)native_storage_load16(frame_bytes-0x78+2*row));
+        } else value=dot_view(matrix+6*row,point);
+        native_storage_store16(output_words+2*row,(uint16_t)value);
     }
 }
 static int first_visible(gaddr p) {
@@ -172,17 +175,18 @@ static void record_finish(gaddr record,gaddr frame,int16_t timer) {
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
 static int record_vertices(gaddr bound,gaddr frame) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
      * then shift and place the visible subset through the view matrix. The
      * source consumes one extra cached point when the visible subset is full. */
     gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(SCRIPT_RECORD);
     if(!(rd_u16(record)&0x40)) return 0;
-    wr_u8(record+0x7b,rd_u8(frame-0x88));
+    wr_u8(record+0x7b,*(frame_bytes-0x88));
     if(rd_u16(record)&0x400) {
         int16_t timer=rd_s16(record+0x4c);
         if(timer==14) {
             unsigned count=rd_u16(BOUND_SHIFT)&63;
-            uint32_t scaled=count>=32?0:(uint32_t)(int32_t)rd_s16(frame-0x28)<<count;
+            uint32_t scaled=count>=32?0:(uint32_t)(int32_t)(int16_t)native_storage_load16(frame_bytes-0x28)<<count;
             int32_t denominator=shift_long((int32_t)scaled,1);
             int16_t radius=120;
             if((int16_t)denominator>0) {
@@ -195,11 +199,11 @@ static int record_vertices(gaddr bound,gaddr frame) {
         }
         if(timer<=12) {record_finish(record,frame,timer);return -1;}
     }
-    int16_t origin[3];int down=8-rd_s16(frame-6),shift=rd_s16(frame-8);
+    int16_t origin[3];int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
         int32_t offset=k==1?rd_s32(POSITION_LEVEL):
-            (int32_t)(rd_u32(frame-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
-        origin[k]=(int16_t)shift_long(offset,down);wr_s16(frame-0x14+2*k,origin[k]);
+            (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
+        origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
     for(int i=0;i<9;++i) wr_s16(BOUND_MATRIX+2*i,(int16_t)(rd_s16(record+0x92+2*i)>>6));
     int visible=rd_s8(bound+9)-1,extra=rd_s8(bound+8)-rd_s8(bound+9);
@@ -223,7 +227,7 @@ static int record_vertices(gaddr bound,gaddr frame) {
         }
         if(!first) --visible;
         if(visible>=0) {
-            if(rd_u8(frame-0x7f)&1) {
+            if(*(frame_bytes-0x7f)&1) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
@@ -234,7 +238,7 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 for(int row=0;row<3;++row)
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
-            if(first && !(rd_u8(frame-0x7f)&1) && rd_s16(0xc459c0)>=0 && rd_u16(0xc459c0)==rd_u16(SCRIPT_RECORD)) {
+            if(first && !(*(frame_bytes-0x7f)&1) && rd_s16(0xc459c0)>=0 && rd_u16(0xc459c0)==rd_u16(SCRIPT_RECORD)) {
                 ReadoutState point={.x=(uint32_t)(int32_t)rd_s16(output),.y=(uint32_t)(int32_t)rd_s16(output+2),
                     .value=(uint32_t)(int32_t)rd_s16(output+4)};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
@@ -242,7 +246,7 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 wr_s16(TARGET_MARK,(int16_t)(point.x-rd_u16(0xc45988)));
                 wr_s16(TARGET_MARK+2,(int16_t)(point.y-rd_u16(0xc458d8)));
             }
-            if(first && rd_s16(frame-0x62)>1 && !first_visible(output)) return 0;
+            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible(output)) return 0;
             output+=6;
         } else if(--extra<=0) return 1;
         first=0;
@@ -287,8 +291,9 @@ static int ground_face(gaddr *stream,unsigned variant) {
     return drawn;
 }
 static int command(uint16_t code,gaddr *stream,gaddr frame) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     unsigned index=code&0x3fffu;
-    int16_t eye_x=rd_s16(frame-0x26),eye_z=rd_s16(frame-0x22);
+    int16_t eye_x=(int16_t)native_storage_load16(frame_bytes-0x26),eye_z=(int16_t)native_storage_load16(frame_bytes-0x22);
     /* Source command directory C1FCE8; IDs are data offsets, not CPU opcodes. */
     switch(index) {
     case 0x000: return 0;
@@ -296,7 +301,7 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
         gaddr point=WORKSPACES+(gaddr)(int32_t)word(stream);
         wr_s16(CURRENT_COLOUR,word(stream));
         return project_view_point_mode(rd_s16(point),rd_s16(point+2),rd_s16(point+4),
-            index==4?rd_s16(BOUND_SHIFT):-2,rd_s16(frame-0x28),0);
+            index==4?rd_s16(BOUND_SHIFT):-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
     case 0x00c: return draw_tested_face(stream,frame);
@@ -323,12 +328,12 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     case 0x06c: return draw_parallelogram_face_2(stream);
     case 0x070: case 0x074: return 0; /* C0D70C/C0D710: MOVEQ 0; RTS. */
     case 0x078: return draw_parallelogram_face(stream);
-    case 0x07c: return edge_alignment_test(stream,eye_x,eye_z,rd_s16(frame-0x28));
+    case 0x07c: return edge_alignment_test(stream,eye_x,eye_z,(int16_t)native_storage_load16(frame_bytes-0x28));
     case 0x080: return draw_face_lattice_plain(stream);
     case 0x084:
         /* C207FE: carrier hull latches the current model's flagged-view
          * shadow state. It consumes no stream words and returns zero. */
-        if(!rd_u8(CONTEXT_SELECT) && viewed_record_flagged()) wr_u16(frame-0x7a,1);
+        if(!rd_u8(CONTEXT_SELECT) && viewed_record_flagged()) native_storage_store16(frame_bytes-0x7a,1);
         return 0;
     case 0x088: extend_parallelograms_scaled(stream); return 0;
     case 0x08c: extend_parallelograms(stream); return 0;
@@ -351,11 +356,11 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
             wr_u16(CLIP_INPUT+8+6*i,rd_u16(point+4));
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
-        for(int k=0;k<3;++k) eye[k]=rd_s16(frame-0x26+2*k);
-        if(face_test_passes(kind,rd_u32(frame-0x2c),stream,eye)) return 0;
+        for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
+        if(face_test_passes(kind,native_storage_load32(frame_bytes-0x2c),stream,eye)) return 0;
         wr_u16(CURRENT_COLOUR,kind);
         return project_view_point_mode(rd_s16(CLIP_INPUT+4),rd_s16(CLIP_INPUT+6),
-            rd_s16(CLIP_INPUT+8),rd_s16(BOUND_SHIFT),rd_s16(frame-0x28),0);
+            rd_s16(CLIP_INPUT+8),rd_s16(BOUND_SHIFT),(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
     case 0x0cc: *stream=skip_if_shown_record_flag(*stream); return 0;
@@ -367,7 +372,7 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     case 0x0e4: return draw_face_grid_plain(stream);
     case 0x0ec: case 0x0f0: case 0x0f4: *stream=derive_shown_vertices(*stream); return 0;
     case 0x0f8: {
-        draw_scaled_stream_circle(*stream,rd_s16(frame-8));*stream+=6;
+        draw_scaled_stream_circle(*stream,(int16_t)native_storage_load16(frame_bytes-8));*stream+=6;
         /* C2EC82 clears its result but sets N with the -1 pair store.
          * C1F944 consequently ends this command sequence on rejection. */
         return rd_u32(PROJECTED_PAIR)==0xffffffffu?-1:1;
@@ -392,19 +397,20 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     case 0x134: *stream=skip_counted_entries(*stream); return 0;
     default:
         fprintf(stderr,"native model stream %06X parameters %06X record %04X code %04X\n",
-            *stream-2,rd_u32(frame-0x2c),rd_u16(SCRIPT_RECORD),code);
+            *stream-2,native_storage_load32(frame_bytes-0x2c),rd_u16(SCRIPT_RECORD),code);
         missing("draw command",index); return 0;
     }
 }
 static int sequence(gaddr stream,gaddr frame) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     int drawn=0;
     for(;;) {
         int16_t code=word(&stream);
         if(code>=0) {
             if(code!=0x7fff) {
-                if(shift_word(code,rd_s16(BOUND_SHIFT))<rd_s16(frame-0x28)) {
+                if(shift_word(code,rd_s16(BOUND_SHIFT))<(int16_t)native_storage_load16(frame_bytes-0x28)) {
                     code=word(&stream);
-                    if(code<0 || shift_word(code,rd_s16(BOUND_SHIFT))<rd_s16(frame-0x28)) return drawn;
+                    if(code<0 || shift_word(code,rd_s16(BOUND_SHIFT))<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
                 } else if(word(&stream)>=0) return drawn;
             }
             int16_t count=word(&stream);
@@ -416,21 +422,22 @@ static int sequence(gaddr stream,gaddr frame) {
         int result=command((uint16_t)code,&stream,frame);
         if(result<0) return drawn;
         drawn|=result;
-        wr_u16(frame-0x7c,(uint16_t)(rd_u16(frame-0x7c)|result));
+        native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
         if(code&0x4000) return drawn;
     }
 }
 static int control(gaddr parameters,gaddr frame) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     gaddr stream=rd_u32(CONTROL_STREAM);
     int drawn=0;
-    wr_u16(frame-0x7c,0); /* C1F712; early expiry retains the preceding value. */
+    native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
     wr_u32(LINE_STYLE,0x000fffffu); wr_u32(POLY_COMPLEMENT,0);
     for(;;) {
         uint16_t code=(uint16_t)word(&stream);
         if(!(code&0x8000)) {
             uint16_t kind=(uint16_t)word(&stream);
             int toward=0; int16_t eye[3];
-            for(int k=0;k<3;++k) eye[k]=rd_s16(frame-0x26+2*k);
+            for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
             if((kind&0xfc00u)!=0xfc00u) {
                 if(kind&0x0c00) toward=component_beyond_bound(kind,(int16_t)code);
                 else if(kind&0x2000) {
@@ -449,7 +456,7 @@ static int control(gaddr parameters,gaddr frame) {
             continue;
         }
         if(code==0xffff) return 0;
-        wr_u16(frame-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
+        native_storage_store16(frame_bytes-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
         if(code&0x2000) {
             gaddr commands;
             if(code&0x1000) {commands=rd_u32(stream);stream+=4;}
@@ -457,7 +464,7 @@ static int control(gaddr parameters,gaddr frame) {
             drawn|=sequence(commands,frame);
             /* C1F7FA tests this before the single-stream completion gate.
              * C207FE continues with the next carrier/cockpit surface. */
-            if(rd_u16(frame-0x7a)) continue;
+            if(native_storage_load16(frame_bytes-0x7a)) continue;
             break;
         }
         gaddr list;
@@ -468,12 +475,12 @@ static int control(gaddr parameters,gaddr frame) {
             if(entry&0x1000) {commands=rd_u32(list);list+=4;}
             else commands=parameters+(entry&0xfff);
             drawn|=sequence(commands,frame);
-            if(rd_u16(frame-0x7a)) break;
+            if(native_storage_load16(frame_bytes-0x7a)) break;
             if(entry&0x8000) break;
         }
         /* C1F838 returns to C1F716, whose whole-list completion latch
          * remains set by C1F7DA even when C207FE ends the current surface. */
-        if(rd_u16(frame-0x7a) && !(code&0x4000)) continue;
+        if(native_storage_load16(frame_bytes-0x7a) && !(code&0x4000)) continue;
         if(code&0x4000) break;
     }
     if(!(rd_u8(HEADER_BYTE)&0x40) && (rd_u8(HEADER_BYTE)&0x10)) {
@@ -485,10 +492,11 @@ static int control(gaddr parameters,gaddr frame) {
     return (int16_t)drawn;
 }
 static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     int16_t range=scaled_range(); gaddr stream=rd_u32(CONTROL_STREAM),bound;
     uint16_t code; int bound_shift=rd_s16(BOUND_SHIFT);
-    wr_u16(frame-0x80,camera_flags); wr_u16(frame-0x96,rd_u16(MAGNITUDE));
-    wr_s16(frame-0x28,range); wr_u32(frame-0x2c,parameters);
+    native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,rd_u16(MAGNITUDE));
+    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters);
     for(;;) {
         code=(uint16_t)word(&stream);
         if(code&0x8000) break;
@@ -510,47 +518,47 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     }
     int reject_first=!(code&0x4000);
     if(reject_first && rd_u8(0xc4579e) && !(rd_u16(0xc458da)&1)) return 0;
-    wr_s16(frame-0x62,(int16_t)reject_first);
+    native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
     bound=parameters+(code&0xfff); wr_u32(BOUND_RECORD,bound);wr_u32(CONTROL_STREAM,stream);
-    wr_u8(frame-0x88,(uint8_t)rd_u16(bound));
+    frame_bytes[-0x88]=(uint8_t)rd_u16(bound);
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(rd_s32(TARGET_POINT+4*k),bound_shift);
-        wr_s32(frame-0x20+4*k,origin);wr_s16(frame-0x86+2*k,(int16_t)(origin>>8));
-        wr_s16(frame-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
+        native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
+        native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
     }
     int low=rd_u8(bound+6)&15,high=rd_u8(bound+6)>>4,extra=0,difference=low;
     if(shift_word(rd_s16(bound+4),bound_shift)<rd_s16(MAGNITUDE)) {extra=low;difference=0;}
     else if(shift_word(rd_s16(bound+2),bound_shift)<rd_s16(MAGNITUDE)) {extra=high;difference=low-high;}
-    wr_s16(frame-4,(int16_t)low);wr_s16(frame-6,(int16_t)difference);
-    wr_s16(frame-8,(int16_t)(extra+bound_shift));
-    uint8_t flags=rd_u8(bound+7);wr_u8(frame-0x64,flags);
+    native_storage_store16(frame_bytes-4,(int16_t)low);native_storage_store16(frame_bytes-6,(int16_t)difference);
+    native_storage_store16(frame_bytes-8,(int16_t)(extra+bound_shift));
+    uint8_t flags=rd_u8(bound+7);frame_bytes[-0x64]=flags;
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         NativeAtmosphere *a=&canvas->atmosphere;
         a->unit_shift=bound_shift+8-difference;a->ground_mode=0;
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
-        a->object_fog_only=(flags&1) && (rd_u8(frame-0x7f)&1);
+        a->object_fog_only=(flags&1) && (*(frame_bytes-0x7f)&1);
         const int32_t target_y=a->altitude_m+native_atmosphere_metres(rd_s32(TARGET_POINT+4));
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
         native_atmosphere_world_primitive(a,rd_s32(TARGET_POINT),rd_s32(TARGET_POINT+4),rd_s32(TARGET_POINT+8));
     }
     if(rd_s32(PROJECTION_Y)>-0x140 && !rd_u8(ATTITUDE_NEAR) && (flags&0x42)==0x42 &&
        (rd_s16(DISTANCE_GATE)<=0 || !(rd_u8(VISIT_CLOCK)&3)) &&
-       edge_alignment(bound+10,rd_s16(frame-0x26),rd_s16(frame-0x22),range)<0) return 0;
+       edge_alignment(bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
     wr_u16(0xc4bf90,0);
     if(flags&1) {
         int vertices=record_vertices(bound,frame);
-        if(vertices<=0) return vertices<0?rd_s16(frame-0x7c):0;
+        if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
         return control(parameters,frame);
     }
     int flat=!!(flags&2),count=rd_s8(bound+8);
     gaddr input=bound+10,output=WORKSPACES;
     if(flat) {
         if(rd_s32(PROJECTION_Y)>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
-        int32_t y=(int32_t)(rd_u32(frame-0x1c)+rd_u32(SHADOW_OFFSET_Y));
+        int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+rd_u32(SHADOW_OFFSET_Y));
         int16_t height=(int16_t)shift_long(y,8-difference);
-        for(int row=0;row<3;++row) wr_s16(frame-0x78+2*row,(int16_t)(((int32_t)height*rd_s16(VIEW_ANGLE_MATRIX+6*row+2))>>8));
+        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*rd_s16(VIEW_ANGLE_MATRIX+6*row+2))>>8));
     }
     do {
         transform_vertex(input,output,frame,flat);input+=flat?4:6;output+=6;
@@ -560,10 +568,10 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     if(!flat && (flags&8)) {
         int16_t origin[3];
         for(int k=0;k<3;++k) {
-            int32_t displacement=(int32_t)(rd_u32(frame-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
+            int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
             origin[k]=(int16_t)shift_long(displacement,8-difference);
         }
-        transform_model_strips(input,output,origin,rd_s16(frame-8));
+        transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));
     }
     return control(parameters,frame);
 }
@@ -592,45 +600,46 @@ static int aircraft_descriptor(gaddr parameters,gaddr frame) {
 }
 
 static int ground_draw(gaddr frame,int32_t minimum_height) {
+    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
     /* C096CA: separate absolute ground descriptor and command stream. */
     if(rd_s32(TARGET_POINT+4)<minimum_height) return 0;
-    wr_u32(LINE_STYLE,0x000fffffu);wr_s16(frame-0x96,rd_s16(MAGNITUDE));
-    wr_s16(frame-0x28,scaled_range());
+    wr_u32(LINE_STYLE,0x000fffffu);native_storage_store16(frame_bytes-0x96,rd_s16(MAGNITUDE));
+    native_storage_store16(frame_bytes-0x28,scaled_range());
     gaddr stream=rd_u32(CONTROL_STREAM);int16_t code;
     for(;;) {
         code=word(&stream);if(code<0) break;
-        if(shift_word(code,rd_s16(BOUND_SHIFT))>=rd_s16(frame-0x28)) {stream+=4;break;}
+        if(shift_word(code,rd_s16(BOUND_SHIFT))>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
         gaddr next=rd_u32(stream);wr_u32(CONTROL_STREAM,next);
         if((int32_t)next<0) return 0;stream=next;
     }
     if(code==-1) return 0;
     gaddr bound=rd_u32(stream);stream+=4;
     wr_u32(BOUND_RECORD,bound);wr_u32(CONTROL_STREAM,stream);
-    int shift=rd_u8(HEADER_BYTE)&15;wr_s16(frame-8,(int16_t)shift);
+    int shift=rd_u8(HEADER_BYTE)&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
     int16_t origin[3]={shift_word(rd_s16(0xc45a72),shift),
         (int16_t)shift_long(rd_s32(TARGET_POINT+4)>>8,shift),shift_word(rd_s16(0xc45a76),shift)};
-    for(int k=0;k<3;++k) wr_s16(frame-0x86+2*k,origin[k]);
+    for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     wr_u16(0xc4bf90,0);
-    for(int row=0;row<3;++row) wr_s16(frame-0x78+2*row,(int16_t)(((int32_t)origin[1]*rd_s16(VIEW_ANGLE_MATRIX+6*row+2))>>8));
+    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*rd_s16(VIEW_ANGLE_MATRIX+6*row+2))>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
-        rd_s16(frame-0x78),rd_s16(frame-0x76),rd_s16(frame-0x74)};
+        (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
     transform_ground_points(bound+6,rd_s16(bound),(int16_t)shift,offset,WORKSPACES);
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
-    wr_u16(frame-0x7c,0);
+    native_storage_store16(frame_bytes-0x7c,0);
     int drawn=0;
     for(;;) {
         code=word(&stream);if(code==-1) return drawn;
         if(code>=0) {
             if(code!=0x7fff) {
-                if(shift_word(code,rd_s16(BOUND_SHIFT))<rd_s16(frame-0x28)) {
+                if(shift_word(code,rd_s16(BOUND_SHIFT))<(int16_t)native_storage_load16(frame_bytes-0x28)) {
                     code=word(&stream);
-                    if(code<0 || shift_word(code,rd_s16(BOUND_SHIFT))<rd_s16(frame-0x28)) return drawn;
+                    if(code<0 || shift_word(code,rd_s16(BOUND_SHIFT))<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
                     stream=rd_u32(stream);
                 }
                 if(code!=0x7fff && word(&stream)>=0) stream+=2;
@@ -645,7 +654,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
         }
         int result=command((uint16_t)code,&stream,frame);if(result<0) return 0;
         drawn|=result;
-        wr_u16(frame-0x7c,(uint16_t)(rd_u16(frame-0x7c)|result));
+        native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
         if(code&0x4000) return drawn;
     }
 }
