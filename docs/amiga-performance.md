@@ -1,5 +1,62 @@
 # RTG performance checks
 
+## CPU bitmap views and grouped indexed lines, 2026-10-15
+
+Mask lines, inclusive fill and clear now resolve an ordinary CPU bitmap once
+per operation. Mark clearing and lane composition similarly resolve their
+CPU sources. Complete ranges must fit one storage bank and avoid the indexed
+component envelope; other walks retain their original scalar address owner.
+Signed strides, overlapping rows, live aliases, one-dot rules and word error
+wrap retain their previous order. Views are local to each invocation and
+respect storage rebinding. No division, allocation or DMA storage is added.
+
+Indexed horizontal lines with a constant negative error write four pixels
+together. Other lines use a conservative interval to omit the preliminary
+validation walk when every possible dot fits the page. Possible spills still
+run the exact validation walk before touching pixels. Material high bits,
+displayed fog bytes, enabled components, component-write counts and image
+publication retain the existing contracts.
+
+Paired cached/no-JIT nominal WinUAE 68040/25 MHz measurements:
+
+| Renderer | Mean complete step |
+| --- | ---: |
+| Previous packaged build | 51.447 ms |
+| CPU bitmap views | 50.424 ms |
+| Bitmap views plus indexed lines | 49.247 ms |
+| Final packaged build | 49.252 ms |
+
+The final build saves 2.195 ms (4.3%). Actual RTG flight with normal
+Paula audio transfers 150 fresh worlds in 8.304283 seconds, or 18.06 world
+images/s, versus 17.35/s before. All runs retain 500 PAL ticks and 152 flight
+steps; the deterministic core draws all 152 worlds. Complete core RAM and
+both indexed pages match. The final bitmap remains
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+Sustained 50/60 FPS remains unmet.
+
+The new scalar address/word oracle compares complete storage, indexed pixels,
+materials, write counts and publication state in 10,240 host cases. It covers
+unattached, attached, suppressed and overlapping-component owners; CPU and
+source banks; indexed gaps and boundaries; odd addresses; all three plane
+operations; signed/overlapping strides; live pattern aliases; zero-encoded
+width/height and repeated storage binds. The existing indexed oracle also
+passes 648 accepted line cases and its rejected spill cases, alongside the
+span, panel, cached bitmap and 131,072 inclusive-fill comparisons. All 524
+full-RAM/page samples over 4,000 ticks still match in each fog mode.
+The actual emulated 040 passes 320 complete-storage/owner cases and the same
+648 accepted indexed-line cases. Focused CMake checks and all four hardware
+builds/arithmetic audits pass. Production raster/line code and data match the
+measured candidates byte for byte.
+
+Per-command diagnostics identify tested faces, indexed face lists and face
+lattices as the main model command costs; these include nested clipping and
+raster work. CPU mask lines themselves now account for about 0.36 ms per
+world. Instrumented times include timer overhead and are not complete-step
+benchmarks. Evidence remains under `build/amiga-hardware-performance/`
+in `raw-raster/`, `command-profile/`, `line-raster/` and `raster-final/`.
+This batch qualifies RTG/040 runtime work; AGA receives shared-source build
+checks only.
+
 ## Edge-first rows and bulk indexed spans, 2026-10-15
 
 The compact renderer now walks each edge once into a two-intersection row

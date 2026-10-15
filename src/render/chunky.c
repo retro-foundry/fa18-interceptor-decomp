@@ -226,9 +226,32 @@ int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned e
     const int direction=(line->con1&(line->x_major?0x04u:0x08u))?-1:1;
     unsigned dots=line->size>>6;if(!dots) dots=1024;
     const int first=(int)(offset*8)+(line->x&15);
-    /* Validate the complete original address walk before changing any pixel.
-     * Outlying source spill/alias cases remain with the word-raster owner. */
-    for(unsigned pass=0;pass<2;++pass) {
+    /* A negative constant error on an x-major line never advances its row.
+     * The original word walk is a contiguous indexed run in either direction. */
+    if(line->x_major && (line->con1&0x40u) && line->error<0 && !line->step_minor) {
+        const int low=first+(direction<0?-(int)(dots-1):0);
+        if(low<0 || (unsigned)low>NATIVE_CHUNKY_BYTES-dots) return 0;
+        uint8_t *m=active->materials[page]+low,*p=active->pages[page]+low;
+        unsigned remaining=dots,changes=0;
+        const uint32_t mask=0x01010101u*enabled,ink=0x01010101u*(colour&enabled);
+        while(remaining>=4) {
+            const uint32_t after=(load_four(m)&~mask)|ink,before=load_four(p);
+            changes|=before!=after;store_four(m,after);store_four(p,after);
+            m+=4;p+=4;remaining-=4;
+        }
+        while(remaining--) {
+            const uint8_t after=(uint8_t)((*m&~enabled)|(colour&enabled));
+            changes|=*p!=after;*m++=*p++=after;
+        }
+        active->writes+=dots*nibble_pixels[enabled];changed_by(active,page,changes);return 1;
+    }
+    /* Every dot advances X by at most one and Y by at most one row. A
+     * conservative interval proves ordinary walks before touching pixels;
+     * only a possible page spill needs the exact scalar validation pass. */
+    const int low=first+(direction<0?-(int)(dots-1):0);
+    const unsigned high=(unsigned)first+(dots-1)*(320u+(direction>0?1u:0u));
+    const unsigned first_pass=low>=0 && high<NATIVE_CHUNKY_BYTES?1u:0u;
+    for(unsigned pass=first_pass;pass<2;++pass) {
         int at=first,negative=(line->con1&0x40u)!=0;
         int16_t error=line->error;
         unsigned changes=0;
