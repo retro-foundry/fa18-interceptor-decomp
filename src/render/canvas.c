@@ -181,6 +181,14 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
              * establishes the same return as filling every remaining row. */
             if(w->raster_suppressed) return 1;
             if(solid) {memset(pixels+y*w->width+first,colours[0],(size_t)(last-first+1));drawn=1;}
+            else if(!w->atmosphere.active) {
+                /* Masked/complement base spans use the same sixteen-entry
+                 * map without a function call, fog test and row multiply at
+                 * every pixel. Coverage and source nibbles remain exact. */
+                uint8_t *at=pixels+y*w->width+first,*end=at+(last-first+1);
+                do {*at=colours[*at&15u];} while(++at!=end);
+                drawn=1;
+            }
             else if(model_shades) {
                 uint8_t *materials=native_canvas_materials(w)+y*w->width;
                 uint8_t *output=native_canvas_pixels(w)+y*w->width;

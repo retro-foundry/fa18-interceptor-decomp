@@ -26,8 +26,8 @@ calling the general atmosphere/point compositor at every pixel.
 
 `native_muldiv32` also recognizes products that fit 32 bits when one factor
 exceeds 16 bits. Two word products prove the bound without an overflow-check
-division. Such fractional terrain edges use the reciprocal path below; larger products
-retain the exact existing rational carry. Directed overflow-boundary cases and
+division. Such fractional terrain edges use the reciprocal path below; larger
+products retain the exact existing rational carry. Directed overflow-boundary cases and
 100,000 randomized products match a wide quotient/remainder oracle.
 
 AGA now uses the same bounded `-O3 -speed` and small-inline settings as RTG.
@@ -83,7 +83,8 @@ a 060 hardware timing measurement. AGA conversion passes eight full-frame
 comparisons and 360 flips, with stable Chip RAM across three close cycles.
 Both actual 040 frontends complete 500 demo ticks with fog off and Paula audio,
 returning zero with no heap violations. In this short startup-inclusive run,
-RTG draws 81 worlds over 152 flight steps and PAL AGA draws 57 over 127;
+before the masked-span change below, RTG draws 81 worlds over 152 flight steps
+and PAL AGA draws 57 over 127;
 simulation steps, presentation deadlines and pixel transfers remain distinct.
 
 A paired, JIT-disabled WinUAE `cpu_speed=max` run, without concurrent builds,
@@ -97,6 +98,36 @@ The slower `cpu_speed=real` pair measures 457.59 / 455.59 ms, a 0.4% change;
 division removal alone does not resolve the hardware-like emulation slowdown.
 Neither interpreter `max` nor an approximate `real` profile qualifies a physical
 68040/25. Sustained 50–60 full images per second remains unqualified.
+
+## Masked base spans, 2026-10-15
+
+The base renderer still called the general pixel compositor for every masked
+or complement polygon pixel. With fog disabled, these spans now walk their
+destination directly through the same sixteen-entry colour map. This hoists
+the row multiplication and avoids repeated function calls and atmosphere tests.
+Opaque spans already used bulk fills; fog spans retain their existing path.
+
+An alternating pair of repeated interpreter runs measures 19.02 / 19.46 ms
+before and 17.12 / 17.31 ms after for complete flight steps. All four runs
+retain identical RAM and pixel hashes and zero guard violations. This is a
+consistent core-time reduction of roughly 10%, rather than a claim of 60
+displayed world images per second. The `max` profile and display exclusions
+above still apply.
+
+The matching `cpu_speed=real` pair measures 455.59 / 379.77 ms per complete
+flight step, a 16.6% time reduction. The baseline repeats the preceding
+455.59 ms result. RAM and pixel hashes still match, with zero heap/plane
+violations. This improves the reported hardware-like emulation slowdown but
+remains far from 50–60 images per second in this approximate profile; it is
+not a calibrated measurement of a physical 68040/25.
+
+The rebuilt RTG and PAL AGA frontends each complete 500 demo ticks with Paula
+audio and zero heap violations. World draws rise to 97 / 152 flight steps for
+RTG and 69 / 127 for AGA in these short startup-inclusive runs; the earlier
+81 / 57 counts are from the preceding arithmetic build. These are bounded
+samples, with clock-driven catch-up and audio, rather than sustained FPS.
+The 685-case raster oracle and 4,000-tick-per-mode sampled RAM/page comparisons
+still match, including plane masks, complements, clipping and fog regression.
 
 ## 32-bit hardware arithmetic, 2026-10-13
 
