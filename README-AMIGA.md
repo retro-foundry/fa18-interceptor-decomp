@@ -171,8 +171,8 @@ Flight simulation runs at 50 Hz for PAL AGA, 60 Hz for NTSC AGA and 60 Hz
 for RTG. Time-dependent motion, controls, fuel and countdowns use shorter
 steps to retain the browser's calibrated gameplay speed. PAL menu/viewport
 services and Paula music remain at 50 Hz. Raster checkpoints service music
-during long frames. Catch-up retains simulation debt and renders the latest
-due world image; cockpit delta updates remain active.
+during long frames. Catch-up retains every pending simulation step and presents
+each completed due world immediately; cockpit delta updates remain active.
 `--render-hz N` overrides display presentation alone.
 
 There are no interpolation snapshots or copied presentation frames. One
@@ -195,4 +195,6 @@ Current 50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).
 audio-clock costs in the build's log. Display deadlines and actual pixel
 transfers are counted separately from simulation and music ticks. A 50/60 Hz
 simulation clock does not establish 50/60 drawn images per second on a physical
-accelerator. See [timing and measured limits](https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-timing.md).
+accelerator. The active-flight line reports complete world images transferred
+per second, excluding menu deadlines and repeated HUD-only images. See
+[timing and measured limits](https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-timing.md).

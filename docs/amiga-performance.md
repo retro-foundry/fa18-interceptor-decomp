@@ -1,5 +1,56 @@
 # RTG performance checks
 
+## Present each ready world during catch-up, 2026-10-15
+
+The Amiga loop previously retained all simulation debt but permitted a world
+only on the last update of an eight-step catch-up slice. The suppressed
+updates still computed geometry/visibility and drew the HUD. This paid most
+of a complete step's cost seven times without presenting those worlds.
+
+The shared Amiga entry point now enables world drawing whenever an image is
+due and returns to presentation as soon as that world completes. Remaining
+fixed steps stay pending; time increments, physics rate targets, game logic,
+detail and audio ownership are unchanged. A slice without a new world still
+has its eight-service bound. The existing timer-device/Intuition wait remains
+in place. `--profile` now reports active-flight world draws, transferred world
+images and their rate separately from menu/presentation deadlines.
+
+Paired 500-PAL-tick runs on the same cached/no-JIT nominal 68040/25 MHz
+profiles, with ordinary Paula audio enabled:
+
+| Backend | Before | After | Flight steps before/after |
+| --- | ---: | ---: | ---: |
+| RTG/040 | 2.52 world images/s | 14.68 world images/s | 152 / 152 |
+| AGA/040, current four-plane backend | 2.32 world images/s | 12.01 world images/s | 127 / 127 |
+
+RTG transfers 150 fresh active-flight worlds in 10.217561 seconds, compared
+with twenty in 7.933627 seconds. AGA transfers 125 in 10.403310 seconds,
+compared with sixteen in 6.869353 seconds. Rendering the additional worlds
+costs more total time; the gain is much more frequent complete images, not
+faster physics computation or discarded time debt. Sustained 50/60 FPS is
+still unmet, and the deterministic instrumented complete-step cost remains
+about 63 ms. The source game/render routines are unchanged in this batch.
+
+All four actual runs finish with result 0 and zero allocation/plane violations.
+Both RTG final bitmaps retain SHA-256 `cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+The new AGA final bitmap also has that hash; its previous suppressed-world
+image differed. Wall-clock audio phase changes the live RAM hashes. Separate
+deterministic runs with every world drawn and with seven worlds suppressed
+per eight updates retain the same complete RAM hash
+`88c1c175d329a8b4ac3199659aa8245f8d04df04be56c5ec0691f800ec559719`.
+All four hardware builds and arithmetic audits pass, as do the focused
+fixed-step/debt and 32-bit clock checks. The rebuilt RTG/040 and AGA/040 main
+objects' code/data bytes match their runtime-tested candidates exactly. Unique
+paired programs, startup/config/source hashes and complete logs remain in
+`build/amiga-hardware-performance/step-publish-*`.
+
+A separate renderer/storage compilation group was rejected: it reduced an
+uninstrumented complete step only from 61.828 to 61.779 ms, with identical
+RAM/pages at both draw intervals. Production retains separate compilation.
+Saved whole-program objects fail to relink even in a two-function repro;
+a direct full-source attempt was stopped for excessive compiler memory use.
+The failure/rejection evidence is retained, without distributing that build.
+
 ## AGA four-plane conversion, 2026-10-15
 
 Both AGA builds now use the pinned, unmodified Kalms four-plane converter

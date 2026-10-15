@@ -37,6 +37,9 @@ typedef struct {
     FILE *log;
     int game_open,console,profile;
     NativeCounter tick_cost[3],max_tick_cost;
+    NativeCounter flight_started,flight_elapsed;
+    unsigned flight_worlds,world_images,transferred_worlds;
+    int flight_active;
     FA18FixedStep audio_step;
     NativeCounter audio_due,simulation_us;
     unsigned sound;
@@ -219,21 +222,29 @@ int main(int argc,char **argv) {
             if(app.simulation_phase>=app.video.service_hz) {app.simulation_phase-=app.video.service_hz;++delta;}
             app.simulation_us+=delta;app.simulation_fraction+=delta;
             if(app.simulation_fraction>=1000000u) {app.simulation_fraction-=1000000u;++app.simulation_seconds;}
-            /* Physics consumes every step. Only the newest due image writes
-             * pixels; geometry/visibility results are retained during catch-up. */
-            app.game->simulation_draw=native_counter_reached(native_amiga_clock_now(),images.deadline) && (!step.pending || service==7);
+            /* Keep every pending step, but draw when an image is due. Return
+             * to presentation as soon as a complete world is ready below. */
+            app.game->simulation_draw=native_counter_reached(native_amiga_clock_now(),images.deadline);
             const unsigned worlds=app.chunky->worlds;
             const NativeCounter start=app.profile?native_amiga_clock_now():0;
+            const unsigned physics=app.game->simulation_time.steps;
             native_frontend_step(app.game,pal,app.simulation_us);
             if(app.profile) {
                 const NativeCounter cost=native_amiga_clock_now()-start;
                 app.tick_cost[0]+=cost;if(cost>app.max_tick_cost) app.max_tick_cost=cost;
+                const int active=app.game->simulation_time.steps!=physics;
+                if(active && !app.flight_active) {app.flight_started=start;app.flight_active=1;app.transferred_worlds=worlds;}
+                if(!active && app.flight_active) {app.flight_elapsed+=start-app.flight_started;app.flight_active=0;}
+                if(active) app.flight_worlds+=app.chunky->worlds-worlds;
             }
             if(app.chunky->worlds!=worlds) picture_fog=app.canvas->atmosphere.active!=0;
             audio_service(NULL);
             if(app.audio.failed || amiga_runtime_memory_violations()) {
                 log_message("Paula I/O or project allocation guard failed\n");goto done;
             }
+            /* Draining eight costly scene/HUD updates before displaying one
+             * world starves presentation under sustained simulation debt. */
+            if(app.chunky->worlds!=worlds) break;
         }
         now=native_amiga_clock_now();game_cost+=now-game_start;
         if(native_counter_reached(now,images.deadline)) {
@@ -258,6 +269,10 @@ int main(int argc,char **argv) {
             transferred_page=page;transferred_revision=revision;transferred_fog=fog;
             transfer_cost+=native_amiga_clock_now()-transfer_start;
             fog_images+=fog;
+            if(app.profile && indices) {
+                if(app.flight_active && app.chunky->worlds!=app.transferred_worlds) ++app.world_images;
+                app.transferred_worlds=app.chunky->worlds;
+            }
             ++presented;
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
         }
@@ -279,6 +294,9 @@ int main(int argc,char **argv) {
     }
     result=0;
 done:
+    if(app.profile && app.flight_active) {
+        app.flight_elapsed+=native_amiga_clock_now()-app.flight_started;app.flight_active=0;
+    }
     native_cooperative_set(NULL,NULL);native_clock_set_source(NULL,NULL);
     /* Populate the diagnostic bitmap once, rather than copying 64 KB per
      * simulation step when the display already reads the live indexed page. */
@@ -305,6 +323,11 @@ done:
             (unsigned long)(microseconds(app.tick_cost[1]/app.game->ticks)),
             (unsigned long)(microseconds(app.tick_cost[2]/app.game->ticks)),
             (unsigned long)(microseconds(app.max_tick_cost)));
+    }
+    if(app.profile && app.flight_elapsed && app.world_images) {
+        const unsigned fps100=(app.clock.frequency*100u)/(app.flight_elapsed/app.world_images);
+        log_message("Active flight: %lu us; %u complete world draws; %u world images transferred; %u.%02u full world images/s\n",
+            (unsigned long)microseconds(app.flight_elapsed),app.flight_worlds,app.world_images,fps100/100,fps100%100);
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));

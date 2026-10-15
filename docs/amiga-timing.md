@@ -49,8 +49,12 @@ array is published once at shutdown, removing its remaining 64 KB copy from
 each simulation step. Source scalar reads/writes validate their known source
 range directly; indexed components are validated in the separate low buffer
 range when attached. Byte-safe big-endian access and failure checks remain.
-Under sustained catch-up, each eight-step slice may draw its latest image so
-the world cannot wait indefinitely for the clock debt to reach zero.
+Under sustained catch-up, an overdue image draws on the next complete world
+step. The loop then returns immediately to presentation, retaining all remaining
+simulation debt. A slice without a new world still processes at most eight
+steps before yielding to Intuition. Waiting for the last step of every slice
+previously suppressed seven out of eight worlds while retaining their scene/HUD
+computation. Current measurements are in [Amiga performance](amiga-performance.md).
 
 ## Current focused checks
 
