@@ -16,13 +16,18 @@ NativeWidescreen *native_canvas_current(void) { return active; }
 NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
     NativeWidescreen *previous=active;active=w;return previous;
 }
-static uint8_t polygon_colour(uint8_t value) {
+static void polygon_colours(uint8_t colours[16]) {
     const int given=rd_s16(LINE_COLOUR)>=0;
-    if(given && rd_u16(POLY_MASK_BLIT)) return (uint8_t)((value&~4u)|((value&8u)>>1));
+    if(given && rd_u16(POLY_MASK_BLIT)) {
+        for(unsigned value=0;value<16;++value) colours[value]=(uint8_t)((value&~4u)|((value&8u)>>1));
+        return;
+    }
     const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
     const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
     const unsigned planes=rd_u8(LINE_PLANES)&15u;
-    return (uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
+    if(planes==15u && !(complement&15u)) {memset(colours,(int)(colour&15u),16);return;}
+    for(unsigned value=0;value<16;++value)
+        colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
 }
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
@@ -65,16 +70,16 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
                 height==2 || width!=0,height==2?2:1);
         }
     }
-    for(unsigned i=0;i<16;++i) colours[i]=polygon_colour((uint8_t)i);
+    if(!w->raster_suppressed) polygon_colours(colours);
     int solid=!w->atmosphere.active;
-    for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
+    if(!w->raster_suppressed) for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
     /* With the current uniform model fog, each of the 16 possible material
      * results has one shade for the complete primitive. Retain the per-pixel
      * route when ground distance, ordered phase or HUD occlusion is needed. */
     const int model_shades=w->atmosphere.active && !w->atmosphere.ground_mode &&
         !w->atmosphere.occluded && !ATM_ORDERED_DITHER && !ATM_DIRECTIONAL_FOG;
     uint8_t shades[16];
-    if(model_shades) for(unsigned i=0;i<16;++i)
+    if(model_shades && !w->raster_suppressed) for(unsigned i=0;i<16;++i)
         shades[i]=native_atmosphere_model_colour(colours[i],w->atmosphere.primitive_fog_q12,0,0,0);
     /* The edge rule is min_y < sample_y <= max_y. Keep that exact rule,
      * including pixel-centre Q8 terrain sampling, while avoiding empty rows. */
@@ -297,13 +302,28 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     }
     /* Skip invisible major-axis steps without resetting the line phase.
      * Thus aspect changes cannot change its raster in the shared centre. */
+    const int xstep=dx<0?-1:1,ystep=dy<0?-1:1;
+    int x=(int)(x0+xstep*(major_x?first:offset));
+    int y=(int)(y0+ystep*(major_x?offset:first));
+    const unsigned image_height=native_canvas_height(w);
     for(CanvasValue k=first;k<=last;++k) {
-        const int x=(int)(x0+(dx<0?-1:1)*(major_x?k:offset));
-        const int y=(int)(y0+(dy<0?-1:1)*(major_x?offset:k));
-        drawn|=pixel(w,pixels,x,y,colours);
+        if((unsigned)x<w->width && (unsigned)y<image_height) {
+            if(!w->raster_suppressed) {
+                if(w->atmosphere.active) colour_pixel(w,pixels,(unsigned)x,(unsigned)y,colours);
+                else {
+                    const unsigned at=(unsigned)y*w->width+(unsigned)x;
+                    pixels[at]=colours[pixels[at]&15u];
+                }
+            }
+            drawn=1;
+        }
         if(drawn && w->raster_suppressed) break;
-        if(major) {
-            if(remainder>=major-minor) {++offset;remainder-=major-minor;}
+        if(k<last) {
+            if(major_x) x+=xstep;else y+=ystep;
+            if(remainder>=major-minor) {
+                if(major_x) y+=ystep;else x+=xstep;
+                remainder-=major-minor;
+            }
             else remainder+=minor;
         }
     }

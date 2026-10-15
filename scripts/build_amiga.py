@@ -177,8 +177,8 @@ def main(backend="rtg"):
     # vbcc -O3 enables interprocedural optimizations; -speed favours execution
     # time. Inline the small access wrappers, but keep large routines and loops
     # compact for the accelerator's instruction cache.
-    optimization = ['-O2'] if aga else ['-O3', '-speed', '-inline-depth=3',
-                                        '-inline-size=8', '-unroll-size=0']
+    optimization = ['-O3', '-speed', '-inline-depth=3',
+                    '-inline-size=8', '-unroll-size=0']
     flags = ['+aos68k', '-c99', *optimization, '-cpu=' + cpu, '-DFA18_NATIVE', '-DFA18_AMIGA', '-DFA18_COMPACT_VIDEO',
              '-I' + str(ROOT / 'src'), '-I' + str(vbcc / 'targets/m68k-amigaos/include'),
              '-I' + str(ndk.resolve())]

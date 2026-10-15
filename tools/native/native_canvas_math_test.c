@@ -5,6 +5,7 @@
 #endif
 #include "render/canvas.h"
 #include "render/widescreen.h"
+#include "render/terrain.h"
 #include "game/storage.h"
 #include "game/globals.h"
 #include "assets/sha256.h"
@@ -13,14 +14,16 @@
 #include <assert.h>
 static NativeStorage storage;
 static NativeWidescreen canvas;
+static int coverage;
 static void setup(void) {
     memset(canvas.indices,0,sizeof canvas.indices);memset(canvas.terrain,0,sizeof canvas.terrain);
-    canvas.width=320;canvas.atmosphere.active=0;
+    canvas.width=320;canvas.atmosphere.active=0;canvas.raster_suppressed=0;coverage=-1;
     wr_u16(LINE_COLOUR,4);wr_u8(LINE_PLANES,15);wr_u16(POLY_COMPLEMENT,0);wr_u16(POLY_MASK_BLIT,0);
 }
 static void report(unsigned test) {
-    char digest[65];amiga_sha256_hex(canvas.indices,sizeof canvas.indices,digest);
-    printf("%u %s\n",test,digest);
+    char digest[65],materials[65];amiga_sha256_hex(canvas.indices,sizeof canvas.indices,digest);
+    amiga_sha256_hex(canvas.terrain,sizeof canvas.terrain,materials);
+    printf("%u %s %s %d\n",test,digest,materials,coverage);
 }
 int main(void) {
     native_storage_bind(&storage);native_canvas_bind(&canvas);
@@ -54,6 +57,51 @@ int main(void) {
         setup();canvas.atmosphere.enabled=1;
         assert(native_atmosphere_view(&canvas.atmosphere,320,200,320,159,89,views[i],heights[h],canvas.palette));
         assert(native_atmosphere_sky(&canvas.atmosphere,canvas.indices,NULL,0));report(test++);
+    }
+    /* Exercise the live sea/sky classification as well as atmosphere alone.
+     * Unsigned span widths must not turn negative world-up heights positive
+     * on the 32-bit hardware path. Both bank directions cross inside a row. */
+    const int16_t backgrounds[][9]={{256,0,0,0,256,0,0,0,256},
+        {256,0,0,0,180,-180,0,180,180},{256,0,0,0,180,180,0,-180,180},
+        {180,-180,0,180,180,0,0,0,256},{180,180,0,-180,180,0,0,0,256},
+        {0,-256,0,256,0,0,0,0,256},{-256,0,0,0,-256,0,0,0,256}};
+    for(unsigned view=0;view<7;++view) for(unsigned h=0;h<3;++h)
+        for(unsigned ground=0;ground<2;++ground) for(unsigned fog=0;fog<2;++fog) {
+            setup();canvas.atmosphere.enabled=(int)fog;
+            wr_u8(CONTEXT_SELECT,0);wr_u8(CONDITION_MET_A,(uint8_t)ground);
+            wr_u32(PROJECTION_ORIGIN+4,(uint32_t)heights[h]);
+            for(unsigned k=0;k<9;++k) wr_u16(VIEW_ANGLE_MATRIX+2*k,(uint16_t)backgrounds[view][k]);
+            native_terrain_background(&canvas);report(test++);
+        }
+    for(unsigned v=0;v<7;++v) for(unsigned ground=0;ground<2;++ground)
+        for(unsigned masked=0;masked<2;++masked) for(unsigned occluded=0;occluded<2;++occluded) {
+            setup();canvas.atmosphere.enabled=1;
+            assert(native_atmosphere_view(&canvas.atmosphere,320,200,320,159,89,views[0],1000000,canvas.palette));
+            assert(native_atmosphere_sky(&canvas.atmosphere,canvas.indices,canvas.ground_fog,0));
+            for(unsigned at=0;at<320*200;++at) {
+                canvas.terrain[at]=(uint8_t)(at&15u);canvas.hud[0][at]=(uint8_t)(at%3==0);
+            }
+            /* Isolate span composition from the hardware model-distance
+             * approximation; this primitive already has its fog amount. */
+            canvas.atmosphere.ground_mode=(int)ground;canvas.atmosphere.object_fog_only=1;
+            canvas.atmosphere.primitive_fog_q12=1700;
+            canvas.atmosphere.occluded=occluded?canvas.hud[0]:NULL;canvas.atmosphere.occlusion_top=0;
+            wr_u8(LINE_PLANES,masked?5:15);wr_u16(POLY_COMPLEMENT,(uint16_t)(masked?3:0));
+            wr_u16(CLIP_INPUT,0);wr_u16(CLIP_INPUT+2,3);
+            for(unsigned k=0;k<9;++k) wr_u16(CLIP_INPUT+4+2*k,(uint16_t)vertices[v][k]);
+            native_canvas_input(&canvas,canvas.indices);report(test++);
+            canvas.atmosphere.occluded=NULL;
+        }
+    uint32_t random=0x23874391u;
+    for(unsigned line=0;line<512;++line) {
+        int32_t endpoints[4];
+        for(unsigned i=0;i<4;++i) {
+            random=random*1664525u+1013904223u;endpoints[i]=(int32_t)(random%8192u)-4096;
+        }
+        setup();wr_u8(LINE_PLANES,(uint8_t)(line&15u));
+        canvas.raster_suppressed=line%4==0;
+        coverage=native_canvas_line(endpoints[0],endpoints[1],endpoints[2],endpoints[3]);
+        report(test++);
     }
     return 0;
 }

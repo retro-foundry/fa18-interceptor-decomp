@@ -70,7 +70,7 @@ and a concise Amiga-readable `ReadMe`.
 
 For a 68040 accelerator, use the additional `--cpu 68040` build and run
 `Execute FA18:StartRTG040` (or `StartDemoRTG040`). It lives beside the 68020+
-executable and shares the same ADF and saves. Both RTG builds use vbcc `-O3`,
+executable and shares the same ADF and saves. All RTG and AGA builds use vbcc `-O3`,
 `-speed` and bounded inlining, with integer physics and regular Paula audio.
 The exact compiler flags are recorded in each object directory's
 `build-report.json`. See [measured costs and test limits](docs/amiga-performance.md).

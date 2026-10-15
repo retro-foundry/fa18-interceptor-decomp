@@ -1,5 +1,48 @@
 # RTG performance checks
 
+## Sea background and base renderer, 2026-10-15
+
+The 32-bit Amiga horizon test mixed signed heights with unsigned span
+coordinates. C converted negative half-plane heights to unsigned before the
+comparison with zero. Sea rows then retained the grey haze background instead
+of their distance-shaded sea material. `render/terrain.c:horizon_boundary`
+now converts the coordinates to the signed height type before multiplication,
+preserving the existing rule that height zero belongs to the ground.
+
+The raster comparison now includes the actual live background renderer. All
+84 added sea/sky cases failed against the wide reference before this fix.
+The expanded 685-case check passes with the fix: indexed pixels and logical
+materials match for sea/land, three altitudes, pitch, both bank directions,
+inverted views, fog on/off, clipped polygons, masked/complement drawing and
+cockpit occlusion. Earlier tests covered the atmosphere in isolation but did
+not exercise this background classification on the Amiga compilation path.
+
+Base-game optimization is qualified with fog disabled. Polygon setup reads
+its colour, mask and complement state once per primitive, rather than sixteen
+times. Opaque colour tables use a bulk fill; suppressed catch-up rasters omit
+colour-table setup. Lines retain their clipped starting phase and carry pixel
+coordinates incrementally, writing original-colour pixels directly instead of
+calling the general atmosphere/point compositor at every pixel.
+
+`native_muldiv32` also recognizes products that fit 32 bits when one factor
+exceeds 16 bits. Two word products prove the bound without an overflow-check
+division. Such fractional terrain edges use a native division; larger products
+retain the exact existing rational carry. Directed overflow-boundary cases and
+100,000 randomized products match a wide quotient/remainder oracle.
+
+AGA now uses the same bounded `-O3 -speed` and small-inline settings as RTG.
+No detail, simulation cadence, palette, DMA allocation or fog design changes.
+The user's current performance target is the base game on a 68040 at 25 MHz.
+
+The focused compact indexed menu/world and simulation checks pass. A separate
+before/after comparison covers 4,000 demo ticks in each fog mode, with identical
+complete game RAM and both indexed pages at all 524 sampled states per mode.
+The comparison baseline includes the sea correction, separating its intended
+pixel change from the exact base-renderer optimization. Another 685-case
+comparison with the preceding renderer includes 512 randomized clipped lines,
+plane masks and suppressed-raster coverage returns. All four hardware executables
+build and pass the object arithmetic audit.
+
 ## 32-bit hardware arithmetic, 2026-10-13
 
 The Amiga game uses 32-bit integer arithmetic throughout its simulation,
@@ -58,7 +101,7 @@ or `StartDemoRTG040`. Build it with `python scripts/build_amiga_rtg.py --cpu 680
 It lives beside the existing 68020+ RTG and AGA executables. It requires no FPU.
 Both RTG targets now use vbcc `-O3 -speed -inline-depth=3 -inline-size=8
 -unroll-size=0`, with the appropriate `-cpu`. Small access wrappers can inline;
-large dispatch routines and loops stay compact. AGA retains its existing `-O2`.
+large dispatch routines and loops stay compact. AGA now uses these settings too.
 Compiler flags and executable hashes are recorded in the ignored object
 directory's `build-report.json`.
 

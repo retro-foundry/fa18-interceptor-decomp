@@ -55,6 +55,18 @@ static inline uint32_t native_muldiv32(uint32_t a,uint32_t b,uint32_t d,uint32_t
         const uint32_t product=a*b,quotient=product/d;
         *remainder=product-quotient*d;return quotient;
     }
+    /* Fractional screen edges often exceed 16 bits although their product
+     * still fits 32. Prove that using two word products, avoiding both an
+     * overflow-check divide and the bit-serial wide-product path. */
+    const uint32_t ah=a>>16,bh=b>>16;
+    if(!ah || !bh) {
+        const uint32_t low=(a&65535u)*(b&65535u);
+        const uint32_t cross=ah?ah*(b&65535u):bh*(a&65535u);
+        if(cross<=65535u && low<=UINT32_MAX-(cross<<16)) {
+            const uint32_t product=low+(cross<<16),quotient=product/d;
+            *remainder=product-quotient*d;return quotient;
+        }
+    }
     uint32_t whole=a/d,part=a-whole*d,quotient=0,r=0;
     const uint32_t integral=whole*b;
     uint32_t mask=0x80000000u;

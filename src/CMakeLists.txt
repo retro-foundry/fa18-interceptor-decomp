@@ -37,7 +37,7 @@ set_property(TARGET fa18_preview_atmosphere PROPERTY FOLDER "Tools")
 if(BUILD_TESTING)
     foreach(canvas_mode reference amiga32)
         add_executable(fa18_native_canvas_${canvas_mode}_test ../tools/native/native_canvas_math_test.c
-            render/canvas.c render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
+            render/canvas.c render/terrain.c render/atmosphere.c platform/cooperative.c ${atmosphere_assets})
         target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE FA18_NATIVE FA18_COMPACT_VIDEO)
         # The probe owns its actual renderer implementation; the linked host
         # runtime supplies ordinary storage access, not duplicate raster APIs.
@@ -46,7 +46,8 @@ if(BUILD_TESTING)
                     atmosphere_isqrt atmosphere_metres atmosphere_density atmosphere_fog
                     atmosphere_fog_q12 atmosphere_fog_colour atmosphere_model_colour
                     atmosphere_palette atmosphere_view atmosphere_sky atmosphere_primitive
-                    atmosphere_world_primitive cooperative_service cooperative_set)
+                    atmosphere_world_primitive cooperative_service cooperative_set
+                    terrain_background terrain_polygon terrain_seed_tile)
             target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE
                 native_${api}=native_${api}_raster_probe)
         endforeach()

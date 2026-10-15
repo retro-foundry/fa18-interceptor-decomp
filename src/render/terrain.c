@@ -11,11 +11,14 @@
  * the ground side. Avoid software 64-bit arithmetic for every background pixel. */
 static unsigned horizon_boundary(NativeAtmosphereValue height,NativeAtmosphereValue step,unsigned width) {
     const int sky=height>0;
-    if(!width || (height-step*(width-1)>0)==sky) return width;
+    /* The span coordinates are unsigned. Convert before multiplying: on the
+     * Amiga, an unsigned product would also convert negative heights before
+     * the >0 test, making almost every ground sample look like sky. */
+    if(!width || (height-step*(NativeAtmosphereValue)(width-1)>0)==sky) return width;
     unsigned first=1,last=width-1;
     while(first<last) {
         const unsigned middle=first+(last-first)/2;
-        if((height-step*middle>0)==sky) first=middle+1;
+        if((height-step*(NativeAtmosphereValue)middle>0)==sky) first=middle+1;
         else last=middle;
     }
     return first;

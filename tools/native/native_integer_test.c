@@ -25,6 +25,14 @@ static void check(int32_t a,int32_t b) {
     }
 }
 int main(void) {
+    const uint32_t factors[]={0,1,255,256,65535,65536,65537,65538,81920,8388607,UINT32_MAX};
+    for(unsigned i=0;i<sizeof factors/sizeof *factors;++i)
+        for(unsigned j=0;j<sizeof factors/sizeof *factors;++j)
+            for(unsigned k=1;k<sizeof factors/sizeof *factors;++k) {
+                const uint64_t product=(uint64_t)factors[i]*factors[j];uint32_t remainder;
+                assert(native_muldiv32(factors[i],factors[j],factors[k],&remainder)==(uint32_t)(product/factors[k]));
+                assert(remainder==product%factors[k]);
+            }
     for(unsigned divisor=1;divisor<=15;++divisor) for(int value=-32768;value<=32767;++value) {
         const uint32_t expected=((uint32_t)(uint16_t)(value%(int)divisor)<<16)|(uint16_t)(value/(int)divisor);
         assert(native_divs_small_word((int16_t)value,divisor)==expected);
