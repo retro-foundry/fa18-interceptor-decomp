@@ -1,5 +1,39 @@
 # RTG performance checks
 
+## Specialized original clipping stages, 2026-10-15
+
+C2469E, C247C0, C248B2 and C24996 now compile as four fixed clipping planes,
+matching the separate stages in the observed source. A checked, local view
+shares the live CLIP_FLAGS, CLIP_STATES and CLIP_SCRATCH bytes throughout one
+invocation. The public stage entry resolves a fresh view, including after a
+storage bind. Closing edges retain their original order and model-carry
+writes at C24956/C24970 and C249D6. Crossing arithmetic, DIVS.W overflow and
+rounding are unchanged. The change adds no heap allocation or DMA storage.
+
+Paired cached/no-JIT nominal 68040/25 MHz core runs reduce the complete step
+from 57.849 to 55.055 ms (4.8%); the final packaged build repeats at 55.049 ms.
+Both runs retain all 500 PAL ticks, 152 flight steps and 152 complete worlds,
+with identical complete RAM and both indexed-page hashes. Actual RTG flight
+with Paula audio transfers 150 fresh worlds in 9.186895 seconds (16.32/s),
+versus 15.60/s before. The final bitmap retains SHA-256
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+Wall-clock audio phase changes the live RAM hash. Sustained 50/60 FPS remains
+unmet; the scene/HUD CPU cost remains the RTG priority.
+
+The independent generic scalar stage oracle passes 32,768 host cases and
+2,048 cases on the actual emulated 040 build. It covers all four stage entries
+and retained closing-stage tags, counter/count wrap, odd output addresses,
+output overlapping stage state, carry overlapping counters, repeated storage
+binds and a final complete-storage comparison. Its randomized vertices have
+positive depth and bounded coordinates; crossing math itself is unchanged.
+All 524 complete RAM/page samples over 4,000 ticks still match in each fog
+mode. The focused CMake stage test and all four hardware builds/arithmetic
+audits pass. Production clipping code/data bytes match the measured private
+candidate exactly. Source/config/executable identities and full oracle,
+core and RTG logs remain in `build/amiga-hardware-performance/clip-stages/`
+and `build/amiga-hardware-performance/clip-stages-final/`. This batch adds no
+AGA runtime claim.
+
 ## Indexed HUD primitives, 2026-10-15
 
 The original C2ECA8 point/pair/square paths now resolve their four plane
