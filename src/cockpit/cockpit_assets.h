@@ -10,6 +10,9 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask);
 /* ILBM pixels retained at load time for direct indexed RTG sprite copies. */
 int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
     unsigned *stride,unsigned *offset,unsigned *bytes);
+/* Immutable frame image and its C16AD4 four-plane union mask. */
+int native_cockpit_indexed_panel(const gaddr sources[4],gaddr mask,const uint8_t **pixels,
+    unsigned *stride,unsigned *offset,unsigned *bytes);
 enum { NATIVE_PANEL_WIDTH=320,NATIVE_PANEL_HEIGHT=55,NATIVE_PANEL_RIM=3,NATIVE_PANEL_TEXTURE=4 };
 typedef struct {
     uint16_t left[NATIVE_PANEL_HEIGHT],right[NATIVE_PANEL_HEIGHT];

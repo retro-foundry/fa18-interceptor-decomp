@@ -14,6 +14,7 @@ enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
 static uint8_t indexed_instruments[320*55],indexed_frame[288*12];
 static gaddr indexed_sources[2][4];
 static unsigned indexed_strides[2],indexed_sizes[2];
+static gaddr indexed_frame_mask;
 static gaddr reserve(gaddr *cursor,size_t bytes) {
     gaddr result=*cursor;
     if(bytes>ASSET_END-result) abort();
@@ -65,6 +66,14 @@ int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
     }
     return 0;
 }
+int native_cockpit_indexed_panel(const gaddr sources[4],gaddr mask,const uint8_t **pixels,
+    unsigned *stride,unsigned *offset,unsigned *bytes) {
+    if(!indexed_frame_mask || sources[0]<indexed_sources[1][0]) return 0;
+    const unsigned delta=sources[0]-indexed_sources[1][0];
+    if(delta>=indexed_sizes[1] || mask!=indexed_frame_mask+delta) return 0;
+    for(unsigned c=1;c<4;++c) if(sources[c]!=indexed_sources[1][c]+delta) return 0;
+    *pixels=indexed_frame;*stride=indexed_strides[1];*offset=delta;*bytes=indexed_sizes[1];return 1;
+}
 void native_cockpit_prepare(gaddr workspace,gaddr mask) {
     /* C16982..C16ACC: source cache offsets and four-plane mask composition.
      * C168E0 releases the unused fifth planes in the original allocator;
@@ -81,8 +90,10 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
         for(unsigned p=0;p<4;++p) bits|=rd_u8(rd_u32(FRAME_PLANES+4*p)+i);
         wr_u8(mask+i,bits); /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
+    indexed_frame_mask=mask;
 }
 int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity) {
+    indexed_frame_mask=0;
     gaddr cursor=ASSET_FIRST;
     if(!load_bitmap(disk,"pix/inst5",INSTRUMENT_OBJECT,INSTRUMENT_HEADER,&cursor,error,capacity) ||
        !load_bitmap(disk,"pix/frnt5",FRAME_OBJECT,FRAME_HEADER,&cursor,error,capacity)) return 0;

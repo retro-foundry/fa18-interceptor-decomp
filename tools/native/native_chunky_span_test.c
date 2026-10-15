@@ -8,6 +8,7 @@
 #include "render/chunky.h"
 #include "render/raster.h"
 #include "render/widescreen.h"
+#include "cockpit/cockpit_assets.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -88,6 +89,55 @@ static void panels(NativeChunky *o) {
     }
     free(expected);free(before);
 }
+static void fills(void) {
+    const gaddr end=0x55002u;
+    for(unsigned carry=0;carry<2;++carry) for(unsigned word=0;word<65536;++word) {
+        unsigned inside=carry,expected=word;
+        for(unsigned bit=0;bit<16;++bit) {
+            if(inside) expected|=1u<<bit;
+            if(word&(1u<<bit)) inside^=1;
+        }
+        wr_u16(end,(uint16_t)carry);wr_u16(end-2,(uint16_t)word);
+        native_raster_fill(end,0x42);
+        assert(rd_u16(end)==(carry?0xffffu:0u));
+        assert(rd_u16(end-2)==expected);
+    }
+}
+static void cached_panels(NativeChunky *o,const char *adf) {
+    AmigaOfs disk={0};char error[256];
+    assert(amiga_ofs_open(&disk,adf));assert(native_cockpit_load(&disk,error,sizeof error));
+    amiga_ofs_close(&disk);
+    NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
+    assert(before && expected);
+    for(unsigned test=0;test<64;++test) {
+        const unsigned words=test%3==0?18:test%3==1?3:1,rows=(test&1u)?12:3,page=(test>>1)&1u;
+        const unsigned skip=words==18?0:2*(test%8),offset=(test&4u)?8000-40*(rows-1)-2*words:105;
+        const gaddr mask=rd_u32(0xc1ab34u)+skip,object=rd_u32(0xc1ab38u);
+        gaddr sources[4],destinations[4];
+        for(unsigned c=0;c<4;++c) {
+            sources[c]=rd_u32(object+8+4*(3-c))+skip;
+            destinations[c]=o->components[page][c]+offset;
+        }
+        const uint8_t *pixels;unsigned stride,delta,bytes;
+        assert(native_cockpit_indexed_panel(sources,mask,&pixels,&stride,&delta,&bytes));
+        for(unsigned at=0;at<64000;++at) {
+            o->materials[page][at]=(uint8_t)(at*37u+test);
+            o->pages[page][at]=(test&8u)?o->materials[page][at]:(uint8_t)(at*19u+test+0x58u);
+        }
+        o->writes=0;o->revision[page]=UINT32_MAX-2;o->published_page=page;o->published_valid=1;
+        memcpy(before,o,sizeof *o);
+        for(unsigned c=0;c<4;++c)
+            native_raster_panel_image(mask,sources[c],destinations[c],(uint16_t)((rows<<6)|words),
+                (int16_t)(36-2*words),(int16_t)(40-2*words));
+        memcpy(expected,o,sizeof *o);memcpy(o,before,sizeof *o);
+        assert(native_chunky_panel_image(mask,sources,destinations,words,rows,36,40));
+        assert(!memcmp(o->pages,expected->pages,sizeof o->pages));
+        assert(!memcmp(o->materials,expected->materials,sizeof o->materials));
+        assert(o->writes==expected->writes && !memcmp(o->revision,expected->revision,sizeof o->revision));
+        assert(o->published_valid==expected->published_valid && !o->plane_accesses);
+    }
+    free(expected);free(before);
+}
 static unsigned lines(NativeChunky *o) {
     NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
     assert(before && expected);
@@ -131,7 +181,8 @@ static unsigned lines(NativeChunky *o) {
     assert(cases>500 && rejected>0);
     free(expected);free(before);return cases;
 }
-int main(void) {
+int main(int argc,char **argv) {
+    assert(argc==2);
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeChunky *owner=calloc(1,sizeof *owner);
     NativeWidescreen *canvas=calloc(1,sizeof *canvas);
@@ -146,11 +197,13 @@ int main(void) {
             for(unsigned bytes=1;bytes<=4;bytes*=2) {check(owner,page,plane,mask,ink,bytes);++cases;}
     panels(owner);
     const unsigned line_cases=lines(owner);
+    fills();
+    cached_panels(owner,argv[1]);
     assert(!native_chunky_span(0xc00000u,UINT32_MAX,0,4));
     owner->semantic_only=1;owner->writes=0;
     assert(native_chunky_span(owner->components[0][0],UINT32_MAX,UINT32_MAX,4) && !owner->writes);
     native_chunky_detach(owner);native_storage_bind(NULL);
     free(canvas);free(owner);free(game);
-    printf("Indexed spans: %u scalar-oracle cases, 64 panel and %u line comparisons passed\n",cases,line_cases);
+    printf("Indexed spans: %u scalar-oracle cases, 128 panel, %u line and 131072 inclusive-fill comparisons passed\n",cases,line_cases);
     return 0;
 }

@@ -120,14 +120,15 @@ void native_raster_fill(gaddr end,uint16_t size) {
         int inside=0;
         for(unsigned x=0;x<width(size);++x) {
             gaddr at=end-40*y-2*x;
-            uint16_t original=source_word(at),filled=original;
-            /* Inclusive fill walks right to left; each original edge bit
-             * changes the carry after the pixel has been included. */
-            for(unsigned bit=0;bit<16;++bit) {
-                uint16_t mask=(uint16_t)(1u<<bit);
-                if(inside) filled|=mask;
-                if(original&mask) inside=!inside;
-            }
+            const uint16_t original=source_word(at);
+            /* Inclusive right-to-left fill uses the parity of all preceding
+             * edge bits. Compute those sixteen carries together; a set edge
+             * remains included regardless of the incoming carry. */
+            uint16_t parity=original;
+            parity^=(uint16_t)(parity<<1);parity^=(uint16_t)(parity<<2);
+            parity^=(uint16_t)(parity<<4);parity^=(uint16_t)(parity<<8);
+            const uint16_t filled=(uint16_t)(original|((uint16_t)(parity<<1)^(inside?0xffffu:0u)));
+            inside^=parity>>15;
             pixel_word(at,0xffff,filled);
         }
     }

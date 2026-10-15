@@ -236,7 +236,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     if(FA18_COMPACT_VIDEO)
         add_executable(fa18_native_chunky_span_test ../tools/native/native_chunky_span_test.c)
         target_link_libraries(fa18_native_chunky_span_test PRIVATE fa18_native_runtime)
-        add_test(NAME fa18_native_chunky_span COMMAND fa18_native_chunky_span_test)
+        add_test(NAME fa18_native_chunky_span COMMAND fa18_native_chunky_span_test ${game_disk})
         add_executable(fa18_native_chunky_test ../tools/native/native_chunky_test.c)
         target_link_libraries(fa18_native_chunky_test PRIVATE fa18_native_runtime)
         add_test(NAME fa18_native_chunky COMMAND fa18_native_chunky_test

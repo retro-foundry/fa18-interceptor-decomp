@@ -67,6 +67,26 @@ and both indexed pages also match at 524 samples in each fog mode over 4,000
 demo ticks. These are optimizations against the existing native baseline,
 not a new whole-game original-execution parity claim.
 
+The immutable frame's existing decoded ILBM cache now also serves its masked
+panel blit. C16AD4 builds that mask as the union of the four source planes, so
+every covered pixel receives all four components. Recognizing that exact
+source/mask identity avoids recombining the same artwork each frame. The
+four-pixel path preserves upper material bits, shaded pixels outside the mask
+and the original per-plane revision changes. No extra artwork or cache is
+allocated. Another 64 comparisons use the actual ADF frame, varying source
+columns, row counts, destination pages, upper bits and displayed/material
+differences.
+
+Inclusive polygon-mask fill now computes each word's carry bits with four
+prefix-XOR shifts instead of sixteen conditional pixel steps. Every 16-bit
+edge pattern, with each incoming carry, matches the preceding scalar loop
+(131,072 comparisons). The isolated fill change measures 85.34 ms per complete
+step, versus 85.61 ms before it. With the decoded masked panel path, the same
+profile measures 79.57 ms: panel 3.46 ms, complete HUD 20.63 ms. RAM and pixel
+hashes remain unchanged with zero allocation/plane guard violations. The
+4,000-tick comparison in both fog modes and focused indexed/simulation checks
+also pass. The 50/60 FPS target remains unmet.
+
 ## Sea background and base renderer, 2026-10-15
 
 The 32-bit Amiga horizon test mixed signed heights with unsigned span

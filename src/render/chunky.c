@@ -155,6 +155,9 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
     for(unsigned c=0;c<4;++c) if(source_overlaps_image(sources[c],source_bytes)) return 0;
     const uint8_t *mask_data=native_storage_range(mask,source_bytes),*image[4];
     for(unsigned c=0;c<4;++c) image[c]=native_storage_range(sources[c],source_bytes);
+    const uint8_t *indexed=NULL;unsigned indexed_stride,indexed_offset,indexed_bytes;
+    const int cached=native_cockpit_indexed_panel(sources,mask,&indexed,&indexed_stride,&indexed_offset,&indexed_bytes) &&
+        (unsigned)source_stride==indexed_stride && source_bytes<=indexed_bytes-indexed_offset;
     unsigned changes=0,writes=0;
     for(unsigned y=0;y<rows;++y) {
         const unsigned from=y*(unsigned)source_stride;
@@ -163,6 +166,29 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
         for(unsigned x=0;x<words;++x) {
             const unsigned at=from+2*x;
             const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
+            if(cached) {
+                /* C16AD4's mask is the union of these immutable four planes:
+                 * every covered pixel receives all four components. The
+                 * already-decoded ILBM supplies their exact combined colour. */
+                if(!a) continue;
+                unsigned changed=0;
+                for(unsigned g=0;g<4;++g) {
+                    const unsigned n=(a>>(12-4*g))&15u;
+                    if(!n) continue;
+                    uint8_t *m=materials+16*x+4*g,*p=pixels+16*x+4*g;
+                    const uint32_t material=load_four(m),before=load_four(p);
+                    const uint32_t ink=load_four(indexed+8*(indexed_offset+at)+4*g)&0x0f0f0f0fu;
+                    const uint32_t cover=spread_four[4][n],first_bits=spread_four[3][n];
+                    const uint32_t first=(material&~first_bits)|(ink&first_bits);
+                    if(((before^first)&cover)!=0) changed|=8u;
+                    uint32_t delta=(material^ink)&cover&0x07070707u;
+                    delta|=delta>>16;delta|=delta>>8;changed|=delta&7u;
+                    const uint32_t after=(material&~(cover&0x0f0f0f0fu))|(ink&cover);
+                    store_four(m,after);store_four(p,(before&~cover)|(after&cover));
+                    writes+=4*nibble_pixels[n];
+                }
+                changes+=nibble_pixels[changed];continue;
+            }
             uint16_t ink[4];unsigned any=a;
             for(unsigned c=0;c<4;++c) {
                 ink[c]=(uint16_t)((unsigned)image[c][at]<<8|image[c][at+1]);any|=ink[c];
