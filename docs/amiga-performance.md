@@ -1,5 +1,43 @@
 # RTG performance checks
 
+## Hardware-timed HUD investigation, 2026-10-15
+
+The 50/60 FPS goal requires fully rendered and displayed world images at the
+selected hardware speed. Simulation ticks and presentation deadlines do not
+prove that rate. The earlier `cpu_speed=real` samples below were approximate;
+their `cpu_frequency=25000000` line did not establish a 25 MHz timed CPU core.
+
+The new derived 040 profile selects `cpu_cycle_exact=true`,
+`cpu_memory_cycle_exact=true`, `cpu_compatible=true`, `cpu_speed=real`,
+`cpu_frequency=25000000`, no JIT, and an indirect UAE boot ROM
+(`uaeboard=full+indirect`) so `cpu_data_cache=true` remains enabled. The running
+WinUAE 6.0.3 instance reports these settings through IPC, including 25,000,000
+Hz and the enabled cache. Without the indirect boot ROM, WinUAE rejected the
+cache setting. See its [configuration serialization](https://github.com/tonioni/WinUAE/blob/master/cfgfile.cpp),
+[timing core](https://github.com/tonioni/WinUAE/blob/master/newcpu.cpp) and
+[cache-setting checks](https://github.com/tonioni/WinUAE/blob/master/main.cpp).
+This is a nominal hardware-timed emulation profile, not physical-board proof.
+Original profiles and the original Workbench disk remain unchanged.
+
+A bounded 600-service / 500-PAL-tick / 152-flight-step profile initially
+measures 183.05 ms per full core step: HUD 123.93 ms, scene 53.52 ms and records
+4.49 ms. The masked panel image alone costs 56.58 ms and postflight HUD costs
+51.95 ms. These measurements direct optimization toward indexed drawing rather
+than reducing physics, detail or update cadence.
+
+`render/chunky.c` now expands each four-bit coverage/ink group through small
+integer tables and updates four indexed pixels together. Masked-out displayed
+pixels retain their fog shading, independently of their material values.
+Component masks, framebuffer-end clipping, write counts, publication validity
+and revision wrap retain the scalar adapter's behavior. The tables add 336
+bytes of CPU data, no DMA memory and no gameplay allocation.
+
+The same target profile now measures 149.89 ms per complete step, with unchanged
+complete game-RAM and indexed-page hashes and zero heap/plane guard violations.
+Host checks compare 1,572,864 cases with an independent scalar oracle; the
+indexed menus/world and simulation checks also pass. This is progress toward
+the goal; 50/60 full world images per second remains unmet.
+
 ## Sea background and base renderer, 2026-10-15
 
 The 32-bit Amiga horizon test mixed signed heights with unsigned span

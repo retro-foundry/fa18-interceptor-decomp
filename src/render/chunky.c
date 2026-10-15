@@ -76,20 +76,56 @@ int native_chunky_skip_raster(uint32_t destination) {
     unsigned page,component,offset;
     return active && active->semantic_only && resolve(destination,&page,&component,&offset);
 }
+/* Expand a source nibble to four big-endian indexed pixel lanes. These are
+ * arithmetic masks, not art: the original blitter/CPU bit writes still choose
+ * every changed component. Process four pixels without a per-pixel branch. */
+#define SPREAD_FOUR(c) {0,0x00000001u*(c),0x00000100u*(c),0x00000101u*(c), \
+    0x00010000u*(c),0x00010001u*(c),0x00010100u*(c),0x00010101u*(c), \
+    0x01000000u*(c),0x01000001u*(c),0x01000100u*(c),0x01000101u*(c), \
+    0x01010000u*(c),0x01010001u*(c),0x01010100u*(c),0x01010101u*(c)}
+static const uint32_t spread_four[5][16]={SPREAD_FOUR(1u),SPREAD_FOUR(2u),
+    SPREAD_FOUR(4u),SPREAD_FOUR(8u),SPREAD_FOUR(255u)};
+#undef SPREAD_FOUR
+static const uint8_t nibble_pixels[16]={0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4};
+static inline uint32_t load_four(const uint8_t *p) {
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+    return native_storage_load32(p);
+#else
+    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
+#endif
+}
+static inline void store_four(uint8_t *p,uint32_t value) {
+#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+    native_storage_store32(p,value);
+#else
+    p[0]=(uint8_t)(value>>24);p[1]=(uint8_t)(value>>16);
+    p[2]=(uint8_t)(value>>8);p[3]=(uint8_t)value;
+#endif
+}
+static inline int span_four(uint8_t *materials,uint8_t *pixels,const uint32_t *bits,unsigned mask,unsigned value) {
+    const uint32_t material=(load_four(materials)&~bits[mask])|bits[value&mask];
+    const uint32_t before=load_four(pixels),covered=spread_four[4][mask];
+    /* Uncovered pixels can have distance shading different from materials.
+     * Preserve those displayed bytes rather than publishing their materials. */
+    const uint32_t after=(before&~covered)|(material&covered);
+    store_four(materials,material);store_four(pixels,after);
+    return before!=after;
+}
 int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes) {
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
     if(active->semantic_only) return 1;
     int changed=0;
+    const unsigned plane=component==8?3:component==4?2:component==2?1:0;
+    const uint32_t *bits=spread_four[plane];
+    uint8_t *materials=active->materials[page]+offset*8,*pixels=active->pages[page]+offset*8;
     for(unsigned byte=0;byte<bytes && offset+byte<40*200;++byte) {
         const unsigned shift=8*(bytes-1-byte);
         const uint8_t mask=(uint8_t)(coverage>>shift),value=(uint8_t)(ink>>shift);
-        unsigned at=(offset+byte)*8;
-        for(unsigned bit=0;bit<8;++bit,++at) if(mask&(0x80u>>bit)) {
-            const uint8_t colour=(uint8_t)((active->materials[page][at]&~component)|((value&(0x80u>>bit))?component:0));
-            changed|=active->pages[page][at]!=colour;
-            active->materials[page][at]=colour;active->pages[page][at]=colour;++active->writes;
-        }
+        if(mask&0xf0u) changed|=span_four(materials,pixels,bits,mask>>4,value>>4);
+        if(mask&15u) changed|=span_four(materials+4,pixels+4,bits,mask&15u,value&15u);
+        active->writes+=nibble_pixels[mask>>4]+nibble_pixels[mask&15u];
+        materials+=8;pixels+=8;
     }
     if(changed) native_chunky_changed(active,page);
     return 1;
