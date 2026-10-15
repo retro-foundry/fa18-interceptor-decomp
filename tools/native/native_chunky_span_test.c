@@ -138,6 +138,76 @@ static void cached_panels(NativeChunky *o,const char *adf) {
     }
     free(expected);free(before);
 }
+static unsigned cached_bitmaps(NativeChunky *o) {
+    NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
+    assert(before && expected);unsigned cases=0;
+    for(unsigned asset=0;asset<2;++asset) {
+        const gaddr object=rd_u32(asset?0xc1ab38u:0xc1ab08u);
+        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=rd_u32(object+8+4*(3-c));
+        const uint8_t *pixels;unsigned stride,delta,bytes;
+        assert(native_cockpit_indexed_image(sources,&pixels,&stride,&delta,&bytes));
+        /* Independent source-plane oracle for the masked cache, retaining
+         * the original fifth plane in storage while omitting it from blits. */
+        for(unsigned i=0;i<bytes*8;++i) {
+            unsigned colour=0;
+            for(unsigned p=0;p<4;++p)
+                colour|=((rd_u8(rd_u32(object+8+4*p)+i/8)>>(7-(i&7)))&1u)<<p;
+            assert(pixels[i]==colour);
+        }
+    }
+    for(unsigned asset=0;asset<2;++asset) for(unsigned test=0;test<128;++test) {
+        const gaddr object=rd_u32(asset?0xc1ab38u:0xc1ab08u);
+        const unsigned stride=asset?36:40,page=(test>>1)&1u;
+        const unsigned words=test%4==0?1:test%4==1?3:test%4==2?stride/2-1:stride/2;
+        const unsigned skip=words==stride/2?0:test&1u;
+        const unsigned rows=test%3==0?1:test%3==1?3:asset?12:55;
+        const unsigned offset=test%4==0?7999:test%4==1?8000-2*words:
+            test%4==2?8000-(rows-1)*stride-2*words:107;
+        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=rd_u32(object+8+4*(3-c))+skip;
+        const uint8_t *pixels;unsigned actual_stride,delta,bytes;
+        assert(native_cockpit_indexed_image(sources,&pixels,&actual_stride,&delta,&bytes));
+        assert(stride==actual_stride && delta==skip);
+        for(unsigned at=0;at<64000;++at) {
+            o->materials[page][at]=(uint8_t)(at*37u+test);
+            o->pages[page][at]=(uint8_t)(at*19u+test+0x58u);
+        }
+        o->writes=7;o->revision[page]=UINT32_MAX;o->published_page=page;o->published_valid=1;
+        memcpy(before,o,sizeof *o);memcpy(expected,o,sizeof *o);int changed=0;
+        /* Legacy byte-copy oracle: includes high-bit removal, fog/material
+         * differences, row spill, clipped final words and off-page rows. */
+        for(unsigned y=0;y<rows;++y) for(unsigned x=0;x<words*16;++x) {
+            const unsigned at=(offset+y*stride)*8+x;if(at>=64000) continue;
+            const uint8_t colour=pixels[(skip+y*stride)*8+x]&15u;
+            changed|=expected->pages[page][at]!=colour;
+            expected->materials[page][at]=expected->pages[page][at]=colour;
+        }
+        expected->writes+=rows*words*16;
+        if(changed) {++expected->revision[page];expected->published_valid=0;}
+        const gaddr destination=o->components[page][0]+offset;
+        assert(native_chunky_bitmap(sources,destination,words,rows,stride));
+        assert(!memcmp(o,expected,sizeof *o));++cases;
+        /* A repeated draw must keep the publication and revision, even if
+         * material bytes must be repaired while displayed pixels are equal. */
+        memset(o->materials[page],0xff,64000);
+        memcpy(expected->materials[page],o->materials[page],64000);
+        o->published_valid=expected->published_valid=1;
+        assert(native_chunky_bitmap(sources,destination,words,rows,stride));
+        expected->writes+=rows*words*16;
+        for(unsigned y=0;y<rows;++y) for(unsigned x=0;x<words*16;++x) {
+            const unsigned at=(offset+y*stride)*8+x;
+            if(at<64000) expected->materials[page][at]=pixels[(skip+y*stride)*8+x]&15u;
+        }
+        assert(!memcmp(o,expected,sizeof *o));++cases;
+        o->semantic_only=1;memcpy(expected,o,sizeof *o);
+        assert(native_chunky_bitmap(sources,destination,words,rows,stride));
+        assert(!memcmp(o,expected,sizeof *o));o->semantic_only=0;
+        memcpy(before,o,sizeof *o);
+        assert(!native_chunky_bitmap(sources,destination,words,rows,stride+2));
+        ++sources[1];assert(!native_chunky_bitmap(sources,destination,words,rows,stride));
+        assert(!memcmp(o,before,sizeof *o));
+    }
+    free(expected);free(before);return cases;
+}
 static unsigned lines(NativeChunky *o) {
     NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
     assert(before && expected);
@@ -199,11 +269,12 @@ int main(int argc,char **argv) {
     const unsigned line_cases=lines(owner);
     fills();
     cached_panels(owner,argv[1]);
+    const unsigned bitmap_cases=cached_bitmaps(owner);
     assert(!native_chunky_span(0xc00000u,UINT32_MAX,0,4));
     owner->semantic_only=1;owner->writes=0;
     assert(native_chunky_span(owner->components[0][0],UINT32_MAX,UINT32_MAX,4) && !owner->writes);
     native_chunky_detach(owner);native_storage_bind(NULL);
     free(canvas);free(owner);free(game);
-    printf("Indexed spans: %u scalar-oracle cases, 128 panel, %u line and 131072 inclusive-fill comparisons passed\n",cases,line_cases);
+    printf("Indexed spans: %u scalar-oracle cases, 128 panel, %u opaque bitmap, %u line and 131072 inclusive-fill comparisons passed\n",cases,bitmap_cases,line_cases);
     return 0;
 }

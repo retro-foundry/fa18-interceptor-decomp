@@ -38,7 +38,10 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
     unsigned row_bytes=((image.width+15)/16)*2,plane_bytes=row_bytes*image.height;
     const unsigned asset=slot==INSTRUMENT_OBJECT?0:1;
     uint8_t *indexed=asset?indexed_frame:indexed_instruments;
-    memcpy(indexed,image.indices,image.width*image.height);
+    /* These indexed caches replace the four-plane cockpit blits. Retain
+     * the ILBM's fifth plane in source storage below, and mask its cached
+     * four-plane pixels once so opaque redraws can use bulk copies. */
+    for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
     wr_u32(slot,object);wr_u16(object,(uint16_t)row_bytes);
     wr_u16(object+2,(uint16_t)image.height);wr_u8(object+5,(uint8_t)image.planes);

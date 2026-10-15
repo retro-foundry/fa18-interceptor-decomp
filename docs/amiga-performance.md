@@ -1,5 +1,65 @@
 # RTG performance checks
 
+## Bulk cockpit copies and static redraw ownership, 2026-10-15
+
+The full cockpit is not repainted every frame. C30764's panel-frame owner
+checks REDRAW_FIRST before copying the opaque artwork; C082B8 requests three
+passes to cover the original display pages. The observed
+initialize_c082b8_context_latches.asm sets these byte latches to three.
+Those requests and countdowns remain authoritative. The DisplayLayers
+cockpit-art and cockpit-full-redraw cases deliberately request another
+redraw on every iteration to measure its cost. Their earlier 47.27/97.88 ms
+figures must not be interpreted as the normal per-frame cost of static art.
+
+Opaque indexed art now uses the platform bulk copier: AmigaOS CopyMem on
+Amiga and memcpy on the host. A complete unpanned rectangle is one contiguous
+copy for each destination owner; cropped/panned rectangles retain row copies.
+The displayed-pixel copy is omitted when its bytes already match. The separate
+material owner is still updated, including when its bytes differ from the
+already-correct displayed image. Original revision/publication and logical
+write-count behavior is retained.
+
+The four-plane cockpit caches mask the ILBM's fifth colour bit once during
+loading. All five original source planes and original palette data remain
+unchanged. This removes the per-pixel mask from each opaque redraw and allows
+contiguous copying without changing the original four-plane blit's output.
+There is no extra cache, allocation or DMA-pool change. C309B6's small masked
+panel and changing instruments retain their existing drawing ownership.
+
+At the same nominal 68040/25 MHz speed, no JIT and no hardware audio, forcing
+the frame artwork plus panel image to repaint now takes 7.41 ms of computation
+versus 47.27 ms, plus the unchanged 4.18 ms RTG transfer. Ordinary HUD calls
+on the reached pose average 29.09 ms; forcing all cockpit readouts again costs
+54.73 ms versus 97.88 ms. The cached-cockpit transfer case continues at 60 Hz.
+These are isolated layer measurements, not full-game FPS.
+
+Focused tests add 512 opaque bitmap comparisons with the old byte-copy rules,
+including both pages and assets, odd source-byte offsets, full/cropped rows,
+page-end spill/clipping, different material/display bytes, unchanged redraws,
+revision wrap, semantic-only operation and rejected source/stride requests.
+An independent four-plane oracle checks each cached pixel against the loaded
+source planes. A bounded 64-case version also passes on the actual WinUAE
+68040 build, exercising the native long loads and bulk copier. The 4,000-tick
+comparison retains all 524 full-RAM and indexed-page samples in each fog mode.
+
+A private counter build of the actual game confirms only three opaque cockpit
+redraws in its 500-PAL-tick run with 152 flight steps: all three use contiguous
+copies, for 52,800 logical pixels. Full static artwork was already gated;
+the optimization reduces its occasional redraw cost rather than removing a
+per-frame full-cockpit repaint. The source's small masked panel still draws
+through C309B6, and the instruments retain their own redraw/value checks.
+
+The deterministic core profile now measures 75.64 ms per complete step versus
+76.47 ms before the copy change. Its complete game-RAM and both indexed-page
+hashes remain identical, with zero allocation or plane guard violations.
+The normal audio/display loop transfers 20 fresh world images in 9.115611
+seconds of active flight, or 2.19 full world images/s. This bounded actual
+game run has the same final RAM and bitmap hashes as the preceding 2.16 FPS
+deadline-loop run. Its longest frontend step is 128.06 ms versus 170.88 ms.
+The remaining scene and changing-HUD costs still prevent the 50/60 FPS goal.
+All four Amiga builds and arithmetic audits pass. The ignored build directory
+retains the scalar/word/bulk evidence and source/executable/config hashes.
+
 ## Empty display, cockpit layers and interrupt waits, 2026-10-15
 
 The DisplayLayers diagnostic builds with --display-benchmark on all four

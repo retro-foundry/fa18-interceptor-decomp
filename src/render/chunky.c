@@ -299,6 +299,13 @@ void native_chunky_world_target(NativeFrontend *g) {
     memcpy(w->palette,g->palette,sizeof w->palette);w->atmosphere.enabled=g->fog_enabled;
     w->atmosphere.occluded=NULL;if(!w->raster_suppressed) ++o->worlds;
 }
+static int copy_bitmap_pixels(uint8_t *display,uint8_t *material,const uint8_t *source,unsigned count) {
+    int changed=0;
+    for(unsigned x=0;x<count;x+=4) if(load_four(display+x)!=load_four(source+x)) {changed=1;break;}
+    amiga_runtime_copy(material,source,count);
+    if(changed) amiga_runtime_copy(display,source,count);
+    return changed;
+}
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride) {
     unsigned page,component,offset,source_stride,source_offset,source_bytes;
     const uint8_t *pixels;
@@ -307,12 +314,22 @@ int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned
        stride!=(int)source_stride || source_offset+(rows?rows-1:0)*source_stride+words*2>source_bytes) return 0;
     if(active->semantic_only) return 1;
     int changed=0;
-    for(unsigned y=0;y<rows;++y) for(unsigned x=0;x<words*16;++x) {
-        const unsigned dest=(offset+y*stride)*8+x;
+    if(words*2==source_stride) {
+        /* The complete, unpanned cockpit is one contiguous indexed image.
+         * Update its displayed and material owners with one bulk copy each. */
+        unsigned count=rows*words*16;
+        if(count>320*200-offset*8) count=320*200-offset*8;
+        changed=copy_bitmap_pixels(active->pages[page]+offset*8,active->materials[page]+offset*8,
+            pixels+source_offset*8,count);
+    } else for(unsigned y=0;y<rows;++y) {
+        const unsigned dest=(offset+y*stride)*8;
         if(dest>=320*200) continue;
-        const uint8_t colour=pixels[(source_offset+y*source_stride)*8+x]&15u;
-        changed|=active->pages[page][dest]!=colour;
-        active->materials[page][dest]=colour;active->pages[page][dest]=colour;
+        unsigned count=words*16;
+        if(count>320*200-dest) count=320*200-dest;
+        const uint8_t *source=pixels+(source_offset+y*source_stride)*8;
+        uint8_t *material=active->materials[page]+dest,*display=active->pages[page]+dest;
+        /* Panned/cropped rectangles retain their original row stride. */
+        changed|=copy_bitmap_pixels(display,material,source,count);
     }
     if(changed) native_chunky_changed(active,page);
     active->writes+=rows*words*16;return 1;
