@@ -29,18 +29,14 @@ static void put(gaddr a, ClipPoint p) {
 
 /* The coordinate the stage's plane tests, signed so that "inside" is
  * value <= z. */
-static int16_t tested(int stage, ClipPoint p) {
-    switch (stage) {
-    case CLIP_Y_POS: return p.y;
-    case CLIP_Y_NEG: return (int16_t)-p.y;
-    case CLIP_X_POS: return p.x;
-    default: return (int16_t)-p.x;
-    }
-}
-
-static int inside(int stage, ClipPoint p) {
-    return tested(stage, p) <= p.z;
-}
+/* vbcc's bounded inliner otherwise leaves generic plane tests and point
+ * copies in the vertex loop. These local expressions specialize each source
+ * stage without changing the streaming write order or signed-word negation.
+ * Arguments are side-effect-free local values or checked live byte views. */
+#define CLIP_TESTED(stage,p) ((stage)==CLIP_Y_POS?(p).y: \
+    (stage)==CLIP_Y_NEG?(int16_t)-(p).y: \
+    (stage)==CLIP_X_POS?(p).x:(int16_t)-(p).x)
+#define CLIP_INSIDE(stage,p) (CLIP_TESTED((stage),(p))<=(p).z)
 
 /* 68000 DIVS.W: on overflow the dividend's words stand in. */
 static void divs_w(int32_t dividend, int16_t divisor, int16_t *quotient, int16_t *remainder) {
@@ -86,14 +82,13 @@ static ClipAccess clip_access(void) {
     uint8_t *p=native_storage_range(CLIP_FLAGS,CLIP_STATES+64-CLIP_FLAGS);
     return (ClipAccess){p,p+CLIP_STATES-CLIP_FLAGS,p+CLIP_SCRATCH-CLIP_FLAGS};
 }
-static ClipPoint load_point(const uint8_t *p) {
-    return (ClipPoint){(int16_t)native_storage_load16(p),(int16_t)native_storage_load16(p+2),
-        (int16_t)native_storage_load16(p+4)};
-}
-static void store_point(uint8_t *p,ClipPoint value) {
-    native_storage_store16(p,(uint16_t)value.x);native_storage_store16(p+2,(uint16_t)value.y);
-    native_storage_store16(p+4,(uint16_t)value.z);
-}
+#define CLIP_LOAD(p) ((ClipPoint){(int16_t)native_storage_load16(p), \
+    (int16_t)native_storage_load16((p)+2),(int16_t)native_storage_load16((p)+4)})
+#define CLIP_STORE(p,value) do { \
+    native_storage_store16((p),(uint16_t)(value).x); \
+    native_storage_store16((p)+2,(uint16_t)(value).y); \
+    native_storage_store16((p)+4,(uint16_t)(value).z); \
+} while(0)
 /* Compile the four source planes separately. Constant stage numbers remove
  * the generic per-vertex plane switch and recursive-stage dispatch.
  * X_POS passing during Y_NEG closure retains C24974's high return word;
@@ -101,31 +96,31 @@ static void store_point(uint8_t *p,ClipPoint value) {
 #define CLIP_APPEND(view,p,out) do { \
     put((out)->next,(p));(out)->next+=6;++(out)->count; \
 } while(0)
-#define CLIP_STAGE(name,stage,next) \
-static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out); \
-static void pass_##name(ClipAccess *view,ClipPoint p,ClipOutput *out,int through_scratch) { \
-    if(through_scratch) store_point(view->scratch,p); \
+#define CLIP_PASS(stage,next,view,p,out,through_scratch) do { \
+    if(through_scratch) CLIP_STORE(view->scratch,p); \
     if((stage)==CLIP_X_POS && out->model_carry && out->first_stage==CLIP_Y_NEG) \
         *out->model_carry=(uint16_t)(0xc24974u>>16); \
     next(view,p,out); \
     ++view->flags[4+(stage)]; \
-} \
+} while(0)
+#define CLIP_STAGE(name,stage,next) \
+static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out); \
 static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out) { \
     if(!view->flags[stage]) { \
-        store_point(view->states+16*(stage)+6,cur);++view->flags[stage]; \
+        CLIP_STORE(view->states+16*(stage)+6,cur);++view->flags[stage]; \
     } else { \
-        const ClipPoint prev=load_point(view->states+16*(stage)); \
-        if(inside((stage),prev)!=inside((stage),cur)) { \
+        const ClipPoint prev=CLIP_LOAD(view->states+16*(stage)); \
+        if(CLIP_INSIDE((stage),prev)!=CLIP_INSIDE((stage),cur)) { \
             if((stage)==CLIP_X_NEG && out->model_carry && out->first_stage==CLIP_X_POS) \
                 *out->model_carry=(uint16_t)cur.y; \
             const ClipPoint crossing=clip_crossing((stage),prev,cur); \
-            store_point(view->scratch,crossing);store_point(view->states+16*(stage),cur); \
-            pass_##name(view,crossing,out,0);goto test; \
+            CLIP_STORE(view->scratch,crossing);CLIP_STORE(view->states+16*(stage),cur); \
+            CLIP_PASS(stage,next,view,crossing,out,0);goto test; \
         } \
     } \
-    store_point(view->states+16*(stage),cur); \
+    CLIP_STORE(view->states+16*(stage),cur); \
 test: \
-    if(inside((stage),cur)) pass_##name(view,cur,out,(stage)<CLIP_X_NEG); \
+    if(CLIP_INSIDE((stage),cur)) CLIP_PASS(stage,next,view,cur,out,(stage)<CLIP_X_NEG); \
 }
 #ifdef _MSC_VER
 /* These conditions deliberately specialize the source's fixed planes. */
@@ -140,6 +135,7 @@ CLIP_STAGE(clip_y_positive,CLIP_Y_POS,clip_y_negative)
 #pragma warning(pop)
 #endif
 #undef CLIP_STAGE
+#undef CLIP_PASS
 #undef CLIP_APPEND
 
 static void feed(ClipAccess *view,int stage,ClipPoint p,ClipOutput *out) {
@@ -163,9 +159,9 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
     for (stage = CLIP_Y_POS; stage <= CLIP_X_NEG; stage++) {
         ClipPoint last, first, crossing;
         if (!view->flags[4+stage]) continue;
-        last = load_point(view->states+16*stage);
-        first = load_point(view->states+16*stage+6);
-        if (inside(stage, last) == inside(stage, first)) continue;
+        last = CLIP_LOAD(view->states+16*stage);
+        first = CLIP_LOAD(view->states+16*stage+6);
+        if (CLIP_INSIDE(stage, last) == CLIP_INSIDE(stage, first)) continue;
         {
             /* A degenerate closing edge drops the polygon (error 6 + stage). */
             int y_axis = stage < CLIP_X_POS, negative = stage == CLIP_Y_NEG || stage == CLIP_X_NEG;
@@ -178,7 +174,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
         }
         crossing = clip_crossing(stage, first, last);
         if (stage < CLIP_X_NEG) {
-            store_point(view->scratch,crossing);
+            CLIP_STORE(view->scratch,crossing);
             out->first_stage = stage + 1;
             feed(view,stage+1,crossing,out);
         } else {
@@ -252,8 +248,8 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 2) << s);
         cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 4) << s);
         if (view->flags[0]) {
-            ClipPoint prev = load_point(view->states);
-            if (inside(CLIP_Y_POS, prev) != inside(CLIP_Y_POS, cur)) {
+            ClipPoint prev = CLIP_LOAD(view->states);
+            if (CLIP_INSIDE(CLIP_Y_POS, prev) != CLIP_INSIDE(CLIP_Y_POS, cur)) {
                 int16_t delta = (int16_t)(cur.y - prev.y);
                 if ((int16_t)((int16_t)(prev.z - cur.z) + delta) == 0) {
                     wr_u16(ERROR_CODE, 1);

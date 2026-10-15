@@ -49,6 +49,13 @@ static ClipPoint random_point(void) {
     ClipPoint p={(int16_t)((int)(random_word()%8193)-4096),(int16_t)((int)(random_word()%8193)-4096),
         (int16_t)(1+random_word()%8192)};return p;
 }
+/* Equal previous/current points exercise signed-word plane negation at its
+ * limits without manufacturing a degenerate crossing or divide-by-zero. */
+static const ClipPoint boundary_points[8]={
+    {-32768,-32768,-32768},{32767,32767,32767},
+    {-32768,32767,1},{32767,-32768,1},
+    {0,0,-32768},{-32768,0,32767},{0,-32768,32767},{0,0,0}
+};
 static void write_point(NativeStorage *s,gaddr a,ClipPoint p) {
     uint8_t *v=native_storage_span(s,a,6);
     native_storage_store16(v,(uint16_t)p.x);native_storage_store16(v+2,(uint16_t)p.y);
@@ -65,8 +72,10 @@ int main(void) {
 #endif
     for(unsigned test=0;test<cases;++test) {
         const unsigned stage=test&3u,first=(test>>2)&3u;
+        const int boundary=test<512;
+        const ClipPoint p=boundary?boundary_points[test>>6]:random_point();
         for(unsigned k=0;k<4;++k) {
-            const ClipPoint prev=random_point(),initial=random_point();
+            const ClipPoint prev=boundary?p:random_point(),initial=boundary?p:random_point();
             write_point(a,CLIP_STATES+16*k,prev);write_point(b,CLIP_STATES+16*k,prev);
             write_point(a,CLIP_STATES+16*k+6,initial);write_point(b,CLIP_STATES+16*k+6,initial);
             a->source[CLIP_FLAGS-0xc00000u+k]=b->source[CLIP_FLAGS-0xc00000u+k]=(uint8_t)((test>>k)&1u);
@@ -77,7 +86,7 @@ int main(void) {
         if(test&32u) {ca=(uint16_t *)(a->source+CLIP_FLAGS-0xc00000u+4);cb=(uint16_t *)(b->source+CLIP_FLAGS-0xc00000u+4);}
         const gaddr output=test&64u?CLIP_STATES+16*((test>>7)&3u):CLIP_OUTPUT+(test>>9&1u);
         ClipOutput oa={.next=output,.count=(uint16_t)(0xfffeu+test%3u),.model_carry=ca,.first_stage=(int)first},ob=oa;
-        ob.model_carry=cb;const ClipPoint p=random_point();
+        ob.model_carry=cb;
         native_storage_bind(a);reference((int)stage,p,&oa);
         native_storage_bind(b);clip_stage((int)stage,p,&ob);
         assert(oa.next==ob.next && oa.count==ob.count && oa.first_stage==ob.first_stage && carry_a==carry_b);
@@ -85,6 +94,6 @@ int main(void) {
         assert(!memcmp(a->source+CLIP_OUTPUT-0xc00000u-8,b->source+CLIP_OUTPUT-0xc00000u-8,80));
     }
     assert(!memcmp(a,b,sizeof *a));native_storage_bind(NULL);free(b);free(a);
-    printf("Clipping stages: %u scalar-oracle cases, four stage entries/retained closing tags, counter wrap, odd output, live output/carry aliases and full storage match\n",cases);
+    printf("Clipping stages: %u scalar-oracle cases including 512 signed-word boundary cases, four stage entries/retained closing tags, counter wrap, odd output, live output/carry aliases and full storage match\n",cases);
     return 0;
 }

@@ -3,8 +3,41 @@
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The verified packaged build below reaches
-20.48 images/s, so this target remains open. Historical 50/60 FPS targets
+21.25 images/s, so this target remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Source clipping helpers, 2026-10-15
+
+Fixed clipping stages now expand their plane test, checked-view point loads
+and stores, and pass operation locally. With the bounded vbcc inliner these
+were otherwise generic calls, including temporary memory for six-byte struct
+returns. The four stages keep their existing argument convention and original
+streaming writes, closure order, signed-word negation, counters, scratch and
+retained-result aliases. Intersection division and rounding are unchanged.
+
+The final paired cached/no-JIT nominal WinUAE 68040/25 MHz run reduces the
+complete CPU step from **45.801 to 44.048 ms**. The packaged RTG game with
+ordinary Paula audio transfers **150 fresh worlds in 7.058856 seconds:
+21.25 world images/s**, up from 20.48/s. The 30 FPS acceptance target is still
+open. Both deterministic full-RAM/page hashes and the actual final bitmap
+match the preceding build. It retains 500 PAL ticks, 152 flight steps/worlds,
+912 model calls and zero heap or bitplane-access violations.
+
+The independent clipping oracle passes 32,768 host and 2,048 native cases,
+including 512 signed-word boundary cases, four entries, counter wrap, odd
+output and live output/carry aliases. Both host replays retain all 524 full
+RAM/page samples over 4,000 ticks. All four builds and arithmetic audits pass;
+AGA receives build/audit checks only. The captured game is byte-identical to
+the packaged RTG-040 executable. Final identities, logs, build reports and
+comparison are in `build/amiga-hardware-performance/clip-final/`.
+
+A private explicit-register stage variant fails the native oracle and is
+excluded. A complete game `-fastcall` trial passes its clipping/memory guards
+and final hashes but regresses to 20.65 images/s versus the clipping-only
+21.24/s trial. Eight-byte point containers pass the checks but save only
+0.227 ms (21.35/s); their representation change is not included. These sources,
+results and rejection/defer notes remain in `register-clip/`, `fastcall-trial/`
+and `point-values/` under the same evidence directory.
 
 ## Native CPU copies and fills, 2026-10-15
 
