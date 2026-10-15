@@ -13,6 +13,10 @@ static int check(NativeStorage *storage,uint32_t address) {
     if(memcmp(p,"\xfe\xdc\xba\x98",4)) return 0;
     native_data_write16(address+1,0x0123);
     native_data_write8(address+3,0xff);
+    if(native_storage_load16(p)!=0xfe01 || native_storage_load16(p+1)!=0x0123) return 0;
+    native_storage_store16(p+1,0xabcd);
+    if(native_data_read32(address)!=0xfeabcdffu) return 0;
+    native_storage_store16(p+1,0x0123);
     return native_data_read32(address)==0xfe0123ffu &&
         native_data_read16(address+1)==0x0123 && !memcmp(p,"\xfe\x01\x23\xff",4);
 }

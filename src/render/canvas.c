@@ -81,6 +81,19 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
                 height==2 || width!=0,height==2?2:1);
         }
     }
+    /* Every intersection lies inside these vertex bounds. Reject an empty
+     * image before edge division/scan conversion, retaining the collapsed
+     * face policy above and terrain's half-pixel sample centres. */
+    const int32_t first_x=subpixel?128:0;
+    const int32_t last_x=subpixel?((int32_t)w->width-1)*256+128:(int32_t)w->width-1;
+    if(maxx<first_x || minx>last_x) return 0;
+    /* The edge rule is min_y < sample_y <= max_y. */
+    const CanvasValue low=subpixel?(((CanvasValue)miny-128)>>8)+1:(CanvasValue)miny+1;
+    const CanvasValue high=subpixel?((CanvasValue)maxy-128)>>8:maxy;
+    const int height=(int)native_canvas_height(w);
+    const int first_y=low<0?0:low>=height?height:(int)low;
+    const int last_y=high<0?-1:high>=height?height-1:(int)high;
+    if(first_y>last_y) return 0;
     if(!w->raster_suppressed) polygon_colours(colours);
     int solid=!w->atmosphere.active;
     if(!w->raster_suppressed) for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
@@ -92,13 +105,6 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     uint8_t shades[16];
     if(model_shades && !w->raster_suppressed) for(unsigned i=0;i<16;++i)
         shades[i]=native_atmosphere_model_colour(colours[i],w->atmosphere.primitive_fog_q12,0,0,0);
-    /* The edge rule is min_y < sample_y <= max_y. Keep that exact rule,
-     * including pixel-centre Q8 terrain sampling, while avoiding empty rows. */
-    const CanvasValue low=subpixel?(((CanvasValue)miny-128)>>8)+1:(CanvasValue)miny+1;
-    const CanvasValue high=subpixel?((CanvasValue)maxy-128)>>8:maxy;
-    const int height=(int)native_canvas_height(w);
-    const int first_y=low<0?0:low>=height?height:(int)low;
-    const int last_y=high<0?-1:high>=height?height-1:(int)high;
     /* Divide at each edge's first visible row, then carry quotient/remainder.
      * Keep the original directed endpoint and truncation toward zero: simply
      * reversing an edge would move fractional intersections by one pixel. */

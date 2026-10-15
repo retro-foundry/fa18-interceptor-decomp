@@ -92,6 +92,27 @@ int main(void) {
             native_canvas_input(&canvas,canvas.indices);report(test++);
             canvas.atmosphere.occluded=NULL;
         }
+    /* Polygons just outside or touching each image edge, including terrain
+     * sample-centre ties, collapsed faces and suppressed raster returns. */
+    const int positions[]={-2,-1,0,1,318,319,320,321},sizes[]={0,1,6};
+    for(unsigned axis=0;axis<2;++axis) for(unsigned p=0;p<8;++p)
+        for(unsigned shape=0;shape<3;++shape) for(unsigned jitter=0;jitter<4;++jitter)
+            for(unsigned subpixel=0;subpixel<2;++subpixel) for(unsigned suppress=0;suppress<2;++suppress) {
+                setup();canvas.raster_suppressed=(int)suppress;
+                const int edge=positions[p]-(axis && p>=4?120:0),size=sizes[shape];
+                const int half=axis?64:36,delta=jitter<2?(int)jitter:half+(int)jitter-2;
+                const int x=axis?150:edge,y=axis?edge:80;
+                wr_u16(CLIP_INPUT,0);wr_u16(CLIP_INPUT+2,3);
+                for(unsigned k=0;k<3;++k) {
+                    const int px=x+(k==1?size:0),py=y+(k==2?size:0);
+                    wr_s16(CLIP_INPUT+4+6*k,(int16_t)((159-px)*72+(axis?0:delta)));
+                    wr_s16(CLIP_INPUT+6+6*k,(int16_t)((89-py)*128+(axis?delta:0)));
+                    wr_s16(CLIP_INPUT+8+6*k,11520);
+                }
+                coverage=subpixel?native_canvas_terrain_input(&canvas,canvas.indices):
+                    native_canvas_input(&canvas,canvas.indices);
+                report(test++);
+            }
     uint32_t random=0x23874391u;
     for(unsigned line=0;line<512;++line) {
         int32_t endpoints[4];

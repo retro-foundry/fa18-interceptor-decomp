@@ -87,10 +87,13 @@ static int16_t scaled_range(void) {
     }
     return (int16_t)range;
 }
-static int16_t dot(gaddr matrix,const int16_t point[3]) {
+static int16_t dot_view(const uint8_t *matrix,const int16_t point[3]) {
     uint32_t sum=0;
-    for(int k=0;k<3;++k) sum+=(uint32_t)((int32_t)point[k]*rd_s16(matrix+2*k));
+    for(int k=0;k<3;++k) sum+=(uint32_t)((int32_t)point[k]*(int16_t)native_storage_load16(matrix+2*k));
     return (int16_t)((int32_t)sum>>8);
+}
+static int16_t dot(gaddr matrix,const int16_t point[3]) {
+    return dot_view(native_storage_range(matrix,6),point);
 }
 static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
     int16_t point[3]; int down=8-rd_s16(frame-6),shift=rd_s16(frame-8);
@@ -202,14 +205,20 @@ static int record_vertices(gaddr bound,gaddr frame) {
     int visible=rd_s8(bound+9)-1,extra=rd_s8(bound+8)-rd_s8(bound+9);
     if(extra<0) missing("invalid hull counts C1F2D4",bound);
     gaddr input=bound+10,cache=record+0xa4,output=WORKSPACES;
+    /* Both matrices remain live byte views: resolve their owned storage once,
+     * then retain the original per-vertex reads and word-wrap arithmetic. */
+    const uint8_t *bound_matrix=native_storage_range(BOUND_MATRIX,18);
+    const uint8_t *view_matrix=native_storage_range(VIEW_ANGLE_MATRIX,18);
+    uint8_t *cache_words=native_storage_range(cache,58*6);
     unsigned cached=0;int first=1;
     for(;;) {
         int16_t point[3],local[3];
-        for(int k=0;k<3;++k) point[k]=rd_s16(input+2*k);
+        const uint8_t *input_words=native_storage_range(input,6);
+        for(int k=0;k<3;++k) point[k]=(int16_t)native_storage_load16(input_words+2*k);
         input+=6;
-        for(int row=0;row<3;++row) local[row]=dot(BOUND_MATRIX+6*row,point);
+        for(int row=0;row<3;++row) local[row]=dot_view(bound_matrix+6*row,point);
         if(cached<58) {
-            for(int k=0;k<3;++k) wr_s16(cache+6*cached+2*k,local[k]);
+            for(int k=0;k<3;++k) native_storage_store16(cache_words+6*cached+2*k,(uint16_t)local[k]);
             ++cached;
         }
         if(!first) --visible;
@@ -221,7 +230,9 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 view_transform(input-6,(int16_t)shift,output);
             } else {
                 for(int k=0;k<3;++k) point[k]=(int16_t)(shift_word(local[k],shift)+origin[k]);
-                for(int row=0;row<3;++row) wr_s16(output+2*row,dot(VIEW_ANGLE_MATRIX+6*row,point));
+                uint8_t *output_words=native_storage_range(output,6);
+                for(int row=0;row<3;++row)
+                    native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
             if(first && !(rd_u8(frame-0x7f)&1) && rd_s16(0xc459c0)>=0 && rd_u16(0xc459c0)==rd_u16(SCRIPT_RECORD)) {
                 ReadoutState point={.x=(uint32_t)(int32_t)rd_s16(output),.y=(uint32_t)(int32_t)rd_s16(output+2),

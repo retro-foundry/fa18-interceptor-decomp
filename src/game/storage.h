@@ -35,6 +35,14 @@ static inline void native_data_write8(uint32_t a,uint8_t v) {*native_data_scalar
 static inline void native_data_write16(uint32_t a,uint16_t v) {native_storage_store16(native_data_scalar(a,2),v);}
 static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_store32(native_data_scalar(a,4),v);}
 #else
+/* Access a view already checked by native_storage_range/span. Keep byte
+ * storage aliasing and odd word addresses valid on portable hosts too. */
+static inline uint16_t native_storage_load16(const uint8_t *p) {
+    return (uint16_t)((unsigned)p[0]<<8|p[1]);
+}
+static inline void native_storage_store16(uint8_t *p,uint16_t value) {
+    p[0]=(uint8_t)(value>>8);p[1]=(uint8_t)value;
+}
 uint8_t native_data_read8(uint32_t address);
 uint16_t native_data_read16(uint32_t address);
 uint32_t native_data_read32(uint32_t address);

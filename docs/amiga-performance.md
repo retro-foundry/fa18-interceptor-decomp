@@ -87,6 +87,31 @@ hashes remain unchanged with zero allocation/plane guard violations. The
 4,000-tick comparison in both fog modes and focused indexed/simulation checks
 also pass. The 50/60 FPS target remains unmet.
 
+## Scene bounds and live vertex views, 2026-10-15
+
+Canvas polygons now reject an empty image bounding box before edge division
+and row scanning. The test follows the original collapsed-face line/dot rules
+and retains the terrain raster's half-pixel sample centres. Another 768 edge
+cases cover every image boundary, fractional ties, collapsed faces and
+suppressed-raster coverage returns. All 1,453 raster cases retain the preceding
+pixels, materials and coverage results in both host-wide and Amiga-32 modes.
+
+Model hull rotation now resolves the two matrix views and the record's cached
+point storage once per batch. Input/output vertices use checked six-byte views.
+The matrix bytes remain live, and the original reads, cached-point limit,
+camera branch, extra-point consumption, signed word truncation and wrapping
+dot products remain in order. Portable word-view accessors use bytes; Amiga
+uses the existing alias-safe native word loads/stores, including odd addresses.
+The storage check also exercises the checked-view words across mixed widths,
+odd addresses, bank endpoints and owner rebinding.
+
+The same verified 68040/25 profile measures 78.42 ms per full step after empty
+box rejection and 76.47 ms with the vertex views, versus 79.57 ms before both.
+Complete RAM and indexed-page hashes match, with zero allocation/plane guard
+violations. The 4,000-tick replay in both fog modes and focused storage,
+raster, indexed-image and simulation checks pass. This remains well above the
+16.67/20 ms full-image budget.
+
 ## Sea background and base renderer, 2026-10-15
 
 The 32-bit Amiga horizon test mixed signed heights with unsigned span
