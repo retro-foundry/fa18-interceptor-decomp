@@ -1,5 +1,11 @@
 # RTG performance checks
 
+The current acceptance target is **30 fresh world images/s on a nominal
+68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
+RTG is the runtime priority. The verified packaged build below reaches
+19.39 images/s, so this target remains open. Historical 50/60 FPS targets
+in earlier measurements are superseded by this acceptance criterion.
+
 ## Indexed mask rows and direct RTG copies, 2026-10-15
 
 Mark clearing and polygon lane masks now resolve an indexed destination once
@@ -69,6 +75,53 @@ more than the staged work it removed. Evidence and rejected cases remain in
 `build/amiga-hardware-performance/inside-clip/`, `mask-rows/`, `mask2-rows/`,
 `rtg-copy/`, `rtg-bulk-copy/` and `mask-final/`. Runtime qualification remains
 RTG/040; AGA receives shared-source build checks only.
+
+### Further profiling and private trials
+
+Additional paired runs use the same packaged reference, nominal cached
+68040/25 MHz profile, no JIT and ordinary game audio. These candidates are
+retained as experiments; none changes the packaged game.
+
+| Private candidate | Reference step | Candidate step | Actual fresh worlds/s |
+| --- | ---: | ---: | ---: |
+| Conditional placement-event snapshots | 48.420 ms | 48.309 ms | 19.40 |
+| Broad grid source/frame views | 48.421 ms | 50.025 ms | 18.78 |
+| Inlined grid source/frame views | 48.421 ms | 48.507 ms | 19.35 |
+| Register grid transform | 48.426 ms | 48.538 ms | 19.34 |
+| Grouped vertex reads/writes in four renderer units | 48.419 ms | 47.566 ms | 19.72 |
+| Register indexed-line loop | 48.425 ms | 47.934 ms | 19.57 |
+| Consecutive inside vertices through the clipping stages | 48.421 ms | 48.056 ms | 19.53 |
+
+The completed candidates retain all 524 RAM/page checkpoints in each fog
+mode, the deterministic native core hashes, 500 PAL ticks, 152 flight steps
+and the final game bitmap. The register transform additionally passes
+20,000 independent native arithmetic/untouched-field comparisons; the line
+loop passes 128 guarded native comparisons including word-error overflow
+and an initial SIGNFLAG different from the error's sign. Those focused
+checks do not constitute release qualification of either private kernel.
+The individual improvements remain below one millisecond, so they have
+not been promoted under the priority to find larger gains.
+
+A renderer-only inline-size-32 trial also fails to reach its first native
+checkpoint. Its reference completes; its candidate has no qualified timing.
+Increasing only renderer inline depth from three to six produces identical
+CODE in the eight selected units. Explicit memory-effect declarations on
+the existing assembly arithmetic helpers likewise produce identical CODE
+in all 183 objects after forcing the private headers into each wrapper;
+no runtime speedup is attributed to those declarations.
+
+A separate host counter profile reproduces the core hashes and counts
+9,228.8 scalar game-memory accesses per complete world step. Grid projection
+accounts for 1,245, draw streams 1,106 and line rendering 687.3. These are
+access counts, not native timings. The visible canvas and retained original
+clipping still run separately in `clip_and_draw_polygon_retained`; avoiding
+repeated work there needs further qualification of its original scratch,
+return values and pixel coverage.
+
+Identities, paired logs, successful checks and rejected cases remain under
+`build/amiga-hardware-performance/` in `event-views`, `grid-views`,
+`grid2-views`, `grid-kernel`, `vertex-views`, `line-kernel`, `clip-chain`,
+`render-inline`, `math-effects2` and `memory-access-profile`.
 
 ## CPU bitmap views and grouped indexed lines, 2026-10-15
 
