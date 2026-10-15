@@ -5,10 +5,16 @@
 static NativeStorage *active;
 /* The Amiga scalar inline path shares this binding; it owns no extra memory. */
 uint8_t *native_storage_source;
+uint8_t *native_storage_buffers;
+uint32_t native_storage_screen_first,native_storage_screen_end;
 static int indexed;
 void native_storage_bind(NativeStorage *storage) {
     active=storage;native_storage_source=storage?storage->source:NULL;
-    native_chunky_storage_bind(storage);indexed=native_chunky_current()!=NULL;
+    native_chunky_storage_bind(storage);
+    NativeChunky *owner=native_chunky_current();indexed=owner!=NULL;
+    native_storage_buffers=storage?storage->buffers:NULL;
+    native_storage_screen_first=owner?owner->first_component:0;
+    native_storage_screen_end=owner?owner->end_components:0;
 }
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
     uint32_t offset=address;
@@ -36,7 +42,8 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes) {
 static inline uint8_t *scalar(uint32_t address,unsigned bytes) {
     if(active && address>=0xc00000u && address<=0xc80000u-bytes)
         return active->source+(address-0xc00000u);
-    return native_storage_range(address,bytes);
+    uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
+    return buffer?buffer:native_storage_range(address,bytes);
 }
 uint8_t native_data_read8(uint32_t a) { return *scalar(a,1); }
 uint16_t native_data_read16(uint32_t a) {return native_storage_load16(scalar(a,2));}

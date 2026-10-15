@@ -240,6 +240,12 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     add_test(NAME fa18_native_simulation_flight COMMAND fa18_native_simulation_flight_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-flight-$<CONFIG>)
     if(FA18_COMPACT_VIDEO)
+        add_executable(fa18_native_storage_owner_test ../tools/native/native_storage_owner_test.c)
+        target_link_libraries(fa18_native_storage_owner_test PRIVATE fa18_native_runtime)
+        add_test(NAME fa18_native_storage_owners COMMAND fa18_native_storage_owner_test)
+        add_test(NAME fa18_native_storage_guards COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/check_storage_guards.py
+            --executable $<TARGET_FILE:fa18_native_storage_owner_test>)
         add_executable(fa18_native_chunky_span_test ../tools/native/native_chunky_span_test.c)
         target_link_libraries(fa18_native_chunky_span_test PRIVATE fa18_native_runtime)
         add_test(NAME fa18_native_chunky_span COMMAND fa18_native_chunky_span_test ${game_disk})

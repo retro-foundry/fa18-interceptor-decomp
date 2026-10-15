@@ -9,16 +9,29 @@ void native_storage_bind(NativeStorage *storage);
 /* Explicit owner for retained host views; unaffected by later global binds. */
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes);
 uint8_t *native_storage_range(uint32_t address,size_t bytes);
+/* The active indexed owner reserves an envelope in the low buffer bank.
+ * Ordinary CPU workspace outside it needs no component lookup. Overlaps,
+ * including accesses crossing either boundary, retain the checked owner. */
+extern uint8_t *native_storage_buffers;
+extern uint32_t native_storage_screen_first,native_storage_screen_end;
+static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes) {
+    if(native_storage_buffers && bytes && bytes<=0x80000u && address<=0x80000u-bytes &&
+       (address>=native_storage_screen_end ||
+        (address<native_storage_screen_first && bytes<=native_storage_screen_first-address)))
+        return native_storage_buffers+address;
+    return NULL;
+}
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
 /* Native 68k is already big endian. Resolve known source addresses in the
  * caller and use the CPU's word/long accesses, including unaligned 020+ data.
  * Inline assembly avoids C alignment/type-alias assumptions about byte storage.
- * Low buffers and invalid addresses still use the checked component owner. */
+ * Indexed components and invalid addresses still use the checked owner. */
 extern uint8_t *native_storage_source;
 static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
     if(native_storage_source && address>=0xc00000u && address<=0xc80000u-bytes)
         return native_storage_source+(address-0xc00000u);
-    return native_storage_range(address,bytes);
+    uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
+    return buffer?buffer:native_storage_range(address,bytes);
 }
 __regsused("d0") static uint16_t native_storage_load16(__reg("a0") const uint8_t *p) =
     "\tmove.w\t(a0),d0";

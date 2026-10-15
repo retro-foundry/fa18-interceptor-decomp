@@ -1,5 +1,48 @@
 # RTG performance checks
 
+## CPU workspace scalar access, 2026-10-15
+
+The scalar storage adapter now resolves ordinary low-buffer CPU workspace
+directly, as it already did for source-bank values. At each storage bind it
+retains the low-buffer pointer and the active indexed owner's first/end
+component offsets. A scalar is direct only if its complete byte range fits
+the bank and lies outside that component envelope. Intersections, including
+reads/writes that cross either boundary, retain the existing checked owner.
+Gaps between indexed components are conservatively checked too. Unbinding
+clears the cached pointer and offsets, and owner changes refresh them.
+
+This adds 12 bytes of CPU-only binding metadata on Amiga. It adds no heap or
+DMA allocation, changes no game storage layout, and preserves explicit-owner
+retained views. Source-bank scalar behavior is unchanged. Portable scalar
+access uses the same window decision so the host checks exercise it too.
+
+In the same nominal 68040/25 MHz, cached/no-JIT profile, the deterministic
+complete core step falls from 71.18 to 67.89 ms. The complete RAM and indexed
+page hashes remain unchanged, with zero allocation/plane violations. Scene
+work averages 43.50 ms and HUD work 19.07 ms; both remain well above the
+overall 16.67/20 ms image budget when combined.
+
+The actual audio/display loop completes 500 PAL ticks, 600 service calls and
+152 flight steps, transferring 20 fresh worlds in 8.485877 seconds of active
+flight, or 2.35 full world images/s. Its final bitmap matches the preceding
+run. Its wall-clock music phase and final RAM hash differ; fixed-step RAM
+parity is established by the deterministic and replay comparisons instead.
+This is a bounded improvement, not proof of sustained 50/60 FPS.
+
+The existing 4,096 mixed-width/odd-address/bank-end/rebinding checks pass on
+host and native 040. A new indexed-owner check covers 14,112 CPU/component
+boundary and owner-rebinding cases, including holes, invalid scalar ranges
+and unbinding. Twelve isolated host processes confirm that actual byte/word/
+long reads and writes, including boundary crossings, still abort at the real
+bitplane owner. The native 040 test also catches all twelve expected owner
+aborts through a private test-only longjmp harness. The game retains its
+original error handling. The native logs include all twelve owner errors.
+
+The 4,000-tick comparison retains all 524 complete RAM and indexed-page samples
+in each fog mode. All four Amiga builds and object arithmetic audits pass.
+The ignored hardware-performance directory retains the native checks, core
+and actual-loop logs, private test harness, and source/executable/config hashes.
+
 ## Packed masked-colour spans, 2026-10-15
 
 A deeper profile separates edge setup from scanline processing. In the
