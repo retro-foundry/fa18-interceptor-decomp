@@ -1,5 +1,75 @@
 # RTG performance checks
 
+## Indexed mask rows and direct RTG copies, 2026-10-15
+
+Mark clearing and polygon lane masks now resolve an indexed destination once
+for the complete rectangle. Their sources are complete, checked CPU views.
+Overlapping component layouts and page spills retain the original scalar
+owner. Word order, signed row strides, live CPU sources, component-write
+counts and per-word revision increments are preserved. The batch accumulates
+the exact number of changed words before publishing it; it adds no scratch,
+allocation or division.
+
+Linear RTG displays use `LockBitMapTagList` to obtain their current LUT8
+address, dimensions and stride. The address is used only inside that lock.
+Matching 320-byte strides use one contiguous 64,000-byte copy; padded bitmaps
+copy each visible row. The 020+ copy uses 32-byte register blocks with saved
+nonvolatile registers, exact alignment handling and tails. It makes no OS
+calls while locked. Banked bitmaps retain `WritePixelArray`. Palette handling,
+the ready-world loop, audio service and simulation cadence are unchanged.
+No DMA object moves or grows.
+
+Paired cached/no-JIT nominal WinUAE 68040/25 MHz measurements:
+
+| Change | Measurement |
+| --- | ---: |
+| Previous complete step | 49.249 ms |
+| Mask-row candidate, including overlap guard | 48.428 ms |
+| Final packaged complete step | 48.430 ms |
+| Driver transfers, 120 full frames | 4.162 ms/frame |
+| Locked standard `memcpy`, 120 full frames | 3.967 ms/frame |
+| Locked register copy, 120 full frames | 1.269 ms/frame |
+| Final packaged register copy, 120 full frames | 1.270 ms/frame |
+
+Actual RTG flight with ordinary Paula audio reaches 19.39 fresh world
+images/s, versus 18.06/s in the preceding build. Mask rows alone reach
+18.34/s; the transfer change supplies the larger gain. Each game run retains
+500 PAL ticks, 152 flight steps and 150 world-image transfers during active
+flight. The final bitmap remains
+`cec7f21ada500274bdfa88ce7e37d6162dcd4058fd9e748a7686b204e60f5e7d`.
+Wall-clock audio phase changes the live RAM hash. Sustained 50/60 FPS remains
+unmet.
+
+The CPU copy oracle passes 1,344 native comparisons against independent
+`memcpy`, with guards, all source/destination alignments, zero lengths,
+32-byte boundaries and 64,000-byte frame-sized tails. A separate display test
+reads all 192,000 pens across three complete patterns through
+`graphics.library/ReadPixel`, including odd CPU source addresses and every
+8-bit pen value. Both the old and new video backends pass that readback.
+These checks exercise the actual RTG bitmap, separately from the game's
+indexed-page hash.
+
+The expanded mask oracle passes 12,800 host cases, including partially
+overlapping components with independent CPU masks and patterns. The first
+unguarded private prototype fails the new partial-overlap fixture at mode 4,
+case 2, operation 2; the production guard retains scalar ownership there.
+All 524 full-RAM/page samples over 4,000 ticks still match in each fog mode.
+Focused CMake checks and all four hardware builds/arithmetic audits pass.
+The production 040 also passes 400 complete-storage/owner cases, the copy
+guards and the full displayed-pixel readback. It transfers 150 fresh worlds
+in 7.735845 seconds of active flight, with zero heap/bitplane-access
+violations and unchanged protected source-HDF hash. Its raster/video object
+code matches the measured candidates; the mask helper's new public prototype
+changes its position in vbcc output, so this production layout has its own
+native core/game qualification.
+
+An all-inside polygon pre-scan was rejected: it preserved the replay samples
+but increased the complete step from 49.250 to 49.487 ms. Its extra scan cost
+more than the staged work it removed. Evidence and rejected cases remain in
+`build/amiga-hardware-performance/inside-clip/`, `mask-rows/`, `mask2-rows/`,
+`rtg-copy/`, `rtg-bulk-copy/` and `mask-final/`. Runtime qualification remains
+RTG/040; AGA receives shared-source build checks only.
+
 ## CPU bitmap views and grouped indexed lines, 2026-10-15
 
 Mask lines, inclusive fill and clear now resolve an ordinary CPU bitmap once

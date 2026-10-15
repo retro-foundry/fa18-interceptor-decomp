@@ -141,6 +141,8 @@ void native_raster_mark_clear(gaddr image,gaddr dest,uint16_t size,int16_t dest_
     if(native_chunky_skip_raster(dest)) return;
     unsigned words=width(size);int dest_stride=2*(int)words+(int16_t)((uint16_t)dest_modulo&0xfffeu);
     uint8_t *image_cpu=cpu_words(image,2*(int)words,2,words,height(size));
+    if(image_cpu && native_chunky_mask_rows(dest,image_cpu,NULL,words,height(size),dest_stride,
+        2*(int)words,0,2,0)) return;
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<words;++x) {
             gaddr at=dest+y*dest_stride+2*x;
@@ -205,6 +207,8 @@ void native_raster_lane(gaddr mask,gaddr pattern,gaddr dest,uint16_t size,int16_
     int stride=(int)(2*width(size))+(int16_t)((uint16_t)modulo&0xfffeu);
     uint8_t *mask_cpu=cpu_words(mask,-40,-2,width(size),height(size));
     uint8_t *pattern_cpu=cpu_words(pattern,-stride,-2,width(size),height(size));
+    if(mask_cpu && pattern_cpu && native_chunky_mask_rows(dest,mask_cpu,pattern_cpu,
+        width(size),height(size),-40,-40,-stride,-2,set)) return;
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;

@@ -98,7 +98,7 @@ int main(void) {
     const unsigned tests=512;
 #endif
     unsigned cases=0;
-    for(unsigned mode=0;mode<4;++mode) {
+    for(unsigned mode=0;mode<5;++mode) {
         for(unsigned i=0;i<2;++i) {
             for(unsigned at=0;at<0x80000;++at) {
                 g[i]->storage.buffers[at]=(uint8_t)(at*37u+(at>>8)*19u+mode);
@@ -106,7 +106,7 @@ int main(void) {
             }
             native_storage_bind(&g[i]->storage);
             for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
-                wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x34000u+0xc000u*page+8000u*(mode==3?c/2:c));
+                wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x34000u+0xc000u*page+(mode==4?4000u*c:8000u*(mode==3?c/2:c)));
             if(mode) {
                 native_chunky_attach(g[i],o[i],canvas[i],g[i]);
                 o[i]->semantic_only=mode==2;
@@ -121,7 +121,7 @@ int main(void) {
             /* CPU bank, source bank, indexed components, envelope gap,
              * rectangle crossing a component boundary and odd addresses. */
             const gaddr bases[]={0x2e000u,0xc28000u,0x35001u,0x3f000u,0x34002u,0x47d02u,0x7c000u,0x2001u};
-            const gaddr base=bases[test&7u];
+            const gaddr base=mode==4 && (test&7u)==2?0x36001u:bases[test&7u];
             LineSetup line={0};
             line.x=(int16_t)(test&1u?-(int)(test*31u&32767u):(int)(test*47u&32767u));
             line.row=(int16_t)(test*97u);line.x_major=(test>>1)&1u;
@@ -146,8 +146,8 @@ int main(void) {
             const uint16_t lane_size=test%8==7?(uint16_t)(64|(words&63u)):size;
             for(unsigned kind=0;kind<4;++kind) {
                 const uint16_t selected=kind>=2?lane_size:size;
-                const gaddr a=kind==3?base-0x1000u:base+0x2000u;
-                const gaddr b=base; /* Live pattern/destination alias. */
+                const gaddr a=mode==4?0x2a001u:kind==3?base-0x1000u:base+0x2000u;
+                const gaddr b=mode==4?0x2c001u:base; /* Live alias or independent CPU source. */
                 for(unsigned i=0;i<2;++i) {
                     native_storage_bind(&g[i]->storage);
                     if(!i) reference(kind,a,b,base,selected,modulo,test&1u);

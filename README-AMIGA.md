@@ -4,6 +4,9 @@ This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
 exact 320x200, 256-colour RTG screen and keeps the original artwork at its
 native size. World, cockpit, menus and HUD render directly into indexed RTG
 pages. Paula audio uses `audio.device`; it does not require AHI or an FPU.
+On linear RTG bitmaps, presentation locks the bitmap briefly and copies the
+indexed frame directly, using one contiguous copy when the row stride is 320.
+Banked bitmaps retain the driver's pixel-array path.
 
 The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
 into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`

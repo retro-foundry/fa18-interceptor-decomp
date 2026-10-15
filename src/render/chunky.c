@@ -118,6 +118,41 @@ static inline int span_four(uint8_t *materials,uint8_t *pixels,const uint32_t *b
     store_four(materials,material);store_four(pixels,after);
     return before!=after;
 }
+/* Sources are complete checked CPU views, disjoint from indexed pages.
+ * Keep each word's change count while resolving the destination only once. */
+int native_chunky_mask_rows(uint32_t dest,const uint8_t *mask,const uint8_t *pattern,
+    unsigned words,unsigned rows,int dest_row,int mask_row,int pattern_row,int word_step,int set) {
+    unsigned page,component,offset;
+    if(!resolve(dest,&page,&component,&offset) || !active->disjoint_components) return 0;
+    if(active->semantic_only) return 1;
+    if(dest_row < -65536 || dest_row > 65536 || !words || words>64 || !rows || rows>1024 || (word_step!=2 && word_step!=-2)) return 0;
+    const int row=(int)(rows-1)*dest_row,word=(int)(words-1)*word_step;
+    const int low=(row<0?row:0)+(word<0?word:0),high=(row>0?row:0)+(word>0?word:0)+2;
+    if((int)offset+low<0 || (int)offset+high>8000) return 0;
+    const unsigned plane=component==8?3:component==4?2:component==2?1:0;
+    const uint32_t *bits=spread_four[plane];
+    NativeChunky *o=active;unsigned changed=0,writes=0;
+    for(unsigned y=0;y<rows;++y) {
+        const int to=(int)offset+(int)y*dest_row;
+        uint8_t *m=o->materials[page]+8*to,*p=o->pages[page]+8*to;
+        const uint8_t *a=mask+(int)y*mask_row,*b=pattern?pattern+(int)y*pattern_row:NULL;
+        for(unsigned x=0;x<words;++x) {
+            const int at=(int)x*word_step;
+            unsigned value=native_storage_load16(a+at);
+            if(b) value&=native_storage_load16(b+at);
+            unsigned word_changed=0;
+            for(unsigned g=0;g<4;++g) {
+                const unsigned n=(value>>(12-4*g))&15u;
+                if(n) {
+                    word_changed|=span_four(m+8*at+4*g,p+8*at+4*g,bits,n,set?n:0);
+                    writes+=nibble_pixels[n];
+                }
+            }
+            changed+=word_changed;
+        }
+    }
+    o->writes+=writes;changed_by(o,page,changed);return 1;
+}
 int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes) {
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;

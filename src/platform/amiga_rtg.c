@@ -9,6 +9,7 @@
 #include <proto/intuition.h>
 #include <proto/cybergraphics.h>
 #include <string.h>
+#include "platform/amiga_rtg_copy.h"
 #include <stdio.h>
 
 struct GfxBase *GfxBase;
@@ -57,6 +58,25 @@ int native_amiga_video_present(NativeAmigaVideo *v,const uint8_t *indices,const 
         LoadRGB32(&v->screen->ViewPort,(ULONG *)v->packet);++v->palette_loads;
     }
     if(!indices) return 1;
+    /* A linear LUT8 display exposes CPU memory only while locked. Keep
+     * the driver path for banked bitmaps. No OS calls occur inside the copy. */
+    if(GetCyberMapAttr(v->screen->RastPort.BitMap,CYBRMATTR_ISLINEARMEM)) {
+        ULONG pitch=0,format=~0u,bytes_per_pixel=0,width=0,height=0;uint8_t *base=NULL;
+        struct TagItem tags[]={{LBMI_BASEADDRESS,(ULONG)&base},{LBMI_BYTESPERROW,(ULONG)&pitch},
+            {LBMI_PIXFMT,(ULONG)&format},{LBMI_BYTESPERPIX,(ULONG)&bytes_per_pixel},
+            {LBMI_WIDTH,(ULONG)&width},{LBMI_HEIGHT,(ULONG)&height},{TAG_DONE,0}};
+        APTR lock=LockBitMapTagList(v->screen->RastPort.BitMap,tags);
+        if(!lock) return 0;
+        const int valid=base && format==PIXFMT_LUT8 && bytes_per_pixel==1 &&
+            width>=v->width && height>=v->height && pitch>=v->width;
+        if(valid) {
+            if(pitch==v->width) native_rtg_copy_bytes(base,indices,v->width*v->height);
+            else for(unsigned row=0;row<v->height;++row)
+                native_rtg_copy_bytes(base+row*pitch,indices+row*v->width,v->width);
+        }
+        UnLockBitMap(lock);
+        if(valid) ++v->transfers;return valid;
+    }
     /* Original or fogged 320x200 rows, always transferred at 1:1. */
     const int ok=WritePixelArray((APTR)indices,0,0,(UWORD)v->width,v->window->RPort,0,0,
         (UWORD)v->width,(UWORD)v->height,RECTFMT_LUT8)==v->width*v->height;

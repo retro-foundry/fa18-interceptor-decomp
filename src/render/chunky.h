@@ -32,6 +32,11 @@ NativeChunky *native_chunky_current(void);
 void native_chunky_copy(NativeChunky *destination,const NativeChunky *source);
 int native_chunky_screen_range(uint32_t address,size_t bytes);
 int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes);
+/* Ordered masked words from complete checked CPU views. A NULL pattern
+ * means all mask bits; source row steps and +/-2 word steps stay inside
+ * those live views. Declines overlapping component layouts/page spills. */
+int native_chunky_mask_rows(uint32_t destination,const uint8_t *mask,const uint8_t *pattern,
+    unsigned words,unsigned rows,int destination_row,int mask_row,int pattern_row,int word_step,int set);
 int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits);
 void native_chunky_clear(void);
 void native_chunky_publish(struct NativeFrontend *game);
