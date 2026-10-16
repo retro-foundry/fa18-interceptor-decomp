@@ -4,6 +4,7 @@
 #include "platform/amiga.h"
 #include "platform/counter.h"
 #include "platform/amiga_os.h"
+#include "platform/amiga_memory.h"
 #include "platform/fixed_step.h"
 #include "platform/frame_pacer.h"
 #include "platform/runtime_memory.h"
@@ -114,7 +115,7 @@ static void audio_service(void *context) {
     app.audio_due=app.audio_step.pending?now:
         now+(app.clock.frequency-app.audio_step.remainder+49)/50;
 }
-int main(int argc,char **argv) {
+static int game_main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
     unsigned render_hz=0,frames=0;
     int demo=0,headless=0,sound=1,result=20;
@@ -185,6 +186,18 @@ int main(int argc,char **argv) {
             render_hz,app.video.service_hz,(unsigned long)sizeof *app.canvas);
     }
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
+    {
+        int stack_probe;void *heap=malloc(16);
+        const unsigned code=TypeOfMem((APTR)game_main),globals=TypeOfMem(&app),stack=TypeOfMem(&stack_probe);
+        const unsigned assets=TypeOfMem(app.game->disk.image),heap_type=TypeOfMem(heap);
+        const unsigned pages=app.chunky?TypeOfMem(app.chunky):MEMF_FAST;
+        log_message("CPU memory: code %lx, globals %lx, stack %lx, assets %lx, heap %lx, indexed pages %lx; Fast RAM required\n",
+            (unsigned long)code,(unsigned long)globals,(unsigned long)stack,(unsigned long)assets,(unsigned long)heap_type,(unsigned long)pages);
+        free(heap);
+        if(!(code&globals&stack&assets&heap_type&pages&MEMF_FAST)) {
+            log_message("CPU memory is not entirely in Fast RAM\n");return 20;
+        }
+    }
     FA18FixedStep step={0};FA18FramePacer images={0};NativeCounter started=0;
     unsigned presented=0,fog_images=0;int picture_fog=0;
     unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
@@ -339,3 +352,5 @@ done:
     if(data && !write_data(data,app.game)) {log_message("Cannot write diagnostic state: %s\n",data);result=20;}
     return result;
 }
+
+int main(int argc,char **argv) {return native_amiga_fast_main(game_main,argc,argv);}

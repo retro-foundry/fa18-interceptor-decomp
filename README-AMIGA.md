@@ -33,6 +33,12 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
   live builds were checked with 8 MiB Fast RAM; 16 MiB gives more headroom.
+
+Executable code, constants, globals, the game stack, render pages and startup
+asset allocations require Fast RAM. They do not spill into Chip RAM when Fast
+RAM is exhausted. Launching from a Chip RAM Shell stack switches game work to
+a 256 KiB Fast RAM stack and restores the Shell stack on return. Paula's sample
+DMA pool still requires Chip RAM; the RTG driver owns its display memory.
 - A legally obtained, supported F/A-18 Interceptor game ADF.
 
 For AGA, use an A1200/A4000 with a 68040 or 68060, 2 MiB Chip RAM and

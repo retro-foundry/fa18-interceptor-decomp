@@ -12,6 +12,7 @@
 #endif
 /* Forced include on the native runner/runtime only. Startup loaders may use
  * the heap; project malloc/calloc/realloc/free are rejected in gameplay.
+ * Amiga startup allocations require Fast RAM, with no Chip RAM spill.
  * SDL uses its own fixed arena. CRT/OS internals are not intercepted. */
 void *amiga_runtime_malloc(size_t size);
 void *amiga_runtime_calloc(size_t count,size_t size);

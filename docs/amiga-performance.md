@@ -7,6 +7,41 @@ in the short flight, but only 19.99/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
 
+## Fast RAM ownership, 2026-10-16
+
+The controlled nominal 68040/25 MHz profile was already placing the sampled
+code, globals, stack, game state, indexed pages, canvas, ADF image, decoded
+splash and heap in Fast RAM (`TypeOfMem=0x505`). Paula's DMA pool was in Chip
+RAM (`0x703`). Unrestricted allocation was therefore not the cause of the
+remaining long-flight frame time on this profile.
+
+Placement is now mandatory. A derived vbcc linker configuration marks all
+executable code/data/BSS segments, including generated constructor/destructor
+tables, as Fast-only. The build audits every output segment and records its
+extent. Application startup heap wrappers allocate Fast memory explicitly,
+check allocation/product overflow and preserve the old allocation when
+`realloc` fails. Game and display-benchmark entries switch from a supplied
+Chip RAM stack to a 256 KiB Fast stack, restoring the original task bounds on
+return. CRT/OS internal allocations remain owned by their libraries; Paula
+and AGA DMA retain their explicitly allocated Chip pools.
+
+Native checks pass Fast allocation, zero fill, grow/shrink/failure preservation,
+gameplay heap rejection, argument/result forwarding and nested Chip-to-Fast
+stack restoration, followed by 1,664 copy and 1,456 fill oracles. Three focused
+host tests cover executable flags, malformed headers and preservation of the
+installed compiler configuration. Paired 1,200-step native runs retain the
+complete RAM/page hashes and **46.802 ms** mean drawing cost. Actual ordinary
+Paula flights retain their final images and reach **32.22** and **19.99** fresh
+world images/s in the short and long scenarios respectively. Fast placement
+hardening does not establish the 30 FPS long-flight target.
+
+Artifacts are in `build/amiga-hardware-performance/fast-ram/`; the preliminary
+layer run's frozen cockpit/HUD failure also reproduces in the previously
+published GCC build; it is retained separately from the complete flight
+results. Direct rendering into RTG display buffers is a separate display
+ownership change: CPU simulation/assets stay in Fast RAM, but those output
+pages would be driver-owned RTG memory.
+
 ## GCC RTG-040 core, 2026-10-15
 
 The optional `--gcc-root` build uses m68k-amiga-elf GCC 15.2.0 for 172 game

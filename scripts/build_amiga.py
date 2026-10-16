@@ -12,6 +12,7 @@ import shutil
 import subprocess
 import sys
 from amiga_math_audit import audit as audit_math
+from amiga_fast_ram import linker_config, audit as audit_fast_ram
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -282,7 +283,8 @@ def main(backend="rtg"):
             assembly_objects.append(str(assembled.relative_to(ROOT)))
     math_audit = audit_math([results[source][0] for source in sources] +
                             [ROOT / path for path in assembly_objects])
-    link = [str(vc), '+aos68k', '-cpu=' + cpu,
+    fast_config = linker_config(vbcc, obj / 'fast-link.config')
+    link = [str(vc), fast_config, '-cpu=' + cpu,
             *(str(results[source][0].relative_to(ROOT)) for source in sources),
             *assembly_objects, '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
     linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
@@ -325,7 +327,7 @@ def main(backend="rtg"):
         (obj / 'division-compile.log').write_text(diagnostics)
         division_audit = audit_math([division_object])
         division_check = output / f'FA18-{label}-DivisionCheck-{AMIGA_RTG_VERSION}'
-        checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu,
+        checked = subprocess.run([str(vc), fast_config, '-cpu=' + cpu,
                                   str(division_object), str(results[integer_assets][0]),
                                   '-lamiga', '-o=' + str(division_check)],
                                  cwd=ROOT, env=env, capture_output=True, text=True)
@@ -338,7 +340,7 @@ def main(backend="rtg"):
         allocation_runtime = results[ROOT / 'src/platform/runtime_memory.c'][0]
         memory_audit = audit_math([memory_object, memory_runtime, allocation_runtime])
         memory_check = output / f'FA18-{label}-MemoryCheck-{AMIGA_RTG_VERSION}'
-        checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu,
+        checked = subprocess.run([str(vc), fast_config, '-cpu=' + cpu,
                                   str(memory_object), str(memory_runtime), str(allocation_runtime),
                                   '-lamiga', '-o=' + str(memory_check)],
                                  cwd=ROOT, env=env, capture_output=True, text=True)
@@ -350,7 +352,7 @@ def main(backend="rtg"):
             (obj / 'storage-compile.log').write_text(diagnostics)
             storage_audit = audit_math([storage_object])
             storage_check = output / f'FA18-{label}-StorageCheck-{AMIGA_RTG_VERSION}'
-            checked = subprocess.run([str(vc), '+aos68k', '-cpu=' + cpu, str(storage_object),
+            checked = subprocess.run([str(vc), fast_config, '-cpu=' + cpu, str(storage_object),
                                       *(str(results[source][0]) for source in sources
                                         if source != ROOT / 'src/platform/amiga_main.c'),
                                       '-lamiga', '-o=' + str(storage_check)],
@@ -358,6 +360,9 @@ def main(backend="rtg"):
             (obj / 'storage-link.log').write_text(checked.stdout + checked.stderr)
             if checked.returncode or not storage_check.is_file():
                 raise SystemExit('Cannot link GCC storage check:\n' + checked.stdout + checked.stderr)
+    memory_layout = {path.name: audit_fast_ram(path) for path in
+                     (executable, benchmark, display_benchmark, division_check, memory_check, storage_check)
+                     if path is not None}
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
     launchers = (('StartFA18', ''), ('StartDemo', ' --demo')) if label == 'RTG' else (
@@ -371,6 +376,7 @@ def main(backend="rtg"):
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
+              'fast_ram': memory_layout,
               'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
                              'reciprocal_table_bytes': 262144,
                              'reciprocal_table_memory': 'constant CPU data; no Chip allocation',

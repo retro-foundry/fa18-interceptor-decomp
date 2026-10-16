@@ -3,6 +3,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
+/* Run game work on a Fast RAM stack even when the launching Shell supplied
+ * a large Chip RAM stack. Restores the original task stack before returning. */
+int native_amiga_fast_main(int (*entry)(int,char **),int argc,char **argv);
+
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
 /* Ordinary CPU memory, aligned to four bytes, blocks>0. Preserve every
  * nonvolatile register used for the eight identical longword lanes. */

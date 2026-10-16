@@ -2,6 +2,7 @@
  * Transfer rates are not fresh world FPS. Run with hardware timing, no JIT.
  * Uses the production display backend and timer.device request lifecycle. */
 #include "platform/amiga.h"
+#include "platform/amiga_memory.h"
 #include "platform/amiga_os.h"
 /* Keep graphics.library's Text prototype distinct from cockpit/text.h. */
 #define Text AmigaGraphicsText
@@ -131,7 +132,7 @@ static int timer_checks(void) {
     printf("timer_checks=%s completed=64 cancelled=65 zero_wait=1 break_signal=1\n",ok?"pass":"FAIL");
     fflush(stdout);return ok;
 }
-int main(int argc,char **argv) {
+static int benchmark_main(int argc,char **argv) {
     if(argc!=4) {puts("DisplayLayers ADF SAVE-DIRECTORY FRAMES (60..600)");return 20;}
     char *end;const unsigned frames=(unsigned)strtoul(argv[3],&end,10);
     if(!*argv[3] || *end || frames<60 || frames>600) return 20;
@@ -182,3 +183,5 @@ done:
     native_storage_bind(NULL);native_amiga_video_close(&video);native_amiga_clock_close(&clock_state);
     if(canvas) FreeVec(canvas);if(output) FreeVec(output);if(game) FreeVec(game);return result;
 }
+
+int main(int argc,char **argv) {return native_amiga_fast_main(benchmark_main,argc,argv);}

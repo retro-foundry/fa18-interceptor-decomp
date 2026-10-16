@@ -7,6 +7,7 @@
 #include "assets/sha256.h"
 #include "math/integer.h"
 #include "platform/runtime_memory.h"
+#include "platform/amiga_memory.h"
 #include <exec/memory.h>
 #include <proto/exec.h>
 #include <stdio.h>
@@ -18,7 +19,7 @@ static NativeTimeSample clock_read(void *context) {(void)context;return simulati
 static uint32_t microseconds(uint32_t ticks,uint32_t frequency) {
     uint32_t remainder;return native_muldiv32(ticks,1000000u,frequency,&remainder);
 }
-int main(int argc,char **argv) {
+static int benchmark_main(int argc,char **argv) {
     if(argc!=4) {puts("RTG-Bench ADF SAVE-DIRECTORY DRAW-INTERVAL (1 or 8)");return 20;}
     char *end;unsigned interval=(unsigned)strtoul(argv[3],&end,10);
     if(!*argv[3] || *end || (interval!=1 && interval!=8)) return 20;
@@ -69,3 +70,5 @@ done:
     native_storage_bind(NULL);native_amiga_clock_close(&clock);
     if(w) FreeVec(w);if(o) FreeVec(o);if(g) FreeVec(g);return result;
 }
+
+int main(int argc,char **argv) {return native_amiga_fast_main(benchmark_main,argc,argv);}
