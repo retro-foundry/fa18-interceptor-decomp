@@ -7,6 +7,75 @@ in the short flight, but only 25.94/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
 
+## Excluded paired-projection caches, 2026-10-16
+
+Two private caches retain the exact paired projection quotients, keyed by
+complete signed-word coordinates, positive depth and integer/fractional scale.
+Camera offsets and canvas ownership remain outside the cache. Both are
+excluded under the substantial-gain priority; production rendering is unchanged.
+
+| Cache | Paired baseline / candidate drawn step | Game size increase |
+| --- | --- | --- |
+| 128 entries, 2 KiB Fast RAM | 36.039 / 36.171 ms | 1,944 bytes |
+| 256 entries, 4 KiB Fast RAM | 36.039 / 36.020 ms | 1,968 bytes |
+
+The larger cache saves only 0.019 ms; the smaller one regresses. Both pass
+65,536 host and 4,096 native arithmetic cases, with six calls per case covering
+cache hits, collisions, scale changes and exact full quotients. A deliberately
+incomplete key fails the host comparison. All 3,501 pinned raster cases and
+both 524-sample complete-RAM/page host replays match. Native core runs retain
+the complete deterministic RAM/page hashes and zero guards. All four vbcc
+canvas object bodies remain unchanged, and every linked Hunk requires Fast
+RAM. Host audio is verified muted with ordinary Paula emulation enabled.
+The trial was stopped through PID-verified IPC after the complete core timings
+ruled it out, with process exit verified before further compilation. Candidate
+flight runs were not performed; these are not FPS measurements.
+
+Evidence is retained in `build/amiga-hardware-performance/gcc-projection-cache/`,
+checked by `verify_projection_cache.py --cpu-only`. Source additions reverse
+exactly to the unchanged production canvas.
+
+Freshly rebuilt host diagnostics using the current frontend layout retain the
+same deterministic RAM/page hashes. Only 167 of 4,512 terrain polygons lie
+wholly inside all four source clipping planes, too few to justify extending
+the existing model projection reuse to that path. Across the full workload,
+363,180 scalar projections include 120,653 polygon point pairs. A 256-entry
+pair cache hits 70,576 of those polygon pairs, but that host count does not
+predict a useful native saving. Evidence remains in `gcc-map-eligibility/`
+and `gcc-projection-repeats/`.
+
+The same workload makes 124,417 multiplication/division helper calls. Only
+7,405 reach the wide-product bit loop, with 88,835 total loop rounds; all
+7,405 mathematical quotients fit 32 bits. Cancelling common powers of two
+would make 2,197 of those products fit 32 bits. These are host counts, not a
+native timing claim or a reason to add a new division algorithm without a
+measured benefit. Evidence remains in `gcc-wide-muldiv-count/`.
+
+## Current raster cost profile, 2026-10-16
+
+A finer native profile retains complete deterministic RAM/page hashes and
+zero guards, with host audio output verified muted and Paula emulation enabled.
+Its mean rises from 36.040 to 46.956 ms because of instrumentation. These
+are diagnostic inclusive intervals, not actual-flight timings; only each
+interval's own calibrated clock delta is subtracted. Child instrumentation
+remains inside parent intervals, so nested values must not be added.
+
+The paired-edge scan measures about **5.90 ms per world**, while edge
+preparation measures 1.04 ms and the polygon projection loop 0.77 ms. Canvas
+line drawing measures 1.58 ms. Staged canonical clipping measures 2.06 ms,
+excluding the existing successful projection-reuse path. Chunky glyph drawing
+measures 1.06 ms, while chunky line drawing measures 0.22 ms. The broader
+fill interval is 10.87 ms and includes nested scan, preparation and collapsed
+shape work. These results favor scan conversion and shape preparation over
+adding a projection cache or a complex wide-division replacement.
+
+The diagnostic resets counters immediately before the fixed workload and
+calibrates the EClock afterward (15.625 us interval delta, 31.938 us read
+pair). It links only private instrumented modules; production source and
+executables retain their preceding identities. Evidence remains in
+`build/amiga-hardware-performance/gcc-current-raster-profile/`, checked by
+`verify_current_raster_profile.py`.
+
 ## Audio checkpoint timer notifications, 2026-10-16
 
 Cooperative raster checkpoints now test a dedicated timer.device request
