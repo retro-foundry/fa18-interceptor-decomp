@@ -56,6 +56,18 @@ rejection path; it is a count, not a native saving or a shipped shortcut.
 Full RAM/page hashes and zero guards remain intact. Evidence and source
 identities are retained in `gcc-clip-reject-count/`.
 
+A private trial implements that rejection while retaining every reached
+stage's first/last tuples, flags, byte-sized pass count, scratch and retained
+high word. Its paired drawn-step mean is **31.523 ms against 31.539 ms**,
+saving only **0.016 ms**. It is excluded as negligible. The trial passes
+1,920 host and 240 native independent stage-state cases, both 524-sample
+host replays, all 3,501 pinned rasters and complete native RAM/page hashes
+with zero guards. Hunks require Fast RAM and host output is muted before
+tests, with Paula unchanged. Broader carry-alias qualification and actual
+flight timing were not pursued after the CPU result. The production clipper
+remains unchanged. Compressed executables and reports remain in
+`gcc-clip-reject/`, checked by `verify_clip_reject_cpu.py`.
+
 ## Native 32-bit canvas arithmetic, 2026-10-16
 
 The GCC RTG-040 canvas selects native 32-bit quotient/remainder operations
