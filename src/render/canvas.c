@@ -1,3 +1,8 @@
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* The 040 canvas uses its measured native divide path. Other modules keep
+ * their reciprocal arithmetic. */
+#define FA18_CANVAS_NATIVE_DIVIDE 1
+#endif
 #include "render/canvas.h"
 #include "render/canvas_span.h"
 #include "render/extended.h"

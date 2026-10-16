@@ -2,10 +2,72 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 38.77 images/s
-in the short flight, but only 27.87/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 39.96 images/s
+in the short flight, but only 28.69/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Native 32-bit canvas arithmetic, 2026-10-16
+
+The GCC RTG-040 canvas selects native 32-bit quotient/remainder operations
+for its word-valued divisors. Its previous reciprocal helper required full
+long multiplies and correction code. On this measured 68040 profile, the
+native operations are cheaper. The selector is local to the canvas translation
+unit; other modules and compilers retain their existing arithmetic. Nonzero
+divisors, complete signed/unsigned 32-bit quotients, exact remainders and the
+wide-product fallback retain their semantics. No table, buffer, frame copy,
+allocation, FPU requirement or drawing-detail change is added.
+
+The paired native drawn-step mean falls from **33.344 to 32.478 ms**, saving
+**0.866 ms**. A separate three-way comparison measures 32.477 ms for native
+division, 32.709 ms when retaining the unsigned power-of-two shift dispatcher,
+and 32.763 ms with both signed/unsigned shift dispatchers retained. All runs
+retain complete deterministic RAM/page hashes and zero guards. A host count
+finds 134,055 unsigned canvas calls outside the signed helper, of which
+41,249 use power-of-two divisors; signed calls total 363,180, with 18,838
+power-of-two divisors. Despite that frequency, retaining the dispatchers is
+slower overall on this target. The ordinary reciprocal/shift helper remains
+the default outside the selected canvas.
+
+Actual Paula flights improve from **38.77 to 39.96/s** in the short case and
+**27.87 to 28.69/s** in the busy case. The candidate transfers 150 fresh worlds
+in 3.753639 s and 750 in 26.137707 s. Rates use actual transferred-world counts
+and active intervals; phase changes can vary those counts. Both final images,
+the 152/752 scene frames and 912/6,683 model calls match, with zero guards and
+sampled code, state, stack, assets, heap and indexed pages in Fast RAM. Host
+output is verified muted while Paula remains active. A register snapshot taken
+after the completed flight batch records CACR `80008000`, with both guest
+caches enabled. The 30 FPS busy-flight target remains open.
+
+Independent checks compare the selected native instructions with the frozen
+reciprocal implementation for **393,210 divisor/value cases** and **8,192 wide
+multiply/divide cases**, on both host and Amiga. They cover every nonzero word
+divisor, signed extremes, full unsigned dividends, quotient/remainder pairs
+and the low 32 bits of wide quotients. A deliberately wrong quotient fails the reference.
+Both 524-sample complete RAM/page host replays and all 3,501 pinned rasters
+match. Four classic vbcc canvas object bodies remain unchanged against the
+final production headers. The normal production Game and benchmark match the
+timed executables byte-for-byte, all Hunks require Fast RAM, and the arithmetic
+audit finds no software 64-bit or double-precision library references. The Game
+shrinks by 4,668 bytes.
+
+All seven RTG-040 package files are refreshed in `build/amiga-rtg/` and
+`build/amiga-rtg-gcc/`. Evidence, independent reference sources, effective
+config checks, audio policy and publication identities remain in
+`build/amiga-hardware-performance/gcc-canvas-native-divide/`, checked by
+`verify_canvas_native_divide.py --production`. The initial CPU-only comparison
+remains in `gcc-native-division-cost/`, and divisor counts remain in
+`gcc-canvas-divisor-count/`. Qualification covers this native optimization
+without extending original-execution parity coverage.
+
+A separate word-product projection trial derives axis coefficients from the
+existing reciprocal table, then applies word products and one correction.
+It passes **10,223,592 host and 16,384 native coordinate quotient checks**, both
+complete host replays, a missing-correction negative control and four unchanged
+classic canvas bodies. Its paired drawn-step mean regresses from **33.344 to
+33.750 ms**, so it is excluded. There is no candidate flight FPS claim.
+Verified compressed artifacts and reports remain in `gcc-word-projection/`,
+checked by `verify_word_projection_trial.py`.
 
 ## Packed glyphs and batched text rows, 2026-10-16
 

@@ -41,6 +41,10 @@ static inline uint32_t native_mulhi32(uint32_t a,uint32_t b) {
  * reciprocal rounds down, so its quotient is at most one below floor(n/d).
  * This is an arithmetic replacement, not an approximate projection policy. */
 static inline uint32_t native_divu32_16(uint32_t n,uint16_t d,uint32_t *remainder) {
+#if defined(FA18_CANVAS_NATIVE_DIVIDE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(!d)abort();
+    const uint32_t q=n/(uint32_t)d;*remainder=n%(uint32_t)d;return q;
+#else
     if(!d) abort();
     if(!(d&(d-1u))) {
         static const uint8_t shift4[16]={0,0,1,0,2,0,0,0,3,0,0,0,0,0,0,0};
@@ -53,8 +57,12 @@ static inline uint32_t native_divu32_16(uint32_t n,uint16_t d,uint32_t *remainde
     uint32_t r=n-q*d;
     if(r>=d) {++q;r-=d;}
     *remainder=r;return q;
+#endif
 }
 static inline int32_t native_divs32_16(int32_t n,uint16_t positive_d) {
+#if defined(FA18_CANVAS_NATIVE_DIVIDE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(!positive_d)abort();return n/(int32_t)positive_d;
+#else
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__) && !defined(FA18_AMIGA_AGA060)
     if(!positive_d) abort();
     return positive_d==1?n:native_divs_reciprocal(n,positive_d,native_reciprocal16);
@@ -63,6 +71,7 @@ static inline int32_t native_divs32_16(int32_t n,uint16_t positive_d) {
     const uint32_t magnitude=n<0?0u-(uint32_t)n:(uint32_t)n;
     const uint32_t q=native_divu32_16(magnitude,positive_d,&remainder);
     return (int32_t)(n<0?0u-q:q);
+#endif
 #endif
 }
 #endif
