@@ -1,4 +1,7 @@
 #include "render/terrain.h"
+/* Large background clears retain the measured CPU bulk-fill path. The
+ * inline GCC kernel in canvas_span.h is tuned for polygon scanline spans. */
+#define FA18_CANVAS_BULK_FILL 1
 #include "render/canvas_span.h"
 #include "render/extended.h"
 #include "game/globals.h"

@@ -284,8 +284,15 @@ def main(backend="rtg"):
     math_audit = audit_math([results[source][0] for source in sources] +
                             [ROOT / path for path in assembly_objects])
     fast_config = linker_config(vbcc, obj / 'fast-link.config')
+    link_sources = sources
+    if gcc:
+        # Keep the measured GCC layout: entry first, then stable object order.
+        # 040 instruction-cache placement affects these large renderer units.
+        entry_source = ROOT / 'src/platform/amiga_main.c'
+        link_sources = [entry_source] + sorted((s for s in sources if s != entry_source),
+                                               key=lambda s: results[s][0])
     link = [str(vc), fast_config, '-cpu=' + cpu,
-            *(str(results[source][0].relative_to(ROOT)) for source in sources),
+            *(str(results[source][0].relative_to(ROOT)) for source in link_sources),
             *assembly_objects, '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
     linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
     (obj / 'link.log').write_text(linked.stdout + linked.stderr)
@@ -376,6 +383,7 @@ def main(backend="rtg"):
               'executable_sha256': hashlib.sha256(executable.read_bytes()).hexdigest(),
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
+              'link_order': [source.relative_to(ROOT).as_posix() for source in link_sources],
               'fast_ram': memory_layout,
               'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
                              'reciprocal_table_bytes': 262144,

@@ -138,10 +138,29 @@ __regsused("d0/d1/a0") static void native_canvas_cross_blocks(__reg("a0") uint8_
     "\tbne.s\t.loop\n"
     "\tmovem.l\t(sp)+,d2/d3/d4\n"
     "\teinline\n";
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+/* Each block is ordinary CPU memory. Early-clobber counters stay distinct
+ * from the unchanged masks/ink throughout every iteration of the asm loop. */
+static inline void native_canvas_fill_blocks(uint8_t *p,unsigned blocks,uint32_t ink) {
+    __asm__ volatile("1:\n\t.rept 8\n\tmove.l %2,(%0)+\n\t.endr\n\tsubq.l #1,%1\n\tbne 1b"
+        :"+a"(p),"+&d"(blocks):"d"(ink):"cc","memory");
+}
+static inline void native_canvas_map_blocks(uint8_t *p,unsigned blocks,uint32_t keep,uint32_t flip) {
+    uint32_t word;
+    __asm__ volatile("1:\n\t.rept 8\n\tmove.l (%0),%2\n\tand.l %3,%2\n\teor.l %4,%2\n\tmove.l %2,(%0)+\n\t.endr\n\tsubq.l #1,%1\n\tbne 1b"
+        :"+a"(p),"+&d"(blocks),"=&d"(word):"d"(keep),"d"(flip):"cc","memory");
+}
 #endif
 static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
     amiga_fill_span(p,count,ink);
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && !defined(FA18_CANVAS_BULK_FILL)
+    ink=native_canvas_byte_lanes(ink&255u);
+    while(count && ((uintptr_t)p&3u)) {*p++=(uint8_t)ink;--count;}
+    const unsigned blocks=count>>5;
+    if(blocks) {native_canvas_fill_blocks(p,blocks,ink);p+=blocks<<5;count&=31u;}
+    while(count>=4) {native_canvas_span_store(p,ink);p+=4;count-=4;}
+    while(count) {*p++=(uint8_t)ink;--count;}
 #else
     memset(p,(uint8_t)ink,count);
 #endif
@@ -156,6 +175,11 @@ static void native_canvas_map_span(uint8_t *p,unsigned count,uint32_t keep,uint3
         if(cross) native_canvas_cross_blocks(p,blocks);
         else native_canvas_map_blocks(p,blocks,keep,flip);
         p+=blocks<<5;count&=31u;
+    }
+#elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+    if(!cross) {
+        const unsigned blocks=count>>5;
+        if(blocks) {native_canvas_map_blocks(p,blocks,keep,flip);p+=blocks<<5;count&=31u;}
     }
 #endif
     if(cross) while(count>=4) {

@@ -2,10 +2,68 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 32.22 images/s
-in the short flight, but only 19.99/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 32.60 images/s
+in the short flight, but only 20.34/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## GCC polygon row kernels, 2026-10-16
+
+GCC's polygon spans now use eight aligned longword stores per 32-byte fill
+block and eight packed colour-map operations per block. Prefix/tail bytes,
+component masks, complement and crossing behaviour retain their existing
+semantics. Asm loop counters cannot overlap their unchanged mask/ink inputs.
+Large terrain background clears retain the existing bulk `memset` path;
+applying the inline fill there reduces the benefit. There are no new frame
+allocations, quality reductions or changes to simulation cadence.
+
+The complete deterministic 1,200-step workload falls from **46.802 to
+45.959 ms per drawn step**, with identical complete RAM and indexed-page
+hashes. Ordinary Paula flights transfer **150 fresh worlds in 4.600824 s
+(32.60/s)** and **750 in 36.866491 s (20.34/s)**. Both final images match the
+previous build, with zero heap and renderer-bitplane-access violations.
+This is a small improvement; the 30 FPS long-flight target remains open.
+
+GCC links its entry first, followed by a stable object order, and records
+that order in the build report. The final packaged Game and benchmark are
+byte-identical to the flight-qualified trial. An intermediate package with
+both the polygon and terrain inline fills reached 20.21/s; its separate
+logs remain retained. Final vbcc canvas and terrain object bodies match
+their previous versions on RTG-020, RTG-040, AGA-040 and AGA-060. AGA has no
+new runtime qualification. Independent span checks pass 5,832 native cases
+and all 313,416 portable-host cases, including alignment, boundary and colour
+operations. Fast-only segment and arithmetic audits pass for the package.
+
+Artifacts, executable/config identities, intermediate results and the final
+verifier are in `build/amiga-hardware-performance/gcc-span-blocks/`.
+
+## Rejected compiler and addressing trials, 2026-10-16
+
+The current packed-access core was also measured with whole-core LTO,
+standard O2 and Os. These preserve both complete deterministic hashes but
+regress against O3:
+
+| Configuration | Mean drawn step |
+| --- | ---: |
+| Qualified O3 baseline | 46.801 ms |
+| Current O3 with whole-core LTO | 52.425 ms |
+| Whole-core O2 | 51.091 ms |
+| Whole-core Os | 84.797 ms |
+
+This LTO trial uses current native packed accesses and `-mno-strict-align`,
+without the older private headers or extra IPA pointer-analysis option.
+Actual-flight qualification was stopped after its decisive paired CPU
+regression. A separate O3 source-pointer bias toward hot variables, without
+reserving a register or changing the existing vbcc binding, measures
+46.793 ms and is excluded as negligible. These experiments remain under
+`gcc-current-lto/`, `gcc-current-levels/` and `gcc-biased-source/`.
+
+Counters on the host with the hardware arithmetic configuration retain both
+native workload hashes and find 124,417 multiply/divide calls: 111,765 small
+products, 5,247 additional products fitting 32 bits, and 7,405 wide fallbacks.
+The latter execute 88,835 bit steps across 752 worlds. These are call counts,
+not native timing percentages; the rare path is deferred while larger render
+costs remain. The diagnostic is under `hardware-muldiv-counts/`.
 
 ## Fast RAM ownership, 2026-10-16
 
