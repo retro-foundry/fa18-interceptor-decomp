@@ -222,6 +222,24 @@ void draw_polygon(void) {
     custom_write(DMACON, 0x8400); /* blitter priority */
 #endif
     if (prepare_polygon()) return;
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    NativeChunky *chunky=native_chunky_current();
+    if(chunky && chunky->semantic_only) {
+        extern uint8_t *native_storage_source;
+        const uint32_t table=rd_u32(PAGE_PLANE_TABLE);
+        /* Suppressed composites read at most these four table entries, then
+         * only consume colour bits. Keep invalid/component tables with their
+         * scalar owner, including partially valid tables and skipped planes. */
+        if((native_storage_source && table-0xc00000u<=0x80000u-16u) ||
+           native_storage_cpu_buffer(table,16)) {
+            if(!(rd_s16(LINE_COLOUR)>=0 && rd_u16(POLY_MASK_BLIT))) {
+                const unsigned shifts=3u+((rd_u8(LINE_PLANES)>>3)&1u);
+                wr_u16(POLY_PLANE_BITS,(uint16_t)(rd_u16(POLY_PLANE_BITS)>>shifts));
+            }
+            return;
+        }
+    }
+#endif
     given = rd_s16(LINE_COLOUR) >= 0;
     if (given && rd_u16(POLY_MASK_BLIT)) {
         blit_mask_between_planes();

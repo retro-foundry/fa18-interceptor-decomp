@@ -2,10 +2,50 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 34.84 images/s
-in the short flight, but only 24.59/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 34.89 images/s
+in the short flight, but only 24.86/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Suppressed canonical compositing, 2026-10-16
+
+The canonical polygon pass has retained model results and scratch consumers,
+so it remains active after indexed drawing. Its GCC RTG-040 compositing tail
+now collapses four suppressed plane operations into their exact final colour
+bit consumption. Bits 0 through 2 always consume a bit; bit 3 consumes one
+only when enabled. Mask-between-planes mode consumes none. No bitmap work or
+cooperative polling occurs in the skipped raster calls.
+
+The shortcut requires a complete ordinary CPU/source plane-table range.
+Component, invalid and partially valid tables retain their existing scalar
+accesses and owner checks. Polygon preparation, clipping, retained results,
+all original RAM and the complete indexed owner state remain unchanged.
+There is no new allocation, division, buffer or copy.
+
+The paired native drawn-step mean falls from **37.477 to 37.036 ms**. Complete
+deterministic RAM/page hashes match, with zero guards. Ordinary Paula flights
+transfer **149 fresh worlds in 4.270329 s (34.89/s)** and **749 in 30.124762 s
+(24.86/s)**, retaining final images and scene/model counts. Sampled code,
+state, stack, assets, heap and indexed pages remain in Fast RAM. Host output
+is verified muted with Paula enabled. This is a modest improvement; the
+30 FPS target remains open.
+
+Checks pass 4,096 host and 64 native sequential complete-RAM/indexed-owner
+comparisons, including collapsed shapes, colour/complement modes, aliased
+tables, CPU holes and partially valid bank-end tables. The host run covers
+every plane mask. Six
+host subprocesses retain actual component-table owner rejections; a wrong
+bit-consumption count fails the reference comparison. Both host replay modes
+retain all 524 complete RAM/page samples over 4,000 ticks. All four vbcc
+polygon object bodies remain unchanged. Production Game and benchmark match
+the qualified trial byte-for-byte.
+
+Evidence is under `build/amiga-hardware-performance/gcc-semantic-composite/`.
+A first attempt never created its initial test log and repeatedly executed
+WinUAE boot/filesystem code. Its register/window diagnostics and a verified
+compressed XOR disk delta are preserved separately and excluded from timings.
+Only the owned test HDF was refreshed; the original system disk hash is
+unchanged. The identical derived startup/config then completed all checks.
 
 ## Fractional edge stepping trials, 2026-10-16
 
