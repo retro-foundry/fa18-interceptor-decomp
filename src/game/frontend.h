@@ -40,6 +40,7 @@ struct NativeFrontend {
     AmigaIlbm splash;
     enum NativeScreen screen;
     unsigned ticks,screen_ticks;
+    unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;
     NativeAudio audio;

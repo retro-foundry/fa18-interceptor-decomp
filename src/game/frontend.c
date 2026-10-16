@@ -320,6 +320,16 @@ static void callsign_raw(NativeFrontend *game,unsigned event) {
         wr_u8(0xc457f9u,(uint8_t)(rd_u8(0xc457f9u)+1));
     }
 }
+#define SPLASH_FADE_TICKS 135 /* the original's credits start this many ticks after the title's fade begins */
+/* The title palette `level` colour steps darker: every 4-bit channel loses `level`, to zero. */
+static void fade_splash(NativeFrontend *game) {
+    unsigned t=game->splash_fade-1,level=1+(t?t-1:0)/3; if(level>15) level=15; /* t: ticks since the key */
+    for(unsigned i=0;i<32;++i) {
+        unsigned c=game->splash.palette[i],out=0;
+        for(unsigned shift=0;shift<12;shift+=4) { unsigned v=(c>>shift)&15; out|=(v>level?v-level:0)<<shift; }
+        game->palette[i]=(uint16_t)out;
+    }
+}
 void native_frontend_key(NativeFrontend *game,int key) {
     native_storage_bind(&game->storage);
     if(key>='a' && key<='z') key-=32;
@@ -327,11 +337,15 @@ void native_frontend_key(NativeFrontend *game,int key) {
     if(native_flight_enabled(game)) {
         native_input_enqueue(game,key,1);return;
     }
+    if(game->screen==NATIVE_SPLASH && game->splash_fade) return; /* The fade-out owns the title until it ends. */
     if(game->screen==NATIVE_SPLASH || game->screen==NATIVE_CREDITS) {
         /* C11478 ducks the existing music on the first key, before enlistment. */
         wr_u32(MASTER_VOLUME_TARGET,0x1f0000u); wr_u8(VOLUME_FADING,1);
-        /* C11624 copies an existing callsign into message 2. */
-        native_frontend_enlist(game);
+        /* The original fades the title's palette out before enlistment (measured on the emulated original: one
+         * level off every colour nibble on the first tick and every third tick after, black from tick 43, the
+         * credits' first tick at 135). The credits (message 15) are typed from native_frontend_pal_tick when that ends. */
+        if(game->screen==NATIVE_SPLASH) { game->splash_fade=1; fade_splash(game); }
+        else native_frontend_enlist(game);
     } else if(game->screen==NATIVE_CALLSIGN) {
         /* C32E1A consumes raw Amiga key events. Keep the original ring and
          * C331CE translation table; C32CEE owns editing and Return handling. */
@@ -383,6 +397,10 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
 int native_frontend_pal_tick(NativeFrontend *game) {
     native_storage_bind(&game->storage); ++game->ticks; ++game->screen_ticks;
     native_audio_bind(&game->audio);
+    if(game->screen==NATIVE_SPLASH && game->splash_fade) {
+        ++game->splash_fade; fade_splash(game);
+        if(game->splash_fade>SPLASH_FADE_TICKS) { game->splash_fade=0; select_screen(game,NATIVE_CREDITS,15,0); } /* C0F812/C11446: credits message 15 */
+    }
     native_clock_set(game->ticks);
     native_viewport_tick(game);
     if(!game->audio.external_service) native_audio_tick(&game->audio);
