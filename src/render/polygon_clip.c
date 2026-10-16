@@ -104,6 +104,12 @@ static ClipAccess clip_access(void) {
     next(view,p,out); \
     ++view->flags[4+(stage)]; \
 } while(0)
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+static inline __attribute__((always_inline)) void clip_x_negative(ClipAccess *,ClipPoint,ClipOutput *);
+static inline __attribute__((always_inline)) void clip_x_positive(ClipAccess *,ClipPoint,ClipOutput *);
+static inline __attribute__((always_inline)) void clip_y_negative(ClipAccess *,ClipPoint,ClipOutput *);
+static inline __attribute__((always_inline)) void clip_y_positive(ClipAccess *,ClipPoint,ClipOutput *);
+#endif
 #define CLIP_STAGE(name,stage,next) \
 static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out); \
 static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out) { \

@@ -2,10 +2,46 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 34.89 images/s
-in the short flight, but only 24.86/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 35.01 images/s
+in the short flight, but only 25.11/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Inlined clipping stages, 2026-10-16
+
+The GCC RTG-040 build inlines the four fixed clipping stages into their
+callers. Six guarded declaration lines remove intermediate C calls and
+six-byte point argument copies; all executable C operations, public signatures,
+streaming writes, rounding, counters, closure order and retained model results
+remain unchanged. Other targets retain their existing declarations and code.
+
+The paired drawn-step mean falls from **37.036 to 36.569 ms**, with matching
+complete deterministic RAM/page hashes and zero guards. Ordinary Paula flights
+transfer **147 fresh worlds in 4.198564 s (35.01/s)** and **747 in 29.751997 s
+(25.11/s)**. Rates use those actual transferred-image counts. Both final images
+and the 152/752 scene frames and 912/6,683 model calls match. Sampled code,
+state, stack, assets, heap and indexed pages remain in Fast RAM. Host audio
+is verified muted with Paula enabled. The 30 FPS target remains open.
+
+Inlining only the two middle stages measures 36.908 ms and 24.97/s in the
+busy flight. Full-chain inlining is selected despite its larger generated
+routine, based on the native CPU and busy-flight results. Both variants pass
+32,768 host and 2,048 native independent stage cases, including signed-word
+limits, four entry stages, closing tags, byte-counter wrap, odd output and
+live output/carry aliases. Both host replay modes retain all 524 complete
+RAM/page samples per variant. A wrong passed-count increment fails the oracle.
+All four vbcc clipping object bodies remain unchanged. Production Game and
+benchmark match the full-chain trial byte-for-byte. Evidence is under
+`build/amiga-hardware-performance/gcc-inline-clip-chain/`.
+
+An exact reciprocal replacement for clipping's packed `DIVS.W` passes 786,432
+host and native division comparisons, the independent stage cases and both
+replays, but regresses from 37.036 to 37.133 ms and reaches 24.80/s in the
+busy flight. It is excluded; the measured faster word-divide path remains.
+Overflow rejection has a failing negative control, and the caller's
+divide-by-zero fault is unchanged. Evidence remains under
+`gcc-clip-reciprocal/`. These checks qualify changes against the existing
+native baseline without expanding the original-game parity claim.
 
 ## Suppressed canonical compositing, 2026-10-16
 
