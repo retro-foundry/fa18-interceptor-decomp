@@ -2,10 +2,45 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 34.26 images/s
-in the short flight, but only 24.03/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 34.84 images/s
+in the short flight, but only 24.59/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Inlined renderer storage views, 2026-10-16
+
+The GCC RTG-040 model and polygon-clip modules resolve complete source-bank
+and ordinary CPU byte ranges in their callers. Empty, invalid and indexed
+screen ranges retain the existing checked owner. This removes repeated
+external storage calls while retaining live frame, matrix, tuple and clipping
+bytes, their read/write order and overlapping data. The helper adds no
+allocation, division or copy. Other targets retain their existing range calls.
+
+The paired native drawn-step mean falls from **38.422 to 37.477 ms**. Both
+complete deterministic hashes match, with zero heap and bitplane guards.
+Ordinary Paula flights transfer **149 fresh worlds in 4.276127 s (34.84/s)**
+and **749 in 30.458734 s (24.59/s)**, retaining the final images and scene/model
+counts. Sampled code, state, stack, assets, heap and indexed pages remain in
+Fast RAM. Windows host output is verified muted while Paula remains enabled.
+The preceding busy-flight rate was 24.03/s; the 30 FPS target remains open.
+
+Host and native checks exercise 14,176 CPU/plane-boundary and rebinding cases,
+including source-bank ends and zero-length ranges, and twelve actual indexed
+owner rejections through the new view helper. Both host replay modes retain
+all 524 complete RAM/page samples over 4,000 ticks. All eight vbcc model/clip
+object bodies remain unchanged across the four hardware targets. Production
+Game and benchmark match the selected trial byte-for-byte; the benchmark also
+matches the measured range-only executable. Evidence and final verification
+are under `build/amiga-hardware-performance/gcc-render-storage-views/`.
+
+An additional live-matrix rewrite passes 4,096 host and 64 native full-storage
+reference cases with matrix/input/output and offset aliases, but measures
+37.493 ms against the simpler range change's 37.477 ms. It is excluded. Its
+interrupted actual flights do not qualify a rate; evidence remains under
+`gcc-live-transform-views/`. A fresh profile of the preceding build retains
+both deterministic hashes and measures 47.330 ms with instrumentation against
+38.422 ms without it. Its nested stage timings and clock calibration remain
+under `gcc-current-core-profile/`; parent and child timings cannot be added.
 
 ## Direct monotone edge scan, 2026-10-16
 

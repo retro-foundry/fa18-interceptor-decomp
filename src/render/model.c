@@ -1,3 +1,4 @@
+#include "render/storage_view.h"
 /* Source C1EE14: distance/LOD selection, bound vertices and model commands.
  * C1ED48 is the source alias. C07846 extends flat geometry with paired edges.
  * The existing draw_stream.c owns command geometry and host raster submission.
@@ -95,10 +96,10 @@ static int16_t dot_view(const uint8_t *matrix,const int16_t point[3]) {
 /* C1EE14 allocates $98 bytes. Resolve its used -$96..-1 field area once
  * per entry; children continue to share live bytes, without field snapshots. */
 static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
-    const uint8_t *input_words=native_storage_range(input,flat?4:6);
-    uint8_t *output_words=native_storage_range(output,6);
-    const uint8_t *matrix=native_storage_range(VIEW_ANGLE_MATRIX,18);
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+    const uint8_t *input_words=native_storage_view(input,flat?4:6);
+    uint8_t *output_words=native_storage_view(output,6);
+    const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
     int16_t point[3]; int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
         int32_t origin=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(SHADOW_OFFSET_X+4*k));
@@ -175,7 +176,7 @@ static void record_finish(gaddr record,gaddr frame,int16_t timer) {
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
 static int record_vertices(gaddr bound,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
      * then shift and place the visible subset through the view matrix. The
      * source consumes one extra cached point when the visible subset is full. */
@@ -211,13 +212,13 @@ static int record_vertices(gaddr bound,gaddr frame) {
     gaddr input=bound+10,cache=record+0xa4,output=WORKSPACES;
     /* Both matrices remain live byte views: resolve their owned storage once,
      * then retain the original per-vertex reads and word-wrap arithmetic. */
-    const uint8_t *bound_matrix=native_storage_range(BOUND_MATRIX,18);
-    const uint8_t *view_matrix=native_storage_range(VIEW_ANGLE_MATRIX,18);
-    uint8_t *cache_words=native_storage_range(cache,58*6);
+    const uint8_t *bound_matrix=native_storage_view(BOUND_MATRIX,18);
+    const uint8_t *view_matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
+    uint8_t *cache_words=native_storage_view(cache,58*6);
     unsigned cached=0;int first=1;
     for(;;) {
         int16_t point[3],local[3];
-        const uint8_t *input_words=native_storage_range(input,6);
+        const uint8_t *input_words=native_storage_view(input,6);
         for(int k=0;k<3;++k) point[k]=(int16_t)native_storage_load16(input_words+2*k);
         input+=6;
         for(int row=0;row<3;++row) local[row]=dot_view(bound_matrix+6*row,point);
@@ -234,7 +235,7 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 view_transform(input-6,(int16_t)shift,output);
             } else {
                 for(int k=0;k<3;++k) point[k]=(int16_t)(shift_word(local[k],shift)+origin[k]);
-                uint8_t *output_words=native_storage_range(output,6);
+                uint8_t *output_words=native_storage_view(output,6);
                 for(int row=0;row<3;++row)
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
@@ -291,7 +292,7 @@ static int ground_face(gaddr *stream,unsigned variant) {
     return drawn;
 }
 static int command(uint16_t code,gaddr *stream,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     unsigned index=code&0x3fffu;
     int16_t eye_x=(int16_t)native_storage_load16(frame_bytes-0x26),eye_z=(int16_t)native_storage_load16(frame_bytes-0x22);
     /* Source command directory C1FCE8; IDs are data offsets, not CPU opcodes. */
@@ -402,7 +403,7 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     }
 }
 static int sequence(gaddr stream,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     int drawn=0;
     for(;;) {
         int16_t code=word(&stream);
@@ -427,7 +428,7 @@ static int sequence(gaddr stream,gaddr frame) {
     }
 }
 static int control(gaddr parameters,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     gaddr stream=rd_u32(CONTROL_STREAM);
     int drawn=0;
     native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
@@ -492,7 +493,7 @@ static int control(gaddr parameters,gaddr frame) {
     return (int16_t)drawn;
 }
 static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     int16_t range=scaled_range(); gaddr stream=rd_u32(CONTROL_STREAM),bound;
     uint16_t code; int bound_shift=rd_s16(BOUND_SHIFT);
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,rd_u16(MAGNITUDE));
@@ -600,7 +601,7 @@ static int aircraft_descriptor(gaddr parameters,gaddr frame) {
 }
 
 static int ground_draw(gaddr frame,int32_t minimum_height) {
-    uint8_t *frame_bytes=native_storage_range(frame-0x96,0x96)+0x96;
+    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     /* C096CA: separate absolute ground descriptor and command stream. */
     if(rd_s32(TARGET_POINT+4)<minimum_height) return 0;
     wr_u32(LINE_STYLE,0x000fffffu);native_storage_store16(frame_bytes-0x96,rd_s16(MAGNITUDE));

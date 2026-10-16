@@ -1,3 +1,4 @@
+#include "render/storage_view.h"
 #include "render/polygon_clip.h"
 
 #include "game/fault.h"
@@ -79,7 +80,7 @@ ClipPoint clip_crossing(int stage, ClipPoint prev, ClipPoint cur) {
  * These views share the original live state bytes for this invocation. */
 typedef struct {uint8_t *flags,*states,*scratch;} ClipAccess;
 static ClipAccess clip_access(void) {
-    uint8_t *p=native_storage_range(CLIP_FLAGS,CLIP_STATES+64-CLIP_FLAGS);
+    uint8_t *p=native_storage_view(CLIP_FLAGS,CLIP_STATES+64-CLIP_FLAGS);
     return (ClipAccess){p,p+CLIP_STATES-CLIP_FLAGS,p+CLIP_SCRATCH-CLIP_FLAGS};
 }
 #define CLIP_LOAD(p) ((ClipPoint){(int16_t)native_storage_load16(p), \
@@ -199,8 +200,8 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
     const unsigned bytes=6*count;
-    const uint8_t *input=native_storage_range(CLIP_INPUT+4,bytes);
-    uint8_t *output=native_storage_range(CLIP_OUTPUT,bytes);
+    const uint8_t *input=native_storage_view(CLIP_INPUT+4,bytes);
+    uint8_t *output=native_storage_view(CLIP_OUTPUT,bytes);
     ClipAccess view=clip_access();
     if(retained_overlaps(carry,input,bytes) || retained_overlaps(carry,output,bytes) ||
        retained_overlaps(carry,view.flags,CLIP_STATES+64-CLIP_FLAGS) ||
@@ -212,7 +213,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
          * leaving its source overflow behaviour with the staged owner. */
         if(p.z<=0 || p.x>p.z || -p.x>p.z || p.y>p.z || -p.y>p.z) return 0;
     }
-    uint8_t *vertices=native_storage_range(POLY_VERTICES,2+4*count);
+    uint8_t *vertices=native_storage_view(POLY_VERTICES,2+4*count);
     if(retained_overlaps(carry,vertices,2+4*count)) return 0;
     native_storage_store16(vertices,(uint16_t)count);
     const int left=(int)(canvas->width-320)/2,top=NATIVE_WIDE_HEIGHT-200;
