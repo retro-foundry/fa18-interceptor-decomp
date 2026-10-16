@@ -2,10 +2,90 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 41.16 images/s
-in the short flight, but only 29.46/s in the longer flight, so this target
-remains open. Historical 50/60 FPS targets
-in earlier measurements are superseded by this acceptance criterion.
+RTG is the runtime priority. The GCC RTG-040 build meets this measured target:
+**30.12 fresh images/s in busy flight**, confirmed from a fresh boot, and
+41.57..42.02/s in the short flight. These use `--fps-profile`, which retains
+fresh-image counts without detailed CPU timing reads. Normal play also omits
+those diagnostics. The same executable measures 29.90/s with the detailed
+profiler enabled. Historical 50/60 FPS targets in earlier measurements are
+superseded by the user's 30 FPS acceptance criterion. These are nominal
+hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Span drawing, colour setup and FPS measurement, 2026-10-16
+
+The current GCC RTG-040 renderer combines three previously measured changes:
+computed-entry longword spans with exact word/byte prefixes and tails,
+direct unfogged colour masks with deferred sixteen-entry maps, and forced
+inlining of the existing clipping intersection helper. The public helper
+symbol, all C arithmetic, directed edges, clipping state/carry, collapsed
+faces, coverage and cooperative audio checkpoints retain their contracts.
+Other compilers retain their existing shader bodies. There is no new lookup
+table, framebuffer, frame copy, allocation, FPU requirement or detail change.
+
+Their combined native drawn-step mean falls from **31.540 to 30.921 ms**,
+saving **0.619 ms**. The initial detailed-profiler flight comparison improves
+busy flight from 29.46 to 29.90/s, while its short rate changes from 41.20
+to 40.82/s. Counts can change with startup/presentation phase; rates always
+use actual fresh transferred worlds and active intervals.
+
+The Amiga entry now collects detailed CPU costs only with `--profile`.
+Normal play avoids unused outer-loop and transfer timing reads. The new
+`--fps-profile` mode reuses the existing service timestamp for its active
+interval and counts complete fresh world transfers. It keeps the normal
+rendering, 60 Hz RTG service configuration, simulation work, Paula requests
+and 50 Hz music owner. Its statistics add no per-service/audio cost timers.
+The detailed mode retains those timers and their existing cost reports.
+
+With the same FPS-only entry in both executables, the paired flights improve
+from **41.44 to 42.02/s** short and **29.60 to 30.12/s** busy. The candidate
+transfers 150 fresh worlds in 3.569371 s and 748 in 24.829307 s. A fresh-boot
+repeat transfers 148 in 3.559917 s (41.57/s) and 748 in 24.828946 s
+(30.12/s). A detailed-profiler control using the same candidate binary
+transfers 746 in 24.946190 s (29.90/s), demonstrating the observer cost.
+Both final images, 152/752 scene frames and 912/6,683 model calls match.
+All runs have zero guards, code/state/stack/assets/heap/pages sample as Fast,
+and both completed FPS batches record CACR `80008000`. Windows output is
+muted before every run while Paula/audio.device remains enabled.
+
+Independent checks pass 313,416 host and 5,832 native small span cases,
+plus 120 large cases per target through 128,001 bytes; 4,096 host general
+and prepared scan cases, plus 128/32 native cases with live scratch/output
+aliases and sampled pixels at audio polls; 32,768 native colour-mask cases;
+and 32,768 host/2,048 native clipping-stage cases with retained closing tags,
+counter wrap, signed boundaries and output/carry aliases. Deliberately wrong
+span endpoints, colour masks and pass counts fail their references. Complete
+native fixed RAM/page hashes, both 524-sample host replays and all 3,501 pinned
+rasters match. Eight classic canvas/clip object bodies remain unchanged across
+the four vbcc targets, and the updated platform entry compiles for all four.
+These checks preserve the existing native baseline; they do not expand
+original-execution parity coverage.
+
+The normal build's Game and benchmark match the timed executables byte for
+byte. All seven RTG-040 files are refreshed in `build/amiga-rtg/` and
+`build/amiga-rtg-gcc/`; every linked Hunk requires Fast RAM and arithmetic
+audits find no software 64-bit or double-precision library references.
+Evidence and publication identities remain in
+`build/amiga-hardware-performance/gcc-renderer-fps/`, checked by
+`verify_renderer_fps.py --production`. The combined renderer checks and
+detailed comparison remain in `gcc-renderer-bundle/`, checked by
+`verify_renderer_bundle.py`. Earlier production verifiers require their
+recorded checkouts for current staging/package assertions.
+
+A further closure-loop trial forces its plane dispatcher inline and unrolls
+the four closing planes. It retains both host replays, pinned rasters and
+native full RAM/page hashes, but saves only 0.028 ms (30.921 to 30.893 ms).
+It is excluded; its sources and measurements remain in `gcc-closure-unroll/`.
+
+Two other private trials are excluded. Compiling only `model.c` and
+`draw_stream.c` with `-Os` shrinks their object files from 110,484 to 47,060
+bytes, but regresses native cost from 31.540 to 35.333 ms. Both host replays,
+pinned rasters and complete native hashes match. Evidence remains in
+`gcc-small-model-code/`, checked by `verify_small_model_cpu.py`. A guarded,
+aligned `MOVE16` RTG copier passes 5,376 native guarded comparisons and
+192,000 driver pixel readbacks per version, but its 120-transfer mean
+regresses from 1.269 to 1.413 ms. Production retains its existing `MOVEM`
+copy. That isolated display probe makes no flight FPS claim; evidence remains
+in `rtg-move16-copy/`, checked by `verify_rtg_move16_probe.py`.
 
 ## Uniform background bands, 2026-10-16
 

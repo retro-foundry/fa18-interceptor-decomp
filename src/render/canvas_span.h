@@ -151,8 +151,51 @@ static inline void native_canvas_map_blocks(uint8_t *p,unsigned blocks,uint32_t 
         :"+a"(p),"+&d"(blocks),"=&d"(word):"d"(keep),"d"(flip):"cc","memory");
 }
 #endif
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* Ordinary CPU memory, p aligned to four bytes and words>0. Enter the
+ * unrolled body at its remaining-longword offset, then draw complete groups.
+ * The end pointer avoids a second live data counter in the row kernels. */
+static inline __attribute__((always_inline)) uint8_t *native_canvas_fill_longs(uint8_t *p,unsigned words,uint32_t ink) {
+#if defined(__m68k__)
+    uint8_t *end=p+4*words;const unsigned offset=2*((0u-words)&7u);
+    __asm__ volatile("jmp (1f,%%pc,%1.w)\n1:\n\t.rept 8\n\tmove.l %2,(%0)+\n\t.endr\n\tcmpa.l %3,%0\n\tbcs 1b"
+        :"+&a"(p):"d"(offset),"d"(ink),"a"(end):"cc","memory");
+#else
+    do {native_canvas_span_store(p,ink);p+=4;}while(--words);
+#endif
+    return p;
+}
+static inline __attribute__((always_inline)) uint8_t *native_canvas_map_longs(uint8_t *p,unsigned words,uint32_t keep,uint32_t flip) {
+#if defined(__m68k__)
+    uint8_t *end=p+4*words;uint32_t word=8*((0u-words)&7u);
+    __asm__ volatile("jmp (1f,%%pc,%1.w)\n1:\n\t.rept 8\n\tmove.l (%0),%1\n\tand.l %2,%1\n\teor.l %3,%1\n\tmove.l %1,(%0)+\n\t.endr\n\tcmpa.l %4,%0\n\tbcs 1b"
+        :"+&a"(p),"+&d"(word):"d"(keep),"d"(flip),"a"(end):"cc","memory");
+#else
+    do {native_canvas_span_store(p,(native_canvas_span_load(p)&keep)^flip);p+=4;}while(--words);
+#endif
+    return p;
+}
+/* Prefix/tail pairs repeat the low mask byte, just like two scalar pixels.
+ * Full longwords retain the existing complete keep/flip masks. */
+static inline uint16_t native_canvas_span_pair(uint16_t word,uint32_t keep,uint32_t flip,int cross) {
+    const unsigned k=(uint8_t)keep,f=(uint8_t)flip;
+    return cross?(uint16_t)((word&0x0b0bu)|((word&0x0808u)>>1)):
+        (uint16_t)((word&(k|(k<<8)))^(f|(f<<8)));
+}
+#endif
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
+static inline __attribute__((always_inline)) void native_canvas_fill_span(uint8_t *,unsigned,uint32_t);
+#endif
 static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
-#if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && !defined(FA18_CANVAS_BULK_FILL)
+    ink=native_canvas_byte_lanes(ink&255u);
+    if(count && ((uintptr_t)p&1u)) {*p++=(uint8_t)ink;--count;}
+    if(count>=2 && ((uintptr_t)p&2u)) {native_storage_store16(p,(uint16_t)ink);p+=2;count-=2;}
+    const unsigned words=count>>2;
+    if(words)p=native_canvas_fill_longs(p,words,ink);
+    if(count&2u) {native_storage_store16(p,(uint16_t)ink);p+=2;}
+    if(count&1u)*p=(uint8_t)ink;
+#elif defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
     amiga_fill_span(p,count,ink);
 #elif defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__) && !defined(FA18_CANVAS_BULK_FILL)
     ink=native_canvas_byte_lanes(ink&255u);
@@ -166,6 +209,25 @@ static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {
 #endif
 }
 static void native_canvas_map_span(uint8_t *p,unsigned count,uint32_t keep,uint32_t flip,int cross) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(cross) {
+        while(count && ((uintptr_t)p&3u)) {*p=native_canvas_span_byte(*p,0,0,1);++p;--count;}
+        while(count>=4) {
+            const uint32_t word=native_canvas_span_load(p);
+            native_canvas_span_store(p,(word&0x0b0b0b0bu)|((word&0x08080808u)>>1));p+=4;count-=4;
+        }
+        while(count) {*p=native_canvas_span_byte(*p,0,0,1);++p;--count;}
+        return;
+    }
+    if(count && ((uintptr_t)p&1u)) {*p=native_canvas_span_byte(*p,keep,flip,0);++p;--count;}
+    if(count>=2 && ((uintptr_t)p&2u)) {
+        native_storage_store16(p,native_canvas_span_pair(native_storage_load16(p),keep,flip,0));p+=2;count-=2;
+    }
+    const unsigned words=count>>2;
+    if(words)p=native_canvas_map_longs(p,words,keep,flip);
+    if(count&2u) {native_storage_store16(p,native_canvas_span_pair(native_storage_load16(p),keep,flip,0));p+=2;}
+    if(count&1u)*p=native_canvas_span_byte(*p,keep,flip,0);
+#else
     while(count && ((uintptr_t)p&3u)) {
         *p=native_canvas_span_byte(*p,keep,flip,cross);++p;--count;
     }
@@ -192,5 +254,6 @@ static void native_canvas_map_span(uint8_t *p,unsigned count,uint32_t keep,uint3
         p+=4;count-=4;
     }
     while(count) {*p=native_canvas_span_byte(*p,keep,flip,cross);++p;--count;}
+#endif
 }
 #endif

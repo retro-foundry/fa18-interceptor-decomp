@@ -54,6 +54,9 @@ static int16_t rounded(int32_t dividend, int16_t divisor, int16_t half) {
     return (int16_t)(q < 0 ? q - 1 : q + 1);
 }
 
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+extern inline __attribute__((always_inline)) ClipPoint clip_crossing(int,ClipPoint,ClipPoint);
+#endif
 ClipPoint clip_crossing(int stage, ClipPoint prev, ClipPoint cur) {
     int y_axis = stage == CLIP_Y_POS || stage == CLIP_Y_NEG;
     int negative = stage == CLIP_Y_NEG || stage == CLIP_X_NEG;

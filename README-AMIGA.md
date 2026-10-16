@@ -162,7 +162,8 @@ cockpit redraw and full game steps. It uses the actual RTG/AGA backend, with
 audio output disabled. Cockpit layers use a reached demo pose; they do not
 advance flight physics. Only the full-step layer draws new worlds. Its raw
 rate and the blank/cached transfer rates are not the normal game's flight FPS.
-Run the actual game with `--profile` for the normal loop's costs. See
+Run the actual game with `--fps-profile` for fresh-world FPS, or `--profile`
+for detailed loop costs. See
 [the performance evidence](docs/amiga-performance.md).
 The source configuration remains unchanged.
 
@@ -224,8 +225,11 @@ The 040 build's checks and WinUAE settings are in
 Current 50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).
 ## Performance diagnostics
 
+`--fps-profile --demo --frames 1000` measures fresh-world FPS using the
+existing service timestamp, with detailed CPU timers disabled. Normal play
+also omits these diagnostic timers and unused outer-loop timing reads.
 `--profile --demo --frames 1000` records frontend, Paula-control and hardware
-audio-clock costs in the build's log. Display deadlines and actual pixel
+audio-clock costs; its extra EClock reads reduce the measured rate. Display deadlines and actual pixel
 transfers are counted separately from simulation and music ticks. A 50/60 Hz
 simulation clock does not establish 50/60 drawn images per second on a physical
 accelerator. The active-flight line reports complete world images transferred

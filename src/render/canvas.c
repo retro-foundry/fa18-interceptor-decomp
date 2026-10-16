@@ -56,6 +56,22 @@ static int polygon_colours(uint8_t colours[16]) {
         colours[value]=(uint8_t)(((value&(~planes|complement))|(colour&planes&~complement))^(planes&complement));
     return 0;
 }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* The unfogged span kernels need only this affine colour operation. Build
+ * the sixteen-entry map only if a general per-pixel walk is required. */
+static inline __attribute__((always_inline)) int polygon_masks(uint32_t *keep,uint32_t *flip) {
+    const int given=rd_s16(LINE_COLOUR)>=0;
+    if(given && rd_u16(POLY_MASK_BLIT)) {
+        *keep=UINT32_C(0x0b0b0b0b);*flip=0;return 1;
+    }
+    const unsigned colour=given?rd_u16(LINE_COLOUR):rd_u16(CURRENT_COLOUR);
+    const unsigned complement=given?rd_u16(POLY_COMPLEMENT):(rd_u16(POLY_COMPLEMENT)&1u?15u:0u);
+    const unsigned planes=rd_u8(LINE_PLANES)&15u;
+    *keep=native_canvas_byte_lanes((~planes|complement)&15u);
+    *flip=native_canvas_byte_lanes(((colour&planes&~complement)^(planes&complement))&15u);
+    return 0;
+}
+#endif
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,int pair,int rows);
 static void colour_pixel(NativeWidescreen *w,uint8_t *pixels,unsigned x,unsigned y,const uint8_t colours[16]) {
@@ -279,6 +295,18 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     const int first_y=low<0?0:low>=height?height:(int)low;
     const int last_y=high<0?-1:high>=height?height-1:(int)high;
     if(first_y>last_y) return 0;
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    int cross=0,solid=!w->atmosphere.active;
+    uint32_t keep=0,flip=0;
+    const int deferred_colours=!w->raster_suppressed && !w->atmosphere.active;
+    if(deferred_colours) {
+        cross=polygon_masks(&keep,&flip);colours[0]=(uint8_t)flip;
+        solid=!cross && !keep;
+    } else {
+        cross=!w->raster_suppressed?polygon_colours(colours):0;
+        if(!w->raster_suppressed) for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
+    }
+#else
     const int cross=!w->raster_suppressed?polygon_colours(colours):0;
     int solid=!w->atmosphere.active;
     if(!w->raster_suppressed) for(unsigned i=1;i<16;++i) if(colours[i]!=colours[0]) solid=0;
@@ -287,6 +315,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
         keep=native_canvas_byte_lanes(colours[15]^colours[0]);
         flip=native_canvas_byte_lanes(colours[0]);
     }
+#endif
     /* With the current uniform model fog, each of the 16 possible material
      * results has one shade for the complete primitive. Retain the per-pixel
      * route when ground distance, ordered phase or HUD occlusion is needed. */
@@ -354,6 +383,10 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     if(paired && !w->atmosphere.active)
         return paired_spans(pixels,w->width,s->intersections,first_y,last_y,subpixel,
             solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross);
+#endif
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(deferred_colours) for(unsigned i=0;i<16;++i)
+        colours[i]=native_canvas_span_byte((uint8_t)i,keep,flip,cross);
 #endif
     for(int y=first_y;y<=last_y;++y) {
         if(!(y&15)) native_cooperative_poll();
