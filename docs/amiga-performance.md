@@ -42,6 +42,51 @@ results. Direct rendering into RTG display buffers is a separate display
 ownership change: CPU simulation/assets stay in Fast RAM, but those output
 pages would be driver-owned RTG memory.
 
+## Direct RTG page experiment, 2026-10-16
+
+Two measured prototypes draw into two driver-owned LUT8 RTG screen buffers
+and present through `ChangeScreenBuffer`, with **zero per-frame presentation
+copies**. There are two initial uploads and one final diagnostic bitmap read.
+CPU game state, material indices, assets and code remain in Fast RAM. Both
+buffers are confirmed on the graphics board at `0x40000000` and `0x4000fa10`,
+with 320-byte row strides.
+
+The existing CyberGraphX lock contract forbids library calls while locked.
+Picasso96's lock contract permits the Exec/audio services needed during game
+rendering. The trial locks both pages for game transactions, refreshes their
+pointers after every lock, unlocks before presentation/waiting and observes
+the display/safe replies for page flips. Its second variant locks only around
+actual input/frontend work, rather than every outer-loop iteration. Its long
+run reduces page locks from 3,552 to 2,404.
+
+The same nominal cached 68040/25 MHz, JIT-disabled profile and ordinary Paula
+audio give:
+
+| Path | Short fresh worlds/s | Long fresh worlds/s |
+| --- | ---: | ---: |
+| Fast RAM pages plus existing RTG copy | 32.22 | 19.99 |
+| Direct RTG pages, outer-loop locks | 31.83 | 19.88 |
+| Direct RTG pages, transaction locks | 32.01 | 19.89 |
+
+All final indexed image hashes match. Both new cores retain the complete
+1,200-step RAM/page hashes, and all runs report zero heap/bitplane guard
+violations. The last variant transfers 749 fresh long-flight worlds in
+37.659241 seconds; the preceding paths transfer 750. Rates use the measured
+fresh-world count, rather than presentation deadlines or total scene calls.
+
+The prototypes demonstrate direct RTG rendering, but do not improve the
+current copy path on this profile. Keep the faster qualified build as the
+default. Removing its roughly 1.3 ms upload does not resolve the remaining
+scene/HUD cost or establish 30 FPS. This result does not predict the relative
+cost of Fast RAM and graphics memory on a physical RTG card.
+
+The ignored `build/amiga-hardware-performance/rtg-direct/` and
+`rtg-direct-sparse-locks/` directories retain sources, build/run scripts, SDK
+identities, executable/config hashes and complete logs. The combined
+`rtg-direct/review.json` verifies both trials. The
+[Picasso96 SDK autodoc](https://github.com/mheyer32/p96drivers/blob/c6c401d19e3a17c9fe3316034a7a5ebd23d4e75b/Picasso96Develop/Include/autodocs/Picasso96API.doc)
+defines the locking contract used by this experiment.
+
 ## GCC RTG-040 core, 2026-10-15
 
 The optional `--gcc-root` build uses m68k-amiga-elf GCC 15.2.0 for 172 game
