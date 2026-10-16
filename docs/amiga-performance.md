@@ -2,10 +2,60 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 35.01 images/s
-in the short flight, but only 25.11/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 35.20 images/s
+in the short flight, but only 25.45/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Visible line pixel walk, 2026-10-16
+
+The GCC RTG-040 renderer uses a tighter pixel walk when both adjusted line
+endpoints lie inside the viewport. It advances a pointer by fixed major and
+minor strides, preserving the original quotient/remainder phase and final
+pixel. Solid lines store the ink directly; masked lines retain the colour
+map. Clipped, fogged, suppressed and owner-aliased cases keep the general
+path. This adds no buffer, division or frame copy.
+
+The paired native drawn-step mean falls from **36.569 to 36.039 ms**.
+Ordinary Paula flights transfer **147 fresh worlds in 4.175929 s (35.20/s)**
+and **747 in 29.355536 s (25.45/s)**. Complete deterministic RAM/page hashes,
+actual final images and scene/model counts match, with zero guards and
+sampled code, state, stack, assets, heap and indexed pages in Fast RAM.
+Windows output is verified muted while Paula remains enabled. The game
+executable grows by 528 bytes. The busy-flight 30 FPS target remains open.
+
+Checks pass 8,192 host and 128 distributed native independent line cases,
+including complete owner state, external pages, sentinels, masks, styles,
+suppression and aliases. Both host replay modes retain all 524 complete
+RAM/page samples over 4,000 ticks. Another 3,501 pinned general-raster cases
+retain their output hash. A wrong stride fails the reference comparison;
+all four vbcc canvas object bodies remain unchanged. Production Game and
+benchmark match the qualified trial byte-for-byte. Sources, identities and
+reports remain in `build/amiga-hardware-performance/gcc-visible-line/`,
+checked by `verify_visible_line.py --production`.
+
+## Current cost profiles, 2026-10-16
+
+Separate instrumented runs of the preceding 36.569 ms build retain the
+deterministic RAM/page hashes, guards, configuration and muted host output
+with Paula enabled. Instrumentation changes execution cost; these intervals
+are diagnostic, not actual-flight FPS. Parent and child intervals overlap
+and must not be added. Only each interval's own measured clock-read overhead
+is subtracted.
+
+The frame profile places about 30.34 ms in scene drawing and 3.72 ms in HUD
+drawing. Within scene work, the map update costs about 6.48 ms, while the
+background pass costs 1.76 ms. The command profile measures tested-face
+commands at about 7.60 ms and segment-pair commands at 3.38 ms per world.
+The geometry profile puts bound-point transforms at about 0.51 ms and face
+tests at 0.41 ms; its strip paths are unused in this flight. These findings
+keep scene and raster work ahead of further matrix or strip changes.
+
+A separate host count finds only 3.94% display-page overdraw within eligible
+opaque batches, and none on material pages. It does not justify adding a
+deferred opaque compositor. Evidence remains in `gcc-current-frame-profile/`,
+`gcc-current-command-profile/`, `gcc-current-geometry-profile/` and
+`gcc-opaque-overdraw-profile/`, checked by `verify_current_profiles.py`.
 
 ## Excluded indexed span trials, 2026-10-16
 
@@ -42,7 +92,7 @@ zero guards and sampled Fast RAM placement. Host output is verified muted
 with Paula enabled. Reports, sources, executable/config identities and verified
 compressed artifacts remain in `gcc-span-jump/` and `gcc-move16-fill/` under
 `build/amiga-hardware-performance/`; `verify_span_fill_trials.py` checks them
-and the unchanged production game/benchmark identities.
+and the production game/benchmark identities at that recorded checkout.
 
 ## Excluded crossing inlining trial, 2026-10-16
 

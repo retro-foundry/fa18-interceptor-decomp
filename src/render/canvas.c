@@ -450,6 +450,21 @@ int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16
     native_atmosphere_primitive(&active->atmosphere,x,y,z);
     *sx=(int16_t)px;*sy=(int16_t)py;return 1;
 }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* The complete adjusted line is inside the image. Retain its exact rational
+ * phase while walking its pixels by the two constant byte strides. */
+static inline __attribute__((always_inline)) void visible_line_pixels(uint8_t *p,unsigned dots,
+    int axis_step,int diagonal_step,uint32_t remainder,uint32_t minor,uint32_t gap,
+    int solid,uint8_t ink,const uint8_t colours[16]) {
+    for(;;) {
+        *p=solid?ink:colours[*p&15u];
+        if(!--dots)break;
+        p+=axis_step;
+        if(remainder>=gap) {p+=diagonal_step;remainder-=gap;}
+        else remainder+=minor;
+    }
+}
+#endif
 static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
     uint8_t colours[16];
     const unsigned planes=rd_u8(LINE_PLANES)&15u;
@@ -490,6 +505,26 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     int x=(int)(x0+xstep*(major_x?first:offset));
     int y=(int)(y0+ystep*(major_x?offset:first));
     const unsigned image_height=native_canvas_height(w);
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    const uintptr_t output=(uintptr_t)pixels,owner=(uintptr_t)w;
+    const unsigned image_bytes=w->width*image_height;
+    const int independent=pixels==w->indices || (output>=owner?
+        output-owner>=sizeof *w:owner-output>=image_bytes);
+    if(independent && !w->raster_suppressed && !w->atmosphere.active && first<=last &&
+       (unsigned)x0<w->width && (unsigned)x1<w->width &&
+       (unsigned)y0<image_height && (unsigned)y1<image_height) {
+        uint8_t *p=pixels+(unsigned)y*w->width+(unsigned)x;
+        const int axis_step=major_x?xstep:ystep*(int)w->width;
+        const int diagonal_step=major_x?ystep*(int)w->width:xstep;
+        const unsigned dots=(unsigned)(last-first)+1;
+        if(planes==15u) visible_line_pixels(p,dots,axis_step,diagonal_step,
+            (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),1,(uint8_t)(colour&15u),colours);
+        else visible_line_pixels(p,dots,axis_step,diagonal_step,
+            (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),0,0,colours);
+        ++w->segments;return 1;
+    }
+#endif
+
     for(CanvasValue k=first;k<=last;++k) {
         if((unsigned)x<w->width && (unsigned)y<image_height) {
             if(!w->raster_suppressed) {
