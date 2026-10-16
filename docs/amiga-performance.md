@@ -2,10 +2,58 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 35.20 images/s
-in the short flight, but only 25.45/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 36.37 images/s
+in the short flight, but only 25.94/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Audio checkpoint timer notifications, 2026-10-16
+
+Cooperative raster checkpoints now test a dedicated timer.device request
+instead of reading the CIA-backed EClock every time. `UNIT_WAITECLOCK` arms
+the next absolute music deadline; `CheckIO` observes completion, and `WaitIO`
+reaps the reply before reuse. Cancellation uses `AbortIO` followed by `WaitIO`.
+The alarm has its own port, so it never consumes Paula replies or the main
+frame-pacing request. The idle wait includes the alarm signal. Music work
+stays in task context at 50 Hz, retaining every pending tick and its existing
+eight-tick catch-up batch. There is no new custom interrupt handler, audio
+format change, Chip DMA pool change or per-frame allocation.
+
+On the same nominal 68040/25 MHz, JIT-disabled setup, a pending completion
+check costs **2.41 us**, versus **16.03 us** for an EClock read. Paired ordinary
+Paula flights improve from **35.20 to 36.37/s** in the short case and from
+**25.45 to 25.94/s** in the busy case. The candidate transfers **150 fresh
+worlds in 4.124693 s** and **749 in 28.872394 s**. Complete final images and
+152/752 scene frames and 912/6,683 model calls match. Sampled CPU memory
+remains Fast, guards and renderer bitplane accesses stay zero, and Windows
+audio output is verified muted with Paula emulation enabled. The separate
+deterministic core mean remains effectively unchanged, **36.039/36.040 ms**,
+with matching complete RAM/page hashes: this is a runtime polling saving.
+The busy-flight 30 FPS target remains open.
+
+Host comparisons of the actual old/new service bodies pass **800,000 cases**,
+covering PAL/NTSC EClock frequencies, output enabled/disabled, profiling,
+low-word wrap and long pauses with retained clock debt. A deliberately lost
+unarmed debt fails the comparison. Native checks pass 128 timer completions,
+64 cancellation/rearm sequences, 17 pending closes, 16 repeated closes,
+64 stale signals and 128 consumed-signal completions. Focused vbcc compiles
+pass the two affected platform modules for RTG-020, RTG-040, AGA-040 and
+AGA-060; actual performance qualification here is RTG-040 only.
+
+These current results include upstream lockstep/intro-fade work through
+`4d3ff43`. Both variants were rebuilt against the updated frontend layout,
+and the host, timer, core and flight checks were repeated. The initial
+pre-integration busy-flight result was 25.97/s; its evidence is retained
+separately in `gcc-audio-alarm/`.
+
+The normal production Game and benchmark match the integrated trial
+byte-for-byte. Current evidence, sources, configuration/executable identities
+and audio policy remain in
+`build/amiga-hardware-performance/gcc-audio-alarm-rebased/`, checked by
+`verify_audio_alarm.py --rebased --production`. These checks qualify the
+existing native runtime without extending original-execution parity coverage.
+The local OS 3.5 NDK
+timer.device and exec.library autodocs define the request lifecycle used here.
 
 ## Visible line pixel walk, 2026-10-16
 
@@ -29,10 +77,10 @@ including complete owner state, external pages, sentinels, masks, styles,
 suppression and aliases. Both host replay modes retain all 524 complete
 RAM/page samples over 4,000 ticks. Another 3,501 pinned general-raster cases
 retain their output hash. A wrong stride fails the reference comparison;
-all four vbcc canvas object bodies remain unchanged. Production Game and
+all four vbcc canvas object bodies remain unchanged. At publication, Game and
 benchmark match the qualified trial byte-for-byte. Sources, identities and
 reports remain in `build/amiga-hardware-performance/gcc-visible-line/`,
-checked by `verify_visible_line.py --production`.
+checked by `verify_visible_line.py --production` at that recorded checkout.
 
 ## Current cost profiles, 2026-10-16
 

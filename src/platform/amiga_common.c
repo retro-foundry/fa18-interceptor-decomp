@@ -1,5 +1,6 @@
 /* Shared Intuition input and cooperative timer.device pacing. */
 #include "platform/amiga.h"
+#include "platform/amiga_alarm.h"
 #include "platform/counter.h"
 #include "platform/amiga_os.h"
 #include <devices/inputevent.h>
@@ -64,4 +65,41 @@ void native_amiga_clock_close(NativeAmigaClock *c) {
     if(c->opened) CloseDevice((struct IORequest *)c->request);
     if(c->request) DeleteIORequest((struct IORequest *)c->request);
     if(c->port) DeleteMsgPort(c->port);memset(c,0,sizeof *c);TimerBase=NULL;
+}
+
+/* timer.device UNIT_WAITECLOCK uses an absolute EClock high/low pair.
+ * CheckIO hides the interrupt completion protocol; WaitIO reaps every reply
+ * before the request is reused. The separate port never consumes Paula I/O. */
+int native_amiga_alarm_open(NativeAmigaAlarm *a) {
+    a->port=CreateMsgPort();if(!a->port)return 0;
+    a->request=(struct timerequest *)CreateIORequest(a->port,sizeof *a->request);
+    if(!a->request || OpenDevice(TIMERNAME,UNIT_WAITECLOCK,(struct IORequest *)a->request,0))return 0;
+    a->opened=1;return 1;
+}
+static void alarm_reap(NativeAmigaAlarm *a) {
+    if(!a->armed)return;
+    if(!CheckIO((struct IORequest *)a->request))AbortIO((struct IORequest *)a->request);
+    WaitIO((struct IORequest *)a->request);a->armed=0;
+}
+void native_amiga_alarm_arm(NativeAmigaAlarm *a,NativeCounter deadline) {
+    struct EClockVal stamp;alarm_reap(a);ReadEClock(&stamp);
+    /* Signed low-word deadlines are bounded to less than half a wrap, as in
+     * the main pacer. Overdue audio debt stays immediately ready. */
+    if(native_counter_reached(stamp.ev_lo,deadline))return;
+    SetSignal(0,1UL<<a->port->mp_SigBit);
+    a->request->tr_node.io_Command=TR_ADDREQUEST;
+    a->request->tr_time.tv_secs=stamp.ev_hi+(deadline<stamp.ev_lo);
+    a->request->tr_time.tv_micro=deadline;
+    SendIO((struct IORequest *)a->request);a->armed=1;
+}
+int native_amiga_alarm_ready(NativeAmigaAlarm *a) {
+    if(!a->armed)return 1;
+    if(!CheckIO((struct IORequest *)a->request))return 0;
+    WaitIO((struct IORequest *)a->request);a->armed=0;return 1;
+}
+void native_amiga_alarm_close(NativeAmigaAlarm *a) {
+    alarm_reap(a);
+    if(a->opened)CloseDevice((struct IORequest *)a->request);
+    if(a->request)DeleteIORequest((struct IORequest *)a->request);
+    if(a->port)DeleteMsgPort(a->port);memset(a,0,sizeof *a);
 }

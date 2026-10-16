@@ -2,6 +2,7 @@
  * and ordinary Paula audio; original gameplay time remains independent of
  * PAL/NTSC/RTG display cadence. */
 #include "platform/amiga.h"
+#include "platform/amiga_alarm.h"
 #include "platform/counter.h"
 #include "platform/amiga_os.h"
 #include "platform/amiga_memory.h"
@@ -34,6 +35,7 @@ typedef struct {
     NativeChunky *chunky;
     NativeAmigaVideo video;
     NativeAmigaClock clock;
+    NativeAmigaAlarm audio_alarm;
     NativeAmigaAudio audio;
     FILE *log;
     int game_open,console,profile;
@@ -55,6 +57,7 @@ static void log_message(const char *format,...) {
 static void cleanup(void) {
     native_cooperative_set(NULL,NULL);
     amiga_runtime_memory_lock(0);
+    native_amiga_alarm_close(&app.audio_alarm);
     native_amiga_audio_close(&app.audio);native_amiga_video_close(&app.video);native_amiga_clock_close(&app.clock);
     if(app.game_open) {native_frontend_close(app.game);app.game_open=0;}
     if(app.chunky) {native_chunky_detach(app.chunky);FreeVec(app.chunky);app.chunky=NULL;}
@@ -95,8 +98,13 @@ static uint32_t microseconds(uint32_t ticks) {
 }
 static void audio_service(void *context) {
     (void)context;
+    /* Raster checkpoints test a timer reply instead of reading the CIA-backed
+     * EClock. Keep audio work and its complete clock debt in task context. */
+    if(app.audio.failed || !native_amiga_alarm_ready(&app.audio_alarm))return;
     const NativeCounter now=native_amiga_clock_now();
-    if(!native_counter_reached(now,app.audio_due) || app.audio.failed) return;
+    if(!native_counter_reached(now,app.audio_due)) {
+        native_amiga_alarm_arm(&app.audio_alarm,app.audio_due);return;
+    }
     fa18_fixed_step_advance(&app.audio_step,now);
     /* The task keeps all music clock debt. Raster checkpoints normally service
      * one tick; a bounded batch also handles disk/debugger pauses cooperatively. */
@@ -114,6 +122,7 @@ static void audio_service(void *context) {
     }
     app.audio_due=app.audio_step.pending?now:
         now+(app.clock.frequency-app.audio_step.remainder+49)/50;
+    if(!app.audio_step.pending)native_amiga_alarm_arm(&app.audio_alarm,app.audio_due);
 }
 static int game_main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
@@ -171,6 +180,7 @@ static int game_main(int argc,char **argv) {
         native_chunky_changed(app.chunky,title_page);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_ECLOCK\n");return 20;}
+        if(!native_amiga_alarm_open(&app.audio_alarm)) {log_message("Cannot open timer.device audio alarm\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
@@ -210,6 +220,7 @@ static int game_main(int argc,char **argv) {
         app.simulation_remainder=1000000u%app.video.service_hz;
         fa18_fixed_step_init_rate(&app.audio_step,started,app.clock.frequency,50);
         app.audio_due=started+(app.clock.frequency+49)/50;
+        native_amiga_alarm_arm(&app.audio_alarm,app.audio_due);
         native_clock_set_source(simulation_clock,NULL);
         native_cooperative_set(audio_service,NULL);
     }
@@ -292,8 +303,9 @@ static int game_main(int argc,char **argv) {
         if(amiga_runtime_memory_violations()) {log_message("Gameplay allocation guard failed\n");goto done;}
         /* Paula replies are reaped by its PAL owner. Waiting on its port here
          * wakes this task without consuming the reply and defeats the timer
-         * yield. Intuition and Ctrl-C are the interactive wake sources. */
-        uint32_t signals=1UL<<app.video.window->UserPort->mp_SigBit;
+         * yield. The separate audio alarm wakes us at its music deadline;
+         * Intuition and Ctrl-C remain the interactive wake sources. */
+        uint32_t signals=(1UL<<app.video.window->UserPort->mp_SigBit)|(1UL<<app.audio_alarm.port->mp_SigBit);
         /* Exec wakes us for Intuition, Ctrl-C or the earliest image, service
          * or music deadline. Keep overdue work running; do not arm zero-time
          * requests or poll a CIA timer every 2 ms between 50/60 Hz services. */
