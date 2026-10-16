@@ -26,6 +26,7 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
+#include <unistd.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -123,9 +124,41 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
     if(!mode) return 0;
     *rate=native_display_render_rate((int)(mode->refresh_rate+0.5f));return 1;
 }
+/* --lockstep: a peer drives the port frame by frame. Commands arrive on stdin, one per line:
+ *   key CODE DOWN | mouse DX DY | button B DOWN   input for the next step (CODE is the native key code)
+ *   step                                          run one original tick; its image is sent before the next command
+ *   image                                         send the current image now
+ *   quit
+ * A frame is the line "frame TICKS WIDTH HEIGHT SCREEN" followed by WIDTH*HEIGHT*3 bytes of RGB. The protocol owns the
+ * original stdout; everything else the program prints goes to stderr. */
+static FILE *lockstep_out;
+static void lockstep_emit(const NativeFrontend *game) {
+    fprintf(lockstep_out,"frame %u 320 256 %s\n",game->ticks,native_frontend_screen(game));
+    for(unsigned i=0;i<320*256;++i) {
+        const uint16_t c=game->palette[game->indices[i]];
+        const uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
+        fwrite(rgb,1,3,lockstep_out);
+    }
+    fflush(lockstep_out);
+}
+/* Returns 1 when a step was requested, 0 on quit or end of input. */
+static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
+    if(*emit_pending) {lockstep_emit(game);*emit_pending=0;}
+    char line[128];
+    while(fgets(line,sizeof line,stdin)) {
+        unsigned code;int a,b;
+        if(!strncmp(line,"step",4)) {*emit_pending=1;return 1;}
+        if(sscanf(line,"key %u %d",&code,&a)==2) native_frontend_event(game,(int)code,a!=0);
+        else if(sscanf(line,"mouse %d %d",&a,&b)==2) native_frontend_mouse(game,a,b);
+        else if(sscanf(line,"button %d %d",&a,&b)==2) native_frontend_button(game,(unsigned)a,b!=0);
+        else if(!strncmp(line,"image",5)) lockstep_emit(game);
+        else if(!strncmp(line,"quit",4)) return 0;
+    }
+    return 0;
+}
 int main(int argc,char **argv) {
     if(!amiga_sdl_memory_install()) {fputs("Cannot install fixed SDL memory arena before startup\n",stderr);return 1;}
-    const char *adf="local/media/fa18.adf",*save_dir="saves-native",*ppm=NULL,*replay=NULL,*data_out=NULL; int headless=0,running=1,result=1;
+    const char *adf="local/media/fa18.adf",*save_dir="saves-native",*ppm=NULL,*replay=NULL,*data_out=NULL; int headless=0,running=1,result=1,lockstep=0,lockstep_emit_pending=0;
     unsigned frames=0,iterations=0,presentation_frames=0;int start_demo=0;
     size_t events=0,next=0,event_capacity=0; HostEvent *host_events=NULL; char error[256];
     const char *input=NULL;NativeReplay loop={0};
@@ -156,8 +189,9 @@ int main(int argc,char **argv) {
     NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_DisplayID display=0; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256];
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
+        else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -252,7 +286,7 @@ int main(int argc,char **argv) {
         }
         else { fprintf(stderr,"Unknown/incomplete option: %s\n",argv[i]); goto done; }
     }
-    if(headless && !frames) { fputs("Headless runs require --frames N\n",stderr); goto done; }
+    if(headless && !frames && !lockstep) { fputs("Headless runs require --frames N\n",stderr); goto done; }
     if(!aspect) aspect=headless?"original":"screen";
     const int amiga_aspect=!strcmp(aspect,"amiga");
     extended_view=strcmp(aspect,"original")!=0 && !amiga_aspect;
@@ -469,9 +503,14 @@ int main(int argc,char **argv) {
     uint64_t virtual_now=host_clock.origin;
     if(fixed_timing) native_clock_set_source(simulation_microseconds,game);
     else native_clock_set_source(!strcmp(clock_mode,"host")?host_microseconds:NULL,&host_clock);
+    if(lockstep) {
+        const int protocol=dup(1);
+        if(protocol<0 || dup2(2,1)<0 || !(lockstep_out=fdopen(protocol,"wb"))) {fputs("Cannot set up the lockstep protocol\n",stderr);goto done;}
+    }
     amiga_runtime_memory_lock(1);
     while(running && (!frames || game->ticks<frames) &&
           (loop.anchor_count?(!loop.anchor_complete && !loop.anchor_failed):(!iterations || loop.iteration<iterations))) {
+        if(lockstep && !lockstep_commands(game,&lockstep_emit_pending)) break;
         uint64_t times[8]={0};int presented=0;
         const unsigned previous_scene=game->scene_frames;
         if(timing) times[0]=SDL_GetPerformanceCounter();
