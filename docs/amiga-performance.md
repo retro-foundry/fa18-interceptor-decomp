@@ -2,10 +2,39 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 33.38 images/s
-in the short flight, but only 23.34/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 33.82 images/s
+in the short flight, but only 23.59/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Inlined source-bank access, 2026-10-16
+
+The GCC RTG-040 scalar accessor keeps the source-bank pointer and complete
+unsigned range check inline. A separate helper retains the existing low-bank
+CPU window, indexed-screen owner and invalid-range checks. This removes the
+general helper call from ordinary source accesses without expanding all its
+buffer checks into callers. The vbcc boundary modules and their ABI remain
+unchanged. No storage, allocation, division or new frame copy is added.
+
+The paired native drawn-step mean falls from **39.675 to 39.236 ms**. Both
+complete deterministic hashes match and both guards remain zero. Ordinary
+Paula flights transfer **150 fresh worlds in 4.434666 s (33.82/s)** and
+**750 in 31.791950 s (23.59/s)**, retaining both final images and scene/model
+counts. Sampled CPU code, state, stack, assets, heap and indexed pages remain
+in Fast RAM. The executable is 81,760 bytes smaller than the preceding tuple
+build. This is a small further improvement; the 30 FPS target remains open.
+
+The same change limited to render/cockpit modules measures 39.553 ms and
+23.41/s in the busy flight; the full-core version is selected. Host and
+native checks pass all 4,096 scalar cases, 14,112 CPU/plane-boundary and
+rebinding cases, and twelve actual indexed-owner rejections. The host check
+uses portable big-endian loads with the exact new source/fallback control
+flow; a corrupted source-bank longword read makes its fixture fail. Both
+host replay modes retain all 524 complete RAM/page samples. All eight vbcc
+draw-stream/storage object bodies remain unchanged across the four hardware
+targets. Production Game and benchmark match the qualified full-core trial
+byte-for-byte. Sources, identities, logs and final verification are retained
+under `build/amiga-hardware-performance/gcc-source-scalar/`.
 
 ## Complete vertex tuple accesses, 2026-10-16
 

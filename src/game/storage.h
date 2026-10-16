@@ -28,12 +28,27 @@ static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes
  * Compiler-specific views retain odd-address access and byte-storage aliasing.
  * Indexed components and invalid addresses still use the checked owner. */
 extern uint8_t *native_storage_source;
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* Keep the complete source-bank check in callers. The general buffer/owner
+ * path stays outside their hot code and retains its original range checks. */
+static __attribute__((noinline)) uint8_t *native_data_scalar_fallback(uint32_t address,unsigned bytes) {
+    uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
+    return buffer?buffer:native_storage_range(address,bytes);
+}
+static inline __attribute__((always_inline)) uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
+    uint8_t *source=native_storage_source;
+    const uint32_t offset=address-0xc00000u;
+    if(source && offset<=0x80000u-bytes) return source+offset;
+    return native_data_scalar_fallback(address,bytes);
+}
+#else
 static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) {
     if(native_storage_source && address>=0xc00000u && address<=0xc80000u-bytes)
         return native_storage_source+(address-0xc00000u);
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);
 }
+#endif
 #if defined(FA18_AMIGA_PACKED_STORAGE) || (defined(__GNUC__) && defined(__m68k__))
 /* Packed views permit odd word/long addresses on our 020+ targets. The
  * hardware build disables alias assumptions; GCC also uses -mno-strict-align.
