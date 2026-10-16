@@ -96,6 +96,44 @@ int draw_stream_circles(gaddr *stream,gaddr frame) {
     return rd_u16(frame-0x7e);
 }
 
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+static __attribute__((noinline)) Vertex slow_get(gaddr a) {
+    Vertex v;
+    v.x = rd_s16(a);
+    v.y = rd_s16(a + 2);
+    v.z = rd_s16(a + 4);
+    return v;
+}
+
+static __attribute__((noinline)) void slow_put(gaddr a, Vertex v) {
+    wr_s16(a, v.x);
+    wr_s16(a + 2, v.y);
+    wr_s16(a + 4, v.z);
+}
+
+extern uint8_t *native_storage_source;
+/* A complete source-bank tuple is ordinary CPU storage. Check its six-byte
+ * extent once; other banks and partial ranges keep the scalar operations.
+ * Cold helpers stay outside the inlined path so callers retain tuple values
+ * without duplicating the general address checks. */
+static inline __attribute__((always_inline)) Vertex get(gaddr a) {
+    uint8_t *source=native_storage_source;const uint32_t offset=a-0xc00000u;
+    if(source && offset<=0x7fffau) {
+        const uint32_t xy=native_storage_load32(source+offset);
+        const int16_t z=(int16_t)native_storage_load16(source+offset+4);
+        return (Vertex){(int16_t)(xy>>16),(int16_t)xy,z};
+    }
+    return slow_get(a);
+}
+static inline __attribute__((always_inline)) void put(gaddr a,Vertex v) {
+    uint8_t *source=native_storage_source;const uint32_t offset=a-0xc00000u;
+    if(source && offset<=0x7fffau) {
+        native_storage_store32(source+offset,((uint32_t)(uint16_t)v.x<<16)|(uint16_t)v.y);
+        native_storage_store16(source+offset+4,(uint16_t)v.z);return;
+    }
+    slow_put(a,v);
+}
+#else
 static Vertex get(gaddr a) {
     Vertex v;
     v.x = rd_s16(a);
@@ -109,6 +147,7 @@ static void put(gaddr a, Vertex v) {
     wr_s16(a + 2, v.y);
     wr_s16(a + 4, v.z);
 }
+#endif
 
 static Vertex minus(Vertex a, Vertex b) {
     Vertex v;

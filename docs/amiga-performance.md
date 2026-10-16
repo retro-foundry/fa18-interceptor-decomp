@@ -2,10 +2,45 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 32.91 images/s
-in the short flight, but only 22.85/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 33.38 images/s
+in the short flight, but only 23.34/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Complete vertex tuple accesses, 2026-10-16
+
+The GCC RTG-040 draw stream checks a complete six-byte source-bank tuple
+once, then reads or writes its packed XY longword and Z word. Cold scalar
+helpers handle other banks and incomplete ranges. Inlining this small path
+also lets callers retain tuple values across their arithmetic. Reads complete
+before overlapping output stores, as before. No allocation, division, buffer,
+changed image detail or changed simulation cadence is introduced.
+
+The paired native drawn-step mean falls from **40.587 to 39.676 ms**, with
+identical complete RAM and indexed-page hashes. Ordinary Paula flights
+transfer **149 fresh worlds in 4.463699 s (33.38/s)** and **749 in
+32.086793 s (23.34/s)**. Both final images match, with the same scene/model
+counts, zero guards and Fast-only sampled CPU memory. The preceding busy
+flight was 22.85/s; the 30 FPS target remains open.
+
+Reference checks pass 1,024 host and 64 native complete-storage cases,
+including odd/end-of-bank accesses, both banks, overlapping copies, signed
+workspace limits, live face-input/output aliases and cursor advancement.
+A deliberately corrupted tuple store fails the comparison. Both host replay
+modes retain all 524 complete RAM/page samples over 4,000 ticks. All four
+vbcc draw-stream object bodies remain unchanged. The production Game and
+benchmark are byte-identical to the measured tuple-only trial. Evidence is
+under `build/amiga-hardware-performance/gcc-tuple-views/`; paired native
+flight logs are under `gcc-face-tuple-views/run/`.
+
+Additional private trials preserved deterministic state but gave smaller
+returns: streaming two full-height edges saved 0.267 ms per drawn step,
+normalizing paired-edge row walks saved 0.195 ms, and compiling the storage
+boundary with GCC saved 0.194 ms. A separate face-input view saved 0.731 ms;
+adding it to the selected tuple path saved only another 0.143 ms. These
+extra implementations are excluded. Their sources and measurements remain
+in the corresponding `gcc-two-edge-stream/`, `gcc-normalized-edge-rows/`,
+`gcc-storage-core/`, `gcc-face-views/` and `gcc-face-tuple-views/` directories.
 
 ## Suppressed edge setup and ordinary row loops, 2026-10-16
 
