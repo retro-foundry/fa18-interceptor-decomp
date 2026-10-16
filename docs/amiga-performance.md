@@ -51,6 +51,71 @@ and publication hashes remain in
 `gcc-packed-glyph/`, checked by `verify_packed_glyph.py`. These checks qualify
 the native optimization without extending original-execution parity coverage.
 
+## Terrain coverage and assembly-range trials, 2026-10-16
+
+A fresh host count finds 262,335 already-set material bits among 21,483,872
+prepared terrain pixel visits (1.22%). Only 1,787 of 70,671 spans are wholly
+redundant, covering 121,689 pixels. Both complete deterministic RAM/page hashes
+remain unchanged. This does not justify a per-row coverage cache ahead of
+other renderer work. Counts and current source/header identities remain in
+`gcc-material-coverage-count/` and `gcc-material-coverage-host-cache/` under
+`build/amiga-hardware-performance/`.
+
+A separate private GCC trial replaces the span assembly's general memory
+clobber with exact read/write array operands. The actual ordinary longword
+fill, mapped-colour and prepared-material loops retain their operations.
+Its paired drawn-step mean is **33.315 ms against 33.344 ms**, saving only
+**0.029 ms**. It is excluded as negligible; production assembly declarations
+remain unchanged. This is a CPU-only comparison, with no candidate flight FPS
+claim. Both native core runs retain complete deterministic RAM/page hashes,
+752 world steps and zero guards. All linked Hunks require Fast RAM, and host
+output is verified muted while Paula remains enabled.
+
+The trial passes 313,416 host and 5,832 native independent span cases, plus
+4,096 host and 32 native general/prepared scan comparisons each. These retain
+all original RAM and canvas state, scratch/output aliases, poll counts and
+sampled image bytes at audio checkpoints. Evidence and reversible compressed
+executables remain in `gcc-precise-span-asm/`, checked by
+`verify_span_core_trial.py gcc-precise-span-asm`. These measurements do not
+extend original-execution parity coverage.
+
+Another private trial derives the unfogged colour masks directly and defers
+the sixteen-entry map until a general per-pixel walk requires it. Its paired
+drawn-step mean is **33.234 ms against 33.343 ms**, saving only **0.109 ms**.
+It is also excluded under the substantial-gain priority. Checks pass 32,768
+host/native colour-operation cases with 524,288 byte samples, including high
+complement bits, negative colour selection and cross-plane mapping. A wrong
+mask fails the independent byte expression. Both 4,096-case host and 32-case
+native general/prepared scans retain complete RAM/canvas state and sampled
+pixels at audio polls. The fixed workload and both 524-sample host replays
+match, and all four vbcc canvas object bodies remain unchanged. Both native
+core hashes match with zero guards, Fast Hunks and muted host output while
+Paula remains active. No actual-flight FPS claim is made. Evidence remains in
+`gcc-lazy-colour-map/`, checked by
+`verify_span_core_trial.py gcc-lazy-colour-map`.
+
+A third private trial stores the canvas's signed-word input/near-clipped
+coordinates in compact views inside the existing scratch allocation. The
+canonical projection-reuse reader uses the same views. GCC/vbcc layout probes
+retain all twelve shared size/offset values, and the fixed workload plus both
+524-sample host RAM/page replays match. However, its paired native drawn step
+regresses from **33.345 to 33.511 ms**. It is excluded; no geometry-format
+change ships. Both native core hashes match with zero guards, Fast Hunks and
+verified muted host output while Paula remains active. Actual-flight timing
+and broader scratch/output-alias qualification were not pursued after this
+regression. Evidence remains in `gcc-word-geometry/`, checked by
+`verify_word_geometry_core.py`.
+
+The geometry trial's first boot stalled before either benchmark opened its
+log. Repeated bounded debugger snapshots locate the CPU in WinUAE's
+filesystem-helper wait loop with unchanged trap status. After PID-verified
+quit and actual exit, the failed owned disk was preserved as a verified
+compressed XOR delta against the retained diagnostic basis. Only the owned
+test HDF was refreshed from the unchanged source disk. The successful repeat
+retains the same config/executable identities and a fresh mute record; the
+failed boot is excluded from timing. Its diagnostics and disk reconstruction
+hashes remain in `gcc-word-geometry/boot-failure-1/`.
+
 ## Terrain material spans and row loops, 2026-10-16
 
 The GCC RTG-040 scanner groups rows until either active edge ends and compiles
