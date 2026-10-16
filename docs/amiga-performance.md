@@ -65,6 +65,19 @@ The latter execute 88,835 bit steps across 752 worlds. These are call counts,
 not native timing percentages; the rare path is deferred while larger render
 costs remain. The diagnostic is under `hardware-muldiv-counts/`.
 
+A narrower LTO trial combines only the 33 render modules. Against the
+current polygon-kernel package in the same emulator session, the mean drawn
+step regresses from **45.958 to 53.966 ms**. Both complete RAM/page hashes
+match and both access/allocation guards remain zero. No actual-flight run
+is needed to reject this CPU regression; the default package is unchanged.
+Sources, compiler/link identities and paired logs are in `gcc-render-lto/`.
+
+The hardware-configured host workload also counts 46,793 cooperative polls
+across 752 worlds (about 62 per world), retaining both native workload hashes.
+This measures call frequency only; it does not measure native audio-poll
+time. The diagnostic is in `hardware-cooperative-counts/`. No audio timing
+or interrupt changes were made on the strength of those counts.
+
 ## Fast RAM ownership, 2026-10-16
 
 The controlled nominal 68040/25 MHz profile was already placing the sampled
