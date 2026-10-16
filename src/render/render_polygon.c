@@ -16,6 +16,7 @@
 #ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/canvas.h"
+#include "render/chunky.h"
 #endif
 
 /* Mask (A) combined with the page plane (B) into the plane (D). */
@@ -159,6 +160,15 @@ fill:
         wr_s16(POLY_MAX_Y, maxy);
         wr_u16(POLY_PLANE_BITS, rd_u16(CURRENT_COLOUR));
         wr_s16(POLY_EDGES_LEFT, (int16_t)(count - 1));
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+        NativeChunky *chunky=native_chunky_current();
+        if(count>=3 && chunky && chunky->semantic_only) {
+            /* Suppressed raster edges only prepare a local LineSetup. The
+             * original counter reaches zero before the final closing edge. */
+            wr_s16(POLY_EDGES_LEFT,0);
+        } else
+#endif
+        {
         i = 0;
         do {
             gaddr p = v + (gaddr)(4 * i);
@@ -167,6 +177,7 @@ fill:
             wr_s16(POLY_EDGES_LEFT, (int16_t)(rd_s16(POLY_EDGES_LEFT) - 1));
         } while (rd_s16(POLY_EDGES_LEFT) > 0);
         draw_polygon_edge(rd_s16(v + (gaddr)(4 * i)), rd_s16(v + (gaddr)(4 * i + 2)), rd_s16(v), rd_s16(v + 2), last);
+        }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
         modulo = (int16_t)(0x27 - 2 * words);

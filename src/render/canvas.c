@@ -94,6 +94,36 @@ static int paired_rows(NativeCanvasScratch *s,unsigned edge_count,int first_y,in
     }
     return 1;
 }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* paired_rows has already proved at most two crossings on each row.
+ * Keep unfogged spans independent of the atmosphere/per-pixel branches. */
+static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
+    int first_y,int last_y,int subpixel,int solid,uint32_t ink,uint32_t keep,uint32_t flip,int cross) {
+    const int shift=subpixel?8:0,before=subpixel?127:0,after=subpixel?128:0;
+    int drawn=0;
+    if(solid) {
+        for(int y=first_y;y<=last_y;++y) {
+            if(!(y&15)) native_cooperative_poll();
+            const int32_t *row=rows+3*y;
+            if(row[0]!=2) continue;
+            int first=(row[1]+before)>>shift,last=(row[2]-after)>>shift;
+            if(first<0) first=0;if(last>=(int)width) last=(int)width-1;
+            if(first<=last) {native_canvas_fill_span(pixels+y*width+first,(unsigned)(last-first+1),ink);drawn=1;}
+        }
+    } else {
+        for(int y=first_y;y<=last_y;++y) {
+            if(!(y&15)) native_cooperative_poll();
+            const int32_t *row=rows+3*y;
+            if(row[0]!=2) continue;
+            int first=(row[1]+before)>>shift,last=(row[2]-after)>>shift;
+            if(first<0) first=0;if(last>=(int)width) last=(int)width-1;
+            if(first<=last) {native_canvas_map_span(pixels+y*width+first,(unsigned)(last-first+1),keep,flip,cross);drawn=1;}
+        }
+    }
+    return drawn;
+}
+#endif
+
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
@@ -195,6 +225,11 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
      * multi-crossing polygons retain the original general scan. */
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(paired && !w->atmosphere.active)
+        return paired_spans(pixels,w->width,s->intersections,first_y,last_y,subpixel,
+            solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross);
+#endif
     for(int y=first_y;y<=last_y;++y) {
         if(!(y&15)) native_cooperative_poll();
         int32_t *intersections=paired?s->intersections+3*y+1:s->intersections;

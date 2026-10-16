@@ -2,10 +2,51 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 32.58 images/s
-in the short flight, but only 22.04/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 32.91 images/s
+in the short flight, but only 22.85/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Suppressed edge setup and ordinary row loops, 2026-10-16
+
+The GCC RTG-040 canonical polygon path skips local blitter-edge preparation
+when the indexed owner already suppresses its bitmap work. Valid filled
+polygons retain the original final edge-counter value of zero; short counts,
+collapsed shapes, ordinary bitmap rendering and absent owners retain their
+existing operations. Bounds, clipping and compositing state remain intact.
+
+The indexed canvas also separates ordinary paired-intersection spans from
+the atmosphere/per-pixel row loop. It uses the existing exact fill/map kernels
+and preserves clipping, fractional sampling, complement/cross operations and
+cooperative audio-poll locations. Fog, multi-crossing and suppressed-raster
+paths retain their existing walk. No extra buffer, allocation, division,
+reduced detail or changed simulation cadence is introduced.
+
+The paired native drawn-step mean falls from **42.219 to 41.278 ms** with
+edge setup removed, then to **40.587 ms** with the simpler row loops. Complete
+RAM and indexed-page hashes match throughout. Final ordinary-Paula flights
+transfer **149 fresh worlds in 4.528133 s (32.91/s)** and **749 in
+32.778775 s (22.85/s)**. Rates use those actual transferred-world counts.
+Both final images match, with the same 152/752 scene frames and 912/6,683
+model calls, zero guards and Fast-only sampled CPU memory. The preceding
+busy-flight result was 22.04/s; the 30 FPS target remains open.
+
+Reference checks pass 512 host/32 native complete edge-state cases and
+1,024 host/64 native complete-canvas cases. Negative controls catch a wrong
+edge-counter value and a missing span endpoint. Both existing host replay
+modes retain all 524 full RAM/page samples over 4,000 ticks. All eight vbcc
+canvas/polygon object bodies remain unchanged across the four hardware
+targets. The production Game and benchmark are byte-identical to the measured
+trial. Evidence and separate failed-emulator diagnostics are under
+`build/amiga-hardware-performance/gcc-paired-spans/` and
+`gcc-semantic-edges/`.
+
+A fresh instrumented profile of the preceding build retains both workload
+hashes. Successive clock reads cost about 15.6 microseconds and each pair
+about 31.9 microseconds; instrumentation raises the overall mean to 51.09 ms.
+After the clock-read correction, leaf polygon scan conversion accounts for
+roughly 10.7 ms per world. Nested parent timings overlap and cannot be added.
+Sources and calibration are retained in `current-render-profile/`.
 
 ## Batched small HUD glyphs, 2026-10-16
 
