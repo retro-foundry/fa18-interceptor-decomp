@@ -2,10 +2,40 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 32.60 images/s
-in the short flight, but only 20.34/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 32.45 images/s
+in the short flight, but only 21.12/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Reusing visible polygon projections, 2026-10-16
+
+The GCC RTG-040 path reuses the indexed renderer's shifted vertices and
+screen coordinates when every vertex lies inside the four original clip
+planes at positive depth. It reproduces the four stages' final first/last
+tuples, flags, passed counts, scratch vertex, clipped output list and retained
+high word before the original polygon preparation/compositing path. This
+avoids repeating the four clip stages and two word divisions per vertex.
+Projected boundary coordinates retain the canonical viewport clamps. Clipped
+polygons, signed-word negation extremes, lists above 256 vertices and retained
+words overlapping input/output/state/projection scratch keep the staged path.
+The change is conditional on GCC RTG-040; vbcc and AGA retain their code path.
+
+The paired native 1,200-step mean drawn cost falls from **45.958 to
+44.183 ms**, with identical complete RAM and indexed-page hashes. Ordinary
+Paula flights transfer **150 fresh worlds in 4.622309 s (32.45/s)** and
+**750 in 35.514259 s (21.12/s)**, retaining both final image hashes and zero
+heap/bitplane-access violations. The busy flight improves from 20.34/s;
+the short flight's preceding result was 32.60/s. Production Game and benchmark
+executables are byte-identical to the qualified trial.
+
+The hardware-configured host check matches complete 1,200-step state/pages
+and all sampled RAM/page hashes in both existing 4,000-tick replay modes.
+A focused 336-case host and native reference comparison covers viewport
+boundaries, clipped and collapsed faces, shifts, signed-word extremes, passed-count wrap,
+oversized lists and retained-word aliases. Removing the projected-vertex
+alias guard deliberately fails the comparison. Sources, identities, paired
+logs and the negative control are retained in
+`build/amiga-hardware-performance/gcc-reuse-projection/`.
 
 ## GCC polygon row kernels, 2026-10-16
 

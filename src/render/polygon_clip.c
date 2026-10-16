@@ -186,6 +186,60 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
     return 1;
 }
 
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* The canvas has already shifted/projected these exact input vertices.
+ * No source stage crosses when all coordinates are inside the four planes.
+ * Preserve each stage's final tuples, flags, output and retained high word. */
+static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned count) {
+    const uintptr_t a=(uintptr_t)word,b=(uintptr_t)bytes;
+    return word && (a>=b?a-b<count:b-a<2);
+}
+static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
+    const unsigned count=rd_u16(CLIP_INPUT+2);
+    /* Keep the complete output list below the input header. */
+    if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
+    const unsigned bytes=6*count;
+    const uint8_t *input=native_storage_range(CLIP_INPUT+4,bytes);
+    uint8_t *output=native_storage_range(CLIP_OUTPUT,bytes);
+    ClipAccess view=clip_access();
+    if(retained_overlaps(carry,input,bytes) || retained_overlaps(carry,output,bytes) ||
+       retained_overlaps(carry,view.flags,CLIP_STATES+64-CLIP_FLAGS) ||
+       retained_overlaps(carry,&canvas->scratch,sizeof canvas->scratch)) return 0;
+    const NativeCanvasPoint *points=canvas->scratch.input;
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasPoint p=points[i];
+        /* Use mathematical negation: signed-word -32768 is excluded here,
+         * leaving its source overflow behaviour with the staged owner. */
+        if(p.z<=0 || p.x>p.z || -p.x>p.z || p.y>p.z || -p.y>p.z) return 0;
+    }
+    uint8_t *vertices=native_storage_range(POLY_VERTICES,2+4*count);
+    if(retained_overlaps(carry,vertices,2+4*count)) return 0;
+    native_storage_store16(vertices,(uint16_t)count);
+    const int left=(int)(canvas->width-320)/2,top=NATIVE_WIDE_HEIGHT-200;
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasPoint p=points[i];
+        const ClipPoint value={(int16_t)p.x,(int16_t)p.y,(int16_t)p.z};
+        CLIP_STORE(output+6*i,value);
+        int x=canvas->scratch.screen[i].x-left,y=canvas->scratch.screen[i].y-top;
+        if(x<0)x=0;else if(x>319)x=319;
+        if(y<0)y=0;else if(y>179)y=179;
+        native_storage_store16(vertices+2+4*i,(uint16_t)x);
+        native_storage_store16(vertices+4+4*i,(uint16_t)y);
+    }
+    const ClipPoint first={(int16_t)points[0].x,(int16_t)points[0].y,(int16_t)points[0].z};
+    const ClipPoint last={(int16_t)points[count-1].x,(int16_t)points[count-1].y,(int16_t)points[count-1].z};
+    for(unsigned stage=0;stage<4;++stage) {
+        CLIP_STORE(view.states+16*stage,last);CLIP_STORE(view.states+16*stage+6,first);
+        view.flags[stage]=1;view.flags[4+stage]=(uint8_t)count;
+    }
+    CLIP_STORE(view.scratch,last);
+    if(carry)*carry=(uint16_t)(0xc24974u>>16);
+    draw_polygon();
+    wr_u16(LIST_COUNT,(uint16_t)(rd_u16(LIST_COUNT)+1));
+    return 1;
+}
+#endif
+
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
     gaddr src = CLIP_OUTPUT, dst = POLY_VERTICES;
@@ -219,7 +273,11 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         NativeChunky *chunky=native_chunky_current();
         if(chunky) ++chunky->semantic_only;
         native_canvas_bind(NULL);
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+        const int canonical=reuse_projection(canvas,model_carry)?1:clip_and_draw_polygon_retained(model_carry);
+#else
         const int canonical=clip_and_draw_polygon_retained(model_carry);
+#endif
         if(chunky) --chunky->semantic_only;
         native_canvas_bind(canvas);
         return chunky && !chunky->presented?canonical:drawn;
