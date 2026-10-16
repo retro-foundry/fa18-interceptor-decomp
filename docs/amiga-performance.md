@@ -2,10 +2,59 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 39.96 images/s
-in the short flight, but only 28.69/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 41.16 images/s
+in the short flight, but only 29.46/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Uniform background bands, 2026-10-16
+
+The GCC RTG-040 compact, unfogged background batches rows whose four corner
+heights prove that the entire affine rectangle has one sky/ground colour.
+Each batch stops at the next original sixteen-row cooperative audio poll.
+The renderer reads eligibility after that poll, preserving callbacks that
+change the canvas dimensions or material target. Storage overlapping the
+canvas owner retains the previous row path, apart from its two complete
+material arrays. Fogged and other target/compiler paths retain their owners.
+No table, division, buffer, copy, allocation or drawing-detail change is added.
+
+The paired native drawn-step mean falls from **32.477 to 31.539 ms**, saving
+**0.938 ms**. Actual muted-host Paula flights improve from **39.73 to 41.16/s**
+in the short case and **28.68 to 29.46/s** in the busy case. The candidate
+transfers 149 fresh worlds in 3.619747 s and 749 in 25.428216 s. These rates
+use transferred worlds and active intervals, rather than display deadlines.
+Both final images and 152/752 scene frames with 912/6,683 model calls match.
+There are zero guards, code/state/stack/assets/heap/pages sample as Fast RAM,
+and the post-flight CACR is `80008000`. The busy-flight 30 FPS target remains
+open. An initial comparison started with host sound unmuted; it is retained
+as exploratory evidence. The published repeat verifies muting before the
+independent check and all four flights, with Paula emulation unchanged.
+
+Independent comparisons pass **2,048 host and 32 distributed native cases**,
+retaining all game RAM, canvas state and external bytes, including material
+aliases and poll-time width, height and target changes. The host cases retain
+18,054 polls, with sampled pixels at each checkpoint. A deliberately wrong
+seventeen-row batch preserves final pixels but fails the poll comparison.
+Complete deterministic RAM/page hashes, both 524-sample host replays and all
+3,501 pinned rasters match. All four classic vbcc terrain object bodies remain
+unchanged against the production source. The normal Game and benchmark match
+the timed trial byte-for-byte; linked Hunks require Fast RAM and the arithmetic
+audit finds no software 64-bit or double-precision library references.
+
+All seven RTG-040 package files are refreshed in `build/amiga-rtg/` and
+`build/amiga-rtg-gcc/`. Sources, reports, config/executable hashes, audio policy
+and publication identities remain in
+`build/amiga-hardware-performance/gcc-background-bands/`, checked by
+`verify_background_bands.py --production`. This qualifies the native change
+without extending original-execution parity coverage. The preceding canvas
+arithmetic verifier requires its recorded checkout for staging-file assertions.
+
+A following host count finds 7,223 of 12,927 remaining staged clip calls
+whose input is wholly outside one source plane and wholly inside every earlier
+plane. They cover 29,289 input vertices. This identifies a possible exact
+rejection path; it is a count, not a native saving or a shipped shortcut.
+Full RAM/page hashes and zero guards remain intact. Evidence and source
+identities are retained in `gcc-clip-reject-count/`.
 
 ## Native 32-bit canvas arithmetic, 2026-10-16
 

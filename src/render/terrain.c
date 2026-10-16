@@ -58,6 +58,33 @@ void native_terrain_background(NativeWidescreen *w) {
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();
         const NativeAtmosphereValue height=n[0]*90*cx+n[1]*160*(cy-(int)y)+n[2]*160*90;
+#if defined(FA18_AMIGA) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+        /* Normal components are bounded by 16384. At the compact centre,
+         * all four corner heights fit int32_t, so their signs bound the
+         * complete affine rectangle. Stop at the next original audio poll. */
+        if(!w->atmosphere.active && w->width==320 && cx==159 && cy==89) {
+            const unsigned image_height=native_canvas_height(w);
+            if(image_height<=200 && y<image_height) {
+                unsigned rows=16-(y&15u);
+                if(rows>image_height-y)rows=image_height-y;
+                uint8_t *base=native_canvas_materials(w);
+                const uintptr_t output=(uintptr_t)base,owner=(uintptr_t)w;
+                const int independent=base==w->terrain || base==w->indices || (output>=owner?
+                    output-owner>=sizeof *w:owner-output>=320u*image_height);
+                if(independent && rows>1) {
+                    const NativeAtmosphereValue bottom=n[0]*90*cx+
+                        n[1]*160*(cy-(int)(y+rows-1))+n[2]*160*90;
+                    const NativeAtmosphereValue across=n[0]*90*319;
+                    const int sky=height>0;
+                    if((height-across>0)==sky && (bottom>0)==sky && (bottom-across>0)==sky) {
+                        native_canvas_fill_span(base+320*y,320*rows,
+                            native_canvas_byte_lanes(sky?5:ground));
+                        y+=rows-1;continue;
+                    }
+                }
+            }
+        }
+#endif
         const unsigned boundary=horizon_boundary(height,n[0]*90,w->width);
         const unsigned ground_first=height>0?boundary:0;
         const unsigned ground_last=height>0?w->width:boundary;
