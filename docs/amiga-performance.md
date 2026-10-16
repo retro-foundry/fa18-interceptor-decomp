@@ -68,6 +68,57 @@ flight timing were not pursued after the CPU result. The production clipper
 remains unchanged. Compressed executables and reports remain in
 `gcc-clip-reject/`, checked by `verify_clip_reject_cpu.py`.
 
+A separate private projection trial tries `DIVS.W`, tests its overflow flag
+and retains the full native 32-bit divide when a quotient exceeds the signed
+word range. It preserves **393,204 native quotient comparisons** against the
+long divide, covering every positive signed-word depth, signed extremes,
+quotient limits and randomized dividends. The host fixture also rejects a
+deliberately truncated wide quotient. Both complete host replays, pinned
+rasters and native full RAM/page hashes match, with zero guards. However,
+the paired drawn-step mean regresses from **31.539 to 32.517 ms**. It is
+excluded; the production canvas retains its native long divides. Host output
+is muted before the tests and Paula is unchanged. No candidate flight FPS
+claim is made. Sources, compressed executables, identities and reports remain
+in `gcc-word-quotient/`, checked by `verify_word_quotient_cpu.py`.
+
+A private prepared-material span trial replaces the existing memory OR loop
+with four-register `MOVEM` loads/stores and register OR operations. Its
+**16,592 native byte-oracle cases** pass for all material colours, sixteen
+alignments, short tails, 64 KiB boundaries and sentinels. Complete native
+RAM/page hashes, both host replays and pinned rasters also match. However,
+the paired drawn-step mean regresses from **31.540 to 32.077 ms**, so it is
+excluded. Production retains its ordinary memory OR loop. Host output is
+muted before the tests with Paula unchanged; no flight FPS claim is made.
+Source, identities and compressed executables remain in `gcc-material-movem/`,
+checked by `verify_material_movem_cpu.py`.
+
+## Current scene cost profile after background batching, 2026-10-16
+
+A refreshed native profile pairs the **31.539 ms** production benchmark with
+a **32.135 ms** diagnostic build. Both retain complete deterministic RAM/page
+hashes, 752 world/physics steps, 1,000 PAL services and zero guards. Counters
+reset after startup, immediately before the fixed workload. Source hashes,
+effective nominal 68040/25 MHz settings, Fast Hunk attributes and host muting
+before both runs are verified; Paula remains unchanged. The arithmetic audit
+finds no software 64-bit or double-precision library references.
+
+The inclusive intervals, after subtracting only each interval's own clock
+delta, measure **15.51 ms per world for `UPDATE_FALSE_FOLLOWUP`** (follow-up
+scenery/model drawing), **4.66 ms for `UPDATE_MAP`**, **3.01 ms for the HUD**,
+**2.13 ms for the grid** and **0.82 ms for the terrain background**. The
+matrix-mark phase, including its material-to-display copy, measures 0.56 ms.
+The complete scene interval measures 25.50 ms. Parent intervals include child
+instrumentation, so these nested values must not be added. They guide the
+next model/command investigation and are not actual-flight FPS measurements.
+The EClock calibration measures a 15.649 us interval delta and 31.985 us read
+pair. Production source and packaged executables remain unchanged.
+
+Evidence and scoped verification remain in
+`build/amiga-hardware-performance/gcc-after-background-profile/`, checked by
+`verify_after_background_profile.py`. Completed generated assembly, ELF
+objects and duplicate executables are retained with verified gzip
+reconstruction and hash manifests to respect the artifact budget.
+
 ## Native 32-bit canvas arithmetic, 2026-10-16
 
 The GCC RTG-040 canvas selects native 32-bit quotient/remainder operations
