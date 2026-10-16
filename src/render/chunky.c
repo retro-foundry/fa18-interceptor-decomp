@@ -172,6 +172,40 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
     if(changed) native_chunky_changed(active,page);
     return 1;
 }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* Resolve the component once for the complete three-pixel glyph. Preserve
+ * each original row's changed publication and every covered material byte. */
+int native_chunky_glyph3(uint32_t glyph,uint32_t dest,int shift,int rows,int clear,int inverse) {
+    unsigned page,component,offset;
+    if(shift<0 || shift>29 || rows<=0 || rows>200 || !active || !active->disjoint_components ||
+       !resolve(dest,&page,&component,&offset) || (unsigned)(rows-1)*40+4>8000-offset) return 0;
+    const uint8_t *source=NULL;
+    if(!clear) {
+        source=native_storage_cpu_buffer(glyph,(unsigned)rows);
+        if(!source) {
+            if(glyph<0xc00000u || glyph>=0xc80000u || (unsigned)rows>0xc80000u-glyph) return 0;
+            source=native_storage_range(glyph,(unsigned)rows);
+        }
+    }
+    if(active->semantic_only) return 1;
+    uint8_t *material=active->materials[page]+8*offset+shift;
+    uint8_t *pixels=active->pages[page]+8*offset+shift;
+    unsigned changes=0;
+    for(int row=0;row<rows;++row) {
+        unsigned ink=clear?0:source[row];if(inverse)ink^=0xe0u;
+        uint8_t *m=material+320*row,*p=pixels+320*row;
+        unsigned changed=0;
+        for(unsigned dot=0;dot<3;++dot) {
+            const uint8_t after=(uint8_t)((m[dot]&~component)|((ink&(0x80u>>dot))?component:0));
+            changed|=p[dot]!=after;m[dot]=p[dot]=after;
+        }
+        changes+=changed;
+    }
+    active->writes+=3*(unsigned)rows;changed_by(active,page,changes);return 1;
+}
+
+#endif
+
 static int source_overlaps_image(uint32_t address,size_t bytes) {
     return address<active->end_components &&
         (address>=active->first_component || bytes>active->first_component-address);

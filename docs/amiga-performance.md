@@ -2,10 +2,45 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 32.45 images/s
-in the short flight, but only 21.12/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 32.58 images/s
+in the short flight, but only 22.04/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Batched small HUD glyphs, 2026-10-16
+
+The GCC RTG-040 `plot_glyph3` path resolves the indexed colour component once
+per glyph and updates its three covered pixels directly across the font rows.
+It preserves the original material high bits, displayed bytes, pixel-write
+counts and each changed row's publication revision, including counter wrap.
+Bound text coverage retains the existing footprint path. Component overlaps,
+partial component windows, unsupported shifts and unavailable complete source
+views retain the original row operations. No allocation, division, reduced
+HUD detail or changed update cadence is introduced.
+
+The final production binary reduces the paired native 1,200-step mean drawn
+cost from **44.182 to 42.218 ms**, with identical complete RAM/page hashes.
+Ordinary Paula flights transfer **150 fresh worlds in 4.603429 s (32.58/s)**
+and **750 in 34.022310 s (22.04/s)**, with the same final images, model counts
+and zero heap/bitplane-access violations. The preceding long result was
+21.12/s. All sampled CPU state, code, stack, assets and indexed pages remain
+in Fast RAM. The 30 FPS target remains open.
+
+Checks pass 1,024 host and 128 native reference cases, including shifted cell
+tails, modes, component ends, row counts, displayed fog bytes, revision wrap,
+unchanged images, semantic-only operation and bound coverage. Both existing
+4,000-tick host replay modes retain all 524 complete RAM/page samples, and
+the deterministic 1,200-step host workload retains its native hashes. Windows
+Clang explicitly enables the GCC branch in these checks; a negative control
+that collapses per-row revision increments must fail. All eight vbcc chunky/
+text object bodies remain unchanged across RTG-020/040 and AGA-040/060.
+
+The final Game/benchmark match the measured production run byte-for-byte.
+Sources, identities, preliminary results, final verification and separate
+emulator boot-stall diagnostics are under
+`build/amiga-hardware-performance/gcc-glyph-rows/`; final native logs are in
+its `production/run/` directory. Failed boots never reached the test program
+and are excluded from the timing results. The original system disk is unchanged.
 
 ## Reusing visible polygon projections, 2026-10-16
 

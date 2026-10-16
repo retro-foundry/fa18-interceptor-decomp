@@ -37,6 +37,9 @@ void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
 }
 
 void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(!coverage && native_chunky_glyph3(glyph,dest,shift,rows,mode==GLYPH_CLEAR,mode==GLYPH_INVERSE)) return;
+#endif
     const uint32_t cell = 0xE0000000u >> shift;
     while (rows-- > 0) {
         const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)rd_u8(glyph) << 24) >> shift;
