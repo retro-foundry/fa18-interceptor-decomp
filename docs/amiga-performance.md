@@ -7,6 +7,54 @@ in the short flight, but only 24.59/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
 
+## Fractional edge stepping trials, 2026-10-16
+
+Two exact alternatives to the monotone edge stepper were measured and excluded.
+The first carries the fraction in a low longword and advances the crossing
+with `ADD`/`ADDX`, using the existing reciprocal table. Its denominator limit
+of 4,096 and 200-row limit bound cumulative rounding below the next crossing.
+It measures **37.413 ms** against **37.477 ms**, and **24.63/s** in the busy
+flight. The 0.064 ms saving is too small to justify the added implementation.
+
+A wider version recovers exact ceiling phases through denominator 65,535
+using reciprocal multiplication and correction, without divide instructions.
+Its drawn-step mean is **37.478 ms**, with **24.59/s** in the busy flight,
+giving no useful gain. Both retain the complete deterministic RAM/page hashes,
+both actual final images, scene/model counts, zero guards and sampled Fast RAM.
+Host output remains muted with ordinary Paula enabled.
+
+Each passes 4,096 host and 128 native sequential reference polygons, including
+the live scratch/output alias, plus both 524-sample host replay modes and the
+missing-endpoint negative control. State comparisons exclude only the existing
+fill-local row-intersection temporary; the alias fixture compares it too.
+The wider phase calculation also passes 262,133 endpoint cases across every
+denominator from 2 through 65,535 against an unbounded host arithmetic oracle.
+The 200-row rounding bounds, sources, binaries, identities and final reviews
+remain under `build/amiga-hardware-performance/gcc-fraction-scan/` and
+`gcc-wide-fraction-scan/`. The published renderer remains unchanged.
+
+## Outlined arithmetic trial, 2026-10-16
+
+Keeping the complete raster multiply/divide helper out of line reduces the
+canvas fill routine from 7,246 to 6,074 ELF text bytes and the line routine
+from 2,956 to 1,942 bytes. The arithmetic and operation order are unchanged.
+Nevertheless, the paired drawn-step mean improves only from **37.477 to
+37.369 ms**, and the busy flight reaches **24.68/s**. This small gain is
+excluded under the user's priority for substantial improvements.
+
+The trial retains both deterministic hashes and actual final images, with
+zero guards, the same scene/model counts and sampled Fast RAM. Checks include
+the host wide-integer oracle, 2,234 native original/outlined quotient/remainder
+comparisons, 4,096 host reference polygons with the scratch/output alias,
+both replay modes and the missing-endpoint negative control. Host audio stays
+muted with Paula enabled. Evidence is under
+`build/amiga-hardware-performance/gcc-outlined-muldiv/`.
+
+Outlining only the wide-product loop instead grows the fill routine to 8,168
+bytes and was not timed. An earlier build using GCC's `cold` attribute adds
+a section outside the current Fast allocation rules; the memory audit rejects
+it before execution. Both diagnostics are retained under `gcc-cold-muldiv/`.
+
 ## Inlined renderer storage views, 2026-10-16
 
 The GCC RTG-040 model and polygon-clip modules resolve complete source-bank
