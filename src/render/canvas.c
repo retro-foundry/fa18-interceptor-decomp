@@ -124,6 +124,75 @@ static int paired_spans(uint8_t *pixels,unsigned width,const int32_t *rows,
 }
 #endif
 
+
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+typedef struct {int last;uint32_t x,step,error,part,limit,direction;} CanvasScanEdge;
+static inline __attribute__((always_inline)) void scan_edge_start(CanvasScanEdge *to,const NativeCanvasEdge *edge) {
+    const int negative=edge->negative^edge->descending;
+    to->last=(int)edge->last;
+    to->x=(uint32_t)edge->origin+(edge->negative?0u-edge->quotient:edge->quotient);
+    to->step=negative?0u-edge->quotient_step:edge->quotient_step;
+    to->direction=negative?UINT32_MAX:1u;
+    to->error=edge->descending?edge->denominator-1u-edge->remainder:edge->remainder;
+    to->part=edge->remainder_step;to->limit=edge->denominator-edge->remainder_step;
+}
+static inline __attribute__((always_inline)) void scan_edge_next(CanvasScanEdge *edge) {
+    edge->x+=edge->step;
+    if(edge->error>=edge->limit) {edge->x+=edge->direction;edge->error-=edge->limit;}
+    else edge->error+=edge->part;
+}
+/* Keep two exact edge DDAs live when the visible boundary forms two monotone
+ * chains. Row intersections are fill-local scratch; original game storage,
+ * projected/input vertices and the prepared edge descriptors stay intact. */
+static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,unsigned edge_count,
+    uint8_t *pixels,unsigned width,int first_y,int last_y,int subpixel,int solid,
+    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int *drawn) {
+    const uintptr_t output=(uintptr_t)pixels,scratch=(uintptr_t)s;
+    if(output>=scratch?output-scratch<sizeof *s:scratch-output<(size_t)width*(last_y+1))return 0;
+    unsigned starts[2]={0,0},counts[2]={0,0};
+    for(unsigned i=0;i<edge_count;++i) {
+        const NativeCanvasEdge *edge=&s->edges[i];const unsigned d=(unsigned)edge->descending;
+        if(!counts[d] || edge->first<s->edges[starts[d]].first)starts[d]=i;
+        ++counts[d];
+    }
+    if(!counts[0] || !counts[1])return 0;
+    /* Ascending source edges run forward, descending edges backward. Each
+     * chain must cover the visible rows once, without gaps or overlaps. */
+    for(unsigned d=0;d<2;++d) {
+        unsigned i=starts[d],row=(unsigned)first_y;
+        for(unsigned n=counts[d];n;--n) {
+            const NativeCanvasEdge *edge=&s->edges[i];
+            if((unsigned)edge->descending!=d || edge->first!=row)return 0;
+            row=edge->last+1;
+            if(!d) {if(++i==edge_count)i=0;}
+            else {if(!i)i=edge_count;--i;}
+        }
+        if(row!=(unsigned)last_y+1)return 0;
+    }
+    unsigned ia=starts[0],ib=starts[1];CanvasScanEdge a,b;
+    scan_edge_start(&a,&s->edges[ia]);scan_edge_start(&b,&s->edges[ib]);
+    const int shift=subpixel?8:0,before=subpixel?127:0,after=subpixel?128:0;
+    int result=0;
+    for(int y=first_y;y<=last_y;++y) {
+        if(a.last<y) {if(++ia==edge_count)ia=0;scan_edge_start(&a,&s->edges[ia]);}
+        if(b.last<y) {if(!ib)ib=edge_count;--ib;scan_edge_start(&b,&s->edges[ib]);}
+        if(!(y&15))native_cooperative_poll();
+        int32_t left=(int32_t)a.x,right=(int32_t)b.x;
+        if(left>right) {int32_t t=left;left=right;right=t;}
+        int first=(left+before)>>shift,last=(right-after)>>shift;
+        if(first<0)first=0;if(last>=(int)width)last=(int)width-1;
+        if(first<=last) {
+            uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
+            if(solid)native_canvas_fill_span(out,count,ink);
+            else native_canvas_map_span(out,count,keep,flip,cross);
+            result=1;
+        }
+        scan_edge_next(&a);scan_edge_next(&b);
+    }
+    *drawn=result;return 1;
+}
+#endif
+
 static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
@@ -223,6 +292,11 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
     }
     /* Three scratch words per row fit the compact RTG canvas. Larger or
      * multi-crossing polygons retain the original general scan. */
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
+       scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
+           solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,&drawn))return drawn;
+#endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)

@@ -2,10 +2,61 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 33.82 images/s
-in the short flight, but only 23.59/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 34.26 images/s
+in the short flight, but only 24.03/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Direct monotone edge scan, 2026-10-16
+
+The GCC RTG-040 canvas walks two monotone polygon boundaries directly with
+the existing exact quotient/remainder edge steps. Each chain must cover the
+visible rows exactly once before this path is accepted. It avoids building
+and rereading three temporary intersection words per row. Existing fill/map
+kernels retain integer and fractional sampling, clipping, material operations
+and cooperative audio-poll locations. Other polygons, atmosphere rendering,
+suppressed raster work and output overlapping canvas scratch retain their
+existing path. No allocation, division, extra buffer or frame copy is added.
+
+The paired native drawn-step mean falls from **39.235 to 38.421 ms**, with
+identical complete original RAM and indexed-page hashes and zero guards.
+Ordinary Paula flights transfer **149 fresh worlds in 4.349369 s (34.26/s)**
+and **749 in 31.166428 s (24.03/s)**. Both final images and the 152/752 scene
+frames and 912/6,683 model calls match. Sampled CPU code, state, stack,
+assets, heap and indexed pages remain in Fast RAM. The preceding busy-flight
+rate was 23.59/s; the 30 FPS target remains open.
+
+Reference checks pass 4,096 host and 128 native sequential cases, including
+multiple crossings, long monotone chains, fractional coordinates, material
+modes, suppressed raster work and output aliases. All original RAM, canvas
+pixels/materials, coverage, poll counts and canvas state match except for
+`NativeCanvasScratch.intersections`, a temporary used only inside the fill
+converter. The live scratch/output alias fixture compares the entire canvas,
+including those intersections. A missing span endpoint fails the comparison.
+Both host replay modes retain all 524 complete RAM/page samples over 4,000
+ticks. All four vbcc canvas object bodies remain unchanged. Production Game
+and benchmark match the qualified trial byte-for-byte. This qualifies the
+optimization against the existing native baseline, without expanding the
+original-game parity claim. Sources, identities, logs and final verification
+are retained under `build/amiga-hardware-performance/gcc-monotone-edge-scan/`.
+
+Two alternatives were rejected. An event-array edge walker measures 39.526 ms
+against 39.236 ms; its actual flights were stopped after that regression and
+do not qualify a flight rate. Packing temporary spans before drawing measures
+38.752 ms against the direct scan's 38.422 ms in the same run, and 23.87/s in
+the busy flight. Both retain the deterministic hashes. Their evidence remains
+under `gcc-active-edge-scan/` and `gcc-packed-edge-scan/`. Windows output was
+muted during the latter test following the user's request, with its owned
+WinUAE audio session verified muted; Paula emulation remained enabled.
+Future emulator tests must also mute host output while retaining Paula work.
+
+A phase profile of the preceding scalar-access build retains both workload
+hashes and raises the drawn-step mean from 39.236 to 42.397 ms. Subtracting
+the calibrated 15.624 microseconds per clock read gives approximate leaf
+costs of 2.30 ms/world for paired-row preparation, 4.66 ms for paired spans,
+1.34 ms for general rows and 2.02 ms for canvas lines. These are instrumented
+estimates, not flight measurements; sources, logs and calibration-based
+review remain under `gcc-fill-phase-profile/`.
 
 ## Inlined source-bank access, 2026-10-16
 
