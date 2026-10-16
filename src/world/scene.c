@@ -81,6 +81,10 @@ typedef struct {
 static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     SceneDraw *draw=context;
     (void)end;(void)origin;
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    /* UPDATE_DISPLAY_PLANES initialized these material rows before UPDATE_MAP. */
+    if(draw->canvas)native_terrain_polygon_prepared(draw->terrain);else
+#endif
     native_terrain_polygon(draw->terrain);
     if(draw->canvas) {
         NativeChunky *chunky=native_chunky_current();

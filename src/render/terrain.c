@@ -108,3 +108,14 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
         }
     }
 }
+
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* The scene's background precedes every map pass; its covered material rows
+ * remain four-bit throughout mapping. General canvas callers keep their API. */
+void native_terrain_polygon_prepared(NativeWidescreen *w) {
+    const int previous=w->atmosphere.ground_mode;
+    w->atmosphere.ground_mode=1;
+    native_canvas_terrain_input_prepared(w,native_canvas_materials(w));
+    w->atmosphere.ground_mode=previous;
+}
+#endif

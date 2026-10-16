@@ -2,10 +2,67 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 36.37 images/s
-in the short flight, but only 25.94/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 37.33 images/s
+in the short flight, but only 27.32/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Terrain material spans and row loops, 2026-10-16
+
+The GCC RTG-040 scanner groups rows until either active edge ends and compiles
+opaque integer and mapped fractional spans with fixed mode bits. It retains
+the same edge phase, clipped endpoints, row order and cooperative audio polls.
+Source geometry, complete canvas state and prepared descriptors remain intact.
+
+The scene initializes every covered material row in `UPDATE_DISPLAY_PLANES`
+before `UPDATE_MAP`. Background values are four-bit colours, and every map
+colour operation preserves that range. An explicit prepared-terrain entry
+passes this property through the canvas. For its common mask/ink pair,
+`(material & 13) ^ 2` is exactly `material | 2`. The scanner applies that one
+bit with ordinary CPU longword OR operations, retaining alignment bytes and
+tails. General canvas callers keep the existing colour operation. This adds
+no frame buffer, copy, division or Chip RAM allocation.
+
+The paired native drawn-step mean falls from **36.040 to 34.050 ms**, saving
+**1.990 ms**. Dedicated row loops alone measure 35.562 ms; the prepared
+material kernel saves another 1.512 ms. Ordinary Paula flights improve from
+**36.37 to 37.33/s** in the short case and **25.97 to 27.32/s** in the busy
+case. The candidate transfers **147 fresh worlds in 3.938173 s** and **747 in
+27.339429 s**. Complete deterministic RAM/page hashes and both actual final
+images match, with 152/752 scene frames, 912/6,683 model calls, zero guards and
+sampled code, state, stack, assets, heap and indexed pages in Fast RAM.
+Windows output is verified muted while Paula emulation remains active.
+The busy-flight 30 FPS target remains open.
+
+Checks pass **16,592 host and native span cases**, covering all sixteen
+material values and alignments, short tails, 64 KiB boundaries, large spans
+and sentinels. Both 4,096-case host general/prepared scan comparisons retain
+full original RAM and every canvas byte, including private intersections,
+coverage and sampled pixels at audio polls. The prepared path also passes
+32 distributed native scan cases and live scratch/output aliasing. A wrong
+material bit fails the span reference. All 3,501 pinned rasters and both
+524-sample complete RAM/page host replays match. Twelve affected vbcc object
+bodies remain unchanged across RTG-020, RTG-040, AGA-040 and AGA-060.
+Performance qualification here is GCC RTG-040 only.
+
+A further 256 host/native general-API cases cover every full-byte input value
+with the same mask/ink, including upper bits that must still be cleared.
+Removing the prepared-material restriction fails that reference comparison.
+
+The normal production Game and benchmark match the qualified trial
+byte-for-byte. Sources, reports, config/executable identities and audio policy
+remain in `build/amiga-hardware-performance/gcc-material-bit-span/`, checked
+by `verify_material_bit_span.py --production`. This qualifies the existing
+native runtime without extending original-execution parity coverage.
+
+The initial row-loop trials remain in `gcc-scan-chunks/`: grouping edges alone
+measures 35.812 ms against 36.040 ms; grouping plus dedicated loops measures
+35.561 ms. Each passes 4,096 host and 128 native full-state reference cases,
+all pinned rasters, both replays, missing-endpoint negative controls and four
+unchanged vbcc canvas bodies. Their core-only checks are recorded by
+`verify_scan_chunks.py` at the preceding checkout. Host row counts remain in
+`gcc-scan-row-count/` and `gcc-scan-map-count/`: the reached terrain spans use
+mask 13/ink 2, with 64,656 of 70,671 nonempty terrain spans covering a full row.
 
 ## Excluded paired-projection caches, 2026-10-16
 

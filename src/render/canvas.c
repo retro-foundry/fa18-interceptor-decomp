@@ -23,6 +23,15 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
 #endif
 }
 
+/* Only RTG-040 adds a prepared-material parameter to these private calls. */
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#define CANVAS_PREPARED_PARAMETER ,int prepared_materials
+#define CANVAS_PREPARED_ARG(value) ,value
+#else
+#define CANVAS_PREPARED_PARAMETER
+#define CANVAS_PREPARED_ARG(value)
+#endif
+
 static NativeWidescreen *active;
 NativeWidescreen *native_canvas_current(void) { return active; }
 NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
@@ -141,12 +150,62 @@ static inline __attribute__((always_inline)) void scan_edge_next(CanvasScanEdge 
     if(edge->error>=edge->limit) {edge->x+=edge->direction;edge->error-=edge->limit;}
     else edge->error+=edge->part;
 }
-/* Keep two exact edge DDAs live when the visible boundary forms two monotone
- * chains. Row intersections are fill-local scratch; original game storage,
- * projected/input vertices and the prepared edge descriptors stay intact. */
+/* Scene terrain materials were initialized by native_terrain_background.
+ * Every intervening map operation returns four-bit values. For this specific
+ * mask/ink, (material & 13) ^ 2 is therefore exactly material | 2. */
+static inline __attribute__((always_inline)) void set_material_bit_span(uint8_t *p,unsigned count) {
+    while(count && ((uintptr_t)p&3u)) {*p++|=2u;--count;}
+#if defined(__m68k__)
+    unsigned blocks=count>>5;
+    if(blocks) {
+        uint8_t *out=p;
+        __asm__ volatile("1:\n\t.rept 8\n\tor.l %2,(%0)+\n\t.endr\n\tsubq.l #1,%1\n\tbne 1b"
+            :"+a"(out),"+&d"(blocks):"d"(UINT32_C(0x02020202)):"cc","memory");
+        p+=count&~31u;count&=31u;
+    }
+#endif
+    while(count>=4) {native_canvas_span_store(p,native_canvas_span_load(p)|UINT32_C(0x02020202));p+=4;count-=4;}
+    while(count) {*p++|=2u;--count;}
+}
+
+/* Keep two exact edge DDAs live along the validated monotone chains. Compile
+ * common opaque integer and mapped fractional loops with fixed mode bits.
+ * Original game storage, canvas scratch and descriptors stay intact. */
+static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScratch *s,unsigned edge_count,
+    uint8_t *pixels,unsigned width,int first_y,int last_y,int subpixel,int solid,
+    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int set_material_bit,const unsigned starts[2],int *drawn) {
+    unsigned ia=starts[0],ib=starts[1];CanvasScanEdge a,b;
+    scan_edge_start(&a,&s->edges[ia]);scan_edge_start(&b,&s->edges[ib]);
+    const int shift=subpixel?8:0,before=subpixel?127:0,after=subpixel?128:0;
+    int result=0;
+    int y=first_y;
+    while(y<=last_y) {
+        if(a.last<y) {if(++ia==edge_count)ia=0;scan_edge_start(&a,&s->edges[ia]);}
+        if(b.last<y) {if(!ib)ib=edge_count;--ib;scan_edge_start(&b,&s->edges[ib]);}
+        int stop=a.last<b.last?a.last:b.last;
+        if(stop>last_y)stop=last_y;
+        if(stop<y)stop=y;
+        do {
+            if(!(y&15))native_cooperative_poll();
+            int32_t left=(int32_t)a.x,right=(int32_t)b.x;
+            if(left>right) {int32_t t=left;left=right;right=t;}
+            int first=(left+before)>>shift,last=(right-after)>>shift;
+            if(first<0)first=0;if(last>=(int)width)last=(int)width-1;
+            if(first<=last) {
+                uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
+                if(solid)native_canvas_fill_span(out,count,ink);
+                else if(set_material_bit)set_material_bit_span(out,count);
+                else native_canvas_map_span(out,count,keep,flip,cross);
+                result=1;
+            }
+            scan_edge_next(&a);scan_edge_next(&b);
+        } while(++y<=stop);
+    }
+    *drawn=result;return 1;
+}
 static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,unsigned edge_count,
     uint8_t *pixels,unsigned width,int first_y,int last_y,int subpixel,int solid,
-    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int *drawn) {
+    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int prepared_materials,int *drawn) {
     const uintptr_t output=(uintptr_t)pixels,scratch=(uintptr_t)s;
     if(output>=scratch?output-scratch<sizeof *s:scratch-output<(size_t)width*(last_y+1))return 0;
     unsigned starts[2]={0,0},counts[2]={0,0};
@@ -169,31 +228,18 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         }
         if(row!=(unsigned)last_y+1)return 0;
     }
-    unsigned ia=starts[0],ib=starts[1];CanvasScanEdge a,b;
-    scan_edge_start(&a,&s->edges[ia]);scan_edge_start(&b,&s->edges[ib]);
-    const int shift=subpixel?8:0,before=subpixel?127:0,after=subpixel?128:0;
-    int result=0;
-    for(int y=first_y;y<=last_y;++y) {
-        if(a.last<y) {if(++ia==edge_count)ia=0;scan_edge_start(&a,&s->edges[ia]);}
-        if(b.last<y) {if(!ib)ib=edge_count;--ib;scan_edge_start(&b,&s->edges[ib]);}
-        if(!(y&15))native_cooperative_poll();
-        int32_t left=(int32_t)a.x,right=(int32_t)b.x;
-        if(left>right) {int32_t t=left;left=right;right=t;}
-        int first=(left+before)>>shift,last=(right-after)>>shift;
-        if(first<0)first=0;if(last>=(int)width)last=(int)width-1;
-        if(first<=last) {
-            uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
-            if(solid)native_canvas_fill_span(out,count,ink);
-            else native_canvas_map_span(out,count,keep,flip,cross);
-            result=1;
-        }
-        scan_edge_next(&a);scan_edge_next(&b);
-    }
-    *drawn=result;return 1;
+    if(prepared_materials && !solid && subpixel && !cross &&
+       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202))
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,1,starts,drawn);
+    if(solid && !subpixel)
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,0,1,ink,0,0,0,0,starts,drawn);
+    if(!solid && subpixel && !cross)
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,keep,flip,0,0,starts,drawn);
+    return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,subpixel,solid,ink,keep,flip,cross,0,starts,drawn);
 }
 #endif
 
-static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel) {
+static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel CANVAS_PREPARED_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
     int32_t minx=s->screen[0].x,maxx=minx,miny=s->screen[0].y,maxy=miny;
@@ -295,7 +341,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel)
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
        scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
-           solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,&drawn))return drawn;
+           solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn))return drawn;
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
@@ -380,7 +426,7 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
     return (NativeCanvasPoint){a.x+(dx<0?-(int32_t)x:(int32_t)x),
         a.y+(dy<0?-(int32_t)y:(int32_t)y),1};
 }
-static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
+static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_PREPARED_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
     const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
     if(count<3) return 0;
@@ -422,14 +468,19 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel) {
         s->screen[i].y=cy*scale-project_ratio(90*scale*s->clipped[i].y,s->clipped[i].z);
     }
     ++w->polygons;
-    return fill(w,pixels,size,subpixel);
+    return fill(w,pixels,size,subpixel CANVAS_PREPARED_ARG(prepared_materials));
 }
 int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
-    return canvas_input(w,pixels,0);
+    return canvas_input(w,pixels,0 CANVAS_PREPARED_ARG(0));
 }
 int native_canvas_terrain_input(NativeWidescreen *w,uint8_t *pixels) {
-    return canvas_input(w,pixels,1);
+    return canvas_input(w,pixels,1 CANVAS_PREPARED_ARG(0));
 }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+int native_canvas_terrain_input_prepared(NativeWidescreen *w,uint8_t *pixels) {
+    return canvas_input(w,pixels,1,1);
+}
+#endif
 void native_canvas_polygon(void) {
     const unsigned count=rd_u16(POLY_VERTICES);
     if(count<3) return;
@@ -440,7 +491,7 @@ void native_canvas_polygon(void) {
         active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
     }
     ++active->polygons;
-    fill(active,native_canvas_pixels(active),count,0);
+    fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0));
 }
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
     if(z<=0) return 0;
