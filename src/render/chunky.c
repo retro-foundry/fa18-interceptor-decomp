@@ -191,6 +191,22 @@ int native_chunky_glyph3(uint32_t glyph,uint32_t dest,int shift,int rows,int cle
     uint8_t *material=active->materials[page]+8*offset+shift;
     uint8_t *pixels=active->pages[page]+8*offset+shift;
     unsigned changes=0;
+    /* A three-pixel glyph may finish exactly at the page boundary. Retain
+     * the scalar path there rather than touching the next owner's byte. */
+    if(8*offset+(unsigned)shift+320*(unsigned)(rows-1)+4<=64000u) {
+        const uint32_t *bits=spread_four[(component>>1)-(component>>3)];
+        const uint32_t cover=bits[14];
+        for(int row=0;row<rows;++row) {
+            unsigned ink=clear?0:source[row];if(inverse)ink^=0xe0u;
+            uint8_t *m=material+320*row,*p=pixels+320*row;
+            const uint32_t after=(load_four(m)&~cover)|bits[(ink>>4)&14];
+            const uint32_t before=load_four(p);
+            const uint32_t shown=(before&0xffu)|(after&0xffffff00u);
+            changes+=before!=shown;
+            store_four(m,after);store_four(p,shown);
+        }
+        active->writes+=3*(unsigned)rows;changed_by(active,page,changes);return 1;
+    }
     for(int row=0;row<rows;++row) {
         unsigned ink=clear?0:source[row];if(inverse)ink^=0xe0u;
         uint8_t *m=material+320*row,*p=pixels+320*row;
@@ -202,6 +218,33 @@ int native_chunky_glyph3(uint32_t glyph,uint32_t dest,int shift,int rows,int cle
         changes+=changed;
     }
     active->writes+=3*(unsigned)rows;changed_by(active,page,changes);return 1;
+}
+
+/* Batch one checked component, retaining the original per-row publication.
+ * Source glyph bits alone select the covered pixels, including clear mode. */
+int native_chunky_glyph8(uint32_t glyph,uint32_t dest,int shift,int rows,int draw) {
+    unsigned page,component,offset;
+    if(shift<0 || shift>24 || rows<=0 || rows>200 || !active || !active->disjoint_components ||
+       !resolve(dest,&page,&component,&offset) || (unsigned)(rows-1)*40+4>8000-offset) return 0;
+    const uint8_t *source=native_storage_cpu_buffer(glyph,(unsigned)rows);
+    if(!source) {
+        if(glyph<0xc00000u || glyph>=0xc80000u || (unsigned)rows>0xc80000u-glyph) return 0;
+        source=native_storage_range(glyph,(unsigned)rows);
+    }
+    if(active->semantic_only) return 1;
+    uint8_t *material=active->materials[page]+8*offset+shift;
+    uint8_t *pixels=active->pages[page]+8*offset+shift;
+    const uint32_t *bits=spread_four[(component>>1)-(component>>3)];
+    unsigned changes=0,writes=0;
+    for(int row=0;row<rows;++row) {
+        const unsigned ink=source[row],high=ink>>4,low=ink&15u;
+        uint8_t *m=material+320*row,*p=pixels+320*row;
+        unsigned changed=0;
+        if(high) changed|=span_four(m,p,bits,high,draw?high:0);
+        if(low) changed|=span_four(m+4,p+4,bits,low,draw?low:0);
+        changes+=changed;writes+=nibble_pixels[high]+nibble_pixels[low];
+    }
+    active->writes+=writes;changed_by(active,page,changes);return 1;
 }
 
 #endif

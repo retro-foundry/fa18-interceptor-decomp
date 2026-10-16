@@ -25,6 +25,9 @@ static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
 }
 
 void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
+#endif
     while (rows-- > 0) {
         uint32_t pixels = ((uint32_t)rd_u8(glyph) << 24) >> shift;
         cover(dest,pixels,pixels);

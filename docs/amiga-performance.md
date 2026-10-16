@@ -2,10 +2,54 @@
 
 The current acceptance target is **30 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build reaches 37.33 images/s
-in the short flight, but only 27.32/s in the longer flight, so this target
+RTG is the runtime priority. The GCC RTG-040 build reaches 38.77 images/s
+in the short flight, but only 27.87/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
+
+## Packed glyphs and batched text rows, 2026-10-16
+
+The GCC RTG-040 three-pixel glyph path updates each row with packed CPU
+longwords and the existing nibble expansion table. It preserves the fourth
+material and displayed bytes independently, retaining distance shading there.
+A glyph ending exactly at the indexed page boundary uses the existing
+three-byte loop. The eight-pixel text path resolves the component and source
+once for the complete glyph, then applies two masked nibble groups per row.
+It preserves the original covered-pixel write count and each row's publication
+revision. Bound text coverage and exceptional source/component/shift cases
+retain their previous owner. There is no new table, buffer, division, frame
+copy, Chip RAM allocation or drawing-detail change.
+
+The paired native drawn-step mean falls from **34.049 to 33.344 ms**, saving
+**0.705 ms**. Three-pixel packing alone measures 33.741 ms. Actual Paula
+flights improve from **37.34 to 38.77/s** in the short case and **27.32 to
+27.87/s** in the busy case. The candidate transfers 147 fresh worlds in
+3.791780 s and 747 in 26.800666 s. Both actual final images match, with
+152/752 scene frames, 912/6,683 model calls, zero guards and sampled code,
+state, stack, assets, heap and indexed pages in Fast RAM. Windows output is
+verified muted while Paula emulation remains active. The 30 FPS busy-flight
+target remains open.
+
+Each glyph path passes 4,096 host and 64 distributed native comparisons
+against the previous implementation, including component/page boundaries,
+shifts, clear/inverse modes, shaded display bytes, semantic-only work,
+unchanged images and revision wrap. Comparisons retain the complete indexed
+owner, including counters. Deliberately broken three-pixel coverage and
+eight-pixel low-nibble writes fail their references. A further host check
+compares 4,096 eight-pixel cases with coverage alternately bound and unbound,
+retaining every coverage cell and ink byte. Complete deterministic RAM/page
+hashes and both 524-sample host replays match. All eight affected vbcc object
+bodies remain unchanged across RTG-020, RTG-040, AGA-040 and AGA-060, including
+compilation against the final production headers.
+
+The normal production Game and benchmark match the timed trial byte-for-byte;
+all seven RTG-040 package files are refreshed in `build/amiga-rtg/` and
+`build/amiga-rtg-gcc/`. Evidence, config/executable identities, audio policy
+and publication hashes remain in
+`build/amiga-hardware-performance/gcc-packed-glyph8/`, checked by
+`verify_packed_glyph8.py`; the isolated three-pixel trial remains in
+`gcc-packed-glyph/`, checked by `verify_packed_glyph.py`. These checks qualify
+the native optimization without extending original-execution parity coverage.
 
 ## Terrain material spans and row loops, 2026-10-16
 
@@ -63,6 +107,35 @@ unchanged vbcc canvas bodies. Their core-only checks are recorded by
 `verify_scan_chunks.py` at the preceding checkout. Host row counts remain in
 `gcc-scan-row-count/` and `gcc-scan-map-count/`: the reached terrain spans use
 mask 13/ink 2, with 64,656 of 70,671 nonempty terrain spans covering a full row.
+
+## HUD costs after the terrain improvement, 2026-10-16
+
+A private native profile measures the current HUD owners. Its drawn-step mean
+is 34.298 ms against the uninstrumented 34.050 ms. Both retain the complete
+deterministic RAM/page hashes, 752 world steps and zero guards. Windows output
+is verified muted with ordinary Paula emulation enabled. The calibrated clock
+interval is 15.589 us and the read pair is 31.946 us.
+
+After subtracting each interval's own clock delta, panel-frame drawing costs
+0.657 ms per world, postflight HUD drawing 0.919 ms, altitude readouts 0.509 ms,
+speed readouts 0.446 ms and heading readouts 0.374 ms. These are inclusive
+diagnostic intervals, with child instrumentation still present. They must not
+be added to nested backend measurements or presented as actual-flight FPS.
+Only 203 of the 752 worlds use the normal cockpit; the remainder include
+external views. There are only three bulk bitmap-copy calls, costing about
+0.002 ms per world. The panel-image backend has 192 calls and costs 0.271 ms
+per world. Bulk cockpit copying is therefore a lower priority than repeated
+HUD drawing in this workload.
+
+A freshly rebuilt host counter observes 2,162 packed-BCD conversions and
+18,979 repeated subtraction steps. Of those calls, 2,145 have inputs below
+10,000; none have inputs at or above 100,000,000. The full deterministic
+RAM/page hashes remain unchanged. This count does not justify adding a large
+formatter table ahead of measured renderer work. Profile identities and
+reports remain in `build/amiga-hardware-performance/gcc-current-hud-profile/`,
+checked by `verify_current_hud_profile.py`; host formatter counts remain in
+`gcc-bcd-work-count/` with current source/header identities in
+`gcc-current-host-cache/`.
 
 ## Excluded paired-projection caches, 2026-10-16
 

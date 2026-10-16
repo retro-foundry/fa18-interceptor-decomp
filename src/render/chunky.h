@@ -36,6 +36,9 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
 /* Complete three-pixel cells without bound text coverage. Zero retains the
  * scalar owner for component-layout, source or destination exceptions. */
 int native_chunky_glyph3(uint32_t glyph,uint32_t destination,int shift,int rows,int clear,int inverse);
+/* Source bits cover eight pixels; the same source and component exceptions
+ * retain the scalar owner. Call only without bound text coverage. */
+int native_chunky_glyph8(uint32_t glyph,uint32_t destination,int shift,int rows,int draw);
 #endif
 /* Ordered masked words from complete checked CPU views. A NULL pattern
  * means all mask bits; source row steps and +/-2 word steps stay inside
