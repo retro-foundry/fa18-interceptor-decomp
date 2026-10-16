@@ -7,6 +7,62 @@ in the short flight, but only 25.11/s in the longer flight, so this target
 remains open. Historical 50/60 FPS targets
 in earlier measurements are superseded by this acceptance criterion.
 
+## Excluded indexed span trials, 2026-10-16
+
+Two private span alternatives retain the complete deterministic RAM/page
+hashes and native correctness checks, but are excluded under the current
+substantial-gain priority. Production span code remains unchanged.
+
+| Alternative | Paired baseline / candidate drawn step | Busy flight |
+| --- | --- | --- |
+| Computed entry into unrolled longword fill/map, word prefixes/tails | 36.569 / 36.231 ms | 749 fresh worlds / 29.510786 s = 25.38/s |
+| 68040 `MOVE16` opaque fill, existing map/short fill | 36.569 / 36.924 ms | 749 fresh worlds / 30.028961 s = 24.94/s |
+
+The first saves 0.338 ms but adds separate computed-entry kernels and
+prefix/tail handling. The second regresses despite using an aligned,
+cache-primed source line from a 512-byte Fast RAM colour table. Its prefix
+and tail stay outside the full 16-byte destination lines. Cache behaviour
+and line addressing were checked against the
+[68040 manual, section 4.3.3](https://www.nxp.com/docs/en/reference-manual/MC68040UM.pdf)
+and the
+[instruction reference, page 4-126](https://www.nxp.com/docs/en/reference-manual/M68000PRM.pdf).
+Neither candidate adds a framebuffer or full-frame copy.
+
+Each passes 313,416 host and 5,832 native small span cases, plus 120 large
+cases through 128,001 bytes including 64 KiB boundaries and sentinels.
+The burst trial also passes 4,352 host/native cases covering all sixteen
+colours and destination alignments. Complete canvas comparisons pass 4,096
+host and 32 native cases plus live scratch/output aliasing, including private
+intersections, all original RAM, pixels/materials, coverage and poll counts.
+Both host replay modes retain all 524 complete RAM/page samples. Deliberately
+missing a span endpoint fails the comparison; the computed-entry trial also
+detects a missing final solid byte and retains all eight vbcc canvas/terrain
+object bodies. Both actual flights retain final images and scene/model counts,
+zero guards and sampled Fast RAM placement. Host output is verified muted
+with Paula enabled. Reports, sources, executable/config identities and verified
+compressed artifacts remain in `gcc-span-jump/` and `gcc-move16-fill/` under
+`build/amiga-hardware-performance/`; `verify_span_fill_trials.py` checks them
+and the unchanged production game/benchmark identities.
+
+## Excluded crossing inlining trial, 2026-10-16
+
+A further three guarded declaration lines force GCC to inline the public
+intersection helper into the clipping stages. Removing those declarations
+recovers the current source exactly; all executable C operations and the
+external function symbol remain. The native mean changes from 36.570 to
+36.385 ms, while the game grows by 12,700 bytes. The busy flight transfers
+749 fresh worlds in 29.628726 s (25.28/s). This small gain is excluded under
+the substantial-gain priority; production clipping remains unchanged.
+
+The candidate passes 32,768 host and 2,048 native independent clipping-stage
+cases, both 524-sample complete-RAM/page host replays and the wrong-count
+negative control. All four vbcc object bodies remain unchanged. Complete
+deterministic RAM/page hashes and actual-flight images/scene/model counts
+match, with zero guards, sampled Fast RAM placement and host audio verified
+muted while Paula stays enabled. Sources, identities and reports remain in
+`build/amiga-hardware-performance/gcc-inline-crossing/`, checked by
+`verify_inline_crossing.py`. These exclusions leave the 30 FPS target open.
+
 ## Inlined clipping stages, 2026-10-16
 
 The GCC RTG-040 build inlines the four fixed clipping stages into their
