@@ -14,6 +14,41 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Model-control input-check cost, 2026-10-17
+
+The next private native probe includes comparison of every observed external
+source input before replay. The two inputs contain **900 bytes in 48 spans** and
+**1,032 bytes in 61 spans** after excluding the previously tested counter/page
+binding fields. A host export retains the complete workload RAM/pages/counts.
+The native comparator uses packed long/word reads and byte tails. Independently
+flipping every one of the **1,932 input bytes** rejects its key; alternate-page
+and counter-wrap variants still pass the complete source/canvas/indexed-owner
+comparison. Corrupting a replay write remains detectable on the target.
+
+Six alternating rounds, sixteen calls each, compare all three owners:
+
+| Input | Ordinary control | Replay | Input check + replay | Remaining saving |
+| --- | ---: | ---: | ---: | ---: |
+| `C39246 / 1C00` | 2.904 ms | 2.199 ms | 2.403 ms | 0.500 ms |
+| `C34A58 / 0000` | 6.364 ms | 5.464 ms | 5.693 ms | 0.671 ms |
+
+Input checking costs **0.205 / 0.229 ms** in these cases. It consumes a material
+part of the original saving, but does not eliminate it. These are fixed-input
+diagnostics: recording, misses, pool management and a complete production
+private-state/callback/alias contract remain excluded. The measured cases cannot
+establish the net saving over a flight. The next decision requires measuring
+native recording overhead rather than assuming the host hooks are free.
+
+Sources, decoded-byte identities, keys and positive/negative logs remain in
+`model-replay-key/`, checked by `verify_native_model_key_probe.py`. Native Hunks
+remain Fast-only and pass the arithmetic audit. The completed owned 040/25,
+JIT0, real-speed run retains CACR `80008000` and exact guest sound settings.
+Windows output is unavailable through zero active endpoints, without an
+established mute session; this is checked before test logs exist. The owned
+process is verified exited. **No production source/package or actual-flight
+FPS change: busy flight remains 39.26/s and 50 FPS remains open.** No additional
+original-execution parity coverage is claimed.
+
 ## Model-control replay prototype, 2026-10-17
 
 A private host prototype records ordered model-control source writes and canvas
