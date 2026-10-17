@@ -14,6 +14,66 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Bounded capture and private-state keys, 2026-10-17
+
+Three private native revisions reduce source-recording work without changing
+the ordinary control result. A sixteen-entry containment cache skips a large
+storage view only after its entire word range has been captured in the current
+transaction. It resets at each recording start. Packed accesses inside proven
+model/clip views then use their existing raw loads/stores; scalar and generic
+copy paths retain capture. Finally, source-bank scalar accesses record their
+validated logical offset directly, covering at most two words. Fallback
+pointers retain the general range check. No arithmetic or drawing detail changes.
+
+| Native revision | Input 0 disabled / recorded | Input 1 disabled / recorded | Recording extra, inputs 0 / 1 |
+| --- | --- | --- | --- |
+| Prior byte collector in LTO | 5.813 / 11.988 ms | 12.280 / 23.501 ms | 6.176 / 11.221 ms |
+| Contained views | 5.785 / 11.030 ms | 12.260 / 22.231 ms | 5.246 / 9.971 ms |
+| Raw accesses inside captured views | 5.338 / 10.090 ms | 11.152 / 19.737 ms | 4.753 / 8.586 ms |
+| Validated scalar offsets | 5.504 / 9.225 ms | 11.938 / 17.947 ms | 3.721 / 6.009 ms |
+
+Recording extra is about **53–57% below the first bitmap recorder**. Disabled
+timings also vary, so use the complete recorded-call times when comparing
+revisions. These remain modified unprofiled cores, not production flight
+timings. The three completed nominal 040/25, JIT0, real-speed runs preserve
+all **32 variants**, complete source/canvas/indexed owner, return state and
+source end commits. The omitted-write negative still fails at `$C456E6`.
+Program segments require Fast RAM and integer audits pass.
+
+Independent host audits rebuild all 178 game units through each actual native
+accessor revision, adapting endian leaf operations only. They pass respectively
+**14,033,184 / 13,831,638 / 14,141,828** differential source-word checks and
+retain **1,813 varied-background pairs**, both complete workload hashes and
+zero guards. The range cache recognizes **160,414 of 172,660 large view calls**;
+replay-only recognizes 43,519 of 46,323. Each missing-control-word negative is
+detected at job one. Focused helper checks cover range overlap/eviction/reset,
+invalid ranges, every scalar alignment and the source-bank end.
+
+A separate compiler-observed private-state diagnostic identifies **68 initial
+input bytes**, all renderer metadata: atmosphere activation, width, raster
+height/suppression, component layout/envelope, disjointness, semantic mode and
+presented page. **No initial scratch-array reads occur over the learned misses.**
+This is reached-path evidence, not a general scratch-lifetime proof. Adding
+the initial value of every written private byte to the existing key retains
+**1,813 hits / 443 misses**. Adding the entire 53,620-byte scratch buffer retains
+**1,797 / 459**. All modes pass full-state varied-background comparisons and
+replay-only workload hashes. This permits testing coarse private snapshots
+without assuming they are cheap; native comparison/copy costs remain unmeasured.
+
+Evidence and focused verifiers are in `model-native-capture-range/`,
+`model-native-capture-view-raw/`, `model-native-capture-scalar/`, their matching
+`model-inline-*-audit/` folders, and `model-private-{output,full}-key/`.
+All owned emulators are verified exited; no C compilation overlaps them.
+Guest exact audio settings are unchanged. Windows output remains unavailable
+through zero active endpoints, with no established mute session. Complete
+old/new object and negative-program deltas, inactive Linux objects and reports
+remain retained within the separate 4 GiB caches.
+
+Native private comparison/copy timing, efficient raster learning, the live
+audio/callback contract, bounded Fast storage and normal-Paula flight timing
+still remain. **No production source or package changes: busy flight remains
+39.26 fresh images/s; 50 FPS is unachieved.**
+
 ## Actual native source capture, 2026-10-17
 
 The private recorder now runs through the actual native inline byte, word and
