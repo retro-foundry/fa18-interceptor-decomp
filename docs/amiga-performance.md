@@ -13,6 +13,95 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Flat native PC samples across the published core, 2026-10-17
+
+A new diagnostic samples the interrupted program counter from a VBlank
+server while executing the unchanged published GCC core. This covers private
+workers and inlined work within their containing machine functions, rather
+than relying on public entry hooks. The ordinary game installs no new server.
+
+Calibration scans only the bounded system/task stack containing the server's
+entry SP. A known assembly loop and fixed input registers identify one PC
+field at offset 46 in all eight observations on this CPU/OS setup. Active and
+inactive runs retain fifteen registers, the expected CCR and Fast stack.
+A separately linked control selecting offset zero is rejected with zero hits.
+The workload binary repeats calibration successfully before sampling. This
+offset is a case result, not a portable Exec stack-layout assumption. The
+initial calibration build's unresolved service name is retained as a build
+failure; it never ran. The accepted build uses the NDK's `RemIntServer` and
+the project's existing AmigaOS header compatibility definitions.
+
+The complete fixed workload produces **1,030 PC samples**, with zero capacity,
+stack-bound or instruction-alignment errors. All **983 runtime function anchors**
+agree on the relocation base of each of the three ELF text sections. The
+symbol map contains 2,147 machine functions; shared aliases remain grouped.
+Sixty samples are outside the GCC core and none fall in unmapped core gaps.
+
+| Containing machine function | Samples | Share of all samples |
+| --- | ---: | ---: |
+| Paired-edge scanner | 126 | 12.23% |
+| Polygon fill worker | 102 | 9.90% |
+| Retained clip/project owner | 69 | 6.70% |
+| Model drawing | 63 | 6.12% |
+| Private canvas input worker | 48 | 4.66% |
+| Grid projection packet | 48 | 4.66% |
+| Scalar fallback, grouped aliases | 39 | 3.79% |
+| Canvas line worker | 28 | 2.72% |
+
+These are flat observations, not inclusive intervals, instruction cycle costs
+or flight FPS. VBlank sampling can be periodically biased. The hottest sampled
+16-byte regions include the prepared-material longword OR loop. Matrix multiply
+instructions also appear inside `draw_model`; the earlier out-of-line
+`transform_vertex` interval cannot bound all transform work. Grid projection
+and the private fill/input workers now have direct evidence for further work.
+
+The paired drawn-step mean is **27.115 ms control / 27.123 ms sampled**, only
+**8 microseconds** apart. Both retain complete fixed-workload RAM/page hashes,
+752 world/physics steps, 1,000 PAL services and zero guards or renderer bitplane
+accesses. This diagnostic establishes no new flight FPS result. Code/data
+Hunks require Fast RAM, and the arithmetic audit passes. Both calibration and
+workload batches retain nominal 68040/25 JIT0 settings, CACR `80008000` and
+verified host muting before tests, with exact sound emulation retained.
+
+Sources, rejected calibration, negative control, raw samples and relocation
+anchors remain in `pc-sampler-calibration/` and `pc-sampler-profile/`, checked
+by `analyze_pc_sampler_profile.py`. These checks preserve the native baseline
+without extending original-execution parity coverage. **The release remains
+33.98/s busy and 46.48/s short; 50 FPS remains open.**
+
+## Reused edge setup and fused canvas input, 2026-10-17
+
+A private GCC RTG-040 trial derives an integer edge's first visible quotient
+and remainder from its existing step division whenever the lower endpoint is
+unclipped. Descending edges retain the original directed rounding through
+`width - ceil(width/height)` and its exact remainder. Another guarded path
+fuses input, positive-depth copy and projection for unfogged model polygons
+whose source is disjoint from the complete canvas. Both preserve all existing
+input, clipped and screen tuples, descriptors and checkpoint ordering.
+
+The paired drawn-step mean falls from **27.115 to 27.011 ms**, saving only
+**0.104 ms (0.38%)**. The trial is excluded under the substantial-gain priority;
+production source is restored byte for byte and both packages are unchanged.
+No candidate actual-flight FPS result is claimed.
+
+Independent comparisons pass **4,096 host / 32 native scanner cases** and
+**2,048 host / 32 native input cases**, plus live scratch/output and source/canvas
+aliases. Complete source banks, every canvas byte, output/material pixels,
+coverage, poll counts and sampled pixels at audio checkpoints match. The input
+checks exercise fusion 635/11 times and edge reuse 12,411/126 times on host/native.
+Wrong descending remainders fail the scanner reference at case 27; wrong copied
+depth fails input case zero. Both complete 524-sample host replays and fixed
+host/native RAM/page hashes match.
+
+Fresh native branch collection retains 752 world/physics steps, 1,000 PAL
+services and zero guards/bitplane accesses. Every other unit retains identical
+source, headers, CFG and complete count arrays, qualifying reuse of 171 IR units
+before whole-core LTO. All twelve GCC/vbcc ABI layout values match; Fast Hunk
+and arithmetic audits pass. Training is excluded from speed claims. Both native
+batches retain cache state, nominal emulation settings and verified host muting
+with ordinary sound emulation retained. Evidence remains in
+`gcc-canvas-setup-lto/`, checked by `verify_canvas_setup_trial.py`.
+
 ## Loop expansion, cloning and alignment checks, 2026-10-17
 
 Further GCC trials retain the existing 172 C units and checked target feedback.
