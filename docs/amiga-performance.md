@@ -14,6 +14,62 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Current scene-stage profile, 2026-10-17
+
+The retained 172-unit profiled IR reproduces the current normal benchmark
+**byte for byte**. Its combined Hunk payload also matches; only the HUNK_UNIT
+filename differs before linking. A private diagnostic rebuilds just the update
+sequence router without profile feedback and samples one in eight actual child
+calls. The other 171 units retain their current profiled IR. A separate plain
+router control distinguishes that rebuild from timing instrumentation.
+
+The normal benchmark, plain-router control and sampler measure **23.231 /
+23.227 / 23.286 ms** per drawn step. All retain complete native RAM/page hashes,
+752 world/physics steps, 1,000 PAL services and zero guards/bitplane accesses.
+The clock interval calibration is 15.619 us, with a 32.008 us read pair.
+
+| Sampled inclusive scene stage | Calls / samples | Estimated ms per world |
+| --- | ---: | ---: |
+| Follow-up placement pass, `UPDATE_FALSE_FOLLOWUP` | 752 / 94 | 10.715 |
+| Map pass | 752 / 94 | 3.028 |
+| Grid | 752 / 94 | 1.632 |
+| Display-buffer selection, including its child | 752 / 94 | 1.093 |
+| Display planes/background, nested in buffer selection | 752 / 94 | 1.054 |
+| Alternate placements | 752 / 94 | 0.731 |
+| Matrix mark, including material publication | 752 / 94 | 0.558 |
+
+These estimates remove only their own calibrated interval delta. Nested timing,
+periodic sampling and compiler/layout effects remain; rows must not be added or
+subtracted as precise exclusive costs. They are native workload diagnostics,
+not actual-flight FPS. The follow-up model pass is the largest measured stage,
+keeping model-command preparation ahead of further pixel-loop variants.
+
+A count-only host observer groups the follow-up descriptor dispatches while
+executing all existing work and retaining the complete workload hashes:
+
+| Routine / parameters / descriptor | Calls | Canvas polygons | Canvas segments | Points |
+| --- | ---: | ---: | ---: | ---: |
+| `C22AC0 / C39246 / C222A0` | 752 | 7,530 | 17,163 | 0 |
+| `C1ED4C / C34A58 / C22188` | 752 | 11,783 | 8,609 | 1,275 |
+
+Both groups use the transformed alternate-placement route. Counts are not
+per-group target timings, pixel areas or complete reuse keys. Sources and
+results remain in `current-stage-profile/` and `followup-draw-groups/`, checked
+by `verify_current_stage_profile.py` and `count_followup_draw_groups.py`.
+
+The first owned emulator boot reaches the previously recorded UAE wait-task
+loop before any startup/test marker. Its two register observations, bounded
+wait-task memory, screenshot and complete failed HDF bytes are retained, the
+latter through a byte-compared compressed XOR delta. After verified exit, only
+the owned derived HDF is refreshed from the unchanged hash-verified source disk.
+The successful run retains nominal 040/25, JIT0, CACR `80008000`, exact sound
+settings and verified absent host audio endpoints; its completed process is
+verified exited. Failed-boot observations contribute no timing evidence.
+
+**No game source or package changes: busy flight remains 39.26/s and 50 FPS
+remains unachieved.** This preserves the existing native baseline without
+extending original-execution parity coverage.
+
 ## Known terrain material rows, 2026-10-17
 
 A new observer checks the current background and every prepared material span
