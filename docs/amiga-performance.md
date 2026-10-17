@@ -13,6 +13,86 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Packed word semantics through long division, 2026-10-17
+
+A native primitive probe compares actual `DIVS.W`/`DIVU.W` with GCC's
+32-bit quotient/remainder instructions plus the original word-overflow test
+and packing. **262,230 signed/unsigned paired cases** match, including every
+nonzero word divisor, full-width dividends, signed extrema, overflow dividend
+preservation and the signed zero/`INT32_MIN / -1` guards. Independent native
+word instructions remain the oracle; emitted machine assembly verifies both
+word and long forms. Every Hunk requires Fast RAM and the arithmetic audit passes.
+
+With synthetic projection-like operands and identical indirect-call overhead,
+65,536 calls per version measure **3.077 / 2.270 us signed** and
+**2.503 / 1.708 us unsigned**, word versus long. Timed checksums match; this
+is a 26.2%/31.7% primitive saving on the nominal 68040/25 JIT0 setup. It is
+not a game speed or FPS result. Production remains unchanged pending complete
+core qualification. Host output is verified muted with exact sound emulation
+retained. Evidence remains in `gcc-packed-long-probe/`, checked by
+`verify_packed_long_probe.py`.
+
+## RTG template masks on real terrain polygons, 2026-10-17
+
+An isolated `BltTemplate` probe transfers a prebuilt full-screen one-bit mask
+in **321.8 us**, against **1,421.9 us** for the current CPU material-bit kernel.
+Its 384,000 driver readbacks cover full-byte starting colours, three write
+masks, source bit offsets/stride, destination clipping and untouched pixels.
+That primitive advantage does not include constructing the mask.
+
+A fresh host capture retains the complete fixed-workload RAM/page hashes,
+1,000 PAL services and 752 world/physics steps. It records **2,474 polygons**,
+including 467 empty polygons, **70,671 spans** and **21,483,872 pixel visits**
+from the current prepared terrain path. Native probes compare the existing
+CPU kernel with cropped RTG templates for this complete captured sequence:
+
+| Complete captured span sequence | Total cost |
+| --- | ---: |
+| CPU Fast RAM material-bit spans | 727.3 ms |
+| Packed masks plus per-polygon driver readback fence | 897.0 ms |
+| Endpoint/row lookup masks plus readback fence | 839.7 ms |
+| Lookup masks with `WaitBlit` before source reuse | 794.2 ms |
+| Distinct retained masks, construction and transfer, final fence | 788.3 ms |
+
+The last variant keeps **2,834,840 bytes in Fast RAM** until the final fence,
+removing per-polygon source-reuse waits. Its prebuilt transfer alone costs
+242.6 ms; mask construction still erases the advantage. Idle `WaitBlit` costs
+1.64 us and `ReadPixel` 19.96 us here. Source reuse follows the documented
+[graphics-library lifetime contract](https://wiki.amigaos.net/wiki/Graphics_Primitives).
+The first synthetic combined loop lacked an individual source-reuse fence
+and is excluded from combined-cost claims; the real-corpus variants retain
+their source until completion or fence each reuse.
+
+The three real-corpus batches pass another **2,944,000 driver pixel readbacks**.
+Both lookup builds also check every polygon's complete cropped mask bytes
+through Adler-32 against an independent byte oracle. All code/data Hunks and
+CPU mask/image allocations require Fast RAM; arithmetic audits pass. Nominal
+68040/25 JIT0 settings, cache state, exact sound emulation and verified host
+muting are retained. These are isolated raster costs, not flight FPS or a
+physical-card prediction. The tested template paths are excluded, with no
+renderer or package changes. Evidence remains in `rtg-template-probe/` and
+`rtg-template-corpus/`, checked by `verify_template_acceleration.py`.
+
+## Processor cost-model tuning, 2026-10-17
+
+Two complete 172-unit recompilations retain the **68040 instruction set**
+while selecting GCC's 68020 or 68060 tuning model. Options are active during
+IR emission and final LTO, both actual machine text bodies change, and the
+original source/header/CFG/target-feedback checks remain strict.
+
+| Fixed native workload | Mean drawn step |
+| --- | ---: |
+| Published profile plus LTO | 27.115 ms |
+| Tune for 68020, still build for 68040 | 27.162 ms |
+| Tune for 68060, still build for 68040 | 27.153 ms |
+
+Both variants are slightly slower and excluded. Full native RAM/page hashes,
+workload counts and zero allocation/bitplane violations remain intact. Fast
+Hunk/arithmetic audits, nominal emulation settings, cache state and verified
+host muting pass. There is no candidate flight FPS claim or production change.
+Evidence remains in `gcc-tuning-lto/`, checked by `verify_tuning_trial.py`.
+**The release remains 33.98/s busy and 46.48/s short; 50 FPS remains open.**
+
 ## Register allocation and instruction scheduling, 2026-10-17
 
 Two full 172-unit GCC recompilations test the register spills seen in the flat
