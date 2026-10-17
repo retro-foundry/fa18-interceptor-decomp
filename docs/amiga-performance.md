@@ -14,6 +14,58 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Excluded generic model recorder cores, 2026-10-17
+
+The recording cost is now tested on the target rather than inferred from the
+host prototype. Two original control passes contain **6,609 / 11,805 portable
+storage accesses**, with **348 / 848 ordered replay events**. Every captured read
+value and the complete final source bytes agree with the preceding native
+oracle. Combining adjacent accesses up to four bytes reduces those sequences to
+**2,336 / 4,182 accesses**, without crossing paint or counter boundaries and
+without changing read-before-write sets or final bytes. These combined sequences
+are optimistic synthetic inputs, not evidence of native compiler lowering.
+
+A bounded recorder learns external input bytes without copying the full source
+bank, journals ordered literal writes/live counter additions and retains paint
+boundaries. It uses at most sixteen lazily cleared storage pages. A second
+design tracks sixteen-byte groups with word masks and captures fresh input words
+together. Both reconstruct **900 / 1,032 key bytes, 316 / 690 distinct written
+bytes and all 348 / 848 events**, using ten/twelve pages. Complete source hashes,
+keys and normalized journals pass on host and m68k for both original/combined
+sequences. Omitting one external input byte fails at **899/900** on both targets.
+
+Four alternating eight-pass rounds subtract the same trace executor without
+recording. The added recorder time per pass is:
+
+| Recorder | Original accesses, first / second input | Combined accesses, first / second input |
+| --- | ---: | ---: |
+| Sparse byte masks | 32.602 / 61.651 ms | 20.078 / 35.748 ms |
+| Grouped word masks and input copies | 35.716 / 68.377 ms | 13.848 / 26.424 ms |
+
+This is a recorder-core experiment over captured access streams. It excludes
+actual control/painting, native hook insertion, key packing and cache lookup;
+the grouped design also validates/scans its key outside timing. These values
+are neither integrated native miss costs nor flight predictions. The grouped
+design improves the combined traces but still leaves substantial work compared
+with the **0.500 / 0.671 ms** measured warm-replay savings. Neither implementation
+justifies introducing generic full-control access tracing into production.
+Further reuse needs a cheaper explicit input/output contract or a larger saving.
+
+Sources, trace identities, independent read/value reconstruction, positive and
+negative controls and target process identities remain in `model-recorder/` and
+`model-recorder-word/`, checked by `verify_model_recorder_probe.py` with the
+corresponding directory argument. All probe Hunks are Fast-only and pass the
+arithmetic audit. Both owned nominal 040/25, real-speed JIT0 runs retain CACR
+`80008000` and exact guest sound settings, and are verified exited. Windows has
+no active render endpoints; output is unavailable without an established mute
+session, checked before test logs exist. The probes do not open a flight audio
+session and add no original-execution parity coverage. Two duplicate completed
+desktop traces are retained through a byte-compared canonical wrapper and both
+original path/hash identities; sealed recordings remain untouched.
+
+**No production source/package or actual-flight FPS change: busy flight remains
+39.26/s and 50 FPS remains unachieved.**
+
 ## Model-control input-check cost, 2026-10-17
 
 The next private native probe includes comparison of every observed external
