@@ -14,6 +14,59 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Model-control input dependencies, 2026-10-17
+
+A private host observer follows the control interpreter after bound/record
+transformation. Compiler load/store hooks cover scalar and direct pointer
+accesses, including sixteen-byte vectors; rewritten LLVM memory intrinsics and
+comparisons cover bulk operations. It records storage bytes read before the job
+writes them and compares each job with the preceding same parameter/frame/record
+group. Every original operation still executes. Both full runs retain complete
+workload RAM/pages, 752 world/physics steps, 1,000 PAL services and zero guards.
+
+The **2,256 control passes** form four groups and read at most **1,221 external
+storage bytes**, writing at most **698 distinct storage bytes**. These are
+observed footprints, not complete production keys or an ordered write journal.
+Exact previous-input comparison recognizes only 191 matches. Separating just
+the model tested/failure counter words and `LIST_COUNT` recognizes 725; also
+separating the four-byte draw-page table binding recognizes **2,082**. All 2,082
+of those candidates retain the observed source outputs apart from counters,
+control return and canvas primitive counts. The original work still runs;
+there is no per-job cached image or replay implementation.
+
+| Parameters / record | Jobs | Candidates with counters and page binding separated |
+| --- | ---: | ---: |
+| `C3B5A6 / 1C00` | 469 | 453 |
+| `C39246 / 1C00` | 752 | 636 |
+| `C34A58 / 0000` | 752 | 723 |
+| `C3B6A6 / 1C00` | 283 | 270 |
+
+Omitting the two-byte history clock raises the input-match count to 2,158,
+but **76 additional cases change source outputs or primitive counts**. That
+omission is unsafe. Any future retained preparation must keep that dependency
+or execute the clock-dependent work live, as well as preserving live counters,
+destination binding, ordered source writes, draw calls and audio checkpoints.
+Private state, source aliases and callbacks require separate completeness
+proof; observed matching footprints alone do not justify skipping the owner.
+
+An independent observer fixture checks exact read/write masks for widths
+1/2/4/8/16, copy, overlapping move, set, comparison and reads after writes.
+It expects 55 external read bytes and 64 written bytes. Deliberately omitting
+bulk-copy read tracking fails at **39/55 read bytes**, with all 64 writes still
+observed. The tracer therefore checks more than scalar `rd_*` accesses.
+The native GCC 15.2.0 capability probe warns that address-sanitizer instrumentation
+is unsupported for its target and emits no access hooks, despite a zero exit
+status. Native recording cannot assume those compiler hooks are available.
+Sources, LLVM/object identities, full logs and the negative control remain in
+`model-control-dependencies/`, checked by
+`verify_model_control_dependencies.py`. Duplicate completed desktop traces are
+retained byte for byte in a self-contained archive with both original path/hash
+identities, freeing diagnostic headroom without altering sealed recordings.
+
+This supports investigating retained model-command preparation around the
+dominant follow-up pass. **No game source, package or FPS change is claimed:
+busy flight remains 39.26/s and 50 FPS remains open.**
+
 ## Current scene-stage profile, 2026-10-17
 
 The retained 172-unit profiled IR reproduces the current normal benchmark
