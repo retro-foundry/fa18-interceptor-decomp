@@ -14,6 +14,64 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Retained model raster operations, 2026-10-17
+
+A private prototype composes the existing unfogged four-bit pixel operations
+into row runs. It retains fills, keep/XOR masks and the mask-blit's bit-3-to-bit-2
+copy, applying them to the current destination pixels. It does not retain a
+completed image. Ordered source writes/live counter additions, typed scratch
+writes, canvas-counter deltas and retained results are kept separately.
+
+All **2,359,296** operation-composition checks pass. A full host workload records
+**2,006 hits / 250 misses over 2,256 control passes**, with no unsupported cases.
+Every hit compares ordinary execution against replay using varied initial pixel
+and material values. Complete source storage, canvas, indexed owner and typed/
+retained results match. Restoring the real background and applying the same
+operations retains the complete workload RAM/page hashes, 752 world/physics
+steps, 1,000 PAL services and zero guards. A separate replay-only workload also
+matches. Corrupting one retained operation fails at job eleven.
+
+The observed private inputs add at most **68 bytes** to the existing source
+dependencies; at most **2,196 private bytes** are written. The largest observed
+raster result has **578 runs covering 31,984 pixels**. Two diagnostic exports
+contain 181/219 runs and 93/145 typed scratch longwords, occupying 3,704/4,728
+bytes. An initial exporter rejects the temporary indexed `semantic_only` field;
+the corrected format retains that named scalar separately from scratch. The
+rejected export and executable remain available.
+
+The native oracle passes **sixteen variants per input**: both pages, source and
+canvas counter wrap, varied pixel/material values, and scratch sentinels. It
+compares complete source, canvas and indexed-owner state and typed/retained
+results. Mutating all 1,932 observed source-key bytes rejects their keys, and
+corrupting a composited operation fails on the target. Six alternating rounds
+of sixteen calls per input measure:
+
+| Input | Ordinary control | Composited replay | Source check + replay | Saving with source check |
+| --- | ---: | ---: | ---: | ---: |
+| `C39246 / 1C00` | 2.907 ms | 1.792 ms | 1.999 ms | 0.908 ms |
+| `C34A58 / 0000` | 6.358 ms | 2.861 ms | 3.100 ms | 3.258 ms |
+
+These fixed-input timings exclude learning, misses, pooling and complete
+production private-state/alias/callback eligibility. They cannot establish a
+flight saving. In particular, the existing geometry-stable callback contract
+permits pixel writes: it is insufficient for moving pixel operations across
+callbacks. Actual audio/service effects must remain qualified. The host still
+uses diagnostic compiler hooks for recording; the preceding expensive generic
+native recorder is not integrated.
+
+Evidence remains in `model-affine/`, checked by `verify_model_affine_probe.py`.
+Native Hunks are Fast-only and pass the arithmetic audit. The completed owned
+nominal 040/25, JIT0, real-speed run retains CACR `80008000` and exact sound
+settings and is verified exited. Host output is unavailable through zero active
+Windows endpoints, without an established mute session, checked before logs
+exist. Derived traces retain byte-compared XZ copies and original identities;
+eight completed native program copies reuse their identical retained binaries.
+Sealed recordings and public packages are unchanged.
+
+This supplies a larger rendering opportunity, with native learning and actual
+flight qualification still required. **Busy flight remains 39.26 fresh images/s;
+50 FPS remains unachieved.** No original-execution parity coverage is added.
+
 ## Excluded generic model recorder cores, 2026-10-17
 
 The recording cost is now tested on the target rather than inferred from the
