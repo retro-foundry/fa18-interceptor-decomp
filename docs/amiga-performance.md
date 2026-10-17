@@ -13,6 +13,131 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Loop expansion, cloning and alignment checks, 2026-10-17
+
+Further GCC trials retain the existing 172 C units and checked target feedback.
+All fixed native workloads retain complete RAM/page hashes, 752 world/physics
+steps, 1,000 PAL services and zero guards or renderer bitplane accesses.
+
+| Fixed native workload | Mean drawn step |
+| --- | ---: |
+| Published profile plus LTO | 27.115 ms |
+| Recompiled without loop unrolling, peeling or unswitching | 27.585 ms |
+| Recompiled without interprocedural constant-propagation cloning | 27.116 ms |
+| Sixteen-byte function/loop/jump/label alignment at final LTO | 27.115 ms |
+
+Disabling loop expansion reduces code size but costs **0.470 ms**. Disabling
+cloning is effectively unchanged. Alignment changes the combined object but
+offers no measured gain on this nominal emulator profile; this does not predict
+physical-board cache behavior. All are excluded, with no candidate flight FPS
+claim and no production changes.
+
+The initial final-link-only loop/cloning commands produce machine objects
+identical to the control after removing only the `HUNK_UNIT` filename. Those
+runs are retained as unchanged-code controls, not evidence about the intended
+optimizations. The corrected trials recompile all 172 units with the options
+applied during IR emission and final LTO. Both actual machine bodies then
+change, with strict source/header/CFG/profile errors still fatal. The source
+and ABI options remain unchanged.
+
+Both completed batches retain Fast Hunk and linked-object arithmetic audits,
+nominal 68040/25 JIT0 settings, CACR `80008000` and verified host muting before
+tests, with ordinary exact sound emulation enabled. Evidence remains under
+`gcc-compact-lto/` and `gcc-compact-lto-v2/`, checked by
+`verify_compact_lto_trials.py` and `verify_compact_lto_v2.py`. Completed objects,
+metadata and old Linux test executables are retained losslessly with gzip
+round-trip/hash manifests to keep the build cache within 4 GiB. **The release
+remains 33.98/s busy and 46.48/s short, and 50 FPS remains unachieved.**
+
+## Explicit external roots with whole-program LTO, 2026-10-17
+
+A private trial derives the GCC core's external entry points from the actual
+vbcc boundaries and six game/check entry objects. Typed `externally_visible`
+declarations preserve those **30 roots** while `-fwhole-program` internalizes
+the other definitions. The 172 source units, target feedback and strict
+source/header/CFG checks remain unchanged. All 30 required exports survive
+the final machine-code Hunk, down from 983 external definitions.
+
+The fixed drawn-step mean improves from **27.115 to 26.283 ms**, saving
+**0.832 ms (3.1%)**, with identical complete RAM/page hashes, 752 world/physics
+steps, 1,000 PAL services and zero guards or renderer bitplane accesses.
+The candidate also passes 262,140 native arithmetic and 4,096 storage cases.
+
+Ordinary Paula flight shows a mixed result:
+
+| Actual fresh world images/s | Published build, paired control | Whole-program trial |
+| --- | ---: | ---: |
+| Short flight | 46.47 | 44.87 |
+| Busy flight | 33.95 | 34.52 |
+
+The candidate transfers 139 worlds in 3.097804 s short and 739 in 21.408662 s
+busy, versus 149 in 3.206289 s and 749 in 22.059874 s for the controls. All four
+flights retain the 152/752 simulation steps, 912/6,683 model calls and expected
+final indexed image hashes. The unchanged main loop gates raster work by the
+presentation deadline, so transferred-world counts are measured independently
+of complete simulation/scene counts; they must not be replaced with the latter
+when calculating FPS. Full-frame trajectory parity is not inferred from final
+images or the deterministic fixed-workload check.
+
+The small busy-flight gain and light-flight regression do not justify adopting
+the trial under the substantial-gain priority. Production C, compiler/build
+scripts and both RTG packages remain unchanged. An unfinished build-integration
+prototype is retained privately as a patch, not exposed as a supported option.
+The published result remains **33.98/s busy and 46.48/s short**; 50 FPS is open.
+
+Both completed batches retain Fast Hunk and arithmetic audits, nominal
+68040/25 JIT0 settings, CACR `80008000` and host output verified muted before
+tests while ordinary exact sound emulation remains enabled. Flight memory
+samples retain Fast code, globals, stack, assets, heap and indexed pages;
+Paula retains its Chip pool. Evidence remains under `gcc-whole-lto-v2/`,
+checked by `verify_whole_lto_trial.py` and `verify_whole_flights.py` in the ignored
+hardware-performance directory. The initial export-parser attempt stopped
+before compiling: the installed third-party Hunk reader does not accept the
+existing object's `RELRELOC32` record. The corrected experiment uses the
+project's bounded Hunk parser. The rejected attempt is retained separately.
+
+## GCC clock/storage boundaries and points-to analysis, 2026-10-17
+
+A private trial brings the existing storage and clock C into the GCC LTO
+core, leaving all game algorithms and the 172 qualified profiled units
+unchanged. The two added units use ordinary compilation; no missing profile
+is ignored or invented. A further variant enables interprocedural points-to
+analysis (`-fipa-pta`) at the final LTO stage.
+
+| Fixed native workload | Mean drawn step |
+| --- | ---: |
+| Published profile plus LTO | 27.115 ms |
+| GCC storage binding | 27.103 ms |
+| GCC storage and clock, with statistics return bridge | 27.094 ms |
+| Same bindings plus points-to analysis | 27.316 ms |
+
+The largest saving is **21 microseconds (0.08%)**; points-to analysis instead
+costs 201 microseconds. All three candidates are excluded under the substantial
+gain priority. Neither RTG package nor production C changes, and no candidate
+actual-flight FPS result is claimed. The busy-flight result remains **33.98/s**.
+
+The initial unbridged clock candidate fails a native ABI check before timing.
+Both compilers return the eight-byte clock callback sample in D0/D1, but their
+12-byte statistics returns differ: vbcc uses D0/D1/A0, while GCC writes through
+a hidden output pointer. The accepted experiment retains a typed vbcc public
+return bridge and uses an explicit copy-out pointer into the GCC clock unit.
+This is private experiment scaffolding, not a change to the public compiler
+boundary. The rejected candidate and its task snapshots remain retained.
+
+The control and both bridged clock candidates pass **576 native cases** in
+total, covering callbacks, context cookies, owner rebinding, timestamp wrapping,
+the null-clock source and both request paths. A deliberately swapped callback
+fails case zero. The three storage candidates pass **12,288 native mixed-width,
+odd-address, bank-endpoint and owner-rebinding checks**. All four fixed workloads
+retain identical complete RAM/page hashes, 752 world/physics steps, 1,000 PAL
+services and zero guards/renderer bitplane accesses. Fast Hunk and linked-object
+arithmetic audits pass. The completed batch records CACR `80008000`, the nominal
+68040/25 JIT0 settings and host output muted before tests, with ordinary exact
+sound emulation retained. Evidence and `verify_binding_lto.py` remain under
+`build/amiga-hardware-performance/`, in `gcc-binding-lto/` and its `variants-v3/run-case/`.
+These checks preserve the native baseline without extending original-execution
+parity coverage. **50 FPS remains unachieved.**
+
 ## Bounded face copies and Fast planar RTG transfers, 2026-10-17
 
 A private GCC RTG-040 trial uses C2005C's signed-word workspace offsets to
