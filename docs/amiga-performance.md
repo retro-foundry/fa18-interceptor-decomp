@@ -62,6 +62,13 @@ endpoint during the batch, so silence is recorded as unavailable output rather
 than a claimed muted session; paired controls use the same conditions. Both
 CPU and actual-flight gains are verified in `frame-workspace-views/` by
 `verify_frame_cpu.py` and `verify_frame_flights.py`.
+The normal public Game reproduces the timed Game byte for byte. The rebuilt
+benchmark differs from the earlier diagnostic entry in four reporting operand
+bytes, all after the measured loop; its game code and timed loop are unchanged.
+Both identities and the bounded instruction comparison are retained. A fresh
+paired run of the actual normal benchmark measures **24.024 / 23.231 ms** and
+retains the complete state/pages and counts. `verify_frame_normal_cpu.py`
+qualifies that actual binary separately before publication.
 **Busy-flight 50 FPS remains unachieved: about 5.47 ms per image remains to remove.**
 
 ## Fresh clipping-release profile and low-buffer callers, 2026-10-17
