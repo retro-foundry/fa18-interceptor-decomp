@@ -28,16 +28,36 @@ def references(path):
             raise ValueError(f'Invalid Amiga object length: {path}')
         position += 4 * words
 
+    def short():
+        nonlocal position
+        if position + 2 > len(data):
+            raise ValueError(f'Truncated Amiga object: {path}')
+        value = struct.unpack_from('>H', data, position)[0]
+        position += 2
+        return value
+
     while position < len(data):
         kind = word() & 0x3fffffff
         if kind in (999, 1000, 1001, 1002, 1009):  # unit/name/code/data/debug
             skip(word())
         elif kind == 1003:  # BSS has a size, not file bytes
             word()
-        elif kind in (1004, 1005, 1006, 1015, 1016, 1017):
+        elif kind in (1004, 1005, 1006, 1015, 1016, 1017, 1021):
+            # RELRELOC32 (1021), including PGO cross-section jump tables,
+            # uses longword counts/targets/offsets like RELOC32.
             count = word()
             while count:
                 word(); skip(count); count = word()
+        elif kind == 1020:  # RELOC32SHORT: word lists
+            count = short()
+            while count:
+                short()  # destination hunk
+                if count > (len(data) - position) // 2:
+                    raise ValueError(f'Invalid Amiga object length: {path}')
+                position += 2 * count
+                count = short()
+            if position & 3:
+                short()  # word-sized records pad to a longword boundary
         elif kind == 1007:  # EXT
             descriptor = word()
             while descriptor:

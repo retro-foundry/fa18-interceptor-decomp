@@ -77,7 +77,7 @@ RTG-040 can also compile the game core with
 Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`:
 
 ```powershell
-python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --benchmark --arithmetic-check
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --benchmark --arithmetic-check
 ```
 
 This keeps the AmigaOS, allocation, clock and storage-binding modules on vbcc.
@@ -86,6 +86,14 @@ and audits those actual linked objects. The core uses integer arithmetic,
 explicit 68k word accesses and the 040's unaligned-access support. GCC objects
 use a separate `build/amiga-rtg040-gcc-obj` cache. The option currently accepts
 RTG/68040 only; the qualified compiler version is recorded with the results.
+
+The optional `--gcc-profile` dataset uses branch counts collected on the target
+with GCC 15.2.0. The build checks source text, headers, compiler options and each
+function's control-flow graph before applying them. It retains ordinary game
+detail, simulation and audio; the installed Game contains no training code.
+Omit this option for the preceding unprofiled GCC build. Changed source or
+compiler versions require fresh training, described in
+[the profile workflow](tools/native/profiles/README.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also

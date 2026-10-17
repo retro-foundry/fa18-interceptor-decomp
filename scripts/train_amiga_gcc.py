@@ -1,0 +1,262 @@
+"""Build/export checked RTG-040 target arc training; never publish the trainer."""
+from __future__ import annotations
+
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import gzip
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import struct
+import subprocess
+
+from amiga_fast_ram import audit as audit_fast, linker_config
+from amiga_gcc import GccCoreCompiler, VBCC_BOUNDARIES
+from amiga_gcc_profile import TRAINING_FLAGS, assembly_metadata, semantic_flags, source_hash
+from amiga_math_audit import audit as audit_math
+from build_amiga import hardware_core_sources
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def run(command, log, env):
+    result = subprocess.run(command, cwd=ROOT, env=env, capture_output=True, text=True)
+    log.write_text(result.stdout + result.stderr)
+    if result.returncode:
+        raise RuntimeError(f'Training build failed; see {log}\n{result.stdout}{result.stderr}')
+
+
+def export_source(units, identifier):
+    declarations, records = [], []
+    for unit in units:
+        for index, fn in enumerate(unit['metadata']['functions']):
+            if not fn['count']:
+                continue
+            symbol = f'fa18_profile_{unit["index"]}_{index}'
+            declarations.append(f'extern const uint32_t {symbol}[];')
+            records.append(f'{{{unit["index"]},{index},{2*fn["count"]},{symbol}}}')
+    header = ','.join(str(n) + 'u' for n in (0x46504732, len(records), *struct.unpack('>8I', bytes.fromhex(identifier))))
+    return '''#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+''' + '\n'.join(declarations) + '''
+static const struct {uint32_t unit,function,words;const uint32_t *values;} records[]={
+''' + ',\n'.join(records) + '''};
+/* Freestanding collection never merges. An unexpected merge must fail. */
+void __gcov_merge_add(void){fputs("Unexpected profile merge invocation\\n",stderr);abort();}
+void fa18_profile_dump(const char *path){
+ FILE *f=fopen(path,"wb");if(!f){perror("profile export");abort();}
+ const uint32_t header[]={''' + header + '''};
+ if(fwrite(header,sizeof header,1,f)!=1)abort();
+ for(unsigned i=0;i<sizeof records/sizeof records[0];++i){
+  const uint32_t h[3]={records[i].unit,records[i].function,records[i].words};
+  if(fwrite(h,sizeof h,1,f)!=1 || fwrite(records[i].values,4,records[i].words,f)!=records[i].words)abort();
+ }
+ if(fclose(f))abort();puts("GCC target arc counters exported");
+}
+'''
+
+
+def read_dump(raw, metadata):
+    if len(raw) < 40 or len(raw) > 512 * 1024 * 1024:
+        raise ValueError('Invalid target profile capture extent')
+    magic, records = struct.unpack_from('>II', raw)
+    if magic != 0x46504732 or raw[8:40].hex() != metadata['identifier']:
+        raise ValueError('Target capture does not belong to this training metadata')
+    units = metadata['units']
+    expected = {(u['index'], i): fn['count'] for u in units
+                for i, fn in enumerate(u['metadata']['functions']) if fn['count']}
+    if records != len(expected):
+        raise ValueError('Target profile record count mismatch')
+    position, counts = 40, {}
+    for _ in range(records):
+        if position + 12 > len(raw):
+            raise ValueError('Truncated target profile record')
+        unit, function, words = struct.unpack_from('>III', raw, position)
+        position += 12
+        key = unit, function
+        if key in counts or key not in expected or words != 2 * expected[key]:
+            raise ValueError('Target profile function/counter extent mismatch')
+        if position + words * 4 > len(raw):
+            raise ValueError('Truncated target profile counters')
+        values = struct.unpack_from('>' + str(words) + 'I', raw, position)
+        position += words * 4
+        counts[key] = [(values[k] << 32) | values[k+1] for k in range(0, words, 2)]
+    if position != len(raw):
+        raise ValueError('Trailing bytes in target profile capture')
+    return counts
+
+
+def build(args):
+    output = args.output.resolve()
+    if output.exists():
+        raise ValueError(f'Training output already exists: {output}; select a fresh directory')
+    cache = args.object_dir.resolve()
+    for name in ['build-report.json', 'atmosphere_assets.c', 'integer_tables.c']:
+        if not (cache / name).is_file():
+            raise ValueError('Build RTG-040 with --gcc-root and --benchmark first; missing ' + str(cache / name))
+    if args.jobs < 1:
+        raise ValueError('--jobs must be positive')
+    report = json.loads((cache / 'build-report.json').read_text())
+    vf = report['compiler_flags']
+    if '-cpu=68040' not in vf or '-DFA18_AMIGA_RTG040' not in vf:
+        raise ValueError('Training requires the RTG-040 object configuration')
+    vbcc = args.vbcc_root.resolve()
+    gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, [])
+    base_flags = list(gcc.flags)
+    if gcc.version != '15.2.0':
+        raise ValueError('The checked arc exporter currently requires GCC 15.2.0')
+    output.mkdir(parents=True)
+    gcc.flags += TRAINING_FLAGS
+    env = dict(os.environ, VBCC=str(vbcc))
+    env['PATH'] = str(vbcc / 'bin') + os.pathsep + env.get('PATH', '')
+    gnu = [p for p in hardware_core_sources() if p.relative_to(ROOT/'src').as_posix() not in VBCC_BOUNDARIES]
+    gnu.append(ROOT/'src/render/atmosphere.c')
+
+    def instrument(item):
+        index, source = item
+        directory = output / source.relative_to(ROOT).with_suffix('')
+        directory.mkdir(parents=True)
+        local_env = dict(env, TEMP=str(directory), TMP=str(directory))
+        wrapper = directory/'wrapper.c'
+        wrapper.write_text(f'#include "{(ROOT/"src/platform/runtime_memory.h").as_posix()}"\n#include "{source.as_posix()}"\n')
+        target = directory/'code.o'
+        (directory/'compile.log').write_text(gcc.compile(wrapper, target, local_env))
+        assembly = target.with_suffix('.gcc.s')
+        text = assembly.read_text()
+        info = assembly_metadata(text)
+        if info is None:
+            info = {'functions': []}
+        for fn_index, fn in enumerate(info['functions']):
+            if fn['count']:
+                alias = f'_fa18_profile_{index}_{fn_index}'
+                text += f'\n.globl {alias}\n.set {alias},{fn["counter_symbol"]}\n'
+        assembly.write_text(text)
+        run([str(gcc.assembler), '-m68040', str(assembly), '-o', str(target.with_suffix('.elf.o'))], directory/'assemble.log', local_env)
+        run([str(gcc.vlink), '-r', '-bamigahunk', str(target.with_suffix('.elf.o')), '-o', str(target)], directory/'convert.log', local_env)
+        for suffix in ['.gcc.s', '.elf.o']:
+            path = target.with_suffix(suffix)
+            raw = path.read_bytes()
+            zipped = path.with_name(path.name+'.gz')
+            zipped.write_bytes(gzip.compress(raw, mtime=0))
+            if gzip.decompress(zipped.read_bytes()) != raw:
+                raise ValueError(f'Cannot retain training object: {path}')
+            path.unlink()
+        return {'index': index, 'source': source.relative_to(ROOT).as_posix(),
+                'sha256': source_hash(source), 'metadata': info, 'object': str(target)}
+
+    with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+        units = list(pool.map(instrument, enumerate(gnu)))
+    headers = {p.relative_to(ROOT).as_posix(): source_hash(p) for p in sorted((ROOT/'src').rglob('*.h'))}
+    identifier = hashlib.sha256(json.dumps({'units': units, 'headers': headers, 'flags': base_flags}, sort_keys=True).encode()).hexdigest()
+    metadata = {'schema': 1, 'identifier': identifier, 'gcc_version': gcc.version,
+                'semantic_flags': semantic_flags(base_flags), 'headers': headers, 'units': units}
+    (output/'metadata.json').write_text(json.dumps(metadata, indent=2)+'\n')
+
+    suffix = '.exe' if os.name == 'nt' else ''
+    # Use the SDK driver with its platform suffix on Windows.
+    vc = vbcc/'bin'/('vc'+suffix)
+    def compile_vbcc(source, name):
+        wrapper = output/(name+'-wrapper.c')
+        wrapper.write_text(f'#include "{(ROOT/"src/platform/runtime_memory.h").as_posix()}"\n#include "{source.as_posix()}"\n')
+        obj = output/(name+'.o')
+        run([str(vc), *vf, '-c', str(wrapper), '-o='+str(obj)], output/(name+'-compile.log'), dict(env, TEMP=str(output), TMP=str(output)))
+        return obj
+    exporter = output/'export.c'
+    exporter.write_text(export_source(units, identifier))
+    export_obj = compile_vbcc(exporter, 'export')
+    bench = (ROOT/'tools/native/native_rtg_benchmark.c').read_text()
+    unlock = '    amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);'
+    main = 'int main(int argc,char **argv) {return native_amiga_fast_main(benchmark_main,argc,argv);}'
+    if bench.count(unlock) != 1 or bench.count(main) != 1:
+        raise ValueError('Benchmark entry changed; review the training hook')
+    bench = ('void fa18_profile_dump(const char *);\nstatic const char *fa18_profile_output;\n' + bench.replace(
+        unlock, unlock+'\n    if(result==0)fa18_profile_dump(fa18_profile_output);').replace(
+        main, 'int main(int argc,char **argv) {if(argc!=5){puts("ProfileTrain ADF SAVE-DIR INTERVAL OUTPUT");return 20;}fa18_profile_output=argv[4];return native_amiga_fast_main(benchmark_main,argc-1,argv);}'))
+    entry = output/'entry.c'
+    entry.write_text(bench)
+    entry_obj = compile_vbcc(entry, 'entry')
+    # Rebuild the non-GCC boundaries too; the cache supplies generated asset C,
+    # never stale game objects. Training retains the normal compiler partition.
+    all_sources = hardware_core_sources() + [ROOT/'src'/name for name in (
+        'platform/file_io_amiga.c', 'platform/amiga_rtg.c', 'platform/amiga_common.c',
+        'platform/amiga_audio.c', 'platform/amiga_memory.c', 'render/atmosphere.c', 'platform/aga_video.c')]
+    all_sources += [cache/'atmosphere_assets.c', cache/'integer_tables.c']
+    objects = {ROOT/u['source']: Path(u['object']) for u in units}
+    for source in all_sources:
+        if source not in objects:
+            objects[source] = compile_vbcc(source, 'boundary-'+str(len(objects)))
+    config = linker_config(vbcc, output/'fast-link.config')
+    program = output/'FA18-RTG-040-ProfileTrain'
+    local_env = dict(env, TEMP=str(output), TMP=str(output))
+    run([str(vc), config, '-cpu=68040', str(entry_obj), str(export_obj),
+         *(os.path.relpath(objects[p], ROOT) for p in all_sources), '-lamiga', '-o='+str(program)], output/'link.log', local_env)
+    identity = {'sha256': hashlib.sha256(program.read_bytes()).hexdigest(),
+                'fast_ram': audit_fast(program), 'arithmetic': audit_math([*objects.values(), entry_obj, export_obj]),
+                'identifier': identifier, 'scope': 'Instrumented training only; never ship or report its speed as game FPS.'}
+    (output/'build-report.json').write_text(json.dumps(identity, indent=2)+'\n')
+    print('Training executable:', program)
+    print('Run: ProfileTrain ADF SAVE-DIR 1 OUTPUT; retain the normal benchmark reference log.')
+
+
+def import_capture(args):
+    metadata = json.loads(args.metadata.read_text())
+    with args.raw.open('rb') as stream:
+        raw = stream.read(512 * 1024 * 1024 + 1)
+    counts = read_dump(raw, metadata)
+    if not any(any(values) for values in counts.values()):
+        raise ValueError('Target arc capture contains no executed counters')
+    logs = []
+    for path in [args.reference_log, args.training_log]:
+        lines = [line for line in path.read_text().splitlines() if line.startswith('fog=')]
+        if len(lines) != 1:
+            raise ValueError(f'Expected one complete benchmark result: {path}')
+        values = dict(re.findall(r'(\w+)=([^\s]+)', lines[0]))
+        if any(values.get(k) != v for k, v in {'fog': '0', 'interval': '1', 'pal': '1000', 'physics': '752', 'worlds': '752', 'violations': '0', 'planes': '0'}.items()):
+            raise ValueError(f'Training/reference workload did not complete correctly: {path}')
+        logs.append(values)
+    if any(logs[0][k] != logs[1][k] for k in ['ram', 'pixels']):
+        raise ValueError('Training changed complete game RAM or indexed pages')
+    if 'GCC target arc counters exported' not in args.training_log.read_text():
+        raise ValueError('Training log lacks successful counter export')
+    for name, expected in metadata['headers'].items():
+        if source_hash(ROOT/name) != expected:
+            raise ValueError(f'Source changed since training: {name}')
+    units = {}
+    for unit in metadata['units']:
+        if source_hash(ROOT/unit['source']) != unit['sha256']:
+            raise ValueError('Source changed since training: '+unit['source'])
+        units[unit['source']] = {'sha256': unit['sha256'], 'functions': {
+            fn['name']: {'cfg_checksum': fn['cfg_checksum'], 'counts': counts.get((unit['index'], i), [])}
+            for i, fn in enumerate(unit['metadata']['functions'])}}
+    data = {'schema': 1, 'source_hash_format': 'C-newlines-LF', 'gcc_version': metadata['gcc_version'],
+            'target': 'm68k-amiga-elf', 'semantic_flags': metadata['semantic_flags'],
+            'headers': metadata['headers'], 'units': units,
+            'training': {'identifier': metadata['identifier'], 'raw_sha256': hashlib.sha256(raw).hexdigest(),
+                         'pal_services': 1000, 'worlds': 752, 'ram_sha256': logs[0]['ram'], 'pages_sha256': logs[0]['pixels'],
+                         'scope': 'Complete base demo with full drawing; counter collection only, not FPS.'}}
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(gzip.compress(json.dumps(data, sort_keys=True, separators=(',', ':')).encode(), mtime=0))
+    print('Checked portable arc dataset:', args.output)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    make = commands.add_parser('build')
+    make.add_argument('--gcc-root', type=Path, required=True)
+    make.add_argument('--vbcc-root', type=Path, required=True)
+    make.add_argument('--object-dir', type=Path, default=ROOT/'build/amiga-rtg040-gcc-obj')
+    make.add_argument('--output', type=Path, default=ROOT/'build/amiga-gcc-profile-training')
+    make.add_argument('--jobs', type=int, default=4)
+    collect = commands.add_parser('import')
+    for option in ['metadata', 'raw', 'reference-log', 'training-log', 'output']:
+        collect.add_argument('--'+option, type=Path, required=True)
+    args = parser.parse_args()
+    (build if args.command == 'build' else import_capture)(args)
+
+
+if __name__ == '__main__':
+    main()

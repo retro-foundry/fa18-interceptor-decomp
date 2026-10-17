@@ -12,7 +12,7 @@ VBCC_BOUNDARIES = {'platform/runtime_memory.c', 'game/storage.c', 'game/clock.c'
 
 
 class GccCoreCompiler:
-    def __init__(self, root, vbcc, project, sources):
+    def __init__(self, root, vbcc, project, sources, profile=None):
         self.root = root.resolve()
         self.project = project
         suffix = '.exe' if os.name == 'nt' else ''
@@ -43,6 +43,10 @@ class GccCoreCompiler:
         # v* calls; its scalar CRT calls retain the existing stack ABI.
         self.flags += ['-fno-builtin-' + name for name in (
             'vprintf', 'vfprintf', 'vsprintf', 'vsnprintf', 'vscanf', 'vfscanf', 'vsscanf')]
+        self.profile = None
+        if profile is not None:
+            from amiga_gcc_profile import GccArcProfile
+            self.profile = GccArcProfile(profile, project, self.version, self.flags)
 
     def uses(self, source):
         return source in self.sources or (source.parent == self.project / 'tools/native' and
@@ -53,17 +57,31 @@ class GccCoreCompiler:
                 'core_sources': sorted(p.relative_to(self.project).as_posix() for p in self.sources),
                 'driver_sha256': hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
                 'tools': {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
-                          for p in (self.gcc, self.cc1, self.assembler, self.vlink)}}
+                          for p in (self.gcc, self.cc1, self.assembler, self.vlink)},
+                'profile': self.profile.identity() if self.profile else None}
 
-    def compile(self, wrapper, target, env):
+    def compile(self, wrapper, target, env, source=None):
         assembly = target.with_suffix('.gcc.s')
         elf = target.with_suffix('.elf.o')
+        flags = self.flags
+        diagnostics = []
+        if self.profile:
+            if source is None:
+                raise ValueError('Profiled GCC compilation requires its original source path')
+            if source in self.sources:
+                from amiga_gcc_profile import PROFILE_FLAGS, TRAINING_FLAGS
+                command = [str(self.gcc), *flags, *TRAINING_FLAGS, '-S', str(wrapper), '-o', str(assembly)]
+                result = subprocess.run(command, cwd=self.project, env=env, capture_output=True, text=True)
+                diagnostics += [result.stdout, result.stderr]
+                if result.returncode:
+                    raise RuntimeError('GCC profile metadata generation failed:\n' + ''.join(diagnostics))
+                self.profile.materialize(source, assembly, target.with_suffix('.gcc.gcda'))
+                flags = [*flags, *PROFILE_FLAGS]
         commands = [
-            [str(self.gcc), *self.flags, '-S', str(wrapper), '-o', str(assembly)],
+            [str(self.gcc), *flags, '-S', str(wrapper), '-o', str(assembly)],
             [str(self.assembler), '-m68040', str(assembly), '-o', str(elf)],
             [str(self.vlink), '-r', '-bamigahunk', str(elf), '-o', str(target)],
         ]
-        diagnostics = []
         for command in commands:
             result = subprocess.run(command, cwd=self.project, env=env, capture_output=True, text=True)
             diagnostics += [result.stdout, result.stderr]

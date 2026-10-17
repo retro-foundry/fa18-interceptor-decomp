@@ -4,14 +4,123 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-measures **30.64 fresh images/s in busy flight** and **41.87/s in the short
+with the checked target profile measures **32.70 fresh images/s in busy flight** and **44.59/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
-those diagnostics. The preceding build measured 30.12/s, confirmed from a
+those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 32.6 ms to 20 ms
+requires reducing the current busy-flight interval from about 30.6 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Checked target profile, 2026-10-17
+
+GCC 15.2.0 now accepts an optional portable target arc dataset through
+`--gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz`. The source
+algorithms, runtime data layouts, drawing detail, simulation and audio
+scheduling remain unchanged. The twelve-module vbcc/generated-data boundary
+retains its compiler partition. No counter, exporter or training helper is
+linked into the installed Game.
+
+Native training collects **45,233 counter pairs across 2,644 functions in
+172 GCC units**; 10,695 pairs are nonzero. Complete deterministic RAM/page
+hashes, 752 worlds/physics steps, 1,000 PAL services and zero guards match
+the reference. Training counters use inline word-pair increments, with no
+software 64-bit helpers or FPU. Export occurs after the workload. Its
+instrumented timing is excluded from performance claims.
+
+The build checks compiler version/options, source/header text, function names,
+CFG checksums and counter extents before applying the counts. CRLF/LF source
+differences are normalized; local paths are absent from the dataset. Current
+function IDs, line checksums and filenames come from this build's compiler
+metadata after those checks. Missing or CFG-mismatched GCC feedback is fatal.
+A deliberately wrong CFG also fails GCC's own profile reader. See the
+[recollection workflow](../tools/native/profiles/README.md).
+
+The paired complete native drawn-step mean falls from **30.334 to 28.283 ms**,
+saving **2.051 ms (6.8%)**, with identical complete RAM and indexed pages.
+Ordinary Paula flights improve as follows:
+
+| Actual fresh world images/s | Baseline | Checked profile |
+| --- | ---: | ---: |
+| Short flight | 41.90 | 44.59 |
+| Busy flight | 30.64 | 32.70 |
+
+The candidate transfers 144 worlds in 3.229389 s short and 746 in 22.808162 s
+busy. Both versions retain final image hashes, 152/752 scene frames and
+912/6,683 model calls, with zero heap/bitplane-access violations. Code, globals,
+stack, assets, heap and indexed pages sample as Fast RAM. Completed batches
+record CACR `80008000`; Windows output is verified muted before tests while
+ordinary Paula/audio.device and emulation remain enabled. These count fresh
+transferred worlds, rather than display deadlines or repeated images.
+
+The normal build reproduces the measured Game and benchmark byte for byte.
+Both `build/amiga-rtg/` and `build/amiga-rtg-gcc/` contain the refreshed seven
+RTG-040 executable/launcher files and current ReadMe. Publication/source
+identities are checked by `verify_profiled_core_trial.py --production`.
+Its native checks pass 262,140 division cases, 1,664 CPU copies, 1,456 fills,
+Fast allocation/overflow/reallocation/heap-lock/stack-restoration checks and
+4,096 scalar storage cases. The public trainer builds and exports its own
+metadata-fingerprinted capture; import retains the reference RAM/pages and
+reproduces **every recorded function count array**. That directly imported
+portable dataset is the release input. Auxiliary checks compile with their
+ordinary flags; profiling applies to the game core only.
+
+The build guards now recognize the PGO hot/unlikely and training metadata
+sections as Fast, plus longword `RELRELOC32` and compact `RELOC32SHORT` object
+records. Focused tests reject malformed/truncated relocation blocks and wide
+references following them. Counter tests cover identities, extents, duplicates,
+truncation, source/options/version drift and word order. All linked objects
+retain their arithmetic audit. The only remaining ordinary compiler warning
+is the legacy SDK's existing non-const `fwrite` prototype.
+
+Evidence remains in `gcc-pgo-current-probe/`, `gcc-pgo-training/` and
+`gcc-pgo-trained/`, checked by `verify_pgo_training.py` and
+`verify_profiled_core_trial.py`. The public workflow roundtrip remains under
+`gcc-pgo-trained/public-validation/`. These checks retain the existing native
+baseline without expanding original-execution parity coverage. **50 FPS is
+still unachieved**; the current busy interval needs another 34.6% reduction.
+
+## Source caches and full-row batching, 2026-10-17
+
+Three further private trials preserve the complete deterministic RAM/page
+hashes, 752 world/physics steps, 1,000 PAL services and zero guards. None
+delivers a substantial core gain against the preceding 30.64/s busy build;
+no candidate actual-flight FPS is claimed for these three experiments:
+
+| Trial | Baseline / candidate drawn step | Time saved |
+| --- | ---: | ---: |
+| Local source pointer with refresh after possible binding calls | 30.333 / 30.360 ms | -0.027 ms |
+| Pass that pointer through static tuple/stream helpers | 30.333 / 30.199 ms | 0.134 ms |
+| Batch complete prepared terrain rows between existing audio polls | 30.333 / 30.162 ms | 0.171 ms |
+
+Both source-cache variants retain both 524-sample host replays. Each passes
+256 host and 32 native mixed-width, odd-address, low-buffer, callback-rebinding
+and nested-argument cases, comparing both complete storage owners. Removing
+the refresh deliberately fails. The helper variant reduces source-global
+assembly references in the draw-stream module from 888 to 515, but that static
+reduction does not predict a material timing gain. Private generated code
+and reviews remain in `gcc-local-source-cache-v2/` and
+`gcc-threaded-source-cache-v2/`, checked by `verify_source_cache_trials.py`.
+The earlier empty transformation and failed helper-signature compilation are
+retained separately and were never timed.
+
+The terrain trial advances copies of the same exact integer edge DDAs and
+combines only contiguous full-width prepared-material rows. Batches stop at
+edge changes and the original sixteen-row cooperative audio checkpoints.
+It passes 4,096 general and 4,096 prepared host scan cases, 32 prepared native
+cases, live scratch/output aliases, complete canvas state, poll counts and
+sampled pixels at every poll. The host/native checks exercise 253/13 batches.
+A deliberately seventeen-row limit fails the poll comparison. Both full host
+replays and native fixed hashes also match. Sources and the excluded review
+remain in `gcc-full-row-batches/`, checked by
+`verify_full_row_batch_trial.py`. No lookup, division, allocation, copy,
+detail or timing concession is introduced by these experiments.
+
+All three completed batches retain executable/source/config identities,
+Fast-only Hunk and arithmetic audits, cache state and host muting verified
+before tests. Ordinary Paula emulation remains enabled. These results redirect
+work away from broad source-pointer caching and small row-setup reductions.
 
 ## Clipping and RTG driver probes, 2026-10-17
 
@@ -82,8 +191,8 @@ produces identical scalar-helper assembly and remains in
 `verify_compiler_layout_trials.py` checks both current compiler trials,
 including source/executable/config identities, Fast Hunk attributes, arithmetic
 audits, native hashes, cache state and muting before tests. No candidate actual
-flight rate is claimed for either trial. Production retains **30.64/s busy**;
-50/s requires a further **38.7%** reduction in its elapsed time per fresh image.
+flight rate is claimed for either trial. Their production baseline measured
+**30.64/s busy**, requiring a **38.7%** reduction to reach 50/s at that stage.
 
 ## Renewed 50 FPS investigation, 2026-10-17
 

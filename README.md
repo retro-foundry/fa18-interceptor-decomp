@@ -99,13 +99,18 @@ For the GCC core option on RTG-040, keep vbcc/NDK installed and add the prefix
 from [Bartman's m68k-amiga-elf toolchain](https://github.com/BartmanAbyss/vscode-amiga-debug):
 
 ```powershell
-python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --benchmark --arithmetic-check
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --benchmark --arithmetic-check
 ```
 
 AmigaOS, allocation, clock and storage-binding code retains vbcc. The build
 checks shared layouts, converts the GCC core objects to Hunk before the
 arithmetic audit, and records both compilers' flags and identities. This
 option currently targets RTG/68040. See [performance evidence](docs/amiga-performance.md).
+
+The optional checked profile uses real target branch counts for GCC 15.2.0.
+It verifies source/header text and current compiler control-flow records before
+applying the counts; no instrumentation remains in the game. See
+[collecting a fresh profile](tools/native/profiles/README.md) after source changes.
 
 The AGA script adds `FA18-AGA-060-0.9.0` beside `FA18-RTG-0.9.0` in the same
 `build/amiga-rtg` directory. Run `Execute FA18:StartAGA060` or

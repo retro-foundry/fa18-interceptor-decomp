@@ -1,0 +1,63 @@
+# RTG-040 GCC arc profile
+
+`rtg040-demo-arcs.json.gz` contains target execution counts, compiler CFG
+checksums and source identities. It contains no game media, generated game
+code, local paths or live runtime instrumentation. The checked dataset was
+collected with GCC 15.2.0 over the complete unfogged deterministic base demo:
+1,200 services at 60 Hz, 1,000 PAL services and 752 complete world steps.
+The performance report separately qualifies ordinary-audio flights; training
+speed is never a game FPS measurement.
+
+Use it with the normal build:
+
+```console
+python scripts/build_amiga_rtg.py --cpu 68040 --vbcc-root <vbcc> --gcc-root <gcc-opt> --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --benchmark --arithmetic-check
+```
+
+The build rejects changed source text, headers, compiler options, function
+names, CFG checksums or counter extents. CRLF/LF differences are normalized
+as C translation does. Installation paths are excluded from the portable
+dataset; current function IDs, line checksums and output filenames come from
+the actual compiler metadata for this build. The checked counts remain tied
+to their original function and CFG. GCC also treats missing or mismatched
+feedback as errors. Auxiliary checks and the vbcc OS/CRT boundary retain
+their ordinary compilation.
+
+To collect new counts, first run the normal GCC build with `--benchmark` to
+prepare its generated assets and configuration. Then select a fresh ignored
+training directory:
+
+```console
+python scripts/train_amiga_gcc.py build --vbcc-root <vbcc> --gcc-root <gcc-opt> --output build/amiga-gcc-profile-training
+```
+
+The trainer is a diagnostic executable. Run the normal benchmark once and
+retain its complete log, then run the trainer with a separate, equivalent
+fog-off save directory. For example, with the derived training directory
+mounted as `FA18PROF:` on an Amiga:
+
+```text
+Stack 262144
+FA18:FA18-RTG-040-Bench-0.9.0 FA18:fa18.adf FA18PROF:reference-save 1 >FA18PROF:reference.log
+FA18PROF:FA18-RTG-040-ProfileTrain FA18:fa18.adf FA18PROF:training-save 1 FA18PROF:training.raw >FA18PROF:training.log
+```
+
+Keep original saves/media/configurations unchanged; use equivalent derived
+save directories for these commands. Mute host output during emulator tests
+while retaining ordinary Paula emulation. Do not compile during timed tests.
+The exporter writes after the deterministic workload, outside the allocation
+lock. Code, counters and game allocations require Fast RAM. Inline word-pair
+counter increments need no software 64-bit helpers or FPU. The training-only
+merge entry aborts if unexpectedly called; no profile merge is performed.
+
+Import the capture on the host:
+
+```console
+python scripts/train_amiga_gcc.py import --metadata build/amiga-gcc-profile-training/metadata.json --raw build/amiga-gcc-profile-training/training.raw --reference-log build/amiga-gcc-profile-training/reference.log --training-log build/amiga-gcc-profile-training/training.log --output build/amiga-gcc-profile-training/arcs.json.gz
+```
+
+Import checks the capture's metadata fingerprint, record bounds, complete
+workload counts, guards and reference/training RAM/page hashes. Retain this
+metadata, both logs and raw capture with the profile. Build with the imported
+dataset and qualify the resulting executable separately; successful training
+does not establish a speed gain. Keep training binaries out of the game package.

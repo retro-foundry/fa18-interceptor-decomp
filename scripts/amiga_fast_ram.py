@@ -6,7 +6,8 @@ def linker_config(vbcc, output):
     # Include SDK/CRT and both compiler section spellings. Check the resulting
     # executable too: a new section must never silently escape this policy.
     names = ('CODE', 'DATA', 'BSS', 'code', 'data', 'bss', '__MERGED', '.text', '.text.startup',
-             '.rodata', '.data', '.bss', '.ctors', '.dtors')
+             '.rodata', '.data', '.bss', '.ctors', '.dtors', '.text.hot',
+             '.text.unlikely', '.gcov_info')
     attributes = ''.join(f' -hunkattr {name}=4' for name in names)
     lines = (vbcc / 'config/aos68k').read_text().splitlines()
     if not any(line.startswith('-ld=') for line in lines):

@@ -124,6 +124,8 @@ def main(backend="rtg"):
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
     parser.add_argument('--gcc-root', type=Path,
                         help='Optional m68k-amiga-elf GCC prefix for the RTG-040 game core; OS/CRT boundaries use vbcc')
+    parser.add_argument('--gcc-profile', type=Path,
+                        help='Optional checked target arc dataset for the GCC RTG-040 core')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
@@ -147,6 +149,8 @@ def main(backend="rtg"):
         parser.error('--jobs must be positive')
     if args.gcc_root and (aga or cpu != '68040'):
         parser.error('--gcc-root currently requires RTG --cpu 68040')
+    if args.gcc_profile and not args.gcc_root:
+        parser.error('--gcc-profile requires --gcc-root')
     if args.winuae_exe and not args.winuae_config:
         parser.error('--winuae-exe requires --winuae-config')
     vc_path = shutil.which('vc')
@@ -213,7 +217,7 @@ def main(backend="rtg"):
         gcc_sources = [source for source in hardware_core_sources()
                        if source.relative_to(ROOT / 'src').as_posix() not in VBCC_BOUNDARIES]
         gcc_sources.append(ROOT / 'src/render/atmosphere.c')
-        gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources)
+        gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources, profile=args.gcc_profile)
         gcc_layout = gcc.verify_layout(obj, vc, flags, env)
     settings = hashlib.sha256(json.dumps(flags).encode())
     if gcc:
@@ -246,7 +250,7 @@ def main(backend="rtg"):
         temporary.mkdir(parents=True, exist_ok=True)
         compile_env = dict(env, TEMP=str(temporary), TMP=str(temporary))
         if gcc and gcc.uses(source):
-            diagnostics = gcc.compile(wrapper, target, compile_env)
+            diagnostics = gcc.compile(wrapper, target, compile_env, source=source)
             stamp.write_text(digest)
             return target, diagnostics
         result = subprocess.run(command, cwd=ROOT, env=compile_env, capture_output=True, text=True)

@@ -49,6 +49,9 @@ class FastRamTests(unittest.TestCase):
             derived = output.read_text()
             self.assertIn('-hunkattr .ctors=4', derived)
             self.assertIn('-hunkattr .dtors=4', derived)
+            self.assertIn('-hunkattr .text.hot=4', derived)
+            self.assertIn('-hunkattr .text.unlikely=4', derived)
+            self.assertIn('-hunkattr .gcov_info=4', derived)
             self.assertTrue(derived.startswith('-cc=compiler %s\n'))
 
 
