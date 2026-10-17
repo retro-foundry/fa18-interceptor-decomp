@@ -14,6 +14,45 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Retained segment preparation trial, 2026-10-17
+
+A count-only observer over the current full workload finds **24,928 retained
+segment calls**. A 256-entry table recognizes 21,343 identical raw inputs and
+last-row values. Every original operation still executes and complete RAM/page
+hashes match. Screen-line endpoint recurrence is also counted, but its raw
+major-axis lengths include offscreen steps and are not actual pixel-work counts.
+Evidence remains in `line-geometry-reuse/`.
+
+A private **C2EE4A preparation** prototype uses a cheaper six-word input key.
+It replays every clipping-crossing write, including failed crossings, in original
+order; restores only written projected coordinates; and retains the endpoint
+exchange, error writes and typed return. Last-row, colour, line setup and painting
+remain live. The final hash recognizes **20,052 hits** and requires **29,696
+bytes** of private table storage. Complete-storage comparisons pass **6,144 host
+pairs** and **192 actual m68k pairs**, with varied initial storage and last-row
+values across warm hits. Corrupting a cached projected coordinate fails on host
+and target at the first warm case. The full host workload retains its complete
+RAM/page hashes, 752 world/physics steps, 1,000 PAL services and zero guards.
+
+Four alternating native passes through the original captured segment sequence
+measure **864.460 / 841.585 / 864.694 / 841.252 ms**, reference/candidate in that
+order. All four passes retain the same aggregate return checksum and final
+complete-storage hash.
+Both owners use matching unprofiled GCC flags and equally disabled painting;
+these are isolated geometry timings, not a full-core mean or flight FPS. The
+mean saving is **23.1585 ms per complete sequence**, equivalent to only about
+**30.8 microseconds per world image in that 752-world workload**. This does not justify a
+production table or a full profiled build under the focus on material gains.
+
+Sources, corpus, negative control and native process/configuration identities
+remain in `segment-preparation-probe/`, checked by `verify_segment_probe.py`.
+The owned no-JIT nominal 040/25 run retains CACR `80008000`; host silence is
+verified through zero active Windows render endpoints and guest sound settings
+remain unchanged. The completed process is verified exited. This preserves the
+existing native baseline without extending original-execution parity coverage.
+**No game source or released binary changes: busy flight remains 39.26/s and
+the 50 FPS goal remains open.**
+
 ## Live grid and draw-stream frame views, 2026-10-17
 
 The GCC RTG-040 **C279D0 grid packet** now resolves its complete `-$22..-1`
