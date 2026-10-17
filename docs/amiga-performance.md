@@ -13,6 +13,78 @@ requires reducing the current busy-flight interval from about 32.6 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Clipping and RTG driver probes, 2026-10-17
+
+A new GCC-only canonical clipper processes complete planes in stack buffers.
+Chronological keys preserve the original last shared scratch write and retained
+model word, while unsafe crossings and aliases retain the preceding owner.
+It passes 8,192 host comparisons (7,660 accepted, 532 declined unchanged),
+64 native comparisons (61 accepted, three declined unchanged), both complete
+host replays and native fixed RAM/page hashes. Reversing the scratch-key
+comparison fails the reference. Nevertheless, its paired drawn-step mean
+regresses from **30.334 to 30.836 ms**, adding **0.502 ms**. It is excluded;
+no candidate flight FPS claim is made. Source/config/executable identities,
+verified muting, cache state and checks remain in `gcc-batch-canonical/`,
+checked by `verify_batch_canonical_trial.py`. This differs from the earlier
+vbcc batch trial: it uses private stack buffers, retains canvas scratch and
+supports the retained model word.
+
+An isolated RTG probe compares the current Fast RAM fill/material kernels
+with `graphics.library` `SetWriteMask`/`RectFill` operations. All **320,000
+driver pixel readbacks** match for masks 255, 2, 242, 0 and 15, including
+all full-byte input values and pixels outside the rectangle. Timings retain
+the nominal 68040/25, JIT-disabled setup and muted host output. Driver intervals
+include a final `ReadPixel`; CPU intervals use the production memory/material
+implementation. These are primitive throughputs, not flight FPS:
+
+| Operation | Fast RAM CPU | RTG driver |
+| --- | ---: | ---: |
+| Opaque 320x200 rectangle | 572.20 us | 63.23 us |
+| Set material bit over 320x200 | 1,421.91 us | 119.05 us |
+| Set material bit over a 320-pixel row | 9.35 us | 54.65 us |
+
+The driver benefits large rectangles, but replacing each scanline with an OS
+call is substantially slower. A useful accelerated renderer would need grouped
+rectangles and different display ownership; this probe does not justify a
+per-row replacement or change the production renderer. Sources, Fast Hunk and
+arithmetic audits, derived configuration and readbacks remain in
+`rtg-driver-fill/`, checked by `verify_rtg_fill_probe.py`. No physical graphics
+card or expanded original-parity claim is made.
+
+Current host path counts retain both workload hashes. Prepared OR spans visit
+21,483,872 pixels, while general prepared spans visit 1,477,738 (6.44% of their
+combined visits). General non-prepared spans visit another 8,490,333 pixels.
+This bounds the remaining opportunity from extending the prepared-material
+kernel; it does not establish a native saving. Counts and source identity
+remain in `gcc-current-scan-paths/`.
+
+Two further compiler trials retain the complete native workload hashes but
+are excluded. Combining only the segment clipper and line backend in one GCC
+translation unit changes the drawn-step mean from **30.333 to 30.242 ms**;
+forcing their fixed child helpers inline reaches **30.214 ms**. Both variants
+also retain the fixed host hashes and both 524-sample host replays. At best this
+saves **0.119 ms**, insufficient to justify the build grouping change under the
+current focus on larger gains. Sources and measurements remain in
+`gcc-segment-fusion/`.
+
+Reserving A4 for a biased source-bank pointer across both compilers produces
+smaller code and removes many source-global loads, but the current complete
+core regresses from **30.334 to 30.783 ms**, adding **0.449 ms**. Its 4,096
+native mixed-width, odd-address, bank-endpoint and owner-rebinding checks pass.
+Private entry and cleanup shims retain the CRT register convention; production
+headers, calling conventions and packages are unchanged. This repeats the
+direction of an older A4 trial against its different, slower baseline. Current
+evidence remains in `gcc-register-source-current/`; do not infer speed from
+smaller code or fewer global references. A separate local `restrict` inspection
+produces identical scalar-helper assembly and remains in
+`gcc-scalar-alias-check/`, without a runtime timing claim.
+
+`verify_compiler_layout_trials.py` checks both current compiler trials,
+including source/executable/config identities, Fast Hunk attributes, arithmetic
+audits, native hashes, cache state and muting before tests. No candidate actual
+flight rate is claimed for either trial. Production retains **30.64/s busy**;
+50/s requires a further **38.7%** reduction in its elapsed time per fresh image.
+
 ## Renewed 50 FPS investigation, 2026-10-17
 
 A new sampled model/command profile uses the committed 30 FPS build as its
