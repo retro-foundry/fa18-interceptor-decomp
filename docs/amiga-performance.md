@@ -83,6 +83,67 @@ run overlaps C compilation. Generated assembly is retained losslessly with
 decoded hashes. Earlier dated sections below describe their historical builds.
 **Busy flight still needs 5.123 ms per image removed; 50 FPS remains open.**
 
+## Bounded raster learning, 2026-10-18
+
+A bounded ordered span recorder now provides a native alternative to the
+host prototype's full pixel-map clear/composition/scan. It retains actual
+four-bit operations, skips identities and merges only consecutive adjacent
+spans with identical plane/operation. Overlapping writes keep their order.
+The reached workload uses solid writes; the implementation and its tests
+also preserve all 384 canonical keep/XOR/cross-bit operations.
+
+An initial linked row-run compositor passes the complete host/native oracles
+but is rejected for learning cost: **19.311 / 13.495 ms** on the two larger
+captured streams. Recording ordered spans is cheaper:
+
+| Stream | Calls / ordered records | Learn ordered | Replay ordered | Replay composited |
+| --- | --- | --- | --- | --- |
+| `C39246 / 4200` | 959 / 329 | 4.598 ms | 1.861 ms | 2.006 ms |
+| `C34A58 / 4200` | 528 / 484 | 2.689 ms | 1.655 ms | 1.209 ms |
+
+These are isolated real-speed WinUAE 040/25 JIT0 costs, not complete model
+calls or flight savings. Each measurement has three eight-call rounds.
+Learning includes begin, append/adjacent merge and final output copy. Replay
+uses the same native span kernels and varied current backgrounds. Complete
+pixel expectations come from the independently checked composited operations
+for the identical original input stream. The other two streams also pass.
+
+Joining caller and recorder with forced capture inlining removes the per-span
+function call but gives mixed results: learning becomes **4.329 / 2.766 ms**,
+with essentially unchanged replay. This does not justify adopting that build
+layout. The simpler separately compiled recorder is retained in
+[`tools/native/raster_span_recorder/`](../tools/native/raster_span_recorder/README.md).
+
+Both host full-workload runs retain complete RAM/image hashes, 752 physics/
+world steps, 1,000 PAL services, zero guards and **1,813 hits / 443 misses**.
+All 443 learned programs match the old pixel-by-pixel operation oracle; the
+1,813 varied-background full-state comparisons and replay-only run pass.
+The maximum is **629 ordered records**, or 5,032 output bytes, in a fixed
+**65,552-byte** working recorder. No completed image is cached.
+
+The host tests also pass 1,024 generated workloads. Both native recorder
+builds pass all **2,359,296 operation compositions**, **46,080 byte-application
+cases** with alignments/guards, 32 generated workloads, repeated resets,
+invalid extents, capacity and recovery. Corrupting the first output operation
+is detected by the host and both native runs. Native code/data Hunks require
+Fast RAM and integer-reference audits pass.
+
+Sources, independent host adapters, traces, exact native programs/configs,
+timings and focused verifiers remain in `raster-learner/`,
+`raster-span-recorder/` and `raster-span-recorder-inline/` under the hardware
+performance evidence directory. The three owned processes are verified exited;
+no C compilation overlaps them. Guest exact sound settings are preserved, but
+these probes do not open a flight Paula session. Windows has zero active
+output endpoints, so no established mute session is claimed. Inactive generated
+objects and completed programs retain byte-checked gzip copies.
+
+Source/private learning, bounded cache storage and actual service/audio
+eligibility still require integration and ordinary-Paula flight measurement.
+The next private-state experiment should key and restore conservative written
+array prefixes, retaining incoming values for any extra restored bytes; the
+full-scratch scan remains too expensive. **Production Game is unchanged at
+39.80 busy / 54.51 short fresh images/s; 50 FPS remains unachieved.**
+
 ## Bounded capture and private-state keys, 2026-10-17
 
 Three private native revisions reduce source-recording work without changing
