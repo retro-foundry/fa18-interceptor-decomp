@@ -83,6 +83,40 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
     return point;
 }
 
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* C279D0's -$22..-1 workspace is ordinary CPU memory on the native scene.
+ * Resolve that complete low-bank span without faulting; source, indexed or
+ * partial frames retain the scalar owner and its original access order.
+ * Hooks can replace the storage binding, so refresh after every callback. */
+static inline __attribute__((always_inline)) uint8_t *grid_frame_bytes(gaddr frame) {
+    return native_storage_cpu_buffer(frame-0x22u,0x22u);
+}
+static inline __attribute__((always_inline)) void grid_frame_store16(gaddr frame,uint8_t *bytes,int offset,uint16_t value) {
+    if(bytes)native_storage_store16(bytes+0x22+offset,value);
+    else wr_u16(frame+(gaddr)(int32_t)offset,value);
+}
+static inline __attribute__((always_inline)) void grid_frame_store32(gaddr frame,uint8_t *bytes,int offset,uint32_t value) {
+    if(bytes)native_storage_store32(bytes+0x22+offset,value);
+    else wr_u32(frame+(gaddr)(int32_t)offset,value);
+}
+static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr frame,const uint8_t *bytes,int offset) {
+    /* A malformed kind can address outside the normal three pair pointers. */
+    if(bytes && offset>=-0x22 && offset<=-4)return native_storage_load32(bytes+0x22+offset);
+    return rd_u32(frame+(gaddr)(int32_t)offset);
+}
+#define GRID_FRAME_BEGIN() uint8_t *frame_bytes=grid_frame_bytes(frame)
+#define GRID_FRAME_REFRESH() (frame_bytes=grid_frame_bytes(frame))
+#define GRID_FRAME_W16(off,value) grid_frame_store16(frame,frame_bytes,(off),(uint16_t)(value))
+#define GRID_FRAME_W32(off,value) grid_frame_store32(frame,frame_bytes,(off),(uint32_t)(value))
+#define GRID_FRAME_R32(off) grid_frame_read32(frame,frame_bytes,(off))
+#else
+#define GRID_FRAME_BEGIN() ((void)0)
+#define GRID_FRAME_REFRESH() ((void)0)
+#define GRID_FRAME_W16(off,value) wr_u16(frame+(gaddr)(int32_t)(off),(uint16_t)(value))
+#define GRID_FRAME_W32(off,value) wr_u32(frame+(gaddr)(int32_t)(off),(uint32_t)(value))
+#define GRID_FRAME_R32(off) rd_u32(frame+(gaddr)(int32_t)(off))
+#endif
+
 void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) {
     GridProjectionSetup setup = {0};
     uint8_t mode = rd_u8(ATTITUDE_BAND);
@@ -100,30 +134,31 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     if (hooks->gate) hooks->gate(hooks->context, mode, threshold, depth);
     if (depth < threshold) goto complete;
     wr_u8(KEEP_LINE_STYLE, 1);
-    wr_s16(frame - 0x22, negative_kind_flag);
-    wr_s16(frame - 6, rd_s16(PROJECTION_WORDS)); wr_s16(frame - 4, input);
-    wr_s16(frame - 2, rd_s16(PROJECTION_WORDS + 4));
+    GRID_FRAME_BEGIN();
+    GRID_FRAME_W16(-0x22, negative_kind_flag);
+    GRID_FRAME_W16(-6, rd_s16(PROJECTION_WORDS)); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-2, rd_s16(PROJECTION_WORDS + 4));
     setup.shift = input >= -128 ? 3 : 0;
     table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
     setup.count = rd_s16(table); setup.bounds_limit = rd_s16(table + 2);
     setup.records = table + 4;
-    wr_s16(frame - 0x16, setup.shift);
-    wr_s16(frame - 8, setup.count); wr_s16(frame - 0x1a, setup.bounds_limit);
+    GRID_FRAME_W16(-0x16, setup.shift);
+    GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
     setup.component_x = align_component(rd_s16(PROJECTION_WORDS));
     setup.component_y = align_component(rd_s16(PROJECTION_WORDS + 4));
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
     pair_table = setup.shift ? 0xc286dcu : 0xc286d0u;
-    wr_s16(frame - 6, setup.component_x); wr_s16(frame - 2, setup.component_y);
-    if (setup.shift) wr_s16(frame - 4, setup.scaled_input);
-    wr_u32(frame - 0xc, pair_table); wr_u32(frame - 0x10, pair_table + 24);
-    wr_u32(frame - 0x14, pair_table + 48);
+    GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
+    if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
+    GRID_FRAME_W32(-0xc, pair_table); GRID_FRAME_W32(-0x10, pair_table + 24);
+    GRID_FRAME_W32(-0x14, pair_table + 48);
     for (i = 0; i < 3; ++i) {
         setup.base_products[i] = right_eight(signed_product(rd_s16(VIEW_ANGLE_MATRIX + 2 + 6u * i), setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];
-        wr_s16(frame - 0x20 + 2u * i, setup.base[i]);
+        GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }
     wr_u16(POLY_VERTICES, 3);
-    if (hooks->setup) hooks->setup(hooks->context, &setup);
+    if (hooks->setup) {hooks->setup(hooks->context, &setup);GRID_FRAME_REFRESH();}
     /* The source visits a record before testing the decremented count. */
     do {
         GridProjectionRecord record = {0};
@@ -132,7 +167,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         record.next_record = cursor + 6;
         record.source_x = rd_s16(cursor); record.source_y = rd_s16(cursor + 2);
         record.source_kind = rd_s16(cursor + 4); record.kind = record.source_kind;
-        wr_s16(frame - 0x18, record.kind);
+        GRID_FRAME_W16(-0x18, record.kind);
         record.x = add_word(record.source_x, setup.component_x);
         record.y = add_word(record.source_y, setup.component_y);
         absolute_x = record.x < 0 ? negate_word(record.x) : record.x;
@@ -142,13 +177,13 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         record.admitted = record.bound <= setup.bounds_limit;
         if (record.admitted && record.kind < 0 && (negative_kind_flag || record.bound > 1))
             record.kind = record.kind == -12 ? 1 : 2;
-        if (record.kind != record.source_kind) wr_s16(frame - 0x18, record.kind);
+        if (record.kind != record.source_kind) GRID_FRAME_W16(-0x18, record.kind);
         record.shifted_x = (int16_t)((uint16_t)record.x << setup.shift);
         record.shifted_y = (int16_t)((uint16_t)record.y << setup.shift);
-        if (hooks->record) hooks->record(hooks->context, &setup, &record);
+        if (hooks->record) {hooks->record(hooks->context, &setup, &record);GRID_FRAME_REFRESH();}
         if (record.admitted) {
             if (record.kind < 0) {
-                gaddr pairs = rd_u32(frame + (gaddr)(int32_t)record.kind);
+                gaddr pairs = GRID_FRAME_R32(record.kind);
                 gaddr output = POLY_VERTICES + 2;
                 for (i = 0; i < 3; ++i) {
                     GridProjectionPoint point = transform_point(&setup,
@@ -168,20 +203,20 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                         wr_u16(output, (uint16_t)point.screen_x);
                         wr_u16(output + 2, (uint16_t)point.screen_y);
                     }
-                    if (hooks->point) hooks->point(hooks->context, &setup, &record, &point);
+                    if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                     if (!point.accepted) break;
                     output += 4;
                 }
-                if (i == 3) hooks->triangle(hooks->context);
+                if (i == 3) {hooks->triangle(hooks->context);GRID_FRAME_REFRESH();}
             } else {
                 GridProjectionPoint point = transform_point(&setup, record.shifted_x, record.shifted_y,0);
-                if (hooks->point) hooks->point(hooks->context, &setup, &record, &point);
+                if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                 if (point.accepted && (
 #ifdef FA18_NATIVE
                     native_canvas_current() ||
 #endif
                     (int16_t)point.screen_y <= rd_s16(LINE_LAST_ROW)))
-                    hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);
+                    {hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);GRID_FRAME_REFRESH();}
             }
         }
         setup.records = record.next_record;
@@ -189,7 +224,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
          * exits because of overflow, after retaining the wrapped count. */
         more_records = setup.count > 1;
         setup.count = add_word(setup.count, -1);
-        wr_s16(frame - 8, setup.count);
+        GRID_FRAME_W16(-8, setup.count);
     } while (more_records);
 complete:
     wr_u8(KEEP_LINE_STYLE, 0);

@@ -120,6 +120,21 @@ if(BUILD_TESTING)
         target_link_libraries(fa18_native_clip_preparation_test PRIVATE
             fa18_clip_current_probe fa18_clip_reference_probe fa18_native_runtime)
         add_test(NAME fa18_native_clip_preparation COMMAND fa18_native_clip_preparation_test)
+        foreach(grid_frame_mode current reference)
+            add_library(fa18_grid_frame_${grid_frame_mode}_probe OBJECT world/grid_projection_packet.c)
+            target_include_directories(fa18_grid_frame_${grid_frame_mode}_probe PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+            target_compile_definitions(fa18_grid_frame_${grid_frame_mode}_probe PRIVATE
+                FA18_NATIVE FA18_AMIGA FA18_COMPACT_VIDEO
+                draw_grid_projection_packet=native_grid_frame_${grid_frame_mode})
+            target_compile_options(fa18_grid_frame_${grid_frame_mode}_probe PRIVATE -fwrapv)
+            if(grid_frame_mode STREQUAL "current")
+                target_compile_definitions(fa18_grid_frame_${grid_frame_mode}_probe PRIVATE FA18_AMIGA_RTG040)
+            endif()
+        endforeach()
+        add_executable(fa18_native_grid_frame_test ../tools/native/native_grid_frame_test.c)
+        target_link_libraries(fa18_native_grid_frame_test PRIVATE
+            fa18_grid_frame_current_probe fa18_grid_frame_reference_probe fa18_native_runtime)
+        add_test(NAME fa18_native_grid_frame COMMAND fa18_native_grid_frame_test)
     endif()
     add_executable(fa18_native_canvas_span_test ../tools/native/native_canvas_span_test.c)
     target_include_directories(fa18_native_canvas_span_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

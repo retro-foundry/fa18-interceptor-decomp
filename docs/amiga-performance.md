@@ -4,15 +4,65 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile, LTO, geometry/record/clipping reuse and pending-world scheduling
-measures **38.09 fresh images/s in busy flight** and **52.38/s in the short
+with the checked target profile, LTO, geometry/clipping reuse, checked frame access
+and pending-world scheduling measures **39.26 fresh images/s in busy flight** and **53.52/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 26.25 ms to 20 ms
+requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Live grid and draw-stream frame views, 2026-10-17
+
+The GCC RTG-040 **C279D0 grid packet** now resolves its complete `-$22..-1`
+low-buffer workspace once and refreshes after every setup, record, point,
+triangle or pixel callback. The gate runs before resolution. Only complete,
+ordinary CPU spans qualify; source-bank, indexed, partial and invalid ranges
+retain their scalar owner and original access order. A malformed negative kind
+which addresses outside the held span also retains its scalar read. Frame words
+stay live rather than being snapshotted, including after callback rebinding.
+
+The draw-stream `face_colour` owner groups its three eye-word reads and bound
+pointer read through one checked low-buffer span. `tested_face_tail` groups its
+two adjacent counters, preserving their conditions and write order. Shadow frame
+word/long helpers directly resolve ordinary CPU fields. Source and unusual
+addresses keep the existing scalar behavior. These changes add no cache, heap
+allocation, framebuffer, division or gameplay copy, and skip no drawing or hooks.
+
+The paired native mean falls from **24.024 to 23.232 ms**, saving **0.792 ms
+(3.30%)** per drawn step. Fresh target feedback and all 172 LTO units rebuild.
+The complete deterministic RAM/page hashes, 752 world/physics steps, 1,000 PAL
+services and zero allocation/bitplane guards match. All Hunks require Fast RAM,
+the arithmetic audit passes and all twelve shared GCC/vbcc layout values agree.
+
+Frozen owners pass **96 grid and 128 draw-stream host cases**, and **24 grid
+plus 32 draw-stream cases on the actual m68k target**. Each compares both
+complete storage owners; grid callbacks also compare scratch/frame snapshots.
+Coverage includes every callback kind replacing the active binding, odd and
+bank-end frames, source/face aliases, and invalid frames behind an early gate.
+A deliberately omitted refresh fails on host and target at the same setup
+rebinding case. The public grid regression compares another 96 cases through
+the actual source with checked views enabled/disabled. All four vbcc targets
+compile both owners, but their machine layouts change and their performance was
+not remeasured. These retain the existing native baseline without extending
+original-execution parity coverage.
+
+| Actual fresh world images/s | Paired clipping-reuse release | Frame views |
+| --- | ---: | ---: |
+| Short flight | 52.37 | 53.52 |
+| Busy flight | 38.06 | 39.26 |
+
+The candidate transfers **150 worlds in 2.802700 s** short and **750 in
+19.103638 s** busy. Final indexed images, 152/752 scene frames and 912/6,683
+model calls match. All six sampled CPU owners remain Fast, guards are zero and
+CACR is `80008000`. Ordinary Paula stays enabled. Windows has no active render
+endpoint during the batch, so silence is recorded as unavailable output rather
+than a claimed muted session; paired controls use the same conditions. Both
+CPU and actual-flight gains are verified in `frame-workspace-views/` by
+`verify_frame_cpu.py` and `verify_frame_flights.py`.
+**Busy-flight 50 FPS remains unachieved: about 5.47 ms per image remains to remove.**
 
 ## Fresh clipping-release profile and low-buffer callers, 2026-10-17
 

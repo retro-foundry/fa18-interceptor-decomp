@@ -1012,8 +1012,22 @@ int draw_square_faces(gaddr *stream) {
 #define F_Z           (-0x18)/* long */
 #define F_POINT       (-0x94)/* long[3] */
 
-static int16_t frame_w(gaddr frame, int off) { return rd_s16(frame + (gaddr)(int32_t)off); }
-static int32_t frame_l(gaddr frame, int off) { return rd_s32(frame + (gaddr)(int32_t)off); }
+static int16_t frame_w(gaddr frame, int off) {
+    const gaddr address=frame+(gaddr)(int32_t)off;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    const uint8_t *bytes=native_storage_cpu_buffer(address,2);
+    if(bytes)return (int16_t)native_storage_load16(bytes);
+#endif
+    return rd_s16(address);
+}
+static int32_t frame_l(gaddr frame, int off) {
+    const gaddr address=frame+(gaddr)(int32_t)off;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    const uint8_t *bytes=native_storage_cpu_buffer(address,4);
+    if(bytes)return (int32_t)native_storage_load32(bytes);
+#endif
+    return rd_s32(address);
+}
 
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
@@ -1195,8 +1209,19 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, gaddr frame,
     *tested = 0;
     *colour = kind;
     if ((int16_t)kind < 0) return 1;
-    for (k = 0; k < 3; k++) eye[k] = rd_s16(frame - 0x26 + (gaddr)(2 * k));
-    *tested = face_test_passes(kind, rd_u32(frame - 0x2C), &faces, eye) ? 1 : -1;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    /* The complete face-test eye/pointer span. No callback or store separates
+     * these four reads. Incomplete and source-bank ranges keep their owner. */
+    const uint8_t *frame_bytes=native_storage_cpu_buffer(frame-0x2cu,12);
+    if(frame_bytes) {
+        for(k=0;k<3;++k)eye[k]=(int16_t)native_storage_load16(frame_bytes+6+2*k);
+        *tested=face_test_passes(kind,native_storage_load32(frame_bytes),&faces,eye)?1:-1;
+    } else
+#endif
+    {
+        for (k = 0; k < 3; k++) eye[k] = rd_s16(frame - 0x26 + (gaddr)(2 * k));
+        *tested = face_test_passes(kind, rd_u32(frame - 0x2C), &faces, eye) ? 1 : -1;
+    }
     *stream = faces;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;
@@ -1210,9 +1235,18 @@ static int tested_face_tail(gaddr *stream, gaddr frame) {
     uint16_t kind = (uint16_t)next_word(stream), colour;
     int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested);
 
-    if (tested) wr_u16(frame - 0x32, (uint16_t)(rd_u16(frame - 0x32) + 1));
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    uint8_t *counts=tested?native_storage_cpu_buffer(frame-0x34u,4):NULL;
+    if(counts) {
+        native_storage_store16(counts+2,(uint16_t)(native_storage_load16(counts+2)+1u));
+        if(tested<0)native_storage_store16(counts,(uint16_t)(native_storage_load16(counts)+1u));
+    } else
+#endif
+    {
+        if (tested) wr_u16(frame - 0x32, (uint16_t)(rd_u16(frame - 0x32) + 1));
+        if (tested < 0) wr_u16(frame - 0x34, (uint16_t)(rd_u16(frame - 0x34) + 1));
+    }
     if (tested < 0) {
-        wr_u16(frame - 0x34, (uint16_t)(rd_u16(frame - 0x34) + 1));
         if (kind & 0x4000) *stream += 2;
     }
     if (!draw) return -1;
