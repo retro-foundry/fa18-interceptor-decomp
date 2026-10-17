@@ -83,6 +83,71 @@ run overlaps C compilation. Generated assembly is retained losslessly with
 decoded hashes. Earlier dated sections below describe their historical builds.
 **Busy flight still needs 5.123 ms per image removed; 50 FPS remains open.**
 
+## Conservative private scratch prefixes, 2026-10-18
+
+The host model replay now tests complete prefix keys/restores for each of the
+five `NativeCanvasScratch` arrays. Every restored prefix byte is an incoming
+key byte, including unwritten gaps. Other private writes, real initial reads,
+live counters and retained results keep their existing ownership. This avoids
+assuming that temporary scratch is dead or that unchanged writes can be dropped.
+
+Compiler-observed writes define prefixes of at most **3,000 total bytes**.
+Adding explicit renderer stage counts gives a conservative **3,008-byte**
+bound. The actual canvas unit is rebuilt through the native inline storage
+adapter and independent compiler load/store observer; all observed private
+writes fit those explicit bounds. Counts cover input, near clipping, projection,
+geometry reuse, edge setup, and paired/general intersection paths. The reusable
+diagnostic patch is in
+[`tools/native/private_scratch_prefix/`](../tools/native/private_scratch_prefix/README.md).
+
+Both versions preserve **1,813 hits / 443 misses**, complete workload RAM/page
+hashes, 752 physics/world steps, 1,000 PAL services and zero guards. All 1,813
+varied-background full-state comparisons and replay-only runs pass. They reject
+**442,004 / 442,164** individual prefix-byte mutations. Up to 1,460 included gap
+bytes remain protected by the key. Omitting a gap from that key is detected;
+corrupting an otherwise unwritten restored gap fails the complete canvas at
+job 591. Omitting the explicit screen-prefix notification also fails against
+the independent observed writes. A Python bootstrap failure before canvas object
+generation is retained; the corrected build imports the IR parser's dependency.
+
+A separate nominal 040/25 JIT0 probe measures a real exported **3,000-byte**
+prefix set across the five arrays:
+
+| Operation | Mean per call |
+| --- | --- |
+| Packed-word key comparison | 0.498 ms |
+| Linked runtime `memcmp` key comparison | 0.510 ms |
+| Prefix restore | 0.071 ms |
+| Word comparison plus restore | 0.552 ms |
+| Complete incoming snapshot plus final prefix copy | 0.632 ms |
+
+These include three 32-call rounds. All 3,000 prefix-byte mutations are
+rejected by both comparators. Ten outside-prefix suffix changes remain live,
+copy guards pass and the reconstructed **complete 53,620 bytes** match. The
+exported fixture has 1,360 included gaps; the 1,460 figure above is the full
+workload maximum. A deliberately changed outside-prefix expected byte fails
+the native complete-state comparison at byte 192.
+
+The native probe treats host snapshots as **opaque bytes**. It does not execute
+native model control or the explicit native producer, and therefore does not
+establish their ABI/behavior integration. The diagnostic patch also applies to
+the current native canvas, but that marked native canvas remains uncompiled.
+Native producer/control qualification, metadata/counter handling, live service/
+audio eligibility and an ordinary-Paula flight measurement still remain.
+
+Evidence, host adaptations, packet, native program/config and the focused
+`verify.py` are retained under `model-private-prefix-key/` and
+`model-private-prefix-tracked/`. The owned native process is verified exited,
+with Fast-only Hunks, integer audits, CACR `80008000` and exact guest sound
+settings. It opens no flight Paula session. Host output is unavailable through
+zero active endpoints; no established mute session is claimed. No C compilation
+overlaps the timing emulator. Current generated IR/CFG/counts, inactive Linux
+objects and older completed programs retain lossless copies; decoded program
+deltas preserve the prior physical basis and each target identity. Original
+media, sealed recordings/configs, failing cases and settings are preserved.
+**Production Game remains 39.80 busy / 54.51 short fresh images/s. 50 FPS is
+unachieved.**
+
 ## Bounded raster learning, 2026-10-18
 
 A bounded ordered span recorder now provides a native alternative to the
