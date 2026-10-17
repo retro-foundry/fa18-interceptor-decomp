@@ -4,15 +4,71 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile, LTO, geometry/record reuse and pending-world scheduling
-measures **37.34 fresh images/s in busy flight** and **51.11/s in the short
+with the checked target profile, LTO, geometry/record/clipping reuse and pending-world scheduling
+measures **38.09 fresh images/s in busy flight** and **52.38/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 26.78 ms to 20 ms
+requires reducing the current busy-flight interval from about 26.25 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Exact staged clipping preparation, 2026-10-17
+
+The count-only observer finds 12,927 staged clipping calls after the existing
+canvas projection shortcut. A 128-entry table recognizes 9,855 complete raw
+input repeats, covering 72,204 original word divisions; ordinary geometry still
+executes and complete RAM/pages match. This is opportunity evidence, not timing.
+The implemented table uses a cheaper hash and observes **9,770 actual hits**
+over the same workload. Evidence remains in `clip-prep-reuse/` and
+`clip-prep-cache/`.
+
+The GCC RTG-040 owner for **C2469E-C24DA6** separates pure staged clipping and
+projection from drawing. Its key contains every raw shift/count/input word and
+retained-word presence. Four planes can expand an input list; admission limits
+inputs to fifteen points so even the conservative `16*n+15` output bound stays
+below the input header. Results with at most 32 output points can populate the
+128-entry table, adding **61.25 KiB of Fast BSS** without gameplay allocation.
+
+Hits restore only written output prefixes, all eight flags, the twelve used
+bytes of each started stage, scratch only when written, projected vertices only
+after successful projection, and the retained high word only when written.
+Stage gaps and untouched scratch/projected suffixes stay live. Source-memory
+carry aliases, invalid/oversized inputs, faults and failed projection retain
+the ordinary owner. Every accepted call still runs `draw_polygon` and increments
+`LIST_COUNT`; colours, pixels, model commands, simulation and audio remain live.
+The uncached preparation helper also serves the other targets; all four vbcc
+owners compile, but their machine layout changes and their performance was not
+remeasured.
+
+Paired target means fall from **24.535 to 24.024 ms**, saving **0.511 ms
+(2.08%)** per drawn step. Fresh native feedback and all 172 LTO units rebuild.
+Complete deterministic RAM/page hashes, 752 world/physics steps, 1,000 PAL
+services and zero guards match. Linked Hunks require Fast RAM and the arithmetic
+audit passes. Frozen-owner checks compare **2,880 complete-storage pairs** on
+host and **384** on the actual m68k target, covering aliases, storage rebinding,
+signed shifts, word limits and untouched bytes. The target takes 162 real hits;
+deliberately corrupting cached scratch data fails the comparison. The public
+preparation fixture compares 2,880 pairs and poisons a warm entry to prove reuse.
+These retain the existing native baseline without adding original-execution
+parity coverage.
+
+| Actual fresh world images/s | Paired record-reuse release | Clipping reuse |
+| --- | ---: | ---: |
+| Short flight | 51.11 | 52.38 |
+| Busy flight | 37.32 | 38.09 |
+
+The candidate transfers **150 worlds in 2.863898 s** short and **750 in
+19.691139 s** busy. Final indexed images, 152/752 scene frames, 912/6,683 model
+calls and all six Fast CPU owners match; guards remain zero and CACR is
+`80008000`. Ordinary Paula remains enabled. During this batch Windows exposes
+**no active render endpoint**, so no Windows output exists to mute; the evidence
+records that distinction rather than claiming a muted audio session. Silence is
+verified before timing, using paired controls. The reference mean agrees with
+the previous muted run within one microsecond. See `verify_clip_cpu.py` and
+`verify_clip_flights.py` under the ignored performance evidence directory.
+**Busy-flight 50 FPS remains unachieved.**
 
 ## Exact remaining record-hull transformations, 2026-10-17
 

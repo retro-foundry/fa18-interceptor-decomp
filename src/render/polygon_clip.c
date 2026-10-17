@@ -9,6 +9,7 @@
 #ifdef FA18_NATIVE
 #include "render/widescreen.h"
 #include "render/chunky.h"
+#include <string.h>
 #endif
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
@@ -81,10 +82,22 @@ ClipPoint clip_crossing(int stage, ClipPoint prev, ClipPoint cur) {
 
 /* C2469E/C247C0/C248B2/C24996 retain separate, fixed clipping planes.
  * These views share the original live state bytes for this invocation. */
-typedef struct {uint8_t *flags,*states,*scratch;} ClipAccess;
+typedef struct {
+    uint8_t *flags,*states,*scratch;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    unsigned writes;
+#endif
+} ClipAccess;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#define CLIP_NOTE(view,bits) ((view)->writes|=(bits))
+#else
+#define CLIP_NOTE(view,bits) ((void)0)
+#endif
 static ClipAccess clip_access(void) {
     uint8_t *p=native_storage_view(CLIP_FLAGS,CLIP_STATES+64-CLIP_FLAGS);
-    return (ClipAccess){p,p+CLIP_STATES-CLIP_FLAGS,p+CLIP_SCRATCH-CLIP_FLAGS};
+    ClipAccess result={0};
+    result.flags=p;result.states=p+CLIP_STATES-CLIP_FLAGS;result.scratch=p+CLIP_SCRATCH-CLIP_FLAGS;
+    return result;
 }
 #define CLIP_LOAD(p) ((ClipPoint){(int16_t)native_storage_load16(p), \
     (int16_t)native_storage_load16((p)+2),(int16_t)native_storage_load16((p)+4)})
@@ -101,9 +114,10 @@ static ClipAccess clip_access(void) {
     put((out)->next,(p));(out)->next+=6;++(out)->count; \
 } while(0)
 #define CLIP_PASS(stage,next,view,p,out,through_scratch) do { \
-    if(through_scratch) CLIP_STORE(view->scratch,p); \
-    if((stage)==CLIP_X_POS && out->model_carry && out->first_stage==CLIP_Y_NEG) \
-        *out->model_carry=(uint16_t)(0xc24974u>>16); \
+    if(through_scratch) {CLIP_STORE(view->scratch,p);CLIP_NOTE(view,1u);} \
+    if((stage)==CLIP_X_POS && out->model_carry && out->first_stage==CLIP_Y_NEG) { \
+        *out->model_carry=(uint16_t)(0xc24974u>>16);CLIP_NOTE(view,2u); \
+    } \
     next(view,p,out); \
     ++view->flags[4+(stage)]; \
 } while(0)
@@ -121,10 +135,11 @@ static void name(ClipAccess *view,ClipPoint cur,ClipOutput *out) { \
     } else { \
         const ClipPoint prev=CLIP_LOAD(view->states+16*(stage)); \
         if(CLIP_INSIDE((stage),prev)!=CLIP_INSIDE((stage),cur)) { \
-            if((stage)==CLIP_X_NEG && out->model_carry && out->first_stage==CLIP_X_POS) \
-                *out->model_carry=(uint16_t)cur.y; \
+            if((stage)==CLIP_X_NEG && out->model_carry && out->first_stage==CLIP_X_POS) { \
+                *out->model_carry=(uint16_t)cur.y;CLIP_NOTE(view,2u); \
+            } \
             const ClipPoint crossing=clip_crossing((stage),prev,cur); \
-            CLIP_STORE(view->scratch,crossing);CLIP_STORE(view->states+16*(stage),cur); \
+            CLIP_STORE(view->scratch,crossing);CLIP_NOTE(view,1u);CLIP_STORE(view->states+16*(stage),cur); \
             CLIP_PASS(stage,next,view,crossing,out,0);goto test; \
         } \
     } \
@@ -177,6 +192,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
             int y_axis = stage < CLIP_X_POS, negative = stage == CLIP_Y_NEG || stage == CLIP_X_NEG;
             int16_t delta = (int16_t)((y_axis ? last.y : last.x) - (y_axis ? first.y : first.x));
             if ((int16_t)((int16_t)(first.z - last.z) + (negative ? (int16_t)-delta : delta)) == 0) {
+                CLIP_NOTE(view,4u);
                 wr_u16(ERROR_CODE, (uint16_t)(6 + stage));
                 fault_hook();
                 return 0;
@@ -185,6 +201,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
         crossing = clip_crossing(stage, first, last);
         if (stage < CLIP_X_NEG) {
             CLIP_STORE(view->scratch,crossing);
+            CLIP_NOTE(view,1u);
             out->first_stage = stage + 1;
             feed(view,stage+1,crossing,out);
         } else {
@@ -273,6 +290,116 @@ static int project(const ClipOutput *out) {
     return 1;
 }
 
+static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
+    int16_t i;
+    gaddr src = CLIP_INPUT + 4;
+
+    out->next = CLIP_OUTPUT;
+    out->count = 0;
+    for(i=0;i<8;++i) view->flags[i]=0;
+
+    /* Stage 0 inline: like clip_stage, but a degenerate crossing only
+     * records error 1 and skips the vertex. */
+    for (i = 0; i < count; i++, src += 6) {
+        ClipPoint cur;
+        int s = shift & 63;
+        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src) << s);
+        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 2) << s);
+        cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 4) << s);
+        if (view->flags[0]) {
+            ClipPoint prev = CLIP_LOAD(view->states);
+            if (CLIP_INSIDE(CLIP_Y_POS, prev) != CLIP_INSIDE(CLIP_Y_POS, cur)) {
+                int16_t delta = (int16_t)(cur.y - prev.y);
+                if ((int16_t)((int16_t)(prev.z - cur.z) + delta) == 0) {
+                    CLIP_NOTE(view,4u);
+                    wr_u16(ERROR_CODE, 1);
+                    fault_hook();
+                    continue;
+                }
+            }
+        }
+        clip_y_positive(view,cur,out);
+    }
+    if (!close_stages(view,out)) {
+        wr_u16(CLIP_ERRORS, (uint16_t)(rd_u16(CLIP_ERRORS) + 1));
+        wr_u16(ERROR_CODE, 0x0A);
+        fault_hook();
+        return 0;
+    }
+    if (out->count <= 2) return 0;
+    if (!project(out)) return 0;
+    return 1;
+}
+
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* Reuse C2469E's pure geometry preparation, never its drawing. The complete
+ * raw input header/tuple key retains signed shifts and word overflow. Four
+ * streaming planes emit at most 16*n+15 vertices: n<=15 keeps every possible
+ * output write below CLIP_INPUT even for non-convex/wrapped source geometry.
+ * Admit small, non-faulting results only. Keep untouched stage gaps, scratch
+ * and projected suffixes live; ordinary drawing still reads current colours.
+ */
+enum { CLIP_PREP_ENTRIES=128,CLIP_PREP_INPUT=15,CLIP_PREP_OUTPUT=32 };
+typedef struct {
+    uint16_t input_count,carry_present,output_count,draw,writes,carry;
+    uint8_t input[4+6*CLIP_PREP_INPUT],flags[8],states[4][12],scratch[6];
+    uint8_t output[6*CLIP_PREP_OUTPUT],vertices[2+4*CLIP_PREP_OUTPUT];
+} ClipPreparation;
+static ClipPreparation clip_preparations[CLIP_PREP_ENTRIES];
+static inline __attribute__((always_inline)) void clip_copy(void *destination,const void *source,unsigned bytes) {
+#if defined(__m68k__)
+    unsigned longs=bytes>>2;
+    if(longs) {
+        --longs;
+        __asm__ volatile("1: move.l (%1)+,(%0)+\n\tdbra %2,1b"
+            :"+a"(destination),"+a"(source),"+d"(longs)::"cc","memory");
+    }
+    if(bytes&2u)__asm__ volatile("move.w (%1),(%0)"::"a"(destination),"a"(source):"cc","memory");
+#else
+    memcpy(destination,source,bytes);
+#endif
+}
+static int clip_equal(const uint8_t *a,const uint8_t *b,unsigned bytes) {
+    for(unsigned i=0;i<bytes;i+=2)if(native_storage_load16(a+i)!=native_storage_load16(b+i))return 0;
+    return 1;
+}
+static ClipPreparation *clip_preparation(unsigned count,uint16_t *carry) {
+    if(count<3 || count>CLIP_PREP_INPUT || !native_storage_source)return NULL;
+    /* A retained word within source bytes can change later stage reads.
+     * Such calls always keep the original streaming owner. */
+    if(retained_overlaps(carry,native_storage_source,0x80000u) ||
+       retained_overlaps(carry,clip_preparations,sizeof clip_preparations))return NULL;
+    const uint8_t *input=native_storage_source+CLIP_INPUT-0xc00000u;
+    unsigned hash=count^((carry!=NULL)<<8);
+    for(unsigned i=0;i<4+6*count;i+=2)hash=((hash<<5)|(hash>>27))^native_storage_load16(input+i);
+    return &clip_preparations[hash&(CLIP_PREP_ENTRIES-1)];
+}
+static int clip_prepared_matches(const ClipPreparation *entry,unsigned count,const uint16_t *carry) {
+    return entry->input_count==count && entry->carry_present==(carry!=NULL) &&
+        clip_equal(entry->input,native_storage_source+CLIP_INPUT-0xc00000u,4+6*count);
+}
+static void clip_prepared_restore(const ClipPreparation *entry,ClipAccess *view,uint16_t *carry) {
+    clip_copy(view->flags,entry->flags,8);
+    for(unsigned i=0;i<4;++i)if(entry->flags[i])clip_copy(view->states+16*i,entry->states[i],12);
+    if(entry->writes&1u)clip_copy(view->scratch,entry->scratch,6);
+    clip_copy(native_storage_source+CLIP_OUTPUT-0xc00000u,entry->output,6*entry->output_count);
+    if(entry->draw)clip_copy(native_storage_source+POLY_VERTICES-0xc00000u,entry->vertices,2+4*entry->output_count);
+    if(entry->writes&2u)*carry=entry->carry;
+}
+static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess *view,const ClipOutput *out,int draw) {
+    if((view->writes&4u) || out->count>CLIP_PREP_OUTPUT || (!draw && out->count>2))return;
+    entry->input_count=(uint16_t)count;entry->carry_present=out->model_carry!=NULL;
+    entry->output_count=out->count;entry->draw=(uint16_t)draw;entry->writes=(uint16_t)view->writes;
+    if(view->writes&2u)entry->carry=*out->model_carry;
+    clip_copy(entry->input,native_storage_source+CLIP_INPUT-0xc00000u,4+6*count);
+    clip_copy(entry->flags,view->flags,8);
+    for(unsigned i=0;i<4;++i)if(view->flags[i])clip_copy(entry->states[i],view->states+16*i,12);
+    if(view->writes&1u)clip_copy(entry->scratch,view->scratch,6);
+    clip_copy(entry->output,native_storage_source+CLIP_OUTPUT-0xc00000u,6*out->count);
+    if(draw)clip_copy(entry->vertices,native_storage_source+POLY_VERTICES-0xc00000u,2+4*out->count);
+}
+#endif
+
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
 #ifdef FA18_NATIVE
     NativeWidescreen *canvas=native_canvas_current();
@@ -293,51 +420,28 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         return chunky && !chunky->presented?canonical:drawn;
     }
 #endif
-    int16_t shift = rd_s16(CLIP_INPUT), count = rd_s16(CLIP_INPUT + 2), i;
-    gaddr src = CLIP_INPUT + 4;
-    ClipOutput out = {.model_carry=model_carry, .first_stage=CLIP_Y_NEG};
-
-    if (count < 3) {
-        wr_u16(ERROR_CODE, 0x1F);
-        fault_hook();
-        return 0;
+    const int16_t shift=rd_s16(CLIP_INPUT),count=rd_s16(CLIP_INPUT+2);
+    if(count<3) {
+        wr_u16(ERROR_CODE,0x1f);fault_hook();return 0;
     }
-    ClipAccess access=clip_access();ClipAccess *view=&access;
-    out.next = CLIP_OUTPUT;
-    out.count = 0;
-    for(i=0;i<8;++i) view->flags[i]=0;
-
-    /* Stage 0 inline: like clip_stage, but a degenerate crossing only
-     * records error 1 and skips the vertex. */
-    for (i = 0; i < count; i++, src += 6) {
-        ClipPoint cur;
-        int s = shift & 63;
-        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src) << s);
-        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 2) << s);
-        cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)rd_s16(src + 4) << s);
-        if (view->flags[0]) {
-            ClipPoint prev = CLIP_LOAD(view->states);
-            if (CLIP_INSIDE(CLIP_Y_POS, prev) != CLIP_INSIDE(CLIP_Y_POS, cur)) {
-                int16_t delta = (int16_t)(cur.y - prev.y);
-                if ((int16_t)((int16_t)(prev.z - cur.z) + delta) == 0) {
-                    wr_u16(ERROR_CODE, 1);
-                    fault_hook();
-                    continue;
-                }
-            }
-        }
-        clip_y_positive(view,cur,&out);
+    ClipAccess access=clip_access();
+    int prepared;
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    ClipPreparation *entry=clip_preparation((unsigned)count,model_carry);
+    if(entry && clip_prepared_matches(entry,(unsigned)count,model_carry)) {
+        clip_prepared_restore(entry,&access,model_carry);prepared=entry->draw;
+    } else
+#endif
+    {
+        ClipOutput out={.model_carry=model_carry,.first_stage=CLIP_Y_NEG};
+        prepared=prepare_clipped_polygon(shift,count,&access,&out);
+#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+        if(entry)clip_prepared_save(entry,(unsigned)count,&access,&out,prepared);
+#endif
     }
-    if (!close_stages(view,&out)) {
-        wr_u16(CLIP_ERRORS, (uint16_t)(rd_u16(CLIP_ERRORS) + 1));
-        wr_u16(ERROR_CODE, 0x0A);
-        fault_hook();
-        return 0;
-    }
-    if (out.count <= 2) return 0;
-    if (!project(&out)) return 0;
+    if(!prepared)return 0;
     draw_polygon();
-    wr_u16(LIST_COUNT, (uint16_t)(rd_u16(LIST_COUNT) + 1));
+    wr_u16(LIST_COUNT,(uint16_t)(rd_u16(LIST_COUNT)+1));
     return 1;
 }
 
