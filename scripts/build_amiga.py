@@ -126,6 +126,8 @@ def main(backend="rtg"):
                         help='Optional m68k-amiga-elf GCC prefix for the RTG-040 game core; OS/CRT boundaries use vbcc')
     parser.add_argument('--gcc-profile', type=Path,
                         help='Optional checked target arc dataset for the GCC RTG-040 core')
+    parser.add_argument('--gcc-lto', action='store_true',
+                        help='Optimize the GCC RTG-040 core together before conversion to Amiga Hunk')
     parser.add_argument('--ndk-include', type=Path, help='AmigaOS 3.x NDK INCLUDE_H directory')
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
@@ -151,6 +153,8 @@ def main(backend="rtg"):
         parser.error('--gcc-root currently requires RTG --cpu 68040')
     if args.gcc_profile and not args.gcc_root:
         parser.error('--gcc-profile requires --gcc-root')
+    if args.gcc_lto and not args.gcc_root:
+        parser.error('--gcc-lto requires --gcc-root')
     if args.winuae_exe and not args.winuae_config:
         parser.error('--winuae-exe requires --winuae-config')
     vc_path = shutil.which('vc')
@@ -217,7 +221,8 @@ def main(backend="rtg"):
         gcc_sources = [source for source in hardware_core_sources()
                        if source.relative_to(ROOT / 'src').as_posix() not in VBCC_BOUNDARIES]
         gcc_sources.append(ROOT / 'src/render/atmosphere.c')
-        gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources, profile=args.gcc_profile)
+        gcc = GccCoreCompiler(args.gcc_root, vbcc, ROOT, gcc_sources,
+                              profile=args.gcc_profile, lto=args.gcc_lto)
         gcc_layout = gcc.verify_layout(obj, vc, flags, env)
     settings = hashlib.sha256(json.dumps(flags).encode())
     if gcc:
@@ -233,6 +238,8 @@ def main(backend="rtg"):
         relative = source.relative_to(ROOT / 'src') if source.is_relative_to(ROOT / 'src') else (
             source.relative_to(ROOT) if source.is_relative_to(ROOT / 'tools') else Path('generated') / source.name)
         target = obj / relative.with_suffix('.o')
+        if gcc and gcc.uses(source):
+            target = gcc.output_path(source, target)
         wrapper = obj / 'wrappers' / relative
         stamp = target.with_suffix('.sha256')
         digest = hashlib.sha256(common_digest + source.read_bytes()).hexdigest()
@@ -285,8 +292,6 @@ def main(backend="rtg"):
             subprocess.run([str(assembler), '-Fhunk', '-m' + cpu, '-DBPLX=320', '-DBPLY=200',
                             '-DBPLSIZE=8000', '-o', str(assembled), str(source)], check=True, env=env)
             assembly_objects.append(str(assembled.relative_to(ROOT)))
-    math_audit = audit_math([results[source][0] for source in sources] +
-                            [ROOT / path for path in assembly_objects])
     fast_config = linker_config(vbcc, obj / 'fast-link.config')
     link_sources = sources
     if gcc:
@@ -295,8 +300,19 @@ def main(backend="rtg"):
         entry_source = ROOT / 'src/platform/amiga_main.c'
         link_sources = [entry_source] + sorted((s for s in sources if s != entry_source),
                                                key=lambda s: results[s][0])
+    link_objects = [results[source][0] for source in link_sources]
+    if gcc and gcc.lto:
+        combined = obj / 'gcc-lto.o'
+        temporary = obj / 'temp/lto'
+        temporary.mkdir(parents=True, exist_ok=True)
+        diagnostics = gcc.combine([results[s][0] for s in gcc.source_order], combined,
+                                  dict(env, TEMP=str(temporary), TMP=str(temporary)))
+        if diagnostics:
+            (obj / 'lto-link.log').write_text(diagnostics)
+        link_objects = [results[s][0] for s in link_sources if s not in gcc.sources] + [combined]
+    math_audit = audit_math(link_objects + [ROOT / path for path in assembly_objects])
     link = [str(vc), fast_config, '-cpu=' + cpu,
-            *(str(results[source][0].relative_to(ROOT)) for source in link_sources),
+            *(str(path.relative_to(ROOT)) for path in link_objects),
             *assembly_objects, '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
     linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
     (obj / 'link.log').write_text(linked.stdout + linked.stderr)
@@ -364,8 +380,8 @@ def main(backend="rtg"):
             storage_audit = audit_math([storage_object])
             storage_check = output / f'FA18-{label}-StorageCheck-{AMIGA_RTG_VERSION}'
             checked = subprocess.run([str(vc), fast_config, '-cpu=' + cpu, str(storage_object),
-                                      *(str(results[source][0]) for source in sources
-                                        if source != ROOT / 'src/platform/amiga_main.c'),
+                                      *(str(path) for path in link_objects
+                                        if path != results[ROOT / 'src/platform/amiga_main.c'][0]),
                                       '-lamiga', '-o=' + str(storage_check)],
                                      cwd=ROOT, env=env, capture_output=True, text=True)
             (obj / 'storage-link.log').write_text(checked.stdout + checked.stderr)
@@ -388,6 +404,7 @@ def main(backend="rtg"):
               'adf_sha256': hashlib.sha256((output / 'fa18.adf').read_bytes()).hexdigest(),
               'sources': len(sources), 'cpu_or_chipset_emulation': False,
               'link_order': [source.relative_to(ROOT).as_posix() for source in link_sources],
+              'link_objects': [path.relative_to(ROOT).as_posix() for path in link_objects],
               'fast_ram': memory_layout,
               'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
                              'reciprocal_table_bytes': 262144,
@@ -408,7 +425,8 @@ def main(backend="rtg"):
     if gcc:
         report['gcc_core'] = {**gcc.identity(), 'layout': gcc_layout,
                               'sources': sum(gcc.uses(source) for source in sources),
-                              'object_format': 'ELF converted to Amiga Hunk before arithmetic audit'}
+                              'object_format': ('ELF IR lowered to combined Amiga Hunk before arithmetic audit'
+                                                if gcc.lto else 'ELF converted to Amiga Hunk before arithmetic audit')}
     if storage_check:
         report['storage_check'] = {'executable': storage_check.name,
                                    'sha256': hashlib.sha256(storage_check.read_bytes()).hexdigest(),

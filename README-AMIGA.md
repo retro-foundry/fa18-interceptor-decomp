@@ -77,7 +77,7 @@ RTG-040 can also compile the game core with
 Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`:
 
 ```powershell
-python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --benchmark --arithmetic-check
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --gcc-lto --benchmark --arithmetic-check
 ```
 
 This keeps the AmigaOS, allocation, clock and storage-binding modules on vbcc.
@@ -94,6 +94,13 @@ detail, simulation and audio; the installed Game contains no training code.
 Omit this option for the preceding unprofiled GCC build. Changed source or
 compiler versions require fresh training, described in
 [the profile workflow](tools/native/profiles/README.md).
+
+The optional `--gcc-lto` compiles the 172 GCC core units as intermediate
+objects and optimizes them together in one partition. Only the resulting
+machine-code Hunk enters the Amiga linker and arithmetic audit. Compiler
+identities include the LTO tools, flags and unit order; AmigaOS/CRT boundaries
+and auxiliary checks keep their ordinary compilation. Both options can be
+omitted to reproduce the earlier compiler modes.
 
 The script downloads pinned CyberGraphX development headers into ignored build
 storage, builds `FA18-RTG-0.9.0`, and creates `build/amiga-rtg/`. That directory also

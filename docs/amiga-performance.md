@@ -4,14 +4,63 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile measures **32.70 fresh images/s in busy flight** and **44.59/s in the short
+with the checked target profile and LTO measures **33.98 fresh images/s in busy flight** and **46.48/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 30.6 ms to 20 ms
+requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Checked profile with whole-core LTO, 2026-10-17
+
+The optional `--gcc-lto`, used with the checked target profile, optimizes all
+172 GCC core units together. A single LTO partition performs better than the
+default partitioning in the paired native benchmark: **27.115 versus 27.389 ms**.
+Both retain complete fixed-workload RAM/page hashes, 752 worlds/physics steps,
+1,000 PAL services and zero guards/renderer bitplane accesses. The preceding
+PGO build measures **28.283 ms** in the final paired run, so the selected mode
+saves **1.168 ms (4.1%)** per drawn step. Its intermediate-step mean rises from
+289 to 334 us; the maximum recorded step falls from 80.670 to 66.641 ms.
+
+Actual ordinary-Paula flights confirm the gain:
+
+| Actual fresh world images/s | Checked profile | Profile plus LTO |
+| --- | ---: | ---: |
+| Short flight | 44.88 | 46.48 |
+| Busy flight | 32.63 | 33.98 |
+
+The candidate transfers 149 fresh worlds in 3.205748 s short and 749 in
+22.041823 s busy. References transfer 145 in 3.230494 s and 744 in 22.802609 s.
+Final image hashes, 152/752 scene frames and 912/6,683 model calls match.
+Guards and renderer bitplane accesses remain zero. All six sampled CPU memory
+owners remain Fast; Paula retains its Chip pool. The completed batch records
+CACR `80008000`. Owned Windows output is verified muted before tests while
+ordinary Paula/audio.device and exact sound emulation remain enabled.
+
+The public build produces the measured Game and benchmark byte for byte.
+Intermediate ELF IR uses separate `.lto.o` paths and never enters the Amiga
+linker or arithmetic audit. After optimization, the combined machine-code Hunk
+joins the unchanged vbcc/generated boundaries. Compiler identities include
+LTO tools, flags and source order; the combination cache also hashes ordered
+IR contents. Missing/mismatched feedback and LTO type mismatches are fatal.
+Auxiliary checks retain ordinary compilation. All twelve ABI layout values,
+Fast-only final Hunks and actual linked-object arithmetic audits pass.
+The only compiler warnings remain the legacy SDK's non-const `fwrite` calls.
+
+Both RTG packages contain the seven refreshed RTG-040 executable/launcher
+files and current ReadMe. Native checks pass 262,140 division cases, 1,664
+copies, 1,456 fills, Fast allocation/overflow/reallocation/heap-lock/stack
+restoration and 4,096 scalar storage cases. Focused profile, training,
+arithmetic and Fast Hunk tests pass. Evidence remains in `gcc-pgo-lto/`, checked
+by `verify_public_lto_validation.py --production`; earlier production
+verifiers require their recorded checkout and package staging.
+
+No C algorithm, game state layout, simulation cadence, detail or audio
+scheduling changes. These checks preserve the existing native baseline without
+expanding original-execution parity coverage. **50 FPS remains unachieved**:
+the current busy interval needs another 32.0% reduction.
 
 ## Checked target profile, 2026-10-17
 
@@ -79,7 +128,7 @@ Evidence remains in `gcc-pgo-current-probe/`, `gcc-pgo-training/` and
 `verify_profiled_core_trial.py`. The public workflow roundtrip remains under
 `gcc-pgo-trained/public-validation/`. These checks retain the existing native
 baseline without expanding original-execution parity coverage. **50 FPS is
-still unachieved**; the current busy interval needs another 34.6% reduction.
+still unachieved**; at that stage the busy interval needed another 34.6% reduction.
 
 ## Source caches and full-row batching, 2026-10-17
 
