@@ -14,6 +14,47 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Known terrain material rows, 2026-10-17
+
+A new observer checks the current background and every prepared material span
+without skipping any game work. All **70,671 spans / 21,483,872 pixel visits**
+match the initialized background's two-band result after setting bit 2.
+Of those spans, 70,514 have one resulting colour and 157 cross its boundary;
+21,479,267 visits become colour 6 and 4,605 become colour 7. Complete workload
+RAM/pages, 752 world/physics steps, 1,000 PAL services and zero guards match.
+This is opportunity evidence, not proof that background provenance remains valid
+under arbitrary callbacks or other material writes.
+
+Two private native probes compare the original material OR loop with direct
+two-band fills through the complete captured sequence. Both reconstruct the
+same background before each captured frame; bit 2 is cleared in those seeds
+equally for both variants. Their timings include that common reconstruction
+and parsing. They are isolated raster probes, not complete game or flight costs.
+
+| Variant | Reference mean | Candidate mean |
+| --- | ---: | ---: |
+| General two-band direct fill | 2,060.6755 ms | 2,197.4575 ms |
+| Uniform full-width block stores, general fills elsewhere | 2,060.787 ms | 2,061.480 ms |
+
+Each mean uses two alternating passes per owner. Both probes compare all
+**70,671 complete affected rows**, including untouched pixels and every starting
+alignment modulo sixteen. Final complete-image hashes agree in all four timed
+passes. Deliberately changing the first band's colour is rejected at span zero,
+row 89, on the actual m68k target. The captured sequence and native compilation
+retain their source/corpus identities, Fast-only Hunks and arithmetic audits.
+Owned runs use nominal 040/25, JIT0, CACR `80008000` and unchanged exact sound
+settings. Host silence is verified through zero active render endpoints; both
+completed processes are verified exited.
+
+The general fill regresses and the full-width specialization offers no gain.
+Neither justifies adding a production material-provenance table or callback
+contract. Evidence remains in `material-row-values/` and
+`material-row-fullwidth/`, checked by `verify_material_row_probe.py` and
+`verify_material_fullwidth_probe.py`. No original-execution parity coverage is
+added. **Game source/packages remain unchanged at 39.26 busy / 53.52 short
+fresh images/s, with 50 FPS still unachieved.** Further work should measure
+broader scene-stage costs rather than assume fewer pixel reads are faster.
+
 ## Retained segment preparation trial, 2026-10-17
 
 A count-only observer over the current full workload finds **24,928 retained
