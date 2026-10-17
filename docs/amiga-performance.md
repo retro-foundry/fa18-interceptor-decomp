@@ -14,6 +14,55 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Model-control replay prototype, 2026-10-17
+
+A private host prototype records ordered model-control source writes and canvas
+calls. Three increment-only counter words execute as live additions and draw
+calls resolve the current page; the history clock remains an input. Drawing
+still executes. Adjacent literal writes coalesce without crossing a counter or
+draw event, reducing the largest observed packet from 6,055 to 1,284 events.
+
+The full workload records **174 misses and 2,082 hits across 2,256 passes**.
+Every hit is checked against ordinary execution at draw boundaries and against
+complete source storage, canvas state, indexed owner and typed/retained results.
+A separate replay-only run retains the complete workload RAM/pages, 752 world
+and physics steps, 1,000 PAL services and zero guards. Deliberately corrupting a
+replayed source write fails at job four. These host compiler hooks do not imply
+that native GCC provides a recorder or that arbitrary callback/alias/private
+state has a complete production key.
+
+Two captured diagnostic inputs then run through ordinary control and packet
+replay on the native nominal 040/25 target. Both use matching unprofiled GCC
+flags for control/replay and the existing profiled drawing backend. Complete
+source, canvas and indexed-owner comparisons pass four variants per input,
+including alternate pages and counter wrap. A corrupted packet fails on the
+target. Four alternating rounds of sixteen calls give:
+
+| Isolated model input | Ordinary control per call | Replay per call | Saving |
+| --- | ---: | ---: | ---: |
+| `C39246 / 1C00` | 2.911 ms | 2.197 ms | 0.714 ms |
+| `C34A58 / 0000` | 6.374 ms | 5.465 ms | 0.909 ms |
+
+**These timings exclude input seeding, key validation, misses and recording.**
+They cannot be added directly to claim a full-game saving. The snapshots and
+packets are diagnostic cases, absent from production; gameplay must learn live
+inputs. A native runtime recorder, bounded storage, complete dependency contract
+and actual-flight measurements are still required. The debug host entry reserves
+over a megabyte and is unsuitable for production; the two serialized packets
+occupy 22,400 and 54,400 bytes including their headers.
+
+The native binaries pass Fast-only Hunk and arithmetic audits. The owned run
+retains JIT0, real-speed 040/25, CACR `80008000` and exact guest sound settings.
+Windows has zero active render endpoints: host output is unavailable, without
+an established mute session. Test logs are absent when this is checked. The
+completed owned process is verified exited. Sources, identities, positive and
+negative logs and compressed cases remain in `model-control-replay/`, checked
+by `verify_model_control_replay.py`.
+
+This establishes functional replay and an isolated target saving, without
+extending original-execution parity coverage. **The released game remains
+39.26 busy / 53.52 short fresh images/s; 50 FPS remains unachieved.**
+
 ## Model-control input dependencies, 2026-10-17
 
 A private host observer follows the control interpreter after bound/record
@@ -31,8 +80,8 @@ Exact previous-input comparison recognizes only 191 matches. Separating just
 the model tested/failure counter words and `LIST_COUNT` recognizes 725; also
 separating the four-byte draw-page table binding recognizes **2,082**. All 2,082
 of those candidates retain the observed source outputs apart from counters,
-control return and canvas primitive counts. The original work still runs;
-there is no per-job cached image or replay implementation.
+control return and canvas primitive counts. In this dependency-only observer,
+the original work still runs; the later replay prototype is described above.
 
 | Parameters / record | Jobs | Candidates with counters and page binding separated |
 | --- | ---: | ---: |
