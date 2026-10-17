@@ -4,15 +4,84 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile, LTO, geometry/clipping reuse, checked frame access
-and pending-world scheduling measures **39.26 fresh images/s in busy flight** and **53.52/s in the short
+with the checked target profile, LTO, geometry/clipping reuse, checked frame access,
+pending-world scheduling and word-based byte comparison measures **39.80 fresh images/s in busy flight** and **54.51/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
+requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Word-based byte comparison and scratch-copy cost, 2026-10-18
+
+The normal Amiga memory runtime now supplies `memcmp` alongside its CPU
+copy/fill routines. Complete big-endian longwords preserve unsigned-byte
+ordering; a byte tail avoids reading beyond the supplied length. The 020+
+packed storage accessor permits arbitrary byte alignment. No division,
+allocation, game-state change or additional Chip RAM is introduced. This
+replaces the CRT byte loop used by the RTG palette comparison; existing
+geometry caches already use their own word comparisons.
+
+One paired real-speed WinUAE 68040/25, JIT0 run gives:
+
+| Flight | Baseline | New comparison | Time saved per fresh image |
+| --- | --- | --- | --- |
+| Short, 150 fresh images | 53.57/s | 54.51/s | 0.321 ms |
+| Busy, 750 fresh images | 39.26/s | 39.80/s | 0.347 ms |
+
+The baseline SHA-256 is
+`181c3afef3ade25d67b600ae3068f0a2fbfb8142ae98bd66a975cc45806baf18`;
+the new normal Game is
+`0e126af74d94cba5eee94ec44748609b55fc7f65cbdf05ae553cee2b6428da2a`.
+Both flights retain their final indexed image hashes, 152/752 simulation steps,
+912/6,683 model calls and zero heap violations. The full core check retains
+its known complete RAM/image hashes and 1,000 PAL / 752 physics/world counts,
+with zero bitplane accesses. Actual-flight RAM hashes differ with wall-clock
+audio service; this does not claim identical complete flight RAM.
+
+The actual linked comparison passes **15,168 native cases**, including equal
+and self comparisons, all eight byte alignments, zero length, tails,
+first/middle/last differences and unsigned ordering. The same body passes the
+independent host byte oracle:
+
+```console
+clang -std=c11 -O2 -fno-builtin-memcmp -Isrc tools/native/native_amiga_compare_test.c -o build/amiga-hardware-performance/compare-host.exe
+build/amiga-hardware-performance/compare-host.exe
+```
+
+For the native test, compile that source with the normal vbcc target flags
+and `-DCOMPARE_NATIVE`, then link the normal `platform/amiga_memory.o` and
+`-lamiga` using the Fast RAM linker configuration. Its volatile function
+pointer calls the linked runtime symbol. Native allocation/copy/fill,
+storage and division checks also pass. The 020/060 memory bodies compile
+and pass integer-reference audits; their runtime speed is not measured.
+
+A separate native experiment rejects a whole-scratch key on cost. For the
+complete **53,620-byte** private scratch buffer, two rounds of 32 calls give:
+
+| Operation | Mean per call |
+| --- | --- |
+| Previous CRT `memcmp`, equal buffers | 26.624 ms |
+| Dedicated word comparison, equal buffers | 4.297 ms |
+| One Fast RAM copy | 0.570 ms |
+| Word comparison plus copy | 4.851 ms |
+| Two copies, miss-cost surrogate | 1.128 ms |
+
+First/middle/last mutations are rejected and copied results are checked in
+full. These are isolated costs, not FPS or a complete cache implementation.
+The earlier host full-scratch key's 1,797 hits do not make its native scan
+cheap enough. A smaller bounded key and output remain necessary.
+
+Evidence is retained under `build/amiga-hardware-performance/compare-runtime/`
+and `private-copy-cost/`; `verify_compare_runtime.py` checks program/source
+identities, logs, state/image guards, config and exact owned process exits.
+Ordinary guest Paula stays enabled. Windows has zero active output endpoints,
+so host output is unavailable; no established mute session is claimed. Neither
+run overlaps C compilation. Generated assembly is retained losslessly with
+decoded hashes. Earlier dated sections below describe their historical builds.
+**Busy flight still needs 5.123 ms per image removed; 50 FPS remains open.**
 
 ## Bounded capture and private-state keys, 2026-10-17
 

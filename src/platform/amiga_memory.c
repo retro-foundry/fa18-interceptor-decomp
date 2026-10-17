@@ -1,4 +1,21 @@
 #include <stddef.h>
+#include "game/storage.h"
+/* CPU-only byte buffers on our 020+ targets permit unaligned word accesses.
+ * Big-endian loads also preserve unsigned-byte lexicographic ordering. Read
+ * complete longs only; the remaining bytes never cross the caller's extent. */
+static int amiga_compare_bytes(const void *left,const void *right,size_t bytes) {
+    const uint8_t *a=left,*b=right;
+    while(bytes>=4) {
+        const uint32_t x=native_storage_load32(a),y=native_storage_load32(b);
+        if(x!=y) return x<y?-1:1;
+        a+=4;b+=4;bytes-=4;
+    }
+    while(bytes--) {
+        const unsigned x=*a++,y=*b++;
+        if(x!=y) return (int)x-(int)y;
+    }
+    return 0;
+}
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
 #include "platform/amiga_os.h"
 #include "platform/amiga_memory.h"
@@ -51,6 +68,10 @@ int native_amiga_fast_main(int (*entry)(int,char **),int argc,char **argv) {
 void *memcpy(void *destination,const void *source,size_t bytes) {
     if(bytes) CopyMem((APTR)source,destination,(ULONG)bytes);
     return destination;
+}
+
+int memcmp(const void *left,const void *right,size_t bytes) {
+    return amiga_compare_bytes(left,right,bytes);
 }
 
 void *memset(void *destination,int value,size_t bytes) {

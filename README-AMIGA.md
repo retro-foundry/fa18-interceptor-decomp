@@ -102,10 +102,11 @@ identities include the LTO tools, flags and unit order; AmigaOS/CRT boundaries
 and auxiliary checks keep their ordinary compilation. Both options can be
 omitted to reproduce the earlier compiler modes.
 
-The current checked GCC/LTO build measures 39.26 fresh world images/s in busy
-flight and 53.52/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
-disabled and ordinary Paula audio. Geometry/clipping reuse, checked frame access
-and pending-world scheduling improve both cases; busy-flight 50 FPS remains open. See the
+The current checked GCC/LTO build measures 39.80 fresh world images/s in busy
+flight and 54.51/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
+disabled and ordinary Paula audio. Geometry/clipping reuse, checked frame access,
+pending-world scheduling and word-based comparison improve both cases;
+busy-flight 50 FPS remains open. See the
 [performance evidence and limits](docs/amiga-performance.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
