@@ -13,6 +13,57 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Post-LTO model and canvas cost profile, 2026-10-17
+
+A new diagnostic instruments saved, optimized LTO machine assembly rather
+than changing C control flow underneath existing branch feedback. Before
+adding probes, its complete Hunk contents after the `HUNK_UNIT` filename
+match the published combined object byte for byte, including machine code,
+data, symbols and relocations. Production source and both RTG packages stay
+unchanged. This diagnostic establishes no new flight FPS result.
+
+Entry/return hooks preserve all fifteen integer/address registers, CCR and
+the original return chain. Six native cases exercise inactive/active leaf,
+nested and tail calls, comparing input/output registers, flags and stack.
+An independently linked version omitting return-CCR restoration fails the
+first active case. Both sampled workloads finish with zero outstanding
+frames and peak depth six. Counters reset immediately before the fixed
+workload; startup work is excluded.
+
+The control repeats **27.115 ms** per drawn step. The first diagnostic
+measures **28.483 ms**, and a classifier-only second version **28.514 ms**.
+Both retain complete RAM/page hashes, 752 world/physics steps, 1,000 PAL
+services and zero guards/renderer bitplane accesses. The second version
+separates canonical entries from canvas submissions, avoiding a misleading
+single bucket for the recursive retained clipper.
+
+| Sampled inclusive estimate per world | Calls | Milliseconds |
+| --- | ---: | ---: |
+| Complete model drawing | 4,650 | 15.60 |
+| Tested-face model command `0x00c` | 28,740 | 8.23 |
+| Canvas submission, including retained followup | 23,622 | 6.88 |
+| Paired-edge scan conversion | 16,551 | 3.98 |
+| Segment-pair model command `0x034` | 5,956 | 2.71 |
+| Canonical clipping/projection entry | 12,927 | 1.50 |
+| Individual vertex transformation | 3,760 | 0.10 |
+
+Each bucket samples one in sixteen calls. Estimates remove only their own
+15.649 us clock delta; hook overhead and nested instrumentation remain, and
+periodic sampling can bias the estimates. The rows overlap and must not be
+added, subtracted as a precise exclusive profile, or reported as flight FPS.
+The results keep model/canvas/scan work ahead of further matrix tuning; the
+canonical pass alone cannot account for the remaining approximately 9.4 ms
+busy-image gap.
+
+Derived configs, source/binary identities, Fast-only Hunks, arithmetic audits,
+ABI probes and negative controls remain in `gcc-lto-cost-profile/` and its
+`phases/` case. `verify_lto_cost_profile.py` and its `--phases` mode check the
+two runs and unchanged release packages. Both completed batches record CACR
+`80008000` and verify owned Windows output muted before tests, retaining exact
+sound emulation. Ordinary Paula flight timing remains the preceding **33.98/s
+busy and 46.48/s short**; 50 FPS is still unachieved. These checks preserve the
+native baseline without extending original-execution parity coverage.
+
 ## Checked profile with whole-core LTO, 2026-10-17
 
 The optional `--gcc-lto`, used with the checked target profile, optimizes all
