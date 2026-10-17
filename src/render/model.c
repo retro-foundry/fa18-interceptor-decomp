@@ -31,6 +31,96 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+/* C1F000's remaining hull rotations have no callbacks after the first
+ * vertex/marker gate. Retain that first vertex and all source writes, then
+ * reuse only exact remaining inputs, matrices, shift and placement values.
+ * Live input/output/frame aliases keep the original per-vertex calculation. */
+enum { RECORD_TRANSFORM_POINTS=128,RECORD_TRANSFORM_RECORDS=16 };
+typedef struct {
+    unsigned valid,count,visible,local_count,shift,attached;
+    int16_t origin[3];
+    uint8_t matrices[36],input[RECORD_TRANSFORM_POINTS*6];
+    uint8_t local[58*6],shown[RECORD_TRANSFORM_POINTS*6];
+} RecordTransformCache;
+static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
+static uint8_t *record_transform_view(gaddr address,unsigned bytes) {
+    const uint32_t offset=address-0xc00000u;
+    if(native_storage_source && offset<=0x80000u-bytes)return native_storage_source+offset;
+    return native_storage_cpu_buffer(address,bytes);
+}
+static int record_transform_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
+    const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return an && bn && (x>=y?x-y<bn:y-x<an);
+}
+static int record_transform_equal(const uint8_t *a,const uint8_t *b,unsigned words) {
+    while(words>=2) {
+        if(native_storage_load32(a)!=native_storage_load32(b))return 0;
+        a+=4;b+=4;words-=2;
+    }
+    return !words || native_storage_load16(a)==native_storage_load16(b);
+}
+static void record_transform_copy(uint8_t *to,const uint8_t *from,unsigned words) {
+    while(words>=2) {native_storage_store32(to,native_storage_load32(from));to+=4;from+=4;words-=2;}
+    if(words)native_storage_store16(to,native_storage_load16(from));
+}
+static int record_transform_begin(gaddr input,gaddr output,uint8_t *local,gaddr record,gaddr frame,
+    unsigned cached,int visible,int extra,int shift,const int16_t origin[3],
+    const uint8_t *bound_before,const uint8_t *view_before,const uint8_t *frame_before,RecordTransformCache **prepared) {
+    const unsigned offset=record-CONTROL_RECORDS;
+    if(offset>=RECORD_TRANSFORM_RECORDS*512u || (offset&511u) || cached!=1 || visible<0)return 0;
+    const unsigned count=(unsigned)visible+(unsigned)(extra>0?extra:1);
+    if(!count || count>RECORD_TRANSFORM_POINTS || input<0xc00000u || input>0xc80000u-count*6u || frame<0x96)return 0;
+    const unsigned local_count=count<58u-cached?count:58u-cached;
+    const unsigned input_bytes=count*6u,local_bytes=local_count*6u,shown_bytes=(unsigned)visible*6u;
+    const uint8_t *source=record_transform_view(input,input_bytes);
+    const uint8_t *bound=record_transform_view(BOUND_MATRIX,18);
+    const uint8_t *frame_bytes=record_transform_view(frame-0x96,0x96);
+    if(!source || !bound || !frame_bytes || bound!=bound_before ||
+       record_transform_view(VIEW_ANGLE_MATRIX,18)!=view_before ||
+       frame_bytes+0x96!=frame_before || record_transform_view(record+0xa4+6*cached,local_bytes)!=local)return 0;
+    const unsigned attached=frame_bytes[0x17]&1u;
+    const uint8_t *view=record_transform_view(attached?CAMERA_MATRIX:VIEW_ANGLE_MATRIX,18);
+    uint8_t *shown=record_transform_view(output,shown_bytes?shown_bytes:6);
+    if(!view || !shown)return 0;
+    if(record_transform_overlap(local,local_bytes,shown,shown_bytes) ||
+       record_transform_overlap(local,local_bytes,source,input_bytes) ||
+       record_transform_overlap(shown,shown_bytes,source,input_bytes) ||
+       record_transform_overlap(local,local_bytes,bound,18) || record_transform_overlap(shown,shown_bytes,bound,18) ||
+       record_transform_overlap(local,local_bytes,view,18) || record_transform_overlap(shown,shown_bytes,view,18) ||
+       record_transform_overlap(local,local_bytes,frame_bytes,0x96) ||
+       record_transform_overlap(shown,shown_bytes,frame_bytes,0x96))return 0;
+    RecordTransformCache *entry=&record_transforms[offset>>9];
+    if(entry->valid && entry->count==count && entry->visible==(unsigned)visible &&
+       entry->local_count==local_count && entry->shift==(unsigned)(uint16_t)shift && entry->attached==attached &&
+       entry->origin[0]==origin[0] && entry->origin[1]==origin[1] && entry->origin[2]==origin[2] &&
+       record_transform_equal(entry->matrices,bound,9) && record_transform_equal(entry->matrices+18,view,9) &&
+       record_transform_equal(entry->input,source,3u*count)) {
+        /* Preserve local-cache then projected-workspace writes for each
+         * point; suffixes outside these original prefixes stay untouched. */
+        for(unsigned i=0;i<count;++i) {
+            if(i<local_count)for(unsigned k=0;k<3;++k)
+                native_storage_store16(local+6*i+2*k,native_storage_load16(entry->local+6*i+2*k));
+            if(i<(unsigned)visible)for(unsigned k=0;k<3;++k)
+                native_storage_store16(shown+6*i+2*k,native_storage_load16(entry->shown+6*i+2*k));
+        }
+        return 1;
+    }
+    entry->valid=0;entry->count=count;entry->visible=(unsigned)visible;entry->local_count=local_count;
+    entry->shift=(unsigned)(uint16_t)shift;entry->attached=attached;
+    for(unsigned k=0;k<3;++k)entry->origin[k]=origin[k];
+    record_transform_copy(entry->matrices,bound,9);record_transform_copy(entry->matrices+18,view,9);
+    record_transform_copy(entry->input,source,3u*count);*prepared=entry;
+    return 0;
+}
+static void record_transform_finish(RecordTransformCache *entry,gaddr record) {
+    if(!entry)return;
+    record_transform_copy(entry->local,native_storage_view(record+0xaa,6u*entry->local_count),3u*entry->local_count);
+    if(entry->visible)record_transform_copy(entry->shown,native_storage_view(WORKSPACES+6,6u*entry->visible),3u*entry->visible);
+    entry->valid=1;
+}
+#endif
+
 enum { CONTROL_STREAM=0xC45A36, HEADER_BYTE=0xC4585B,
     DISTANCE_GATE=0xC45ABA, VISIT_CLOCK=0xC458BD };
 static void ground_bounds_input(void *context,enum MainTimerPhase phase,uint32_t value,uint32_t other) {
@@ -176,6 +266,9 @@ static void record_finish(gaddr record,gaddr frame,int16_t timer) {
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
 static int record_vertices(gaddr bound,gaddr frame) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    RecordTransformCache *prepared=NULL;
+#endif
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
      * then shift and place the visible subset through the view matrix. The
@@ -248,8 +341,17 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 wr_s16(TARGET_MARK+2,(int16_t)(point.y-rd_u16(0xc458d8)));
             }
             if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible(output)) return 0;
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+            if(first && record_transform_begin(input,output+6,cache_words+6*cached,record,frame,
+                cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
+#endif
             output+=6;
-        } else if(--extra<=0) return 1;
+        } else if(--extra<=0) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+            record_transform_finish(prepared,record);
+#endif
+            return 1;
+        }
         first=0;
     }
 }

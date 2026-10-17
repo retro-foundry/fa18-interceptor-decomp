@@ -4,15 +4,78 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile, LTO, geometry reuse and pending-world scheduling
-measures **35.40 fresh images/s in busy flight** and **47.94/s in the short
+with the checked target profile, LTO, geometry/record reuse and pending-world scheduling
+measures **37.34 fresh images/s in busy flight** and **51.11/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 28.25 ms to 20 ms
+requires reducing the current busy-flight interval from about 26.78 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Exact remaining record-hull transformations, 2026-10-17
+
+A fresh flat PC sample over the unchanged preceding release retains complete
+native state/pages and measures **25.971 / 25.978 ms** without/with sampling.
+All 987 samples resolve through 985 consistent relocation anchors, with no
+stack/alignment/overflow failures. Canvas submission contains 14.3% of samples,
+including inlined pixel kernels; retained clipping and model work each contain
+about 7%. Hot model instructions rotate the same record hull through its local
+and view matrices. These are periodic observations, not exclusive cycle costs.
+Evidence remains in `pc-sampler-geometry/`.
+
+The complete fixed workload observes **1,446 exact repeats out of 1,504**
+eligible record jobs, covering 61,823 of 64,416 remaining local points. Every
+reported hit has identical rotated-record and projected-workspace prefixes.
+Per-record last-value entries perform as well as the larger tested tables.
+The count-only observer retains both complete RAM/page hashes; it is not a
+performance claim. Evidence remains in `record-transform-reuse/`.
+
+The GCC RTG-040 owner for **C1F000-C1F2EA** now reuses those exact remaining
+transformations. The first vertex, expiry/marker logic and rejection gates
+always execute. Admission follows that first vertex; the key includes remaining
+input words, actual local/view or camera matrices, shift, origins, counts and
+attachment mode. Changed storage bindings and overlapping live inputs, matrices,
+frame bytes or output regions keep the original calculation. Hits retain each
+point's local-cache then projected-workspace writes, the 58-point source-cache
+limit, the original extra point and all untouched suffix bytes. No callback,
+simulation step, model command, drawing detail or audio service is skipped.
+Sixteen entries add **30.5 KiB of Fast BSS**, with no gameplay allocation.
+
+The paired native mean falls from **25.970 to 24.535 ms** per drawn step,
+saving **1.435 ms (5.53%)**. Fresh target feedback and all 172 LTO units are
+rebuilt. Full deterministic RAM/page hashes, 752 world/physics steps, 1,000 PAL
+services and zero allocation/bitplane guards match. All linked Hunks require
+Fast RAM; the arithmetic audit passes.
+
+Two host fixture sets each compare 512 complete-storage pairs with the frozen
+owner, including attached cameras, counts through 127, signed/large shifts,
+changed inputs/origins and live aliases. Actual native frozen-owner checks pass
+128 pairs; eight additional alias cases retain zero cache hits. Corrupted cached
+output is rejected on host and target. The public regression fixture also proves
+a warm hit by poisoning an admitted entry and requiring a storage mismatch.
+All eight vbcc model object payloads remain identical across the four classic
+targets. These retain the native baseline without extending original-execution
+parity coverage.
+
+| Actual fresh world images/s | Paired preceding release | Record reuse |
+| --- | ---: | ---: |
+| Short flight | 47.99 | 51.11 |
+| Busy flight | 35.39 | 37.34 |
+
+The candidate transfers **150 worlds in 2.934919 s** short and **750 in
+20.083050 s** busy. Final indexed images, 152/752 scene frames and 912/6,683
+model calls match. All six sampled CPU owners remain Fast, guards remain zero,
+and CACR is `80008000`. Ordinary Paula stays enabled while Windows output is
+verified muted before tests. The normal build reproduces the timed Game and
+benchmark byte for byte. Evidence remains in `record-transform-cache/`, checked
+by `verify_record_cpu.py` and `verify_record_flights.py`.
+Normal-build native checks pass 262,140 arithmetic cases, 1,664 copies, 1,456
+fills, allocation/overflow/reallocation/heap-lock/stack restoration and 4,096
+storage cases. Both RTG packages contain the seven refreshed RTG-040 files
+and current ReadMe; `publication.json` retains their source/build identities.
+**Busy-flight 50 FPS remains unachieved.**
 
 ## Exact input geometry reuse and pending-world scheduling, 2026-10-17
 
