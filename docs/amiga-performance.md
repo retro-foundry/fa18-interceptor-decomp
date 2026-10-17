@@ -14,6 +14,72 @@ requires reducing the current busy-flight interval from about 26.25 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Fresh clipping-release profile and low-buffer callers, 2026-10-17
+
+A new VBlank PC sampler uses the unchanged **f5a392f** machine core. Both
+machine objects are frozen independently of future builds. All **985 runtime
+anchors** agree on three relocated text sections; **914 samples** have zero
+stack, alignment, overflow, other-task or unmapped-core errors. Fifty-three
+samples lie outside the GCC core. Recalibration again identifies the interrupted
+PC at stack offset 46; the earlier separate wrong-field control remains rejected.
+Complete fixed RAM/page hashes and all workload/guard counts match. The paired
+mean is **24.024 ms reference / 24.032 ms sampled**, an 8 microsecond difference.
+
+| Containing function | Samples | Share of all samples |
+| --- | ---: | ---: |
+| Canvas input, including inlined geometry replay and pixel kernels | 143 | 15.65% |
+| Polygon fill | 66 | 7.22% |
+| Retained clipping | 48 | 5.25% |
+| Grid projection packet | 47 | 5.14% |
+| Scalar low-buffer fallback, grouped aliases | 37 | 4.05% |
+| Canvas line | 35 | 3.83% |
+| Clipped segment | 32 | 3.50% |
+| Paired-edge scanner | 27 | 2.95% |
+| Model drawing | 10 | 1.09% |
+
+The former model hot region has substantially receded. Hot canvas regions
+include material longword OR operations, opaque fill stores and input conversion;
+fill samples also cover edge preparation. These periodic samples are guidance,
+not exclusive cycle costs or an additional FPS result. Calibration, raw samples,
+frozen code and instruction bins remain in `pc-sampler-clipping/`, checked by
+`analyze_clipping_pc_sampler.py` and `inspect_clipping_pc_regions.py`. Settings
+remain nominal 68040/25, JIT0 and CACR `80008000`. Windows still exposes no active
+render endpoint; silence is verified before tests and guest Paula is unchanged.
+
+A count-only grid observer compares every named triangle-transform output
+against complete matrix/base/input keys. It sees **16,245 triangle points** over
+752 jobs; 723 consecutive jobs share the prior matrix/base. Direct tables of
+128/256/512/1,024 entries recognize 12,795/13,307/14,047/15,349 exact repeats.
+Every original multiplication, hook and source write still executes and complete
+RAM/pages match. This is only about 22 triangle points per frame: recurrence
+alone does not justify a transform cache or prove that its lookup is cheaper.
+The matrix/base recurrence is not a complete batch-cache key. Evidence remains
+in `grid-transform-reuse/`.
+
+A second observer rebuilds the current host workload and counts only complete
+valid low-buffer CPU ranges outside indexed screen components. Scalar arguments
+are evaluated once, initialization is excluded, and complete RAM/pages match.
+There are **672,844 accesses from 56 source functions**. The largest callers are:
+
+| Source function | Ordinary low-buffer accesses |
+| --- | ---: |
+| Grid packet | 161,808 |
+| Draw-stream face colour | 96,540 |
+| Draw-stream tested-face tail | 70,636 |
+| Draw-stream frame word | 58,800 |
+
+Those four callers account for **57.6%** of the counted accesses. Most addresses
+are in the low workspace around `0x4000`. The next candidate should target
+repeated frame resolution in these owners, retaining callback rebinding, source
+aliases, invalid-range timing and original write order. Counts are not native
+cycle costs and do not establish a saving. Host-specific media declarations and
+allocator compilation follow the existing qualified cache; the initial missing
+SDK/declaration build errors are retained. Source identities, counters and
+rankings remain in `low-buffer-callers/`.
+
+No new optimization ships from this diagnostic batch. Both packages remain
+**38.09/s busy / 52.38/s light**, and **busy-flight 50 FPS remains unachieved**.
+
 ## Exact staged clipping preparation, 2026-10-17
 
 The count-only observer finds 12,927 staged clipping calls after the existing
