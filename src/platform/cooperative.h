@@ -3,6 +3,11 @@
 /* Optional hardware service at bounded work boundaries. No task, allocation
  * or frontend copy; desktop/browser retain their existing audio owners. */
 void native_cooperative_set(void (*service)(void *),void *context);
+/* Raster service which neither changes canvas geometry/dimensions nor
+ * replaces this registration. Audio voice state and pixel writes are allowed.
+ * Unknown services retain the ordinary scan, including mutable scratch. */
+void native_cooperative_set_geometry_stable(void (*service)(void *),void *context);
+int native_cooperative_geometry_stable(void);
 void native_cooperative_service(void);
 #ifdef FA18_AMIGA
 #define native_cooperative_poll() native_cooperative_service()

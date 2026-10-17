@@ -4,14 +4,81 @@ The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
-with the checked target profile and LTO measures **33.98 fresh images/s in busy flight** and **46.48/s in the short
+with the checked target profile, LTO, geometry reuse and pending-world scheduling
+measures **35.40 fresh images/s in busy flight** and **47.94/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
+requires reducing the current busy-flight interval from about 28.25 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Exact input geometry reuse and pending-world scheduling, 2026-10-17
+
+The RTG-040 GCC renderer caches complete shifted input tuples,
+viewport height and sampling mode for polygons with at most sixteen input
+vertices. Only the existing accepted paired-edge path populates an entry;
+offscreen misses retain useful old entries. Hits restore exactly the written
+clipped/screen/edge prefixes, then repaint the current pixels using freshly
+read colour masks and the original sixteen-row cooperative service points.
+There is no completed-image reuse, frame allocation or extra image copy.
+The 128-entry geometry store adds **368 KiB of Fast BSS**.
+
+The ordinary cooperative setter retains the mutable-service scan. The new
+explicit geometry-stable registration permits cache use for the audited Paula
+service, which updates voice/audio state without changing renderer geometry.
+Suppressed/fogged, oversized and source/owner-aliasing calls retain their
+existing renderer; a busy guard excludes reentrant cache replacement.
+
+The first implementation measures **27.122 ms**, against **27.115 ms** for
+the release, and is excluded. Aligned short-prefix copies, word-wise exact
+key comparisons, specialized span replay and admission after chain validation
+improve the revised candidate to **25.970 ms**, saving **1.145 ms (4.22%)**.
+Both use fresh complete target feedback and 172-unit LTO rebuilds. Full native
+RAM/page hashes, 1,000 PAL services, 752 world/physics steps and zero guards
+match. Every linked Hunk requires Fast RAM and the arithmetic audit passes.
+
+Focused host checks compare 416 pairs of complete canvas/storage results and
+2,720 service-checkpoint snapshots, including changed colours/pixels, near
+clipping, collapsed/concave/crossing faces and source aliases. All 3,501 pinned
+general-scanner raster cases match. A deliberately shifted cached span fails
+the frozen-renderer comparison. These retain the existing native baseline;
+they do not add original-execution parity coverage.
+
+Cache-only ordinary flights improve busy rate to **35.35/s**, but reduce short
+rate to **45.91/s**. The presentation phase can skip a simulation state just
+before its image deadline. The shared application entry now prepares the final
+pending state when no further simulation service precedes that image deadline.
+It presents a waiting completed world before a further due step can overwrite
+it. Simulation and PAL/audio rates, bounded catch-up and retained debt remain
+unchanged. Focused wide and Amiga-32 clock checks pass.
+
+| Actual fresh world images/s | Paired release control | Cache and scheduling |
+| --- | ---: | ---: |
+| Short flight | 46.47 | 47.94 |
+| Busy flight | 33.95 | 35.40 |
+
+The combined build transfers **150 worlds in 3.128777 s** short and **750 in
+21.189393 s** busy. Final images, 152/752 scene frames and 912/6,683 model calls
+match. Renderer bitplane accesses and guards remain zero; all six sampled CPU
+owners are Fast and post-flight CACR is `80008000`. The normal build reproduces
+the timed Game and benchmark byte for byte. Eight vbcc canvas payloads remain
+identical across the four classic targets, and all four application entries
+compile; actual performance qualification remains RTG-040 only.
+
+The normal-build native checks pass 262,140 arithmetic cases, 1,664 copies,
+1,456 fills, Fast allocation/overflow/reallocation/heap-lock/stack restoration
+and 4,096 scalar storage cases. Both RTG packages contain the seven refreshed
+RTG-040 files and current ReadMe. Publication identities and these final checks
+remain in `gcc-geometry-paced/publication.json` and `public-checks/`.
+
+Evidence remains in `gcc-geometry-cache/`, `gcc-geometry-cache-v2/` and
+`gcc-geometry-paced/`, checked by `verify_geometry_cpu.py` and
+`verify_geometry_paced_flights.py`. Nominal 68040/25 JIT0, verified host muting
+and ordinary exact sound emulation are retained. Completed captures and build
+details are retained losslessly with gzip/hash manifests. **50 FPS remains
+unachieved.**
 
 ## Packed word semantics through long division, 2026-10-17
 
@@ -27,8 +94,14 @@ With synthetic projection-like operands and identical indirect-call overhead,
 65,536 calls per version measure **3.077 / 2.270 us signed** and
 **2.503 / 1.708 us unsigned**, word versus long. Timed checksums match; this
 is a 26.2%/31.7% primitive saving on the nominal 68040/25 JIT0 setup. It is
-not a game speed or FPS result. Production remains unchanged pending complete
-core qualification. Host output is verified muted with exact sound emulation
+not a game speed or FPS result. A subsequent complete 172-unit rebuild with
+fresh target feedback measures **27.115 / 26.968 ms** per drawn step: only
+**0.147 ms (0.54%)** saved. Complete fixed-workload RAM/pages match; a broken
+signed-overflow control is rejected and all four vbcc division-test bodies
+remain unchanged. This small saving is excluded; the arithmetic header was
+restored byte-for-byte and no flight FPS result is claimed. Evidence remains
+in `gcc-packed-long-core/`, checked by `verify_packed_long_core.py`.
+Host output is verified muted with exact sound emulation
 retained. Evidence remains in `gcc-packed-long-probe/`, checked by
 `verify_packed_long_probe.py`.
 

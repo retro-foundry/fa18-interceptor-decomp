@@ -37,6 +37,72 @@ static inline int32_t project_ratio(int32_t numerator,int32_t depth) {
 #define CANVAS_PREPARED_ARG(value)
 #endif
 
+/* Cache geometry, never a completed image or a colour operation. The key is
+ * the complete shifted CLIP_INPUT tuple sequence used by crossing/project_ratio.
+ * Replaying only the written scratch prefixes preserves later source owners
+ * (including reuse_projection), and leaves old suffix/intersection bytes alone. */
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+enum { CANVAS_GEOMETRY_ENTRIES=128,CANVAS_GEOMETRY_INPUT=16,CANVAS_GEOMETRY_OUTPUT=32 };
+typedef struct {uint16_t first,count;} CanvasGeometrySpan;
+typedef struct {
+    unsigned valid,count,height,subpixel,clipped_count,edge_count,first_y,last_y;
+    NativeCanvasPoint input[CANVAS_GEOMETRY_INPUT],clipped[CANVAS_GEOMETRY_OUTPUT];
+    NativeCanvasScreen screen[CANVAS_GEOMETRY_OUTPUT];
+    NativeCanvasEdge edges[CANVAS_GEOMETRY_OUTPUT];
+    CanvasGeometrySpan rows[200];
+} CanvasGeometry;
+static CanvasGeometry geometry_cache[CANVAS_GEOMETRY_ENTRIES];
+static int geometry_busy;
+static inline __attribute__((always_inline)) void geometry_copy(void *destination,const void *source,unsigned bytes) {
+#if defined(__m68k__)
+    if(bytes) {
+        unsigned words=(bytes>>2)-1u;
+        __asm__ volatile("1: move.l (%1)+,(%0)+\n\tdbra %2,1b"
+            :"+a"(destination),"+a"(source),"+d"(words)::"cc","memory");
+    }
+#else
+    memcpy(destination,source,bytes);
+#endif
+}
+static int geometry_equal(const NativeCanvasPoint *a,const NativeCanvasPoint *b,unsigned count) {
+    for(unsigned i=0;i<count;++i)if(a[i].x!=b[i].x || a[i].y!=b[i].y || a[i].z!=b[i].z)return 0;
+    return 1;
+}
+#define CANVAS_GEOMETRY_PARAMETER ,CanvasGeometry *geometry
+#define CANVAS_GEOMETRY_ARG(value) ,value
+static int geometry_overlap(const void *a,size_t an,const void *b,size_t bn) {
+    const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return x>=y?x-y<bn:y-x<an;
+}
+static int geometry_eligible(NativeWidescreen *w,uint8_t *pixels,unsigned count) {
+    if(geometry_busy || count>CANVAS_GEOMETRY_INPUT || w->width!=320 ||
+       native_canvas_height(w)>200 || w->raster_suppressed || w->atmosphere.active ||
+       !native_cooperative_geometry_stable())return 0;
+    const size_t bytes=320u*native_canvas_height(w);
+    /* Do not let an output write alter its owner or original source records.
+     * The ordinary scanner continues to handle these unusual aliasing calls. */
+    if(geometry_overlap(pixels,bytes,w,sizeof *w) &&
+       pixels!=w->indices && pixels!=w->terrain)return 0;
+    const uint8_t *source=native_storage_range(0xc00000u,0x80000u);
+    return !geometry_overlap(w,sizeof *w,source,0x80000u) &&
+        !geometry_overlap(pixels,bytes,source,0x80000u) &&
+        !geometry_overlap(pixels,bytes,geometry_cache,sizeof geometry_cache) &&
+        !geometry_overlap(w,sizeof *w,geometry_cache,sizeof geometry_cache);
+}
+static unsigned geometry_rotate(unsigned x) {return (x<<5)|(x>>27);}
+static CanvasGeometry *geometry_entry(NativeWidescreen *w,unsigned count,int subpixel) {
+    unsigned hash=0x25c04050u^count^(native_canvas_height(w)<<8)^((unsigned)subpixel<<24);
+    for(unsigned i=0;i<count;++i) {
+        const NativeCanvasPoint p=w->scratch.input[i];
+        hash=geometry_rotate(geometry_rotate(geometry_rotate(hash)^(unsigned)p.x)^(unsigned)p.y)^(unsigned)p.z;
+    }
+    return &geometry_cache[hash&(CANVAS_GEOMETRY_ENTRIES-1)];
+}
+#else
+#define CANVAS_GEOMETRY_PARAMETER
+#define CANVAS_GEOMETRY_ARG(value)
+#endif
+
 static NativeWidescreen *active;
 NativeWidescreen *native_canvas_current(void) { return active; }
 NativeWidescreen *native_canvas_bind(NativeWidescreen *w) {
@@ -189,12 +255,43 @@ static inline __attribute__((always_inline)) void set_material_bit_span(uint8_t 
     while(count) {*p++|=2u;--count;}
 }
 
+static inline __attribute__((always_inline)) int geometry_spans(uint8_t *pixels,const CanvasGeometry *geometry,
+    int solid,int material,uint32_t keep,uint32_t flip,int cross) {
+    int drawn=0;
+    for(unsigned y=geometry->first_y;y<=geometry->last_y;++y) {
+        if(!(y&15))native_cooperative_poll();
+        const CanvasGeometrySpan span=geometry->rows[y];
+        if(span.count) {
+            uint8_t *out=pixels+y*320u+span.first;
+            if(solid)native_canvas_fill_span(out,span.count,flip);
+            else if(material)set_material_bit_span(out,span.count);
+            else native_canvas_map_span(out,span.count,keep,flip,cross);
+            drawn=1;
+        }
+    }
+    return drawn;
+}
+static int geometry_draw(NativeWidescreen *w,uint8_t *pixels,CanvasGeometry *geometry,int prepared_materials) {
+    NativeCanvasScratch *s=&w->scratch;
+    geometry_copy(s->clipped,geometry->clipped,geometry->clipped_count*sizeof s->clipped[0]);
+    geometry_copy(s->screen,geometry->screen,geometry->clipped_count*sizeof s->screen[0]);
+    geometry_copy(s->edges,geometry->edges,geometry->edge_count*sizeof s->edges[0]);
+    ++w->polygons;
+    uint32_t keep,flip;const int cross=polygon_masks(&keep,&flip);
+    if(!cross && !keep)return geometry_spans(pixels,geometry,1,0,0,flip,0);
+    if(prepared_materials && geometry->subpixel && !cross &&
+       keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202))
+        return geometry_spans(pixels,geometry,0,1,0,0,0);
+    return geometry_spans(pixels,geometry,0,0,keep,flip,cross);
+}
+
 /* Keep two exact edge DDAs live along the validated monotone chains. Compile
  * common opaque integer and mapped fractional loops with fixed mode bits.
  * Original game storage, canvas scratch and descriptors stay intact. */
 static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScratch *s,unsigned edge_count,
     uint8_t *pixels,unsigned width,int first_y,int last_y,int subpixel,int solid,
-    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int set_material_bit,const unsigned starts[2],int *drawn) {
+    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int set_material_bit,const unsigned starts[2],int *drawn,
+    CanvasGeometry *geometry) {
     unsigned ia=starts[0],ib=starts[1];CanvasScanEdge a,b;
     scan_edge_start(&a,&s->edges[ia]);scan_edge_start(&b,&s->edges[ib]);
     const int shift=subpixel?8:0,before=subpixel?127:0,after=subpixel?128:0;
@@ -212,6 +309,10 @@ static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScrat
             if(left>right) {int32_t t=left;left=right;right=t;}
             int first=(left+before)>>shift,last=(right-after)>>shift;
             if(first<0)first=0;if(last>=(int)width)last=(int)width-1;
+            if(geometry) {
+                geometry->rows[y].first=first<=last?(uint16_t)first:0;
+                geometry->rows[y].count=first<=last?(uint16_t)(last-first+1):0;
+            }
             if(first<=last) {
                 uint8_t *out=pixels+y*width+first;const unsigned count=(unsigned)(last-first+1);
                 if(solid)native_canvas_fill_span(out,count,ink);
@@ -226,7 +327,8 @@ static inline __attribute__((always_inline)) int scan_row_loop(NativeCanvasScrat
 }
 static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,unsigned edge_count,
     uint8_t *pixels,unsigned width,int first_y,int last_y,int subpixel,int solid,
-    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int prepared_materials,int *drawn) {
+    uint32_t ink,uint32_t keep,uint32_t flip,int cross,int prepared_materials,int *drawn,CanvasGeometry *geometry,
+    unsigned height,unsigned clipped_count) {
     const uintptr_t output=(uintptr_t)pixels,scratch=(uintptr_t)s;
     if(output>=scratch?output-scratch<sizeof *s:scratch-output<(size_t)width*(last_y+1))return 0;
     unsigned starts[2]={0,0},counts[2]={0,0};
@@ -249,18 +351,29 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         }
         if(row!=(unsigned)last_y+1)return 0;
     }
+    if(geometry) {
+        geometry->count=rd_u16(CLIP_INPUT+2);geometry->height=height;geometry->subpixel=(unsigned)subpixel;
+        geometry->clipped_count=clipped_count;
+        geometry_copy(geometry->input,s->input,geometry->count*sizeof s->input[0]);
+        geometry_copy(geometry->clipped,s->clipped,clipped_count*sizeof s->clipped[0]);
+        geometry_copy(geometry->screen,s->screen,clipped_count*sizeof s->screen[0]);
+        geometry->first_y=(unsigned)first_y;geometry->last_y=(unsigned)last_y;
+        geometry->edge_count=edge_count;
+        geometry_copy(geometry->edges,s->edges,edge_count*sizeof s->edges[0]);
+        geometry->valid=1;
+    }
     if(prepared_materials && !solid && subpixel && !cross &&
        keep==UINT32_C(0x0d0d0d0d) && flip==UINT32_C(0x02020202))
-        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,1,starts,drawn);
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,0,0,0,1,starts,drawn,geometry);
     if(solid && !subpixel)
-        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,0,1,ink,0,0,0,0,starts,drawn);
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,0,1,ink,0,0,0,0,starts,drawn,geometry);
     if(!solid && subpixel && !cross)
-        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,keep,flip,0,0,starts,drawn);
-    return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,subpixel,solid,ink,keep,flip,cross,0,starts,drawn);
+        return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,1,0,0,keep,flip,0,0,starts,drawn,geometry);
+    return scan_row_loop(s,edge_count,pixels,width,first_y,last_y,subpixel,solid,ink,keep,flip,cross,0,starts,drawn,geometry);
 }
 #endif
 
-static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel CANVAS_PREPARED_PARAMETER) {
+static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel CANVAS_PREPARED_PARAMETER CANVAS_GEOMETRY_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
     uint8_t colours[16];int drawn=0;
     int32_t minx=s->screen[0].x,maxx=minx,miny=s->screen[0].y,maxy=miny;
@@ -375,7 +488,7 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
        scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
-           solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn))return drawn;
+           solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn,geometry,(unsigned)height,count))return drawn;
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
@@ -475,6 +588,17 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
         s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+2)<<shift);
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at+4)<<shift);
     }
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    CanvasGeometry *geometry=NULL;
+    if(geometry_eligible(w,pixels,count)) {
+        geometry=geometry_entry(w,count,subpixel);geometry_busy=1;
+        if(geometry->valid && geometry->count==count && geometry->height==native_canvas_height(w) &&
+           geometry->subpixel==(unsigned)subpixel && geometry_equal(geometry->input,s->input,count)) {
+            const int result=geometry_draw(w,pixels,geometry,prepared_materials);
+            geometry_busy=0;return result;
+        }
+    }
+#endif
     if(w->atmosphere.active && !w->atmosphere.ground_mode) {
         CanvasValue sum[3]={0};
         /* CLIP_INPUT's optional common left shift is raster precision, not
@@ -492,7 +616,12 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
         if(current.z>0) s->clipped[size++]=current;
         previous=current;
     }
-    if(size<3) return 0;
+    if(size<3) {
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+        if(geometry)geometry_busy=0;
+#endif
+        return 0;
+    }
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
     /* Terrain meets the analytic horizon between pixel centres. Rounding
      * its distant vertices to complete rows before filling leaves intermittent
@@ -506,7 +635,11 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
         s->screen[i].y=cy*scale-project_ratio(90*scale*s->clipped[i].y,s->clipped[i].z);
     }
     ++w->polygons;
-    return fill(w,pixels,size,subpixel CANVAS_PREPARED_ARG(prepared_materials));
+    const int result=fill(w,pixels,size,subpixel CANVAS_PREPARED_ARG(prepared_materials) CANVAS_GEOMETRY_ARG(geometry));
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(geometry)geometry_busy=0;
+#endif
+    return result;
 }
 int native_canvas_input(NativeWidescreen *w,uint8_t *pixels) {
     return canvas_input(w,pixels,0 CANVAS_PREPARED_ARG(0));
@@ -529,7 +662,7 @@ void native_canvas_polygon(void) {
         active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(POLY_VERTICES+4+4*i);
     }
     ++active->polygons;
-    fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0));
+    fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0) CANVAS_GEOMETRY_ARG(NULL));
 }
 int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16_t *sy) {
     if(z<=0) return 0;

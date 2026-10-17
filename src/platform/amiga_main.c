@@ -211,7 +211,7 @@ static int game_main(int argc,char **argv) {
         }
     }
     FA18FixedStep step={0};FA18FramePacer images={0};NativeCounter started=0;
-    unsigned presented=0,fog_images=0;int picture_fog=0;
+    unsigned presented=0,fog_images=0,presented_worlds=0;int picture_fog=0;
     unsigned transferred_page=2;uint32_t transferred_revision=0;int transferred_fog=-1;
     if(app.profile==AMIGA_PROFILE_FPS)log_message("FPS-only profile: detailed CPU timers disabled\n");
     NativeCounter game_cost=0,transfer_cost=0;
@@ -225,7 +225,8 @@ static int game_main(int argc,char **argv) {
         app.audio_due=started+(app.clock.frequency+49)/50;
         native_amiga_alarm_arm(&app.audio_alarm,app.audio_due);
         native_clock_set_source(simulation_clock,NULL);
-        native_cooperative_set(audio_service,NULL);
+        /* audio_service advances voice state and Paula, never canvas geometry. */
+        native_cooperative_set_geometry_stable(audio_service,NULL);
     }
     amiga_runtime_memory_lock(1);int running=1;
     while(running && (!frames || app.game->ticks<frames)) {
@@ -242,7 +243,8 @@ static int game_main(int argc,char **argv) {
          * slice. An unbounded loop can monopolise the task after a debugger,
          * disk or RTG stall, making an otherwise static title unresponsive. */
         const NativeCounter game_start=app.profile==AMIGA_PROFILE_DETAILED?native_amiga_clock_now():0;
-        for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames);++service) {
+        for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames) &&
+            (app.chunky->worlds==presented_worlds || !native_counter_reached(now,images.deadline));++service) {
             const int pal=fa18_fixed_step_take(&step);
             uint32_t delta=app.simulation_period;
             app.simulation_phase+=app.simulation_remainder;
@@ -253,6 +255,11 @@ static int game_main(int argc,char **argv) {
              * to presentation as soon as a complete world is ready below. */
             const NativeCounter service_started=native_amiga_clock_now();
             app.game->simulation_draw=native_counter_reached(service_started,images.deadline);
+            /* The final pending step owns the latest available state. If no
+             * further simulation service precedes the image deadline, prepare
+             * it now rather than display the previous world at that deadline. */
+            if(!app.game->simulation_draw && !step.pending)
+                app.game->simulation_draw=native_counter_reached(fa18_fixed_step_deadline(&step),images.deadline);
             const unsigned worlds=app.chunky->worlds;
             const NativeCounter start=app.profile==AMIGA_PROFILE_DETAILED?native_amiga_clock_now():service_started;
             const unsigned physics=app.game->simulation_time.steps;
@@ -303,6 +310,9 @@ static int game_main(int argc,char **argv) {
                 if(app.flight_active && app.chunky->worlds!=app.transferred_worlds) ++app.world_images;
                 app.transferred_worlds=app.chunky->worlds;
             }
+            /* A world prepared ahead of its image deadline must be presented
+             * before another due simulation step can overwrite it. */
+            presented_worlds=app.chunky->worlds;
             ++presented;
             fa18_frame_pacer_next(&images,native_amiga_clock_now());
         }
