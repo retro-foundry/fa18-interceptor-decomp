@@ -93,8 +93,8 @@ negative modes use the identical executable.
 
 | Input | Ordinary control | Commit + raster | Word check + commit + raster | Warm saving with check |
 | --- | ---: | ---: | ---: | ---: |
-| `C39246 / 1C00` | 2.900 ms | 1.284 ms | 1.487 ms | 1.413 ms |
-| `C34A58 / 0000` | 6.380 ms | 1.317 ms | 1.635 ms | 4.745 ms |
+| `C39246 / 4200` | 2.900 ms | 1.284 ms | 1.487 ms | 1.413 ms |
+| `C34A58 / 4200` | 6.380 ms | 1.317 ms | 1.635 ms | 4.745 ms |
 
 A separate native collector uses a 32 KiB bitmap and `BSET` to collect exactly
 the same incoming/final words and counter deltas from captured storage accesses.
