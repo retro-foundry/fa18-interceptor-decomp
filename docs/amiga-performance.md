@@ -14,6 +14,130 @@ requires reducing the current busy-flight interval from about 25.47 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Actual native source capture, 2026-10-17
+
+The private recorder now runs through the actual native inline byte, word and
+long accessors, bounded storage views and raw clip copies. All 172 core units
+are rebuilt with plain GCC LTO. Each aligned source word is captured once,
+with its incoming and final value; only previously touched markers are cleared.
+The two native inputs collect **418 / 529 words**. All sixteen variants per
+input preserve complete source, canvas, indexed owner and typed/retained return
+state. Committing the collected words onto the incoming source reconstructs
+the complete ordinary result. Omitting a changed word is detected at
+**`$C456E6`**. This proves reached source writes, not input completeness by itself.
+
+Native recording overhead includes marker clearing, first/final capture and
+the actual control call, subtracting recording-disabled calls in the same
+instrumented executable:
+
+| Marker / collector | Input 0 extra | Input 1 extra |
+| --- | ---: | ---: |
+| 32 KiB bitmap | 7.853 ms | 13.863 ms |
+| 256 KiB byte markers | 6.182 ms | 11.230 ms |
+| Byte markers, collector included in LTO | 6.176 ms | 11.221 ms |
+
+Byte markers reduce overhead by roughly **19–21%**. Making the collector visible
+to LTO provides no material further saving. The latter executable's disabled
+calls take **5.813 / 12.280 ms**. These are modified unprofiled cores, not a
+paired release-build regression measurement. Private/raster learning and live
+callback eligibility are still excluded. **These per-access recorders remain
+too expensive to integrate on the strength of warm replay timings alone.**
+
+An independent host audit rebuilds all **178 game units** through the native
+inline address resolver and identical byte-marker hooks, adapting only the
+endian leaf accesses. Compiler observers check source loads, stores and bulk
+operations before they occur. The differential workload passes **14,033,184
+word checks**, including native inline byte accesses; replay-only passes
+3,953,141. All **1,813 varied-background pairs** preserve complete state and
+both full workload hashes. Omitting the control-stream word fails at job one.
+The existing differential owner/main/affine retain uninstrumented portable
+scalar exports; they do not replace accessors in the observed game units.
+
+Evidence and focused verifiers are in `model-native-capture/`,
+`model-native-capture-byte/`, `model-native-capture-lto/` and
+`model-inline-tap-audit/`. The three owned 040/25, real-speed, JIT0 runs are
+completed and verified exited. All program segments require Fast RAM; integer
+audits pass. Exact guest sound settings remain unchanged. Windows again has
+zero active audio endpoints, with no established mute session. No C compilation
+overlaps an owned timing emulator. Old diagnostic traces and duplicate runtime
+files remain losslessly retained within the two separate 4 GiB caches.
+
+The next recorder work should reduce checks at proven bounded operations,
+using the independent input audit to catch omissions. Native private capture,
+audio/callback qualification and complete flight timing still remain.
+**Production source/packages are unchanged: busy flight remains 39.26 fresh
+images/s and 50 FPS is unachieved.** No original-execution coverage is added.
+
+## First-touch source transactions and C capture, 2026-10-17
+
+A private transaction records each aligned source longword on its first read
+or write, then records its final value. Live frame/list counters and draw-page
+binding retain explicit masks and counter deltas. This replaces the ordered
+source journal with a final commit, alongside the preceding raster operations.
+It requires a service contract that permits no observation of intermediate
+rendering state; that contract is not yet qualified for production.
+
+The conservative word key recognizes **1,818 hits / 438 misses over 2,256 host
+control passes**. All hits pass varied-background comparisons of complete
+source, canvas, indexed owner and typed/retained results. Differential and
+replay-only workloads retain the complete RAM/page hashes, 752 world/physics
+steps, 1,000 PAL services and zero guards. The two exported transactions use
+**336 / 468 words**, retaining 1,338/1,866 input bytes after masks.
+
+The native test validates all sixteen page/counter/pixel/scratch variants per
+input: eight replay and eight decline the conservative key and run ordinary
+control. All variants preserve complete state. Every one of the **3,204 included
+input bytes** rejects a mutation. A corrupted raster operation is rejected;
+omitting one collected word fails at **335/336 words**. Positive and both
+negative modes use the identical executable.
+
+| Input | Ordinary control | Commit + raster | Word check + commit + raster | Warm saving with check |
+| --- | ---: | ---: | ---: | ---: |
+| `C39246 / 1C00` | 2.900 ms | 1.284 ms | 1.487 ms | 1.413 ms |
+| `C34A58 / 0000` | 6.380 ms | 1.317 ms | 1.635 ms | 4.745 ms |
+
+A separate native collector uses a 32 KiB bitmap and `BSET` to collect exactly
+the same incoming/final words and counter deltas from captured storage accesses.
+Subtracting its unchanged trace executor gives **12.321 / 21.325 ms** overhead
+for the original portable access streams, or **5.599 / 9.346 ms** for adjacent
+accesses combined up to four bytes. The latter are optimistic synthetic streams,
+not native compiler-access evidence. Collector timings exclude actual control,
+native hook insertion and private/raster capture. Warm timings exclude learning,
+pooling and full runtime eligibility. Neither table establishes a flight gain.
+
+The next host experiment replaces compiler-based source collection with C
+scalar accessors and bounded storage views. An independent compiler observer
+checks that every actual source word was captured before access, including bulk
+operations. It catches a missing raw clip-cache copy into `POLY_VERTICES` at
+**job 1,055**. Adding a bounded tap to both sides of `clip_copy` corrects it.
+The initial failing source, objects, executable and log remain retained.
+
+The corrected C path passes **14,748,712 compiler word checks** in the
+differential workload and 4,151,729 in replay-only execution. It uses at most
+**532 words**, recognizes **1,813 hits / 443 misses**, and passes complete-state
+comparisons with varied pixels plus both final workload hashes. Deliberately
+omitting the control-stream word is detected at job one. This qualifies reached
+host C paths; native inline byte accesses, private capture and arbitrary
+path/alias/callback coverage still require qualification.
+
+The callback audit also finds that `audio_service` reaches `native_audio_tick`
+and the source voice sequencer. It reads/writes source audio records as well as
+native Paula/voice state. It must remain live; a future cache must establish
+disjoint rendering/audio accesses rather than declare it source-free.
+
+Evidence remains in `model-first-touch/` and `model-c-tap/`, checked by their
+`verify_model_first_touch_probe.py` and `verify_model_c_tap_probe.py` tools.
+The completed owned nominal 040/25, JIT0, real-speed native run retains CACR
+`80008000`, Fast-only Hunks, the arithmetic audit and exact sound settings, and
+is verified exited. Host output was unavailable through zero active Windows
+endpoints, without an established mute session, checked before test logs exist.
+Complete historical negative executables remain reconstructible byte for byte
+from their retained positive binaries and checked XOR deltas.
+
+**No production source/package or actual-flight FPS change: busy flight remains
+39.26 fresh images/s and 50 FPS remains unachieved.** No new original-execution
+parity coverage is claimed.
+
 ## Retained model raster operations, 2026-10-17
 
 A private prototype composes the existing unfogged four-bit pixel operations
