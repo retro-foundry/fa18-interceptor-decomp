@@ -13,6 +13,76 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Bounded face copies and Fast planar RTG transfers, 2026-10-17
+
+A private GCC RTG-040 trial uses C2005C's signed-word workspace offsets to
+prove each complete source tuple stays inside its bank. It removes repeated
+tuple address checks and retains the existing native read/write order,
+live descriptor/output/cursor aliases, behind test and flagged last offset.
+The paired drawn-step mean falls from **27.115 to 26.993 ms**, saving only
+**0.122 ms (0.45%)**. This is excluded under the substantial-gain priority;
+production source is restored byte for byte and both RTG packages remain
+unchanged. No candidate actual-flight FPS result is claimed.
+
+Independent comparisons pass **4,096 host and 32 native complete-bank cases**.
+These include 1,536/12 descriptor aliases, 512/4 cursors inside output storage,
+signed offset limits, odd input streams, low-buffer streams and rejected faces.
+Dropping the last offset's bit 14 fails case zero on both hosts. Both complete
+524-sample host RAM/page replays and the fixed native workload hashes match.
+All four classic vbcc draw-stream object bodies remain unchanged. Earlier
+host attempts with a missing include or inactive target guard are unqualified
+and retained; the accepted host build explicitly enables the target branch
+and passes the failing negative control.
+
+The changed C unit receives **fresh native branch training**. Training retains
+the full RAM/page hashes and 752 world/physics steps. The other 171 units have
+identical source, headers, compiler/tool identities, CFGs and every function's
+complete counter array, allowing their qualified IR to be reused. The changed
+unit is recompiled with strict missing/mismatched-feedback errors, and the
+complete core is optimized together using the same LTO partition. All twelve
+ABI values, Fast-only Hunks and actual linked-object arithmetic audits pass.
+Training speed is excluded from performance measurements.
+
+A separate RTG probe tests four standard **Fast RAM planes** with
+`BltBitMapRastPort`. A bare four-plane copy retains upper destination colour
+bits: a pixel expected to become index 5 remains 21. Two corrected routes pass
+**384,000 full indexed driver readbacks**, including arbitrary initial byte
+values, odd source/destination positions, partial rectangles and untouched
+pixels outside them. Eight-plane mode shares one constant zero plane across
+the upper four plane pointers; four-plane mode explicitly clears the upper
+destination bits. Every source plane, including the shared zero plane, is Fast.
+An independent C expansion also matches all 64,000 indices.
+
+| Full 320x200 primitive, fixed input pattern | Mean time |
+| --- | ---: |
+| Current chunky presentation | 1.269 ms |
+| Four-plane C lookup expansion to chunky | 21.576 ms |
+| Standard eight-plane bitmap, four shared zero planes | 445.876 ms |
+| Four-plane bitmap plus upper-destination-bit clear | 232.950 ms |
+
+Driver intervals include the final `ReadPixel`. These are primitive
+throughputs on the nominal WinUAE 68040/25, JIT0 configuration, not flight FPS
+or physical graphics-card results. This general planar-transfer API is far
+slower than the current chunky path here and does not justify changing the
+renderer to planar storage. The earlier accelerated rectangle probe remains
+a separate result. Initial probe setup errors and the uncorrected high-bit
+readback failure are retained separately and excluded from timings.
+
+Evidence remains under `gcc-face-copy-lto/` and `rtg-fast-planar-probe-v4/`,
+checked by `verify_face_copy_trial.py` and `verify_rtg_planar_probe.py`.
+Both completed timing batches retain CACR `80008000`, exact emulation settings,
+Fast Hunk audits and host output verified muted before tests; ordinary sound
+emulation remains enabled. The first training boot stalled before any test;
+its waiting-task snapshots and reconstructable compressed test-disk delta
+are retained. The owned disk alone was refreshed from the unchanged source
+disk before the successful run. The face CPU results completed before a
+separate probe startup error in that batch and are qualified on their own
+complete logs; no completion of the failed probe is inferred.
+
+**The current busy-flight result remains 33.98/s and the 50 FPS goal remains
+open.** These checks preserve the existing native baseline without expanding
+original-execution parity coverage.
+
 ## Post-LTO model and canvas cost profile, 2026-10-17
 
 A new diagnostic instruments saved, optimized LTO machine assembly rather
