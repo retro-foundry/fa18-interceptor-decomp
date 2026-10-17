@@ -13,6 +13,54 @@ requires reducing the current busy-flight interval from about 29.4 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Register allocation and instruction scheduling, 2026-10-17
+
+Two full 172-unit GCC recompilations test the register spills seen in the flat
+PC profile. Their lowering options are active during both IR emission and final
+LTO; source/header/CFG/target-feedback checks remain strict. Both emitted text
+bodies differ from the published core.
+
+| Fixed native workload | Mean drawn step |
+| --- | ---: |
+| Published profile plus LTO | 27.115 ms |
+| Regional allocation and loop-pressure analysis | 27.174 ms |
+| Instruction scheduling before/after allocation, with pressure analysis | 27.114 ms |
+
+Regional allocation is slightly slower and explicit scheduling has no meaningful
+saving. Both are excluded. All three runs retain complete RAM/page hashes,
+752 world/physics steps, 1,000 PAL services and zero allocation/bitplane
+violations. Fast Hunk and arithmetic audits pass. Nominal 68040/25 JIT0
+settings, cache state and verified host muting are retained with exact sound
+emulation enabled. There is no candidate flight FPS claim or production-source,
+ABI-option or package change. Evidence remains in `gcc-register-allocation-lto/`,
+checked by `verify_register_allocation_trial.py`. Completed native programs and
+older host test executables are retained losslessly with gzip/hash manifests
+to keep the build cache within 4 GiB. **The release remains 33.98/s busy and
+46.48/s short; 50 FPS remains unachieved.**
+
+## Grid observer specialization, 2026-10-17
+
+A GCC RTG-040 declaration-only trial forces `draw_grid_projection_packet`
+into its scene caller so LTO can see the ordinary triangle/pixel hook table.
+The routine's algorithm and public observer API are unchanged. Final machine
+relocations confirm that both calls from `scene_child` disappear; the exported
+generic entry remains available. This is a real specialization, rather than an
+unchanged-code compiler control.
+
+Fresh native target training retains the complete fixed-workload RAM/page
+hashes. The other 171 units have identical source, headers, CFGs and complete
+counter arrays, qualifying their original profiled IR for the LTO combination.
+All twelve GCC/vbcc layout values match, and Fast Hunk/arithmetic audits pass.
+
+The paired drawn-step mean falls from **27.115 to 26.896 ms**, saving only
+**0.219 ms (0.81%)**. Both retain 752 world/physics steps, 1,000 PAL services,
+complete RAM/page hashes and zero allocation/bitplane violations. The trial
+is excluded under the substantial-gain priority; production source is restored
+byte for byte and both packages are unchanged. No candidate flight FPS result
+is claimed. Training and timing retain nominal 68040/25 JIT0 settings, cache
+state and verified host muting with exact sound emulation enabled. Evidence
+remains in `gcc-grid-inline-lto/`, checked by `verify_grid_inline_trial.py`.
+
 ## Flat native PC samples across the published core, 2026-10-17
 
 A new diagnostic samples the interrupted program counter from a VBlank
