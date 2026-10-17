@@ -1,15 +1,71 @@
 # RTG performance checks
 
-The current acceptance target is **30 fresh world images/s on a nominal
+The current target is **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
-RTG is the runtime priority. The GCC RTG-040 build meets this measured target:
-**30.12 fresh images/s in busy flight**, confirmed from a fresh boot, and
-41.57..42.02/s in the short flight. These use `--fps-profile`, which retains
+RTG is the runtime priority. The previous 30 FPS milestone was accepted and
+completed; the user has now requested 50 FPS. The current GCC RTG-040 build
+measures **30.64 fresh images/s in busy flight** and **41.87/s in the short
+flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
-those diagnostics. The same executable measures 29.90/s with the detailed
-profiler enabled. Historical 50/60 FPS targets in earlier measurements are
-superseded by the user's 30 FPS acceptance criterion. These are nominal
-hardware-speed WinUAE results, not physical accelerator measurements.
+those diagnostics. The preceding build measured 30.12/s, confirmed from a
+fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
+requires reducing the current busy-flight interval from about 32.6 ms to 20 ms
+per fresh image; this remains unachieved. These are
+nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Renewed 50 FPS investigation, 2026-10-17
+
+A new sampled model/command profile uses the committed 30 FPS build as its
+baseline. The native drawn-step mean is **30.920 ms**, versus **31.638 ms**
+with the diagnostic enabled. Both retain the complete fixed-workload RAM/page
+hashes, 752 world/physics steps, 1,000 PAL services and zero guards. Source and
+derived-config identities, Fast Hunk attributes, cache state and host muting
+before tests are retained in `gcc-model-cost-profile/`. Production is unchanged
+by this diagnostic.
+
+Each bucket samples one in sixteen calls; its estimated inclusive cost removes
+only its own calibrated 15.614 us clock delta. Tested-face commands estimate
+8.44 ms per world, segment-pair commands 3.88 ms and prepared terrain canvas
+drawing 3.81 ms. These estimates include child instrumentation, may be biased
+by periodic call order, and must not be added or presented as flight FPS.
+They keep raster/command work ahead of further matrix tuning. Earlier full-core
+and renderer-only LTO trials regressed and remain excluded.
+
+A current host line count retains both workload hashes and finds 21,522
+eligible unfogged lines with 472,746 major-axis dots. Horizontal lines account
+for 10,910 calls and 141,543 dots; lines with an endpoint outside the viewport
+account for 2,784 calls and 227,547 dots. Counts and source identity remain
+in `gcc-line-shape-count/`.
+
+The GCC RTG-040 canvas now restricts the exact line DDA to its visible minor-axis
+interval and uses packed spans for horizontal lines. Extreme, suppressed,
+fogged and owner-aliased inputs retain the preceding walk. Its paired native
+drawn-step mean falls from **30.920 to 30.333 ms**, saving **0.587 ms**.
+Both complete native RAM/page hashes match. Independent comparisons pass
+16,384 host and 256 native cases, retaining all canvas state, indexed pixels,
+external sentinels, masks and scratch/output aliases. A deliberately omitted
+endpoint fails the reference. Both 524-sample host replays and all 3,501 pinned
+rasters match; all four classic vbcc canvas object bodies remain unchanged.
+CPU evidence remains in `gcc-clipped-line-range/`, checked by
+`verify_clipped_line_trial.py`.
+
+Paired ordinary Paula flights improve from **41.33 to 41.87/s** short and
+**30.20 to 30.64/s** busy. The candidate transfers 147 fresh worlds in
+3.510712 s and 747 in 24.376515 s. The two versions retain the final images,
+152/752 scene frames and 912/6,683 model calls. Guards and renderer bitplane
+accesses remain zero, all sampled CPU memory remains Fast, and the completed
+batch records CACR `80008000`. Windows output is verified muted before every
+flight while ordinary Paula remains active. These are actual fresh-image
+rates, rather than display deadlines or a skipped-detail workload.
+
+The normal build's Game and benchmark match the timed executables byte for
+byte. All seven RTG-040 files are refreshed in `build/amiga-rtg/` and
+`build/amiga-rtg-gcc/`, with Fast-only Hunks and no software 64-bit or
+double-precision arithmetic references. Flights and publication are checked
+by `verify_clipped_line_flights.py --production`. Earlier production verifiers
+require their recorded checkouts and staging. These checks preserve the
+existing native baseline without expanding original-execution parity coverage.
+The 50 FPS goal remains open.
 
 ## Span drawing, colour setup and FPS measurement, 2026-10-16
 

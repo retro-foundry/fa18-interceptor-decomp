@@ -599,18 +599,66 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     const unsigned image_bytes=w->width*image_height;
     const int independent=pixels==w->indices || (output>=owner?
         output-owner>=sizeof *w:owner-output>=image_bytes);
-    if(independent && !w->raster_suppressed && !w->atmosphere.active && first<=last &&
-       (unsigned)x0<w->width && (unsigned)x1<w->width &&
-       (unsigned)y0<image_height && (unsigned)y1<image_height) {
-        uint8_t *p=pixels+(unsigned)y*w->width+(unsigned)x;
-        const int axis_step=major_x?xstep:ystep*(int)w->width;
-        const int diagonal_step=major_x?ystep*(int)w->width:xstep;
-        const unsigned dots=(unsigned)(last-first)+1;
-        if(planes==15u) visible_line_pixels(p,dots,axis_step,diagonal_step,
-            (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),1,(uint8_t)(colour&15u),colours);
-        else visible_line_pixels(p,dots,axis_step,diagonal_step,
-            (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),0,0,colours);
-        ++w->segments;return 1;
+    if(independent && !w->raster_suppressed && !w->atmosphere.active && first<=last) {
+        unsigned lo=0,hi=(unsigned)(last-first);
+        int visible=(unsigned)x0<w->width && (unsigned)x1<w->width &&
+            (unsigned)y0<image_height && (unsigned)y1<image_height;
+        /* The major axis is already clipped. Restrict its exact DDA to the
+         * minor viewport too. These bounds prove all products fit uint32_t;
+         * extreme lines retain the general walk below. No endpoints move. */
+        if(!visible && major>=minor && major>0 && major<=UINT32_MAX/1024u &&
+           hi<1024u && w->width<=1024 && image_height<=1024) {
+            const int c=major_x?y:x,extent=(int)(major_x?image_height:w->width);
+            const int direction_minor=major_x?ystep:xstep;
+            int lower,upper;
+            if(c < -1024 || c > extent+1024) {++w->segments;return 0;}
+            if(direction_minor>0) {lower=-c;upper=extent-1-c;}
+            else {lower=c-extent+1;upper=c;}
+            if(upper<0 || lower>(int)hi) {++w->segments;return 0;}
+            if(!minor) {
+                if(lower>0) {++w->segments;return 0;}
+            } else {
+                uint32_t rem;
+                if(lower>0) {
+                    const uint32_t n=(uint32_t)lower*(uint32_t)major-(uint32_t)remainder;
+                    lo=native_quotient32(n,(uint32_t)minor,&rem);lo+=rem!=0;
+                }
+                if(upper<(int)hi) {
+                    const uint32_t n=(uint32_t)(upper+1)*(uint32_t)major-(uint32_t)remainder;
+                    unsigned stop=native_quotient32(n,(uint32_t)minor,&rem);stop+=rem!=0;
+                    if(stop<=hi)hi=stop-1;
+                }
+            }
+            if(lo>hi) {++w->segments;return 0;}
+            if(lo) {
+                uint32_t rem;
+                unsigned offset=native_quotient32(lo*(uint32_t)minor,(uint32_t)major,&rem);
+                rem+=(uint32_t)remainder;
+                if(rem>=(uint32_t)major) {++offset;rem-=(uint32_t)major;}
+                remainder=(CanvasValue)rem;
+                x+=xstep*(int)(major_x?lo:offset);
+                y+=ystep*(int)(major_x?offset:lo);
+            }
+            visible=1;
+        }
+        if(visible) {
+            uint8_t *p=pixels+(unsigned)y*w->width+(unsigned)x;
+            const unsigned dots=hi-lo+1;
+            if(major_x && !minor) {
+                if(xstep<0)p-=dots-1;
+                if(planes==15u) native_canvas_fill_span(p,dots,native_canvas_byte_lanes(colour&15u));
+                else native_canvas_map_span(p,dots,native_canvas_byte_lanes((~planes)&15u),
+                    native_canvas_byte_lanes(colour&planes),0);
+            } else {
+                const int axis_step=major_x?xstep:ystep*(int)w->width;
+                const int diagonal_step=major_x?ystep*(int)w->width:xstep;
+                if(planes==15u) visible_line_pixels(p,dots,axis_step,diagonal_step,
+                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),1,(uint8_t)(colour&15u),colours);
+                else visible_line_pixels(p,dots,axis_step,diagonal_step,
+                    (uint32_t)remainder,(uint32_t)minor,(uint32_t)(major-minor),0,0,colours);
+            }
+            ++w->segments;return 1;
+        }
     }
 #endif
 
