@@ -52,8 +52,11 @@ int main(void){setvbuf(stdout,NULL,_IONBF,0);
   seed(&a,sizeof a);a.width=320;a.raster_height=variant==9?160:200;a.raster_suppressed=0;
   memset(&a.atmosphere,0,sizeof a.atmosphere);a.target_indices=NULL;a.target_materials=NULL;
   b=a;prepare(mode,variant);before=storage;
-  for(unsigned stable=0;stable<2;++stable) {
-   /* Keep the same geometric key, changing all old scratch and pixel bytes. */
+  for(unsigned stable=0;stable<3;++stable) {
+   /* Repeat the stable call to force a warm hit. Different old scratch makes
+    * omitted prefix restores and overwritten suffixes observable even when
+    * the previous reference already drew this same geometric key. */
+   seed(&a.scratch,sizeof a.scratch);
    b=a;storage=before;checking=0;polls=0;mutate=mode&1;mutate_geometry=!stable && mode==2;
    native_cooperative_set(observe,&a);
    uint8_t *output=variant==25?storage.source+0x70000:a.indices;

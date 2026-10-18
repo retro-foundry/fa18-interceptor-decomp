@@ -14,6 +14,76 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Partial geometry reuse and fresh production sampling, 2026-10-18
+
+The next isolated 512-entry prototype also retains near-clipping rejection and
+projected prefixes for collapsed, offscreen and general-scan polygons. Hits
+restore only the written clipped/screen prefixes. Near rejection leaves screen
+and edge scratch untouched; other partial hits run live fill/painting and service
+callbacks. Complete positive span replay stays unchanged, and a new key
+invalidates its entry before learning. The full fixed host workload exercises
+**5,896 near-reject hits, 9,562 projected-prefix hits and 14,296 span hits** while
+retaining complete RAM/pages and counts.
+
+An omitted screen-prefix restore initially passes the existing geometry test.
+That fixture often starts a warm comparison with scratch already produced by its
+previous reference call. The retained test now changes old scratch before each
+comparison and repeats the stable call to force warm replay. Both production and
+the prototype pass **624 cases / 4,080 service snapshots** and all **3,501 pinned
+rasters**. Deliberately omitting the partial screen restore now fails at variant
+17, mode 0, warm pass 2. The original unrejected negative and the strengthened
+failure are both retained; the initial test is not claimed as mutation coverage.
+
+| Same-boot native fixed workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production benchmark | 23.232 ms |
+| Matched unprofiled canvas, production 128 entries | 23.485 ms |
+| Matched unprofiled canvas, capacity-only 512 entries | 23.057 ms |
+| Matched unprofiled canvas, partial-result 512 entries | 22.959 ms |
+
+All four retain the full 1,000 PAL / 752 physics/world counts, complete fixed
+RAM/pages, zero guards and zero bitplane accesses. Partial reuse adds only
+**0.098 ms** beyond capacity alone, and the complete candidate is only 0.273 ms
+ahead of the production benchmark. This does not justify promoting the extra
+cache logic or another actual-flight qualification. No partial-cache flight FPS
+or fresh-feedback public build is claimed. Evidence and verifiers remain in
+`partial-geometry-cache/`; normal runtime source and packages are unchanged.
+
+A fresh VBlank PC sample now freezes the actual current production machine core.
+All **985 anchors** agree across three text sections; **884 samples** have no
+overflow, stack, alignment, other-task or unmapped-core errors. Calibration again
+selects stack offset 46, and the retained independent wrong-field calibration
+remains rejected. Full fixed RAM/pages/counts match. The paired draw means are
+**23.232 ms reference / 23.238 ms sampled**, a 6 microsecond difference.
+
+| Containing function | Samples | Share of all samples |
+| --- | ---: | ---: |
+| Canvas input, including inlined replay and pixel kernels | 136 | 15.38% |
+| Polygon fill | 67 | 7.58% |
+| Retained clipping | 47 | 5.32% |
+| Grid projection packet | 42 | 4.75% |
+| Clipped segment | 30 | 3.39% |
+| Paired-edge scanner | 25 | 2.83% |
+
+Seventy-one samples lie outside the GCC core. A further linker map reproduces
+the sampled executable byte for byte; every anchor agrees on the final CODE
+relocation. It attributes **31 samples to `memset`**, six to storage range
+resolution, two to `memcpy` and two to other support entries. Thirty ROM/device
+samples remain unattributed. The initial manual linker command did not reproduce
+the executable and is rejected; the verified map uses the original compiler
+driver and linker configuration with map output added. This makes the Fast RAM
+fill routine a concrete next measurement, alongside the canvas store/input
+regions. Sample shares are periodically biased observations, not exclusive
+cycle timings or additional FPS results.
+
+Frozen core objects, raw samples, calibration identities, instruction bins,
+verified map and support attribution remain in `pc-sampler-current/`. Both owned
+WinUAE runs are verified exited. Host output endpoints are absent, guest sound
+settings remain unchanged, and both artifact caches stay below 4 GiB. Only the
+stronger geometry fixture and these results are published. No original-execution
+parity coverage is added. **Production remains 39.80 busy / 54.51 short fresh
+images/s; sustained 50 FPS remains unachieved.**
+
 ## Geometry-cache capacity and uncached shapes, 2026-10-18
 
 A count-only observer of the current production renderer finds 29,037 eligible
