@@ -352,8 +352,10 @@ static void fade_splash(NativeFrontend *game) {
 static void delay_menu_key(NativeFrontend *game, int key, int down) {
     if (game->menu_key_count == sizeof game->menu_keys / sizeof *game->menu_keys)
         return;
-    game->menu_keys[game->menu_key_count++] =
-            (typeof(*game->menu_keys)){key, down, game->ticks + MENU_KEY_TICKS};
+    const unsigned index = game->menu_key_count++;
+    game->menu_keys[index].key = key;
+    game->menu_keys[index].down = down;
+    game->menu_keys[index].due = game->ticks + MENU_KEY_TICKS;
 }
 static void deliver_menu_keys(NativeFrontend *game) {
     while (game->menu_key_count && game->ticks >= game->menu_keys[0].due &&

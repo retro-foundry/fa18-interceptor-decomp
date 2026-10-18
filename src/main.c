@@ -26,7 +26,18 @@
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <stdio.h>
+#ifdef _WIN32
+#include <io.h>
+#include <fcntl.h>
+#define native_fd_dup _dup
+#define native_fd_dup2 _dup2
+#define native_fd_open _fdopen
+#else
 #include <unistd.h>
+#define native_fd_dup dup
+#define native_fd_dup2 dup2
+#define native_fd_open fdopen
+#endif
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -517,8 +528,13 @@ int main(int argc,char **argv) {
     if(fixed_timing) native_clock_set_source(simulation_microseconds,game);
     else native_clock_set_source(!strcmp(clock_mode,"host")?host_microseconds:NULL,&host_clock);
     if(lockstep) {
-        const int protocol=dup(1);
-        if(protocol<0 || dup2(2,1)<0 || !(lockstep_out=fdopen(protocol,"wb"))) {fputs("Cannot set up the lockstep protocol\n",stderr);goto done;}
+        const int protocol=native_fd_dup(1);
+#ifdef _WIN32
+        /* _fdopen does not change an existing descriptor's translation mode.
+         * Protocol headers, RGB frames and RAM must retain their exact bytes. */
+        if(protocol>=0 && _setmode(protocol,_O_BINARY)<0) {fputs("Cannot set binary lockstep output\n",stderr);goto done;}
+#endif
+        if(protocol<0 || native_fd_dup2(2,1)<0 || !(lockstep_out=native_fd_open(protocol,"wb"))) {fputs("Cannot set up the lockstep protocol\n",stderr);goto done;}
     }
     amiga_runtime_memory_lock(1);
     while(running && (!frames || game->ticks<frames) &&

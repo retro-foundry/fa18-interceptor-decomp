@@ -45,6 +45,18 @@ skipping the title, menu pause and demo introduction:
 build/native/fa18_native.exe --adf local/media/fa18.adf --demo
 ```
 
+If SDL3 is not installed, select an existing SDL3 source tree explicitly:
+
+```powershell
+python scripts/build_native.py --sdl3-source-dir C:/dependencies/SDL3
+```
+
+This records the dependency path in the CMake cache, including for subsequent
+Visual Studio builds. An older SDL2 cache does not supply SDL3. For an existing
+Visual Studio solution, configure its build directory with
+`cmake -S . -B build/native-cmake -DFA18_SDL3_SOURCE_DIR=C:/dependencies/SDL3`
+before rebuilding. The build never downloads SDL3 automatically.
+
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
