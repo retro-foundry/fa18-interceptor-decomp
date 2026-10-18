@@ -15,6 +15,44 @@ requires reducing the current busy-flight interval from about 24.86 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Ordinary rendering helpers: host audit only, 2026-10-18
+
+The retained cross-entry model-cache snapshot still shared eleven attributed
+helpers between ordinary and recorded rendering. An isolated generator permits
+only their `always_inline`/`noinline` code-generation attributes, preserving the
+attributes on both copies. It also recognizes direct fill/map span calls and
+supplies ordinary copies of the production span kernels. Fourteen additional
+functions are selected across canvas, draw-stream and grid-projection units.
+Recorded bodies, public callback identities and shared file-scope state retain
+their existing routing. Other special attributes remain excluded. This is a
+local experiment, not a change to the published generator or normal game.
+
+Those three units compile with independent load/store and memory-operation
+observation and link against the byte-retained prior host audit inputs. Ordinary,
+differential and replay-only workloads retain complete RAM/page hashes, all
+1,000 PAL services and 752 physics/world updates, with zero guards/bitplane
+accesses. All **2,256** differential model calls match complete source, canvas,
+indexed-owner and retained-result state. They retain **1,890 hits / 352 misses**,
+482,585 source-role checks and 302,724 scratch-store checks. Audio state, events
+and waveform hashes agree through the actual game service interleaving. Recorder
+limits, cleanup/recovery, owner/audio guard negatives and 1,280 varied-byte
+operation cases pass. Deliberate replay corruption fails at model call 14.
+
+Sources, exact identities, logs and the retained executable remain under
+`build/amiga-hardware-performance/plain-render-helpers/`. This establishes host
+correctness for this bounded workload only; native correctness, fresh target
+feedback and performance remain unmeasured. It supplies **no new FPS gain**.
+Production remains **40.22 busy / 54.95 short** fresh images/s.
+
+The audit losslessly compresses 1,850 inactive generated C/header files, saving
+10,975,441 bytes; its retention manifest records original paths and hashes and
+the required rehydration for old builders. The initial link nevertheless exceeds
+the 4 GiB cache limit by 4,650,197 bytes because its executable is larger than
+estimated. The audit stops before workload execution, removes restored link
+inputs and compresses generated outputs. The correction record retains that
+failure. Resuming only the verified executable fits the limit and passes the
+checks above; repeat links require an explicit input/output headroom check.
+
 ## Current machine profile and rejected geometry shortcuts, 2026-10-18
 
 A fresh VBlank sampler freezes the published streamed-material core. All
