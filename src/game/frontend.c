@@ -282,6 +282,11 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     if(!native_audio_load_resources(&disk,error,cap)) goto done;
     native_viewport_initialize(game);
     native_flight_initialize(game);
+    /* The executable's data holds 2 for the scene limit ($C458A7, with its saved copy $C458A8: the failed-attempt count
+     * that admits extra stream records), and the flight set-up above leaves it; the original has it at 0 from its
+     * first frame, so the briefing scenes start without the second enemy that a limit of 2 adds. */
+    wr_u8(SCENE_DISPATCH_LIMIT, 0);
+    wr_u8(SCENE_DISPATCH_LIMIT_PREVIOUS, 0);
     /* C0E3E6-C0E40C starts the disk music at full master volume before
      * the title/credits path. C17B96 owns its sample pair and sequencing. */
     wr_u32(MASTER_VOLUME,0x3f0000u); wr_u32(MASTER_VOLUME_TARGET,0x3f0000u);
