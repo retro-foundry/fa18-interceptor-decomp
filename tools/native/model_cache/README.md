@@ -44,8 +44,29 @@ corruption is rejected.
 **The first actual flight candidate is slower than production.** Its plain
 GCC/LTO build measures 29.65 short / 22.88 busy fresh images/s, versus the
 production PGO build's 54.56 / 39.80 in the paired run. Both final images and
-simulation counts match. Recording overhead and a fresh target profile still
-need work. Warm-call timings do not establish a game-speed improvement.
+simulation counts match. Warm-call timings do not establish a game-speed
+improvement.
+
+Fresh checked target feedback raises that candidate to 40.24 short / 30.38
+busy images/s. The current counter-mask and caller-guarded hook implementation
+reaches 40.64 / 30.95. It still trails production and remains experimental.
+The mask preserves four consecutive frame-counter bytes plus `LIST_COUNT`
+with direct word comparisons; hooks avoid their no-op calls when recording
+is inactive. Both retain native complete-state checks and the full host/audio
+workload. Test the actual mask body against its independent byte oracle with:
+
+```console
+python tools/native/model_cache/check_counter_masks.py
+```
+
+All 5,242,370 cases pass, including every admitted frame alignment and words
+at/around each excluded counter. The fresh-profile same-binary diagnostic
+measures 30.54 busy images/s with caching off and 30.38 with it on. Most of
+the production deficit remains even when no cache transaction runs. Further
+work must reduce that inactive cost; a new target profile alone is insufficient.
+The local three-module scoped-access experiment retains its native and host
+checks but reaches only 31.15 busy images/s. Its entry guards reject any learned
+transaction that reaches an untracked function. It remains a local experiment.
 
 Local builders, exact wrappers/objects/programs, host adaptations, flight
 configuration and reports remain in ignored `build/amiga-hardware-performance/`

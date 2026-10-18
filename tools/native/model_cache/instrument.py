@@ -25,7 +25,15 @@ def canvas(source: str) -> str:
     # OR 2 preserves *all* other bits, including the high nibble.
     replace('static inline __attribute__((always_inline)) void set_material_bit_span(uint8_t *p,unsigned count) {',
             'static inline __attribute__((always_inline)) void set_material_bit_span(uint8_t *p,unsigned count) {\n mc_span(p,count,0xfdu,2,0);')
-    return source
+    prototype = 'void model_private_prefix_mark(unsigned,unsigned);'
+    assert source.count(prototype) == 1
+    end = source.index(prototype) + len(prototype)
+    source = source[:end] + source[end:].replace(
+        'model_private_prefix_mark(',
+        'if(model_private_prefix_active)model_private_prefix_mark(')
+    for name in ['mc_pixel', 'mc_line_pixel', 'mc_span']:
+        source = source.replace(name+'(', 'if(model_capture_active)'+name+'(')
+    return 'extern unsigned model_capture_active,model_private_prefix_active;\n'+source
 
 
 def span_header(source: str) -> str:
@@ -36,5 +44,5 @@ def span_header(source: str) -> str:
          'mc_span(p,count,keep,flip,cross);'),
     ]:
         assert source.count(declaration) == 1
-        source = source.replace(declaration, declaration+'\n '+call)
-    return '#include "cache.h"\n'+source
+        source = source.replace(declaration, declaration+'\n if(model_capture_active)'+call)
+    return 'extern unsigned model_capture_active;\n#include "cache.h"\n'+source

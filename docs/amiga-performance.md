@@ -14,6 +14,80 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Fresh cache profiles and inactive cost, 2026-10-18
+
+The actual cache now has fresh target arc feedback. An isolated source tree
+contains the exact previously tested wrappers, with equivalent local includes.
+All source/header identities, compiler options, function CFGs and counter
+extents use the existing strict profile format and checks. No old feedback is
+applied to changed code. Each native trainer matches the complete reference
+RAM/page hashes and 1,000 PAL / 752 physics/world counts before import. Training
+time is not an FPS result.
+
+| Actual flight candidate | Short fresh images/s | Busy fresh images/s |
+| --- | --- | --- |
+| Initial plain GCC/LTO cache | 29.65 | 22.88 |
+| Same cache with fresh target PGO | 40.24 | 30.38 |
+| Direct counter masks and caller-guarded hooks, fresh PGO | 40.64 | 30.95 |
+| Scoped guards in three simulation modules, fresh PGO | 40.95 | 31.15 |
+| Production reference | 54.56 | 39.80 |
+
+The direct mask replaces per-byte exclusion loops with comparisons against
+the two possible frame-counter words and `LIST_COUNT`. It retains every other
+bit and supports odd frame alignment. The actual function passes **5,242,370
+independent byte-oracle cases**. Callers now avoid inactive prefix, pixel and
+span recording calls. Both changes preserve 32 native complete-state variants,
+the complete deterministic native core, all 2,256 host full-state model pairs,
+audio state/events/waveform hashes, capacity/recovery and corruption negatives.
+They are published in `tools/native/model_cache/`; the mask oracle is runnable
+through its `check_counter_masks.py`.
+
+A separate same-executable comparison measures **30.54 busy images/s with
+caching disabled and 30.38 with it enabled**. The original production reference
+again measures 39.80. Thus most of the deficit persists without learning,
+lookup or replay. The compiler and LTO options match production; the fresh
+profile was collected with caching enabled. This run does not separately
+attribute the remaining cost to access checks, register pressure, profile
+distribution or other source instrumentation.
+
+Machine-code inspection rules out one proposed change: the portable byte
+expression for source longwords already folds into native longword access.
+Changing its spelling is not an established performance opportunity.
+
+A further isolated snapshot uses ordinary accessors in `frontend.c`,
+`flight.c` and `flight/records.c`. Clang AST locations identify all 76 function
+definitions. Each receives an entry guard: if a recording calls one of these
+functions, learning is rejected before its ordinary work continues. This keeps
+an unobserved foreign call from admitting an incomplete key. A forced foreign
+call proves rejection and ordinary execution; all 2,256 host state pairs and
+audio events still match, with no additional workload rejections. The native
+trainer and 32 native variants also match. Actual busy flight is **30.73/s
+off / 31.15/s on**, versus the paired production reference's 39.83/s. The small
+change is insufficient; these three modules do not account for most of the
+remaining deficit. The scoped experiment remains in ignored build evidence
+and is not enabled in production.
+
+Snapshots, target metadata/counts, strict imports, native programs, final
+machine-code inspection, configs and actual-flight logs remain under
+`model-cache-target-profile/`, `model-cache-fast-mask/` and
+`model-cache-scoped-guards/` in the hardware
+performance directory. `verify_cache_profiles.py` checks the retained evidence.
+Both actual flights retain their final image hashes, 152/752 scene frames,
+912/6,683 model calls, zero allocation/plane guards and Fast-only CPU buffers.
+Ordinary Paula remains enabled. Host output is unavailable through zero active
+Windows endpoints, with no established mute session. Timing processes are
+identity-checked and verified exited; no C compilation overlaps them.
+
+Compiler storage briefly exceeded the artifact allowance during the first
+training build; that was corrected. Completed programs/RAM and inactive tools,
+compatibility checks, CFG files, maps and old telemetry retain verified lossless
+copies. Duplicate successful LTO listings and ELF conversions were pruned
+while retaining exact IR/Hunks, source snapshots, profiles, final programs,
+RAM, logs and failures. The production package remains unchanged.
+
+**The best released busy-flight result is still 39.80 fresh images/s.
+50 FPS remains unachieved.**
+
 ## Bounded live cache and first flight result, 2026-10-18
 
 The components now form an actual bounded native cache. It learns source

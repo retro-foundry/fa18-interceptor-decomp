@@ -38,11 +38,19 @@ static unsigned get16(const uint8_t *p){return (unsigned)p[0]<<8|p[1];}
 static void put32(uint8_t *p,uint32_t x){p[0]=(uint8_t)(x>>24);p[1]=(uint8_t)(x>>16);p[2]=(uint8_t)(x>>8);p[3]=(uint8_t)x;}
 static void put16(uint8_t *p,unsigned x){p[0]=(uint8_t)(x>>8);p[1]=(uint8_t)x;}
 static unsigned counter(unsigned n){return n<2?0x80000u+current->frame-0x34u+2*n:LIST_COUNT-0xc00000u;}
+/* The two frame counters occupy four consecutive bytes. A source word
+ * can intersect only their first word, their optional tail, or LIST_COUNT.
+ * Preserve all other bytes, including odd frame alignments on020+. */
 static uint32_t mask_for(unsigned at){
-    uint32_t mask=~(uint32_t)0;
-    for(unsigned n=0;n<3;++n){unsigned c=counter(n);for(unsigned b=0;b<4;++b)if(at+b>=c && at+b<c+2)mask&=~((uint32_t)255<<(24-8*b));}
-    return mask;
+    const unsigned first_byte=0x80000u+current->frame-0x34u;
+    const unsigned first_word=first_byte&~3u;
+    const unsigned shift=(first_byte&3u)<<3;
+    if(at==first_word)return ~(UINT32_MAX>>shift);
+    if(at==first_word+4u)return UINT32_MAX>>shift;
+    return at==((LIST_COUNT-0xc00000u)&~3u)?
+        ~(UINT32_C(0xffff0000)>>(((LIST_COUNT-0xc00000u)&3u)<<3)):UINT32_MAX;
 }
+typedef char ListCountFitsOneWord[(LIST_COUNT&3u)!=3u?1:-1];
 static int audio_word(unsigned at){
     return (at>=0x88000u && at<0x92000u) || at>=0xe8000u ||
         (at>=0x4fe28u && at<0x51000u) || (at>=0x55000u && at<0x7e000u);
