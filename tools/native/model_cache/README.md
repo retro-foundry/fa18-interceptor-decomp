@@ -122,6 +122,19 @@ writes retain the existing function. Fresh checked feedback is required after
 generation. This module is independent of compiler discovery and experiment
 storage; generated C stays in ignored build storage.
 
+The optional `ordinary_exports` set extends direct ordinary calls across source
+units. Collect eligible global names from each initial report's
+`external_functions`, then regenerate every providing unit with the same set.
+Those ordinary bodies have external linkage; static bodies remain private.
+AST-resolved callees and block-scope `__typeof__` declarations preserve the
+original function type. Function-pointer variables, callback addresses and
+same-name static functions retain their bindings. The default mode is unchanged.
+Check actual compiled C routing and deliberate indirect-call corruption with:
+
+```console
+python tools/native/model_cache/check_entry_calls.py
+```
+
 The published module reproduces the tested 137 changed C files and 1,177
 transformations byte for byte. Full host/audio comparisons and 32 native variants
 pass. The fixed native core falls from 22.05 to 18.36 seconds, and cache-off busy

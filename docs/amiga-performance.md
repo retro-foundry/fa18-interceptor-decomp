@@ -14,6 +14,56 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Direct ordinary calls across source units, 2026-10-18
+
+The entry-selection experiment now exports 560 eligible ordinary bodies and
+redirects 738 AST-resolved direct calls, including 567 calls across source
+units. A visible function declaration supplies each block-scope `__typeof__`
+signature. Static functions remain private, and function-pointer variables and
+callback addresses retain their bindings. The default transformation reproduces
+the preceding 137 generated C files byte for byte; the optional export mode also
+reproduces every newly tested file from its retained source/target AST.
+
+The published `check_entry_calls.py` compiles separate C units containing global
+direct calls, a same-name static function, a shadowing function-pointer argument
+and a retained callback. It checks ordinary/recorded execution, exported symbols
+and callback identities. Deliberately redirecting the indirect call to the
+ordinary global body fails. The initial mutation targeted a different call and
+did not fail; that test-development case is retained separately.
+
+All 2,256 host complete-state pairs and their RAM/image/audio hashes pass, as do
+the source/output/retained-state and corruption negatives. All 32 native variants
+and the full native core retain their established hashes and counts. Fresh
+strict feedback covers all 175 units. The full core takes **18.215396 seconds**,
+versus 18.358894 for the preceding entry-selection snapshot: **0.143498 seconds**
+saved, about 0.19 ms per drawn step. The corrected access header is included
+before this new training and qualification; no old feedback crosses that change.
+
+| Original 16 MiB, nominal 040/25, JIT0 flight | Fresh images | Elapsed us | Reported images/s |
+| --- | ---: | ---: | ---: |
+| Paired production, busy | 750 | 18,828,398 | 39.83 |
+| Exported ordinary calls, cache off, busy | 750 | 21,596,664 | 34.73 |
+| Exported ordinary calls, cache on, short | 143 | 2,959,069 | 48.33 |
+| Exported ordinary calls, cache on, busy | 744 | 19,466,163 | 38.22 |
+
+Cache-off saves only **0.225 ms per fresh image** against the preceding entry
+trial and remains behind production. Cache-on matches the final indexed images,
+152/752 simulation steps, 912/6,683 model calls and zero heap/bitplane violations,
+but fails the unchanged **150/750 fresh-image gates**. Its strict verifier failure
+is preserved. These reported rates do not qualify a production replacement or
+50 FPS, and the small gain does not justify further wrapper work by itself.
+The preceding same-core draw-decision diagnostic remains evidence for that
+preceding snapshot; this batch does not claim a new per-step draw diagnosis.
+
+Sources, AST archive identity, fresh counters, failures and verified process exits
+remain under `model-cache-cross-entry-ast/`. `cross-review.json` records both
+successful state checks and the failed flight qualification. The untimed
+RAM-resident collector uses 64 MiB Fast RAM; actual flights retain the original
+16 MiB, 040/25, JIT0 and ordinary Paula. Host output endpoints are absent, no C
+compilation overlaps owned emulation, and both artifact caches remain under
+4 GiB. Generated game C remains ignored; normal source and package are unchanged.
+**Production remains 39.80 busy / 54.51 short. 50 FPS remains unachieved.**
+
 ## Capture selection at function entry, 2026-10-18
 
 The next isolated experiment gives 1,177 functions in 137 source units separate
