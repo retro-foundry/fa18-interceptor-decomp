@@ -112,6 +112,13 @@ void draw_tick_row(int16_t y) {
 #define BOX_CORNERS  0xC3458Cu /* word dx, dy per corner, the first repeated */
 #define JITTER_STEPS 0xC34540u /* word dx, dy, by record 0's +$16 bits 2-4 */
 
+#ifndef FA18_AMIGA
+static const int16_t *presented_seeker;
+const int16_t *native_hud_seeker_bind(const int16_t *position) {
+    const int16_t *previous=presented_seeker;presented_seeker=position;return previous;
+}
+#endif
+
 /* One axis of the seeker's step: a quarter (a half when fast) of the
  * distance, an eighth beyond 15, at most 1 (2) pixels. */
 static int16_t seek(int16_t mark, int16_t target, int fast) {
@@ -133,6 +140,12 @@ static void step_seeker(int16_t tx, int16_t ty) {
     int16_t sx = rd_s16(SEEKER_MARK), sy = rd_s16(SEEKER_MARK + 2);
     int fast = (rd_u32(WARNING_CAUSES) & 0x4000) != 0;
 
+#ifndef FA18_AMIGA
+    if(presented_seeker && kind && tx>0) {
+        wr_s16(SEEKER_MARK,presented_seeker[0]);wr_s16(SEEKER_MARK+2,presented_seeker[1]);
+        return;
+    }
+#endif
     if (!kind || tx <= 0) {
         if(sx>0) native_simulation_time_reset(SEEKER_MARK,4);
         wr_u16(SEEKER_MARK, 0xFFFF);

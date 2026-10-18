@@ -21,6 +21,11 @@ void draw_tick_row(int16_t y);
  * target, clipped to the HUD frame; finally TARGET_MARK moves to
  * SELECTION_MARKER and is cleared ($C342D0). */
 void draw_target_box(void);
+#ifndef FA18_AMIGA
+/* Isolated presentation supplies a resolved seeker pose. Its four box sides
+ * must draw that pose without advancing the live seek algorithm again. */
+const int16_t *native_hud_seeker_bind(const int16_t *position);
+#endif
 
 /* The missile cue: WARNING_CAUSES bit 14 while the seeker mark is within
  * 5 pixels of the target (bit 9 once it has let go), SHOOT_CUE while the

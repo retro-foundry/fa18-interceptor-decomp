@@ -9,6 +9,7 @@
 #include "game/globals.h"
 #include "cockpit/cockpit.h"
 #include "cockpit/hud.h"
+#include "cockpit/hud_marks.h"
 #include "cockpit/frame_tail.h"
 #include "cockpit/frame_markers.h"
 #include "cockpit/frame_labels.h"
@@ -288,10 +289,23 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         interpolate_records(p,alpha);
         interpolate_camera(p->previous,p->current,alpha);
     }
+    /* Capture precedes C342D0: its saved seeker is the previous completed
+     * endpoint, while game owns the completed current one. Match the world's
+     * interval rather than slewing a whole fine step on every image. An
+     * invalid endpoint is a loss/acquisition, never a screen coordinate. */
+    int16_t seeker[2];
+    const int tracking=(int16_t)word(p->current,SEEKER_MARK)>0 && (int16_t)word(game,SEEKER_MARK)>0;
+    for(unsigned axis=0;axis<2;++axis) {
+        const gaddr at=SEEKER_MARK+2*axis;
+        seeker[axis]=(int16_t)(tracking?blend((int16_t)word(p->current,at),(int16_t)word(game,at),alpha):(int16_t)word(game,at));
+        wr_s16(at,seeker[axis]);
+    }
+    const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):
         world==4?native_flight_draw_canvas(work,wide):
         world==2?native_flight_draw_world_tile(work,x,y):!centre?native_flight_draw_tile(work,x):
         native_flight_draw_presentation(work,rd_u16(UPDATE_TICK),p))==NATIVE_FLIGHT_COMPLETE;
+    native_hud_seeker_bind(old_seeker);
     if(drawn) {
         if(centre) p->hud_valid=1;
         /* This page is complete synchronously. Original WaitBOVP/page flips
@@ -355,10 +369,13 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
     native_text_coverage_bind(&p->hud_text);
+    const int16_t seeker[2]={rd_s16(SEEKER_MARK),rd_s16(SEEKER_MARK+2)};
+    const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     NativeSimulationTime *hud_time=native_simulation_time_bind(&work->simulation_time);
     NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?
         native_hud_draw_extended(rd_u16(UPDATE_TICK)):native_hud_draw(rd_u16(UPDATE_TICK));
     native_simulation_time_bind(hud_time);
+    native_hud_seeker_bind(old_seeker);
     if(mode!=NATIVE_HUD_CANONICAL) {
         result=native_frame_selection_cleanup(result);
         result=native_frame_grid_and_markers(result);

@@ -19,7 +19,34 @@ static int word(const NativeFrontend *g,gaddr at) {
     return (int16_t)((unsigned)p[0]*256+p[1]);
 }
 static void target(int x,int y) {wr_s16(TARGET_MARK,(int16_t)x);wr_s16(TARGET_MARK+2,(int16_t)y);}
+static void seeker_transition(NativeFrontend *g,NativeFrontend *saved,NativePresentation *p,
+    const NativeStorage *entry,int sx,int sy,int ex,int ey,int cut,int interpolate) {
+    g->storage=*entry;native_storage_bind(&g->storage);
+    native_simulation_time_init(&g->simulation_time,60);
+    native_presentation_init(p);p->interpolation_enabled=interpolate;g->presentation=p;
+    wr_s16(SEEKER_MARK,(int16_t)sx);wr_s16(SEEKER_MARK+2,(int16_t)sy);
+    g->simulation_us=100000;native_presentation_capture(p,g);
+    native_simulation_time_step(&g->simulation_time);g->simulation_us+=20000;
+    p->reset_pending=cut;native_presentation_capture(p,g);
+    wr_s16(SEEKER_MARK,(int16_t)ex);wr_s16(SEEKER_MARK+2,(int16_t)ey);
+    *saved=*g;
+    for(unsigned fraction=0;fraction<=4;++fraction) {
+        const int continuous=sx>0 && ex>0 && !cut && interpolate;
+        const int x=continuous?sx+(ex-sx)*(int)fraction/4:ex;
+        const int y=continuous?sy+(ey-sy)*(int)fraction/4:ey;
+        const NativeFrontend *image=native_presentation_draw(p,g,p->current_us+5000*fraction);
+        assert(image!=g && p->hud_valid);
+        assert(word(image,SEEKER_MARK)==x && word(image,SEEKER_MARK+2)==y);
+        for(unsigned basis=0;basis<2;++basis) {
+            image=native_presentation_overlay(p,g,basis?15:0,NATIVE_HUD_ORIGINAL);
+            assert(word(image,SEEKER_MARK)==x && word(image,SEEKER_MARK+2)==y);
+            assert(!memcmp(saved,g,sizeof *g));
+        }
+        assert(native_hud_seeker_bind(NULL)==NULL);
+    }
+}
 int main(int argc,char **argv) {
+    setvbuf(stdout,NULL,_IONBF,0);
     assert(argc==3);
     NativeFrontend *g=calloc(1,sizeof *g),*saved=calloc(1,sizeof *saved);
     NativeStorage *entry=malloc(sizeof *entry);
@@ -47,6 +74,22 @@ int main(int argc,char **argv) {
     const int tx=rd_s16(SELECTION_MARKER),ty=rd_s16(SELECTION_MARKER+2);
     unsigned cases=0;
     amiga_runtime_memory_lock(1);
+    const unsigned rates[]={30,50,60};
+    for(unsigned ri=0;ri<3;++ri) {
+        g->storage=*entry;native_storage_bind(&g->storage);
+        NativeSimulationTime t;native_simulation_time_init(&t,rates[ri]);
+        NativeSimulationTime *previous=native_simulation_time_bind(&t);
+        native_simulation_time_step(&t);
+        native_simulation_delta(SEEKER_MARK,1);native_simulation_delta(SEEKER_MARK+2,-1);
+        wr_u8(POST_INPUT_EVENT,0);wr_s16(SEEKER_MARK,-1);wr_s16(SEEKER_MARK+2,208);
+        target(159,91);draw_target_box();
+        assert(rd_s16(SEEKER_MARK)==159 && rd_s16(SEEKER_MARK+2)==91);
+        target(-1,0);draw_target_box();
+        assert(rd_s16(SEEKER_MARK)==-1 && rd_s16(SEEKER_MARK+2)==159);
+        target(159,91);draw_target_box();
+        assert(rd_s16(SEEKER_MARK)==159 && rd_s16(SEEKER_MARK+2)==91);
+        native_simulation_time_bind(previous);
+    }
     for(unsigned fast=0;fast<2;++fast) for(unsigned direction=0;direction<2;++direction) {
         const int start=tx+(direction?40:-40);
         g->storage=*entry;native_storage_bind(&g->storage);
@@ -54,7 +97,7 @@ int main(int argc,char **argv) {
         wr_u32(WARNING_CAUSES,fast?0x4000:0);
         for(unsigned i=0;i<5;++i) {target(tx,ty);draw_target_box();}
         const int source=rd_s16(SEEKER_MARK);
-        for(unsigned rate=50;rate<=60;rate+=10) {
+        for(unsigned ri=0;ri<3;++ri) {const unsigned rate=rates[ri];
             g->storage=*entry;native_storage_bind(&g->storage);
             NativeSimulationTime t;native_simulation_time_init(&t,rate);
             NativeSimulationTime *previous=native_simulation_time_bind(&t);
@@ -69,7 +112,7 @@ int main(int argc,char **argv) {
     }
     /* Known source-unit range ramp, delivered at the fine timestep. The
      * displayed closing speed must not shrink by the fine/source rate ratio. */
-    for(unsigned rate=50;rate<=60;rate+=10) {
+    for(unsigned ri=0;ri<3;++ri) {const unsigned rate=rates[ri];
         g->storage=*entry;native_storage_bind(&g->storage);
         NativeSimulationTime t;native_simulation_time_init(&t,rate);
         NativeSimulationTime *previous=native_simulation_time_bind(&t);
@@ -85,7 +128,8 @@ int main(int argc,char **argv) {
             wr_u8(r+4,rd_u8(r+4)|1);draw_postflight_variant();
             if(t.source_due) {
                 printf("Range %u Hz: source quantum=%u rate=%d\n",rate,t.source_steps,rd_s16(RANGE_RATE));
-                assert(abs(rd_s16(RANGE_RATE)+690)<=(samples?2:120));++samples;
+                const int expected=samples?-690:(int)((int64_t)t.steps*-690*t.numerator/t.denominator);
+                assert(abs(rd_s16(RANGE_RATE)-expected)<=2);++samples;
             }
             update_missile_cue();
             if(samples>=2) assert(rd_u8(SHOOT_CUE)==2);
@@ -95,11 +139,20 @@ int main(int argc,char **argv) {
     /* Actual fine-rate projected frames and their HUD overlays must agree on
      * seeker/cue state. Repeated Boolean basis draws must not touch live RAM
      * or consume live simulation carries. */
+    seeker_transition(g,saved,p,entry,-1,208,159,91,0,1); /* first acquisition */
+    seeker_transition(g,saved,p,entry,0,INT16_MIN,159,91,0,1);
+    seeker_transition(g,saved,p,entry,208,92,-1,208,0,1); /* source loss sentinel */
+    seeker_transition(g,saved,p,entry,208,92,159,91,0,1);
+    seeker_transition(g,saved,p,entry,208,92,159,91,1,1); /* camera/history cut */
+    seeker_transition(g,saved,p,entry,208,92,159,91,0,0);
+    puts("Six acquisition/loss/motion/cut/unblended transitions: 30 poses and 60 isolated overlays passed");
     g->storage=*entry;native_storage_bind(&g->storage);
     native_simulation_time_init(&g->simulation_time,60);g->simulation_draw=1;
     native_presentation_init(p);g->presentation=p;
     unsigned phase=0,images=0,projected_boxes=0;
     for(unsigned i=0;i<180;++i) {
+        const int old_sx=word(g,SEEKER_MARK),old_sy=word(g,SEEKER_MARK+2);
+        const unsigned captures=p->captures;
         phase+=50;const int pal=phase>=60;if(pal) phase-=60;
         native_frontend_step(g,pal,(uint64_t)(i+1)*1000000/60);
         *saved=*g;
@@ -108,6 +161,10 @@ int main(int argc,char **argv) {
         if(image==g || !p->hud_valid) continue;
         const int sx=word(image,SEEKER_MARK),sy=word(image,SEEKER_MARK+2),cue=image->storage.source[SHOOT_CUE-0xc00000u];
         const int box_x=word(image,SELECTION_MARKER),box_y=word(image,SELECTION_MARKER+2);
+        if(p->captures!=captures && p->current_us>p->previous_us && old_sx>0 && word(g,SEEKER_MARK)>0) {
+            assert(sx==old_sx+(word(g,SEEKER_MARK)-old_sx)/2);
+            assert(sy==old_sy+(word(g,SEEKER_MARK+2)-old_sy)/2);
+        }
         for(unsigned pass=0;pass<2;++pass) {
             const NativeFrontend *overlay=native_presentation_overlay(p,g,pass?15:0,NATIVE_HUD_ORIGINAL);
             assert(word(overlay,SEEKER_MARK)==sx && word(overlay,SEEKER_MARK+2)==sy);
@@ -124,9 +181,23 @@ int main(int argc,char **argv) {
             ++projected_boxes;
             assert(!memcmp(saved,g,sizeof *g));
         }
+        const NativeFrontend *endpoint=native_presentation_draw(p,g,p->current_us+(p->current_us-p->previous_us));
+        if(endpoint!=g) {
+            if(word(endpoint,SEEKER_MARK)!=word(g,SEEKER_MARK) || word(endpoint,SEEKER_MARK+2)!=word(g,SEEKER_MARK+2))
+                printf("Endpoint seeker step=%u live=%d,%d image=%d,%d\n",i,word(g,SEEKER_MARK),word(g,SEEKER_MARK+2),word(endpoint,SEEKER_MARK),word(endpoint,SEEKER_MARK+2));
+            assert(word(endpoint,SEEKER_MARK)==word(g,SEEKER_MARK));
+            assert(word(endpoint,SEEKER_MARK+2)==word(g,SEEKER_MARK+2));
+            assert(!memcmp(saved,g,sizeof *g));
+        }
+        if(p->captures!=captures && p->current_us>p->previous_us && old_sx>0 && word(g,SEEKER_MARK)>0) {
+            const NativeFrontend *left=native_presentation_draw(p,g,p->current_us);
+            if(word(left,SEEKER_MARK)!=old_sx || word(left,SEEKER_MARK+2)!=old_sy)
+                printf("Interval start step=%u previous=%d,%d image=%d,%d\n",i,old_sx,old_sy,word(left,SEEKER_MARK),word(left,SEEKER_MARK+2));
+            assert(word(left,SEEKER_MARK)==old_sx && word(left,SEEKER_MARK+2)==old_sy);
+        }
     }
     assert(images>200 && projected_boxes>=10 && !amiga_runtime_memory_violations());
     amiga_runtime_memory_lock(0);
-    printf("%u source/fine seeker cases, 16 range samples, %u isolated overlay and %u projected box comparisons pass\n",cases,images,projected_boxes);
+    printf("%u source/fine seeker cases, 24 range samples, %u isolated overlay and %u projected box comparisons pass\n",cases,images,projected_boxes);
     native_frontend_close(g);free(wide);free(p);free(entry);free(saved);free(g);return 0;
 }

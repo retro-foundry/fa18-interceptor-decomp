@@ -1,5 +1,45 @@
 # HUD tracking at the fine simulation rate
 
+## Seeker presentation interval, 2026-10-18
+
+The isolated renderer captured C342D0's pre-HUD seeker, then advanced it again
+when drawing an interpolated image. At the left endpoint of a real tracking
+interval, the previous visible position was `(208,92)` but presentation already
+showed `(208,91)`. The world still used the previous pose. The old HUD test
+compared centre and overlay redraws with one another and missed this phase error.
+
+Presentation now resolves the seeker between its previous completed position
+(the pre-HUD capture) and the live completed position, using the same fraction
+as the world. An isolated HUD binding draws that resolved position without
+running another seeker step. Both Boolean overlay passes reuse it. Invalid
+coordinates never participate in interpolation: acquisition publishes the
+initialized position, loss retains the source sentinel, and camera/history cuts
+or interpolation disabled show the current endpoint immediately. Projection
+rejection still hides a seeker whose target is outside the image.
+
+The focused HUD check passes live acquisition/loss/reacquisition with stale
+fractional carries at 30/50/60 Hz, 12 signed source/fine seek cases and 24 range
+samples at 30/50/60 Hz; six acquisition/loss/motion/cut/unblended transitions
+cover 30 resolved positions and 60 overlay redraws. A real demo segment also
+checks the left, half and right endpoints, 360 isolated overlays and 14 target
+box/world projections. Live frontend state, audio and simulation carries remain
+unchanged, with zero allocation violations. The first range sample is checked
+against its actual elapsed source fraction, including 30 Hz warmup.
+
+The rebuilt MSVC playable also completes a 4,500-PAL-tick headless demo at 60 Hz
+simulation and 120 Hz widescreen presentation: 90 simulated seconds, 5,155
+flight steps and zero gameplay-heap/SDL allocation failures. Normal PCM state
+advances without opening a host audio device.
+
+This is a shared desktop/browser presentation fix, tested on desktop. Amiga uses its existing direct HUD
+and no presentation interpolation. Evidence and failing cases are retained in
+`build/hud-tracking/`. The older general presentation, spawn and temporal checks
+have scene-setup/absolute-tick failures; unchanged-commit comparisons are recorded
+separately rather than weakening their assertions. No fresh full-mission or
+physical Amiga qualification is claimed for this batch.
+
+## Earlier tracking and gameplay qualification
+
 C342D0 advances the seeker up to four times while drawing the target box.
 Previously each call used a whole original-update pixel increment, even when
 flight ran at 50/60 Hz. Its original nonlinear seek, capped speed and signed
