@@ -14,6 +14,82 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Streamed material coverage and input-view controls, 2026-10-18
+
+A standalone CPU material collector now consumes the original **ordered
+background span stream** directly. It records the commutative bit-1 map coverage
+as a compact row interval; a disjoint span changes only that row to an exact
+40-byte coverage bitmap. Consecutive fully covered or uncovered rows are grouped.
+The final painter walks the original background stream once, preserves partial
+coverage/gaps, and coalesces adjacent equal final colours into bulk CPU fills.
+It avoids eager background/map overdraw without constructing RTG rectangles or
+copying from graphics memory. The input validator checks the background's
+complete contiguous order; all 752 actual programs and generated cases qualify.
+
+Both host and actual m68k execution pass **1,632 full 64,000-byte comparisons**:
+752 real cases with two initialized backgrounds plus 128 generated programs
+covering all 16 base colours, overlaps, gaps and split boundaries. Omitting
+finalization fails at the first real case on both targets. Deliberately filling
+a gap instead of switching to a bitmap fails captured case **292** on the host.
+
+| Native raster, all 752 programs | First round | Reverse-order round |
+| --- | ---: | ---: |
+| Existing eager background plus prepared OR | 1.148673 s | 1.148708 s |
+| Ordered-background stream and final coverage paint | 0.787153 s | 0.786937 s |
+
+The saving averages **0.481 ms per material pass**, about **31.5%** of this
+isolated raster cost: **1.528 ms versus 1.047 ms**. Bookkeeping and final material
+painting are included. Geometry, callbacks, input loading, correctness checks
+and the final material/display copy are excluded. This is a candidate for live
+integration, **not a flight FPS gain**. Four complete heap regions and the stack
+are Fast; Hunk and integer-reference audits pass. No flight Paula session is
+opened by the probe. Nominal 040/25, JIT0, original 16 MiB and exact sound remain
+unchanged. This last probe has an actual owned Windows audio session muted;
+earlier controls have no active host render endpoints.
+
+The preceding collector reconstructed background row descriptors before final
+painting. It passed the same full-buffer checks but measured **1.244500 s**
+versus its paired eager mean **1.148783 s**, a **0.127 ms/pass regression**.
+It is excluded. Those sources/results remain in `terrain-coverage-final-paint/`;
+the positive stream implementation, native identities, logs, both negatives,
+verifier and verified process exit remain in `terrain-coverage-stream/` under
+`build/amiga-hardware-performance/`.
+
+Live integration must explicitly own the material phase, preserve original
+geometry/semantic clipping and finish before `UPDATE_MATRIX_MARK` consumes the
+materials. The existing geometry-stable service permits pixel observations and
+writes; it cannot be reinterpreted as permission to defer them. Unknown services,
+aliases, unsupported operations and intermediate material reads must retain or
+synchronize the eager owner. The ordinary-audio service needs a separately
+reviewed non-pixel-observing contract before enabling this phase. No callback
+contract, normal source, checked profile or package changes in this experiment.
+
+A separate canvas trial holds a complete checked source view during input
+conversion and copies the clipped prefix when all vertices are in front of the
+near plane. Source/owner overlap retains the original scalar access order.
+It passes **624 frozen-owner cases / 4,080 service snapshots**, all **3,501 pinned
+rasters**, and **128 source/input-self-overlap cases** covering every six-bit
+shift in both model/terrain modes. Wrong near-plane classification and an
+omitted source-alias guard each fail immediately. Native fixed RAM/pages and
+all workload/guard counts match for production, matched control and candidate.
+
+| Same-boot native fixed workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production | 23.232 ms |
+| Matched unprofiled canvas control | 23.486 ms |
+| Checked input view and homogeneous near-plane path | 23.330 ms |
+
+The **0.156 ms** matched-control saving is insufficient under the substantial-gain
+priority, and this isolated candidate remains **0.098 ms behind production**.
+It is excluded without actual-flight or fresh-feedback qualification. Both use
+the same 128-entry geometry cache and unchanged owner layouts. Frozen checks,
+mutation negatives, builds, verifier and native exit remain in
+`canvas-input-view/`; the changed canvas unit uses no stale feedback and the
+other 171 units retain source-checked production IR.
+
+**Production remains 39.80 busy / 54.51 short fresh images/s. Sustained busy
+flight at 50 FPS remains unachieved.** Both artifact caches remain below 4 GiB.
+
 ## Known-base map fills and fixed-workload model counts, 2026-10-18
 
 A new CPU raster probe keeps the eager background, records its two colour bands
