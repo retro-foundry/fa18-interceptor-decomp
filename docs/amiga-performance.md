@@ -15,6 +15,58 @@ requires reducing the current busy-flight interval from about 24.86 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Frontend fix and refreshed production baseline, 2026-10-18
+
+The merged copy-protection initializer changes the frontend source, so its old
+checked feedback is correctly rejected. Fresh target collection now covers all
+**173 units**. The other **172** retain identical source, headers, function CFGs
+and complete counter arrays; the frontend has fresh checked feedback. The new
+dataset is published at `tools/native/profiles/rtg040-demo-arcs.json.gz`.
+
+Both the updated-source reference and trainer retain 1,000 PAL services, 752
+physics/world updates, complete indexed pages and zero guards/bitplane accesses.
+Their complete RAM hash is now
+`a41a00d2ad7a2753057856f10a3a0301b510527c4bc2a4da1cc1781b7648eeef`.
+A bounded debugger capture retains the entire 1 MiB storage. Restoring only the
+two explicit initializer bytes in a host copy, `C25273: 01 -> FF` and
+`C458AC: 01 -> 00`, reproduces the complete previous RAM hash
+`58d23b7508915250fbd8540cc7d589b077d9d1ef6961a501a3d24995e5298e4f`.
+The initial expectation that only one byte survived is rejected and retained;
+the context-request byte also remains set. The debugger only reads guest state.
+Counter-collection timings, including this run's slow JIT/real-speed combination,
+are diagnostic only and supply no performance claim.
+
+The optimized current-source core passes all twelve GCC/vbcc ABI values,
+Fast-Hunk/arithmetic audits and **330 native material cases**. On the original
+nominal 040/25 JIT0, 16 MiB motherboard Fast and exact sound configuration, its
+fixed drawn mean remains **22.950 ms**, with complete updated RAM/pages/counts.
+
+| Ordinary Paula flight | Previous package | Refreshed current source |
+| --- | ---: | ---: |
+| Short, all 150 fresh images | 2.728383 s / 54.98 FPS | 2.729725 s / 54.95 FPS |
+| Busy, all 750 fresh images | 18.648269 s / 40.22 FPS | 18.648039 s / 40.22 FPS |
+
+All four flights retain the expected final pixels, 152/752 scenes, 912/6,683
+models, six Fast CPU owners and zero heap/bitplane violations. Host sessions are
+muted while Paula remains enabled. This is baseline maintenance, not a measured
+speed improvement; the remaining busy-flight gap is still about 4.86 ms/image.
+
+The unmodified normal builder freshly recompiles all 173 core units with strict
+feedback and reproduces the measured Game/Core **byte for byte**. A retention
+hook packs listings and gcov metadata after each completed compilation without
+changing compiler inputs/options. Division and memory checks match their prior
+qualified executable bytes. The newly linked storage check separately passes
+**4,096 native mixed-width cases and typed-alias probes**. Both normal RTG-040
+packages are refreshed. The Game SHA-256 is
+`495a77915fbc1b1689cf8c6944f09f9a9a2e83f02b1e9205fcbb93bec23e1cde`.
+
+Evidence, exact identities, capture/normalization proof and reproduction reports
+remain in `build/amiga-hardware-performance/frontend-profile-refresh/`. Owned
+PIDs 36180, 22352 and 47096 are verified exited before further compilation.
+Inactive diagnostics and preceding cache/package bytes remain losslessly
+retained, with canonical aliases checked before replacing normal cache files.
+**Current production remains 40.22 busy / 54.95 short; 50 FPS remains open.**
+
 ## Ordinary rendering helpers: matched native comparison, 2026-10-18
 
 The retained cross-entry model-cache snapshot still shared eleven attributed
@@ -62,11 +114,11 @@ is verified exited. The trial remains excluded. Production stays **40.22 busy /
 54.95 short** fresh images/s, and sustained busy-flight 50 FPS remains open.
 
 After these measurements, remote commit `be53de1` brings in the independent
-copy-protection initialization fix. The measured package and frozen trial
-executables are unchanged. The published 173-unit profile now correctly rejects
-the changed `src/game/frontend.c`; its other units and all headers still match.
-Fresh target feedback and workload qualification are required before rebuilding
-that updated source. No timing above is attributed to the new initialization.
+copy-protection initialization fix. At that point the published 173-unit profile
+correctly rejects the changed `src/game/frontend.c`; its other units and all
+headers still match. The subsequent baseline refresh above resolves that source
+mismatch. Frozen helper-trial executables retain their original identities;
+their timings are not attributed to the new initialization.
 
 The audit losslessly compresses 1,850 inactive generated C/header files, saving
 10,975,441 bytes; its retention manifest records original paths and hashes and

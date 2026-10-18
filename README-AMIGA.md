@@ -95,17 +95,18 @@ Omit this option for the preceding unprofiled GCC build. Changed source or
 compiler versions require fresh training, described in
 [the profile workflow](tools/native/profiles/README.md).
 
-The optional `--gcc-lto` compiles the 172 GCC core units as intermediate
+The optional `--gcc-lto` compiles the 173 GCC core units as intermediate
 objects and optimizes them together in one partition. Only the resulting
 machine-code Hunk enters the Amiga linker and arithmetic audit. Compiler
 identities include the LTO tools, flags and unit order; AmigaOS/CRT boundaries
 and auxiliary checks keep their ordinary compilation. Both options can be
 omitted to reproduce the earlier compiler modes.
 
-The current checked GCC/LTO build measures 39.80 fresh world images/s in busy
-flight and 54.51/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
+The current checked GCC/LTO build measures 40.22 fresh world images/s in busy
+flight and 54.95/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
 disabled and ordinary Paula audio. Geometry/clipping reuse, checked frame access,
-pending-world scheduling and word-based comparison improve both cases;
+pending-world scheduling, word-based comparison and streamed materials improve
+both cases;
 busy-flight 50 FPS remains open. See the
 [performance evidence and limits](docs/amiga-performance.md).
 

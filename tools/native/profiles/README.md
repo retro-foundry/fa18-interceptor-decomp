@@ -8,6 +8,12 @@ collected with GCC 15.2.0 over the complete unfogged deterministic base demo:
 The performance report separately qualifies ordinary-audio flights; training
 speed is never a game FPS measurement.
 
+The current dataset covers 173 units after the merged frontend initializer fix.
+Fresh collection retains complete reference/training state and pages. The normal
+GCC/LTO build reproduces the qualified current-source Game/Core byte for byte;
+the [performance report](../../../docs/amiga-performance.md) records the explicit
+two-byte initialization difference and the strict 150/750-image flight checks.
+
 Use it with the normal build:
 
 ```console
