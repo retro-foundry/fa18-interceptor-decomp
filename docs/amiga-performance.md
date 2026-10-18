@@ -5,14 +5,79 @@ The current target is **50 fresh world images/s on a nominal
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
 completed; the user has now requested 50 FPS. The current GCC RTG-040 build
 with the checked target profile, LTO, geometry/clipping reuse, checked frame access,
-pending-world scheduling and word-based byte comparison measures **39.80 fresh images/s in busy flight** and **54.51/s in the short
+pending-world scheduling, word-based byte comparison and streamed materials
+measures **40.22 fresh images/s in busy flight** and **54.95/s in the short
 flight**. These use `--fps-profile`, which retains
 fresh-image counts without detailed CPU timing reads. Normal play also omits
 those diagnostics. An earlier renderer build measured 30.12/s, confirmed from a
 fresh boot, versus 29.90/s with the detailed profiler enabled. Reaching 50 FPS
-requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
+requires reducing the current busy-flight interval from about 24.86 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
+
+## Live streamed materials and complete RTG presentation, 2026-10-18
+
+The scene now owns the ordered background/map material phase between
+`UPDATE_DISPLAY_PLANES` and `UPDATE_MATRIX_MARK`. It records background runs and
+prepared bit-1 map coverage, then paints each final material run once. Geometry,
+canonical clipping, scratch writes and cooperative checkpoints still execute.
+Material reads, unsupported drawing and the existing display copy synchronize
+the phase first. Storage aliases and callbacks without the required contract
+retain the eager path. All phase storage is static Fast RAM; no graphics-memory
+readback, Chip graphics allocation or new frame copy is introduced.
+
+The audited Paula callback uses an additive nonrendering registration. The older
+geometry-stable registration still permits pixel observations/writes and cannot
+enable deferred materials. The new focused diagnostic passes **330 cases** on
+the host and m68k, including partial backgrounds, capacity, disjoint spans,
+aliases, unsupported operations and intermediate reads. Removing read
+synchronization or incorrectly accepting the older callback contract fails its
+corresponding negative. Host full-workload observation sees 752 complete phases
+and 70,098 deferred map spans while retaining the full RAM/page hashes.
+
+Fresh target counters cover all **173 GCC units**. Strict source/header/CFG
+checks, twelve GCC/vbcc ABI values, complete-core LTO, arithmetic and Fast-Hunk
+audits pass. With nominal 040/25 JIT0 and the original 16 MiB Fast configuration,
+the fixed drawn-step mean improves from **23.232 to 22.950 ms**, saving 0.282 ms.
+All 1,000 PAL services, 752 physics/world updates, complete RAM/pages and zero
+guards/bitplane accesses match. The counter-capture boot used JIT only as a
+diagnostic accelerator; none of its timing is performance evidence.
+
+Two ordinary-audio flight batches retain correct final pixels and scene/model
+counts but deliver only **149/749** counted fresh images. Both fail the unchanged
+150/750 gates and remain retained. The faster core exposes the existing
+deadline-based draw suppression at the full RTG service rate. That mode now
+prepares every world, blocks replacement while one awaits presentation, excludes
+blocked simulation work from its wake deadline, and drains a final pending world
+before the frame-limited exit. PAL/audio and simulation debt remain retained.
+
+| Ordinary Paula, nominal 040/25 JIT0 | Short, 150 fresh | Busy, 750 fresh |
+| --- | ---: | ---: |
+| Unchanged production reference | Prior paired 54.56/s | 39.83/s |
+| Scheduling-only control | 54.51/s | 39.80/s |
+| Streamed materials and scheduling | **54.95/s** | **40.22/s** |
+
+The candidate transfers all 150 short images in **2.729934 s**, and all 750 busy
+images in **18.648100 s**. Final indexed images, 152/752 scenes, 912/6,683 models,
+all six Fast CPU owners, CACR `80008000` and zero guards/bitplane accesses pass.
+The busy saving against the same-boot reference is **0.240 ms/image**. This is a
+small improvement, not the remaining 4.86 ms/image needed for 50 FPS. The normal
+build reproduces both the tested Game and fixed benchmark byte for byte. Its
+native checks pass 262,140 arithmetic cases, 1,664 copies, 1,456 fills, Fast
+allocation/overflow/reallocation/heap-lock/stack restoration and 4,096 storage
+cases including typed-view alias probes.
+The seven affected boundary/stub consumers also compile on all four classic
+vbcc targets (28 object checks); this adds no AGA runtime performance claim.
+
+Implementation, training identities, positive/negative native diagnostics,
+failed count gates, schedule controls and normal-build evidence remain in
+`build/amiga-hardware-performance/material-phase-live/`. Every owned completed
+emulator is verified exited before further compilation; actual Windows output
+sessions are muted while guest Paula remains unchanged. A transient training
+cache overrun is retained in `budget-correction.json`; subsequent compression
+and exact object deduplication restore headroom while preserving failed cases.
+These checks qualify the existing native baseline, without extending original
+execution parity. **Sustained busy-flight 50 FPS remains unachieved.**
 
 ## Streamed material coverage and input-view controls, 2026-10-18
 

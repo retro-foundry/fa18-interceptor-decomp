@@ -8,6 +8,7 @@
 #include "render/extended.h"
 #include "game/globals.h"
 #include "platform/cooperative.h"
+#include "render/material_phase.h"
 #include <stdlib.h>
 #include <string.h>
 #include "math/integer.h"
@@ -241,6 +242,7 @@ static inline __attribute__((always_inline)) void scan_edge_next(CanvasScanEdge 
  * Every intervening map operation returns four-bit values. For this specific
  * mask/ink, (material & 13) ^ 2 is therefore exactly material | 2. */
 static inline __attribute__((always_inline)) void set_material_bit_span(uint8_t *p,unsigned count) {
+    if(native_material_owner && native_material_map(p,count))return;
     while(count && ((uintptr_t)p&3u)) {*p++|=2u;--count;}
 #if defined(__m68k__)
     unsigned blocks=count>>5;
@@ -489,6 +491,8 @@ static int fill(NativeWidescreen *w,uint8_t *pixels,unsigned count,int subpixel 
     if(!w->raster_suppressed && !w->atmosphere.active && height<=200 &&
        scan_paired_edges(s,edge_count,pixels,w->width,first_y,last_y,subpixel,
            solid,native_canvas_byte_lanes(colours[0]),keep,flip,cross,prepared_materials,&drawn,geometry,(unsigned)height,count))return drawn;
+    /* General/multiple-crossing scans may read material bytes directly. */
+    native_material_sync();
 #endif
     const int paired=!w->raster_suppressed && height<=NATIVE_CANVAS_CLIPPED/3 &&
         paired_rows(s,edge_count,first_y,last_y);
@@ -582,6 +586,15 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
     const unsigned count=rd_u16(CLIP_INPUT+2),shift=rd_u16(CLIP_INPUT)&63u;
     if(count<3) return 0;
     if(count>NATIVE_CANVAS_VERTICES) abort();
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+    if(native_material_owner) {
+        uint32_t keep,flip;
+        if(w!=native_material_owner || !prepared_materials || !subpixel ||
+           w->atmosphere.active || polygon_masks(&keep,&flip) ||
+           keep!=UINT32_C(0x0d0d0d0d) || flip!=UINT32_C(0x02020202))
+            native_material_finish();
+    }
+#endif
     for(unsigned i=0;i<count;++i) {
         const gaddr at=CLIP_INPUT+4+6*i;
         s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)rd_s16(at)<<shift);
@@ -653,6 +666,7 @@ int native_canvas_terrain_input_prepared(NativeWidescreen *w,uint8_t *pixels) {
 }
 #endif
 void native_canvas_polygon(void) {
+    native_material_sync();
     const unsigned count=rd_u16(POLY_VERTICES);
     if(count<3) return;
     if(count>NATIVE_CANVAS_VERTICES) abort();
@@ -819,6 +833,7 @@ static int canvas_line(NativeWidescreen *w,uint8_t *pixels,int32_t x0,int32_t y0
     ++w->segments;return drawn;
 }
 int native_canvas_line(int32_t x0,int32_t y0,int32_t x1,int32_t y1) {
+    native_material_sync();
     return canvas_line(active,native_canvas_pixels(active),x0,y0,x1,y1);
 }
 int native_canvas_segment(const int16_t points[6],int clip) {
@@ -852,9 +867,11 @@ static int canvas_plot(NativeWidescreen *w,uint8_t *pixels,int32_t x,int32_t y,i
     ++w->points;return drawn;
 }
 void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
+    native_material_sync();
     canvas_plot(active,native_canvas_pixels(active),x,y,pair,rows);
 }
 void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
+    native_material_sync();
     uint8_t colours[16];
     for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(rd_u16(CURRENT_COLOUR)&15u);
     int row=y-radius+1,rising=radius-1,falling=radius;

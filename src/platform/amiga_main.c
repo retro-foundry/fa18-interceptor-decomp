@@ -225,11 +225,20 @@ static int game_main(int argc,char **argv) {
         app.audio_due=started+(app.clock.frequency+49)/50;
         native_amiga_alarm_arm(&app.audio_alarm,app.audio_due);
         native_clock_set_source(simulation_clock,NULL);
-        /* audio_service advances voice state and Paula, never canvas geometry. */
-        native_cooperative_set_geometry_stable(audio_service,NULL);
+        /* audio_service touches audio state, samples and timer/Paula requests;
+         * it neither observes render buffers nor changes geometry/binding. */
+        native_cooperative_set_nonrendering(audio_service,NULL);
     }
+    /* At the full RTG service rate, every completed world owns a presentation.
+     * A faster renderer must not lose one at a fractional clock boundary. */
+#if defined(FA18_AMIGA_RTG040)
+    const int preserve_worlds=!headless && render_hz>=app.video.service_hz;
+#else
+    const int preserve_worlds=0;
+#endif
     amiga_runtime_memory_lock(1);int running=1;
-    while(running && (!frames || app.game->ticks<frames)) {
+    while(running && ((!frames || app.game->ticks<frames) ||
+          (preserve_worlds && app.chunky->worlds!=presented_worlds))) {
         if(headless) {
             if(!pal_tick(0)) {log_message("Native tick/audio or allocation guard failed\n");goto done;}
             continue;
@@ -244,7 +253,8 @@ static int game_main(int argc,char **argv) {
          * disk or RTG stall, making an otherwise static title unresponsive. */
         const NativeCounter game_start=app.profile==AMIGA_PROFILE_DETAILED?native_amiga_clock_now():0;
         for(unsigned service=0;service<8 && step.pending && (!frames || app.game->ticks<frames) &&
-            (app.chunky->worlds==presented_worlds || !native_counter_reached(now,images.deadline));++service) {
+            (app.chunky->worlds==presented_worlds ||
+             (!preserve_worlds && !native_counter_reached(now,images.deadline)));++service) {
             const int pal=fa18_fixed_step_take(&step);
             uint32_t delta=app.simulation_period;
             app.simulation_phase+=app.simulation_remainder;
@@ -254,7 +264,7 @@ static int game_main(int argc,char **argv) {
             /* Keep every pending step, but draw when an image is due. Return
              * to presentation as soon as a complete world is ready below. */
             const NativeCounter service_started=native_amiga_clock_now();
-            app.game->simulation_draw=native_counter_reached(service_started,images.deadline);
+            app.game->simulation_draw=preserve_worlds || native_counter_reached(service_started,images.deadline);
             /* The final pending step owns the latest available state. If no
              * further simulation service precedes the image deadline, prepare
              * it now rather than display the previous world at that deadline. */
@@ -327,7 +337,8 @@ static int game_main(int argc,char **argv) {
          * requests or poll a CIA timer every 2 ms between 50/60 Hz services. */
         NativeCounter deadline=images.deadline;
         const NativeCounter service_due=fa18_fixed_step_deadline(&step);
-        if(native_counter_reached(deadline,service_due)) deadline=service_due;
+        if((!preserve_worlds || app.chunky->worlds==presented_worlds) &&
+           native_counter_reached(deadline,service_due)) deadline=service_due;
         if(native_counter_reached(deadline,app.audio_due)) deadline=app.audio_due;
         now=native_amiga_clock_now();
         if(!native_counter_reached(now,deadline) &&

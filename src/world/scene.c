@@ -24,6 +24,7 @@
 #include "render/render_polygon.h"
 #include "render/plot.h"
 #include "render/terrain.h"
+#include "render/material_phase.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -134,6 +135,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         if(chunky) ++chunky->semantic_only;
         submit_active_planes(draw->off_axis?&planes:NULL);
         if(chunky) --chunky->semantic_only;
+        if(draw->canvas && !draw->terrain_only && game->chunky &&
+           draw->terrain==game->chunky->canvas)native_material_begin(draw->terrain);
         if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
         ++game->scene_frames; break;
     }
@@ -154,6 +157,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         break;
     }
     case UPDATE_MATRIX_MARK:
+        native_material_sync();
         /* Retain all source map clipping/raster side effects, including the
          * model frame's carried word; replace only its bitmap before models. */
         if(draw->canvas) {
@@ -201,6 +205,7 @@ int native_scene_draw(NativeFrontend *game,int off_axis) {
     }
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     const int result=run_game_scene_sequence(&hooks);
+    native_material_sync();
     if(game->chunky) native_canvas_bind(NULL);
     return result;
 }
@@ -220,6 +225,7 @@ int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.canvas=1};
     const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
     const int result=run_game_scene_sequence(&hooks);
+    native_material_sync();
     native_canvas_bind(NULL);
     wide->world_passes=(unsigned)(result!=0);
     return result;

@@ -8,6 +8,12 @@ void native_cooperative_set(void (*service)(void *),void *context);
  * Unknown services retain the ordinary scan, including mutable scratch. */
 void native_cooperative_set_geometry_stable(void (*service)(void *),void *context);
 int native_cooperative_geometry_stable(void);
+/* Service that neither observes nor writes render pixel/material buffers,
+ * changes canvas geometry/dimensions or storage binding, nor replaces this
+ * registration. Reading shared source state and updating audio are allowed.
+ * Unlike geometry_stable, this permits a scene-owned deferred material pass. */
+void native_cooperative_set_nonrendering(void (*service)(void *),void *context);
+int native_cooperative_nonrendering(void);
 void native_cooperative_service(void);
 #ifdef FA18_AMIGA
 #define native_cooperative_poll() native_cooperative_service()

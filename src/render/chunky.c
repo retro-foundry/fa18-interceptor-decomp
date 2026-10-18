@@ -1,4 +1,5 @@
 #include "render/chunky.h"
+#include "render/material_phase.h"
 #include "render/widescreen.h"
 #include "game/frontend.h"
 #include "game/globals.h"
@@ -422,6 +423,7 @@ int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned e
 int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits) {
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
+    native_material_sync();
     uint32_t value=0;
     for(unsigned byte=0;byte<bytes;++byte) {
         uint8_t v=0;

@@ -1,0 +1,183 @@
+/* C0EFD4 scene material stage: the background and prepared bit-1 map coverage
+ * used by terrain.c/canvas.c, painted once before UPDATE_MATRIX_MARK. */
+#include "render/material_phase.h"
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#include "render/widescreen.h"
+#include "platform/cooperative.h"
+#include "game/storage.h"
+#include <stddef.h>
+#include <string.h>
+extern uint8_t *native_storage_source;
+NativeWidescreen *native_material_owner;
+
+typedef struct {uint16_t end;uint8_t colour;} Background;
+typedef struct {uint16_t lo,hi;} Coverage;
+static struct {
+    uint8_t *pixels;
+    unsigned height,bytes,bg_count,bg_end;
+    Background bg[400];
+    Coverage rows[200];
+    uint8_t bits[200][40],kind[200];
+} phase;
+/* floor(at/320), exact for every uint16_t address, without target division. */
+static const uint8_t row_of_64[1024]={
+    0,0,0,0,0,1,1,1,1,1,2,2,2,2,2,3,3,3,3,3,4,4,4,4,4,5,5,5,5,5,6,6,
+    6,6,6,7,7,7,7,7,8,8,8,8,8,9,9,9,9,9,10,10,10,10,10,11,11,11,11,11,12,12,12,12,
+    12,13,13,13,13,13,14,14,14,14,14,15,15,15,15,15,16,16,16,16,16,17,17,17,17,17,18,18,18,18,18,19,
+    19,19,19,19,20,20,20,20,20,21,21,21,21,21,22,22,22,22,22,23,23,23,23,23,24,24,24,24,24,25,25,25,
+    25,25,26,26,26,26,26,27,27,27,27,27,28,28,28,28,28,29,29,29,29,29,30,30,30,30,30,31,31,31,31,31,
+    32,32,32,32,32,33,33,33,33,33,34,34,34,34,34,35,35,35,35,35,36,36,36,36,36,37,37,37,37,37,38,38,
+    38,38,38,39,39,39,39,39,40,40,40,40,40,41,41,41,41,41,42,42,42,42,42,43,43,43,43,43,44,44,44,44,
+    44,45,45,45,45,45,46,46,46,46,46,47,47,47,47,47,48,48,48,48,48,49,49,49,49,49,50,50,50,50,50,51,
+    51,51,51,51,52,52,52,52,52,53,53,53,53,53,54,54,54,54,54,55,55,55,55,55,56,56,56,56,56,57,57,57,
+    57,57,58,58,58,58,58,59,59,59,59,59,60,60,60,60,60,61,61,61,61,61,62,62,62,62,62,63,63,63,63,63,
+    64,64,64,64,64,65,65,65,65,65,66,66,66,66,66,67,67,67,67,67,68,68,68,68,68,69,69,69,69,69,70,70,
+    70,70,70,71,71,71,71,71,72,72,72,72,72,73,73,73,73,73,74,74,74,74,74,75,75,75,75,75,76,76,76,76,
+    76,77,77,77,77,77,78,78,78,78,78,79,79,79,79,79,80,80,80,80,80,81,81,81,81,81,82,82,82,82,82,83,
+    83,83,83,83,84,84,84,84,84,85,85,85,85,85,86,86,86,86,86,87,87,87,87,87,88,88,88,88,88,89,89,89,
+    89,89,90,90,90,90,90,91,91,91,91,91,92,92,92,92,92,93,93,93,93,93,94,94,94,94,94,95,95,95,95,95,
+    96,96,96,96,96,97,97,97,97,97,98,98,98,98,98,99,99,99,99,99,100,100,100,100,100,101,101,101,101,101,102,102,
+    102,102,102,103,103,103,103,103,104,104,104,104,104,105,105,105,105,105,106,106,106,106,106,107,107,107,107,107,108,108,108,108,
+    108,109,109,109,109,109,110,110,110,110,110,111,111,111,111,111,112,112,112,112,112,113,113,113,113,113,114,114,114,114,114,115,
+    115,115,115,115,116,116,116,116,116,117,117,117,117,117,118,118,118,118,118,119,119,119,119,119,120,120,120,120,120,121,121,121,
+    121,121,122,122,122,122,122,123,123,123,123,123,124,124,124,124,124,125,125,125,125,125,126,126,126,126,126,127,127,127,127,127,
+    128,128,128,128,128,129,129,129,129,129,130,130,130,130,130,131,131,131,131,131,132,132,132,132,132,133,133,133,133,133,134,134,
+    134,134,134,135,135,135,135,135,136,136,136,136,136,137,137,137,137,137,138,138,138,138,138,139,139,139,139,139,140,140,140,140,
+    140,141,141,141,141,141,142,142,142,142,142,143,143,143,143,143,144,144,144,144,144,145,145,145,145,145,146,146,146,146,146,147,
+    147,147,147,147,148,148,148,148,148,149,149,149,149,149,150,150,150,150,150,151,151,151,151,151,152,152,152,152,152,153,153,153,
+    153,153,154,154,154,154,154,155,155,155,155,155,156,156,156,156,156,157,157,157,157,157,158,158,158,158,158,159,159,159,159,159,
+    160,160,160,160,160,161,161,161,161,161,162,162,162,162,162,163,163,163,163,163,164,164,164,164,164,165,165,165,165,165,166,166,
+    166,166,166,167,167,167,167,167,168,168,168,168,168,169,169,169,169,169,170,170,170,170,170,171,171,171,171,171,172,172,172,172,
+    172,173,173,173,173,173,174,174,174,174,174,175,175,175,175,175,176,176,176,176,176,177,177,177,177,177,178,178,178,178,178,179,
+    179,179,179,179,180,180,180,180,180,181,181,181,181,181,182,182,182,182,182,183,183,183,183,183,184,184,184,184,184,185,185,185,
+    185,185,186,186,186,186,186,187,187,187,187,187,188,188,188,188,188,189,189,189,189,189,190,190,190,190,190,191,191,191,191,191,
+    192,192,192,192,192,193,193,193,193,193,194,194,194,194,194,195,195,195,195,195,196,196,196,196,196,197,197,197,197,197,198,198,
+    198,198,198,199,199,199,199,199,200,200,200,200,200,201,201,201,201,201,202,202,202,202,202,203,203,203,203,203,204,204,204,204,
+};
+
+static int overlap(const void *a,size_t an,const void *b,size_t bn) {
+    const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
+    return x>=y?x-y<bn:y-x<an;
+}
+int native_material_begin(NativeWidescreen *w) {
+    native_material_sync();
+    const unsigned height=native_canvas_height(w),bytes=320u*height;
+    if(w->width!=320 || !height || height>200 || w->raster_suppressed ||
+       w->atmosphere.enabled || !native_cooperative_nonrendering())return 0;
+    uint8_t *pixels=native_canvas_materials(w),*display=native_canvas_pixels(w);
+    const uint8_t *source=native_storage_source;
+    if(!source || overlap(w,sizeof *w,source,0x80000u) ||
+       overlap(pixels,bytes,source,0x80000u) || overlap(display,bytes,source,0x80000u) ||
+       (pixels!=w->terrain && pixels!=w->indices && overlap(pixels,bytes,w,sizeof *w)) ||
+       (display!=w->indices && display!=w->terrain && overlap(display,bytes,w,sizeof *w)) ||
+       (pixels!=display && overlap(pixels,bytes,display,bytes)) ||
+       overlap(w,sizeof *w,&phase,sizeof phase) || overlap(pixels,bytes,&phase,sizeof phase) ||
+       overlap(display,bytes,&phase,sizeof phase) || overlap(source,0x80000u,&phase,sizeof phase) ||
+       overlap(w,sizeof *w,&native_material_owner,sizeof native_material_owner) ||
+       overlap(pixels,bytes,&native_material_owner,sizeof native_material_owner) ||
+       overlap(display,bytes,&native_material_owner,sizeof native_material_owner) ||
+       overlap(source,0x80000u,&native_material_owner,sizeof native_material_owner) ||
+       overlap(w,sizeof *w,&native_storage_source,sizeof native_storage_source) ||
+       overlap(pixels,bytes,&native_storage_source,sizeof native_storage_source) ||
+       overlap(display,bytes,&native_storage_source,sizeof native_storage_source))return 0;
+    phase.pixels=pixels;phase.height=height;phase.bytes=bytes;
+    phase.bg_count=phase.bg_end=0;memset(phase.kind,0,height);
+    native_material_owner=w;return 1;
+}
+static int offset_of(uint8_t *pixels,unsigned count,unsigned *offset) {
+    const uintptr_t at=(uintptr_t)pixels-(uintptr_t)phase.pixels;
+    if(at>=phase.bytes || count>phase.bytes-at)return 0;
+    *offset=(unsigned)at;return 1;
+}
+int native_material_background(uint8_t *pixels,unsigned count,unsigned colour) {
+    unsigned at;
+    if(!native_material_owner)return 0;
+    if(!count)return 1;
+    if(colour>15 || !offset_of(pixels,count,&at) || at!=phase.bg_end ||
+       !native_cooperative_nonrendering()) {native_material_finish();return 0;}
+    if(phase.bg_count && phase.bg[phase.bg_count-1].colour==colour)
+        phase.bg[phase.bg_count-1].end=(uint16_t)(at+count);
+    else {
+        if(phase.bg_count==400) {native_material_finish();return 0;}
+        phase.bg[phase.bg_count++]=(Background){(uint16_t)(at+count),(uint8_t)colour};
+    }
+    phase.bg_end=at+count;return 1;
+}
+static void mask_span(uint8_t *mask,unsigned first,unsigned last) {
+    while(first<last && (first&7u)) {mask[first>>3]|=(uint8_t)(1u<<(first&7u));++first;}
+    unsigned bytes=(last-first)>>3;
+    if(bytes) {memset(mask+(first>>3),255,bytes);first+=8*bytes;}
+    if(first<last)mask[first>>3]|=(uint8_t)((1u<<(last-first))-1u);
+}
+int native_material_map(uint8_t *pixels,unsigned count) {
+    unsigned at;
+    if(!native_material_owner)return 0;
+    if(!count)return 1;
+    if(phase.bg_end!=phase.bytes || !offset_of(pixels,count,&at) ||
+       !native_cooperative_nonrendering()) {native_material_finish();return 0;}
+    const unsigned y=row_of_64[at>>6],first=at-320*y,last=first+count;
+    if(last>320) {native_material_finish();return 0;}
+    Coverage *r=&phase.rows[y];
+    if(!first && last==320) {r->lo=0;r->hi=320;phase.kind[y]=1;}
+    else if(!phase.kind[y]) {r->lo=(uint16_t)first;r->hi=(uint16_t)last;phase.kind[y]=1;}
+    else if(phase.kind[y]==2)mask_span(phase.bits[y],first,last);
+    else if(first<=r->hi && last>=r->lo) {
+        if(first<r->lo)r->lo=(uint16_t)first;if(last>r->hi)r->hi=(uint16_t)last;
+    } else {
+        memset(phase.bits[y],0,40);mask_span(phase.bits[y],r->lo,r->hi);
+        mask_span(phase.bits[y],first,last);phase.kind[y]=2;
+    }
+    return 1;
+}
+typedef struct {unsigned position,first,count,colour,bg_index,bg_end,bg_colour;} Pending;
+static inline __attribute__((always_inline)) void flush(Pending *p) {
+    if(p->count) {memset(phase.pixels+p->first,(int)p->colour,p->count);p->count=0;}
+}
+static inline __attribute__((always_inline)) void append(Pending *p,unsigned count,unsigned colour) {
+    if(!count)return;if(p->count && p->colour!=colour)flush(p);
+    if(!p->count) {p->first=p->position;p->colour=colour;}
+    p->count+=count;p->position+=count;
+}
+static inline __attribute__((always_inline)) void background_until(Pending *p,unsigned end,unsigned bit) {
+    while(p->position<end) {
+        unsigned stop=end<p->bg_end?end:p->bg_end;
+        append(p,stop-p->position,p->bg_colour|bit);
+        if(stop==p->bg_end && ++p->bg_index<phase.bg_count) {
+            Background b=phase.bg[p->bg_index];p->bg_end=b.end;p->bg_colour=b.colour;
+        }
+    }
+}
+static inline __attribute__((always_inline)) unsigned row_class(unsigned y) {
+    if(!phase.kind[y])return 0;
+    return phase.kind[y]==1 && !phase.rows[y].lo && phase.rows[y].hi==320?2:4;
+}
+void native_material_finish(void) {
+    if(!native_material_owner)return;
+    native_material_owner=NULL;
+    if(!phase.bg_count)return;
+    Pending p={0,0,0,0,0,phase.bg[0].end,phase.bg[0].colour};
+    /* A declined background emission synchronizes only its already painted
+     * prefix; the caller then executes its original eager span. */
+    if(phase.bg_end!=phase.bytes) {background_until(&p,phase.bg_end,0);flush(&p);return;}
+    for(unsigned y=0;y<phase.height;) {
+        unsigned kind=row_class(y);
+        if(kind!=4) {
+            unsigned end=y+1;while(end<phase.height && row_class(end)==kind)++end;
+            background_until(&p,320*end,kind);y=end;
+        } else {
+            unsigned row=320*y;
+            if(phase.kind[y]==1) {
+                background_until(&p,row+phase.rows[y].lo,0);
+                background_until(&p,row+phase.rows[y].hi,2);background_until(&p,row+320,0);
+            } else for(unsigned x=0;x<320;x+=8) {
+                unsigned bits=phase.bits[y][x>>3];
+                if(!bits || bits==255)background_until(&p,row+x+8,bits?2:0);
+                else for(unsigned bit=0;bit<8;++bit)
+                    background_until(&p,row+x+bit+1,(bits>>bit&1u)?2:0);
+            }
+            ++y;
+        }
+    }
+    flush(&p);
+}
+#endif

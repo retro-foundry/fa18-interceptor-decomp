@@ -1,4 +1,5 @@
 #include "render/terrain.h"
+#include "render/material_phase.h"
 /* Large background clears retain the measured CPU bulk-fill path. The
  * inline GCC kernel in canvas_span.h is tuned for polygon scanline spans. */
 #define FA18_CANVAS_BULK_FILL 1
@@ -28,6 +29,10 @@ static unsigned horizon_boundary(NativeAtmosphereValue height,NativeAtmosphereVa
     return first;
 }
 
+static void background_span(uint8_t *pixels,unsigned count,unsigned colour) {
+    if(native_material_owner && native_material_background(pixels,count,colour))return;
+    native_canvas_fill_span(pixels,count,native_canvas_byte_lanes(colour));
+}
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     NativeAtmosphereValue m[9],n[3];
@@ -77,8 +82,7 @@ void native_terrain_background(NativeWidescreen *w) {
                     const NativeAtmosphereValue across=n[0]*90*319;
                     const int sky=height>0;
                     if((height-across>0)==sky && (bottom>0)==sky && (bottom-across>0)==sky) {
-                        native_canvas_fill_span(base+320*y,320*rows,
-                            native_canvas_byte_lanes(sky?5:ground));
+                        background_span(base+320*y,320*rows,sky?5:ground);
                         y+=rows-1;continue;
                     }
                 }
@@ -89,9 +93,8 @@ void native_terrain_background(NativeWidescreen *w) {
         const unsigned ground_first=height>0?boundary:0;
         const unsigned ground_last=height>0?w->width:boundary;
         uint8_t *materials=native_canvas_materials(w)+y*w->width;
-        if(boundary) native_canvas_fill_span(materials,boundary,native_canvas_byte_lanes(height>0?5:ground));
-        if(boundary<w->width) native_canvas_fill_span(materials+boundary,w->width-boundary,
-            native_canvas_byte_lanes(height>0?ground:5));
+        if(boundary) background_span(materials,boundary,height>0?5:ground);
+        if(boundary<w->width) background_span(materials+boundary,w->width-boundary,height>0?ground:5);
         if(w->atmosphere.active) for(unsigned x=ground_first;x<ground_last;++x) {
             const unsigned at=y*w->width+x;
             if(native_atmosphere_visible(&w->atmosphere,x,y))

@@ -178,6 +178,7 @@ set(FA18_CORE_SOURCES
     render/extended.c
     cockpit/panel_extension.c
     render/terrain.c
+    render/material_phase.c
     render/canvas.c
     render/chunky.c
 )

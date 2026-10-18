@@ -1,0 +1,24 @@
+#ifndef FA18_MATERIAL_PHASE_H
+#define FA18_MATERIAL_PHASE_H
+#include <stdint.h>
+struct NativeWidescreen;
+/* Private scene phase: ordered complete background, then prepared OR-bit-1
+ * map spans. Synchronize before another operation or any material observation.
+ * Unknown services and storage aliases keep the ordinary eager renderer. */
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+extern struct NativeWidescreen *native_material_owner;
+int native_material_begin(struct NativeWidescreen *wide);
+int native_material_background(uint8_t *pixels,unsigned count,unsigned colour);
+int native_material_map(uint8_t *pixels,unsigned count);
+void native_material_finish(void);
+static inline void native_material_sync(void) {
+    if(native_material_owner)native_material_finish();
+}
+#else
+#define native_material_owner ((struct NativeWidescreen *)0)
+static inline int native_material_begin(struct NativeWidescreen *w) {(void)w;return 0;}
+static inline int native_material_background(uint8_t *p,unsigned n,unsigned c) {(void)p;(void)n;(void)c;return 0;}
+static inline int native_material_map(uint8_t *p,unsigned n) {(void)p;(void)n;return 0;}
+static inline void native_material_sync(void) {}
+#endif
+#endif
