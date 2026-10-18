@@ -15,6 +15,92 @@ requires reducing the current busy-flight interval from about 24.86 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Current machine profile and rejected geometry shortcuts, 2026-10-18
+
+A fresh VBlank sampler freezes the published streamed-material core. All
+**991 anchors** agree across three text sections. Its **874 samples** have no
+overflow, stack, alignment, other-task or unmapped-core errors. The original
+independent wrong-field calibration remains rejected. The paired fixed drawn
+means are **22.950 ms without sampling / 22.957 ms with sampling**; complete
+RAM/pages, 1,000 PAL services, 752 physics/world updates and zero guards match.
+
+| Containing function | Samples | Share of all samples |
+| --- | ---: | ---: |
+| Canvas input, including inlined replay/pixel kernels | 116 | 13.27% |
+| Polygon fill | 68 | 7.78% |
+| Retained clipping | 61 | 6.98% |
+| Grid projection packet | 53 | 6.06% |
+| Canvas line | 34 | 3.89% |
+| Paired-edge scanner | 29 | 3.32% |
+
+These periodically sampled instruction locations are neither exclusive cycle
+costs nor flight FPS. Thirty-one ROM samples resolve to the actual Kickstart
+`CopyMem` implementation: 19 in its bulk MOVEM loop, five in its longword loop,
+and one in its byte loop. Thus the current observation does not point to
+unaligned byte copying as a major remaining cost. Frozen machine code, anchors,
+native identities, calibration, raw samples and instruction bins remain in
+`build/amiga-hardware-performance/pc-sampler-material/`.
+
+An exact clipping prototype recognizes a uniformly rejected plane when every
+earlier plane accepts every input. It retains the final source tuples, byte
+flags, untouched gaps/scratch and conditional carried word, without crossings
+or output writes. It applies to **7,223 of 12,927** retained-clip calls in the
+full host workload, whose complete hashes/counts match. Frozen-owner tests pass
+**2,880 host pairs including 68 aliases**, and **384 native pairs including
+12 aliases**, with rebinding, shifts and word limits. Deliberately omitting a
+flag reset fails variant 4 on both targets. Nevertheless it is slower:
+
+| Same-boot fixed native workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production | 22.950 ms |
+| Matched clipping unit without feedback | 23.169 ms |
+| Uniform-plane rejection, without feedback | 23.219 ms |
+
+A separate prototype caches the canvas line's viewport clipping and DDA setup,
+retaining fresh colour/mask reads and every pixel operation. This differs from
+the earlier retained C2EE4A segment-preparation trial. Its 256-entry table occupies
+**14,336 Fast bytes** and recognizes **23,872 of 28,355** eligible full-workload
+calls. Complete workload hashes/counts match. Independent checks pass **32,768
+host cold/warm line pairs**, **512 native cold/warm pairs**, and all **3,501
+pinned rasters**, including changed masks/colours, external pages, suppression
+and scratch/output aliases. A shifted cached offset fails immediately on both
+targets. This prototype also regresses:
+
+| Same-boot fixed native workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production | 22.949 ms |
+| Matched canvas unit without feedback | 23.291 ms |
+| Cached line setup, without feedback | 23.361 ms |
+
+Both changed-unit comparisons retain the other **172** source/header-checked
+profiled units and current ordered LTO. No stale feedback is applied to either
+changed unit. Native RAM/pages/counts, Fast Hunks, arithmetic audits and zero
+guards/bitplane accesses pass. The 50/70 microsecond regressions against matched
+controls exclude both prototypes; no candidate flight gain is claimed. Sources,
+native positives/negatives, exact identities and verifiers remain in
+`uniform-clip-reject/` and `line-recipe-cache/` under the performance directory.
+
+Two count-only checks also retain complete workload hashes. The streamed
+material phase survives to the matrix mark in **577 of 752** scenes; this does
+not establish a useful dual-destination painter. A 512-slot secondary index into
+the existing geometry records finds only **57** additional exact projected-key
+matches among **13,642 model** lookups, and zero among **1,213 terrain** lookups.
+Those checks remain in `material-publish-count/` and `projected-key-count/`.
+
+The earlier `model-cache-inline-storage/flight/` logs also establish that its
+actual busy run had **1,643 hits / 580 misses**, with 2,223 eligible calls and
+33 declines. That historical candidate reached **31.42/s on / 30.93/s off**,
+against its paired **39.83/s** production reference. Its poor rate therefore
+cannot be explained simply by absent live hits. The source/profile/layout and
+inactive recording-path costs still need isolation; these old timings are not
+a new measurement of the current production core.
+
+The original nominal 040/25 JIT0, 16 MiB motherboard Fast and exact sound settings
+remain unchanged, host output sessions are muted, and each completed emulator is
+verified exited before further C compilation. These diagnostics retain the
+native baseline without extending original-execution parity. **Production stays
+40.22 busy / 54.95 short fresh images/s; sustained busy-flight 50 FPS is open.**
+
 ## Live streamed materials and complete RTG presentation, 2026-10-18
 
 The scene now owns the ordered background/map material phase between
