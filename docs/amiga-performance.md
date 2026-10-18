@@ -30,6 +30,8 @@ time is not an FPS result.
 | Same cache with fresh target PGO | 40.24 | 30.38 |
 | Direct counter masks and caller-guarded hooks, fresh PGO | 40.64 | 30.95 |
 | Scoped guards in three simulation modules, fresh PGO | 40.95 | 31.15 |
+| Captured storage accessors forced inline, fresh PGO | 40.98 | 31.42 |
+| Same inline source, trained with caching disabled | 39.85 | 29.55 |
 | Production reference | 54.56 | 39.80 |
 
 The direct mask replaces per-byte exclusion loops with comparisons against
@@ -79,6 +81,39 @@ modules. The evidence is retained as `access-arc-ranking.json`,
 `storage-helper-symbols.txt` and `storage-load32-disassembly.txt` in the scoped
 case. No additional speed gain is claimed from this inspection.
 
+The follow-up forces the four captured word/longword accessors inline in
+both packed and portable header branches. All source-touch and range checks
+remain. The final linked ELF contains no separate generic storage accessors.
+The deterministic core falls from 22.932253 to 22.729674 seconds; actual busy
+flight improves from 31.15 to **31.42/s**, with **30.93/s off** and **39.83/s**
+for the paired production reference. Short flight is 40.98/s. This is a small
+experimental improvement, not a production gain or a solution to the deficit.
+All 32 native variants, complete core RAM/pages and 2,256 host state pairs
+still match, including ordinary audio state/events/waveforms and the deliberate
+corruption negative. `instrument.py` now reproduces this exact header change
+through `inline_storage_accessors`. The tested snapshot and complete evidence
+are retained under `model-cache-inline-storage/`.
+
+A controlled training comparison reuses the exact same 175 source units,
+headers, CFGs and metadata identifier. Only the non-profiled benchmark entry
+adds a runtime option to decline cache transactions. Target counters confirm
+zero recording, lookup and replay activity during that training pass. Its
+fresh, strictly imported profile gives **31.05 busy images/s off / 29.55 on**,
+with 39.85/s in the short flight and 39.83/s for the paired production reference.
+The deterministic cache-enabled core takes 24.196622 seconds. Native variants
+and complete core state/images still match; the identical source retains the
+inline snapshot's full host/audio audit. This does not recover the deficit;
+the cache-enabled training profile remains better. Evidence and verification
+are retained under `model-cache-profile-off/`.
+
+The next specific access distinction is owned indexed output versus source
+storage. `chunky.c`'s `load_four`/`store_four` and `canvas_span.h`'s span accessors
+still use generic source-recording accessors for indexed pages/materials and
+immutable indexed cockpit arrays. Their hot loops warrant separate ordinary
+word accesses, with output/source ownership and overlap admission proved before
+removing capture checks. Source mask/pattern reads must retain recording. No
+performance gain is established for that change yet.
+
 Snapshots, target metadata/counts, strict imports, native programs, final
 machine-code inspection, configs and actual-flight logs remain under
 `model-cache-target-profile/`, `model-cache-fast-mask/` and
@@ -96,6 +131,10 @@ compatibility checks, CFG files, maps and old telemetry retain verified lossless
 copies. Duplicate successful LTO listings and ELF conversions were pruned
 while retaining exact IR/Hunks, source snapshots, profiles, final programs,
 RAM, logs and failures. The production package remains unchanged.
+The inline build briefly exceeded the storage budget too; verified duplicate
+compiler listings/conversions were pruned and completed programs compressed.
+Inactive fetched SDL2 test assets are retained losslessly with a restore
+manifest; restore them before using that dependency's tests.
 
 **The best released busy-flight result is still 39.80 fresh images/s.
 50 FPS remains unachieved.**

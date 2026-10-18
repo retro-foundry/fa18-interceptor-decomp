@@ -68,6 +68,23 @@ The local three-module scoped-access experiment retains its native and host
 checks but reaches only 31.15 busy images/s. Its entry guards reject any learned
 transaction that reaches an untracked function. It remains a local experiment.
 
+`instrument.inline_storage_accessors` keeps the four captured word/longword
+accesses inline while preserving their touch checks. Its generated header
+matches the separately tested snapshot exactly. Fresh target PGO and final ELF
+inspection confirm the outlined helpers are absent; the actual game reaches
+40.98 short / 31.42 busy fresh images/s, versus 30.93 busy with caching off and
+39.83 for the paired production reference. Native complete-state variants,
+core RAM/pages and the full host/audio audit still pass. The small gain does
+not resolve the experimental renderer's deficit; production remains unchanged.
+
+An exact-source comparison trains with cache transactions declined through a
+benchmark-entry runtime option. Source/header/CFG metadata remains identical;
+target counters confirm no recording, lookup or replay. That profile measures
+31.05 busy images/s with caching off and 29.55 with it on, plus 39.85 in short
+flight. The paired production reference remains 39.83 busy images/s. Native
+complete-state variants and the deterministic core still pass. Training with
+caching disabled does not resolve the remaining cost.
+
 Local builders, exact wrappers/objects/programs, host adaptations, flight
 configuration and reports remain in ignored `build/amiga-hardware-performance/`
 under `model-native-live-cache/`, `model-live-cache-workload/`,

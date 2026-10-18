@@ -3,6 +3,21 @@ from pathlib import Path
 import importlib.util
 
 
+def inline_storage_accessors(source: str) -> str:
+    """Keep captured scalar accesses in callers, including their touch checks."""
+    for result, name in [
+        ('uint16_t', 'native_storage_load16'),
+        ('uint32_t', 'native_storage_load32'),
+        ('void', 'native_storage_store16'),
+        ('void', 'native_storage_store32'),
+    ]:
+        declaration = f'static inline {result} {name}('
+        assert source.count(declaration) == 2, name  # Packed and portable views.
+        source = source.replace(declaration,
+            f'static inline __attribute__((always_inline)) {result} {name}(')
+    return source
+
+
 def canvas(source: str) -> str:
     path = Path(__file__).parents[1] / 'private_scratch_prefix/instrument_canvas.py'
     spec = importlib.util.spec_from_file_location('private_prefix', path)
