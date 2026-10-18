@@ -14,6 +14,95 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Bounded live cache and first flight result, 2026-10-18
+
+The components now form an actual bounded native cache. It learns source
+words, ordered raster operations and explicit scratch prefixes, then checks
+incoming state before replaying onto the current indexed buffers. It preserves
+the three source counter deltas, canvas counters, semantic mode and retained
+result. The fixed startup storage has 32 entries, each bounded to 2,048 source
+words, 2,048 eight-byte spans and 4,096 incoming/output prefix bytes. There is
+no gameplay allocation or captured packet/image asset in the flight cache.
+The implementation and focused tests are in
+[`tools/native/model_cache/`](../tools/native/model_cache/README.md).
+
+Unlike the earlier four-bit recorder, this recorder retains all eight input
+bits. It preserves nibble-clearing operations and material OR operations on
+high-valued backgrounds. All 32 native ordinary/learned/replayed comparisons
+match complete source, canvas, indexed-owner and retained state, using both
+pages, counter wrap, scratch sentinels and full-byte pixel/material values.
+Warm lookup plus complete replay measures:
+
+| Native control case | Ordinary call | Warm cache call |
+| --- | --- | --- |
+| First fixture, 418 words / 94 spans / 372 prefix bytes | 5.709 ms | 1.678 ms |
+| Second fixture, 529 words / 443 spans / 2,040 prefix bytes | 12.518 ms | 4.060 ms |
+
+These alternate four sixteen-call rounds. They include lookup and replay;
+their warm savings do not establish a flight improvement.
+
+On the complete host workload, ordinary execution, full-state differential
+execution and replay-only execution retain both normal hashes and all counts.
+All 2,256 model calls match complete state. The page-specific bounded cache
+has 1,671 hits / 585 misses, no capacity rejections, at most 533 source words,
+629 ordered spans and 3,008 prefix bytes. Independent compiler observers check
+source first-touch coverage, private inputs and scratch-write containment.
+
+The explicit audio guard accepts only the known service's original channel
+descriptors/slots, owned audio arena records and waveform extents, and zero
+program delay throughout each reachable voice chain. Unknown or programmed
+states keep ordinary rendering and sound. Source capture is suspended around
+the owned audio callback. With one forced tick/advance at each model's first
+checkpoint or boundary, ordinary/differential/replay-only runs retain complete
+RAM, pixels, audio state and typed events with waveform hashes. Of 2,256 calls,
+2,242 are eligible and 14 decline; the cache has 1,662 hits / 580 misses. The
+deliberately extended workload has 3,256 logical audio ticks. The later guard
+audit observes 1,385 events with identical event/state hashes in all three
+runs; its observer also covers ordinary events outside model calls.
+
+Focused tests exhaust source words, spans and prefix storage, check ordinary
+completion, first-touch cleanup and subsequent cache recovery. Another 1,280
+varied-byte cases cover nibble clearing, material OR, high-byte fills and
+general cross-bit maps. Bad descriptor/output/slot/owner/buffer/program/sample/
+link states decline admission. Deliberately corrupting a replayed scratch
+result fails the complete-canvas check at model call 14.
+
+**The first actual flight candidate regresses and is not selected.** It uses
+plain GCC/LTO with recording hooks across the core; production has its checked
+target PGO profile. The paired nominal 040/25 JIT0, ordinary-Paula run gives:
+
+| Flight | Production | Live-cache candidate |
+| --- | --- | --- |
+| 150 short-flight fresh images | 54.56/s; 2.749208 s | 29.65/s; 5.058137 s |
+| 750 busy-flight fresh images | 39.80/s; 18.842737 s | 22.88/s; 32.774339 s |
+
+The candidate's busy flight has 1,652 hits / 580 misses, with 2,232 eligible
+calls and 24 ordinary declines. Both final flight images, 152/752 simulation
+steps, 912/6,683 model calls and zero heap/plane guards match. The fixed-clock
+native core retains its known complete RAM/page hashes and 1,000 PAL / 752
+physics/world counts, but takes 31.494044 s; this also fails to improve on
+production. Actual-flight complete RAM hashes differ with elapsed audio time.
+The run does not isolate profile, inactive-hook, learning and replay costs.
+A fresh target profile and lower recording overhead remain required before
+judging or promoting the optimization. No speed gain is inferred from warm
+fixture calls.
+
+Evidence remains under `model-native-live-cache/`, `model-live-cache-workload/`,
+`model-live-cache-audio-guard/`, `model-live-cache-audio-guard-limits/` and
+`model-live-cache-flight/` in the hardware performance directory.
+`verify_live_model_cache.py` checks source/program identities, workload and
+negative results, exact owned exits, config, hashes, counts and flight rates.
+Both native programs pass Fast-only Hunk and integer-reference audits. Flight
+code/state/stack/assets/heap/indexed buffers report Fast RAM; Paula retains its
+separate Chip pool. Windows has zero active render endpoints, so output is
+unavailable, with no established mute session. No C compilation overlaps either
+owned timing process. Completed binaries and fixture RAM retain byte-checked
+compressed copies; failed builder attempts remain preserved. Both artifact
+caches remain bounded separately.
+
+**Production Game remains unchanged at 39.80 busy / 54.51 short fresh images/s.
+50 FPS remains unachieved.**
+
 ## Word-based byte comparison and scratch-copy cost, 2026-10-18
 
 The normal Amiga memory runtime now supplies `memcmp` alongside its CPU
