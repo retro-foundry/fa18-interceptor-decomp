@@ -83,6 +83,82 @@ run overlaps C compilation. Generated assembly is retained losslessly with
 decoded hashes. Earlier dated sections below describe their historical builds.
 **Busy flight still needs 5.123 ms per image removed; 50 FPS remains open.**
 
+## Native prefix production and audio interleaving, 2026-10-18
+
+The explicit array-prefix notifications now execute in the actual native
+canvas. A plain GCC/LTO diagnostic rebuilds that unit and its collector while
+reusing 171 verified core units. All **32 variants** preserve complete source,
+canvas, indexed-owner and typed/retained results, as well as the existing source
+end commits. Reconstructing each variant's entire incoming scratch buffer with
+the produced final prefixes matches the complete ordinary native result.
+
+| Native input | Scratch prefixes | Source words |
+| --- | --- | --- |
+| First control fixture | 372 bytes: 192/60/40/0/80 | 418 |
+| Second control fixture | 2,040 bytes: 72/72/48/1,608/240 | 529 |
+
+Parts are input/clipped/screen/intersections/edges. Tests include both pages,
+counter wrap, varied current pixel/material values and nonzero scratch
+sentinels. Omitting the first changed prefix fails at scratch byte zero;
+independently omitting a source write still fails at `$C456E6`.
+
+Four alternating sixteen-call rounds give disabled/recorded control means
+**5.539/9.266 ms** and **11.988/18.031 ms**. These modified unprofiled cores
+include source recording and prefix-count production. They are not production
+flight costs and do not include live cache learning/lookup/replay. Native
+source and program identities, complete state checks and timings remain in
+`model-native-private-prefix/`, checked by its `verify.py`. The actual tested
+worker/entry are published beside the diagnostic canvas patch.
+
+A separate host audit measures actual hardware-path `native_audio_tick` and
+`native_audio_advance` accesses through the existing native-inline adapter and
+independent compiler observer. Declared waveform buffer spans are also reads.
+Over 1,000 ticks/advances it observes **47,506 source bytes read / 124 written**,
+versus **4,006 / 1,102 model bytes** and **1,164 conservative model key words**.
+The audio domains do not intersect model writes or key words. Model execution
+accesses no private frontend/audio state or audio binding and calls no audio
+tick/advance directly. Both full-state replay checks retain the normal hashes.
+Injecting an overlap into the diagnostic set is detected independently.
+
+The next experiment delivers one real audio tick/advance at the first
+cooperative checkpoint of every model pass, or its end if no checkpoint occurs.
+Cached replay delivers that callback before its net writes. Ordinary execution,
+full-state differential replay and replay-only runs all agree on:
+
+- Complete RAM hash `8ffbbdc4cf274e306ea98fc95bdf80c91dd30fb62b1707567273913e19a6c108`
+  and the unchanged normal workload pixel hash.
+- 752 world/physics steps, 1,000 PAL services, zero guards and 3,256 logical
+  audio ticks, including the deliberate per-model injections.
+- All **1,813 typed audio state/event pairs**, including waveform-byte hashes,
+  and matching final normalized audio state. Host pointer padding is excluded
+  from this typed audio comparison; source/canvas/indexed bytes remain complete.
+- The same 1,813 cache hits / 443 misses and varied-background comparisons.
+
+The ordinary run delivers **1,312 callbacks inside render checkpoints**, plus
+944 forced at model boundaries. Replay-only uses 374 render checkpoints and
+1,882 boundaries, preserving the same audio results. A second diagnostic
+corrects the initial counter labels, which had classified callbacks by active
+capture rather than actual delivery site. The observed audio write domain grows
+to 140 bytes; model/key intersections remain zero. Skipping replay's callback
+fails complete source state at job six, offset `$918BF`.
+
+Evidence and focused verification remain in `model-audio-domain/`,
+`model-audio-interleave/` and `model-audio-interleave-sites/`. These are host
+model/audio experiments, not a wall-clock `audio.device` flight or a runtime
+eligibility guard for arbitrary voice programs/aliases. The real callback also
+updates device state and copies waveform bytes into its separate Chip pool.
+The cache still needs an explicit eligible-service contract and bounded native
+integration before ordinary-Paula flight timing.
+
+The owned native process is verified exited with Fast-only Hunks, integer
+audits, CACR `80008000` and exact sound settings. Windows output was unavailable
+through zero endpoints, with no established mute session; the native prefix
+probe opens no Paula session. No C compilation overlaps it. Reused RAM,
+completed programs and generated wrappers retain byte-checked compressed
+copies; failed diagnostic builder attempts and prior programs remain preserved.
+**Production Game is unchanged: 39.80 busy / 54.51 short fresh images/s.
+50 FPS remains unachieved.**
+
 ## Conservative private scratch prefixes, 2026-10-18
 
 The host model replay now tests complete prefix keys/restores for each of the
