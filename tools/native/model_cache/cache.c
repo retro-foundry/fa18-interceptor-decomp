@@ -135,12 +135,22 @@ static void replay(McEntry *e){
 }
 void mc_reset(void){for(unsigned n=0;n<MC_ENTRIES;++n)entries[n].valid=0;hand=0;memset(&stats,0,sizeof stats);}
 McStats mc_stats(void){return stats;}
+/* Indexed arrays and their owners must be disjoint from recorded source.
+ * Use subtraction after ordering to avoid pointer-end overflow. */
+static int output_overlaps_source(const void *p,size_t bytes){
+    uintptr_t at=(uintptr_t)p,first=(uintptr_t)native_storage_source;
+    return at>=first?at-first<0x100000u:first-at<bytes;
+}
 int mc_control(unsigned parameters,unsigned frame,int (*body)(unsigned,unsigned),int eligible){
     if(!eligible || learning)return body(parameters,frame);
     canvas=native_canvas_current();chunky=native_chunky_current();base=native_storage_source;
     if(!canvas || !chunky || !base || native_storage_buffers!=base+0x80000 ||
        canvas->width!=320 || native_canvas_height(canvas)>200 || canvas->atmosphere.active ||
        canvas->raster_suppressed || chunky->semantic_only || frame<0x34 || frame>0x80000)return body(parameters,frame);
+    if(output_overlaps_source(canvas,sizeof *canvas) ||
+       output_overlaps_source(chunky,sizeof *chunky) ||
+       output_overlaps_source(native_canvas_pixels(canvas),64000) ||
+       output_overlaps_source(native_canvas_materials(canvas),64000))return body(parameters,frame);
     if(native_canvas_pixels(canvas)==native_canvas_materials(canvas))return body(parameters,frame);
     McKey k;key(&k);unsigned record=rd_u16(SCRIPT_RECORD),slot=MC_ENTRIES;
     for(unsigned n=0;n<MC_ENTRIES;++n)if(entries[n].valid && entries[n].parameters==parameters && entries[n].frame==frame && entries[n].record==record && entries[n].key.pixels==k.pixels){slot=n;break;}

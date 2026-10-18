@@ -14,6 +14,65 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Indexed output access and miss classification, 2026-10-18
+
+The experimental recorder now uses ordinary packed words for indexed
+page/material loops and immutable indexed cockpit arrays. Source mask/pattern
+reads still use the recorded accessors. Admission declines complete output
+owners or 64,000-byte targets overlapping the one-megabyte source/buffer bank;
+the 14 overlap negatives also check ordinary completion and admission recovery.
+The published generator/cache exactly match the tested snapshot. The normal
+game does not enable this experiment.
+
+| Paired actual flight | Fresh images/s |
+| --- | ---: |
+| Production, busy | 39.83 |
+| Candidate, cache off, busy | 31.75 |
+| Candidate, cache on, short | 42.55 |
+| Candidate, cache on, busy | 32.18 |
+
+Busy time is 23.300132 seconds for 750 fresh images, versus the preceding
+inline candidate's 23.869917 seconds: **0.760 ms saved per image**. The complete
+core takes 22.159935 seconds and retains its RAM/page hashes, PAL/physics/world
+counts and zero guards/plane accesses. All 32 native variants and 2,256 host
+state pairs pass, with unchanged audio state/events/waveforms. The published
+overlap tests pass in a separate complete host audit. Final machine code shows
+ordinary word operations in the span loop, with recording checked at entry.
+
+A host diagnostic classifies the first failed cache test while preserving the
+complete state/audio audit:
+
+| Parameters | Jobs | Hits | Cold | Metadata | Source word | Private prefix |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `C3B5A6` | 463 | 423 | 2 | 2 | 36 | 0 |
+| `C39246` | 748 | 476 | 2 | 8 | 262 | 0 |
+| `C34A58` | 748 | 512 | 2 | 194 | 40 | 0 |
+| `C3B6A6` | 283 | 251 | 2 | 0 | 30 | 0 |
+
+Private prefixes are tested after metadata/source words, so zero here means
+no **first** private-prefix failure. Metadata probes find 200 retained-value
+differences and six height differences (two overlap), with zero retained getter/setter calls
+inside the recorded bodies in this workload. Keeping distinct complete
+metadata versions raises hits only from 1,662 to 1,673. A separate guarded
+retained-state omission leaves hits at 1,662: 175 failures instead reach the
+frame's `-$7C` word at source offset `84184`. C1F712 explicitly resets that word
+at `control` entry. The `C39246` group also has 125 first failures at source
+word offset `458D8`, whose low half contains the clock tested by `model.c`.
+Any narrower key must prove the consumed bits and read/write roles, and must
+preserve the computed frame output and live retained state. Neither host
+diagnostic is enabled in the target candidate or production.
+
+Exact source/profile/program identities, owned process exits, disassembly,
+flight logs, host negatives and diagnostics remain under
+`model-cache-indexed-access/`. Both strict target imports and all final image
+hashes pass. Guest Paula stays enabled; host output is unavailable, with no
+established mute session. No C compilation overlaps either owned VM. Completed
+programs remain losslessly compressed. Before building, 778 redundant LTO
+listings were reassembled byte for byte against retained IR, reclaiming
+83,914,765 bytes while preserving their identities and all original evidence.
+
+**Production remains 39.80 busy / 54.51 short fresh images/s. 50 FPS is open.**
+
 ## Fresh cache profiles and inactive cost, 2026-10-18
 
 The actual cache now has fresh target arc feedback. An isolated source tree

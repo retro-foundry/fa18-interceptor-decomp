@@ -85,6 +85,22 @@ flight. The paired production reference remains 39.83 busy images/s. Native
 complete-state variants and the deterministic core still pass. Training with
 caching disabled does not resolve the remaining cost.
 
+The recorder's `indexed_word_accessors` transformation now gives indexed
+page/material and immutable cockpit-cache loops ordinary packed word access.
+`span_header` applies it as well as recording span operations. These generated
+copies require the captured storage header's raw helpers. Source mask/pattern
+reads retain recording. Cache admission checks complete output owners and
+64,000-byte targets for source-bank overlap; `test_limits.c` covers 14 declines,
+ordinary completion and recovery. The published code matches the native
+snapshot and passes a separate complete host/audio audit.
+
+Fresh target PGO measures 42.55 short / 32.18 busy images/s, with 31.75 busy
+when caching is disabled and 39.83 for the paired production reference. Native
+variants, complete core state/pages and host corruption checks pass. A host
+miss audit finds no first private-prefix failures. Metadata versions add only
+11 hits; guarded retained-state omission adds none because source-frame keys
+then differ. These diagnostics remain local and establish no further FPS gain.
+
 Local builders, exact wrappers/objects/programs, host adaptations, flight
 configuration and reports remain in ignored `build/amiga-hardware-performance/`
 under `model-native-live-cache/`, `model-live-cache-workload/`,

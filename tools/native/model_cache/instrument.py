@@ -18,6 +18,18 @@ def inline_storage_accessors(source: str) -> str:
     return source
 
 
+def indexed_word_accessors(source: str) -> str:
+    """Use ordinary words for the recorder's disjoint indexed output owners."""
+    load = 'return native_storage_load32(p);'
+    assert source.count(load) == 1
+    source = source.replace(load, 'return model_capture_raw_load32(p);')
+    stores = [f'native_storage_store32(p,{value});' for value in ('value', 'word')]
+    assert sum(source.count(store) for store in stores) == 1
+    for store in stores:
+        source = source.replace(store, store.replace('native_storage_', 'model_capture_raw_'))
+    return source
+
+
 def canvas(source: str) -> str:
     path = Path(__file__).parents[1] / 'private_scratch_prefix/instrument_canvas.py'
     spec = importlib.util.spec_from_file_location('private_prefix', path)
@@ -52,6 +64,7 @@ def canvas(source: str) -> str:
 
 
 def span_header(source: str) -> str:
+    source = indexed_word_accessors(source)
     for declaration, call in [
         ('static void native_canvas_fill_span(uint8_t *p,unsigned count,uint32_t ink) {',
          'mc_span(p,count,0,native_canvas_byte_lanes(ink&255u),0);'),

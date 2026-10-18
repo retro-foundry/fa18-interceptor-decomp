@@ -52,7 +52,31 @@ void mc_test_operations(void){
     for(unsigned i=0;i<256;++i)p[i]=saved[i];
     mc_reset();puts("live-cache-operations 1280 varied-byte replay cases, nibble clearing, material OR, high fill and general cross map passed");
 }
+static int owner_body(unsigned parameters,unsigned frame){
+    (void)parameters;(void)frame;++completed;return 7;
+}
+static void test_output_owners(void){
+    NativeWidescreen *w=native_canvas_current();
+    uint8_t *pixels=w->target_indices,*materials=w->target_materials;
+    const uintptr_t source=(uintptr_t)native_storage_source;
+    const intptr_t offsets[]={0,1,0x7ffff,0x80000,0xfffff,-1,-63999};
+    mc_reset();completed=0;
+    require(mc_control(0x6fffff04u,0x4200,owner_body,1)==7 && completed==1 &&
+        mc_stats().jobs==1 && mc_stats().misses==1 && !mc_stats().rejected,"ordinary output owner admitted");
+    for(unsigned plane=0;plane<2;++plane)for(unsigned n=0;n<sizeof offsets/sizeof offsets[0];++n){
+        mc_reset();completed=0;uint8_t *alias=(uint8_t *)(source+offsets[n]);
+        if(plane)w->target_materials=alias;else w->target_indices=alias;
+        require(mc_control(0x6fffff04u,0x4200,owner_body,1)==7 && completed==1 &&
+            !mc_stats().jobs && !mc_stats().misses && !mc_stats().hits,"source/output overlap declined");
+        w->target_indices=pixels;w->target_materials=materials;
+    }
+    mc_reset();completed=0;
+    require(mc_control(0x6fffff04u,0x4200,owner_body,1)==7 && completed==1 &&
+        mc_stats().jobs==1 && mc_stats().misses==1 && !mc_stats().rejected,"output owner admission recovers");
+    mc_reset();puts("live-cache-output owners: 14 overlap declines, ordinary admission and recovery passed");
+}
 void mc_test_limits(void){
+    test_output_owners();
     NativeWidescreen *w=native_canvas_current();uint8_t *p=native_canvas_pixels(w),saved=*p;
     for(mode=0;mode<3;++mode){
         mc_reset();completed=0;
