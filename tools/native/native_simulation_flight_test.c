@@ -22,7 +22,13 @@ typedef struct { uint32_t cursor;uint8_t controls[5]; } InputSample;
 static InputSample reference[1024];
 static unsigned references;
 static uint64_t now;
+#ifdef FA18_AMIGA
+static NativeTimeSample clock_read(void *context) {
+    (void)context;return (NativeTimeSample){(uint32_t)(now/1000000),(uint32_t)(now%1000000)};
+}
+#else
 static uint64_t clock_read(void *context) { (void)context;return now; }
+#endif
 
 static void identity_rotation(NativeFrontend *g,unsigned rate) {
     const gaddr record=CONTROL_RECORDS+512*15;
@@ -59,14 +65,17 @@ static void demo(const char *adf,const char *saves,unsigned rate) {
     if(rate) native_simulation_time_init(&g->simulation_time,rate);
     native_frontend_start_demo(g);native_clock_set_source(clock_read,NULL);
     const unsigned hz=rate?rate:50;
-    unsigned phase=0,matched=0,moving=0,airborne=0;
+    const unsigned service_hz=hz<50?60:hz;
+    unsigned phase=0,flight_phase=0,matched=0,moving=0,airborne=0;
     uint32_t last_cursor=0;int32_t takeoff_height=0;
-    for(unsigned step=0;step<hz*90;++step) {
-        now=(uint64_t)(step+1)*1000000/hz;
-        phase+=50;const int pal=phase>=hz;if(pal) phase-=hz;
+    for(unsigned step=0;step<service_hz*90;++step) {
+        now=(uint64_t)(step+1)*1000000/service_hz;
+        phase+=50;const int pal=phase>=service_hz;if(pal) phase-=service_hz;
+        flight_phase+=hz;const int due=flight_phase>=service_hz;
+        if(due)flight_phase-=service_hz;
         const unsigned before=g->record_updates;
         const int32_t x=rd_s32(CONTROL_RECORDS+20),z=rd_s32(CONTROL_RECORDS+28);
-        native_frontend_step(g,pal,now);
+        native_frontend_service(g,pal,due,(NativeCounter)now);
         if(before==g->record_updates) continue;
         const uint32_t cursor=rd_u32(PLAYBACK_BYTES);
         if(!cursor) continue;
@@ -114,7 +123,11 @@ static void demo(const char *adf,const char *saves,unsigned rate) {
     free(g);
 }
 int main(int argc,char **argv) {
-    assert(argc==3 && native_file_mkdir(argv[2]));
-    demo(argv[1],argv[2],0);demo(argv[1],argv[2],50);demo(argv[1],argv[2],60);
+    setvbuf(stdout,NULL,_IONBF,0);
+    assert((argc==3 || argc==4) && native_file_mkdir(argv[2]));
+    demo(argv[1],argv[2],0);
+    if(argc==4) {
+        assert(!strcmp(argv[3],"30"));demo(argv[1],argv[2],30);
+    } else {demo(argv[1],argv[2],50);demo(argv[1],argv[2],60);}
     return 0;
 }

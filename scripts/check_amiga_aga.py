@@ -20,6 +20,9 @@ OUTPUT = ROOT / 'build/amiga-rtg'
 
 
 def verify(work, executable_name):
+    config = (work / 'test.uae').read_text()
+    ntsc = re.findall(r'^ntsc=(true|false)\s*$', config, re.M)
+    simulation_hz = 30 if 'AGA-040-' in executable_name else (60 if ntsc and ntsc[-1] == 'true' else 50)
     records = {}
     for name in ('aga-check.log', 'rtg-state.log', 'aga-state.log', 'aga-title.log',
                  'aga-demo.log', 'aga-fog.log', 'rtg-demo.log'):
@@ -34,7 +37,8 @@ def verify(work, executable_name):
             records[name] = record
             if name in ('aga-title.log', 'aga-demo.log', 'aga-fog.log', 'rtg-demo.log'):
                 assert '320x200' in text and 'no interpolation' in text
-                assert ('simulation 50 Hz' if name.startswith('aga') else 'simulation 60 Hz') in text
+                expected_hz = simulation_hz if name.startswith('aga') else 60
+                assert f'simulation {expected_hz} Hz' in text
                 audio = re.search(r'Paula: (\d+) waveform submissions', text)
                 assert audio and int(audio[1]) > 0
     assert (work / 'rtg-state.bin').read_bytes() == (work / 'aga-state.bin').read_bytes()
@@ -46,7 +50,6 @@ def verify(work, executable_name):
     source = json.loads((work / 'source.json').read_text())
     # The user can resume their own Workbench while the isolated test runs.
     # Prove the test mounted the copy; report source-disk hash status separately.
-    config = (work / 'test.uae').read_text()
     mounts = re.findall(r'^(?:hardfile2|uaehf\d+)=.*$', config, re.M)
     assert mounts and all(source['disk'].lower() not in mount.lower() for mount in mounts)
     assert str(work / 'System-test.hdf').lower() in '\n'.join(mounts).lower()

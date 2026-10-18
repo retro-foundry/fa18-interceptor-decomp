@@ -307,7 +307,16 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_simulation_flight_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_simulation_flight COMMAND fa18_native_simulation_flight_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-flight-$<CONFIG>)
+    add_test(NAME fa18_native_simulation_flight_30 COMMAND fa18_native_simulation_flight_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-flight30-$<CONFIG> 30)
     if(FA18_COMPACT_VIDEO)
+        add_executable(fa18_native_simulation_service_test ../tools/native/native_simulation_service_test.c)
+        target_link_libraries(fa18_native_simulation_service_test PRIVATE fa18_native_runtime)
+        if(NOT MSVC)
+            target_link_libraries(fa18_native_simulation_service_test PRIVATE m)
+        endif()
+        add_test(NAME fa18_native_simulation_services COMMAND fa18_native_simulation_service_test
+            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-services)
         add_executable(fa18_native_storage_owner_test ../tools/native/native_storage_owner_test.c)
         target_link_libraries(fa18_native_storage_owner_test PRIVATE fa18_native_runtime)
         add_test(NAME fa18_native_storage_owners COMMAND fa18_native_storage_owner_test)

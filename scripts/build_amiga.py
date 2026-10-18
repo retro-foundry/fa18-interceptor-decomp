@@ -132,21 +132,22 @@ def main(backend="rtg"):
     parser.add_argument('--sdk-include', type=Path, help='Preinstalled CGX headers; otherwise download the pinned SDK')
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
     if not aga:
-        parser.add_argument('--cpu', choices=('68020', '68040'), default=cpu,
-                            help='RTG CPU target; 68040 adds a separate RTG-040 executable')
+        parser.add_argument('--cpu', choices=('68020', '68040', '68060'), default=cpu,
+                            help='RTG CPU target; 040 selects30Hz,060 selects PAL50/NTSC60Hz')
         parser.add_argument('--benchmark', action='store_true',
                             help='Also build the deterministic indexed-renderer benchmark')
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
     parser.add_argument('--jobs', type=int, default=8)
     parser.add_argument('--rebuild', action='store_true')
     parser.add_argument('--output', type=Path, help='Output directory; defaults to build/amiga-rtg')
+    parser.add_argument('--object-dir', type=Path, help='Separate in-repository object cache for an isolated build')
     parser.add_argument('--winuae-config', type=Path, help='Copy a working Workbench profile for this target and add FA18:')
     parser.add_argument('--winuae-exe', type=Path, help='Create a Windows launcher for the copied profile')
     args = parser.parse_args()
     if not aga:
         cpu = args.cpu
-        if cpu == '68040':
-            label = 'RTG-040'
+        if cpu in ('68040','68060'):
+            label = 'RTG-' + cpu[-3:]
     if args.jobs < 1:
         parser.error('--jobs must be positive')
     if args.gcc_root and (aga or cpu != '68040'):
@@ -173,7 +174,9 @@ def main(backend="rtg"):
         for header in ('cybergraphx/cybergraphics.h', 'clib/cybergraphics_protos.h'):
             if not (include / header).is_file():
                 raise SystemExit(f'Missing SDK header: {include / header}')
-    obj = ROOT / f'build/amiga-{backend}{"040" if label == "RTG-040" else ""}{"-gcc" if args.gcc_root else ""}-obj'
+    obj = (args.object_dir or ROOT / f'build/amiga-{backend}{cpu[-3:] if label in ("RTG-040","RTG-060") else ""}{"-gcc" if args.gcc_root else ""}-obj').resolve()
+    if not obj.is_relative_to(ROOT / 'build'):
+        parser.error('--object-dir must be inside this repository\'s build directory')
     output = (args.output or ROOT / 'build/amiga-rtg').resolve()
     obj.mkdir(parents=True, exist_ok=True)
     output.mkdir(parents=True, exist_ok=True)
@@ -214,6 +217,8 @@ def main(backend="rtg"):
         flags += ['-D' + spec['define']]
     elif cpu == '68040':
         flags += ['-DFA18_AMIGA_RTG040']
+    elif cpu == '68060':
+        flags += ['-DFA18_AMIGA_RTG060']
     gcc = None
     gcc_layout = None
     if args.gcc_root:
@@ -406,7 +411,7 @@ def main(backend="rtg"):
               'link_order': [source.relative_to(ROOT).as_posix() for source in link_sources],
               'link_objects': [path.relative_to(ROOT).as_posix() for path in link_objects],
               'fast_ram': memory_layout,
-              'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 12288,
+              'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 18432,
                              'reciprocal_table_bytes': 262144,
                              'reciprocal_table_memory': 'constant CPU data; no Chip allocation',
                              'simulation_scale_runtime_divisions': 0,
@@ -415,9 +420,9 @@ def main(backend="rtg"):
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
-                        'presentation_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
-                        'service_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
-                        'simulation_hz': {'pal': 50, 'ntsc': 60} if aga else 60,
+                        'presentation_hz': 30 if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
+                        'service_hz': {'pal':50,'ntsc':60} if aga or cpu=='68060' else 60,
+                        'simulation_hz': 30 if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
                         'pal_services_hz': 50, 'audio_timing_hz': 50,
                         'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},

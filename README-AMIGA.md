@@ -14,8 +14,14 @@ and share `fa18.adf` and `saves`:
 
 - `FA18-RTG-0.9.0`: 68020+ and RTG.
 - `FA18-RTG-040-0.9.0`: RTG build tuned for 68040+.
+- `FA18-RTG-060-0.9.0`: 68060 and RTG.
 - `FA18-AGA-040-0.9.0`: 68040+ and AGA, with no RTG driver required.
 - `FA18-AGA-060-0.9.0`: 68060 and AGA, with no RTG driver required.
+
+The 040 builds target **30 Hz simulation and presentation**. The 060 builds
+select **50 Hz on PAL or 60 Hz on NTSC**. Menus, viewport services and Paula
+retain their independent 50 Hz clock. All Amiga builds display live frames
+without interpolation. The 68020 RTG build retains its existing 60 Hz policy.
 
 Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 
@@ -28,6 +34,8 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
   64-bit arithmetic references. Simulation scaling uses exact lookup tables,
   and fog uses six displayed-colour boundaries. See
   [arithmetic checks and limits](docs/amiga-performance.md).
+- Install the accelerator's appropriate 040/060 system support libraries in
+  Workbench for either RTG or AGA.
 - Picasso96/uaegfx or CyberGraphX, with an exact 320x200, 8-bit RTG mode
   enabled.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
@@ -68,6 +76,7 @@ and an AmigaOS 3.x NDK. From this directory run:
 ```powershell
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68060
 python scripts/build_amiga_aga040.py --vbcc-root C:/amiga-dev
 python scripts/build_amiga_aga060.py --vbcc-root C:/amiga-dev
 ```
@@ -77,7 +86,7 @@ RTG-040 can also compile the game core with
 Pass its `opt` directory, containing `bin/m68k-amiga-elf-gcc`, with `--gcc-root`:
 
 ```powershell
-python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-profile tools/native/profiles/rtg040-demo-arcs.json.gz --gcc-lto --benchmark --arithmetic-check
+python scripts/build_amiga_rtg.py --vbcc-root C:/amiga-dev --cpu 68040 --gcc-root C:/amiga-gcc/opt --gcc-lto --arithmetic-check
 ```
 
 This keeps the AmigaOS, allocation, clock and storage-binding modules on vbcc.
@@ -94,20 +103,24 @@ detail, simulation and audio; the installed Game contains no training code.
 Omit this option for the preceding unprofiled GCC build. Changed source or
 compiler versions require fresh training, described in
 [the profile workflow](tools/native/profiles/README.md).
+The retained `rtg040-demo-arcs.json.gz` describes the earlier 60 Hz source;
+it is deliberately rejected after the frontend/timing changes. Current builds
+omit it until fresh training qualifies the new source.
 
-The optional `--gcc-lto` compiles the 173 GCC core units as intermediate
+The optional `--gcc-lto` compiles the 174 GCC core units as intermediate
 objects and optimizes them together in one partition. Only the resulting
 machine-code Hunk enters the Amiga linker and arithmetic audit. Compiler
 identities include the LTO tools, flags and unit order; AmigaOS/CRT boundaries
 and auxiliary checks keep their ordinary compilation. Both options can be
 omitted to reproduce the earlier compiler modes.
 
-The current checked GCC/LTO build measures 40.22 fresh world images/s in busy
+The preceding checked 60 Hz GCC/LTO build measured 40.22 fresh world images/s in busy
 flight and 54.95/s in the short flight on nominal WinUAE 68040/25 MHz with JIT
 disabled and ordinary Paula audio. Geometry/clipping reuse, checked frame access,
 pending-world scheduling, word-based comparison and streamed materials improve
 both cases;
-busy-flight 50 FPS remains open. See the
+performance tuning is now paused in favor of the 30 Hz 040 simulation. These
+measurements do not qualify the new binaries. See the
 [performance evidence and limits](docs/amiga-performance.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
@@ -121,6 +134,8 @@ executable and shares the same ADF and saves. Default RTG and AGA builds use
 vbcc `-O3`, `-speed` and bounded inlining, with integer physics and regular Paula audio.
 The exact compiler flags are recorded in each object directory's
 `build-report.json`. See [measured costs and test limits](docs/amiga-performance.md).
+For a 68060 RTG accelerator, use `--cpu 68060` and run `StartRTG060` or
+`StartDemoRTG060`; its executable and object cache are separate from RTG-040.
 
 Add `--arithmetic-check` to build the selected target's division and CPU-memory
 checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.0` on the

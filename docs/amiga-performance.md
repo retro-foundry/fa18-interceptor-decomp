@@ -1,9 +1,15 @@
 # RTG performance checks
 
-The current target is **50 fresh world images/s on a nominal
+Performance tuning is **paused at the user's direction on 2026-10-18**.
+Current work targets correct 30 Hz simulation/presentation on 040 builds and
+50/60 Hz on 060 builds; see [Amiga timing](amiga-timing.md). The 50 FPS
+measurements and experimental results below describe their recorded earlier
+source/builds, rather than a performance claim for the new timing policy.
+
+The paused performance target was **50 fresh world images/s on a nominal
 68040/25 MHz**, with WinUAE JIT disabled and ordinary Paula audio enabled.
 RTG is the runtime priority. The previous 30 FPS milestone was accepted and
-completed; the user has now requested 50 FPS. The current GCC RTG-040 build
+completed before that experiment. The preceding GCC RTG-040 build
 with the checked target profile, LTO, geometry/clipping reuse, checked frame access,
 pending-world scheduling, word-based byte comparison and streamed materials
 measures **40.22 fresh images/s in busy flight** and **54.95/s in the short

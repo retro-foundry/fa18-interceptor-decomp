@@ -61,7 +61,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
      * boundary. input-1/input bracket the current time, not a past endpoint.
      * Apply after live dynamics, so they cannot overwrite this frame's pose. */
     const DemoCheckpoint *left=&demo_checkpoints[input-1],*right=&demo_checkpoints[input];
-    const uint32_t reciprocal=t->denominator==7?613566756u:t->rate==60?139171u:83502u;
+    const uint32_t reciprocal=t->denominator==7?613566756u:t->denominator==30861?139171u:83502u;
     const uint32_t alpha=(t->source_phase*reciprocal)>>16;
     for(unsigned actor=0;actor<3;++actor) {
         if(s->actor_mask && !(s->actor_mask&(1u<<actor))) continue;

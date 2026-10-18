@@ -7,7 +7,13 @@ frontend/indexed-buffer copies previously made for interpolated images.
 Desktop/browser use 60 Hz physics with interpolation; Amiga uses the rates
 below without interpolation. See [the shared timing contract](timing.md).
 
-PAL AGA selects 50 Hz flight simulation; NTSC AGA and RTG select 60 Hz.
+The 040 RTG/AGA builds select **30 Hz flight simulation and presentation**.
+The 060 RTG/AGA builds select **50 Hz PAL or 60 Hz NTSC**. The legacy 020 RTG
+build retains 60 Hz. Input/service scheduling runs at 50/60 Hz independently;
+PAL services and Paula keep their 50 Hz owners. The service clock is never
+lowered to 30 Hz: its single PAL-due flag cannot represent multiple PAL ticks.
+`native_frontend_service()` skips only a flight update that is not yet due.
+Menu/viewport/audio services and original-paced scene setup continue normally.
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
 scales the source's motion, angular response, fuel and countdown
 increments, carrying fractional remainders. The source distance/speed units
@@ -15,11 +21,12 @@ establish 10287/74080 seconds per unscaled increment; the adapter uses
 74080/(Hz*10287) of that increment at each actual simulation step. This preserves
 the browser's calibrated gameplay speed while increasing temporal resolution.
 Pointers, flags, teleports, initialization and event counts remain unscaled.
-The adapter stores this fraction in lowest terms (7408/51435 at 50 Hz,
+The adapter stores this fraction in lowest terms (7408/30861 at 30 Hz,
+7408/51435 at 50 Hz,
 3704/30861 at 60 Hz) and computes its 32-bit limit once at startup. This removes
 repeated limit divisions and keeps more source position increments within native
 32-bit arithmetic. Signed division and fractional remainders remain exact;
-200,000 mixed increments, including signed 32-bit extremes, match the unreduced
+300,000 mixed increments, including signed 32-bit extremes, match the unreduced
 fraction step for step.
 
 Recorded input retains its original sample format and cadence, with held input
@@ -28,8 +35,13 @@ ramps advance with each input sample; subdividing that history twice lost
 brief pulses and broke the demo's takeoff at 60 Hz. Angular damping scales
 with elapsed time, and matrix extraction rounding is excluded from angular
 velocity. The player-aircraft regression checks 90 seconds of takeoff, climb
-and turns at both rates against the earlier recording's control history.
+and turns against the earlier recording's control history; current results
+and the retained 60 Hz diagnostic failure are listed below.
 Original menu/viewport services retain 50 Hz.
+The 30 Hz response tables retime the original coupled rotation, roll and
+velocity/displacement maps as well as the scalar increments. HUD range samples
+use their actual four/five-step intervals; discontinuous samples retain their
+original accumulated difference. Existing 50/60 coefficients remain unchanged.
 Paula has a separate 50 Hz EClock owner, serviced at bounded actor, raster-row,
 fog-table and AGA flip boundaries. Rendering cannot hold its control clock until
 an entire fog image finishes. Desktop/browser use the same time adapter at
@@ -57,6 +69,51 @@ previously suppressed seven out of eight worlds while retaining their scene/HUD
 computation. Current measurements are in [Amiga performance](amiga-performance.md).
 
 ## Current focused checks
+
+The 30/50/60 Hz scalar check compares 300,000 mixed signed increments with an
+independent wide-integer oracle and integrates ten minutes of equal travel,
+turns and countdowns. Coupled response/velocity precision and 30 Hz HUD range
+interval checks pass. Both generated table checks pass.
+
+The actual-game service check runs 30 seconds for 60/30, 50/30, 50/50 and
+60/60 Hz service/simulation pairs, with full drawing and catch-up. All eight
+runs retain 1,500 PAL/audio ticks, 1,440,000 audio sample intervals and zero
+allocation/bitplane violations. Every second's complete game RAM agrees
+between full drawing and catch-up. Measured travel is within 0.12% of the
+independently integrated displayed knots. The 30 Hz player check retains
+620 exact recorded input samples and 1,962 moving airborne steps through
+90 seconds of takeoff, climb and turns, plus identity-rotation checks.
+
+The older strict unassisted 60 Hz recording diagnostic fails at cursor 131621,
+control field 1 (`2` versus `1`); the frozen pre-change build reproduces the
+same failure. It is retained separately from these 30 Hz and ordinary timing
+checks. Evidence is under `build/amiga-hardware-performance/simulation-30/`.
+
+The current RTG/AGA 040 binaries also complete 500 PAL ticks on nominal
+WinUAE 68040/25 MHz with JIT disabled: each records 178 complete 30 Hz
+flight steps. RTG uses 600 service steps and PAL AGA uses 500. Both retain
+the same final image, zero heap/renderer-bitplane violations and Fast RAM
+for code, constants, globals, stack, assets, heap and indexed pages.
+
+The RTG/AGA 060 binaries complete the same bounded check at both PAL 50 Hz
+(296 flight steps) and NTSC 60 Hz (355 flight steps), on nominal 68060/50 MHz
+with JIT disabled. These are functional startup/demo checks; their configured
+simulation rates do not establish sustained frame rates or physical-board
+throughput. The longer player-flight and distance checks above run on the host.
+
+All native checks retain ordinary Paula operation with host output muted
+before game logging. The dedicated 060 Workbench copy needed CPU support:
+the [MMULib distribution](https://aminet.net/package/util/libs/MMULib) supplied
+its 68060/680x0/mmu libraries and the official patch for its SetPatch 43.6.
+The original OS disk was untouched; failed boot profiles and logs are retained.
+All four builds pass their Fast-Hunk and arithmetic audits, and all 186 C
+source/header stamps per build match the qualified executable hashes.
+`simulation-30/native-review.json` records the six configurations, program and
+log hashes, service/flight counts, memory checks, mute verification and owned
+process exits. All six final image hashes agree.
+
+The earlier measurements below predate the 30 Hz policy and subsequent
+original-paced frontend changes; their fixed startup counts are historical.
 
 `native_simulation_time_test.c` integrates ten minutes at 50 and 60 Hz. Travel,
 turns and countdowns agree exactly between rates, including large signed motion

@@ -47,6 +47,7 @@ typedef struct {
     NativeCounter audio_due,simulation_us;
     unsigned sound;
     uint32_t simulation_seconds,simulation_fraction,simulation_period,simulation_remainder,simulation_phase;
+    unsigned flight_phase;
 } AmigaApplication;
 static AmigaApplication app;
 enum { AMIGA_PROFILE_DETAILED=1, AMIGA_PROFILE_FPS=2 };
@@ -153,7 +154,7 @@ static int game_main(int argc,char **argv) {
     if(!DOSBase || DOSBase->dl_lib.lib_Version<37) return 20;
     app.log=fopen(log,"w");if(!app.log) {fprintf(stderr,"Cannot create Amiga log: %s\n",log);return 20;}
     log_message("F/A-18 Interceptor native Amiga " NATIVE_AMIGA_LABEL "; " NATIVE_AMIGA_CPU ", no FPU required; SDL/CPU emulation: none\n");
-#ifdef FA18_AMIGA_AGA060
+#if defined(FA18_AMIGA_AGA060) || defined(FA18_AMIGA_RTG060)
     if(!(SysBase->AttnFlags&AFF_68060)) {
 #elif defined(FA18_AMIGA_AGA040) || defined(FA18_AMIGA_RTG040)
     if(!(SysBase->AttnFlags&AFF_68040)) {
@@ -187,15 +188,16 @@ static int game_main(int argc,char **argv) {
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
     app.game->flight_cadence.enabled=!headless;
-    if(!headless) native_simulation_time_init(&app.game->simulation_time,app.video.service_hz);
+    if(!headless) native_simulation_time_init(&app.game->simulation_time,
+        NATIVE_AMIGA_SIMULATION_HZ?NATIVE_AMIGA_SIMULATION_HZ:app.video.service_hz);
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
     log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",
         (unsigned long)sizeof *app.game,app.video.width,app.video.height);
     if(!headless) {
-        if(!render_hz) render_hz=app.video.service_hz;
+        if(!render_hz) render_hz=app.game->simulation_time.rate;
         log_message("Presentation: %u Hz, no interpolation; simulation %u Hz; PAL services/audio 50 Hz; fog canvas %lu bytes; " NATIVE_AMIGA_LABEL " 256 colours\n",
-            render_hz,app.video.service_hz,(unsigned long)sizeof *app.canvas);
+            render_hz,app.game->simulation_time.rate,(unsigned long)sizeof *app.canvas);
     }
     log_message("Starting %s; audio %s\n",demo?"demo":"menus",sound?"Paula/audio.device":"disabled explicitly/diagnostic");
     {
@@ -231,8 +233,8 @@ static int game_main(int argc,char **argv) {
     }
     /* At the full RTG service rate, every completed world owns a presentation.
      * A faster renderer must not lose one at a fractional clock boundary. */
-#if defined(FA18_AMIGA_RTG040)
-    const int preserve_worlds=!headless && render_hz>=app.video.service_hz;
+#if defined(FA18_AMIGA_RTG040) || defined(FA18_AMIGA_RTG060)
+    const int preserve_worlds=!headless && render_hz>=app.game->simulation_time.rate;
 #else
     const int preserve_worlds=0;
 #endif
@@ -273,7 +275,11 @@ static int game_main(int argc,char **argv) {
             const unsigned worlds=app.chunky->worlds;
             const NativeCounter start=app.profile==AMIGA_PROFILE_DETAILED?native_amiga_clock_now():service_started;
             const unsigned physics=app.game->simulation_time.steps;
-            native_frontend_step(app.game,pal,app.simulation_us);
+            /* PAL services keep their own clock between 30 Hz flight steps. */
+            app.flight_phase+=app.game->simulation_time.rate;
+            const int simulation_due=app.flight_phase>=app.video.service_hz;
+            if(simulation_due) app.flight_phase-=app.video.service_hz;
+            native_frontend_service(app.game,pal,simulation_due,app.simulation_us);
             if(app.profile) {
                 if(app.profile==AMIGA_PROFILE_DETAILED) {
                     const NativeCounter cost=native_amiga_clock_now()-start;

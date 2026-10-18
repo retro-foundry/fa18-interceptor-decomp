@@ -164,7 +164,7 @@ static void velocity_response(unsigned hz,int32_t initial) {
     native_simulation_time_reset(1,3);
     assert(native_simulation_velocity_motion(1,123)==123);
     if(hz!=7) {
-        const int32_t before=hz==50?5:8,target=hz==50?-28:-52;
+        const int32_t before=hz==30?1:hz==50?5:8,target=hz==30?-3:hz==50?-28:-52;
         const int32_t zero=native_simulation_velocity_response(4,before,target,&motion);
         assert(zero==0 && motion!=0 && native_simulation_velocity_motion(4,zero)==motion);
     }
@@ -209,17 +209,46 @@ static void velocity_precision(unsigned hz) {
     }
     native_simulation_time_bind(NULL);
 }
+static void range_rate_30(void) {
+    NativeSimulationTime time;native_simulation_time_init(&time,30);
+    native_simulation_time_bind(&time);
+    const int16_t differences[]={INT16_MIN,-1000,-1,0,1,1000,INT16_MAX};
+    unsigned previous=0;
+    for(unsigned step=1;step<=300;++step) {
+        native_simulation_time_step(&time);
+        if(!time.source_due) continue;
+        const unsigned elapsed=step-previous;
+        for(unsigned i=0;i<sizeof differences/sizeof *differences;++i) {
+            const int16_t difference=differences[i];
+            int16_t expected=difference;
+            if(previous) {
+                assert(elapsed==4 || elapsed==5);
+                const uint32_t denominator=elapsed*time.numerator;
+                const uint32_t q14=(time.denominator*16384u+denominator/2)/denominator;
+                expected=(int16_t)((int64_t)difference*q14/16384);
+            }
+            assert(native_simulation_range_rate(100+i,difference)==expected);
+        }
+        previous=step;
+    }
+    /* A skipped HUD sample must keep the original accumulated difference. */
+    for(unsigned i=0;i<12;++i)native_simulation_time_step(&time);
+    assert(native_simulation_range_rate(100,1234)==1234);
+    native_simulation_time_bind(NULL);
+}
 int main(void) {
-    exact_fraction(50);exact_fraction(60);
+    exact_fraction(30);exact_fraction(50);exact_fraction(60);
     assert(native_simulation_delta(1,-2000000000)==-2000000000);
     assert(native_simulation_word(2,65535,0)==0);
-    const int64_t pal=travel(50),ntsc=travel(60);assert(pal==ntsc);
+    const int64_t slow=travel(30),pal=travel(50),ntsc=travel(60);assert(slow==pal && pal==ntsc);
+    rotation_response(30,4000);rotation_response(30,-4000);
     rotation_response(50,4000);rotation_response(50,-4000);
     rotation_response(60,4000);rotation_response(60,-4000);
 #ifndef FA18_AMIGA
     source_x7();
 #endif
     for(unsigned shift=1;shift<=2;++shift) for(int sign=-1;sign<=1;sign+=2) {
+        control_response(30,shift,(int16_t)(sign*4000));
         control_response(50,shift,(int16_t)(sign*4000));
         control_response(60,shift,(int16_t)(sign*4000));
 #ifndef FA18_AMIGA
@@ -227,11 +256,13 @@ int main(void) {
 #endif
     }
     for(int sign=-1;sign<=1;sign+=2) {
+        velocity_response(30,sign*90000);
         velocity_response(50,sign*90000);velocity_response(60,sign*90000);
         velocity_response(7,sign*90000);
     }
-    response_countdown(50);response_countdown(60);
-    velocity_precision(50);velocity_precision(60);
-    puts("Actual 50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
+    response_countdown(30);response_countdown(50);response_countdown(60);
+    velocity_precision(30);velocity_precision(50);velocity_precision(60);
+    range_rate_30();
+    puts("Actual 30/50/60 Hz steps: equal ten-minute travel, turns, countdowns and signed long-motion precision");
     return 0;
 }

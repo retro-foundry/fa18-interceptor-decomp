@@ -4,7 +4,7 @@
 
 /* C149BE/C14B16 movement and C31F4C/C3201A speed/distance scales establish
  * 10287/74080 seconds per unscaled source increment. The Amiga adapter
- * integrates those increments at its selected 50/60 Hz simulation rate.
+ * integrates those increments at its selected 30/50/60 Hz simulation rate.
  * Remainders retain sub-unit motion/control/countdown precision. */
 enum { NATIVE_SIMULATION_FIELDS=1024 };
 typedef struct {

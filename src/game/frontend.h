@@ -119,6 +119,9 @@ void native_frontend_update(NativeFrontend *game);
 /* Every selected 50/60 Hz step; original menu, viewport and audio owners
  * advance only when pal_due is set. */
 void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds);
+/* Independent service and flight clocks. Services run at least 50 Hz;
+ * simulation_due selects a complete physics step without dropping PAL work. */
+void native_frontend_service(NativeFrontend *game,int pal_due,int simulation_due,NativeCounter microseconds);
 void native_frontend_key(NativeFrontend *game,int key);
 void native_frontend_event(NativeFrontend *game,int key,int down);
 /* Raw Amiga events from recordings retain their original key identities. */

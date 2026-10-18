@@ -4,6 +4,12 @@
 #include "platform/counter.h"
 #include <stddef.h>
 #include "game/frontend.h"
+#if defined(FA18_AMIGA_AGA040) || defined(FA18_AMIGA_RTG040)
+#define NATIVE_AMIGA_SIMULATION_HZ 30
+#else
+/* 060 builds use the PAL/NTSC service rate; legacy 020 RTG keeps 60 Hz. */
+#define NATIVE_AMIGA_SIMULATION_HZ 0
+#endif
 #ifdef FA18_AMIGA_AGA060
 #define NATIVE_AMIGA_LABEL "AGA-060"
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-aga060.log"
@@ -14,6 +20,11 @@
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-aga040.log"
 #define NATIVE_AMIGA_CPU "68040+"
 #define NATIVE_AMIGA_VIDEO_DESCRIPTION "Kalms C2P to double buffered AGA"
+#elif defined(FA18_AMIGA_RTG060)
+#define NATIVE_AMIGA_LABEL "RTG-060"
+#define NATIVE_AMIGA_LOG "PROGDIR:fa18-rtg060.log"
+#define NATIVE_AMIGA_CPU "68060"
+#define NATIVE_AMIGA_VIDEO_DESCRIPTION "direct indexed RTG"
 #elif defined(FA18_AMIGA_RTG040)
 #define NATIVE_AMIGA_LABEL "RTG-040"
 #define NATIVE_AMIGA_LOG "PROGDIR:fa18-rtg040.log"

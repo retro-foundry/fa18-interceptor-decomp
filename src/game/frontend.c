@@ -713,11 +713,18 @@ void native_frontend_tick(NativeFrontend *game) {
     if(native_frontend_pal_tick(game)) run_updates(game);
     else if(game->menu_setup.pending) native_display_read_pixels(game); /* the cleared screen shows during the pause */
 }
-void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds) {
+void native_frontend_service(NativeFrontend *game,int pal_due,int simulation_due,NativeCounter microseconds) {
     game->simulation_us=microseconds;
     native_storage_bind(&game->storage);
     const int ready=!pal_due || native_frontend_pal_tick(game);
     if(!ready && game->menu_setup.pending) native_display_read_pixels(game);
     const int flight=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX) && !scene_stage_paced(game);
+    /* PAL menu/viewport/audio work above remains due between 30 Hz flight
+     * steps. Running the complete flight owner on those PAL services would
+     * apply 30 Hz motion increments fifty or sixty times each second. */
+    if(flight && !simulation_due) return;
     if(ready && (pal_due || flight)) { if(pal_due) run_updates(game); else native_frontend_update(game); }
+}
+void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds) {
+    native_frontend_service(game,pal_due,1,microseconds);
 }
