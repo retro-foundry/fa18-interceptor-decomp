@@ -14,6 +14,76 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Geometry-cache capacity and uncached shapes, 2026-10-18
+
+A count-only observer of the current production renderer finds 29,037 eligible
+model geometry lookups and 4,512 terrain lookups. Its 128-entry key shadow must
+agree with every actual cache hit and with the final hit total. Larger shadows
+are updated only when production successfully learns geometry; they predict
+possible reuse, not elapsed time. The complete fixed RAM/pages and all
+1,000 PAL / 752 physics/world counts remain exact.
+
+| Direct-mapped entries | Model matches | Terrain matches |
+| --- | ---: | ---: |
+| 128, current | 9,991 | 2,141 |
+| 256 | 11,132 | 2,270 |
+| 512 | 12,406 | 2,386 |
+| 1,024 | 12,593 | 2,386 |
+| 2,048 | 12,595 | 2,386 |
+
+The isolated 512-entry candidate adds **1,130,496 bytes** of Fast RAM table
+storage. Both the 128-entry control and candidate compile only the changed
+canvas unit without feedback; the other 171 ordered core units retain their
+source/header-checked production IR and profile. No stale canvas feedback is
+used. Complete host fixed workloads pass for both. Each also passes **416
+geometry cases / 2,720 service snapshots** and all **3,501 pinned raster cases**,
+including unusual clipping, collapsed shapes, mutable callbacks and source
+aliases. Native fixed-workload RAM/pages/counts and arithmetic/Fast audits pass.
+
+| Native fixed workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production benchmark | 23.232 ms |
+| Matched unprofiled canvas, 128 entries | 23.486 ms |
+| Matched unprofiled canvas, 512 entries | 23.058 ms |
+
+Capacity saves **0.428 ms** against its matched control, while the complete
+candidate saves only 0.174 ms against production in this build. A separate
+actual-flight run checks the original 16 MiB Fast configuration, nominal 040/25,
+JIT0, ordinary Paula and unchanged fresh-image gates:
+
+| Actual flight | Fresh images | Elapsed us | Images/s |
+| --- | ---: | ---: | ---: |
+| Paired production, busy | 750 | 18,827,749 | 39.83 |
+| Larger cache, short | 150 | 2,771,948 | 54.11 |
+| Larger cache, busy | 750 | 18,713,569 | 40.08 |
+
+The candidate saves **0.152 ms per busy-flight image**, with the expected final
+indexed images, scene/model counts, six Fast CPU owners and zero heap/bitplane
+violations. This small gain does not justify pursuing capacity alone as the
+route to 50 FPS. It is an isolated unprofiled-unit experiment, not a promoted
+fresh-feedback public build. Normal source and packages remain unchanged.
+
+A follow-up count-only observer classifies **16,998 eligible misses** as
+collapsed faces, horizontal/vertical image rejection or fewer than three
+near-clipped vertices. Independent 512-entry tables for those four categories
+recognize **16,264 repeated complete geometry keys**. The observer executes all
+original work and retains the complete fixed RAM/page hashes and counts.
+These independent tables neither model a combined cache's evictions nor prove
+that capturing/replaying partial geometry is cheaper. They identify a distinct
+next experiment: reuse partial clipping/projection results while retaining
+scratch prefixes, live painting and service observations.
+
+Sources, controls, counters, full logs and verifiers remain in
+`current-geometry-capacity/`, `geometry-capacity-trial/` and
+`geometry-uncached-shapes/` under the hardware-performance build directory.
+Both owned WinUAE processes are verified exited before further C compilation.
+Host silence is verified through zero active render endpoints, not a claimed
+muted session; guest audio emulation stays unchanged. The capacity-run setup's
+initial incorrect Z3-memory assertion is corrected to the actual 16 MiB
+motherboard Fast setting before disk mutation or launch. Both artifact caches
+remain below 4 GiB. **Production remains 39.80 busy / 54.51 short fresh
+images/s, and sustained 50 FPS remains unachieved.**
+
 ## Direct ordinary calls across source units, 2026-10-18
 
 The entry-selection experiment now exports 560 eligible ordinary bodies and
