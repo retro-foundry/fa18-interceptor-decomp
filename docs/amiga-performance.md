@@ -14,6 +14,52 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Dynamic RTG construction and Fast material readback, 2026-10-18
+
+The precomputed rectangle result below does not include the work needed to use
+it with the live CPU material owner. Two new native probes measure dynamic
+construction from the actual span tape, driver execution with per-case
+completion, and a locked copy of the completed material prefix back to Fast
+RAM. Loading, geometry/source-span generation, callbacks, validation uploads
+and full-buffer readbacks, and the final material/display copy remain excluded.
+Neither probe opens a flight or Paula session or changes normal game code.
+
+The first builder expands background spans into row bands, unions map
+intervals, and vertically coalesces equal spans. The second preserves large
+background bands directly and replaces address division by an exact **1 KiB
+row lookup** indexed by `at >> 6`. An independent check verifies that lookup
+against division for **all 65,536 unsigned-word addresses**. Both generate the
+same 3,906 total rectangles across the 752 actual programs.
+
+| Mean per material pass, two alternating rounds | Row-expanded builder | Preserved bands and lookup |
+| --- | ---: | ---: |
+| Paired eager CPU raster | 1.529 ms | 1.529 ms |
+| Construction alone | 2.710 ms | 1.256 ms |
+| Construction + driver + RTG-to-Fast prefix copy | 3.722 ms | 2.277 ms |
+
+Preserving bands and removing division more than halves construction cost, but
+the combined path still **regresses by 0.748 ms per pass**. The driver and prefix
+copy account for approximately 1.02 ms; construction would need to fall below
+about 0.51 ms merely to break even with CPU painting, before additional live
+integration costs. Both implementations are excluded. The earlier **1.159 ms
+precomputed fill-only saving is not a live-game improvement**.
+
+Each probe passes **1,504 full 64,000-byte comparisons**: all 752 real cases with
+two initialized backgrounds, including untouched suffixes. Each rejects an
+omitted-first-background-rectangle negative at the first case/byte. CPU,
+construction and combined timings run in both orders; driver completion is
+included and no library calls occur during locked CPU copies. Source/program/
+config identities, Fast Hunk and integer audits, clock conversions, exact
+sound settings, absent host output endpoints and owned process exit are
+verified. The existing startup allocator requires Fast RAM; seed/readback
+buffers retain explicit full-range Fast checks and the Fast-stack wrapper.
+
+Sources, programs, negative/positive logs, alternating timings, verifiers and
+reports remain under `build/amiga-hardware-performance/terrain-rtg-pipeline/`
+and `terrain-rtg-pipeline-bands/`. Original 16 MiB, nominal 040/25 and JIT0
+settings are retained. **Production remains 39.80 busy / 54.51 short fresh
+images/s. Sustained busy-flight 50 FPS remains unachieved.**
+
 ## Native RTG material rectangles, 2026-10-18
 
 A native driver probe now executes the exact precomputed rectangle programs
