@@ -15,7 +15,7 @@ requires reducing the current busy-flight interval from about 24.86 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
-## Ordinary rendering helpers: host audit only, 2026-10-18
+## Ordinary rendering helpers: matched native comparison, 2026-10-18
 
 The retained cross-entry model-cache snapshot still shared eleven attributed
 helpers between ordinary and recorded rendering. An isolated generator permits
@@ -39,10 +39,34 @@ limits, cleanup/recovery, owner/audio guard negatives and 1,280 varied-byte
 operation cases pass. Deliberate replay corruption fails at model call 14.
 
 Sources, exact identities, logs and the retained executable remain under
-`build/amiga-hardware-performance/plain-render-helpers/`. This establishes host
-correctness for this bounded workload only; native correctness, fresh target
-feedback and performance remain unmeasured. It supplies **no new FPS gain**.
-Production remains **40.22 busy / 54.95 short** fresh images/s.
+`build/amiga-hardware-performance/plain-render-helpers/`. A matched native trial
+compiles the three affected units without feedback in both control and
+candidate, retaining the other **172** byte-verified profiled IR objects and
+the same ordered LTO. Arithmetic and Fast-Hunk audits pass. The fixed-clock
+benchmark's eligibility helper selects ordinary or cached rendering; no
+cooperative audio callback is registered in this diagnostic workload.
+
+| Nominal 040/25 JIT0 fixed workload | Control drawn mean | Candidate drawn mean |
+| --- | ---: | ---: |
+| Cache disabled | 26.675 ms | 26.189 ms |
+| Cache enabled | 25.040 ms | 25.064 ms |
+
+All four native workloads retain complete RAM/page hashes, 1,000 PAL services,
+752 physics/world updates and zero guards/bitplane accesses. The ordinary path
+saves 0.486 ms, but the cached path regresses by 0.024 ms. This comparison
+therefore does not justify further cache promotion. There is no fresh profile
+or candidate flight FPS claim. The separately linked 32-variant native fixture
+was built but not run. The original 16 MiB Fast, exact sound configuration,
+verified host muting and cache state remain unchanged; owned WinUAE PID 35972
+is verified exited. The trial remains excluded. Production stays **40.22 busy /
+54.95 short** fresh images/s, and sustained busy-flight 50 FPS remains open.
+
+After these measurements, remote commit `be53de1` brings in the independent
+copy-protection initialization fix. The measured package and frozen trial
+executables are unchanged. The published 173-unit profile now correctly rejects
+the changed `src/game/frontend.c`; its other units and all headers still match.
+Fresh target feedback and workload qualification are required before rebuilding
+that updated source. No timing above is attributed to the new initialization.
 
 The audit losslessly compresses 1,850 inactive generated C/header files, saving
 10,975,441 bytes; its retention manifest records original paths and hashes and
@@ -52,6 +76,14 @@ estimated. The audit stops before workload execution, removes restored link
 inputs and compresses generated outputs. The correction record retains that
 failure. Resuming only the verified executable fits the limit and passes the
 checks above; repeat links require an explicit input/output headroom check.
+The native comparison similarly exhausts its estimated margin before restored
+IR cleanup, observing 2,308,070 excess bytes after candidate archival. That
+measurement does not bound transient LTO usage. Its correction record retains
+the failure; reference IR is checked against the original profiled bytes before
+removing redundant restored copies, and boundary/entry outputs are compressed
+losslessly. All four native timing programs and their original identities remain
+retained. No emulator was live during compilation. Larger measured headroom,
+including retained outputs and transient LTO files, is required for future builds.
 
 ## Current machine profile and rejected geometry shortcuts, 2026-10-18
 
