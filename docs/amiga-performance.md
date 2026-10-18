@@ -14,6 +14,58 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Known-base map fills and fixed-workload model counts, 2026-10-18
+
+A new CPU raster probe keeps the eager background, records its two colour bands
+per row, and paints each map span directly with its final `base | 2` colour.
+The captured map phase only sets bit 1, so overlaps are idempotent. This avoids
+read/modify/write destination operations but adds live band tracking and split
+selection; those costs are included in the timing. Row lookup uses an exact
+1 KiB address table. No driver or RTG material readback is involved.
+
+Both host and actual m68k execution pass **1,632 full 64,000-byte comparisons**:
+the 752 real programs with two initialized backgrounds plus 128 generated
+programs covering all 16 base colours, split boundaries, gaps and overlaps.
+The omitted-candidate negative fails on the first real case. The original OR
+kernel remains the independent eager reference.
+
+| Native raster, all 752 programs | First round | Reverse-order round |
+| --- | ---: | ---: |
+| Existing eager background plus prepared OR | 1.148940 s | 1.148792 s |
+| Eager background, band tracking and final-colour fills | 1.699439 s | 1.699424 s |
+
+The candidate **regresses by 0.732 ms per material pass**, averaging 2.260 ms
+versus 1.528 ms. It is excluded. Geometry, callbacks and the final material to
+display copy are outside this raster timing. No flight or Paula session is
+opened; no live callback contract or game source is changed. Four complete
+heap regions are checked Fast, the Fast-stack wrapper remains active, all
+Hunks are Fast, and the integer-reference audit passes. Nominal 040/25, JIT0,
+original 16 MiB and exact sound settings remain unchanged; host output
+endpoints are absent.
+
+The first owned emulator boot never reached the startup marker. Repeated
+register captures retained an unchanged UAE support trap with data cache still
+disabled. It was cancelled through its verified owned IPC connection; no test
+or timing result was accepted. Offline inspection reads the derived filesystem
+and confirms the startup file byte for byte. A separate retry boots and finishes
+all checks/timings. The cause remains unresolved; failed-boot evidence and
+verified exits are retained separately from the completed probe under
+`build/amiga-hardware-performance/terrain-known-base-fill/`.
+
+A separate diagnostic adds only a post-workload report to the normal benchmark
+entry and links the unchanged production game core. It confirms **752 scenes,
+6,683 model calls, 2,787 terrain polygons, 752 HUD frames and 1,126 control
+frames**. Fixed game RAM/pages, 1,000 PAL services, 752 physics/world steps and
+zero guards/plane accesses remain exact; the drawn-step mean is 23.231 ms.
+The actual busy-flight gate also has 6,683 model calls. The earlier **2,256**
+count describes selected model/control owner passes, not total model calls.
+Thus an assumed model-count mismatch does not justify broader compiler
+training. Source/program/config identities, unchanged link inputs, Fast/arithmetic
+audits, host silence policy and process exit are retained in `workload-shape/`.
+
+**Production remains 39.80 busy / 54.51 short fresh images/s. Sustained busy
+flight at 50 FPS remains unachieved.**
+
 ## Dynamic RTG construction and Fast material readback, 2026-10-18
 
 The precomputed rectangle result below does not include the work needed to use
