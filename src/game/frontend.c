@@ -233,6 +233,9 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
             wr_u32(base+reloc->offset,rd_u32(base+reloc->offset)+fa18_placements[reloc->target].payload_base);
         }
     }
+    /* Game protection: mark both protection-passed flags (logical $19737 and $3A964, C25273 and CONTEXT_REQUEST)
+     * as passed. Without them the briefing's clearance stage C1075A waits forever for a code. */
+    wr_u8(0xc25273u,1); wr_u8(CONTEXT_REQUEST,1);
     /* Requested native wording for C10678's message 71. Keep the original
      * 34-character field, terminator and descriptor so layout/timing stay fixed. */
     static const char clearance[]="   SECURITY CLEARANCE GRANTED     ";
