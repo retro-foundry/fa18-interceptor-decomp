@@ -14,6 +14,50 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Native RTG material rectangles, 2026-10-18
+
+A native driver probe now executes the exact precomputed rectangle programs
+from the complete material corpus. All **752 cases**, each initialized with
+both `0xff` and `0x5a`, match the eager CPU renderer across **all 64,000 bytes**:
+**1,504 full-buffer pairs** including untouched suffixes. Deliberately omitting
+the first background rectangle fails at byte zero of the first case. The driver
+uses `SetWriteMask`, `SetAPen` and `RectFill`; a `ReadPixel` after each program
+completes the driver work before timing ends. Readback uses a short LUT8 bitmap
+lock and CPU-only copy, then unlocks before comparing bytes. The SDK documents
+`ReadPixelArray` for deep RGB modes, so it is not used for indexed readback.
+
+| Raster only, 752 actual programs | First round | Reverse-order round |
+| --- | ---: | ---: |
+| Eager CPU background/material spans | 1.149642 s | 1.149915 s |
+| Precomputed RTG rectangle programs, completion included | 0.281997 s | 0.274827 s |
+
+The isolated saving averages **1.159 ms per material pass**: about **1.529 ms
+CPU versus 0.370 ms driver**. This is a useful measured direction, but covers
+only part of the approximately 5.12 ms/image busy-flight deficit to 50 FPS.
+It excludes rectangle construction, geometry, callbacks, display ownership
+changes, validation uploads/readbacks and the final material/display copy.
+No flight or Paula session is opened by this probe. Existing service callbacks
+can observe or write intermediate pixels, and the normal materials live in
+CPU Fast RAM. Preserving that contract and arranging driver/CPU ownership must
+be measured before this result can establish an actual game improvement.
+
+All program Hunks are Fast; the existing Fast-stack wrapper and explicit Fast
+checks for the two readback/seed buffers remain active. The integer-reference
+audit passes. The nominal 040/25, JIT0, original 16 MiB and exact sound config
+are retained. Host output endpoints are absent; no muted session is claimed.
+The unsigned `ReadPixel` failure check was corrected before execution; the
+unexecuted initial program is preserved. The result verifier initially inherited
+a Fast-region log assertion belonging to the older probe; that assertion was
+removed because this probe does not print it. No runtime failure was hidden.
+
+Inputs, sources, identities, assembly, negative, native timing/readback logs,
+verified process exit and `native-review.json` remain under
+`build/amiga-hardware-performance/terrain-rtg-rectangles/`;
+`verify_terrain_rtg_probe.py` checks identities, counts, clocks, config, host
+silence policy and exit before archiving the completed programs. **Production
+remains unchanged at 39.80 busy / 54.51 short fresh images/s. Sustained 50 FPS
+remains unachieved.**
+
 ## Complete material programs and deferred initialization, 2026-10-18
 
 The scene initializes material rows in `UPDATE_DISPLAY_PLANES`, applies map
