@@ -55,7 +55,7 @@ if(BUILD_TESTING)
                     atmosphere_fog_q12 atmosphere_fog_colour atmosphere_model_colour
                     atmosphere_palette atmosphere_view atmosphere_sky atmosphere_primitive
                     atmosphere_world_primitive cooperative_service cooperative_set
-                    cooperative_set_geometry_stable cooperative_geometry_stable
+                    cooperative_set_geometry_stable cooperative_geometry_stable cooperative_nonrendering cooperative_set_nonrendering
                     terrain_background terrain_polygon terrain_seed_tile)
             target_compile_definitions(fa18_native_canvas_${canvas_mode}_test PRIVATE
                 native_${api}=native_${api}_raster_probe)
@@ -71,12 +71,12 @@ if(BUILD_TESTING)
         --amiga $<TARGET_FILE:fa18_native_canvas_amiga32_test>)
     if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
         add_executable(fa18_native_canvas_geometry_test ../tools/native/native_canvas_geometry_test.c
-            render/canvas.c platform/cooperative.c)
+            render/canvas.c render/material_phase.c platform/cooperative.c)
         target_compile_definitions(fa18_native_canvas_geometry_test PRIVATE
             FA18_NATIVE FA18_AMIGA FA18_COMPACT_VIDEO FA18_AMIGA_RTG040)
         foreach(api canvas_bind canvas_current canvas_input canvas_terrain_input canvas_terrain_input_prepared
                     canvas_polygon canvas_project canvas_segment canvas_line canvas_plot canvas_circle
-                    cooperative_service cooperative_set cooperative_set_geometry_stable cooperative_geometry_stable)
+                    cooperative_service cooperative_set cooperative_set_geometry_stable cooperative_geometry_stable cooperative_nonrendering cooperative_set_nonrendering)
             target_compile_definitions(fa18_native_canvas_geometry_test PRIVATE native_${api}=native_${api}_geometry_probe)
         endforeach()
         target_link_libraries(fa18_native_canvas_geometry_test PRIVATE fa18_native_runtime)
