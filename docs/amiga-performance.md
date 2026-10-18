@@ -14,6 +14,68 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Separate input/output byte roles, 2026-10-18
+
+An isolated recorder now distinguishes bytes read before their first write
+from bytes written by C1EE14's model transaction. The former form the source
+key; only the latter are restored during replay. The existing 256 KiB marker
+array holds both four-bit masks. Conservative whole-view capture remains,
+except for seven model-frame clients whose payload accesses all use recorded
+scalar helpers. Retained-result getter/setter access rejects learning rather
+than treating that mutable state as an unused key or replay output.
+
+The complete host workload raises hits from 1,662 to **1,890**, with 352 misses,
+14 eligibility declines and zero rejected recordings. All 2,256 complete-state
+pairs, final RAM/pages and audio state/events/waveforms match. An independent
+byte oracle passes 216,000 three-operation sequences, including mixed widths,
+overlap, write-before-read and capacity decline. Deliberately broken read-role
+tracking fails. Additional actual-cache tests verify changed-input misses,
+write-only-byte reuse, exact replay outputs, untouched-byte preservation and
+retained getter/setter declines. Removing either input checks or output replay
+fails these tests. The complete host comparison still passes afterwards.
+
+Fresh strict target feedback for all 175 units gives this actual-flight result:
+
+| Paired nominal 68040/25, JIT0 flight | Fresh images/s |
+| --- | ---: |
+| Production, busy | 39.83 |
+| Candidate, cache off, busy | 30.01 |
+| Candidate, cache on, short | 41.55 |
+| Candidate, cache on, busy | 32.33 |
+
+Cache-on busy flight takes 23.195401 seconds for 750 fresh images and reports
+1,869 hits / 352 misses / 35 declines. The same executable with caching off
+takes 24.994833 seconds: reuse saves **2.399 ms per image**, but its off path
+still costs **8.220 ms per image** more than production. This does not isolate
+individual checks, register pressure, code layout or profile effects. The
+candidate remains excluded. Removing recording overhead from ordinary execution
+is the next substantial opportunity; more accurate keys alone are insufficient.
+
+All 32 native variants pass. The complete native core takes 22.046640 seconds
+with its established RAM/page hashes, 1,000 PAL / 752 physics/world counts and
+zero guards/bitplane accesses. Actual flights retain their final indexed image
+hashes, simulation/model counts, six Fast RAM owners and ordinary Paula audio.
+Host render endpoints are absent; no mute session is claimed. All accepted
+flight measurements use the original **16 MiB Fast RAM, 040/25, JIT0** setup.
+
+The untimed collector initially stalls loading the trainer through both host
+filesystem and native HDF routes. A preserved WinUAE dump identifies a host
+access violation in the owned JIT diagnostic process. Complete Hunk parsing
+and all 478,453 relocation bounds pass, with no duplicate relocation offsets.
+Collection succeeds after copying the identical trainer into guest RAM and
+increasing collection-only Fast RAM to 32 MiB; these two changes do not identify
+the loader fault's unique cause. Reference/trainer full hashes and counts match
+before the ordinary strict profile import. Collection timings are not FPS.
+
+Source snapshots, counters, checks, failures, crash dump and verified process
+exits remain under `model-cache-byte-roles/`; `verify_byte_roles_profile.py`
+checks the source/profile identities and separates collector memory from the
+actual-flight configuration. No C compilation overlaps owned emulation. Exact
+reassembly of redundant retained listings reclaims 46,343,310 bytes this batch,
+preserving their object bytes and identities. The normal package is unchanged.
+**Production remains 39.80 busy / 54.51 short; sustained busy-flight 50 FPS is
+still unachieved.**
+
 ## Indexed output access and miss classification, 2026-10-18
 
 The experimental recorder now uses ordinary packed words for indexed

@@ -101,6 +101,16 @@ miss audit finds no first private-prefix failures. Metadata versions add only
 11 hits; guarded retained-state omission adds none because source-frame keys
 then differ. These diagnostics remain local and establish no further FPS gain.
 
+A subsequent local byte-role experiment distinguishes source bytes read before
+their first write from replay output bytes. It passes 2,256 host state pairs,
+32 native variants, 216,000 independent role sequences and deliberate input/
+output omission negatives. Fresh target PGO reaches 41.55 short / 32.33 busy
+images/s, versus 30.01 busy with caching off and 39.83 for paired production.
+It remains excluded. Its complete evidence and the collection-only 32 MiB RAM
+loader diagnostic are documented in the performance report; actual flights
+retain the original 16 MiB, nominal 040/25, JIT0 configuration. These newer
+byte-role sources remain an isolated snapshot rather than the generator here.
+
 Local builders, exact wrappers/objects/programs, host adaptations, flight
 configuration and reports remain in ignored `build/amiga-hardware-performance/`
 under `model-native-live-cache/`, `model-live-cache-workload/`,
