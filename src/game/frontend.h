@@ -45,6 +45,10 @@ struct NativeFrontend {
     unsigned menu_key_count;
     unsigned menu_updates; /* main-loop runs per tick while the menu types */
     unsigned credits_exit; /* 1 + ticks since a key left the credits (0: not leaving). */
+    uint32_t stage_prev; /* the routine before stage_seen */
+    uint32_t stage_seen; /* STAGE_CALLBACK as of the last update batch, and the tick it was first seen on */
+    unsigned stage_since;
+    unsigned intro_linger; /* tick the intro countdown reached zero on (0: not yet) */
     unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;

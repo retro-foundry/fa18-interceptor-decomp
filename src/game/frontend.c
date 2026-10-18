@@ -519,7 +519,21 @@ static void update(NativeFrontend *game) {
     if(game->menu_setup.pending) return;
     native_menu_tick(game);
     if(game->menu_setup.pending) return;
-    if(native_flight_enabled(game))
+    /* The C0FECE countdown draws nothing (the emulated original runs it 5.55
+     * times per frame), so it does not wait for a display frame. */
+    if(native_flight_enabled(game) && rd_u32(STAGE_CALLBACK) != 0xc0feceu &&
+            rd_u32(STAGE_CALLBACK) != 0xc10cfeu &&
+            rd_u32(STAGE_CALLBACK) != 0xc10c68u &&
+            rd_u32(STAGE_CALLBACK) != 0xc0f946u &&
+            rd_u32(STAGE_CALLBACK) != 0xc105a6u &&
+            rd_u32(STAGE_CALLBACK) != 0xc1072eu &&
+            rd_u32(STAGE_CALLBACK) != 0xc10900u &&
+            rd_u32(STAGE_CALLBACK) != 0xc10ae6u &&
+            rd_u32(STAGE_CALLBACK) != 0xc10362u &&
+            rd_u32(STAGE_CALLBACK) != 0xc0fbb6u &&
+            rd_u32(STAGE_CALLBACK) != 0xc10a24u &&
+            rd_u32(STAGE_CALLBACK) != 0xc1075au &&
+            rd_u32(STAGE_CALLBACK) != 0xc1078au)
         native_display_begin_frame(game);
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */
@@ -548,9 +562,10 @@ static void update(NativeFrontend *game) {
     native_display_read_pixels(game);
     if(game->screen==NATIVE_MENU) graphics_menu_row(game);
 }
+static int scene_stage_paced(const NativeFrontend *game);
 void native_frontend_update(NativeFrontend *game) {
     native_storage_bind(&game->storage);
-    const int timed=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
+    const int timed=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX) && !scene_stage_paced(game);
     NativeSimulationTime *previous=native_simulation_time_bind(timed?&game->simulation_time:NULL);
     if(timed) native_simulation_time_step(&game->simulation_time);
     update(game);
@@ -573,18 +588,124 @@ static int menu_family(enum NativeScreen screen) {
     return screen == NATIVE_MENU || screen == NATIVE_MISSIONS ||
                   screen == NATIVE_PILOT_LOG;
 }
+static int intro_family(enum NativeScreen screen) {
+    return screen == NATIVE_MODE_INTRO || screen == NATIVE_SCENE_SETUP;
+}
+/* The stages the original runs from its main loop at its own pace while a scene is being set up, briefed or left (the
+ * ones intro_updates times against the PAL ticks). They are not flight: the simulation-rate clock and the extra
+ * simulation-rate updates of a flying aircraft (the window's fixed timing) must not run in them, or the briefing would
+ * pace itself differently from the original's and from lockstep. */
+static int scene_stage_paced(const NativeFrontend *game) {
+    if (!intro_family(game->screen)) return 0;
+    switch (rd_u32(STAGE_CALLBACK)) {
+    case 0xc0fa04: case 0xc0fa4c: case 0xc0fa80: case 0xc0f946: case 0xc0f974: case 0xc0f992: case 0xc0fb70:
+    case 0xc0fbb6: case 0xc0fece: case 0xc101fc: case 0xc10228: case 0xc10272: case 0xc1029e: case 0xc10302:
+    case 0xc10362: case 0xc103e4: case 0xc10418: case 0xc10458: case 0xc104c2: case 0xc105a6: case 0xc105f4:
+    case 0xc10626: case 0xc1064c: case 0xc10678: case 0xc1072e: case 0xc1075a: case 0xc1078a: case 0xc10900:
+    case 0xc10942: case 0xc10970: case 0xc109ac: case 0xc10a24: case 0xc10ab2: case 0xc10ae6: case 0xc10c08:
+    case 0xc10c68: case 0xc10cfe:
+        return 1;
+    }
+    return 0;
+}
+/* Leaving the menu for a flight scene, measured on the emulated original
+ * (main-loop runs per frame by stage routine): C0FECE counts down 5.55 per
+ * frame for 38 frames; C0FA04 is one heavy pass that takes about 97 frames;
+ * C0FA4C (waiting for the viewport) runs 2 per frame. */
+#define INTRO_COUNTDOWN_UPDATES 6
+#define INTRO_COUNTDOWN_START_TICKS 3 /* the countdown's message appears 3 frames after the stage changes */
+#define INTRO_TEXT_LINGER_TICKS 3
+#define INTRO_HEAVY_TICKS 91
+/* Escape: C0F946 counts down 32 frames, C0F974 takes 2, C0F992 19 and C0FA04 9; the updates take a few ticks of display
+ * waits on top of these holds. */
+#define INTRO_RESTART_PREPARE_TICKS 18
+#define INTRO_RESTART_TICKS 7
+#define INTRO_VIEWPORT_UPDATES 2
+#define INTRO_BRIEFING_PERIOD 14
+#define INTRO_BRIEFING_TEXT_UPDATES 4
+#define INTRO_SCENE_WAIT_TICKS 6 /* C10C68 runs once per 6 frames while the scene waits (6 runs in 30 frames) */
+#define INTRO_SCENE_TEXT_UPDATES 3 /* C10CFE types the scene text: the original runs it 3 times per frame; 3 per tick fits its glyph pace best (2 lags) */
+/* The text stages type at a fitted pace; once no glyph has been written for INTRO_QUIET_TICKS the stage is only counting
+ * out its closing delay, which the original does in about half the runs per frame fewer than the fitted pace implies. */
+#define INTRO_QUIET_TICKS 8
+#define INTRO_TAIL_UPDATES 5
+static unsigned typing_updates(const NativeFrontend *game, unsigned typing) {
+    return game->ticks - game->last_glyph_tick >= INTRO_QUIET_TICKS ? INTRO_TAIL_UPDATES : typing;
+}
+static unsigned intro_updates(NativeFrontend *game) {
+    const uint32_t stage=rd_u32(STAGE_CALLBACK);
+    if(stage!=game->stage_seen) { game->stage_prev=game->stage_seen; game->stage_seen=stage; game->stage_since=game->ticks; }
+    const unsigned age=game->ticks-game->stage_since;
+    switch(stage) {
+    case 0xc0fece:
+        if(age<(rd_u8(MODE_SELECT)==127?INTRO_COUNTDOWN_START_TICKS:1u)) return 0;
+        /* The countdown's text stays up for INTRO_TEXT_LINGER_TICKS frames after it reaches zero (only the demo's
+         * countdown shows text). */
+        if(rd_s16(POST_INPUT_COUNTDOWN)<=0 && rd_u8(MODE_SELECT)==127) {
+            if(!game->intro_linger) game->intro_linger=game->ticks;
+            if(game->ticks-game->intro_linger<INTRO_TEXT_LINGER_TICKS) return 0;
+            game->intro_linger=0;
+        }
+        return INTRO_COUNTDOWN_UPDATES;
+    case 0xc0fa04: /* restarting a scene (Escape in flight) reuses what the first start built: 9 frames, not 97 */
+        return age>=(game->stage_prev==0xc0fece?INTRO_HEAVY_TICKS:INTRO_RESTART_TICKS)?1u:0u;
+    case 0xc0f992: return age>=INTRO_RESTART_PREPARE_TICKS?1u:0u;
+    case 0xc0f946: return INTRO_COUNTDOWN_UPDATES; /* Escape: the same countdown, 183 runs in 32 frames */
+    case 0xc0fa4c: return INTRO_VIEWPORT_UPDATES;
+    case 0xc10c68: return age%INTRO_SCENE_WAIT_TICKS?0u:1u;
+    case 0xc10cfe: return INTRO_SCENE_TEXT_UPDATES;
+    /* The briefing's stages, measured on the emulated original: the text stages type at about 3.1-3.3 runs per frame,
+     * the stages between them wait. Their holds are the original's frames less what their runs take here. */
+    case 0xc105a6: return typing_updates(game,game->ticks%8==7?4u:3u); /* fitted to the original's glyph pace */
+    case 0xc1072e: return typing_updates(game,3u);
+    case 0xc10900: return typing_updates(game,game->ticks%4==3?4u:3u);
+    /* Mission modes 3-5 type at 3.5 runs per frame in C10362 and C0FBB6, and C10A24 (a blinking prompt) runs once per
+     * 3.5 frames. */
+    case 0xc10362: case 0xc0fbb6: return game->ticks%2?4u:3u;
+    case 0xc10a24: return age%3?0u:1u;
+    /* C1075A/C1078A run 5-6 times in one frame and draw nothing: the page must not flip (the typed text sits on the
+     * page being shown). */
+    case 0xc1075a: case 0xc1078a: return 6u;
+    case 0xc10ae6: return 4u; /* aircraft selection text: the original idles at 5.64 runs per frame, types it with about 4 */
+    case 0xc105f4: return age>=8?1u:0u;
+    case 0xc10626: return age>=30?1u:0u;
+    case 0xc1064c: return age>=14?1u:0u;
+    case 0xc10678: return age>=44?1u:0u;
+    case 0xc10942: return age>=47?1u:0u;
+    case 0xc10970: return age>=14?1u:0u;
+    case 0xc109ac: return age>=43?1u:0u;
+    case 0xc10ab2: return age>=39?1u:0u;
+    /* Mission briefing (F1): C103E4 runs 5 times in 83 frames, C10458 10 times in 170 (it blinks its prompt on each
+     * run) and C104C2 twice in 31: one run about every 14 frames. */
+    case 0xc103e4: case 0xc10458: return age%INTRO_BRIEFING_PERIOD?0u:1u;
+    case 0xc104c2: return age%(INTRO_BRIEFING_PERIOD+1)?0u:1u;
+    }
+    return 1;
+}
 static void run_updates(NativeFrontend *game) {
     /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and
      * the text is cleared by +8): once the text is cleared the credits message must not go on typing it. */
     unsigned n=game->screen==NATIVE_CREDITS?(game->credits_exit>CREDITS_CLEAR_TICKS?0u:CREDITS_UPDATES_PER_TICK):
                game->screen==NATIVE_ENLISTMENT?ENLISTMENT_UPDATES_PER_TICK:
-               menu_family(game->screen)?game->menu_updates:1u;
+               menu_family(game->screen)?game->menu_updates:
+               intro_family(game->screen)?intro_updates(game):1u;
     const enum NativeScreen screen=game->screen;
     if(screen==NATIVE_CREDITS && !n) native_display_read_pixels(game); /* show the cleared text */
+    /* The menu is wiped as soon as the key is read, but the countdown's message shows only
+     * INTRO_COUNTDOWN_START_TICKS frames later: until then the screen is black. */
+    if(intro_family(screen) && !n && rd_u32(STAGE_CALLBACK)==0xc0feceu && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
+        native_display_read_pixels(game); memset(game->indices,0,320*256);
+    }
     /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
      * menu's rate; any other screen change ends the tick's iterations. */
-    for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)));--n)
+    for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)) ||
+               (intro_family(screen) && intro_family(game->screen)));--n) {
         native_frontend_update(game);
+        if(intro_family(game->screen)) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
+    }
+    /* C0FA04 shows nothing; the update that handed over to it would otherwise show the last page drawn. */
+    if(intro_family(game->screen) && (rd_u32(STAGE_CALLBACK)==0xc0fa04u || rd_u32(STAGE_CALLBACK)==0xc103e4u))
+        memset(game->indices,0,sizeof game->indices);
 }
 void native_frontend_tick(NativeFrontend *game) {
     if(native_frontend_pal_tick(game)) run_updates(game);
@@ -595,6 +716,6 @@ void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microse
     native_storage_bind(&game->storage);
     const int ready=!pal_due || native_frontend_pal_tick(game);
     if(!ready && game->menu_setup.pending) native_display_read_pixels(game);
-    const int flight=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
+    const int flight=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX) && !scene_stage_paced(game);
     if(ready && (pal_due || flight)) { if(pal_due) run_updates(game); else native_frontend_update(game); }
 }
