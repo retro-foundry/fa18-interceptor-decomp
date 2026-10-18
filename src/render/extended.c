@@ -47,7 +47,7 @@ const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
         return w->hud[2];
     uint8_t *pixels=w->indices+NATIVE_VERTICAL_EXTRA*320;
     const uint8_t *materials=w->terrain+NATIVE_VERTICAL_EXTRA*320;
-    for(unsigned at=0;at<320*200;++at) {
+    for(unsigned at=320;at<320*200;++at) { /* row 0 is the source's blank top line, see native_extended_draw */
         const unsigned a=w->hud[0][at],b=w->hud[1][at];
         if(a!=0 || b!=15) pixels[at]=(uint8_t)((materials[at]&(a^b))^a);
     }
@@ -102,7 +102,9 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
      * translating that canonical layer alone would silently lose the cue. */
     for(unsigned layer=0;layer<(unsigned)(cockpit && shift?2:1);++layer) {
         const int hud_left=left+(layer?shift:0);
-        for(unsigned y=0;y<NATIVE_BITMAP_HEIGHT;++y) for(int x=0;x<320;++x) {
+        /* Row 0 of the 320x200 bitmap is the source's blank top line, black whenever the overlay was captured opaque.
+         * Beside the original it is hidden by the viewport; over the extended world it would show as a black line. */
+        for(unsigned y=1;y<NATIVE_BITMAP_HEIGHT;++y) for(int x=0;x<320;++x) {
             const int dest=hud_left+x;
             if(dest<0 || dest>=(int)width || (layer && dest>=left && dest<left+320)) continue;
             const unsigned source=y*320+x,target=(y+NATIVE_VERTICAL_EXTRA)*width+dest;

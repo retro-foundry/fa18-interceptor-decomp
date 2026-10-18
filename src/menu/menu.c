@@ -399,12 +399,21 @@ void native_menu_tick(NativeFrontend *game) {
     const MenuTransitionHooks hooks={consume,NULL,&context};
     follow_top_level_menu(&hooks);
     uint32_t next=rd_u32(STAGE_CALLBACK);
-    if(next==0xc0fbe0) { native_frontend_start_menu(game); return; }
+    if(next==0xc0fbe0) {
+        native_frontend_start_menu(game);
+        /* Measured on the emulated original: C0FBE0 takes 33 frames, the menu's own pause here 23 */
+        game->menu_setup.ready_tick+=10;
+        game->menu_updates=3; /* and it types the menu in 89 frames here, against about 65 at 4 per tick */
+        return;
+    }
     if(next==0xc1017e) {
         const MenuColdHooks available={available_child,NULL,game};
         queue_available_menu_modes(&available);
         game->screen=NATIVE_MISSIONS; game->screen_ticks=0;
-    } else if(next==0xc0fe36) { game->screen=NATIVE_PILOT_LOG; game->screen_ticks=0; }
+    } else if(next==0xc0fe36) {
+        game->screen=NATIVE_PILOT_LOG; game->screen_ticks=0;
+        game->menu_updates=3; /* the original types the pilot log page in 90 frames, 60 at 4 per tick */
+    }
     else if(next==0xc0fece) {
         game->screen=NATIVE_MODE_INTRO; game->screen_ticks=0;
         game->scene_selected=0;

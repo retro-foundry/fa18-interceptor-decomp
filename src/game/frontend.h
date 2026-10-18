@@ -40,6 +40,15 @@ struct NativeFrontend {
     AmigaIlbm splash;
     enum NativeScreen screen;
     unsigned ticks,screen_ticks;
+    unsigned enlist_done; /* tick the enlistment text finished on (0: not yet) */
+    struct { int key,down; unsigned due; } menu_keys[8]; /* menu keys on their way to the main loop, oldest first */
+    unsigned menu_key_count;
+    unsigned menu_updates; /* main-loop runs per tick while the menu types */
+    unsigned credits_exit; /* 1 + ticks since a key left the credits (0: not leaving). */
+    uint32_t stage_prev; /* the routine before stage_seen */
+    uint32_t stage_seen; /* STAGE_CALLBACK as of the last update batch, and the tick it was first seen on */
+    unsigned stage_since;
+    unsigned intro_linger; /* tick the intro countdown reached zero on (0: not yet) */
     unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;
@@ -47,6 +56,10 @@ struct NativeFrontend {
     uint16_t palette[32];
     uint8_t indices[320*256];
     unsigned glyphs;
+    uint32_t glyph_log[64]; /* destination offsets of the glyphs written since the last lockstep step */
+    uint8_t glyph_chars[64]; /* the character index of each logged glyph */
+    unsigned glyph_log_count;
+    unsigned last_glyph_tick; /* tick of the latest glyph */
     unsigned record_updates;
     unsigned scene_frames,terrain_polygons,model_calls,hud_frames,control_frames;
     unsigned shift_keys;

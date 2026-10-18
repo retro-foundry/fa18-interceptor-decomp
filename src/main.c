@@ -128,12 +128,19 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
  *   key CODE DOWN | mouse DX DY | button B DOWN   input for the next step (CODE is the native key code)
  *   step                                          run one original tick; its image is sent before the next command
  *   image                                         send the current image now
+ *   ram ADDRESS LENGTH                            the line "ram ADDRESS LENGTH" and LENGTH bytes of the original address space
  *   quit
- * A frame is the line "frame TICKS WIDTH HEIGHT SCREEN" followed by WIDTH*HEIGHT*3 bytes of RGB. The protocol owns the
+ * A frame is the line "frame TICKS WIDTH HEIGHT SCREEN GLYPHS" followed by WIDTH*HEIGHT*3 bytes of RGB; GLYPHS lists
+ * the screen rows (scanlines) of the glyphs written since the previous frame, in order and comma-separated, or "-". The protocol owns the
  * original stdout; everything else the program prints goes to stderr. */
 static FILE *lockstep_out;
 static void lockstep_emit(const NativeFrontend *game) {
-    fprintf(lockstep_out,"frame %u 320 256 %s\n",game->ticks,native_frontend_screen(game));
+    fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
+    /* the scanlines (offset / 40) of the glyphs written since the last frame, or "-" */
+    for(unsigned i=0;i<game->glyph_log_count;++i) fprintf(lockstep_out,"%s%u.%02u",i?",":"",game->glyph_log[i]/40,game->glyph_chars[i]%100u);
+    if(!game->glyph_log_count) fputc('-',lockstep_out);
+    fputc('\n',lockstep_out);
+    ((NativeFrontend *)game)->glyph_log_count=0;
     for(unsigned i=0;i<320*256;++i) {
         const uint16_t c=game->palette[game->indices[i]];
         const uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
@@ -152,6 +159,12 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         else if(sscanf(line,"mouse %d %d",&a,&b)==2) native_frontend_mouse(game,a,b);
         else if(sscanf(line,"button %d %d",&a,&b)==2) native_frontend_button(game,(unsigned)a,b!=0);
         else if(!strncmp(line,"image",5)) lockstep_emit(game);
+        else if(sscanf(line,"ram %x %u",&code,&b)==2) { /* ram ADDRESS LENGTH: the bytes of the original address space */
+            native_storage_bind(&game->storage);
+            fprintf(lockstep_out,"ram %x %u\n",code,(unsigned)b);
+            fwrite(native_storage_range(code,(size_t)b),1,(size_t)b,lockstep_out);
+            fflush(lockstep_out);
+        }
         else if(!strncmp(line,"quit",4)) return 0;
     }
     return 0;
