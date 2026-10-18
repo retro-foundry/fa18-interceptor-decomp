@@ -40,6 +40,11 @@ struct NativeFrontend {
     AmigaIlbm splash;
     enum NativeScreen screen;
     unsigned ticks,screen_ticks;
+    unsigned enlist_done; /* tick the enlistment text finished on (0: not yet) */
+    struct { int key,down; unsigned due; } menu_keys[8]; /* menu keys on their way to the main loop, oldest first */
+    unsigned menu_key_count;
+    unsigned menu_updates; /* main-loop runs per tick while the menu types */
+    unsigned credits_exit; /* 1 + ticks since a key left the credits (0: not leaving). */
     unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;

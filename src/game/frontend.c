@@ -144,8 +144,10 @@ static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t
     wr_u16(0xc4574au,message); wr_u8(0xc457e0u,(uint8_t)mode);
     for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(0xc08490u+2*i);
 }
+#define MENU_UPDATES_PER_TICK 4
 void native_frontend_start_menu(NativeFrontend *game) {
     select_screen(game,NATIVE_MENU,0,0);
+    game->menu_updates = MENU_UPDATES_PER_TICK;
     game->graphics_menu_chars=0;
     native_menu_begin(&game->menu_setup,game->ticks);
     wr_u8(MODE_SELECT,0);
@@ -166,6 +168,7 @@ void native_frontend_enlist(NativeFrontend *game) {
     if(rd_u16(PLAYER_LOG+4)) for(unsigned i=0;i<24 && rd_u8(PLAYER_LOG+30+i);++i)
         wr_u8(0xc3f1edu+i,rd_u8(PLAYER_LOG+30+i));
     game->name_finished=0;
+    game->enlist_done = 0;
 }
 static MessageWorking child(void *context,enum MainControlChild which,MessageWorking w) {
     /* C330FE uses the glyph address without replacing it; C3316A saves D0-D7.
@@ -329,7 +332,10 @@ static void callsign_raw(NativeFrontend *game,unsigned event) {
         wr_u8(0xc457f9u,(uint8_t)(rd_u8(0xc457f9u)+1));
     }
 }
-#define SPLASH_FADE_TICKS 135 /* the original's credits start this many ticks after the title's fade begins */
+#define MENU_START_TICKS 35 /* from the finished enlistment text to the menu's first iteration */
+#define CREDITS_CLEAR_TICKS 11 /* ticks from the key that leaves the credits to their text being cleared */
+#define ENLISTMENT_START_TICKS 39 /* ... and to enlistment starting (its first glyph) */
+#define SPLASH_FADE_TICKS 138 /* the credits start this many ticks after the title's fade begins (the original's first glyph shows at 135) */
 /* The title palette `level` colour steps darker: every 4-bit channel loses `level`, to zero. */
 static void fade_splash(NativeFrontend *game) {
     unsigned t=game->splash_fade-1,level=1+(t?t-1:0)/3; if(level>15) level=15; /* t: ticks since the key */
@@ -337,6 +343,26 @@ static void fade_splash(NativeFrontend *game) {
         unsigned c=game->splash.palette[i],out=0;
         for(unsigned shift=0;shift<12;shift+=4) { unsigned v=(c>>shift)&15; out|=(v>level?v-level:0)<<shift; }
         game->palette[i]=(uint16_t)out;
+    }
+}
+/* The original's menu reads a key on the next pass of its main loop that polls
+ * the keyboard, which on the emulated original is MENU_KEY_TICKS frames after
+ * the key (measured: a key at frame 0 changes the stage at frame 5). */
+#define MENU_KEY_TICKS 5
+static void delay_menu_key(NativeFrontend *game, int key, int down) {
+    if (game->menu_key_count == sizeof game->menu_keys / sizeof *game->menu_keys)
+        return;
+    game->menu_keys[game->menu_key_count++] =
+            (typeof(*game->menu_keys)){key, down, game->ticks + MENU_KEY_TICKS};
+}
+static void deliver_menu_keys(NativeFrontend *game) {
+    while (game->menu_key_count && game->ticks >= game->menu_keys[0].due &&
+                  (game->screen == NATIVE_MENU || game->screen == NATIVE_MISSIONS ||
+                    game->screen == NATIVE_PILOT_LOG)) {
+        const int key = game->menu_keys[0].key, down = game->menu_keys[0].down;
+        memmove(game->menu_keys, game->menu_keys + 1,
+                        --game->menu_key_count * sizeof *game->menu_keys);
+        native_menu_key(game, key, down);
     }
 }
 void native_frontend_key(NativeFrontend *game,int key) {
@@ -347,14 +373,17 @@ void native_frontend_key(NativeFrontend *game,int key) {
         native_input_enqueue(game,key,1);return;
     }
     if(game->screen==NATIVE_SPLASH && game->splash_fade) return; /* The fade-out owns the title until it ends. */
+    if(game->screen==NATIVE_CREDITS && game->credits_exit) return; /* The credits are already being left. */
     if(game->screen==NATIVE_SPLASH || game->screen==NATIVE_CREDITS) {
         /* C11478 ducks the existing music on the first key, before enlistment. */
         wr_u32(MASTER_VOLUME_TARGET,0x1f0000u); wr_u8(VOLUME_FADING,1);
-        /* The original fades the title's palette out before enlistment (measured on the emulated original: one
-         * level off every colour nibble on the first tick and every third tick after, black from tick 43, the
-         * credits' first tick at 135). The credits (message 15) are typed from native_frontend_pal_tick when that ends. */
+        /* The original fades the title's palette out before the credits (measured
+         * on the emulated original: one level off every colour nibble on the first
+         * tick and every third tick after, black from tick 43). The credits
+         * (message 15) start from native_frontend_pal_tick when SPLASH_FADE_TICKS
+         * have passed. */
         if(game->screen==NATIVE_SPLASH) { game->splash_fade=1; fade_splash(game); }
-        else native_frontend_enlist(game);
+        else game->credits_exit = 1;
     } else if(game->screen==NATIVE_CALLSIGN) {
         /* C32E1A consumes raw Amiga key events. Keep the original ring and
          * C331CE translation table; C32CEE owns editing and Return handling. */
@@ -363,8 +392,9 @@ void native_frontend_key(NativeFrontend *game,int key) {
         callsign_raw(game,event);
     } else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,1));
-    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
-        || game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
+    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG)
+        delay_menu_key(game,key,1);
+    else if(game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
         native_menu_key(game,key,1);
 }
 void native_frontend_event(NativeFrontend *game,int key,int down) {
@@ -388,8 +418,9 @@ void native_frontend_event(NativeFrontend *game,int key,int down) {
     if(down) native_frontend_key(game,key);
     else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,0));
-    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG
-        || game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
+    else if(game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG)
+        delay_menu_key(game,key,0);
+    else if(game->screen==NATIVE_SCENE_SETUP || game->screen==NATIVE_MODE_INTRO)
         native_menu_key(game,key,0);
 }
 void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
@@ -410,11 +441,24 @@ void native_frontend_raw_event(NativeFrontend *game,uint8_t raw,int down) {
 int native_frontend_pal_tick(NativeFrontend *game) {
     native_storage_bind(&game->storage); ++game->ticks; ++game->screen_ticks;
     native_audio_bind(&game->audio);
+    if(game->screen==NATIVE_CREDITS && game->credits_exit) {
+        /* Measured on the emulated original after a key at emulator frame 3020: the
+         * credits are cleared at +8 frames, the screen stays black and enlistment's
+         * first glyph shows at +38. */
+        ++game->credits_exit;
+        if (game->credits_exit == CREDITS_CLEAR_TICKS + 1)
+            native_frontend_clear_text();
+        if (game->credits_exit > ENLISTMENT_START_TICKS) {
+            game->credits_exit = 0;
+            native_frontend_enlist(game);
+        }
+    }
     if(game->screen==NATIVE_SPLASH && game->splash_fade) {
         ++game->splash_fade; fade_splash(game);
         if(game->splash_fade>SPLASH_FADE_TICKS) { game->splash_fade=0; select_screen(game,NATIVE_CREDITS,15,0); } /* C0F812/C11446: credits message 15 */
     }
     native_clock_set(game->ticks);
+    deliver_menu_keys(game);
     native_viewport_tick(game);
     if(!game->audio.external_service) native_audio_tick(&game->audio);
     return native_menu_resume(&game->menu_setup,game->ticks);
@@ -457,7 +501,19 @@ static void update(NativeFrontend *game) {
     if(game->screen==NATIVE_ENLISTMENT && (int8_t)rd_u8(0xc457e0u)<0) {
         if(!rd_u16(PLAYER_LOG+4)) {
             select_screen(game,NATIVE_CALLSIGN,3,2); wr_u8(0xc457f5u,20); wr_u8(0xc457e0u,2);
-        } else native_frontend_start_menu(game);
+        } else {
+            /* The original blanks the screen when the text is done and starts the
+             * menu 35 frames later. */
+            if (!game->enlist_done) {
+                game->enlist_done = game->ticks;
+                native_frontend_clear_text();
+            }
+            if (game->ticks - game->enlist_done < MENU_START_TICKS) {
+                native_display_read_pixels(game);
+                return;
+            }
+            game->enlist_done = 0; native_frontend_start_menu(game);
+        }
         wr_u16(PLAYER_LOG+4,(uint16_t)(rd_u16(PLAYER_LOG+4)+1));
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
@@ -500,13 +556,45 @@ void native_frontend_update(NativeFrontend *game) {
     update(game);
     native_simulation_time_bind(previous);
 }
+/* Original main-loop iterations per PAL tick. C0EFD4 is not frame-locked
+ * outside flight: it is CPU-bound, so the iterations per frame depend on what
+ * each one does. Typing credits, the message sequencer's calls per frame on the
+ * emulated original are 6 counting a delay, 4 at pace 4 and 3 at pace 2 (4.6 on
+ * average); a fixed whole number per tick is the simplest rate: 5 types the
+ * credits about 19 frames sooner than the original and differs from it on about
+ * a tenth of the frames; 4 finishes about 30 frames late with the same error.
+ * Enlistment (3 calls per frame typing, about 6 waiting) and the menu get 4
+ * each: the screens then end on the original's frames (the menu's last glyph at
+ * emulator frame 3298). Other screens keep one iteration per tick until
+ * measured. */
+#define CREDITS_UPDATES_PER_TICK 5
+#define ENLISTMENT_UPDATES_PER_TICK 4
+static int menu_family(enum NativeScreen screen) {
+    return screen == NATIVE_MENU || screen == NATIVE_MISSIONS ||
+                  screen == NATIVE_PILOT_LOG;
+}
+static void run_updates(NativeFrontend *game) {
+    /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and
+     * the text is cleared by +8): once the text is cleared the credits message must not go on typing it. */
+    unsigned n=game->screen==NATIVE_CREDITS?(game->credits_exit>CREDITS_CLEAR_TICKS?0u:CREDITS_UPDATES_PER_TICK):
+               game->screen==NATIVE_ENLISTMENT?ENLISTMENT_UPDATES_PER_TICK:
+               menu_family(game->screen)?game->menu_updates:1u;
+    const enum NativeScreen screen=game->screen;
+    if(screen==NATIVE_CREDITS && !n) native_display_read_pixels(game); /* show the cleared text */
+    /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
+     * menu's rate; any other screen change ends the tick's iterations. */
+    for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)));--n)
+        native_frontend_update(game);
+}
 void native_frontend_tick(NativeFrontend *game) {
-    if(native_frontend_pal_tick(game)) native_frontend_update(game);
+    if(native_frontend_pal_tick(game)) run_updates(game);
+    else if(game->menu_setup.pending) native_display_read_pixels(game); /* the cleared screen shows during the pause */
 }
 void native_frontend_step(NativeFrontend *game,int pal_due,NativeCounter microseconds) {
     game->simulation_us=microseconds;
     native_storage_bind(&game->storage);
     const int ready=!pal_due || native_frontend_pal_tick(game);
+    if(!ready && game->menu_setup.pending) native_display_read_pixels(game);
     const int flight=game->simulation_time.rate && native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
-    if(ready && (pal_due || flight)) native_frontend_update(game);
+    if(ready && (pal_due || flight)) { if(pal_due) run_updates(game); else native_frontend_update(game); }
 }
