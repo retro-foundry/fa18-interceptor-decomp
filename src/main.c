@@ -445,11 +445,6 @@ int main(int argc,char **argv) {
             (hidden?SDL_WINDOW_HIDDEN:0));
         if(!window) goto sdl_error;
         if(native_window_prepare(window)) goto sdl_error;
-#ifdef __EMSCRIPTEN__
-        /* CSS owns browser resizing. A non-resizable SDL window keeps its
-         * drawing buffer and widescreen view fixed for this session. */
-        if(native_browser_prepare_window(window)) goto sdl_error;
-#endif
         if(aspect_screen) {
             display=SDL_GetDisplayForWindow(window);
             const SDL_DisplayMode *mode=display?SDL_GetDesktopDisplayMode(display):NULL;
@@ -461,6 +456,11 @@ int main(int argc,char **argv) {
             SDL_SetWindowPosition(window,SDL_WINDOWPOS_CENTERED_DISPLAY(display),SDL_WINDOWPOS_CENTERED_DISPLAY(display));
         }
         renderer=SDL_CreateRenderer(window,NULL); if(!renderer) goto sdl_error;
+#ifdef __EMSCRIPTEN__
+        /* SDL3 can recreate the canvas window while enabling WebGL. Restore
+         * the fixed backing buffer after that; CSS owns visible resizing. */
+        if(native_browser_prepare_window(window,(int)view_width*3,(int)physical_height*3)) goto sdl_error;
+#endif
         renderer_name=SDL_GetRendererName(renderer); if(!renderer_name) goto sdl_error;
         if(!display) display=SDL_GetDisplayForWindow(window);
         if(auto_render_hz && !monitor_render_rate(display,&render_hz)) goto sdl_error;

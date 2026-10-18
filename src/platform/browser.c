@@ -10,12 +10,16 @@ EM_JS(void,browser_output_size,(int width,int height),{
     Module['fa18CanvasHeight'] = height;
     Module['fa18FitCanvas']();
 });
-int native_browser_prepare_window(SDL_Window *window) {
-    int width=0,height=0;
+int native_browser_prepare_window(SDL_Window *window,int width,int height) {
     /* SDL owns the fixed native render surface. Report it to CSS, never
      * derive its dimensions or the field of view from the tab's size. */
-    SDL_GetWindowSize(window,&width,&height);
-    if(width<1 || height<1) return SDL_SetError("Browser render buffer size was not initialized");
+    if(width<1 || height<1) {
+        SDL_SetError("Browser render buffer size was not initialized");return -1;
+    }
+    /* SDL3 detects the launcher's CSS sizing during CreateWindow and adopts
+     * that visible size. Restore the requested backing buffer explicitly;
+     * subsequent tab resizing remains exclusively with the CSS compositor. */
+    if(!SDL_SetWindowSize(window,width,height)) return -1;
     browser_output_size(width,height);
     return 0;
 }

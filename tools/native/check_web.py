@@ -214,6 +214,10 @@ def main():
             page.locator('#start').click()
             page.wait_for_timeout(300)
             page.keyboard.press('Space')
+            # The original-paced title fade takes 138 PAL ticks before the
+            # credits appear. A second key acknowledges that separate screen.
+            page.wait_for_timeout(3000)
+            page.keyboard.press('Space')
             # C32CEE's original welcome/prompt sequence owns this interval.
             # Existing native frontend fixture enters its first character
             # 600 PAL ticks after acknowledging the title (12 seconds).
