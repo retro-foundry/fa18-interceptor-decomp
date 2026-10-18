@@ -111,6 +111,26 @@ loader diagnostic are documented in the performance report; actual flights
 retain the original 16 MiB, nominal 040/25, JIT0 configuration. These newer
 byte-role sources remain an isolated snapshot rather than the generator here.
 
+`entry_capture.transform_source(original_bytes, target_ast)` creates ordinary
+and recorded bodies for a qualified captured snapshot. Stage
+`entry_capture_access.h` as `game/capture_plain.h` in its generated include tree.
+The target AST must use the original bytes and actual compiler defines. Existing
+entry names select by capture state; direct ordinary calls within a unit use
+ordinary bodies, while callback addresses retain their entry wrappers. File
+scope state is shared. Local static state, special attributes and recorder-state
+writes retain the existing function. Fresh checked feedback is required after
+generation. This module is independent of compiler discovery and experiment
+storage; generated C stays in ignored build storage.
+
+The published module reproduces the tested 137 changed C files and 1,177
+transformations byte for byte. Full host/audio comparisons and 32 native variants
+pass. The fixed native core falls from 22.05 to 18.36 seconds, and cache-off busy
+flight improves from 30.01 to 34.46 images/s. Cache-on flight reports 37.91 busy,
+but transfers 745 rather than the required 750 images, so its strict qualification
+fails. A same-core diagnostic attributes the five additional omissions to
+existing main-loop draw requests. Production still measures 39.83 in the paired
+run. This experimental tool does not enable the cache in normal builds.
+
 Local builders, exact wrappers/objects/programs, host adaptations, flight
 configuration and reports remain in ignored `build/amiga-hardware-performance/`
 under `model-native-live-cache/`, `model-live-cache-workload/`,

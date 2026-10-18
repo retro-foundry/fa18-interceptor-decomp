@@ -14,6 +14,79 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Capture selection at function entry, 2026-10-18
+
+The next isolated experiment gives 1,177 functions in 137 source units separate
+ordinary and recorded bodies behind their existing entry points. Both bodies
+share file-scope state. Local static state, special attributes and recorder-state
+writes decline transformation. Ordinary direct calls can use earlier ordinary
+bodies within the same unit; callback addresses keep the original entry points.
+Ordinary accesses retain production's range/owner checks without source capture.
+The recorded path retains the previous recorder and callback checks.
+
+`tools/native/model_cache/entry_capture.py` and `entry_capture_access.h` now
+publish this experimental transformation and access header. Applying the module
+to the retained source/target AST reproduces all 137 changed C files **byte for
+byte**, including all 1,177 transformations. The published access header groups
+the source offset before pointer addition, correcting an out-of-array
+intermediate expression in the measured snapshot. Its separate full host/audio
+comparison passes; a variable-address/length access fixture produces
+byte-identical complete ELF objects with unprofiled 68040 GCC 15.2.0 before and
+after regrouping. This is not a new Game profile or FPS qualification. An AST
+audit resolves 2,996 active direct calls and checks 7,148 helper calls for address
+escape. Four disabled target branches are reported separately. No generated
+game C is added to normal source or enabled by the production build.
+
+For the frozen measured snapshot, all 2,256 host complete-state pairs and the
+established RAM/image/audio hashes
+pass, as do capacity/recovery, source/output ownership, retained getter/setter
+declines and deliberate input/output/replay corruption negatives. All 32 native
+variants pass. The complete native core falls from **22.046640 to 18.358894
+seconds**, retaining its full RAM/page hashes, 1,000 PAL / 752 physics/world
+counts and zero guards/bitplane accesses. Fresh strict feedback for all 175 units
+records execution of 588 ordinary and 74 recorded functions.
+
+The actual-flight result is **not fully qualified**:
+
+| Original 16 MiB, nominal 040/25, JIT0 flight | Fresh images | Elapsed us | Reported images/s |
+| --- | ---: | ---: | ---: |
+| Paired production, busy | 750 | 18,828,072 | 39.83 |
+| Entry selection, cache off, busy | 750 | 21,765,411 | 34.46 |
+| Entry selection, cache on, short | 145 | 2,986,774 | 48.55 |
+| Entry selection, cache on, busy | 745 | 19,651,774 | 37.91 |
+
+The cache-off path saves **4.306 ms per fresh image** against the previous
+byte-role experiment, but still trails production. Cache-on final indexed
+images, 152/752 simulation steps, 912/6,683 model calls, Fast RAM ownership and
+zero heap/bitplane violations match. Its fresh counts fail the unchanged
+**150/750 image gates**. The strict verifier's failure is retained; these timings
+do not qualify a replacement or establish 50 FPS.
+
+A separate diagnostic uses the identical profiled core and records each active
+step's existing draw request and completed-world counters, without changing
+decisions or adding clock reads. Cache-off has two transition steps with no new
+world; cache-on has the same two plus **five steps where the main loop requested
+no draw**. This reproduces the 150 versus 145 transfer counts and identifies
+existing deadline-based draw suppression. The diagnostic's timings are not FPS
+evidence. The drawing policy and strict fresh-count gates remain unchanged.
+
+Actual combined ELF confirms that ordinary `record_vertices` shrinks from
+12,132 to 6,034 bytes and `control_body` from 4,276 to 1,140 bytes; these ordinary
+bodies have no relocations to either capture flag. Recorded bodies and entry
+wrappers still contain checks. Static sizes and relocations do not attribute
+dynamic costs to individual changes.
+
+The untimed RAM-resident collector uses 64 MiB Fast RAM for its larger training
+text and file copy; matching full reference/trainer hashes and counts precede
+strict import. All actual flights and the decision diagnostic retain the
+original **16 MiB, 040/25, JIT0**, ordinary-Paula configuration. Owned processes
+are verified exited, host output endpoints are absent, and no C compilation
+overlaps owned emulation. Exact sources, ASTs, counters, negatives, failed fresh
+qualification and diagnostic remain under `model-cache-entry-capture-v2/`.
+
+**Production remains 39.80 busy / 54.51 short fresh images/s. The entry-selected
+cache is experimental; 50 FPS remains unachieved.**
+
 ## Separate input/output byte roles, 2026-10-18
 
 An isolated recorder now distinguishes bytes read before their first write
