@@ -367,7 +367,11 @@ void native_frontend_event(NativeFrontend *game,int key,int down) {
     if(key==303 || key==304) {
         unsigned mask=1u<<(key-303);
         if(down) game->shift_keys|=mask; else game->shift_keys&=~mask;
-        wr_u8(KEY_STATE,(uint8_t)(game->shift_keys!=0));
+        /* The original latches the modifier on a Shift press and keeps it after the
+         * release (measured: KEY_STATE stays 1 for 120+ frames) until the next
+         * key's command publication clears it. A quick Shift tap with Escape still
+         * down must therefore keep Shift+Escape's return to the menu. */
+        if(down) wr_u8(KEY_STATE,1);
         if(down && game->screen==NATIVE_SPLASH) native_frontend_key(game,key);
         return;
     }
