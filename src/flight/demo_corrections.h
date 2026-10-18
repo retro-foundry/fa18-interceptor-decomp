@@ -1,7 +1,7 @@
 #ifndef FA18_DEMO_CORRECTIONS_H
 #define FA18_DEMO_CORRECTIONS_H
 #include "flight/simulation_time.h"
-/* Assisted desktop playback. Corrections are confined to the shipped demo;
+/* Assisted recorded playback. Corrections are confined to the shipped demo;
  * the ordinary flight path never allocates or binds this state. */
 enum { NATIVE_DEMO_CORRECTION_FIELDS=6 };
 typedef void (*NativeDemoCorrectionObserver)(void *,unsigned,const int32_t *,const int32_t *,unsigned,unsigned);

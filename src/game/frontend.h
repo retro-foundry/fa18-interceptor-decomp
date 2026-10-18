@@ -14,9 +14,7 @@ enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSI
 typedef struct NativeFrontend NativeFrontend;
 typedef struct NativePresentation NativePresentation;
 struct NativeChunky;
-#ifndef FA18_AMIGA
 struct NativeDemoCorrections;
-#endif
 enum NativeInputReturnOwner { NATIVE_INPUT_RETURN_UNKNOWN, NATIVE_INPUT_RETURN_MESSAGE,
                               NATIVE_INPUT_RETURN_PAGE_CLEAR, NATIVE_INPUT_RETURN_HUD_BAR,
                               NATIVE_INPUT_RETURN_HUD_TEXT, NATIVE_INPUT_RETURN_REDRAW,
@@ -68,9 +66,7 @@ struct NativeFrontend {
     int flight_timer_pending;
     NativeFlightCadence flight_cadence;
     NativeSimulationTime simulation_time;
-#ifndef FA18_AMIGA
     struct NativeDemoCorrections *demo_corrections; /* Original demonstration only. */
-#endif
     NativeCounter simulation_us; /* Absolute fixed-service time, including menus. */
     int simulation_draw;
     uint16_t flight_saved_tick;

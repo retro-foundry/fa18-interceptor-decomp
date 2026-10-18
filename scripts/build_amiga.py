@@ -119,6 +119,8 @@ def main(backend="rtg"):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--arithmetic-check', action='store_true',
                         help='Also build the target integer division check')
+    parser.add_argument('--demo-check', action='store_true',
+                        help='Also build the full recorded-demo outcome check using the linked game core')
     parser.add_argument('--display-benchmark', action='store_true',
                         help='Also build empty-screen, cockpit and full-frame platform measurements')
     parser.add_argument('--vbcc-root', type=Path, help='vbcc installation (or VBCC environment variable)')
@@ -133,7 +135,7 @@ def main(backend="rtg"):
     parser.add_argument('--host-cc', default='clang', help='Host C compiler for atmosphere table generation')
     if not aga:
         parser.add_argument('--cpu', choices=('68020', '68040', '68060'), default=cpu,
-                            help='RTG CPU target; 040 selects30Hz,060 selects PAL50/NTSC60Hz')
+                            help='RTG CPU target; 040 selects30Hz with60Hz RTG;060 selects PAL50/NTSC60Hz')
         parser.add_argument('--benchmark', action='store_true',
                             help='Also build the deterministic indexed-renderer benchmark')
     parser.add_argument('--adf', type=Path, default=ROOT / 'local/media/fa18.adf')
@@ -325,6 +327,19 @@ def main(backend="rtg"):
         raise SystemExit(linked.stdout + linked.stderr)
     if executable.read_bytes()[:4] != bytes.fromhex('000003f3'):
         raise SystemExit('Amiga output is not an Amiga Hunk executable')
+    demo_check = None
+    if args.demo_check:
+        demo_object, diagnostics = compile_source(ROOT / 'tools/native/native_amiga_demo_test.c')
+        (obj / 'demo-compile.log').write_text(diagnostics)
+        audit_math([demo_object])
+        demo_check = output / f'FA18-{label}-DemoCheck-{AMIGA_RTG_VERSION}'
+        entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
+        demo_link = [str(demo_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
+        tested = subprocess.run(demo_link + ['-o=' + str(demo_check.relative_to(ROOT))],
+                                cwd=ROOT, env=env, capture_output=True, text=True)
+        (obj / 'demo-link.log').write_text(tested.stdout + tested.stderr)
+        if tested.returncode or not demo_check.is_file() or demo_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
+            raise SystemExit('Cannot link Amiga demo check:\n' + tested.stdout + tested.stderr)
     benchmark = None
     if not aga and args.benchmark:
         benchmark_object, diagnostics = compile_source(ROOT / 'tools/native/native_rtg_benchmark.c')
@@ -393,7 +408,7 @@ def main(backend="rtg"):
             if checked.returncode or not storage_check.is_file():
                 raise SystemExit('Cannot link GCC storage check:\n' + checked.stdout + checked.stderr)
     memory_layout = {path.name: audit_fast_ram(path) for path in
-                     (executable, benchmark, display_benchmark, division_check, memory_check, storage_check)
+                     (executable, demo_check, benchmark, display_benchmark, division_check, memory_check, storage_check)
                      if path is not None}
     shutil.copy2(args.adf, output / 'fa18.adf')
     suffix = label.replace('-', '')
@@ -411,7 +426,7 @@ def main(backend="rtg"):
               'link_order': [source.relative_to(ROOT).as_posix() for source in link_sources],
               'link_objects': [path.relative_to(ROOT).as_posix() for path in link_objects],
               'fast_ram': memory_layout,
-              'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 18432,
+              'arithmetic': {**math_audit, 'simulation_scale_table_bytes': 24576,
                              'reciprocal_table_bytes': 262144,
                              'reciprocal_table_memory': 'constant CPU data; no Chip allocation',
                              'simulation_scale_runtime_divisions': 0,
@@ -420,13 +435,16 @@ def main(backend="rtg"):
                         'fog': 'graphics-menu', 'compact_canvas': True, 'scaling': False, 'extended_view': False,
                         'direct_indexed': True, 'screen_bitplanes': aga, 'framebuffer_conversion': aga,
                         'fog_applied': 'rasterization', 'world_draws_per_image': 1,
-                        'presentation_hz': 30 if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
+                        'presentation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
                         'service_hz': {'pal':50,'ntsc':60} if aga or cpu=='68060' else 60,
-                        'simulation_hz': 30 if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
+                        'simulation_hz': ({'pal':25,'ntsc':30} if aga else 30) if cpu=='68040' else ({'pal':50,'ntsc':60} if aga or cpu=='68060' else 60),
                         'pal_services_hz': 50, 'audio_timing_hz': 50,
                         'audio_service': 'wall-clock with cooperative raster checkpoints', 'interpolation': False,
                         'snapshot_bytes': 0, 'indexed_page_owners': 1},
               'sdk_archives': [{'name': a, 'url': b, 'sha256': c} for a, b, c in (SDK_ARCHIVES if include else ())]}
+    if demo_check:
+        report['demo_check'] = {'executable': demo_check.name,
+                                'sha256': hashlib.sha256(demo_check.read_bytes()).hexdigest()}
     if gcc:
         report['gcc_core'] = {**gcc.identity(), 'layout': gcc_layout,
                               'sources': sum(gcc.uses(source) for source in sources),

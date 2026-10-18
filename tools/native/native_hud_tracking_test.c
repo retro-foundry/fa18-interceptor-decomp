@@ -74,8 +74,8 @@ int main(int argc,char **argv) {
     const int tx=rd_s16(SELECTION_MARKER),ty=rd_s16(SELECTION_MARKER+2);
     unsigned cases=0;
     amiga_runtime_memory_lock(1);
-    const unsigned rates[]={30,50,60};
-    for(unsigned ri=0;ri<3;++ri) {
+    const unsigned rates[]={25,30,50,60};
+    for(unsigned ri=0;ri<4;++ri) {
         g->storage=*entry;native_storage_bind(&g->storage);
         NativeSimulationTime t;native_simulation_time_init(&t,rates[ri]);
         NativeSimulationTime *previous=native_simulation_time_bind(&t);

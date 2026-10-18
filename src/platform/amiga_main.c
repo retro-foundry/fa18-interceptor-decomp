@@ -12,6 +12,7 @@
 #include "platform/cooperative.h"
 #include "game/clock.h"
 #include "flight/flight.h"
+#include "flight/demo_corrections.h"
 #include "render/extended.h"
 #include "render/chunky.h"
 #include "assets/sha256.h"
@@ -31,6 +32,7 @@
 long __stack=262144;
 typedef struct {
     NativeFrontend *game;
+    NativeDemoCorrections demo_corrections;
     NativeWidescreen *canvas;
     NativeChunky *chunky;
     NativeAmigaVideo video;
@@ -189,7 +191,8 @@ static int game_main(int argc,char **argv) {
     }
     app.game->flight_cadence.enabled=!headless;
     if(!headless) native_simulation_time_init(&app.game->simulation_time,
-        NATIVE_AMIGA_SIMULATION_HZ?NATIVE_AMIGA_SIMULATION_HZ:app.video.service_hz);
+        NATIVE_AMIGA_SIMULATION_HZ(app.video.service_hz));
+    if(!headless) app.game->demo_corrections=&app.demo_corrections;
     native_clock_set_source(NULL,NULL);
     if(demo) native_frontend_start_demo(app.game);
     log_message("Startup ready; game %lu bytes; indexed " NATIVE_AMIGA_LABEL " %ux%u; original artwork at 1:1; " NATIVE_AMIGA_VIDEO_DESCRIPTION "\n",

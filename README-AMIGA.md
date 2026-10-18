@@ -18,7 +18,8 @@ and share `fa18.adf` and `saves`:
 - `FA18-AGA-040-0.9.0`: 68040+ and AGA, with no RTG driver required.
 - `FA18-AGA-060-0.9.0`: 68060 and AGA, with no RTG driver required.
 
-The 040 builds target **30 Hz simulation and presentation**. The 060 builds
+The 040 builds target **25 Hz simulation and presentation on PAL AGA**,
+or **30 Hz on NTSC AGA and 60 Hz RTG screen modes**. The 060 builds
 select **50 Hz on PAL or 60 Hz on NTSC**. Menus, viewport services and Paula
 retain their independent 50 Hz clock. All Amiga builds display live frames
 without interpolation. The 68020 RTG build retains its existing 60 Hz policy.
@@ -37,7 +38,7 @@ Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 - Install the accelerator's appropriate 040/060 system support libraries in
   Workbench for either RTG or AGA.
 - Picasso96/uaegfx or CyberGraphX, with an exact 320x200, 8-bit RTG mode
-  enabled.
+  enabled. Use a 60 Hz RTG mode for the 040 build.
 - At least 1 MiB of free Chip RAM for the bounded Paula sample buffers.
 - Enough Fast RAM for the game, indexed RTG pages and loaded assets. The
   live builds were checked with 8 MiB Fast RAM; 16 MiB gives more headroom.

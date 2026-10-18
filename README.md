@@ -155,8 +155,9 @@ the world raster, with one world draw per image. Original ILBM panel images are
 decoded into indexed sprites at startup. Cockpit
 artwork and instruments keep their original colours and one pixel per pixel.
 There is no bitmap scaling or expanded view. Amiga interpolation is disabled;
-the live indexed pages are displayed directly. Flight simulation runs at
-50 Hz for PAL AGA and 60 Hz for NTSC AGA or RTG. Time-scaled steps preserve
+the live indexed pages are displayed directly. 040 flight simulation runs at
+25 Hz for PAL AGA and 30 Hz for NTSC AGA or 60 Hz RTG screen modes.
+060 builds run at 50 Hz PAL or 60 Hz NTSC; legacy RTG 020 retains 60 Hz. Time-scaled steps preserve
 travel speed, controls and countdowns; menu/viewport and Paula owners retain
 50 Hz. `--render-hz N` overrides display presentation alone.
 

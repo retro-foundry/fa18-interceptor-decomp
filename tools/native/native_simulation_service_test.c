@@ -81,7 +81,7 @@ static void run(const char *adf,const char *saves,unsigned service_hz,unsigned h
 }
 int main(int argc,char **argv) {
     assert(argc==3);assert(native_file_mkdir(argv[2]));
-    const unsigned rates[][2]={{60,30},{50,30},{50,50},{60,60}};
+    const unsigned rates[][2]={{50,25},{60,30},{50,30},{50,50},{60,60}};
     for(unsigned i=0;i<sizeof rates/sizeof *rates;++i) {
         run(argv[1],argv[2],rates[i][0],rates[i][1],0);
         run(argv[1],argv[2],rates[i][0],rates[i][1],1);

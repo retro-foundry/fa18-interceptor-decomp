@@ -127,7 +127,8 @@ int main(int argc,char **argv) {
     assert((argc==3 || argc==4) && native_file_mkdir(argv[2]));
     demo(argv[1],argv[2],0);
     if(argc==4) {
-        assert(!strcmp(argv[3],"30"));demo(argv[1],argv[2],30);
+        assert(!strcmp(argv[3],"25") || !strcmp(argv[3],"30"));
+        demo(argv[1],argv[2],(unsigned)atoi(argv[3]));
     } else {demo(argv[1],argv[2],50);demo(argv[1],argv[2],60);}
     return 0;
 }

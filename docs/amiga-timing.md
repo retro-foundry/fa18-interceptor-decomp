@@ -7,11 +7,12 @@ frontend/indexed-buffer copies previously made for interpolated images.
 Desktop/browser use 60 Hz physics with interpolation; Amiga uses the rates
 below without interpolation. See [the shared timing contract](timing.md).
 
-The 040 RTG/AGA builds select **30 Hz flight simulation and presentation**.
+The 040 builds select **25 Hz flight simulation and presentation on PAL AGA**,
+and **30 Hz on NTSC AGA or 60 Hz RTG screen modes**.
 The 060 RTG/AGA builds select **50 Hz PAL or 60 Hz NTSC**. The legacy 020 RTG
 build retains 60 Hz. Input/service scheduling runs at 50/60 Hz independently;
 PAL services and Paula keep their 50 Hz owners. The service clock is never
-lowered to 30 Hz: its single PAL-due flag cannot represent multiple PAL ticks.
+lowered to 25/30 Hz: its single PAL-due flag cannot represent multiple PAL ticks.
 `native_frontend_service()` skips only a flight update that is not yet due.
 Menu/viewport/audio services and original-paced scene setup continue normally.
 Each due step advances aircraft physics. A fixed-storage integer timing adapter
@@ -21,7 +22,8 @@ establish 10287/74080 seconds per unscaled increment; the adapter uses
 74080/(Hz*10287) of that increment at each actual simulation step. This preserves
 the browser's calibrated gameplay speed while increasing temporal resolution.
 Pointers, flags, teleports, initialization and event counts remain unscaled.
-The adapter stores this fraction in lowest terms (7408/30861 at 30 Hz,
+The adapter stores this fraction in lowest terms (14816/51435 at 25 Hz,
+7408/30861 at 30 Hz,
 7408/51435 at 50 Hz,
 3704/30861 at 60 Hz) and computes its 32-bit limit once at startup. This removes
 repeated limit divisions and keeps more source position increments within native
@@ -38,7 +40,7 @@ velocity. The player-aircraft regression checks 90 seconds of takeoff, climb
 and turns against the earlier recording's control history; current results
 and the retained 60 Hz diagnostic failure are listed below.
 Original menu/viewport services retain 50 Hz.
-The 30 Hz response tables retime the original coupled rotation, roll and
+The 25/30 Hz response tables retime the original coupled rotation, roll and
 velocity/displacement maps as well as the scalar increments. HUD range samples
 use their actual four/five-step intervals; discontinuous samples retain their
 original accumulated difference. Existing 50/60 coefficients remain unchanged.
@@ -68,7 +70,68 @@ steps before yielding to Intuition. Waiting for the last step of every slice
 previously suppressed seven out of eight worlds while retaining their scene/HUD
 computation. Current measurements are in [Amiga performance](amiga-performance.md).
 
-## Current focused checks
+## Recorded demo and 25 Hz policy (2026-10-18)
+
+The Amiga flight owner previously excluded the demo pose callback with
+`FA18_AMIGA`, and the hardware source manifest omitted `demo_corrections.c`.
+Desktop bound the offline track; Amiga ran the uncorrected recording. This
+was a platform difference, independent of presentation interpolation.
+The track is now in the shared core and bound before Amiga demo startup,
+including the title/menu route. It updates positions and orientations after
+C1C63E/C22C80 dynamics and collisions, before the camera consumes records.
+C2377E still launches the missile; the live collision and record owners still
+produce damage and removal. Assistance rejects ordinary missions and other
+recorders. It neither forces hits nor changes their outcomes directly.
+
+25 Hz uses the same source-derived 74080/(Hz*10287) time scale: the reduced
+fraction is 14816/51435. Build-host generators produce its byte scaling,
+rotation and coupled response tables. HUD range intervals are three or four
+steps, with generated Q14 coefficients 18959/14220. No runtime division or
+64-bit arithmetic was added to the game scaler.
+
+`native_amiga_demo_test.c` follows all 2,045 disk-recorded samples, requiring
+missile launch, enemy hit/removal, healthy touchdown, stopping and recording
+completion. It runs 305 simulation seconds with live indexed rendering and
+with catch-up at 50/25, 60/30, 50/50 and 60/60 service/flight rates. This catches
+failures that the earlier 500-PAL-tick startup runs could not reach. Build a
+native Amiga test linked against the actual target core with `--demo-check`;
+it accepts `ADF SAVES [SERVICE_HZ FLIGHT_HZ ASSISTED]`.
+
+The host build with Amiga macros passes all eight full-recording cases with
+15,250 PAL/audio ticks and zero allocation or renderer-bitplane violations.
+The uncorrected 30 Hz diagnostic fails before recording completion; in this
+host case it does hit the enemy, so it is not an exact reproduction of the
+reported missed shot. Ordinary unassisted service/travel and full-vs-catch-up
+RAM checks pass at 25, 30, 50 and 60 Hz. The independent wide-integer scaler,
+coupled responses and HUD intervals pass at all four rates.
+
+The actual GCC RTG and vbcc AGA 040 cores also pass the full recording at
+both 25 and 30 Hz in WinUAE, with the same outcomes and exact 15,250 PAL/audio
+ticks. The separate actual display-loop checks finish 500 PAL ticks at 25 Hz
+PAL AGA (148 active flight steps) and 30 Hz RTG (178), with zero heap or
+renderer violations and all CPU allocations in Fast RAM. These use the
+68040 interpreter with JIT disabled at maximum speed for functional checks;
+they do not qualify physical 040/25 throughput.
+
+A separate actual RTG-040 display/EClock run continues for 6,000 PAL ticks
+(120 simulation seconds), through the shot and enemy removal. Its saved source
+RAM retains the enemy-hit bit (record 10 +2, mask 0x1000), an inactive enemy,
+and a healthy active player. It has zero allocation/renderer violations and
+keeps code, globals, stack, assets, heap and indexed pages in Fast RAM.
+
+The unassisted 25 Hz player regression additionally preserves 620 recorded
+control samples through 90 seconds of takeoff/climb/turns, with 1,635 moving
+airborne steps. The focused desktop HUD, demo-isolation and scalar checks pass.
+All five hardware variants build with no software 64-bit/double arithmetic
+references and pass their Fast-Hunk audits.
+
+The actual RTG/AGA 060 entry points also finish 500 PAL ticks at PAL 50 Hz
+(296 active flight steps) and NTSC 60 Hz (355), with zero heap/renderer
+violations and all CPU-owned allocations in Fast RAM. These bounded checks
+use the earlier qualified 060/50 interpreter profile and its MMULib-compatible
+SetPatch. Hardware audio is explicitly disabled and host output is muted.
+
+## Earlier 30 Hz focused checks
 
 The 30/50/60 Hz scalar check compares 300,000 mixed signed increments with an
 independent wide-integer oracle and integrates ten minutes of equal travel,

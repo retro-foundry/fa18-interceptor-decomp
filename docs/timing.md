@@ -38,13 +38,14 @@ The configured simulation and presentation rates are:
 | Platform | Flight simulation | Presentation interpolation |
 | --- | ---: | --- |
 | Desktop and browser | 60 Hz | Enabled |
-| Amiga RTG/AGA 040 | 30 Hz | Disabled |
+| PAL Amiga AGA 040 | 25 Hz | Disabled |
+| 60 Hz Amiga RTG / NTSC AGA 040 | 30 Hz | Disabled |
 | PAL Amiga RTG/AGA 060 | 50 Hz | Disabled |
 | NTSC Amiga RTG/AGA 060 and legacy RTG 020 | 60 Hz | Disabled |
 
 `native_frontend_step()` consumes every selected service step. It separates
 flight physics from the original 50 Hz menu, viewport and audio owners.
-The Amiga loop uses `native_frontend_service()` to select 30 Hz physics from
+The Amiga loop uses `native_frontend_service()` to select 25/30 Hz physics from
 its 50/60 Hz services; a PAL service between flight steps still advances the
 original menu, viewport and audio clocks.
 Desktop/browser initialize the same integer time adapter as Amiga, rather
@@ -64,9 +65,9 @@ vector and multiply its components by four; C3201A displays five feet per
 `4 * 5 * 12 * 3600 * 0.3048 / (1024 * 1852)`, or `10287/74080` seconds.
 
 `flight/simulation_time.c` applies `74080/(Hz*10287)` of that increment on
-each 30/50/60 Hz step, retaining fractional remainders in fixed startup storage.
+each 25/30/50/60 Hz step, retaining fractional remainders in fixed startup storage.
 Four byte-contribution tables per rate perform the exact scale with 32-bit
-adds and a bounded remainder carry. The three rates together use 18 KiB; the scaler
+adds and a bounded remainder carry. The four rates together use 24 KiB; the scaler
 performs no multiplication, division or 64-bit arithmetic during gameplay.
 `tools/native/gen_simulation_scale.py --check` verifies the generated tables.
 Movement, angular responses, fuel and countdowns use this adapter.
