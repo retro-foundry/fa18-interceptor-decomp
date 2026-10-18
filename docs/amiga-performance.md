@@ -14,6 +14,72 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Complete material programs and deferred initialization, 2026-10-18
+
+The scene initializes material rows in `UPDATE_DISPLAY_PLANES`, applies map
+operations, then copies the completed material prefix to the display page at
+`UPDATE_MATRIX_MARK`. The existing geometry-stable service contract allows
+pixel writes, so a general live deferred background would violate that contract.
+No new callback contract is added here. A standalone raster probe measures the
+possible saving before attempting live integration.
+
+A bounded host capture records all **752 actual background/map paint programs**
+before the display copy. Each material prefix is compared byte for byte against
+independent ordered-operation replay, and the complete fixed game RAM/pages,
+1,000 PAL services, 752 physics/world steps and zero guards/bitplane accesses
+remain unchanged. The corpus is **753,780 bytes**, with at most **145 operations
+per pass**: 17,550 background spans and 75,543 map spans. Background colours are
+4/5 in this workload; every reached map operation sets bit 1. An independent
+decoder also reconstructs every serialized program and verifies its captured
+material-prefix hash. No service-end flush cases occur in the final capture.
+
+The initial capture failure was a diagnostic file close attempted while the
+game I/O guard was still active, after successful game hashes and paint oracles.
+Moving that diagnostic close after unlocking fixes the observer. The initial
+unclosed-rendering-pass interpretation was incorrect; failing sources/program
+and the corrected explanation are retained.
+
+The isolated candidate records the background's two colour bands per row, fills
+first-painted regions directly with their final mapped colour, preserves live
+operations over previously initialized intervals, and fills remaining background
+regions at completion. Its functional checks pass **1,504 varied-background
+full-buffer pairs** from the real programs plus **128 generated programs** covering
+all 16 base colours, partial overlaps, gaps and row/split boundaries. Each compares
+all 64,000 bytes, including untouched suffixes. Deliberately omitting completion
+of the remaining background fails on the first real case. Both host and actual
+m68k executions pass the positives and reject that negative.
+
+| Isolated native raster, all 752 programs | First round | Reverse-order round |
+| --- | ---: | ---: |
+| Existing eager background plus material OR | 1.148621 s | 1.148793 s |
+| Deferred row initialization | 2.301501 s | 2.301503 s |
+
+The candidate is slower by about **1.533 ms per material pass** in this isolated
+probe. Four heap regions and the stack are Fast; Hunk and integer-reference audits
+pass. Timings exclude loading, correctness checks, geometry, callbacks and the
+final image copy. This is neither a whole-game cost nor flight FPS. The probe
+does not open a flight Paula session. The deferred CPU implementation is excluded
+without changing normal runtime, callback contracts or packages.
+
+A separate exact host transformation unions the commutative bit-1 map spans by
+row and vertically joins identical intervals. Background colour rectangles retain
+their separate stage. The resulting programs reproduce **every final material
+prefix** in the corpus with an average **2.98 background plus 2.22 map rectangles**:
+**5.19 total**, median 4 and maximum 12. Their serialized representation is
+52,900 bytes. This ignores intermediate image/service observations and CPU
+construction cost. It is evidence for a batched RTG rectangle probe, given the
+earlier measured advantage of large driver rectangles; it proves neither live
+eligibility nor a driver/ownership speed gain.
+
+Corpus, independent decoder, sources, full host/native oracles, negative,
+alternating timings and rectangle equivalence remain in `terrain-paint-program/`.
+`verify_terrain_paint_probe.py` checks the native source/program/configuration,
+Fast memory, clock conversions, counts, silence policy and verified
+process exit. The nominal 040/25, JIT0, 16 MiB Fast and exact sound settings are
+unchanged. Windows output endpoints are absent; no muted session is claimed.
+Both artifact caches remain below 4 GiB. **Production is unchanged at 39.80 busy /
+54.51 short fresh images/s. Sustained 50 FPS remains unachieved.**
+
 ## Fast fills, safe alias analysis and full-step span counts, 2026-10-18
 
 The native fill experiment replaces the VBCC boundary's register broadcast and
