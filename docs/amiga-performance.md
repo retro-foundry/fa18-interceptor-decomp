@@ -67,6 +67,18 @@ change is insufficient; these three modules do not account for most of the
 remaining deficit. The scoped experiment remains in ignored build evidence
 and is not enabled in production.
 
+The collected access-arc ranking points especially to `render/chunky.c`:
+its longword load/store helpers have arc magnitudes 898,366 / 802,772. These
+are a ranking aid, not exclusive timings. Actual final-code inspection finds
+out-of-line `native_storage_load/store16/32` helpers. Even the inactive
+longword-load path allocates twelve stack bytes, saves a register, resolves its
+argument and tests capture state before its one load, then restores the stack.
+The plain storage accessor is a packed load expression. Restoring inexpensive
+accessors is a more specific next target than guessing further simulation
+modules. The evidence is retained as `access-arc-ranking.json`,
+`storage-helper-symbols.txt` and `storage-load32-disassembly.txt` in the scoped
+case. No additional speed gain is claimed from this inspection.
+
 Snapshots, target metadata/counts, strict imports, native programs, final
 machine-code inspection, configs and actual-flight logs remain under
 `model-cache-target-profile/`, `model-cache-fast-mask/` and
