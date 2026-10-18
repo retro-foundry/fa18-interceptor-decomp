@@ -47,6 +47,10 @@ struct NativeFrontend {
     uint16_t palette[32];
     uint8_t indices[320*256];
     unsigned glyphs;
+    uint32_t glyph_log[64]; /* destination offsets of the glyphs written since the last lockstep step */
+    uint8_t glyph_chars[64]; /* the character index of each logged glyph */
+    unsigned glyph_log_count;
+    unsigned last_glyph_tick; /* tick of the latest glyph */
     unsigned record_updates;
     unsigned scene_frames,terrain_polygons,model_calls,hud_frames,control_frames;
     unsigned shift_keys;

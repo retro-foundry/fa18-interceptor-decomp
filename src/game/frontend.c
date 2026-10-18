@@ -181,7 +181,10 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
             native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,
                 !w.colour && !(w.style&0xf0u));
 #endif
-        ++game->glyphs; return w;
+        if(!plane && game->glyph_log_count<sizeof game->glyph_log/sizeof *game->glyph_log)
+            { game->glyph_chars[game->glyph_log_count]=(uint8_t)w.character; game->glyph_log[game->glyph_log_count++]=w.offset; }
+        ++game->glyphs;
+        game->last_glyph_tick=game->ticks; return w;
     }
     if(which==MC_SEQUENCE_TONE || which==MC_SEQUENCE_RESTART_TONE) {
         play_tone(1,2); /* C3316A supplies kind 1 and D1 = 2. */
