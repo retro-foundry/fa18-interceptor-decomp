@@ -14,6 +14,89 @@ requires reducing the current busy-flight interval from about 25.12 ms to 20 ms
 per fresh image; this remains unachieved. These are
 nominal hardware-speed WinUAE results, not physical accelerator measurements.
 
+## Fast fills, safe alias analysis and full-step span counts, 2026-10-18
+
+The native fill experiment replaces the VBCC boundary's register broadcast and
+32-byte `MOVEM` store with eight `MOVE.L` stores. Prefix/tail handling, return
+values and all other code remain unchanged. Its unmodified control reproduces
+the production benchmark byte for byte. On the actual native CPU the candidate
+passes **1,456 comparisons against the original fill** and **2,048 independent
+volatile-byte oracle cases**, including Fast ranges, all byte values, alignment,
+return values and guards. A deliberate one-byte overrun fails before timing.
+
+| Same-boot native fixed workload | Mean drawn step |
+| --- | ---: |
+| Unchanged production benchmark | 23.232 ms |
+| Byte-identical rebuilt control | 23.231 ms |
+| Eight-store fill candidate | 24.011 ms |
+
+The candidate regresses by **0.780 ms** despite its simpler register setup. Full
+fixed RAM/pages, 1,000 PAL services, 752 physics/world steps and zero guards or
+bitplane accesses remain exact. It is excluded without a candidate flight claim.
+Sources, native oracles, failure and verifiers remain in `fast-fill-trial/`.
+
+A separate experiment rebuilds all **172 GCC units** into two matched plain LTO
+cores without any profile feedback. Both use packed word/long storage views
+marked with GCC's `may_alias` attribute; only one enables strict alias analysis.
+The byte-storage access contract and layout stay intact. Twelve GCC/vbcc ABI
+layout values agree, and arithmetic/Fast audits pass. Other native boundaries
+and production source remain unchanged.
+
+The storage fixture now tests overlapping typed word/long objects through
+volatile indirect calls, preventing a particular caller's equal pointers from
+hiding an unsafe alias assumption. Both annotated native builds pass those
+probes and all **4,096 mixed-width, odd-address, bank-end and rebinding checks**.
+A strict fixture using the unannotated original views fails the alias probe,
+demonstrating why changing the compiler flag alone would be unsafe.
+With the normal disabled-alias flag, the original header reproduces the tested
+control fixture's machine payload exactly after its `HUNK_UNIT` filename; the
+published test therefore requires no production header or compiler change.
+
+| Same-boot native fixed workload | Mean drawn step |
+| --- | ---: |
+| Production with checked feedback | 23.232 ms |
+| Complete plain LTO, alias analysis disabled | 26.605 ms |
+| Complete plain LTO, alias analysis enabled | 26.622 ms |
+
+Both plain cores retain the full fixed RAM/page hashes and counts. Enabling alias
+analysis adds **0.017 ms**, offering no useful gain in this matched experiment.
+It does not justify fresh target training or changing production compiler flags.
+This does not measure every possible profiled alias configuration. Native
+programs, flags, ABI values, successful checks, the failing unannotated fixture
+and verifiers remain in `alias-analysis-trial/`. Only the stronger storage
+regression test is retained in normal source.
+
+A new count-only observer measures spans across complete logical steps, rather
+than only the older eligible opaque batches. It observes header fill/map kernels
+and the specialized material-bit OR path, on both owned page pairs and fallback
+canvas arrays. All original work still executes and complete RAM/pages/counts
+match. It resets observation state at each of the **1,200 service steps** and
+finds zero unrecognized span destinations:
+
+| Observed span owner | Pixel writes |
+| --- | ---: |
+| Canvas display spans | 22,154,784 |
+| Canvas material spans | 22,961,610 |
+| Background material spans | 39,014,400 |
+
+Display spans visit 19,619,547 distinct step-local pixels; **2,535,237 writes
+(11.44%)** repeat a pixel and are superseded by later observed opaque spans.
+That is an upper bound on removable writes, ignoring callbacks and image reads.
+Material spans later visit **22,569,997 background bytes (57.85%)**. They preserve
+some old colour bits, so this does not establish that initialization can simply
+be omitted. It identifies a possible lazy-background initialization experiment,
+which must first preserve original base values and all reads/service observations.
+The observer excludes scatter pixels, glyph/raster helpers and copies/publication;
+it is not a complete raster-write trace or a speed measurement. Its broader
+window differs from the earlier 3.94% eligible opaque-batch count. Sources and
+limits remain in `current-span-overlap/`.
+
+Both owned WinUAE processes are verified exited. Derived configurations preserve
+the original nominal 040/25, JIT0, 16 MiB Fast and exact sound settings. Windows
+has no active output endpoint; no muted session is claimed. Both artifact caches
+remain below 4 GiB. **Production runtime, profile and packages remain unchanged
+at 39.80 busy / 54.51 short fresh images/s. Sustained 50 FPS remains unachieved.**
+
 ## Partial geometry reuse and fresh production sampling, 2026-10-18
 
 The next isolated 512-entry prototype also retains near-clipping rejection and
