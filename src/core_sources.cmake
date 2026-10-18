@@ -138,6 +138,7 @@ set(FA18_CORE_SOURCES
     world/template_gates.c
     input/input_device_callbacks.c
     menu/menu_return.c
+    menu/countercode.c
     menu/menu_followup.c
     menu/menu_outcome.c
     game/update_stage.c

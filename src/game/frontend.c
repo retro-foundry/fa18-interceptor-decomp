@@ -193,7 +193,8 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
         native_frontend_save_log(game);
         game->name_finished=1; return w;
     }
-    if(which==MC_ACCEPT_TYPED_CODE) { check_typed_code(); return w; }
+    if(which==MC_ACCEPT_TYPED_CODE) { /* Game protection: the answer to the countercode is not checked (the protection-passed flags are set at start),
+         * as in the original with its protection call removed. */ return w; }
     fprintf(stderr,"native frontend child unavailable: %u\n",(unsigned)which); abort();
 }
 int native_frontend_open(NativeFrontend *game,const char *path,const char *save_dir,char *error,size_t cap) {
@@ -236,10 +237,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     /* Game protection: mark both protection-passed flags (logical $19737 and $3A964, C25273 and CONTEXT_REQUEST)
      * as passed. Without them the briefing's clearance stage C1075A waits forever for a code. */
     wr_u8(0xc25273u,1); wr_u8(CONTEXT_REQUEST,1);
-    /* Requested native wording for C10678's message 71. Keep the original
-     * 34-character field, terminator and descriptor so layout/timing stay fixed. */
-    static const char clearance[]="   SECURITY CLEARANCE GRANTED     ";
-    memcpy(native_storage_range(0xc3efb8u,sizeof clearance),clearance,sizeof clearance);
+    
     bytes=amiga_ofs_read(&disk,"pix/splsh",&size);
     if(!bytes || !amiga_ilbm_decode(&game->splash,bytes,size,error,cap)) goto done;
     free(bytes); bytes=amiga_ofs_read(&disk,"config",&size);

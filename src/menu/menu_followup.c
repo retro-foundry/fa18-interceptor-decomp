@@ -1,5 +1,6 @@
 #include "menu/menu_followup.h"
 #include "game/globals.h"
+#include "menu/countercode.h"
 #include <stdlib.h>
 /* Original viewport/key callbacks, mode-message owner and table-file owner.
  * Hooks expose actual child calls and the CPU outputs needed by the adapters;
@@ -74,6 +75,7 @@ void advance_menu_mode_messages(const MenuFollowupHooks *h) {
         }
     }
     byte(h,MODE_MESSAGES_OFF,0);
+    generate_countercode(); /* the message 71 text holds the challenge */
     word(h,cursor,0x47); observe(h,MF_QUEUE_CODE,0,cursor);
     cursor+=2; observe(h,MF_QUEUE_NEXT,cursor,0);
     word(h,cursor,0); observe(h,MF_QUEUE_CODE,0,cursor);
