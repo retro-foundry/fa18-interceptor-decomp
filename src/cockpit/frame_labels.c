@@ -23,26 +23,8 @@ TextDrawResult native_draw_position_number(int16_t x,int16_t y,int16_t number,ui
     return draw_text(&line);
 }
 
-static MarkerState label_child(void *context,enum MarkerChild child,MarkerState values) {
-    switch(child) {
-    case MM_SCENE_PROJECT:
-        project_view_point_mode((int16_t)values.offset,(int16_t)values.screen_y,
-                                (int16_t)values.x,-1,0,0); /* C2ECA8 */
-        break;
-    case MM_SCENE_LABEL:
-        *(TextDrawResult *)context=native_draw_position_number((int16_t)values.offset,(int16_t)values.screen_y,
-                             (int16_t)values.x,(uint16_t)values.y);
-        break;
-    default: abort();
-    }
-    return values;
-}
-
-static TextDrawResult number_result(void *context) { return *(TextDrawResult *)context; }
 NativeInputReturn native_frame_scene_labels(NativeInputReturn prior) {
-    TextDrawResult number={0};
-    const MarkerHooks hooks={.consume_values=label_child,.context=&number,.scene_number_result=number_result};
-    const SceneLabelResult result=draw_scene_position_labels((MarkerState){0},&hooks);
+    const SceneLabelResult result=draw_scene_position_labels();
     if(result.kind==SCENE_LABEL_NO_OUTPUT) return prior;
     if(result.kind==SCENE_LABEL_ROW_Z || result.kind==SCENE_LABEL_MATRIX_Z)
         return (NativeInputReturn){(uint8_t)result.component_z,NATIVE_INPUT_RETURN_SCENE_LABEL};

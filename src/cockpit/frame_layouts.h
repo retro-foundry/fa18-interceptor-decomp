@@ -5,31 +5,7 @@
 
 #include "game/record.h"
 
-/* The stack frame draw_record_position_marker works in
- * (cockpit/flight_markers.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED DrawRecordPositionMarkerFrame {
-    uint16_t l02; /* +00 */
-} DrawRecordPositionMarkerFrame;
-GAME_RECORD_SIZE(DrawRecordPositionMarkerFrame, 0x02);
-/* The base address points 0x2 bytes into DrawRecordPositionMarkerFrame: locals lie below it. */
-GAME_FIELD_AT(DrawRecordPositionMarkerFrame, l02, l02, 0x00);
 
-/* The stack frame draw_view_grid_and_markers works in
- * (cockpit/flight_markers.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED DrawViewGridAndMarkersFrame {
-    uint16_t l08; /* +00 */
-    uint16_t l06; /* +02 */
-    uint16_t l04; /* +04 */
-    uint16_t l02; /* +06 */
-} DrawViewGridAndMarkersFrame;
-GAME_RECORD_SIZE(DrawViewGridAndMarkersFrame, 0x08);
-/* The base address points 0x8 bytes into DrawViewGridAndMarkersFrame: locals lie below it. */
-GAME_FIELD_AT(DrawViewGridAndMarkersFrame, l08, l08, 0x00);
-GAME_FIELD_AT(DrawViewGridAndMarkersFrame, l06, l06, 0x02);
-GAME_FIELD_AT(DrawViewGridAndMarkersFrame, l04, l04, 0x04);
-GAME_FIELD_AT(DrawViewGridAndMarkersFrame, l02, l02, 0x06);
 
 /* The stack frame history_drawn works in (cockpit/hud_history_stream.c):
  * arguments above the frame base, locals below it. */
