@@ -38,7 +38,7 @@ static void copy_string(gaddr to, gaddr from) {
 }
 
 static void set_kind(uint8_t kind) {
-    GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 = (uint8_t)((GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 & 0x3F) | kind);
+    native_game_image.page.c4.vars.message_flags_5862 = (uint8_t)((native_game_image.page.c4.vars.message_flags_5862 & 0x3F) | kind);
 }
 
 static int8_t count_down(gaddr at) {
@@ -166,7 +166,7 @@ static TextDrawResult line_in_plane(int16_t plane, uint16_t mode) {
 }
 
 static TextDrawResult draw_line(void) {
-    uint8_t kind = (uint8_t)(GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 >> 6);
+    uint8_t kind = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 >> 6);
     int16_t first = kind == 0 ? 0 : kind == 1 ? 4 : 0xC, second = kind < 2 ? 0xC : 4, third = kind == 0 ? 4 : 0;
 
     TextDrawResult result=line_in_plane(first, SMALL_DRAW);

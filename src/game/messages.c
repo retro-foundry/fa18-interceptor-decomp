@@ -70,9 +70,9 @@ static void load_message(uint16_t code) {
     native_game_image.page.c4.vars.message_loaded = code;
     clear_bits(MESSAGE_STATE, TIMING);
     clear_bits(COCKPIT_FLAGS, KEEP_MESSAGE);
-    GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 = GAME_REF(Shape_b0_b1B, entry)->b0;
+    native_game_image.page.c4.vars.message_flags_5862 = GAME_REF(Shape_b0_b1B, entry)->b0;
     native_game_image.page.c4.vars.message_sound = GAME_REF(Shape_b0_b1B, entry)->b1B;
-    native_game_image.page.c4.vars.mission_flags_b[7] = (uint8_t)(GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 & 0x3F);
+    native_game_image.page.c4.vars.mission_flags_b[7] = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 & 0x3F);
 }
 
 static void start_timing(void) {
@@ -132,8 +132,8 @@ void update_message(void) {
     else if (code & TIMED) time_message(code);
     else native_game_image.page.c4.vars.message_shown = code;
 
-    kind = (uint8_t)(GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 & 0xC0);
-    GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 = kind;
+    kind = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 & 0xC0);
+    native_game_image.page.c4.vars.message_flags_5862 = kind;
     if (native_game_image.page.c4.vars.message_kind != kind) {
         native_game_image.page.c4.vars.message_kind = kind;
         native_game_image.page.c4.vars.message_redraws = 2;

@@ -467,8 +467,8 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,native_storage_load32(frame_bytes-0x2c),stream,eye)) return 0;
         native_game_image.page.c4.vars.u5954.current_colour = kind;
-        return project_view_point_mode(((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[1].u00.s00.shift),((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[1].u00.s00.count),
-            ((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[2].u00.s00.shift),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
+        return project_view_point_mode(((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.shift),((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.count),
+            ((int16_t)(&native_game_image.clip_input.value)[2].u00.s00.shift),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
     case 0x0cc: *stream=skip_if_shown_record_flag(*stream); return 0;

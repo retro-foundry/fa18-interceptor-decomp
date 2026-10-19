@@ -406,7 +406,7 @@ void draw_postflight_variant(void) {
 
     if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word > 0
         && word_abs((int16_t)(native_game_image.page.c4.vars.u593A.s593A.selection_marker_word - native_game_image.postflight_mark.value.u00.s00.x)) <= 8
-        && word_abs((int16_t)(((int16_t)GAME_REF(Shape_w0, SELECTION_MARKER_Y)->w0) - native_game_image.postflight_mark.value.u00.s00.y)) <= 8
+        && word_abs((int16_t)(((int16_t)native_game_image.page.c4.vars.u593A.s593A.selection_marker_02) - native_game_image.postflight_mark.value.u00.s00.y)) <= 8
         && record->f4A <= 0x900) {
         if (!native_game_image.page.c4.vars.shoot_cue) {
             if (native_game_image.page.c4.vars.selected_record < 0) goto clear_cue;
