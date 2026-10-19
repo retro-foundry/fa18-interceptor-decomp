@@ -6,30 +6,31 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+static void observe(const DisplaySelectionHooks *h,enum DisplaySelectionPhase p,enum DisplaySelectionField f,uint32_t v,uint32_t other){if(h&&h->observe)h->observe(h->context,p,f,v,other);}
 static DisplaySelectionState restored(const DisplaySelectionHooks *h){if(h&&h->restored)return h->restored(h->context);abort();}
 static DisplaySelectionState consume(const DisplaySelectionHooks *h,gaddr ret){if(h&&h->consume)return h->consume(h->context,ret);abort();}
 static uint32_t low_word(uint32_t old,uint32_t value){return (old&0xffff0000u)|(uint16_t)value;}
-#define W(f,id,v) do{s.f=low_word(s.f,(v));}while(0)
-#define L(f,id,v) do{s.f=(uint32_t)(v);}while(0)
-#define P(f,id,v) do{s.f=(gaddr)(v);}while(0)
-#define AW(f,id,v) do{uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,s.f+n_);}while(0)
-#define SW(f,id,v) do{uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,s.f-n_);}while(0)
-#define AL(f,id,v) do{uint32_t n_=(v);s.f+=n_;}while(0)
-#define AND(f,id,v) do{s.f=low_word(s.f,s.f&(v));}while(0)
-#define ASW(f,id,n) do{s.f=low_word(s.f,(uint16_t)((int16_t)s.f>>(n)));}while(0)
-#define ALW(f,id,n) do{s.f=low_word(s.f,(uint16_t)(s.f<<(n)));}while(0)
-#define SWAP(f,id) do{s.f=(s.f<<16)|(s.f>>16);}while(0)
-#define MUL(f,id,v) do{uint16_t n_=(v);s.f=(uint32_t)((int32_t)(int16_t)s.f*(int16_t)n_);}while(0)
+#define W(f,id,v) do{s.f=low_word(s.f,(v));observe(h,DS_WORD,id,s.f,0);}while(0)
+#define L(f,id,v) do{s.f=(uint32_t)(v);observe(h,DS_LONG,id,s.f,0);}while(0)
+#define P(f,id,v) do{s.f=(gaddr)(v);observe(h,DS_POINTER,id,s.f,0);}while(0)
+#define AW(f,id,v) do{uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,s.f+n_);observe(h,DS_ADD_WORD,id,n_,0);}while(0)
+#define SW(f,id,v) do{uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,s.f-n_);observe(h,DS_SUB_WORD,id,n_,0);}while(0)
+#define AL(f,id,v) do{uint32_t n_=(v);s.f+=n_;observe(h,DS_ADD_LONG,id,n_,0);}while(0)
+#define AND(f,id,v) do{s.f=low_word(s.f,s.f&(v));observe(h,DS_AND_WORD,id,v,0);}while(0)
+#define ASW(f,id,n) do{s.f=low_word(s.f,(uint16_t)((int16_t)s.f>>(n)));observe(h,DS_ASR_WORD,id,n,0);}while(0)
+#define ALW(f,id,n) do{s.f=low_word(s.f,(uint16_t)(s.f<<(n)));observe(h,DS_ASL_WORD,id,n,0);}while(0)
+#define SWAP(f,id) do{s.f=(s.f<<16)|(s.f>>16);observe(h,DS_SWAP,id,0,0);}while(0)
+#define MUL(f,id,v) do{uint16_t n_=(v);s.f=(uint32_t)((int32_t)(int16_t)s.f*(int16_t)n_);observe(h,DS_MULTIPLY_WORD,id,n_,0);}while(0)
 #define CALL(ret) do{s=consume(h,ret);}while(0)
-static void word(const DisplaySelectionHooks *h,gaddr at,uint16_t value){GAME_REF(Shape_w0, at)->w0 = value;}
-static void longword(const DisplaySelectionHooks *h,gaddr at,uint32_t value){GAME_REF(Shape_l0, at)->l0 = value;}
-static void byte(const DisplaySelectionHooks *h,gaddr at,uint8_t value){GAME_REF(Shape_b0, at)->b0 = value;}
-static int test_word(const DisplaySelectionHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;return v!=0;}
-static int test_byte(const DisplaySelectionHooks *h,gaddr at){uint8_t v=GAME_REF(Shape_b0, at)->b0;return v!=0;}
-static void compare(const DisplaySelectionHooks *h,uint16_t value,uint16_t bound){}
+static void word(const DisplaySelectionHooks *h,gaddr at,uint16_t value){GAME_REF(Shape_w0, at)->w0 = value;observe(h,DS_STORE_WORD,DS_FIRST,value,0);}
+static void longword(const DisplaySelectionHooks *h,gaddr at,uint32_t value){GAME_REF(Shape_l0, at)->l0 = value;observe(h,DS_STORE_LONG,DS_FIRST,value,0);}
+static void byte(const DisplaySelectionHooks *h,gaddr at,uint8_t value){GAME_REF(Shape_b0, at)->b0 = value;observe(h,DS_STORE_BYTE,DS_FIRST,value,0);}
+static int test_word(const DisplaySelectionHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;observe(h,DS_TEST_WORD,DS_FIRST,v,0);return v!=0;}
+static int test_byte(const DisplaySelectionHooks *h,gaddr at){uint8_t v=GAME_REF(Shape_b0, at)->b0;observe(h,DS_TEST_BYTE,DS_FIRST,v,0);return v!=0;}
+static void compare(const DisplaySelectionHooks *h,uint16_t value,uint16_t bound){observe(h,DS_COMPARE_WORD,DS_FIRST,value,bound);}
 static void rounded_row(uint32_t *value,enum DisplaySelectionField field,const DisplaySelectionHooks *h){
- unsigned carry=(*value>>7)&1u;*value=(uint32_t)((int32_t)*value>>8);
- if(carry){*value=low_word(*value,*value+1);}
+ unsigned carry=(*value>>7)&1u;*value=(uint32_t)((int32_t)*value>>8);observe(h,DS_ASR_LONG,field,8,0);
+ if(carry){*value=low_word(*value,*value+1);observe(h,DS_ADD_WORD,field,1,0);}
 }
 void append_display_mirrored_pair(DisplaySelectionState s,const DisplaySelectionHooks *h){
  ALW(first,DS_FIRST,3);ALW(second,DS_SECOND,3);P(counter,DS_COUNTER,0xc4b990u);
@@ -47,7 +48,7 @@ void append_display_lower_left(DisplaySelectionState s,const DisplaySelectionHoo
 void prepare_display_record_selection(DisplaySelectionState s,int wide,const DisplaySelectionHooks *h){
  unsigned pair;uint16_t count;int extended;
  P(coefficients,DS_COEFFICIENTS,wide?0xc45beau:0xc45bd8u);P(matrix,DS_MATRIX,s.coefficients);
-s=restored(h);
+ observe(h,DS_LINK,DS_FRAME,2,0);s=restored(h);
  P(input,DS_INPUT,0xc0d720u);P(output,DS_OUTPUT,0xc4b390u);P(counter,DS_COUNTER,s.frame-2);word(h,s.counter,4);
  do{
   W(x,DS_X,GAME_REF(Shape_w0_w8_wA_wC_wE, s.input)->w0);P(input,DS_INPUT,s.input+2);L(y,DS_Y,native_game_image.page.c4.vars.u5A66.position_bias);SWAP(y,DS_Y);ASW(y,DS_Y,2);
@@ -64,7 +65,7 @@ s=restored(h);
   MUL(y,DS_Y,GAME_REF(Shape_w0, s.coefficients)->w0);P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
   MUL(z,DS_Z,GAME_REF(Shape_w0, s.coefficients)->w0);P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
   AL(z,DS_Z,s.y);AL(z,DS_Z,s.x);rounded_row(&s.z,DS_Z,h);word(h,s.output,(uint16_t)s.z);P(output,DS_OUTPUT,s.output+2);
-  W(y,DS_Y,s.z);P(output,DS_OUTPUT,s.output+0x1a);count=((uint16_t)GAME_REF(Shape_w0_w2, s.counter)->w0);GAME_REF(Shape_w0_w2, s.counter)->w0 = (uint16_t)(count-1);
+  W(y,DS_Y,s.z);P(output,DS_OUTPUT,s.output+0x1a);count=((uint16_t)GAME_REF(Shape_w0_w2, s.counter)->w0);GAME_REF(Shape_w0_w2, s.counter)->w0 = (uint16_t)(count-1);observe(h,DS_MEMORY_SUB_WORD,DS_FIRST,count,1);
  }while((int16_t)(count-1)>0);
  P(matrix,DS_MATRIX,0xc4e854u);for(pair=0;pair<3;++pair){longword(h,s.matrix,0);P(matrix,DS_MATRIX,s.matrix+4);}longword(h,s.matrix,0);
  CALL(0xc0d7e0u);P(input,DS_INPUT,0xc4e854u);
@@ -112,7 +113,7 @@ full_rectangle:
  if(test_byte(h,0xc45785u))W(first,DS_FIRST,native_game_image.page.c4.vars.view_pan);else W(first,DS_FIRST,native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold);
  compare(h,(uint16_t)s.first,0x3840);if((int16_t)s.first<=0x3840)goto reject;
 accept:
- word(h,0xc456e6u,1);word(h,0xc456e8u,1);longword(h,0xc456eau,0);byte(h,0xc4589eu,1);L(first,DS_FIRST,0);return;
+ word(h,0xc456e6u,1);word(h,0xc456e8u,1);longword(h,0xc456eau,0);byte(h,0xc4589eu,1);L(first,DS_FIRST,0);observe(h,DS_UNLINK,DS_FRAME,0,0);return;
 reject:
- byte(h,0xc4589eu,0);L(first,DS_FIRST,1);
+ byte(h,0xc4589eu,0);L(first,DS_FIRST,1);observe(h,DS_UNLINK,DS_FRAME,0,0);
 }

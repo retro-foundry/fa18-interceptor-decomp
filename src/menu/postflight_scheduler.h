@@ -36,6 +36,7 @@ enum PostflightSchedulePhase {
 typedef struct PostflightScheduleResult { uint32_t event; int zero; } PostflightScheduleResult;
 typedef struct PostflightScheduleHooks {
     PostflightScheduleResult (*consume)(void *, enum PostflightScheduleChild, gaddr);
+    void (*observe)(void *, enum PostflightSchedulePhase, uint32_t, uint32_t, gaddr);
     void *context;
 } PostflightScheduleHooks;
 

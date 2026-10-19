@@ -26,6 +26,7 @@ enum HudParentPhase {
 };
 typedef struct {
     HudParentState (*consume)(void *context,enum HudParentChild child);
+    void (*observe)(void *context,enum HudParentPhase phase,enum HudParentField field,uint32_t value,uint32_t operand);
     HudParentState (*restored)(void *context);
     void *context;
 } HudParentHooks;

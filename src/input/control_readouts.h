@@ -23,6 +23,7 @@ enum ControlReadoutPhase {
 };
 typedef struct {
  ControlReadoutState (*consume)(void *,gaddr original_return);
+ void (*observe)(void *,enum ControlReadoutPhase,enum ControlReadoutField,uint32_t,uint32_t);
  ControlReadoutState (*restored)(void *);
  void *context;
 } ControlReadoutHooks;

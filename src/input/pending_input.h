@@ -15,6 +15,7 @@ enum PendingInputPhase {
 typedef struct { enum PendingInputPhase phase; uint32_t value, previous; } PendingInputEvent;
 typedef struct {
     uint32_t (*consume)(void *context,enum PendingInputChild child,uint8_t key);
+    void (*observe)(void *context,const PendingInputEvent *event);
     void *context;
 } PendingInputHooks;
 /* Complete C0F3C4-C0F4A4: poll external events and mouse buttons, drain mode-owned

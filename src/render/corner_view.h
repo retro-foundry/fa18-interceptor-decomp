@@ -33,6 +33,7 @@ enum CornerViewPhase {
 };
 typedef struct {
  CornerViewState (*consume)(void *,enum CornerViewChild);
+ void (*observe)(void *,enum CornerViewPhase,enum CornerViewField,uint32_t,uint32_t);
  CornerViewState (*restored)(void *);
  void *context;
 } CornerViewHooks;

@@ -47,6 +47,7 @@ enum FlightPhase {
 };
 typedef struct {
     FlightWorking (*consume)(void *context,enum FlightChild child);
+    void (*observe)(void *context,enum FlightPhase phase,uint32_t value,uint32_t other);
     FlightWorking (*divide_exception)(void *context);
     void *context;
     /* Native children receive the actual scalar/vector arguments directly. */

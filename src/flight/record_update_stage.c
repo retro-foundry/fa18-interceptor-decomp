@@ -9,14 +9,20 @@
 #include "game/game_image.h"
 
 static gaddr record_at(unsigned slot) { return CONTROL_RECORDS+slot*512u; }
+static void observe(const RecordUpdateHooks *hooks, enum RecordUpdatePhase phase,
+                    unsigned slot, uint32_t value, uint32_t other,
+                    gaddr record, gaddr companion) {
+    RecordUpdateEvent event={phase,slot,value,other,record,companion};
+    if(hooks->observe) hooks->observe(hooks->context,&event);
+}
 static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot,unsigned companion) {
     native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot;
     native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
-
+    observe(hooks,RECORD_UPDATE_SLOT,slot,slot*512u,0,record_at(slot),record_at(companion));
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
     uint8_t header=GAME_REF(Shape_b1_w2, record_at(slot))->b1;
-
+    observe(hooks,RECORD_UPDATE_ACTIVE_BIT,slot,header,0,record_at(slot),0);
     return (header&0x40u)!=0;
 }
 /* The slot cursor follows the original groups, including preparation-only
@@ -34,7 +40,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
                 if(paired) f->child=RECORD_UPDATE_PAIRED_READY;
                 else {
                     uint8_t mode=((slot<4) ? native_game_image.page.c4.vars.space_command_latch : native_game_image.page.c4.vars.space_command_latch_01);
-
+                    observe(h,RECORD_UPDATE_GROUP_GATE,slot,mode,0,0,0);
                     if(mode) {
                         f->child=slot<4?RECORD_UPDATE_PRIMARY_PLACE:RECORD_UPDATE_SECONDARY_PLACE;
                         f->slot_phase=CONTROL_SLOT_AFTER_PLACE; return 0;
@@ -47,7 +53,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             if(!active(h,slot)) return 1;
             if(slot>=14) GAME_REF(Shape_b1_w2, record_at(slot))->b1 = (uint8_t)(GAME_REF(Shape_b1_w2, record_at(slot))->b1|4u);
             native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot; native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
-
+            observe(h,RECORD_UPDATE_SLOT,slot,slot*512u,1,record_at(slot),0);
             if(slot==4) {
                 f->child=RECORD_UPDATE_SECONDARY_CONTROL;
                 f->slot_phase=CONTROL_SLOT_AFTER_CONTROL; return 0;
@@ -90,17 +96,17 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
     default: abort();
     }
     f->slot=0;
-
+    observe(hooks,RECORD_UPDATE_SAVE,0,0,0,0,0);
     if(!native_game_image.page.c4.vars.post_input_event) {
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
             gaddr counter=WORKSPACE_RECORDS+4+slot*32u;
             last=GAME_REF(Shape_w0, counter)->w0; GAME_REF(Shape_w0, counter)->w0 = (uint16_t)(last+native_simulation_delta(counter,-1));
         }
-
+        observe(hooks,RECORD_UPDATE_COUNTDOWNS,0,last,0,0,0);
     }
     periodic=native_game_image.page.c4.vars.u58DA.stream_skip&15u;
-
+    observe(hooks,RECORD_UPDATE_PERIODIC_GATE,0,periodic,0,0,0);
     if(native_simulation_source_due() && periodic==3) { f->child=RECORD_UPDATE_PERIODIC; f->phase=CONTROL_RECORDS_AFTER_PERIODIC; return 0; }
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
@@ -111,14 +117,14 @@ after_periodic:
         if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(0xc4584fu,-1));
         if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(0xc4584eu,-1));
     }
-
+    observe(hooks,RECORD_UPDATE_RELEASE_GATE,0,gate,first|(uint32_t)second<<8,0,0);
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
     native_game_image.page.c4.vars.u59B4.stream_mode = 0; native_game_image.page.c4.vars.script_record = 0;
     gate=native_game_image.page.c4.vars.post_input_event; root_countdown=CONTROL_RECORD(CONTROL_RECORDS)->f4C;
     if(!gate) CONTROL_RECORD(CONTROL_RECORDS)->f4C = (uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1));
     root_header=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u00.head&0xfffdu; CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u00.head = root_header;
-
+    observe(hooks,RECORD_UPDATE_ROOT,0,root_header,gate?0x10000u:root_countdown,CONTROL_RECORDS,record_at(4));
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;
 after_root_control:
     f->child=RECORD_UPDATE_ROOT_VIEW; f->phase=CONTROL_RECORDS_AFTER_ROOT_VIEW; return 0;
@@ -135,7 +141,7 @@ slots:
     }
     f->slot=15; f->child=RECORD_UPDATE_FINISH; f->phase=CONTROL_RECORDS_AFTER_FINISH; return 0;
 after_finish:
-    ((void)0);
+    observe(hooks,RECORD_UPDATE_RESTORE,0,0,0,0,0);
     f->phase=CONTROL_RECORDS_COMPLETE; return 1;
 }
 void update_control_records(const RecordUpdateHooks *hooks) {

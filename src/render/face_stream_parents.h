@@ -18,6 +18,7 @@ enum FaceStreamPhase {
 };
 typedef struct {
     FaceStreamState (*consume)(void *context,enum FaceStreamChild child);
+    void (*observe)(void *context,enum FaceStreamPhase phase,enum FaceStreamField field,uint32_t value,uint32_t operand);
     FaceStreamState (*restored)(void *context);
     void *context;
 } FaceStreamHooks;

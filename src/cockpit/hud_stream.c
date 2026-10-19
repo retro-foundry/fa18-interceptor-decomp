@@ -4,20 +4,23 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+static void observe(const HudStreamHooks *h,enum StreamPhase p,enum StreamField f,uint32_t v,uint32_t o) {
+    if(h && h->observe) h->observe(h->context,p,f,v,o);
+}
 static HudStreamState consume(const HudStreamHooks *h,enum StreamChild c,HudStreamState w) {
     if(h && h->consume_values) return h->consume_values(h->context,c,w);
     if(h && h->consume) return h->consume(h->context,c); abort();
 }
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
-#define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
-#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
-static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_REF(Shape_w0, address)->w0 = v; }
-static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_REF(Shape_l0, address)->l0 = v; }
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,HS_WORD,id,w.f,0); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,HS_LONG,id,w.f,0); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,HS_POINTER,id,w.f,0); } while(0)
+#define PR(id,v) do { w.record=CONTROL_RECORD(v); observe(h,HS_POINTER,id,CONTROL_ADDR(w.record),0); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,HS_ADD_WORD,id,n_,0); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,HS_ADD_LONG,id,n_,0); } while(0)
+#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; observe(h,HS_EXT_LONG,id,0,0); } while(0)
+static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_REF(Shape_w0, address)->w0 = v; observe(h,HS_STORE_WORD,HS_PRIMARY,v,0); }
+static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_REF(Shape_l0, address)->l0 = v; observe(h,HS_STORE_LONG,HS_PRIMARY,v,0); }
 
 /* A0 is the original caller's register base, not a hardcoded Custom address. */
 void store_stream_cd(HudStreamState w,const HudStreamHooks *h) {
@@ -57,20 +60,20 @@ static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStr
 void draw_stream_numeric_fields(HudStreamState w,const HudStreamHooks *h) {
     unsigned field;
     word(h,0xc45954u,9); W(primary,HS_PRIMARY,native_game_image.page.c4.vars.readout_value); w=numeric_field(w,0,h);
-if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
+    observe(h,HS_TEST_BYTE,HS_PRIMARY,native_game_image.page.c4.vars.update_tail_condition_01,0); if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
     for(field=1;field<3;++field) {
         W(primary,HS_PRIMARY,native_game_image.page.c4.vars.input_ticks[field]);
         if((int16_t)w.primary<0) {
-            w.primary=low_word(w.primary,(uint16_t)(0u-w.primary));
+            w.primary=low_word(w.primary,(uint16_t)(0u-w.primary)); observe(h,HS_NEG_WORD,HS_PRIMARY,0,0);
         }
         w=numeric_field(w,field,h);
     }
 }
 void draw_bounded_stream_marker(HudStreamState w,int second,const HudStreamHooks *h) {
     AW(primary,HS_PRIMARY,((uint16_t)native_game_image.page.c4.vars.span_origin_y));
-if((int16_t)w.primary>=315) return;
+    observe(h,HS_COMPARE_WORD,HS_PRIMARY,(uint16_t)w.primary,315); if((int16_t)w.primary>=315) return;
     W(base,HS_BASE,90); W(control,HS_CONTROL,w.primary); AW(control,HS_CONTROL,4);
-if((int16_t)w.control<=4) return;
+    observe(h,HS_COMPARE_WORD,HS_PRIMARY,(uint16_t)w.control,4); if((int16_t)w.control<=4) return;
     W(secondary,HS_SECONDARY,w.base); AW(base,HS_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word)); AW(secondary,HS_SECONDARY,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
     (void)consume(h,second?HS_LINE_SECOND:HS_LINE_FIRST,w);
 }

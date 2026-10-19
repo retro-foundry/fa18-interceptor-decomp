@@ -18,6 +18,7 @@ enum HudRenderPhase {
 };
 typedef struct {
     HudRenderState (*consume)(void *context,enum HudRenderChild child);
+    void (*observe)(void *context,enum HudRenderPhase phase,enum HudRenderField field,uint32_t value,uint32_t operand);
     HudRenderState (*restored)(void *context);
     void *context;
 } HudRenderHooks;

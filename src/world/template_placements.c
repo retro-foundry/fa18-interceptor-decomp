@@ -44,6 +44,11 @@ typedef struct {
     const TemplatePlacementObserver *observer;
 } TemplateContext;
 
+static void publish(const TemplateContext *c, TemplatePlacementEvent event) {
+    if (c->observer && c->observer->observe)
+        c->observer->observe(c->observer->context, &event);
+}
+
 static int16_t word_add(int32_t a, int32_t b) { return (int16_t)((uint32_t)a + (uint32_t)b); }
 static int32_t long_add(int32_t a, int32_t b) { return (int32_t)((uint32_t)a + (uint32_t)b); }
 static int32_t long_sub(int32_t a, int32_t b) { return (int32_t)((uint32_t)a - (uint32_t)b); }
@@ -95,7 +100,8 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
     c.row_helpers = at_word(ROW_HELPERS, mapped * 8);
     c.group_helpers = at_word(GROUP_HELPERS, mapped * 16);
     c.translate = at_word(CONTROL_TRANSLATE, mapped * 24);
-
+    publish(&c, (TemplatePlacementEvent){.phase=TEMPLATE_HELPERS,
+        .word=mapped, .table=c.translate});
     return c;
 }
 
@@ -123,7 +129,9 @@ static gaddr control_cursor(const TemplateContext *c) {
     }
     offset = GAME_REF(Shape_b0_w0_l0_w2, at_word(c->root, offset))->u00.s00.u00.w0;
     if (offset <= 0) fatal_error(0x42);
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CURSOR,
+        .cursor=at_word(c->root, offset), .word=offset, .extra=extra,
+        .table=helper, .flags=native_game_image.page.c4.vars.derived_root || !native_game_image.page.c4.vars.attitude_latch});
     return at_word(c->root, offset);
 }
 
@@ -141,7 +149,8 @@ static void expand_bands(const TemplateContext *c, gaddr cursor) {
         int8_t type = ((int8_t)GAME_REF(Shape_b0, cursor++)->b0), skip;
         int16_t mapped, maximum, column, row;
         FilingState filing = {0};
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BAND_TYPE,
+            .type=(uint8_t)type, .cursor=cursor});
         if (type < 0) break;
         if (--remaining < 0) fatal_error(0x0D);
         if (type > 20) fatal_error(0x0C);
@@ -149,12 +158,15 @@ static void expand_bands(const TemplateContext *c, gaddr cursor) {
         maximum = native_game_image.page.c4.vars.cell_checks ? 127 : 30;
         column = band_term(c->column_term, GAME_REF(Shape_b0_w0_l0_w2, at_word(CONTROL_DELTAS, mapped))->u00.s00.u00.b0, maximum);
         row = band_term(c->row_term, GAME_REF(Shape_b0_w0_l0_w2, at_word(CONTROL_DELTAS, word_add(mapped, 1)))->u00.s00.u00.b0, maximum);
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_EXPAND_BEGIN,
+            .x=row, .y=column, .word=maximum, .extra=GAME_REF(Shape_b0_w0_l0_w2, at_word(CONTROL_DELTAS, word_add(mapped, 1)))->u00.s00.u00.b0,
+            .cursor=CONTROL_DELTAS, .cell=band, .table=c->templates, .other=c->gates});
         expand_cell_templates(row, column, c->templates, c->gates, band, CONTROL_DELTAS, &filing);
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_EXPAND_END, .filing=&filing});
         skip = ((int8_t)GAME_REF(Shape_b0, cursor++)->b0); cursor = at_word(cursor, skip);
         band += BAND_BYTES;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BAND_NEXT,
+            .cursor=cursor, .cell=band, .word=skip});
     }
     native_game_image.page.c4.vars.cell_timer = 0x52;
 }
@@ -194,7 +206,8 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
     }
     {
         unsigned shift = (uint16_t)(int16_t)GAME_REF(Shape_b0_w0_l0_w2, at_word(SHIFT_TABLE, shift_index))->u00.s00.u00.b0;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_SHIFT,
+            .x=x_magnitude, .y=z_magnitude, .z=y, .word=(int16_t)shift_index, .value=shift});
         return shift;
     }
 }
@@ -214,7 +227,9 @@ static void advance_context(const TemplateContext *c) {
     }
     if (threshold < ((int16_t)native_game_image.page.c4.vars.cache_count))
         GAME_REF(Shape_w0, c->context)->w0 = GAME_REF(Shape_w0, c->context)->w0 + PLACEMENT_BYTES;
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CONTEXT,
+        .value=before_threshold, .word=threshold,
+        .table=threshold < ((int16_t)native_game_image.page.c4.vars.cache_count) ? c->context : CACHE_THRESHOLDS});
 }
 
 static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], int32_t translation[2], uint8_t *cycle, gaddr *output, uint8_t *ordinal) {
@@ -263,10 +278,13 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
         native_game_image.page.c4.vars.u59BC.cell_packet_word = (uint16_t)(tail >> 16);
         native_game_image.page.c4.vars.cache_count = native_game_image.page.c4.vars.cache_count + 1;
         *output += PLACEMENT_BYTES;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PLACEMENT,
+            .x=z, .value=tail, .word=(int16_t)shift, .cycle=*cycle,
+            .ordinal=*ordinal, .cell=cell, .output=*output});
         advance_context(c);
         if (((int16_t)native_game_image.page.c4.vars.cache_count) >= 70) *output -= PLACEMENT_BYTES;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CONTEXT,
+            .output=*output});
     }
 }
 
@@ -276,14 +294,16 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
     if (!native_game_image.page.c4.vars.retain_context) GAME_REF(Shape_w0, c->context)->w0 = 0;
     native_game_image.page.c4.vars.cache_count = 0; native_game_image.page.c4.vars.sort_list_count = 0;
     native_game_image.page.c4.vars.emitted_count = 0; native_game_image.page.c4.vars.retain_context_01 = 0;
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_BEGIN,
+        .cursor=cursor, .output=output, .table=c->context});
     for (;;) {
         int8_t type = ((int8_t)GAME_REF(Shape_b0, cursor++)->b0);
         int16_t mapped;
         int32_t origin[2];
         uint8_t count;
         unsigned k;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_TYPE,
+            .type=(uint8_t)type, .cursor=cursor});
         if (type < 0) break;
         if (type > 20) fatal_error(0x11);
         mapped = GAME_REF(Shape_b0_w0_l0_w2, at_word(c->translate, type))->u00.s00.u00.b0;
@@ -301,8 +321,11 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
             origin[k] = (int32_t)((uint32_t)origin[k] << 2);
         }
         count = GAME_REF(Shape_b0, cursor++)->b0;
-
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_ORIGIN,
+            .x=origin[0], .y=origin[1], .word=mapped,
+            .table=native_game_image.page.c4.vars.cell_checks ? GRID_ADJUST_WORDS : c->origin_pairs});
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_COUNT,
+            .count=count, .cursor=cursor});
         do {
             int8_t selector = ((int8_t)GAME_REF(Shape_b0, cursor++)->b0), selected;
             int32_t translation[2];
@@ -315,21 +338,24 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
                 translation[k] = (int32_t)GAME_REF(Shape_b0_w0_l0_w2, at_word(c->translation_pairs, word_add(selected * 4, k * 2)))->u00.s00.u00.w0 * 4;
             cell = at_word(band, selected * CELL_BYTES);
             GAME_REF(Shape_w0_l0, group)->u00.l0 = output;
-
+            publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CELL,
+                .type=(uint8_t)selector, .word=selected, .x=translation[0], .y=translation[1],
+                .cursor=cursor, .cell=cell, .group=group, .table=c->translation_pairs});
             emit_cell(c, cell, origin, translation, &cycle, &output, &ordinal);
             if (native_game_image.page.c4.vars.cell_checks && !native_game_image.page.c4.vars.retain_context) {
                 if ((int8_t)ordinal <= 1) GAME_REF(Shape_w0_l0, group)->u00.l0 = 0xFFFFFFFFu;
                 else { group += 4; GAME_REF(Shape_w0_l0, group)->u00.w0 = ordinal; group += 2; GAME_REF(Shape_w0_l0, group)->u00.l0 = 0xFFFFFFFFu; native_game_image.page.c4.vars.sort_list_count = native_game_image.page.c4.vars.sort_list_count + 1; }
             }
             count = (uint8_t)(count - 1);
-
+            publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CELL_END,
+                .count=count, .group=group, .cell=cell});
         } while ((int8_t)count > 0);
         band += BAND_BYTES;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_NEXT, .cell=band});
     }
     GAME_REF(Shape_w0, output)->w0 = 0xFFFF; native_game_image.page.c4.vars.sort_lists_on = 1;
     native_game_image.page.c4.vars.sort_list_next = native_game_image.page.c4.vars.sort_list_count;
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_END, .output=output});
     return output;
 }
 
@@ -366,17 +392,19 @@ static void copy_descriptor_packet(const TemplateContext *c, gaddr source, gaddr
             GAME_REF(Shape_w0_l0_w2_w4, destination)->w4 = last_z;
             source += 12; destination += 6;
         }
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_SECTION,
+            .cursor=source, .output=destination, .value=next, .word=last_z});
         if ((int32_t)next <= 0) break;
         GAME_REF(Shape_l0, link)->l0 = destination; source = next;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_LINK,
+            .cursor=source, .output=destination, .other=link});
     }
 }
 
 static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
     gaddr placement;
     uint8_t accepted = 0;
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_BEGIN, .output=output});
     if ((int32_t)output < CACHE_APPEND) fatal_error(0x10);
     if (output == CACHE_APPEND) return;
     placement = output - PLACEMENT_BYTES;
@@ -384,17 +412,20 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
     for (;;) {
         uint16_t header = GAME_REF(PlacementEntry, placement)->head;
         ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, GAME_REF(PlacementEntry, placement)->u02.descriptor);
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_RECORD,
+            .cell=placement, .word=(int16_t)header, .table=GAME_ADDR_OF(descriptor),
+            .x=GAME_REF(PlacementEntry, placement)->x, .y=GAME_REF(PlacementEntry, placement)->y, .z=GAME_REF(PlacementEntry, placement)->z,
+            .value=GAME_REF(PlacementEntry, placement)->u0C.extra});
         if (!(header & 0x50u)) {
             gaddr flags = descriptor->data, packet = 0;
-
+            publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_FLAGS, .value=flags});
             if ((int32_t)flags > 0) {
                 int16_t index = ((int16_t)GAME_REF(Shape_w0, flags)->w0);
                 if (index >= 0) index = rd_s16(GAME_ADDR(Shape_w0, flags, w0) + ((index & 0x4000u) ? 2u : 4u));
-
+                publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_WORD, .word=index});
                 if (index != -1) {
                     int16_t offset = GAME_REF(Shape_b0_w0_l0_w2, at_word(flags, index & 0x0FFFu))->u00.s00.u00.w0;
-
+                    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_OFFSET, .word=offset});
                     if (offset >= 0) packet = at_word(flags, offset);
                 }
             }
@@ -402,19 +433,20 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
                 int16_t x = word_lsl(((uint16_t)GAME_REF(PlacementEntry, placement)->x), header & 15u) & 0x3FFF;
                 int16_t z = word_lsl(((uint16_t)GAME_REF(PlacementEntry, placement)->z), header & 15u) & 0x3FFF;
                 GAME_REF(Shape_b0_w0_l0_w2, at_word(DESCRIPTOR_POINTERS, accepted * 4))->u00.l0 = packet;
-
+                publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_BEGIN,
+                    .cursor=packet, .count=accepted, .word=(int16_t)header});
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
                 copy_descriptor_packet(c, packet, at_word(DESCRIPTOR_PACKETS, accepted * 256), GAME_REF(PlacementEntry, placement)->u0C.extra, x, z);
             } else {
                 GAME_REF(Shape_b0_w0_l0_w2, at_word(DESCRIPTOR_POINTERS, accepted * 4))->u00.l0 = 0xFFFFFFFFu;
-
+                publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_MISSING, .count=accepted});
             }
-
+            publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_ACCEPT, .count=(uint8_t)(accepted + 1)});
             if (++accepted >= 11) break;
         }
         native_game_image.page.c4.vars.reverse_count = native_game_image.page.c4.vars.reverse_count + 1;
-
+        publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_VISIT, .count=native_game_image.page.c4.vars.reverse_count});
         if (((int8_t)native_game_image.page.c4.vars.reverse_count) >= ((int8_t)native_game_image.page.c4.vars.emitted_count)) break;
         placement -= PLACEMENT_BYTES;
     }
@@ -429,7 +461,7 @@ static void publish_control_list(const TemplateContext *c) {
             GAME_REF(Shape_w0, output)->w0 = index; output += 2; GAME_REF(Shape_w0, output)->w0 = 0xFFFF;
         }
     }
-
+    publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CONTROL_END, .cursor=output});
 }
 
 void refresh_template_placements_observed(const TemplatePlacementObserver *observer) {
@@ -437,13 +469,13 @@ void refresh_template_placements_observed(const TemplatePlacementObserver *obser
     gaddr markers = WORKSPACE, cursor, output;
     int i;
     for (i = 0; i < 14; ++i) fill_column(&markers, 0xFFFF, CELL_BYTES);
-
+    publish(&context, (TemplatePlacementEvent){.phase=TEMPLATE_MARKERS, .cursor=markers});
     cursor = control_cursor(&context);
     expand_bands(&context, cursor);
     output = build_placements(&context, cursor);
     if (native_game_image.page.c4.vars.cell_checks) publish_descriptor_packets(&context, output);
     if (native_game_image.page.c4.vars.cell_checks && !native_game_image.page.c4.vars.retain_context) publish_control_list(&context);
-
+    publish(&context, (TemplatePlacementEvent){.phase=TEMPLATE_FINISH});
 }
 
 void refresh_template_placements(void) {

@@ -12,6 +12,7 @@ enum MenuOutcomePhase { MO_BYTE_TEST, MO_BYTE_STORE, MO_WORD_STORE,
     MO_MESSAGE_SUBTRACT };
 typedef struct {
     void (*consume)(void *context,enum MenuOutcomeChild child,uint32_t value);
+    void (*observe)(void *context,enum MenuOutcomePhase phase,uint32_t value,gaddr address);
     void *context;
 } MenuOutcomeHooks;
 void select_delayed_menu_message(const MenuOutcomeHooks *hooks);

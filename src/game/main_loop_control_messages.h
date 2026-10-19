@@ -31,6 +31,7 @@ enum MainControlPhase {
 };
 typedef struct {
     MessageWorking (*consume)(void *context,enum MainControlChild child);
+    void (*observe)(void *context,enum MainControlPhase phase,uint32_t value,uint32_t other);
     void *context;
     /* Native callers pass game values directly, with no register observer. */
     MessageWorking (*consume_values)(void *context,enum MainControlChild child,MessageWorking work);

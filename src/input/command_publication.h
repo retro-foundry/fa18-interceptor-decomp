@@ -12,6 +12,8 @@ enum CommandPublicationPhase {
     COMMAND_PUBLICATION_CLEAR
 };
 typedef struct {
+    void (*observe)(void *context,enum CommandPublicationPhase phase,
+                    uint32_t value,gaddr address);
     void *context;
 } CommandPublicationHooks;
 /* Returns the translated byte when queued; otherwise the incoming byte.

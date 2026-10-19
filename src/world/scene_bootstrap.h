@@ -20,6 +20,7 @@ typedef struct {
 } SceneBootstrapEvent;
 typedef struct {
     void (*consume)(void *context, enum SceneBootstrapChild child);
+    void (*observe)(void *context, const SceneBootstrapEvent *event);
     void *context;
 } SceneBootstrapHooks;
 /* C08EE4/C08EB8: cold defaults and pilot-log level, before first bootstrap. */

@@ -30,6 +30,7 @@ enum MenuTransitionPhase {
 typedef struct { uint32_t value; gaddr record; } MenuTransitionResult;
 typedef struct {
     MenuTransitionResult (*consume)(void *context,enum MenuTransitionCall call,uint32_t value);
+    void (*observe)(void *context,enum MenuTransitionPhase phase,uint32_t value,uint32_t extra,gaddr address);
     void *context;
 } MenuTransitionHooks;
 

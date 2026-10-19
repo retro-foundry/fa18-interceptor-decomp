@@ -30,6 +30,7 @@ typedef struct {
 } ScenePlacementEvent;
 typedef struct {
     int32_t (*consume)(void *context, const ScenePlacementCall *call);
+    void (*observe)(void *context, const ScenePlacementEvent *event);
     void *context;
     enum PlacementVisibility visibility;
 } ScenePlacementHooks;

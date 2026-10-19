@@ -20,6 +20,7 @@ enum MenuContextPhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum MenuContextChild child);
+    void (*observe)(void *context,enum MenuContextPhase phase,uint32_t value,gaddr address);
     void (*position_result)(void *context,uint32_t result[3]);
     void *context;
 } MenuContextHooks;

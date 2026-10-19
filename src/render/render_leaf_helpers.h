@@ -18,6 +18,7 @@ enum RenderLeafPhase {
 };
 typedef struct {
     RenderLeafState (*consume)(void *context,enum RenderLeafChild child);
+    void (*observe)(void *context,enum RenderLeafPhase phase,enum RenderLeafField field,uint32_t value,uint32_t operand);
     RenderLeafState (*restored)(void *context);
     void *context;
 } RenderLeafHooks;

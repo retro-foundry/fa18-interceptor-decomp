@@ -19,6 +19,7 @@ typedef struct {
 typedef struct { gaddr record; uint8_t requests; } UpdateStageResult;
 typedef struct {
     UpdateStageResult (*consume)(void *context,enum UpdateStageChild child);
+    void (*observe)(void *context,const UpdateStageEvent *event);
     void *context;
 } UpdateStageHooks;
 enum RecordUpdateStagePhase {

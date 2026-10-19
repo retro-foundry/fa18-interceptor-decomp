@@ -21,6 +21,7 @@ enum MotionPhase {
     MH_SAVE_CURSORS,MH_RESTORE_CURSORS,MH_SCAN_EXHAUSTED
 };
 typedef struct {
+    void (*observe)(void *context,enum MotionPhase phase,enum MotionValue field,uint32_t value,uint32_t operand);
     MotionState (*consume_face)(void *context,int upper_table);
     MotionState (*divide_exception)(void *context,unsigned site);
     void *context;

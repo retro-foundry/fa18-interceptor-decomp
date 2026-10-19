@@ -3,18 +3,21 @@
 #include "flight/record_steering.h"
 #include "game/game_image.h"
 #include "game/records.h"
+static void observe(const RecordSteeringHooks *h,enum SteeringPhase p,enum SteeringField f,uint32_t v,uint32_t other) {
+ if(h && h->observe) h->observe(h->context,p,f,v,other);
+}
 static uint32_t byte_part(uint32_t old,uint32_t v){return (old&0xffffff00u)|(uint8_t)v;}
 static uint32_t word_part(uint32_t old,uint32_t v){return (old&0xffff0000u)|(uint16_t)v;}
-#define B(field,id,v) do{w.field=byte_part(w.field,(v));}while(0)
-#define W(field,id,v) do{w.field=word_part(w.field,(v));}while(0)
-#define L(field,id,v) do{w.field=(uint32_t)(v);}while(0)
-#define AND(field,id,v) do{w.field=byte_part(w.field,w.field&(v));}while(0)
-#define OR(field,id,v) do{w.field=byte_part(w.field,w.field|(v));}while(0)
-#define TW(v) ((void)0)
-#define CW(v,n) ((void)0)
+#define B(field,id,v) do{w.field=byte_part(w.field,(v));observe(h,ST_BYTE,id,w.field,0);}while(0)
+#define W(field,id,v) do{w.field=word_part(w.field,(v));observe(h,ST_WORD,id,w.field,0);}while(0)
+#define L(field,id,v) do{w.field=(uint32_t)(v);observe(h,ST_LONG,id,w.field,0);}while(0)
+#define AND(field,id,v) do{w.field=byte_part(w.field,w.field&(v));observe(h,ST_AND_BYTE,id,(v),0);}while(0)
+#define OR(field,id,v) do{w.field=byte_part(w.field,w.field|(v));observe(h,ST_OR_BYTE,id,(v),0);}while(0)
+#define TW(v) observe(h,ST_TEST_WORD,ST_TURN,(uint16_t)(v),0)
+#define CW(v,n) observe(h,ST_COMPARE_WORD,ST_TURN,(uint16_t)(v),(uint16_t)(n))
 static RecordSteeringState publish_roll(RecordSteeringState w,const RecordSteeringHooks *h){
  B(controls,ST_CONTROLS,w.record->controls);AND(controls,ST_CONTROLS,3);OR(controls,ST_CONTROLS,w.selection);
- w.record->controls = (uint8_t)w.controls;
+ w.record->controls = (uint8_t)w.controls;observe(h,ST_STORE_BYTE,ST_CONTROLS,w.controls,0);
  return w;
 }
 RecordSteeringState select_record_neutral(RecordSteeringState w,const RecordSteeringHooks *h){
@@ -25,7 +28,7 @@ RecordSteeringState select_record_roll(RecordSteeringState w,const RecordSteerin
 }
 RecordSteeringState select_record_turn(RecordSteeringState w,const RecordSteeringHooks *h){
  B(selection,ST_SELECTION,w.record->f64);AND(selection,ST_SELECTION,0x60);
-
+ observe(h,ST_COMPARE_BYTE,ST_SELECTION,(uint8_t)w.selection,0x60);
  if((uint8_t)w.selection==0x60){
   TW(w.turn);if(!(uint16_t)w.turn){return select_record_neutral(w,h);}
   CW(w.turn,((uint16_t)w.record->u56.s56.f58));
@@ -41,7 +44,7 @@ RecordSteeringState select_record_turn(RecordSteeringState w,const RecordSteerin
   else{CW(w.turn,0x50);if((int16_t)w.turn>0x50)OR(selection,ST_SELECTION,4);}
   return publish_roll(w,h);
  }
- {uint8_t flags=w.record->f64;
+ {uint8_t flags=w.record->f64;observe(h,ST_BIT_TEST,ST_SELECTION,flags,7);
   if(flags&0x80){
    W(selection,ST_SELECTION,w.record->f6A);CW(w.selection,0x3840);
    if((int16_t)w.selection>0x3840){CW(w.selection,0x6ef0);if((int16_t)w.selection<=0x6ef0){L(selection,ST_SELECTION,8);return publish_roll(w,h);}}
@@ -56,7 +59,7 @@ static RecordSteeringState pitch_selection(RecordSteeringState w,const RecordSte
  else L(selection,ST_SELECTION,(int16_t)w.turn>((int16_t)w.record->u56.s56.f56w)?0x10:0);
  B(controls,ST_CONTROLS,w.record->controls);TW(w.controls);
  AND(controls,ST_CONTROLS,(int16_t)w.controls<0?0xcf:3);OR(controls,ST_CONTROLS,w.selection);
- w.record->controls = (uint8_t)w.controls;
+ w.record->controls = (uint8_t)w.controls;observe(h,ST_STORE_BYTE,ST_CONTROLS,w.controls,0);
  return w;
 }
 RecordSteeringState select_record_pitch(RecordSteeringState w,const RecordSteeringHooks *h){

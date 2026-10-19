@@ -17,6 +17,7 @@ typedef struct {
 } PostInputTickEvent;
 typedef struct {
     void (*consume)(void *context, gaddr routine);
+    void (*observe)(void *context, const PostInputTickEvent *event);
     void *context;
 } PostInputTickHooks;
 void run_post_input_tick(const PostInputTickHooks *hooks);

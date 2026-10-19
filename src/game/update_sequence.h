@@ -46,6 +46,7 @@ typedef struct {
 typedef struct { uint32_t value; int owner_finished; } UpdateSequenceResult;
 typedef struct {
     UpdateSequenceResult (*consume)(void *context,enum UpdateSequenceChild child);
+    void (*observe)(void *context,const UpdateSequenceEvent *event);
     void *context;
 } UpdateSequenceHooks;
 

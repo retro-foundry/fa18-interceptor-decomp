@@ -12,6 +12,7 @@ enum MenuColdPhase { MC_BYTE_TEST, MC_BYTE_D0_SUBTRACT, MC_WORD_D0,
     MC_COCKPIT, MC_POSITION_PRESET };
 typedef struct {
     void (*consume)(void *context,enum MenuColdChild child);
+    void (*observe)(void *context,enum MenuColdPhase phase,uint32_t value,gaddr address);
     void *context;
 } MenuColdHooks;
 void consume_menu_table_action(const MenuColdHooks *hooks);

@@ -307,7 +307,7 @@ static void dispatch(NativeFrontend *game,uint8_t raw,int pending) {
     const IndexedCommandHooks indexed={mode_changed,NULL,game};
     const ContextCommandHooks actions={context_child,NULL,game};
     const CommandDispatchHooks hooks={&selection,&publication,&flight,&view,&indexed,&actions,
-        carried_selection,dispatch_child,&command,prepare_action};
+        carried_selection,dispatch_child,NULL,&command,prepare_action};
     const CommandDispatchResult result=pending?dispatch_pending_command_result(&hooks):
         dispatch_keyboard_command_result(raw,&hooks);
     if(result.publication_ran && result.publication.queued) {
@@ -341,6 +341,11 @@ void native_menu_dispatch_raw(NativeFrontend *game,uint8_t raw) {
 }
 void native_menu_dispatch_pending(NativeFrontend *game) { dispatch(game,0,1); }
 typedef struct { NativeFrontend *game; gaddr field; unsigned offset,width; } MenuContext;
+static void observe(void *context,enum MenuTransitionPhase phase,uint32_t value,uint32_t extra,gaddr address) {
+    MenuContext *menu=context;
+    (void)value;
+    if(phase==MENU_FORMAT_FIELD) { menu->field=address; menu->offset=extra>>8; menu->width=extra&255; }
+}
 static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,uint32_t value) {
     MenuContext *menu=context;
     switch(call) {
@@ -349,7 +354,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
     case MENU_POSITIVE_CLEAR: case MENU_NEGATIVE_CLEAR: case MENU_OTHER_CLEAR:
         native_frontend_clear_text(); break;
     case MENU_SUMMARY: {
-        const MenuTransitionHooks hooks={consume,menu};
+        const MenuTransitionHooks hooks={consume,observe,menu};
         format_menu_summary(&hooks); break;
     }
     default:
@@ -378,7 +383,7 @@ static void table_child(void *context,enum MenuColdChild child) {
     case MENU_COLD_CLEAR_SUMMARY: native_frontend_clear_text(); break;
     case MENU_COLD_SUMMARY: {
         MenuContext menu={game,0,0,0};
-        const MenuTransitionHooks hooks={consume,&menu};
+        const MenuTransitionHooks hooks={consume,observe,&menu};
         format_menu_summary(&hooks); break;
     }
     default: fprintf(stderr,"native pilot log child unavailable: %u\n",(unsigned)child); abort();

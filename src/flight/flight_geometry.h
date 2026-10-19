@@ -29,6 +29,7 @@ enum GeometryPhase {
 };
 typedef struct {
     GeometryState (*consume)(void *context,enum GeometryChild child);
+    void (*observe)(void *context,enum GeometryPhase phase,enum GeometryValue field,uint32_t value,uint32_t operand);
     gaddr (*frame)(void *context);
     GeometryState (*restored)(void *context);
     gaddr (*stack)(void *context);

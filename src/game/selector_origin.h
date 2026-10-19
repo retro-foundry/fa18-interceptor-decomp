@@ -40,6 +40,7 @@ typedef struct {
      * The observer is the optional CPU proof adapter, removed in stage F. */
     SelectorOriginTriple (*consume)(void *context, enum SelectorOriginChild child,
                                    const SelectorOriginTriple *inputs);
+    void (*observe)(void *context, const SelectorOriginEvent *event);
     void *context;
 } SelectorOriginHooks;
 

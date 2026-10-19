@@ -31,6 +31,7 @@ typedef struct {
     uint8_t attribute;
 } PlacementOrderEvent;
 typedef struct {
+    void (*observe)(void *context, const PlacementOrderEvent *event);
     void *context;
 } PlacementOrderObserver;
 

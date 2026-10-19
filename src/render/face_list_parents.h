@@ -18,6 +18,7 @@ enum FaceListPhase {
 };
 typedef struct {
     FaceListState (*consume)(void *context,enum FaceListChild child);
+    void (*observe)(void *context,enum FaceListPhase phase,enum FaceListField field,uint32_t value,uint32_t operand);
     FaceListState (*restored)(void *context);
     void *context;
 } FaceListHooks;

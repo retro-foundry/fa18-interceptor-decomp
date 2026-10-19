@@ -18,6 +18,7 @@ enum HudTextPhase {
 };
 typedef struct {
     HudTextState (*consume)(void *context,enum HudTextChild child);
+    void (*observe)(void *context,enum HudTextPhase phase,enum HudTextField field,uint32_t value,uint32_t operand);
     HudTextState (*restored)(void *context);
     void *context;
 } HudTextHooks;

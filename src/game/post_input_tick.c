@@ -15,21 +15,26 @@
 #define TICK_OFFSET_TARGET     0xc1ab74u
 #define TICK_CLOCK             0xc457c1u
 
+static void observe(const PostInputTickHooks *hooks, enum PostInputTickPhase phase,
+                    uint32_t offset, uint32_t term, gaddr routine, uint16_t countdown) {
+    PostInputTickEvent event={phase,offset,term,routine,countdown};
+    if(hooks->observe) hooks->observe(hooks->context,&event);
+}
 static void account_offset(const PostInputTickHooks *hooks) {
     uint32_t offset=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_saved
                     -native_game_image.page.c4.vars.menu_time_total, term;
-
+    observe(hooks,POST_TICK_OFFSET_BEGIN,offset,0,0,0);
     if(native_game_image.page.c4.vars.menu_time_pending) {
         term=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_pending;
         offset-=term;
-
+        observe(hooks,POST_TICK_OFFSET_SECONDARY,offset,term,0,0);
     }
     offset-=native_game_image.page.c4.vars.tick_fixed_offset;
-
+    observe(hooks,POST_TICK_OFFSET_FIXED,offset,0,0,0);
     if(native_game_image.page.c4.vars.menu_time_optional) {
         term=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_optional;
         offset-=term;
-
+        observe(hooks,POST_TICK_OFFSET_EXTRA,offset,term,0,0);
     }
     /* The stored long is tested as signed; all preceding arithmetic wraps.
      * Source C0F69A uses hexadecimal $4650 (18,000), not decimal 4,650. */
@@ -38,7 +43,7 @@ static void account_offset(const PostInputTickHooks *hooks) {
         fault_hook();
     } else {
         gaddr target=native_game_image.page.c1.vars.mode_table;
-
+        observe(hooks,POST_TICK_OFFSET_ACCEPTED,offset,0,0,0);
         GAME_REF(Shape_l8, target)->l8 = GAME_REF(Shape_l8, target)->l8+offset;
         native_game_image.page.c4.vars.mode_table_changed = 1;
     }
@@ -48,29 +53,29 @@ static void select_phase(const PostInputTickHooks *hooks) {
     uint8_t phase=native_game_image.page.c4.vars.sequence_phase;
     if(((int8_t)native_game_image.page.c4.vars.player_phase)>=0) {
         if(phase==0xff) {
-
+            observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
             native_game_image.page.c4.vars.sequence_phase = 0; native_game_image.page.c4.vars.sequence_flag = 0;
             native_game_image.page.c1.vars.stage_callback = ROUTINE_END_SEQUENCE;
         } else if(phase==1) {
             native_game_image.page.c4.vars.sequence_phase = 0;
             if(native_game_image.page.c4.vars.context_request) native_game_image.page.c4.vars.sequence_flag = 1;
             native_game_image.page.c4.vars.post_input_event = 1; native_game_image.page.c4.vars.post_input_countdown = 3;
-
+            observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
             native_game_image.page.c4.vars.post_input_aux = 0; native_game_image.page.c4.vars.viewport_target = 0;
             native_game_image.page.c1.vars.stage_callback = ROUTINE_AWAIT_VIEWPORT;
         } else if(phase==2) {
-
+            observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
             native_game_image.page.c4.vars.sequence_flag = 0;
             if(native_game_image.page.c4.vars.sequence_step<0) {
                 native_game_image.page.c4.vars.player_phase = 0xf0; native_game_image.page.c4.vars.sequence_phase = 0;
-
+                observe(hooks,POST_TICK_PHASE_START,0,0,0,0);
                 native_game_image.page.c4.vars.context_gate = 1; native_game_image.page.c4.vars.post_input_event = 1;
                 native_game_image.page.c4.vars.post_input_countdown = 6; native_game_image.page.c1.vars.stage_callback = 0xc1104cu;
             }
         }
     } else if(phase==3) {
         /* MOVEQ zero occurs even when the signed step blocks this route. */
-        ((void)0);
+        observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
         native_game_image.page.c4.vars.sequence_flag = 0;
         if(native_game_image.page.c4.vars.sequence_step<0) {
             native_game_image.page.c4.vars.sequence_phase = 0;
@@ -95,7 +100,7 @@ void run_post_input_tick(const PostInputTickHooks *hooks) {
     countdown=native_game_image.page.c4.vars.post_input_countdown;
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(countdown-1u);
     routine=native_game_image.page.c1.vars.stage_callback;
-
+    observe(hooks,POST_TICK_DISPATCH,0,0,routine,countdown);
     hooks->consume(hooks->context,routine);
     /* The child owns any changes it made; only this final byte is cleared. */
     native_game_image.page.c4.vars.key_taken = 0;

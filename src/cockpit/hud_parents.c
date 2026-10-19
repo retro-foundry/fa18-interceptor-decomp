@@ -5,6 +5,9 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+static void observe(const HudParentHooks *h,enum HudParentPhase p,enum HudParentField f,uint32_t v,uint32_t o) {
+    if(h && h->observe) h->observe(h->context,p,f,v,o);
+}
 static HudParentState consume(const HudParentHooks *h,enum HudParentChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -13,32 +16,32 @@ static HudParentState restored(const HudParentHooks *h) {
 }
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
 static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
-#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); } while(0)
-#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); } while(0)
-#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); } while(0)
-#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
-#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
-#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); } while(0)
-#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); } while(0)
-#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); } while(0)
-#define ASR(f,id,n) do { w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n))); } while(0)
-#define CW(v,n) ((void)0)
-#define CB(v,n) ((void)0)
-#define TW(v) ((void)0)
-#define TB(v) ((void)0)
-static void word(const HudParentHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
-static void byte(const HudParentHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const HudParentHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const HudParentHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const HudParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,HP_WORD,id,w.f,0); } while(0)
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,HP_BYTE,id,w.f,0); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,HP_LONG,id,w.f,0); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,HP_POINTER,id,w.f,0); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,HP_ADD_WORD,id,n_,0); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,HP_SUB_WORD,id,n_,0); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,HP_ADD_LONG,id,n_,0); } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,HP_SUB_LONG,id,n_,0); } while(0)
+#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); observe(h,HP_AND_WORD,id,n_,0); } while(0)
+#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); observe(h,HP_AND_BYTE,id,n_,0); } while(0)
+#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); observe(h,HP_OR_WORD,id,n_,0); } while(0)
+#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; observe(h,HP_EXT_LONG,id,0,0); } while(0)
+#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,HP_NEG_WORD,id,0,0); } while(0)
+#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); observe(h,HP_SWAP,id,0,0); } while(0)
+#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); observe(h,HP_ASL_WORD,id,n,0); } while(0)
+#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); observe(h,HP_LSL_WORD,id,n,0); } while(0)
+#define ASR(f,id,n) do { w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n))); observe(h,HP_ASR_WORD,id,n,0); } while(0)
+#define CW(v,n) observe(h,HP_COMPARE_WORD,HP_VALUE,(uint16_t)(v),(uint16_t)(n))
+#define CB(v,n) observe(h,HP_COMPARE_BYTE,HP_VALUE,(uint8_t)(v),(uint8_t)(n))
+#define TW(v) observe(h,HP_TEST_WORD,HP_VALUE,(uint16_t)(v),0)
+#define TB(v) observe(h,HP_TEST_BYTE,HP_VALUE,(uint8_t)(v),0)
+static void word(const HudParentHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,HP_STORE_WORD,HP_VALUE,v,0); }
+static void byte(const HudParentHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,HP_STORE_BYTE,HP_VALUE,v,0); }
+static void longword(const HudParentHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,HP_STORE_LONG,HP_VALUE,v,0); }
+static void decrement_byte(const HudParentHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); observe(h,HP_MEMORY_SUB_BYTE,HP_VALUE,old,1); }
+static int bit(const HudParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,HP_BIT_TEST,HP_VALUE,v,b); return (v>>b)&1; }
 
 void draw_table_stream_display(HudParentState w,const HudParentHooks *h) {
     P(table,HP_TABLE,0xc309a6u); P(descriptor,HP_DESCRIPTOR,0xc309a2u); W(control,HP_CONTROL,0x0fce);
@@ -134,9 +137,9 @@ void draw_record_stream_display(HudParentState w,const HudParentHooks *h) {
     }
     TB(native_game_image.page.c4.vars.bar_redraws_d); if(((int8_t)native_game_image.page.c4.vars.bar_redraws_d)<=0) return;
     decrement_byte(h,0xc45845u); P(table,HP_TABLE,0xc46184u); P(table,HP_TABLE,w.table+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record); B(value,HP_VALUE,CONTROL_RECORD(w.table)->f7C);
-    P(table,HP_TABLE,0xc30d22u); w.value&=~128u;
-    w.value=low_byte(w.value,(uint8_t)((int8_t)w.value>>5));
-    w.value=low_word(w.value,(uint16_t)(int16_t)(int8_t)w.value);
+    P(table,HP_TABLE,0xc30d22u); observe(h,HP_BIT_CLEAR,HP_VALUE,w.value,7); w.value&=~128u;
+    w.value=low_byte(w.value,(uint8_t)((int8_t)w.value>>5)); observe(h,HP_ASR_BYTE,HP_VALUE,5,0);
+    w.value=low_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); observe(h,HP_EXT_WORD,HP_VALUE,0,0);
     AW(value,HP_VALUE,w.value); AW(value,HP_VALUE,w.value); P(table,HP_TABLE,w.table+(gaddr)(int32_t)(int16_t)w.value);
     L(value,HP_VALUE,0x129fc); L(base,HP_BASE,0x1d88); W(offset,HP_OFFSET,0); P(screen,HP_SCREEN,2); W(size,HP_SIZE,0x1c2); P(modulo,HP_MODULO,37);
     P(stream,HP_STREAM,native_game_image.page.c4.vars.page_plane_table); AL(base,HP_BASE,native_game_image.page.c4.vars.redraw_state_long); w=consume(h,HP_RECORD_CLIP_SECOND); if(w.less) return;
@@ -169,7 +172,7 @@ draw:
     L(size,HP_SIZE,0xffff0000u); ASR(value,HP_VALUE,1); W(source,HP_SOURCE,w.value); ANDW(value,HP_VALUE,15);
     if((uint16_t)w.value) {
         SL(base,HP_BASE,2); SWAP(size,HP_SIZE); NEG(value,HP_VALUE); AW(value,HP_VALUE,16);
-        w.value=low_word(w.value,(uint16_t)(((uint16_t)w.value>>4)|((uint16_t)w.value<<12)));
+        w.value=low_word(w.value,(uint16_t)(((uint16_t)w.value>>4)|((uint16_t)w.value<<12))); observe(h,HP_ROR_WORD,HP_VALUE,4,0);
     }
     ANDW(source,HP_SOURCE,0xf0); ASR(source,HP_SOURCE,3); EL(source,HP_SOURCE); AL(source,HP_SOURCE,0x12afc); AW(offset,HP_OFFSET,w.offset); EL(offset,HP_OFFSET); AL(source,HP_SOURCE,w.offset);
     W(control,HP_CONTROL,0x73a); W(stride,HP_STRIDE,w.screen); AW(stride,HP_STRIDE,7); w=consume(h,HP_CACHED_WAIT);
@@ -200,15 +203,15 @@ static void draw_digits(HudParentState w,const HudParentHooks *h) {
     SWAP(size,HP_SIZE); W(size,HP_SIZE,native_game_image.page.c4.vars.span_origin); L(offset,HP_OFFSET,native_game_image.page.c4.vars.redraw_state_long); W(control,HP_CONTROL,w.value); L(source,HP_SOURCE,0); L(secondary,HP_SECONDARY,native_game_image.page.c4.vars.u5B22.display_value_bcd);
     do {
         W(base,HP_BASE,w.secondary); ANDW(base,HP_BASE,15); AW(base,HP_BASE,48); CW(w.base,57); if((int16_t)w.base>57) AW(base,HP_BASE,7);
-        P(registers,HP_REGISTERS,w.registers-1); byte(h,w.registers,(uint8_t)w.base); w.secondary>>=4;
-        w.control=low_word(w.control,(uint16_t)(w.control-1));
+        P(registers,HP_REGISTERS,w.registers-1); byte(h,w.registers,(uint8_t)w.base); w.secondary>>=4; observe(h,HP_LSR_LONG,HP_SECONDARY,4,0);
+        w.control=low_word(w.control,(uint16_t)(w.control-1)); observe(h,HP_DECREMENT,HP_CONTROL,w.control,0);
     } while((uint16_t)w.control!=0xffff);
     TB(w.source);
     if(!(uint8_t)w.source) {
         W(control,HP_CONTROL,w.value); SW(control,HP_CONTROL,1);
         do {
             uint8_t digit=GAME_REF(Shape_b0_w0_l0, w.registers)->u00.s00.u00.b0; P(registers,HP_REGISTERS,w.registers+1); CB(digit,48); if(digit!=48) break;
-            byte(h,w.registers-1,32); w.control=low_word(w.control,(uint16_t)(w.control-1));
+            byte(h,w.registers-1,32); w.control=low_word(w.control,(uint16_t)(w.control-1)); observe(h,HP_DECREMENT,HP_CONTROL,w.control,0);
         } while((uint16_t)w.control!=0xffff);
     }
     P(screen,HP_SCREEN,w.screen+w.offset); W(offset,HP_OFFSET,0x142); P(registers,HP_REGISTERS,native_game_image.page.c4.vars.page_plane_table);
@@ -223,12 +226,12 @@ static void draw_digits(HudParentState w,const HudParentHooks *h) {
                 ANDW(source,HP_SOURCE,255); SW(source,HP_SOURCE,32); AW(source,HP_SOURCE,w.source); P(descriptor,HP_DESCRIPTOR,0xc3d790u);
                 P(descriptor,HP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0, w.descriptor, u00.w0) + (gaddr)(int32_t)(int16_t)w.source));
                 L(source,HP_SOURCE,w.descriptor); SWAP(size,HP_SIZE); W(control,HP_CONTROL,w.size); SWAP(size,HP_SIZE); ORW(control,HP_CONTROL,w.secondary);
-
-                if(!(w.stride&1)) { L(base,HP_BASE,w.stride); w=consume(h,HP_GLYPH); w=restored(h); }
+                observe(h,HP_BIT_TEST,HP_STRIDE,w.stride,0);
+                if(!(w.stride&1)) { observe(h,HP_PUSH_LONG,HP_BASE,w.base,0); L(base,HP_BASE,w.stride); w=consume(h,HP_GLYPH); observe(h,HP_POP_LONG,HP_BASE,0,0); w=restored(h); }
                 else { word(h,0xc4599eu,70); w=consume(h,HP_FAULT); }
             }
         }
-        w.value=low_word(w.value,(uint16_t)(w.value-1));
+        w.value=low_word(w.value,(uint16_t)(w.value-1)); observe(h,HP_DECREMENT,HP_VALUE,w.value,0);
     } while((uint16_t)w.value!=0xffff);
 }
 void draw_record_class_digits(HudParentState w,const HudParentHooks *h) {
@@ -249,7 +252,7 @@ void draw_record_scale_digits(HudParentState w,const HudParentHooks *h) {
     }
     W(size,HP_SIZE,0xfca); W(stride,HP_STRIDE,4); word(h,0xc45954u,4);
 point:
-    ((void)0); W(value,HP_VALUE,246); W(base,HP_BASE,188); longword(h,0xc456e6u,0xfffff); w=consume(h,HP_SCALE_POINT);
-w=restored(h); longword(h,0xc45b1eu,w.value); w=consume(h,HP_SCALE_BCD);
+    observe(h,HP_SAVE_WORDS,HP_VALUE,0,0); W(value,HP_VALUE,246); W(base,HP_BASE,188); longword(h,0xc456e6u,0xfffff); w=consume(h,HP_SCALE_POINT);
+    observe(h,HP_RESTORE_WORDS,HP_VALUE,0,0); w=restored(h); longword(h,0xc45b1eu,w.value); w=consume(h,HP_SCALE_BCD);
     P(table,HP_TABLE,0xc31a1cu); P(stream,HP_STREAM,0xc457fau); P(registers,HP_REGISTERS,w.stream+2); P(screen,HP_SCREEN,0x1cde); P(modulo,HP_MODULO,30); L(value,HP_VALUE,1); draw_digits(w,h);
 }

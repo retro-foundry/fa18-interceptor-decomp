@@ -31,6 +31,7 @@ enum FlightActionPhase {
 };
 typedef struct {
     FlightActionState (*consume)(void *context,enum FlightActionChild child);
+    void (*observe)(void *context,enum FlightActionPhase phase,enum FlightActionValue field,uint32_t value,uint32_t operand);
     FlightActionState (*divide_exception)(void *context);
     void *context;
     FlightActionState (*consume_values)(void *context,enum FlightActionChild child,FlightActionState work);

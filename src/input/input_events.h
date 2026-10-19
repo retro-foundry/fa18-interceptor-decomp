@@ -22,6 +22,8 @@ enum InputEventPhase {
 };
 typedef struct {
     uint32_t (*consume)(void *context, enum InputEventChild child);
+    void (*observe)(void *context, enum InputEventPhase phase, uint32_t value,
+                    gaddr address);
     void *context;
 } InputEventHooks;
 void consume_external_input_event(const InputEventHooks *hooks);

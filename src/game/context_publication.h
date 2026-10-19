@@ -21,6 +21,7 @@ typedef struct {
     const ViewCommandHooks *view;
     const CommandPublicationHooks *publication;
     ContextPublicationResult (*consume)(void *,enum ContextPublicationChild);
+    void (*observe)(void *,enum ContextPublicationPhase,uint32_t,uint32_t,gaddr);
     void *context;
 } ContextPublicationHooks;
 

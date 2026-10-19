@@ -25,6 +25,7 @@ enum InputDisplayPhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum InputDisplayChild child);
+    void (*observe)(void *context,enum InputDisplayPhase phase,uint32_t value,uint32_t other);
     void *context;
 } InputDisplayHooks;
 void open_gameport_device(gaddr frame,const InputDisplayHooks *h);

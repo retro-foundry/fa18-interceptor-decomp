@@ -11,27 +11,31 @@
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
 #define CONTEXT_POSITION_PRESETS 0xc42a54u
 
+static void observe(const ContextCommandHooks *h,enum ContextCommandPhase phase,
+                    uint32_t value,uint32_t limit,gaddr address) {
+    if(h->observe) h->observe(h->context,phase,value,limit,address);
+}
 static uint8_t test(const ContextCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,CONTEXT_BYTE_TEST,value,0,address); return value;
 }
 static void byte(const ContextCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_REF(Shape_b0, address)->b0 = value; observe(h,CONTEXT_BYTE_STORE,value,0,address);
 }
 static void word(const ContextCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    GAME_REF(Shape_w0, address)->w0 = value; observe(h,CONTEXT_WORD_STORE,value,0,address);
 }
 static void long_value(const ContextCommandHooks *h,gaddr address,uint32_t value) {
-    GAME_REF(Shape_l0, address)->l0 = value;
+    GAME_REF(Shape_l0, address)->l0 = value; observe(h,CONTEXT_LONG_STORE,value,0,address);
 }
 static void request(const ContextCommandHooks *h,unsigned bit) {
     uint8_t old=native_game_image.page.c4.vars.u599C.pending_command_word_b_byte;
     native_game_image.page.c4.vars.u599C.pending_command_word_b_byte = old|(1u<<bit);
-
+    observe(h,CONTEXT_REQUEST_BIT,old,bit,PENDING_COMMAND_WORD_B);
 }
 static int16_t copy_record_angle(const ContextCommandHooks *h) {
     int16_t offset;
-
-    offset=native_game_image.page.c4.vars.view_record;
+    observe(h,CONTEXT_RECORD_COPY_BEGIN,0,0,CONTROL_RECORDS);
+    offset=native_game_image.page.c4.vars.view_record; observe(h,CONTEXT_RECORD_COPY_OFFSET,(uint16_t)offset,0,0);
     word(h,ORIGIN_ANGLE_HISTORY,rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.head) + (gaddr)(int32_t)offset + 0x68));
     word(h,ORIGIN_STATUS_WORD,native_game_image.page.c4.vars.command_word|2);
     byte(h,CONTEXT_VIEW_REQUEST,0xff);
@@ -51,23 +55,23 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     int16_t offset,pose,v[6];
     unsigned i;
     request(h,2); byte(h,TRACK_STARTED,0xff);
-
+    observe(h,CONTEXT_POSE_BEGIN,0,0,SCENE_POSE_TABLE);
     offset=(int16_t)((int16_t)((int8_t)native_game_image.page.c4.vars.scene_pose_entry)*16);
-
+    observe(h,CONTEXT_POSE_INDEX,native_game_image.page.c4.vars.scene_pose_entry,0,0);
     pose=rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, scene_pose_table) + (gaddr)(int32_t)offset);
-
+    observe(h,CONTEXT_POSE_VALUE,(uint16_t)pose,0,0);
     if(pose<0) {
         uint8_t kind;
         uint16_t displacement=(uint16_t)(((uint16_t)pose&0x7fffu)*512u);
         input.record= CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)displacement);
-
-        kind=input.record->f62;
+        observe(h,CONTEXT_RECORD_SELECT,(uint16_t)pose,0,CONTROL_ADDR(input.record));
+        kind=input.record->f62; observe(h,CONTEXT_RECORD_COMPARE,kind,0x20,0);
         input.local[0]=kind==0x20?-36:0;
         input.local[1]=kind==0x20?47:20;
         input.local[2]=kind==0x20?-48:-106;
         /* C091E0 preserves the selected local Y while transforming the point. */
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_LOCAL_HEIGHT,.local_height=input.local[1]};
-
+        observe(h,CONTEXT_LOCAL_POINT,kind,0,0);
         result=h->consume(h->context,CONTEXT_COMMAND_LOCAL_TO_WORLD,&input);
         for(i=0;i<3;++i) input.position[i]=result.position[i];
     } else {
@@ -84,7 +88,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
         input.position[1]=(int32_t)((uint32_t)(int32_t)v[3]<<8);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_PRESET_X_DISPLACEMENT,
             .preset_x_displacement=(int32_t)((uint32_t)(int32_t)v[4]<<8)};
-
+        observe(h,CONTEXT_PRESET_POSITION,0,0,preset);
     }
     result=h->consume(h->context,CONTEXT_COMMAND_SET_OBSERVER,&input);
     byte(h,ORIGIN_GATE_B,0);
@@ -96,9 +100,9 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
 static uint32_t release_voices(const CommandRequest *r,const ContextCommandHooks *h,
                                enum ContextCommandChild child) {
     ContextCommandResult result;
-
+    observe(h,CONTEXT_EVENT_SAVE,r->raw_event,0,0);
     result=h->consume(h->context,child,NULL);
-
+    observe(h,CONTEXT_EVENT_RESTORE,r->raw_event,0,0);
     return (result.event&0xffff0000u)|(r->raw_event&0xffffu);
 }
 int is_context_command(enum CommandAction action) {
@@ -115,9 +119,9 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
     switch(r->action) {
     case COMMAND_CONTEXT_SPECIAL: byte(h,KEY_TAKEN,2); /* fall through */
     case COMMAND_CONTEXT_REFRESH:
-        ((void)0);
+        observe(h,CONTEXT_MODIFIER_TEST,r->modifier,0,0);
         if(r->modifier) return calculate_context(h);
-        request(h,1);
+        request(h,1); observe(h,CONTEXT_ORIGIN_TEST,r->origin_mode,0,0);
         if(!r->origin_mode) byte(h,ORIGIN_DETAIL_INDEX,4);
         byte(h,ORIGIN_GATE_B,1);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
@@ -127,18 +131,18 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         request(h,0);
         if(test(h,ORIGIN_GATE_MODE)) {
             middle=native_game_image.page.c4.vars.selector_origin[1];
-
+            observe(h,CONTEXT_MAP_CACHED_POSITION,middle,0,0);
             long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
             byte(h,ORIGIN_GATE_B,1);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
         middle=native_game_image.page.c4.vars.context_map_middle_cache;
-
+        observe(h,CONTEXT_MAP_POSITION,middle,0,0);
         long_value(h,SELECTOR_ORIGIN,0x10c00000);
         long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
         long_value(h,SELECTOR_ORIGIN_THIRD,0x11400000);
-
+        observe(h,CONTEXT_MAP_NEGATE,middle,0,0);
         long_value(h,ORIGIN_NEGATED_COMPANION,0);
         long_value(h,ORIGIN_NEGATED_COMPANION+4,0u-middle);
         long_value(h,ORIGIN_NEGATED_COMPANION+8,0);
@@ -158,17 +162,17 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
     case COMMAND_CONTEXT_REQUEST:
         if((int8_t)test(h,ORIGIN_DETAIL_MODE)<0) break;
         if(test(h,ORIGIN_GATE_A)) {
-            byte(h,FIRE_STATE,0xfe);
+            byte(h,FIRE_STATE,0xfe); observe(h,CONTEXT_GATE_ADDRESS,0,0,ORIGIN_GATE_A);
             byte(h,ORIGIN_GATE_A,test(h,ORIGIN_GATE_A)?0:1); break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
         if(!test(h,RECORDER_MODE)) {
-            cursor=native_game_image.page.c4.vars.recorder_cursor;
+            cursor=native_game_image.page.c4.vars.recorder_cursor; observe(h,CONTEXT_RECORDER_CURSOR,cursor,0,0);
             if((int32_t)cursor>0 && test(h,RECORDER_ON)) {
                 unsigned i;
-
+                observe(h,CONTEXT_RECORDER_CLEAR_BEGIN,0,0,cursor);
                 for(i=0;i<4;++i) {
-                    wr_u8(GAME_ADDR(Shape_b0, cursor, b0) + i, 0xff);
+                    wr_u8(GAME_ADDR(Shape_b0, cursor, b0) + i, 0xff); observe(h,CONTEXT_RECORDER_CLEAR_BYTE,0xff,0,cursor+i);
                 }
             }
         }
