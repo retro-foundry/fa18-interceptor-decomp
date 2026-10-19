@@ -861,3 +861,26 @@ original edge without the added material. No full gameplay suite was run.
 The rebuilt browser also passes a muted 650-tick Chromium demo with 545 scene
 frames, no runtime errors and zero gameplay heap violations. Browser and desktop
 captures are retained under the framework's ignored `build/fa18-cockpit-sides/`.
+
+## Fuel tape at a panned viewport edge
+
+The fuel tape's four pixels span `x-1` through `x+2`, with
+`x=112+SPAN_ORIGIN_Y`. The C30918-derived whole-bar visibility guard skipped
+the tape at x=0 or x=320, although the panel artwork still exposed part of its
+painted full bar. In an extended view this also made the gauge disagree across
+the original viewport boundary. This was a display error; fuel quantity and
+the original tape scale were unchanged.
+
+The native renderer now clips individual tape pixels at these edges, keeping
+the existing paired writes for an interior gauge. This intentionally corrects
+the original edge guard rather than changing fuel consumption or calibration.
+
+`fa18_native_fuel_pan` checks six fuel quantities, including 11510, over 23 pan
+offsets. It covers both Boolean backgrounds, original and extended HUD modes,
+and complete 500- and 1000-column images: 66,528 pixel checks, with live state,
+clock and retained render state unchanged and no gameplay heap violations.
+Before the fix, the narrower edge regression reported 560 incorrect pixels.
+The keypad and recorded-demo cockpit checks also verify the composed fuel
+tape across their eight aspect ratios.
+Desktop and WASM builds pass, along with the focused cockpit tests and Chrome
+checks for disk import, display scaling, keyboard input, audible PCM and saves.

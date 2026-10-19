@@ -14,7 +14,8 @@ void draw_view_marker(void);
  * colour 4 and the rest in 0, for level = GAUGE_SOURCE bits 10-14
  * ($C30918). It is drawn when GAUGE_REFRESH is positive or the level has
  * changed from GAUGE_SHOWN; the level is kept only when refreshing or
- * while DISPLAY_FORCE bit 0 is set. */
+ * while DISPLAY_FORCE bit 0 is set. Partially visible bars are clipped per
+ * pixel so the panel artwork cannot show an incorrect level at a pan edge. */
 void draw_gauge_bar(void);
 
 /* A ring through the quarter outline at `outline` (dx, dy byte pairs

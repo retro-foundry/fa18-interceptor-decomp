@@ -28,12 +28,21 @@ void draw_gauge_bar(void) {
         if (rd_u8(DISPLAY_FORCE) & 1) wr_s16(GAUGE_SHOWN, level);
     }
     x = (int16_t)(0x70 + rd_s16(SPAN_ORIGIN_Y));
-    if (x <= 0 || x > 0x13C) return;
+    if (x < -2 || x > 0x140) return;
     y = (int16_t)(0xB4 + rd_s16(REDRAW_STATE_WORD));
     for (row = 0; row < 22; row++, y--) {
         wr_u16(CURRENT_COLOUR, level - 1 - row > 0 ? 4 : 0);
-        plot_pixel_pair(x, y);
-        plot_pixel_pair((int16_t)(x + 2), y);
+        if (x > 0 && x <= 0x13C) {
+            plot_pixel_pair(x, y);
+            plot_pixel_pair((int16_t)(x + 2), y);
+        } else {
+            /* At a panned viewport edge the artwork still exposes part of
+             * the tape. Clip its four pixels instead of retaining the
+             * artwork's full bar. Pair plotting at x=0 would wrap to the
+             * preceding row, so keep only actual on-screen pixels. */
+            for (int16_t pixel = (int16_t)(x - 1); pixel <= x + 2; ++pixel)
+                if (pixel >= 0 && pixel < 0x140) plot_pixel(pixel, y);
+        }
     }
 }
 

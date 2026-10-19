@@ -479,6 +479,8 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-cockpit-demo-pilot-$<CONFIG> 1 --cockpit --cadence --demo)
     add_test(NAME fa18_native_vertical_cockpit COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/vertical-cockpit-pilot-$<CONFIG> 1 --vertical --cadence)
+    add_test(NAME fa18_native_fuel_pan COMMAND fa18_native_presentation_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/fuel-pan-pilot-$<CONFIG> 1 --fuel --cadence)
     add_test(NAME fa18_native_vertical_demo COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/vertical-demo-pilot-$<CONFIG> 1 --vertical --cadence --demo)
     add_test(NAME fa18_native_vertical_artifacts COMMAND fa18_native_presentation_test

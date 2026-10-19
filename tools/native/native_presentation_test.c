@@ -250,6 +250,19 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
             if(vertical) native_extended_draw(wide,p,game,image,time,width);
             else native_widescreen_draw(wide,p,game,image,time,width);
             const int left=(int)(width-320)/2;
+            const gaddr fuel_record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)image_word(&p->hud_source,VIEW_RECORD);
+            const unsigned fuel=image_long(&p->hud_source,fuel_record+0x72)>>8;
+            for(int row=0;row<22;++row) for(int col=0;col<4;++col) {
+                const int x=left+shift+111+col;
+                if(x<0 || x>=(int)width) continue;
+                const unsigned expected=(int)(fuel>>10)-1-row>0?4:0;
+                const unsigned got=wide->indices[(180-row+(vertical?56:0))*width+x];
+                if(got!=expected) {
+                    fprintf(stderr,"fuel cockpit tick=%u view=%u shift=%d fuel=%u row=%d col=%d got=%u expected=%u\n",
+                        tick,view,shift,fuel,row,col,got,expected);
+                    assert(got==expected);
+                }
+            }
             for(unsigned y=0;!vertical && y<256;++y)
                 assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
             for(int x=0;shift && x<320;++x) {
@@ -303,12 +316,74 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
     printf("%s cockpit: %u %s view/aspect checks, %u original asset pixels; live state/clock/audio unchanged, zero heap violations\n",vertical?"Full-height":"Widescreen",checked,demo?"demo":"keypad",asset_pixels);
 }
 
+/* The original edge guard left pix/inst5's painted full tape visible when
+ * x=112+pan reached 0 or 320. Test real ADF artwork with independently
+ * selected fuel quantities, both Boolean backgrounds and complete images. */
+static void check_fuel_pan(NativeFrontend *game,NativeFrontend *before,
+    NativePresentation *p,NativeWidescreen *wide) {
+    cockpit_start_flight(game);
+    for(unsigned tick=0;tick<200;++tick) native_frontend_tick(game);
+    assert(native_presentation_draw(p,game,p->current_us)!=game && p->hud_valid);
+    memcpy(before,game,sizeof *game);
+    const NativeClockStats clock=native_clock_stats();
+    const uint16_t retained=native_model_retained_result();
+    amiga_runtime_memory_lock(1);
+    static const unsigned fuels[]={0,1024,2048,11510,22528,24000};
+    unsigned errors=0,checks=0;
+    for(unsigned f=0;f<sizeof fuels/sizeof *fuels;++f) {
+        native_storage_bind(&p->hud_source.storage);
+        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        wr_u32(record+0x72,fuels[f]<<8);
+        for(int origin=-8;origin<=14;++origin) {
+            native_storage_bind(&p->hud_source.storage);
+            wr_s16(SPAN_ORIGIN,(int16_t)origin);wr_s16(SPAN_ORIGIN_Y,(int16_t)(origin*16));
+            for(unsigned basis=0;basis<4;++basis) {
+                const NativeFrontend *image=native_presentation_overlay(p,game,basis&1?15:0,
+                    basis<2?NATIVE_HUD_ORIGINAL:NATIVE_HUD_EXTENDED);
+                for(int row=0;row<22;++row) for(int col=0;col<4;++col) {
+                    const int x=111+origin*16+col;
+                    if(x<0 || x>=320) continue;
+                    const unsigned expected=(int)(fuels[f]>>10)-1-row>0?4:0;
+                    const unsigned got=image->indices[(180-row)*320+x];
+                    if(got!=expected) {
+                        if(errors<12) fprintf(stderr,"fuel=%u pan=%d basis=%u row=%d col=%d got=%u expected=%u cache=%u\n",
+                            fuels[f],origin,basis,row,col,got,expected,image_word(image,GAUGE_SOURCE));
+                        ++errors;
+                    }
+                    ++checks;
+                }
+            }
+            static const unsigned widths[]={500,1000};
+            for(unsigned i=0;i<sizeof widths/sizeof *widths;++i) {
+                const unsigned width=widths[i];
+                native_extended_draw(wide,p,game,&p->work,p->current_us,width);
+                for(int row=0;row<22;++row) for(int col=0;col<4;++col) {
+                    const int x=(int)(width-320)/2+111+origin*16+col;
+                    const unsigned expected=(int)(fuels[f]>>10)-1-row>0?4:0;
+                    assert(wide->indices[(180-row+56)*width+x]==expected);
+                    ++checks;
+                }
+            }
+        }
+    }
+    native_storage_bind(&game->storage);
+    assert(!memcmp(before,game,sizeof *game));
+    const NativeClockStats after=native_clock_stats();
+    assert(!memcmp(&clock,&after,sizeof clock));
+    assert(retained==native_model_retained_result());
+    assert(!amiga_runtime_memory_violations());
+    amiga_runtime_memory_lock(0);
+    fprintf(stderr,"fuel pan pixels: %u checks, %u errors\n",checks,errors);
+    assert(!errors);
+}
+
 int main(int argc,char **argv) {
     assert(argc>=3 && argc<=8);
     const unsigned mode=argc>=4?(unsigned)atoi(argv[3]):1;
-    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0,test_vertical=0,test_canvas=0;
+    int test_wide=0,test_demo=0,test_transitions=0,test_artifacts=0,test_cadence=0,test_cockpit=0,test_vertical=0,test_canvas=0,test_fuel=0;
     for(int i=4;i<argc;++i) {
-        if(!strcmp(argv[i],"--wide")) test_wide=1;
+        if(!strcmp(argv[i],"--fuel")) test_fuel=test_wide=1;
+        else if(!strcmp(argv[i],"--wide")) test_wide=1;
         else if(!strcmp(argv[i],"--canvas")) test_canvas=test_wide=1;
         else if(!strcmp(argv[i],"--transitions")) test_transitions=1;
         else if(!strcmp(argv[i],"--artifacts")) test_artifacts=test_wide=1;
@@ -335,6 +410,11 @@ int main(int argc,char **argv) {
     game->presentation=p;
     game->flight_cadence.enabled=test_cadence;
     native_clock_set_source(NULL,NULL);
+    if(test_fuel) {
+        check_fuel_pan(game,before,p,wide);
+        native_frontend_close(game);free(wide);free(p);free(before);free(game);
+        return 0;
+    }
     if(test_cockpit && !test_artifacts) {
         check_wide_cockpit(game,before,p,wide,test_demo,test_vertical);
         native_frontend_close(game);free(wide);free(p);free(before);free(game);
