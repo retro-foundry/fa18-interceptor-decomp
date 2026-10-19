@@ -16,7 +16,7 @@ from amiga_fast_ram import linker_config, audit as audit_fast_ram
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-AMIGA_RTG_VERSION = '0.9.0'
+AMIGA_RTG_VERSION = '0.9.1'
 AMIGA_TARGETS = {
     'rtg': {'cpu': '68020', 'label': 'RTG'},
     'aga060': {'cpu': '68060', 'label': 'AGA-060', 'define': 'FA18_AMIGA_AGA060',
@@ -320,7 +320,7 @@ def main(backend="rtg"):
     math_audit = audit_math(link_objects + [ROOT / path for path in assembly_objects])
     link = [str(vc), fast_config, '-cpu=' + cpu,
             *(str(path.relative_to(ROOT)) for path in link_objects),
-            *assembly_objects, '-lamiga', '-o=' + str(executable.relative_to(ROOT))]
+            *assembly_objects, '-lamiga', '-o=' + str(executable)]
     linked = subprocess.run(link, cwd=ROOT, env=env, capture_output=True, text=True)
     (obj / 'link.log').write_text(linked.stdout + linked.stderr)
     if linked.returncode or not executable.is_file() or 'error ' in linked.stderr:
@@ -335,7 +335,7 @@ def main(backend="rtg"):
         demo_check = output / f'FA18-{label}-DemoCheck-{AMIGA_RTG_VERSION}'
         entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
         demo_link = [str(demo_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
-        tested = subprocess.run(demo_link + ['-o=' + str(demo_check.relative_to(ROOT))],
+        tested = subprocess.run(demo_link + ['-o=' + str(demo_check)],
                                 cwd=ROOT, env=env, capture_output=True, text=True)
         (obj / 'demo-link.log').write_text(tested.stdout + tested.stderr)
         if tested.returncode or not demo_check.is_file() or demo_check.read_bytes()[:4] != bytes.fromhex('000003f3'):
@@ -348,7 +348,7 @@ def main(backend="rtg"):
         benchmark = output / f'FA18-{label}-Bench-{AMIGA_RTG_VERSION}'
         entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
         benchmark_link = [str(benchmark_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
-        tested = subprocess.run(benchmark_link + ['-o=' + str(benchmark.relative_to(ROOT))],
+        tested = subprocess.run(benchmark_link + ['-o=' + str(benchmark)],
                                 cwd=ROOT, env=env, capture_output=True, text=True)
         (obj / 'benchmark-link.log').write_text(tested.stdout + tested.stderr)
         if tested.returncode or not benchmark.is_file() or benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
@@ -361,7 +361,7 @@ def main(backend="rtg"):
         display_benchmark = output / f'FA18-{label}-DisplayLayers-{AMIGA_RTG_VERSION}'
         entry = str(results[ROOT / 'src/platform/amiga_main.c'][0].relative_to(ROOT))
         display_link = [str(display_object.relative_to(ROOT)) if arg == entry else arg for arg in link[:-1]]
-        tested = subprocess.run(display_link + ['-o=' + str(display_benchmark.relative_to(ROOT))],
+        tested = subprocess.run(display_link + ['-o=' + str(display_benchmark)],
                                 cwd=ROOT, env=env, capture_output=True, text=True)
         (obj / 'display-benchmark-link.log').write_text(tested.stdout + tested.stderr)
         if tested.returncode or not display_benchmark.is_file() or display_benchmark.read_bytes()[:4] != bytes.fromhex('000003f3'):
