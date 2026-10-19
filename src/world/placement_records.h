@@ -10,7 +10,10 @@
  * descriptor pointer is 24-bit, so the ordering pass keeps its relation to
  * the reference in the top two bits of the descriptor's high word. */
 typedef struct GAME_PACKED PlacementEntry {
-    uint16_t head; /* +00 */
+    union GAME_PACKED {
+        uint16_t head; /* +00: the model index in the high byte, the flags in the low */
+        struct GAME_PACKED { uint8_t index; uint8_t flags; };
+    };
     union GAME_PACKED {
         uint32_t descriptor;
         uint16_t relation;
@@ -28,8 +31,10 @@ typedef struct GAME_PACKED PlacementEntry {
     int16_t distance; /* +10 */
     uint8_t f12; /* +12 */
     uint8_t f13; /* +13 */
-    uint16_t f14; /* +14 */
-    uint8_t unknown_16[2];
+    union GAME_PACKED {
+        uint32_t l14; /* +14 */
+        struct GAME_PACKED { uint16_t f14; uint8_t unknown_16[2]; };
+    };
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
 GAME_FIELD_AT(PlacementEntry, head, head, 0x00);

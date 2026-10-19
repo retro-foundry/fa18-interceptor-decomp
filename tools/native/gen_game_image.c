@@ -1,6 +1,8 @@
 /* Build-time generator: the game image, as C.
  *
- *   gen_game_image ADF OUTPUT.c
+ *   gen_game_image ADF OUTPUT.c [RAW_IMAGE.bin]
+ *
+ * The optional raw file holds the same 512 KB window, for tests that need the real tables.
  *
  * Reads the user's own disk, lays the original executable's DATA/BSS (and the
  * tables embedded in its CODE) out as the game does at start-up, and writes
@@ -23,7 +25,7 @@ static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; }
 
 int main(int argc, char **argv) {
-    if (argc != 3) { fprintf(stderr, "usage: gen_game_image ADF OUTPUT.c\n"); return 2; }
+    if (argc < 3 || argc > 4) { fprintf(stderr, "usage: gen_game_image ADF OUTPUT.c [RAW_IMAGE.bin]\n"); return 2; }
     AmigaOfs disk = {0}; AmigaHunks hunks = {0}; FA18MediaInfo media; size_t size = 0;
     if (!amiga_ofs_open(&disk, argv[1])) { fprintf(stderr, "cannot open OFS ADF %s\n", argv[1]); return 1; }
     uint8_t *exe = fa18_media_read_executable(&disk, &size);
@@ -44,6 +46,10 @@ int main(int argc, char **argv) {
             const AmigaHunkReloc *r = &s->relocs[j];
             put32(buffer + offset + r->offset, be32(buffer + offset + r->offset) + fa18_placements[r->target].payload_base);
         }
+    }
+    if (argc == 4) {
+        FILE *raw = fopen(argv[3], "wb");
+        if (!raw || fwrite(window, 1, WINDOW_SIZE, raw) != WINDOW_SIZE || fclose(raw)) { perror(argv[3]); return 1; }
     }
     FILE *out = fopen(argv[2], "w");
     if (!out) { perror(argv[2]); return 1; }

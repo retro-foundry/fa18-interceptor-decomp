@@ -15,6 +15,16 @@
 #define GAME_OBJECT(name, T, address) \
     struct { uint8_t before[(address) - 0xC00000u]; T value; } name
 
+/* A static table of the original executable: an array of T at its address, as long as the
+ * image from there on (the tables do not record their own lengths). */
+#define GAME_TABLE(name, T, address) \
+    struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
+
+/* Row types of the template selection tables (world/template_placements.c). */
+typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
+typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
+typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
+
 union GameImage {
     uint8_t bytes[0x80000];
     struct {
@@ -50,6 +60,21 @@ union GameImage {
     GAME_OBJECT(segment_points, SegmentPoints, SEGMENT_POINTS);
     GAME_OBJECT(target_point, Point3L, TARGET_POINT);
     GAME_OBJECT(list_matrix, Matrix3, LIST_MATRIX);
+    GAME_TABLE(selector_map, uint8_t, 0xC41170u);          /* template selector -> helper row */
+    GAME_TABLE(row_helpers, RowHelperRow, 0xC41180u);
+    GAME_TABLE(cursor_map, uint8_t, 0xC411A0u);
+    GAME_TABLE(group_helpers, GroupHelperRow, 0xC411B0u);
+    GAME_TABLE(control_translate, TranslateRow, 0xC411F0u);
+    GAME_TABLE(root_route, uint16_t, 0xC4124Eu);           /* word tables of template stream offsets */
+    GAME_TABLE(root_normal, uint16_t, 0xC414B0u);
+    GAME_TABLE(root_derived, uint16_t, 0xC42092u);
+    GAME_TABLE(control_deltas, uint8_t, 0xC1D764u);        /* signed byte (dx, dz) pairs */
+    GAME_TABLE(origin_pairs_a, uint16_t, 0xC1D78Eu);
+    GAME_TABLE(grid_adjust_words, uint16_t, 0xC1D7E2u);    /* 61 word pairs */
+    GAME_TABLE(origin_pairs_b, uint16_t, 0xC1D822u);
+    GAME_TABLE(translation_pairs_b, uint16_t, 0xC1D876u);
+    GAME_TABLE(shift_table, uint8_t, 0xC1DF46u);
+    GAME_TABLE(descriptor_pointers, uint32_t, 0xC4D790u);  /* eleven packet pointers */
 };
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
 GAME_STATIC_CHECK(GameImage_records_check,
