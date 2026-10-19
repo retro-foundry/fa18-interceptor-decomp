@@ -12,6 +12,7 @@
 #include "render/extended.h"
 #include "render/model.h"
 #include "platform/runtime_memory.h"
+#include "game/game_vars.h"
 
 static uint16_t word(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;
@@ -55,7 +56,7 @@ int main(int argc,char **argv) {
      * The previous endpoint rendered from the new snapshot used to substitute
      * a huge nearby city for the bridge: 33,400 changed pixels at 16:9. */
     advance(g,7225);
-    assert(!rd_u8(CONTEXT_SELECT));
+    assert(!GAME_VAR_GET(Vars_C4, context_select));
     const uint16_t old_cell=word(p->current,CONTROL_RECORDS+6);
     const uint64_t old_time=p->current_us;
     const unsigned captures=p->captures,resets=p->resets;

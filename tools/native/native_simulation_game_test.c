@@ -15,6 +15,8 @@
 #include "platform/runtime_memory.h"
 #include "assets/sha256.h"
 #include "platform/file_io.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <math.h>
 #include <stdio.h>
@@ -38,12 +40,12 @@ static void interpolated(const char *adf,const char *saves) {
     amiga_runtime_memory_lock(1);
     for(unsigned step=0;step<1800;++step) {
         now=(uint64_t)(step+1)*1000000/60;phase+=50;const int pal=phase>=60;if(pal) phase-=60;
-        int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=rd_s32(actor+20+4*k);
-        const unsigned speed=rd_u16(actor+110);
+        int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=GAME_GET_OFF(s32, Shape_b1_l14_b62_w6E, actor, l14, 4*k);
+        const unsigned speed=GAME_GET(Shape_b1_l14_b62_w6E, actor, w6E);
         native_frontend_step(g,pal,now);if(pal) native_audio_advance(&g->audio,960,48000);
-        if(step>720 && speed && (rd_u8(actor+1)&0x40)) {
+        if(step>720 && speed && (GAME_GET(Shape_b1_l14_b62_w6E, actor, b1)&0x40)) {
             double square=0;for(unsigned k=0;k<3;++k) {
-                const double delta=(int32_t)(rd_u32(actor+20+4*k)-(uint32_t)before[k]);square+=delta*delta;
+                const double delta=(int32_t)(GAME_GET_OFF(u32, Shape_b1_l14_b62_w6E, actor, l14, 4*k)-(uint32_t)before[k]);square+=delta*delta;
             }
             const double metres=sqrt(square)*5/1024*.3048;
             if(metres<=200) {distance+=metres;expected+=speed/12.0*1852/3600/60;++samples;moving+=square>0;}
@@ -79,17 +81,17 @@ static void cockpit(const char *adf,const char *saves,int fog) {
     for(unsigned i=0;i<500;++i) native_frontend_tick(g);
     /* Fix the renderer to an aircraft's front cockpit, without executing the
      * demo's later automatic camera cuts. Exercise persistent live pages. */
-    wr_u8(ORIGIN_ENABLE,0);wr_u8(CONTEXT_SELECT,0);wr_u8(VIEW_MODE,0);
-    wr_u16(VIEW_RECORD,512*10);wr_u16(TARGET_RECORD,10);wr_u8(UPDATE_HUD_MODE,0);
-    wr_u16(SPAN_ORIGIN,0);wr_u16(SPAN_ORIGIN_Y,0);wr_u8(SLIDE_ANIMATION,0);
-    wr_u16(REDRAW_STATE_WORD,0);wr_u32(REDRAW_STATE_LONG,0);finish_scene_setup();
+    GAME_VAR_SET(Vars_C4, context_select, 0);GAME_VAR_SET(Vars_C4, context_select, 0);GAME_VAR_SET(Vars_C4, view_mode, 0);
+    GAME_VAR_SET(Vars_C4, view_record, 512*10);GAME_VAR_SET(Vars_C4, target_record, 10);GAME_VAR_SET(Vars_C4, redraw_first, 0);
+    GAME_VAR_SET(Vars_C4, span_origin, 0);GAME_VAR_SET(Vars_C4, span_origin_y, 0);GAME_VAR_SET(Vars_C4, redraw_keep_state, 0);
+    GAME_VAR_SET(Vars_C4, redraw_state_word, 0);GAME_VAR_SET(Vars_C4, redraw_state_long, 0);finish_scene_setup();
     uint8_t panel[2][320*55];
     native_simulation_time_init(&g->simulation_time,50);
     native_simulation_time_bind(&g->simulation_time);
     amiga_runtime_memory_lock(1);
     for(unsigned i=0;i<64;++i) {
         const unsigned page=i&1;
-        wr_u16(DRAW_PAGE,page);wr_u32(PAGE_PLANE_TABLE,PAGE0_PLANE_TABLE+16*page);
+        GAME_VAR_SET(Vars_C4, draw_page, page);GAME_VAR_SET(Vars_C4, page_plane_table, PAGE0_PLANE_TABLE+16*page);
         g->simulation_draw=i<32 || (i%8==7);
         native_simulation_time_step(&g->simulation_time);
         assert(native_flight_draw_body(g,0)==NATIVE_FLIGHT_COMPLETE);
@@ -130,9 +132,9 @@ static void run(const char *adf,const char *saves,unsigned hz,int timed,int catc
         g->simulation_draw=!catchup || step%8==7;
         now=(uint64_t)(step+1)*1000000/hz;phase+=50;const int pal=phase>=hz;
         if(pal) phase-=hz;
-        const int flight=native_flight_enabled(g) && rd_u8(POST_INPUT_AUX);
-        int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=rd_s32(actor+20+4*k);
-        const unsigned speed=rd_u16(actor+110),kind=rd_u8(actor+98),active=rd_u8(actor+1)&0x40;
+        const int flight=native_flight_enabled(g) && GAME_VAR_GET(Vars_C4, post_input_aux);
+        int32_t before[3];for(unsigned k=0;k<3;++k) before[k]=GAME_GET_OFF(s32, Shape_b1_l14_b62_w6E, actor, l14, 4*k);
+        const unsigned speed=GAME_GET(Shape_b1_l14_b62_w6E, actor, w6E),kind=GAME_GET(Shape_b1_l14_b62_w6E, actor, b62),active=GAME_GET(Shape_b1_l14_b62_w6E, actor, b1)&0x40;
         native_frontend_step(g,pal,now);physics+=timed && flight;
         if(pal) native_audio_advance(&g->audio,960,48000);
         if(timed && (step+1)%hz==0) {
@@ -141,10 +143,10 @@ static void run(const char *adf,const char *saves,unsigned hz,int timed,int catc
             if(catchup) assert(!strcmp(hash,full_hashes[index][second]));
             else strcpy(full_hashes[index][second],hash);
         }
-        if(!flight || g->ticks<=600 || !active || !(rd_u8(actor+1)&0x40) || rd_u8(actor+98)!=kind) continue;
+        if(!flight || g->ticks<=600 || !active || !(GAME_GET(Shape_b1_l14_b62_w6E, actor, b1)&0x40) || GAME_GET(Shape_b1_l14_b62_w6E, actor, b62)!=kind) continue;
         if(!timed && !pal) continue;
         double square=0;for(unsigned k=0;k<3;++k) {
-            const double delta=(int32_t)(rd_u32(actor+20+4*k)-(uint32_t)before[k]);square+=delta*delta;
+            const double delta=(int32_t)(GAME_GET_OFF(u32, Shape_b1_l14_b62_w6E, actor, l14, 4*k)-(uint32_t)before[k]);square+=delta*delta;
         }
         const double metres=sqrt(square)*5/1024*.3048;
         if(!speed || metres>200) continue;

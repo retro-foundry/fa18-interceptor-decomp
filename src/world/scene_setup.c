@@ -5,6 +5,9 @@
 #include "game/fault.h"
 #include "game/globals.h"
 #include "math/matrix.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 #define ROOT CONTROL_RECORDS
 
@@ -16,7 +19,7 @@ static int32_t swapped_word(int16_t v) {
 
 /* One of the two bytes GRID_ADJUST_BYTES holds for a grid square. */
 static int16_t grid_adjust(int16_t square, int second) {
-    return (int16_t)(int8_t)rd_u8(GRID_ADJUST_BYTES + (gaddr)(int32_t)(int16_t)(2 * square) + (gaddr)second);
+    return (int16_t)(int8_t)GAME_VAR_GET_OFF(u8, Vars_C1, grid_adjust_bytes, (gaddr)(int32_t)(int16_t)(2 * square) + (gaddr)second);
 }
 
 /* The scene pointers for the chosen input: the first is always the same
@@ -25,35 +28,35 @@ static void take_scene_pointers(uint8_t input) {
     gaddr from = SCENE_POINTER_TABLE + (gaddr)(input == 0x10 ? 0x3C : 0x50);
     int k;
 
-    wr_u32(SCENE_POINTERS, 0x00C1ED4Cu);
-    for (k = 1; k < 5; k++) wr_u32(SCENE_POINTERS + (gaddr)(4 * k), rd_u32(from + (gaddr)(4 * k)));
+    GAME_VAR_SET(Vars_C2, scene_pointers, 0x00C1ED4Cu);
+    for (k = 1; k < 5; k++) GAME_VAR_SET_OFF(u32, Vars_C2, scene_pointers, (gaddr)(4 * k), GAME_GET_OFF(u32, Shape_l0, from, l0, (gaddr)(4 * k)));
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    gaddr scene = rd_u32(SCENE_POINTERS + 4);
-    int16_t word = rd_s16(scene), at;
+    gaddr scene = GAME_VAR_GET(Vars_C2, scene_pointers_04);
+    int16_t word = GAME_GET(Shape_w0_w2_w4_b6, scene, w0), at;
 
-    if (word >= 0) word = (word & 0x4000) ? rd_s16(scene + 2) : rd_s16(scene + 4);
+    if (word >= 0) word = (word & 0x4000) ? GAME_GET(Shape_w0_w2_w4_b6, scene, w2) : GAME_GET(Shape_w0_w2_w4_b6, scene, w4);
     at = (int16_t)(word & 0xFFF);
-    wr_u8(ROOT + 0x7D, (uint8_t)(rd_u8(scene + 6 + (gaddr)(int32_t)at) & 0x0F));
+    GAME_SET(ControlRecord, ROOT, detail_shift, (uint8_t)(GAME_GET_OFF(u8, Shape_w0_w2_w4_b6, scene, b6, (gaddr)(int32_t)at) & 0x0F));
 }
 
 /* The flags the root starts a scene with. */
 static void clear_root_flags(void) {
-    wr_u16(ROOT, (uint16_t)(rd_u16(ROOT) & 0xF9FF));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) & 0xDEFF));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) & 0x7FF7));
-    wr_u8(ROOT + 2, (uint8_t)(rd_u8(ROOT + 2) & (uint8_t)~0x10u));
-    wr_u16(ROOT + 2, (uint16_t)(rd_u16(ROOT + 2) | 0x80));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & 0x3F));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & (uint8_t)~0x02u));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) & 0xF7));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x01u));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x04u));
-    wr_u8(ROOT + 0x20, (uint8_t)(rd_u8(ROOT + 0x20) & (uint8_t)~0x02u));
-    wr_u8(ROOT + 0x7C, 0);
+    GAME_SET(ControlRecord, ROOT, head, (uint16_t)(GAME_GET(ControlRecord, ROOT, head) & 0xF9FF));
+    GAME_SET(ControlRecord, ROOT, f02w, (uint16_t)(GAME_GET(ControlRecord, ROOT, f02w) & 0xDEFF));
+    GAME_SET(ControlRecord, ROOT, f02w, (uint16_t)(GAME_GET(ControlRecord, ROOT, f02w) & 0x7FF7));
+    GAME_SET(ControlRecord, ROOT, f02b, (uint8_t)(GAME_GET(ControlRecord, ROOT, f02b) & (uint8_t)~0x10u));
+    GAME_SET(ControlRecord, ROOT, f02w, (uint16_t)(GAME_GET(ControlRecord, ROOT, f02w) | 0x80));
+    GAME_SET(ControlRecord, ROOT, state, (uint8_t)(GAME_GET(ControlRecord, ROOT, state) & 0x3F));
+    GAME_SET(ControlRecord, ROOT, state, (uint8_t)(GAME_GET(ControlRecord, ROOT, state) & (uint8_t)~0x02u));
+    GAME_SET(ControlRecord, ROOT, state, (uint8_t)(GAME_GET(ControlRecord, ROOT, state) & 0xF7));
+    GAME_SET(ControlRecord, ROOT, status, (uint8_t)(GAME_GET(ControlRecord, ROOT, status) & (uint8_t)~0x01u));
+    GAME_SET(ControlRecord, ROOT, status, (uint8_t)(GAME_GET(ControlRecord, ROOT, status) & (uint8_t)~0x04u));
+    GAME_SET(ControlRecord, ROOT, status, (uint8_t)(GAME_GET(ControlRecord, ROOT, status) & (uint8_t)~0x02u));
+    GAME_SET(ControlRecord, ROOT, f7C, 0);
 }
 
 /* The pose an entry whose first word is not negative gives: the first two
@@ -67,33 +70,33 @@ static void place_root_from_entry(gaddr record, gaddr entry, const int16_t v[5])
     gaddr pair = GRID_ADJUST_WORDS + (gaddr)(int32_t)(int16_t)(square * 4);
     int32_t x, z, dx, dz;
 
-    wr_s16(CONDITION_KEY_A, v[0]);
-    wr_s16(CONDITION_KEY_B, v[1]);
-    wr_u8(record + 0x0B, (uint8_t)square);
-    for (k = 0; k < 3; k++) tail[k] = rd_s16(entry + 10 + (gaddr)(2 * k));
+    GAME_VAR_SET(Vars_C4, condition_key_a, v[0]);
+    GAME_VAR_SET(Vars_C4, condition_key_b, v[1]);
+    GAME_SET(ControlRecord, record, f0B, (uint8_t)square);
+    for (k = 0; k < 3; k++) tail[k] = GAME_GET_OFF(s16, Shape_wA, entry, wA, (gaddr)(2 * k));
 
-    wr_s16(record + 6, (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0)));
-    wr_s16(GRID_ORIGIN_X, rd_s16(record + 6));
-    wr_s16(GRID_ORIGIN_Z, (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1)));
-    wr_s16(record + 8, rd_s16(GRID_ORIGIN_Z));
+    GAME_SET(ControlRecord, record, cell_x, (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0)));
+    GAME_VAR_SET(Vars_C4, grid_origin_x, GAME_GET_AS(s16, ControlRecord, record, cell_x));
+    GAME_VAR_SET(Vars_C4, grid_origin_z, (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1)));
+    GAME_SET(ControlRecord, record, cell_z, GAME_VAR_GET_AS(s16, Vars_C4, grid_origin_z));
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
-    x += (int32_t)((uint32_t)(int32_t)rd_s16(pair) << 10);
-    z += (int32_t)((uint32_t)(int32_t)rd_s16(pair + 2) << 10);
+    x += (int32_t)((uint32_t)(int32_t)GAME_GET(Shape_w0_w2, pair, w0) << 10);
+    z += (int32_t)((uint32_t)(int32_t)GAME_GET(Shape_w0_w2, pair, w2) << 10);
     dx = (int32_t)((uint32_t)(int32_t)v[3] << 10) + (int32_t)((uint32_t)(int32_t)tail[0] << 4);
     dz = (int32_t)((uint32_t)(int32_t)v[4] << 10) + (int32_t)((uint32_t)(int32_t)tail[1] << 4);
-    wr_u32(record + 0x18, 0x708);
+    GAME_SET(ControlRecord, record, position_y, 0x708);
     x += dx;
     z += dz;
-    wr_u32(record + 0x14, (uint32_t)x);
-    wr_u32(record + 0x1C, (uint32_t)z);
-    wr_u32(TARGET_POINT, (uint32_t)-dx);
-    wr_u32(TARGET_POINT + 8, (uint32_t)-dz);
-    wr_u32(POSITION_BIAS, 0xFFFFF8F8u);
-    wr_s16(record + 0x0C, (int16_t)(dx >> 8));
-    wr_s16(record + 0x0E, (int16_t)(dz >> 8));
-    wr_u32(record + 0x10, 0xFFFFFFF9u);
+    GAME_SET(ControlRecord, record, position_x, (uint32_t)x);
+    GAME_SET(ControlRecord, record, position_z, (uint32_t)z);
+    GAME_SET(Point3L, TARGET_POINT, x, (uint32_t)-dx);
+    GAME_SET(Point3L, TARGET_POINT, z, (uint32_t)-dz);
+    GAME_VAR_SET(Vars_C4, position_bias, 0xFFFFF8F8u);
+    GAME_SET(ControlRecord, record, x_fraction, (int16_t)(dx >> 8));
+    GAME_SET(ControlRecord, record, z_fraction, (int16_t)(dz >> 8));
+    GAME_SET(ControlRecord, record, height, 0xFFFFFFF9u);
     set_record_orientation(record, 0, (uint16_t)((uint16_t)((uint16_t)tail[2] * 10) << 3), 0);
 }
 
@@ -108,8 +111,8 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(gaddr selected, int16_t index) {
-    gaddr descriptor = rd_u32(SCENE_POINTERS + 0x10 + (gaddr)(int32_t)(int16_t)(index * 20));
-    int32_t height = rd_s32(descriptor + 2), out[3], x, z;
+    gaddr descriptor = GAME_VAR_GET_OFF(u32, Vars_C2, scene_pointers_10, (gaddr)(int32_t)(int16_t)(index * 20));
+    int32_t height = GAME_GET(Shape_l2, descriptor, l2), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {
@@ -117,73 +120,73 @@ static void place_root_from_record(gaddr selected, int16_t index) {
         height = 0;
     }
     height &= 0x7FFFFFFF;
-    wr_u32(ROOT + 0x10, (uint32_t)(height + 7));
-    wr_u32(ROOT + 0x18, (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) | 0xC0));
-    wr_u8(ROOT + 4, (uint8_t)(rd_u8(ROOT + 4) | 0x08));
-    wr_u16(ROOT + 0xB8, 0);
-    wr_u32(ROOT + 0x66, rd_u32(selected + 0x66));
-    wr_u16(ROOT + 0x6A, rd_u16(selected + 0x6A));
+    GAME_SET(ControlRecord, ROOT, height, (uint32_t)(height + 7));
+    GAME_SET(ControlRecord, ROOT, position_y, (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708));
+    GAME_SET(ControlRecord, ROOT, state, (uint8_t)(GAME_GET(ControlRecord, ROOT, state) | 0xC0));
+    GAME_SET(ControlRecord, ROOT, state, (uint8_t)(GAME_GET(ControlRecord, ROOT, state) | 0x08));
+    GAME_SET(ControlRecord, ROOT, fB8, 0);
+    GAME_SET(ControlRecord, ROOT, f66l, GAME_GET(ControlRecord, selected, f66l));
+    GAME_SET(ControlRecord, ROOT, f6A, GAME_GET(ControlRecord, selected, f6A));
 
     local_to_world(selected, selected + RECORD_INVERSE, 0x0B, 0, 0x68, out);
-    wr_u32(ROOT + 0x14, (uint32_t)out[0]);
-    wr_u32(ROOT + 0x1C, (uint32_t)out[2]);
-    wr_s16(ROOT + 0x0C, (int16_t)((out[0] & 0x3FFFFF) >> 8));
-    wr_s16(ROOT + 0x0E, (int16_t)((out[2] & 0x3FFFFF) >> 8));
+    GAME_SET(ControlRecord, ROOT, position_x, (uint32_t)out[0]);
+    GAME_SET(ControlRecord, ROOT, position_z, (uint32_t)out[2]);
+    GAME_SET(ControlRecord, ROOT, x_fraction, (int16_t)((out[0] & 0x3FFFFF) >> 8));
+    GAME_SET(ControlRecord, ROOT, z_fraction, (int16_t)((out[2] & 0x3FFFFF) >> 8));
 
     x = out[0] & 0x1FFFFFFF;
     z = out[2] & 0x1FFFFFFF;
     across = (int16_t)((int16_t)(x >> 16) >> 4);
     along = (int16_t)((int16_t)(z >> 16) >> 4);
-    wr_u8(ROOT + 0x0A, quadrant(across, along));
+    GAME_SET(ControlRecord, ROOT, f0Ab, quadrant(across, along));
     across = (int16_t)(across >> 2);
     along = (int16_t)(along >> 2);
-    wr_s16(ROOT + 6, across);
-    wr_s16(ROOT + 8, along);
-    wr_u8(ROOT + 0x0B, quadrant(across, along));
+    GAME_SET(ControlRecord, ROOT, cell_x, across);
+    GAME_SET(ControlRecord, ROOT, cell_z, along);
+    GAME_SET(ControlRecord, ROOT, f0B, quadrant(across, along));
 
-    set_record_orientation(ROOT, rd_u16(ROOT + 0x66), rd_u16(ROOT + 0x68), rd_u16(ROOT + 0x6A));
+    set_record_orientation(ROOT, GAME_GET(ControlRecord, ROOT, f66w), GAME_GET(ControlRecord, ROOT, f68), GAME_GET(ControlRecord, ROOT, f6A));
 }
 
 void place_scene_root(void) {
     gaddr record;
     uint8_t input;
 
-    wr_u8(UPDATE_MASK, 0xFF);
+    GAME_VAR_SET(Vars_C4, update_mask, 0xFF);
     prepare_player_record();
     reset_player_record();
-    wr_u16(CONTEXT_RECORD, 0);
-    wr_u8(ROOT + 0x2B, 9);
-    wr_s16(CONTROL_ACCUMULATOR_Y, 9 << 3);
-    wr_s16(CONTROL_ACCUMULATOR_COMPANION, 9 << 3);
-    wr_u8(FIRE_STATE, 0xFE);
-    input = rd_u8(POSTFLIGHT_FAILURE_INPUT);
-    wr_u8(ROOT + 0x62, input);
+    GAME_VAR_SET(Vars_C4, context_record, 0);
+    GAME_SET(ControlRecord, ROOT, f2B, 9);
+    GAME_VAR_SET(Vars_C4, control_accumulator_y, 9 << 3);
+    GAME_VAR_SET(Vars_C4, control_accumulator_companion, 9 << 3);
+    GAME_VAR_SET(Vars_C4, fire_state, 0xFE);
+    input = GAME_VAR_GET(Vars_C4, postflight_failure_input);
+    GAME_SET(ControlRecord, ROOT, f62, input);
     take_scene_pointers(input);
     take_root_kind();
-    wr_u8(SCENE_ROOT_READY, 0);
+    GAME_VAR_SET(Vars_C4, scene_root_ready, 0);
     clear_root_flags();
-    wr_u8(SCRIPT_COUNT, 0);
-    wr_u8(FUNCTION_KEY_LEVEL, 0);
-    wr_u8(BAR_E_FLAG, 0);
-    wr_u8(BAR_REDRAWS_E, 0);
+    GAME_VAR_SET(Vars_C4, script_count, 0);
+    GAME_VAR_SET(Vars_C4, function_key_level, 0);
+    GAME_VAR_SET(Vars_C4, bar_e_flag, 0);
+    GAME_VAR_SET(Vars_C4, bar_redraws_e, 0);
 
     record = ROOT;
     for (;;) {
         gaddr entry = SCENE_POSE_TABLE
-                    + (gaddr)(int32_t)(int16_t)((int16_t)(int8_t)rd_u8(SCENE_POSE_ENTRY) << 4);
+                    + (gaddr)(int32_t)(int16_t)((int16_t)(int8_t)GAME_VAR_GET(Vars_C4, scene_pose_entry) << 4);
         int16_t v[5], index;
         int k;
 
-        for (k = 0; k < 5; k++) v[k] = rd_s16(entry + (gaddr)(2 * k));
+        for (k = 0; k < 5; k++) v[k] = GAME_GET_OFF(s16, Shape_w0, entry, w0, (gaddr)(2 * k));
         if (v[0] >= 0) {
             place_root_from_entry(record, entry, v);
             return;
         }
         index = (int16_t)(v[0] & 0x7FFF);
         record += (gaddr)(int32_t)(int16_t)((int16_t)(index << 8) * 2);
-        if (!(rd_u8(record + 1) & 0x40)) {
-            wr_u8(SCENE_POSE_ENTRY, 0);
+        if (!(GAME_GET(Shape_b1, record, b1) & 0x40)) {
+            GAME_VAR_SET(Vars_C4, scene_pose_entry, 0);
             continue;
         }
         place_root_from_record(record, index);
@@ -192,20 +195,20 @@ void place_scene_root(void) {
 }
 
 void reset_scene_recorder(void) {
-    wr_u32(RECORDER_CURSOR, rd_u32(RECORDER_START));
-    wr_u32(RECORDER_WORD_CURSOR, rd_u32(RECORDER_WORDS));
-    wr_u32(PLAYBACK_BYTES, rd_u32(RECORDER_START));
-    wr_u32(PLAYBACK_WORDS, rd_u32(RECORDER_WORDS));
-    wr_u32(PLAYBACK_WORDS, rd_u32(PLAYBACK_WORDS) + 4);
-    wr_u16(RECORDER_COUNT, 0);
-    wr_u16(PLAYBACK_COUNT, 0);
+    GAME_VAR_SET(Vars_C4, recorder_cursor, GAME_VAR_GET(Vars_C4, recorder_start));
+    GAME_VAR_SET(Vars_C4, recorder_word_cursor, GAME_VAR_GET(Vars_C4, recorder_words));
+    GAME_VAR_SET(Vars_C4, playback_bytes, GAME_VAR_GET(Vars_C4, recorder_start));
+    GAME_VAR_SET(Vars_C4, playback_words, GAME_VAR_GET(Vars_C4, recorder_words));
+    GAME_VAR_SET(Vars_C4, playback_words, GAME_VAR_GET(Vars_C4, playback_words) + 4);
+    GAME_VAR_SET(Vars_C4, recorder_count, 0);
+    GAME_VAR_SET(Vars_C4, playback_count, 0);
     place_scene_root();
 }
 
 void reset_scene_context(void) {
-    wr_u8(CONTEXT_SELECT, 0);
-    wr_u8(TRACK_STARTED, 0);
-    wr_u8(CONTEXT_SMOOTH, 1);
-    wr_u8(CONTEXT_STARTED, 1);
+    GAME_VAR_SET(Vars_C4, context_select, 0);
+    GAME_VAR_SET(Vars_C4, track_started, 0);
+    GAME_VAR_SET(Vars_C4, context_smooth, 1);
+    GAME_VAR_SET(Vars_C4, context_started, 1);
     reset_scene_recorder();
 }

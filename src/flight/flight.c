@@ -47,6 +47,9 @@
 #include "menu/postflight_completion.h"
 #include "menu/postflight_messages.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -71,14 +74,14 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
          * upper word through C2E346's word-only cosine operations and
          * C1C2C8's save/restore. Two-angle coefficients and the source zoom
          * limit ($80) bound it to a signed word, retained at matrix +16. */
-        context.template_translation_word=rd_u8(CONTEXT_SELECT)
-            ? (uint16_t)((int32_t)rd_s16(VIEW_ANGLE_MATRIX+16)>>16)
-            : (uint16_t)(rd_u32(PROJECTION_ORIGIN+8)>>16);
+        context.template_translation_word=GAME_VAR_GET(Vars_C4, context_select)
+            ? (uint16_t)((int32_t)GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m22)>>16)
+            : (uint16_t)(GAME_GET(Point3L, PROJECTION_ORIGIN, z)>>16);
         context.has_template_translation=1;
         context.retain_template_save=1;
-    } else if(!rd_u8(CONTEXT_SELECT)) {
-        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
-        context.sort.planar_factor=rd_u32(record+0x1c)&0x3fffffu;
+    } else if(!GAME_VAR_GET(Vars_C4, context_select)) {
+        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+        context.sort.planar_factor=GAME_GET(ControlRecord, record, position_z)&0x3fffffu;
         context.sort.has_factor=1;
     }
     /* C2DACC's matrix output survives the context projection's save/restore
@@ -93,7 +96,7 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
 static void refresh_native_context(const uint32_t *projection_factor) {
     /* In C0EFD4's frame, C1C870 clears -$2C and a request batch sets it
      * at C1C98A. Capture that choice before the children consume requests. */
-    refresh_native_context_sort(rd_u8(UPDATE_MASK)!=0,projection_factor,0);
+    refresh_native_context_sort(GAME_VAR_GET(Vars_C4, update_mask)!=0,projection_factor,0);
 }
 static void refresh_presented_context(const uint32_t *projection_factor,int complete_placements) {
     /* C1C63E's grid origin/selectors and C1C860's placement sorting belong
@@ -103,7 +106,7 @@ static void refresh_presented_context(const uint32_t *projection_factor,int comp
      * list for this camera. Cached distance/visibility belongs to the source
      * endpoint too, so even unchanged cell keys need fresh image geometry. */
     publish_resolved_view_keys();
-    wr_u8(UPDATE_MASK,(uint8_t)(rd_u8(UPDATE_MASK)|0x0b));
+    GAME_VAR_SET(Vars_C4, update_mask, (uint8_t)(GAME_VAR_GET(Vars_C4, update_mask)|0x0b));
     refresh_native_context_sort(1,projection_factor,complete_placements);
 }
 static void storage_child(void *context,enum SceneBootstrapChild child) {
@@ -131,7 +134,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
 void native_flight_initialize(NativeFrontend *game) {
     /* C11B0E clears sixteen longs through this pointer. Ordinary host
      * allocation; contents are produced by game owners, never a capture. */
-    wr_u32(LONG_TABLE,0x3000);
+    GAME_VAR_SET(Vars_C4, long_table, 0x3000);
     int32_t position[3]={0};
     const SceneBootstrapHooks hooks={storage_child,NULL,position};
     initialize_scene_startup_defaults(); /* C0F550 -> C08EE4 */
@@ -209,9 +212,9 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
          * caller bytes are nonzero at C1E48C, including the demo's $75,
          * so C1E48C sorts all lists even without requests.
          * The ordinary C0EFD4 frame keeps its request-derived local. */
-        if(rd_u8(MODE_SELECT)==2 || rd_u8(MODE_SELECT)==4 || rd_u8(MODE_SELECT)==5 ||
-           rd_u8(MODE_SELECT)==6 || rd_u8(MODE_SELECT)==7 || rd_u8(MODE_SELECT)==8 || rd_u8(MODE_SELECT)==127 ||
-           (rd_u8(MODE_SELECT)==3 && !rd_u8(RECORDER_MODE))) refresh_native_context_sort(1,NULL,0);
+        if(GAME_VAR_GET(Vars_C4, mode_select)==2 || GAME_VAR_GET(Vars_C4, mode_select)==4 || GAME_VAR_GET(Vars_C4, mode_select)==5 ||
+           GAME_VAR_GET(Vars_C4, mode_select)==6 || GAME_VAR_GET(Vars_C4, mode_select)==7 || GAME_VAR_GET(Vars_C4, mode_select)==8 || GAME_VAR_GET(Vars_C4, mode_select)==127 ||
+           (GAME_VAR_GET(Vars_C4, mode_select)==3 && !GAME_VAR_GET(Vars_C4, recorder_mode))) refresh_native_context_sort(1,NULL,0);
         else refresh_native_context(NULL);
         break;
     default: fprintf(stderr,"native flight transition child unavailable: %u\n",(unsigned)child); abort();
@@ -268,7 +271,7 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     switch(child) {
     case PM_RESET_SEQUENCE: reset_message_sequence();return 0;
     case PM_INDEXED_MESSAGE:
-        queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)rd_u8(MODE_SELECT),0,4,NULL);return 0;
+        queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)GAME_VAR_GET(Vars_C4, mode_select),0,4,NULL);return 0;
     case PM_REFRESH_OUTCOME: refresh_postflight_grade();return 0;
     case PM_RECORD_OUTCOME: {
         const PostflightMessageHooks hooks={result_message_child,NULL,game};
@@ -287,15 +290,15 @@ static void grant_security_clearance(void) {
      * original position/style and use the existing message sequencer. */
     static const char text[]="   SECURITY CLEARANCE GRANTED   ";
     const gaddr directory=0xc3ed0au;
-    const gaddr message=directory+(int32_t)rd_s16(directory+2u*70u);
-    const gaddr next=directory+(int32_t)rd_s16(directory+2u*71u);
+    const gaddr message=directory+(int32_t)GAME_GET_OFF(s16, Shape_w0, directory, w0, 2u*70u);
+    const gaddr next=directory+(int32_t)GAME_GET_OFF(s16, Shape_w0, directory, w0, 2u*71u);
     if(next<message+4u+sizeof text+2u) {
         fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
     }
     memcpy(native_storage_range(message+4u,sizeof text),text,sizeof text);
-    wr_u8(message+4u+sizeof text,20); /* Existing message's segment hold. */
-    wr_u8(message+5u+sizeof text,0xff); /* End without a typed-code field. */
-    wr_u8(CONTEXT_REQUEST,1);
+    GAME_SET_OFF(u8, Shape_b4_b5, message, b4, sizeof text, 20); /* Existing message's segment hold. */
+    GAME_SET_OFF(u8, Shape_b4_b5, message, b5, sizeof text, 0xff); /* End without a typed-code field. */
+    GAME_VAR_SET(Vars_C4, context_request, 1);
 }
 static void stage(void *context,gaddr routine) {
     NativeFrontend *game=context;
@@ -317,11 +320,11 @@ static void stage(void *context,gaddr routine) {
         const SceneBootstrapHooks hooks={storage_child,NULL,position};
         begin_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
-        if(rd_u32(STAGE_CALLBACK)==0xc0fcb4) game->screen=NATIVE_MENU;
+        if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fcb4) game->screen=NATIVE_MENU;
     } else if(routine==0xc0fa04) {
         /* Both the ordinary menu and the startup shortcut enter the disk
          * recording here. A previous sentinel must not disable a new demo. */
-        if(rd_s16(POST_INPUT_COUNTDOWN)<0) native_demo_corrections_reset(game->demo_corrections);
+        if(GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown)<0) native_demo_corrections_reset(game->demo_corrections);
         finish_post_input_followup(NULL);
     }
     else if(routine==0xc0fa4c) await_viewport_match();
@@ -329,7 +332,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc0fece) {
         const MenuTransitionHooks hooks={transition_child,NULL,game};
         advance_delayed_menu(&hooks);
-        if(rd_u32(STAGE_CALLBACK)!=routine) {
+        if(GAME_VAR_GET(Vars_C1, stage_callback)!=routine) {
             game->scene_selected=1;
             game->screen=NATIVE_SCENE_SETUP;
         }
@@ -353,12 +356,12 @@ static void stage(void *context,gaddr routine) {
     }
     else if(routine==0xc10678) {
         advance_menu_mode_messages(NULL);
-        if(rd_u32(STAGE_CALLBACK)==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
+        if(GAME_VAR_GET(Vars_C1, stage_callback)==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
     }
     else if(routine==0xc1072e) {
         /* Message 71 now grants clearance. C1075A's ordinary success path
          * resets its sequencer and starts C1078A; never queue code-entry 4. */
-        if(rd_u8(MESSAGE_STATE_C)==1) start_menu_outcome(&outcome);
+        if(GAME_VAR_GET(Vars_C4, message_state_c)==1) start_menu_outcome(&outcome);
     }
     else if(routine==0xc1075a) start_menu_outcome(&outcome);
     else if(routine==0xc1078a) finish_menu_outcome(&outcome);
@@ -375,7 +378,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc11788) {
         ++game->postflight_callbacks;
         advance_postflight_completion(NULL);
-        if(rd_u32(STAGE_CALLBACK)!=routine) ++game->postflight_resets;
+        if(GAME_VAR_GET(Vars_C1, stage_callback)!=routine) ++game->postflight_resets;
     }
     else if(routine==0xc11830) restart_postflight_completion(NULL);
     /* The marked childless postflight callbacks use D0/D1/A0 and memory
@@ -406,14 +409,14 @@ static void stage(void *context,gaddr routine) {
     else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
 void native_flight_start_demo(NativeFrontend *game) {
-    if(rd_u8(MODE_SELECT)!=127 || rd_u32(STAGE_CALLBACK)!=0xc0fece) {
+    if(GAME_VAR_GET(Vars_C4, mode_select)!=127 || GAME_VAR_GET(Vars_C1, stage_callback)!=0xc0fece) {
         fputs("Native demo shortcut requires the original demonstration selection\n",stderr);abort();
     }
     /* C0FECE initializes the selected demo through its original transition
      * children. C0FA04 then starts the scene and disk recorder through
      * finish_post_input_followup. Only their preflight waits are skipped. */
-    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fece);
-    wr_s16(POST_INPUT_COUNTDOWN,-1);stage(game,0xc0fa04);
+    GAME_VAR_SET(Vars_C4, post_input_countdown, -1);stage(game,0xc0fece);
+    GAME_VAR_SET(Vars_C4, post_input_countdown, -1);stage(game,0xc0fa04);
 }
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
     (void)context;
@@ -435,16 +438,16 @@ static int finish_frame_clock(NativeFrontend *game) {
      * hardware sprites; cockpit/scenery rendering uses host plane storage. */
     if(native_simulation_source_due() && (saved_tick&31)==8)
         game->completed_input_return=(NativeInputReturn){(uint8_t)clear_page_plane_tops(),NATIVE_INPUT_RETURN_PAGE_CLEAR};
-    else if(native_simulation_source_due() && !rd_u8(ORIGIN_DETAIL_MODE) && (saved_tick&31)==16)
+    else if(native_simulation_source_due() && !GAME_VAR_GET(Vars_C4, context_state) && (saved_tick&31)==16)
         game->completed_input_return=(NativeInputReturn){(uint8_t)request_cockpit_redraw(),NATIVE_INPUT_RETURN_REDRAW};
-    if(native_simulation_source_due() && !rd_u8(ORIGIN_GATE_A)) wr_u16(UPDATE_TICK,(uint16_t)(rd_u16(UPDATE_TICK)+1));
+    if(native_simulation_source_due() && !GAME_VAR_GET(Vars_C4, post_input_event)) GAME_VAR_SET(Vars_C4, stream_skip, (uint16_t)(GAME_VAR_GET(Vars_C4, stream_skip)+1));
     game->flight_timer_pending=0;
     game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* C0F380, after the counter. */
     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
     return 1;
 }
 int native_flight_enabled(const NativeFrontend *game) {
-    const uint8_t mode=rd_u8(MODE_SELECT);
+    const uint8_t mode=GAME_VAR_GET(Vars_C4, mode_select);
     return (mode==1 || mode==2 || mode==3 || mode==4 || mode==5 || mode==6 || mode==7 || mode==8 || mode==9 || mode==125 || mode==127) &&
         (game->screen==NATIVE_MODE_INTRO || game->screen==NATIVE_SCENE_SETUP);
 }
@@ -484,7 +487,7 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
      * inputs; doing it after C1CCBC cleared every contact between refreshes. */
     if(presented) native_hud_present_redraw(1);
     if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
-    if(game->chunky && presented) wr_u16(LINE_LAST_ROW,game->chunky->canonical_last_row);
+    if(game->chunky && presented) GAME_VAR_SET(Vars_C4, line_last_row, game->chunky->canonical_last_row);
     update_message(); /* C11BFC at C0F12C, before instruments. */
     update_control_actions(NULL,NULL); /* C12950 at C0F132. */
     ++game->control_frames;
@@ -499,8 +502,8 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
 #else
     (void)presentation;
 #endif
-    const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
-    const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
+    const uint8_t hud_mode=GAME_VAR_GET(Vars_C4, redraw_first);
+    const int external=GAME_VAR_GET(Vars_C4, context_select) && !hud_mode,panel=native_hud_panel_visible();
     /* Isolated HUD redraws use their copied fine timestep/carry too. Without
      * this binding C342D0 slews four whole source pixels on each image, while
      * the live seeker advances only a fraction of that amount. */
@@ -508,7 +511,7 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     if(presented) hud_time=native_simulation_time_bind(&game->simulation_time);
     game->completed_input_return=native_hud_draw(saved_tick);
     if(presented) native_simulation_time_bind(hud_time);
-    if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
+    if(game->chunky && presented) GAME_VAR_SET(Vars_C4, redraw_first, (uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
     ++game->hud_frames;
     game->completed_input_return=native_frame_selection_cleanup(game->completed_input_return);
     game->completed_input_return=native_frame_grid_and_markers(game->completed_input_return); /* C0F2F0, before the timer owner. */
@@ -533,7 +536,7 @@ static void demo_pose(void *context) {
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
     if(game->flight_timer_pending) return finish_frame_clock(game);
-    const uint16_t saved_tick=rd_u16(UPDATE_TICK);
+    const uint16_t saved_tick=GAME_VAR_GET(Vars_C4, stream_skip);
     if(!stage_already_ran) {
         /* Independent reference dumps observe C0EFD4 before input/stage.
          * Keep that boundary separate from C0EFEA frame-body fixtures. */
@@ -548,7 +551,7 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
              * permanently blocking mission entry or the result camera.
              * Poll only these state waits; countdowns and mission clocks
              * still belong to run_post_input_tick at their source cadence. */
-            const gaddr routine=rd_u32(STAGE_CALLBACK);
+            const gaddr routine=GAME_VAR_GET(Vars_C1, stage_callback);
             /* Selection input publishes camera gates before this stage.
              * Consume its handoff in the same fine frame: C10A24 clears
              * smoothing and leaves state five before origin projection.
@@ -556,16 +559,16 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
              * while waiting for the next source-stage poll. Neither handler
              * decrements the shared countdown. */
             if(routine==0xc1064c || routine==0xc10970 ||
-               (rd_u8(MODE_SELECT)==1 && (routine==0xc10a24 || routine==0xc10ae6))) stage(game,routine);
+               (GAME_VAR_GET(Vars_C4, mode_select)==1 && (routine==0xc10a24 || routine==0xc10ae6))) stage(game,routine);
         }
-    } else wr_u8(KEY_TAKEN,0); /* C0F808's tail follows C0FCB4 too. */
+    } else GAME_VAR_SET(Vars_C4, key_taken, 0); /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)
         game->observe_frame(game,NATIVE_FRAME_BODY_BEGIN,saved_tick,game->frame_context);
     if(native_simulation_source_due()) tick_notification_cadence(); /* C11B44 at C0EFEA. */
     /* C0EFD4 follows its stage tick with the record/context work while
      * POST_INPUT_AUX permits updates. View/control, projection, terrain and
      * the HUD/panel slice follow the record/context work. */
-    if(rd_u8(POST_INPUT_AUX)) {
+    if(GAME_VAR_GET(Vars_C4, post_input_aux)) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
         if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);

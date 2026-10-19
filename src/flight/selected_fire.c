@@ -3,102 +3,105 @@
 
 #include "math/fixed_math.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 static uint32_t transformed(gaddr selected, gaddr table, int row) {
     uint32_t sum = 0;
     int column;
     for (column = 0; column < 3; ++column)
-        sum += (uint32_t)((int32_t)rd_s16(table + (gaddr)(2 * column))
-             * rd_s16(selected + 0x92 + (gaddr)(6 * row + 2 * column)));
+        sum += (uint32_t)((int32_t)GAME_GET_OFF(s16, Shape_w0, table, w0, (gaddr)(2 * column))
+             * GAME_GET_OFF(s16, ControlRecord, selected, f92, (gaddr)(6 * row + 2 * column)));
     return (uint32_t)((int32_t)sum >> 6);
 }
 
 void consume_selected_fire_request(gaddr destination, gaddr selected) {
-    gaddr mode = rd_u32(MODE_TABLE), pointer_source, pointer_target, offset_table;
-    uint8_t record_class = rd_u8(selected + 0x63) & 0xF0u;
-    uint8_t remaining = rd_u8(selected + 0x5F);
+    gaddr mode = GAME_VAR_GET(Vars_C1, mode_table), pointer_source, pointer_target, offset_table;
+    uint8_t record_class = GAME_GET(ControlRecord, selected, f63) & 0xF0u;
+    uint8_t remaining = GAME_GET(ControlRecord, selected, f5F);
     uint8_t used, selector;
     int i;
 
-    wr_u8(SPACE_COMMAND_LATCH, 0);
-    wr_u8(FIRE_RECORD_PENDING, 1);
-    if (rd_u32(WARNING_CAUSES) & 0x4000u) {
-        wr_u32(WARNING_CAUSES, rd_u32(WARNING_CAUSES) & ~0x4000u);
-        wr_u32(EVENT_BITS, rd_u32(EVENT_BITS) | 8u);
+    GAME_VAR_SET(Vars_C4, space_command_latch, 0);
+    GAME_VAR_SET(Vars_C4, fire_record_pending, 1);
+    if (GAME_VAR_GET(Vars_C4, warning_causes) & 0x4000u) {
+        GAME_VAR_SET(Vars_C4, warning_causes, GAME_VAR_GET(Vars_C4, warning_causes) & ~0x4000u);
+        GAME_VAR_SET(Vars_C4, event_bits, GAME_VAR_GET(Vars_C4, event_bits) | 8u);
     }
     used = record_class == 0x30u ? remaining & 15u : remaining & 0xF0u;
     if (!used) {
-        wr_u8(destination + 1, rd_u8(destination + 1) & (uint8_t)~0x40u);
+        GAME_SET(ControlRecord, destination, flags, GAME_GET(ControlRecord, destination, flags) & (uint8_t)~0x40u);
         return;
     }
-    if ((uint16_t)(selected - CONTROL_RECORDS) == rd_u16(VIEW_RECORD)) {
-        wr_u8(FIRE_ALERT_COUNTDOWN, 8);
-        wr_u8(FIRE_STATE, 0xFB);
+    if ((uint16_t)(selected - CONTROL_RECORDS) == GAME_VAR_GET_AS(u16, Vars_C4, view_record)) {
+        GAME_VAR_SET(Vars_C4, fire_alert_countdown, 8);
+        GAME_VAR_SET(Vars_C4, fire_state, 0xFB);
     }
-    for (i = 0; i < 41; ++i) wr_u32(destination + (gaddr)(4 * i), rd_u32(selected + (gaddr)(4 * i)));
-    wr_u8(destination + 5, 0);
+    for (i = 0; i < 41; ++i) GAME_SET_OFF(u32, ControlRecord, destination, f00l, (gaddr)(4 * i), GAME_GET_OFF(u32, ControlRecord, selected, f00l, (gaddr)(4 * i)));
+    GAME_SET(ControlRecord, destination, kind, 0);
 
     if (record_class == 0x30u) {
-        wr_u8(destination + 0x62, 1);
+        GAME_SET(ControlRecord, destination, f62, 1);
         pointer_source = SCENE_POINTER_TABLE + 0x14u;
         if (selected == CONTROL_RECORDS) {
-            wr_u16(mode + 0x3E, (uint16_t)(rd_u16(mode + 0x3E) + 1));
-            wr_u8(MODE_TABLE_CHANGED, 1);
+            GAME_SET(Shape_w3E_w42, mode, w3E, (uint16_t)(GAME_GET(Shape_w3E_w42, mode, w3E) + 1));
+            GAME_VAR_SET(Vars_C4, mode_table_changed, 1);
         }
         selector = (uint8_t)((remaining & 15u) - 1u);
         used = (uint8_t)(selector + 2u);
         remaining = (remaining & 0xF0u) | selector;
     } else {
-        wr_u8(destination + 0x62, 0);
+        GAME_SET(ControlRecord, destination, f62, 0);
         pointer_source = SCENE_POINTER_TABLE;
         if (selected == CONTROL_RECORDS) {
-            wr_u16(mode + 0x42, (uint16_t)(rd_u16(mode + 0x42) + 1));
-            wr_u8(MODE_TABLE_CHANGED, 1);
+            GAME_SET(Shape_w3E_w42, mode, w42, (uint16_t)(GAME_GET(Shape_w3E_w42, mode, w42) + 1));
+            GAME_VAR_SET(Vars_C4, mode_table_changed, 1);
         }
         selector = (uint8_t)((remaining & 0xF0u) - 0x10u);
         used = selector >> 4;
         remaining = (remaining & 15u) | selector;
     }
-    pointer_target = SCENE_POINTERS + (gaddr)(int32_t)(int16_t)(rd_s16(STREAM_MODE) * 20);
+    pointer_target = SCENE_POINTERS + (gaddr)(int32_t)(int16_t)(GAME_VAR_GET_AS(s16, Vars_C4, stream_mode) * 20);
     for (i = 0; i < 5; ++i)
-        wr_u32(pointer_target + (gaddr)(4 * i), rd_u32(pointer_source + (gaddr)(4 * i)));
-    wr_u16(destination + 0x56, 0);
-    wr_u16(destination + 0x58, 0);
-    wr_u16(destination + 0x5A, 0);
-    wr_u8(destination + 0x64, 0);
-    wr_u8(destination + 3, rd_u8(destination + 3) & (uint8_t)~4u);
-    wr_u8(selected + 0x5F, remaining);
-    wr_u8(STORES_REDRAWS, 3);
-    wr_u8(STORES_REDRAWS + 1, 3);
+        GAME_SET_OFF(u32, Shape_l0, pointer_target, l0, (gaddr)(4 * i), GAME_GET_OFF(u32, Shape_l0, pointer_source, l0, (gaddr)(4 * i)));
+    GAME_SET(ControlRecord, destination, f56w, 0);
+    GAME_SET(ControlRecord, destination, f58, 0);
+    GAME_SET(ControlRecord, destination, f5A, 0);
+    GAME_SET(ControlRecord, destination, f64, 0);
+    GAME_SET(ControlRecord, destination, f03, GAME_GET(ControlRecord, destination, f03) & (uint8_t)~4u);
+    GAME_SET(ControlRecord, selected, f5F, remaining);
+    GAME_VAR_SET(Vars_C4, stores_redraws, 3);
+    GAME_VAR_SET(Vars_C4, weapon_redraws, 3);
 
-    offset_table = rd_u8(selected + 0x62) == 0x10u ? 0xC23A32u : 0xC23A56u;
+    offset_table = GAME_GET(ControlRecord, selected, f62) == 0x10u ? 0xC23A32u : 0xC23A56u;
     offset_table += (gaddr)(6u * used);
-    wr_u32(destination + 0x14, rd_u32(destination + 0x14) + transformed(selected, offset_table, 0));
-    wr_u32(destination + 0x18, rd_u32(destination + 0x18) + transformed(selected, offset_table, 1));
-    wr_u32(destination + 0x1C, rd_u32(destination + 0x1C) + transformed(selected, offset_table, 2));
-    wr_u16(destination + 0x4C, rd_u8(destination + 0x62) ? 0xC8u : 0x96u);
-    wr_u16(destination + 0x26, 0x14);
-    wr_u16(destination, rd_u16(destination) | 0x11C2u);
-    wr_u16(destination + 0x76, 0);
-    if (rd_u16(destination + 2) & 0x80u) wr_u32(destination + 0x42, 0);
-    wr_u16(destination + 2, rd_u16(destination + 2) & (uint16_t)~0x80u);
-    wr_u16(destination + 0x2C, 0xFFFFu);
-    wr_u8(UPDATE_MASK, 0x8Cu);
-    wr_u8(destination + 0x38, rd_u8(selected + 0x38));
+    GAME_SET(ControlRecord, destination, position_x, GAME_GET(ControlRecord, destination, position_x) + transformed(selected, offset_table, 0));
+    GAME_SET(ControlRecord, destination, position_y, GAME_GET_AS(u32, ControlRecord, destination, position_y) + transformed(selected, offset_table, 1));
+    GAME_SET(ControlRecord, destination, position_z, GAME_GET(ControlRecord, destination, position_z) + transformed(selected, offset_table, 2));
+    GAME_SET(ControlRecord, destination, f4C, GAME_GET(ControlRecord, destination, f62) ? 0xC8u : 0x96u);
+    GAME_SET(ControlRecord, destination, f26, 0x14);
+    GAME_SET(ControlRecord, destination, head, GAME_GET(ControlRecord, destination, head) | 0x11C2u);
+    GAME_SET(ControlRecord, destination, f76, 0);
+    if (GAME_GET(ControlRecord, destination, f02w) & 0x80u) GAME_SET(ControlRecord, destination, f42, 0);
+    GAME_SET(ControlRecord, destination, f02w, GAME_GET(ControlRecord, destination, f02w) & (uint16_t)~0x80u);
+    GAME_SET(ControlRecord, destination, view_a, 0xFFFFu);
+    GAME_VAR_SET(Vars_C4, update_mask, 0x8Cu);
+    GAME_SET(ControlRecord, destination, view_link, GAME_GET(ControlRecord, selected, view_link));
 
-    if ((rd_u8(destination + 0x62) & 0xF0u) == 0x30u) {
-        int16_t x = rd_s16(selected + 0x94) >> 2;
-        int16_t y = rd_s16(selected + 0x9A) >> 2;
-        int16_t z = rd_s16(selected + 0xA0) >> 2;
-        if (rd_u8(destination + 0x62) != 0x30u) {
+    if ((GAME_GET(ControlRecord, destination, f62) & 0xF0u) == 0x30u) {
+        int16_t x = GAME_GET_AS(s16, ControlRecord, selected, f94) >> 2;
+        int16_t y = GAME_GET_AS(s16, ControlRecord, selected, f9A) >> 2;
+        int16_t z = GAME_GET_AS(s16, ControlRecord, selected, fA0) >> 2;
+        if (GAME_GET(ControlRecord, destination, f62) != 0x30u) {
             x = (int16_t)-x;
             y = (int16_t)-y;
             z = (int16_t)-z;
         }
         normalize_vector(0x3C0, x, y, z);
-        wr_u32(destination + 0x3E, rd_u32(destination + 0x3E) + (int32_t)rd_s16(NORMALIZED));
-        wr_u32(destination + 0x42, rd_u32(destination + 0x42) + (int32_t)rd_s16(NORMALIZED + 2));
-        wr_u32(destination + 0x46, rd_u32(destination + 0x46) + (int32_t)rd_s16(NORMALIZED + 4));
-        wr_u16(destination + 0x4C, 0xFFECu);
+        GAME_SET(ControlRecord, destination, f3E, GAME_GET_AS(u32, ControlRecord, destination, f3E) + (int32_t)GAME_GET(Point3, NORMALIZED, x));
+        GAME_SET(ControlRecord, destination, f42, GAME_GET(ControlRecord, destination, f42) + (int32_t)GAME_GET(Point3, NORMALIZED, y));
+        GAME_SET(ControlRecord, destination, f46, GAME_GET(ControlRecord, destination, f46) + (int32_t)GAME_GET(Point3, NORMALIZED, z));
+        GAME_SET(ControlRecord, destination, f4C, 0xFFECu);
     }
 }

@@ -5,6 +5,9 @@
 #include "game/globals.h"
 #include "audio/sound.h"
 #include "math/fixed_math.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 #define ACTION_VIEW 0xc45785u
@@ -42,43 +45,43 @@ static int16_t divided_amount(int16_t value,int16_t divisor) {
 }
 int16_t control_sound_magnitude(gaddr record,int16_t value) {
     /* C131BE's zero-input return bypasses all view-factor adjustments. */
-    if(!value) return (rd_u16(record+2)&0x80) && rd_u16(record+0x6e)?12:0;
-    if(rd_u8(FIRE_ALERT_COUNTDOWN)) value=63;
+    if(!value) return (GAME_GET(ControlRecord, record, f02w)&0x80) && GAME_GET(ControlRecord, record, f6E)?12:0;
+    if(GAME_VAR_GET(Vars_C4, fire_alert_countdown)) value=63;
     else if(value>8) value=(int16_t)(63-((int16_t)(120-value)>>2));
     else value=(int16_t)(60-((int16_t)(120-value)>>1));
-    if(!rd_u8(ACTION_VIEW)) {
-        if(rd_s8(0xc45889u)>5) value=(int16_t)(value>>1);
+    if(!GAME_VAR_GET(Vars_C4, context_select)) {
+        if(GAME_VAR_GET_AS(s8, Vars_C4, player_flags_e)>5) value=(int16_t)(value>>1);
         return value;
     }
     if(!value) return 0;
-    if(rd_u8(VIEW_FACTOR)) {
-        int16_t factor=rd_s8(0xc458b2u);
+    if(GAME_VAR_GET(Vars_C4, context_smooth)) {
+        int16_t factor=GAME_VAR_GET_AS(s8, Vars_C4, view_side);
         if(factor>4) { factor=(int16_t)(8-factor); if(factor<0) factor=0; }
         switch(factor) {
         case 0: case 1: value=five_eighths(value); break;
         case 2: value=(int16_t)(value-(value>>2)); break;
         case 3: value=(int16_t)(value-(value>>3)); break;
         }
-        switch((int)rd_u8(ACTION_VIEW)-1) {
+        switch((int)GAME_VAR_GET(Vars_C4, context_select)-1) {
         case 0: value=(int16_t)(value-(value>>3)); break;
         case 1: value=(int16_t)(value-(value>>2)); break;
         case 2: value=five_eighths(value); break;
         case 3: value=(int16_t)(value>>1); break;
         }
-    } else if(rd_u16(ACTION_DIVISOR)) {
-        value=divided_amount(value,rd_s16(ACTION_DIVISOR));
+    } else if(GAME_VAR_GET(Vars_C4, player_limit)) {
+        value=divided_amount(value,GAME_VAR_GET_AS(s16, Vars_C4, player_limit));
         if(value>84) value=84;
     }
-    if(!(rd_u16(record+2)&8)) value=(int16_t)(value-(value>>2));
+    if(!(GAME_GET(ControlRecord, record, f02w)&8)) value=(int16_t)(value-(value>>2));
     return value<=0?1:value;
 }
 int16_t control_sound_step(gaddr record) {
-    if((rd_u8(record+0x62)&0xf0)==0x30) return 16;
-    int16_t value=rd_s16(record+0x6e);
+    if((GAME_GET(ControlRecord, record, f62)&0xf0)==0x30) return 16;
+    int16_t value=GAME_GET_AS(s16, ControlRecord, record, f6E);
     if(value<0) value=(int16_t)(0u-(uint16_t)value); /* -32768 remains negative. */
     value=(int16_t)(value>>9);
     if(value>63) value=63;
-    if(!rd_u8(ACTION_VIEW)) value=(int16_t)(value>>1);
+    if(!GAME_VAR_GET(Vars_C4, context_select)) value=(int16_t)(value>>1);
     return value?value:1;
 }
 static void pending_sound(gaddr record,ControlSoundSink sink,void *context) {
@@ -91,10 +94,10 @@ static void pending_sound(gaddr record,ControlSoundSink sink,void *context) {
         {500,10,5,130,0,1,3,3,5}, {400,8,5,330,0,1,3,2,5},
         {500,10,5,130,0,1,3,1,5}
     };
-    uint32_t flags=rd_u32(PENDING_SOUNDS);
+    uint32_t flags=GAME_VAR_GET(Vars_C4, event_bits);
     int index=-1;
     if(flags&0x40) index=0;
-    else if(!(rd_u8(record+0x7c)&15)) {
+    else if(!(GAME_GET(ControlRecord, record, f7C)&15)) {
         if(flags&0x80) index=1;
         else if(flags&1) index=2;
         else if(flags&4) index=3;
@@ -109,52 +112,52 @@ static void pending_sound(gaddr record,ControlSoundSink sink,void *context) {
         ControlSoundCall call={CONTROL_PROGRAM,9,{0}};
         for(unsigned i=0;i<9;++i) call.argument[i]=programs[index][i];
         if(sink) sink(context,&call); else consume_control_sound(&call);
-        if(index==2) wr_u8(TONE_MUTE,3);
+        if(index==2) GAME_VAR_SET(Vars_C4, tone_mute, 3);
     }
-    wr_u32(PENDING_SOUNDS,0);
+    GAME_VAR_SET(Vars_C4, event_bits, 0);
 }
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
-    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
+    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, target_record)<<9);
     const gaddr header=record+2;
-    const uint8_t action=rd_u8(FIRE_STATE);
-    wr_u32(CURRENT_RECORD,record);
-    if(rd_u8(CONTEXT_STATE) || rd_u8(PAUSE_A) || rd_u8(POST_INPUT_EVENT) || !rd_u8(ACTION_ENABLED)) return;
-    if(rd_s8(SCRIPT_COUNTDOWN)<0) {
-        if(rd_u8(ACTION_VIEW)) {
-            if(rd_u8(VIEW_FACTOR)) sound(sink,context,CONTROL_SCRIPT,1,5,0,0);
+    const uint8_t action=GAME_VAR_GET(Vars_C4, fire_state);
+    GAME_VAR_SET(Vars_C1, current_record, record);
+    if(GAME_VAR_GET(Vars_C4, context_state) || GAME_VAR_GET(Vars_C4, pause_a) || GAME_VAR_GET(Vars_C4, post_input_event) || !GAME_VAR_GET(Vars_C4, post_input_aux)) return;
+    if(GAME_VAR_GET_AS(s8, Vars_C4, command_gear_message)<0) {
+        if(GAME_VAR_GET(Vars_C4, context_select)) {
+            if(GAME_VAR_GET(Vars_C4, context_smooth)) sound(sink,context,CONTROL_SCRIPT,1,5,0,0);
         } else sound(sink,context,CONTROL_SCRIPT,1,10,0,0);
-        wr_u8(SCRIPT_COUNTDOWN,rd_u8(SCRIPT_COUNTDOWN)&0x7f);
-    } else if((uint8_t)(rd_u8(SCRIPT_COUNTDOWN)-1)==0) {
-        sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); wr_u8(SCRIPT_COUNTDOWN,0);
+        GAME_VAR_SET(Vars_C4, command_gear_message, GAME_VAR_GET(Vars_C4, command_gear_message)&0x7f);
+    } else if((uint8_t)(GAME_VAR_GET(Vars_C4, command_gear_message)-1)==0) {
+        sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); GAME_VAR_SET(Vars_C4, command_gear_message, 0);
     }
-    if(rd_u32(PENDING_SOUNDS) && rd_s8(TONE_MUTE)<=0) pending_sound(record,sink,context);
-    if(rd_u8(0xc457b8u)) {
-        uint8_t count=(uint8_t)(rd_u8(0xc457b8u)-1); wr_u8(0xc457b8u,count);
+    if(GAME_VAR_GET(Vars_C4, event_bits) && GAME_VAR_GET_AS(s8, Vars_C4, tone_mute)<=0) pending_sound(record,sink,context);
+    if(GAME_VAR_GET(Vars_C4, fire_record_pending_01)) {
+        uint8_t count=(uint8_t)(GAME_VAR_GET(Vars_C4, fire_record_pending_01)-1); GAME_VAR_SET(Vars_C4, fire_record_pending_01, count);
         if((int8_t)count<=0) {
-            int32_t period=rd_s8(0xc4586au),ticks=rd_s8(0xc45869u);
-            if(!rd_u8(ACTION_VIEW)) period>>=1;
-            sound(sink,context,CONTROL_EVENT_SIX,2,period,ticks,0);wr_u8(0xc457b8u,0);
+            int32_t period=GAME_VAR_GET_AS(s8, Vars_C4, selection_active_02),ticks=GAME_VAR_GET_AS(s8, Vars_C4, selection_active_01);
+            if(!GAME_VAR_GET(Vars_C4, context_select)) period>>=1;
+            sound(sink,context,CONTROL_EVENT_SIX,2,period,ticks,0);GAME_VAR_SET(Vars_C4, fire_record_pending_01, 0);
         }
     }
-    if(!action && (rd_u8(0xc457c1u)&3)) goto countdown;
-    if((rd_u8(record+0x62)&0xf0)==0x30) {
+    if(!action && (GAME_VAR_GET(Vars_C4, tick_clock)&3)) goto countdown;
+    if((GAME_GET(ControlRecord, record, f62)&0xf0)==0x30) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
-    int16_t phase=absolute_word(rd_s8(record+0x2b));
+    int16_t phase=absolute_word(GAME_GET_AS(s8, ControlRecord, record, f2B));
     int16_t maximum=61,magnitude=control_sound_magnitude(record,phase);
     if(!magnitude) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
-    int16_t bank=absolute_word((int16_t)(rd_s16(record+0x5a)>>4));
-    int16_t pitch=absolute_word((int16_t)(rd_s16(record+0x56)>>4));
-    if(bank<pitch) bank=(int16_t)(bank+(rd_s16(record+0x56)>>4));
+    int16_t bank=absolute_word((int16_t)(GAME_GET_AS(s16, ControlRecord, record, f5A)>>4));
+    int16_t pitch=absolute_word((int16_t)(GAME_GET_AS(s16, ControlRecord, record, f56w)>>4));
+    if(bank<pitch) bank=(int16_t)(bank+(GAME_GET_AS(s16, ControlRecord, record, f56w)>>4));
     if(phase>=120) phase=(int16_t)(phase-bank);
     else { phase=(int16_t)(phase+bank); if(phase>120) phase=120; }
-    if(rd_u8(ACTION_VIEW)) {
+    if(GAME_VAR_GET(Vars_C4, context_select)) {
         magnitude=(int16_t)(magnitude-(magnitude>>2));
-        if(!rd_u8(VIEW_FACTOR) && rd_u16(ACTION_DIVISOR)) {
-            maximum=divided_amount(maximum,rd_s16(ACTION_DIVISOR)); if(maximum>63) maximum=63;
+        if(!GAME_VAR_GET(Vars_C4, context_smooth) && GAME_VAR_GET(Vars_C4, player_limit)) {
+            maximum=divided_amount(maximum,GAME_VAR_GET_AS(s16, Vars_C4, player_limit)); if(maximum>63) maximum=63;
         }
         const int16_t period=(int16_t)(800-(int16_t)(phase*2)-(phase>>1)-(phase>>2));
         switch(action) {
@@ -173,7 +176,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         const int16_t period=(int16_t)(784-(int16_t)(phase*2)-(phase>>2));
         switch(action) {
         case 0xfe:
-            if(!(rd_u16(header)&8)) sound(sink,context,CONTROL_MAIN_ENGINE,2,period,magnitude,0);
+            if(!(GAME_GET(Shape_w0, header, w0)&8)) sound(sink,context,CONTROL_MAIN_ENGINE,2,period,magnitude,0);
             else sound(sink,context,CONTROL_ENGINE,2,period,magnitude>>2,0);
             break;
         case 0xfd: sound(sink,context,CONTROL_ENGINE,2,period+35,maximum>>1,0); break;
@@ -184,17 +187,17 @@ void update_control_actions(ControlSoundSink sink,void *context) {
             sound(sink,context,CONTROL_ENGINE,2,period+22,twice,0);break;
         }
         default:
-            if(rd_u8(FIRE_ALERT_COUNTDOWN)) magnitude=(rd_u8(0xc45b5bu)&1)?10:40;
-            else if((rd_u16(header)&8) && (rd_u8(0xc45b5bu)&1))
+            if(GAME_VAR_GET(Vars_C4, fire_alert_countdown)) magnitude=(GAME_VAR_GET(Vars_C4, sound_flags)&1)?10:40;
+            else if((GAME_GET(Shape_w0, header, w0)&8) && (GAME_VAR_GET(Vars_C4, sound_flags)&1))
                 magnitude=(int16_t)((magnitude>>2)+(magnitude>>3));
             sound(sink,context,CONTROL_MAIN_ENGINE_SLIDE,3,period,magnitude,32);break;
         }
     }
 consumed:
-    wr_u8(FIRE_STATE,0);
+    GAME_VAR_SET(Vars_C4, fire_state, 0);
 countdown:
-    if(rd_s8(FIRE_ALERT_COUNTDOWN)>0) {
-        uint8_t count=(uint8_t)(rd_u8(FIRE_ALERT_COUNTDOWN)-1);wr_u8(FIRE_ALERT_COUNTDOWN,count);
-        if(!count && !rd_u8(ACTION_VIEW) && !(rd_u16(header)&8)) wr_u8(FIRE_STATE,0xfe);
+    if(GAME_VAR_GET_AS(s8, Vars_C4, fire_alert_countdown)>0) {
+        uint8_t count=(uint8_t)(GAME_VAR_GET(Vars_C4, fire_alert_countdown)-1);GAME_VAR_SET(Vars_C4, fire_alert_countdown, count);
+        if(!count && !GAME_VAR_GET(Vars_C4, context_select) && !(GAME_GET(Shape_w0, header, w0)&8)) GAME_VAR_SET(Vars_C4, fire_state, 0xfe);
     }
 }

@@ -4,6 +4,10 @@
 #include "render/canvas.h"
 #include "game/storage.h"
 #include "game/globals.h"
+#include "frame_layouts.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -20,26 +24,26 @@ static void configure(unsigned variant,unsigned repeat,gaddr *bound_out,gaddr *f
  const gaddr bound=variant%29==0?record+0xa4-16:variant%13==0?WORKSPACES-10:0xc30000u;
  const gaddr frame=variant%17==0?WORKSPACES+0x90:NATIVE_SCENE_MODEL_FRAME;
  const int shifts[]={0,1,7,15,16,31,32,63,-1};const int shift=shifts[variant%9];
- wr_u16(SCRIPT_RECORD,(uint16_t)(512*record_index));wr_u16(record,variant%19==0?0:0x40);
- for(unsigned i=0;i<58*6;++i)wr_u8(record+0xa4+i,(uint8_t)(repeat*71u+i));
- for(unsigned i=0;i<128*6;++i)wr_u8(WORKSPACES+i,(uint8_t)(repeat*37u+i));
+ GAME_VAR_SET(Vars_C4, script_record, (uint16_t)(512*record_index));GAME_SET(Shape_w0_w92_bA4, record, w0, variant%19==0?0:0x40);
+ for(unsigned i=0;i<58*6;++i)GAME_SET_OFF(u8, Shape_w0_w92_bA4, record, bA4, i, (uint8_t)(repeat*71u+i));
+ for(unsigned i=0;i<128*6;++i)GAME_VAR_SET_OFF(u8, Vars_C4, display_vertex_base_byte, i, (uint8_t)(repeat*37u+i));
  for(unsigned i=0;i<9;++i) {
   const int value=i%4==0?256:((int)(variant+i)%17-8);
-  wr_s16(record+0x92+2*i,(int16_t)((i%4==0?180:value)*64));
-  wr_s16(VIEW_ANGLE_MATRIX+2*i,(int16_t)value);wr_s16(CAMERA_MATRIX+2*i,(int16_t)(value+(i%4==0?0:13)));
+  GAME_SET_OFF(s16, Shape_w0_w92_bA4, record, w92, 2*i, (int16_t)((i%4==0?180:value)*64));
+  GAME_SET_OFF(s16, Matrix3, VIEW_ANGLE_MATRIX, m00, 2*i, (int16_t)value);GAME_SET_OFF(s16, Matrix3, CAMERA_MATRIX, m00, 2*i, (int16_t)(value+(i%4==0?0:13)));
  }
- wr_u8(bound+8,(uint8_t)n);wr_u8(bound+9,(uint8_t)(variant%3?n-2:n));
+ GAME_SET(Shape_b8_b9_wA, bound, b8, (uint8_t)n);GAME_SET(Shape_b8_b9_wA, bound, b9, (uint8_t)(variant%3?n-2:n));
  for(unsigned i=0;i<=n;++i)for(unsigned k=0;k<3;++k)
-  wr_s16(bound+10+6*i+2*k,(int16_t)((int)(i*101u+k*137u+variant*43u)%6001-3000));
- wr_u8(frame-0x88,(uint8_t)variant);wr_u8(frame-0x7f,(uint8_t)(variant&1));
- wr_u16(frame-0x62,0);wr_u16(frame-6,8);wr_s16(frame-8,(int16_t)shift);
- for(unsigned k=0;k<3;++k)wr_s32(frame-0x20+4*k,k==2?600:0);
- wr_s32(POSITION_LEVEL,123);wr_s32(SHADOW_OFFSET_X,17);wr_s32(SHADOW_OFFSET_Y,23);wr_s32(SHADOW_OFFSET_Z,31);
- wr_u16(0xc459c0,0xffff);
- if(variant%17==0 && repeat==1)wr_s16(VIEW_ANGLE_MATRIX,(int16_t)(rd_s16(VIEW_ANGLE_MATRIX)+31));
- if(repeat==2)wr_s16(bound+10+6*2,(int16_t)(rd_s16(bound+10+6*2)+7));
- if(repeat==3)wr_s32(frame-0x20,91);
- if(variant%23==0){wr_u16(frame-0x62,3);wr_s32(frame-0x18,-20000);}
+  GAME_SET_OFF(s16, Shape_b8_b9_wA, bound, wA, 6*i + 2*k, (int16_t)((int)(i*101u+k*137u+variant*43u)%6001-3000));
+ GAME_SET(ConfigureFrame, frame, l88, (uint8_t)variant);GAME_SET(ConfigureFrame, frame, l7F, (uint8_t)(variant&1));
+ GAME_SET(ConfigureFrame, frame, l62, 0);GAME_SET(ConfigureFrame, frame, l06, 8);GAME_SET(ConfigureFrame, frame, l08, (int16_t)shift);
+ for(unsigned k=0;k<3;++k)GAME_SET_OFF(s32, ConfigureFrame, frame, l20, 4*k, k==2?600:0);
+ GAME_VAR_SET(Vars_C4, position_level, 123);GAME_VAR_SET(Vars_C4, shadow_offset_x, 17);GAME_VAR_SET(Vars_C4, shadow_offset_y, 23);GAME_VAR_SET(Vars_C4, shadow_offset_z, 31);
+ GAME_VAR_SET(Vars_C4, selected_record, 0xffff);
+ if(variant%17==0 && repeat==1)GAME_SET(Matrix3, VIEW_ANGLE_MATRIX, m00, (int16_t)(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m00)+31));
+ if(repeat==2)GAME_SET_OFF(s16, Shape_b8_b9_wA, bound, wA, 6*2, (int16_t)(GAME_GET_OFF(s16, Shape_b8_b9_wA, bound, wA, 6*2)+7));
+ if(repeat==3)GAME_SET(ConfigureFrame, frame, l20, 91);
+ if(variant%23==0){GAME_SET(ConfigureFrame, frame, l62, 3);GAME_SET(ConfigureFrame, frame, l18, -20000);}
  *bound_out=bound;*frame_out=frame;
 }
 int main(void) {

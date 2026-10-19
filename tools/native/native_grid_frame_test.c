@@ -4,6 +4,9 @@
 #include "game/globals.h"
 #include "game/storage.h"
 #include "render/canvas.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -26,8 +29,8 @@ static void callback(unsigned kind) {
  }
  if(variant%7==kind || variant%7==6)owner^=1u;
  native_storage_bind(&storage[owner]);
- if(frame_valid())wr_u16(current_frame-0x22,(uint16_t)(kind+variant*37u+events));
- wr_u16(CURRENT_COLOUR,(uint16_t)(variant&15u));
+ if(frame_valid())GAME_SET(Shape_ln28_wn22_ln14_ln10_lnC, current_frame, wn22, (uint16_t)(kind+variant*37u+events));
+ GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)(variant&15u));
 }
 static void gate(void *c,uint8_t m,int32_t t,int32_t d){(void)c;(void)m;(void)t;(void)d;callback(0);}
 static void setup(void *c,const GridProjectionSetup *s){(void)c;(void)s;callback(1);}
@@ -40,16 +43,16 @@ static void prepare_grid(unsigned v) {
  current_frame=frames[v%8];if(v%13==0)current_frame=0;
  for(unsigned s=0;s<2;++s) {
   native_storage_bind(&base[s]);memset(base[s].buffers,(int)(v*19u+s*37u),sizeof base[s].buffers);memset(base[s].source,0,sizeof base[s].source);
-  wr_u8(ATTITUDE_BAND,0);wr_s32(PROJECTION_Y,v%13==0?-10000:-80);wr_s16(LINE_LAST_ROW,179);
-  wr_s16(PROJECTION_WORDS,0);wr_s16(PROJECTION_WORDS+4,0);
-  for(unsigned i=0;i<9;++i)wr_s16(VIEW_ANGLE_MATRIX+2*i,(int16_t)(i==0||i==5?256:i==7?-256:0));
+  GAME_VAR_SET(Vars_C4, attitude_band, 0);GAME_VAR_SET(Vars_C4, projection_y, v%13==0?-10000:-80);GAME_VAR_SET(Vars_C4, line_last_row, 179);
+  GAME_SET(Point3, PROJECTION_WORDS, x, 0);GAME_SET(Point3, PROJECTION_WORDS, z, 0);
+  for(unsigned i=0;i<9;++i)GAME_SET_OFF(s16, Matrix3, VIEW_ANGLE_MATRIX, m00, 2*i, (int16_t)(i==0||i==5?256:i==7?-256:0));
   const gaddr tables[]={0xc28124,0xc28368,0xc2854c};
   for(unsigned t=0;t<3;++t) {
-   wr_u16(tables[t],(uint16_t)(v%11==0?0:3));wr_u16(tables[t]+2,127);
-   for(unsigned i=0;i<3;++i) {wr_s16(tables[t]+4+6*i,(int16_t)(16*(int)i+s));wr_s16(tables[t]+6+6*i,(int16_t)(16*(int)i));wr_s16(tables[t]+8+6*i,(int16_t)(i==1?1:i==0?-12:v%9==0?-40:-16));}
+   GAME_SET(Shape_w0_w2_w4_w6_w8, tables[t], w0, (uint16_t)(v%11==0?0:3));GAME_SET(Shape_w0_w2_w4_w6_w8, tables[t], w2, 127);
+   for(unsigned i=0;i<3;++i) {GAME_SET_OFF(s16, Shape_w0_w2_w4_w6_w8, tables[t], w4, 6*i, (int16_t)(16*(int)i+s));GAME_SET_OFF(s16, Shape_w0_w2_w4_w6_w8, tables[t], w6, 6*i, (int16_t)(16*(int)i));GAME_SET_OFF(s16, Shape_w0_w2_w4_w6_w8, tables[t], w8, 6*i, (int16_t)(i==1?1:i==0?-12:v%9==0?-40:-16));}
   }
-  for(unsigned i=0;i<54;++i)wr_s16(0xc286d0+2*i,(int16_t)((int)(i%6)*24-60));
-  if(frame_valid()){wr_u32(current_frame-40,0xc286dc);wr_u32(current_frame-12,0xc286dc);wr_u32(current_frame-16,0xc286dc+24);wr_u32(current_frame-20,0xc286dc+48);}
+  for(unsigned i=0;i<54;++i)GAME_VAR_SET_OFF(s16, Vars_C2, var_C286D0, 2*i, (int16_t)((int)(i%6)*24-60));
+  if(frame_valid()){GAME_SET(Shape_ln28_wn22_ln14_ln10_lnC, current_frame, ln28, 0xc286dc);GAME_SET(Shape_ln28_wn22_ln14_ln10_lnC, current_frame, lnC, 0xc286dc);GAME_SET(Shape_ln28_wn22_ln14_ln10_lnC, current_frame, ln10, 0xc286dc+24);GAME_SET(Shape_ln28_wn22_ln14_ln10_lnC, current_frame, ln14, 0xc286dc+48);}
  }
 }
 static int compare_grid(unsigned v) {

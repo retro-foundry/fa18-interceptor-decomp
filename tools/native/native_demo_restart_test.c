@@ -12,6 +12,8 @@
 #include "platform/runtime_memory.h"
 #include "render/chunky.h"
 #include "render/widescreen.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -44,12 +46,12 @@ int main(int argc,char **argv) {
             pal_phase+=50;const int pal=pal_phase>=60;if(pal)pal_phase-=60;
             native_frontend_service(g,pal,due,now_us);
             if(pal)native_audio_advance(&g->audio,960,48000);
-            const unsigned cursor=rd_u32(PLAYBACK_BYTES)-rd_u32(RECORDER_START);
-            if(rd_u32(STAGE_CALLBACK)==0xc0fa4cu || (cursor>1 && cursor<100 && rd_u8(RECORDER_MODE)==3))started=1;
-            if(maximum<2045 && cursor>4 && cursor<100 && rd_u8(RECORDER_MODE)==3) {
+            const unsigned cursor=GAME_VAR_GET(Vars_C4, playback_bytes)-GAME_VAR_GET(Vars_C4, recorder_start);
+            if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fa4cu || (cursor>1 && cursor<100 && GAME_VAR_GET(Vars_C4, recorder_mode)==3))started=1;
+            if(maximum<2045 && cursor>4 && cursor<100 && GAME_VAR_GET(Vars_C4, recorder_mode)==3) {
                 assert(corrections.initialized && !corrections.stopped);
             }
-            if(started && cursor>100 && cursor<=2045 && (rd_u16(CONTROL_RECORDS+512*10+2)&0x1000u))hit=1;
+            if(started && cursor>100 && cursor<=2045 && (GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512*10 + 2)&0x1000u))hit=1;
             if(maximum==2045 && cursor<2045) {ended=1;break;}
             if(cursor<=2045 && cursor>maximum)maximum=cursor;
         }

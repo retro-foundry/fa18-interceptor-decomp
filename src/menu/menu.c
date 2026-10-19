@@ -23,6 +23,9 @@
 #include "cockpit/cockpit.h"
 #include "game/messages.h"
 #include "platform/host_keys.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -31,14 +34,14 @@ void native_menu_initialize(void) {
      * Host storage can satisfy the cap. C09266 initializes playback cursors.
      * These are ordinary host buffers, not captured recorder contents. */
     const unsigned capacity=0x1e848u>>4;
-    wr_u32(RECORDER_START,0x20000); wr_u32(RECORDER_SIZE,capacity);
-    wr_u32(RECORDER_WORDS,0x28000);
-    wr_u32(RECORDER_CURSOR,rd_u32(RECORDER_START));
-    wr_u32(RECORDER_WORD_CURSOR,rd_u32(RECORDER_WORDS));
-    wr_u32(PLAYBACK_BYTES,rd_u32(RECORDER_START));
-    wr_u32(PLAYBACK_WORDS,rd_u32(RECORDER_WORDS)+4);
+    GAME_VAR_SET(Vars_C4, recorder_start, 0x20000); GAME_VAR_SET(Vars_C4, recorder_size, capacity);
+    GAME_VAR_SET(Vars_C4, recorder_words, 0x28000);
+    GAME_VAR_SET(Vars_C4, recorder_cursor, GAME_VAR_GET(Vars_C4, recorder_start));
+    GAME_VAR_SET(Vars_C4, recorder_word_cursor, GAME_VAR_GET(Vars_C4, recorder_words));
+    GAME_VAR_SET(Vars_C4, playback_bytes, GAME_VAR_GET(Vars_C4, recorder_start));
+    GAME_VAR_SET(Vars_C4, playback_words, GAME_VAR_GET(Vars_C4, recorder_words)+4);
     /* Source startup's command mode gate permits indexed menu selection. */
-    wr_u8(COMMAND_MODE_GATE,1);
+    GAME_VAR_SET(Vars_C4, command_mode_gate, 1);
 }
 static uint32_t mode_changed(void *context) {
     (void)context;
@@ -46,7 +49,7 @@ static uint32_t mode_changed(void *context) {
     return 2; /* C3318E publishes tone kind 2 in D0 before its mute gates. */
 }
 unsigned native_menu_selected_mode(const NativeFrontend *game) {
-    (void)game; return rd_u8(MODE_SELECT);
+    (void)game; return GAME_VAR_GET(Vars_C4, mode_select);
 }
 static ContextCommandResult context_child(void *context,enum ContextCommandChild which,const ContextCommandInput *input) {
     (void)context;
@@ -59,8 +62,8 @@ static ContextCommandResult context_child(void *context,enum ContextCommandChild
     if(which==CONTEXT_COMMAND_SET_OBSERVER) {
         set_observer_position(input->position[0],input->position[1],input->position[2]);
         /* C0915A returns the masked/negated observer X used by publication. */
-        return (ContextCommandResult){rd_u32(OBSERVER),
-            {rd_s32(OBSERVER),rd_s32(OBSERVER+4),rd_s32(OBSERVER+8)}};
+        return (ContextCommandResult){GAME_GET_AS(u32, Observer, OBSERVER, offset_x),
+            {GAME_GET(Observer, OBSERVER, offset_x),GAME_GET(Observer, OBSERVER, offset_y),GAME_GET(Observer, OBSERVER, offset_z)}};
     }
     /* Both source call sites invoke C0F4A6; map entry uses the same owner
      * as the already-connected request command. */
@@ -117,7 +120,7 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
     case FLIGHT_WEAPON_MODE: case FLIGHT_GEAR: case FLIGHT_NEXT_TARGET:
     case FLIGHT_RADAR_RANGE: case FLIGHT_TARGET: case FLIGHT_ECM:
         play_status_tone_outside_context();
-        return (FlightCommandResult){rd_u8(CONTEXT_SELECT)?request->raw_event:2,0};
+        return (FlightCommandResult){GAME_VAR_GET(Vars_C4, context_select)?request->raw_event:2,0};
     case FLIGHT_HOOK_SOUND: case FLIGHT_WEAPON_SOUND:
         post_message((uint16_t)request->raw_event);
         return (FlightCommandResult){request->raw_event&0xffffff00u,0};
@@ -164,7 +167,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
         event=execute_indexed_command(&request,0,&hooks);
     } else if(request.action==COMMAND_SIGN_INPUT) {
         /* C1C224, same store as execute_flight_command. */
-        wr_u8(SEQUENCE_PHASE,request.modifier?0xff:1);
+        GAME_VAR_SET(Vars_C4, sequence_phase, request.modifier?0xff:1);
     } else if(is_flight_command(request.action)) {
         NativeFlightCommand arguments={request,0};
         const FlightCommandHooks hooks={flight_key_child,flight_arguments,&arguments};
@@ -217,8 +220,8 @@ static int16_t carried_selection(void *context) {
          * is dead: publication skips both its release test and queue writes.
          * C25704 still owns the stock message and the exit clears modifiers. */
         if(command->selection_known) return command->flight.carried_event;
-        if(rd_s8(stock)>1) return 0;
-        if(rd_u8(KEY_TAKEN)) return 0;
+        if(GAME_GET_AS(s8, Shape_b0, stock, b0)>1) return 0;
+        if(GAME_VAR_GET(Vars_C4, key_taken)) return 0;
         if(command->game->completed_input_return.owner!=NATIVE_INPUT_RETURN_UNKNOWN) {
             command->flight.carried_event=command->game->completed_input_return.value;
             return command->flight.carried_event;
@@ -360,7 +363,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
         break;
     }
     /* C24F76 resets the primary value and reloads the pilot-record pointer. */
-    return (MenuTransitionResult){0,rd_u32(MODE_TABLE)};
+    return (MenuTransitionResult){0,GAME_VAR_GET(Vars_C1, mode_table)};
 }
 static void available_child(void *context,enum MenuColdChild child) {
     (void)context;
@@ -390,15 +393,15 @@ void native_menu_tick(NativeFrontend *game) {
     if(game->screen==NATIVE_PILOT_LOG) {
         const MenuColdHooks hooks={table_child,NULL,game};
         consume_menu_table_action(&hooks);
-        if(rd_u32(STAGE_CALLBACK)==0xc0fbe0) {
-            wr_u8(SEQUENCE_PHASE,0); native_frontend_start_menu(game);
-        } else if(rd_u32(STAGE_CALLBACK)==0xc114d2) native_frontend_enlist(game);
+        if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fbe0) {
+            GAME_VAR_SET(Vars_C4, sequence_phase, 0); native_frontend_start_menu(game);
+        } else if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc114d2) native_frontend_enlist(game);
         return;
     }
     MenuContext context={game,0,0,0};
     const MenuTransitionHooks hooks={consume,NULL,&context};
     follow_top_level_menu(&hooks);
-    uint32_t next=rd_u32(STAGE_CALLBACK);
+    uint32_t next=GAME_VAR_GET(Vars_C1, stage_callback);
     if(next==0xc0fbe0) {
         native_frontend_start_menu(game);
         /* Measured on the emulated original: C0FBE0 takes 33 frames, the menu's own pause here 23 */

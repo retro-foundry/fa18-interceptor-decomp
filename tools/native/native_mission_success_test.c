@@ -3,6 +3,9 @@
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "mission_pilot.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -52,7 +55,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                     uint16_t saved_tick,void *context) {
     Observation *run=context;
     if(boundary==NATIVE_FRAME_INPUT_BEGIN) {
-        run->entry_stage=rd_u32(STAGE_CALLBACK);run->entry_phase=rd_u8(PLAYER_PHASE);
+        run->entry_stage=GAME_VAR_GET(Vars_C1, stage_callback);run->entry_phase=GAME_VAR_GET(Vars_C4, player_phase);
         run->entry_tick=game->ticks;run->key_count=game->input_count;
         int objective_key=0;
         if(run->mode==6 || run->mode==8) for(unsigned i=0;i<run->key_count;++i) {
@@ -63,10 +66,10 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         run->keep_entry=capture_tick(run,game->ticks) && (run->entry_stage!=run->previous_entry_stage ||
             run->entry_phase!=run->previous_entry_phase || run->entry_stage==0xc110a4 || objective_key ||
             (run->following_result && (run->key_count ||
-             (run->entry_phase==0xfc && rd_u8(MESSAGE_STATE_B) && rd_u8(MESSAGE_STATE_C)))));
+             (run->entry_phase==0xfc && GAME_VAR_GET(Vars_C4, message_state_b) && GAME_VAR_GET(Vars_C4, message_state_c)))));
         if(run->keep_entry) {
             copy_ram(run->entry_before,game);
-            run->entry_modifier=rd_u8(KEY_STATE);run->entry_control=rd_u8(COMMAND_BLOCK_FLAGS);
+            run->entry_modifier=GAME_VAR_GET(Vars_C4, key_state);run->entry_control=GAME_VAR_GET(Vars_C4, command_block_flags);
             for(unsigned i=0;i<run->key_count;++i)
                 run->entry_keys[i]=game->input_keys[(game->input_read+i)&255u];
         }
@@ -78,21 +81,21 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         if(run->begun) abort();
         run->begun=1;++run->body;
         run->first_tick=game->ticks;run->saved_tick=saved_tick;
-        run->iteration=game->update_iterations;run->stage=rd_u32(STAGE_CALLBACK);
-        run->phase=rd_u8(PLAYER_PHASE);run->contact=rd_u16(CONTROL_RECORDS+2);
-        run->region=rd_u8(CONTROL_RECORDS+4);run->speed=rd_u16(CONTROL_RECORDS+110);
-        run->confirmation=rd_u8(PLAYER_FLAGS_F);
-        run->message_b=rd_u8(MESSAGE_STATE_B);run->message_c=rd_u8(MESSAGE_STATE_C);
-        run->completions=rd_u16(rd_u32(MODE_TABLE)+56);
-        run->radar_hits=rd_u16(rd_u32(MODE_TABLE)+68);
-        run->gun_hits=rd_u16(rd_u32(MODE_TABLE)+60);
-        run->infrared_hits=rd_u16(rd_u32(MODE_TABLE)+64);
-        run->pod_offset=run->mode==6?rd_u16(SCHEDULE_TARGET):0;
-        run->pod_flags=run->pod_offset?rd_u16(CONTROL_RECORDS+run->pod_offset):0;
-        run->pod_lifetime=run->pod_offset?rd_s16(CONTROL_RECORDS+run->pod_offset+76):0;
-        run->enemy_expiries=rd_u8(SCENE_DISPATCH_AUX);
-        run->admitted=rd_u8(SCENE_DISPATCH_ADMITTED);
-        run->proximity_gate=rd_s16(SCENE_DISPATCH_GATE);
+        run->iteration=game->update_iterations;run->stage=GAME_VAR_GET(Vars_C1, stage_callback);
+        run->phase=GAME_VAR_GET(Vars_C4, player_phase);run->contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w);
+        run->region=GAME_GET(ControlRecord, CONTROL_RECORDS, state);run->speed=GAME_GET(ControlRecord, CONTROL_RECORDS, f6E);
+        run->confirmation=GAME_VAR_GET(Vars_C4, player_flags_f);
+        run->message_b=GAME_VAR_GET(Vars_C4, message_state_b);run->message_c=GAME_VAR_GET(Vars_C4, message_state_c);
+        run->completions=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w38);
+        run->radar_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w44);
+        run->gun_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w3C);
+        run->infrared_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w40);
+        run->pod_offset=run->mode==6?GAME_VAR_GET(Vars_C4, mission_counter):0;
+        run->pod_flags=run->pod_offset?GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, run->pod_offset):0;
+        run->pod_lifetime=run->pod_offset?GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, head, run->pod_offset + 76):0;
+        run->enemy_expiries=GAME_VAR_GET(Vars_C4, scene_dispatch_aux);
+        run->admitted=GAME_VAR_GET(Vars_C4, scene_dispatch_admitted);
+        run->proximity_gate=GAME_VAR_GET(Vars_C4, scene_dispatch_gate);
         copy_ram(run->before,game);
         if(run->keep_entry) {
             capture_budget(run);
@@ -104,7 +107,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             printf("],\"phase_before\":%u,\"phase_after\":%u,\"completions\":%u,\"wrap_probe\":%s,"
                    "\"modifier_before\":%u,\"modifier_after\":%u,\"control_before\":%u,\"control_after\":%u}\n",
                 run->entry_phase,run->phase,run->completions,run->wrap_probe?"true":"false",
-                run->entry_modifier,rd_u8(KEY_STATE),run->entry_control,rd_u8(COMMAND_BLOCK_FLAGS));
+                run->entry_modifier,GAME_VAR_GET(Vars_C4, key_state),run->entry_control,GAME_VAR_GET(Vars_C4, command_block_flags));
             run->keep_entry=0;
         }
         if(run->following_result && run->entry_stage==0xc0f992 && run->stage==0xc0fcb4) run->restarted=1;
@@ -113,48 +116,48 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     /* Menu ticks can publish BODY_END without entering a flight body. */
     if(!run->begun) return;
     run->begun=0;
-    const uint16_t contact=rd_u16(CONTROL_RECORDS+2),speed=rd_u16(CONTROL_RECORDS+110);
-    const uint8_t phase=rd_u8(PLAYER_PHASE),region=rd_u8(CONTROL_RECORDS+4);
-    const uint8_t confirmation=rd_u8(PLAYER_FLAGS_F);
-    const uint8_t message_b=rd_u8(MESSAGE_STATE_B),message_c=rd_u8(MESSAGE_STATE_C);
-    const uint16_t completions=rd_u16(rd_u32(MODE_TABLE)+56);
-    const uint16_t radar_hits=rd_u16(rd_u32(MODE_TABLE)+68);
-    const uint16_t gun_hits=rd_u16(rd_u32(MODE_TABLE)+60);
-    const uint8_t enemy_expiries=rd_u8(SCENE_DISPATCH_AUX);
-    const int16_t proximity_gate=rd_s16(SCENE_DISPATCH_GATE);
+    const uint16_t contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w),speed=GAME_GET(ControlRecord, CONTROL_RECORDS, f6E);
+    const uint8_t phase=GAME_VAR_GET(Vars_C4, player_phase),region=GAME_GET(ControlRecord, CONTROL_RECORDS, state);
+    const uint8_t confirmation=GAME_VAR_GET(Vars_C4, player_flags_f);
+    const uint8_t message_b=GAME_VAR_GET(Vars_C4, message_state_b),message_c=GAME_VAR_GET(Vars_C4, message_state_c);
+    const uint16_t completions=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w38);
+    const uint16_t radar_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w44);
+    const uint16_t gun_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w3C);
+    const uint8_t enemy_expiries=GAME_VAR_GET(Vars_C4, scene_dispatch_aux);
+    const int16_t proximity_gate=GAME_VAR_GET(Vars_C4, scene_dispatch_gate);
     if(run->force_return && run->proximity_gate>=0 && proximity_gate<run->proximity_gate) {
-        const int limit=rd_s8(SCENE_DISPATCH_LIMIT);
+        const int limit=GAME_VAR_GET_AS(s8, Vars_C4, scene_dispatch_limit);
         printf("{\"proximity\":true,\"body\":%u,\"before_tick\":%u,\"after_tick\":%u,"
                "\"gate_before\":%d,\"gate_after\":%d,\"distance_limit\":%u,"
                "\"player_fixed\":[%d,%d,%d],\"stolen_fixed\":[%d,%d,%d]}\n",
                run->body,run->first_tick,game->ticks,run->proximity_gate,proximity_gate,
                limit>=3?0x18000u:limit>=2?0x24000u:0x30000u,
-               rd_s32(CONTROL_RECORDS+20),rd_s32(CONTROL_RECORDS+24),rd_s32(CONTROL_RECORDS+28),
-               rd_s32(CONTROL_RECORDS+0x814),rd_s32(CONTROL_RECORDS+0x818),rd_s32(CONTROL_RECORDS+0x81c));
+               GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x),GAME_GET(ControlRecord, CONTROL_RECORDS, position_y),GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z),
+               GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 2048),GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_y, 2048),GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_z, 2048));
     }
     if(run->force_return && ((run->proximity_gate==200 && proximity_gate<200 && proximity_gate>=0) ||
                             (run->proximity_gate>=0 && proximity_gate<0)))
         run->formation_window=run->formation_length;
-    const uint16_t infrared_hits=rd_u16(rd_u32(MODE_TABLE)+64);
+    const uint16_t infrared_hits=GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w40);
     const int final_hit=run->mode==8 && infrared_hits!=run->infrared_hits;
     const gaddr cruise=CONTROL_RECORDS+0x800u;
     const uint8_t *cruise_before=run->before+0x80000+cruise-0xc00000;
-    const int cruise_hit=run->mode==7 && !(cruise_before[32]&2u) && (rd_u8(cruise+32)&2u);
-    if(run->mode==7 && (rd_u8(cruise+98)==0x15 || cruise_before[98]==0x15) &&
-       (cruise_hit || cruise_before[1]!=rd_u8(cruise+1) || phase!=run->phase)) {
+    const int cruise_hit=run->mode==7 && !(cruise_before[32]&2u) && (GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, b20)&2u);
+    if(run->mode==7 && (GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, b62)==0x15 || cruise_before[98]==0x15) &&
+       (cruise_hit || cruise_before[1]!=GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, b1) || phase!=run->phase)) {
         printf("{\"cruise_event\":true,\"body\":%u,\"tick\":%u,\"phase_before\":%u,\"phase_after\":%u,"
                "\"sequence_phase\":%u,\"kind\":%u,\"flags_before\":%u,\"flags_after\":%u,"
                "\"cause_before\":%u,\"cause_after\":%u,\"intercept\":%s,\"cell\":[%u,%u],"
                "\"timer\":%d,\"position_fixed\":[%d,%d,%d]}\n",
-            run->body,game->ticks,run->phase,phase,rd_u8(SEQUENCE_PHASE),rd_u8(cruise+98),
-            cruise_before[0]*256u+cruise_before[1],rd_u16(cruise),cruise_before[32],rd_u8(cruise+32),
-            cruise_hit?"true":"false",rd_u16(cruise+6),rd_u16(cruise+12),rd_s16(cruise+76),
-            rd_s32(cruise+20),rd_s32(cruise+24),rd_s32(cruise+28));
+            run->body,game->ticks,run->phase,phase,GAME_VAR_GET(Vars_C4, sequence_phase),GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, b62),
+            cruise_before[0]*256u+cruise_before[1],GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, w0),cruise_before[32],GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, b20),
+            cruise_hit?"true":"false",GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, w6),GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, wC),GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, w4C),
+            GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, l14),GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, l18),GAME_GET(Shape_w0_b1_w6_and_7_more_fb1652, cruise, l1C));
     }
-    const uint16_t pod_offset=run->mode==6?rd_u16(SCHEDULE_TARGET):0;
+    const uint16_t pod_offset=run->mode==6?GAME_VAR_GET(Vars_C4, mission_counter):0;
     const gaddr pod=CONTROL_RECORDS+pod_offset,site=CONTROL_RECORDS+0x1600u;
-    const uint16_t pod_flags=pod_offset?rd_u16(pod):0;
-    const int16_t pod_lifetime=pod_offset?rd_s16(pod+76):0;
+    const uint16_t pod_flags=pod_offset?GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, w0):0;
+    const int16_t pod_lifetime=pod_offset?GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, w4C):0;
     const int pod_launch=pod_offset && !run->pod_offset;
     const int pod_contact=pod_offset && (pod_flags&0x8000u) && !(run->pod_flags&0x8000u);
     if(pod_launch || pod_contact) run->rescue_window=20;
@@ -164,22 +167,22 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                "\"sequence_phase\":%u,\"pod_offset\":%u,\"launch\":%s,\"contact\":%s,"
                "\"flags_before\":%u,\"flags_after\":%u,\"kind\":%u,\"timer_before\":%d,\"timer_after\":%d,"
                "\"pod_fixed\":[%d,%d,%d],\"site_fixed\":[%d,%d,%d]}\n",
-            run->body,game->ticks,run->phase,phase,rd_u8(SEQUENCE_PHASE),pod_offset,
+            run->body,game->ticks,run->phase,phase,GAME_VAR_GET(Vars_C4, sequence_phase),pod_offset,
             pod_launch?"true":"false",pod_contact?"true":"false",run->pod_flags,pod_flags,
-            pod_offset?rd_u8(pod+98):0,run->pod_lifetime,pod_lifetime,
-            rd_s32(pod+20),rd_s32(pod+24),rd_s32(pod+28),
-            rd_s32(site+20),rd_s32(site+24),rd_s32(site+28));
+            pod_offset?GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, b62):0,run->pod_lifetime,pod_lifetime,
+            GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, l14),GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, l18),GAME_GET(Shape_w0_l14_l18_l1C_w4C_b62, pod, l1C),
+            GAME_GET(Shape_l14_l18_l1C, site, l14),GAME_GET(Shape_l14_l18_l1C, site, l18),GAME_GET(Shape_l14_l18_l1C, site, l1C));
     }
     if((run->mode==4 || run->mode==5 || run->mode==7 || run->mode==8) &&
        (radar_hits!=run->radar_hits || gun_hits!=run->gun_hits || final_hit || cruise_hit))
         run->combat_window=20; /* Include the original 15-tick expiry and its boundary. */
-    if(rd_u8(MODE_SELECT)==run->mode && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
+    if(GAME_VAR_GET(Vars_C4, mode_select)==run->mode && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
     const int touchdown=run->airborne && !run->landed && (contact&0x80);
     /* These approaches touch the deck before crossing the wire; cover the save
      * as well as the contact transition, inside the unchanged capture cap. */
     if(touchdown) {run->landed=1;run->window=run->sequence?(run->mode==6 || run->mode==7?80u:64u):96u;}
     /* C0A3EA admits carrier contact for pose three, runway contact otherwise. */
-    const unsigned region_mask=rd_u8(SCENE_POSE_ENTRY)==3?0xc0u:4u;
+    const unsigned region_mask=GAME_VAR_GET(Vars_C4, scene_pose_entry)==3?0xc0u:4u;
     const int ready=run->landed && (region&region_mask) && !speed;
     const int ready_before=run->landed && (run->region&region_mask) && !run->speed;
     const int keep=capture_tick(run,run->first_tick) && (run->stage!=run->previous_stage || run->body%(run->mode==3?512:1024)==0 ||
@@ -189,21 +192,21 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         radar_hits!=run->radar_hits || gun_hits!=run->gun_hits || final_hit ||
         (run->following_result && (message_b!=run->message_b || message_c!=run->message_c)) ||
         ((run->mode==4 || run->mode==5 || run->mode==8) && enemy_expiries!=run->enemy_expiries) ||
-        (run->mode==8 && rd_u8(SCENE_DISPATCH_ADMITTED)!=run->admitted));
+        (run->mode==8 && GAME_VAR_GET(Vars_C4, scene_dispatch_admitted)!=run->admitted));
     if(run->mode==8 && (run->stage!=run->previous_stage || phase!=run->phase ||
-       enemy_expiries!=run->enemy_expiries || rd_u8(SCENE_DISPATCH_ADMITTED)!=run->admitted)) {
+       enemy_expiries!=run->enemy_expiries || GAME_VAR_GET(Vars_C4, scene_dispatch_admitted)!=run->admitted)) {
         printf("{\"final_mission_counter\":true,\"body\":%u,\"tick\":%u,\"stage\":\"%06X\","
                "\"phase_before\":%u,\"phase_after\":%u,\"sequence_phase\":%u,"
                "\"admitted_before\":%u,\"admitted_after\":%u,\"expiries_before\":%u,\"expiries_after\":%u,\"wrap_probe\":%s,\"records\":[",
-            run->body,game->ticks,run->stage,run->phase,phase,rd_u8(SEQUENCE_PHASE),run->admitted,
-            rd_u8(SCENE_DISPATCH_ADMITTED),run->enemy_expiries,enemy_expiries,run->wrap_probe?"true":"false");
+            run->body,game->ticks,run->stage,run->phase,phase,GAME_VAR_GET(Vars_C4, sequence_phase),run->admitted,
+            GAME_VAR_GET(Vars_C4, scene_dispatch_admitted),run->enemy_expiries,enemy_expiries,run->wrap_probe?"true":"false");
         for(unsigned slot=4;slot<=14;slot+=2) {
             const gaddr record=CONTROL_RECORDS+512*slot;
             const uint8_t *before=run->before+0x80000+record-0xc00000;
             printf("%s{\"slot\":%u,\"kind\":%u,\"flags_before\":%u,\"flags_after\":%u,"
                    "\"contact\":%u,\"lifetime_before\":%d,\"lifetime_after\":%d}",
-                slot==4?"":",",slot,rd_u8(record+98),before[0]*256u+before[1],rd_u16(record),
-                rd_u16(record+2),(int16_t)(before[76]*256u+before[77]),rd_s16(record+76));
+                slot==4?"":",",slot,GAME_GET(Shape_w0_w2_w4C_b62, record, b62),before[0]*256u+before[1],GAME_GET(Shape_w0_w2_w4C_b62, record, w0),
+                GAME_GET(Shape_w0_w2_w4C_b62, record, w2),(int16_t)(before[76]*256u+before[77]),GAME_GET(Shape_w0_w2_w4C_b62, record, w4C));
         }
         puts("]}");
     }
@@ -211,8 +214,8 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         const gaddr escort=CONTROL_RECORDS+512*4;
         printf("{\"escort_objective\":true,\"body\":%u,\"tick\":%u,\"flags\":%u,\"contact\":%u,"
                "\"cell\":[%u,%u],\"speed\":%u,\"enemy_flags\":[%u,%u]}\n",
-            run->body,game->ticks,rd_u16(escort),rd_u16(escort+2),rd_u16(escort+6),rd_u16(escort+12),
-            rd_u16(escort+108),rd_u16(CONTROL_RECORDS+512*8),rd_u16(CONTROL_RECORDS+512*10));
+            run->body,game->ticks,GAME_GET(Shape_w0_w2_w6_wC_w6C, escort, w0),GAME_GET(Shape_w0_w2_w6_wC_w6C, escort, w2),GAME_GET(Shape_w0_w2_w6_wC_w6C, escort, w6),GAME_GET(Shape_w0_w2_w6_wC_w6C, escort, wC),
+            GAME_GET(Shape_w0_w2_w6_wC_w6C, escort, w6C),GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512*8),GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512*10));
     }
     if(radar_hits!=run->radar_hits || gun_hits!=run->gun_hits || final_hit) {
         printf("{\"weapon_hit\":true,\"body\":%u,\"gun_before\":%u,\"gun_after\":%u,"
@@ -222,7 +225,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             const gaddr record=CONTROL_RECORDS+512*slot;
             const uint8_t *before=run->before+0x80000+record-0xc00000;
             printf("%s{\"slot\":%u,\"flags_before\":%u,\"flags_after\":%u,\"lifetime\":%d}",
-                slot==4?"":",",slot,before[0]*256u+before[1],rd_u16(record),rd_s16(record+76));
+                slot==4?"":",",slot,before[0]*256u+before[1],GAME_GET(Shape_w0_w2_w4C_b62, record, w0),GAME_GET(Shape_w0_w2_w4C_b62, record, w4C));
         }
         puts("]}");
     }
@@ -245,7 +248,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                run->captures++,run->body,run->iteration,run->stage,run->first_tick,game->ticks,
                run->saved_tick,boundary==NATIVE_FRAME_OWNER_EXIT?"true":"false",
                run->phase,phase,run->contact,contact,run->confirmation,confirmation,
-               rd_s16(SELECTED_RECORD),rd_u16(VIEW_RECORD),run->region,region,speed,
+               GAME_VAR_GET(Vars_C4, selected_record),GAME_VAR_GET_AS(u16, Vars_C4, view_record),run->region,region,speed,
                run->completions,completions,touchdown?"true":"false",
                run->window?"true":"false",ready?"true":"false",run->combat_window?"true":"false",
                run->enemy_expiries,enemy_expiries,run->proximity_gate,proximity_gate,
@@ -300,7 +303,7 @@ int main(int argc,char **argv) {
     if(!pilot.keys) goto done;
     fputs("E9K_INPUT_V1\n",pilot.keys);
     if(!native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {fprintf(stderr,"%s\n",error);goto done;}
-    if((pilot.final_flight || pilot.cruise_flight) && !rd_u8(rd_u32(MODE_TABLE)+18+pilot.mode-1)) {
+    if((pilot.final_flight || pilot.cruise_flight) && !GAME_GET_OFF(u8, Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b12, pilot.mode - 1)) {
         fputs("Mission requires a saved pilot with original availability already loaded\n",stderr);goto done;
     }
     game->observe_frame=observe;game->frame_context=&run;
@@ -326,13 +329,13 @@ int main(int argc,char **argv) {
         }
         mission_pilot_tick(&pilot,game);native_frontend_tick(game);
         if(game->postflight_resets) break;
-        if(pilot.started && rd_u16(rd_u32(MODE_TABLE)+56)!=pilot.completions) break;
+        if(pilot.started && GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w38)!=pilot.completions) break;
     }
-    const unsigned mode=rd_u8(MODE_SELECT),phase=rd_u8(PLAYER_PHASE),ticks=game->ticks;
-    const unsigned resets=game->postflight_resets,region=rd_u8(CONTROL_RECORDS+4);
-    const unsigned speed=rd_u16(CONTROL_RECORDS+110),contact=rd_u16(CONTROL_RECORDS+2);
-    const gaddr log=rd_u32(MODE_TABLE),stage=rd_u32(STAGE_CALLBACK);
-    const unsigned completions=rd_u16(log+56),grade=rd_u8(log+18+pilot.mode);
+    const unsigned mode=GAME_VAR_GET(Vars_C4, mode_select),phase=GAME_VAR_GET(Vars_C4, player_phase),ticks=game->ticks;
+    const unsigned resets=game->postflight_resets,region=GAME_GET(ControlRecord, CONTROL_RECORDS, state);
+    const unsigned speed=GAME_GET(ControlRecord, CONTROL_RECORDS, f6E),contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w);
+    const gaddr log=GAME_VAR_GET(Vars_C1, mode_table),stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    const unsigned completions=GAME_GET(Shape_b0_b6_b7_b12_w38, log, w38),grade=GAME_GET_OFF(u8, Shape_b0_b6_b7_b12_w38, log, b12, pilot.mode);
     if(pilot.mode==4 || pilot.mode==5 || pilot.final_flight || pilot.rescue_flight || pilot.cruise_flight)
         printf("{\"diagnostic_end\":true,\"mode\":%u,\"phase\":%u,\"tick\":%u,\"crash_resets\":%u,"
                "\"completions_before\":%u,\"completions_after\":%u,\"stage\":\"%06X\"}\n",
@@ -340,12 +343,12 @@ int main(int argc,char **argv) {
     if(pilot.final_flight)
         printf("{\"final_mission_status\":true,\"admitted\":%u,\"expiries\":%u,\"objective\":%s,"
                "\"record_14_kind\":%u,\"record_14_flags\":%u}\n",
-            rd_u8(SCENE_DISPATCH_ADMITTED),rd_u8(SCENE_DISPATCH_AUX),pilot.objective?"true":"false",
-            rd_u8(CONTROL_RECORDS+512*14+98),rd_u16(CONTROL_RECORDS+512*14));
-    const unsigned region_mask=rd_u8(SCENE_POSE_ENTRY)==3?0xc0u:4u;
+            GAME_VAR_GET(Vars_C4, scene_dispatch_admitted),GAME_VAR_GET(Vars_C4, scene_dispatch_aux),pilot.objective?"true":"false",
+            GAME_GET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, 512*14 + 98),GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512*14));
+    const unsigned region_mask=GAME_VAR_GET(Vars_C4, scene_pose_entry)==3?0xc0u:4u;
     if(!run.airborne || !run.landed || !pilot.objective || !pilot.started || resets ||
        mode!=pilot.mode || phase!=0xfc || !(contact&0x80) || !(region&region_mask) || speed ||
-       completions!=pilot.completions+1 || rd_u8(log+6)!=mode || rd_u8(log+7)!=pilot.grade ||
+       completions!=pilot.completions+1 || GAME_GET(Shape_b0_b6_b7_b12_w38, log, b6)!=mode || GAME_GET(Shape_b0_b6_b7_b12_w38, log, b7)!=pilot.grade ||
        grade!=(pilot.grade<3?pilot.grade+1:3)) {
         fprintf(stderr,"Mission incomplete: tick %u, mode %u, phase %u, completions %u -> %u, resets %u\n",
             ticks,mode,phase,pilot.completions,completions,resets);goto done;
@@ -356,7 +359,7 @@ int main(int argc,char **argv) {
     if(!file) {perror(path);goto done;}
     int read=fread(saved,1,sizeof saved,file)==sizeof saved && fgetc(file)==EOF;
     if(fclose(file) || !read) goto done;
-    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=rd_u8(log+i)) goto done;
+    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=GAME_GET_OFF(u8, Shape_b0_b6_b7_b12_w38, log, b0, i)) goto done;
     if(run.sequence) {
         /* Flight is complete. Release the pilot's held keys through the same
          * host input path before the result messages and C0F992 restart. */
@@ -369,40 +372,40 @@ int main(int argc,char **argv) {
             /* Successful mission messages return FC to phase four, leaving
              * the aircraft parked. Normal Escape (C1C224, phase one) requests
              * the viewport/bootstrap restart through C0F5F8. */
-            if(!restart_key_tick && rd_u8(PLAYER_PHASE)==4 && rd_s8(MESSAGE_STATE_C)<0) {
+            if(!restart_key_tick && GAME_VAR_GET(Vars_C4, player_phase)==4 && GAME_VAR_GET_AS(s8, Vars_C4, message_state_c)<0) {
                 restart_key_tick=game->ticks;
                 printf("{\"result_messages_finished\":true,\"tick\":%u,\"phase\":4,"
-                       "\"message_state\":%d,\"restart_key\":27}\n",game->ticks,rd_s8(MESSAGE_STATE_C));
+                       "\"message_state\":%d,\"restart_key\":27}\n",game->ticks,GAME_VAR_GET_AS(s8, Vars_C4, message_state_c));
                 mission_pilot_event(&pilot,game,27,1);
             }
             if(restart_key_tick && !restart_key_released && game->ticks>=restart_key_tick+2) {
                 mission_pilot_event(&pilot,game,27,0);restart_key_released=1;
             }
             native_frontend_tick(game);
-            if(run.restarted && rd_u32(STAGE_CALLBACK)==0xc0fcb4) break;
+            if(run.restarted && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fcb4) break;
         }
         if(!run.restarted || !restart_key_released || game->postflight_resets || game->input_count ||
-           game->screen!=NATIVE_MENU || rd_u32(STAGE_CALLBACK)!=0xc0fcb4 ||
-           rd_u8(PLAYER_PHASE) || rd_u8(RECORDER_MODE)) {
+           game->screen!=NATIVE_MENU || GAME_VAR_GET(Vars_C1, stage_callback)!=0xc0fcb4 ||
+           GAME_VAR_GET(Vars_C4, player_phase) || GAME_VAR_GET(Vars_C4, recorder_mode)) {
             fprintf(stderr,"Mission result restart incomplete: tick %u, stage %06X, phase %u\n",
-                game->ticks,rd_u32(STAGE_CALLBACK),rd_u8(PLAYER_PHASE));goto done;
+                game->ticks,GAME_VAR_GET(Vars_C1, stage_callback),GAME_VAR_GET(Vars_C4, player_phase));goto done;
         }
-        for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=rd_u8(rd_u32(MODE_TABLE)+i)) {
+        for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=GAME_GET_OFF(u8, Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b0, i)) {
             fprintf(stderr,"Mission log changed during restart at byte %u\n",i);goto done;
         }
         printf("{\"sequence\":true,\"restarted\":%s,\"ticks\":%u,\"stage\":\"%06X\","
                "\"mode\":%u,\"phase\":%u,\"queued\":%u,\"crash_resets\":%u,"
                "\"completions\":%u,\"grade\":%u,\"menu\":true,\"log_unchanged\":true}\n",
-               run.restarted?"true":"false",game->ticks,rd_u32(STAGE_CALLBACK),rd_u8(MODE_SELECT),
-               rd_u8(PLAYER_PHASE),game->input_count,game->postflight_resets,
-               rd_u16(rd_u32(MODE_TABLE)+56),rd_u8(rd_u32(MODE_TABLE)+18+pilot.mode));
+               run.restarted?"true":"false",game->ticks,GAME_VAR_GET(Vars_C1, stage_callback),GAME_VAR_GET(Vars_C4, mode_select),
+               GAME_VAR_GET(Vars_C4, player_phase),game->input_count,game->postflight_resets,
+               GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w38),GAME_GET_OFF(u8, Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b12, pilot.mode));
     }
     native_frontend_close(game);
     if(!native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {
         fprintf(stderr,"Reload failed: %s\n",error);goto done;
     }
-    const gaddr loaded=rd_u32(MODE_TABLE);
-    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=rd_u8(loaded+i)) goto done;
+    const gaddr loaded=GAME_VAR_GET(Vars_C1, mode_table);
+    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=GAME_GET_OFF(u8, Shape_b0, loaded, b0, i)) goto done;
     if(pilot.final_sequence) {
         /* A separate cold session selects Next Mission through normal keys.
          * C1BC50 reads the saved final mode eight and wraps its successor to
@@ -425,22 +428,22 @@ int main(int argc,char **argv) {
             if(game->ticks==3002) mission_pilot_event(&pilot,game,55,0);
             native_frontend_tick(game);
         }
-        if(rd_u8(MODE_SELECT)!=3 || game->input_count || game->postflight_resets) {
-            fprintf(stderr,"Final next-mission wrap failed: mode %u, queued %u\n",rd_u8(MODE_SELECT),game->input_count);goto done;
+        if(GAME_VAR_GET(Vars_C4, mode_select)!=3 || game->input_count || game->postflight_resets) {
+            fprintf(stderr,"Final next-mission wrap failed: mode %u, queued %u\n",GAME_VAR_GET(Vars_C4, mode_select),game->input_count);goto done;
         }
         const uint16_t visits=(uint16_t)(saved[4]*256u+saved[5]);
-        if(rd_u16(rd_u32(MODE_TABLE)+4)!=(uint16_t)(visits+1u)) goto done;
+        if(GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w4)!=(uint16_t)(visits+1u)) goto done;
         /* Entering the menu acknowledges enlistment and increments word +4.
          * All saved result fields were checked on cold load before these keys. */
-        for(unsigned i=0;i<sizeof saved;++i) if(i!=4 && i!=5 && saved[i]!=rd_u8(rd_u32(MODE_TABLE)+i)) {
+        for(unsigned i=0;i<sizeof saved;++i) if(i!=4 && i!=5 && saved[i]!=GAME_GET_OFF(u8, Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b0, i)) {
             fprintf(stderr,"Next-mission selection changed loaded log byte %u: %u -> %u\n",
-                i,saved[i],rd_u8(rd_u32(MODE_TABLE)+i));goto done;
+                i,saved[i],GAME_GET_OFF(u8, Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b0, i));goto done;
         }
         printf("{\"next_mission_wrap\":true,\"ticks\":%u,\"mode\":%u,\"saved_mode\":%u,"
                "\"stage\":\"%06X\",\"screen\":\"%s\",\"queued\":%u,\"result_fields_unchanged\":true,"
                "\"enlistment_before\":%u,\"enlistment_after\":%u}\n",
-            game->ticks,rd_u8(MODE_SELECT),rd_u8(rd_u32(MODE_TABLE)+6),rd_u32(STAGE_CALLBACK),
-            native_frontend_screen(game),game->input_count,visits,rd_u16(rd_u32(MODE_TABLE)+4));
+            game->ticks,GAME_VAR_GET(Vars_C4, mode_select),GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), b6),GAME_VAR_GET(Vars_C1, stage_callback),
+            native_frontend_screen(game),game->input_count,visits,GAME_GET(Shape_b0_w4_b6_and_5_more_fb4583, GAME_VAR_GET(Vars_C1, mode_table), w4));
     }
     printf("{\"finished\":true,\"airborne\":true,\"landed\":true,\"objective\":true,"
            "\"mode\":%u,\"stage\":\"%06X\",\"phase\":%u,\"ticks\":%u,\"target\":%u,"

@@ -1,12 +1,13 @@
 #include "render/raster.h"
 #include "render/chunky.h"
+#include "game/shapes.h"
 static uint16_t source_word(gaddr address) {
     uint32_t bits;
-    return native_chunky_read(address,2,&bits)?(uint16_t)bits:rd_u16(address);
+    return native_chunky_read(address,2,&bits)?(uint16_t)bits:GAME_GET(Shape_w0, address, w0);
 }
 static void pixel_word(gaddr address,uint16_t coverage,uint16_t ink) {
     if(!native_chunky_span(address,coverage,ink,2))
-        wr_u16(address,coverage==0xffff?ink:(uint16_t)((rd_u16(address)&~coverage)|(ink&coverage)));
+        GAME_SET(Shape_w0, address, w0, coverage==0xffff?ink:(uint16_t)((GAME_GET(Shape_w0, address, w0)&~coverage)|(ink&coverage)));
 }
 static int semantic_only(void) {
     NativeChunky *target=native_chunky_current();return target && target->semantic_only;

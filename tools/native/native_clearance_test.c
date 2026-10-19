@@ -10,6 +10,8 @@
 #include "platform/file_io.h"
 #include "render/chunky.h"
 #include "render/widescreen.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -18,11 +20,11 @@
 static unsigned now_us,phase,pal_phase,hz,rate,raw_input;
 static const char *capture;
 static void capture_clearance(NativeFrontend *g) {
-    if(!capture || rd_u32(STAGE_CALLBACK)!=ROUTINE_QUEUE_MESSAGE_FOUR) return;
+    if(!capture || GAME_VAR_GET(Vars_C1, stage_callback)!=ROUTINE_QUEUE_MESSAGE_FOUR) return;
     const gaddr directory=0xc3ed0au;
-    const gaddr message=directory+(int32_t)rd_s16(directory+2u*70u);
+    const gaddr message=directory+(int32_t)GAME_GET_OFF(s16, Shape_w0, directory, w0, 2u*70u);
     /* C32CEE's active byte and live text cursor. */
-    if(!rd_u8(0xc457c3u) || rd_u32(0xc456feu+4)<message+4u+32u) return;
+    if(!GAME_VAR_GET(Vars_C4, message_state_b) || GAME_VAR_GET(Vars_C4, message_live_cursor_04)<message+4u+32u) return;
     FILE *file=fopen(capture,"wb");assert(file);fputs("P6\n320 200\n255\n",file);
     const uint8_t *indices=g->chunky?g->chunky->pages[g->displayed_page]:g->indices;
     for(unsigned i=0;i<320u*200u;++i) {
@@ -62,15 +64,15 @@ static int screen(NativeFrontend *g,enum NativeScreen wanted) {
 }
 static int stage(NativeFrontend *g,unsigned wanted) {
     for(unsigned i=0;i<5000;++i) {
-        if(rd_u32(STAGE_CALLBACK)==wanted) return 1;
-        if(rd_u8(MESSAGE_STATE_C)==3) {
+        if(GAME_VAR_GET(Vars_C1, stage_callback)==wanted) return 1;
+        if(GAME_VAR_GET(Vars_C4, message_state_c)==3) {
             fprintf(stderr,"Clearance blocked on typed code, stage %06lX, tick %u, raw %u, rate %u\n",
-                (unsigned long)rd_u32(STAGE_CALLBACK),g->ticks,raw_input,rate);return 0;
+                (unsigned long)GAME_VAR_GET(Vars_C1, stage_callback),g->ticks,raw_input,rate);return 0;
         }
         capture_clearance(g);
         step(g);
     }
-    fprintf(stderr,"Clearance: waiting for stage %06X, got %06lX at %u\n",wanted,(unsigned long)rd_u32(STAGE_CALLBACK),g->ticks);return 0;
+    fprintf(stderr,"Clearance: waiting for stage %06X, got %06lX at %u\n",wanted,(unsigned long)GAME_VAR_GET(Vars_C1, stage_callback),g->ticks);return 0;
 }
 int main(int argc,char **argv) {
     if(argc<5 || argc>7) {fputs("clearance ADF SAVES RATE(25|30|50|60) RAW(0|1) [DIGIT(2|5) [PPM]]\n",stderr);return 2;}
@@ -107,22 +109,22 @@ int main(int argc,char **argv) {
         ticks(g,1000);
         /* CONTEXT_REQUEST is also reset by ordinary context transitions. A
          * cleared request must not revoke the independent protection bypass. */
-        assert(rd_u8(0xc25273u)==1);wr_u8(CONTEXT_REQUEST,0);
+        assert(GAME_VAR_GET(Vars_C2, var_C25273)==1);GAME_VAR_SET(Vars_C4, context_request, 0);
         key(g,'0'+digit);
         /* No Return/key is supplied to acknowledge clearance. */
         if(digit==2) {
             if(!stage(g,0xc10a24)) return 1;
-            for(unsigned i=0;i<1000 && rd_u8(CONTEXT_STATE)!=5;++i) step(g);
-            assert(rd_u8(CONTEXT_STATE)==5 && rd_u8(CONTEXT_REQUEST)==1);
+            for(unsigned i=0;i<1000 && GAME_VAR_GET(Vars_C4, context_state)!=5;++i) step(g);
+            assert(GAME_VAR_GET(Vars_C4, context_state)==5 && GAME_VAR_GET(Vars_C4, context_request)==1);
             key(g,'2');if(!stage(g,0xc10ae6)) return 1;
             key(g,'1');
         }
         if(!stage(g,0xc10dae)) return 1;
         assert(!capture);
         const gaddr directory=0xc3ed0au;
-        const gaddr message=directory+(int32_t)rd_s16(directory+2u*70u);
+        const gaddr message=directory+(int32_t)GAME_GET_OFF(s16, Shape_w0, directory, w0, 2u*70u);
         assert(!strcmp((const char *)native_storage_range(message+4u,33),"   SECURITY CLEARANCE GRANTED   "));
-        assert(g->scene_frames && rd_u8(MESSAGE_STATE_C)!=3);
+        assert(g->scene_frames && GAME_VAR_GET(Vars_C4, message_state_c)!=3);
         assert(!output->plane_accesses);
         native_frontend_close(g);native_chunky_detach(output);free(canvas);free(output);free(g);
         native_clock_set_source(NULL,NULL);

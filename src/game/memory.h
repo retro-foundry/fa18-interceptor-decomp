@@ -6,9 +6,9 @@
  * While part of the game is still generated code, game state lives in the
  * original big-endian 68000 memory image (Chip RAM and Slow RAM) owned by the
  * machine layer, and C code addresses it with the original addresses. Tables
- * and records are therefore referenced as `gaddr` values with named field
- * offsets. When the last generated routine is gone, these become ordinary C
- * pointers and structs. */
+ * and records are therefore referenced as `gaddr` values. Record layouts are
+ * declared as structs and read through GAME_GET/GAME_SET (see record.h); when
+ * the last generated routine is gone, those can become ordinary C pointers. */
 
 #include <stdint.h>
 

@@ -9,6 +9,8 @@
 #include "render/raster.h"
 #include "render/widescreen.h"
 #include "cockpit/cockpit_assets.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -73,9 +75,9 @@ static void panels(NativeChunky *o) {
         }
         const unsigned source_bytes=(rows-1)*source_stride+2*words;
         for(unsigned at=0;at<source_bytes;++at) {
-            wr_u8(mask+at,test&2u?(uint8_t)(at*73u+test):0);
+            GAME_SET_OFF(u8, Shape_b0, mask, b0, at, test&2u?(uint8_t)(at*73u+test):0);
             for(unsigned c=0;c<4;++c)
-                wr_u8(sources[c]+at,test&4u?(uint8_t)(at*31u+c*57u+test):0);
+                GAME_SET_OFF(u8, Shape_b0, sources[c], b0, at, test&4u?(uint8_t)(at*31u+c*57u+test):0);
         }
         o->writes=0;o->revision[page]=UINT32_MAX-2;o->published_page=page;o->published_valid=1;
         memcpy(before,o,sizeof *o);
@@ -106,10 +108,10 @@ static void fills(void) {
             if(inside) expected|=1u<<bit;
             if(word&(1u<<bit)) inside^=1;
         }
-        wr_u16(end,(uint16_t)carry);wr_u16(end-2,(uint16_t)word);
+        GAME_SET(Shape_wn2_w0, end, w0, (uint16_t)carry);GAME_SET(Shape_wn2_w0, end, wn2, (uint16_t)word);
         native_raster_fill(end,0x42);
-        assert(rd_u16(end)==(carry?0xffffu:0u));
-        assert(rd_u16(end-2)==expected);
+        assert(GAME_GET(Shape_wn2_w0, end, w0)==(carry?0xffffu:0u));
+        assert(GAME_GET(Shape_wn2_w0, end, wn2)==expected);
     }
 }
 static void cached_panels(NativeChunky *o,const char *adf) {
@@ -121,10 +123,10 @@ static void cached_panels(NativeChunky *o,const char *adf) {
     for(unsigned test=0;test<64;++test) {
         const unsigned words=test%3==0?18:test%3==1?3:1,rows=(test&1u)?12:3,page=(test>>1)&1u;
         const unsigned skip=words==18?0:2*(test%8),offset=(test&4u)?8000-40*(rows-1)-2*words:105;
-        const gaddr mask=rd_u32(0xc1ab34u)+skip,object=rd_u32(0xc1ab38u);
+        const gaddr mask=GAME_VAR_GET(Vars_C1, panel_mask)+skip,object=GAME_VAR_GET(Vars_C1, frame_object);
         gaddr sources[4],destinations[4];
         for(unsigned c=0;c<4;++c) {
-            sources[c]=rd_u32(object+8+4*(3-c))+skip;
+            sources[c]=GAME_GET_OFF(u32, Shape_l8, object, l8, 4*(3-c))+skip;
             destinations[c]=o->components[page][c]+offset;
         }
         const uint8_t *pixels;unsigned stride,delta,bytes;
@@ -152,8 +154,8 @@ static unsigned cached_bitmaps(NativeChunky *o) {
     NativeChunky *before=malloc(sizeof *before),*expected=malloc(sizeof *expected);
     assert(before && expected);unsigned cases=0;
     for(unsigned asset=0;asset<2;++asset) {
-        const gaddr object=rd_u32(asset?0xc1ab38u:0xc1ab08u);
-        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=rd_u32(object+8+4*(3-c));
+        const gaddr object=((asset) ? GAME_VAR_GET(Vars_C1, frame_object) : GAME_VAR_GET(Vars_C1, instrument_object));
+        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=GAME_GET_OFF(u32, Shape_l8, object, l8, 4*(3-c));
         const uint8_t *pixels;unsigned stride,delta,bytes;
         assert(native_cockpit_indexed_image(sources,&pixels,&stride,&delta,&bytes));
         /* Independent source-plane oracle for the masked cache, retaining
@@ -161,19 +163,19 @@ static unsigned cached_bitmaps(NativeChunky *o) {
         for(unsigned i=0;i<bytes*8;++i) {
             unsigned colour=0;
             for(unsigned p=0;p<4;++p)
-                colour|=((rd_u8(rd_u32(object+8+4*p)+i/8)>>(7-(i&7)))&1u)<<p;
+                colour|=((GAME_GET_OFF(u8, Shape_b0, GAME_GET_OFF(u32, Shape_l8, object, l8, 4*p), b0, i/8)>>(7-(i&7)))&1u)<<p;
             assert(pixels[i]==colour);
         }
     }
     for(unsigned asset=0;asset<2;++asset) for(unsigned test=0;test<128;++test) {
-        const gaddr object=rd_u32(asset?0xc1ab38u:0xc1ab08u);
+        const gaddr object=((asset) ? GAME_VAR_GET(Vars_C1, frame_object) : GAME_VAR_GET(Vars_C1, instrument_object));
         const unsigned stride=asset?36:40,page=(test>>1)&1u;
         const unsigned words=test%4==0?1:test%4==1?3:test%4==2?stride/2-1:stride/2;
         const unsigned skip=words==stride/2?0:test&1u;
         const unsigned rows=test%3==0?1:test%3==1?3:asset?12:55;
         const unsigned offset=test%4==0?7999:test%4==1?8000-2*words:
             test%4==2?8000-(rows-1)*stride-2*words:107;
-        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=rd_u32(object+8+4*(3-c))+skip;
+        gaddr sources[4];for(unsigned c=0;c<4;++c) sources[c]=GAME_GET_OFF(u32, Shape_l8, object, l8, 4*(3-c))+skip;
         const uint8_t *pixels;unsigned actual_stride,delta,bytes;
         assert(native_cockpit_indexed_image(sources,&pixels,&actual_stride,&delta,&bytes));
         assert(stride==actual_stride && delta==skip);
@@ -270,7 +272,7 @@ int main(int argc,char **argv) {
     assert(game && owner && canvas);
     native_storage_bind(&game->storage);
     for(unsigned page=0;page<2;++page) for(unsigned p=0;p<4;++p)
-        wr_u32(PAGE0_PLANE_TABLE+16*page+4*p,0x10000u+0x10000u*page+8000u*p);
+        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*p, 0x10000u+0x10000u*page+8000u*p);
     native_chunky_attach(game,owner,canvas,game);native_storage_bind(&game->storage);
     if(argc==3) {
         panels(owner);cached_panels(owner,argv[1]);

@@ -2,6 +2,8 @@
  * C0E3E6/C17B96 start music; C11478 ducks it; C0FECE stops it. */
 #include "game/frontend.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -12,8 +14,8 @@
 static int music_buffer(NativeFrontend *game,NativePcmBuffer buffer) {
     if(!buffer.data) return 0;
     for(unsigned slot=13;slot<35;++slot) {
-        const gaddr voice=rd_u32(SOUND_VOICES+4*slot);
-        if(voice && buffer.data==native_storage_span(&game->storage,rd_u32(voice),buffer.bytes))
+        const gaddr voice=GAME_VAR_GET_OFF(u32, Vars_C0, sound_voices, 4*slot);
+        if(voice && buffer.data==native_storage_span(&game->storage,GAME_GET(Shape_l0, voice, l0),buffer.bytes))
             return 1;
     }
     return 0;
@@ -46,20 +48,20 @@ int main(int argc,char **argv) {
         const unsigned tick=game->ticks;
         if(tick==1800) {
             assert(game->screen==NATIVE_SPLASH);
-            assert(rd_u32(MASTER_VOLUME)==0x3f0000u);
-            assert(rd_u32(MASTER_VOLUME_TARGET)==0x3f0000u);
+            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x3f0000u);
+            assert(GAME_VAR_GET(Vars_C4, master_volume_target)==0x3f0000u);
             native_frontend_event(game,'X',1); /* Any ordinary key acknowledges. */
-            assert(rd_u32(MASTER_VOLUME_TARGET)==0x1f0000u);
-            assert(rd_u8(VOLUME_FADING)==1);
+            assert(GAME_VAR_GET(Vars_C4, master_volume_target)==0x1f0000u);
+            assert(GAME_VAR_GET(Vars_C4, volume_fading)==1);
         }
         if(tick==1802) native_frontend_event(game,'X',0);
         if(tick==2100) {assert(game->screen==NATIVE_CREDITS);native_frontend_event(game,32,1);}
         if(tick==2102) native_frontend_event(game,32,0);
         if(tick==2900) {
             if(game->screen!=NATIVE_MENU || game->menu_setup.pending)
-                fprintf(stderr,"Music check at %u: screen %s stage %06X pending %d\n",tick,native_frontend_screen(game),rd_u32(STAGE_CALLBACK),game->menu_setup.pending);
+                fprintf(stderr,"Music check at %u: screen %s stage %06X pending %d\n",tick,native_frontend_screen(game),GAME_VAR_GET(Vars_C1, stage_callback),game->menu_setup.pending);
             assert(game->screen==NATIVE_MENU && !game->menu_setup.pending);
-            assert(rd_u32(MASTER_VOLUME)==0x1f0000u);
+            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x1f0000u);
             music_present(game);
             assert(game->audio.channels[0].volume==31 && game->audio.channels[1].volume==31);
         }
@@ -85,21 +87,21 @@ int main(int argc,char **argv) {
         if(game->ticks<1800) {
             assert(game->screen==NATIVE_SPLASH);
             music_present(game);
-            assert(rd_u32(MASTER_VOLUME)==0x3f0000u);
+            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x3f0000u);
         }
         if(game->ticks>=3500 && (digit!=2 || game->ticks<9000)) {
             music_absent(game);++flight_checks;
-            assert(rd_u8(MODE_SELECT)==mode);
+            assert(GAME_VAR_GET(Vars_C4, mode_select)==mode);
         }
     }
     assert(flight_checks && game->scene_frames && game->hud_frames);
-    if(digit!=2) assert(rd_u32(STAGE_CALLBACK)==0xc10daeu);
+    if(digit!=2) assert(GAME_VAR_GET(Vars_C1, stage_callback)==0xc10daeu);
     if(digit==2) {
-        if(game->screen!=NATIVE_MENU || rd_u8(MODE_SELECT))
+        if(game->screen!=NATIVE_MENU || GAME_VAR_GET(Vars_C4, mode_select))
             fprintf(stderr,"Return reached %s mode %u stage %06X\n",
-                native_frontend_screen(game),rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK));
-        assert(game->screen==NATIVE_MENU && rd_u8(MODE_SELECT)==0);
-        assert(rd_u32(MASTER_VOLUME)==0x1f0000u);
+                native_frontend_screen(game),GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C1, stage_callback));
+        assert(game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C4, mode_select)==0);
+        assert(GAME_VAR_GET(Vars_C4, master_volume)==0x1f0000u);
         music_present(game);
     }
     native_frontend_close(game);free(game);

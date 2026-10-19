@@ -10,6 +10,8 @@
 #include "cockpit/postflight_variants.h"
 #include "cockpit/message_line.h"
 #include "cockpit/cockpit.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 
 static NativeInputReturn text_return(NativeInputReturn prior,TextDrawResult text) {
     if(text.kind==TEXT_DRAW_NONE) return prior;
@@ -32,29 +34,29 @@ static NativeInputReturn bar_return(NativeInputReturn prior,BarDrawResult bar) {
     return (NativeInputReturn){0};
 }
 int native_hud_panel_visible(void) {
-    if(rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE)) return 0;
-    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)rd_s16(TARGET_RECORD)<<9);
-    return rd_u8(record+0x62)!=0x30 || rd_u8(UPDATE_HUD_MODE);
+    if(GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first)) return 0;
+    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, target_record)<<9);
+    return GAME_GET(ControlRecord, record, f62)!=0x30 || GAME_VAR_GET(Vars_C4, redraw_first);
 }
 void native_hud_present_redraw(int original_branch) {
-    const int external=rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE);
-    const uint16_t lift=rd_u16(REDRAW_STATE_WORD);
-    const uint32_t rows=rd_u32(REDRAW_STATE_LONG);
-    const int8_t flash=rd_s8(BAR_REDRAWS_E);
+    const int external=GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first);
+    const uint16_t lift=GAME_VAR_GET_AS(u16, Vars_C4, redraw_state_word);
+    const uint32_t rows=GAME_VAR_GET(Vars_C4, redraw_state_long);
+    const int8_t flash=GAME_VAR_GET_AS(s8, Vars_C4, bar_redraws_e);
     request_cockpit_redraw();
-    wr_u8(BAR_REDRAWS_E,(uint8_t)(flash>0?flash:1));
-    wr_u16(REDRAW_STATE_WORD,lift);wr_u32(REDRAW_STATE_LONG,rows);
-    if(original_branch && external) wr_u8(UPDATE_HUD_MODE,0);
+    GAME_VAR_SET(Vars_C4, bar_redraws_e, (uint8_t)(flash>0?flash:1));
+    GAME_VAR_SET(Vars_C4, redraw_state_word, lift);GAME_VAR_SET(Vars_C4, redraw_state_long, rows);
+    if(original_branch && external) GAME_VAR_SET(Vars_C4, redraw_first, 0);
 }
 static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     NativeInputReturn result={0};
-    wr_u16(UPDATE_STAGE_MARKER,0xd0);
-    if(rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE)) {
-        wr_u8(CONTEXT_READOUTS,1);
+    GAME_VAR_SET(Vars_C4, cell_timer, 0xd0);
+    if(GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first)) {
+        GAME_VAR_SET(Vars_C4, context_readouts, 1);
         result=text_return(result,draw_speed_readout());
         result=text_return(result,draw_altitude_readout());
         result=text_return(result,draw_heading_readout());
-        if(rd_u8(MODE_SELECT)==2) result=text_return(result,draw_message_line());
+        if(GAME_VAR_GET(Vars_C4, mode_select)==2) result=text_return(result,draw_message_line());
         return result;
     }
     if(!native_hud_panel_visible()) return result;
@@ -64,15 +66,15 @@ static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     draw_postflight_hud();
     draw_threat_lights();
     draw_compass_tape();
-    if(rd_s8(UPDATE_ACTIVITY)>0 || (saved_tick&3u)>1) {
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)>1) {
         draw_heading_readout();draw_speed_readout();
     }
-    if(rd_s8(UPDATE_ACTIVITY)>0 || (saved_tick&3u)<2) draw_record_2b_readout();
-    if(rd_s8(UPDATE_ACTIVITY)>0 || (saved_tick&3u)<2 || rd_s32(POSITION_BIAS)>-0x8000)
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)<2) draw_record_2b_readout();
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)<2 || GAME_VAR_GET_AS(s32, Vars_C4, position_bias)>-0x8000)
         draw_altitude_readout();
-    if(rd_s8(UPDATE_ACTIVITY)>0 || (saved_tick&7u)<2) draw_record_72_readout();
-    if(rd_s8(UPDATE_ACTIVITY)>0 || (saved_tick&15u)<2) draw_gauge_bar();
-    wr_u16(UPDATE_STAGE_MARKER,0x1a0);
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&7u)<2) draw_record_72_readout();
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&15u)<2) draw_gauge_bar();
+    GAME_VAR_SET(Vars_C4, cell_timer, 0x1a0);
     draw_panel_mark();
     draw_weapon_status();
     native_hud_draw_stores(); /* C30A00 between weapon status and grid readouts. */
@@ -81,8 +83,8 @@ static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     result=text_return(result,draw_scale_readout());
     result=text_return(result,draw_message_line());
     result=bar_return(result,draw_indicator_bars());
-    if(rd_s8(UPDATE_ACTIVITY)>=0) wr_u8(UPDATE_ACTIVITY,(uint8_t)(rd_u8(UPDATE_ACTIVITY)-1));
-    wr_u16(UPDATE_STAGE_MARKER,0x1d0);
+    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>=0) GAME_VAR_SET(Vars_C4, gauge_refresh, (uint8_t)(GAME_VAR_GET_AS(u8, Vars_C4, gauge_refresh)-1));
+    GAME_VAR_SET(Vars_C4, cell_timer, 0x1d0);
     return result;
 }
 NativeInputReturn native_hud_draw(uint16_t saved_tick) { return hud_draw(saved_tick,0); }

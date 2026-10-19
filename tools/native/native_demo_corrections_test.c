@@ -5,6 +5,8 @@
 #include "game/globals.h"
 #include "flight/demo_corrections.h"
 #include "platform/file_io.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,29 +29,29 @@ int main(int argc,char **argv) {
     unsigned step=0;
     /* Obtain an active reference from real high-rate flight, with no live
      * reference model. No synthetic damage or hit expectations are seeded. */
-    for(;step<60*40 && (!corrections.corrections || corrections.last_cursor<=rd_u32(RECORDER_START)+1);++step) {
+    for(;step<60*40 && (!corrections.corrections || corrections.last_cursor<=GAME_VAR_GET(Vars_C4, recorder_start)+1);++step) {
         native_frontend_step(g,step%6!=0,(uint64_t)(step+1)*1000000/60);
         native_demo_corrections_after(&corrections,&g->simulation_time);
     }
     assert(step<60*40 && corrections.corrections>0);
     const NativeDemoCorrections pending=corrections;
     uint8_t before[3][164],after[3][164];core(before);
-    const uint8_t mode=rd_u8(MODE_SELECT);
+    const uint8_t mode=GAME_VAR_GET(Vars_C4, mode_select);
     /* Every ordinary mode rejects even already-initialized demo assistance. */
     for(unsigned normal=0;normal<=9;++normal) if(normal!=3) {
-        wr_u8(MODE_SELECT,(uint8_t)normal);corrections=pending;
+        GAME_VAR_SET(Vars_C4, mode_select, (uint8_t)normal);corrections=pending;
         native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
         assert(!memcmp(before,after,sizeof before));
     }
-    wr_u8(MODE_SELECT,3);
-    const uint8_t recorder=rd_u8(RECORDER_MODE);
+    GAME_VAR_SET(Vars_C4, mode_select, 3);
+    const uint8_t recorder=GAME_VAR_GET(Vars_C4, recorder_mode);
     for(unsigned normal=0;normal<3;++normal) {
-        wr_u8(RECORDER_MODE,(uint8_t)normal);corrections=pending;
+        GAME_VAR_SET(Vars_C4, recorder_mode, (uint8_t)normal);corrections=pending;
         native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
         assert(!memcmp(before,after,sizeof before));
     }
-    wr_u8(RECORDER_MODE,recorder);
-    wr_u8(MODE_SELECT,mode);corrections=pending;
+    GAME_VAR_SET(Vars_C4, recorder_mode, recorder);
+    GAME_VAR_SET(Vars_C4, mode_select, mode);corrections=pending;
     native_demo_corrections_after(&corrections,&g->simulation_time);
     core(after);
     for(unsigned actor=0;actor<3;++actor) for(unsigned at=0;at<164;++at)
@@ -59,7 +61,7 @@ int main(int argc,char **argv) {
     assert(!memcmp(before,after,sizeof before));
     /* Completing/wrapping the recording cancels assistance instead of
      * guiding the following live scene. */
-    corrections=pending;core(before);wr_u32(PLAYBACK_BYTES,rd_u32(RECORDER_START)+1);
+    corrections=pending;core(before);GAME_VAR_SET(Vars_C4, playback_bytes, GAME_VAR_GET(Vars_C4, recorder_start)+1);
     native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
     assert(corrections.stopped && !memcmp(before,after,sizeof before));
     native_demo_corrections_reset(&corrections);
@@ -73,12 +75,12 @@ int main(int argc,char **argv) {
     g->demo_corrections=&corrections;native_frontend_start_demo(g);
     unsigned phase=0;
     amiga_runtime_memory_lock(1);
-    for(step=0;step<60*105 && !(rd_u16(CONTROL_RECORDS+512)&0x40);++step) {
+    for(step=0;step<60*105 && !(GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x40);++step) {
         phase+=50;const int pal=phase>=60;if(pal) phase-=60;
         native_frontend_step(g,pal,(uint64_t)(step+1)*1000000/60);
     }
     assert(step<60*105 && corrections.corrections>0);
-    assert(rd_u16(CONTROL_RECORDS+512)&0x40);
+    assert(GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x40);
     core(before);
     native_demo_corrections_after(&corrections,&g->simulation_time);
     core(after);

@@ -13,6 +13,7 @@
 #include "game/memory.h"
 #include "platform/fixed_step.h"
 #include "platform/frame_pacer.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 static NativeTimeSample sample;
@@ -23,10 +24,10 @@ int main(void) {
     const uint32_t seconds[]={0,4294,4295,7200,UINT32_MAX};
     for(unsigned i=0;i<sizeof seconds/sizeof *seconds;++i) {
         sample=(NativeTimeSample){seconds[i],976083};native_clock_sample();
-        assert(rd_u32(READOUT_SAMPLE)==seconds[i] && rd_u32(READOUT_SAMPLE+4)==976083);
+        assert(GAME_VAR_GET(Vars_C4, readout_sample)==seconds[i] && GAME_VAR_GET(Vars_C4, sample_fraction)==976083);
     }
     native_clock_set_source(NULL,NULL);native_clock_set(UINT32_MAX);native_clock_sample();
-    assert(rd_u32(READOUT_SAMPLE)==UINT32_MAX/50 && rd_u32(READOUT_SAMPLE+4)==(UINT32_MAX%50)*20000u);
+    assert(GAME_VAR_GET(Vars_C4, readout_sample)==UINT32_MAX/50 && GAME_VAR_GET(Vars_C4, sample_fraction)==(UINT32_MAX%50)*20000u);
     for(unsigned hz=50;hz<=60;hz+=10) {
         const uint32_t frequency=709379,start=UINT32_MAX-30000;
         FA18FixedStep step;FA18FramePacer images;

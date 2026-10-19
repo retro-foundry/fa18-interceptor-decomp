@@ -7,6 +7,11 @@
 #include "render/polygon_clip.h"
 #include "render/render_line.h"
 #include "render/projection.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "render/frame_layouts.h"
+#include "render/render_layouts.h"
+#include "game/game_vars.h"
 #ifdef FA18_NATIVE
 #include "render/widescreen.h"
 #endif
@@ -30,7 +35,7 @@ static int reject_square_origin(Vertex corner) {
 }
 
 static int16_t next_word(gaddr *stream) {
-    int16_t w = rd_s16(*stream);
+    int16_t w = GAME_GET_AS(s16, Shape_w0_l0_w2_w4, *stream, w0);
     *stream += 2;
     return w;
 }
@@ -45,8 +50,8 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
         fputs("model interpolation has a zero divisor\n",stderr);abort();
     }
     for(unsigned k=0;k<3;++k) {
-        position[k]=(int32_t)rd_s16(first+2*k)*16;
-        int32_t delta=(int32_t)rd_s16(last+2*k)*16-position[k];
+        position[k]=(int32_t)GAME_GET_OFF(s16, Shape_w0, first, w0, 2*k)*16;
+        int32_t delta=(int32_t)GAME_GET_OFF(s16, Shape_w0, last, w0, 2*k)*16-position[k];
         int32_t quotient=delta/divisions;
         step[k]=quotient<-32768 || quotient>32767?(int16_t)delta:(int16_t)quotient;
     }
@@ -54,61 +59,61 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
     for(unsigned i=0;i<count;++i,output+=24) {
         for(unsigned k=0;k<3;++k) {
             position[k]=(int32_t)((uint32_t)position[k]+(uint32_t)step[k]);
-            wr_u32(output+4*k,(uint32_t)position[k]);
+            GAME_SET_OFF(u32, Shape_l0, output, l0, 4*k, (uint32_t)position[k]);
         }
     }
 }
 int draw_interpolated_segments(gaddr *stream,gaddr frame) {
     const gaddr points=0xc4ad90u;
-    wr_u16(frame-0x7e,0);
+    GAME_SET(DrawInterpolatedSegmentsFrame, frame, l7E, 0);
     const int16_t divisions=next_word(stream);
-    wr_s16(frame-0x30,divisions);
+    GAME_SET(DrawInterpolatedSegmentsFrame, frame, l30, divisions);
     for(unsigned lane=0;lane<2;++lane) {
         gaddr first=vertex_at(next_word(stream)),last=vertex_at(next_word(stream));
         interpolate_segment_lane(first,last,points+12*lane,divisions);
     }
-    wr_s16(CURRENT_COLOUR,next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, next_word(stream));
     gaddr point=points;
-    wr_u16(frame-0x30,(uint16_t)(rd_u16(frame-0x30)-1));
+    GAME_SET(DrawInterpolatedSegmentsFrame, frame, l30, (uint16_t)(GAME_GET(DrawInterpolatedSegmentsFrame, frame, l30)-1));
     do {
         for(unsigned k=0;k<6;++k) {
-            const int32_t value=rd_s32(point+4*k);
+            const int32_t value=GAME_GET_OFF(s32, Shape_l0, point, l0, 4*k);
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
-            wr_s16(SEGMENT_POINTS+2*k,(int16_t)((value>>4)+((uint32_t)value>>3&1u)));
+            GAME_SET_OFF(s16, SegmentPoints, SEGMENT_POINTS, x0, 2*k, (int16_t)((value>>4)+((uint32_t)value>>3&1u)));
         }
         point+=24;
-        wr_u16(frame-0x7e,(uint16_t)(rd_u16(frame-0x7e)|draw_clipped_segment()));
-        wr_u16(frame-0x30,(uint16_t)(rd_u16(frame-0x30)-1));
-    } while(rd_s16(frame-0x30)>0);
-    return rd_u16(frame-0x7e);
+        GAME_SET(DrawInterpolatedSegmentsFrame, frame, l7E, (uint16_t)(GAME_GET(DrawInterpolatedSegmentsFrame, frame, l7E)|draw_clipped_segment()));
+        GAME_SET(DrawInterpolatedSegmentsFrame, frame, l30, (uint16_t)(GAME_GET(DrawInterpolatedSegmentsFrame, frame, l30)-1));
+    } while(GAME_GET_AS(s16, DrawInterpolatedSegmentsFrame, frame, l30)>0);
+    return GAME_GET(DrawInterpolatedSegmentsFrame, frame, l7E);
 }
 
 int draw_stream_circles(gaddr *stream,gaddr frame) {
-    wr_u16(frame-0x7e,0); wr_u16(frame-0x6e,0);
-    while(!rd_u16(frame-0x6e)) {
+    GAME_SET(DrawStreamCirclesFrame, frame, l7E, 0); GAME_SET(DrawStreamCirclesFrame, frame, l6E, 0);
+    while(!GAME_GET(DrawStreamCirclesFrame, frame, l6E)) {
         gaddr point=vertex_at(next_word(stream));
-        wr_u16(CURRENT_COLOUR,(uint16_t)next_word(stream));
+        GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
         uint16_t radius=(uint16_t)next_word(stream);
-        if(radius&0x8000u) { wr_u16(frame-0x6e,1); radius&=0x7fffu; }
-        draw_scaled_view_circle(point,rd_s16(frame-8),(int16_t)radius);
-        wr_u16(frame-0x7e,(uint16_t)(rd_u16(frame-0x7e)|(rd_u32(PROJECTED_PAIR)!=0xffffffffu)));
+        if(radius&0x8000u) { GAME_SET(DrawStreamCirclesFrame, frame, l6E, 1); radius&=0x7fffu; }
+        draw_scaled_view_circle(point,GAME_GET(DrawStreamCirclesFrame, frame, l08),(int16_t)radius);
+        GAME_SET(DrawStreamCirclesFrame, frame, l7E, (uint16_t)(GAME_GET(DrawStreamCirclesFrame, frame, l7E)|(GAME_GET(ScreenPair, PROJECTED_PAIR, f00l)!=0xffffffffu)));
     }
-    return rd_u16(frame-0x7e);
+    return GAME_GET(DrawStreamCirclesFrame, frame, l7E);
 }
 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 static __attribute__((noinline)) Vertex slow_get(gaddr a) {
     Vertex v;
-    v.x = rd_s16(a);
-    v.y = rd_s16(a + 2);
-    v.z = rd_s16(a + 4);
+    v.x = GAME_GET(Point3, a, x);
+    v.y = GAME_GET(Point3, a, y);
+    v.z = GAME_GET(Point3, a, z);
     return v;
 }
 
 static __attribute__((noinline)) void slow_put(gaddr a, Vertex v) {
-    wr_s16(a, v.x);
-    wr_s16(a + 2, v.y);
-    wr_s16(a + 4, v.z);
+    GAME_SET(Point3, a, x, v.x);
+    GAME_SET(Point3, a, y, v.y);
+    GAME_SET(Point3, a, z, v.z);
 }
 
 extern uint8_t *native_storage_source;
@@ -136,16 +141,16 @@ static inline __attribute__((always_inline)) void put(gaddr a,Vertex v) {
 #else
 static Vertex get(gaddr a) {
     Vertex v;
-    v.x = rd_s16(a);
-    v.y = rd_s16(a + 2);
-    v.z = rd_s16(a + 4);
+    v.x = GAME_GET(Point3, a, x);
+    v.y = GAME_GET(Point3, a, y);
+    v.z = GAME_GET(Point3, a, z);
     return v;
 }
 
 static void put(gaddr a, Vertex v) {
-    wr_s16(a, v.x);
-    wr_s16(a + 2, v.y);
-    wr_s16(a + 4, v.z);
+    GAME_SET(Point3, a, x, v.x);
+    GAME_SET(Point3, a, y, v.y);
+    GAME_SET(Point3, a, z, v.z);
 }
 #endif
 
@@ -174,19 +179,19 @@ static Vertex edge_after(gaddr a) { return minus(get(a + 6), get(a)); }
 int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
     for(unsigned point=0;point<3;++point)
         put(CLIP_INPUT+4+6*point,get(vertex_at(next_word(stream))));
-    wr_u16(frame-0x32,(uint16_t)(rd_u16(frame-0x32)+1));
-    const uint16_t kind=(uint16_t)rd_u32(*stream);
+    GAME_SET(DrawTestedSegmentPairsFrame, frame, l32, (uint16_t)(GAME_GET(DrawTestedSegmentPairsFrame, frame, l32)+1));
+    const uint16_t kind=(uint16_t)GAME_GET(Shape_w0_l0_w2_w4, *stream, l0);
     *stream+=4;
     int16_t eye[3];
-    for(unsigned axis=0;axis<3;++axis) eye[axis]=rd_s16(frame-0x26+2*axis);
-    if(!face_test_passes(kind,rd_u32(frame-0x2c),stream,eye))
-        wr_u16(frame-0x34,(uint16_t)(rd_u16(frame-0x34)+1));
-    wr_s16(CURRENT_COLOUR,next_word(stream));
-    wr_s16(frame-0x0a,next_word(stream));
+    for(unsigned axis=0;axis<3;++axis) eye[axis]=GAME_GET_OFF(s16, DrawTestedSegmentPairsFrame, frame, l26, 2*axis);
+    if(!face_test_passes(kind,GAME_GET(DrawTestedSegmentPairsFrame, frame, l2C),stream,eye))
+        GAME_SET(DrawTestedSegmentPairsFrame, frame, l34, (uint16_t)(GAME_GET(DrawTestedSegmentPairsFrame, frame, l34)+1));
+    GAME_VAR_SET(Vars_C4, current_colour, next_word(stream));
+    GAME_SET(DrawTestedSegmentPairsFrame, frame, l0A, next_word(stream));
     gaddr pair_base=WORKSPACES;
     for(;;) {
-        const int16_t count=rd_s16(frame-0x0a);
-        wr_u16(frame-0x0a,(uint16_t)(count-1));
+        const int16_t count=GAME_GET(DrawTestedSegmentPairsFrame, frame, l0A);
+        GAME_SET(DrawTestedSegmentPairsFrame, frame, l0A, (uint16_t)(count-1));
         /* SUBQ/BLT uses signed overflow: 8000 -> 7FFF still exits. */
         if(count<=0) break;
         const Vertex first=get(pair_base+(gaddr)(int32_t)next_word(stream));
@@ -206,17 +211,17 @@ int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
 static int selected_segment(gaddr *stream, int clipped) {
     gaddr first, second;
     uint16_t depth0, depth1;
-    wr_u32(LINE_STYLE, 0xFFFFFFFFu);
+    GAME_VAR_SET(Vars_C4, line_style, 0xFFFFFFFFu);
     first = vertex_at(next_word(stream));
-    wr_u32(SEGMENT_POINTS, rd_u32(first));
-    depth0 = rd_u16(first + 4);
-    wr_u16(SEGMENT_POINTS + 4, depth0);
+    GAME_SET(SegmentPoints, SEGMENT_POINTS, f00l, GAME_GET(Point3, first, f00l));
+    depth0 = GAME_GET_AS(u16, Point3, first, z);
+    GAME_SET(SegmentPoints, SEGMENT_POINTS, z0, depth0);
     second = vertex_at(next_word(stream));
-    wr_u32(SEGMENT_POINTS + 6, rd_u32(second));
-    depth1 = rd_u16(second + 4);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_SET(SegmentPoints, SEGMENT_POINTS, x1, GAME_GET(Point3, second, f00l));
+    depth1 = GAME_GET_AS(u16, Point3, second, z);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     if ((int16_t)(depth0 & depth1) < 0) return 0;
-    wr_u16(SEGMENT_POINTS + 10, depth1);
+    GAME_SET(SegmentPoints, SEGMENT_POINTS, z1, depth1);
     return clipped ? draw_clipped_segment() : draw_projected_segment();
 }
 
@@ -228,7 +233,7 @@ int draw_selected_segment_clipped(gaddr *stream) {
 }
 
 int draw_selected_segment_near(gaddr *stream) {
-    if (rd_s32(PROJECTION_Y) >= -0xC0) {
+    if (GAME_VAR_GET(Vars_C4, projection_y) >= -0xC0) {
         *stream += 6;
         return 0;
     }
@@ -237,8 +242,8 @@ int draw_selected_segment_near(gaddr *stream) {
 
 int draw_segment_pairs(gaddr *stream) {
     int drawn = 0, last = 0;
-    wr_u32(LINE_STYLE, 0xFFFFFFFFu);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style, 0xFFFFFFFFu);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     while (!last) {
         int16_t a = next_word(stream), b = next_word(stream);
         gaddr va, vb;
@@ -249,16 +254,16 @@ int draw_segment_pairs(gaddr *stream) {
         va = vertex_at(a);
         vb = vertex_at(b);
         put(SEGMENT_POINTS, get(va));
-        wr_u32(SEGMENT_POINTS + 6, rd_u32(vb));
-        if ((int16_t)(rd_u16(va + 4) & rd_u16(vb + 4)) < 0) continue; /* both behind */
-        wr_u16(SEGMENT_POINTS + 10, rd_u16(vb + 4));
+        GAME_SET(SegmentPoints, SEGMENT_POINTS, x1, GAME_GET(Point3, vb, f00l));
+        if ((int16_t)(GAME_GET_AS(u16, Point3, va, z) & GAME_GET_AS(u16, Point3, vb, z)) < 0) continue; /* both behind */
+        GAME_SET(SegmentPoints, SEGMENT_POINTS, z1, GAME_GET_AS(u16, Point3, vb, z));
         drawn |= draw_clipped_segment();
     }
     return drawn;
 }
 
 int draw_segment_pairs_near(gaddr *stream) {
-    if (rd_s32(PROJECTION_Y) < -0xC0) return draw_segment_pairs(stream);
+    if (GAME_VAR_GET(Vars_C4, projection_y) < -0xC0) return draw_segment_pairs(stream);
     while (next_word(stream) >= 0) {}
     return 0;
 }
@@ -268,7 +273,7 @@ int draw_segment_run(gaddr *stream) {
     int16_t count = (int16_t)(head >> 8);
     gaddr v = vertex_at(next_word(stream));
     int drawn = 0;
-    wr_u16(CURRENT_COLOUR, head & 0x3F);
+    GAME_VAR_SET(Vars_C4, current_colour, head & 0x3F);
     do {
         put(SEGMENT_POINTS, get(v));
         put(SEGMENT_POINTS + 6, get(v + 6));
@@ -282,12 +287,12 @@ int draw_offset_segments(gaddr *stream) {
     int16_t base;
     int drawn = 0, last = 0;
     Vertex shift;
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     base = next_word(stream);
     shift = edge_after(vertex_at(base));
     while (!last) {
         int16_t a = next_word(stream), b;
-        if (rd_s16(*stream) < 0) last = 1;
+        if (GAME_GET_AS(s16, Shape_w0_l0_w2_w4, *stream, w0) < 0) last = 1;
         b = (int16_t)(next_word(stream) & 0x7FFF);
         put(SEGMENT_POINTS, minus(get(vertex_at(a)), shift));
         put(SEGMENT_POINTS + 6, minus(get(vertex_at(b)), shift));
@@ -300,19 +305,19 @@ int draw_offset_segments(gaddr *stream) {
 
 /* The clipper input header for four corners; returns where they go. */
 static gaddr four_corners(void) {
-    wr_u16(CLIP_INPUT, 0);
-    wr_u16(CLIP_INPUT + 2, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, shift, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, count, 4);
     return CLIP_INPUT + 4;
 }
 
 static int parallelogram(gaddr *stream, uint16_t planes, uint16_t colour, uint16_t complement) {
     gaddr v, in;
     Vertex p0, p1, p2, p3;
-    wr_u16(LINE_STYLE, planes);
-    wr_u16(LINE_STYLE + 2, colour);
-    wr_u16(POLY_COMPLEMENT, complement);
-    wr_u16(POLY_MASK_BLIT, 0);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style_word, planes);
+    GAME_VAR_SET(Vars_C4, line_colour, colour);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, complement);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     v = vertex_at(next_word(stream));
     in = four_corners();
     p0 = get(v);
@@ -333,9 +338,9 @@ int draw_parallelogram_face_2(gaddr *stream) { return parallelogram(stream, 2, 0
 int draw_parallelogram_face_near(gaddr *stream) {
     gaddr v, in;
     Vertex p0, p1, p2, p3;
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     v = vertex_at(next_word(stream));
-    if (rd_s32(PROJECTION_Y) < -0x80) return 0;
+    if (GAME_VAR_GET(Vars_C4, projection_y) < -0x80) return 0;
     in = four_corners();
     p0 = get(v);
     p1 = get(v + 6);
@@ -346,7 +351,7 @@ int draw_parallelogram_face_near(gaddr *stream) {
     put(in + 12, p2);
     put(in + 18, p3);
     /* The original's offsets run past the corners (from the fourth). */
-    if ((int16_t)(p3.z & rd_u16(in + 28) & rd_u16(in + 34) & rd_u16(in + 40)) < 0) return 0;
+    if ((int16_t)(p3.z & GAME_GET(Shape_w1C_w22_w28, in, w1C) & GAME_GET(Shape_w1C_w22_w28, in, w22) & GAME_GET(Shape_w1C_w22_w28, in, w28)) < 0) return 0;
     return clip_and_draw_polygon();
 }
 
@@ -354,7 +359,7 @@ int draw_offset_face(gaddr *stream) {
     int16_t a, b, c, d;
     gaddr in;
     Vertex vb, vc, vd, p3;
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     a = next_word(stream);
     b = next_word(stream);
     c = next_word(stream);
@@ -376,7 +381,7 @@ int draw_mixed_face(gaddr *stream) {
     int16_t a, b, c;
     gaddr in;
     Vertex va, vc, shift, p1, p2;
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     a = next_word(stream);
     in = four_corners();
     va = get(vertex_at(a));
@@ -478,11 +483,11 @@ int draw_segment_grid(gaddr *stream) {
     Vertex u, v;
     int drawn = 0;
 
-    wr_u16(LINE_STYLE, 0x0F);
-    wr_u16(LINE_STYLE + 2, 0xFFFF);
-    wr_u16(POLY_COMPLEMENT, 0);
-    wr_u16(POLY_MASK_BLIT, 0);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style_word, 0x0F);
+    GAME_VAR_SET(Vars_C4, line_colour, 0xFFFF);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 0);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     q = vertex_at(next_word(stream)) + 12;
     rows = next_word(stream);
     u = minus(get(q - 12), get(q));
@@ -508,11 +513,11 @@ int draw_segment_lattice(gaddr *stream) {
     Vertex u, v, far, along;
     int drawn = 0;
 
-    wr_u16(LINE_STYLE, 0x0F);
-    wr_u16(LINE_STYLE + 2, 0xFFFF);
-    wr_u16(POLY_COMPLEMENT, 0);
-    wr_u16(POLY_MASK_BLIT, 0);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style_word, 0x0F);
+    GAME_VAR_SET(Vars_C4, line_colour, 0xFFFF);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 0);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     q = vertex_at(next_word(stream)) + 12;
     count = next_word(stream);
     u = minus(get(q - 12), get(q));
@@ -539,14 +544,14 @@ int draw_segment_lattice(gaddr *stream) {
 /* ---- more derived points --------------------------------------------------- */
 
 void offset_block_copies(gaddr *stream) {
-    gaddr base = vertex_at(next_word(stream)), ref = vertex_at(rd_s16(*stream));
+    gaddr base = vertex_at(next_word(stream)), ref = vertex_at(GAME_GET_AS(s16, Shape_w0_l0_w2_w4, *stream, w0));
     int k, i;
     *stream += 2;
     for (k = 0; k < 3; k++) {
         Vertex d = minus(get(ref + (gaddr)(6 * k)), get(base));
         for (i = 1; i <= 5; i++) put(base + 0xB4 + (gaddr)(0x1E * k) + (gaddr)(6 * (i - 1)), plus(get(base + (gaddr)(6 * i)), d));
     }
-    *stream += 2 + (gaddr)(int32_t)rd_s16(*stream);
+    *stream += 2 + (gaddr)(int32_t)GAME_GET_AS(s16, Shape_w0_l0_w2_w4, *stream, w0);
 }
 
 void extend_block_scaled(gaddr *stream) {
@@ -578,30 +583,30 @@ void extend_block_scaled(gaddr *stream) {
 /* ---- more faces ------------------------------------------------------------ */
 
 int draw_side_face(gaddr *stream) {
-    gaddr bound = rd_u32(BOUND_RECORD), in = CLIP_INPUT + 4, v;
-    int16_t a, b, first, second, shift = (int16_t)(rd_u8(bound + 6) & 15), grid = rd_s16(BOUND_SHIFT);
+    gaddr bound = GAME_VAR_GET(Vars_C4, bound_record), in = CLIP_INPUT + 4, v;
+    int16_t a, b, first, second, shift = (int16_t)(GAME_GET(ModelBound, bound, f06) & 15), grid = GAME_VAR_GET(Vars_C4, bound_shift);
     int16_t ax, az, ex, ez;
     int side, flagged, first_path;
     Vertex p0;
 
-    wr_u16(CLIP_INPUT + 2, 3); /* the shift word is left as it was */
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_SET(ClipInput, CLIP_INPUT, count, 3); /* the shift word is left as it was */
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     a = next_word(stream);
     b = next_word(stream);
     flagged = b < 0;
     b &= 0x7FFF;
-    ax = rd_s16(bound + 0xA + (gaddr)(int32_t)a);
-    az = rd_s16(bound + 0xE + (gaddr)(int32_t)a);
-    ex = (int16_t)(ax - rd_s16(bound + 0xA + (gaddr)(int32_t)b));
-    ez = (int16_t)(az - rd_s16(bound + 0xE + (gaddr)(int32_t)b));
+    ax = GAME_GET_OFF(s16, ModelBound, bound, f0A, (gaddr)(int32_t)a);
+    az = GAME_GET_OFF(s16, ModelBound, bound, f0E, (gaddr)(int32_t)a);
+    ex = (int16_t)(ax - GAME_GET_OFF(s16, ModelBound, bound, f0A, (gaddr)(int32_t)b));
+    ez = (int16_t)(az - GAME_GET_OFF(s16, ModelBound, bound, f0E, (gaddr)(int32_t)b));
     /* Which side of the edge a..b the eye is on. */
-    ax = (int16_t)((ax >> shift) + rd_s16(BOUND_OFFSET_X));
-    az = (int16_t)((az >> shift) + rd_s16(BOUND_OFFSET_Z));
+    ax = (int16_t)((ax >> shift) + GAME_VAR_GET(Vars_C4, bound_offset_x));
+    az = (int16_t)((az >> shift) + GAME_VAR_GET_AS(s16, Vars_C4, bound_offset_z));
     ax = (int16_t)((uint16_t)ax << (grid & 15)) ;
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + rd_s16(PROJECTION_WORDS));
-    az = (int16_t)(az + rd_s16(PROJECTION_WORDS + 4));
+    ax = (int16_t)(ax + GAME_GET(Point3, PROJECTION_WORDS, x));
+    az = (int16_t)(az + GAME_GET(Point3, PROJECTION_WORDS, z));
     side = native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
     first = next_word(stream);
     p0 = get(vertex_at(first));
@@ -625,12 +630,12 @@ int draw_side_face(gaddr *stream) {
 
 int draw_quad_list(gaddr *stream) {
     int drawn = 0;
-    wr_u16(CURRENT_COLOUR, 12);
-    wr_u16(LINE_STYLE, 8);
-    wr_u16(LINE_STYLE + 2, 8);
-    wr_u16(POLY_COMPLEMENT, 0);
-    wr_u16(POLY_MASK_BLIT, 0);
-    wr_u32(CLIP_INPUT, 4);
+    GAME_VAR_SET(Vars_C4, current_colour, 12);
+    GAME_VAR_SET(Vars_C4, line_style_word, 8);
+    GAME_VAR_SET(Vars_C4, line_colour, 8);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 0);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     for (;;) {
         int16_t o[4];
         gaddr in = CLIP_INPUT + 4;
@@ -656,10 +661,10 @@ int draw_quad_strip(gaddr *stream) {
     Vertex a, b;
     int drawn = 0;
 
-    wr_u16(LINE_STYLE, 2);
-    wr_u16(LINE_STYLE + 2, 0);
-    wr_u16(POLY_COMPLEMENT, 2);
-    wr_u16(POLY_MASK_BLIT, 0);
+    GAME_VAR_SET(Vars_C4, line_style_word, 2);
+    GAME_VAR_SET(Vars_C4, line_colour, 0);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 2);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
     q = vertex_at(next_word(stream)) + 18;
     count = next_word(stream);
     {
@@ -671,7 +676,7 @@ int draw_quad_strip(gaddr *stream) {
         a = plus(tripled, minus(p0, p3));
         b = minus(get(q - 6), p3);
     }
-    wr_u32(CLIP_INPUT, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     for (;;) {
         Vertex p = get(q);
         put(CLIP_INPUT + 4, p);
@@ -688,7 +693,7 @@ int draw_quad_strip(gaddr *stream) {
 /* ---- grids of faces -------------------------------------------------------- */
 
 static int grid_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3) {
-    wr_u32(CLIP_INPUT, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     put(CLIP_INPUT + 4, p0);
     put(CLIP_INPUT + 10, p1);
     put(CLIP_INPUT + 16, p2);
@@ -723,24 +728,24 @@ static int face_grid(gaddr *stream) {
 }
 
 int draw_face_grid(gaddr *stream) {
-    wr_u16(CURRENT_COLOUR, 0x0D);
-    wr_u16(LINE_STYLE, 2);
-    wr_u16(LINE_STYLE + 2, 0);
-    wr_u16(POLY_COMPLEMENT, 2);
-    wr_u16(POLY_MASK_BLIT, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, 0x0D);
+    GAME_VAR_SET(Vars_C4, line_style_word, 2);
+    GAME_VAR_SET(Vars_C4, line_colour, 0);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 2);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
     return face_grid(stream);
 }
 
 int draw_face_grid_plain(gaddr *stream) {
-    wr_u32(LINE_STYLE, 0x000FFFFF);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style, 0x000FFFFF);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     return face_grid(stream);
 }
 
 static int lattice_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3,
                         const LatticeFaceHooks *hooks, int back, Vertex along) {
     int drawn;
-    wr_u32(CLIP_INPUT, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     put(CLIP_INPUT + 4, p0);
     put(CLIP_INPUT + 10, p1);
     put(CLIP_INPUT + 16, p2);
@@ -786,17 +791,17 @@ static int face_lattice(gaddr *stream, const LatticeFaceHooks *hooks) {
 }
 
 int draw_face_lattice_with_hooks(gaddr *stream, const LatticeFaceHooks *hooks) {
-    wr_u16(CURRENT_COLOUR, 0x0D);
-    wr_u16(LINE_STYLE, 2);
-    wr_u16(LINE_STYLE + 2, 0);
-    wr_u16(POLY_COMPLEMENT, 2);
-    wr_u16(POLY_MASK_BLIT, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, 0x0D);
+    GAME_VAR_SET(Vars_C4, line_style_word, 2);
+    GAME_VAR_SET(Vars_C4, line_colour, 0);
+    GAME_VAR_SET(Vars_C4, poly_complement_word, 2);
+    GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
     return face_lattice(stream, hooks);
 }
 
 int draw_face_lattice_plain_with_hooks(gaddr *stream, const LatticeFaceHooks *hooks) {
-    wr_u32(LINE_STYLE, 0x000FFFFF);
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, line_style, 0x000FFFFF);
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     return face_lattice(stream, hooks);
 }
 
@@ -812,11 +817,11 @@ int draw_block_face(gaddr *stream) {
     gaddr block, in = CLIP_INPUT + 4;
     Vertex side, across, p;
 
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     block = vertex_at(next_word(stream));
-    if (rd_s32(PROJECTION_Y) < -0x80) return 0;
-    wr_u16(CLIP_INPUT, 0);
-    wr_u16(CLIP_INPUT + 2, 4);
+    if (GAME_VAR_GET(Vars_C4, projection_y) < -0x80) return 0;
+    GAME_SET(ClipInput, CLIP_INPUT, shift, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, count, 4);
     side = edge_after(block);
     across = edge_after(block + 6);
     p = get(block + 18);
@@ -828,7 +833,7 @@ int draw_block_face(gaddr *stream) {
     p = minus(p, side);
     put(in + 18, p);
     /* Every corner behind the eye: nothing. */
-    if ((int16_t)(rd_u16(in + 4) & rd_u16(in + 10) & rd_u16(in + 16) & rd_u16(in + 22)) < 0) return 0;
+    if ((int16_t)(GAME_GET(Shape_w4_wA_w10_w16, in, w4) & GAME_GET(Shape_w4_wA_w10_w16, in, wA) & GAME_GET(Shape_w4_wA_w10_w16, in, w10) & GAME_GET(Shape_w4_wA_w10_w16, in, w16)) < 0) return 0;
     return clip_and_draw_polygon();
 }
 
@@ -839,7 +844,7 @@ int draw_offset_run(gaddr *stream) {
     gaddr points;
     int drawn = 0;
 
-    wr_u16(CURRENT_COLOUR, head & 0x3F);
+    GAME_VAR_SET(Vars_C4, current_colour, head & 0x3F);
     shift = edge_after(vertex_at(next_word(stream)));
     points = vertex_at(next_word(stream));
     do {
@@ -852,9 +857,9 @@ int draw_offset_run(gaddr *stream) {
 }
 
 int draw_split_square(gaddr *stream) {
-    uint32_t colours = (uint32_t)rd_u16(*stream) << 16 | rd_u16(*stream + 2);
+    uint32_t colours = (uint32_t)GAME_GET(Shape_w0_l0_w2_w4, *stream, w0) << 16 | GAME_GET(Shape_w0_l0_w2_w4, *stream, w2);
     Vertex corner = get(WORKSPACES + 6);
-    int16_t shift = rd_s16(BOUND_SHIFT), dx, dz, a, b;
+    int16_t shift = GAME_VAR_GET(Vars_C4, bound_shift), dx, dz, a, b;
     int32_t sx, sz;
     int same;
     gaddr in = CLIP_INPUT + 4;
@@ -862,19 +867,19 @@ int draw_split_square(gaddr *stream) {
     *stream += 4;
     if (reject_square_origin(corner))
         return -1;
-    wr_u32(CLIP_INPUT, 3);
-    a = (int16_t)((uint16_t)rd_s16(BOUND_OFFSET_X) << (shift & 63));
-    b = (int16_t)((uint16_t)rd_s16(BOUND_OFFSET_Z) << (shift & 63));
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 3);
+    a = (int16_t)((uint16_t)GAME_VAR_GET(Vars_C4, bound_offset_x) << (shift & 63));
+    b = (int16_t)((uint16_t)GAME_VAR_GET_AS(s16, Vars_C4, bound_offset_z) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     /* The eye's offsets from the square's corner, with their true signs. */
-    sx = (int32_t)(int16_t)-rd_s16(PROJECTION_WORDS) - a;
-    sz = (int32_t)(int16_t)-rd_s16(PROJECTION_WORDS + 4) - b;
+    sx = (int32_t)(int16_t)-GAME_GET(Point3, PROJECTION_WORDS, x) - a;
+    sz = (int32_t)(int16_t)-GAME_GET(Point3, PROJECTION_WORDS, z) - b;
     dx = (int16_t)sx;
     dz = (int16_t)sz;
     same = (sx < 0) == (sz < 0);
     if (sx < 0) dx = (int16_t)-dx;
     if (sz < 0) dz = (int16_t)-dz;
-    wr_u16(CURRENT_COLOUR, (uint16_t)(dz > dx ? colours : colours >> 16));
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)(dz > dx ? colours : colours >> 16));
     put(in, get(WORKSPACES));
     if (same) {
         put(in + 6, get(WORKSPACES + 6));
@@ -889,19 +894,19 @@ int draw_split_square(gaddr *stream) {
 /* Which side of the bound record's edge a..b the eye is on: 1 at or in
  * front of it (the BGE after ADD.L takes the true sign). */
 static int eye_side(int16_t a, int16_t b) {
-    gaddr bound = rd_u32(BOUND_RECORD);
-    int16_t shift = (int16_t)(rd_u8(bound + 6) & 15), grid = rd_s16(BOUND_SHIFT);
-    int16_t ax = rd_s16(bound + 0xA + (gaddr)(int32_t)a), az = rd_s16(bound + 0xE + (gaddr)(int32_t)a);
-    int16_t ex = (int16_t)(ax - rd_s16(bound + 0xA + (gaddr)(int32_t)b));
-    int16_t ez = (int16_t)(az - rd_s16(bound + 0xE + (gaddr)(int32_t)b));
+    gaddr bound = GAME_VAR_GET(Vars_C4, bound_record);
+    int16_t shift = (int16_t)(GAME_GET(ModelBound, bound, f06) & 15), grid = GAME_VAR_GET(Vars_C4, bound_shift);
+    int16_t ax = GAME_GET_OFF(s16, ModelBound, bound, f0A, (gaddr)(int32_t)a), az = GAME_GET_OFF(s16, ModelBound, bound, f0E, (gaddr)(int32_t)a);
+    int16_t ex = (int16_t)(ax - GAME_GET_OFF(s16, ModelBound, bound, f0A, (gaddr)(int32_t)b));
+    int16_t ez = (int16_t)(az - GAME_GET_OFF(s16, ModelBound, bound, f0E, (gaddr)(int32_t)b));
 
-    ax = (int16_t)((ax >> shift) + rd_s16(BOUND_OFFSET_X));
-    az = (int16_t)((az >> shift) + rd_s16(BOUND_OFFSET_Z));
+    ax = (int16_t)((ax >> shift) + GAME_VAR_GET(Vars_C4, bound_offset_x));
+    az = (int16_t)((az >> shift) + GAME_VAR_GET_AS(s16, Vars_C4, bound_offset_z));
     ax = (int16_t)((uint16_t)ax << (grid & 15));
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + rd_s16(PROJECTION_WORDS));
-    az = (int16_t)(az + rd_s16(PROJECTION_WORDS + 4));
+    ax = (int16_t)(ax + GAME_GET(Point3, PROJECTION_WORDS, x));
+    az = (int16_t)(az + GAME_GET(Point3, PROJECTION_WORDS, z));
     return native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0;
 }
 
@@ -911,8 +916,8 @@ int draw_side_triangle(gaddr *stream) {
     int16_t a, b, c;
     int flagged, first_path;
 
-    wr_u16(CLIP_INPUT + 2, 3); /* the shift word is left as it was */
-    wr_u16(CURRENT_COLOUR, (uint16_t)next_word(stream));
+    GAME_SET(ClipInput, CLIP_INPUT, count, 3); /* the shift word is left as it was */
+    GAME_VAR_SET(Vars_C4, current_colour, (uint16_t)next_word(stream));
     edge = edge_after(vertex_at(next_word(stream)));
     a = next_word(stream);
     b = next_word(stream);
@@ -934,7 +939,7 @@ int draw_side_triangle(gaddr *stream) {
         p = minus(plus(p, minus(q2, q1)), minus(q1, q0));
     }
     put(in + 12, p);
-    if ((int16_t)(rd_u16(in + 4) & rd_u16(in + 10) & rd_u16(in + 16)) < 0) return 0;
+    if ((int16_t)(GAME_GET(Shape_w4_wA_w10, in, w4) & GAME_GET(Shape_w4_wA_w10, in, wA) & GAME_GET(Shape_w4_wA_w10, in, w10)) < 0) return 0;
     return clip_and_draw_polygon();
 }
 
@@ -942,14 +947,14 @@ int draw_side_triangle(gaddr *stream) {
  * z offsets from the square's corner have the same sign; `colour` gets the
  * second word of `colours` when the z offset is the larger, else the first. */
 int square_diagonal(uint32_t colours, uint16_t *colour) {
-    int16_t shift = rd_s16(BOUND_SHIFT), a, b, dx, dz;
+    int16_t shift = GAME_VAR_GET(Vars_C4, bound_shift), a, b, dx, dz;
     int32_t sx, sz;
 
-    a = (int16_t)((uint16_t)rd_s16(BOUND_OFFSET_X) << (shift & 63));
-    b = (int16_t)((uint16_t)rd_s16(BOUND_OFFSET_Z) << (shift & 63));
+    a = (int16_t)((uint16_t)GAME_VAR_GET(Vars_C4, bound_offset_x) << (shift & 63));
+    b = (int16_t)((uint16_t)GAME_VAR_GET_AS(s16, Vars_C4, bound_offset_z) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
-    sx = (int32_t)(int16_t)-rd_s16(PROJECTION_WORDS) - a;
-    sz = (int32_t)(int16_t)-rd_s16(PROJECTION_WORDS + 4) - b;
+    sx = (int32_t)(int16_t)-GAME_GET(Point3, PROJECTION_WORDS, x) - a;
+    sz = (int32_t)(int16_t)-GAME_GET(Point3, PROJECTION_WORDS, z) - b;
     dx = (int16_t)(sx < 0 ? -(int16_t)sx : (int16_t)sx);
     dz = (int16_t)(sz < 0 ? -(int16_t)sz : (int16_t)sz);
     *colour = (uint16_t)(dz > dx ? colours : colours >> 16);
@@ -957,8 +962,8 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
 }
 
 int draw_square_faces(gaddr *stream) {
-    uint32_t colours = (uint32_t)rd_u16(*stream) << 16 | rd_u16(*stream + 2);
-    uint16_t colour, second = rd_u16(*stream + 4);
+    uint32_t colours = (uint32_t)GAME_GET(Shape_w0_l0_w2_w4, *stream, w0) << 16 | GAME_GET(Shape_w0_l0_w2_w4, *stream, w2);
+    uint16_t colour, second = GAME_GET(Shape_w0_l0_w2_w4, *stream, w4);
     Vertex v0 = get(WORKSPACES), v1 = get(WORKSPACES + 6), v2 = get(WORKSPACES + 12), v3 = get(WORKSPACES + 18);
     Vertex d = minus(v0, v1), e = minus(v2, v1), p;
     gaddr in = CLIP_INPUT + 4;
@@ -966,30 +971,30 @@ int draw_square_faces(gaddr *stream) {
 
     *stream += 6;
     if (reject_square_origin(v1)) return -1;
-    wr_u32(CLIP_INPUT, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     if (square_diagonal(colours, &colour)) {
-        wr_u16(CURRENT_COLOUR, colour);
+        GAME_VAR_SET(Vars_C4, current_colour, colour);
         put(in, v0);
         put(in + 6, v1);
         p = plus(v3, e);
         put(in + 12, p);
         put(in + 18, plus(p, d));
         drawn = clip_and_draw_polygon();
-        wr_u16(CURRENT_COLOUR, second);
-        if (!rd_u8(ATTITUDE_LATCH)) return drawn;
+        GAME_VAR_SET(Vars_C4, current_colour, second);
+        if (!GAME_VAR_GET(Vars_C4, attitude_latch)) return drawn;
         put(in + 12, get(in + 18));
         p = plus(v0, e);
         put(in + 6, p);
         put(in + 18, minus(v0, minus(p, get(in + 12))));
     } else {
-        wr_u16(CURRENT_COLOUR, colour);
+        GAME_VAR_SET(Vars_C4, current_colour, colour);
         put(in, v2);
         put(in + 6, v3);
         put(in + 12, plus(v3, d));
         put(in + 18, plus(v2, d));
         drawn = clip_and_draw_polygon();
-        wr_u16(CURRENT_COLOUR, second);
-        if (!rd_u8(ATTITUDE_LATCH)) return drawn;
+        GAME_VAR_SET(Vars_C4, current_colour, second);
+        if (!GAME_VAR_GET(Vars_C4, attitude_latch)) return drawn;
         {
             Vertex c2 = get(in + 12), c3 = get(in + 18);
             put(in, v0);
@@ -1018,7 +1023,7 @@ static int16_t frame_w(gaddr frame, int off) {
     const uint8_t *bytes=native_storage_cpu_buffer(address,2);
     if(bytes)return (int16_t)native_storage_load16(bytes);
 #endif
-    return rd_s16(address);
+    return GAME_GET_AS(s16, Shape_w0, address, w0);
 }
 static int32_t frame_l(gaddr frame, int off) {
     const gaddr address=frame+(gaddr)(int32_t)off;
@@ -1026,34 +1031,34 @@ static int32_t frame_l(gaddr frame, int off) {
     const uint8_t *bytes=native_storage_cpu_buffer(address,4);
     if(bytes)return (int32_t)native_storage_load32(bytes);
 #endif
-    return rd_s32(address);
+    return GAME_GET_AS(s32, Shape_l0, address, l0);
 }
 
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
 static int shadow_wanted(gaddr record, gaddr frame, int32_t *height) {
-    int32_t level = rd_s32(POSITION_BIAS), floor;
-    uint8_t kind = rd_u8(record + 4) & 0xC0;
+    int32_t level = GAME_VAR_GET_AS(s32, Vars_C4, position_bias), floor;
+    uint8_t kind = GAME_GET(ControlRecord, record, state) & 0xC0;
 
     if (kind != 0 && kind != 0xC0) return 0;
-    if (rd_u8(record + 4) & 0x40) {
-        floor = (int32_t)(int16_t)-rd_s16(record + 0x4E) << 8;
+    if (GAME_GET(ControlRecord, record, state) & 0x40) {
+        floor = (int32_t)(int16_t)-GAME_GET_AS(s16, ControlRecord, record, f4E) << 8;
         if (level >= floor) return 0;
-        level = (level - floor) >> (rd_s16(BOUND_SHIFT) & 63);
-        wr_u32(frame + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)level);
+        level = (level - floor) >> (GAME_VAR_GET(Vars_C4, bound_shift) & 63);
+        GAME_SET_OFF(u32, Shape_l0, frame, l0, (gaddr)(int32_t)(F_POINT + 4), (uint32_t)level);
     } else {
-        wr_u32(frame + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)frame_l(frame, F_Y));
+        GAME_SET_OFF(u32, Shape_l0, frame, l0, (gaddr)(int32_t)(F_POINT + 4), (uint32_t)frame_l(frame, F_Y));
     }
     *height = level;
     if (level < -0x100000) return -1;
-    if (!rd_u8(CONTEXT_SELECT) && (int8_t)rd_u8(ATTITUDE_BAND) < 3) {
+    if (!GAME_VAR_GET(Vars_C4, context_select) && (int8_t)GAME_VAR_GET(Vars_C4, attitude_band) < 3) {
         int32_t limit;
-        if (rd_s16(STREAM_MODE) == rd_s16(TARGET_RECORD)) {
-            if (!rd_u8(ATTITUDE_BAND)) return 0;
+        if (GAME_VAR_GET_AS(s16, Vars_C4, stream_mode) == GAME_VAR_GET_AS(s16, Vars_C4, target_record)) {
+            if (!GAME_VAR_GET(Vars_C4, attitude_band)) return 0;
             limit = -0x2000;
         } else {
-            if (rd_u8(record + 0x62) == 0x30 || level >= -0x10000 || rd_u8(record + 0x62) == 0x14) return 1;
-            if ((int8_t)rd_u8(ATTITUDE_BAND) <= 1) return 0;
+            if (GAME_GET(ControlRecord, record, f62) == 0x30 || level >= -0x10000 || GAME_GET(ControlRecord, record, f62) == 0x14) return 1;
+            if ((int8_t)GAME_VAR_GET(Vars_C4, attitude_band) <= 1) return 0;
             limit = -0xA0000;
         }
         if (level < limit) return 0;
@@ -1064,22 +1069,22 @@ static int shadow_wanted(gaddr record, gaddr frame, int32_t *height) {
 /* A hull vertex at `offset` in the record's list, placed at the shadow. */
 static Vertex shadow_vertex(gaddr hull, int16_t offset, gaddr frame) {
     int16_t shift = frame_w(frame, F_VERTEX_SHIFT);
-    int16_t x = (int16_t)((int16_t)(rd_s16(hull + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
+    int16_t x = (int16_t)((int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w0, (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
     int16_t y = frame_w(frame, F_ORIGIN + 2);
-    int16_t z = (int16_t)((int16_t)(rd_s16(hull + 4 + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
+    int16_t z = (int16_t)((int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w4, (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
     gaddr m = VIEW_ANGLE_MATRIX;
-    v.x = (int16_t)((int32_t)((uint32_t)((int32_t)rd_s16(m) * x) + (uint32_t)((int32_t)rd_s16(m + 2) * y) +
-                              (uint32_t)((int32_t)rd_s16(m + 4) * z)) >> 8);
-    v.y = (int16_t)((int32_t)((uint32_t)((int32_t)rd_s16(m + 6) * x) + (uint32_t)((int32_t)rd_s16(m + 8) * y) +
-                              (uint32_t)((int32_t)rd_s16(m + 10) * z)) >> 8);
-    v.z = (int16_t)((int32_t)((uint32_t)((int32_t)rd_s16(m + 12) * x) + (uint32_t)((int32_t)rd_s16(m + 14) * y) +
-                              (uint32_t)((int32_t)rd_s16(m + 16) * z)) >> 8);
+    v.x = (int16_t)((int32_t)((uint32_t)((int32_t)GAME_GET(Matrix3, m, m00) * x) + (uint32_t)((int32_t)GAME_GET(Matrix3, m, m01) * y) +
+                              (uint32_t)((int32_t)GAME_GET(Matrix3, m, m02) * z)) >> 8);
+    v.y = (int16_t)((int32_t)((uint32_t)((int32_t)GAME_GET(Matrix3, m, m10) * x) + (uint32_t)((int32_t)GAME_GET(Matrix3, m, m11) * y) +
+                              (uint32_t)((int32_t)GAME_GET(Matrix3, m, m12) * z)) >> 8);
+    v.z = (int16_t)((int32_t)((uint32_t)((int32_t)GAME_GET(Matrix3, m, m20) * x) + (uint32_t)((int32_t)GAME_GET(Matrix3, m, m21) * y) +
+                              (uint32_t)((int32_t)GAME_GET(Matrix3, m, m22) * z)) >> 8);
     return v;
 }
 
 int draw_record_shadow(gaddr *stream, gaddr frame) {
-    gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)rd_s16(SCRIPT_RECORD), hull = record + 0xA4;
+    gaddr record = CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, script_record), hull = record + 0xA4;
     int32_t height, top, scaled_y;
     int16_t shift, extra;
     int want = 0;
@@ -1087,54 +1092,54 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
     want = shadow_wanted(record, frame, &height);
     if (want <= 0) return want < 0 ? -1 : 1;
     top = (int32_t)next_word(stream) << 8;
-    if (top < rd_s32(record + 0x18)) return 1;
-    shift = rd_s16(BOUND_SHIFT);
+    if (top < GAME_GET(ControlRecord, record, position_y)) return 1;
+    shift = GAME_VAR_GET(Vars_C4, bound_shift);
     extra = (int16_t)((int16_t)((int32_t)(int16_t)((uint32_t)-top >> 16) >> 5) - shift);
     if (extra > 0) {
         shift = (int16_t)(shift + extra);
-        wr_u32(frame + (gaddr)(int32_t)F_POINT, (uint32_t)(frame_l(frame, F_X) >> (extra & 63)));
-        wr_u32(frame + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)(top >> (shift & 63)));
-        wr_u32(frame + (gaddr)(int32_t)(F_POINT + 8), (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
+        GAME_SET(DrawRecordShadowFrame, frame, l94, (uint32_t)(frame_l(frame, F_X) >> (extra & 63)));
+        GAME_SET_OFF(u32, DrawRecordShadowFrame, frame, f00l, (gaddr)(int32_t)(F_POINT + 4), (uint32_t)(top >> (shift & 63)));
+        GAME_SET_OFF(u32, DrawRecordShadowFrame, frame, f00l, (gaddr)(int32_t)(F_POINT + 8), (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
     } else {
         extra = 0;
-        wr_u32(frame + (gaddr)(int32_t)F_POINT, (uint32_t)frame_l(frame, F_X));
-        wr_u32(frame + (gaddr)(int32_t)(F_POINT + 8), (uint32_t)frame_l(frame, F_Z));
+        GAME_SET(DrawRecordShadowFrame, frame, l94, (uint32_t)frame_l(frame, F_X));
+        GAME_SET_OFF(u32, DrawRecordShadowFrame, frame, f00l, (gaddr)(int32_t)(F_POINT + 8), (uint32_t)frame_l(frame, F_Z));
     }
-    wr_u16(frame + (gaddr)(int32_t)F_SHIFT_TOTAL, (uint16_t)shift);
+    GAME_SET(DrawRecordShadowFrame, frame, l02, (uint16_t)shift);
     {
         int down = (8 - frame_w(frame, F_SCALE)) & 63;
         int by = extra > 0 ? shift & 63 : 0;
-        int32_t x = frame_l(frame, F_POINT) + (rd_s32(SHADOW_OFFSET_X) >> by);
-        int32_t z = frame_l(frame, F_POINT + 8) + (rd_s32(SHADOW_OFFSET_Z) >> by);
+        int32_t x = frame_l(frame, F_POINT) + (GAME_VAR_GET_AS(s32, Vars_C4, shadow_offset_x) >> by);
+        int32_t z = frame_l(frame, F_POINT + 8) + (GAME_VAR_GET(Vars_C4, shadow_offset_z) >> by);
         scaled_y = frame_l(frame, F_POINT + 4);
-        wr_u16(frame + (gaddr)(int32_t)F_ORIGIN, (uint16_t)(x >> down));
-        wr_u16(frame + (gaddr)(int32_t)(F_ORIGIN + 2), (uint16_t)(scaled_y >> down));
-        wr_u16(frame + (gaddr)(int32_t)(F_ORIGIN + 4), (uint16_t)(z >> down));
+        GAME_SET(DrawRecordShadowFrame, frame, l14, (uint16_t)(x >> down));
+        GAME_SET_OFF(u16, DrawRecordShadowFrame, frame, f00w, (gaddr)(int32_t)(F_ORIGIN + 2), (uint16_t)(scaled_y >> down));
+        GAME_SET_OFF(u16, DrawRecordShadowFrame, frame, f00w, (gaddr)(int32_t)(F_ORIGIN + 4), (uint16_t)(z >> down));
     }
-    wr_u16(CURRENT_COLOUR, 0);
-    wr_u16(CLIP_INPUT, 0);
+    GAME_VAR_SET(Vars_C4, current_colour, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, shift, 0);
     for (;;) {
         gaddr face = *stream;
-        int16_t count = rd_s16(face);
+        int16_t count = GAME_GET(Shape_w0_w2_w4_w6_w8, face, w0);
         int visible = 1;
-        if (rd_s16(face + 2) == 0) {
+        if (GAME_GET(Shape_w0_w2_w4_w6_w8, face, w2) == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
-            int16_t a = rd_s16(face + 4), b = rd_s16(face + 6), c = rd_s16(face + 8);
-            int16_t x0 = rd_s16(hull + (gaddr)(int32_t)a), z0 = rd_s16(hull + 4 + (gaddr)(int32_t)a);
-            int16_t dxb = (int16_t)(rd_s16(hull + (gaddr)(int32_t)b) - x0), dxc = (int16_t)(rd_s16(hull + (gaddr)(int32_t)c) - x0);
-            int16_t dzb = (int16_t)(rd_s16(hull + 4 + (gaddr)(int32_t)b) - z0);
-            int16_t dzc = (int16_t)(rd_s16(hull + 4 + (gaddr)(int32_t)c) - z0);
+            int16_t a = GAME_GET(Shape_w0_w2_w4_w6_w8, face, w4), b = GAME_GET(Shape_w0_w2_w4_w6_w8, face, w6), c = GAME_GET(Shape_w0_w2_w4_w6_w8, face, w8);
+            int16_t x0 = GAME_GET_OFF(s16, Shape_w0_w4, hull, w0, (gaddr)(int32_t)a), z0 = GAME_GET_OFF(s16, Shape_w0_w4, hull, w4, (gaddr)(int32_t)a);
+            int16_t dxb = (int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w0, (gaddr)(int32_t)b) - x0), dxc = (int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w0, (gaddr)(int32_t)c) - x0);
+            int16_t dzb = (int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w4, (gaddr)(int32_t)b) - z0);
+            int16_t dzc = (int16_t)(GAME_GET_OFF(s16, Shape_w0_w4, hull, w4, (gaddr)(int32_t)c) - z0);
             visible = (int32_t)((uint32_t)((int32_t)dxc * dzb) - (uint32_t)((int32_t)dxb * dzc)) >> 8 >= 0;
         }
         if (visible) {
             gaddr in = CLIP_INPUT + 4;
             int16_t left = count;
             *stream = face + 4;
-            wr_u16(CLIP_INPUT + 2, (uint16_t)count);
+            GAME_SET(ClipInput, CLIP_INPUT, count, (uint16_t)count);
             do {
                 put(in, shadow_vertex(hull, next_word(stream), frame));
                 in += 6;
-                wr_u16(frame + (gaddr)(int32_t)F_COUNT, (uint16_t)--left);
+                GAME_SET(DrawRecordShadowFrame, frame, l0E, (uint16_t)--left);
             } while (left > 0);
             clip_and_draw_polygon();
         } else {
@@ -1142,7 +1147,7 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
         }
         {
             int16_t next = next_word(stream);
-            if (next < 0 || (int32_t)next < rd_s32(record + 0x10)) return 1;
+            if (next < 0 || (int32_t)next < GAME_GET(ControlRecord, record, height)) return 1;
         }
     }
 }
@@ -1158,8 +1163,8 @@ static FaceTestResult stream_face_result(gaddr *stream, gaddr frame) {
     for (k = 0; k < 3; k++) put(in + (gaddr)(6 * k), get(vertex_at(next_word(stream))));
     kind = (uint16_t)next_word(stream);
     faces = *stream;
-    for (k = 0; k < 3; k++) eye[k] = rd_s16(frame - 0x26 + (gaddr)(2 * k));
-    FaceTestResult result=face_test_result(kind,rd_u32(frame-0x2c),&faces,eye);
+    for (k = 0; k < 3; k++) eye[k] = GAME_GET_OFF(s16, StreamFaceResultFrame, frame, l26, (gaddr)(2 * k));
+    FaceTestResult result=face_test_result(kind,GAME_GET(StreamFaceResultFrame, frame, l2C),&faces,eye);
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
@@ -1176,23 +1181,23 @@ static int build_face_vertices(gaddr *face) {
     int16_t count = 3, behind, offset;
 
     put(in, get(vertex_at(next_word(face))));
-    behind = rd_s16(in + 4);
+    behind = GAME_GET(Shape_w4, in, w4);
     in += 6;
     put(in, get(vertex_at(next_word(face))));
-    behind &= rd_s16(in + 4);
+    behind &= GAME_GET(Shape_w4, in, w4);
     in += 6;
     for (;;) {
         offset = next_word(face);
         if (offset < 0) break;
         put(in, get(vertex_at(offset)));
-        behind &= rd_s16(in + 4);
+        behind &= GAME_GET(Shape_w4, in, w4);
         in += 6;
         count++;
     }
     put(in, get(vertex_at((int16_t)(offset & 0x7FFF))));
-    behind &= rd_s16(in + 4);
+    behind &= GAME_GET(Shape_w4, in, w4);
     if (behind < 0) return -1;
-    wr_u16(CLIP_INPUT + 2, (uint16_t)count);
+    GAME_SET(ClipInput, CLIP_INPUT, count, (uint16_t)count);
     return 0;
 }
 
@@ -1219,8 +1224,8 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, gaddr frame,
     } else
 #endif
     {
-        for (k = 0; k < 3; k++) eye[k] = rd_s16(frame - 0x26 + (gaddr)(2 * k));
-        *tested = face_test_passes(kind, rd_u32(frame - 0x2C), &faces, eye) ? 1 : -1;
+        for (k = 0; k < 3; k++) eye[k] = GAME_GET_OFF(s16, FaceColourFrame, frame, l26, (gaddr)(2 * k));
+        *tested = face_test_passes(kind, GAME_GET(FaceColourFrame, frame, l2C), &faces, eye) ? 1 : -1;
     }
     *stream = faces;
     if (*tested < 0) return 1;
@@ -1243,19 +1248,19 @@ static int tested_face_tail(gaddr *stream, gaddr frame) {
     } else
 #endif
     {
-        if (tested) wr_u16(frame - 0x32, (uint16_t)(rd_u16(frame - 0x32) + 1));
-        if (tested < 0) wr_u16(frame - 0x34, (uint16_t)(rd_u16(frame - 0x34) + 1));
+        if (tested) GAME_SET(TestedFaceTailFrame, frame, l32, (uint16_t)(GAME_GET(TestedFaceTailFrame, frame, l32) + 1));
+        if (tested < 0) GAME_SET(TestedFaceTailFrame, frame, l34, (uint16_t)(GAME_GET(TestedFaceTailFrame, frame, l34) + 1));
     }
     if (tested < 0) {
         if (kind & 0x4000) *stream += 2;
     }
     if (!draw) return -1;
-    wr_u16(CURRENT_COLOUR, colour);
+    GAME_VAR_SET(Vars_C4, current_colour, colour);
     return clip_and_draw_polygon();
 }
 
 int draw_tested_face(gaddr *stream, gaddr frame) {
-    wr_u16(CLIP_INPUT, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, shift, 0);
     if (build_face_vertices(stream)) return -1;
     return tested_face_tail(stream, frame);
 }
@@ -1264,7 +1269,7 @@ int draw_tested_parallelogram(gaddr *stream, gaddr frame) {
     gaddr in = CLIP_INPUT + 4;
     Vertex p0, p1, p2, q;
 
-    wr_u32(CLIP_INPUT, 4);
+    GAME_SET(ClipInput, CLIP_INPUT, f00l, 4);
     p0 = get(vertex_at(next_word(stream)));
     p1 = get(vertex_at(next_word(stream)));
     p2 = get(vertex_at(next_word(stream)));
@@ -1278,23 +1283,23 @@ int draw_tested_parallelogram(gaddr *stream, gaddr frame) {
 }
 
 int draw_indexed_face_list(gaddr *stream, gaddr frame) {
-    gaddr base = rd_u32(*stream);
+    gaddr base = GAME_GET(Shape_w0_l0_w2_w4, *stream, l0);
 
     *stream += 4;
-    wr_u16(CLIP_INPUT, 0);
-    wr_u16(frame - 0x7E, 0);
+    GAME_SET(ClipInput, CLIP_INPUT, shift, 0);
+    GAME_SET(DrawIndexedFaceListFrame, frame, l7E, 0);
     for (;;) {
         int16_t at = next_word(stream);
         gaddr face;
         uint16_t kind, colour;
         int tested;
 
-        if (at < 0) return (int16_t)rd_u16(frame - 0x7E);
+        if (at < 0) return (int16_t)GAME_GET(DrawIndexedFaceListFrame, frame, l7E);
         face = base + (gaddr)(int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
         if (!face_colour(kind, &face, stream, frame, &colour, &tested)) continue;
-        wr_u16(CURRENT_COLOUR, colour);
-        wr_u16(frame - 0x7E, (uint16_t)(rd_u16(frame - 0x7E) | (uint16_t)clip_and_draw_polygon()));
+        GAME_VAR_SET(Vars_C4, current_colour, colour);
+        GAME_SET(DrawIndexedFaceListFrame, frame, l7E, (uint16_t)(GAME_GET(DrawIndexedFaceListFrame, frame, l7E) | (uint16_t)clip_and_draw_polygon()));
     }
 }

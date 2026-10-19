@@ -1,6 +1,9 @@
 /* Shared context actions at C1B664-C1B778 and C1BF8C-C1C0C8. */
 #include "input/context_commands.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 #define CONTEXT_VIEW_REQUEST 0xc45833u
@@ -12,28 +15,28 @@ static void observe(const ContextCommandHooks *h,enum ContextCommandPhase phase,
     if(h->observe) h->observe(h->context,phase,value,limit,address);
 }
 static uint8_t test(const ContextCommandHooks *h,gaddr address) {
-    uint8_t value=rd_u8(address); observe(h,CONTEXT_BYTE_TEST,value,0,address); return value;
+    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,CONTEXT_BYTE_TEST,value,0,address); return value;
 }
 static void byte(const ContextCommandHooks *h,gaddr address,uint8_t value) {
-    wr_u8(address,value); observe(h,CONTEXT_BYTE_STORE,value,0,address);
+    GAME_SET(Shape_b0, address, b0, value); observe(h,CONTEXT_BYTE_STORE,value,0,address);
 }
 static void word(const ContextCommandHooks *h,gaddr address,uint16_t value) {
-    wr_u16(address,value); observe(h,CONTEXT_WORD_STORE,value,0,address);
+    GAME_SET(Shape_w0, address, w0, value); observe(h,CONTEXT_WORD_STORE,value,0,address);
 }
 static void long_value(const ContextCommandHooks *h,gaddr address,uint32_t value) {
-    wr_u32(address,value); observe(h,CONTEXT_LONG_STORE,value,0,address);
+    GAME_SET(Shape_l0, address, l0, value); observe(h,CONTEXT_LONG_STORE,value,0,address);
 }
 static void request(const ContextCommandHooks *h,unsigned bit) {
-    uint8_t old=rd_u8(PENDING_COMMAND_WORD_B);
-    wr_u8(PENDING_COMMAND_WORD_B,old|(1u<<bit));
+    uint8_t old=GAME_VAR_GET(Vars_C4, pending_command_word_b_byte);
+    GAME_VAR_SET(Vars_C4, pending_command_word_b_byte, old|(1u<<bit));
     observe(h,CONTEXT_REQUEST_BIT,old,bit,PENDING_COMMAND_WORD_B);
 }
 static int16_t copy_record_angle(const ContextCommandHooks *h) {
     int16_t offset;
     observe(h,CONTEXT_RECORD_COPY_BEGIN,0,0,CONTROL_RECORDS);
-    offset=rd_s16(VIEW_RECORD); observe(h,CONTEXT_RECORD_COPY_OFFSET,(uint16_t)offset,0,0);
-    word(h,ORIGIN_ANGLE_HISTORY,rd_u16(CONTROL_RECORDS+(gaddr)(int32_t)offset+0x68));
-    word(h,ORIGIN_STATUS_WORD,rd_u16(ORIGIN_STATUS_WORD)|2);
+    offset=GAME_VAR_GET(Vars_C4, view_record); observe(h,CONTEXT_RECORD_COPY_OFFSET,(uint16_t)offset,0,0);
+    word(h,ORIGIN_ANGLE_HISTORY,GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, (gaddr)(int32_t)offset + 0x68));
+    word(h,ORIGIN_STATUS_WORD,GAME_VAR_GET(Vars_C4, command_word)|2);
     byte(h,CONTEXT_VIEW_REQUEST,0xff);
     return offset;
 }
@@ -52,16 +55,16 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     unsigned i;
     request(h,2); byte(h,TRACK_STARTED,0xff);
     observe(h,CONTEXT_POSE_BEGIN,0,0,SCENE_POSE_TABLE);
-    offset=(int16_t)((int16_t)rd_s8(SCENE_POSE_ENTRY)*16);
-    observe(h,CONTEXT_POSE_INDEX,rd_u8(SCENE_POSE_ENTRY),0,0);
-    pose=rd_s16(SCENE_POSE_TABLE+(gaddr)(int32_t)offset);
+    offset=(int16_t)((int16_t)GAME_VAR_GET_AS(s8, Vars_C4, scene_pose_entry)*16);
+    observe(h,CONTEXT_POSE_INDEX,GAME_VAR_GET(Vars_C4, scene_pose_entry),0,0);
+    pose=GAME_VAR_GET_OFF(s16, Vars_C4, scene_pose_table, (gaddr)(int32_t)offset);
     observe(h,CONTEXT_POSE_VALUE,(uint16_t)pose,0,0);
     if(pose<0) {
         uint8_t kind;
         uint16_t displacement=(uint16_t)(((uint16_t)pose&0x7fffu)*512u);
         input.record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)displacement;
         observe(h,CONTEXT_RECORD_SELECT,(uint16_t)pose,0,input.record);
-        kind=rd_u8(input.record+0x62); observe(h,CONTEXT_RECORD_COMPARE,kind,0x20,0);
+        kind=GAME_GET(ControlRecord, input.record, f62); observe(h,CONTEXT_RECORD_COMPARE,kind,0x20,0);
         input.local[0]=kind==0x20?-36:0;
         input.local[1]=kind==0x20?47:20;
         input.local[2]=kind==0x20?-48:-106;
@@ -73,13 +76,13 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     } else {
         gaddr preset=CONTEXT_POSITION_PRESETS+(gaddr)(int32_t)offset;
         int16_t pair_offset;
-        for(i=0;i<6;++i) v[i]=rd_s16(preset+2*i);
+        for(i=0;i<6;++i) v[i]=GAME_GET_OFF(s16, Shape_w0, preset, w0, 2*i);
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
         input.position[0]=(int32_t)(swapped_scaled_word(v[0])+
-            ((uint32_t)(int32_t)rd_s16(GRID_ADJUST_WORDS+(gaddr)(int32_t)pair_offset)<<8)+
+            ((uint32_t)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C1, grid_adjust_words, (gaddr)(int32_t)pair_offset)<<8)+
             ((uint32_t)(int32_t)v[4]<<8));
         input.position[2]=(int32_t)(swapped_scaled_word(v[1])+
-            ((uint32_t)(int32_t)rd_s16(GRID_ADJUST_WORDS+(gaddr)(int32_t)pair_offset+2)<<8)+
+            ((uint32_t)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C1, grid_adjust_words, (gaddr)(int32_t)pair_offset + 2)<<8)+
             ((uint32_t)(int32_t)v[5]<<8));
         input.position[1]=(int32_t)((uint32_t)(int32_t)v[3]<<8);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_PRESET_X_DISPLACEMENT,
@@ -126,14 +129,14 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         if(test(h,ORIGIN_DETAIL_MODE)) break;
         request(h,0);
         if(test(h,ORIGIN_GATE_MODE)) {
-            middle=rd_u32(SELECTOR_ORIGIN_MIDDLE);
+            middle=GAME_VAR_GET(Vars_C4, selector_origin_middle);
             observe(h,CONTEXT_MAP_CACHED_POSITION,middle,0,0);
             long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
             byte(h,ORIGIN_GATE_B,1);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
-        middle=rd_u32(CONTEXT_MAP_MIDDLE_CACHE);
+        middle=GAME_VAR_GET(Vars_C4, context_map_middle_cache);
         observe(h,CONTEXT_MAP_POSITION,middle,0,0);
         long_value(h,SELECTOR_ORIGIN,0x10c00000);
         long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
@@ -163,12 +166,12 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
         if(!test(h,RECORDER_MODE)) {
-            cursor=rd_u32(RECORDER_CURSOR); observe(h,CONTEXT_RECORDER_CURSOR,cursor,0,0);
+            cursor=GAME_VAR_GET(Vars_C4, recorder_cursor); observe(h,CONTEXT_RECORDER_CURSOR,cursor,0,0);
             if((int32_t)cursor>0 && test(h,RECORDER_ON)) {
                 unsigned i;
                 observe(h,CONTEXT_RECORDER_CLEAR_BEGIN,0,0,cursor);
                 for(i=0;i<4;++i) {
-                    wr_u8(cursor+i,0xff); observe(h,CONTEXT_RECORDER_CLEAR_BYTE,0xff,0,cursor+i);
+                    GAME_SET_OFF(u8, Shape_b0, cursor, b0, i, 0xff); observe(h,CONTEXT_RECORDER_CLEAR_BYTE,0xff,0,cursor+i);
                 }
             }
         }

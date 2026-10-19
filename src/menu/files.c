@@ -5,6 +5,8 @@
 #include "game/globals.h"
 #include "menu/menu_followup.h"
 #include "menu/postflight_file_callers.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef __EMSCRIPTEN__
 #include "platform/browser.h"
 #endif
@@ -21,7 +23,7 @@ static uint32_t close_save(AmigaHostCompat *host,uint32_t handle) {
 }
 static void filename(gaddr address,char path[256]) {
     for(unsigned i=0;i<256;++i) {
-        path[i]=(char)rd_u8(address+i);if(!path[i]) return;
+        path[i]=(char)GAME_GET_OFF(u8, Shape_b0, address, b0, i);if(!path[i]) return;
     }
     fputs("native file name is unterminated\n",stderr);abort();
 }
@@ -40,9 +42,9 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
         calls->lock=amiga_host_lock(host,path);return (int32_t)calls->lock;
     }
     case PFF_INFO_CHECK:
-        return amiga_host_info(host,calls->lock,native_storage_range(rd_u32(MODE_FILE_INFO_POINTER),36),36)?-1:0;
+        return amiga_host_info(host,calls->lock,native_storage_range(GAME_VAR_GET(Vars_C4, mode_file_info_pointer),36),36)?-1:0;
     case PFF_UNLOCK_CHECK: return amiga_host_unlock(host,calls->lock)?-1:0;
-    case PFF_FREE_CHECK: return amiga_host_free(host,rd_u32(MODE_FILE_INFO_POINTER),40)?-1:0;
+    case PFF_FREE_CHECK: return amiga_host_free(host,GAME_VAR_GET(Vars_C4, mode_file_info_pointer),40)?-1:0;
     case PFF_RELEASE_TABLE: case PFF_OWN_TABLE: return 0; /* Host raster ownership. */
     case PFF_CHECK_TABLE: return (int32_t)check_postflight_volume(&hooks);
     case PFF_LOAD_TABLE: return (int32_t)load_postflight_mode_file(&hooks);
@@ -50,9 +52,9 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_OPEN_SAVE: calls->handle=open_file(calls,0xc08012,1006);return (int32_t)calls->handle;
     case PFF_OPEN_LOAD: calls->handle=open_file(calls,0xc0801d,1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE:
-        return amiga_host_write(host,calls->handle,native_storage_range(rd_u32(MODE_TABLE),78),78);
+        return amiga_host_write(host,calls->handle,native_storage_range(GAME_VAR_GET(Vars_C1, mode_table),78),78);
     case PFF_READ_LOAD:
-        return amiga_host_read(host,calls->handle,native_storage_range(rd_u32(MODE_TABLE),78),78);
+        return amiga_host_read(host,calls->handle,native_storage_range(GAME_VAR_GET(Vars_C1, mode_table),78),78);
     case PFF_CLOSE_SAVE: return (int32_t)close_save(host,calls->handle);
     case PFF_CLOSE_LOAD:
         return amiga_host_file_close(host,calls->handle)?-1:0;

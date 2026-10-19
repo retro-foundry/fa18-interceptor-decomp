@@ -2,6 +2,7 @@
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "render/chunky.h"
+#include "game/game_vars.h"
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,8 +34,7 @@ int main(int argc,char **argv) {
         if(!game[i] || !owner[i]) goto done;
         native_storage_bind(&game[i]->storage);
         for(unsigned page=0;page<2;++page) for(unsigned component=0;component<4;++component)
-            wr_u32(PAGE0_PLANE_TABLE+16*page+4*component,
-                0x10000u+0x10000u*i+0x20000u*page+8000u*component);
+            GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*component, 0x10000u+0x10000u*i+0x20000u*page+8000u*component);
         native_chunky_attach(game[i],owner[i],NULL,game[i]);attached[i]=1;
     }
     if(argc==3 && !strcmp(argv[1],"--guard")) {

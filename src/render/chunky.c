@@ -5,6 +5,7 @@
 #include "game/globals.h"
 #include "platform/runtime_memory.h"
 #include "cockpit/cockpit_assets.h"
+#include "game/game_vars.h"
 #include <string.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -449,11 +450,11 @@ void native_chunky_publish(NativeFrontend *g) {
 void native_chunky_world_target(NativeFrontend *g) {
     NativeChunky *o=g->chunky;NativeWidescreen *w=o->canvas;
     o->presented=g->presentation==NULL;
-    w->width=320;w->target_indices=o->pages[rd_u16(DRAW_PAGE)];w->target_materials=o->materials[rd_u16(DRAW_PAGE)];
+    w->width=320;w->target_indices=o->pages[GAME_VAR_GET(Vars_C4, draw_page)];w->target_materials=o->materials[GAME_VAR_GET(Vars_C4, draw_page)];
     /* The canvas raster writes these arrays directly, outside span()/bitmap(). */
     w->raster_suppressed=o->semantic_only ||
         (native_simulation_time_active() && !g->simulation_draw);
-    if(!w->raster_suppressed) native_chunky_changed(o,rd_u16(DRAW_PAGE));
+    if(!w->raster_suppressed) native_chunky_changed(o,GAME_VAR_GET(Vars_C4, draw_page));
     memcpy(w->palette,g->palette,sizeof w->palette);w->atmosphere.enabled=g->fog_enabled;
     w->atmosphere.occluded=NULL;if(!w->raster_suppressed) ++o->worlds;
 }

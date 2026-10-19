@@ -5,6 +5,7 @@
 #include "math/fixed_math.h"
 #include "game/globals.h"
 #include "game/memory.h"
+#include "game/game_vars.h"
 
 #define TURN        0x7080
 #define HALF_TURN   0x3840
@@ -13,14 +14,14 @@
 
 
 static int16_t quotient(int32_t numerator, int16_t divisor) {
-    wr_s32(DIVIDE_NUMERATOR, numerator);
-    wr_s16(DIVIDE_DENOMINATOR, divisor);
+    GAME_VAR_SET(Vars_C4, divide_numerator, numerator);
+    GAME_VAR_SET(Vars_C4, divide_denominator, divisor);
     divide_rounded();
-    return rd_s16(DIVIDE_QUOTIENT);
+    return GAME_VAR_GET(Vars_C4, divide_quotient);
 }
 
 /* ARCTAN_TABLE entry `i`, in angle units (tenths of a degree times 8). */
-static int32_t arctan_units(int16_t i) { return (int32_t)rd_s16(ARCTAN_TABLE + (gaddr)(2 * (int32_t)i)) * 8; }
+static int32_t arctan_units(int16_t i) { return (int32_t)GAME_VAR_GET_OFF(s16, Vars_C3, arctan_table, (gaddr)(2 * (int32_t)i)) * 8; }
 
 /* The angle of x over z in the first quadrant: the table at the ratio
  * times 256 (the shifts make x << lift / (z >> shift) that times 64), taken
@@ -28,31 +29,31 @@ static int32_t arctan_units(int16_t i) { return (int32_t)rd_s16(ARCTAN_TABLE + (
 static int32_t azimuth_of(int32_t x, int32_t z, int shift, int lift) {
     int16_t xs = (int16_t)(x >> shift), zs = (int16_t)(z >> shift), q;
     if (xs <= zs) {
-        wr_s32(DIVIDE_NUMERATOR, x << lift);
-        wr_s16(DIVIDE_DENOMINATOR, zs);
+        GAME_VAR_SET(Vars_C4, divide_numerator, x << lift);
+        GAME_VAR_SET(Vars_C4, divide_denominator, zs);
         if (!zs) return EIGHTH_TURN;
         divide_rounded();
-        q = (int16_t)(rd_s16(DIVIDE_QUOTIENT) >> 6);
-        wr_s16(DIVIDE_QUOTIENT, q);
+        q = (int16_t)(GAME_VAR_GET(Vars_C4, divide_quotient) >> 6);
+        GAME_VAR_SET(Vars_C4, divide_quotient, q);
         return arctan_units(q);
     }
     q = (int16_t)(quotient(z << lift, xs) >> 6);
-    wr_s16(DIVIDE_QUOTIENT, q);
+    GAME_VAR_SET(Vars_C4, divide_quotient, q);
     return 900 * 8 - arctan_units(q);
 }
 
 static int32_t elevation_of(int32_t x, int32_t y, int32_t z, int shift) {
     int16_t zs = (int16_t)(z >> shift), xs = (int16_t)(x >> shift), ys, level;
-    wr_s32(SQRT_INPUT, (int32_t)zs * zs + (int32_t)xs * xs);
+    GAME_VAR_SET(Vars_C4, sqrt_input, (int32_t)zs * zs + (int32_t)xs * xs);
     square_root();
-    level = rd_s16(SQRT_RESULT);
+    level = GAME_VAR_GET_AS(s16, Vars_C4, sqrt_result);
     ys = (int16_t)(y >> shift);
     if (ys <= level) {
-        wr_s32(DIVIDE_NUMERATOR, (int32_t)((uint32_t)(int32_t)ys << 8));
-        wr_s16(DIVIDE_DENOMINATOR, level);
+        GAME_VAR_SET(Vars_C4, divide_numerator, (int32_t)((uint32_t)(int32_t)ys << 8));
+        GAME_VAR_SET(Vars_C4, divide_denominator, level);
         if (!level) return EIGHTH_TURN;
         divide_rounded();
-        return arctan_units(rd_s16(DIVIDE_QUOTIENT));
+        return arctan_units(GAME_VAR_GET(Vars_C4, divide_quotient));
     }
     return 900 * 8 - arctan_units(quotient((int32_t)level << 8, ys));
 }
@@ -109,14 +110,14 @@ void track_direction(int32_t *elevation, int32_t *azimuth, int32_t x, int32_t y,
     if (pitch >= TURN) pitch = 0;
     if (heading >= TURN) heading = 0;
 
-    if (max_step < 0 || !(rd_u8(CONTEXT_STATE) | rd_u8(TRACK_STARTED))) {
-        wr_u8(TRACK_STARTED, 1);
+    if (max_step < 0 || !(GAME_VAR_GET(Vars_C4, context_state) | GAME_VAR_GET(Vars_C4, track_started))) {
+        GAME_VAR_SET(Vars_C4, track_started, 1);
         *elevation = pitch;
         *azimuth = heading;
     } else {
         *elevation = native_simulation_angle(TRACKED_PITCH,(uint16_t)*elevation,(uint16_t)step_angle(*elevation, pitch, max_step));
         *azimuth = native_simulation_angle(TRACKED_HEADING,(uint16_t)*azimuth,(uint16_t)step_angle(*azimuth, heading, max_step));
     }
-    wr_s16(TRACKED_PITCH, (int16_t)*elevation);
-    wr_s16(TRACKED_HEADING, (int16_t)*azimuth);
+    GAME_VAR_SET(Vars_C4, tracked_pitch, (int16_t)*elevation);
+    GAME_VAR_SET(Vars_C4, tracked_heading, (int16_t)*azimuth);
 }

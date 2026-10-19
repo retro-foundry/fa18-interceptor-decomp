@@ -3,13 +3,15 @@
 #endif
 #include "render/polygon_clip.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-static ClipPoint point(gaddr a) {return (ClipPoint){rd_s16(a),rd_s16(a+2),rd_s16(a+4)};}
-static void store(gaddr a,ClipPoint p) {wr_s16(a,p.x);wr_s16(a+2,p.y);wr_s16(a+4,p.z);}
+static ClipPoint point(gaddr a) {return (ClipPoint){GAME_GET(Shape_w0_w2_w4, a, w0),GAME_GET(Shape_w0_w2_w4, a, w2),GAME_GET(Shape_w0_w2_w4, a, w4)};}
+static void store(gaddr a,ClipPoint p) {GAME_SET(Shape_w0_w2_w4, a, w0, p.x);GAME_SET(Shape_w0_w2_w4, a, w2, p.y);GAME_SET(Shape_w0_w2_w4, a, w4, p.z);}
 static int in(int stage,ClipPoint p) {
     const int16_t v=stage==0?p.y:stage==1?(int16_t)-p.y:stage==2?p.x:(int16_t)-p.x;
     return v<=p.z;
@@ -23,12 +25,12 @@ static void pass(int stage,ClipPoint p,ClipOutput *out,int scratch) {
             *out->model_carry=(uint16_t)(0xc24974u>>16);
         reference(stage+1,p,out);
     } else {store(out->next,p);out->next+=6;++out->count;}
-    wr_u8(CLIP_FLAGS+4+stage,(uint8_t)(rd_u8(CLIP_FLAGS+4+stage)+1));
+    GAME_VAR_SET_OFF(u8, Vars_C4, clip_flags_04, stage, (uint8_t)(GAME_VAR_GET_OFF(u8, Vars_C4, clip_flags_04, stage)+1));
 }
 static void reference(int stage,ClipPoint cur,ClipOutput *out) {
     const gaddr prev_at=CLIP_STATES+16*stage;
-    if(!rd_u8(CLIP_FLAGS+stage)) {
-        store(prev_at+6,cur);wr_u8(CLIP_FLAGS+stage,(uint8_t)(rd_u8(CLIP_FLAGS+stage)+1));
+    if(!GAME_VAR_GET_OFF(u8, Vars_C4, clip_flags, stage)) {
+        store(prev_at+6,cur);GAME_VAR_SET_OFF(u8, Vars_C4, clip_flags, stage, (uint8_t)(GAME_VAR_GET_OFF(u8, Vars_C4, clip_flags, stage)+1));
     } else {
         const ClipPoint prev=point(prev_at);
         if(in(stage,prev)!=in(stage,cur)) {

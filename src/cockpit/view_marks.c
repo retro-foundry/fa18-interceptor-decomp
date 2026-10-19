@@ -4,13 +4,15 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "render/plot.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 void draw_view_marker(void) {
-    int16_t x = (int16_t)(0xA0 + rd_s16(SPAN_ORIGIN_Y)), y;
+    int16_t x = (int16_t)(0xA0 + GAME_VAR_GET(Vars_C4, span_origin_y)), y;
 
     if (x <= 1 || x >= 0x13D) return;
-    y = (int16_t)(0x81 + rd_s16(REDRAW_STATE_WORD));
-    wr_u16(CURRENT_COLOUR, 8);
+    y = (int16_t)(0x81 + GAME_VAR_GET(Vars_C4, redraw_state_word));
+    GAME_VAR_SET(Vars_C4, current_colour, 8);
     plot_pixel_pair(x, y);
     plot_pixel_pair(x, (int16_t)(y + 1));
     plot_pixel_pair(x, (int16_t)(y + 2));
@@ -19,19 +21,19 @@ void draw_view_marker(void) {
 }
 
 void draw_gauge_bar(void) {
-    int16_t level = (int16_t)((rd_u16(GAUGE_SOURCE) & 0x7FFF) >> 10), x, y, row;
+    int16_t level = (int16_t)((GAME_VAR_GET(Vars_C4, gauge_source) & 0x7FFF) >> 10), x, y, row;
 
-    if ((int8_t)rd_u8(GAUGE_REFRESH) > 0) {
-        wr_s16(GAUGE_SHOWN, level);
+    if ((int8_t)GAME_VAR_GET_AS(u8, Vars_C4, gauge_refresh) > 0) {
+        GAME_VAR_SET(Vars_C4, gauge_shown, level);
     } else {
-        if (level == rd_s16(GAUGE_SHOWN)) return;
-        if (rd_u8(DISPLAY_FORCE) & 1) wr_s16(GAUGE_SHOWN, level);
+        if (level == GAME_VAR_GET(Vars_C4, gauge_shown)) return;
+        if (GAME_VAR_GET(Vars_C4, display_force) & 1) GAME_VAR_SET(Vars_C4, gauge_shown, level);
     }
-    x = (int16_t)(0x70 + rd_s16(SPAN_ORIGIN_Y));
+    x = (int16_t)(0x70 + GAME_VAR_GET(Vars_C4, span_origin_y));
     if (x < -2 || x > 0x140) return;
-    y = (int16_t)(0xB4 + rd_s16(REDRAW_STATE_WORD));
+    y = (int16_t)(0xB4 + GAME_VAR_GET(Vars_C4, redraw_state_word));
     for (row = 0; row < 22; row++, y--) {
-        wr_u16(CURRENT_COLOUR, level - 1 - row > 0 ? 4 : 0);
+        GAME_VAR_SET(Vars_C4, current_colour, level - 1 - row > 0 ? 4 : 0);
         if (x > 0 && x <= 0x13C) {
             plot_pixel_pair(x, y);
             plot_pixel_pair((int16_t)(x + 2), y);
@@ -65,13 +67,13 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         int8_t dx, dy;
         int16_t x, y;
         if (forward) {
-            dx = (int8_t)rd_u8(r->at);
-            dy = (int8_t)rd_u8(r->at + 1);
+            dx = (int8_t)GAME_GET(Shape_bn2_bn1_b0_b1, r->at, b0);
+            dy = (int8_t)GAME_GET(Shape_bn2_bn1_b0_b1, r->at, b1);
             r->at += 2;
             if (dy < 0) return 1;
         } else {
-            dy = (int8_t)rd_u8(r->at - 1);
-            dx = (int8_t)rd_u8(r->at - 2);
+            dy = (int8_t)GAME_GET(Shape_bn2_bn1_b0_b1, r->at, bn1);
+            dx = (int8_t)GAME_GET(Shape_bn2_bn1_b0_b1, r->at, bn2);
             r->at -= 2;
             if (dx < 0) return 1;
         }
@@ -88,7 +90,7 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
     r.x = x;
     r.y = y;
     r.points = points;
-    r.shift = rd_s16(SPAN_ORIGIN_Y);
+    r.shift = GAME_VAR_GET(Vars_C4, span_origin_y);
     r.at = outline;
     r.clipped = !(x > 14 && x < 0x132 && x > (int16_t)(0x63 + r.shift) && x < (int16_t)(0xDB + r.shift)
                   && y > 0x39 && y < 0x84);
@@ -102,13 +104,13 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
 }
 
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
-    int16_t shift = rd_s16(SPAN_ORIGIN_Y), px, py;
+    int16_t shift = GAME_VAR_GET(Vars_C4, span_origin_y), px, py;
     gaddr at = outline;
     int8_t dx, dy;
 
     for (;;) { /* upper right */
-        dx = (int8_t)rd_u8(at);
-        dy = (int8_t)rd_u8(at + 1);
+        dx = (int8_t)GAME_GET(Shape_b0_b1, at, b0);
+        dy = (int8_t)GAME_GET(Shape_b0_b1, at, b1);
         at += 2;
         if (dy < 0) break;
         dy = (int8_t)-dy;
@@ -118,15 +120,15 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y - 1);
     for (;;) { /* lower right, back up the table */
         at -= 2;
-        dy = (int8_t)rd_u8(at + 1);
-        dx = (int8_t)rd_u8(at);
+        dy = (int8_t)GAME_GET(Shape_b0_b1, at, b1);
+        dx = (int8_t)GAME_GET(Shape_b0_b1, at, b0);
         if (dx < 0) break;
         if (--steps < 0) goto found;
     }
     at += 2;
     for (;;) { /* lower left */
-        dx = (int8_t)rd_u8(at);
-        dy = (int8_t)rd_u8(at + 1);
+        dx = (int8_t)GAME_GET(Shape_b0_b1, at, b0);
+        dy = (int8_t)GAME_GET(Shape_b0_b1, at, b1);
         at += 2;
         if (dy < 0) break;
         dx = (int8_t)-dx;
@@ -136,8 +138,8 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y + 1);
     for (;;) { /* upper left */
         at -= 2;
-        dy = (int8_t)rd_u8(at + 1);
-        dx = (int8_t)rd_u8(at);
+        dy = (int8_t)GAME_GET(Shape_b0_b1, at, b1);
+        dx = (int8_t)GAME_GET(Shape_b0_b1, at, b0);
         if (dx < 0) return;
         dx = (int8_t)-dx;
         dy = (int8_t)-dy;
@@ -157,14 +159,14 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
         shape = SYMBOL_SMALL;
     } else {
-        if (!(rd_u16(STREAM_SKIP) & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
+        if (!(GAME_VAR_GET(Vars_C4, stream_skip) & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
         shape = SYMBOL_LARGE;
     }
-    x = (int16_t)(x + rd_s16(SPAN_ORIGIN_Y));
+    x = (int16_t)(x + GAME_VAR_GET(Vars_C4, span_origin_y));
     if (x < 10 || x > 0x136) return;
-    y = (int16_t)(y + rd_s16(REDRAW_STATE_WORD));
+    y = (int16_t)(y + GAME_VAR_GET(Vars_C4, redraw_state_word));
     for (;; shape += 2) {
-        int8_t dx = (int8_t)rd_u8(shape), dy = (int8_t)rd_u8(shape + 1);
+        int8_t dx = (int8_t)GAME_GET(Shape_b0_b1, shape, b0), dy = (int8_t)GAME_GET(Shape_b0_b1, shape, b1);
         if (!dx && !dy) break;
         plot_pixel((int16_t)(x + dx), (int16_t)(y + dy));
     }

@@ -2,6 +2,10 @@
 /* Complete source grid, scene-label and record-marker consumers.
  * Source bytes and actual projection/drawing children are the authority. */
 #include "cockpit/flight_markers.h"
+#include "cockpit/frame_layouts.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 static void observe(const MarkerHooks *h,enum MarkerPhase p,enum MarkerValue f,uint32_t v,uint32_t o) {
     if(h && h->observe) h->observe(h->context,p,f,v,o);
@@ -20,26 +24,26 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void byte(const MarkerHooks *h,gaddr a,uint8_t v) { wr_u8(a,v); observe(h,MM_STORE_BYTE,MM_OFFSET,v,0); }
-static void word(const MarkerHooks *h,gaddr a,uint16_t v) { wr_u16(a,v); observe(h,MM_STORE_WORD,MM_OFFSET,v,0); }
-static void longword(const MarkerHooks *h,gaddr a,uint32_t v) { wr_u32(a,v); observe(h,MM_STORE_LONG,MM_OFFSET,v,0); }
-static int test_byte(const MarkerHooks *h,gaddr a) { uint8_t v=rd_u8(a); observe(h,MM_TEST_BYTE,MM_OFFSET,v,0); return v!=0; }
-static int test_word(const MarkerHooks *h,gaddr a) { uint16_t v=rd_u16(a); observe(h,MM_TEST_WORD,MM_OFFSET,v,0); return v!=0; }
-static int bit(const MarkerHooks *h,gaddr a,unsigned b) { uint8_t v=rd_u8(a); b&=7; observe(h,MM_BIT_TEST,MM_OFFSET,v,b); return (v&(1u<<b))!=0; }
+static void byte(const MarkerHooks *h,gaddr a,uint8_t v) { GAME_SET(Shape_b0, a, b0, v); observe(h,MM_STORE_BYTE,MM_OFFSET,v,0); }
+static void word(const MarkerHooks *h,gaddr a,uint16_t v) { GAME_SET(Shape_w0, a, w0, v); observe(h,MM_STORE_WORD,MM_OFFSET,v,0); }
+static void longword(const MarkerHooks *h,gaddr a,uint32_t v) { GAME_SET(Shape_l0, a, l0, v); observe(h,MM_STORE_LONG,MM_OFFSET,v,0); }
+static int test_byte(const MarkerHooks *h,gaddr a) { uint8_t v=GAME_GET(Shape_b0, a, b0); observe(h,MM_TEST_BYTE,MM_OFFSET,v,0); return v!=0; }
+static int test_word(const MarkerHooks *h,gaddr a) { uint16_t v=GAME_GET(Shape_w0, a, w0); observe(h,MM_TEST_WORD,MM_OFFSET,v,0); return v!=0; }
+static int bit(const MarkerHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_GET(Shape_b0, a, b0); b&=7; observe(h,MM_BIT_TEST,MM_OFFSET,v,b); return (v&(1u<<b))!=0; }
 static int change_bit(const MarkerHooks *h,gaddr a,unsigned b,int set) {
-    uint8_t old=rd_u8(a); b&=7; wr_u8(a,set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b)));
+    uint8_t old=GAME_GET(Shape_b0, a, b0); b&=7; GAME_SET(Shape_b0, a, b0, set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b)));
     observe(h,set?MM_BIT_SET:MM_BIT_CLEAR,MM_OFFSET,old,b); return (old&(1u<<b))!=0;
 }
-static void and_byte(const MarkerHooks *h,gaddr a,uint8_t mask) { byte(h,a,rd_u8(a)&mask); }
-static void and_word(const MarkerHooks *h,gaddr a,uint16_t mask) { word(h,a,rd_u16(a)&mask); }
-static void or_byte(const MarkerHooks *h,gaddr a,uint8_t mask) { byte(h,a,rd_u8(a)|mask); }
-static void or_word(const MarkerHooks *h,gaddr a,uint16_t mask) { word(h,a,rd_u16(a)|mask); }
-static void or_long(const MarkerHooks *h,gaddr a,uint32_t mask) { longword(h,a,rd_u32(a)|mask); }
-static void add_byte(const MarkerHooks *h,gaddr a,uint8_t v) { uint8_t old=rd_u8(a); wr_u8(a,(uint8_t)(old+v)); observe(h,MM_MEMORY_ADD_BYTE,MM_OFFSET,old,v); }
-static void add_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old+v)); observe(h,MM_MEMORY_ADD_WORD,MM_OFFSET,old,v); }
-static void add_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old+v); observe(h,MM_MEMORY_ADD_LONG,MM_OFFSET,old,v); }
-static int32_t sub_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old-v)); observe(h,MM_MEMORY_SUB_WORD,MM_OFFSET,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
-static void sub_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=rd_u32(a); wr_u32(a,old-v); observe(h,MM_MEMORY_SUB_LONG,MM_OFFSET,old,v); }
+static void and_byte(const MarkerHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_GET(Shape_b0, a, b0)&mask); }
+static void and_word(const MarkerHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_GET(Shape_w0, a, w0)&mask); }
+static void or_byte(const MarkerHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_GET(Shape_b0, a, b0)|mask); }
+static void or_word(const MarkerHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_GET(Shape_w0, a, w0)|mask); }
+static void or_long(const MarkerHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_GET(Shape_l0, a, l0)|mask); }
+static void add_byte(const MarkerHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_GET(Shape_b0, a, b0); GAME_SET(Shape_b0, a, b0, (uint8_t)(old+v)); observe(h,MM_MEMORY_ADD_BYTE,MM_OFFSET,old,v); }
+static void add_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_GET(Shape_w0, a, w0); GAME_SET(Shape_w0, a, w0, (uint16_t)(old+v)); observe(h,MM_MEMORY_ADD_WORD,MM_OFFSET,old,v); }
+static void add_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_GET(Shape_l0, a, l0); GAME_SET(Shape_l0, a, l0, old+v); observe(h,MM_MEMORY_ADD_LONG,MM_OFFSET,old,v); }
+static int32_t sub_word(const MarkerHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_GET(Shape_w0, a, w0); GAME_SET(Shape_w0, a, w0, (uint16_t)(old-v)); observe(h,MM_MEMORY_SUB_WORD,MM_OFFSET,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
+static void sub_long(const MarkerHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_GET(Shape_l0, a, l0); GAME_SET(Shape_l0, a, l0, old-v); observe(h,MM_MEMORY_SUB_LONG,MM_OFFSET,old,v); }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,MM_BYTE,id,w.f,0); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,MM_WORD,id,w.f,0); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,MM_LONG,id,w.f,0); } while(0)
@@ -75,18 +79,18 @@ static int decrement(uint32_t *v,enum MarkerValue id,const MarkerHooks *h) {
 static void load_words(MarkerState *w,gaddr a,uint16_t mask,int advance,const MarkerHooks *h) {
     uint32_t *values[]={&w->offset,&w->screen_y,&w->x,&w->y,&w->z,&w->row_x,&w->row_y,&w->row_z};
     unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(rd_u16(next)); next+=2; }
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_GET(Shape_w0, next, w0)); next+=2; }
     observe(h,MM_LOAD_WORDS,MM_OFFSET,a,mask);
     if(advance==2) w->geometry=next; else if(advance==4) w->origin=next;
     if(advance>=0) observe(h,MM_POINTER,(enum MarkerValue)(MM_RECORD+advance),next,0);
 }
 static void load_longs(MarkerState *w,gaddr a,uint16_t mask,const MarkerHooks *h) {
     uint32_t *values[]={&w->offset,&w->screen_y,&w->x,&w->y,&w->z,&w->row_x,&w->row_y,&w->row_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=rd_u32(next); next+=4; } observe(h,MM_LOAD_LONGS,MM_OFFSET,a,mask);
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_GET(Shape_l0, next, l0); next+=4; } observe(h,MM_LOAD_LONGS,MM_OFFSET,a,mask);
 }
 static void store_values(MarkerState w,gaddr a,uint16_t mask,int wide,const MarkerHooks *h) {
     uint32_t values[]={w.offset,w.screen_y,w.x,w.y,w.z,w.row_x,w.row_y,w.row_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { if(wide) wr_u32(next,values[i]); else wr_u16(next,(uint16_t)values[i]); next+=wide?4:2; }
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { if(wide) GAME_SET(Shape_w0_l0, next, l0, values[i]); else GAME_SET(Shape_w0_l0, next, w0, (uint16_t)values[i]); next+=wide?4:2; }
     observe(h,wide?MM_STORE_LONGS:MM_STORE_WORDS,MM_OFFSET,a,mask);
 }
 
@@ -104,15 +108,15 @@ MarkerState transform_marker_point(MarkerState w,const MarkerHooks *h) {
     AW(x,MM_X,w.row_x); AW(z,MM_Z,w.row_y); P(matrix,MM_MATRIX,0xc45bd8u);
     for(row=0;row<2;++row) {
         W(row_x,MM_ROW_X,w.x); W(row_y,MM_ROW_Y,w.y); W(row_z,MM_ROW_Z,w.z);
-        MUL(row_x,MM_ROW_X,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-        MUL(row_y,MM_ROW_Y,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-        MUL(row_z,MM_ROW_Z,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(row_x,MM_ROW_X,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(row_y,MM_ROW_Y,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(row_z,MM_ROW_Z,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
         AL(row_z,MM_ROW_Z,w.row_y); AL(row_z,MM_ROW_Z,w.row_x); ASL(row_z,MM_ROW_Z,8);
         word(h,w.points,(uint16_t)w.row_z); P(points,MM_POINTS,w.points+2);
     }
-    MUL(x,MM_X,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-    MUL(y,MM_Y,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-    MUL(z,MM_Z,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
+    MUL(x,MM_X,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
+    MUL(y,MM_Y,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
+    MUL(z,MM_Z,GAME_GET(Shape_b0_w0, w.matrix, w0)); P(matrix,MM_MATRIX,w.matrix+2);
     AL(z,MM_Z,w.y); AL(z,MM_Z,w.x); ASL(z,MM_Z,8);
     word(h,w.points,(uint16_t)w.z); P(points,MM_POINTS,w.points+2);
     return w;
@@ -121,20 +125,20 @@ MarkerState transform_marker_point(MarkerState w,const MarkerHooks *h) {
 /* C2B3C2: project the 16-byte scene-position stream and number visible rows. */
 SceneLabelResult draw_scene_position_labels(MarkerState w,const MarkerHooks *h) {
     SceneLabelResult result={0};
-    CB(rd_u8(0xc458a6u),1); if(rd_u8(0xc458a6u)!=1) return result;
-    CB(rd_u8(0xc458aeu),5); if(rd_s8(0xc458aeu)<5) return result;
-    CL(rd_u32(0xc45a66u),0xfe800000u); if(rd_s32(0xc45a66u)>=(int32_t)0xfe800000u) return result;
+    CB(GAME_VAR_GET(Vars_C4, mode_select),1); if(GAME_VAR_GET(Vars_C4, mode_select)!=1) return result;
+    CB(GAME_VAR_GET(Vars_C4, context_state),5); if(GAME_VAR_GET_AS(s8, Vars_C4, context_state)<5) return result;
+    CL(GAME_VAR_GET(Vars_C4, position_bias),0xfe800000u); if(GAME_VAR_GET_AS(s32, Vars_C4, position_bias)>=(int32_t)0xfe800000u) return result;
     add_byte(h,0xc45883u,1);
     if(test_byte(h,0xc45785u)) P(origin,MM_ORIGIN,0xc45c3eu);
-    else { P(origin,MM_ORIGIN,0xc46184u); W(x,MM_X,rd_u16(0xc458deu)); P(origin,MM_ORIGIN,indexed(w.origin+20,w.x)); }
+    else { P(origin,MM_ORIGIN,0xc46184u); W(x,MM_X,GAME_VAR_GET_AS(u16, Vars_C4, view_record)); P(origin,MM_ORIGIN,indexed(w.origin+20,w.x)); }
     P(record,MM_RECORD,0xc42a02u); word(h,0xc459aau,0);
     for(;;) {
-        unsigned row; CB(rd_u8(0xc458aeu),5);
-        if(rd_s8(0xc458aeu)>5 && !test_byte(h,0xc457aeu)) {
-            W(offset,MM_OFFSET,rd_u16(0xc459aau)); CB(w.offset,rd_u8(0xc45848u));
-            if((uint8_t)w.offset!=rd_u8(0xc45848u)) { CB(rd_u8(0xc458aeu),6); if(rd_u8(0xc458aeu)==6) goto skip_row; }
-            B(offset,MM_OFFSET,rd_u8(0xc45857u));
-            if((uint8_t)w.offset) { B(offset,MM_OFFSET,rd_u8(0xc45883u)); AND_B(offset,MM_OFFSET,1); if(!(uint8_t)w.offset) goto skip_row; }
+        unsigned row; CB(GAME_VAR_GET(Vars_C4, context_state),5);
+        if(GAME_VAR_GET_AS(s8, Vars_C4, context_state)>5 && !test_byte(h,0xc457aeu)) {
+            W(offset,MM_OFFSET,GAME_VAR_GET(Vars_C4, hud_line_index)); CB(w.offset,GAME_VAR_GET(Vars_C4, scene_pose_entry));
+            if((uint8_t)w.offset!=GAME_VAR_GET(Vars_C4, scene_pose_entry)) { CB(GAME_VAR_GET(Vars_C4, context_state),6); if(GAME_VAR_GET(Vars_C4, context_state)==6) goto skip_row; }
+            B(offset,MM_OFFSET,GAME_VAR_GET(Vars_C4, menu_transition_flag));
+            if((uint8_t)w.offset) { B(offset,MM_OFFSET,GAME_VAR_GET(Vars_C4, postflight_prefix_tick)); AND_B(offset,MM_OFFSET,1); if(!(uint8_t)w.offset) goto skip_row; }
         }
         load_words(&w,w.record,31,-1,h); P(record,MM_RECORD,w.record+10);
         result=(SceneLabelResult){SCENE_LABEL_ROW_Z,(int32_t)w.z,{0}}; /* C2B460, including a terminator. */
@@ -143,7 +147,7 @@ SceneLabelResult draw_scene_position_labels(MarkerState w,const MarkerHooks *h) 
             CW(w.offset,0xffff); if((uint16_t)w.offset==0xffff) return result;
             P(record,MM_RECORD,w.record+6); AND_W(offset,MM_OFFSET,0x7fff); ALW(offset,MM_OFFSET,8); AW(offset,MM_OFFSET,w.offset);
             P(matrix,MM_MATRIX,indexed(0xc46184u,w.offset)); if(!bit(h,w.matrix+1,6)) goto next_row;
-            L(offset,MM_OFFSET,rd_u32(w.matrix+20)); L(screen_y,MM_SCREEN_Y,rd_u32(w.matrix+28));
+            L(offset,MM_OFFSET,GAME_GET(ControlRecord, w.matrix, position_x)); L(screen_y,MM_SCREEN_Y,GAME_GET(ControlRecord, w.matrix, position_z));
         } else {
             SWAP(offset,MM_OFFSET); ALL(offset,MM_OFFSET,8); SWAP(screen_y,MM_SCREEN_Y); ALL(screen_y,MM_SCREEN_Y,8);
             ALW(x,MM_X,2); P(matrix,MM_MATRIX,0xc1d7e2u); load_words(&w,indexed(w.matrix,w.x),0x60,-1,h);
@@ -158,24 +162,24 @@ SceneLabelResult draw_scene_position_labels(MarkerState w,const MarkerHooks *h) 
         for(row=0;row<2;++row) {
             W(row_x,MM_ROW_X,w.x); W(row_y,MM_ROW_Y,w.y);
             if(!row) W(offset,MM_OFFSET,w.z); else W(screen_y,MM_SCREEN_Y,w.z);
-            MUL(row_x,MM_ROW_X,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-            MUL(row_y,MM_ROW_Y,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-            if(!row) { MUL(offset,MM_OFFSET,rd_u16(w.matrix)); AL(offset,MM_OFFSET,w.row_y); AL(offset,MM_OFFSET,w.row_x); ASL(offset,MM_OFFSET,8); }
-            else { MUL(screen_y,MM_SCREEN_Y,rd_u16(w.matrix)); AL(screen_y,MM_SCREEN_Y,w.row_y); AL(screen_y,MM_SCREEN_Y,w.row_x); ASL(screen_y,MM_SCREEN_Y,8); }
+            MUL(row_x,MM_ROW_X,GAME_GET(ControlRecord, w.matrix, head)); P(matrix,MM_MATRIX,w.matrix+2);
+            MUL(row_y,MM_ROW_Y,GAME_GET(ControlRecord, w.matrix, head)); P(matrix,MM_MATRIX,w.matrix+2);
+            if(!row) { MUL(offset,MM_OFFSET,GAME_GET(ControlRecord, w.matrix, head)); AL(offset,MM_OFFSET,w.row_y); AL(offset,MM_OFFSET,w.row_x); ASL(offset,MM_OFFSET,8); }
+            else { MUL(screen_y,MM_SCREEN_Y,GAME_GET(ControlRecord, w.matrix, head)); AL(screen_y,MM_SCREEN_Y,w.row_y); AL(screen_y,MM_SCREEN_Y,w.row_x); ASL(screen_y,MM_SCREEN_Y,8); }
             P(matrix,MM_MATRIX,w.matrix+2);
         }
-        MUL(x,MM_X,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-        MUL(y,MM_Y,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
-        MUL(z,MM_Z,rd_u16(w.matrix)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(x,MM_X,GAME_GET(ControlRecord, w.matrix, head)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(y,MM_Y,GAME_GET(ControlRecord, w.matrix, head)); P(matrix,MM_MATRIX,w.matrix+2);
+        MUL(z,MM_Z,GAME_GET(ControlRecord, w.matrix, head)); P(matrix,MM_MATRIX,w.matrix+2);
         result=(SceneLabelResult){SCENE_LABEL_MATRIX_Z,(int32_t)w.z,{0}}; /* C2B514; C2ECA8 rejection preserves it. */
         AL(x,MM_X,w.y); AL(x,MM_X,w.z); ASL(x,MM_X,8);
         /* Native children carry ordinary values, so save the two source
          * cursors locally instead of requiring the reference CPU stack. */
         MarkerState saved=w;
         observe(h,MM_SAVE_SCENE,MM_OFFSET,0,0); word(h,0xc45954u,2); w=consume(h,MM_SCENE_PROJECT,w);
-        W(x,MM_X,rd_u16(0xc459aau)); AW(x,MM_X,1); W(offset,MM_OFFSET,rd_u16(0xc45958u));
+        W(x,MM_X,GAME_VAR_GET(Vars_C4, hud_line_index)); AW(x,MM_X,1); W(offset,MM_OFFSET,GAME_VAR_GET(Vars_C4, projected_pair));
         if((int16_t)w.offset>=0) {
-            W(screen_y,MM_SCREEN_Y,rd_u16(0xc4595au)); L(y,MM_Y,0); word(h,0xc45954u,9); w=consume(h,MM_SCENE_LABEL,w);
+            W(screen_y,MM_SCREEN_Y,GAME_VAR_GET(Vars_C4, projected_pair_02)); L(y,MM_Y,0); word(h,0xc45954u,9); w=consume(h,MM_SCENE_LABEL,w);
             result.kind=SCENE_LABEL_NUMBER;
             result.number=h && h->scene_number_result?h->scene_number_result(h->context):
                 (TextDrawResult){.kind=TEXT_DRAW_UNRESOLVED};
@@ -185,8 +189,8 @@ SceneLabelResult draw_scene_position_labels(MarkerState w,const MarkerHooks *h) 
 next_row:
         add_word(h,0xc459aau,1); continue;
 skip_row:
-        P(record,MM_RECORD,w.record+16); observe(h,MM_TEST_WORD,MM_OFFSET,rd_u16(w.record),0);
-        if(rd_s16(w.record)<0) return result; goto next_row;
+        P(record,MM_RECORD,w.record+16); observe(h,MM_TEST_WORD,MM_OFFSET,GAME_GET(ControlRecord, w.record, head),0);
+        if(GAME_GET_AS(s16, ControlRecord, w.record, head)<0) return result; goto next_row;
     }
 }
 static void marker_output(const MarkerHooks *h,MarkerDrawOutput output) {
@@ -197,8 +201,8 @@ static void marker_output(const MarkerHooks *h,MarkerDrawOutput output) {
 static MarkerState draw_marker_stream(MarkerState w,const MarkerHooks *h) {
     int32_t sum;
     for(;;) {
-        B(row_x,MM_ROW_X,rd_u8(w.matrix)); P(matrix,MM_MATRIX,w.matrix+1); CB(w.row_x,0x80); if((uint8_t)w.row_x==0x80) return w;
-        B(row_y,MM_ROW_Y,rd_u8(w.matrix)); P(matrix,MM_MATRIX,w.matrix+1); B(row_z,MM_ROW_Z,rd_u8(w.matrix)); P(matrix,MM_MATRIX,w.matrix+1);
+        B(row_x,MM_ROW_X,GAME_GET(Shape_b0_w0, w.matrix, b0)); P(matrix,MM_MATRIX,w.matrix+1); CB(w.row_x,0x80); if((uint8_t)w.row_x==0x80) return w;
+        B(row_y,MM_ROW_Y,GAME_GET(Shape_b0_w0, w.matrix, b0)); P(matrix,MM_MATRIX,w.matrix+1); B(row_z,MM_ROW_Z,GAME_GET(Shape_b0_w0, w.matrix, b0)); P(matrix,MM_MATRIX,w.matrix+1);
         SB(row_z,MM_ROW_Z,1); EW(row_x,MM_ROW_X); EW(row_y,MM_ROW_Y); EW(row_z,MM_ROW_Z);
         MarkerState saved=w;
         observe(h,MM_PUSH_WORD,MM_OFFSET,w.offset,0); observe(h,MM_PUSH_WORD,MM_SCREEN_Y,w.screen_y,0);
@@ -218,20 +222,20 @@ restore_point:
 }
 
 MarkerState draw_class_twenty_marker(MarkerState w,const MarkerHooks *h) {
-    observe(h,MM_TEST_BYTE,MM_OFFSET,rd_u8(0xc45857u),0); if(rd_s8(0xc45857u)<0) return w;
+    observe(h,MM_TEST_BYTE,MM_OFFSET,GAME_VAR_GET(Vars_C4, menu_transition_flag),0); if(GAME_VAR_GET_AS(s8, Vars_C4, menu_transition_flag)<0) return w;
     load_words(&w,0xc4c592u,7,-1,h); w=consume(h,MM_CLASS20_PROJECT,w); if(w.child_negative) return w;
     word(h,0xc45954u,3); P(matrix,MM_MATRIX,0xc2b91eu); return draw_marker_stream(w,h);
 }
 
 MarkerState draw_record_position_marker(MarkerState w,gaddr frame,const MarkerHooks *h) {
     int32_t difference;
-    load_words(&w,0xc4c592u,7,-1,h); L(x,MM_X,rd_u32(w.record+20)); L(z,MM_Z,rd_u32(w.record+28)); SWAP(x,MM_X);
-    W(y,MM_Y,rd_u16(frame-2)); SWAP(z,MM_Z); w=consume(h,MM_MARKER_POINT,w); load_words(&w,0xc4c592u,7,-1,h); w=consume(h,MM_MARKER_PROJECT,w);
+    load_words(&w,0xc4c592u,7,-1,h); L(x,MM_X,GAME_GET(ControlRecord, w.record, position_x)); L(z,MM_Z,GAME_GET(ControlRecord, w.record, position_z)); SWAP(x,MM_X);
+    W(y,MM_Y,GAME_GET(DrawRecordPositionMarkerFrame, frame, l02)); SWAP(z,MM_Z); w=consume(h,MM_MARKER_POINT,w); load_words(&w,0xc4c592u,7,-1,h); w=consume(h,MM_MARKER_PROJECT,w);
     if(w.child_negative) { byte(h,0xc458afu,0); return w; }
-    L(row_z,MM_ROW_Z,w.record); SL(row_z,MM_ROW_Z,0xc46184u); CW(w.row_z,rd_u16(0xc459bau));
-    if((uint16_t)w.row_z==rd_u16(0xc459bau)) {
-        observe(h,MM_TEST_BYTE,MM_OFFSET,rd_u8(0xc458afu),0);
-        if(rd_s8(0xc458afu)<0) goto select_visible;
+    L(row_z,MM_ROW_Z,w.record); SL(row_z,MM_ROW_Z,0xc46184u); CW(w.row_z,GAME_VAR_GET(Vars_C4, origin_selected_offset));
+    if((uint16_t)w.row_z==GAME_VAR_GET(Vars_C4, origin_selected_offset)) {
+        observe(h,MM_TEST_BYTE,MM_OFFSET,GAME_VAR_GET(Vars_C4, origin_auxiliary_flag),0);
+        if(GAME_VAR_GET_AS(s8, Vars_C4, origin_auxiliary_flag)<0) goto select_visible;
         CW(w.offset,20); if((int16_t)w.offset<20) goto marker_route;
         CW(w.offset,300); if((int16_t)w.offset>300) goto marker_route;
         CW(w.screen_y,14); if((int16_t)w.screen_y<14) goto marker_route;
@@ -241,10 +245,10 @@ select_visible:
     }
 marker_route:
     if(test_byte(h,0xc457b5u)) goto refresh_marker;
-    W(row_z,MM_ROW_Z,rd_u16(0xc458dau)); B(row_y,MM_ROW_Y,rd_u8(0xc45857u)); if((int8_t)w.row_y<0) return w;
+    W(row_z,MM_ROW_Z,GAME_VAR_GET(Vars_C4, stream_skip)); B(row_y,MM_ROW_Y,GAME_VAR_GET(Vars_C4, menu_transition_flag)); if((int8_t)w.row_y<0) return w;
     if((uint8_t)w.row_y) { EW(row_y,MM_ROW_Y); AND_W(row_z,MM_ROW_Z,w.row_y); if(!(uint16_t)w.row_z) goto refresh_marker; }
-    observe(h,MM_TEST_BYTE,MM_OFFSET,rd_u8(w.record+113),0); if(rd_s8(w.record+113)<0) goto refresh_marker;
-    L(row_z,MM_ROW_Z,0); B(row_z,MM_ROW_Z,rd_u8(w.record+112)); B(row_y,MM_ROW_Y,w.row_z); LSB(row_y,MM_ROW_Y,4); AND_B(row_z,MM_ROW_Z,15);
+    observe(h,MM_TEST_BYTE,MM_OFFSET,GAME_GET(ControlRecord, w.record, f71),0); if(GAME_GET_AS(s8, ControlRecord, w.record, f71)<0) goto refresh_marker;
+    L(row_z,MM_ROW_Z,0); B(row_z,MM_ROW_Z,GAME_GET(ControlRecord, w.record, f70)); B(row_y,MM_ROW_Y,w.row_z); LSB(row_y,MM_ROW_Y,4); AND_B(row_z,MM_ROW_Z,15);
     B(x,MM_X,w.offset); AND_B(x,MM_X,15); difference=(int8_t)w.x-(int8_t)w.row_y; SB(x,MM_X,w.row_y);
     if(difference<0) { CB(w.x,0xf8); if((int8_t)w.x<=-8) AB(x,MM_X,16); }
     else { CB(w.x,8); if((int8_t)w.x>=8) SB(x,MM_X,16); }
@@ -252,10 +256,10 @@ marker_route:
     B(y,MM_Y,w.screen_y); AND_B(y,MM_Y,15); difference=(int8_t)w.y-(int8_t)w.row_z; SB(y,MM_Y,w.row_z);
     if(difference<0) { CB(w.y,0xf8); if((int8_t)w.y<=-8) AB(y,MM_Y,16); }
     else { CB(w.y,8); if((int8_t)w.y>=8) SB(y,MM_Y,16); }
-    NEGB(y,MM_Y); EW(y,MM_Y); AW(screen_y,MM_SCREEN_Y,w.y); B(z,MM_Z,rd_u8(w.record+113));
+    NEGB(y,MM_Y); EW(y,MM_Y); AW(screen_y,MM_SCREEN_Y,w.y); B(z,MM_Z,GAME_GET(ControlRecord, w.record, f71));
     marker_output(h,(MarkerDrawOutput){.kind=MARKER_DRAW_HEADING,.heading=(int8_t)w.z}); goto choose_marker;
 refresh_marker:
-    W(row_z,MM_ROW_Z,rd_u16(w.record+104)); W(row_y,MM_ROW_Y,900); L(z,MM_Z,0);
+    W(row_z,MM_ROW_Z,GAME_GET(ControlRecord, w.record, f68)); W(row_y,MM_ROW_Y,900); L(z,MM_Z,0);
     difference=(int16_t)w.row_z-(int16_t)w.row_y; SW(row_z,MM_ROW_Z,w.row_y); if(difference<0) goto publish_marker;
     W(row_y,MM_ROW_Y,1800);
     for(;;) {
@@ -270,14 +274,14 @@ publish_marker:
 choose_marker:
     EW(z,MM_Z); AW(z,MM_Z,w.z);
     marker_output(h,(MarkerDrawOutput){.kind=MARKER_DRAW_SHAPE_OFFSET,.shape_offset=(int16_t)w.z});
-    P(matrix,MM_MATRIX,0xc2b7e4u); W(row_x,MM_ROW_X,rd_u16(indexed(w.matrix,w.z))); P(matrix,MM_MATRIX,indexed(w.matrix,w.row_x)); return draw_marker_stream(w,h);
+    P(matrix,MM_MATRIX,0xc2b7e4u); W(row_x,MM_ROW_X,GAME_GET(Shape_w0, indexed(w.matrix,w.z), w0)); P(matrix,MM_MATRIX,indexed(w.matrix,w.row_x)); return draw_marker_stream(w,h);
 }
 
 /* C2B564: two original grid runs followed by all sixteen control records. */
 int draw_view_grid_and_markers(MarkerState w,const MarkerHooks *h) {
     gaddr frame; int32_t remaining; uint32_t old,origin_offset=0; unsigned axis;
     const int native_values=h && h->consume_values;
-    observe(h,MM_TEST_BYTE,MM_OFFSET,rd_u8(0xc457adu),0); if(rd_s8(0xc457adu)<=0) return 0;
+    observe(h,MM_TEST_BYTE,MM_OFFSET,GAME_VAR_GET(Vars_C4, pause_a),0); if(GAME_VAR_GET_AS(s8, Vars_C4, pause_a)<=0) return 0;
     if(!test_byte(h,0xc45785u)) return 0;
     observe(h,MM_BEGIN_FRAME,MM_OFFSET,10,0); if(!h || !h->frame || (!native_values && !h->stack)) abort(); frame=h->frame(h->context);
     longword(h,0xc456e6u,0xfffff); word(h,0xc45954u,8); load_longs(&w,0xc45c3eu,7,h);
@@ -289,22 +293,22 @@ int draw_view_grid_and_markers(MarkerState w,const MarkerHooks *h) {
     for(axis=0;axis<2;++axis) {
         if(axis) {
             word(h,frame-4,0xfeb0); word(h,frame-6,34); word(h,frame-8,16);
-            L(offset,MM_OFFSET,native_values?origin_offset:rd_u32(h->stack(h->context))); SWAP(offset,MM_OFFSET); W(offset,MM_OFFSET,192); SWAP(offset,MM_OFFSET);
+            L(offset,MM_OFFSET,native_values?origin_offset:GAME_GET(Shape_w0_l0, h->stack(h->context), l0)); SWAP(offset,MM_OFFSET); W(offset,MM_OFFSET,192); SWAP(offset,MM_OFFSET);
         }
         do {
-            P(points,MM_POINTS,0xc4c592u); W(x,MM_X,axis?5184:rd_u16(frame-4)); W(y,MM_Y,rd_u16(frame-2)); W(z,MM_Z,axis?rd_u16(frame-4):9184);
+            P(points,MM_POINTS,0xc4c592u); W(x,MM_X,axis?5184:GAME_GET(DrawViewGridAndMarkersFrame, frame, l04)); W(y,MM_Y,GAME_GET(DrawViewGridAndMarkersFrame, frame, l02)); W(z,MM_Z,axis?GAME_GET(DrawViewGridAndMarkersFrame, frame, l04):9184);
             w=consume(h,axis?MM_GRID_Z_FIRST:MM_GRID_X_FIRST,w);
-            W(x,MM_X,axis?0xea40:rd_u16(frame-4)); W(y,MM_Y,rd_u16(frame-2)); W(z,MM_Z,axis?rd_u16(frame-4):0xef60);
+            W(x,MM_X,axis?0xea40:GAME_GET(DrawViewGridAndMarkersFrame, frame, l04)); W(y,MM_Y,GAME_GET(DrawViewGridAndMarkersFrame, frame, l02)); W(z,MM_Z,axis?GAME_GET(DrawViewGridAndMarkersFrame, frame, l04):0xef60);
             w=consume(h,axis?MM_GRID_Z_SECOND:MM_GRID_X_SECOND,w);
             MarkerState saved_draw=w;
             observe(h,MM_SAVE_DRAW,MM_OFFSET,0,0); word(h,0xc45954u,8); w=consume(h,axis?MM_GRID_Z_LINE:MM_GRID_X_LINE,w);
             W(screen_y,MM_SCREEN_Y,w.offset); w=pop(w,MM_RESTORE_DRAW,MM_OFFSET,h);
             if(native_values) { w.offset=saved_draw.offset;w.matrix=saved_draw.matrix; }
             if(bit(h,frame-7,0)) {
-                W(x,MM_X,rd_u16(frame-6)); observe(h,MM_TEST_WORD,MM_OFFSET,w.screen_y,0);
+                W(x,MM_X,GAME_GET(DrawViewGridAndMarkersFrame, frame, l06)); observe(h,MM_TEST_WORD,MM_OFFSET,w.screen_y,0);
                 if((uint16_t)w.screen_y) {
                     saved_draw=w;
-                    observe(h,MM_SAVE_DRAW,MM_OFFSET,0,0); L(y,MM_Y,axis?1:2); L(offset,MM_OFFSET,rd_u32(axis?0xc4b390u:0xc4b394u)); L(screen_y,MM_SCREEN_Y,w.offset); SWAP(offset,MM_OFFSET);
+                    observe(h,MM_SAVE_DRAW,MM_OFFSET,0,0); L(y,MM_Y,axis?1:2); L(offset,MM_OFFSET,((axis) ? GAME_VAR_GET(Vars_C4, poly_vertices) : GAME_VAR_GET(Vars_C4, poly_vertices_04))); L(screen_y,MM_SCREEN_Y,w.offset); SWAP(offset,MM_OFFSET);
                     if(!axis) {
                         SW(offset,MM_OFFSET,12); SW(screen_y,MM_SCREEN_Y,5); CW(w.screen_y,8); if((int16_t)w.screen_y<8) goto label_finished;
                         CW(w.offset,8); if((int16_t)w.offset<8) goto label_finished; CW(w.offset,300); if((int16_t)w.offset>=300) W(offset,MM_OFFSET,300);
@@ -321,23 +325,23 @@ label_finished:
             }
             add_word(h,frame-4,axis?560:448); if(bit(h,frame-7,0)) add_word(h,frame-6,1);
             remaining=sub_word(h,frame-8,1);
-        } while(remaining>0 && rd_u16(frame-8));
+        } while(remaining>0 && GAME_GET(DrawViewGridAndMarkersFrame, frame, l08));
     }
     w=pop(w,MM_POP_LONG,MM_OFFSET,h); if(native_values) w.offset=origin_offset;
     L(row_y,MM_ROW_Y,0);
     do {
         const uint16_t record_offset=(uint16_t)w.row_y;
-        P(record,MM_RECORD,indexed(0xc46184u,w.row_y)); W(row_z,MM_ROW_Z,rd_u16(w.record)); W(x,MM_X,w.row_z); AND_W(row_z,MM_ROW_Z,64); if(!(uint16_t)w.row_z) goto next_record;
+        P(record,MM_RECORD,indexed(0xc46184u,w.row_y)); W(row_z,MM_ROW_Z,GAME_GET(ControlRecord, w.record, head)); W(x,MM_X,w.row_z); AND_W(row_z,MM_ROW_Z,64); if(!(uint16_t)w.row_z) goto next_record;
         AND_W(x,MM_X,8); if((uint16_t)w.x && bit(h,w.record+3,7)) goto next_record;
         load_longs(&w,w.record+20,0x1c,h); SWAP(x,MM_X); SWAP(z,MM_Z); P(points,MM_POINTS,0xc4c592u);
-        observe(h,MM_PUSH_LONG,MM_OFFSET,w.offset,0); observe(h,MM_PUSH_WORD,MM_ROW_Y,w.row_y,0); W(y,MM_Y,rd_u16(frame-2)); w=consume(h,MM_RECORD_POINT,w);
-        uint16_t saved_record=native_values?record_offset:rd_u16(h->stack(h->context));
+        observe(h,MM_PUSH_LONG,MM_OFFSET,w.offset,0); observe(h,MM_PUSH_WORD,MM_ROW_Y,w.row_y,0); W(y,MM_Y,GAME_GET(DrawViewGridAndMarkersFrame, frame, l02)); w=consume(h,MM_RECORD_POINT,w);
+        uint16_t saved_record=native_values?record_offset:GAME_GET(Shape_w0_l0, h->stack(h->context), w0);
         observe(h,MM_TEST_WORD,MM_OFFSET,saved_record,0);
         if(!saved_record) goto player_marker;
-        word(h,0xc45954u,3); B(row_z,MM_ROW_Z,rd_u8(w.record+98)); AND_B(row_z,MM_ROW_Z,240); CB(w.row_z,32);
+        word(h,0xc45954u,3); B(row_z,MM_ROW_Z,GAME_GET(ControlRecord, w.record, f62)); AND_B(row_z,MM_ROW_Z,240); CB(w.row_z,32);
         if((uint8_t)w.row_z==32) { w=consume(h,MM_CLASS20_MARKER,w); goto record_finished; }
-        CB(rd_u8(0xc458a6u),3); if(rd_u8(0xc458a6u)==3 && !bit(h,w.record+32,6)) goto record_marker;
-        W(row_z,MM_ROW_Z,rd_u16(w.record)); AND_W(row_z,MM_ROW_Z,8); if((uint16_t)w.row_z) goto player_marker;
+        CB(GAME_VAR_GET(Vars_C4, mode_select),3); if(GAME_VAR_GET(Vars_C4, mode_select)==3 && !bit(h,w.record+32,6)) goto record_marker;
+        W(row_z,MM_ROW_Z,GAME_GET(ControlRecord, w.record, head)); AND_W(row_z,MM_ROW_Z,8); if((uint16_t)w.row_z) goto player_marker;
         word(h,0xc45954u,1); goto record_marker;
 player_marker:
         word(h,0xc45954u,13);

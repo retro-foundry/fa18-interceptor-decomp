@@ -13,6 +13,8 @@
 #include "render/plot.h"
 #include "render/render_buffers.h"
 #include "render/render_line.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/canvas.h"
@@ -29,22 +31,22 @@ static const uint16_t composite_minterm[] = {
 #endif
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
-    gaddr planes = rd_u32(PAGE_PLANE_TABLE);
-    gaddr plane = rd_u32(planes + (gaddr)(int32_t)(int16_t)(plane_index * 4));
-    gaddr dest = plane + rd_u32(POLY_PLANE_OFFSET);
+    gaddr planes = GAME_VAR_GET(Vars_C4, page_plane_table);
+    gaddr plane = GAME_GET_OFF(u32, Shape_l0, planes, l0, (gaddr)(int32_t)(int16_t)(plane_index * 4));
+    gaddr dest = plane + GAME_VAR_GET(Vars_C4, poly_plane_offset);
 
-    wr_u16(POLY_PLANE_BITS, (uint16_t)(rd_u16(POLY_PLANE_BITS) >> 1));
+    GAME_VAR_SET(Vars_C4, poly_plane_bits, (uint16_t)(GAME_VAR_GET(Vars_C4, poly_plane_bits) >> 1));
 
 #ifdef FA18_NATIVE
-    native_raster_composite(rd_u32(POLY_MASK_SOURCE),dest,rd_u16(POLY_BLIT_SIZE),op);
+    native_raster_composite(GAME_VAR_GET(Vars_C4, poly_mask_source),dest,GAME_VAR_GET(Vars_C4, poly_blit_size),op);
 #else
     wait_blitter();
     custom_write(BLTCON0, (uint16_t)(SRCA | SRCB | DEST | composite_minterm[op]));
     custom_write(BLTCON1, BLITREVERSE);
-    custom_write_ptr(BLTAPT, rd_u32(POLY_MASK_SOURCE));
+    custom_write_ptr(BLTAPT, GAME_VAR_GET(Vars_C4, poly_mask_source));
     custom_write_ptr(BLTBPT, dest);
     custom_write_ptr(BLTDPT, dest);
-    custom_write(BLTSIZE, rd_u16(POLY_BLIT_SIZE));
+    custom_write(BLTSIZE, GAME_VAR_GET(Vars_C4, poly_blit_size));
 #endif
 }
 
@@ -60,9 +62,9 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 
     if (!setup_line(x0, y0, x1, y1, last_row, 0, 1, &edge)) return;
 #ifdef FA18_NATIVE
-    native_raster_line(rd_u32(POLY_MASK_PLANE),&edge,PLANE_COMPLEMENT,1);
+    native_raster_line(GAME_VAR_GET(Vars_C4, poly_mask_plane),&edge,PLANE_COMPLEMENT,1);
 #else
-    start = rd_u32(POLY_MASK_PLANE) + (gaddr)edge.offset;
+    start = GAME_VAR_GET(Vars_C4, poly_mask_plane) + (gaddr)edge.offset;
 
     wait_blitter();
     custom_write(BLTCON0, (uint16_t)(edge.shift + (SRCA | SRCC | DEST | MINTERM_LINE_XOR)));
@@ -82,10 +84,10 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 }
 
 void clear_polygon_mask(void) {
-    gaddr mask = rd_u32(POLY_MASK_END);
+    gaddr mask = GAME_VAR_GET(Vars_C4, poly_mask_end);
 
 #ifdef FA18_NATIVE
-    native_raster_clear(mask,rd_u16(POLY_BLIT_SIZE));
+    native_raster_clear(mask,GAME_VAR_GET(Vars_C4, poly_blit_size));
 #else
     /* A, B and D all address the mask; NOT A AND B is zero everywhere. */
     wait_blitter();
@@ -94,7 +96,7 @@ void clear_polygon_mask(void) {
     custom_write_ptr(BLTAPT, mask);
     custom_write_ptr(BLTBPT, mask);
     custom_write_ptr(BLTDPT, mask);
-    custom_write(BLTSIZE, rd_u16(POLY_BLIT_SIZE));
+    custom_write(BLTSIZE, GAME_VAR_GET(Vars_C4, poly_blit_size));
 #endif
 }
 
@@ -104,27 +106,27 @@ static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
  * each axis, and every later point only moves the side it passes (the
  * third point moves the minimum when below it, else the maximum). */
 static void polygon_bounds(gaddr v, int count, int16_t *minx, int16_t *miny, int16_t *maxx, int16_t *maxy) {
-    int16_t x0 = rd_s16(v), y0 = rd_s16(v + 2), x1 = rd_s16(v + 4), y1 = rd_s16(v + 6);
-    int16_t x2 = rd_s16(v + 8), y2 = rd_s16(v + 10);
+    int16_t x0 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, w0), y0 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, w2), x1 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, w4), y1 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, w6);
+    int16_t x2 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, w8), y2 = GAME_GET_AS(s16, Shape_w0_w2_w4_w6_w8_wA, v, wA);
     int i;
     if (x1 < x0) { int16_t t = x0; x0 = x1; x1 = t; }
     if (x2 < x0) x0 = x2; else if (x2 > x1) x1 = x2;
     if (y1 < y0) { int16_t t = y0; y0 = y1; y1 = t; }
     if (y2 < y0) y0 = y2; else if (y2 > y1) y1 = y2;
     for (i = 3; i < count; i++) {
-        int16_t x = rd_s16(v + (gaddr)(4 * i)), y = rd_s16(v + (gaddr)(4 * i + 2));
+        int16_t x = GAME_GET_OFF(s16, Shape_w0_w2_w4_w6_w8_wA, v, w0, (gaddr)(4 * i)), y = GAME_GET_OFF(s16, Shape_w0_w2_w4_w6_w8_wA, v, w0, (gaddr)(4 * i + 2));
         if (x <= x0) x0 = x; else if (x > x1) x1 = x;
         if (y <= y0) y0 = y; else if (y > y1) y1 = y;
     }
     *minx = x0; *maxx = x1; *miny = y0; *maxy = y1;
 }
 
-int prepare_polygon(void) { return prepare_polygon_to_row(rd_s16(LINE_LAST_ROW)); }
+int prepare_polygon(void) { return prepare_polygon_to_row(GAME_VAR_GET_AS(s16, Vars_C4, line_last_row)); }
 
 int prepare_polygon_to_row(int16_t last) {
     int16_t minx, miny, maxx, maxy, height, width;
     gaddr v = POLY_VERTICES + 2;
-    int16_t count = rd_s16(POLY_VERTICES), i;
+    int16_t count = GAME_VAR_GET_AS(s16, Vars_C4, poly_vertices_word), i;
 
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
     if (miny > last) return 1;
@@ -132,10 +134,10 @@ int prepare_polygon_to_row(int16_t last) {
     width = abs16((int16_t)(maxx - minx));
     if (height > 2 ? width > 1 : height == 2 ? width > 2 : 0) goto fill;
     if (height > 2 || (height < 2 && width > 1)) {
-        uint32_t style = rd_u32(LINE_STYLE);
-        if (!rd_u8(KEEP_LINE_STYLE)) wr_u32(LINE_STYLE, 0x000FFFFFu);
+        uint32_t style = GAME_VAR_GET(Vars_C4, line_style);
+        if (!GAME_VAR_GET(Vars_C4, keep_line_style)) GAME_VAR_SET(Vars_C4, line_style, 0x000FFFFFu);
         draw_line(minx, miny, maxx, maxy);
-        wr_u32(LINE_STYLE, style);
+        GAME_VAR_SET(Vars_C4, line_style, style);
         return 1;
     }
     {
@@ -154,29 +156,29 @@ fill:
         int32_t corner, cut = 0;
         uint16_t size;
 
-        wr_s16(POLY_MIN_X, left);
-        wr_s16(POLY_MAX_X, maxx);
-        wr_s16(POLY_MIN_Y, miny);
-        wr_s16(POLY_MAX_Y, maxy);
-        wr_u16(POLY_PLANE_BITS, rd_u16(CURRENT_COLOUR));
-        wr_s16(POLY_EDGES_LEFT, (int16_t)(count - 1));
+        GAME_VAR_SET(Vars_C4, poly_min_x, left);
+        GAME_VAR_SET(Vars_C4, poly_max_x, maxx);
+        GAME_VAR_SET(Vars_C4, poly_min_y, miny);
+        GAME_VAR_SET(Vars_C4, poly_max_y, maxy);
+        GAME_VAR_SET(Vars_C4, poly_plane_bits, GAME_VAR_GET(Vars_C4, current_colour));
+        GAME_VAR_SET(Vars_C4, poly_edges_left, (int16_t)(count - 1));
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
         NativeChunky *chunky=native_chunky_current();
         if(count>=3 && chunky && chunky->semantic_only) {
             /* Suppressed raster edges only prepare a local LineSetup. The
              * original counter reaches zero before the final closing edge. */
-            wr_s16(POLY_EDGES_LEFT,0);
+            GAME_VAR_SET(Vars_C4, poly_edges_left, 0);
         } else
 #endif
         {
         i = 0;
         do {
             gaddr p = v + (gaddr)(4 * i);
-            draw_polygon_edge(rd_s16(p), rd_s16(p + 2), rd_s16(p + 4), rd_s16(p + 6), last);
+            draw_polygon_edge(GAME_GET(Shape_w0_w2_w4_w6, p, w0), GAME_GET(Shape_w0_w2_w4_w6, p, w2), GAME_GET(Shape_w0_w2_w4_w6, p, w4), GAME_GET(Shape_w0_w2_w4_w6, p, w6), last);
             i++;
-            wr_s16(POLY_EDGES_LEFT, (int16_t)(rd_s16(POLY_EDGES_LEFT) - 1));
-        } while (rd_s16(POLY_EDGES_LEFT) > 0);
-        draw_polygon_edge(rd_s16(v + (gaddr)(4 * i)), rd_s16(v + (gaddr)(4 * i + 2)), rd_s16(v), rd_s16(v + 2), last);
+            GAME_VAR_SET(Vars_C4, poly_edges_left, (int16_t)(GAME_VAR_GET(Vars_C4, poly_edges_left) - 1));
+        } while (GAME_VAR_GET(Vars_C4, poly_edges_left) > 0);
+        draw_polygon_edge(GAME_GET_OFF(s16, Shape_w0_w2, v, w0, (gaddr)(4 * i)), GAME_GET_OFF(s16, Shape_w0_w2, v, w0, (gaddr)(4 * i + 2)), GAME_GET(Shape_w0_w2, v, w0), GAME_GET(Shape_w0_w2, v, w2), last);
         }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
@@ -186,21 +188,21 @@ fill:
             clipped = (int16_t)(maxy - last);
             cut = (int16_t)(clipped * 40);
         }
-        wr_s32(POLY_PLANE_OFFSET, corner - cut);
-        wr_s32(POLY_MASK_END, corner + rd_s32(POLY_MASK_PLANE) - cut);
-        wr_s32(POLY_MASK_SOURCE, rd_s32(POLY_MASK_END));
+        GAME_VAR_SET(Vars_C4, poly_plane_offset, corner - cut);
+        GAME_VAR_SET(Vars_C4, poly_mask_end, corner + GAME_VAR_GET_AS(s32, Vars_C4, poly_mask_plane) - cut);
+        GAME_VAR_SET(Vars_C4, poly_mask_source, GAME_VAR_GET_AS(s32, Vars_C4, poly_mask_end));
         size = (uint16_t)(((uint16_t)((int16_t)(maxy - miny + 1) - clipped) << 6) + (uint16_t)(words + 1));
-        wr_u16(POLY_BLIT_SIZE, size);
+        GAME_VAR_SET(Vars_C4, poly_blit_size, size);
 
 #ifdef FA18_NATIVE
         (void)modulo; /* Direct plane rows use the same effective stride. */
-        native_raster_fill(rd_u32(POLY_MASK_END),size);
+        native_raster_fill(GAME_VAR_GET(Vars_C4, poly_mask_end),size);
 #else
         wait_blitter();
         custom_write(BLTCON0, 0x09F0);
         custom_write(BLTCON1, 0x000A);
-        custom_write_ptr(BLTAPT, rd_u32(POLY_MASK_END));
-        custom_write_ptr(BLTDPT, rd_u32(POLY_MASK_END));
+        custom_write_ptr(BLTAPT, GAME_VAR_GET(Vars_C4, poly_mask_end));
+        custom_write_ptr(BLTDPT, GAME_VAR_GET(Vars_C4, poly_mask_end));
         custom_write_ptr(BLTAFWM, 0xFFFFFFFFu);
         custom_write(BLTAMOD, (uint16_t)modulo);
         custom_write(BLTBMOD, (uint16_t)modulo);
@@ -226,39 +228,39 @@ void draw_polygon(void) {
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) {
         extern uint8_t *native_storage_source;
-        const uint32_t table=rd_u32(PAGE_PLANE_TABLE);
+        const uint32_t table=GAME_VAR_GET(Vars_C4, page_plane_table);
         /* Suppressed composites read at most these four table entries, then
          * only consume colour bits. Keep invalid/component tables with their
          * scalar owner, including partially valid tables and skipped planes. */
         if((native_storage_source && table-0xc00000u<=0x80000u-16u) ||
            native_storage_cpu_buffer(table,16)) {
-            if(!(rd_s16(LINE_COLOUR)>=0 && rd_u16(POLY_MASK_BLIT))) {
-                const unsigned shifts=3u+((rd_u8(LINE_PLANES)>>3)&1u);
-                wr_u16(POLY_PLANE_BITS,(uint16_t)(rd_u16(POLY_PLANE_BITS)>>shifts));
+            if(!(GAME_VAR_GET_AS(s16, Vars_C4, line_colour)>=0 && GAME_VAR_GET(Vars_C4, poly_mask_blit))) {
+                const unsigned shifts=3u+((GAME_VAR_GET(Vars_C4, line_planes)>>3)&1u);
+                GAME_VAR_SET(Vars_C4, poly_plane_bits, (uint16_t)(GAME_VAR_GET(Vars_C4, poly_plane_bits)>>shifts));
             }
             return;
         }
     }
 #endif
-    given = rd_s16(LINE_COLOUR) >= 0;
-    if (given && rd_u16(POLY_MASK_BLIT)) {
+    given = GAME_VAR_GET_AS(s16, Vars_C4, line_colour) >= 0;
+    if (given && GAME_VAR_GET(Vars_C4, poly_mask_blit)) {
         blit_mask_between_planes();
     } else {
-        planes = rd_u8(LINE_PLANES);
+        planes = GAME_VAR_GET(Vars_C4, line_planes);
         for (bit = 0; bit < 4; bit++) {
             int set, complement;
             if (!(planes & (1 << bit))) {
                 /* A skipped plane still consumes its colour bit, except the
                  * last: the original goes straight on to the mask clear. */
-                if (bit < 3) wr_u16(POLY_PLANE_BITS, (uint16_t)(rd_u16(POLY_PLANE_BITS) >> 1));
+                if (bit < 3) GAME_VAR_SET(Vars_C4, poly_plane_bits, (uint16_t)(GAME_VAR_GET(Vars_C4, poly_plane_bits) >> 1));
                 continue;
             }
             if (given) {
-                set = (rd_s16(LINE_COLOUR) >> bit) & 1;
-                complement = (rd_s16(POLY_COMPLEMENT) >> bit) & 1;
+                set = (GAME_VAR_GET_AS(s16, Vars_C4, line_colour) >> bit) & 1;
+                complement = (GAME_VAR_GET_AS(s16, Vars_C4, poly_complement_word) >> bit) & 1;
             } else {
-                set = rd_u16(POLY_PLANE_BITS) & 1;
-                if (bit == 0) complement_all = rd_u16(POLY_COMPLEMENT) & 1;
+                set = GAME_VAR_GET(Vars_C4, poly_plane_bits) & 1;
+                if (bit == 0) complement_all = GAME_VAR_GET(Vars_C4, poly_complement_word) & 1;
                 complement = complement_all;
             }
             composite_polygon_plane(3 - bit, complement ? PLANE_COMPLEMENT : set ? PLANE_SET : PLANE_CLEAR);
@@ -274,14 +276,14 @@ void draw_polygon(void) {
 
 int scale_mark_polygon(void) {
     gaddr from = MARK_POLYGON, to = POLY_VERTICES;
-    int16_t count = rd_s16(from);
+    int16_t count = GAME_GET(Shape_w0_w2, from, w0);
 
     from += 2;
     if (count <= 0) return 0;
-    wr_u16(to, (uint16_t)count);
+    GAME_SET(Shape_w0_w2, to, w0, (uint16_t)count);
     for (to += 2; count-- > 0; from += 4, to += 4) {
-        wr_u16(to, (uint16_t)((int16_t)((rd_u16(from) * 0x18u) >> 8) + 0xC1 + rd_s16(SPAN_ORIGIN_Y)));
-        wr_u16(to + 2, (uint16_t)((int16_t)((rd_u16(from + 2) * 0x1Fu) >> 8) + 0xA2 + rd_s16(REDRAW_STATE_WORD)));
+        GAME_SET(Shape_w0_w2, to, w0, (uint16_t)((int16_t)((GAME_GET_AS(u16, Shape_w0_w2, from, w0) * 0x18u) >> 8) + 0xC1 + GAME_VAR_GET(Vars_C4, span_origin_y)));
+        GAME_SET(Shape_w0_w2, to, w2, (uint16_t)((int16_t)((GAME_GET_AS(u16, Shape_w0_w2, from, w2) * 0x1Fu) >> 8) + 0xA2 + GAME_VAR_GET(Vars_C4, redraw_state_word)));
     }
     return 1;
 }

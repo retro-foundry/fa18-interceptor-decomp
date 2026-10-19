@@ -1,6 +1,7 @@
 #include "game/clock.h"
 #include "game/globals.h"
 #include "menu/menu_context_finish.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 static unsigned clock_ticks;
@@ -16,15 +17,15 @@ void native_clock_request(void) {
 #ifdef FA18_AMIGA
     const NativeTimeSample sample=clock_read?clock_read(clock_context):
         (NativeTimeSample){clock_ticks/50,(clock_ticks%50)*20000u};
-    wr_u32(MENU_TIME_REQUEST+32,sample.seconds);
-    wr_u32(MENU_TIME_REQUEST+36,sample.microseconds);
+    GAME_VAR_SET(Vars_C1, menu_time_request_20, sample.seconds);
+    GAME_VAR_SET(Vars_C1, menu_time_request_24, sample.microseconds);
     const uint32_t micros=sample.seconds*1000000u+sample.microseconds;
     ++clock_stats.requests;clock_stats.last_microseconds=micros;
     clock_stats.low_bits_seen|=(uint32_t)1u<<(micros&31u);
 #else
     const uint64_t sample=clock_read?clock_read(clock_context):(uint64_t)clock_ticks*20000u;
-    wr_u32(MENU_TIME_REQUEST+32,(uint32_t)(sample/1000000u));
-    wr_u32(MENU_TIME_REQUEST+36,(uint32_t)(sample%1000000u));
+    GAME_VAR_SET(Vars_C1, menu_time_request_20, (uint32_t)(sample/1000000u));
+    GAME_VAR_SET(Vars_C1, menu_time_request_24, (uint32_t)(sample%1000000u));
     ++clock_stats.requests;clock_stats.last_microseconds=sample;
     clock_stats.low_bits_seen|=(uint32_t)1u<<(sample&31u);
 #endif

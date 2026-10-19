@@ -5,6 +5,8 @@
 #include "game/globals.h"
 #include "render/chunky.h"
 #include "render/corner_view.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -47,16 +49,16 @@ static void record_point_tail(NativeFrontend *g,NativeChunky *o) {
      * caller reads A0+38 and clears bit 9 there, rather than in the record. */
     memset(&g->storage,0,sizeof g->storage);native_storage_bind(&g->storage);
     for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
-        wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x10000u+page*0x10000u+c*8000u);
-    wr_u32(PAGE_PLANE_TABLE,PAGE0_PLANE_TABLE);
-    for(unsigned i=0;i<16;++i) wr_u16(PIXEL_MASKS+2*i,(uint16_t)(0x8000u>>i));
-    for(unsigned i=0;i<9;++i) wr_u16(0xc45bd8u+2*i,i%4==0?256:0);
-    wr_u32(0xc45c72u+8,1000u*256);wr_u16(LINE_LAST_ROW,199);
-    wr_u16(CURRENT_COLOUR,15);wr_u8(LINE_PLANES,15);wr_s16(LINE_COLOUR,-1);
+        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*c, 0x10000u+page*0x10000u+c*8000u);
+    GAME_VAR_SET(Vars_C4, page_plane_table, PAGE0_PLANE_TABLE);
+    for(unsigned i=0;i<16;++i) GAME_VAR_SET_OFF(u16, Vars_C2, pixel_masks, 2*i, (uint16_t)(0x8000u>>i));
+    for(unsigned i=0;i<9;++i) GAME_VAR_SET_OFF(u16, Vars_C4, view_angle_matrix, 2*i, i%4==0?256:0);
+    GAME_VAR_SET(Vars_C4, slot_table_08, 1000u*256);GAME_VAR_SET(Vars_C4, line_last_row, 199);
+    GAME_VAR_SET(Vars_C4, current_colour, 15);GAME_VAR_SET(Vars_C4, line_planes, 15);GAME_VAR_SET(Vars_C4, line_colour, -1);
     native_chunky_attach(g,o,NULL,g);native_storage_bind(&g->storage);
     memset(o->materials,15,sizeof o->materials);memset(o->pages,15,sizeof o->pages);
     draw_control_record(0,CONTROL_RECORD_POINT);
-    assert(rd_s16(PROJECTED_PAIR)==159 && rd_s16(PROJECTED_PAIR+2)==90);
+    assert(GAME_GET(ScreenPair, PROJECTED_PAIR, x)==159 && GAME_GET(ScreenPair, PROJECTED_PAIR, y)==90);
     const unsigned offset=90*40+18+38;
     for(unsigned pixel=0;pixel<64000;++pixel) {
         const uint8_t expected=pixel==90*320+159?9:pixel==offset*8+6?14:15;
@@ -71,7 +73,7 @@ int main(void) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
     assert(g && o);native_storage_bind(&g->storage);
     for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
-        wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x10000u+page*0x10000u+c*8000u);
+        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*c, 0x10000u+page*0x10000u+c*8000u);
     native_chunky_attach(g,o,NULL,g);native_storage_bind(&g->storage);
     unsigned cases=0;
 #ifdef FA18_AMIGA
@@ -104,8 +106,8 @@ int main(void) {
     static const unsigned aliases[][3]={{0,1,0},{0,1,7999},{1,0,31999}};
     for(unsigned test=0;test<sizeof aliases/sizeof *aliases;++test) {
         for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
-            wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x10000u+page*0x10000u+c*8000u);
-        wr_u32(PAGE0_PLANE_TABLE+16*aliases[test][0]+4*aliases[test][1],0x10000u+aliases[test][2]);
+            GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*c, 0x10000u+page*0x10000u+c*8000u);
+        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*aliases[test][0] + 4*aliases[test][1], 0x10000u+aliases[test][2]);
         native_chunky_attach(g,o,NULL,g);native_storage_bind(&g->storage);
         assert(!o->disjoint_components);
         for(unsigned c=0;c<4;++c) planes[c]=o->components[0][c]+37;

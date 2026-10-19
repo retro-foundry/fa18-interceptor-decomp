@@ -3,6 +3,7 @@
 #include "game/frontend.h"
 #include "diagnostics/frame_capture.h"
 #include "game/globals.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -13,9 +14,9 @@ typedef struct {
 static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint16_t saved_tick,void *context) {
     ExitFixture *fixture=context;
     if(boundary==NATIVE_FRAME_BODY_BEGIN && fixture->capture.replay->iteration==fixture->capture.iteration) {
-        wr_u16(UPDATE_DISPLAY_FLAGS,rd_u16(UPDATE_DISPLAY_FLAGS)|0x2000u);
+        GAME_VAR_SET(Vars_C4, update_display_flags, GAME_VAR_GET(Vars_C4, update_display_flags)|0x2000u);
         /* C32CEE would decrement this source message delay. It must be skipped. */
-        wr_u16(0xc45744u,10);wr_u16(0xc4574au,0);wr_u8(0xc457c6u,0);wr_u8(0xc45871u,0);
+        GAME_VAR_SET(Vars_C4, message_delay, 10);GAME_VAR_SET(Vars_C4, message_queue_word, 0);GAME_VAR_SET(Vars_C4, message_state_a, 0);GAME_VAR_SET(Vars_C4, message_state_d, 0);
         fixture->hud_frames=game->hud_frames;fixture->control_frames=game->control_frames;
         fixture->scene_frames=game->scene_frames;fixture->glyphs=game->glyphs;
     }
@@ -41,8 +42,8 @@ int main(int argc,char **argv) {
     if(!fixture.capture.complete || !fixture.capture.owner_exit || game->flight_timer_pending ||
        game->hud_frames!=fixture.hud_frames || game->control_frames!=fixture.control_frames ||
        game->scene_frames!=fixture.scene_frames || game->glyphs!=fixture.glyphs ||
-       rd_u16(UPDATE_STAGE_MARKER)!=0x60 || rd_u16(UPDATE_TICK)!=fixture.capture.saved_tick ||
-       rd_u16(0xc45744u)!=10 || rd_u16(CORNER_RECORDS)!=4 || !game->display_pending) {
+       GAME_VAR_GET(Vars_C4, cell_timer)!=0x60 || GAME_VAR_GET(Vars_C4, stream_skip)!=fixture.capture.saved_tick ||
+       GAME_VAR_GET(Vars_C4, message_delay)!=10 || GAME_VAR_GET(Vars_C4, poly_vertices_word)!=4 || !game->display_pending) {
         fputs("Native alternate selection did not exit before HUD/timer/counter/message and resume display\n",stderr);goto done;
     }
     printf("{\"before_tick\":%u,\"after_tick\":%u,\"saved_tick\":%u,\"owner_exit\":true}\n",

@@ -13,20 +13,21 @@
 
 #include "game/globals.h"
 #include "game/memory.h"
+#include "game/game_vars.h"
 
 void await_viewport_match(void) {
-    if (rd_s16(POST_INPUT_COUNTDOWN) >= 0) return;
-    wr_u8(POST_INPUT_AUX, 0);
-    if (rd_u8(VIEWPORT_MODE) != rd_u8(VIEWPORT_TARGET)) return;
-    wr_u16(POST_INPUT_COUNTDOWN, 2);
-    wr_u32(STAGE_CALLBACK, ROUTINE_COMPLETE_POST_INPUT);
+    if (GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown) >= 0) return;
+    GAME_VAR_SET(Vars_C4, post_input_aux, 0);
+    if (GAME_VAR_GET(Vars_C4, viewport_mode) != GAME_VAR_GET(Vars_C4, viewport_target)) return;
+    GAME_VAR_SET(Vars_C4, post_input_countdown, 2);
+    GAME_VAR_SET(Vars_C1, stage_callback, ROUTINE_COMPLETE_POST_INPUT);
 }
 
 void complete_post_input(void) {
-    if (rd_s16(POST_INPUT_COUNTDOWN) >= 0) return;
-    wr_u8(POST_INPUT_EVENT, 0);
-    wr_u8(POST_INPUT_AUX, 1);
-    wr_u32(STAGE_CALLBACK, ROUTINE_AFTER_POST_INPUT);
+    if (GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown) >= 0) return;
+    GAME_VAR_SET(Vars_C4, post_input_event, 0);
+    GAME_VAR_SET(Vars_C4, post_input_aux, 1);
+    GAME_VAR_SET(Vars_C1, stage_callback, ROUTINE_AFTER_POST_INPUT);
 }
 
 void start_context_stage(void) {
@@ -40,8 +41,8 @@ void check_post_input_expiry(void) {
 /* The stages below run from STAGE_CALLBACK once per update; most wait for
  * POST_INPUT_COUNTDOWN to expire (go negative) and then install the next. */
 
-static int countdown_expired(void) { return rd_s16(POST_INPUT_COUNTDOWN) < 0; }
-static void next_stage(gaddr routine) { wr_u32(STAGE_CALLBACK, routine); }
+static int countdown_expired(void) { return GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown) < 0; }
+static void next_stage(gaddr routine) { GAME_VAR_SET(Vars_C1, stage_callback, routine); }
 
 void await_viewport_then_ready(void) { await_postflight_viewport(NULL); }
 

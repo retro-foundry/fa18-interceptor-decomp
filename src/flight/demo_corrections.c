@@ -13,6 +13,9 @@ typedef struct {
 } DemoActorCheckpoint;
 typedef struct { unsigned input;DemoActorCheckpoint actor[3]; } DemoCheckpoint;
 #include "flight/demo_checkpoints.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 static const unsigned slots[3]={0,1,10};
 static const unsigned offsets[6]={20,24,28,102,104,106};
 static int angle_difference(int target,int actual) {
@@ -31,18 +34,18 @@ void native_demo_corrections_reset(NativeDemoCorrections *s) {
     const NativeDemoCorrectionObserver observe=s->observe;void *context=s->observe_context;
     memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;s->observe=observe;s->observe_context=context;
 }
-static int damaged(gaddr r) {return (rd_u16(r)&0x200)!=0 || (rd_u8(r+32)&2)!=0;}
+static int damaged(gaddr r) {return (GAME_GET(ControlRecord, r, head)&0x200)!=0 || (GAME_GET(ControlRecord, r, status)&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
-    if(!s || !t->rate || !t->steps || s->stopped || rd_u8(MODE_SELECT)!=3 || rd_u8(RECORDER_MODE)!=3) return 0;
-    const uint32_t cursor=rd_u32(PLAYBACK_BYTES),start=rd_u32(RECORDER_START);
+    if(!s || !t->rate || !t->steps || s->stopped || GAME_VAR_GET(Vars_C4, mode_select)!=3 || GAME_VAR_GET(Vars_C4, recorder_mode)!=3) return 0;
+    const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes),start=GAME_VAR_GET(Vars_C4, recorder_start);
     if(cursor<=start || cursor-start>2045) return 0;
     if(s->last_cursor && cursor<s->last_cursor) {s->stopped=1;return 0;}
     if(!s->initialized) {
         uint32_t fingerprint=2166136261u;
-        const gaddr starts[2]={start,rd_u32(RECORDER_WORDS)};
+        const gaddr starts[2]={start,GAME_VAR_GET(Vars_C4, recorder_words)};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
-            fingerprint=(fingerprint^rd_u8(starts[lane]+i))*16777619u;
+            fingerprint=(fingerprint^GAME_GET_OFF(u8, Shape_b0, starts[lane], b0, i))*16777619u;
         if(fingerprint!=DEMO_RECORDING_FINGERPRINT) {
             fputs("Demo checkpoint assistance unavailable: recording fingerprint differs\n",stderr);
             s->stopped=1;return 0;
@@ -55,7 +58,7 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
 void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!running(s,t)) return;
     s->last_step=t->steps;s->continuous_mask=0;
-    const unsigned input=rd_u32(PLAYBACK_BYTES)-rd_u32(RECORDER_START);
+    const unsigned input=GAME_VAR_GET(Vars_C4, playback_bytes)-GAME_VAR_GET(Vars_C4, recorder_start);
     if(input>=DEMO_CHECKPOINT_COUNT) return;
     /* C1B27E has now advanced the recorder if this step crossed a coarse
      * boundary. input-1/input bracket the current time, not a past endpoint.
@@ -83,8 +86,8 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         }
         const gaddr r=CONTROL_RECORDS+512*slots[actor];
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
-           !(rd_u16(r)&0x40) || rd_u8(r+98)!=a->kind || (unsigned)damaged(r)!=a->damaged ||
-           ((rd_u8(r+3)&0x80)!=0)!=a->ground) {
+           !(GAME_GET(ControlRecord, r, head)&0x40) || GAME_GET(ControlRecord, r, f62)!=a->kind || (unsigned)damaged(r)!=a->damaged ||
+           ((GAME_GET(ControlRecord, r, f03)&0x80)!=0)!=a->ground) {
             s->pose_step[actor]=0;
             ++s->skipped;continue;
         }
@@ -93,21 +96,21 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(field<3) {
                 const int32_t difference=(int32_t)((uint32_t)b->position[field]-(uint32_t)a->position[field]);
                 pose[field]=(int32_t)((uint32_t)a->position[field]+(uint32_t)fraction(difference,alpha));
-                delta[field]=(int32_t)((uint32_t)pose[field]-rd_u32(r+offsets[field]));
+                delta[field]=(int32_t)((uint32_t)pose[field]-GAME_GET_OFF(u32, ControlRecord, r, f00l, offsets[field]));
             } else {
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);
                 if(pose[field]<0) pose[field]+=28800;if(pose[field]>=28800) pose[field]-=28800;
-                delta[field]=angle_difference(pose[field],rd_u16(r+offsets[field]));
+                delta[field]=angle_difference(pose[field],GAME_GET_OFF(u16, ControlRecord, r, head, offsets[field]));
             }
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
         }
-        const uint32_t cell=rd_u32(r+6);const uint8_t quarter=rd_u8(r+10);
+        const uint32_t cell=GAME_GET(ControlRecord, r, f06l);const uint8_t quarter=GAME_GET(ControlRecord, r, f0Ab);
         native_record_pose_position(r,pose[0],pose[1],pose[2]);
-        if(cell!=rd_u32(r+6) || quarter!=rd_u8(r+10)) {
+        if(cell!=GAME_GET(ControlRecord, r, f06l) || quarter!=GAME_GET(ControlRecord, r, f0Ab)) {
             /* C22C80 invalidates the region cache on cell changes. */
-            wr_u8(UPDATE_MASK,255);wr_u8(r+11,15);
+            GAME_VAR_SET(Vars_C4, update_mask, 255);GAME_SET(ControlRecord, r, f0B, 15);
         }
         set_record_orientation(r,(uint16_t)pose[3],(uint16_t)pose[4],(uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];

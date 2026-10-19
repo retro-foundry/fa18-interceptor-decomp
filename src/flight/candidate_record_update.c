@@ -2,6 +2,8 @@
 #include "flight/candidate_record_update.h"
 
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 
 int update_candidate_record(CandidateUpdateWork *work,
                             int32_t relative_x, int32_t relative_y,
@@ -14,7 +16,7 @@ int update_candidate_record(CandidateUpdateWork *work,
     work->had_probe = 0;
     work->final_geometry_a4 = 0;
     scan_candidate_record(&work->scan, relative_x, relative_y, relative_z);
-    if ((rd_u8(work->scan.selected_record + 0x62) & 0xF0u) == 0x20u)
+    if ((GAME_GET(ControlRecord, work->scan.selected_record, f62) & 0xF0u) == 0x20u)
         return 0;
 
     for (;;) {
@@ -65,7 +67,7 @@ int update_candidate_record(CandidateUpdateWork *work,
             } else {
                 work->final_geometry_a4 = work->probe.edge_cursor;
             }
-            if (rd_s16(VIEW_RECORD) != rd_s16(SCRIPT_RECORD)) break;
+            if (GAME_VAR_GET(Vars_C4, view_record) != GAME_VAR_GET_AS(s16, Vars_C4, script_record)) break;
         }
         scan_candidate_record_from(&work->scan, scan_offset,
                                    relative_x, relative_y, relative_z);

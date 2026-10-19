@@ -5,6 +5,8 @@
 
 #define ROW_BYTES 40
 #include "render/chunky.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 static NativeTextCoverage *coverage;
 void native_text_coverage_bind(NativeTextCoverage *owner) { coverage=owner; }
@@ -29,11 +31,11 @@ void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
     if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
 #endif
     while (rows-- > 0) {
-        uint32_t pixels = ((uint32_t)rd_u8(glyph) << 24) >> shift;
+        uint32_t pixels = ((uint32_t)GAME_GET(Shape_b0, glyph, b0) << 24) >> shift;
         cover(dest,pixels,pixels);
         if(native_chunky_span(dest,pixels,draw?pixels:0,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
-        uint32_t plane = rd_u32(dest);
-        wr_u32(dest, draw ? (plane | pixels) : (plane & ~pixels));
+        uint32_t plane = GAME_GET(Shape_l0, dest, l0);
+        GAME_SET(Shape_l0, dest, l0, draw ? (plane | pixels) : (plane & ~pixels));
         glyph += 1;
         dest += ROW_BYTES;
     }
@@ -45,14 +47,14 @@ void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
 #endif
     const uint32_t cell = 0xE0000000u >> shift;
     while (rows-- > 0) {
-        const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)rd_u8(glyph) << 24) >> shift;
+        const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)GAME_GET(Shape_b0, glyph, b0) << 24) >> shift;
         cover(dest,pixels,cell);
         if(native_chunky_span(dest,cell,mode==GLYPH_INVERSE?~pixels:pixels,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
-        uint32_t plane = rd_u32(dest) & ~cell;
+        uint32_t plane = GAME_GET(Shape_l0, dest, l0) & ~cell;
         if (mode != GLYPH_CLEAR) {
             plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;
         }
-        wr_u32(dest, plane);
+        GAME_SET(Shape_l0, dest, l0, plane);
         glyph += 1;
         dest += ROW_BYTES;
     }
@@ -65,14 +67,14 @@ void format_hex(gaddr p, uint32_t value, int8_t width) {
     for (i = 0; i < width; i++) {
         int8_t digit = (int8_t)((value & 15) + '0');
         if (digit > '9') digit = (int8_t)(digit + 7);
-        wr_u8(p--, (uint8_t)digit);
+        GAME_SET(Shape_b0, p--, b0, (uint8_t)digit);
         value >>= 4;
     }
     width--;
     p++;
     for (i = 0; i < width; i++) {
-        if (rd_u8(p) != '0') break;
-        wr_u8(p++, ' ');
+        if (GAME_GET(Shape_b0, p, b0) != '0') break;
+        GAME_SET(Shape_b0, p++, b0, ' ');
     }
 }
 
@@ -84,33 +86,33 @@ SmallText small_text_line(int count, gaddr chars, gaddr layout, gaddr rows, int1
     text.chars = chars;
     text.plane_offset = plane;
     text.mode = mode;
-    text.column = in_view ? rd_s16(SPAN_ORIGIN) : 0;
+    text.column = in_view ? GAME_VAR_GET_AS(s16, Vars_C4, span_origin) : 0;
     text.x_origin = x_origin;
-    text.rows = rows + (in_view ? rd_u32(REDRAW_STATE_LONG) : 0);
+    text.rows = rows + (in_view ? GAME_VAR_GET(Vars_C4, redraw_state_long) : 0);
     return text;
 }
 
 TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
-    gaddr plane = rd_u32(rd_u32(PAGE_PLANE_TABLE) + (gaddr)(int32_t)text->plane_offset);
+    gaddr plane = GAME_GET_OFF(u32, Shape_l0, GAME_VAR_GET(Vars_C4, page_plane_table), l0, (gaddr)(int32_t)text->plane_offset);
     int16_t column = (int16_t)(text->column * 2);
     gaddr layout = text->layout, chars = text->chars;
     int i;
 
     for (i = 0; i < text->count; i++, layout += 4) {
-        int16_t at = rd_s16(layout);
-        uint16_t mode = rd_u16(layout + 2);
-        uint8_t ch = rd_u8(chars++);
+        int16_t at = GAME_GET(Shape_w0_w2, layout, w0);
+        uint16_t mode = GAME_GET_AS(u16, Shape_w0_w2, layout, w2);
+        uint8_t ch = GAME_GET(Shape_b0, chars++, b0);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
         gaddr dest, glyph;
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
         dest = (gaddr)(int32_t)(int16_t)(column + at) + text->rows + plane;
-        glyph = SMALL_GLYPHS + (gaddr)(int32_t)rd_s16(SMALL_GLYPHS + (gaddr)(int32_t)(int16_t)((ch - 0x20) * 2));
+        glyph = SMALL_GLYPHS + (gaddr)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C3, small_glyphs, (gaddr)(int32_t)(int16_t)((ch - 0x20) * 2));
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
         if (dest & 1) {
-            wr_u16(ERROR_CODE, 0x46); /* C327FE's release C06C02 is RTS: glyph survives. */
+            GAME_VAR_SET(Vars_C4, error_code, 0x46); /* C327FE's release C06C02 is RTS: glyph survives. */
             continue;
         }
         {
@@ -124,17 +126,17 @@ TextDrawResult draw_small_text(const SmallText *text) {
 }
 
 void format_digits(gaddr end, int count, int hex, int keep_zeros) {
-    uint32_t bcd = rd_u32(DISPLAY_VALUE_BCD);
+    uint32_t bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
     gaddr p = end;
     int i;
     for (i = 0; i < count; i++) {
         int digit = (int)(bcd & 15) + '0';
         if (hex && digit > '9') digit += 7;
-        wr_u8(--p, (uint8_t)digit);
+        GAME_SET(Shape_b0, --p, b0, (uint8_t)digit);
         bcd >>= 4;
     }
     if (keep_zeros) return;
-    for (i = 0; i < count - 1 && rd_u8(p) == '0'; i++) wr_u8(p++, ' ');
+    for (i = 0; i < count - 1 && GAME_GET(Shape_b0, p, b0) == '0'; i++) GAME_SET(Shape_b0, p++, b0, ' ');
 }
 
 void format_small_hex(gaddr end, int count) { format_digits(end, count, 1, 0); }
@@ -152,34 +154,34 @@ Text text_line(int count, gaddr chars, gaddr layout, gaddr rows, int16_t x_origi
 
 TextDrawResult draw_text(const Text *text) {
     TextDrawResult result={0};
-    gaddr planes = rd_u32(PAGE_PLANE_TABLE);
-    uint8_t colour = rd_u8(CURRENT_COLOUR + 1);
+    gaddr planes = GAME_VAR_GET(Vars_C4, page_plane_table);
+    uint8_t colour = GAME_VAR_GET(Vars_C4, current_colour_01);
     int16_t column = (int16_t)(text->column * 2);
     int i, k;
 
     for (i = 0; i < text->count; i++) {
-        int16_t at = rd_s16(text->layout + (gaddr)(4 * i));
-        uint16_t mode = rd_u16(text->layout + (gaddr)(4 * i) + 2);
-        uint8_t ch = rd_u8(text->chars + (gaddr)i);
+        int16_t at = GAME_GET_OFF(s16, Shape_w0_w2, text->layout, w0, (gaddr)(4 * i));
+        uint16_t mode = GAME_GET_OFF(u16, Shape_w0_w2, text->layout, w0, (gaddr)(4 * i) + 2);
+        uint8_t ch = GAME_GET_OFF(u8, Shape_b0, text->chars, b0, (gaddr)i);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
         gaddr offset, glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;
-        glyph = SMALL_GLYPHS + (uint32_t)(int32_t)rd_s16(SMALL_GLYPHS + (gaddr)(int32_t)(int16_t)((ch - 0x20) * 2));
+        glyph = SMALL_GLYPHS + (uint32_t)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C3, small_glyphs, (gaddr)(int32_t)(int16_t)((ch - 0x20) * 2));
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
-        if ((rd_u32(planes) + offset) & 1) continue;
+        if ((GAME_GET(Shape_l0, planes, l0) + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(glyph, rd_u32(planes + (gaddr)(4 * k)) + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(glyph, GAME_GET_OFF(u32, Shape_l0, planes, l0, (gaddr)(4 * k)) + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;
 }
 
 void draw_text_in_view(Text *text) {
-    text->column = rd_s16(SPAN_ORIGIN);
-    text->rows += rd_u32(REDRAW_STATE_LONG);
+    text->column = GAME_VAR_GET_AS(s16, Vars_C4, span_origin);
+    text->rows += GAME_VAR_GET(Vars_C4, redraw_state_long);
     draw_text(text);
 }
 
@@ -188,6 +190,6 @@ void print_bcd_in_view(gaddr end, int digits, int keep_zeros, Text *text) {
     /* C32AEE-C32AFE tests the first digit even when the decremented width
      * is negative. A one-digit zero stock is blank, as well as leading zeros
      * in wider fields. The small-text formatter has a separate contract. */
-    if (!keep_zeros && digits == 1 && rd_u8(end - 1) == '0') wr_u8(end - 1, ' ');
+    if (!keep_zeros && digits == 1 && GAME_GET(Shape_bn1, end, bn1) == '0') GAME_SET(Shape_bn1, end, bn1, ' ');
     draw_text_in_view(text);
 }

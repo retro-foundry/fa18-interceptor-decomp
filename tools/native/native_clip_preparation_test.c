@@ -4,6 +4,8 @@
 #include "render/canvas.h"
 #include "game/storage.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
@@ -19,7 +21,7 @@ static void configure(unsigned variant,unsigned repeat) {
  const unsigned n=variant%19;
  const unsigned shifts[]={0,1,2,16,31,32,63,65535};
  const int shift=variant<180?variant%3:(int)shifts[(variant/19)%8];
- wr_u16(CLIP_INPUT,(uint16_t)shift);wr_u16(CLIP_INPUT+2,(uint16_t)n);
+ GAME_SET(ClipInput, CLIP_INPUT, shift, (uint16_t)shift);GAME_SET(ClipInput, CLIP_INPUT, count, (uint16_t)n);
  for(unsigned i=0;i<n;++i) {
   int x=(i&1)?180:-180,y=(i&2)?170:-170,z=200;
   if(variant%7==0)x+=300;
@@ -29,9 +31,9 @@ static void configure(unsigned variant,unsigned repeat) {
   if(variant%7==4)z=-200;
   if(variant>=180){x=(variant&1)?-32768:32767;y=(variant&2)?-32768:0;z=(variant&4)?32767:0;}
   if(repeat==2 && i==0)x+=variant<180?13:0;
-  wr_s16(CLIP_INPUT+4+6*i,(int16_t)x);wr_s16(CLIP_INPUT+6+6*i,(int16_t)y);wr_s16(CLIP_INPUT+8+6*i,(int16_t)z);
+  GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*i, (int16_t)x);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, count, 4 + 6*i, (int16_t)y);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 8 + 6*i, (int16_t)z);
  }
- wr_u16(LIST_COUNT,(uint16_t)(repeat*437u));
+ GAME_VAR_SET(Vars_C4, list_count, (uint16_t)(repeat*437u));
 }
 int main(void) {
  setvbuf(stdout,NULL,_IONBF,0);native_storage_bind(&storage);native_canvas_bind(NULL);

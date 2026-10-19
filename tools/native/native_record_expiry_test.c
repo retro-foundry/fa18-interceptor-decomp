@@ -5,6 +5,9 @@
 #include "world/scene.h"
 #include "diagnostics/replay.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -27,28 +30,28 @@ int main(int argc,char **argv) {
         if(game->ticks==1802) native_frontend_event(game,32,0);
         native_frontend_tick(game);
     }
-    if(!require(replay.iteration==2364 && rd_u16(UPDATE_TICK)==222 &&
-                (rd_u16(CONTROL_RECORDS)&0x40u),"demo did not reach its active aircraft")) goto done;
+    if(!require(replay.iteration==2364 && GAME_VAR_GET(Vars_C4, stream_skip)==222 &&
+                (GAME_GET(ControlRecord, CONTROL_RECORDS, head)&0x40u),"demo did not reach its active aircraft")) goto done;
     /* Source C1CCBC's actual selected-render list supplies the visible record.
      * C22AC0 uses its chosen-record offset, published by that traversal. The
      * player's cockpit view need not submit the player's own exterior model. */
-    const int16_t index=rd_s16(0xc4e98au);
+    const int16_t index=GAME_VAR_GET(Vars_C4, selected_list);
     if(!require(index>0 && index<16,"demo has no selected render record")) goto done;
     const uint16_t offset=(uint16_t)(index*512);
     const gaddr record=CONTROL_RECORDS+offset;
-    if(!require(rd_u16(record)&0x40u,"render record is not active")) goto done;
-    wr_u16(record,rd_u16(record)|0x200u);
-    wr_s16(record+0x4c,-1);
-    wr_u16(SELECTED_RECORD,offset);wr_u32(WARNING_CAUSES,0xffffffffu);
+    if(!require(GAME_GET(Shape_w0_w4C, record, w0)&0x40u,"render record is not active")) goto done;
+    GAME_SET(Shape_w0_w4C, record, w0, GAME_GET(Shape_w0_w4C, record, w0)|0x200u);
+    GAME_SET(Shape_w0_w4C, record, w4C, -1);
+    GAME_VAR_SET(Vars_C4, selected_record, offset);GAME_VAR_SET(Vars_C4, warning_causes, 0xffffffffu);
     const unsigned calls=game->model_calls;
     if(!require(native_scene_draw(game) && game->model_calls>calls,"scene did not render") ||
-       !require(rd_u16(record+0x4c)==15 &&
-                (rd_u16(record)&0x600u)==0x400u,"destruction did not start expiry") ||
-       !require(rd_u16(SELECTED_RECORD)==0xffffu && rd_u32(WARNING_CAUSES)==0xffffbdffu &&
-                rd_u16(MESSAGE_CODE)==0x4016u,"target cleanup/message did not execute")) goto done;
-    wr_u16(record+0x4c,12);wr_u16(MESSAGE_CODE,0);
+       !require(GAME_GET(Shape_w0_w4C, record, w4C)==15 &&
+                (GAME_GET(Shape_w0_w4C, record, w0)&0x600u)==0x400u,"destruction did not start expiry") ||
+       !require(GAME_VAR_GET_AS(u16, Vars_C4, selected_record)==0xffffu && GAME_VAR_GET(Vars_C4, warning_causes)==0xffffbdffu &&
+                GAME_VAR_GET(Vars_C4, message_code)==0x4016u,"target cleanup/message did not execute")) goto done;
+    GAME_SET(Shape_w0_w4C, record, w4C, 12);GAME_VAR_SET(Vars_C4, message_code, 0);
     if(!require(native_scene_draw(game),"second scene did not render") ||
-       !require(rd_u16(record+0x4c)==12 && rd_u16(MESSAGE_CODE)==0,
+       !require(GAME_GET(Shape_w0_w4C, record, w4C)==12 && GAME_VAR_GET(Vars_C4, message_code)==0,
                 "repeated drawing restarted expiry or reposted the message")) goto done;
     puts("Native disk-backed scene starts record expiry, clears the selected target and preserves repeated-render timing");
     result=0;

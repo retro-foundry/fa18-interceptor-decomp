@@ -7,6 +7,8 @@
 #include "input/input_events.h"
 #include "input/player_input.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -31,8 +33,8 @@ static uint32_t event_child(void *context,enum InputEventChild child) {
     case INPUT_DIRECTION_REFRESH: latch_joystick_input(game->joystick_directions);return 0;
     case INPUT_KEYBOARD_READ:
         if(!game->input_count) return 0;
-        wr_u32(KEYBOARD_INPUT_DESCRIPTOR,KEY_DESCRIPTOR);
-        wr_u16(KEY_DESCRIPTOR+6,game->input_keys[game->input_read]);
+        GAME_VAR_SET(Vars_C1, keyboard_input_descriptor, KEY_DESCRIPTOR);
+        GAME_SET(Shape_w6, KEY_DESCRIPTOR, w6, game->input_keys[game->input_read]);
         game->input_read=(game->input_read+1)%sizeof game->input_keys;
         --game->input_count;++game->input_events;
         return 1;

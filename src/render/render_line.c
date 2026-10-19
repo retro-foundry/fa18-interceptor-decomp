@@ -6,6 +6,9 @@
 #include "game/globals.h"
 #include "game/hardware.h"
 #include "game/memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/canvas.h"
@@ -90,12 +93,12 @@ int setup_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row,
 /* The colour of a line: its own when LINE_COLOUR is non-negative, else the
  * current polygon colour. */
 static int colour_bit(int plane_bit) {
-    if (rd_s16(LINE_COLOUR) >= 0) return (rd_u8(LINE_COLOUR + 1) >> plane_bit) & 1;
-    return (rd_u8(POLY_PLANE_BITS + 1) >> plane_bit) & 1;
+    if (GAME_VAR_GET_AS(s16, Vars_C4, line_colour) >= 0) return (GAME_VAR_GET(Vars_C4, line_colour_01) >> plane_bit) & 1;
+    return (GAME_VAR_GET(Vars_C4, poly_plane_bits_01) >> plane_bit) & 1;
 }
 
 void draw_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
-    draw_line_to_row(x0, y0, x1, y1, rd_s16(LINE_LAST_ROW));
+    draw_line_to_row(x0, y0, x1, y1, GAME_VAR_GET_AS(s16, Vars_C4, line_last_row));
 }
 
 void draw_line_to_row(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row) {
@@ -107,7 +110,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     gaddr planes;
     int bit;
 
-    wr_u16(POLY_PLANE_BITS, rd_u16(CURRENT_COLOUR));
+    GAME_VAR_SET(Vars_C4, poly_plane_bits, GAME_VAR_GET(Vars_C4, current_colour));
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {
         native_canvas_line(x0,y0,x1,y1);
@@ -128,16 +131,16 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     }
 
 #ifdef FA18_NATIVE
-    planes = rd_u32(PAGE_PLANE_TABLE);
+    planes = GAME_VAR_GET(Vars_C4, page_plane_table);
     int indexed=0;
     if(native_chunky_current()) {
-        uint32_t addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=rd_u32(planes+4*c);
-        const uint8_t colour=rd_s16(LINE_COLOUR)>=0?rd_u8(LINE_COLOUR+1):rd_u8(POLY_PLANE_BITS+1);
-        indexed=native_chunky_line(addresses,&line,rd_u8(LINE_PLANES),colour);
+        uint32_t addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=GAME_GET_OFF(u32, Shape_l0, planes, l0, 4*c);
+        const uint8_t colour=GAME_VAR_GET_AS(s16, Vars_C4, line_colour)>=0?GAME_VAR_GET(Vars_C4, line_colour_01):GAME_VAR_GET(Vars_C4, poly_plane_bits_01);
+        indexed=native_chunky_line(addresses,&line,GAME_VAR_GET(Vars_C4, line_planes),colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {
-        if(!((rd_u8(LINE_PLANES)>>bit)&1)) continue;
-        native_raster_line(rd_u32(planes+4u*(3-bit)),&line,
+        if(!((GAME_VAR_GET(Vars_C4, line_planes)>>bit)&1)) continue;
+        native_raster_line(GAME_GET_OFF(u32, Shape_l0, planes, l0, 4u*(3-bit)),&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);
     }
 #else
@@ -149,13 +152,13 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     custom_write(BLTBDAT, 0xFFFF);
 
     /* Plane-enable bit n draws into plane table entry 3 - n. */
-    planes = rd_u32(PAGE_PLANE_TABLE);
+    planes = GAME_VAR_GET(Vars_C4, page_plane_table);
     for (bit = 0; bit < 4; bit++) {
         uint16_t minterm;
         gaddr dest;
-        if (!((rd_u8(LINE_PLANES) >> bit) & 1)) continue;
+        if (!((GAME_VAR_GET(Vars_C4, line_planes) >> bit) & 1)) continue;
         minterm = colour_bit(bit) ? 0xFA /* A | C */ : 0x0A /* NOT A AND C */;
-        dest = rd_u32(planes + (gaddr)(4 * (3 - bit))) + (gaddr)line.offset;
+        dest = GAME_GET_OFF(u32, Shape_l0, planes, l0, (gaddr)(4 * (3 - bit))) + (gaddr)line.offset;
         wait_blitter();
         custom_write(BLTCON0, (uint16_t)(line.shift + (SRCA | SRCC | DEST) + minterm));
         custom_write(BLTCON1, line.con1);
@@ -174,13 +177,13 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
 
 void reset_line_style(void) {
     /* One long write: LINE_PLANES = all four, LINE_COLOUR = -1 (object colour). */
-    wr_u32(LINE_PLANES - 1, 0x000FFFFFu);
+    GAME_VAR_SET(Vars_C4, line_style, 0x000FFFFFu);
 }
 
 /* A view-space point on the 320 x 180 view, mirrored as the clipper does;
  * 0 when it is behind or outside the view pyramid. */
 static int project_point(gaddr p, int16_t *x, int16_t *y) {
-    int16_t px = rd_s16(p), py = rd_s16(p + 2), pz = rd_s16(p + 4), sx, sy;
+    int16_t px = GAME_GET(Point3, p, x), py = GAME_GET(Point3, p, y), pz = GAME_GET(Point3, p, z), sx, sy;
     if (pz <= 0 || px > pz || -px > pz || py > pz || -py > pz) return 0;
     sx = (int16_t)((int32_t)px * 0xA0 / pz + 0xA0);
     if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
@@ -194,7 +197,7 @@ static int project_point(gaddr p, int16_t *x, int16_t *y) {
 int draw_projected_segment(void) {
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=rd_s16(SEGMENT_POINTS+2*i);
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=GAME_GET_OFF(s16, SegmentPoints, SEGMENT_POINTS, x0, 2*i);
         return native_canvas_segment(points,0);
     }
 #endif
@@ -210,9 +213,9 @@ typedef struct { int16_t x, y, z; } SegmentPoint;
 
 static SegmentPoint segment_point(gaddr a) {
     SegmentPoint p;
-    p.x = rd_s16(a);
-    p.y = rd_s16(a + 2);
-    p.z = rd_s16(a + 4);
+    p.x = GAME_GET(Point3, a, x);
+    p.y = GAME_GET(Point3, a, y);
+    p.z = GAME_GET(Point3, a, z);
     return p;
 }
 
@@ -235,7 +238,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
 #ifdef FA18_NATIVE
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=rd_s16(SEGMENT_POINTS+2*i);
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=GAME_GET_OFF(s16, SegmentPoints, SEGMENT_POINTS, x0, 2*i);
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
         native_canvas_bind(NULL);
@@ -267,26 +270,26 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         }
         result.y=e.y; /* C2F03A loads the accepted crossing, when selected. */
         if (e.z <= 0) {
-            wr_u16(ERROR_CODE, 0x16);
+            GAME_VAR_SET(Vars_C4, error_code, 0x16);
             return result;
         }
         sx = (int16_t)(divs_quotient((int32_t)e.x * 0xA0, e.z) + 0xA0);
         if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
         sy = (int16_t)(divs_quotient((int32_t)e.y * 0x5A, e.z) + 0x5A);
         if (sy < 0) sy = 0; else if (sy >= 0xB4) sy = 0xB3;
-        wr_s16(out, (int16_t)(0x13F - sx));
-        wr_s16(out + 2, (int16_t)(0xB3 - sy));
+        GAME_SET(Shape_w0_w2, out, w0, (int16_t)(0x13F - sx));
+        GAME_SET(Shape_w0_w2, out, w2, (int16_t)(0xB3 - sy));
         result.kind=SEGMENT_DRAW_SCREEN_Y;result.y=(int16_t)(0xB3-sy);
         out += 4;
         if (!pass) {
             /* The other end next: the two points change places. */
             SegmentPoint first = p;
-            wr_s16(SEGMENT_POINTS, q.x); wr_s16(SEGMENT_POINTS + 2, q.y); wr_s16(SEGMENT_POINTS + 4, q.z);
-            wr_s16(SEGMENT_POINTS + 6, first.x); wr_s16(SEGMENT_POINTS + 8, first.y); wr_s16(SEGMENT_POINTS + 10, first.z);
+            GAME_SET(SegmentPoints, SEGMENT_POINTS, x0, q.x); GAME_SET(SegmentPoints, SEGMENT_POINTS, y0, q.y); GAME_SET(SegmentPoints, SEGMENT_POINTS, z0, q.z);
+            GAME_SET(SegmentPoints, SEGMENT_POINTS, f06w, first.x); GAME_SET(SegmentPoints, SEGMENT_POINTS, y1, first.y); GAME_SET(SegmentPoints, SEGMENT_POINTS, z1, first.z);
         }
     }
-    result.line=draw_line_to_row_result(rd_s16(POLY_VERTICES), rd_s16(POLY_VERTICES + 2),
-        rd_s16(POLY_VERTICES + 4), rd_s16(POLY_VERTICES + 6),rd_s16(LINE_LAST_ROW));
+    result.line=draw_line_to_row_result(GAME_VAR_GET_AS(s16, Vars_C4, poly_vertices_word), GAME_VAR_GET(Vars_C4, poly_vertices_02_word),
+        GAME_VAR_GET(Vars_C4, poly_vertices_04_word), GAME_VAR_GET(Vars_C4, poly_vertices_06),GAME_VAR_GET_AS(s16, Vars_C4, line_last_row));
     if(result.line.kind!=LINE_DRAW_NONE) result.kind=SEGMENT_DRAW_LINE;
     result.drawn=1;
     return result;

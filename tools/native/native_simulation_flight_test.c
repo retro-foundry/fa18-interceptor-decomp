@@ -13,6 +13,9 @@
 #include "render/chunky.h"
 #include "render/widescreen.h"
 #include "platform/file_io.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -33,20 +36,20 @@ static uint64_t clock_read(void *context) { (void)context;return now; }
 static void identity_rotation(NativeFrontend *g,unsigned rate) {
     const gaddr record=CONTROL_RECORDS+512*15;
     const uint16_t angles[][3]={{101,713,211},{28791,6023,28763},{27823,4111,1183}};
-    wr_u16(STREAM_MODE,0);wr_u8(POST_INPUT_EVENT,0);wr_u8(RECORD_UPDATES_ON,0);
-    wr_u8(record+0x62,0x20);wr_u8(record+3,0);wr_u8(record+5,0);
+    GAME_VAR_SET(Vars_C4, stream_mode, 0);GAME_VAR_SET(Vars_C4, post_input_event, 0);GAME_VAR_SET(Vars_C4, record_updates_on, 0);
+    GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, b62, 0x20);GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, b3, 0);GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, b5, 0);
     native_simulation_time_init(&g->simulation_time,rate);
     native_simulation_time_bind(&g->simulation_time);
     for(unsigned pose=0;pose<sizeof angles/sizeof *angles;++pose) {
         set_record_orientation(record,angles[pose][0],angles[pose][1],angles[pose][2]);
-        wr_u32(record+0x50,0);wr_u16(record+0x54,0);
-        wr_u32(record+0x56,0);wr_u16(record+0x5a,0);wr_u16(record+0x26,0);
+        GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, l50, 0);GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, w54, 0);
+        GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, l56, 0);GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, w5A, 0);GAME_SET(Shape_b3_b5_w26_and_6_more_e2fded, record, w26, 0);
         for(unsigned step=0;step<rate*2;++step) {
             RecordMatrixRun run={0};
             native_simulation_time_step(&g->simulation_time);
             update_record_nonclass_matrix(record,&run,NULL,NULL);
             for(unsigned axis=0;axis<3;++axis)
-                assert(rd_u16(record+0x66+2*axis)==angles[pose][axis]);
+                assert(GAME_GET_OFF(u16, Shape_b3_b5_w26_and_6_more_e2fded, record, w66, 2*axis)==angles[pose][axis]);
         }
     }
     native_simulation_time_bind(NULL);
@@ -74,14 +77,14 @@ static void demo(const char *adf,const char *saves,unsigned rate) {
         flight_phase+=hz;const int due=flight_phase>=service_hz;
         if(due)flight_phase-=service_hz;
         const unsigned before=g->record_updates;
-        const int32_t x=rd_s32(CONTROL_RECORDS+20),z=rd_s32(CONTROL_RECORDS+28);
+        const int32_t x=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x),z=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z);
         native_frontend_service(g,pal,due,(NativeCounter)now);
         if(before==g->record_updates) continue;
-        const uint32_t cursor=rd_u32(PLAYBACK_BYTES);
+        const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes);
         if(!cursor) continue;
-        if(!takeoff_height) takeoff_height=rd_s32(CONTROL_RECORDS+24);
-        const uint8_t controls[5]={rd_u8(CONTROL_RECORDS+0x2b),rd_u8(CONTROL_RECORDS+0x39)&15,
-            rd_u8(CONTROL_RECORDS+0x28),rd_u8(CONTROL_RECORDS+0x29),rd_u8(CONTROL_RECORDS+0x2a)};
+        if(!takeoff_height) takeoff_height=GAME_GET(ControlRecord, CONTROL_RECORDS, position_y);
+        const uint8_t controls[5]={GAME_GET(ControlRecord, CONTROL_RECORDS, f2B),GAME_GET(ControlRecord, CONTROL_RECORDS, f39)&15,
+            GAME_GET(ControlRecord, CONTROL_RECORDS, f28),GAME_GET(ControlRecord, CONTROL_RECORDS, f29),GAME_GET(ControlRecord, CONTROL_RECORDS, f2A)};
         if(!rate) {
             if(cursor==last_cursor) continue;
             assert(references<sizeof reference/sizeof *reference);
@@ -101,10 +104,10 @@ static void demo(const char *adf,const char *saves,unsigned rate) {
                 ++matched;
             }
             if(matched>=150) {
-                assert(rd_s32(CONTROL_RECORDS+24)>=takeoff_height);
-                assert(!(rd_u16(CONTROL_RECORDS)&0x200)); /* collision damage */
+                assert(GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)>=takeoff_height);
+                assert(!(GAME_GET(ControlRecord, CONTROL_RECORDS, head)&0x200)); /* collision damage */
                 ++airborne;
-                moving+=x!=rd_s32(CONTROL_RECORDS+20) || z!=rd_s32(CONTROL_RECORDS+28);
+                moving+=x!=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x) || z!=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z);
             }
         }
         last_cursor=cursor;

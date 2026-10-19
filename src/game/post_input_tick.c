@@ -2,6 +2,8 @@
 #include "game/post_input_tick.h"
 #include "game/fault.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 #define TICK_PRIMARY_OFFSET    0xc45914u
@@ -18,66 +20,66 @@ static void observe(const PostInputTickHooks *hooks, enum PostInputTickPhase pha
     if(hooks->observe) hooks->observe(hooks->context,&event);
 }
 static void account_offset(const PostInputTickHooks *hooks) {
-    uint32_t offset=rd_u32(READOUT_SAMPLE)-rd_u32(TICK_PRIMARY_OFFSET)
-                    -rd_u32(TICK_TERTIARY_OFFSET), term;
+    uint32_t offset=GAME_VAR_GET(Vars_C4, readout_sample)-GAME_VAR_GET(Vars_C4, menu_time_saved)
+                    -GAME_VAR_GET(Vars_C4, menu_time_total), term;
     observe(hooks,POST_TICK_OFFSET_BEGIN,offset,0,0,0);
-    if(rd_u32(TICK_SECONDARY_OFFSET)) {
-        term=rd_u32(READOUT_SAMPLE)-rd_u32(TICK_SECONDARY_OFFSET);
+    if(GAME_VAR_GET(Vars_C4, menu_time_pending)) {
+        term=GAME_VAR_GET(Vars_C4, readout_sample)-GAME_VAR_GET(Vars_C4, menu_time_pending);
         offset-=term;
         observe(hooks,POST_TICK_OFFSET_SECONDARY,offset,term,0,0);
     }
-    offset-=rd_u32(TICK_FIXED_OFFSET);
+    offset-=GAME_VAR_GET(Vars_C4, tick_fixed_offset);
     observe(hooks,POST_TICK_OFFSET_FIXED,offset,0,0,0);
-    if(rd_u32(TICK_EXTRA_OFFSET)) {
-        term=rd_u32(READOUT_SAMPLE)-rd_u32(TICK_EXTRA_OFFSET);
+    if(GAME_VAR_GET(Vars_C4, menu_time_optional)) {
+        term=GAME_VAR_GET(Vars_C4, readout_sample)-GAME_VAR_GET(Vars_C4, menu_time_optional);
         offset-=term;
         observe(hooks,POST_TICK_OFFSET_EXTRA,offset,term,0,0);
     }
     /* The stored long is tested as signed; all preceding arithmetic wraps.
      * Source C0F69A uses hexadecimal $4650 (18,000), not decimal 4,650. */
     if((int32_t)offset<0 || (int32_t)offset>=0x4650) {
-        wr_u16(ERROR_CODE,0x3f);
+        GAME_VAR_SET(Vars_C4, error_code, 0x3f);
         fault_hook();
     } else {
-        gaddr target=rd_u32(TICK_OFFSET_TARGET);
+        gaddr target=GAME_VAR_GET(Vars_C1, mode_table);
         observe(hooks,POST_TICK_OFFSET_ACCEPTED,offset,0,0,0);
-        wr_u32(target+8,rd_u32(target+8)+offset);
-        wr_u8(MODE_TABLE_CHANGED,1);
+        GAME_SET(Shape_l8, target, l8, GAME_GET(Shape_l8, target, l8)+offset);
+        GAME_VAR_SET(Vars_C4, mode_table_changed, 1);
     }
-    wr_u32(TICK_PRIMARY_OFFSET,0);
+    GAME_VAR_SET(Vars_C4, menu_time_saved, 0);
 }
 static void select_phase(const PostInputTickHooks *hooks) {
-    uint8_t phase=rd_u8(SEQUENCE_PHASE);
-    if(rd_s8(PLAYER_PHASE)>=0) {
+    uint8_t phase=GAME_VAR_GET(Vars_C4, sequence_phase);
+    if(GAME_VAR_GET_AS(s8, Vars_C4, player_phase)>=0) {
         if(phase==0xff) {
             observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
-            wr_u8(SEQUENCE_PHASE,0); wr_u8(SEQUENCE_FLAG,0);
-            wr_u32(STAGE_CALLBACK,ROUTINE_END_SEQUENCE);
+            GAME_VAR_SET(Vars_C4, sequence_phase, 0); GAME_VAR_SET(Vars_C4, sequence_flag, 0);
+            GAME_VAR_SET(Vars_C1, stage_callback, ROUTINE_END_SEQUENCE);
         } else if(phase==1) {
-            wr_u8(SEQUENCE_PHASE,0);
-            if(rd_u8(CONTEXT_REQUEST)) wr_u8(SEQUENCE_FLAG,1);
-            wr_u8(POST_INPUT_EVENT,1); wr_u16(POST_INPUT_COUNTDOWN,3);
+            GAME_VAR_SET(Vars_C4, sequence_phase, 0);
+            if(GAME_VAR_GET(Vars_C4, context_request)) GAME_VAR_SET(Vars_C4, sequence_flag, 1);
+            GAME_VAR_SET(Vars_C4, post_input_event, 1); GAME_VAR_SET(Vars_C4, post_input_countdown, 3);
             observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
-            wr_u8(POST_INPUT_AUX,0); wr_u8(VIEWPORT_TARGET,0);
-            wr_u32(STAGE_CALLBACK,ROUTINE_AWAIT_VIEWPORT);
+            GAME_VAR_SET(Vars_C4, post_input_aux, 0); GAME_VAR_SET(Vars_C4, viewport_target, 0);
+            GAME_VAR_SET(Vars_C1, stage_callback, ROUTINE_AWAIT_VIEWPORT);
         } else if(phase==2) {
             observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
-            wr_u8(SEQUENCE_FLAG,0);
-            if(rd_s8(SEQUENCE_STEP)<0) {
-                wr_u8(PLAYER_PHASE,0xf0); wr_u8(SEQUENCE_PHASE,0);
+            GAME_VAR_SET(Vars_C4, sequence_flag, 0);
+            if(GAME_VAR_GET(Vars_C4, sequence_step)<0) {
+                GAME_VAR_SET(Vars_C4, player_phase, 0xf0); GAME_VAR_SET(Vars_C4, sequence_phase, 0);
                 observe(hooks,POST_TICK_PHASE_START,0,0,0,0);
-                wr_u8(CONTEXT_GATE,1); wr_u8(POST_INPUT_EVENT,1);
-                wr_u16(POST_INPUT_COUNTDOWN,6); wr_u32(STAGE_CALLBACK,0xc1104cu);
+                GAME_VAR_SET(Vars_C4, context_gate, 1); GAME_VAR_SET(Vars_C4, post_input_event, 1);
+                GAME_VAR_SET(Vars_C4, post_input_countdown, 6); GAME_VAR_SET(Vars_C1, stage_callback, 0xc1104cu);
             }
         }
     } else if(phase==3) {
         /* MOVEQ zero occurs even when the signed step blocks this route. */
         observe(hooks,POST_TICK_PHASE_RESET,0,0,0,0);
-        wr_u8(SEQUENCE_FLAG,0);
-        if(rd_s8(SEQUENCE_STEP)<0) {
-            wr_u8(SEQUENCE_PHASE,0);
-            wr_u16(POST_INPUT_COUNTDOWN,rd_u16(PHASE_WORD));
-            wr_u32(STAGE_CALLBACK,0xc11078u);
+        GAME_VAR_SET(Vars_C4, sequence_flag, 0);
+        if(GAME_VAR_GET(Vars_C4, sequence_step)<0) {
+            GAME_VAR_SET(Vars_C4, sequence_phase, 0);
+            GAME_VAR_SET(Vars_C4, post_input_countdown, GAME_VAR_GET(Vars_C4, phase_word));
+            GAME_VAR_SET(Vars_C1, stage_callback, 0xc11078u);
         }
     }
 }
@@ -85,20 +87,20 @@ void run_post_input_tick(const PostInputTickHooks *hooks) {
     uint16_t countdown;
     gaddr routine;
     if(!hooks || !hooks->consume) abort();
-    if(rd_s8(ATTEMPTS_LEFT)>=0 && rd_s8(MODE_SELECT)>0) {
-        if(rd_u8(SEQUENCE_PHASE) && !rd_u8(RECORDER_ON)
-            && rd_s8(SEQUENCE_STEP)<0 && rd_u32(TICK_PRIMARY_OFFSET))
+    if(GAME_VAR_GET_AS(s8, Vars_C4, attempts_left)>=0 && GAME_VAR_GET_AS(s8, Vars_C4, mode_select)>0) {
+        if(GAME_VAR_GET(Vars_C4, sequence_phase) && !GAME_VAR_GET(Vars_C4, schedule_blocked)
+            && GAME_VAR_GET(Vars_C4, sequence_step)<0 && GAME_VAR_GET(Vars_C4, menu_time_saved))
             account_offset(hooks);
         select_phase(hooks);
     }
-    if(rd_s8(SEQUENCE_STEP)>=0)
-        wr_u8(SEQUENCE_STEP,(uint8_t)(rd_u8(SEQUENCE_STEP)-1u));
-    wr_u8(TICK_CLOCK,(uint8_t)(rd_u8(TICK_CLOCK)+1u));
-    countdown=rd_u16(POST_INPUT_COUNTDOWN);
-    wr_u16(POST_INPUT_COUNTDOWN,(uint16_t)(countdown-1u));
-    routine=rd_u32(STAGE_CALLBACK);
+    if(GAME_VAR_GET(Vars_C4, sequence_step)>=0)
+        GAME_VAR_SET(Vars_C4, sequence_step, (uint8_t)(GAME_VAR_GET_AS(u8, Vars_C4, sequence_step)-1u));
+    GAME_VAR_SET(Vars_C4, tick_clock, (uint8_t)(GAME_VAR_GET(Vars_C4, tick_clock)+1u));
+    countdown=GAME_VAR_GET(Vars_C4, post_input_countdown);
+    GAME_VAR_SET(Vars_C4, post_input_countdown, (uint16_t)(countdown-1u));
+    routine=GAME_VAR_GET(Vars_C1, stage_callback);
     observe(hooks,POST_TICK_DISPATCH,0,0,routine,countdown);
     hooks->consume(hooks->context,routine);
     /* The child owns any changes it made; only this final byte is cleared. */
-    wr_u8(KEY_TAKEN,0);
+    GAME_VAR_SET(Vars_C4, key_taken, 0);
 }

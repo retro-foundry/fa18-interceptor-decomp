@@ -2,6 +2,9 @@
  * Original projection modes, layouts, glyph tables and child calls are retained. */
 #include "render/projection_readouts.h"
 #include "math/integer.h"
+#include "game/shapes.h"
+#include "render/frame_layouts.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 static void observe(const ReadoutHooks *h,enum ReadoutPhase p,enum ReadoutValue f,uint32_t v,uint32_t o) {
     if(h && h->observe) h->observe(h->context,p,f,v,o);
@@ -15,10 +18,10 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void word(const ReadoutHooks *h,gaddr a,uint16_t v) { wr_u16(a,v); observe(h,PR_STORE_WORD,PR_X,v,0); }
-static void byte(const ReadoutHooks *h,gaddr a,uint8_t v) { wr_u8(a,v); observe(h,PR_STORE_BYTE,PR_X,v,0); }
-static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { wr_u32(a,v); observe(h,PR_STORE_LONG,PR_X,v,0); }
-static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=rd_u16(a); wr_u16(a,(uint16_t)(old+v)); observe(h,PR_MEMORY_ADD_WORD,PR_X,old,v); }
+static void word(const ReadoutHooks *h,gaddr a,uint16_t v) { GAME_SET(Shape_w0, a, w0, v); observe(h,PR_STORE_WORD,PR_X,v,0); }
+static void byte(const ReadoutHooks *h,gaddr a,uint8_t v) { GAME_SET(Shape_b0, a, b0, v); observe(h,PR_STORE_BYTE,PR_X,v,0); }
+static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { GAME_SET(Shape_l0, a, l0, v); observe(h,PR_STORE_LONG,PR_X,v,0); }
+static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_GET(Shape_w0, a, w0); GAME_SET(Shape_w0, a, w0, (uint16_t)(old+v)); observe(h,PR_MEMORY_ADD_WORD,PR_X,old,v); }
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,PR_WORD,id,w.f,0); } while(0)
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,PR_BYTE,id,w.f,0); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,PR_LONG,id,w.f,0); } while(0)
@@ -54,8 +57,8 @@ static void divide(uint32_t *v,int16_t divisor,enum ReadoutValue field,const Rea
 static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h) {
     int32_t sum;
     SW(x,PR_X,319); NEGW(x,PR_X); SW(y,PR_Y,179); NEGW(y,PR_Y); AW(y,PR_Y,1);
-    CW(w.y,rd_u16(0xc45984u)); if((int16_t)w.y>rd_s16(0xc45984u)) goto rejected;
-    wr_u16(0xc45958u,(uint16_t)w.x); wr_u16(0xc4595au,(uint16_t)w.y); /* MOVEM leaves flags. */
+    CW(w.y,GAME_VAR_GET(Vars_C4, line_last_row)); if((int16_t)w.y>GAME_VAR_GET_AS(s16, Vars_C4, line_last_row)) goto rejected;
+    GAME_VAR_SET(Vars_C4, projected_pair, (uint16_t)w.x); GAME_VAR_SET(Vars_C4, projected_pair_02, (uint16_t)w.y); /* MOVEM leaves flags. */
     observe(h,PR_STORE_WORD,PR_X,w.mode,0);
     if((int16_t)w.mode>=0) {
         W(value,PR_VALUE,48); ASW(value,PR_VALUE,w.mode);
@@ -63,9 +66,9 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
     /* Nonnegative modes select the original size-dependent block/pair/pixel. */
     if((int16_t)w.mode>=0) {
         gaddr frame; if(!h || !h->frame) abort(); frame=h->frame(h->context);
-        CW(w.value,rd_u16(frame-40)); if((int16_t)w.value>=rd_s16(frame-40)) { w=consume(h,PR_BLOCK); goto drawn; }
-        W(value,PR_VALUE,80); ASW(value,PR_VALUE,w.mode); CW(w.value,rd_u16(frame-40));
-        if((int16_t)w.value>=rd_s16(frame-40)) w=consume(h,PR_PAIR); else w=consume(h,PR_PIXEL);
+        CW(w.value,GAME_GET(FinishPointProjectionFrame, frame, l28)); if((int16_t)w.value>=GAME_GET_AS(s16, FinishPointProjectionFrame, frame, l28)) { w=consume(h,PR_BLOCK); goto drawn; }
+        W(value,PR_VALUE,80); ASW(value,PR_VALUE,w.mode); CW(w.value,GAME_GET(FinishPointProjectionFrame, frame, l28));
+        if((int16_t)w.value>=GAME_GET_AS(s16, FinishPointProjectionFrame, frame, l28)) w=consume(h,PR_PAIR); else w=consume(h,PR_PIXEL);
         goto drawn;
     }
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_PIXEL); goto drawn; }
@@ -102,7 +105,7 @@ void finish_projected_x_limit(ReadoutState w,const ReadoutHooks *h) { (void)fini
 /* C2EC90/94/9C/A4/A8 share C2ECAA. One actual child performs the drawing. */
 ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,const ReadoutHooks *h) {
     int32_t sum;
-    if(selected_mode==1) W(mode,PR_MODE,rd_u16(0xc45ab8u));
+    if(selected_mode==1) W(mode,PR_MODE,GAME_VAR_GET_AS(u16, Vars_C4, bound_shift));
     else L(mode,PR_MODE,selected_mode);
     CW(w.x,w.value); if((int16_t)w.x>=(int16_t)w.value) goto rejected;
     CW(w.y,w.value); if((int16_t)w.y>=(int16_t)w.value) goto rejected;
@@ -122,7 +125,7 @@ void project_and_plot_point(ReadoutState w,int selected_mode,const ReadoutHooks 
 /* C32AD0: packed digits, optional leading blanks and the four original planes. */
 static void draw_packed_digits(ReadoutState w,const ReadoutHooks *h) {
     unsigned plane; int32_t sum;
-    L(shift,PR_SHIFT,rd_u32(0xc45b22u)); W(offset,PR_OFFSET,w.value);
+    L(shift,PR_SHIFT,GAME_VAR_GET(Vars_C4, display_value_bcd)); W(offset,PR_OFFSET,w.value);
     do {
         W(y,PR_Y,w.shift); AND_W(y,PR_Y,15); AW(y,PR_Y,48);
         P(output,PR_OUTPUT,w.output-1); byte(h,w.output,(uint8_t)w.y); LSL(shift,PR_SHIFT,4);
@@ -131,25 +134,25 @@ static void draw_packed_digits(ReadoutState w,const ReadoutHooks *h) {
     if(!(uint8_t)w.glyph) {
         SW(offset,PR_OFFSET,1);
         for(;;) {
-            uint8_t c=rd_u8(w.output); P(output,PR_OUTPUT,w.output+1); CB(c,48); if(c!=48) break;
+            uint8_t c=GAME_GET(Shape_b0, w.output, b0); P(output,PR_OUTPUT,w.output+1); CB(c,48); if(c!=48) break;
             byte(h,w.output-1,32); sum=(int16_t)w.offset-1; SW(offset,PR_OFFSET,1); if(sum<0) break;
         }
     }
-    P(destination,PR_DESTINATION,w.destination+w.mode); W(mode,PR_MODE,322); P(planes,PR_PLANES,rd_u32(0xc456b6u)); AW(stride,PR_STRIDE,w.stride);
+    P(destination,PR_DESTINATION,w.destination+w.mode); W(mode,PR_MODE,322); P(planes,PR_PLANES,GAME_VAR_GET(Vars_C4, page_plane_table)); AW(stride,PR_STRIDE,w.stride);
     do {
-        W(offset,PR_OFFSET,rd_u16(w.layout)); P(layout,PR_LAYOUT,w.layout+2); W(shift,PR_SHIFT,rd_u16(w.layout)); P(layout,PR_LAYOUT,w.layout+2);
-        B(glyph,PR_GLYPH,rd_u8(w.text)); P(text,PR_TEXT,w.text+1); CB(w.glyph,32); if((uint8_t)w.glyph==32) goto next_glyph;
+        W(offset,PR_OFFSET,GAME_GET(Shape_w0, w.layout, w0)); P(layout,PR_LAYOUT,w.layout+2); W(shift,PR_SHIFT,GAME_GET(Shape_w0, w.layout, w0)); P(layout,PR_LAYOUT,w.layout+2);
+        B(glyph,PR_GLYPH,GAME_GET(Shape_b0, w.text, b0)); P(text,PR_TEXT,w.text+1); CB(w.glyph,32); if((uint8_t)w.glyph==32) goto next_glyph;
         SWAP(x,PR_X); W(value,PR_VALUE,w.x); SWAP(x,PR_X); AW(value,PR_VALUE,w.stride);
         sum=(int16_t)w.value+(int16_t)w.offset; AW(value,PR_VALUE,w.offset); if(sum<0) goto next_glyph;
         CW(w.value,40); if((int16_t)w.value>=40) goto next_glyph;
         AW(offset,PR_OFFSET,w.stride); EL(offset,PR_OFFSET); AL(offset,PR_OFFSET,w.destination);
-        AND_W(glyph,PR_GLYPH,255); SW(glyph,PR_GLYPH,32); AW(glyph,PR_GLYPH,w.glyph); P(shape,PR_SHAPE,0xc3d790u); P(shape,PR_SHAPE,indexed(w.shape,rd_u16(indexed(w.shape,w.glyph))));
-        L(glyph,PR_GLYPH,w.shape); L(y,PR_Y,rd_u32(w.planes)); AL(y,PR_Y,w.offset);
+        AND_W(glyph,PR_GLYPH,255); SW(glyph,PR_GLYPH,32); AW(glyph,PR_GLYPH,w.glyph); P(shape,PR_SHAPE,0xc3d790u); P(shape,PR_SHAPE,indexed(w.shape,GAME_GET(Shape_w0, indexed(w.shape,w.glyph), w0)));
+        L(glyph,PR_GLYPH,w.shape); L(y,PR_Y,GAME_GET(Shape_l0, w.planes, l0)); AL(y,PR_Y,w.offset);
         observe(h,PR_BIT_TEST,PR_X,w.y,0); if(w.y&1) goto next_glyph;
         for(plane=0;plane<4;++plane) {
-            if(plane) { L(y,PR_Y,rd_u32(w.planes+4*plane)); AL(y,PR_Y,w.offset); }
-            W(value,PR_VALUE,0xb0a); observe(h,PR_BIT_TEST,PR_X,rd_u8(0xc45955u),3-plane);
-            if(rd_u8(0xc45955u)&(1u<<(3-plane))) W(value,PR_VALUE,0xbfa);
+            if(plane) { L(y,PR_Y,GAME_GET_OFF(u32, Shape_l0, w.planes, l0, 4*plane)); AL(y,PR_Y,w.offset); }
+            W(value,PR_VALUE,0xb0a); observe(h,PR_BIT_TEST,PR_X,GAME_VAR_GET(Vars_C4, current_colour_01),3-plane);
+            if(GAME_VAR_GET(Vars_C4, current_colour_01)&(1u<<(3-plane))) W(value,PR_VALUE,0xbfa);
             OR_W(value,PR_VALUE,w.shift); w=consume(h,(enum ReadoutChild)(PR_GLYPH_FIRST+plane));
         }
 next_glyph:
@@ -177,20 +180,20 @@ void draw_speed_readout_tick(ReadoutState w,const ReadoutHooks *h) { draw_readou
 void draw_altitude_readout_tick(ReadoutState w,const ReadoutHooks *h) { draw_readout_tick(w,1,h); }
 
 void draw_bounded_readout_sweep(ReadoutState w,const ReadoutHooks *h) {
-    gaddr frame; int32_t sum=(int16_t)w.x+rd_s16(0xc45988u); unsigned pass;
-    AW(x,PR_X,rd_u16(0xc45988u)); if(sum<0 || !(uint16_t)w.x) return;
+    gaddr frame; int32_t sum=(int16_t)w.x+GAME_VAR_GET(Vars_C4, span_origin_y); unsigned pass;
+    AW(x,PR_X,GAME_VAR_GET_AS(u16, Vars_C4, span_origin_y)); if(sum<0 || !(uint16_t)w.x) return;
     CW(w.x,319); if((int16_t)w.x>=319) return;
     observe(h,PR_BEGIN_FRAME,PR_X,8,0); if(!h || !h->frame) abort(); frame=h->frame(h->context);
-    word(h,frame-4,(uint16_t)w.x); word(h,frame-6,(uint16_t)w.y); AW(x,PR_X,w.y); W(y,PR_Y,rd_u16(0xc4598cu));
+    word(h,frame-4,(uint16_t)w.x); word(h,frame-6,(uint16_t)w.y); AW(x,PR_X,w.y); W(y,PR_Y,GAME_VAR_GET_AS(u16, Vars_C4, hud_centre_x));
     observe(h,PR_PUSH_WORD,PR_Y,w.y,0); w=consume(h,PR_SWEEP_CENTRE); w=pop_word(w,PR_Y,h); word(h,frame-2,0);
     for(pass=0;pass<2;++pass) {
-        if(pass) { W(y,PR_Y,rd_u16(0xc4598cu)); word(h,frame-2,0); }
+        if(pass) { W(y,PR_Y,GAME_VAR_GET_AS(u16, Vars_C4, hud_centre_x)); word(h,frame-2,0); }
         for(;;) {
-            W(x,PR_X,rd_u16(frame-4)); if(pass) AW(y,PR_Y,3); else SW(y,PR_Y,3);
+            W(x,PR_X,GAME_GET(DrawBoundedReadoutSweepFrame, frame, l04)); if(pass) AW(y,PR_Y,3); else SW(y,PR_Y,3);
             CW(w.y,pass?112:71); if(pass?(int16_t)w.y>=112:(int16_t)w.y<=71) break;
-            observe(h,PR_PUSH_WORD,PR_Y,w.y,0); CW(rd_u16(frame-2),4);
-            if(rd_u16(frame-2)!=4) { CW(rd_u16(frame-2),9); if(rd_u16(frame-2)!=9) { w=consume(h,pass?PR_SWEEP_DOWN_PIXEL:PR_SWEEP_UP_PIXEL); goto restore_y; } }
-            AW(x,PR_X,rd_u16(frame-6)); w=consume(h,pass?PR_SWEEP_DOWN_PAIR:PR_SWEEP_UP_PAIR);
+            observe(h,PR_PUSH_WORD,PR_Y,w.y,0); CW(GAME_GET(DrawBoundedReadoutSweepFrame, frame, l02),4);
+            if(GAME_GET(DrawBoundedReadoutSweepFrame, frame, l02)!=4) { CW(GAME_GET(DrawBoundedReadoutSweepFrame, frame, l02),9); if(GAME_GET(DrawBoundedReadoutSweepFrame, frame, l02)!=9) { w=consume(h,pass?PR_SWEEP_DOWN_PIXEL:PR_SWEEP_UP_PIXEL); goto restore_y; } }
+            AW(x,PR_X,GAME_GET(DrawBoundedReadoutSweepFrame, frame, l06)); w=consume(h,pass?PR_SWEEP_DOWN_PAIR:PR_SWEEP_UP_PAIR);
 restore_y:
             w=pop_word(w,PR_Y,h); add_word(h,frame-2,1);
         }

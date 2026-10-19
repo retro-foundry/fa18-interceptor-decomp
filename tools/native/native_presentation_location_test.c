@@ -12,6 +12,8 @@
 #include "render/model.h"
 #include "render/view.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 
 static uint32_t image_long(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;
@@ -42,7 +44,7 @@ int main(int argc,char **argv) {
     native_clock_set_source(NULL,NULL);
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<5000;++tick) {key(g,tick);native_frontend_tick(g);}
-    assert(rd_u8(MODE_SELECT)==1 && rd_u32(STAGE_CALLBACK)==0xc10a24 && rd_u8(CONTEXT_STATE)==5);
+    assert(GAME_VAR_GET(Vars_C4, mode_select)==1 && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10a24 && GAME_VAR_GET(Vars_C4, context_state)==5);
     static const unsigned widths[]={320,500,658,1002,1126};
     unsigned labels=0,prompt=0;
     memcpy(before,g,sizeof *g);NativeClockStats clock=native_clock_stats();uint16_t retained=native_model_retained_result();
@@ -119,10 +121,10 @@ int main(int argc,char **argv) {
     printf("Free Flight: %u label pixels, %u prompt pixels, %u source camera steps, %u interpolated intervals, %u changing images, %u cuts\n",
         labels,prompt,source_steps,smooth,moving,cuts);
     assert(source_steps>=32 && smooth>=32 && moving>=32 && erased==320*20);
-    assert(rd_u8(ORIGIN_VARIANT_SELECTOR)==1 && rd_u8(CONTROL_RECORDS+0x62)==0x11);
+    assert(GAME_VAR_GET(Vars_C4, scene_pose_entry)==1 && GAME_GET(ControlRecord, CONTROL_RECORDS, f62)==0x11);
     /* A reset remains a cut even with a stale nonzero smoothing velocity. */
-    const int32_t x=rd_s32(OBSERVER+12),y=rd_s32(OBSERVER+16),z=rd_s32(OBSERVER+20);
-    set_observer_position(x+rd_s32(ORIGIN_SMOOTHED_DELTA)+0x10000,y,z);
+    const int32_t x=GAME_GET(Observer, OBSERVER, position_x),y=GAME_GET(Observer, OBSERVER, position_y),z=GAME_GET(Observer, OBSERVER, position_z);
+    set_observer_position(x+GAME_VAR_GET(Vars_C4, origin_smoothed_delta)+0x10000,y,z);
     native_presentation_capture(p,g);assert(p->previous_us==p->current_us);
     amiga_runtime_memory_lock(0);native_frontend_close(g);
     free(pixels);free(w);free(p);free(endpoint);free(before);free(g);return 0;

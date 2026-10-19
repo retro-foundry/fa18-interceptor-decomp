@@ -13,6 +13,9 @@
 #include "render/model.h"
 #include "flight/flight_record_actions.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 
 static uint16_t word(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;
@@ -126,13 +129,13 @@ int main(int argc,char **argv) {
      * The direct template arm must obey the same lifetime boundary. */
     image(p,g,saved,w,p->current_us,500);
     native_storage_bind(&p->work.storage);
-    wr_u16(SCRIPT_RECORD,512);wr_u16(missile,0);wr_s16(missile+76,-1);
+    GAME_VAR_SET(Vars_C4, script_record, 512);GAME_SET(Shape_w0_l14_w4C, missile, w0, 0);GAME_SET(Shape_w0_l14_w4C, missile, w4C, -1);
     const unsigned model_calls=p->work.model_calls;
     static const gaddr routes[]={0xc1ed4cu,0xc22ac0u,0xc22b1au,0xc22bbau};
     for(unsigned k=0;k<4;++k) {
         const ScenePlacementCall call={.routine=routes[k],.prior_result=73};
         assert(native_scene_placement(&p->work,&call)==73);
-        assert(!rd_u16(missile) && rd_s16(missile+76)==-1);
+        assert(!GAME_GET(Shape_w0_l14_w4C, missile, w0) && GAME_GET(Shape_w0_l14_w4C, missile, w4C)==-1);
         assert(p->work.model_calls==model_calls);
     }
     native_storage_bind(&g->storage);
@@ -153,17 +156,17 @@ int main(int argc,char **argv) {
     const FlightActionHooks hooks={.context=p,.initialized=initialized};
     FlightActionState action={.record=missile,.source=CONTROL_RECORDS};
     native_storage_bind(&g->storage);
-    wr_u8(CONTROL_RECORDS+95,0x22);
-    wr_u16(0xc459b4u,1);
+    GAME_SET(ControlRecord, CONTROL_RECORDS, f5F, 0x22);
+    GAME_VAR_SET(Vars_C4, stream_mode, 1);
     try_primary_flight_record_action(action,&hooks);
     ++g->ticks;native_presentation_capture(p,g);
     const uint16_t flags=word(p->current,missile),type=word(p->current,missile+98);
     const int32_t start=lng(p->current,missile+20);
     try_primary_flight_record_action(action,&hooks);
     /* Identical identity bits and a small displacement used to blend old life. */
-    assert(!((flags^rd_u16(missile))&0x80c0u));
+    assert(!((flags^GAME_GET(Shape_w0_l14_w4C, missile, w0))&0x80c0u));
     assert(word(g,missile+98)==type);
-    wr_s32(missile+20,start+16);
+    GAME_SET(Shape_w0_l14_w4C, missile, l14, start+16);
     ++g->ticks;native_presentation_capture(p,g);
     born(p,missile);
     for(unsigned k=0;k<5;++k) {

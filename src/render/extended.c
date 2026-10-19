@@ -3,6 +3,7 @@
 #include "flight/flight.h"
 #include "cockpit/hud.h"
 #include "cockpit/panel_extension.h"
+#include "game/game_vars.h"
 #include <string.h>
 
 unsigned native_extended_width(unsigned n,unsigned d,unsigned px,unsigned py) {
@@ -32,7 +33,7 @@ const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
     if(!game->fog_enabled) return centre->indices;
     native_storage_bind(&game->storage);
     w->fade_steps=fade_steps();
-    if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
+    if(p && centre==game && native_flight_enabled(game) && !GAME_VAR_GET(Vars_C4, post_input_aux))
         centre=native_presentation_held(p,game);
     if(!p || centre==game || !p->hud_valid) return centre->indices;
     memcpy(w->palette,centre->palette,sizeof w->palette);
@@ -90,17 +91,17 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     w->atmosphere.active=0;
     native_storage_bind(&game->storage);
     w->fade_steps=fade_steps();
-    if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
+    if(p && centre==game && native_flight_enabled(game) && !GAME_VAR_GET(Vars_C4, post_input_aux))
         centre=native_presentation_held(p,game);
     memcpy(w->palette,centre->palette,sizeof w->palette);
-    const int flight=native_flight_enabled(game) && rd_u8(POST_INPUT_AUX);
+    const int flight=native_flight_enabled(game) && GAME_VAR_GET(Vars_C4, post_input_aux);
     if(!p || centre==game || !p->hud_valid) {centre_bitmap(w,centre,flight);return;}
     const int left=(int)(width-320)/2;
     const int shift=word(&p->hud_source,SPAN_ORIGIN_Y);
     const int cockpit=left+shift<(int)width && left+shift+320>0;
     native_storage_bind(&p->hud_source.storage);
     const int panel=cockpit && native_hud_panel_visible();
-    const int external_readouts=rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE);
+    const int external_readouts=GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first);
     native_storage_bind(&game->storage);
     const int panel_top=145+word(&p->hud_source,REDRAW_STATE_WORD);
     /* Preserve the centre's pre-HUD state before the world reuses work. */

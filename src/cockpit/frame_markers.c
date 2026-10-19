@@ -5,6 +5,8 @@
 #include "game/globals.h"
 #include "render/projection.h"
 #include "render/render_line.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 /* Ordinary host scratch for the source's five grid-loop words. Source stack
@@ -37,15 +39,15 @@ static MarkerState marker_child(void *context,enum MarkerChild child,MarkerState
                                            (int16_t)values.x,-5,0,0); /* C2EC90 */
         values.child_negative=!visible;
         if(visible) {
-            values.offset=(values.offset&0xffff0000u)|rd_u16(PROJECTED_PAIR);
-            values.screen_y=(values.screen_y&0xffff0000u)|rd_u16(PROJECTED_PAIR+2);
+            values.offset=(values.offset&0xffff0000u)|GAME_GET_AS(u16, ScreenPair, PROJECTED_PAIR, x);
+            values.screen_y=(values.screen_y&0xffff0000u)|GAME_GET_AS(u16, ScreenPair, PROJECTED_PAIR, y);
         }
         break;
     }
     case MM_MARKER_LINE:
     {
         const LineDrawResult line=draw_line_to_row_result((int16_t)values.offset,(int16_t)values.screen_y,
-                  (int16_t)values.x,(int16_t)values.y,rd_s16(LINE_LAST_ROW));
+                  (int16_t)values.x,(int16_t)values.y,GAME_VAR_GET_AS(s16, Vars_C4, line_last_row));
         if(line.kind!=LINE_DRAW_NONE) *output=(MarkerDrawOutput){.kind=MARKER_DRAW_LINE,.line=line};
         break;
     }

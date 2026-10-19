@@ -1,5 +1,6 @@
 #include "input/pending_input.h"
 #include "game/globals.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 static void observe(const PendingInputHooks *h,enum PendingInputPhase phase,
                     uint32_t value,uint32_t previous) {
@@ -12,22 +13,22 @@ void process_pending_key_events(const PendingInputHooks *h) {
     observe(h,PENDING_BEGIN,0,0);
     h->consume(h->context,PENDING_PREPARE,0);
     value=(uint16_t)h->consume(h->context,PENDING_BUTTONS,0);
-    previous=rd_u16(INPUT_STATE_WORD); observe(h,PENDING_INPUT_WORD,value,previous);
+    previous=GAME_VAR_GET(Vars_C4, input_state_word); observe(h,PENDING_INPUT_WORD,value,previous);
     if(value!=previous) {
-        wr_u16(INPUT_STATE_WORD,value); wr_u16(INPUT_STATE_MIRROR,value);
+        GAME_VAR_SET(Vars_C4, input_state_word, value); GAME_VAR_SET(Vars_C4, input_state_mirror, value);
         observe(h,PENDING_CHANGED_WORD,value,0); h->consume(h->context,PENDING_CHANGED,0);
     }
-    mode=rd_u8(RECORDER_MODE); observe(h,PENDING_MODE,mode,0);
+    mode=GAME_VAR_GET(Vars_C4, recorder_mode); observe(h,PENDING_MODE,mode,0);
     if(mode==1 || mode==2) {
         for(;;) {
-            value=rd_u16(RECORD_WORD_A); observe(h,PENDING_WORD_TEST,value,0);
+            value=GAME_VAR_GET(Vars_C4, record_word_a); observe(h,PENDING_WORD_TEST,value,0);
             if(!value) break;
             h->consume(h->context,PENDING_WAIT_ONE,0);
         }
     } else {
         observe(h,PENDING_MODE_THREE,mode,0);
         if(mode==3) for(;;) {
-            value=rd_u16(RECORD_WORD_A); previous=rd_u16(RECORD_WORD_B);
+            value=GAME_VAR_GET(Vars_C4, record_word_a); previous=GAME_VAR_GET(Vars_C4, record_word_b);
             observe(h,PENDING_WORD_PAIR,value,previous);
             if(!(value|previous)) break;
             h->consume(h->context,PENDING_WAIT_BOTH,0);
@@ -42,18 +43,18 @@ void process_pending_key_events(const PendingInputHooks *h) {
     }
     observe(h,PENDING_MODE_END,mode,0);
     if(!mode) {
-        value=rd_u16(PENDING_COMMAND_WORD_A); wr_u16(RECORD_WORD_A,value);
+        value=GAME_VAR_GET(Vars_C4, event_flag_byte); GAME_VAR_SET(Vars_C4, record_word_a, value);
         observe(h,PENDING_COPY_WORD,value,0);
-        value=rd_u16(PENDING_COMMAND_WORD_B); wr_u16(RECORD_WORD_B,value);
+        value=GAME_VAR_GET(Vars_C4, pending_command_word_b); GAME_VAR_SET(Vars_C4, record_word_b, value);
         observe(h,PENDING_COPY_WORD,value,0);
-        wr_u16(PENDING_COMMAND_WORD_A,0); wr_u16(PENDING_COMMAND_WORD_B,0);
+        GAME_VAR_SET(Vars_C4, event_flag_byte, 0); GAME_VAR_SET(Vars_C4, pending_command_word_b, 0);
         observe(h,PENDING_CLEAR_WORDS,0,0);
     } else {
         observe(h,PENDING_MODE_ONE,mode,0);
         if(mode==1) {
-            value=rd_u16(PENDING_COMMAND_WORD_B); wr_u16(RECORD_WORD_B,value);
+            value=GAME_VAR_GET(Vars_C4, pending_command_word_b); GAME_VAR_SET(Vars_C4, record_word_b, value);
             observe(h,PENDING_COPY_WORD,value,0);
-            wr_u16(PENDING_COMMAND_WORD_B,0); observe(h,PENDING_CLEAR_SECOND,0,0);
+            GAME_VAR_SET(Vars_C4, pending_command_word_b, 0); observe(h,PENDING_CLEAR_SECOND,0,0);
         }
     }
     observe(h,PENDING_END,0,0);

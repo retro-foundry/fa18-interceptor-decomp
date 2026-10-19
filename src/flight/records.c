@@ -26,15 +26,18 @@
 #include "audio/sound.h"
 #include "game/messages.h"
 #include "game/fault.h"
+#include "flight/frame_layouts.h"
+#include "game/records.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 void native_record_pose_position(uint32_t r,int32_t x,int32_t y,int32_t z) {
     /* C22C80: full position, coarse cells and masked fractional companions. */
-    wr_s32(r+20,x);wr_s32(r+24,y);wr_s32(r+28,z);
-    wr_s16(r+6,(int16_t)(x>>22));wr_s16(r+8,(int16_t)(z>>22));
-    wr_u16(r+12,(uint16_t)(((uint32_t)x&0x3fffffu)>>8));
-    wr_u16(r+14,(uint16_t)(((uint32_t)z&0x3fffffu)>>8));wr_s32(r+16,y>>8);
-    wr_u8(r+10,(uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
+    GAME_SET(ControlRecord, r, position_x, x);GAME_SET(ControlRecord, r, position_y, y);GAME_SET(ControlRecord, r, position_z, z);
+    GAME_SET(ControlRecord, r, cell_x, (int16_t)(x>>22));GAME_SET(ControlRecord, r, cell_z, (int16_t)(z>>22));
+    GAME_SET(ControlRecord, r, x_fraction, (uint16_t)(((uint32_t)x&0x3fffffu)>>8));
+    GAME_SET(ControlRecord, r, z_fraction, (uint16_t)(((uint32_t)z&0x3fffffu)>>8));GAME_SET(ControlRecord, r, height, y>>8);
+    GAME_SET(ControlRecord, r, f0Ab, (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
 }
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;
@@ -76,7 +79,7 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
     int32_t arguments[9];
-    for(unsigned i=0;i<9;++i) arguments[i]=rd_s16(0xc23174u+2*i);
+    for(unsigned i=0;i<9;++i) arguments[i]=GAME_VAR_GET_OFF(s16, Vars_C2, var_C23174, 2*i);
     play_programmed_sound(arguments); /* C23186's MOVEM.W sign extends each argument. */
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }
@@ -155,8 +158,8 @@ static FlightWorking root_control_child(void *context,enum FlightChild child,Fli
          * Zero scale bypasses that child and preserves the preceding output. */
         if((uint16_t)w.value) native_model_retain_result((uint16_t)(w.record+2));
         const gaddr frame=0x4700;
-        wr_u32(frame+8,w.value);wr_u32(frame+12,w.z);
-        wr_u32(frame+16,w.rate);wr_u32(frame+20,w.depth);
+        GAME_SET(RootControlChildFrame, frame, f08, w.value);GAME_SET(RootControlChildFrame, frame, f0C, w.z);
+        GAME_SET(RootControlChildFrame, frame, f10, w.rate);GAME_SET(RootControlChildFrame, frame, f14, w.depth);
         const FlightHooks hooks={.consume_values=root_control_child};
         normalise_main_loop_control_vector(frame,&hooks);break;
     }
@@ -238,8 +241,8 @@ static gaddr dynamics(gaddr record,gaddr reference) {
             fault_hook();break; /* C06C02 is empty in the release executable. */
         case DY_RECORD_SELECTOR: {
             IndexedRecordWork selected={0};update_dynamics_selected_record(&selected);
-            w->primary=rd_u16(selected.record+0x6e);
-            w->detail=(w->detail&0xffff0000u)|rd_u16(selected.record+0x6c);
+            w->primary=GAME_GET(ControlRecord, selected.record, f6E);
+            w->detail=(w->detail&0xffff0000u)|GAME_GET(ControlRecord, selected.record, f6C);
             w->root=selected.record;break;
         }
         case DY_ROOT_FLIGHT: {
@@ -305,7 +308,7 @@ static ContextPublicationResult record_publication_child(void *context,enum Cont
         view->event=finish_view_redraw(view->event,&hooks);
         view->event=(view->event&0xffffff00u)|publish_command_event((uint8_t)view->event,NULL);
     } else abort();
-    return (ContextPublicationResult){view->event,rd_s16(VIEW_RECORD)};
+    return (ContextPublicationResult){view->event,GAME_VAR_GET(Vars_C4, view_record)};
 }
 static uint32_t action_view(uint32_t event,int16_t index) {
     RecordView state={event};
@@ -316,11 +319,11 @@ static uint32_t action_view(uint32_t event,int16_t index) {
 }
 static PostflightScheduleResult schedule_child(void *context,enum PostflightScheduleChild child,gaddr record) {
     if(child==SCHEDULE_SELECTION_GATE) {
-        uint16_t selected=rd_u16(SELECTED_RECORD);
+        uint16_t selected=GAME_VAR_GET_AS(u16, Vars_C4, selected_record);
         release_lost_selection();
         /* C230B0 retains the incoming selection even when it releases it. */
         *(uint16_t *)context=selected;
-        return (PostflightScheduleResult){selected,rd_s16(SELECTED_RECORD)<0};
+        return (PostflightScheduleResult){selected,GAME_VAR_GET(Vars_C4, selected_record)<0};
     }
     if(child==SCHEDULE_READY_GATE) return postflight_player_readiness(NULL); /* C0A3EA */
     if(child==SCHEDULE_RESTORE_FIRST || child==SCHEDULE_RESTORE_SECOND) {
@@ -363,17 +366,17 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_OTHER) {
         const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
         /* C09E30/C0A370 are byte moves; C0A3A6 publishes the retained word. */
-        uint16_t event=(*(uint16_t *)context&0xff00u)|rd_u8(MODE_SELECT);
+        uint16_t event=(*(uint16_t *)context&0xff00u)|GAME_VAR_GET(Vars_C4, mode_select);
         schedule_postflight(POSTFLIGHT_MODE_OTHER,event,record,&hooks); /* C0A364 */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_PREPARE_FOUR || child==SCHEDULE_PREPARE_SEVEN) {
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
-        RecordView state={rd_u16(CONTROL_RECORDS+0x806u)|rd_u16(CONTROL_RECORDS+0x80cu)};
+        RecordView state={GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, cell_x, 2048)|GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, x_fraction, 2048)};
         const ViewCommandHooks view={record_view_child,NULL,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
-        publish_context_record_command(state.event,rd_s16(STREAM_MODE),&hooks);
+        publish_context_record_command(state.event,GAME_VAR_GET_AS(s16, Vars_C4, stream_mode),&hooks);
         return (PostflightScheduleResult){state.event,0};
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
@@ -457,7 +460,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
         return (SelectorOriginTriple){{state.x,state.y,state.z}};
     }
     if(child==ORIGIN_MATRIX_A || child==ORIGIN_MATRIX_B) {
-        gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
         if(child==ORIGIN_MATRIX_A) update_view_matrix();
         int32_t out[3];
         local_to_world(record,child==ORIGIN_MATRIX_A?VIEW_MATRIX:record+RECORD_INVERSE,

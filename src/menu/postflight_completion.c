@@ -4,6 +4,8 @@
 #include "game/stages.h"
 #include "world/scene_setup.h"
 #include "render/render_buffers.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 static void observe(const PostflightCompletionHooks *h,enum PostflightCompletionPhase p,uint32_t v,uint32_t other) {
     if(h && h->observe) h->observe(h->context,p,v,other);
@@ -19,15 +21,15 @@ static void consume(const PostflightCompletionHooks *h,enum PostflightCompletion
     abort();
 }
 static uint8_t read_byte(const PostflightCompletionHooks *h,gaddr a) {
-    uint8_t v=rd_u8(a); observe(h,PFC_D0_BYTE,v,0); return v;
+    uint8_t v=GAME_GET(Shape_b0, a, b0); observe(h,PFC_D0_BYTE,v,0); return v;
 }
 static uint16_t read_word(const PostflightCompletionHooks *h,gaddr a) {
-    uint16_t v=rd_u16(a); observe(h,PFC_D0_WORD,v,0); return v;
+    uint16_t v=GAME_GET(Shape_w0, a, w0); observe(h,PFC_D0_WORD,v,0); return v;
 }
-static void byte(const PostflightCompletionHooks *h,gaddr a,uint8_t v) { wr_u8(a,v); observe(h,PFC_BYTE_STORE,v,0); }
-static void word(const PostflightCompletionHooks *h,gaddr a,uint16_t v) { wr_u16(a,v); observe(h,PFC_WORD_STORE,v,0); }
+static void byte(const PostflightCompletionHooks *h,gaddr a,uint8_t v) { GAME_SET(Shape_b0, a, b0, v); observe(h,PFC_BYTE_STORE,v,0); }
+static void word(const PostflightCompletionHooks *h,gaddr a,uint16_t v) { GAME_SET(Shape_w0, a, w0, v); observe(h,PFC_WORD_STORE,v,0); }
 static void callback(const PostflightCompletionHooks *h,gaddr entry,int lea) {
-    wr_u32(STAGE_CALLBACK,entry); observe(h,lea?PFC_CALLBACK_LEA:PFC_CALLBACK_DIRECT,entry,0);
+    GAME_VAR_SET(Vars_C1, stage_callback, entry); observe(h,lea?PFC_CALLBACK_LEA:PFC_CALLBACK_DIRECT,entry,0);
 }
 static int expired(const PostflightCompletionHooks *h) {
     uint16_t v=read_word(h,POST_INPUT_COUNTDOWN); observe(h,PFC_TEST_WORD,v,0); return (int16_t)v<0;
@@ -49,8 +51,8 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
     observe(h,PFC_TEST_BYTE,selected,0);
     if(!selected) {
         v=read_byte(h,PLAYER_FLAGS_A); observe(h,PFC_TEST_BYTE,v,0);
-        if(v) { selected=rd_u8(CONTEXT_SELECT); observe(h,PFC_TEST_BYTE,selected,0); if(!selected) return; }
-    } else { selected=rd_u8(CONTEXT_SELECT); observe(h,PFC_TEST_BYTE,selected,0); if(!selected) return; }
+        if(v) { selected=GAME_VAR_GET(Vars_C4, context_select); observe(h,PFC_TEST_BYTE,selected,0); if(!selected) return; }
+    } else { selected=GAME_VAR_GET(Vars_C4, context_select); observe(h,PFC_TEST_BYTE,selected,0); if(!selected) return; }
     if(selected) { flags=read_word(h,CONTROL_RECORDS); observe(h,PFC_BIT_WORD,flags,10); if(flags&0x400) return; }
     flags=read_word(h,COCKPIT_FLAGS); flags=mask(h,COCKPIT_FLAGS,flags,0x9fff,0);
     mask(h,COCKPIT_FLAGS,flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
@@ -110,7 +112,7 @@ void restart_postflight_after_countdown(const PostflightCompletionHooks *h) {
     uint8_t requested;
     if(!expired(h)) return;
     observe(h,PFC_D0_ZERO,0,0); byte(h,SEQUENCE_PHASE,0); byte(h,PLAYER_PHASE,0);
-    requested=rd_u8(CONTEXT_REQUEST); observe(h,PFC_TEST_BYTE,requested,0);
+    requested=GAME_VAR_GET(Vars_C4, context_request); observe(h,PFC_TEST_BYTE,requested,0);
     if(requested) byte(h,SEQUENCE_FLAG,1);
     byte(h,POST_INPUT_EVENT,1); word(h,POST_INPUT_COUNTDOWN,3);
     observe(h,PFC_D0_ZERO,0,0); byte(h,POST_INPUT_AUX,0); byte(h,VIEWPORT_TARGET,0); callback(h,0xc0f946,0);
@@ -123,7 +125,7 @@ void queue_postflight_end(const PostflightCompletionHooks *h) {
 void await_postflight_viewport(const PostflightCompletionHooks *h) {
     uint8_t mode,target;
     if(!expired(h)) return;
-    mode=read_byte(h,VIEWPORT_MODE); target=rd_u8(VIEWPORT_TARGET); observe(h,PFC_D1_BYTE,target,0);
+    mode=read_byte(h,VIEWPORT_MODE); target=GAME_VAR_GET(Vars_C4, viewport_target); observe(h,PFC_D1_BYTE,target,0);
     observe(h,PFC_VIEWPORT_COMPARE,mode,target); if(mode!=target) return;
     word(h,POST_INPUT_COUNTDOWN,2); callback(h,0xc0f974,1);
 }

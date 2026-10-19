@@ -3,6 +3,7 @@
 #include "render/model.h"
 #include "diagnostics/frame_capture.h"
 #include "game/globals.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -23,9 +24,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     SortRun *run=context;
     run->clock.iteration=game->update_iterations;
     if(boundary==NATIVE_FRAME_INPUT_BEGIN || boundary==NATIVE_STARTUP_SCENE_BEGIN) {
-        const gaddr stage=rd_u32(STAGE_CALLBACK);
+        const gaddr stage=GAME_VAR_GET(Vars_C1, stage_callback);
         if(boundary!=NATIVE_STARTUP_SCENE_BEGIN && stage!=0xc0f920 && stage!=0xc0f992 &&
-           (stage!=0xc0fece || rd_s16(POST_INPUT_COUNTDOWN)>0)) return;
+           (stage!=0xc0fece || GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown)>0)) return;
         if(run->entry.begun || game->input_count>256) abort();
         const int length=snprintf(run->path,sizeof run->path,"%s.%u",run->prefix,run->count);
         if(length<0 || length>=(int)sizeof run->path) abort();
@@ -33,7 +34,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             .iteration=game->update_iterations,.count=1};
         run->stage=stage;run->tick=game->ticks;
         run->startup=boundary==NATIVE_STARTUP_SCENE_BEGIN;
-        run->selected_mode=rd_u8(MODE_SELECT);
+        run->selected_mode=GAME_VAR_GET(Vars_C4, mode_select);
         run->retained=native_model_retained_result();
         run->key_count=game->input_count;
         for(unsigned i=0;i<run->key_count;++i)

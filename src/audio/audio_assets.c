@@ -6,6 +6,9 @@
 #include "audio/sound_resources.h"
 #include "input/input_display_setup.h"
 #include "game/globals.h"
+#include "audio/audio_records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -25,13 +28,13 @@ static gaddr allocate(AudioAssets *assets,size_t bytes) {
     if(assets->capacity) snprintf(assets->error,assets->capacity,"native sound asset storage exhausted (%zu bytes)",bytes);
     return 0;
 }
-static gaddr sample_voice(unsigned slot) { return rd_u32(SOUND_VOICES+4*slot); }
+static gaddr sample_voice(unsigned slot) { return GAME_VAR_GET_OFF(u32, Vars_C0, sound_voices, 4*slot); }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     gaddr record=allocate(assets,64),samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
-    wr_u32(SOUND_VOICES+4*slot,record);
-    wr_u32(record,samples);wr_u32(record+4,(uint32_t)bytes);
-    wr_u32(record+8,0x1660000);wr_u32(record+12,0x3f0000);wr_u32(record+16,1);
+    GAME_VAR_SET_OFF(u32, Vars_C0, sound_voices, 4*slot, record);
+    GAME_SET(Voice, record, sample, samples);GAME_SET(Voice, record, length, (uint32_t)bytes);
+    GAME_SET(Voice, record, period, 0x1660000);GAME_SET(Voice, record, volume, 0x3f0000);GAME_SET(Voice, record, repetitions, 1);
     return 1;
 }
 static int load(void *context,const char *path,unsigned slot) {
@@ -44,23 +47,23 @@ static int load(void *context,const char *path,unsigned slot) {
         return 0;
     }
     if(!create_voice(assets,bytes,slot)) {free(data);return 0;}
-    memcpy(native_storage_range(rd_u32(sample_voice(slot)),bytes),data,bytes);free(data);
+    memcpy(native_storage_range(GAME_GET(Shape_l0, sample_voice(slot), l0),bytes),data,bytes);free(data);
     return 1;
 }
 static int duplicate(void *context,unsigned source,unsigned destination) {
     AudioAssets *assets=context;gaddr original=sample_voice(source);
     if(!original) return 0;
     gaddr record=allocate(assets,64);if(!record) return 0;
-    wr_u32(SOUND_VOICES+4*destination,record);
+    GAME_VAR_SET_OFF(u32, Vars_C0, sound_voices, 4*destination, record);
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
-        wr_u32(record+fields[i],rd_u32(original+fields[i]));
-    wr_u32(record+4,rd_u32(original+4)|0x80000000u);return 1;
+        GAME_SET_OFF(u32, Voice, record, sample, fields[i], GAME_GET_OFF(u32, Voice, original, sample, fields[i]));
+    GAME_SET(Voice, record, length, GAME_GET(Voice, original, length)|0x80000000u);return 1;
 }
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage
      * belongs to this frontend lifetime; failed startup discards it together. */
-    (void)context;wr_u32(SOUND_VOICES+4*slot,0);
+    (void)context;GAME_VAR_SET_OFF(u32, Vars_C0, sound_voices, 4*slot, 0);
 }
 static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     AudioAssets *assets=context;gaddr record;
@@ -70,10 +73,10 @@ static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     case IDS_DUPLICATE_TEXT_2: return duplicate(assets,2,3);
     case IDS_ALLOCATE_TEXT_4: return create_voice(assets,32,4);
     case IDS_CLEAR_TEXT_4:
-        record=sample_voice(4);initialize_square_wave_samples(rd_u32(record),rd_s32(record+4));return 0;
+        record=sample_voice(4);initialize_square_wave_samples(GAME_GET(Shape_l0_l4, record, l0),GAME_GET_AS(s32, Shape_l0_l4, record, l4));return 0;
     case IDS_ALLOCATE_TEXT_6: return create_voice(assets,0x800,6);
     case IDS_CLEAR_TEXT_6:
-        record=sample_voice(6);initialize_noise_samples(rd_u32(record),rd_s32(record+4));return 0;
+        record=sample_voice(6);initialize_noise_samples(GAME_GET(Shape_l0_l4, record, l0),GAME_GET_AS(s32, Shape_l0_l4, record, l4));return 0;
     case IDS_LOAD_TEXT_5: return load(assets,"text/texttre",5);
     case IDS_DUPLICATE_TEXT_6: return duplicate(assets,6,10);
     case IDS_LOAD_TEXT_11: return load(assets,"text/textger",11);

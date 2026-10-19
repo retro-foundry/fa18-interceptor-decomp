@@ -1,6 +1,9 @@
 /* C1B77C-C1BB76: view mode, context detail, origin range and zoom commands. */
 #include "input/view_commands.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 #define VIEW_MODE_AUXILIARY 0xc457a8u
@@ -13,16 +16,16 @@ static void observe(const ViewCommandHooks *h,enum ViewCommandPhase phase,
     if(h->observe) h->observe(h->context,phase,value,limit,address);
 }
 static uint8_t test(const ViewCommandHooks *h,gaddr address) {
-    uint8_t value=rd_u8(address); observe(h,VIEW_BYTE_TEST,value,0,address); return value;
+    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,VIEW_BYTE_TEST,value,0,address); return value;
 }
 static void byte(const ViewCommandHooks *h,gaddr address,uint8_t value) {
-    wr_u8(address,value); observe(h,VIEW_BYTE_STORE,value,0,address);
+    GAME_SET(Shape_b0, address, b0, value); observe(h,VIEW_BYTE_STORE,value,0,address);
 }
 static void word(const ViewCommandHooks *h,gaddr address,uint16_t value) {
-    wr_u16(address,value); observe(h,VIEW_WORD_STORE,value,0,address);
+    GAME_SET(Shape_w0, address, w0, value); observe(h,VIEW_WORD_STORE,value,0,address);
 }
 static void request(const ViewCommandHooks *h,gaddr address,unsigned bit) {
-    uint8_t old=rd_u8(address); wr_u8(address,old|(1u<<bit));
+    uint8_t old=GAME_GET(Shape_b0, address, b0); GAME_SET(Shape_b0, address, b0, old|(1u<<bit));
     observe(h,VIEW_REQUEST_BIT,old,bit,address);
 }
 static int compare(const ViewCommandHooks *h,uint8_t value,uint8_t limit) {
@@ -42,14 +45,14 @@ static void origin_level(const ViewCommandHooks *h,uint8_t value) {
     if(!test(h,FIRE_STATE)) byte(h,FIRE_STATE,0xff);
 }
 static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
-    uint8_t old=rd_u8(ORIGIN_ENABLE),value;
+    uint8_t old=GAME_VAR_GET(Vars_C4, context_select),value;
     uint32_t middle;
     observe(h,VIEW_ORIGIN_READ,old,0,0);
     if(!old || test(h,ORIGIN_DETAIL_MODE))
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
     if(!increase) request(h,PENDING_COMMAND_WORD_B,3);
     if(test(h,ORIGIN_GATE_MODE)) {
-        middle=rd_u32(SELECTOR_ORIGIN_MIDDLE); observe(h,VIEW_MIDDLE_READ,middle,0,0);
+        middle=GAME_VAR_GET(Vars_C4, selector_origin_middle); observe(h,VIEW_MIDDLE_READ,middle,0,0);
         observe(h,increase?VIEW_MIDDLE_INCREASE:VIEW_MIDDLE_DECREASE,middle,0,0);
         middle=increase?middle+0x02000000u:middle-0x02000000u;
         observe(h,VIEW_MIDDLE_COMPARE,middle,increase?0x08000000u:0x01000000u,0);
@@ -57,7 +60,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
             middle=increase?0x08000000u:0x01000000u;
             observe(h,VIEW_MIDDLE_SET,middle,0,0);
         }
-        wr_u32(SELECTOR_ORIGIN_MIDDLE,middle);
+        GAME_VAR_SET(Vars_C4, selector_origin_middle, middle);
         observe(h,VIEW_LONG_STORE,middle,0,SELECTOR_ORIGIN_MIDDLE);
         byte(h,UPDATE_MASK,0xff);
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
@@ -84,29 +87,29 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
     word(h,TARGET_MARK,0xffff); byte(h,UPDATE_MASK,0xff);
     byte(h,VIEW_MODE_COMPANION,0); byte(h,VIEW_REFRESH_REQUEST,0xff);
-    record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+    record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
     observe(h,VIEW_RECORD_ADDRESS,0,0,record);
-    type=rd_u8(record+0x62); observe(h,VIEW_RECORD_TYPE_READ,type,0,0);
+    type=GAME_GET(ControlRecord, record, f62); observe(h,VIEW_RECORD_TYPE_READ,type,0,0);
     type&=0xf0; observe(h,VIEW_RECORD_TYPE_MASK,type,0,0);
     if(!compare(h,type,0x30))
         return (ViewCommandExecution){event,{.kind=VIEW_ACTION_RECORD_TYPE,.record_type=type}};
-    value=rd_u8(VIEW_MODE); observe(h,VIEW_MODE_READ,value,0,0);
+    value=GAME_VAR_GET(Vars_C4, view_mode); observe(h,VIEW_MODE_READ,value,0,0);
     if(compare(h,value,3)>=0) {
         if(compare(h,value,9)<=0 || compare(h,value,12)>=0) {
             row=0xb3; observe(h,VIEW_ROW_SET,row,0,0);
             if(compare(h,value,5)<0 || compare(h,value,7)>0) {
                 row=0xa7; observe(h,VIEW_ROW_SET,row,0,0);
             }
-            observe(h,VIEW_ROW_COMPARE,row,rd_u16(LINE_LAST_ROW),0);
-            if(row==rd_u16(LINE_LAST_ROW)) {
+            observe(h,VIEW_ROW_COMPARE,row,GAME_VAR_GET(Vars_C4, line_last_row),0);
+            if(row==GAME_VAR_GET(Vars_C4, line_last_row)) {
                 word(h,SPAN_ORIGIN,0x32); word(h,SPAN_ORIGIN_Y,0x320);
                 return (ViewCommandExecution){event,{.kind=VIEW_ACTION_MODE,.mode=value}};
             }
         }
     }
     observe(h,VIEW_SPAN_TABLE,0,0,VIEW_SPAN_OFFSETS);
-    value=rd_u8(VIEW_MODE); observe(h,VIEW_SPAN_INDEX,value,0,0);
-    span=rd_s8(VIEW_SPAN_OFFSETS+(gaddr)(int32_t)(int8_t)value);
+    value=GAME_VAR_GET(Vars_C4, view_mode); observe(h,VIEW_SPAN_INDEX,value,0,0);
+    span=GAME_VAR_GET_OFF(s8, Vars_C1, view_span_offsets, (gaddr)(int32_t)(int8_t)value);
     observe(h,VIEW_SPAN_READ,(uint16_t)span,0,0);
     word(h,SPAN_ORIGIN,(uint16_t)span);
     observe(h,VIEW_SPAN_SCALE,(uint16_t)span,0,0);
@@ -120,7 +123,7 @@ ViewCommandExecution finish_view_redraw_result(uint32_t event,const ViewCommandH
     uint8_t value;
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_REDRAW);
-    value=rd_u8(VIEW_MODE); observe(h,VIEW_MODE_READ,value,0,0);
+    value=GAME_VAR_GET(Vars_C4, view_mode); observe(h,VIEW_MODE_READ,value,0,0);
     if(compare(h,value,3)<0) row=0x90;
     else if(compare(h,value,9)<=0) goto extended_row;
     else if(compare(h,value,12)>=0) goto extended_row;
@@ -167,13 +170,13 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         value=test(h,ORIGIN_ENABLE);
         if(value) { output=origin_range(h,0); break; }
         /* The source then loads the same byte into its detail working value. */
-        value=rd_u8(ORIGIN_ENABLE); observe(h,VIEW_ORIGIN_READ,value,0,0);
+        value=GAME_VAR_GET(Vars_C4, context_select); observe(h,VIEW_ORIGIN_READ,value,0,0);
         output=(ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=value};
         if(value) { request(h,PENDING_COMMAND_WORD_B+1,4); output=set_context_view_detail_result(8,h); }
         else { request(h,PENDING_COMMAND_WORD_B,3); byte(h,VIEW_REFRESH_REQUEST,0xff); }
         break;
     case COMMAND_CONTEXT_VIEW_ALTERNATE:
-        value=rd_u8(ORIGIN_ENABLE); observe(h,VIEW_ORIGIN_READ,value,0,0);
+        value=GAME_VAR_GET(Vars_C4, context_select); observe(h,VIEW_ORIGIN_READ,value,0,0);
         output=(ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=value};
         if(value) { request(h,PENDING_COMMAND_WORD_B+1,4); output=set_context_view_detail_result(8,h); }
         else { request(h,PENDING_COMMAND_WORD_B,3); byte(h,VIEW_REFRESH_REQUEST,0xff); }
@@ -206,7 +209,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         observe(h,VIEW_ORIGIN_TEST,r->origin_mode,0,0);
         if(r->origin_mode) { output=set_context_view_detail_result(2,h); break; }
         byte(h,VIEW_MODE_AUXILIARY,0);
-        old=rd_u8(VIEW_MODE); value=(uint8_t)(old+1); wr_u8(VIEW_MODE,value);
+        old=GAME_VAR_GET(Vars_C4, view_mode); value=(uint8_t)(old+1); GAME_VAR_SET(Vars_C4, view_mode, value);
         observe(h,VIEW_MODE_INCREMENT,old,0,0);
         if(compare(h,value,11)<=0) return finish_mode(event,h);
         goto mode_zero;
@@ -215,7 +218,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         observe(h,VIEW_ORIGIN_TEST,r->origin_mode,0,0);
         if(r->origin_mode) { output=set_context_view_detail_result(6,h); break; }
         byte(h,VIEW_MODE_AUXILIARY,0);
-        old=rd_u8(VIEW_MODE); value=(uint8_t)(old-1); wr_u8(VIEW_MODE,value);
+        old=GAME_VAR_GET(Vars_C4, view_mode); value=(uint8_t)(old-1); GAME_VAR_SET(Vars_C4, view_mode, value);
         observe(h,VIEW_MODE_DECREMENT,old,0,0);
         if((int8_t)old<1) { mode=11; observe(h,VIEW_MODE_SET,mode,0,0); goto store_mode; }
         if(!value || compare(h,value,11)>=0) goto mode_zero;
@@ -238,10 +241,10 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         observe(h,VIEW_ZOOM_OUT_BEGIN,0x20,0,0);
         observe(h,VIEW_ORIGIN_TEST,r->origin_mode,0,0);
         if(r->origin_mode && test(h,ORIGIN_GATE_B)) { output=origin_range(h,0); break; }
-        scale=rd_u16(ZOOM_SCALE); observe(h,VIEW_ZOOM_OUT_COMPARE,scale,0x20,0);
+        scale=GAME_VAR_GET(Vars_C4, zoom_scale); observe(h,VIEW_ZOOM_OUT_COMPARE,scale,0x20,0);
         if((int16_t)scale>0x20) {
             observe(h,VIEW_ZOOM_DECREASE,scale,0,0);
-            wr_u16(ZOOM_SCALE,(uint16_t)((int16_t)scale>>1));
+            GAME_VAR_SET(Vars_C4, zoom_scale, (uint16_t)((int16_t)scale>>1));
         }
         goto zoom_refresh;
     case COMMAND_ZOOM_IN:
@@ -249,19 +252,19 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         if(r->origin_mode && test(h,ORIGIN_GATE_B)) {
             request(h,PENDING_COMMAND_WORD_B+1,7); output=origin_range(h,1); break;
         }
-        scale=rd_u16(ZOOM_SCALE); observe(h,VIEW_ZOOM_IN_COMPARE,scale,0x80,0);
+        scale=GAME_VAR_GET(Vars_C4, zoom_scale); observe(h,VIEW_ZOOM_IN_COMPARE,scale,0x80,0);
         if((int16_t)scale<0x80) {
-            observe(h,VIEW_ZOOM_INCREASE,scale,0,0); wr_u16(ZOOM_SCALE,(uint16_t)(scale<<1));
+            observe(h,VIEW_ZOOM_INCREASE,scale,0,0); GAME_VAR_SET(Vars_C4, zoom_scale, (uint16_t)(scale<<1));
         }
     zoom_refresh:
         byte(h,0xc4583du,3); byte(h,VIEW_REFRESH_REQUEST,0xff);
-        value=rd_u8(ZOOM_FLAGS); observe(h,VIEW_ZOOM_FLAGS_READ,value,0,0);
+        value=GAME_VAR_GET(Vars_C4, zoom_flags); observe(h,VIEW_ZOOM_FLAGS_READ,value,0,0);
         value&=0x7f; observe(h,VIEW_ZOOM_FLAGS_MASK,value,0,0);
         output=(ViewActionOutput){.kind=VIEW_ACTION_ZOOM_FLAGS,.zoom_flags=value};
         if(!value) byte(h,UPDATE_MASK,0xff);
-        scale=rd_u16(ZOOM_SCALE); observe(h,VIEW_ZOOM_IN_COMPARE,scale,0x80,0);
-        old=rd_u8(ZOOM_FLAGS);
-        wr_u8(ZOOM_FLAGS,scale==0x80?old|0x80:old&0x7f);
+        scale=GAME_VAR_GET(Vars_C4, zoom_scale); observe(h,VIEW_ZOOM_IN_COMPARE,scale,0x80,0);
+        old=GAME_VAR_GET(Vars_C4, zoom_flags);
+        GAME_VAR_SET(Vars_C4, zoom_flags, scale==0x80?old|0x80:old&0x7f);
         observe(h,scale==0x80?VIEW_ZOOM_FLAGS_SET:VIEW_ZOOM_FLAGS_CLEAR,old,7,ZOOM_FLAGS);
         break;
     default: abort();

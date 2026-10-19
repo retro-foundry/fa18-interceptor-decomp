@@ -1,5 +1,8 @@
 #include "game/update_sequence.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 static void observe(const UpdateSequenceHooks *h,enum UpdateSequencePhase phase,
@@ -8,16 +11,16 @@ static void observe(const UpdateSequenceHooks *h,enum UpdateSequencePhase phase,
     if(h->observe) h->observe(h->context,&event);
 }
 static void marker(const UpdateSequenceHooks *h,uint16_t value) {
-    wr_u16(UPDATE_STAGE_MARKER,value);
+    GAME_VAR_SET(Vars_C4, cell_timer, value);
     observe(h,UPDATE_SEQUENCE_MARKER,value,0,0,0);
 }
 static uint8_t byte(const UpdateSequenceHooks *h,gaddr address,int load) {
-    uint8_t value=rd_u8(address);
+    uint8_t value=GAME_GET(Shape_b0, address, b0);
     observe(h,load?UPDATE_SEQUENCE_BYTE_LOAD:UPDATE_SEQUENCE_BYTE_TEST,value,0,0,0);
     return value;
 }
 static int32_t signed_value(const UpdateSequenceHooks *h,int32_t limit) {
-    uint32_t value=rd_u32(POSITION_BIAS);
+    uint32_t value=GAME_VAR_GET(Vars_C4, position_bias);
     observe(h,UPDATE_SEQUENCE_LONG_COMPARE,value,0,(uint32_t)limit,0);
     return (int32_t)value;
 }
@@ -60,7 +63,7 @@ static void normal_readouts(const UpdateSequenceHooks *h,uint16_t tick) {
     h->consume(h->context,UPDATE_MESSAGE_LINE); h->consume(h->context,UPDATE_INDICATOR_BARS);
     value=byte(h,UPDATE_ACTIVITY,1);
     if((int8_t)value>=0) {
-        wr_u8(UPDATE_ACTIVITY,(uint8_t)(value-1u));
+        GAME_VAR_SET(Vars_C4, gauge_refresh, (uint8_t)(value-1u));
         observe(h,UPDATE_SEQUENCE_ACTIVITY_DECREMENT,value,0,0,0);
     }
     marker(h,0x1d0);
@@ -68,10 +71,10 @@ static void normal_readouts(const UpdateSequenceHooks *h,uint16_t tick) {
 static void context_readouts(const UpdateSequenceHooks *h) {
     uint8_t mode;
     if(!byte(h,ORIGIN_ENABLE,0)) return;
-    wr_u8(CONTEXT_READOUTS,1); observe(h,UPDATE_SEQUENCE_CONTEXT_LATCH,1,0,0,0);
+    GAME_VAR_SET(Vars_C4, context_readouts, 1); observe(h,UPDATE_SEQUENCE_CONTEXT_LATCH,1,0,0,0);
     h->consume(h->context,UPDATE_CONTEXT_SPEED); h->consume(h->context,UPDATE_CONTEXT_ALTITUDE);
     h->consume(h->context,UPDATE_CONTEXT_HEADING);
-    mode=rd_u8(MODE_SELECT);
+    mode=GAME_VAR_GET(Vars_C4, mode_select);
     observe(h,UPDATE_SEQUENCE_CONTEXT_MODE,mode,0,0,0);
     if((uint8_t)(mode-2u)==0) h->consume(h->context,UPDATE_CONTEXT_MESSAGE);
 }
@@ -108,7 +111,7 @@ int run_game_scene_sequence(const UpdateSequenceHooks *h) {
 void run_game_update_sequence(const UpdateSequenceHooks *h) {
     uint16_t saved_tick;
     if(!h || !h->consume) abort();
-    saved_tick=rd_u16(UPDATE_TICK);
+    saved_tick=GAME_VAR_GET(Vars_C4, stream_skip);
     observe(h,UPDATE_SEQUENCE_BEGIN,saved_tick,0,0,0);
     h->consume(h->context,UPDATE_KEYS); h->consume(h->context,UPDATE_POST_INPUT);
     h->consume(h->context,UPDATE_NOTIFY);
@@ -126,9 +129,9 @@ void run_game_update_sequence(const UpdateSequenceHooks *h) {
         h->consume(h->context,UPDATE_RECORD_STATUS); marker(h,0xd0);
         if(byte(h,ORIGIN_ENABLE,1) && !byte(h,UPDATE_HUD_MODE,0)) context_readouts(h);
         else {
-            index=rd_u16(TARGET_RECORD);
+            index=GAME_VAR_GET(Vars_C4, target_record);
             record=CONTROL_RECORDS+((uint32_t)(int32_t)(int16_t)index<<9);
-            type=rd_u8(record+0x62u);
+            type=GAME_GET(ControlRecord, record, f62);
             observe(h,UPDATE_SEQUENCE_RECORD,index,0,type,record);
             if(type!=0x30 || byte(h,UPDATE_HUD_MODE,0)) normal_readouts(h,saved_tick);
         }
@@ -141,8 +144,8 @@ void run_game_update_sequence(const UpdateSequenceHooks *h) {
         else if(!byte(h,ORIGIN_DETAIL_MODE,1) && tick_key(h,saved_tick,31,16,0)==16)
             h->consume(h->context,UPDATE_PERIODIC_REDRAW);
         if(!byte(h,ORIGIN_GATE_A,1)) {
-            uint16_t tick=rd_u16(UPDATE_TICK);
-            wr_u16(UPDATE_TICK,(uint16_t)(tick+1u));
+            uint16_t tick=GAME_VAR_GET(Vars_C4, stream_skip);
+            GAME_VAR_SET(Vars_C4, stream_skip, (uint16_t)(tick+1u));
             observe(h,UPDATE_SEQUENCE_INCREMENT,tick,0,0,0);
         }
     } else {
@@ -158,7 +161,7 @@ void run_game_update_sequence(const UpdateSequenceHooks *h) {
     observe(h,UPDATE_SEQUENCE_END,0,0,0,0);
 }
 UpdateSequenceResult submit_update_display_buffers(const UpdateSequenceHooks *h) {
-    uint16_t flags=rd_u16(UPDATE_DISPLAY_FLAGS);
+    uint16_t flags=GAME_VAR_GET(Vars_C4, update_display_flags);
     observe(h,UPDATE_SEQUENCE_DISPLAY_FLAGS,flags,0,0,0);
     return h->consume(h->context,(flags&0x2000u)?UPDATE_DISPLAY_END:UPDATE_DISPLAY_PLANES);
 }

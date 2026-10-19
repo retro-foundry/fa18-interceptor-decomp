@@ -1,6 +1,8 @@
 #include "render/plot.h"
 
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "render/chunky.h"
@@ -10,10 +12,10 @@
 
 /* The four plane words at (x's word, y), plane table order. */
 static void plane_words(int16_t x, int16_t y, gaddr word[4]) {
-    gaddr table = rd_u32(PAGE_PLANE_TABLE);
+    gaddr table = GAME_VAR_GET(Vars_C4, page_plane_table);
     int16_t offset = (int16_t)((int16_t)((int16_t)(x & 0xFFF0) >> 3) + (int16_t)(y * ROW_BYTES));
     int k;
-    for (k = 0; k < 4; k++) word[k] = rd_u32(table + (gaddr)(4 * k)) + (gaddr)(int32_t)offset;
+    for (k = 0; k < 4; k++) word[k] = GAME_GET_OFF(u32, Shape_l0, table, l0, (gaddr)(4 * k)) + (gaddr)(int32_t)offset;
 }
 
 static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
@@ -25,16 +27,16 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
         gaddr word[4];plane_words(x,y,word);return word[3];
     }
 #endif
-    uint16_t mask, colour = rd_u16(CURRENT_COLOUR) & 15;
-    uint8_t planes = rd_u8(LINE_PLANES);
+    uint16_t mask, colour = GAME_VAR_GET(Vars_C4, current_colour) & 15;
+    uint8_t planes = GAME_VAR_GET(Vars_C4, line_planes);
     gaddr word[4];
     int bit, row;
 
     if (y <= 0) return masks;
-    mask = rd_u16(masks + (gaddr)(2 * (x & 15)));
+    mask = GAME_GET_OFF(u16, Shape_w0, masks, w0, (gaddr)(2 * (x & 15)));
     plane_words(x, y, word);
-    if (rd_s16(LINE_COLOUR) >= 0) {
-        uint8_t toggle = rd_u8(POINT_XOR_PLANES);
+    if (GAME_VAR_GET_AS(s16, Vars_C4, line_colour) >= 0) {
+        uint8_t toggle = GAME_VAR_GET(Vars_C4, point_xor_planes);
         if (toggle & 15) {
             if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {
@@ -42,7 +44,7 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
                 if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
                     uint32_t value;
                     if(!native_chunky_read(w,2,&value) || !native_chunky_span(w,mask,value^mask,2))
-                        wr_u16(w,(uint16_t)(rd_u16(w)^mask));
+                        GAME_SET(Shape_w0, w, w0, (uint16_t)(GAME_GET(Shape_w0, w, w0)^mask));
                 }
             }
             return word[3];
@@ -54,8 +56,8 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
         for (row = 0; row < rows; row++) {
             gaddr w = word[3 - bit] + (gaddr)(ROW_BYTES * row);
             if(!native_chunky_span(w,mask,colour&(1<<bit)?mask:0,2)) {
-                if (colour & (1 << bit)) wr_u16(w, (uint16_t)(rd_u16(w) | mask));
-                else wr_u16(w, (uint16_t)(rd_u16(w) & ~mask));
+                if (colour & (1 << bit)) GAME_SET(Shape_w0, w, w0, (uint16_t)(GAME_GET(Shape_w0, w, w0) | mask));
+                else GAME_SET(Shape_w0, w, w0, (uint16_t)(GAME_GET(Shape_w0, w, w0) & ~mask));
             }
         }
     }
@@ -67,10 +69,10 @@ gaddr plot_pixel(int16_t x, int16_t y) {
 }
 
 void plot_pixel_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + rd_s16(SPAN_ORIGIN_Y);
+    int32_t across = (int32_t)x + GAME_VAR_GET(Vars_C4, span_origin_y);
     /* BLT tests the true sign of the sum; the 320 limit the wrapped word. */
     if (across < 0 || (int16_t)across >= 0x140) return;
-    plot_pixel((int16_t)across, (int16_t)(y + rd_s16(REDRAW_STATE_WORD)));
+    plot_pixel((int16_t)across, (int16_t)(y + GAME_VAR_GET(Vars_C4, redraw_state_word)));
 }
 
 void plot_square(int16_t x, int16_t y) {
@@ -78,9 +80,9 @@ void plot_square(int16_t x, int16_t y) {
 }
 
 int plot_square_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + rd_s16(SPAN_ORIGIN_Y);
+    int32_t across = (int32_t)x + GAME_VAR_GET(Vars_C4, span_origin_y);
     if (across < 0 || (int16_t)across >= 0x13F) return 0;
-    plot_square((int16_t)across, (int16_t)(y + rd_s16(REDRAW_STATE_WORD)));
+    plot_square((int16_t)across, (int16_t)(y + GAME_VAR_GET(Vars_C4, redraw_state_word)));
     return 1;
 }
 
@@ -97,7 +99,7 @@ void plot_pixel_block(int16_t x, int16_t y) {
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {native_canvas_plot(x,y,1,2);return;}
 #endif
-    if (y >= rd_s16(LINE_LAST_ROW)) {
+    if (y >= GAME_VAR_GET_AS(s16, Vars_C4, line_last_row)) {
         plot_pixel_pair(x, y);
         return;
     }

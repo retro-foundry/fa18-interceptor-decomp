@@ -6,6 +6,10 @@
 #include "render/view_transform.h"
 #include "game/fault.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "world/placement_records.h"
+#include "game/game_vars.h"
 
 enum {
     OFFSET=0xC459AA, SELECTED_LIST=0xC4E98A, ALTERNATE_LIST=0xC4F6CA,
@@ -33,39 +37,39 @@ gaddr accumulate_selected_position(int workspace, uint16_t header, int32_t point
 static void distance(const FollowupPlacementHooks *h, gaddr cached) {
     FollowupPlacementEvent e = {.phase=FOLLOWUP_DISTANCE_BEGIN,.selected=!cached};
     unsigned i;
-    for (i=0;i<3;++i) e.point[i]=rd_s16(BOUND_OFFSET_X+2*i);
+    for (i=0;i<3;++i) e.point[i]=GAME_VAR_GET_OFF(s16, Vars_C4, bound_offset_x, 2*i);
     emit(h,e);
     e.value=target_distance((int16_t)e.point[0],(int16_t)e.point[1],(int16_t)e.point[2]);
     e.phase=FOLLOWUP_DISTANCE_END; emit(h,e);
-    if (cached) wr_s16(cached,(int16_t)e.value);
+    if (cached) GAME_SET(Shape_w0, cached, w0, (int16_t)e.value);
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
-    e.routine=rd_u32(e.descriptor); e.parameters=rd_u32(e.descriptor+4);
-    wr_u32(CONTROL,rd_u32(e.descriptor+8)); wr_u32(AUX,rd_u32(e.descriptor+12));
+    e.routine=GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, l0); e.parameters=GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, l4);
+    GAME_VAR_SET(Vars_C4, control_stream, GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, l8)); GAME_VAR_SET(Vars_C4, aux, GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, lC));
     emit(h,e);
     return h->consume(h->context,&e);
 }
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
-        gaddr cursor=SELECTED_LIST+(gaddr)(int32_t)rd_s16(OFFSET);
-        int16_t index=rd_s16(cursor);
+        gaddr cursor=SELECTED_LIST+(gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, hud_line_index);
+        int16_t index=GAME_GET_AS(s16, Shape_w0, cursor, w0);
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record=cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;
         uint16_t half;
         unsigned i;
         emit(h,e); if (index <= 0) return;
-        wr_s16(KIND,index); wr_u16(SCALED_KIND,(uint16_t)(index*512u));
+        GAME_VAR_SET(Vars_C4, stream_mode, index); GAME_VAR_SET(Vars_C4, script_record, (uint16_t)(index*512u));
         e.record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(index*512u);
-        raw_x=add32((int32_t)((uint32_t)(uint16_t)(rd_u16(e.record+6)-rd_u16(0xC4594C))<<22),
-                    (int32_t)(rd_u32(e.record+0x14)&0x3fffffu));
-        raw_z=add32((int32_t)((uint32_t)(uint16_t)(rd_u16(e.record+8)-rd_u16(0xC4594E))<<22),
-                    (int32_t)(rd_u32(e.record+0x1c)&0x3fffffu));
-        mx=absolute(add32(raw_x>>8,rd_s16(0xC45A72)))>>12;
-        mz=absolute(add32(raw_z>>8,rd_s16(0xC45A76)))>>12;
+        raw_x=add32((int32_t)((uint32_t)(uint16_t)(GAME_GET(ControlRecord, e.record, cell_x)-GAME_VAR_GET(Vars_C4, grid_origin_x))<<22),
+                    (int32_t)(GAME_GET(ControlRecord, e.record, position_x)&0x3fffffu));
+        raw_z=add32((int32_t)((uint32_t)(uint16_t)(GAME_GET(ControlRecord, e.record, cell_z)-GAME_VAR_GET(Vars_C4, grid_origin_z))<<22),
+                    (int32_t)(GAME_GET(ControlRecord, e.record, position_z)&0x3fffffu));
+        mx=absolute(add32(raw_x>>8,GAME_VAR_GET_AS(s16, Vars_C4, projection_words)))>>12;
+        mz=absolute(add32(raw_z>>8,GAME_VAR_GET_AS(s16, Vars_C4, projection_words_04)))>>12;
         /* ADD/BGE uses the mathematical signed sum through N/V. The depth
          * can overflow even though x/z terms are bounded after their shift. */
-        { int32_t a=rd_s32(e.record+0x10), b=rd_s32(0xC45A78);
+        { int32_t a=GAME_GET(ControlRecord, e.record, height), b=GAME_VAR_GET(Vars_C4, projection_y);
           my=add32(a,b); if (native_add_sign32(a,b) < 0) my=(int32_t)(0u-(uint32_t)my); my >>= 11; }
         { int16_t maximum=(int16_t)mx;
           if ((int16_t)mz>maximum) maximum=(int16_t)mz;
@@ -75,39 +79,39 @@ static void selected_records(const FollowupPlacementHooks *h) {
         e.point[0]=raw_x; e.point[2]=raw_z;
         e.terms[0]=mx; e.terms[1]=mz; e.terms[2]=my; e.value=half;
         emit(h,e);
-        if (half>0xefu) { wr_u16(ERROR_CODE,0x29); fault_hook(); half=0xef; }
+        if (half>0xefu) { GAME_VAR_SET(Vars_C4, error_code, 0x29); fault_hook(); half=0xef; }
         e.header=half;
-        e.shift=(uint16_t)(int16_t)rd_s8(0xC1DF46+(gaddr)(int32_t)(int16_t)half);
-        wr_u16(BOUND_SHIFT,e.shift);
-        e.value=shifted(add32(rd_s32(e.record+0x18),rd_s32(POSITION_BIAS)),e.shift);
-        wr_s32(POSITION_LEVEL,e.value); wr_u8(POSITION_VALID,1);
+        e.shift=(uint16_t)(int16_t)GAME_VAR_GET_OFF(s8, Vars_C1, shift_table, (gaddr)(int32_t)(int16_t)half);
+        GAME_VAR_SET(Vars_C4, bound_shift, e.shift);
+        e.value=shifted(add32(GAME_GET(ControlRecord, e.record, position_y),GAME_VAR_GET_AS(s32, Vars_C4, position_bias)),e.shift);
+        GAME_VAR_SET(Vars_C4, position_level, e.value); GAME_VAR_SET(Vars_C4, position_valid, 1);
         e.prior_result=e.value; /* C1CDD0; distance leaves this value intact. */
-        e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(rd_s32(e.record+0x18),e.shift);
+        e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(GAME_GET(ControlRecord, e.record, position_y),e.shift);
         e.point[2]=shifted(raw_z,e.shift);
-        for (i=0;i<3;++i) wr_s32(POINT+4*i,e.point[i]);
-        for (i=0;i<3;++i) { e.point[i] >>= 8; wr_s16(BOUND_OFFSET_X+2*i,(int16_t)e.point[i]); }
+        for (i=0;i<3;++i) GAME_VAR_SET_OFF(s32, Vars_C4, shadow_offset_x, 4*i, e.point[i]);
+        for (i=0;i<3;++i) { e.point[i] >>= 8; GAME_VAR_SET_OFF(s16, Vars_C4, bound_offset_x, 2*i, (int16_t)e.point[i]); }
         e.phase=FOLLOWUP_SELECTED_POINT; emit(h,e); distance(h,0);
-        e.selected=1; e.index=rd_u16(KIND);
+        e.selected=1; e.index=GAME_VAR_GET(Vars_C4, stream_mode);
         e.descriptor=0xC22188+(gaddr)(int32_t)(int16_t)(e.index*20u);
         dispatch(h,e);
-        wr_u16(OFFSET,(uint16_t)(rd_u16(OFFSET)+2));
+        GAME_VAR_SET(Vars_C4, hud_line_index, (uint16_t)(GAME_VAR_GET(Vars_C4, hud_line_index)+2));
     }
 }
 static void alternate_records(const FollowupPlacementHooks *h) {
-    wr_u16(OFFSET,rd_u16(ALTERNATE_OFFSET));
+    GAME_VAR_SET(Vars_C4, hud_line_index, GAME_VAR_GET(Vars_C4, alternate_offset_59B0));
     for (;;) {
-        gaddr record=ALTERNATE_LIST+(gaddr)(int32_t)rd_s16(OFFSET);
-        uint16_t header=rd_u16(record);
+        gaddr record=ALTERNATE_LIST+(gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, hud_line_index);
+        uint16_t header=GAME_GET(PlacementEntry, record, head);
         FollowupPlacementEvent e={.phase=FOLLOWUP_ALTERNATE_SCAN,.record=record,
-                                 .header=header,.index=rd_u16(OFFSET)};
+                                 .header=header,.index=GAME_VAR_GET(Vars_C4, hud_line_index)};
         unsigned i;
         emit(h,e); if (header==0xffffu) return;
-        wr_u8(HEADER,(uint8_t)header); wr_u16(BOUND_SHIFT,header&15u);
-        e.descriptor=rd_u32(record+2); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR; emit(h,e);
-        if (rd_s16(e.descriptor)<0 ||
-            (rd_u32(e.descriptor)==0xC1ED48u && rd_s32(POSITION_BIAS)<-0x400000)) goto advance;
-        for(i=0;i<3;++i) e.point[i]=rd_s16(record+6+2*i);
-        wr_u32(EXTRA,rd_u32(record+12)); wr_u16(KIND,header>>8); wr_u8(POSITION_VALID,0);
+        GAME_VAR_SET(Vars_C4, header_byte, (uint8_t)header); GAME_VAR_SET(Vars_C4, bound_shift, header&15u);
+        e.descriptor=GAME_GET(PlacementEntry, record, descriptor); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR; emit(h,e);
+        if (GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, w0)<0 ||
+            (GAME_GET(Shape_w0_l0_l4_l8_lC, e.descriptor, l0)==0xC1ED48u && GAME_VAR_GET_AS(s32, Vars_C4, position_bias)<-0x400000)) goto advance;
+        for(i=0;i<3;++i) e.point[i]=GAME_GET_OFF(s16, PlacementEntry, record, x, 2*i);
+        GAME_VAR_SET(Vars_C4, extra, GAME_GET(PlacementEntry, record, extra)); GAME_VAR_SET(Vars_C4, stream_mode, header>>8); GAME_VAR_SET(Vars_C4, position_valid, 0);
         e.phase=FOLLOWUP_ALTERNATE_POINT; emit(h,e);
         e.transformed=(header&0x50u)!=0;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */
@@ -115,67 +119,67 @@ static void alternate_records(const FollowupPlacementHooks *h) {
             gaddr owner=accumulate_selected_position((header&0x40u)!=0,header,e.point);
             e.value=(int32_t)owner;
         } else {
-            for(i=0;i<3;++i) wr_s16(BOUND_OFFSET_X+2*i,(int16_t)e.point[i]);
+            for(i=0;i<3;++i) GAME_VAR_SET_OFF(s16, Vars_C4, bound_offset_x, 2*i, (int16_t)e.point[i]);
             for(i=0;i<3;++i) e.point[i]=(int32_t)((uint32_t)e.point[i]<<8);
         }
-        for(i=0;i<3;++i) wr_s32(POINT+4*i,e.point[i]);
+        for(i=0;i<3;++i) GAME_VAR_SET_OFF(s32, Vars_C4, shadow_offset_x, 4*i, e.point[i]);
         if (e.transformed) for(i=0;i<3;++i) {
-            e.point[i] >>= 8; wr_s16(BOUND_OFFSET_X+2*i,(int16_t)e.point[i]);
+            e.point[i] >>= 8; GAME_VAR_SET_OFF(s16, Vars_C4, bound_offset_x, 2*i, (int16_t)e.point[i]);
         }
         e.phase=FOLLOWUP_ALTERNATE_PACKED; emit(h,e);
-        e.value=(int32_t)((uint32_t)(int32_t)rd_s16(record+16)<<(header&15u));
+        e.value=(int32_t)((uint32_t)(int32_t)GAME_GET(PlacementEntry, record, distance)<<(header&15u));
         e.phase=FOLLOWUP_CACHE; emit(h,e);
         if (e.value<0x100) distance(h,record+16);
         else if (e.value<0x400) {
-            e.value=rd_u16(CLOCK)&3u; e.phase=FOLLOWUP_REFRESH_PHASE; emit(h,e);
+            e.value=GAME_VAR_GET(Vars_C4, stream_skip)&3u; e.phase=FOLLOWUP_REFRESH_PHASE; emit(h,e);
             e.prior_result=e.value; /* C1CF12/C1CF1A. */
             if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,record+16);
         }
         if (!e.transformed) {
-            wr_u16(GATE,rd_u16(record+20));
-            if (rd_s16(GATE)<0) {
-                int countdown=rd_s8(record+18)-1;
-                wr_u8(record+18,(uint8_t)countdown);
+            GAME_VAR_SET(Vars_C4, distance_gate, GAME_GET(PlacementEntry, record, f14));
+            if (GAME_VAR_GET_AS(s16, Vars_C4, distance_gate)<0) {
+                int countdown=GAME_GET_AS(s8, PlacementEntry, record, f12)-1;
+                GAME_SET(PlacementEntry, record, f12, (uint8_t)countdown);
                 if (countdown>=0) {
                     if(h->visibility==PLACEMENT_VISIBILITY_CACHED) goto advance;
                 } else {
-                    wr_u8(record+18,rd_u8(0xC458BC));
+                    GAME_SET(PlacementEntry, record, f12, GAME_VAR_GET(Vars_C4, record_rate));
                 }
             }
         }
-        wr_u8(record+19,(uint8_t)(rd_u8(record+19)-1)); wr_u8(VISIT,rd_u8(record+19));
-        e.value=rd_s16(record+16); wr_s16(MAGNITUDE,(int16_t)e.value);
-        wr_u16(SCALED_KIND,(uint16_t)((header&0xff00u)*2));
-        if (rd_u16(SCALED_KIND)==rd_u16(SELECTED_KIND)) {
-            if (!rd_u8(MODE)) e.value=0x7fff;
-            wr_s16(0xC45B42,(int16_t)e.value);
+        GAME_SET(PlacementEntry, record, f13, (uint8_t)(GAME_GET(PlacementEntry, record, f13)-1)); GAME_VAR_SET(Vars_C4, visit_clock, GAME_GET(PlacementEntry, record, f13));
+        e.value=GAME_GET(PlacementEntry, record, distance); GAME_VAR_SET(Vars_C4, magnitude, (int16_t)e.value);
+        GAME_VAR_SET(Vars_C4, script_record, (uint16_t)((header&0xff00u)*2));
+        if (GAME_VAR_GET(Vars_C4, script_record)==GAME_VAR_GET_AS(u16, Vars_C4, view_record)) {
+            if (!GAME_VAR_GET(Vars_C4, context_select)) e.value=0x7fff;
+            GAME_VAR_SET(Vars_C4, player_limit, (int16_t)e.value);
         }
         e.value=dispatch(h,e);
         if ((int16_t)e.value<=0) e.value=-1;
-        e.index=rd_u16(OFFSET); wr_s16(ALTERNATE_LIST+(gaddr)(int32_t)(int16_t)e.index+20,(int16_t)e.value);
+        e.index=GAME_VAR_GET(Vars_C4, hud_line_index); GAME_VAR_SET_OFF(s16, Vars_C4, alternate_list, (gaddr)(int32_t)(int16_t)e.index + 20, (int16_t)e.value);
         e.phase=FOLLOWUP_RESULT; emit(h,e);
 advance:
-        wr_u16(OFFSET,(uint16_t)(rd_u16(OFFSET)+24));
+        GAME_VAR_SET(Vars_C4, hud_line_index, (uint16_t)(GAME_VAR_GET(Vars_C4, hud_line_index)+24));
     }
 }
 static void relative_points(const FollowupPlacementHooks *h) {
     FollowupPlacementEvent e={0};
     uint16_t offset;
-    wr_u8(0xC45835,0); wr_u8(0xC45838,0);
-    if (rd_u8(MODE)) return;
-    if (rd_s8(0xC45837)<=1) {
-        e.value=rd_u16(CLOCK); e.phase=FOLLOWUP_CLOCK; emit(h,e);
-        if (!(e.value&2u)) wr_u8(0xC45838,1);
+    GAME_VAR_SET(Vars_C4, menu_context_saved_select_01, 0); GAME_VAR_SET(Vars_C4, postflight_prefix_gate, 0);
+    if (GAME_VAR_GET(Vars_C4, context_select)) return;
+    if (GAME_VAR_GET(Vars_C4, gauge_refresh)<=1) {
+        e.value=GAME_VAR_GET(Vars_C4, stream_skip); e.phase=FOLLOWUP_CLOCK; emit(h,e);
+        if (!(e.value&2u)) GAME_VAR_SET(Vars_C4, postflight_prefix_gate, 1);
         if (e.value&3u) return;
-    } else wr_u8(0xC45838,1);
-    wr_u16(OFFSET,0); e.phase=FOLLOWUP_RELATIVE_BEGIN; emit(h,e);
+    } else GAME_VAR_SET(Vars_C4, postflight_prefix_gate, 1);
+    GAME_VAR_SET(Vars_C4, hud_line_index, 0); e.phase=FOLLOWUP_RELATIVE_BEGIN; emit(h,e);
     for(offset=0;offset<0x2000u;offset+=0x200u) {
         int32_t maximum; unsigned shift=0,i;
         gaddr other=CONTROL_RECORDS+offset;
-        gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(SELECTED_KIND);
-        e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=rd_u16(SELECTED_KIND); emit(h,e);
-        if (offset==rd_u16(SELECTED_KIND) || !(rd_u8(other+1)&0x40u)) goto next;
-        for(i=0;i<3;++i) { e.point[i]=sub32(rd_s32(other+0x14+4*i),rd_s32(selected+0x14+4*i)); e.terms[i]=absolute(e.point[i]); }
+        gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+        e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=GAME_VAR_GET_AS(u16, Vars_C4, view_record); emit(h,e);
+        if (offset==GAME_VAR_GET_AS(u16, Vars_C4, view_record) || !(GAME_GET(ControlRecord, other, flags)&0x40u)) goto next;
+        for(i=0;i<3;++i) { e.point[i]=sub32(GAME_GET_OFF(s32, ControlRecord, other, position_x, 4*i),GAME_GET_OFF(s32, Shape_l14, selected, l14, 4*i)); e.terms[i]=absolute(e.point[i]); }
         maximum=e.terms[0]; if(e.terms[1]>=maximum) maximum=e.terms[1];
         if(e.terms[2]>maximum) maximum=e.terms[2];
         while(maximum>0x7fffff) { shift+=2; maximum >>= 2; }
@@ -188,7 +192,7 @@ next:
     }
 }
 void visit_followup_placements(const FollowupPlacementHooks *hooks) {
-    wr_u8(0xC45864,1); wr_u8(HEADER,4); wr_u8(VISIT,0); wr_u16(GATE,0);
-    wr_u32(EXTRA,0); wr_u16(OFFSET,0);
+    GAME_VAR_SET(Vars_C4, cell_checks, 1); GAME_VAR_SET(Vars_C4, header_byte, 4); GAME_VAR_SET(Vars_C4, visit_clock, 0); GAME_VAR_SET(Vars_C4, distance_gate, 0);
+    GAME_VAR_SET(Vars_C4, extra, 0); GAME_VAR_SET(Vars_C4, hud_line_index, 0);
     selected_records(hooks); alternate_records(hooks); relative_points(hooks);
 }

@@ -4,6 +4,8 @@
 #include "game/frontend.h"
 #include "audio/sound.h"
 #include "game/globals.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #ifdef NDEBUG
 #undef NDEBUG
 #endif
@@ -22,7 +24,7 @@ int main(int argc,char **argv) {
         fprintf(stderr,"PCM owner startup: %s\n",game && other?error:"allocation failed");return 1;
     }
     static const gaddr bases[]={0x7000,0xc60000};
-    const gaddr voice=rd_u32(SOUND_VOICES+4*SOUND_PROGRAMMED);
+    const gaddr voice=GAME_VAR_GET_OFF(u32, Vars_C0, sound_voices, 4*SOUND_PROGRAMMED);
     assert(voice);
     for(unsigned bank=0;bank<2;++bank) {
         free_all_voices();
@@ -32,10 +34,10 @@ int main(int argc,char **argv) {
         int8_t *decoy=(int8_t *)native_storage_span(other,bases[bank],32);
         owned[1]=7;decoy[1]=127;
         /* C500D8 publishes the odd address; the sample fetch aligns it. */
-        wr_u32(voice,bases[bank]+1);wr_u32(voice+4,32);
-        wr_u32(voice+VOICE_PERIOD,310u<<16);wr_u32(voice+VOICE_VOLUME,21u<<16);
-        wr_u32(voice+16,0xffffffffu);wr_u32(MASTER_VOLUME,0x3f0000u);
-        wr_u32(VOICE_SLOTS,voice);native_audio_request_channel(0);
+        GAME_SET(Shape_l0_l4_l8_lC_l10, voice, l0, bases[bank]+1);GAME_SET(Shape_l0_l4_l8_lC_l10, voice, l4, 32);
+        GAME_SET(Shape_l0_l4_l8_lC_l10, voice, l8, 310u<<16);GAME_SET(Shape_l0_l4_l8_lC_l10, voice, lC, 21u<<16);
+        GAME_SET(Shape_l0_l4_l8_lC_l10, voice, l10, 0xffffffffu);GAME_VAR_SET(Vars_C4, master_volume, 0x3f0000u);
+        GAME_VAR_SET(Vars_C4, voice_slots, voice);native_audio_request_channel(0);
         native_audio_render(&game->audio,stereo,1,48000);
         assert(game->audio.streams[0].current.data==owned && game->audio.streams[0].current.bytes==32);
         /* Keep this short observation inside the current byte: no new game

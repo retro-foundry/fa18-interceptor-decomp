@@ -1,6 +1,9 @@
 /* Aircraft controls and requests in the shared C1B126-C1C23C action body. */
 #include "input/flight_commands.h"
 #include "game/globals.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdlib.h>
 
 static void observe(const FlightCommandHooks *h, enum FlightCommandPhase phase,
@@ -8,26 +11,26 @@ static void observe(const FlightCommandHooks *h, enum FlightCommandPhase phase,
     if(h->observe) h->observe(h->context,phase,value,limit,address);
 }
 static uint8_t test_byte(const FlightCommandHooks *h,gaddr address) {
-    uint8_t value=rd_u8(address);
+    uint8_t value=GAME_GET(Shape_b0, address, b0);
     observe(h,FLIGHT_BYTE_TEST,value,0,address); return value;
 }
 static void store_byte(const FlightCommandHooks *h,gaddr address,uint8_t value) {
-    wr_u8(address,value); observe(h,FLIGHT_BYTE_STORE,value,0,address);
+    GAME_SET(Shape_b0, address, b0, value); observe(h,FLIGHT_BYTE_STORE,value,0,address);
 }
 static void store_word(const FlightCommandHooks *h,gaddr address,uint16_t value) {
-    wr_u16(address,value); observe(h,FLIGHT_WORD_STORE,value,0,address);
+    GAME_SET(Shape_w0, address, w0, value); observe(h,FLIGHT_WORD_STORE,value,0,address);
 }
 static uint8_t request_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
-    uint8_t old=rd_u8(address);
-    wr_u8(address,(uint8_t)(old|(1u<<bit)));
+    uint8_t old=GAME_GET(Shape_b0, address, b0);
+    GAME_SET(Shape_b0, address, b0, (uint8_t)(old|(1u<<bit)));
     observe(h,FLIGHT_REQUEST_BIT,old,bit,address); return old;
 }
 static int test_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
-    uint8_t value=rd_u8(address)&(1u<<bit);
+    uint8_t value=GAME_GET(Shape_b0, address, b0)&(1u<<bit);
     observe(h,FLIGHT_TEST_BIT,value,bit,address); return value!=0;
 }
 static int compare_byte(const FlightCommandHooks *h,gaddr address,uint8_t limit) {
-    uint8_t value=rd_u8(address);
+    uint8_t value=GAME_GET(Shape_b0, address, b0);
     observe(h,FLIGHT_BYTE_COMPARE,value,limit,address);
     return (int8_t)value-(int8_t)limit;
 }
@@ -62,7 +65,7 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     uint32_t event=request->raw_event;
     FlightCommandResult result;
     request_bit(h,PENDING_COMMAND_WORD_A+1,flare?1:2);
-    old=rd_u8(count); value=(uint8_t)(old-1); wr_u8(count,value);
+    old=GAME_GET(Shape_b0, count, b0); value=(uint8_t)(old-1); GAME_SET(Shape_b0, count, b0, value);
     const int deployed=(int8_t)old>1;
     observe(h,FLIGHT_COUNTER_DECREMENT,old,0,count);
     /* BLE follows the subtraction flags, including overflow for $80-1;
@@ -113,7 +116,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
             event=child.event;output=child.output;
         }
         request_bit(h,PENDING_COMMAND_WORD_A,5);
-        store_byte(h,COMMAND_BLOCK_FLAGS,(uint8_t)(rd_u8(COMMAND_BLOCK_FLAGS)|0x0a));
+        store_byte(h,COMMAND_BLOCK_FLAGS,(uint8_t)(GAME_VAR_GET(Vars_C4, command_block_flags)|0x0a));
         break;
     case COMMAND_NEXT_TARGET:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C33186 preserves this output. */
@@ -123,9 +126,9 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
     case COMMAND_RADAR_RANGE:
         event=h->consume(h->context,FLIGHT_RADAR_RANGE).event;
         request_bit(h,PENDING_COMMAND_WORD_A,6);
-        record=CONTROL_RECORDS+(gaddr)(int32_t)rd_s16(VIEW_RECORD);
+        record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
         observe(h,FLIGHT_RADAR_RECORD,0,0,record);
-        value=rd_u8(record+0x63); observe(h,FLIGHT_RADAR_READ,value,0,0);
+        value=GAME_GET(ControlRecord, record, f63); observe(h,FLIGHT_RADAR_READ,value,0,0);
         value&=0x0f; observe(h,FLIGHT_RADAR_MASK,value,0,0);
         observe(h,FLIGHT_RADAR_COMPARE,value,9,0);
         if(value==9) value=13;
@@ -135,8 +138,8 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         }
         observe(h,FLIGHT_RADAR_SELECT,value,0,0);
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_RADAR_RANGE,.radar_range=value};
-        store_byte(h,record+0x63,(uint8_t)(rd_u8(record+0x63)&0xf0));
-        store_byte(h,record+0x63,(uint8_t)(rd_u8(record+0x63)|value));
+        store_byte(h,record+0x63,(uint8_t)(GAME_GET(ControlRecord, record, f63)&0xf0));
+        store_byte(h,record+0x63,(uint8_t)(GAME_GET(ControlRecord, record, f63)|value));
         store_byte(h,SCALE_REDRAWS,3); break;
     case COMMAND_SPACE:
         output.kind=FLIGHT_ACTION_PRESERVE;
@@ -151,7 +154,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         event=h->consume(h->context,FLIGHT_SPACE_RELEASE).event; break;
     case COMMAND_INFO_PAGE:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C1B236-C1B260 use the event only. */
-        word=rd_u16(INFO_PAGE); observe(h,FLIGHT_INFO_READ,word,0,0);
+        word=GAME_VAR_GET(Vars_C4, info_page); observe(h,FLIGHT_INFO_READ,word,0,0);
         observe(h,FLIGHT_INFO_INCREMENT,word,0,0); ++word;
         observe(h,FLIGHT_INFO_COMPARE,word,3,0);
         if((int16_t)word>3) { word=1; event=1; observe(h,FLIGHT_INFO_WRAP,1,0,0); }
@@ -160,7 +163,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         store_word(h,INFO_PAGE,word); store_byte(h,INFO_REQUEST,5);
         store_byte(h,INFO_REDRAWS,2); break;
     case COMMAND_HUD:
-        value=rd_u8(POST_INPUT_EXPIRED); observe(h,FLIGHT_HUD_READ,value,0,0);
+        value=GAME_VAR_GET(Vars_C4, post_input_expired); observe(h,FLIGHT_HUD_READ,value,0,0);
         observe(h,FLIGHT_HUD_INCREMENT,value,0,0); ++value;
         observe(h,FLIGHT_HUD_COMPARE,value,1,0);
         if((int8_t)value>1) { value=0; observe(h,FLIGHT_HUD_WRAP,0,0,0); }
@@ -178,14 +181,14 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         if(r->action==COMMAND_TRIM_A || r->action==COMMAND_TRIM_B || r->action==COMMAND_TRIM_RELEASE) {
             input=r->action==COMMAND_TRIM_A?0x80:r->action==COMMAND_TRIM_B?0x40:0;
             observe(h,input?FLIGHT_INPUT_VALUE:FLIGHT_INPUT_RELEASE,input,0,0);
-            value=rd_u8(PLAYER_STICK); observe(h,FLIGHT_INPUT_READ,value,0,0);
+            value=GAME_VAR_GET(Vars_C4, player_stick); observe(h,FLIGHT_INPUT_READ,value,0,0);
             value&=0x3f; observe(h,FLIGHT_INPUT_MASK,value,0,0);
             value|=input; observe(h,FLIGHT_INPUT_COMBINE,value,0,0);
             store_byte(h,PLAYER_STICK,value); store_byte(h,COMMAND_TRIM_INPUT,input);
         } else {
             input=r->action==COMMAND_THROTTLE_UP?1:r->action==COMMAND_THROTTLE_DOWN?2:0;
             observe(h,FLIGHT_INPUT_RELEASE,input,0,0);
-            value=rd_u8(PLAYER_STICK); observe(h,FLIGHT_INPUT_READ,value,0,0);
+            value=GAME_VAR_GET(Vars_C4, player_stick); observe(h,FLIGHT_INPUT_READ,value,0,0);
             value&=0xfc; observe(h,FLIGHT_INPUT_MASK,value,0,0);
             value|=input; observe(h,FLIGHT_INPUT_COMBINE,value,0,0);
             store_byte(h,PLAYER_STICK,value);
@@ -197,14 +200,14 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE_RELEASE).event;
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE).event;
         request_bit(h,PENDING_COMMAND_WORD_A+1,0); store_byte(h,BAR_REDRAWS_B,3);
-        store_word(h,CONTROL_RECORDS,rd_u16(CONTROL_RECORDS)^0x0800); break;
+        store_word(h,CONTROL_RECORDS,GAME_GET(ControlRecord, CONTROL_RECORDS, head)^0x0800); break;
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
         request_bit(h,PENDING_COMMAND_WORD_A,1);
         if(compare_byte(h,CONTROL_RECORDS+0x62,0x11)) break;
         event=h->consume(h->context,FLIGHT_HOOK).event;
-        store_word(h,CONTROL_RECORDS+2,rd_u16(CONTROL_RECORDS+2)^0x8000);
-        old=rd_u8(SCRIPT_COUNT); wr_u8(SCRIPT_COUNT,old^0x80);
+        store_word(h,CONTROL_RECORDS+2,GAME_GET(ControlRecord, CONTROL_RECORDS, f02w)^0x8000);
+        old=GAME_VAR_GET(Vars_C4, script_count); GAME_VAR_SET(Vars_C4, script_count, old^0x80);
         observe(h,FLIGHT_TOGGLE_BIT,old,7,SCRIPT_COUNT);
         store_byte(h,BAR_REDRAWS_D,3);
         event=swap_event(event,h);
@@ -221,12 +224,12 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
             event=swap_event(event,h); break;
         }
         event=h->consume(h->context,FLIGHT_WEAPON_MODE).event;
-        value=rd_u8(COMMAND_BLOCK_FLAGS); observe(h,FLIGHT_WEAPON_READ,value,0,0);
+        value=GAME_VAR_GET(Vars_C4, command_block_flags); observe(h,FLIGHT_WEAPON_READ,value,0,0);
         value&=0x0f; observe(h,FLIGHT_WEAPON_MASK,value,0,0);
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_BLOCK,.weapon_block=value};
         if(value) break;
         request_bit(h,PENDING_COMMAND_WORD_A,4);
-        value=rd_u8(CONTROL_RECORDS+0x63); observe(h,FLIGHT_WEAPON_READ,value,0,0);
+        value=GAME_GET(ControlRecord, CONTROL_RECORDS, f63); observe(h,FLIGHT_WEAPON_READ,value,0,0);
         value&=0xf0; observe(h,FLIGHT_WEAPON_MASK,value,0,0);
         observe(h,FLIGHT_WEAPON_DECREMENT,value,0,0);
         /* C1BBE0/C1BBE4 uses SUBI's signed overflow flags. $80-$10 is
@@ -235,8 +238,8 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         value=(uint8_t)decreased;
         if(decreased<0) { value=0x30; observe(h,FLIGHT_WEAPON_WRAP,value,0,0); }
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_MODE,.weapon_mode=value};
-        store_byte(h,CONTROL_RECORDS+0x63,rd_u8(CONTROL_RECORDS+0x63)&0x0f);
-        store_byte(h,CONTROL_RECORDS+0x63,(uint8_t)(rd_u8(CONTROL_RECORDS+0x63)|value));
+        store_byte(h,CONTROL_RECORDS+0x63,GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0x0f);
+        store_byte(h,CONTROL_RECORDS+0x63,(uint8_t)(GAME_GET(ControlRecord, CONTROL_RECORDS, f63)|value));
         store_byte(h,COMMAND_WEAPON_MODE_REDRAWS,3); store_byte(h,WEAPON_REDRAWS,3);
         store_byte(h,SHOOT_CUE,0); break;
     enable_weapon:
@@ -246,9 +249,9 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE;
         request_bit(h,PENDING_COMMAND_WORD_A,0);
         if(!test_bit(h,CONTROL_RECORDS+3,7)) {
-            old=rd_u8(COMMAND_BLOCK_FLAGS); wr_u8(COMMAND_BLOCK_FLAGS,old^0x80);
+            old=GAME_VAR_GET(Vars_C4, command_block_flags); GAME_VAR_SET(Vars_C4, command_block_flags, old^0x80);
             observe(h,FLIGHT_TOGGLE_BIT,old,7,COMMAND_BLOCK_FLAGS);
-            event=rd_u32(COMMAND_GEAR_GATE); observe(h,FLIGHT_GEAR_READ,event,0,0);
+            event=GAME_VAR_GET(Vars_C4, command_gear_gate); observe(h,FLIGHT_GEAR_READ,event,0,0);
             event&=0x40; observe(h,FLIGHT_GEAR_MASK,event,0,0);
             output=(FlightActionOutput){.kind=FLIGHT_ACTION_GEAR_GATE,.gear_gate=event};
             if(event) { store_byte(h,COMMAND_GEAR_MESSAGE,0x83); event=r->raw_event; break; }
@@ -259,7 +262,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE; /* Tone and target bit update only. */
         if(!compare_byte(h,MODE_SELECT,0x7d)) {
             event=h->consume(h->context,FLIGHT_TARGET).event;
-            store_word(h,CONTROL_RECORDS+0x802,rd_u16(CONTROL_RECORDS+0x802)^0x1000);
+            store_word(h,CONTROL_RECORDS+0x802,GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, f02w, 2048)^0x1000);
         }
         break;
     case COMMAND_FLARE:
@@ -267,11 +270,11 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         observe(h,FLIGHT_MODIFIER_TEST,r->modifier,0,0);
         if(!r->modifier) return countermeasure(r,carried,h,1);
         if(compare_byte(h,MODE_SELECT,6)) break;
-        word=rd_u16(COMMAND_SPAWN_GATE); observe(h,FLIGHT_WORD_TEST,word,0,0);
+        word=GAME_VAR_GET(Vars_C4, mission_counter); observe(h,FLIGHT_WORD_TEST,word,0,0);
         if(word) break;
         if(test_bit(h,CONTROL_RECORDS+0x201,6) && test_bit(h,CONTROL_RECORDS+0x401,6) &&
            test_bit(h,CONTROL_RECORDS+0x601,6)) break;
-        store_byte(h,COMMAND_BLOCK_FLAGS,rd_u8(COMMAND_BLOCK_FLAGS)|0x0f);
+        store_byte(h,COMMAND_BLOCK_FLAGS,GAME_VAR_GET(Vars_C4, command_block_flags)|0x0f);
         observe(h,FLIGHT_SPAWN_SAVE,(uint16_t)event,0,0);
         observe(h,FLIGHT_SPAWN_ARGUMENT,0x30,0,0);
         observe(h,FLIGHT_SPAWN_ARGUMENT,0x1c,0,0);

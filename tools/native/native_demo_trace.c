@@ -7,6 +7,9 @@
 #include "flight/demo_corrections.h"
 #include "render/presentation.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -31,7 +34,7 @@ static void observe(NativeFrontend *,enum NativeFrameBoundary,uint16_t,void *);
 
 static void record(FILE *out,gaddr r) {
     fputc('"',out);
-    for(unsigned i=0;i<164;++i) fprintf(out,"%02x",rd_u8(r+i));
+    for(unsigned i=0;i<164;++i) fprintf(out,"%02x",GAME_GET_OFF(u8, Shape_b0, r, b0, i));
     fputc('"',out);
 }
 static void snapshot_record(FILE *out,const NativeFrontend *game,gaddr r) {
@@ -61,7 +64,7 @@ static void correction_step(void *context,unsigned actor,const int32_t *delta,co
     fputs("],\"actual\":[",t->out);
     const unsigned slots[3]={0,1,10},offsets[6]={20,24,28,102,104,106};
     const gaddr r=CONTROL_RECORDS+512*slots[actor];
-    for(unsigned i=0;i<6;++i) fprintf(t->out,"%s%d",i?",":"",i<3?rd_s32(r+offsets[i]):rd_u16(r+offsets[i]));
+    for(unsigned i=0;i<6;++i) fprintf(t->out,"%s%d",i?",":"",i<3?GAME_GET_OFF(s32, Shape_w0_l0, r, l0, offsets[i]):GAME_GET_OFF(u16, Shape_w0_l0, r, w0, offsets[i]));
     fputs("]}\n",t->out);
 }
 static void flight_stage(void *context,unsigned r,enum NativeFlightStage stage,int completed,const int32_t point[3]) {
@@ -72,7 +75,7 @@ static void flight_stage(void *context,unsigned r,enum NativeFlightStage stage,i
     NativeFrontend *g=t->game;
     fprintf(t->flight_stages,"{\"us\":%llu,\"iteration\":%u,\"source\":%u,\"physics_step\":%u,\"tick\":%u,\"cursor\":%u,"
         "\"source_due\":%u,\"slot\":%u,\"stage\":%u,\"completed\":%u,\"core\":",
-        now,g->update_iterations,g->simulation_time.source_steps,g->simulation_time.steps,g->ticks,rd_u32(PLAYBACK_BYTES),
+        now,g->update_iterations,g->simulation_time.source_steps,g->simulation_time.steps,g->ticks,GAME_VAR_GET(Vars_C4, playback_bytes),
         native_simulation_source_due(),slot,(unsigned)stage,(unsigned)completed);
     record(t->flight_stages,r);
     if(point) fprintf(t->flight_stages,",\"point\":[%d,%d,%d]",point[0],point[1],point[2]);
@@ -83,23 +86,23 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,
     (void)saved_tick;
     if(boundary!=NATIVE_FRAME_INPUT_BEGIN || !g->update_iterations) return;
     DemoTrace *t=context;
-    const uint32_t cursor=rd_u32(PLAYBACK_BYTES),stage=rd_u32(STAGE_CALLBACK);
-    const uint16_t view=rd_u16(VIEW_RECORD);
-    const uint8_t mode=rd_u8(MODE_SELECT),recorder=rd_u8(RECORDER_MODE),side=rd_u8(VIEW_SIDE);
+    const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes),stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    const uint16_t view=GAME_VAR_GET_AS(u16, Vars_C4, view_record);
+    const uint8_t mode=GAME_VAR_GET(Vars_C4, mode_select),recorder=GAME_VAR_GET(Vars_C4, recorder_mode),side=GAME_VAR_GET(Vars_C4, view_side);
     int event=!t->samples || stage!=t->stage || view!=t->view || side!=t->side || mode!=t->mode || recorder!=t->recorder;
-    if(!t->recording_fingerprinted && t->cursor<=rd_u32(RECORDER_START) && cursor==rd_u32(RECORDER_START)+1 && recorder==3) {
+    if(!t->recording_fingerprinted && t->cursor<=GAME_VAR_GET(Vars_C4, recorder_start) && cursor==GAME_VAR_GET(Vars_C4, recorder_start)+1 && recorder==3) {
         uint32_t fingerprint=2166136261u;
-        const gaddr starts[2]={rd_u32(RECORDER_START),rd_u32(RECORDER_WORDS)};
+        const gaddr starts[2]={GAME_VAR_GET(Vars_C4, recorder_start),GAME_VAR_GET(Vars_C4, recorder_words)};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
-            fingerprint=(fingerprint^rd_u8(starts[lane]+i))*16777619u;
+            fingerprint=(fingerprint^GAME_GET_OFF(u8, Shape_b0, starts[lane], b0, i))*16777619u;
         fprintf(t->out,"{\"demo_recording_fingerprint\":%u,\"recording_samples\":2045}\n",fingerprint);
         t->recording_fingerprinted=1;
     }
     for(unsigned slot=0;slot<16;++slot) {
         const gaddr r=CONTROL_RECORDS+512*slot;
-        const uint16_t flags=rd_u16(r),header=rd_u16(r+2);
-        const uint8_t kind=rd_u8(r+98),state=rd_u8(r+5),damage=rd_u8(r+32);
+        const uint16_t flags=GAME_GET(Shape_w0_w2_b5_b20_b62, r, w0),header=GAME_GET(Shape_w0_w2_b5_b20_b62, r, w2);
+        const uint8_t kind=GAME_GET(Shape_w0_w2_b5_b20_b62, r, b62),state=GAME_GET(Shape_w0_w2_b5_b20_b62, r, b5),damage=GAME_GET(Shape_w0_w2_b5_b20_b62, r, b20);
         event|=flags!=t->flags[slot] || header!=t->headers[slot] || kind!=t->kinds[slot]
             || state!=t->states[slot] || damage!=t->damage[slot];
         t->flags[slot]=flags;t->headers[slot]=header;t->kinds[slot]=kind;
@@ -112,9 +115,9 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,
             "\"screen\":%u,\"mode\":%u,\"stage\":%u,\"recorder\":%u,\"sequence\":[%u,%u,%u],"
             "\"view\":%u,\"side\":%u,\"target\":%u,\"selected\":%d,\"missile\":%d,\"input\":[%u,%u,%u],\"source_due\":%u,\"records\":[",
             now,g->update_iterations,g->simulation_time.source_steps,g->simulation_time.steps,g->ticks,cursor,g->screen,
-            mode,stage,recorder,rd_u8(SEQUENCE_PHASE),rd_u8(SEQUENCE_FLAG),rd_u8(SEQUENCE_STEP),
-            view,side,rd_u16(TARGET_RECORD),rd_s16(SELECTED_RECORD),rd_s16(0xc4fdd2u),
-            rd_u8(PLAYER_STICK),rd_u16(RECORD_WORD_A),rd_u16(RECORD_WORD_B),native_simulation_source_due());
+            mode,stage,recorder,GAME_VAR_GET(Vars_C4, sequence_phase),GAME_VAR_GET(Vars_C4, sequence_flag),GAME_VAR_GET_AS(u8, Vars_C4, sequence_step),
+            view,side,GAME_VAR_GET(Vars_C4, target_record),GAME_VAR_GET(Vars_C4, selected_record),GAME_VAR_GET_AS(s16, Vars_C4, history_record),
+            GAME_VAR_GET(Vars_C4, player_stick),GAME_VAR_GET(Vars_C4, record_word_a),GAME_VAR_GET(Vars_C4, record_word_b),native_simulation_source_due());
         for(unsigned slot=0;slot<16;++slot) {if(slot) fputc(',',t->out);record(t->out,CONTROL_RECORDS+512*slot);}
         fputs("]}\n",t->out);++t->samples;
     }
@@ -162,20 +165,20 @@ int main(int argc,char **argv) {
         if(!t.flight_stages) {native_frontend_close(g);fclose(t.out);free(g);free(p);return 1;}
         fprintf(t.flight_stages,"{\"format\":\"FA18_LIVE_FLIGHT_STAGES_V1\",\"rate\":%.17g,\"timing\":\"%s\","
             "\"recording_start\":%u,\"record_size\":164,\"slots\":[0,1,10]}\n",
-            reported_rate,timing,rd_u32(RECORDER_START));
+            reported_rate,timing,GAME_VAR_GET(Vars_C4, recorder_start));
         native_records_flight_observer(flight_stage,&t);
     }
     fprintf(t.out,"{\"format\":\"FA18_DESKTOP_DEMO_V2\",\"boundary\":\"C0EFD4/pre-input\","
         "\"rate\":%.17g,\"timing\":\"%s\",\"recording_start\":%u,\"recording_capacity\":%u,"
         "\"record_size\":164,\"record_count\":16",
-        reported_rate,timing,rd_u32(RECORDER_START),rd_u32(RECORDER_SIZE));
+        reported_rate,timing,GAME_VAR_GET(Vars_C4, recorder_start),GAME_VAR_GET(Vars_C4, recorder_size));
     if(x7) fprintf(t.out,",\"clock_hz_numerator\":%u,\"clock_hz_denominator\":%u,\"source_substeps\":7",
         hz_numerator,hz_denominator);
     if(correct) fprintf(t.out,",\"demo_assisted\":true,\"checkpoint_stride\":%u,\"correction_fields\":\"position/attitude\",\"demo_correction_actor_mask\":%u",
         corrections.stride,corrections.actor_mask?corrections.actor_mask:7);
     fputs("}\n",t.out);
     g->observe_frame=observe;g->frame_context=&t;
-    unsigned phase=0;uint32_t cursor=rd_u32(PLAYBACK_BYTES);uint64_t ending=0;
+    unsigned phase=0;uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes);uint64_t ending=0;
     int failed=0;
     amiga_runtime_memory_lock(1);
     const unsigned max_steps=(unsigned)((uint64_t)seconds*hz_numerator/hz_denominator);
@@ -185,7 +188,7 @@ int main(int argc,char **argv) {
         now=(uint64_t)(step+1)*1000000*hz_denominator/hz_numerator;
         phase+=50*hz_denominator;int pal=phase>=hz_numerator;if(pal) phase-=hz_numerator;
         native_frontend_step(g,pal,now);
-        const int missile_pose=correct && (rd_u16(CONTROL_RECORDS+512)&0x40) && !(rd_u16(CONTROL_RECORDS+512)&0x200);
+        const int missile_pose=correct && (GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x40) && !(GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x200);
         if(correct && p->captures && (missile_pose || p->demo_pose_mask)) {
             /* Render a genuine halfway presentation, separately from the
              * pre-input physics trace. Missing interpolation is visible here
@@ -195,7 +198,7 @@ int main(int argc,char **argv) {
             const NativeFrontend *poses[3]={p->previous,p->current,rendered};
             if(missile_pose) {
             fprintf(t.out,"{\"demo_missile_presentation\":true,\"physics_step\":%u,\"span_us\":%llu,\"resets\":%u,\"view\":%u,\"poses\":[",
-                g->simulation_time.steps,span,p->resets,rd_u16(VIEW_RECORD));
+                g->simulation_time.steps,span,p->resets,GAME_VAR_GET_AS(u16, Vars_C4, view_record));
             for(unsigned i=0;i<3;++i) {
                 if(i) fputc(',',t.out);
                 snapshot_record(t.out,poses[i],CONTROL_RECORDS+512);
@@ -215,12 +218,12 @@ int main(int argc,char **argv) {
             }
         }
         if(pal) native_audio_advance(&g->audio,960,48000);
-        const uint32_t next=rd_u32(PLAYBACK_BYTES);
-        if(!ending && cursor && next<cursor && rd_u8(RECORDER_MODE)==3) {
+        const uint32_t next=GAME_VAR_GET(Vars_C4, playback_bytes);
+        if(!ending && cursor && next<cursor && GAME_VAR_GET(Vars_C4, recorder_mode)==3) {
             ending=now;
             fprintf(t.out,"{\"demo_end_us\":%llu,\"cursor_before\":%u,\"cursor_after\":%u,"
                 "\"player_active\":%u,\"sequence\":%u}\n",
-                now,cursor,next,(rd_u16(CONTROL_RECORDS)&0x40)!=0,rd_u8(SEQUENCE_PHASE));
+                now,cursor,next,(GAME_GET(ControlRecord, CONTROL_RECORDS, head)&0x40)!=0,GAME_VAR_GET(Vars_C4, sequence_phase));
         }
         const long stage_bytes=t.flight_stages?ftell(t.flight_stages):0;
         if(t.failed || ferror(t.out) || (t.flight_stages && ferror(t.flight_stages)) ||
@@ -232,7 +235,7 @@ int main(int argc,char **argv) {
     }
     fprintf(t.out,"{\"finished\":true,\"us\":%llu,\"demo_end_us\":%llu,\"screen\":%u,\"mode\":%u,"
         "\"stage\":%u,\"player_active\":%u,\"record_updates\":%u,\"physics_steps\":%u,\"violations\":%u,\"failed\":%s}\n",
-        now,ending,g->screen,rd_u8(MODE_SELECT),rd_u32(STAGE_CALLBACK),(rd_u16(CONTROL_RECORDS)&0x40)!=0,
+        now,ending,g->screen,GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C1, stage_callback),(GAME_GET(ControlRecord, CONTROL_RECORDS, head)&0x40)!=0,
         g->record_updates,g->simulation_time.steps,(unsigned)amiga_runtime_memory_violations(),failed?"true":"false");
     printf("steps=%u updates=%u ticks=%u samples=%u violations=%u\n",g->simulation_time.steps,
         g->record_updates,g->ticks,t.samples,(unsigned)amiga_runtime_memory_violations());

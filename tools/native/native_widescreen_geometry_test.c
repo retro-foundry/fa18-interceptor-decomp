@@ -14,41 +14,44 @@
 #include "game/globals.h"
 #include "platform/sdl_memory.h"
 #include "platform/runtime_memory.h"
+#include "game/records.h"
+#include "game/shapes.h"
+#include "game/game_vars.h"
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 
 static void identity(void) {
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
     for(unsigned m=0;m<3;++m) for(unsigned k=0;k<9;++k)
-        wr_s16(matrices[m]+2*k,k%4==0?256:0);
+        GAME_SET_OFF(s16, Shape_w0, matrices[m], w0, 2*k, k%4==0?256:0);
 }
 static void banked_background(void) {
     /* Original C0D720 ground-plane corners. A 90-degree bank puts sky to
      * the left and ground to the right, despite an unchanged pitch word. */
     static const int16_t corners[]={10240,-9216,-11008,-9728,-10240,9216,9728,11008};
-    for(unsigned i=0;i<8;++i) wr_s16(DISPLAY_CANDIDATE_INPUTS+2*i,corners[i]);
-    wr_s32(POSITION_BIAS,-32768);
-    wr_u8(CONTEXT_SELECT,0);wr_u16(STATUS_CA,2);
-    wr_u16(DISPLAY_MODE_ZERO_THRESHOLD,0);wr_u16(DISPLAY_SELECTION_THRESHOLD,0);
+    for(unsigned i=0;i<8;++i) GAME_VAR_SET_OFF(s16, Vars_C0, display_candidate_inputs, 2*i, corners[i]);
+    GAME_VAR_SET(Vars_C4, position_bias, -32768);
+    GAME_VAR_SET(Vars_C4, context_select, 0);GAME_VAR_SET(Vars_C4, status_ca, 2);
+    GAME_VAR_SET(Vars_C4, display_mode_zero_threshold, 0);GAME_VAR_SET(Vars_C4, display_selection_threshold, 0);
     for(int roll=-1;roll<=1;roll+=2) for(int offset=-640;offset<=640;offset+=320) {
         if(!offset) continue;
         identity();
-        for(unsigned i=0;i<9;++i) wr_s16(VIEW_ANGLE_MATRIX+2*i,0);
-        wr_s16(VIEW_ANGLE_MATRIX+2,(int16_t)(roll*168));
-        wr_s16(VIEW_ANGLE_MATRIX+6,(int16_t)(-roll*252));
-        wr_s16(VIEW_ANGLE_MATRIX+16,128);
+        for(unsigned i=0;i<9;++i) GAME_SET_OFF(s16, Matrix3, VIEW_ANGLE_MATRIX, m00, 2*i, 0);
+        GAME_SET(Matrix3, VIEW_ANGLE_MATRIX, m01, (int16_t)(roll*168));
+        GAME_SET(Matrix3, VIEW_ANGLE_MATRIX, m10, (int16_t)(-roll*252));
+        GAME_SET(Matrix3, VIEW_ANGLE_MATRIX, m22, 128);
         native_widescreen_shift_view(offset);
         assert(prepare_display_records_tile(0)==(roll*offset>0));
-        assert(rd_u8(DISPLAY_SELECTION_FLAG)==(roll*offset<0));
+        assert(GAME_VAR_GET(Vars_C4, display_selection_flag)==(roll*offset<0));
     }
 }
 static void bounded_decode(NativeFrontend *game) {
     uint8_t full[320*256];
     for(unsigned p=0;p<4;++p) {
         const gaddr plane=0xc60000u+p*0x2000u;
-        wr_u32(PAGE0_PLANE_TABLE+4*p,plane);
+        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 4*p, plane);
         for(unsigned y=0;y<200;++y) for(unsigned x=0;x<40;++x)
-            wr_u8(plane+y*40+x,(uint8_t)(y+3*x+17*p));
+            GAME_SET_OFF(u8, Shape_b0, plane, b0, y*40 + x, (uint8_t)(y+3*x+17*p));
     }
     native_display_read_pixels(game);memcpy(full,game->indices,sizeof full);
     for(unsigned y=0;y<256;++y) for(unsigned x=0;x<320;++x) {
@@ -71,7 +74,7 @@ int main(void) {
     assert(amiga_sdl_memory_install());
     NativeFrontend *game=calloc(1,sizeof *game);
     NativeWidescreen *wide=calloc(1,sizeof *wide);assert(game && wide);
-    native_storage_bind(&game->storage);wr_s16(LINE_LAST_ROW,179);
+    native_storage_bind(&game->storage);GAME_VAR_SET(Vars_C4, line_last_row, 179);
     SDL_SetMainReady();assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
     SDL_Window *window=SDL_CreateWindow("widescreen allocation check",960,768,SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE);assert(window);
     SDL_Renderer *renderer=SDL_CreateRenderer(window,SDL_SOFTWARE_RENDERER);assert(renderer);
@@ -91,8 +94,8 @@ int main(void) {
         int32_t view[3];rotate_by_view_matrix(point,view);
         assert(view[0]==64 && view[1]==64 && view[2]==256);
         assert(project_view_point((int16_t)view[0],(int16_t)view[1],(int16_t)view[2]));
-        assert(abs(rd_s16(PROJECTED_PAIR)+x-(159-160*point[0]/point[2]))<=1);
-        assert(abs(rd_s16(PROJECTED_PAIR+2)+y-(90-90*point[1]/point[2]))<=1);
+        assert(abs(GAME_GET(ScreenPair, PROJECTED_PAIR, x)+x-(159-160*point[0]/point[2]))<=1);
+        assert(abs(GAME_GET(ScreenPair, PROJECTED_PAIR, y)+y-(90-90*point[1]/point[2]))<=1);
     }
     for(int offset=-640;offset<=640;offset+=320) {
         identity();native_widescreen_shift_view(offset);
@@ -105,8 +108,8 @@ int main(void) {
              * in the added view. Same focal length and common image plane. */
             /* Source DIVS truncates toward zero. Moving the sign boundary
              * between tiles can change quantization by one original pixel. */
-            assert(abs(rd_s16(PROJECTED_PAIR)+offset-(159-160*point[0]/point[2]))<=1);
-            assert(rd_s16(PROJECTED_PAIR+2)==68);
+            assert(abs(GAME_GET(ScreenPair, PROJECTED_PAIR, x)+offset-(159-160*point[0]/point[2]))<=1);
+            assert(GAME_GET(ScreenPair, PROJECTED_PAIR, y)==68);
         }
     }
     static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{5,4}};
