@@ -9,22 +9,22 @@
 #include "game/game_image.h"
 
 /* Copy the vertex at `v` to `*dst`; returns its z. */
-static uint16_t copy_vertex(gaddr *dst, Point3 *v) {
-    GAME_REF(Shape_l0_w4, *dst)->l0 = v->u00.f00l;
-    GAME_REF(Shape_l0_w4, *dst)->w4 = ((uint16_t)v->z);
-    *dst += 6;
+static uint16_t copy_vertex(Point3 **dst, const Point3 *v) {
+    **dst = *v;
+    ++*dst;
     return ((uint16_t)v->z);
 }
 
-static gaddr start_input(int16_t count) {
+/* The vertices follow the clipper input's header. */
+static Point3 *start_input(int16_t count) {
     native_game_image.clip_input.value.u00.s00.shift = 0; /* no shift */
     native_game_image.clip_input.value.u00.s00.count = count;
-    return CLIP_INPUT + 4;
+    return (Point3 *)(&native_game_image.clip_input.value + 1);
 }
 
 int draw_indexed_face(gaddr *face) {
     int16_t count = GAME_REF(Shape_w0_w2, *face)->w0, i, reads = count < 3 ? 3 : count;
-    gaddr dst = start_input(count);
+    Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
 
     *face += 2;
@@ -37,7 +37,8 @@ int draw_indexed_face(gaddr *face) {
 
 int draw_outlined_face(gaddr *face) {
     int16_t count = GAME_REF(Shape_w0_w2, *face)->w0;
-    gaddr v = WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w2, dst = start_input(count);
+    gaddr v = WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w2;
+    Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */
     int drawn;
@@ -54,21 +55,33 @@ int draw_outlined_face(gaddr *face) {
     return drawn;
 }
 
+/* Two points (x, y, z words) and, further on, the halfway and quarter-way points between them. */
+typedef struct GAME_PACKED {
+    int16_t from[3];       /* +00 */
+    int16_t to[3];         /* +06 */
+    uint8_t unknown_0C[18];
+    int16_t halfway[3];    /* +1E */
+    int16_t quarter[3];    /* +24 */
+} EdgePoints;
+GAME_RECORD_SIZE(EdgePoints, 0x2A);
+
 void split_edge(gaddr points) {
+    EdgePoints *edge = GAME_REF(EdgePoints, points);
     int16_t p[3], d[3];
     int k;
     for (k = 0; k < 3; k++) {
-        p[k] = rd_s16(GAME_ADDR(Shape_w0_w6_w1E_w24, points, w0) + (gaddr)(2 * k));
-        d[k] = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w6_w1E_w24, points, w6) + (gaddr)(2 * k)) - p[k]) >> 1);
-        wr_s16(GAME_ADDR(Shape_w0_w6_w1E_w24, points, w1E) + (gaddr)(2 * k), (int16_t)(p[k] + d[k]));
+        p[k] = edge->from[k];
+        d[k] = (int16_t)((int16_t)(edge->to[k] - p[k]) >> 1);
+        edge->halfway[k] = (int16_t)(p[k] + d[k]);
     }
     for (k = 0; k < 3; k++)
-        wr_s16(GAME_ADDR(Shape_w0_w6_w1E_w24, points, w24) + (gaddr)(2 * k), (int16_t)(p[k] + (int16_t)(d[k] >> 1)));
+        edge->quarter[k] = (int16_t)(p[k] + (int16_t)(d[k] >> 1));
 }
 
 int draw_coloured_face(gaddr *face) {
     int16_t count = GAME_REF(Shape_w0_w2, *face)->w0;
-    gaddr v = WORKSPACES, dst = start_input(count);
+    gaddr v = WORKSPACES;
+    Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
