@@ -280,6 +280,23 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     default: fprintf(stderr,"native result message child unavailable: %u\n",(unsigned)child);abort();
     }
 }
+static void grant_security_clearance(void) {
+    /* Native protection is disabled at startup. CONTEXT_REQUEST is a mutable
+     * flight latch, so it cannot stand in for that policy after a context reset.
+     * Replace message 71's wheel/crack text in the loaded copy only. Keep its
+     * original position/style and use the existing message sequencer. */
+    static const char text[]="   SECURITY CLEARANCE GRANTED   ";
+    const gaddr directory=0xc3ed0au;
+    const gaddr message=directory+(int32_t)rd_s16(directory+2u*70u);
+    const gaddr next=directory+(int32_t)rd_s16(directory+2u*71u);
+    if(next<message+4u+sizeof text+2u) {
+        fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
+    }
+    memcpy(native_storage_range(message+4u,sizeof text),text,sizeof text);
+    wr_u8(message+4u+sizeof text,20); /* Existing message's segment hold. */
+    wr_u8(message+5u+sizeof text,0xff); /* End without a typed-code field. */
+    wr_u8(CONTEXT_REQUEST,1);
+}
 static void stage(void *context,gaddr routine) {
     NativeFrontend *game=context;
     const NativeInputReturn prior=game->completed_input_return;
@@ -334,8 +351,15 @@ static void stage(void *context,gaddr routine) {
         if(routine==0xc10302) select_menu_return_message(&hooks);
         else leave_menu_return_on_key(&hooks);
     }
-    else if(routine==0xc10678) advance_menu_mode_messages(NULL);
-    else if(routine==0xc1072e) queue_menu_message_four(NULL);
+    else if(routine==0xc10678) {
+        advance_menu_mode_messages(NULL);
+        if(rd_u32(STAGE_CALLBACK)==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
+    }
+    else if(routine==0xc1072e) {
+        /* Message 71 now grants clearance. C1075A's ordinary success path
+         * resets its sequencer and starts C1078A; never queue code-entry 4. */
+        if(rd_u8(MESSAGE_STATE_C)==1) start_menu_outcome(&outcome);
+    }
     else if(routine==0xc1075a) start_menu_outcome(&outcome);
     else if(routine==0xc1078a) finish_menu_outcome(&outcome);
     else if(routine==0xc0fb70 || routine==0xc0fbb6) {

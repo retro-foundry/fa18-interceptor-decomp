@@ -421,7 +421,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         --out ${PROJECT_SOURCE_DIR}/build/desktop-gun-escort-regression)
     foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session mission_flight_check recorded_patrol_input pcm_buffer
-                      music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation)
+                      music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation clearance)
         set(component_sources ../tools/native/native_${component}_test.c)
         if(component STREQUAL "mission_success" OR component STREQUAL "campaign_session" OR component STREQUAL "mission_flight_check")
             list(APPEND component_sources ../tools/native/mission_pilot.c)
@@ -431,6 +431,17 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         endif()
         add_executable(fa18_native_${component}_test ${component_sources})
         target_link_libraries(fa18_native_${component}_test PRIVATE fa18_native_runtime)
+    endforeach()
+    foreach(rate 25 30 50 60)
+        foreach(raw 0 1)
+            foreach(digit 2 5)
+                add_test(NAME fa18_native_clearance_${rate}_${raw}_${digit} COMMAND ${Python3_EXECUTABLE}
+                    ${PROJECT_SOURCE_DIR}/tools/native/run_component.py
+                    --test $<TARGET_FILE:fa18_native_clearance_test>
+                    --out ${PROJECT_SOURCE_DIR}/build/clearance-${rate}-${raw}-${digit}-$<CONFIG>
+                    -- ${game_disk} @pilot ${rate} ${raw} ${digit})
+            endforeach()
+        endforeach()
     endforeach()
     if(FA18_COMPACT_VIDEO)
         add_test(NAME fa18_native_amiga_missions COMMAND ${Python3_EXECUTABLE}

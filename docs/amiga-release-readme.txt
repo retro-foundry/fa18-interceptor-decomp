@@ -51,6 +51,9 @@ on the machine and scene. Amiga rendering uses live frames without interpolation
 
 THIS RELEASE
 
+Security clearance displays SECURITY CLEARANCE GRANTED and continues
+automatically. No countercode or extra Return press is required.
+
 Includes the 25/30 Hz simulation and demo timing corrections, HUD tracking fixes,
 indexed point rendering fix and repeated-demo guidance reset. Compiler choices
 for each executable are listed in Manifest.json.

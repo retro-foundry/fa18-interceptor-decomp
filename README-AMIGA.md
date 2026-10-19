@@ -24,6 +24,10 @@ select **50 Hz on PAL or 60 Hz on NTSC**. Menus, viewport services and Paula
 retain their independent 50 Hz clock. All Amiga builds display live frames
 without interpolation. The 68020 RTG build retains its existing 60 Hz policy.
 
+Security clearance displays **SECURITY CLEARANCE GRANTED** and continues
+automatically, without a countercode or acknowledgement key. This changes the
+loaded message script; the supplied ADF and existing saves remain intact.
+
 Support the project on [Patreon](https://www.patreon.com/c/retrofoundry).
 
 ## Release ZIP

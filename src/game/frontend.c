@@ -240,8 +240,9 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
             wr_u32(base+reloc->offset,rd_u32(base+reloc->offset)+fa18_placements[reloc->target].payload_base);
         }
     }
-    /* Game protection: mark both protection-passed flags (logical $19737 and $3A964, C25273 and CONTEXT_REQUEST)
-     * as passed. Without them the briefing's clearance stage C1075A waits forever for a code. */
+    /* Disable the source protection check at C25273 and initialize its first
+     * context request. CONTEXT_REQUEST is reused by flight transitions; the
+     * native clearance adapter also handles later resets of that latch. */
     wr_u8(0xc25273u,1); wr_u8(CONTEXT_REQUEST,1);
     
     bytes=amiga_ofs_read(&disk,"pix/splsh",&size);
