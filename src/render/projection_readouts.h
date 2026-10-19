@@ -17,7 +17,6 @@ enum ReadoutPhase { PR_WORD,PR_BYTE,PR_LONG,PR_POINTER,PR_ADD_WORD,PR_ADD_LONG,P
     PR_PUSH_WORD,PR_POP_WORD,PR_BEGIN_FRAME,PR_END_FRAME,PR_MEMORY_ADD_WORD };
 typedef struct {
     ReadoutState (*consume)(void *context,enum ReadoutChild child);
-    void (*observe)(void *context,enum ReadoutPhase phase,enum ReadoutValue field,uint32_t value,uint32_t operand);
     ReadoutState (*restored)(void *context);
     gaddr (*frame)(void *context);
     void *context;

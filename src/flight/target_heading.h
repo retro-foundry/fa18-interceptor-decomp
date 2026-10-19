@@ -10,7 +10,6 @@ enum MenuHeadingPhase {
     MH_COMPLETE, MH_NOT_FOUND
 };
 typedef struct {
-    void (*observe)(void *context,enum MenuHeadingPhase phase,uint32_t value,gaddr address);
     void (*world)(void *context,gaddr record,uint32_t result[3]);
     void (*track)(void *context,uint32_t x,uint32_t z);
     void (*pack)(void *context);

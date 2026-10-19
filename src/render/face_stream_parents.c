@@ -5,9 +5,6 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
-static void observe(const FaceStreamHooks *h,enum FaceStreamPhase p,enum FaceStreamField f,uint32_t v,uint32_t o) {
-    if(h && h->observe) h->observe(h->context,p,f,v,o);
-}
 static FaceStreamState consume(const FaceStreamHooks *h,enum FaceStreamChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -16,71 +13,71 @@ static FaceStreamState restored(const FaceStreamHooks *h) {
 }
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
 static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,FSP_WORD,id,w.f,0); } while(0)
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,FSP_BYTE,id,w.f,0); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,FSP_LONG,id,w.f,0); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,FSP_POINTER,id,w.f,0); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,FSP_ADD_WORD,id,n_,0); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,FSP_SUB_WORD,id,n_,0); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,FSP_ADD_LONG,id,n_,0); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,FSP_SUB_LONG,id,n_,0); } while(0)
-#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); observe(h,FSP_AND_WORD,id,n_,0); } while(0)
-#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); observe(h,FSP_AND_BYTE,id,n_,0); } while(0)
-#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); observe(h,FSP_OR_WORD,id,n_,0); } while(0)
-#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; observe(h,FSP_EXT_LONG,id,0,0); } while(0)
-#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,FSP_NEG_WORD,id,0,0); } while(0)
-#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); observe(h,FSP_SWAP,id,0,0); } while(0)
-#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,FSP_ASL_WORD,id,n,0); } while(0)
-#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,FSP_LSL_WORD,id,n,0); } while(0)
-#define ASR(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n_<16?n_:15))); observe(h,FSP_ASR_WORD,id,n_,0); } while(0)
-#define CW(v,n) observe(h,FSP_COMPARE_WORD,FSP_VALUE,(uint16_t)(n),(uint16_t)(v))
-#define CB(v,n) observe(h,FSP_COMPARE_BYTE,FSP_VALUE,(uint8_t)(n),(uint8_t)(v))
-#define TW(v) observe(h,FSP_TEST_WORD,FSP_VALUE,(uint16_t)(v),0)
-#define TB(v) observe(h,FSP_TEST_BYTE,FSP_VALUE,(uint8_t)(v),0)
-static void word(const FaceStreamHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,FSP_STORE_WORD,FSP_VALUE,v,0); }
-static void byte(const FaceStreamHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,FSP_STORE_BYTE,FSP_VALUE,v,0); }
-static void longword(const FaceStreamHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,FSP_STORE_LONG,FSP_VALUE,v,0); }
-static void decrement_byte(const FaceStreamHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); observe(h,FSP_MEMORY_SUB_BYTE,FSP_VALUE,old,1); }
-static int bit(const FaceStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,FSP_BIT_TEST,FSP_VALUE,v,b); return (v>>b)&1; }
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
+#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); } while(0)
+#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); } while(0)
+#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); } while(0)
+#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
+#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
+#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); } while(0)
+#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define ASR(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n_<16?n_:15))); } while(0)
+#define CW(v,n) ((void)0)
+#define CB(v,n) ((void)0)
+#define TW(v) ((void)0)
+#define TB(v) ((void)0)
+static void word(const FaceStreamHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void byte(const FaceStreamHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static void longword(const FaceStreamHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void decrement_byte(const FaceStreamHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
+static int bit(const FaceStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
-#define RAW(f,id,v) do { w.f=(uint32_t)(v); observe(h,FSP_RAW_LONG,id,w.f,0); } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); observe(h,FSP_MULS,id,n_,0); } while(0)
+#define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
 #define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_REF(Shape_w0, w.ptr)->w0); P(ptr,pi,w.ptr+2); } while(0)
-#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); observe(h,FSP_ASR_LONG,id,n_,0); } while(0)
-#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); observe(h,FSP_DIVU,id,n_,0); } while(0)
+#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
+#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
-#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); observe(h,FSP_ADD_BYTE,id,n_,0); } while(0)
-#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); observe(h,FSP_SUB_BYTE,id,n_,0); } while(0)
-#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); observe(h,FSP_EXT_WORD,id,0,0); } while(0)
-#define NL(f,id) do { w.f=0u-w.f; observe(h,FSP_NEG_LONG,id,0,0); } while(0)
-#define CL(v,n) observe(h,FSP_COMPARE_LONG,FSP_VALUE,(uint32_t)(n),(uint32_t)(v))
-#define TL(v) observe(h,FSP_TEST_LONG,FSP_VALUE,(uint32_t)(v),0)
+#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
+#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); } while(0)
+#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); } while(0)
+#define NL(f,id) do { w.f=0u-w.f; } while(0)
+#define CL(v,n) ((void)0)
+#define TL(v) ((void)0)
 static int memory_decrement(const FaceStreamHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); observe(h,FSP_MEMORY_SUB_BYTE,FSP_VALUE,v,1); return (int8_t)v-1>=0;
+    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
 static void memory_increment(const FaceStreamHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);observe(h,FSP_MEMORY_ADD_BYTE,FSP_VALUE,v,1);
+    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);
 }
 static FaceStreamState load_words(FaceStreamState w,const FaceStreamHooks *h,gaddr at,uint16_t mask) {
-    (void)w;observe(h,FSP_LOAD_WORDS_AT,FSP_VALUE,at,mask);return restored(h);
+    (void)w;return restored(h);
 }
 static FaceStreamState load_longs(FaceStreamState w,const FaceStreamHooks *h,gaddr at,uint16_t mask) {
-    (void)w;observe(h,FSP_LOAD_LONGS_AT,FSP_VALUE,at,mask);return restored(h);
+    (void)w;return restored(h);
 }
-static void store_words(const FaceStreamHooks *h,gaddr at,uint16_t mask) { observe(h,FSP_STORE_WORDS_AT,FSP_VALUE,at,mask); }
-static void store_longs(const FaceStreamHooks *h,gaddr at,uint16_t mask) { observe(h,FSP_STORE_LONGS_AT,FSP_VALUE,at,mask); }
+static void store_words(const FaceStreamHooks *h,gaddr at,uint16_t mask) { }
+static void store_longs(const FaceStreamHooks *h,gaddr at,uint16_t mask) { }
 static int decrement_word(const FaceStreamHooks *h,gaddr at) {
- uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old-1);observe(h,FSP_MEMORY_SUB_WORD,FSP_VALUE,old,1);return (int16_t)old-1;
+ uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old-1);return (int16_t)old-1;
 }
-#define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;observe(h,FSP_ASL_LONG,id,n_,0); } while(0)
-static FaceStreamState save_longs(FaceStreamState w,const FaceStreamHooks *h,uint16_t mask) { observe(h,FSP_SAVE_LONGS,FSP_VALUE,mask,0);return restored(h); }
-static FaceStreamState restore_longs(FaceStreamState w,const FaceStreamHooks *h,uint16_t mask) { observe(h,FSP_RESTORE_LONGS,FSP_VALUE,mask,0);return restored(h); }
+#define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;} while(0)
+static FaceStreamState save_longs(FaceStreamState w,const FaceStreamHooks *h,uint16_t mask) { return restored(h); }
+static FaceStreamState restore_longs(FaceStreamState w,const FaceStreamHooks *h,uint16_t mask) { return restored(h); }
 
 static void result_word(FaceStreamState w,const FaceStreamHooks *h) {word(h,w.frame-0x7e,(uint16_t)(GAME_REF(FaceStreamParentsResultWordFrame, (w.frame) - 126u)->l7E|w.value));}
-static void increment_word(const FaceStreamHooks *h,gaddr at) {uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old+1);observe(h,FSP_MEMORY_ADD_WORD,FSP_VALUE,old,1);}
-static FaceStreamState push_long(FaceStreamState w,const FaceStreamHooks *h,uint32_t value) {observe(h,FSP_PUSH_LONG,FSP_VALUE,value,0);return restored(h);}
-static FaceStreamState pop_pointer(FaceStreamState w,const FaceStreamHooks *h,enum FaceStreamField field) {observe(h,FSP_POP_POINTER,field,0,0);return restored(h);}
+static void increment_word(const FaceStreamHooks *h,gaddr at) {uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old+1);}
+static FaceStreamState push_long(FaceStreamState w,const FaceStreamHooks *h,uint32_t value) {return restored(h);}
+static FaceStreamState pop_pointer(FaceStreamState w,const FaceStreamHooks *h,enum FaceStreamField field) {return restored(h);}
 static void copy_vertex(FaceStreamState *state, const FaceStreamHooks *h, Point3 *vertex, int advance) {
  FaceStreamState w=*state;longword(h,w.registers,vertex->u00.f00l);P(registers,FSP_REGISTERS,w.registers+4);word(h,w.registers,((uint16_t)vertex->z));if(advance)P(registers,FSP_REGISTERS,w.registers+2);*state=w;
 }
@@ -109,7 +106,7 @@ void face_stream_segment_pairs_near(FaceStreamState w,const FaceStreamHooks *h) 
 
 /* C211DC: all counted segment pairs and returned result accumulation. */
 void face_stream_segment_run(FaceStreamState w,const FaceStreamHooks *h) {
- W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);W(base,FSP_BASE,w.value);ANDW(base,FSP_BASE,63);word(h,0xc45954,(uint16_t)w.base);w.value=low_word(w.value,(uint16_t)w.value>>8);observe(h,FSP_LSR_WORD,FSP_VALUE,8,0);word(h,w.frame-0x30,(uint16_t)w.value);
+ W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);W(base,FSP_BASE,w.value);ANDW(base,FSP_BASE,63);word(h,0xc45954,(uint16_t)w.base);w.value=low_word(w.value,(uint16_t)w.value>>8);word(h,w.frame-0x30,(uint16_t)w.value);
  P(descriptor,FSP_DESCRIPTOR,0xc48390);P(descriptor,FSP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,FSP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);word(h,w.frame-0x7e,0);
  do {w=load_words(w,h,w.descriptor,0x003f);P(descriptor,FSP_DESCRIPTOR,w.descriptor+12);store_words(h,0xc4c592,0x003f);w=push_long(w,h,w.descriptor);w=consume(h,FSP_SEGMENT_RUN);result_word(w,h);w=pop_pointer(w,h,FSP_DESCRIPTOR);}while(decrement_word(h,w.frame-0x30)>0);
  w=restore_longs(w,h,0x2600);W(value,FSP_VALUE,GAME_REF(FaceStreamSegmentRunFrame, (w.frame) - 126u)->l7E);
@@ -123,7 +120,7 @@ void face_stream_offset_segments(FaceStreamState w,const FaceStreamHooks *h) {
   P(descriptor,FSP_DESCRIPTOR,0xc48390);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x00fc);SW(stride,FSP_STRIDE,w.control);SW(size,FSP_SIZE,w.secondary);SW(offset,FSP_OFFSET,w.source);P(registers,FSP_REGISTERS,0xc4c592);
   w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,0x001c);SW(control,FSP_CONTROL,w.stride);SW(secondary,FSP_SECONDARY,w.size);SW(source,FSP_SOURCE,w.offset);store_words(h,w.registers,0x001c);
   W(base,FSP_BASE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);ANDW(base,FSP_BASE,0x7fff);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,0x001c);SW(control,FSP_CONTROL,w.stride);SW(secondary,FSP_SECONDARY,w.size);SW(source,FSP_SOURCE,w.offset);store_words(h,w.registers+6,0x001c);
-  w=push_long(w,h,w.stream);observe(h,FSP_PUSH_WORD,FSP_VALUE,w.value,0);w=restored(h);w=consume(h,FSP_OFFSET_SEGMENTS);result_word(w,h);observe(h,FSP_POP_WORD,FSP_VALUE,0,0);w=restored(h);w=pop_pointer(w,h,FSP_STREAM);
+  w=push_long(w,h,w.stream);w=restored(h);w=consume(h,FSP_OFFSET_SEGMENTS);result_word(w,h);w=restored(h);w=pop_pointer(w,h,FSP_STREAM);
  }
  w=restore_longs(w,h,0x2200);W(value,FSP_VALUE,GAME_REF(FaceStreamOffsetSegmentsFrame, (w.frame) - 126u)->l7E);
 }
@@ -254,7 +251,7 @@ void face_stream_segment_lattice(FaceStreamState w,const FaceStreamHooks *h) {
 void face_stream_side_face(FaceStreamState w,const FaceStreamHooks *h) {
  int64_t sum;int first_path;
  P(descriptor,FSP_DESCRIPTOR,0xc48390);P(registers,FSP_REGISTERS,0xc4bf92);word(h,w.registers,3);P(registers,FSP_REGISTERS,w.registers+2);word(h,0xc45954,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);P(screen,FSP_SCREEN,native_game_image.page.c4.vars.bound_record);W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);W(base,FSP_BASE,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));W(control,FSP_CONTROL,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));W(secondary,FSP_SECONDARY,w.base);W(source,FSP_SOURCE,w.control);
- W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);W(size,FSP_SIZE,w.value);observe(h,FSP_BIT_CLEAR,FSP_VALUE,w.value,15);w.value&=~0x8000u;SW(base,FSP_BASE,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));SW(control,FSP_CONTROL,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));B(offset,FSP_OFFSET,GAME_REF(Shape_w0_l0_b6_wA_wE, w.screen)->b6);ANDW(offset,FSP_OFFSET,15);ASR(secondary,FSP_SECONDARY,w.offset);ASR(source,FSP_SOURCE,w.offset);AW(secondary,FSP_SECONDARY,((uint16_t)native_game_image.page.c4.vars.bound_offset_x[0]));AW(source,FSP_SOURCE,native_game_image.page.c4.vars.bound_offset_z);W(offset,FSP_OFFSET,((uint16_t)native_game_image.page.c4.vars.bound_shift));ASL(secondary,FSP_SECONDARY,w.offset);ASL(source,FSP_SOURCE,w.offset);AW(secondary,FSP_SECONDARY,native_game_image.page.c4.vars.projection_words);AW(source,FSP_SOURCE,native_game_image.page.c4.vars.projection_words_04);MUL(secondary,FSP_SECONDARY,w.base);MUL(source,FSP_SOURCE,w.control);
+ W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);W(size,FSP_SIZE,w.value);w.value&=~0x8000u;SW(base,FSP_BASE,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));SW(control,FSP_CONTROL,rd_u16(GAME_ADDR(Shape_w0_l0_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));B(offset,FSP_OFFSET,GAME_REF(Shape_w0_l0_b6_wA_wE, w.screen)->b6);ANDW(offset,FSP_OFFSET,15);ASR(secondary,FSP_SECONDARY,w.offset);ASR(source,FSP_SOURCE,w.offset);AW(secondary,FSP_SECONDARY,((uint16_t)native_game_image.page.c4.vars.bound_offset_x[0]));AW(source,FSP_SOURCE,native_game_image.page.c4.vars.bound_offset_z);W(offset,FSP_OFFSET,((uint16_t)native_game_image.page.c4.vars.bound_shift));ASL(secondary,FSP_SECONDARY,w.offset);ASL(source,FSP_SOURCE,w.offset);AW(secondary,FSP_SECONDARY,native_game_image.page.c4.vars.projection_words);AW(source,FSP_SOURCE,native_game_image.page.c4.vars.projection_words_04);MUL(secondary,FSP_SECONDARY,w.base);MUL(source,FSP_SOURCE,w.control);
  W(value,FSP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,FSP_STREAM,w.stream+2);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.value), 1);P(descriptor,FSP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,FSP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);sum=(int64_t)(int32_t)w.source+(int32_t)w.secondary;AL(source,FSP_SOURCE,w.secondary);TW(w.size);first_path=(sum<0)==((int16_t)w.size<0);
  if(first_path) {copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor), 1);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+12), 0);W(offset,FSP_OFFSET,GAME_REF(Shape_wnC_wn8_wn6_and_5_more_b4c27c, (w.registers) - 12u)->wnC);ANDW(offset,FSP_OFFSET,GAME_REF(Shape_wnC_wn8_wn6_and_5_more_b4c27c, (w.registers) - 12u)->wn6);ANDW(offset,FSP_OFFSET,GAME_REF(Shape_wnC_wn8_wn6_and_5_more_b4c27c, (w.registers) - 12u)->w0);if((int16_t)w.offset<0)goto rejected;}
  else {w=load_words(w,h,w.descriptor,0x00fc);P(descriptor,FSP_DESCRIPTOR,w.descriptor+12);word(h,w.registers,(uint16_t)w.stride);P(registers,FSP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.size);P(registers,FSP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.offset);P(registers,FSP_REGISTERS,w.registers+2);SW(stride,FSP_STRIDE,w.control);SW(size,FSP_SIZE,w.secondary);SW(offset,FSP_OFFSET,w.source);w=load_words(w,h,w.descriptor,0x001c);SW(control,FSP_CONTROL,w.stride);SW(secondary,FSP_SECONDARY,w.size);SW(source,FSP_SOURCE,w.offset);store_words(h,w.registers,0x001c);ANDW(source,FSP_SOURCE,GAME_REF(Shape_wnC_wn8_wn6_and_5_more_b4c27c, (w.registers) - 12u)->wn8);ANDW(source,FSP_SOURCE,GAME_REF(Shape_wnC_wn8_wn6_and_5_more_b4c27c, (w.registers) - 12u)->wn2);if((int16_t)w.source<0)goto rejected;}

@@ -8,9 +8,6 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
-static void observe(const GeometryHooks *h,enum GeometryPhase p,enum GeometryValue f,uint32_t v,uint32_t o) {
-    if(h && h->observe) h->observe(h->context,p,f,v,o);
-}
 static GeometryState consume(const GeometryHooks *h,enum GeometryChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -24,78 +21,78 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void byte(const GeometryHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,FG_STORE_BYTE,FG_PRIMARY,v,0); }
-static void word(const GeometryHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,FG_STORE_WORD,FG_PRIMARY,v,0); }
-static void longword(const GeometryHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,FG_STORE_LONG,FG_PRIMARY,v,0); }
-static int test_byte(const GeometryHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,FG_TEST_BYTE,FG_PRIMARY,v,0); return v!=0; }
-static int test_word(const GeometryHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; observe(h,FG_TEST_WORD,FG_PRIMARY,v,0); return v!=0; }
-static int bit(const GeometryHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; b&=7; observe(h,FG_BIT_TEST,FG_PRIMARY,v,b); return (v&(1u<<b))!=0; }
+static void byte(const GeometryHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static void word(const GeometryHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void longword(const GeometryHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static int test_byte(const GeometryHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
+static int test_word(const GeometryHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v!=0; }
+static int bit(const GeometryHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; b&=7; return (v&(1u<<b))!=0; }
 static int change_bit(const GeometryHooks *h,gaddr a,unsigned b,int set) {
     uint8_t old=GAME_REF(Shape_b0, a)->b0; b&=7; GAME_REF(Shape_b0, a)->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
-    observe(h,set?FG_BIT_SET:FG_BIT_CLEAR,FG_PRIMARY,old,b); return (old&(1u<<b))!=0;
+return (old&(1u<<b))!=0;
 }
 static void and_byte(const GeometryHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0&mask); }
 static void and_word(const GeometryHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0&mask); }
 static void or_byte(const GeometryHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0|mask); }
 static void or_word(const GeometryHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0|mask); }
 static void or_long(const GeometryHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_REF(Shape_l0, a)->l0|mask); }
-static void add_byte(const GeometryHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+v); observe(h,FG_MEMORY_ADD_BYTE,FG_PRIMARY,old,v); }
-static void add_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+v); observe(h,FG_MEMORY_ADD_WORD,FG_PRIMARY,old,v); }
-static void add_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v; observe(h,FG_MEMORY_ADD_LONG,FG_PRIMARY,old,v); }
-static int32_t sub_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-v); observe(h,FG_MEMORY_SUB_WORD,FG_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
-static void sub_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old-v; observe(h,FG_MEMORY_SUB_LONG,FG_PRIMARY,old,v); }
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,FG_BYTE,id,w.f,0); } while(0)
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,FG_WORD,id,w.f,0); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,FG_LONG,id,w.f,0); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,FG_POINTER,id,w.f,0); } while(0)
-#define PR(id,v) do { w.record=CONTROL_RECORD(v); observe(h,FG_POINTER,id,CONTROL_ADDR(w.record),0); } while(0)
-#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); observe(h,FG_ADD_BYTE,id,n_,0); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,FG_ADD_WORD,id,n_,0); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,FG_ADD_LONG,id,n_,0); } while(0)
-#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); observe(h,FG_SUB_BYTE,id,n_,0); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,FG_SUB_WORD,id,n_,0); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,FG_SUB_LONG,id,n_,0); } while(0)
-#define AND_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f&(v))); observe(h,FG_AND_BYTE,id,v,0); } while(0)
-#define AND_W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(w.f&(v))); observe(h,FG_AND_WORD,id,v,0); } while(0)
-#define AND_L(f,id,v) do { w.f&=(v); observe(h,FG_AND_LONG,id,v,0); } while(0)
-#define OR_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f|(v))); observe(h,FG_OR_BYTE,id,v,0); } while(0)
-#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); observe(h,FG_EXT_WORD,id,0,0); } while(0)
-#define EL(f,id) do { w.f=sign_word(w.f); observe(h,FG_EXT_LONG,id,0,0); } while(0)
-#define SWAP(f,id) do { w.f=swapped(w.f); observe(h,FG_SWAP,id,0,0); } while(0)
-#define ASW(f,id,n) do { unsigned n_=(unsigned)(n); w.f=low_word(w.f,asr_word(w.f,n_)); observe(h,FG_ASR_WORD,id,n_,0); } while(0)
-#define ASL(f,id,n) do { unsigned n_=(unsigned)(n); w.f=asr_long(w.f,n_); observe(h,FG_ASR_LONG,id,n_,0); } while(0)
-#define ALW(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); observe(h,FG_ASL_WORD,id,n,0); } while(0)
-#define ALL(f,id,n) do { w.f<<=(n); observe(h,FG_ASL_LONG,id,n,0); } while(0)
-#define LSW(f,id,n) do { w.f=low_word(w.f,(uint16_t)w.f>>(n)); observe(h,FG_LSR_WORD,id,n,0); } while(0)
-#define ROL(f,id,n) do { w.f=(w.f<<(n))|(w.f>>(32-(n))); observe(h,FG_ROL_LONG,id,n,0); } while(0)
-#define NEGW(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,FG_NEG_WORD,id,0,0); } while(0)
-#define NEGL(f,id) do { w.f=0u-w.f; observe(h,FG_NEG_LONG,id,0,0); } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int32_t)(int16_t)n_); observe(h,FG_MULTIPLY,id,n_,0); } while(0)
-#define CB(a,b) observe(h,FG_COMPARE_BYTE,FG_PRIMARY,(uint8_t)(a),(uint8_t)(b))
-#define CW(a,b) observe(h,FG_COMPARE_WORD,FG_PRIMARY,(uint16_t)(a),(uint16_t)(b))
-#define CL(a,b) observe(h,FG_COMPARE_LONG,FG_PRIMARY,(uint32_t)(a),(uint32_t)(b))
+static void add_byte(const GeometryHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+v); }
+static void add_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+v); }
+static void add_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v; }
+static int32_t sub_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
+static void sub_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old-v; }
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
+#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
+#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
+#define AND_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f&(v))); } while(0)
+#define AND_W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(w.f&(v))); } while(0)
+#define AND_L(f,id,v) do { w.f&=(v); } while(0)
+#define OR_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f|(v))); } while(0)
+#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); } while(0)
+#define EL(f,id) do { w.f=sign_word(w.f); } while(0)
+#define SWAP(f,id) do { w.f=swapped(w.f); } while(0)
+#define ASW(f,id,n) do { unsigned n_=(unsigned)(n); w.f=low_word(w.f,asr_word(w.f,n_)); } while(0)
+#define ASL(f,id,n) do { unsigned n_=(unsigned)(n); w.f=asr_long(w.f,n_); } while(0)
+#define ALW(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); } while(0)
+#define ALL(f,id,n) do { w.f<<=(n); } while(0)
+#define LSW(f,id,n) do { w.f=low_word(w.f,(uint16_t)w.f>>(n)); } while(0)
+#define ROL(f,id,n) do { w.f=(w.f<<(n))|(w.f>>(32-(n))); } while(0)
+#define NEGW(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
+#define NEGL(f,id) do { w.f=0u-w.f; } while(0)
+#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int32_t)(int16_t)n_); } while(0)
+#define CB(a,b) ((void)0)
+#define CW(a,b) ((void)0)
+#define CL(a,b) ((void)0)
 static int decrement(uint32_t *v,enum GeometryValue id,const GeometryHooks *h) {
-    *v=low_word(*v,(uint16_t)(*v-1)); observe(h,FG_DECREMENT,id,*v,0); return (uint16_t)*v!=0xffff;
+    *v=low_word(*v,(uint16_t)(*v-1)); return (uint16_t)*v!=0xffff;
 }
 static void load_words(GeometryState *w,gaddr a,uint16_t mask,int advance,const GeometryHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z};
     unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_REF(Shape_w0, next)->w0); next+=2; }
-    observe(h,FG_LOAD_WORDS,FG_PRIMARY,a,mask);
+
     if(advance==2) w->geometry=next; else if(advance==4) w->table=next;
-    if(advance>=0) observe(h,FG_POINTER,(enum GeometryValue)(FG_ROOT+advance),next,0);
+    if(advance>=0) ((void)0);
 }
 static void load_longs(GeometryState *w,gaddr a,uint16_t mask,const GeometryHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_REF(Shape_l0, next)->l0; next+=4; } observe(h,FG_LOAD_LONGS,FG_PRIMARY,a,mask);
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_REF(Shape_l0, next)->l0; next+=4; }
 }
 static void store_values(GeometryState w,gaddr a,uint16_t mask,int wide,const GeometryHooks *h) {
     uint32_t values[]={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z}; unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) { if(wide) GAME_REF(Shape_w0_l0, next)->u00.l0 = values[i]; else GAME_REF(Shape_w0_l0, next)->u00.w0 = (uint16_t)values[i]; next+=wide?4:2; }
-    observe(h,wide?FG_STORE_LONGS:FG_STORE_WORDS,FG_PRIMARY,a,mask);
+
 }
 
-#define NEGB(f,id) do { w.f=low_byte(w.f,(uint8_t)(0u-w.f)); observe(h,FG_NEG_BYTE,id,0,0); } while(0)
+#define NEGB(f,id) do { w.f=low_byte(w.f,(uint8_t)(0u-w.f)); } while(0)
 
 void record_position_history_complete(GeometryState w,const GeometryHooks *h) {
     unsigned i;
@@ -189,7 +186,7 @@ void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHoo
         NEGW(x,FG_X); NEGW(y,FG_Y); NEGW(z,FG_Z); MUL(rate_x,FG_RATE_X,w.x); MUL(rate_y,FG_RATE_Y,w.y); MUL(rate_z,FG_RATE_Z,w.z);
         AL(rate_z,FG_RATE_Z,w.rate_x); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,FG_RATE_Z,w.rate_y);
         if(signed_sum<0) continue;
-        do { uint32_t value=GAME_REF(Shape_l0, w.table)->l0; observe(h,FG_TEST_LONG,FG_PRIMARY,value,0); P(table,FG_TABLE,w.table+4); if((int32_t)value<0) break; } while(1);
+        do { uint32_t value=GAME_REF(Shape_l0, w.table)->l0; P(table,FG_TABLE,w.table+4); if((int32_t)value<0) break; } while(1);
         P(table,FG_TABLE,w.table-2); L(rate_z,FG_RATE_Z,0); return;
     }
 }
@@ -242,7 +239,7 @@ static GeometryState candidate_special_point(GeometryState w,gaddr frame,gaddr o
 
 void update_candidate_record_complete(GeometryState w,const GeometryHooks *h) {
     gaddr frame; int32_t signed_sum,remaining; uint32_t old; int outside;
-    byte(h,0xc4589fu,0); L(primary,FG_PRIMARY,0); observe(h,FG_BEGIN_FRAME,FG_PRIMARY,92,0);
+    byte(h,0xc4589fu,0); L(primary,FG_PRIMARY,0);
     if(!h || !h->frame || !h->stack) abort(); frame=h->frame(h->context);
     P(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.script_record);
     byte(h,frame-26,GAME_REF(Shape_b0_w0_l0, indexed(w.root+94,w.primary))->u00.s00.u00.b0); and_byte(h,indexed(w.root+4,w.primary),63);
@@ -281,7 +278,7 @@ side_result:
     change_bit(h,w.root+32,1,1); CB(w.detail,21); if((uint8_t)w.detail==21) goto side_statistics;
     word(h,0xc4fdd2u,(uint16_t)w.primary); change_bit(h,w.root+2,4,1); byte(h,w.root+5,1); goto side_statistics;
 class_twenty:
-    observe(h,FG_PUSH_INDEX,FG_PRIMARY,0,0); word(h,frame-68,0); goto save_relative;
+    ((void)0); word(h,frame-68,0); goto save_relative;
 next_pass:
     W(primary,FG_PRIMARY,GAME_REF(Shape_w0, h->stack(h->context))->w0); W(rate_z,FG_RATE_Z,((uint16_t)native_game_image.page.c4.vars.view_record)); CW(w.rate_z,native_game_image.page.c4.vars.script_record);
     if((uint16_t)w.rate_z!=native_game_image.page.c4.vars.script_record) goto advance_scan;
@@ -294,7 +291,7 @@ relative_point:
     W(rate_z,FG_RATE_Z,((uint16_t)native_game_image.page.c4.vars.view_record)); CW(w.rate_z,native_game_image.page.c4.vars.script_record);
     if((uint16_t)w.rate_z==native_game_image.page.c4.vars.script_record) {
         P(scene,FG_SCENE,indexed(0xc46184u,w.rate_z)); B(rate_x,FG_RATE_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); AND_W(rate_x,FG_RATE_X,15);
-        observe(h,FG_TEST_WORD,FG_PRIMARY,((uint16_t)GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l44),0); P(scene,FG_SCENE,w.scene+(GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l44>0?182:164));
+P(scene,FG_SCENE,w.scene+(GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l44>0?182:164));
         W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w0); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(x,FG_X,w.rate_z);
         W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w2); ASW(rate_z,FG_RATE_Z,w.rate_x); EL(rate_z,FG_RATE_Z); AL(y,FG_Y,w.rate_z);
         W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->w4); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(z,FG_Z,w.rate_z);
@@ -305,11 +302,11 @@ relative_point:
     B(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); AND_W(x,FG_X,15); word(h,frame-90,(uint16_t)w.x);
     W(z,FG_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+2,w.rate_z))->u00.s00.u00.w0); ASW(z,FG_Z,w.x); CW(w.y,w.z); if((int16_t)w.y>=(int16_t)w.z) goto edge_polygons;
 lower_faces:
-    observe(h,FG_TEST_WORD,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0,0); if(((int16_t)GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0)<0) goto advance_scan;
+    ((void)0); if(((int16_t)GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0)<0) goto advance_scan;
     w=consume(h,FG_LOWER_FACES); if(w.child_equal) goto lower_faces;
-    observe(h,FG_POP_INDEX,FG_PRIMARY,0,0); w=restored(h,w); goto collision;
+w=restored(h,w); goto collision;
 advance_scan:
-    load_longs(&w,frame-46,0x1c,h); observe(h,FG_POP_INDEX,FG_PRIMARY,0,0); w=restored(h,w); goto next_candidate;
+    load_longs(&w,frame-46,0x1c,h); w=restored(h,w); goto next_candidate;
 edge_polygons:
     W(detail,FG_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+2,w.rate_z))->u00.s00.u00.w0); W(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l5A); ASW(detail,FG_DETAIL,w.primary); word(h,frame-52,(uint16_t)w.detail); P(table,FG_TABLE,w.face);
 edge_polygon:
@@ -322,7 +319,7 @@ edge:
     else { W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0); AND_W(detail,FG_DETAIL,0xfff); }
     AW(primary,FG_PRIMARY,164); AW(detail,FG_DETAIL,164); P(face,FG_FACE,indexed(w.scene,w.primary)); load_words(&w,indexed(w.scene,w.detail),0xe0,-1,h);
     SW(rate_x,FG_RATE_X,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); SW(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->w4); NEGW(rate_z,FG_RATE_Z);
-    old=w.rate_x; w.rate_x=w.rate_z; w.rate_z=old; observe(h,FG_EXCHANGE,FG_RATE_X,FG_RATE_Z,0);
+    old=w.rate_x; w.rate_x=w.rate_z; w.rate_z=old;
     W(x,FG_X,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); W(z,FG_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->w4); W(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l5A); ASW(x,FG_X,w.primary); ASW(z,FG_Z,w.primary);
     AW(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wC); AW(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wE); SW(x,FG_X,w.geometry); SW(z,FG_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l42); NEGW(x,FG_X); NEGW(z,FG_Z);
     MUL(rate_x,FG_RATE_X,w.x); MUL(rate_z,FG_RATE_Z,w.z); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_x); AL(rate_z,FG_RATE_Z,w.rate_x);
@@ -362,7 +359,7 @@ detail_height:
     W(z,FG_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+2,w.rate_z))->u00.s00.u00.w0); W(rate_z,FG_RATE_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l5A); ASW(z,FG_Z,w.rate_z); AW(z,FG_Z,7); EL(z,FG_Z); CL(w.y,w.z); if((int32_t)w.y>=(int32_t)w.z) goto next_pass;
 detail_faces:
     w=consume(h,FG_DETAIL_FACES); if(w.child_equal) goto next_pass;
-    observe(h,FG_POP_INDEX,FG_PRIMARY,0,0); w=restored(h,w); goto collision;
+w=restored(h,w); goto collision;
 rejected_edge:
     if(test_word(h,frame-48)) goto edge_polygon;
     do { W(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0); P(table,FG_TABLE,w.table+2); } while((int16_t)w.primary>=0);
@@ -418,8 +415,8 @@ plane_run:
     B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto collision;
     load_longs(&w,w.scene+62,0x1c,h); SL(x,FG_X,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l58); SL(y,FG_Y,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l54); SL(z,FG_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l50);
     P(face,FG_FACE,w.face+24); W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); P(face,FG_FACE,w.face+2); PR(FG_RECORD,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.l0); P(face,FG_FACE,w.face+14);
-    observe(h,FG_BIT_TEST,FG_PRIMARY,w.rate_z,4); if(w.rate_z&16) goto settle_position;
-    observe(h,FG_BIT_TEST,FG_PRIMARY,w.rate_z,6); if(w.rate_z&64) goto settle_position;
+if(w.rate_z&16) goto settle_position;
+if(w.rate_z&64) goto settle_position;
     L(detail,FG_DETAIL,w.record->u04.f04l); if((int32_t)w.detail<=0) goto settle_position;
     P(root,FG_ROOT,w.detail); W(detail,FG_DETAIL,CONTROL_RECORD(w.root)->u00.s00.u00.head);
     if((int16_t)w.detail>=0) { AND_W(detail,FG_DETAIL,0x4000); W(detail,FG_DETAIL,rd_u16(GAME_ADDR(ControlRecord, w.root, u00.s00.u00.head) + ((uint16_t)w.detail?2:4))); }
@@ -454,7 +451,7 @@ clear_side_flags:
     B(primary,FG_PRIMARY,CONTROL_RECORD(w.root)->f62); AND_B(primary,FG_PRIMARY,240); CB(w.primary,0); if((uint8_t)w.primary) goto contact;
     P(root,FG_ROOT,native_game_image.page.c1.vars.mode_table); add_word(h,w.root+72,1);
 contact:
-    L(primary,FG_PRIMARY,64); observe(h,FG_END_FRAME,FG_PRIMARY,0,0); return;
+    L(primary,FG_PRIMARY,64); return;
 terminal:
     L(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10); L(x,FG_X,w.detail); B(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7B); if((int8_t)w.primary<0) goto final_height;
     B(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(rate_z,FG_RATE_Z,240); CB(w.rate_z,16); if((uint8_t)w.rate_z!=16) goto final_height;
@@ -466,11 +463,11 @@ terminal:
 terminal_height:
     L(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10);
 final_height:
-    observe(h,FG_TEST_LONG,FG_PRIMARY,w.detail,0); if((int32_t)w.detail<0) goto ground;
+    ((void)0); if((int32_t)w.detail<0) goto ground;
 zero:
-    L(primary,FG_PRIMARY,0); observe(h,FG_END_FRAME,FG_PRIMARY,0,0); return;
+    L(primary,FG_PRIMARY,0); return;
 ground:
-    L(primary,FG_PRIMARY,16); observe(h,FG_END_FRAME,FG_PRIMARY,0,0); return;
+    L(primary,FG_PRIMARY,16); return;
 collision:
-    L(primary,FG_PRIMARY,32); observe(h,FG_END_FRAME,FG_PRIMARY,0,0);
+    L(primary,FG_PRIMARY,32);
 }

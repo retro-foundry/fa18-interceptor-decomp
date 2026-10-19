@@ -67,7 +67,7 @@ void native_display_finish_frame(NativeFrontend *game) {
     (void)native_display_resume(game);
 }
 int native_display_resume(NativeFrontend *game) {
-    const InputDisplayHooks hooks={consume,NULL,game};
+    const InputDisplayHooks hooks={consume,game};
     if(!advance_outer_display(DISPLAY_FRAME,&hooks,&game->display,await_child)) {
         ++game->display_yields;
         return 0;

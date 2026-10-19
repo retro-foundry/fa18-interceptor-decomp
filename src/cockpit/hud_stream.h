@@ -17,7 +17,6 @@ enum StreamPhase { HS_WORD,HS_LONG,HS_POINTER,HS_ADD_WORD,HS_ADD_LONG,HS_NEG_WOR
     HS_COMPARE_WORD,HS_TEST_BYTE,HS_STORE_WORD,HS_STORE_LONG };
 typedef struct {
     HudStreamState (*consume)(void *context,enum StreamChild child);
-    void (*observe)(void *context,enum StreamPhase phase,enum StreamField field,uint32_t value,uint32_t other);
     void *context;
     HudStreamState (*consume_values)(void *context,enum StreamChild child,HudStreamState values);
 } HudStreamHooks;

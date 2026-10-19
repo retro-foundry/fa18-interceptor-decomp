@@ -19,7 +19,6 @@ enum InputDevicePhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum InputDeviceChild child);
-    void (*observe)(void *context,enum InputDevicePhase phase,uint32_t value,uint32_t other);
     void *context;
 } InputDeviceHooks;
 void advance_input_device_callback(gaddr frame,const InputDeviceHooks *h);

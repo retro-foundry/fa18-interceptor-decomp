@@ -13,7 +13,7 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     NativeFrontend *game=context;gaddr source;
     switch(child) {
     case IDC_START_SERVER: {
-        const InputDeviceHooks hooks={palette_child,NULL,game};
+        const InputDeviceHooks hooks={palette_child,game};
         install_input_device_callback(&hooks);return 0;
     }
     case IDC_ADD_SERVER: game->input_server_installed=1;return 0;
@@ -30,15 +30,15 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     return 0;
 }
 void native_viewport_install_callback(NativeFrontend *game) {
-    const InputDeviceHooks hooks={palette_child,NULL,game};
+    const InputDeviceHooks hooks={palette_child,game};
     install_input_device_callback(&hooks); /* C17456 */
 }
 void native_viewport_remove_callback(NativeFrontend *game) {
-    const InputDeviceHooks hooks={palette_child,NULL,game};
+    const InputDeviceHooks hooks={palette_child,game};
     remove_input_device_callback(&hooks); /* C1748C */
 }
 void native_viewport_initialize(NativeFrontend *game) {
-    const InputDeviceHooks hooks={palette_child,NULL,game};
+    const InputDeviceHooks hooks={palette_child,game};
     /* C0F51A-C0F534 supplies -960..960 on both axes to C17104. The
      * executable's initial 0..319/199 bounds are for the preceding UI. */
     GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->wA = -960;GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->wE = -960;
@@ -51,7 +51,7 @@ void native_viewport_tick(NativeFrontend *game) {
     if(!game->input_server_installed) {
         fputs("Native input PAL callback has not been installed\n",stderr);abort();
     }
-    const InputDeviceHooks hooks={palette_child,NULL,game};
+    const InputDeviceHooks hooks={palette_child,game};
     advance_input_device_callback_sample(PALETTE_FRAME,&hooks,
         (uint16_t)(game->mouse_y_counter<<8|game->mouse_x_counter));
 }

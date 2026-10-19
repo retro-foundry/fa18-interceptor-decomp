@@ -23,7 +23,6 @@ enum PostflightMessagePhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum PostflightMessageChild child);
-    void (*observe)(void *context,enum PostflightMessagePhase phase,uint32_t value,uint32_t other);
     void *context;
 } PostflightMessageHooks;
 void initialise_postflight_text(const PostflightMessageHooks *h);

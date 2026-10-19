@@ -35,7 +35,7 @@ static uint32_t open_file(FileCalls *calls,gaddr address,int32_t mode) {
 }
 static int32_t file_child(void *context,enum PostflightFileChild child) {
     FileCalls *calls=context;AmigaHostCompat *host=&calls->game->files;
-    const PostflightFileHooks hooks={file_child,NULL,calls};
+    const PostflightFileHooks hooks={file_child,calls};
     switch(child) {
     case PFF_ALLOCATE_CHECK: return (int32_t)amiga_host_alloc(host,40,0x10001);
     case PFF_LOCK_CHECK: {
@@ -70,7 +70,7 @@ static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t 
     case MF_FILE_YIELD_AFTER_WRITE: case MF_FILE_YIELD_AFTER_CLOSE:
         return 0; /* Source Delay(0), and host raster ownership. */
     case MF_FILE_CHECK: {
-        const PostflightFileHooks hooks={file_child,NULL,calls};
+        const PostflightFileHooks hooks={file_child,calls};
         return check_postflight_volume(&hooks);
     }
     case MF_FILE_OPEN: return open_file(calls,address,(int32_t)value);
@@ -86,10 +86,10 @@ int native_files_open(NativeFrontend *game,const char *save_directory) {
     return amiga_host_init(&game->files,&memory,&game->disk,save_directory,NULL,0);
 }
 void native_frontend_refresh_log(NativeFrontend *game) {
-    FileCalls calls={game,0,0};const PostflightFileHooks hooks={file_child,NULL,&calls};
+    FileCalls calls={game,0,0};const PostflightFileHooks hooks={file_child,&calls};
     refresh_postflight_mode_file(&hooks);
 }
 void native_frontend_save_log(NativeFrontend *game) {
-    FileCalls calls={game,0,0};const MenuFollowupHooks hooks={write_child,NULL,&calls};
+    FileCalls calls={game,0,0};const MenuFollowupHooks hooks={write_child,&calls};
     write_menu_mode_file(&hooks);
 }

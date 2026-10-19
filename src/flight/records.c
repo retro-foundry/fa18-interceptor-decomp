@@ -302,7 +302,7 @@ static ContextPublicationResult record_publication_child(void *context,enum Cont
     RecordView *view=context;
     if(child==CONTEXT_PUBLISH_ZOOM) set_zoom_maximum();
     else if(child==CONTEXT_PUBLISH_VIEW) {
-        const ViewCommandHooks hooks={record_view_child,NULL,view};
+        const ViewCommandHooks hooks={record_view_child,view};
         view->event=finish_view_redraw(view->event,&hooks);
         view->event=(view->event&0xffffff00u)|publish_command_event((uint8_t)view->event,NULL);
     } else abort();
@@ -310,7 +310,7 @@ static ContextPublicationResult record_publication_child(void *context,enum Cont
 }
 static uint32_t action_view(uint32_t event,int16_t index) {
     RecordView state={event};
-    const ViewCommandHooks view={record_view_child,NULL,&state};
+    const ViewCommandHooks view={record_view_child,&state};
     const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
     publish_context_record_command(state.event,index,&hooks);
     return state.event;
@@ -337,32 +337,32 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_THREE) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         schedule_postflight(POSTFLIGHT_MODE_THREE,3,record,&hooks);
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_SIX) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         schedule_postflight(POSTFLIGHT_MODE_SIX,6,record,&hooks); /* C0A15C */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_FOUR) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         schedule_postflight(POSTFLIGHT_MODE_FOUR,4,record,&hooks); /* C09EC4 */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_FIVE) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         schedule_postflight(POSTFLIGHT_MODE_FIVE,5,record,&hooks); /* C0A002 */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_SEVEN) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         schedule_postflight(POSTFLIGHT_MODE_SEVEN,7,record,&hooks); /* C0A1E0 */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_OTHER) {
-        const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
+        const PostflightScheduleHooks hooks={schedule_child,NULL};
         /* C09E30/C0A370 are byte moves; C0A3A6 publishes the retained word. */
         uint16_t event=(*(uint16_t *)context&0xff00u)|native_game_image.page.c4.vars.mode_select;
         schedule_postflight(POSTFLIGHT_MODE_OTHER,event,record,&hooks); /* C0A364 */
@@ -372,7 +372,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
         RecordView state={((uint16_t)native_game_image.records.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.records.control[4].u0A.s0A.x_fraction)};
-        const ViewCommandHooks view={record_view_child,NULL,&state};
+        const ViewCommandHooks view={record_view_child,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
         publish_context_record_command(state.event,((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode),&hooks);
         return (PostflightScheduleResult){state.event,0};
@@ -441,7 +441,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     }
     case RECORD_UPDATE_FINISH: {
         uint16_t event=0;
-        const PostflightScheduleHooks hooks={schedule_child,NULL,&event};
+        const PostflightScheduleHooks hooks={schedule_child,&event};
         schedule_postflight(POSTFLIGHT_DISPATCH,0,CONTROL_ADDR(record),&hooks); return 0;
     }
     default: fprintf(stderr,"native control record child unavailable: %u (slot %u)\n",(unsigned)child,slot); abort();
@@ -477,7 +477,7 @@ void native_control_records_update(NativePresentation *presentation) {
     update_control_records(&records);
 }
 void native_records_select_origin(void) {
-    const SelectorOriginHooks hooks={origin_child,NULL,NULL};
+    const SelectorOriginHooks hooks={origin_child,NULL};
     select_origin_control_record(&hooks);
 }
 void native_records_update_with_pose(NativePresentation *presentation,void (*pose)(void *),void *context) {
@@ -494,7 +494,7 @@ void native_records_update_with_pose(NativePresentation *presentation,void (*pos
             if(pose) pose(context);
             frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
         } else {
-            const SelectorOriginHooks origin={origin_child,NULL,NULL};
+            const SelectorOriginHooks origin={origin_child,NULL};
             publish_selector_origin(&origin);
             frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
         }

@@ -12,7 +12,6 @@ enum DisplaySelectionPhase { DS_WORD,DS_LONG,DS_POINTER,DS_STORE_BYTE,DS_STORE_W
  DS_MULTIPLY_WORD,DS_TEST_BYTE,DS_TEST_WORD,DS_COMPARE_WORD,DS_MEMORY_SUB_WORD,DS_LINK,DS_UNLINK };
 typedef struct {
  DisplaySelectionState (*consume)(void *,gaddr original_return);
- void (*observe)(void *,enum DisplaySelectionPhase,enum DisplaySelectionField,uint32_t,uint32_t);
  DisplaySelectionState (*restored)(void *);
  void *context;
 } DisplaySelectionHooks;

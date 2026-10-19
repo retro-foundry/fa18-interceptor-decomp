@@ -6,9 +6,6 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
-static void observe(const HudProjectionHooks *h,enum HudProjectionPhase p,enum HudProjectionField f,uint32_t v,uint32_t o) {
-    if(h && h->observe) h->observe(h->context,p,f,v,o);
-}
 static HudProjectionState consume(const HudProjectionHooks *h,enum HudProjectionChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -17,39 +14,39 @@ static HudProjectionState restored(const HudProjectionHooks *h) {
 }
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
 static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,HPR_WORD,id,w.f,0); } while(0)
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,HPR_BYTE,id,w.f,0); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,HPR_LONG,id,w.f,0); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,HPR_POINTER,id,w.f,0); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,HPR_ADD_WORD,id,n_,0); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,HPR_SUB_WORD,id,n_,0); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,HPR_ADD_LONG,id,n_,0); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,HPR_SUB_LONG,id,n_,0); } while(0)
-#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); observe(h,HPR_AND_WORD,id,n_,0); } while(0)
-#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); observe(h,HPR_AND_BYTE,id,n_,0); } while(0)
-#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); observe(h,HPR_OR_WORD,id,n_,0); } while(0)
-#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; observe(h,HPR_EXT_LONG,id,0,0); } while(0)
-#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,HPR_NEG_WORD,id,0,0); } while(0)
-#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); observe(h,HPR_SWAP,id,0,0); } while(0)
-#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,HPR_ASL_WORD,id,n,0); } while(0)
-#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,HPR_LSL_WORD,id,n,0); } while(0)
-#define ASR(f,id,n) do { w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n))); observe(h,HPR_ASR_WORD,id,n,0); } while(0)
-#define CW(v,n) observe(h,HPR_COMPARE_WORD,HPR_VALUE,(uint16_t)(v),(uint16_t)(n))
-#define CB(v,n) observe(h,HPR_COMPARE_BYTE,HPR_VALUE,(uint8_t)(v),(uint8_t)(n))
-#define TW(v) observe(h,HPR_TEST_WORD,HPR_VALUE,(uint16_t)(v),0)
-#define TB(v) observe(h,HPR_TEST_BYTE,HPR_VALUE,(uint8_t)(v),0)
-static void word(const HudProjectionHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,HPR_STORE_WORD,HPR_VALUE,v,0); }
-static void byte(const HudProjectionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,HPR_STORE_BYTE,HPR_VALUE,v,0); }
-static void longword(const HudProjectionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,HPR_STORE_LONG,HPR_VALUE,v,0); }
-static void decrement_byte(const HudProjectionHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); observe(h,HPR_MEMORY_SUB_BYTE,HPR_VALUE,old,1); }
-static int bit(const HudProjectionHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,HPR_BIT_TEST,HPR_VALUE,v,b); return (v>>b)&1; }
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
+#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); } while(0)
+#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); } while(0)
+#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); } while(0)
+#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
+#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
+#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); } while(0)
+#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define ASR(f,id,n) do { w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n))); } while(0)
+#define CW(v,n) ((void)0)
+#define CB(v,n) ((void)0)
+#define TW(v) ((void)0)
+#define TB(v) ((void)0)
+static void word(const HudProjectionHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void byte(const HudProjectionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static void longword(const HudProjectionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void decrement_byte(const HudProjectionHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
+static int bit(const HudProjectionHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
-#define RAW(f,id,v) do { w.f=(uint32_t)(v); observe(h,HPR_RAW_LONG,id,w.f,0); } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); observe(h,HPR_MULS,id,n_,0); } while(0)
+#define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
 #define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_REF(Shape_w0, w.ptr)->w0); P(ptr,pi,w.ptr+2); } while(0)
-#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); observe(h,HPR_ASR_LONG,id,n_,0); } while(0)
-#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); observe(h,HPR_DIVU,id,n_,0); } while(0)
+#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
+#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
 /* C0DAEE: fixed view tuple multiplied by the original 2.8 matrix. */
 void hud_fixed_mark(HudProjectionState w,const HudProjectionHooks *h) {
@@ -69,12 +66,12 @@ void hud_fixed_mark(HudProjectionState w,const HudProjectionHooks *h) {
 void hud_scaled_circle(HudProjectionState w,const HudProjectionHooks *h) {
     RAW(secondary,HPR_SECONDARY,(int32_t)GAME_REF(Shape_w0_w2_w4, w.descriptor)->w0); RAW(source,HPR_SOURCE,(int32_t)GAME_REF(Shape_w0_w2_w4, w.descriptor)->w2); RAW(stride,HPR_STRIDE,(int32_t)GAME_REF(Shape_w0_w2_w4, w.descriptor)->w4);
     W(value,HPR_VALUE,GAME_REF(HudScaledCircleFrame, (w.frame) - 8u)->l08); ASL(secondary,HPR_SECONDARY,w.value); ASL(source,HPR_SOURCE,w.value); ASL(stride,HPR_STRIDE,w.value);
-    observe(h,HPR_SAVE_WORDS,HPR_VALUE,0x1e00,0);
+
     W(value,HPR_VALUE,w.secondary); if((int16_t)w.value<0) NEG(value,HPR_VALUE);
     W(base,HPR_BASE,w.source); if((int16_t)w.base<0) NEG(base,HPR_BASE);
     W(control,HPR_CONTROL,w.stride); if((int16_t)w.control<0) NEG(control,HPR_CONTROL);
     W(source,HPR_SOURCE,w.control); W(secondary,HPR_SECONDARY,w.base); W(control,HPR_CONTROL,w.value);
-    w=consume(h,HPR_MAGNITUDE); W(offset,HPR_OFFSET,w.base); observe(h,HPR_RESTORE_WORDS,HPR_VALUE,0x47,0); w=restored(h);
+    w=consume(h,HPR_MAGNITUDE); W(offset,HPR_OFFSET,w.base); w=restored(h);
     TW(w.offset);
     if((int16_t)w.offset>0) { DU(size,HPR_SIZE,w.offset); CW(w.size,127); if((int16_t)w.size<=127) goto project; }
     W(size,HPR_SIZE,127);
@@ -111,7 +108,7 @@ void hud_record_transform(HudProjectionState w,const HudProjectionHooks *h) {
 static void load_marker(HudProjectionState *p,const HudProjectionHooks *h) {
     HudProjectionState w=*p; RAW(value,HPR_VALUE,(int32_t)((int16_t)native_game_image.page.c4.vars.postflight_mark)); RAW(base,HPR_BASE,(int32_t)((int16_t)native_game_image.page.c4.vars.postflight_mark_02)); *p=w;
 }
-static void event_bit(const HudProjectionHooks *h,uint32_t mask) { uint32_t v=native_game_image.page.c4.vars.u5B54.event_bits|mask; native_game_image.page.c4.vars.u5B54.event_bits = v; observe(h,HPR_MEMORY_LOGIC_LONG,HPR_VALUE,v,0); }
+static void event_bit(const HudProjectionHooks *h,uint32_t mask) { uint32_t v=native_game_image.page.c4.vars.u5B54.event_bits|mask; native_game_image.page.c4.vars.u5B54.event_bits = v; }
 
 /* C33B38: source gun-cue transitions, marker/range rendering and closure rate. */
 void hud_weapon_cue(HudProjectionState w,const HudProjectionHooks *h) {
@@ -145,11 +142,11 @@ display:
     AW(base,HPR_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word)); W(control,HPR_CONTROL,0x50); P(registers,HPR_REGISTERS,0xc3494cu); word(h,0xc45954u,10); w=consume(h,HPR_RING);
     TW(((uint16_t)native_game_image.page.c4.vars.selected_record)); if(native_game_image.page.c4.vars.selected_record<0) goto finish;
     load_marker(&w,h); AW(base,HPR_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word)); P(registers,HPR_REGISTERS,0xc46184u); P(registers,HPR_REGISTERS,w.registers+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record); W(control,HPR_CONTROL,((uint16_t)CONTROL_RECORD(w.registers)->f4A));
-    observe(h,HPR_PUSH_LONG,HPR_VALUE,w.registers,0); w.control=(uint16_t)w.control*76u; observe(h,HPR_MULU,HPR_CONTROL,76,0); DU(control,HPR_CONTROL,0x8ca0);
-    P(registers,HPR_REGISTERS,0xc34976u); word(h,0xc45954u,13); w=consume(h,HPR_RANGE); observe(h,HPR_POP_POINTER,HPR_REGISTERS,0,0); w=restored(h);
+w.control=(uint16_t)w.control*76u; DU(control,HPR_CONTROL,0x8ca0);
+    P(registers,HPR_REGISTERS,0xc34976u); word(h,0xc45954u,13); w=consume(h,HPR_RANGE); w=restored(h);
     W(value,HPR_VALUE,((uint16_t)CONTROL_RECORD(w.registers)->f4A)); CW(w.value,0x7f00); if((int16_t)w.value>0x7f00) goto finish;
     TB(native_game_image.page.c4.vars.post_input_event); if(native_game_image.page.c4.vars.post_input_event) goto cached_rate;
-    old=CONTROL_RECORD(w.registers)->u04.s04.u04.s04.state; CONTROL_RECORD(w.registers)->u04.s04.u04.s04.state = old&0xfeu; observe(h,HPR_BIT_TEST,HPR_VALUE,old,0); if(!(old&1)) goto cached_rate;
+    old=CONTROL_RECORD(w.registers)->u04.s04.u04.s04.state; CONTROL_RECORD(w.registers)->u04.s04.u04.s04.state = old&0xfeu; if(!(old&1)) goto cached_rate;
     W(base,HPR_BASE,w.value); SW(value,HPR_VALUE,((uint16_t)native_game_image.page.c4.vars.postflight_range_last)); word(h,0xc45b46u,(uint16_t)w.value); word(h,0xc45b44u,(uint16_t)w.base); goto rate;
 cached_rate:
     W(value,HPR_VALUE,((uint16_t)native_game_image.page.c4.vars.range_rate));
@@ -179,7 +176,7 @@ static HudTextState text_child(void *context,enum HudTextChild child) {
     TextParent *p=context; return text_state(consume(p->parent,child==HTH_SMALL_GLYPH?HPR_SMALL_GLYPH:HPR_FAULT));
 }
 static void text_phase(void *context,enum HudTextPhase phase,enum HudTextField field,uint32_t v,uint32_t operand) {
-    TextParent *p=context; observe(p->parent,(enum HudProjectionPhase)phase,(enum HudProjectionField)field,v,operand);
+    TextParent *p=context;
 }
 static HudTextState text_restored(void *context) { TextParent *p=context; return text_state(restored(p->parent)); }
 void hud_conditional_text(HudProjectionState w,const HudProjectionHooks *h) {

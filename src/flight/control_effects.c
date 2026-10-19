@@ -45,7 +45,7 @@ static FlightActionState direction_child(void *context,enum FlightActionChild ch
 }
 static uint32_t action_child(void *context,enum RecordActionChild child) {
     const int16_t index=*(const int16_t *)context;
-    const RecordActionHooks hooks={action_child,NULL,context};
+    const RecordActionHooks hooks={action_child,context};
     switch(child) {
     case RA_INITIALISE_DIRECTION:
         GAME_REF(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u)->l8 = (uint32_t)(int32_t)index;
@@ -89,13 +89,13 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
     case MC_CONTROL_TONE: case MC_CONTROL_FALLBACK_TONE: start_sound_6(28,48);break;
     case MC_CONTROL_ALERT_FIRST: case MC_CONTROL_ALERT_SECOND: {
         GAME_REF(Shape_l8_lC, ACTION_FRAME)->l8 = 6;GAME_REF(Shape_l8_lC, ACTION_FRAME)->lC = child==MC_CONTROL_ALERT_FIRST?30:22;
-        const RecordActionHooks alert={alert_child,NULL,NULL};
+        const RecordActionHooks alert={alert_child,NULL};
         start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
     }
     case MC_BEGIN_RECORD: case MC_ADVANCE_RECORD: {
         const int16_t index=GAME_REF(Shape_wn10, (CONTROL_FRAME) - 16u)->wn10;
         GAME_REF(Shape_l8_lC, ACTION_FRAME)->l8 = (uint32_t)(int32_t)index;
-        const RecordActionHooks actions={action_child,NULL,(void *)&index};
+        const RecordActionHooks actions={action_child,(void *)&index};
         if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);
         else advance_control_record_action(ACTION_FRAME,&actions);
         break;

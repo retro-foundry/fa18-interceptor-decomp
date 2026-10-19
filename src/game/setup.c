@@ -26,7 +26,7 @@ static int32_t child(void *context,enum MenuContextChild which) {
     case MC_VIEWPORT_RESET: reset_message_sequence(); return 0;
     case MC_REFRESH_VIEW: native_flight_reset_aircraft(setup->game); return 0;
     case MC_PRESET_POSITION: {
-        const MenuContextHooks hooks={child,NULL,position_result,setup};
+        const MenuContextHooks hooks={child,position_result,setup};
         load_menu_position_preset(&hooks); return 0;
     }
     case MC_POSITION_TRANSFORM: {
@@ -37,7 +37,7 @@ static int32_t child(void *context,enum MenuContextChild which) {
         return 0;
     }
     case MC_MESSAGE_TIME: case MC_STAGE_TIME: case MC_VIEWPORT_TIME: {
-        const MenuContextHooks hooks={child,NULL,position_result,setup};
+        const MenuContextHooks hooks={child,position_result,setup};
         read_menu_time_sample(&hooks); return 0;
     }
     case MC_TIMER_REQUEST:
@@ -57,7 +57,7 @@ static int32_t child(void *context,enum MenuContextChild which) {
 }
 int native_setup_stage(NativeFrontend *game,gaddr routine) {
     Setup setup={game,{0}};
-    const MenuContextHooks hooks={child,NULL,position_result,&setup};
+    const MenuContextHooks hooks={child,position_result,&setup};
     switch(routine) {
     case 0xc10a24: follow_menu_smoothing(&hooks); return 1;
     /* These callbacks use D0/A0; C10AE6's only child is C11312's message

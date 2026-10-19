@@ -7,7 +7,7 @@ here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
 rev=${EQUIV_OLD_REV:-1ff1fb6}
 work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' EXIT; mkdir -p "$work"
 mkdir -p "$work/old" "$work/oldinc/cockpit"
-git -C "$root" show "$rev:src/cockpit/flight_markers.h" > "$work/oldinc/cockpit/flight_markers.h"
+for h in flight_markers.h frame_layouts.h; do git -C "$root" show "$rev:src/cockpit/$h" > "$work/oldinc/cockpit/$h"; done
 for f in cockpit/flight_markers.c cockpit/frame_markers.c cockpit/frame_labels.c; do
     git -C "$root" show "$rev:src/$f" | sed 's/frame-7,0/frame-8,0/g' > "$work/old/$(basename "$f")"
 done

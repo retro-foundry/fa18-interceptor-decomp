@@ -41,7 +41,7 @@ static uint32_t event_child(void *context,enum InputEventChild child) {
         return 1;
     case INPUT_KEYBOARD_RELEASE: return 0; /* host queue entry has been consumed */
     case INPUT_RAW_SOURCE: {
-        const InputEventHooks hooks={event_child,NULL,game};
+        const InputEventHooks hooks={event_child,game};
         return read_keyboard_event_source(&hooks);
     }
     default:
@@ -50,7 +50,7 @@ static uint32_t event_child(void *context,enum InputEventChild child) {
 }
 static uint32_t pending_child(void *context,enum PendingInputChild child,uint8_t key) {
     NativeFrontend *game=context;
-    const InputEventHooks events={event_child,NULL,game};
+    const InputEventHooks events={event_child,game};
     switch(child) {
     case PENDING_PREPARE: consume_external_input_event(&events);break;
     case PENDING_BUTTONS: return game->mouse_buttons;
@@ -63,7 +63,7 @@ static uint32_t pending_child(void *context,enum PendingInputChild child,uint8_t
     return 0;
 }
 void native_input_process(NativeFrontend *game) {
-    const PendingInputHooks hooks={pending_child,NULL,game};
+    const PendingInputHooks hooks={pending_child,game};
     process_pending_key_events(&hooks);
     ++game->input_passes;
 }

@@ -93,7 +93,7 @@ int native_audio_load_resources(const AmigaOfs *disk,char *error,size_t capacity
     AudioAssets assets={disk,{0x8000,0xc55000,0x68000},error,capacity,0};
     const SoundResourceHooks hooks={load,duplicate,release,&assets};
     load_intro_sound_resources(&hooks);load_menu_sound_resources(&hooks);
-    const InputDisplayHooks setup={setup_sound_child,NULL,&assets};
+    const InputDisplayHooks setup={setup_sound_child,&assets};
     load_setup_text_resources(0x4a20,&setup); /* C1787A's two-byte local. */
     return !assets.failed;
 }

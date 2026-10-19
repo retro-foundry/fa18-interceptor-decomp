@@ -164,7 +164,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
     CommandRequest request=select_keyboard_command(raw,NULL);
     uint32_t event=request.raw_event;
     if(is_indexed_command(request.action)) {
-        const IndexedCommandHooks hooks={mode_changed,NULL,game};
+        const IndexedCommandHooks hooks={mode_changed,game};
         event=execute_indexed_command(&request,0,&hooks);
     } else if(request.action==COMMAND_SIGN_INPUT) {
         /* C1C224, same store as execute_flight_command. */
@@ -174,7 +174,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
         const FlightCommandHooks hooks={flight_key_child,flight_arguments,&arguments};
         event=execute_flight_command(&request,0,&hooks);
     } else if(is_context_command(request.action)) {
-        const ContextCommandHooks hooks={context_child,NULL,game};
+        const ContextCommandHooks hooks={context_child,game};
         event=execute_context_command(&request,&hooks);
     } else if(request.action==COMMAND_RESET_CONTEXT) {
         callback_reset_child(game,COMMAND_RESET_BEGIN);
@@ -301,13 +301,13 @@ static NativeInputReturn context_return(ContextActionOutput output) {
 static void dispatch(NativeFrontend *game,uint8_t raw,int pending) {
     NativeCommand command={.game=game};
     const CommandSelectionHooks selection={selection_value,&command};
-    const CommandPublicationHooks publication={0};
+    const CommandPublicationHooks publication={};
     const FlightCommandHooks flight={flight_key_child,flight_arguments,&command.flight};
-    const ViewCommandHooks view={view_child,NULL,&command};
-    const IndexedCommandHooks indexed={mode_changed,NULL,game};
-    const ContextCommandHooks actions={context_child,NULL,game};
+    const ViewCommandHooks view={view_child,&command};
+    const IndexedCommandHooks indexed={mode_changed,game};
+    const ContextCommandHooks actions={context_child,game};
     const CommandDispatchHooks hooks={&selection,&publication,&flight,&view,&indexed,&actions,
-        carried_selection,dispatch_child,NULL,&command,prepare_action};
+        carried_selection,dispatch_child,&command,prepare_action};
     const CommandDispatchResult result=pending?dispatch_pending_command_result(&hooks):
         dispatch_keyboard_command_result(raw,&hooks);
     if(result.publication_ran && result.publication.queued) {
@@ -376,7 +376,7 @@ static void table_child(void *context,enum MenuColdChild child) {
     switch(child) {
     case MENU_COLD_LOAD: native_frontend_save_log(game); break;
     case MENU_COLD_CLEAR_TABLE: {
-        const MenuColdHooks hooks={table_child,NULL,game};
+        const MenuColdHooks hooks={table_child,game};
         clear_menu_mode_table(&hooks); break;
     }
     case MENU_COLD_RESET: reset_message_sequence(); break;
@@ -392,7 +392,7 @@ static void table_child(void *context,enum MenuColdChild child) {
 void native_menu_tick(NativeFrontend *game) {
     if(game->screen!=NATIVE_MENU && game->screen!=NATIVE_MISSIONS && game->screen!=NATIVE_PILOT_LOG) return;
     if(game->screen==NATIVE_PILOT_LOG) {
-        const MenuColdHooks hooks={table_child,NULL,game};
+        const MenuColdHooks hooks={table_child,game};
         consume_menu_table_action(&hooks);
         if(native_game_image.page.c1.vars.stage_callback==0xc0fbe0) {
             native_game_image.page.c4.vars.sequence_phase = 0; native_frontend_start_menu(game);
@@ -411,7 +411,7 @@ void native_menu_tick(NativeFrontend *game) {
         return;
     }
     if(next==0xc1017e) {
-        const MenuColdHooks available={available_child,NULL,game};
+        const MenuColdHooks available={available_child,game};
         queue_available_menu_modes(&available);
         game->screen=NATIVE_MISSIONS; game->screen_ticks=0;
     } else if(next==0xc0fe36) {

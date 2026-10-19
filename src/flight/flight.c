@@ -91,7 +91,7 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
      * incoming factor through templates or uncached distance calls. Keep
      * an absent incoming factor distinct from a produced zero; observed
      * original-only factor probes cover those callers. */
-    const ContextRefreshHooks hooks={refresh_child,NULL,&context};
+    const ContextRefreshHooks hooks={refresh_child,&context};
     refresh_context_packet(&hooks);
 }
 static void refresh_native_context(const uint32_t *projection_factor) {
@@ -124,7 +124,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
     case BOOTSTRAP_UPDATE_RECORDS: native_records_update(NULL); break;
     case BOOTSTRAP_REFRESH_CONTEXT: refresh_native_context(NULL); break;
     case BOOTSTRAP_RUN: {
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         bootstrap_scene(&hooks);break;
     }
     case BOOTSTRAP_FREE_VOICES: free_all_voices();break;
@@ -137,7 +137,7 @@ void native_flight_initialize(NativeFrontend *game) {
      * allocation; contents are produced by game owners, never a capture. */
     native_game_image.page.c4.vars.long_table = 0x3000;
     int32_t position[3]={0};
-    const SceneBootstrapHooks hooks={storage_child,NULL,position};
+    const SceneBootstrapHooks hooks={storage_child,position};
     initialize_scene_startup_defaults(); /* C0F550 -> C08EE4 */
     load_saved_scene_level(); /* C0F556 -> C08EB8 */
     if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_BEGIN,0,game->frame_context);
@@ -241,7 +241,7 @@ static void cockpit_child(void *context,enum MenuColdChild child) {
     else { fprintf(stderr,"native cockpit child unavailable: %u\n",(unsigned)child); abort(); }
 }
 void native_flight_reset_aircraft(NativeFrontend *game) {
-    const MenuColdHooks hooks={cockpit_child,NULL,game};
+    const MenuColdHooks hooks={cockpit_child,game};
     refresh_menu_cockpit(&hooks);
 }
 static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address) {
@@ -258,13 +258,13 @@ static void return_child(void *context,enum MenuReturnChild child) {
         native_flight_cancel_context(context);
     }
     else if(child==MR_SELECT_KEY) {
-        const MenuReturnHooks hooks={return_child,NULL,context};
+        const MenuReturnHooks hooks={return_child,context};
         leave_menu_return_on_key(&hooks);
     }
     else { fprintf(stderr,"native menu-return child unavailable: %u\n",(unsigned)child);abort(); }
 }
 void native_flight_cancel_context(NativeFrontend *game) {
-    const MenuReturnHooks hooks={return_child,NULL,game};
+    const MenuReturnHooks hooks={return_child,game};
     cancel_menu_return(&hooks);
 }
 static int32_t result_message_child(void *context,enum PostflightMessageChild child) {
@@ -275,7 +275,7 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
         queue_indexed_menu_message((uint32_t)(int32_t)(int8_t)native_game_image.page.c4.vars.mode_select,0,4,NULL);return 0;
     case PM_REFRESH_OUTCOME: refresh_postflight_grade();return 0;
     case PM_RECORD_OUTCOME: {
-        const PostflightMessageHooks hooks={result_message_child,NULL,game};
+        const PostflightMessageHooks hooks={result_message_child,game};
         record_postflight_result(&hooks);return 0;
     }
     case PM_LOAD_MODE: case PM_LOAD_OUTCOME:
@@ -308,17 +308,17 @@ static void stage(void *context,gaddr routine) {
     /* C0F5F8's prefix/tail assigns no inherited input byte. Each selected
      * stage must establish its own assignment or preservation contract. */
     game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
-    const MenuOutcomeHooks outcome={outcome_child,NULL,game};
-    const MenuFollowupHooks followup={followup_child,NULL,game};
-    const MenuReturnHooks returns={return_child,NULL,game};
+    const MenuOutcomeHooks outcome={outcome_child,game};
+    const MenuFollowupHooks followup={followup_child,game};
+    const MenuReturnHooks returns={return_child,game};
     if(routine==0xc0f920) {
         int32_t position[3]={0};
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         reset_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
     } else if(routine==0xc0f992) {
         int32_t position[3]={0};
-        const SceneBootstrapHooks hooks={storage_child,NULL,position};
+        const SceneBootstrapHooks hooks={storage_child,position};
         begin_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
         if(native_game_image.page.c1.vars.stage_callback==0xc0fcb4) game->screen=NATIVE_MENU;
@@ -351,7 +351,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc1064c) finish_menu_context_three(&returns);
     else if(routine==0xc102d8) begin_menu_context_ready(NULL);
     else if(routine==0xc10302 || routine==0xc10362) {
-        const MenuReturnHooks hooks={return_child,NULL,game};
+        const MenuReturnHooks hooks={return_child,game};
         if(routine==0xc10302) select_menu_return_message(&hooks);
         else leave_menu_return_on_key(&hooks);
     }
@@ -367,7 +367,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc1075a) start_menu_outcome(&outcome);
     else if(routine==0xc1078a) finish_menu_outcome(&outcome);
     else if(routine==0xc0fb70 || routine==0xc0fbb6) {
-        const MenuReturnHooks hooks={return_child,NULL,game};
+        const MenuReturnHooks hooks={return_child,game};
         if(routine==0xc0fb70) choose_menu_exit_after_countdown(&hooks);
         else leave_menu_on_key_or_message(&hooks);
     }
@@ -396,7 +396,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc0f974) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
     else if(routine==0xc11078) raise_postflight_message_event(NULL);
     else if(routine==0xc110a4) {
-        const PostflightMessageHooks messages={result_message_child,NULL,game};
+        const PostflightMessageHooks messages={result_message_child,game};
         prepare_postflight_result(&messages);
     }
     else {
@@ -544,7 +544,7 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
         if(game->observe_frame)
             game->observe_frame(game,NATIVE_FRAME_INPUT_BEGIN,saved_tick,game->frame_context);
         native_input_process(game); /* C0F3C4, before the C0F5F8 stage tick. */
-        const PostInputTickHooks hooks={stage,NULL,game};
+        const PostInputTickHooks hooks={stage,game};
         if(native_simulation_source_due()) run_post_input_tick(&hooks);
         else {
             /* The camera advances each fine update. Its context-three/four

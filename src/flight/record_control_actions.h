@@ -20,7 +20,6 @@ enum RecordActionPhase {
 };
 typedef struct {
     uint32_t (*consume)(void *context,enum RecordActionChild child);
-    void (*observe)(void *context,enum RecordActionPhase phase,uint32_t value,uint32_t other);
     void *context;
 } RecordActionHooks;
 void advance_control_record_action(gaddr frame,const RecordActionHooks *h);

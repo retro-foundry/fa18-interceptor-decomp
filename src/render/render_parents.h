@@ -18,7 +18,6 @@ enum RenderParentPhase {
 };
 typedef struct {
     RenderParentState (*consume)(void *context,enum RenderParentChild child);
-    void (*observe)(void *context,enum RenderParentPhase phase,enum RenderParentField field,uint32_t value,uint32_t operand);
     RenderParentState (*restored)(void *context);
     void *context;
 } RenderParentHooks;

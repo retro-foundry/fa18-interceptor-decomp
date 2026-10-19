@@ -109,8 +109,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
     const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
-    const ScenePlacementHooks placements={native_scene_placement,NULL,game,visibility};
-    const FollowupPlacementHooks followups={followup,NULL,game,visibility};
+    const ScenePlacementHooks placements={native_scene_placement,game,visibility};
+    const FollowupPlacementHooks followups={followup,game,visibility};
     UpdateSequenceResult result={0,0};
     if(draw->terrain_only && child>=UPDATE_MATRIX_MARK && child<=UPDATE_FALSE_SCENE)
         return result;
@@ -125,7 +125,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         break;
     case UPDATE_LIST_RESET: reset_list(); break;
     case UPDATE_BUFFERS: {
-        const UpdateSequenceHooks hooks={scene_child,NULL,draw};
+        const UpdateSequenceHooks hooks={scene_child,draw};
         return submit_update_display_buffers(&hooks);
     }
     case UPDATE_DISPLAY_PLANES: {
@@ -207,7 +207,7 @@ int native_scene_draw(NativeFrontend *game,int off_axis) {
         native_chunky_world_target(game);draw.terrain=game->chunky->canvas;draw.canvas=1;
         if(game->chunky->presented) draw.off_axis=1;
     }
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     const int result=run_game_scene_sequence(&hooks);
     native_material_sync();
     if(game->chunky) native_canvas_bind(NULL);
@@ -215,19 +215,19 @@ int native_scene_draw(NativeFrontend *game,int off_axis) {
 }
 int native_scene_draw_full(NativeFrontend *game) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     return run_game_scene_sequence(&hooks);
 }
 int native_scene_draw_terrain(NativeFrontend *game,struct NativeWidescreen *wide) {
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.terrain_only=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     return run_game_scene_sequence(&hooks);
 }
 int native_scene_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     if(native_canvas_current()) abort();
     wide->world_passes=wide->polygons=wide->segments=wide->points=0;
     SceneDraw draw={.game=game,.off_axis=1,.full_height=1,.terrain=wide,.canvas=1};
-    const UpdateSequenceHooks hooks={scene_child,NULL,&draw};
+    const UpdateSequenceHooks hooks={scene_child,&draw};
     const int result=run_game_scene_sequence(&hooks);
     native_material_sync();
     native_canvas_bind(NULL);
