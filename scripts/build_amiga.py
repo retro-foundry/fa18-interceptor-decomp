@@ -16,7 +16,7 @@ from amiga_fast_ram import linker_config, audit as audit_fast_ram
 from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
-AMIGA_RTG_VERSION = '0.9.1'
+AMIGA_RTG_VERSION = '0.9.2'
 AMIGA_TARGETS = {
     'rtg': {'cpu': '68020', 'label': 'RTG'},
     'aga060': {'cpu': '68060', 'label': 'AGA-060', 'define': 'FA18_AMIGA_AGA060',

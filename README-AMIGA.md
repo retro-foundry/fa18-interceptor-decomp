@@ -1,4 +1,4 @@
-# F/A-18 Interceptor: Amiga RTG and AGA v0.9.1
+# F/A-18 Interceptor: Amiga RTG and AGA v0.9.2
 
 This build runs F/A-18 Interceptor as an AmigaOS application. It opens an
 exact 320x200, 256-colour RTG screen and keeps the original artwork at its
@@ -12,11 +12,11 @@ The AGA build uses the same 320x200 indexed renderer, followed by Kalms C2P
 into two Chip RAM screen buffers. All executables live in `build/amiga-rtg`
 and share `fa18.adf` and `saves`:
 
-- `FA18-RTG-0.9.1`: 68020+ and RTG.
-- `FA18-RTG-040-0.9.1`: RTG build tuned for 68040+.
-- `FA18-RTG-060-0.9.1`: 68060 and RTG.
-- `FA18-AGA-040-0.9.1`: 68040+ and AGA, with no RTG driver required.
-- `FA18-AGA-060-0.9.1`: 68060 and AGA, with no RTG driver required.
+- `FA18-RTG-0.9.2`: 68020+ and RTG.
+- `FA18-RTG-040-0.9.2`: RTG build tuned for 68040+.
+- `FA18-RTG-060-0.9.2`: 68060 and RTG.
+- `FA18-AGA-040-0.9.2`: 68040+ and AGA, with no RTG driver required.
+- `FA18-AGA-060-0.9.2`: 68060 and AGA, with no RTG driver required.
 
 The 040 builds target **25 Hz simulation and presentation on PAL AGA**,
 or **30 Hz on NTSC AGA and 60 Hz RTG screen modes**. The 060 builds
@@ -36,12 +36,12 @@ The Amiga distribution contains all five executables, the validated `fa18.adf`,
 game/demo launchers, an empty saves directory, an Amiga-readable setup guide,
 converter credits and checksums. Assign the extracted folder to `FA18:` and
 use the matching launcher.
-See the [0.9.1 release checks and hashes](docs/releases/0.9.1-amiga.md).
+See the [0.9.2 release checks and hashes](docs/releases/0.9.2-amiga.md).
 
 After building all five variants into one output directory, package them with:
 
 ```text
-python scripts/package_amiga_release.py --input build/amiga-rtg --report <RTG-020-build-report.json> --report <RTG-040-build-report.json> --report <RTG-060-build-report.json> --report <AGA-040-build-report.json> --report <AGA-060-build-report.json> --output build/FA18-0.9.1-Amiga.zip
+python scripts/package_amiga_release.py --input build/amiga-rtg --report <RTG-020-build-report.json> --report <RTG-040-build-report.json> --report <RTG-060-build-report.json> --report <AGA-040-build-report.json> --report <AGA-060-build-report.json> --output build/FA18-0.9.2-Amiga.zip
 ```
 
 Each report is the `build-report.json` in that variant's object directory.
@@ -150,7 +150,7 @@ measurements do not qualify the new binaries. See the
 [performance evidence and limits](docs/amiga-performance.md).
 
 The script downloads pinned CyberGraphX development headers into ignored build
-storage, builds `FA18-RTG-0.9.1`, and creates `build/amiga-rtg/`. That directory also
+storage, builds `FA18-RTG-0.9.2`, and creates `build/amiga-rtg/`. That directory also
 contains the validated `fa18.adf`, `StartFA18`, `StartDemo`, a `saves` directory
 and a concise Amiga-readable `ReadMe`.
 
@@ -164,20 +164,20 @@ For a 68060 RTG accelerator, use `--cpu 68060` and run `StartRTG060` or
 `StartDemoRTG060`; its executable and object cache are separate from RTG-040.
 
 Add `--arithmetic-check` to build the selected target's division and CPU-memory
-checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.1` on the
+checks. For the RTG 040 build, run `FA18:FA18-RTG-040-MemoryCheck-0.9.2` on the
 Amiga. It checks copies and fills against byte oracles, including returned
 pointers, guards, odd alignments and lengths across 64 KB. The check performs
 startup allocations; gameplay retains its allocation guard.
 With `--gcc-root`, the arithmetic check also builds
-`FA18-RTG-040-StorageCheck-0.9.1` to exercise the GCC scalar-access instructions,
+`FA18-RTG-040-StorageCheck-0.9.2` to exercise the GCC scalar-access instructions,
 including mixed widths, odd addresses, bank endpoints and owner rebinding.
 
 The AGA scripts compile and link for `68040` or `68060`, using vbcc and its
-`vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.1`, `StartAGA060` and
+`vasmm68k_mot` assembler. It adds `FA18-AGA-060-0.9.2`, `StartAGA060` and
 `StartDemoAGA060` to the same directory without replacing the RTG executable
 or its launch scripts. The AGA build needs no CyberGraphX development SDK.
 
-The 040 script adds `FA18-AGA-040-0.9.1`, `StartAGA040` and `StartDemoAGA040`
+The 040 script adds `FA18-AGA-040-0.9.2`, `StartAGA040` and `StartDemoAGA040`
 to that same directory. It has its own 68040 object cache and does not replace
 the 060 executable or scripts.
 
@@ -215,8 +215,8 @@ To isolate display and cockpit costs on an Amiga, add `--display-benchmark`
 to any of the four build commands. For example:
 
 ```text
-FA18:FA18-RTG-040-DisplayLayers-0.9.1 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers.log
-FA18:FA18-AGA-040-DisplayLayers-0.9.1 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers-aga.log
+FA18:FA18-RTG-040-DisplayLayers-0.9.2 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers.log
+FA18:FA18-AGA-040-DisplayLayers-0.9.2 FA18:fa18.adf RAM:fa18-test-saves 120 >RAM:display-layers-aga.log
 ```
 
 Use a separate save directory and 60..600 frames. The diagnostic checks timer

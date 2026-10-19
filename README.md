@@ -127,7 +127,7 @@ The optional `--gcc-lto` optimizes all GCC core units together, then converts
 the resulting machine code to Hunk for the same arithmetic and Fast RAM
 audits. AmigaOS/CRT boundaries and auxiliary checks retain their own compilers.
 
-The AGA script adds `FA18-AGA-060-0.9.1` beside `FA18-RTG-0.9.1` in the same
+The AGA script adds `FA18-AGA-060-0.9.2` beside `FA18-RTG-0.9.2` in the same
 `build/amiga-rtg` directory. Run `Execute FA18:StartAGA060` or
 `Execute FA18:StartDemoAGA060` on AGA with a 68060, 2 MiB Chip and at least
 16 MiB Fast RAM. It uses the Kalms 060 five-plane C2P for original colours
@@ -136,7 +136,7 @@ and the Kalms 040/060 eight-plane C2P for fog. Two display buffers reserve
 saves and live presentation are shared with RTG; only AGA performs
 the final chunky-to-planar conversion. See the Amiga readme for details.
 
-The 040 script adds `FA18-AGA-040-0.9.1` to the same directory. Run
+The 040 script adds `FA18-AGA-040-0.9.2` to the same directory. Run
 `Execute FA18:StartAGA040` or `Execute FA18:StartDemoAGA040` on AGA/68040.
 It uses Kalms' 040 six-plane converter for original colours and eight-plane
 converter for fog, with the same display buffers, memory requirements and
@@ -170,7 +170,7 @@ profile resizes the host RTG window to its screen and disables filtering and
 scaling. These files contain local absolute paths; regenerate them after
 relocating the checkout.
 
-The optional `--cpu 68040` RTG build adds `FA18-RTG-040-0.9.1`,
+The optional `--cpu 68040` RTG build adds `FA18-RTG-040-0.9.2`,
 `StartRTG040` and `StartDemoRTG040` to the same directory. Its CPU-specific
 code generation and bounded speed optimizations are documented with measured
 results in [Amiga performance](docs/amiga-performance.md).
