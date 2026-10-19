@@ -1,0 +1,82 @@
+# Pixel scaling on desktop and web
+
+The shared SDL presentation path adapts the nearest supersampling and mip
+filtering in [ZXSC](https://github.com/binaryfoundry/zxsc/blob/65e20bcdba14ad5550caa31ed0d8a10abc84e42e/src/speccy/Render.cpp),
+observed at commit `65e20bcdba14ad5550caa31ed0d8a10abc84e42e`.
+See the [upstream MIT notice](third-party/zxsc-LICENSE.txt).
+This changes presentation only: the native indexed image, palettes, original
+cockpit pixel aspect, widescreen geometry, simulation and audio stay with their
+existing owners.
+
+## Resampling
+
+`platform/pixel_scale.c` reserves an integer nearest-neighbour enlargement and
+a box-filtered mip chain before gameplay. The preferred factor is ZXSC's 12.
+The factor is halved when needed to meet the renderer's maximum texture size
+or the explicit storage budget: 256 MiB of GPU texture storage, or 16 MiB for
+software-renderer pixels inside the existing 32 MiB SDL arena. Unsupported
+resources fail visibly; no alternate game renderer is substituted.
+
+The displayed pixel footprint selects two adjacent mip levels. Linear texture
+sampling and an alpha-weighted second copy implement trilinear resampling on
+SDL backends, including WebGL and Direct3D 11. Blend weights have 8-bit precision.
+When both displayed source-pixel dimensions are integral, a direct nearest copy
+preserves every pixel exactly, including non-square 10:11 cockpit pixels.
+Above the supersampling resolution, magnification uses nearest sampling as in
+ZXSC. Fractional scales filter boundaries without the full-source-pixel blur
+of ordinary bilinear upscaling.
+
+Mip levels with integral source-pixel widths (12, 6, 3) can be reproduced
+exactly from the source using nearest sampling. Each frame starts at the
+largest needed integral level, then generates only the lower levels needed
+for its display footprint. It does not redraw the full large chain every frame.
+Unused reserved width is filled from the real rightmost source pixel so mip
+filtering cannot pull black or stale columns into the cropped game view.
+Zero-weight second copies are omitted. Every target and render path is warmed
+before the gameplay memory lock. A one-pixel readback completes GPU initialization before the gameplay/audio
+clocks start; flushing only SDL commands can leave that work in flight.
+
+## Browser output
+
+The source field of view remains selected from screen aspect at launch, with
+256 source rows and the original pixel aspect. The launcher fits that aspect
+inside the visible viewport and reports the final physical display dimensions
+using `devicePixelRatio` and visual-viewport zoom. The existing browser frame
+boundary updates SDL's final drawing surface to those dimensions. Source
+textures, game buffers and mip textures retain their upfront capacities.
+Desktop windows request high pixel density as well. Fullscreen, zoom, high-DPI
+changes and tab resizing now resample directly to the displayed pixels; CSS does not resize an already resampled fixed 3x image.
+This supersedes the previous fixed-backing-buffer browser presentation policy.
+
+## Focused validation
+
+Build `fa18_native` and `fa18_native_pixel_scale_test`, then run:
+
+```console
+ctest --test-dir build/native-cmake -C Release -R "^fa18_native_pixel_scale$" --output-on-failure
+python tools/native/check_web.py
+python tools/native/check_web_audio_latency.py
+python tools/native/check_web_audio_latency.py --audio-rate 44100
+python tools/native/check_web_audio_latency.py --device-scale-factor 2 --observations 40
+```
+
+The component check uses an independent black/white stripe and checkerboard
+input: 3x/6x integer output is exact; fractional boundary pixels blend while
+interiors stay sharp; spare magenta columns never leak through cropped mip
+edges. It also checks tiny outputs, the cockpit's 10:11 aspect and repeated
+drawing under the project heap guard with no live SDL pool growth. It passed
+on software and Direct3D 11. The windowed game reported zero project heap
+violations, SDL failures or gameplay SDL pool growth.
+
+The browser check verifies physical drawing dimensions and CSS placement at
+normal, portrait, tiny, zoomed, high-DPI and fullscreen sizes while observing
+the original source upload dimensions. It also checks controls, saves, media
+validation, audio and allocation guards. Generated reports and screenshots
+remain under ignored build storage; no complete test suite is required.
+
+With GPU initialization completed before the clocks, Chrome audio checks pass
+at 44.1 kHz (70.4 ms peak), 48 kHz (69.3 ms peak), and 48 kHz with 2x device
+density and 40 observations per phase (72.0 ms peak). Device-rendered samples match the exact WAV offsets;
+startup, flight, repeated 20 ms rendering stress, menu and stall-recovery
+windows report zero missed/late frames. The deliberate 1.8-second stall itself
+exceeds the finite audio cushion and is outside the continuity windows.

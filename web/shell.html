@@ -123,12 +123,17 @@
       gameViewport.style.top = `${visible ? visible.offsetTop : 0}px`;
       gameViewport.style.right = `${Math.max(0, window.innerWidth - viewportWidth - (visible ? visible.offsetLeft : 0))}px`;
       gameViewport.style.bottom = `${Math.max(0, window.innerHeight - viewportHeight - (visible ? visible.offsetTop : 0))}px`;
-      const selected = Module.fa18CanvasWidth && Module.fa18CanvasHeight ?
-        [Module.fa18CanvasWidth, Module.fa18CanvasHeight] : displayAspect;
+      const selected = Module.fa18AspectWidth && Module.fa18AspectHeight ?
+        [Module.fa18AspectWidth, Module.fa18AspectHeight] : displayAspect;
       const scale = Math.min(viewportWidth / selected[0], viewportHeight / selected[1]);
       // Keep fractional CSS pixels so both dimensions use the same scale.
       canvas.style.setProperty('width', `${selected[0] * scale}px`, 'important');
       canvas.style.setProperty('height', `${selected[1] * scale}px`, 'important');
+      // Resample once in the game renderer, at the actual display resolution.
+      // Browser zoom magnifies CSS pixels in addition to devicePixelRatio.
+      const density = window.devicePixelRatio * (visible ? visible.scale : 1);
+      Module.fa18CanvasWidth = Math.max(1, Math.round(selected[0] * scale * density));
+      Module.fa18CanvasHeight = Math.max(1, Math.round(selected[1] * scale * density));
     }
     function screenAspect() {
       const width = Math.floor(window.screen.width);

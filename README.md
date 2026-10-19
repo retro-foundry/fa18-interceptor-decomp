@@ -248,14 +248,18 @@ supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
 the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.
 
-At launch the game uses the screen's reported aspect ratio, within the
-renderer's supported 5:4 to 4:1 interval. Its native SDL backing-buffer dimensions
-and widescreen view stay fixed for that session, independently of the tab's
-dimensions. Resizing the tab, zooming or
-toggling fullscreen only scales the displayed canvas to fit, centred with
-letterboxing. F/A-18 retains its original pixel aspect and fixed internal
-height. Browser animation frames pace presentation;
-the native fixed service, flight cadence and PAL audio clocks remain unchanged.
+Both desktop and web use [ZXSC-style pixel resampling](docs/pixel-scaling.md):
+nearest supersampling followed by mip filtering, with exact nearest copies
+when displayed pixel dimensions are integral. This preserves sharp pixel
+interiors while fitting non-square source pixels to modern displays.
+
+At launch the browser game selects its widescreen view from screen aspect,
+within the renderer's supported 5:4 to 4:1 interval. That source view and the
+original pixel aspect stay fixed for the session. Resizing, zooming and
+fullscreen fit the canvas into the visible tab with centred letterboxing and
+render the final image at physical display resolution, including high DPI.
+Browser animation frames pace presentation; native fixed service, flight
+cadence and PAL audio clocks retain their existing ownership.
 F11, F12 or Alt+Enter toggles game fullscreen. Browser play uses plain
 **Esc** to return from flight to the main menu; other keyboard and mouse input
 remains available. Audio starts from the **Start Game** button gesture.

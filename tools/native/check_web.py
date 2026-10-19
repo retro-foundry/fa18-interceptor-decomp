@@ -107,18 +107,20 @@ def main():
                 page.wait_for_function("!document.getElementById('start').disabled")
 
             def check_display():
-                buffer = page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]')
-                page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=buffer)
                 viewport = page.evaluate("""() => {
                     const v = window.visualViewport;
                     return {width: v ? v.width : innerWidth,
                             height: v ? v.height : innerHeight,
-                            x: v ? v.offsetLeft : 0, y: v ? v.offsetTop : 0};
+                            x: v ? v.offsetLeft : 0, y: v ? v.offsetTop : 0,
+                            density: devicePixelRatio * (v ? v.scale : 1)};
                 }""")
-                scale = min(viewport['width'] / buffer[0], viewport['height'] / buffer[1])
-                expected = [buffer[0] * scale, buffer[1] * scale]
+                aspect = page.evaluate('[Module.fa18AspectWidth, Module.fa18AspectHeight]')
+                scale = min(viewport['width'] / aspect[0], viewport['height'] / aspect[1])
+                expected = [aspect[0] * scale, aspect[1] * scale]
+                buffer = [max(1, int(value * viewport['density'] + 0.5)) for value in expected]
+                page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=buffer)
                 # Let the running renderer present after the CSS resize and
-                # prove that its buffer stayed fixed and drawing fits it.
+                # prove that the final GPU resampling fits physical display pixels.
                 page.evaluate("async () => { for (let i = 0; i < 3; ++i) await new Promise(requestAnimationFrame); }")
                 rect = page.locator('#canvas').bounding_box()
                 # Chromium lays out fractional sizes in 1/64 CSS-pixel units.
@@ -134,7 +136,6 @@ def main():
                 assert drawing['size'] == buffer, drawing
                 x, y, width, height = drawing['viewport']
                 assert 0 <= x <= x + width <= buffer[0] and 0 <= y <= y + height <= buffer[1], drawing
-                assert page.evaluate('window.bufferResizeCount') == 0, 'Drawing buffer changed while playing'
                 assert page.evaluate('window.fa18SceneUpload') == [scene_width, 256], 'Game view no longer matches screen aspect'
                 display_checks.append({'visible': viewport, 'canvas': rect, 'drawing': drawing,
                                        'device_scale_factor': page.evaluate('devicePixelRatio'),
@@ -143,15 +144,8 @@ def main():
 
             def watch_buffer():
                 page.wait_for_function('Module.fa18CanvasWidth > 0 && Module.fa18CanvasHeight > 0 && Module.ctx')
-                check_size = [scene_width * 3, 282 * 3]
-                assert page.evaluate('[Module.fa18CanvasWidth, Module.fa18CanvasHeight]') == check_size, 'Buffer was derived from tab dimensions'
-                page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=check_size)
+                assert page.evaluate('[Module.fa18AspectWidth, Module.fa18AspectHeight]') == [scene_width * 10, 256 * 11], 'Source geometry changed with the tab'
                 page.wait_for_function('size => JSON.stringify(window.fa18SceneUpload) === JSON.stringify(size)', arg=[scene_width, 256])
-                page.evaluate("""() => {
-                    window.bufferResizeCount = 0;
-                    new MutationObserver(changes => window.bufferResizeCount += changes.length)
-                        .observe(canvas, {attributes: true, attributeFilter: ['width', 'height']});
-                }""")
 
             page.goto(url)
             ready()
@@ -187,7 +181,7 @@ def main():
             page.screenshot(path=str(output / 'zoom-flight.png'))
             session.send('Emulation.setPageScaleFactor', {'pageScaleFactor': 1})
             page.wait_for_function('visualViewport.scale === 1')
-            # Repeated shrinks scale CSS while leaving the SDL buffer alone.
+            # Repeated shrinks update physical output without changing the game view.
             for width, height in [(1600, 450), (800, 450), (480, 270), (320, 180)]:
                 page.set_viewport_size({'width': width, 'height': height})
             check_display()
@@ -348,7 +342,7 @@ def main():
         thread.join()
     assert hashlib.sha256(args.adf.read_bytes()).hexdigest() == seal
     print('Browser ADF drop/chooser/rejection, screen-selected actual scene widths in narrow/portrait tabs, '
-          'fixed buffers through small/rapid/high-DPI/zoom resize, '
+          'physical-pixel output through small/rapid/high-DPI/zoom resize, '
           'fullscreen, keyboard, audible PCM, allocation guards, pilot save and fog localStorage reload pass; ADF unchanged')
 
 

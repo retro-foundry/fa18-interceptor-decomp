@@ -18,6 +18,7 @@
 #include "diagnostics/audio_trace.h"
 #include "platform/host_input.h"
 #include "platform/window.h"
+#include "platform/pixel_scale.h"
 #include "platform/pcm_output.h"
 #include "platform/sdl_memory.h"
 #ifdef __EMSCRIPTEN__
@@ -210,7 +211,7 @@ int main(int argc,char **argv) {
     const char *delta_path=NULL;FA18FrameDelta *delta=NULL;
     const char *audio_trace_path=NULL;NativeAudioTrace audio_trace={0};
     unsigned capture_budget_mib=512;
-    NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_DisplayID display=0; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256];
+    NativeFrontend *game=calloc(1,sizeof *game); SDL_Window *window=NULL; SDL_DisplayID display=0; SDL_Renderer *renderer=NULL; SDL_Texture *texture=NULL; uint32_t pixels[320*256]; NativePixelScale pixel_scale={0};
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
@@ -442,7 +443,11 @@ int main(int argc,char **argv) {
         SDL_SetMainReady(); if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS)) goto sdl_error;
         window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",(int)view_width*3,(int)physical_height*3,
             /* Not resizable: tiling compositors float fixed-size windows. */
-            (hidden?SDL_WINDOW_HIDDEN:0));
+            (hidden?SDL_WINDOW_HIDDEN:0)
+#ifndef __EMSCRIPTEN__
+            |SDL_WINDOW_HIGH_PIXEL_DENSITY
+#endif
+            );
         if(!window) goto sdl_error;
         if(native_window_prepare(window)) goto sdl_error;
         if(aspect_screen) {
@@ -457,9 +462,9 @@ int main(int argc,char **argv) {
         }
         renderer=SDL_CreateRenderer(window,NULL); if(!renderer) goto sdl_error;
 #ifdef __EMSCRIPTEN__
-        /* SDL3 can recreate the canvas window while enabling WebGL. Restore
-         * the fixed backing buffer after that; CSS owns visible resizing. */
-        if(native_browser_prepare_window(window,(int)view_width*3,(int)physical_height*3)) goto sdl_error;
+        /* Keep screen-selected geometry; the display surface follows physical
+         * browser pixels so there is no second CSS resampling pass. */
+        if(native_browser_prepare_window(window,(int)(view_width*pixel_x),(int)(256*pixel_y))) goto sdl_error;
 #endif
         renderer_name=SDL_GetRendererName(renderer); if(!renderer_name) goto sdl_error;
         if(!display) display=SDL_GetDisplayForWindow(window);
@@ -511,7 +516,8 @@ int main(int argc,char **argv) {
         uint32_t *startup_pixels=texture_width>320?wide->pixels:pixels;
         if(texture_width>320) for(unsigned i=0;i<texture_width*256;++i) startup_pixels[i]=0xff000000u;
         if(!SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) ||
-           native_window_prepare_renderer(renderer,texture)) goto sdl_error;
+           native_window_prepare_renderer(renderer,texture) ||
+           !native_pixel_scale_open(&pixel_scale,renderer,texture,(int)texture_width,256)) goto sdl_error;
         startup_memory=amiga_sdl_memory_stats();
     }
     host_clock=(HostClock){SDL_GetPerformanceCounter(),frequency};
@@ -550,6 +556,7 @@ int main(int argc,char **argv) {
             /* Yield the existing synchronous loop to the browser compositor.
              * Fixed service/game/audio clocks keep their native ownership. */
             native_browser_wait_frame();
+            if(native_browser_update_window(window)) goto sdl_error;
 #endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
@@ -638,10 +645,9 @@ int main(int argc,char **argv) {
             }
             if(timing) times[5]=SDL_GetPerformanceCounter();
             const SDL_Rect source={0,0,(int)view_width,256};
-            const SDL_FRect source_f={0,0,(float)view_width,256};
             if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),SDL_LOGICAL_PRESENTATION_LETTERBOX) ||
                !SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
-               !SDL_RenderClear(renderer) || !SDL_RenderTexture(renderer,texture,&source_f,NULL)) goto sdl_error;
+               !native_pixel_scale_draw(&pixel_scale,texture,(int)view_width)) goto sdl_error;
             SDL_RenderPresent(renderer);presented=1;
             if(timing) times[6]=SDL_GetPerformanceCounter();
             if(auto_render_hz) {
@@ -747,6 +753,7 @@ done:
     if(timing && fclose(timing)) {fprintf(stderr,"Cannot finish native frame timing report: %s\n",frame_times);result=1;}
     if(!amiga_pcm_close(&audio_output)) {fputs("Cannot finish native WAV capture\n",stderr);result=1;}
     native_replay_close(&loop);
+    native_pixel_scale_close(&pixel_scale);
     SDL_DestroyTexture(texture); SDL_DestroyRenderer(renderer); SDL_DestroyWindow(window); SDL_Quit();
     if(amiga_sdl_memory_stats().failures) {
         fputs("Fixed SDL memory arena exhausted; no host heap fallback is allowed\n",stderr);result=1;

@@ -25,6 +25,8 @@ def main():
     parser.add_argument('--audio-rate', type=int, choices=(44100, 48000), default=48000)
     parser.add_argument('--observations', type=int, default=12,
                         help='150 ms observations per playback phase')
+    parser.add_argument('--device-scale-factor', type=float, default=1,
+                        help='Physical display pixels per CSS pixel')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     server = ThreadingHTTPServer(('127.0.0.1', 0),
@@ -37,7 +39,7 @@ def main():
             if args.browser:
                 launch['executable_path'] = str(args.browser.resolve())
             browser = playwright.chromium.launch(**launch)
-            page = browser.new_page()
+            page = browser.new_page(device_scale_factor=args.device_scale_factor)
             page.on('pageerror', lambda error: report['errors'].append(str(error)))
             page.on('console', lambda message: report['errors'].append(message.text)
                     if message.type == 'error' else None)
