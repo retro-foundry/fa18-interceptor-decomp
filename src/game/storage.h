@@ -4,7 +4,16 @@
 #include <stddef.h>
 /* Source data addresses identify ordinary host buffers. No bus, CPU, MMIO,
  * instruction fetch, chipset state or event clock exists in this backend. */
+#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+/* The source image is one object in BSS (game/game_image.h), not part of the
+ * storage; `source` always points at it. */
+typedef union GameImage GameImage;
+extern GameImage native_game_image;
+#define NATIVE_GAME_IMAGE_BYTES ((uint8_t *)&native_game_image)
+typedef struct { uint8_t *source; uint8_t buffers[0x80000]; } NativeStorage;
+#else
 typedef struct { uint8_t source[0x80000], buffers[0x80000]; } NativeStorage;
+#endif
 void native_storage_bind(NativeStorage *storage);
 /* Explicit owner for retained host views; unaffected by later global binds. */
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes);

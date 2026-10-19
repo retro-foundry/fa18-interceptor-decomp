@@ -15,6 +15,7 @@
 #include "platform/runtime_memory.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static void first_glyph(const NativePresentation *p) {
     /* The disk sequence's first character is Y at observed bitmap (71,26).
@@ -22,13 +23,13 @@ static void first_glyph(const NativePresentation *p) {
      * than the presentation observer's four-byte mask/shift operations. */
     uint8_t expected[40*200]={0};
     const unsigned x=71,y=26;
-    const gaddr table=0xc3d8fc,glyph=table+(gaddr)(int32_t)GAME_GET_OFF(s16, Shape_w0, table, w0, ('Y'-32)*2);
+    const gaddr table=0xc3d8fc,glyph=table+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, table, w0) + ('Y'-32)*2);
     for(unsigned row=0;row<7;++row) for(unsigned bit=0;bit<8;++bit)
-        if(GAME_GET_OFF(u8, Shape_b0, glyph, b0, row)&(0x80u>>bit)) {
+        if(rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row)&(0x80u>>bit)) {
             assert(x+bit<320 && y+row<200);
             expected[(y+row)*40+(x+bit)/8]|=(uint8_t)(0x80u>>((x+bit)&7));
         }
-    const unsigned page=(GAME_VAR_GET(Vars_C4, page_plane_table)-PAGE0_PLANE_TABLE)/16;
+    const unsigned page=(native_game_image.page.c4.vars.page_plane_table-PAGE0_PLANE_TABLE)/16;
     assert(page<2 && !memcmp(expected,p->text_mask[page],sizeof expected));
 }
 static void held_pages(NativePresentation *p,NativeFrontend *g) {
@@ -70,7 +71,7 @@ int main(int argc,char **argv) {
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<2000;++tick) {
         native_frontend_tick(g);
-        if(checked && GAME_VAR_GET(Vars_C4, post_input_aux) && p->captures!=last_capture) {
+        if(checked && native_game_image.page.c4.vars.post_input_aux && p->captures!=last_capture) {
             if(!resumed) assert(p->previous_us==p->current_us);
             ++resumed;
             const uint8_t *draw=p->current->storage.source+DRAW_PAGE-0xc00000u;
@@ -83,7 +84,7 @@ int main(int argc,char **argv) {
                 for(unsigned i=0;i<40*180;++i) assert(!p->text_mask[page][i]);
         }
         last_capture=p->captures;
-        if(!p->captures || !native_flight_enabled(g) || GAME_VAR_GET(Vars_C4, post_input_aux) ||
+        if(!p->captures || !native_flight_enabled(g) || native_game_image.page.c4.vars.post_input_aux ||
            g->glyphs==last_glyphs) continue;
         last_glyphs=g->glyphs;
         if(g->glyphs==4) first_glyph(p);

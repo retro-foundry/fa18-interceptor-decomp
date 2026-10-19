@@ -15,6 +15,7 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define LAYOUT_ALTITUDE_VALUE 0xC33270u
 #define LAYOUT_ALTITUDE_LABEL 0xC3328Cu
@@ -30,7 +31,7 @@
 #define RANGE_POINT           0xC34976u
 
 static gaddr viewed_record(void) {
-    return CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+    return CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
 }
 
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
@@ -89,9 +90,9 @@ static void adjust_tape_bcd(int add) {
     for (i = 0; i < 3; i++) {
         gaddr destination = DISPLAY_VALUE_BCD + 3u - (gaddr)i;
         gaddr step = POSTFLIGHT_BCD_STEP - 1u - (gaddr)i;
-        uint8_t value = add ? bcd_add_byte(GAME_GET(Shape_b0, destination, b0), GAME_GET(Shape_b0, step, b0), &carry)
-                            : bcd_sub_byte(GAME_GET(Shape_b0, destination, b0), GAME_GET(Shape_b0, step, b0), &carry);
-        GAME_SET(Shape_b0, destination, b0, value);
+        uint8_t value = add ? bcd_add_byte(GAME_REF(Shape_b0, destination)->b0, GAME_REF(Shape_b0, step)->b0, &carry)
+                            : bcd_sub_byte(GAME_REF(Shape_b0, destination)->b0, GAME_REF(Shape_b0, step)->b0, &carry);
+        GAME_REF(Shape_b0, destination)->b0 = value;
     }
 }
 
@@ -110,20 +111,20 @@ static void draw_speed_tick(gaddr rows) {
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
 static void draw_postflight_sweep(int16_t x, int16_t offset) {
-    int16_t shifted = (int16_t)(x + GAME_VAR_GET(Vars_C4, span_origin_y));
+    int16_t shifted = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
     int16_t y, index;
 
     if (shifted <= 0 || shifted >= 0x13F) return;
-    plot_pixel_pair((int16_t)(shifted + offset), GAME_VAR_GET(Vars_C4, hud_centre_x));
+    plot_pixel_pair((int16_t)(shifted + offset), native_game_image.page.c4.vars.hud_centre_x);
 
-    y = GAME_VAR_GET(Vars_C4, hud_centre_x);
+    y = native_game_image.page.c4.vars.hud_centre_x;
     for (index = 0;; index++) {
         y = (int16_t)(y - 3);
         if (y <= 0x47) break;
         if (index == 4 || index == 9) plot_pixel_pair((int16_t)(shifted + offset), y);
         else plot_pixel(shifted, y);
     }
-    y = GAME_VAR_GET(Vars_C4, hud_centre_x);
+    y = native_game_image.page.c4.vars.hud_centre_x;
     for (index = 0;; index++) {
         y = (int16_t)(y + 3);
         if (y >= 0x70) break;
@@ -134,10 +135,10 @@ static void draw_postflight_sweep(int16_t x, int16_t offset) {
 
 /* The byte-identical $C33AD6/$C33B06 entry bodies. */
 static void draw_postflight_bound(int16_t x) {
-    x = (int16_t)(x + GAME_VAR_GET(Vars_C4, span_origin_y));
+    x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
     if (x >= 0x13B || (int16_t)(x + 4) <= 4) return;
-    draw_line(x, (int16_t)(0x5A + GAME_VAR_GET(Vars_C4, redraw_state_word)), (int16_t)(x + 4),
-              (int16_t)(0x5A + GAME_VAR_GET(Vars_C4, redraw_state_word)));
+    draw_line(x, (int16_t)(0x5A + native_game_image.page.c4.vars.redraw_state_word), (int16_t)(x + 4),
+              (int16_t)(0x5A + native_game_image.page.c4.vars.redraw_state_word));
 }
 
 /* Put the selected BCD digits into the lower three bytes, preserving the
@@ -148,9 +149,9 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
     uint32_t bcd, low_digits, shown;
     int16_t adjust = 0;
 
-    GAME_VAR_SET(Vars_C4, display_value, (uint32_t)value);
+    native_game_image.page.c4.vars.display_value = (uint32_t)value;
     pack_display_value();
-    bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
+    bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
     shown = bcd & 0xFFFF00FFu;
     low_digits = bcd & 0xFFFFFF0Fu;
     if ((int16_t)shown > first_limit) {
@@ -159,17 +160,17 @@ static int32_t prepare_tape_value(int32_t value, int16_t first_limit, int16_t se
             adjust = middle_adjust;
         } else {
             adjust = high_adjust;
-            GAME_VAR_SET(Vars_C4, display_value, (uint32_t)(value + 100));
+            native_game_image.page.c4.vars.display_value = (uint32_t)(value + 100);
             pack_display_value();
-            low_digits = GAME_VAR_GET(Vars_C4, display_value_bcd) & 0xFFFFFF00u;
+            low_digits = native_game_image.page.c4.vars.u5B22.display_value_bcd & 0xFFFFFF00u;
         }
     }
-    GAME_VAR_SET(Vars_C4, display_value_bcd, low_digits >> 4);
-    bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
-    GAME_VAR_SET(Vars_C4, display_value_bcd, shown);
+    native_game_image.page.c4.vars.u5B22.display_value_bcd = low_digits >> 4;
+    bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
+    native_game_image.page.c4.vars.u5B22.display_value_bcd = shown;
     unpack_display_value();
-    value = GAME_VAR_GET_AS(s32, Vars_C4, display_value) + adjust;
-    GAME_VAR_SET(Vars_C4, display_value_bcd, bcd);
+    value = ((int32_t)native_game_image.page.c4.vars.display_value) + adjust;
+    native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     return value;
 }
 
@@ -181,31 +182,31 @@ static void draw_altitude_tape(int32_t altitude) {
 
     altitude = (int16_t)divu_word((uint32_t)altitude, 10);
     centre = divs_word(prepare_tape_value(altitude, 0x20, 0x70, -50, -100), 3);
-    row = (int16_t)(centre + 0x5B + GAME_VAR_GET(Vars_C4, redraw_state_word));
-    GAME_VAR_SET(Vars_C4, hud_centre_x, row);
+    row = (int16_t)(centre + 0x5B + native_game_image.page.c4.vars.redraw_state_word);
+    native_game_image.page.c4.vars.hud_centre_x = row;
     row = (int16_t)(row + 2);
     {
-        int16_t x = (int16_t)(0xDF + GAME_VAR_GET(Vars_C4, span_origin_y));
+        int16_t x = (int16_t)(0xDF + native_game_image.page.c4.vars.span_origin_y);
         if (x > 0 && x < 0x13F) plot_pixel(x, row);
     }
     initial_row = row;
     rows = 0xE02 + (int16_t)(centre * 40);
     initial_rows = rows;
     draw_altitude_tick((gaddr)rows);
-    GAME_VAR_SET(Vars_C4, postflight_bcd_tick, 5);
+    native_game_image.page.c4.vars.postflight_bcd_tick = 5;
 
-    bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
+    bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
     for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
         row = (int16_t)(row - 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(1);
         draw_altitude_tick((gaddr)rows);
     }
-    GAME_VAR_SET(Vars_C4, display_value_bcd, bcd);
+    native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     if (!bcd) goto end;
     rows = initial_rows;
     row = initial_row;
-    for (rows += 0x258u; rows <= 0x1130u && GAME_VAR_GET(Vars_C4, display_value_bcd); rows += 0x258u) {
+    for (rows += 0x258u; rows <= 0x1130u && native_game_image.page.c4.vars.u5B22.display_value_bcd; rows += 0x258u) {
         row = (int16_t)(row + 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(0);
@@ -216,18 +217,18 @@ end:
     draw_postflight_bound(0xCE);
 }
 
-static void draw_speed_tape(gaddr record) {
+static void draw_speed_tape(ControlRecord *record) {
     int16_t speed = 0, centre, row;
     int32_t rows, initial_rows;
     uint32_t bcd;
 
-    if (!(GAME_GET(ControlRecord, record, f00b) & 0x80)) {
-        speed = GAME_GET_AS(s16, ControlRecord, record, f6E);
+    if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
+        speed = ((int16_t)record->f6E);
         if (speed < 0) speed = (int16_t)-speed;
     }
     speed = (int16_t)divu_word((uint32_t)(int32_t)speed, 12);
-    if (GAME_GET(ControlRecord, record, f62) != 0x10) {
-        GAME_VAR_SET(Vars_C4, display_value, (uint32_t)(int32_t)speed);
+    if (record->f62 != 0x10) {
+        native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
         draw_bcd_in_view(LAYOUT_SPEED_VALUE, 0xD2Au, 0xA, 4, 0);
         {
@@ -236,22 +237,22 @@ static void draw_speed_tape(gaddr record) {
         }
     } else {
         centre = divs_word(prepare_tape_value(speed, 0x20, 0x70, -50, -100), 3);
-        row = (int16_t)(centre + 0x5B + GAME_VAR_GET(Vars_C4, redraw_state_word));
-        GAME_VAR_SET(Vars_C4, hud_centre_x, row);
+        row = (int16_t)(centre + 0x5B + native_game_image.page.c4.vars.redraw_state_word);
+        native_game_image.page.c4.vars.hud_centre_x = row;
         rows = 0xDF2 + (int16_t)(centre * 40);
         initial_rows = rows;
         draw_speed_tick((gaddr)rows);
-        GAME_VAR_SET(Vars_C4, postflight_bcd_tick, 5);
+        native_game_image.page.c4.vars.postflight_bcd_tick = 5;
 
-        bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
+        bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
         for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
             adjust_tape_bcd(1);
             draw_speed_tick((gaddr)rows);
         }
-        GAME_VAR_SET(Vars_C4, display_value_bcd, bcd);
+        native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
         if (bcd) {
             rows = initial_rows;
-            for (rows += 0x258u; rows <= 0x1130u && GAME_VAR_GET(Vars_C4, display_value_bcd); rows += 0x258u) {
+            for (rows += 0x258u; rows <= 0x1130u && native_game_image.page.c4.vars.u5B22.display_value_bcd; rows += 0x258u) {
                 adjust_tape_bcd(0);
                 draw_speed_tick((gaddr)rows);
             }
@@ -260,21 +261,21 @@ static void draw_speed_tape(gaddr record) {
         draw_postflight_bound(0x6B);
 
         {
-            int16_t x = (int16_t)(0x6E + GAME_VAR_GET(Vars_C4, span_origin_y));
+            int16_t x = (int16_t)(0x6E + native_game_image.page.c4.vars.span_origin_y);
             if (x > 5 && x < 0x13B) {
-                int16_t y = (int16_t)(0x56 + GAME_VAR_GET(Vars_C4, redraw_state_word));
+                int16_t y = (int16_t)(0x56 + native_game_image.page.c4.vars.redraw_state_word);
                 plot_pixel_pair(x, y);
                 plot_pixel_in_view(0x6C, 0x57);
-                plot_pixel((int16_t)(0x6C + GAME_VAR_GET(Vars_C4, span_origin_y)),
-                           (int16_t)(0x58 + GAME_VAR_GET(Vars_C4, redraw_state_word)));
-                plot_pixel_pair(x, (int16_t)(0x59 + GAME_VAR_GET(Vars_C4, redraw_state_word)));
+                plot_pixel((int16_t)(0x6C + native_game_image.page.c4.vars.span_origin_y),
+                           (int16_t)(0x58 + native_game_image.page.c4.vars.redraw_state_word));
+                plot_pixel_pair(x, (int16_t)(0x59 + native_game_image.page.c4.vars.redraw_state_word));
             }
         }
     }
 
     {
-        int16_t x = (int16_t)(0x9F + GAME_VAR_GET(Vars_C4, span_origin_y));
-        int16_t y = (int16_t)(0x3F + GAME_VAR_GET(Vars_C4, redraw_state_word));
+        int16_t x = (int16_t)(0x9F + native_game_image.page.c4.vars.span_origin_y);
+        int16_t y = (int16_t)(0x3F + native_game_image.page.c4.vars.redraw_state_word);
         if (x >= 0 && x < 0x140) {
             plot_pixel(x, y);
             plot_pixel(x, (int16_t)(y + 1));
@@ -283,52 +284,52 @@ static void draw_speed_tape(gaddr record) {
     }
 }
 
-static void draw_heading_tape(gaddr record) {
+static void draw_heading_tape(ControlRecord *record) {
     int16_t heading, centre, offset, initial_offset;
     uint32_t bcd;
 
-    heading = (int16_t)(GAME_GET_AS(s16, ControlRecord, record, f68) >> 3);
+    heading = (int16_t)(((int16_t)record->u66.s66.f68) >> 3);
     centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
-    if (GAME_VAR_GET_AS(s32, Vars_C4, display_value_bcd) >= 0x360) GAME_VAR_SET(Vars_C4, display_value_bcd, 0);
-    GAME_VAR_SET(Vars_C4, hud_centre_x, (int16_t)(centre + 0x9F));
+    if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) >= 0x360) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0;
+    native_game_image.page.c4.vars.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
     draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
-    GAME_VAR_SET(Vars_C4, postflight_bcd_tick, 10);
+    native_game_image.page.c4.vars.postflight_bcd_tick = 10;
 
-    bcd = GAME_VAR_GET(Vars_C4, display_value_bcd);
+    bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
     for (;;) {
         offset = (int16_t)(offset + 0xA0);
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
-        if (GAME_VAR_GET_AS(s32, Vars_C4, display_value_bcd) >= 0x360) GAME_VAR_SET(Vars_C4, display_value_bcd, 0);
+        if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) >= 0x360) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0;
         draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
     }
-    GAME_VAR_SET(Vars_C4, display_value_bcd, bcd);
+    native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     offset = initial_offset;
     for (;;) {
-        if (GAME_VAR_GET_AS(s32, Vars_C4, display_value_bcd) <= 0) GAME_VAR_SET(Vars_C4, display_value_bcd, 0x360);
+        if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) <= 0) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0x360;
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
         draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
     }
-    draw_tick_row((int16_t)(0x3D + GAME_VAR_GET(Vars_C4, redraw_state_word)));
+    draw_tick_row((int16_t)(0x3D + native_game_image.page.c4.vars.redraw_state_word));
 }
 
 void draw_postflight_tape(void) {
-    gaddr record = viewed_record();
+    ControlRecord *record = CONTROL_RECORD(viewed_record());
     int32_t altitude;
 
-    GAME_VAR_SET(Vars_C4, current_colour, 13);
-    if (GAME_VAR_GET(Vars_C4, fixed_readouts)) {
-        altitude = GAME_VAR_GET(Vars_C4, fixed_altitude);
+    native_game_image.page.c4.vars.u5954.current_colour = 13;
+    if (native_game_image.page.c4.vars.fixed_readouts) {
+        altitude = native_game_image.page.c4.vars.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (GAME_GET(ControlRecord, record, position_y) >> 10) * 5;
+        altitude = (record->position_y >> 10) * 5;
     }
-    if (GAME_GET(ControlRecord, record, f62) != 0x10) {
-        GAME_VAR_SET(Vars_C4, display_value, (uint32_t)altitude);
+    if (record->f62 != 0x10) {
+        native_game_image.page.c4.vars.display_value = (uint32_t)altitude;
         pack_display_value();
         draw_bcd_in_view(LAYOUT_ALTITUDE_VALUE, 0xD38u, 0x18, 6, 0);
         {
@@ -343,25 +344,25 @@ void draw_postflight_tape(void) {
 }
 
 static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, gaddr matrix) {
-    uint32_t sum = (uint32_t)((int32_t)x * GAME_GET(MatrixRow, matrix, x));
-    sum += (uint32_t)((int32_t)y * GAME_GET(MatrixRow, matrix, y));
-    sum += (uint32_t)((int32_t)z * GAME_GET(MatrixRow, matrix, z));
+    uint32_t sum = (uint32_t)((int32_t)x * GAME_REF(MatrixRow, matrix)->x);
+    sum += (uint32_t)((int32_t)y * GAME_REF(MatrixRow, matrix)->y);
+    sum += (uint32_t)((int32_t)z * GAME_REF(MatrixRow, matrix)->z);
     return (int16_t)((int32_t)sum >> 8);
 }
 
 void transform_postflight_record(void) {
-    gaddr record = viewed_record();
+    ControlRecord *record = CONTROL_RECORD(viewed_record());
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(GAME_GET_AS(u32, Point3L, POSTFLIGHT_VECTOR_PREVIOUS, x) - GAME_GET(ControlRecord, record, position_x)) >> 8);
-    y = (int16_t)((int32_t)(GAME_GET_AS(u32, Point3L, POSTFLIGHT_VECTOR_PREVIOUS, y) - GAME_GET_AS(u32, ControlRecord, record, position_y)) >> 8);
-    z = (int16_t)((int32_t)(GAME_GET(Point3L, POSTFLIGHT_VECTOR_PREVIOUS, z) - GAME_GET(ControlRecord, record, position_z)) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->x) - record->u14.position_x) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->y) - ((uint32_t)record->position_y)) >> 8);
+    z = (int16_t)((int32_t)(GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->z - record->position_z) >> 8);
     {
         int16_t px = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX), py = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 6);
         int16_t depth = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 12);
         if (project_view_point(px, py, depth)) {
-            GAME_SET(ScreenPair, POSTFLIGHT_MARK, f00l, GAME_GET(ScreenPair, PROJECTED_PAIR, f00l));
+            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.f00l = GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l;
         } else {
             /* The projector's leftovers: x 0, y as given or, when only the
              * row limit rejected it, the screen row. */
@@ -372,94 +373,94 @@ void transform_postflight_record(void) {
                 else if (row >= 180) row = 179;
                 row = (int16_t)(180 - row);
             }
-            GAME_SET(ScreenPair, POSTFLIGHT_MARK, x, 0);
-            GAME_SET(ScreenPair, POSTFLIGHT_MARK, y, (uint16_t)row);
+            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x = 0;
+            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y = (uint16_t)row;
         }
     }
 
-    current[0] = ((int32_t)0x600 * GAME_GET_AS(s16, ControlRecord, record, f94) + (int32_t)0x4000 * GAME_GET(ControlRecord, record, f96)) >> 6;
-    current[1] = ((int32_t)0x600 * GAME_GET_AS(s16, ControlRecord, record, f9A) + (int32_t)0x4000 * GAME_GET(ControlRecord, record, f9C)) >> 6;
-    current[2] = ((int32_t)0x600 * GAME_GET_AS(s16, ControlRecord, record, fA0) + (int32_t)0x4000 * GAME_GET(ControlRecord, record, fA2)) >> 6;
-    current[0] = (int32_t)((uint32_t)current[0] + GAME_GET(ControlRecord, record, position_x));
-    current[1] = (int32_t)((uint32_t)current[1] + GAME_GET_AS(u32, ControlRecord, record, position_y));
-    current[2] = (int32_t)((uint32_t)current[2] + GAME_GET(ControlRecord, record, position_z));
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_PREVIOUS, x, GAME_GET_AS(u32, Point3L, POSTFLIGHT_VECTOR_CURRENT, x));
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_PREVIOUS, y, GAME_GET_AS(u32, Point3L, POSTFLIGHT_VECTOR_CURRENT, y));
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_PREVIOUS, z, GAME_GET(Point3L, POSTFLIGHT_VECTOR_CURRENT, z));
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_CURRENT, x, (uint32_t)current[0]);
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_CURRENT, y, (uint32_t)current[1]);
-    GAME_SET(Point3L, POSTFLIGHT_VECTOR_CURRENT, z, (uint32_t)current[2]);
+    current[0] = ((int32_t)0x600 * ((int16_t)record->f94) + (int32_t)0x4000 * record->f96) >> 6;
+    current[1] = ((int32_t)0x600 * ((int16_t)record->f9A) + (int32_t)0x4000 * record->f9C) >> 6;
+    current[2] = ((int32_t)0x600 * ((int16_t)record->fA0) + (int32_t)0x4000 * record->fA2) >> 6;
+    current[0] = (int32_t)((uint32_t)current[0] + record->u14.position_x);
+    current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
+    current[2] = (int32_t)((uint32_t)current[2] + record->position_z);
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->x = ((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->x);
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->y = ((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->y);
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->z = GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->z;
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->x = (uint32_t)current[0];
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->y = (uint32_t)current[1];
+    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->z = (uint32_t)current[2];
 }
 
 void draw_postflight_variant(void) {
-    gaddr record;
+    ControlRecord *record;
     int16_t x, y;
 
-    if (GAME_VAR_GET_AS(s16, Vars_C4, zoom_scale) != 0x80) return;
-    record = viewed_record();
-    if ((GAME_GET(ControlRecord, record, f63) & 0xF0) != 0x10) {
-        if (GAME_VAR_GET(Vars_C4, selected_record) < 0) goto transform;
-        if (GAME_VAR_GET(Vars_C4, selection_marker_word) <= 0) GAME_SET(ScreenPair, POSTFLIGHT_MARK, f00l, 0x009F005Bu);
+    if (((int16_t)native_game_image.page.c4.vars.zoom_scale) != 0x80) return;
+    record = CONTROL_RECORD(viewed_record());
+    if ((record->f63 & 0xF0) != 0x10) {
+        if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
+        if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word <= 0) GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.f00l = 0x009F005Bu;
         goto display;
     }
 
-    if (GAME_VAR_GET(Vars_C4, selection_marker_word) > 0
-        && word_abs((int16_t)(GAME_VAR_GET(Vars_C4, selection_marker_word) - GAME_GET(ScreenPair, POSTFLIGHT_MARK, x))) <= 8
-        && word_abs((int16_t)(GAME_GET_AS(s16, Shape_w0, SELECTION_MARKER_Y, w0) - GAME_GET(ScreenPair, POSTFLIGHT_MARK, y))) <= 8
-        && GAME_GET(ControlRecord, record, f4A) <= 0x900) {
-        if (!GAME_VAR_GET(Vars_C4, shoot_cue)) {
-            if (GAME_VAR_GET(Vars_C4, selected_record) < 0) goto clear_cue;
-            GAME_VAR_SET(Vars_C4, event_bits, GAME_VAR_GET(Vars_C4, event_bits) | 4);
-            GAME_VAR_SET(Vars_C4, shoot_cue, 1);
+    if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word > 0
+        && word_abs((int16_t)(native_game_image.page.c4.vars.u593A.s593A.selection_marker_word - GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x)) <= 8
+        && word_abs((int16_t)(((int16_t)GAME_REF(Shape_w0, SELECTION_MARKER_Y)->w0) - GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y)) <= 8
+        && record->f4A <= 0x900) {
+        if (!native_game_image.page.c4.vars.shoot_cue) {
+            if (native_game_image.page.c4.vars.selected_record < 0) goto clear_cue;
+            native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | 4;
+            native_game_image.page.c4.vars.shoot_cue = 1;
         }
         draw_shoot_cue();
         goto dot;
     }
 clear_cue:
-    if (GAME_VAR_GET(Vars_C4, shoot_cue)) {
-        GAME_VAR_SET(Vars_C4, shoot_cue, 0);
-        GAME_VAR_SET(Vars_C4, event_bits, GAME_VAR_GET(Vars_C4, event_bits) | 8);
+    if (native_game_image.page.c4.vars.shoot_cue) {
+        native_game_image.page.c4.vars.shoot_cue = 0;
+        native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | 8;
     }
 dot:
-    x = GAME_GET(ScreenPair, POSTFLIGHT_MARK, x);
-    y = GAME_GET(ScreenPair, POSTFLIGHT_MARK, y);
+    x = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x;
+    y = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y;
     if (x > 0) plot_pixel_in_view(x, y);
 display:
-    x = GAME_GET(ScreenPair, POSTFLIGHT_MARK, x);
-    y = GAME_GET(ScreenPair, POSTFLIGHT_MARK, y);
+    x = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x;
+    y = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y;
     if (x <= 0) goto transform;
-    y = (int16_t)(y + GAME_VAR_GET(Vars_C4, redraw_state_word));
-    GAME_VAR_SET(Vars_C4, current_colour, 10);
+    y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
+    native_game_image.page.c4.vars.u5954.current_colour = 10;
     plot_ring(x, y, 0x50, RANGE_RING);
-    if (GAME_VAR_GET(Vars_C4, selected_record) < 0) goto transform;
-    GAME_VAR_SET(Vars_C4, current_colour, 13);
-    plot_ring_point(x, y, (int16_t)(((uint32_t)GAME_GET_AS(u16, ControlRecord, record, f4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
-    if (GAME_GET(ControlRecord, record, f4A) > 0x7F00) goto transform;
-    if (GAME_VAR_GET(Vars_C4, post_input_event)) {
-        draw_signed_readout(GAME_VAR_GET(Vars_C4, range_rate));
-    } else if (!(GAME_GET(ControlRecord, record, state) & 1) || !native_simulation_source_due()) {
-        draw_signed_readout(GAME_VAR_GET(Vars_C4, range_rate));
+    if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
+    native_game_image.page.c4.vars.u5954.current_colour = 13;
+    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
+    if (record->f4A > 0x7F00) goto transform;
+    if (native_game_image.page.c4.vars.post_input_event) {
+        draw_signed_readout(native_game_image.page.c4.vars.range_rate);
+    } else if (!(record->u04.s04.u04.s04.state & 1) || !native_simulation_source_due()) {
+        draw_signed_readout(native_game_image.page.c4.vars.range_rate);
     } else {
         /* C33B38's closing-speed thresholds are in range per original
          * quantum, not per fine frame. Sample the live range at the original
          * elapsed cadence; keep the readout/cue units without dividing or
          * running another model. Projection and seeker movement remain fine. */
-        int16_t range = GAME_GET(ControlRecord, record, f4A);
-        GAME_SET(ControlRecord, record, state, (uint8_t)(GAME_GET(ControlRecord, record, state) & ~1u));
-        int16_t rate = (int16_t)(range - GAME_VAR_GET(Vars_C4, postflight_range_last));
+        int16_t range = record->f4A;
+        record->u04.s04.u04.s04.state = (uint8_t)(record->u04.s04.u04.s04.state & ~1u);
+        int16_t rate = (int16_t)(range - native_game_image.page.c4.vars.postflight_range_last);
         rate=native_simulation_range_rate(POSTFLIGHT_RANGE_LAST,rate);
-        GAME_VAR_SET(Vars_C4, range_rate, rate);
-        GAME_VAR_SET(Vars_C4, postflight_range_last, range);
+        native_game_image.page.c4.vars.range_rate = rate;
+        native_game_image.page.c4.vars.postflight_range_last = range;
         draw_signed_readout(rate);
     }
 transform:
-    if (!GAME_VAR_GET(Vars_C4, post_input_event)) transform_postflight_record();
+    if (!native_game_image.page.c4.vars.post_input_event) transform_postflight_record();
 }
 
 void draw_postflight_hud(void) {
-    GAME_VAR_SET(Vars_C4, line_style, 0xFFFFFu);
-    if (GAME_VAR_GET(Vars_C4, context_select)) {
-        GAME_VAR_SET(Vars_C4, shoot_cue, 0);
+    native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFFu;
+    if (native_game_image.page.c4.vars.context_select) {
+        native_game_image.page.c4.vars.shoot_cue = 0;
         return;
     }
     draw_view_marker();
@@ -467,7 +468,7 @@ void draw_postflight_hud(void) {
     draw_target_box();
     update_missile_cue();
     draw_weapon_readout();
-    if (!GAME_VAR_GET(Vars_C4, post_input_expired)) return;
+    if (!native_game_image.page.c4.vars.post_input_expired) return;
     draw_load_readout();
     draw_postflight_tape();
     draw_postflight_variant();

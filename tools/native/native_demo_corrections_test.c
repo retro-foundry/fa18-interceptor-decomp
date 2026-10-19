@@ -11,6 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include "game/game_image.h"
 
 static void core(uint8_t out[3][164]) {
     const unsigned slots[3]={0,1,10};
@@ -29,29 +30,29 @@ int main(int argc,char **argv) {
     unsigned step=0;
     /* Obtain an active reference from real high-rate flight, with no live
      * reference model. No synthetic damage or hit expectations are seeded. */
-    for(;step<60*40 && (!corrections.corrections || corrections.last_cursor<=GAME_VAR_GET(Vars_C4, recorder_start)+1);++step) {
+    for(;step<60*40 && (!corrections.corrections || corrections.last_cursor<=native_game_image.page.c4.vars.recorder_start+1);++step) {
         native_frontend_step(g,step%6!=0,(uint64_t)(step+1)*1000000/60);
         native_demo_corrections_after(&corrections,&g->simulation_time);
     }
     assert(step<60*40 && corrections.corrections>0);
     const NativeDemoCorrections pending=corrections;
     uint8_t before[3][164],after[3][164];core(before);
-    const uint8_t mode=GAME_VAR_GET(Vars_C4, mode_select);
+    const uint8_t mode=native_game_image.page.c4.vars.mode_select;
     /* Every ordinary mode rejects even already-initialized demo assistance. */
     for(unsigned normal=0;normal<=9;++normal) if(normal!=3) {
-        GAME_VAR_SET(Vars_C4, mode_select, (uint8_t)normal);corrections=pending;
+        native_game_image.page.c4.vars.mode_select = (uint8_t)normal;corrections=pending;
         native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
         assert(!memcmp(before,after,sizeof before));
     }
-    GAME_VAR_SET(Vars_C4, mode_select, 3);
-    const uint8_t recorder=GAME_VAR_GET(Vars_C4, recorder_mode);
+    native_game_image.page.c4.vars.mode_select = 3;
+    const uint8_t recorder=native_game_image.page.c4.vars.recorder_mode;
     for(unsigned normal=0;normal<3;++normal) {
-        GAME_VAR_SET(Vars_C4, recorder_mode, (uint8_t)normal);corrections=pending;
+        native_game_image.page.c4.vars.recorder_mode = (uint8_t)normal;corrections=pending;
         native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
         assert(!memcmp(before,after,sizeof before));
     }
-    GAME_VAR_SET(Vars_C4, recorder_mode, recorder);
-    GAME_VAR_SET(Vars_C4, mode_select, mode);corrections=pending;
+    native_game_image.page.c4.vars.recorder_mode = recorder;
+    native_game_image.page.c4.vars.mode_select = mode;corrections=pending;
     native_demo_corrections_after(&corrections,&g->simulation_time);
     core(after);
     for(unsigned actor=0;actor<3;++actor) for(unsigned at=0;at<164;++at)
@@ -61,7 +62,7 @@ int main(int argc,char **argv) {
     assert(!memcmp(before,after,sizeof before));
     /* Completing/wrapping the recording cancels assistance instead of
      * guiding the following live scene. */
-    corrections=pending;core(before);GAME_VAR_SET(Vars_C4, playback_bytes, GAME_VAR_GET(Vars_C4, recorder_start)+1);
+    corrections=pending;core(before);native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start+1;
     native_demo_corrections_after(&corrections,&g->simulation_time);core(after);
     assert(corrections.stopped && !memcmp(before,after,sizeof before));
     native_demo_corrections_reset(&corrections);
@@ -75,12 +76,12 @@ int main(int argc,char **argv) {
     g->demo_corrections=&corrections;native_frontend_start_demo(g);
     unsigned phase=0;
     amiga_runtime_memory_lock(1);
-    for(step=0;step<60*105 && !(GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x40);++step) {
+    for(step=0;step<60*105 && !(rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.head) + 512)&0x40);++step) {
         phase+=50;const int pal=phase>=60;if(pal) phase-=60;
         native_frontend_step(g,pal,(uint64_t)(step+1)*1000000/60);
     }
     assert(step<60*105 && corrections.corrections>0);
-    assert(GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512)&0x40);
+    assert(rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.head) + 512)&0x40);
     core(before);
     native_demo_corrections_after(&corrections,&g->simulation_time);
     core(after);

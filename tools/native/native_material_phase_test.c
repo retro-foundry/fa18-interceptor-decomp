@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 #if !defined(FA18_AMIGA_RTG040) || !defined(__GNUC__)
 #error This diagnostic requires the GCC RTG-040 material implementation.
 #endif
@@ -58,7 +59,7 @@ static void equal(void) {
 }
 int main(void) {
     native_storage_bind(&game.storage);
-    for(unsigned i=0;i<8;++i)GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 4*i, 0x10000u+8000u*i);
+    for(unsigned i=0;i<8;++i)wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 4*i, 0x10000u+8000u*i);
     native_chunky_attach(&game,&chunky,&wide,&game);native_storage_bind(&game.storage);
     unsigned cases=0;const unsigned heights[5]={1,2,145,168,200};
     for(unsigned sample=0;sample<80;++sample)for(unsigned mode=0;mode<4;++mode) {
@@ -82,9 +83,9 @@ int main(void) {
                 require(bits==wanted && !native_material_owner,"read synchronized");equal();
             }
             if(i==9 && sample%3==1) {
-                GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, 3);GAME_VAR_SET(Vars_C4, line_planes, 15);
-                GAME_VAR_SET(Vars_C4, line_colour, 0xffff);GAME_VAR_SET(Vars_C4, current_colour, 9);GAME_VAR_SET(Vars_C4, poly_complement_word, 0);GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
-                for(unsigned k=0;k<3;++k){GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*k, 0);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, count, 4 + 6*k, 0);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 8 + 6*k, -1);}
+                GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = 15;
+                native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.page.c4.vars.u5954.current_colour = 9;native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = 0;native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = 0;
+                for(unsigned k=0;k<3;++k){wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*k, 0);wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*k, 0);wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*k, -1);}
                 require(!native_canvas_terrain_input_prepared(&wide,chunky.materials[0]),"unsupported rejected polygon");
                 require(!native_material_owner,"unsupported colour synchronized");equal();
             }

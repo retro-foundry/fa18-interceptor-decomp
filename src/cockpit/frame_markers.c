@@ -8,6 +8,7 @@
 #include "game/records.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 /* Ordinary host scratch for the source's five grid-loop words. Source stack
  * saves are C locals in flight_markers.c; no CPU register/stack is retained. */
@@ -39,15 +40,15 @@ static MarkerState marker_child(void *context,enum MarkerChild child,MarkerState
                                            (int16_t)values.x,-5,0,0); /* C2EC90 */
         values.child_negative=!visible;
         if(visible) {
-            values.offset=(values.offset&0xffff0000u)|GAME_GET_AS(u16, ScreenPair, PROJECTED_PAIR, x);
-            values.screen_y=(values.screen_y&0xffff0000u)|GAME_GET_AS(u16, ScreenPair, PROJECTED_PAIR, y);
+            values.offset=(values.offset&0xffff0000u)|((uint16_t)GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x);
+            values.screen_y=(values.screen_y&0xffff0000u)|((uint16_t)GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y);
         }
         break;
     }
     case MM_MARKER_LINE:
     {
         const LineDrawResult line=draw_line_to_row_result((int16_t)values.offset,(int16_t)values.screen_y,
-                  (int16_t)values.x,(int16_t)values.y,GAME_VAR_GET_AS(s16, Vars_C4, line_last_row));
+                  (int16_t)values.x,(int16_t)values.y,((int16_t)native_game_image.page.c4.vars.line_last_row));
         if(line.kind!=LINE_DRAW_NONE) *output=(MarkerDrawOutput){.kind=MARKER_DRAW_LINE,.line=line};
         break;
     }

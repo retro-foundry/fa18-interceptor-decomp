@@ -6,6 +6,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 #define INDEXED_MODE_REQUEST 0xc45792u
 #define INDEXED_ENABLE_SELECTION 0xc45849u
@@ -15,13 +16,13 @@ static void observe(const IndexedCommandHooks *h,enum IndexedCommandPhase phase,
     if(h->observe) h->observe(h->context,phase,value,limit,address);
 }
 static uint8_t test(const IndexedCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,INDEXED_BYTE_TEST,value,0,address); return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,INDEXED_BYTE_TEST,value,0,address); return value;
 }
 static void byte(const IndexedCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_SET(Shape_b0, address, b0, value); observe(h,INDEXED_BYTE_STORE,value,0,address);
+    GAME_REF(Shape_b0, address)->b0 = value; observe(h,INDEXED_BYTE_STORE,value,0,address);
 }
 static void word(const IndexedCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_SET(Shape_w0, address, w0, value); observe(h,INDEXED_WORD_STORE,value,0,address);
+    GAME_REF(Shape_w0, address)->w0 = value; observe(h,INDEXED_WORD_STORE,value,0,address);
 }
 static int compare(const IndexedCommandHooks *h,int16_t index,int16_t limit) {
     observe(h,INDEXED_COMPARE_WORD,(uint16_t)index,(uint16_t)limit,0);
@@ -82,7 +83,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!(uint8_t)index) {
         uint32_t playback;
         byte(h,INDEXED_MODE_REQUEST,1);
-        playback=GAME_VAR_GET(Vars_C4, playback_bytes); observe(h,INDEXED_LONG_TEST,playback,0,PLAYBACK_BYTES);
+        playback=native_game_image.page.c4.vars.playback_bytes; observe(h,INDEXED_LONG_TEST,playback,0,PLAYBACK_BYTES);
         if(!playback) return selection_result(event,index);
         index=select_constant(h,0x7f); goto store_mode;
     }
@@ -96,12 +97,12 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,4)) { index=select_constant(h,9); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
-    table=GAME_VAR_GET(Vars_C1, mode_table); observe(h,INDEXED_MODE_TABLE,0,0,table);
-    entry=GAME_GET_AS(u16, Shape_w0_b6, table, w0); observe(h,INDEXED_WORD_TEST,entry,0,table);
+    table=native_game_image.page.c1.vars.mode_table; observe(h,INDEXED_MODE_TABLE,0,0,table);
+    entry=((uint16_t)GAME_REF(Shape_w0_b6, table)->w0); observe(h,INDEXED_WORD_TEST,entry,0,table);
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
         byte(h,INDEXED_MODE_REQUEST,1);
-        level=GAME_GET(Shape_w0_b6, table, b6); observe(h,INDEXED_TABLE_LEVEL_READ,level,0,0);
+        level=GAME_REF(Shape_w0_b6, table)->b6; observe(h,INDEXED_TABLE_LEVEL_READ,level,0,0);
         observe(h,INDEXED_TABLE_LEVEL_INCREMENT,level,0,0); ++level;
         index=(int16_t)(((uint16_t)index&0xff00u)|level);
         if(compare_byte(h,level,3)<0 || compare_byte(h,level,8)>0) index=select_constant(h,3);
@@ -122,9 +123,9 @@ store_mode:
     byte(h,MODE_SELECT,(uint8_t)index); return selection_result(h->mode_changed(h->context),index);
 
 select_pose:
-    value=GAME_VAR_GET(Vars_C4, cockpit_flags_byte); observe(h,INDEXED_POSE_TEST,value,3,COCKPIT_FLAGS);
+    value=native_game_image.page.c4.vars.u58CC.s58CC.cockpit_flags_byte; observe(h,INDEXED_POSE_TEST,value,3,COCKPIT_FLAGS);
     if(value&8) {
-        value=GAME_VAR_GET(Vars_C4, recorder_mode); observe(h,INDEXED_RECORDER_READ,value,0,0);
+        value=native_game_image.page.c4.vars.recorder_mode; observe(h,INDEXED_RECORDER_READ,value,0,0);
         if(!value) goto increment_and_queue;
         observe(h,INDEXED_RECORDER_COMPARE,value,2,0);
         if(value!=2) return selection_result(event,index);
@@ -135,7 +136,7 @@ select_pose:
     offset=(uint16_t)((int16_t)(int8_t)index*16);
     observe(h,INDEXED_POSE_BEGIN,(uint16_t)index,offset,table);
     for(entry=0;;entry=(uint16_t)(entry+16)) {
-        int16_t pose=GAME_GET_OFF(s16, Shape_w0_b6, table, w0, (gaddr)(int32_t)(int16_t)entry);
+        int16_t pose=rd_s16(GAME_ADDR(Shape_w0_b6, table, w0) + (gaddr)(int32_t)(int16_t)entry);
         observe(h,INDEXED_POSE_VALUE,(uint16_t)pose,entry,table);
         if(pose<0) {
             observe(h,INDEXED_POSE_TERMINATOR,(uint16_t)pose,0,0);
@@ -152,7 +153,7 @@ select_pose:
     byte(h,ORIGIN_GATE_B,test(h,ORIGIN_GATE_B)?0:1); return selection_result(event,index);
 
 throttle_level:
-    value=GAME_VAR_GET(Vars_C4, recorder_mode); observe(h,INDEXED_RECORDER_READ,value,0,0);
+    value=native_game_image.page.c4.vars.recorder_mode; observe(h,INDEXED_RECORDER_READ,value,0,0);
     if((int8_t)value>0) return (IndexedCommandExecution){event,{.kind=INDEXED_ACTION_PRESERVE}};
     observe(h,INDEXED_MODIFIER_TEST,r->modifier,0,0);
     observe(h,INDEXED_RECORDER_COMPARE,value,0xfd,0);
@@ -169,11 +170,11 @@ throttle_level:
     if(!compare(h,index,1)) {
         value=test(h,FUNCTION_KEY_LEVEL);
         if(!value) {
-            if(!compare_byte(h,GAME_GET(ControlRecord, CONTROL_RECORDS, f2B),0x0c)) {
+            if(!compare_byte(h,CONTROL_RECORD(CONTROL_RECORDS)->f2B,0x0c)) {
                 byte(h,FUNCTION_KEY_LEVEL,0xff); return selection_result(event,index);
             }
         }
-        if(!compare_byte(h,GAME_VAR_GET(Vars_C4, function_key_level),0x0c)) {
+        if(!compare_byte(h,native_game_image.page.c4.vars.function_key_level,0x0c)) {
             byte(h,FUNCTION_KEY_LEVEL,0xff); return selection_result(event,index);
         }
     }

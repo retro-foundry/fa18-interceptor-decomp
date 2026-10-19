@@ -31,26 +31,5 @@ GAME_FIELD_AT(ConfigureFrame, l20, l20, 0x68);
 GAME_FIELD_AT(ConfigureFrame, l18, l18, 0x70);
 GAME_FIELD_AT(ConfigureFrame, l08, l08, 0x80);
 GAME_FIELD_AT(ConfigureFrame, l06, l06, 0x82);
-#define ConfigureFrame_at_l88(b) ((gaddr)(b) - 0x88u)
-#define ConfigureFrame_get_l88(b) rd_u8(ConfigureFrame_at_l88(b))
-#define ConfigureFrame_set_l88(b, ...) wr_u8(ConfigureFrame_at_l88(b), __VA_ARGS__)
-#define ConfigureFrame_at_l7F(b) ((gaddr)(b) - 0x7Fu)
-#define ConfigureFrame_get_l7F(b) rd_u8(ConfigureFrame_at_l7F(b))
-#define ConfigureFrame_set_l7F(b, ...) wr_u8(ConfigureFrame_at_l7F(b), __VA_ARGS__)
-#define ConfigureFrame_at_l62(b) ((gaddr)(b) - 0x62u)
-#define ConfigureFrame_get_l62(b) rd_u16(ConfigureFrame_at_l62(b))
-#define ConfigureFrame_set_l62(b, ...) wr_u16(ConfigureFrame_at_l62(b), __VA_ARGS__)
-#define ConfigureFrame_at_l20(b) ((gaddr)(b) - 0x20u)
-#define ConfigureFrame_get_l20(b) rd_s32(ConfigureFrame_at_l20(b))
-#define ConfigureFrame_set_l20(b, ...) wr_s32(ConfigureFrame_at_l20(b), __VA_ARGS__)
-#define ConfigureFrame_at_l18(b) ((gaddr)(b) - 0x18u)
-#define ConfigureFrame_get_l18(b) rd_s32(ConfigureFrame_at_l18(b))
-#define ConfigureFrame_set_l18(b, ...) wr_s32(ConfigureFrame_at_l18(b), __VA_ARGS__)
-#define ConfigureFrame_at_l08(b) ((gaddr)(b) - 0x08u)
-#define ConfigureFrame_get_l08(b) rd_s16(ConfigureFrame_at_l08(b))
-#define ConfigureFrame_set_l08(b, ...) wr_s16(ConfigureFrame_at_l08(b), __VA_ARGS__)
-#define ConfigureFrame_at_l06(b) ((gaddr)(b) - 0x06u)
-#define ConfigureFrame_get_l06(b) rd_u16(ConfigureFrame_at_l06(b))
-#define ConfigureFrame_set_l06(b, ...) wr_u16(ConfigureFrame_at_l06(b), __VA_ARGS__)
 
 #endif

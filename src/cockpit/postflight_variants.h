@@ -1,11 +1,12 @@
 #ifndef FA18_GAME_POSTFLIGHT_VARIANTS_H
 #define FA18_GAME_POSTFLIGHT_VARIANTS_H
+#include "game/records.h"
 
 #include "game/memory.h"
 
 typedef struct PostflightVariantWork {
     gaddr table, vector_stream;
-    gaddr record;
+    ControlRecord *record;
     int32_t vector[3];
     int32_t source_x, source_z;
     int32_t screen_x, screen_y;

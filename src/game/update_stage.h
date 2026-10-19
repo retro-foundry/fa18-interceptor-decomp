@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_UPDATE_STAGE_H
 #define FA18_GAME_UPDATE_STAGE_H
+#include "game/records.h"
 #include "game/memory.h"
 #include "flight/control_records.h"
 enum UpdateStageChild { UPDATE_STAGE_RECORDS, UPDATE_STAGE_ORIGIN };

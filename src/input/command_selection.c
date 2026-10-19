@@ -2,13 +2,14 @@
 #include "game/globals.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static void observe(const CommandSelectionHooks *h, enum CommandSelectionPhase phase,
                     uint32_t value, uint32_t limit) {
     if(h && h->observe) h->observe(h->context,phase,value,limit);
 }
 static uint8_t test_byte(const CommandSelectionHooks *h,gaddr address) {
-    uint8_t value=GAME_GET(Shape_b0, address, b0);
+    uint8_t value=GAME_REF(Shape_b0, address)->b0;
     observe(h,COMMAND_TEST_BYTE,value,0); return value;
 }
 static int compare(const CommandSelectionHooks *h,enum CommandSelectionPhase phase,
@@ -64,26 +65,26 @@ CommandRequest select_keyboard_command(uint32_t raw,const CommandSelectionHooks 
     uint8_t value,recorder;
     unsigned i;
     observe(h,COMMAND_READ_EVENT,raw,0);
-    value=GAME_VAR_GET(Vars_C4, command_event_counter);
+    value=native_game_image.page.c4.vars.command_event_counter;
     observe(h,COMMAND_TEST_COUNTER,value,0);
     if((int8_t)value<=0) {
         uint8_t old=value;
-        ++value; GAME_VAR_SET(Vars_C4, command_event_counter, value);
+        ++value; native_game_image.page.c4.vars.command_event_counter = value;
         observe(h,COMMAND_INCREMENT_COUNTER,old,0);
         if((int8_t)value<=0) { request.action=COMMAND_COUNTER_WAIT; return request; }
         observe(h,COMMAND_CLEAR_RELEASE,request.raw_event,0);
         request.raw_event&=~0x80u;
     }
-    request.origin_mode=GAME_VAR_GET(Vars_C4, context_select);
+    request.origin_mode=native_game_image.page.c4.vars.context_select;
     observe(h,COMMAND_READ_ORIGIN,request.origin_mode,0);
-    request.modifier=GAME_VAR_GET(Vars_C4, key_state);
+    request.modifier=native_game_image.page.c4.vars.key_state;
 #ifdef __EMSCRIPTEN__
     /* Browsers do not reliably deliver Shift+Escape. Let plain Escape take
      * C1C224's existing return-to-menu branch in the web build. */
     if((uint8_t)request.raw_event==0x45u) request.modifier=1;
 #endif
     observe(h,COMMAND_READ_MODIFIER,request.modifier,0);
-    request.detail_state=GAME_VAR_GET(Vars_C4, context_state);
+    request.detail_state=native_game_image.page.c4.vars.context_state;
     observe(h,COMMAND_READ_DETAIL,request.detail_state,0);
     if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,3)) goto nonzero_context;
     if(test_byte(h,COMMAND_RETURN_STATE)) goto nonzero_context;
@@ -91,13 +92,13 @@ CommandRequest select_keyboard_command(uint32_t raw,const CommandSelectionHooks 
     if(test_byte(h,COMMAND_ENABLE_GATE)) goto function_keys;
     if(!test_byte(h,COMMAND_MODE_GATE)) goto function_keys;
     if(!test_byte(h,MODE_SELECT)) goto function_keys;
-    recorder=GAME_VAR_GET(Vars_C4, recorder_mode); observe(h,COMMAND_READ_RECORDER,recorder,0);
+    recorder=native_game_image.page.c4.vars.recorder_mode; observe(h,COMMAND_READ_RECORDER,recorder,0);
     if((int8_t)recorder<0) goto function_keys;
     if(!compare(h,COMMAND_COMPARE_RECORDER,recorder,3)) goto mode_key;
     observe(h,COMMAND_TEST_BYTE,request.detail_state,0);
     if(request.detail_state) goto alternate_context;
-    if(!compare(h,COMMAND_COMPARE_MODE,GAME_VAR_GET(Vars_C4, mode_select),2)) goto alternate_context;
-    value=GAME_VAR_GET(Vars_C4, command_block_flags)&0x0f;
+    if(!compare(h,COMMAND_COMPARE_MODE,native_game_image.page.c4.vars.mode_select,2)) goto alternate_context;
+    value=native_game_image.page.c4.vars.command_block_flags&0x0f;
     observe(h,COMMAND_READ_BLOCK,value,0);
     if(value) goto alternate_context;
     if(!compare(h,COMMAND_COMPARE_RECORDER,recorder,1)) goto alternate_context;
@@ -106,7 +107,7 @@ CommandRequest select_keyboard_command(uint32_t raw,const CommandSelectionHooks 
     if(KEY_ROUTES(&request,h,direct_keys)) return request;
 
 alternate_context:
-    request.detail_state=GAME_VAR_GET(Vars_C4, context_state);
+    request.detail_state=native_game_image.page.c4.vars.context_state;
     observe(h,COMMAND_READ_DETAIL,request.detail_state,0);
     if(request.detail_state) {
         if(compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,6)) goto context_default;
@@ -118,7 +119,7 @@ context_default:
     if(!compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x45)) {
         request.action=COMMAND_SIGN_INPUT; return request;
     }
-    if(!compare(h,COMMAND_COMPARE_MODE,GAME_VAR_GET(Vars_C4, mode_select),2)) goto fallback_keys;
+    if(!compare(h,COMMAND_COMPARE_MODE,native_game_image.page.c4.vars.mode_select,2)) goto fallback_keys;
     if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,5)) goto function_keys;
     if(!compare(h,COMMAND_COMPARE_DETAIL,request.detail_state,6)) goto function_keys;
     observe(h,COMMAND_TEST_BYTE,request.detail_state,0);
@@ -155,7 +156,7 @@ mode_key:
         request.action=COMMAND_CONTEXT_REQUEST; return request;
     }
 nonzero_context:
-    if(!compare(h,COMMAND_COMPARE_GATE,GAME_VAR_GET(Vars_C4, context_gate),2) &&
+    if(!compare(h,COMMAND_COMPARE_GATE,native_game_image.page.c4.vars.context_gate,2) &&
        !compare(h,COMMAND_COMPARE_KEY,(uint8_t)request.raw_event,0x43)) {
         request.action=COMMAND_CONTEXT_SPECIAL; return request;
     }
@@ -163,7 +164,7 @@ nonzero_context:
     value=(uint8_t)request.raw_event;
     if(!compare(h,COMMAND_COMPARE_KEY,value,0x60) ||
        !compare(h,COMMAND_COMPARE_KEY,value,0x61)) {
-        GAME_VAR_SET(Vars_C4, key_state, 1); observe(h,COMMAND_SET_LATCH,1,0);
+        native_game_image.page.c4.vars.key_state = 1; observe(h,COMMAND_SET_LATCH,1,0);
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0xe0) ||
@@ -171,20 +172,20 @@ nonzero_context:
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0x66)) {
-        GAME_VAR_SET(Vars_C4, key_state_01, 1); observe(h,COMMAND_SET_LATCH,1,1);
+        native_game_image.page.c4.vars.key_state_01 = 1; observe(h,COMMAND_SET_LATCH,1,1);
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0xe6)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0x67)) {
-        GAME_VAR_SET(Vars_C4, key_state_02, 1); observe(h,COMMAND_SET_LATCH,1,2);
+        native_game_image.page.c4.vars.key_state_02 = 1; observe(h,COMMAND_SET_LATCH,1,2);
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0xe7)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(compare(h,COMMAND_COMPARE_MODE,GAME_VAR_GET(Vars_C4, message_state_c),2) &&
+    if(compare(h,COMMAND_COMPARE_MODE,native_game_image.page.c4.vars.message_state_c,2) &&
        !compare(h,COMMAND_COMPARE_KEY,value,0x31)) {
         request.action=COMMAND_RESET_CONTEXT; return request;
     }
@@ -195,7 +196,7 @@ nonzero_context:
         request.action=COMMAND_SIGN_INPUT; return request;
     }
     if(!compare(h,COMMAND_COMPARE_KEY,value,0x44)) {
-        GAME_VAR_SET(Vars_C4, command_return_state, 0); observe(h,COMMAND_CLEAR_CONTEXT,0,0);
+        native_game_image.page.c4.vars.command_return_state = 0; observe(h,COMMAND_CLEAR_CONTEXT,0,0);
     }
     return request;
 }
@@ -214,14 +215,14 @@ static const enum CommandAction second_word[]={
 };
 static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
                         gaddr word,const enum CommandAction *actions,unsigned count) {
-    uint16_t value=GAME_GET(Shape_w0, word, w0);
+    uint16_t value=GAME_REF(Shape_w0, word)->w0;
     unsigned i;
     observe(h,COMMAND_TEST_WORD,value,0);
     if(!value) return 0;
     for(i=0;i<count;++i) {
         gaddr address=word+i/8;
-        uint8_t old=GAME_GET(Shape_b0, address, b0),mask=(uint8_t)(1u<<(i%8));
-        GAME_SET(Shape_b0, address, b0, (uint8_t)(old&~mask));
+        uint8_t old=GAME_REF(Shape_b0, address)->b0,mask=(uint8_t)(1u<<(i%8));
+        GAME_REF(Shape_b0, address)->b0 = (uint8_t)(old&~mask);
         observe(h,COMMAND_CLEAR_WORD_BIT,old,i%8);
         if(old&mask) { request->action=actions[i]; return 1; }
     }
@@ -229,20 +230,20 @@ static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
 }
 CommandRequest select_pending_command(const CommandSelectionHooks *h) {
     CommandRequest request={COMMAND_PENDING_EMPTY,0,0,0,0,0};
-    uint16_t first=GAME_VAR_GET(Vars_C4, record_word_a);
+    uint16_t first=native_game_image.page.c4.vars.record_word_a;
     observe(h,COMMAND_READ_WORD_A,first,0);
     observe(h,COMMAND_MASK_WORD_A,first&0xf0,0);
     if(first&0xf0) { request.action=COMMAND_INVALID_WORD; return request; }
-    request.origin_mode=GAME_VAR_GET(Vars_C4, context_select);
+    request.origin_mode=native_game_image.page.c4.vars.context_select;
     observe(h,COMMAND_PENDING_BEGIN,request.origin_mode,0);
     if(consume_word(&request,h,RECORD_WORD_A,first_word,sizeof first_word/sizeof first_word[0]))
         return request;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,GAME_VAR_GET(Vars_C4, recorder_mode),2)) return request;
-    if(!compare(h,COMMAND_COMPARE_RECORDER,GAME_VAR_GET(Vars_C4, recorder_mode),1)) return request;
+    if(!compare(h,COMMAND_COMPARE_RECORDER,native_game_image.page.c4.vars.recorder_mode,2)) return request;
+    if(!compare(h,COMMAND_COMPARE_RECORDER,native_game_image.page.c4.vars.recorder_mode,1)) return request;
     observe(h,COMMAND_SELECT_WORD_B,0,0);
     if(consume_word(&request,h,RECORD_WORD_B,second_word,sizeof second_word/sizeof second_word[0]))
         return request;
-    GAME_VAR_SET(Vars_C4, key_state_01, 0); observe(h,COMMAND_CLEAR_LATCH,0,1);
-    GAME_VAR_SET(Vars_C4, key_state_02, 0); observe(h,COMMAND_CLEAR_LATCH,0,2);
+    native_game_image.page.c4.vars.key_state_01 = 0; observe(h,COMMAND_CLEAR_LATCH,0,1);
+    native_game_image.page.c4.vars.key_state_02 = 0; observe(h,COMMAND_CLEAR_LATCH,0,2);
     return request;
 }

@@ -1,14 +1,21 @@
 #include "game/storage.h"
 #include "render/chunky.h"
+#include "game/game_image.h"
 #include <stdio.h>
 #include <stdlib.h>
 static NativeStorage *active;
+#ifdef NATIVE_GAME_IMAGE_BYTES
+GameImage native_game_image __attribute__((aligned(4)));
+#endif
 /* The Amiga scalar inline path shares this binding; it owns no extra memory. */
 uint8_t *native_storage_source;
 uint8_t *native_storage_buffers;
 uint32_t native_storage_screen_first,native_storage_screen_end;
 static int indexed;
 void native_storage_bind(NativeStorage *storage) {
+#ifdef NATIVE_GAME_IMAGE_BYTES
+    if(storage) storage->source=NATIVE_GAME_IMAGE_BYTES;
+#endif
     active=storage;native_storage_source=storage?storage->source:NULL;
     native_chunky_storage_bind(storage);
     NativeChunky *owner=native_chunky_current();indexed=owner!=NULL;

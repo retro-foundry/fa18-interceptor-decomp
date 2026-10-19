@@ -15,18 +15,19 @@
 #include "platform/runtime_memory.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 /* Independent source-font/layout expectation, including every blank cell.
  * C31EB6/C31F4C/C3201A supply the fields; C327xx supplies the 3x5 font. */
 static void field(const char *text,gaddr layout,unsigned rows,uint8_t *ink,uint8_t *cells) {
     for(unsigned c=0;text[c];++c) {
-        const int x=((int)(rows%40)+GAME_GET_OFF(s16, Shape_w0, layout, w0, 4*c))*8+(GAME_GET_OFF(u16, Shape_w0, layout, w0, 4*c + 2)>>12);
+        const int x=((int)(rows%40)+rd_s16(GAME_ADDR(Shape_w0, layout, w0) + 4*c))*8+(rd_u16(GAME_ADDR(Shape_w0, layout, w0) + 4*c + 2)>>12);
         const unsigned y=rows/40;
-        const gaddr glyph=SMALL_GLYPHS+(gaddr)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C3, small_glyphs, 2u*((uint8_t)text[c]-32u));
+        const gaddr glyph=SMALL_GLYPHS+(gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, small_glyphs) + 2u*((uint8_t)text[c]-32u));
         assert(x>=0 && x+3<=320 && y+5<=200);
         for(unsigned row=0;row<5;++row) for(unsigned bit=0;bit<3;++bit) {
             const unsigned at=(y+row)*320+(unsigned)x+bit;
-            cells[at]=1;ink[at]=(GAME_GET_OFF(u8, Shape_b0, glyph, b0, row)&(0x80u>>bit))!=0;
+            cells[at]=1;ink[at]=(rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row)&(0x80u>>bit))!=0;
         }
     }
 }
@@ -51,8 +52,8 @@ int main(int argc,char **argv) {
         native_frontend_tick(g);
         if(last==p->captures) continue;last=p->captures;
         if(last%40) continue;
-        if(!GAME_VAR_GET(Vars_C4, context_select) || GAME_VAR_GET(Vars_C4, redraw_first) || !GAME_VAR_GET(Vars_C4, context_select) ||
-           !GAME_VAR_GET(Vars_C4, context_readouts) || !(GAME_VAR_GET(Vars_C4, cockpit_flags)&0x40) || !GAME_VAR_GET(Vars_C4, post_input_aux)) continue;
+        if(!native_game_image.page.c4.vars.context_select || native_game_image.page.c4.vars.redraw_first || !native_game_image.page.c4.vars.context_select ||
+           !native_game_image.page.c4.vars.context_readouts || !(native_game_image.page.c4.vars.u58CC.cockpit_flags&0x40) || !native_game_image.page.c4.vars.post_input_aux) continue;
         memcpy(before,g,sizeof *g);
         const NativeClockStats clock=native_clock_stats();const uint16_t retained=native_model_retained_result();
         const uint64_t span=p->current_us-p->previous_us;
@@ -64,12 +65,12 @@ int main(int argc,char **argv) {
             memcpy(composed,wide->indices,width*256);
             memset(ink,0,320*200);memset(cells,0,320*200);
             native_storage_bind(&p->hud_source.storage);
-            const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
-            int speed=GAME_GET(Shape_b0_l18_w68_w6E, r, b0)&0x80?0:GAME_GET(Shape_b0_l18_w68_w6E, r, w6E);if(speed<0) speed=-speed;
-            long altitude=GAME_VAR_GET(Vars_C4, fixed_readouts)?GAME_VAR_GET(Vars_C4, fixed_altitude):(GAME_GET(Shape_b0_l18_w68_w6E, r, l18)>>10)*5;
-            if(GAME_VAR_GET(Vars_C4, fixed_readouts) && altitude>99999) altitude=99999;
+            const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+            int speed=GAME_REF(Shape_b0_l18_w68_w6E, r)->b0&0x80?0:GAME_REF(Shape_b0_l18_w68_w6E, r)->w6E;if(speed<0) speed=-speed;
+            long altitude=native_game_image.page.c4.vars.fixed_readouts?native_game_image.page.c4.vars.fixed_altitude:(GAME_REF(Shape_b0_l18_w68_w6E, r)->l18>>10)*5;
+            if(native_game_image.page.c4.vars.fixed_readouts && altitude>99999) altitude=99999;
             char text[32];
-            assert(snprintf(text,sizeof text,"HDG%03u",(unsigned)(GAME_GET(Shape_b0_l18_w68_w6E, r, w68)>>3)/10)==6);
+            assert(snprintf(text,sizeof text,"HDG%03u",(unsigned)(GAME_REF(Shape_b0_l18_w68_w6E, r)->w68>>3)/10)==6);
             field(text,0xc31974,0x1cca,ink,cells);
             assert(snprintf(text,sizeof text,"%4uKTS",(unsigned)speed/12)==7);
             field(text,0xc31958,0x1cd2,ink,cells);

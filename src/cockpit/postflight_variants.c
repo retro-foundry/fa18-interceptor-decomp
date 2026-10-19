@@ -9,6 +9,7 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define POSTFLIGHT_TUPLES 0xC3128Au
 #define POSTFLIGHT_POINT_TABLE 0xC4E71Cu
@@ -28,62 +29,62 @@ static int horizontal_visible(int16_t x) {
 void draw_postflight_tuple_pairs(void) {
     gaddr tuple = POSTFLIGHT_TUPLES;
     int pair;
-    GAME_VAR_SET(Vars_C4, current_colour, 3);
+    native_game_image.page.c4.vars.u5954.current_colour = 3;
     for (pair = 0; pair < 2; ++pair, tuple += 8) {
-        int16_t x0 = add_word(GAME_GET(Shape_w0_w2_w4_w6, tuple, w0), GAME_VAR_GET(Vars_C4, span_origin_y));
-        int16_t x1 = add_word(GAME_GET(Shape_w0_w2_w4_w6, tuple, w4), GAME_VAR_GET(Vars_C4, span_origin_y));
+        int16_t x0 = add_word(GAME_REF(Shape_w0_w2_w4_w6, tuple)->w0, native_game_image.page.c4.vars.span_origin_y);
+        int16_t x1 = add_word(GAME_REF(Shape_w0_w2_w4_w6, tuple)->w4, native_game_image.page.c4.vars.span_origin_y);
         int16_t y0, y1;
         if (!horizontal_visible(x0) || !horizontal_visible(x1)) continue;
-        y0 = add_word(GAME_GET(Shape_w0_w2_w4_w6, tuple, w2), GAME_VAR_GET(Vars_C4, redraw_state_word));
-        y1 = add_word(GAME_GET(Shape_w0_w2_w4_w6, tuple, w6), GAME_VAR_GET(Vars_C4, redraw_state_word));
+        y0 = add_word(GAME_REF(Shape_w0_w2_w4_w6, tuple)->w2, native_game_image.page.c4.vars.redraw_state_word);
+        y1 = add_word(GAME_REF(Shape_w0_w2_w4_w6, tuple)->w6, native_game_image.page.c4.vars.redraw_state_word);
         draw_line_to_row(x0, y0, x1, y1, 0xC7);
     }
 }
 
 void draw_postflight_fixed_quad(void) {
     int16_t x, y;
-    x = add_word(0x9D, GAME_VAR_GET(Vars_C4, span_origin_y));
+    x = add_word(0x9D, native_game_image.page.c4.vars.span_origin_y);
     if (!horizontal_visible(x)) return;
-    y = add_word(0xA8, GAME_VAR_GET(Vars_C4, redraw_state_word));
-    GAME_VAR_SET(Vars_C4, current_colour, 0xC);
+    y = add_word(0xA8, native_game_image.page.c4.vars.redraw_state_word);
+    native_game_image.page.c4.vars.u5954.current_colour = 0xC;
     plot_pixel(x, y);
 
-    x = add_word(0x9F, GAME_VAR_GET(Vars_C4, span_origin_y));
+    x = add_word(0x9F, native_game_image.page.c4.vars.span_origin_y);
     if (!horizontal_visible(x)) return;
-    y = add_word(0xA8, GAME_VAR_GET(Vars_C4, redraw_state_word));
+    y = add_word(0xA8, native_game_image.page.c4.vars.redraw_state_word);
     plot_pixel(x, y);
 
-    x = add_word(0x9E, GAME_VAR_GET(Vars_C4, span_origin_y));
-    y = add_word(0xA8, GAME_VAR_GET(Vars_C4, redraw_state_word));
+    x = add_word(0x9E, native_game_image.page.c4.vars.span_origin_y);
+    y = add_word(0xA8, native_game_image.page.c4.vars.redraw_state_word);
     plot_pixel(x, y);
-    y = add_word(0xA7, GAME_VAR_GET(Vars_C4, redraw_state_word));
+    y = add_word(0xA7, native_game_image.page.c4.vars.redraw_state_word);
     plot_pixel(x, y);
 }
 
 int begin_postflight_variant_tail(PostflightVariantWork *work) {
     gaddr cursor;
     int i;
-    if (!GAME_VAR_GET(Vars_C4, postflight_prefix_gate)) return 0;
+    if (!native_game_image.page.c4.vars.postflight_prefix_gate) return 0;
 
-    work->table = POSTFLIGHT_POINT_TABLE + (GAME_VAR_GET(Vars_C4, draw_page) ? 0x28u : 0u);
+    work->table = POSTFLIGHT_POINT_TABLE + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
     cursor = work->table;
-    GAME_VAR_SET(Vars_C4, current_colour, 0);
+    native_game_image.page.c4.vars.u5954.current_colour = 0;
     for (i = 0; i < 11; ++i) {
-        int16_t x = GAME_GET_AS(s16, Shape_w0, cursor, w0);
+        int16_t x = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
         int16_t y;
         cursor += 2;
         if (x == -1) break;
-        y = GAME_GET_AS(s16, Shape_w0, cursor, w0);
+        y = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
         cursor += 2;
         if (x < 0) plot_pixel_pair((int16_t)((uint16_t)x & 0x7FFFu), y);
         else plot_pixel(x, y);
     }
-    GAME_VAR_SET(Vars_C4, postflight_prefix_tick, (uint8_t)(GAME_VAR_GET(Vars_C4, postflight_prefix_tick) + 1u));
-    GAME_VAR_SET(Vars_C4, postflight_prefix_bits, 0);
+    native_game_image.page.c4.vars.postflight_prefix_tick = (uint8_t)(native_game_image.page.c4.vars.postflight_prefix_tick + 1u);
+    native_game_image.page.c4.vars.postflight_prefix_bits = 0;
     work->vector_stream = LIST_BUFFER + 12;
     work->records_seen = 1;
     for (i = 0; i < 3; ++i)
-        work->vector[i] = GAME_VAR_GET_OFF(s32, Vars_C4, list_buffer, (gaddr)(4 * i));
+        work->vector[i] = rd_s32(GAME_ADDR(Vars_C4, Vars_C4_base, uE2BC.list_buffer) + (gaddr)(4 * i));
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
     return 1;
 }
@@ -103,15 +104,15 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     work->source_z = work->vector[2];
     work->screen_x = shifted_with_carry(work->source_x, 13);
     work->screen_y = shifted_with_carry(work->source_z, 13);
-    work->record_word = GAME_GET(Shape_lnC_w0, work->vector_stream, w0);
+    work->record_word = GAME_REF(Shape_lnC_w0, (work->vector_stream) - 12u)->w0;
     if (!(work->record_word & 0x10u)) return 0;
 
     offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
-    work->record = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset;
-    flags = GAME_GET(ControlRecord, work->record, f00b);
+    work->record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset);
+    flags = work->record->u00.s00.u00.s00.f00b;
     work->record_flags_before_select = flags;
-    if (offset == GAME_VAR_GET_AS(u16, Vars_C4, view_record) || !(GAME_GET(ControlRecord, work->record, flags) & 0x40u) ||
-        (GAME_GET(ControlRecord, work->record, f03) & 0x80u)) goto reject;
+    if (offset == ((uint16_t)native_game_image.page.c4.vars.view_record) || !(work->record->u00.s00.u00.s00.flags & 0x40u) ||
+        (work->record->u00.s00.u02.s02.f03 & 0x80u)) goto reject;
 
     work->screen_x = (int32_t)(0u - (uint32_t)work->screen_x);
     if (work->screen_x > 0x1B || work->screen_x < -0x1B) goto reject;
@@ -120,7 +121,7 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     return 1;
 
 reject:
-    GAME_SET(ControlRecord, work->record, f00b, (uint8_t)(flags & (uint8_t)~0x40u));
+    work->record->u00.s00.u00.s00.f00b = (uint8_t)(flags & (uint8_t)~0x40u);
     return 0;
 }
 
@@ -129,40 +130,40 @@ static int32_t abs_long(int32_t value) {
 }
 
 static void set_prefix_bit(unsigned bit) {
-    GAME_VAR_SET(Vars_C4, postflight_prefix_bits, (uint8_t)(GAME_VAR_GET(Vars_C4, postflight_prefix_bits) | (uint8_t)(1u << bit)));
+    native_game_image.page.c4.vars.postflight_prefix_bits = (uint8_t)(native_game_image.page.c4.vars.postflight_prefix_bits | (uint8_t)(1u << bit));
 }
 
 void classify_postflight_variant_record(PostflightVariantWork *work) {
-    gaddr record = work->record;
-    uint8_t mode = GAME_VAR_GET(Vars_C4, mode_select), category;
+    ControlRecord *record = work->record;
+    uint8_t mode = native_game_image.page.c4.vars.mode_select, category;
 
     if (mode != 0x7Du && mode != 2u) {
         if (abs_long(work->source_x) > 0x10000 ||
             abs_long(work->source_z) > 0x10000) {
-            GAME_SET(ControlRecord, record, status, (uint8_t)(GAME_GET(ControlRecord, record, status) & ~0x40u));
+            record->status = (uint8_t)(record->status & ~0x40u);
             goto finish;
         }
-        GAME_SET(ControlRecord, record, status, (uint8_t)(GAME_GET(ControlRecord, record, status) | 0x40u));
-        category = GAME_GET(ControlRecord, record, f62) & 0xF0u;
+        record->status = (uint8_t)(record->status | 0x40u);
+        category = record->f62 & 0xF0u;
         if (category != 0x20u) {
-            if (GAME_VAR_GET(Vars_C4, selected_record) >= 0 && category == 0x10u &&
-                GAME_VAR_GET_AS(u16, Vars_C4, view_record) == 0) {
-                int8_t countdown = GAME_VAR_GET_AS(s8, Vars_C4, player_flags_f);
-                if (countdown == 0) GAME_VAR_SET(Vars_C4, player_flags_f, 0x1E);
+            if (native_game_image.page.c4.vars.selected_record >= 0 && category == 0x10u &&
+                ((uint16_t)native_game_image.page.c4.vars.view_record) == 0) {
+                int8_t countdown = ((int8_t)native_game_image.page.c4.vars.player_flags_f);
+                if (countdown == 0) native_game_image.page.c4.vars.player_flags_f = 0x1E;
                 else if (countdown > 0)
-                    GAME_VAR_SET(Vars_C4, player_flags_f, (uint8_t)(countdown == 1 ? 0xFF : countdown - 1));
+                    native_game_image.page.c4.vars.player_flags_f = (uint8_t)(countdown == 1 ? 0xFF : countdown - 1);
             }
-            if (!(GAME_GET(ControlRecord, record, status) & 2u) &&
-                !(GAME_GET(ControlRecord, record, head) & 0x0600u) &&
-                !(GAME_GET(ControlRecord, record, f03) & 0x80u) && category != 0x30u) {
+            if (!(record->status & 2u) &&
+                !(record->u00.s00.u00.head & 0x0600u) &&
+                !(record->u00.s00.u02.s02.f03 & 0x80u) && category != 0x30u) {
                 if (category == 0) {
-                    if (!(GAME_GET(ControlRecord, record, flags) & 8u) &&
-                        (GAME_GET(ControlRecord, record, view_link) & 0x7Fu) == GAME_VAR_GET(Vars_C4, target_record)) {
-                        set_prefix_bit(GAME_GET(ControlRecord, record, f62) == 0 ? 4 : 5);
+                    if (!(record->u00.s00.u00.s00.flags & 8u) &&
+                        (record->view_link & 0x7Fu) == native_game_image.page.c4.vars.target_record) {
+                        set_prefix_bit(record->f62 == 0 ? 4 : 5);
                     }
-                } else if (GAME_GET(ControlRecord, record, flags) & 8u) {
+                } else if (record->u00.s00.u00.s00.flags & 8u) {
                     set_prefix_bit(1);
-                } else if (GAME_GET(ControlRecord, record, f62) == 0x15u) {
+                } else if (record->f62 == 0x15u) {
                     set_prefix_bit(3);
                 } else {
                     set_prefix_bit(2);
@@ -172,16 +173,16 @@ void classify_postflight_variant_record(PostflightVariantWork *work) {
     }
 finish:
     if (work->record_word & 0x10u)
-        GAME_SET(ControlRecord, record, f00b, (uint8_t)(GAME_GET(ControlRecord, record, f00b) | 0x40u));
+        record->u00.s00.u00.s00.f00b = (uint8_t)(record->u00.s00.u00.s00.f00b | 0x40u);
 }
 
 int submit_postflight_variant_record(PostflightVariantWork *work) {
-    gaddr viewed = CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
-    uint16_t viewed_shift = GAME_GET(ControlRecord, viewed, f63) & 15u;
+    ControlRecord *viewed = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    uint16_t viewed_shift = viewed->f63 & 15u;
     int32_t x = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_x, viewed_shift));
     int32_t y = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_z, viewed_shift));
     uint16_t offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
-    gaddr selected = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset;
+    ControlRecord *selected = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset);
     uint8_t category;
     int pair;
     int16_t screen_x, screen_y;
@@ -189,30 +190,30 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     work->submitted_point = 0;
 
     if (x > 0x1B || x < -0x1B || y >= 0x16 || y < -0x10) return 0;
-    screen_x = add_word(add_word((int16_t)x, 0x9E), GAME_VAR_GET(Vars_C4, span_origin_y));
+    screen_x = add_word(add_word((int16_t)x, 0x9E), native_game_image.page.c4.vars.span_origin_y);
     if (!horizontal_visible(screen_x) || !(work->record_word & 0x10u)) return 1;
     screen_y = add_word((int16_t)y, 0xA7);
-    if (offset == GAME_VAR_GET_AS(u16, Vars_C4, selected_record) &&
-        !(GAME_VAR_GET(Vars_C4, postflight_prefix_tick) & 1u)) return 1;
+    if (offset == ((uint16_t)native_game_image.page.c4.vars.selected_record) &&
+        !(native_game_image.page.c4.vars.postflight_prefix_tick & 1u)) return 1;
 
-    pair = (int32_t)(0u - (uint32_t)GAME_VAR_GET(Vars_C4, projection_y)) <= GAME_GET(ControlRecord, selected, height);
-    category = GAME_GET(ControlRecord, selected, f62) & 0xF0u;
+    pair = (int32_t)(0u - (uint32_t)native_game_image.page.c4.vars.projection_y) <= selected->height;
+    category = selected->f62 & 0xF0u;
     if (category == 0x20u || category == 0x30u) category = 5;
-    else if (!(GAME_GET(ControlRecord, selected, status) & 0x40u) ||
-             (GAME_GET(ControlRecord, selected, status) & 2u)) category = 8;
-    else if (GAME_GET(ControlRecord, selected, flags) & 8u) category = 4;
+    else if (!(selected->status & 0x40u) ||
+             (selected->status & 2u)) category = 8;
+    else if (selected->u00.s00.u00.s00.flags & 8u) category = 4;
     else category = category == 0 ? 2 : 1;
-    GAME_VAR_SET(Vars_C4, current_colour, category);
+    native_game_image.page.c4.vars.u5954.current_colour = category;
 
-    if (work->table >= POSTFLIGHT_POINT_TABLE + (GAME_VAR_GET(Vars_C4, draw_page) ? 0x50u : 0x28u))
+    if (work->table >= POSTFLIGHT_POINT_TABLE + (native_game_image.page.c4.vars.draw_page ? 0x50u : 0x28u))
         return 1;
-    screen_y = add_word(screen_y, GAME_VAR_GET(Vars_C4, redraw_state_word));
+    screen_y = add_word(screen_y, native_game_image.page.c4.vars.redraw_state_word);
     work->submit_x = screen_x;
     work->submit_y = screen_y;
     work->submitted_point = 1;
     work->submit_pair = pair;
-    GAME_SET(Shape_w0_w2, work->table, w0, (uint16_t)screen_x | (pair ? 0x8000u : 0u));
-    GAME_SET(Shape_w0_w2, work->table, w2, (uint16_t)screen_y);
+    GAME_REF(Shape_w0_w2, work->table)->w0 = (uint16_t)screen_x | (pair ? 0x8000u : 0u);
+    GAME_REF(Shape_w0_w2, work->table)->w2 = (uint16_t)screen_y;
     work->table += 4;
     if (pair) plot_pixel_pair(screen_x, screen_y);
     else plot_pixel(screen_x, screen_y);
@@ -223,11 +224,11 @@ void advance_postflight_variant_record(PostflightVariantWork *work, int marked) 
     int i;
     work->record_word = (uint16_t)((work->record_word & ~0x20u) |
                                     (marked ? 0x20u : 0u));
-    GAME_SET(Shape_lnC_w0, work->vector_stream, w0, work->record_word);
+    GAME_REF(Shape_lnC_w0, (work->vector_stream) - 12u)->w0 = work->record_word;
     work->vector_stream += 16;
     work->records_seen = (uint16_t)(work->records_seen + 1u);
     for (i = 0; i < 3; ++i)
-        work->vector[i] = GAME_GET_OFF(s32, Shape_lnC_w0, work->vector_stream, lnC, (gaddr)(4 * i));
+        work->vector[i] = rd_s32(GAME_ADDR(Shape_lnC_w0, (work->vector_stream) - 12u, lnC) + (gaddr)(4 * i));
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
 }
 
@@ -257,13 +258,13 @@ void process_postflight_variant_records(PostflightVariantWork *work) {
 }
 
 static void add_postflight_event(uint32_t bits) {
-    GAME_VAR_SET(Vars_C4, event_bits, GAME_VAR_GET(Vars_C4, event_bits) | bits);
+    native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | bits;
 }
 
 void resolve_postflight_variant_status(PostflightVariantWork *work) {
-    uint8_t current = GAME_VAR_GET(Vars_C4, postflight_prefix_bits);
-    uint8_t previous = GAME_VAR_GET(Vars_C4, threat_events);
-    GAME_SET(Shape_w0, work->table, w0, 0xFFFFu);
+    uint8_t current = native_game_image.page.c4.vars.postflight_prefix_bits;
+    uint8_t previous = native_game_image.page.c4.vars.threat_events;
+    GAME_REF(Shape_w0, work->table)->w0 = 0xFFFFu;
 
     if (current & 0x10u) {
         if (!(previous & 0x10u)) add_postflight_event(1);
@@ -272,49 +273,49 @@ void resolve_postflight_variant_status(PostflightVariantWork *work) {
     } else if (current & 8u) {
         if (!(previous & 8u)) {
             add_postflight_event(2);
-            GAME_VAR_SET(Vars_C4, info_delay, 0x18);
+            native_game_image.page.c4.vars.info_delay = 0x18;
         } else if (current & 4u) {
             if (!(previous & 4u)) {
                 add_postflight_event(2);
-                GAME_VAR_SET(Vars_C4, info_delay, 0x18);
+                native_game_image.page.c4.vars.info_delay = 0x18;
             }
         } else if ((current & 2u) && !(previous & 2u) &&
-                   GAME_VAR_GET(Vars_C4, mode_select) != 5u) {
+                   native_game_image.page.c4.vars.mode_select != 5u) {
             add_postflight_event(0x800);
         }
     } else if (current & 4u) {
         if (!(previous & 4u)) {
             add_postflight_event(2);
-            GAME_VAR_SET(Vars_C4, info_delay, 0x18);
+            native_game_image.page.c4.vars.info_delay = 0x18;
         } else if ((current & 2u) && !(previous & 2u) &&
-                   GAME_VAR_GET(Vars_C4, mode_select) != 5u) {
+                   native_game_image.page.c4.vars.mode_select != 5u) {
             add_postflight_event(0x800);
         }
-    } else if (!(current & 2u) || GAME_VAR_GET(Vars_C4, mode_select) == 5u) {
+    } else if (!(current & 2u) || native_game_image.page.c4.vars.mode_select == 5u) {
         /* The source masks MESSAGE_CODE to one byte before comparing it
          * with $800E; no word can satisfy that comparison. */
     } else if (!(previous & 2u)) {
         add_postflight_event(0x800);
     }
-    GAME_VAR_SET(Vars_C4, threat_events, current);
+    native_game_image.page.c4.vars.threat_events = current;
 }
 
 void scan_postflight_variant_records(void) {
     uint16_t offset = 0;
-    if (!GAME_VAR_GET(Vars_C4, command_next_target_flag)) return;
-    GAME_VAR_SET(Vars_C4, command_next_target_flag, 0);
+    if (!native_game_image.page.c4.vars.command_next_target_flag) return;
+    native_game_image.page.c4.vars.command_next_target_flag = 0;
 
-    if (GAME_VAR_GET(Vars_C4, selected_record) >= 0) {
+    if (native_game_image.page.c4.vars.selected_record >= 0) {
         for (;;) {
-            uint16_t word = GAME_VAR_GET_OFF(u16, Vars_C4, list_buffer_word, offset + 12u);
+            uint16_t word = rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uE2BC.list_buffer_word) + offset + 12u);
             uint16_t record_offset = (uint16_t)((word & 0xFF00u) << 1);
-            if (record_offset == GAME_VAR_GET_AS(u16, Vars_C4, selected_record)) {
+            if (record_offset == ((uint16_t)native_game_image.page.c4.vars.selected_record)) {
                 offset = (uint16_t)(offset + 16u);
                 break;
             }
             offset = (uint16_t)(offset + 16u);
             if (offset >= 0x460u) {
-                GAME_VAR_SET(Vars_C4, message_code, 0x30u);
+                native_game_image.page.c4.vars.message_code = 0x30u;
                 offset = 0;
                 break;
             }
@@ -322,28 +323,28 @@ void scan_postflight_variant_records(void) {
     }
     for (;;) {
         gaddr entry = LIST_BUFFER + offset;
-        uint32_t combined = GAME_GET(Shape_l0_l4_l8_wC, entry, l0) | GAME_GET(Shape_l0_l4_l8_wC, entry, l4) | GAME_GET(Shape_l0_l4_l8_wC, entry, l8);
+        uint32_t combined = GAME_REF(Shape_l0_l4_l8_wC, entry)->l0 | GAME_REF(Shape_l0_l4_l8_wC, entry)->l4 | GAME_REF(Shape_l0_l4_l8_wC, entry)->l8;
         uint16_t word, record_offset;
-        gaddr record;
+        ControlRecord *record;
         uint8_t category;
         if (!combined) {
-            GAME_VAR_SET(Vars_C4, selection_active, 0);
-            GAME_VAR_SET(Vars_C4, selected_record, 0xFFFFu);
+            native_game_image.page.c4.vars.selection_active = 0;
+            native_game_image.page.c4.vars.selected_record = 0xFFFFu;
             return;
         }
-        word = GAME_GET(Shape_l0_l4_l8_wC, entry, wC);
+        word = GAME_REF(Shape_l0_l4_l8_wC, entry)->wC;
         if ((word & 0x30u) != 0x30u) goto next;
         record_offset = (uint16_t)((word & 0xFF00u) << 1);
-        record = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)record_offset;
-        category = GAME_GET(ControlRecord, record, f62) & 0xF0u;
+        record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)record_offset);
+        category = record->f62 & 0xF0u;
         if (category == 0 || category == 0x20u || category == 0x30u ||
-            (GAME_GET(ControlRecord, record, status) & 2u)) goto next;
-        GAME_VAR_SET(Vars_C4, selected_record, record_offset);
-        GAME_VAR_SET(Vars_C4, info_page, 1);
-        GAME_VAR_SET(Vars_C4, info_request, 1);
-        GAME_VAR_SET(Vars_C4, info_delay, 0xFFu);
-        GAME_VAR_SET(Vars_C4, selection_active, (uint8_t)((offset >> 4) + 1u));
-        GAME_VAR_SET(Vars_C4, message_state, (uint16_t)(GAME_VAR_GET(Vars_C4, message_state) & 0xDFFFu));
+            (record->status & 2u)) goto next;
+        native_game_image.page.c4.vars.selected_record = record_offset;
+        native_game_image.page.c4.vars.info_page = 1;
+        native_game_image.page.c4.vars.info_request = 1;
+        native_game_image.page.c4.vars.info_delay = 0xFFu;
+        native_game_image.page.c4.vars.selection_active = (uint8_t)((offset >> 4) + 1u);
+        native_game_image.page.c4.vars.message_state = (uint16_t)(native_game_image.page.c4.vars.message_state & 0xDFFFu);
         return;
 next:
         offset = (uint16_t)(offset + 16u);
@@ -356,7 +357,7 @@ static void run_postflight_variant_tail(const PostflightVariantHooks *hooks) {
     if (hooks && hooks->after_prefix) hooks->after_prefix(&work, hooks->context);
     if (!active) return;
     process_postflight_variant_records_with_hooks(&work, hooks);
-    work.previous_status = GAME_VAR_GET(Vars_C4, threat_events);
+    work.previous_status = native_game_image.page.c4.vars.threat_events;
     resolve_postflight_variant_status(&work);
     if (hooks && hooks->after_resolve)
         hooks->after_resolve(&work, hooks->context);
@@ -387,18 +388,18 @@ void draw_postflight_fixed_variant(void) {
  * variant runs its complete shared tail before the next one begins. */
 void draw_postflight_renderer_dispatch_with_hooks(const PostflightDispatchHooks *hooks) {
     int16_t position = 8;
-    int32_t cursor = (int32_t)(0x16B8u + GAME_VAR_GET(Vars_C4, redraw_state_long));
+    int32_t cursor = (int32_t)(0x16B8u + native_game_image.page.c4.vars.redraw_state_long);
     int16_t visible;
-    GAME_VAR_SET(Vars_C4, line_style, 0xFFFFFu);
+    native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFFu;
     visible = bound_span(&position, 4, &cursor);
     if (hooks && hooks->after_bound) hooks->after_bound(hooks->context);
     if (visible < 0) return;
 
-    if (GAME_VAR_GET(Vars_C4, gauge_refresh) > 1) {
-        GAME_VAR_SET(Vars_C4, postflight_point_table, 0xFFFFu);
-        GAME_VAR_SET(Vars_C4, postflight_point_table_28, 0xFFFFu);
-    } else if (GAME_VAR_GET(Vars_C4, gauge_refresh) < 1) {
-        uint16_t route = GAME_VAR_GET(Vars_C4, stream_skip) & 0xEu;
+    if (native_game_image.page.c4.vars.gauge_refresh > 1) {
+        native_game_image.page.c4.vars.postflight_point_table = 0xFFFFu;
+        native_game_image.page.c4.vars.postflight_point_table_28 = 0xFFFFu;
+    } else if (native_game_image.page.c4.vars.gauge_refresh < 1) {
+        uint16_t route = native_game_image.page.c4.vars.u58DA.stream_skip & 0xEu;
         if (route == 0) {
             draw_postflight_tuple_variant_with_hooks(hooks ? hooks->tuple_hooks : 0);
             return;

@@ -5,6 +5,7 @@
 #include "render/frame_layouts.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 static void observe(const SegmentProjectionHooks *h,enum SegmentProjectionPhase p,enum SegmentProjectionField f,uint32_t v,uint32_t o) {if(h&&h->observe)h->observe(h->context,p,f,v,o);}
 static SegmentProjectionState restored(const SegmentProjectionHooks *h) {if(h&&h->restored)return h->restored(h->context);abort();}
 static SegmentProjectionState consume(const SegmentProjectionHooks *h,enum SegmentProjectionChild c) {if(h&&h->consume)return h->consume(h->context,c);abort();}
@@ -19,8 +20,8 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define MUL(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=(uint32_t)((int32_t)S(w.f)*(int16_t)n_);observe(h,SP_MULS,id,n_,0);}while(0)
 #define CW(src,dst) observe(h,SP_COMPARE_WORD,SP_FIRST_X,(uint16_t)(dst),(uint16_t)(src))
 #define TW(v) observe(h,SP_TEST_WORD,SP_FIRST_X,(uint16_t)(v),0)
-static void word(const SegmentProjectionHooks *h,gaddr a,uint16_t v) {GAME_SET(Shape_w0, a, w0, v);observe(h,SP_STORE_WORD,SP_FIRST_X,v,0);}
-static void longword(const SegmentProjectionHooks *h,gaddr a,uint32_t v) {GAME_SET(Shape_l0, a, l0, v);observe(h,SP_STORE_LONG,SP_FIRST_X,v,0);}
+static void word(const SegmentProjectionHooks *h,gaddr a,uint16_t v) {GAME_REF(Shape_w0, a)->w0 = v;observe(h,SP_STORE_WORD,SP_FIRST_X,v,0);}
+static void longword(const SegmentProjectionHooks *h,gaddr a,uint32_t v) {GAME_REF(Shape_l0, a)->l0 = v;observe(h,SP_STORE_LONG,SP_FIRST_X,v,0);}
 static SegmentProjectionState save(SegmentProjectionState w,const SegmentProjectionHooks *h,uint16_t mask) {observe(h,SP_SAVE_LONGS,SP_FIRST_X,mask,0);return restored(h);}
 static SegmentProjectionState restore(SegmentProjectionState w,const SegmentProjectionHooks *h,uint16_t mask) {(void)w;observe(h,SP_RESTORE_LONGS,SP_FIRST_X,mask,0);return restored(h);}
 static SegmentProjectionState load_words(SegmentProjectionState w,const SegmentProjectionHooks *h,gaddr at,uint16_t mask) {(void)w;observe(h,SP_LOAD_WORDS,SP_FIRST_X,at,mask);return restored(h);}
@@ -50,17 +51,17 @@ static void mirror_coordinate(uint32_t *v,enum SegmentProjectionField f,const Se
 /* C1FF9C/C1FFA4: the actual selected child consumes all copied vertices. */
 void segment_selected(SegmentProjectionState w,const SegmentProjectionHooks *h,int clipped) {
  if(clipped){
-  int32_t y=GAME_VAR_GET(Vars_C4, projection_y);observe(h,SP_COMPARE_LONG,SP_FIRST_X,(uint32_t)y,0xffffff40u);
+  int32_t y=native_game_image.page.c4.vars.projection_y;observe(h,SP_COMPARE_LONG,SP_FIRST_X,(uint32_t)y,0xffffff40u);
   if(y>=-192){P(stream,SP_STREAM,w.stream+6);L(first_x,SP_FIRST_X,0);return;}
  }
  P(target,SP_TARGET,clipped?0xc2ee4au:0xc2ed70u);longword(h,0xc456e6,0xffffffffu);
  P(cursor,SP_CURSOR,0xc4c592u);P(workspaces,SP_WORKSPACES,0xc48390u);
- W(first_y,SP_FIRST_Y,GAME_GET(Shape_w0, w.stream, w0));P(stream,SP_STREAM,w.stream+2);
- longword(h,w.cursor,GAME_GET_OFF(u32, Shape_w0_l0, w.workspaces, l0, (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
- W(scratch,SP_SCRATCH,GAME_GET_OFF(u16, Shape_w0_l0, w.workspaces, w0, (gaddr)(int32_t)S(w.first_y) + 4));word(h,w.cursor,(uint16_t)w.scratch);P(cursor,SP_CURSOR,w.cursor+2);
- W(first_y,SP_FIRST_Y,GAME_GET(Shape_w0, w.stream, w0));P(stream,SP_STREAM,w.stream+2);
- longword(h,w.cursor,GAME_GET_OFF(u32, Shape_w0_l0, w.workspaces, l0, (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
- W(selector,SP_SELECTOR,GAME_GET_OFF(u16, Shape_w0_l0, w.workspaces, w0, (gaddr)(int32_t)S(w.first_y) + 4));word(h,0xc45954,GAME_GET(Shape_w0, w.stream, w0));P(stream,SP_STREAM,w.stream+2);
+ W(first_y,SP_FIRST_Y,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
+ longword(h,w.cursor,rd_u32(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.l0) + (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
+ W(scratch,SP_SCRATCH,rd_u16(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.w0) + (gaddr)(int32_t)S(w.first_y) + 4));word(h,w.cursor,(uint16_t)w.scratch);P(cursor,SP_CURSOR,w.cursor+2);
+ W(first_y,SP_FIRST_Y,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
+ longword(h,w.cursor,rd_u32(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.l0) + (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
+ W(selector,SP_SELECTOR,rd_u16(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.w0) + (gaddr)(int32_t)S(w.first_y) + 4));word(h,0xc45954,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
  w.scratch=low_word(w.scratch,(uint16_t)(w.scratch&w.selector));observe(h,SP_AND_WORD,SP_SCRATCH,w.selector,0);
  if(S(w.scratch)<0){L(first_x,SP_FIRST_X,0);return;}
  word(h,w.cursor,(uint16_t)w.selector);P(cursor,SP_CURSOR,w.cursor+2);
@@ -68,9 +69,9 @@ void segment_selected(SegmentProjectionState w,const SegmentProjectionHooks *h,i
 }
 
 static SegmentProjectionState next_first_point(SegmentProjectionState w,const SegmentProjectionHooks *h) {
- W(first_x,SP_FIRST_X,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);
- W(first_y,SP_FIRST_Y,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);return w;
+ W(first_x,SP_FIRST_X,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);
+ W(first_y,SP_FIRST_Y,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);return w;
 }
 /* C2ED70: reject each original axis before projecting the complete pair. */
 void segment_projected(SegmentProjectionState w,const SegmentProjectionHooks *h) {
@@ -81,9 +82,9 @@ void segment_projected(SegmentProjectionState w,const SegmentProjectionHooks *h)
  W(z,SP_Z,w.first_y);NEG(z,SP_Z);CW(w.depth,w.z);if(S(w.z)>S(w.depth))goto reject;
  project_coordinate(&w.first_x,SP_FIRST_X,h,S(w.depth),160,320);project_coordinate(&w.first_y,SP_FIRST_Y,h,S(w.depth),90,180);
  mirror_coordinate(&w.first_x,SP_FIRST_X,h,320);mirror_coordinate(&w.first_y,SP_FIRST_Y,h,180);
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);
- W(x,SP_X,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);
- W(y,SP_Y,GAME_GET(Shape_w0_w6_w8_wA, w.points, w0));P(points,SP_POINTS,w.points+2);if(S(w.y)<=0)goto reject;
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);
+ W(x,SP_X,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);
+ W(y,SP_Y,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w0);P(points,SP_POINTS,w.points+2);if(S(w.y)<=0)goto reject;
  CW(w.y,w.depth);if(S(w.depth)>S(w.y))goto reject;
  W(z,SP_Z,w.depth);NEG(z,SP_Z);CW(w.y,w.z);if(S(w.z)>S(w.y))goto reject;
  CW(w.y,w.x);if(S(w.x)>S(w.y))goto reject;
@@ -104,76 +105,76 @@ void segment_clipped(SegmentProjectionState w,const SegmentProjectionHooks *h) {
 endpoint:
  w=load_words(w,h,w.points,0x38);
  CW(w.z,w.x);if(S(w.x)<S(w.z))goto negative_x;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w6));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w6);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EE74);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto other_y;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_y;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_y;
  w=consume(h,SP_CROSS_EE8A);if(w.zero)goto crossing;goto other_y;
 negative_x:
  W(scratch,SP_SCRATCH,w.x);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);
  if(S(w.scratch)<S(w.z))goto positive_y;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w6));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w6);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EEAC);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto other_y;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_y;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_y;
  w=consume(h,SP_CROSS_EEC2);if(w.zero)goto crossing;
 other_y:
  TW(w.y);if(S(w.y)>=0)goto other_y_positive;
  W(scratch,SP_SCRATCH,w.y);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w8));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w8);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EEE8);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto reject;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
  CW(w.z,w.y);if(S(w.y)<S(w.z))goto reject;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EF06);if(w.zero)goto crossing;goto reject;
 other_y_positive:
  CW(w.z,w.y);if(S(w.y)<S(w.z))goto reject;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w8));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w8);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EF26);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto reject;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
  W(scratch,SP_SCRATCH,w.y);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
+ W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EF4C);if(w.zero)goto crossing;goto reject;
 positive_y:
  CW(w.z,w.y);if(S(w.y)<S(w.z))goto negative_y;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w8));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w8);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EF6A);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto other_x;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_x;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_x;
  w=consume(h,SP_CROSS_EF7E);if(w.zero)goto crossing;goto other_x;
 negative_y:
  W(scratch,SP_SCRATCH,w.y);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z)) {
   TW(w.z);if(S(w.z)>=0)goto project;goto reject;
  }
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w8));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w8);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EFA2);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto other_x;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_x;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_x;
  w=consume(h,SP_CROSS_EFB6);if(w.zero)goto crossing;
 other_x:
  TW(w.x);if(S(w.x)>=0)goto other_x_positive;
  W(scratch,SP_SCRATCH,w.x);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w6));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w6);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EFD8);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto reject;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
  CW(w.z,w.x);if(S(w.x)<S(w.z))goto reject;
  NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_EFF0);if(w.zero)goto crossing;goto reject;
 other_x_positive:
  CW(w.z,w.x);if(S(w.x)<S(w.z))goto reject;
- W(depth,SP_DEPTH,GAME_GET(Shape_w0_w6_w8_wA, w.points, w6));W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));
+ W(depth,SP_DEPTH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->w6);W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);
  CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_F008);if(w.zero)goto crossing;
- clip_depth=GAME_VAR_GET(Vars_C4, clip_point_04);TW(clip_depth);if(clip_depth>=0)goto reject;
+ clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
  W(scratch,SP_SCRATCH,w.x);NEG(scratch,SP_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(scratch,SP_SCRATCH,GAME_GET(Shape_w0_w6_w8_wA, w.points, wA));NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
+ W(scratch,SP_SCRATCH,GAME_REF(Shape_w0_w6_w8_wA, w.points)->wA);NEG(depth,SP_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
  w=consume(h,SP_CROSS_F028);if(!w.zero)goto reject;
 crossing:
  w=load_words(w,h,0xc45ac6,0x38);
@@ -182,7 +183,7 @@ project:
  project_coordinate(&w.x,SP_X,h,S(w.z),160,320);project_coordinate(&w.y,SP_Y,h,S(w.z),90,180);
  mirror_coordinate(&w.x,SP_X,h,320);mirror_coordinate(&w.y,SP_Y,h,180);
  word(h,w.cursor,(uint16_t)w.x);P(cursor,SP_CURSOR,w.cursor+2);word(h,w.cursor,(uint16_t)w.y);P(cursor,SP_CURSOR,w.cursor+2);
- counter=GAME_GET(SegmentClippedFrame, w.frame, l02);GAME_SET(SegmentClippedFrame, w.frame, l02, (uint16_t)(counter-1));observe(h,SP_MEMORY_SUB_WORD,SP_FIRST_X,counter,1);
+ counter=GAME_REF(SegmentClippedFrame, (w.frame) - 2u)->l02;GAME_REF(SegmentClippedFrame, (w.frame) - 2u)->l02 = (uint16_t)(counter-1);observe(h,SP_MEMORY_SUB_WORD,SP_FIRST_X,counter,1);
  if((uint16_t)(counter-1)==0){
   w=load_words(w,h,w.points,0x3f);store_words(h,w.points,0x38);store_words(h,w.points+6,7);goto endpoint;
  }

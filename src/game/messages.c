@@ -5,6 +5,7 @@
 #include "game/memory.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define FLASH   0x8000u
 #define TIMED   0x4000u
@@ -23,12 +24,12 @@
 #define TIMING        0x2000u
 #define SECOND_PHASE  0x0020u
 
-static void set_bits(gaddr a, uint16_t bits) { GAME_SET(Shape_w0, a, w0, (uint16_t)(GAME_GET(Shape_w0, a, w0) | bits)); }
-static void clear_bits(gaddr a, uint16_t bits) { GAME_SET(Shape_w0, a, w0, (uint16_t)(GAME_GET(Shape_w0, a, w0) & ~bits)); }
+static void set_bits(gaddr a, uint16_t bits) { GAME_REF(Shape_w0, a)->w0 = (uint16_t)(GAME_REF(Shape_w0, a)->w0 | bits); }
+static void clear_bits(gaddr a, uint16_t bits) { GAME_REF(Shape_w0, a)->w0 = (uint16_t)(GAME_REF(Shape_w0, a)->w0 & ~bits); }
 
 /* The threat or warning to show, in priority order; `code` when none. */
 static uint16_t threat_message(uint16_t code) {
-    uint8_t threats = GAME_VAR_GET(Vars_C4, threat_events), causes = (uint8_t)GAME_VAR_GET(Vars_C4, warning_causes);
+    uint8_t threats = native_game_image.page.c4.vars.threat_events, causes = (uint8_t)native_game_image.page.c4.vars.u5B50.warning_causes;
 
     set_bits(COCKPIT_FLAGS, THREAT_SHOWN);
     if (threats & 0x10) return 0x8010;     /* ALERT: IR MISSILE, flashing */
@@ -44,19 +45,19 @@ static uint16_t threat_message(uint16_t code) {
 }
 
 static uint16_t wanted_message(void) {
-    uint16_t code = GAME_VAR_GET(Vars_C4, message_code);
+    uint16_t code = native_game_image.page.c4.vars.message_code;
 
-    if (GAME_VAR_GET(Vars_C4, cockpit_flags) & POSTED_HELD) {
-        if (!GAME_VAR_GET(Vars_C4, message_code)) {
+    if (native_game_image.page.c4.vars.u58CC.cockpit_flags & POSTED_HELD) {
+        if (!native_game_image.page.c4.vars.message_code) {
             clear_bits(COCKPIT_FLAGS, POSTED_HELD);
             code = 0;
         }
         return code;
     }
-    if (GAME_VAR_GET(Vars_C4, crash_flags) & 0x8000) return 0x9C06;      /* CRASH IMMINENT */
-    if (GAME_VAR_GET(Vars_C4, posted_flags) & 0x20) return TIMED;
-    if (GAME_VAR_GET(Vars_C4, warning_causes) || GAME_VAR_GET(Vars_C4, threat_events)) return threat_message(code);
-    if (!(GAME_VAR_GET(Vars_C4, cockpit_flags) & KEEP_MESSAGE)) code = 0;
+    if (native_game_image.page.c4.vars.crash_flags & 0x8000) return 0x9C06;      /* CRASH IMMINENT */
+    if (native_game_image.page.c4.vars.posted_flags & 0x20) return TIMED;
+    if (native_game_image.page.c4.vars.u5B50.warning_causes || native_game_image.page.c4.vars.threat_events) return threat_message(code);
+    if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & KEEP_MESSAGE)) code = 0;
     clear_bits(COCKPIT_FLAGS, THREAT_SHOWN);
     return code;
 }
@@ -65,90 +66,90 @@ static uint16_t wanted_message(void) {
 static void load_message(uint16_t code) {
     gaddr entry = MESSAGE_TABLE + (gaddr)((code & ENTRY) * ENTRY_SIZE);
 
-    GAME_VAR_SET(Vars_C4, message_code, code);
-    GAME_VAR_SET(Vars_C4, message_loaded, code);
+    native_game_image.page.c4.vars.message_code = code;
+    native_game_image.page.c4.vars.message_loaded = code;
     clear_bits(MESSAGE_STATE, TIMING);
     clear_bits(COCKPIT_FLAGS, KEEP_MESSAGE);
-    GAME_SET(Shape_b0, MESSAGE_FLAGS, b0, GAME_GET(Shape_b0_b1B, entry, b0));
-    GAME_VAR_SET(Vars_C4, message_sound, GAME_GET(Shape_b0_b1B, entry, b1B));
-    GAME_VAR_SET(Vars_C4, message_time, (uint8_t)(GAME_GET(Shape_b0, MESSAGE_FLAGS, b0) & 0x3F));
+    GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 = GAME_REF(Shape_b0_b1B, entry)->b0;
+    native_game_image.page.c4.vars.message_sound = GAME_REF(Shape_b0_b1B, entry)->b1B;
+    native_game_image.page.c4.vars.message_time = (uint8_t)(GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 & 0x3F);
 }
 
 static void start_timing(void) {
     set_bits(MESSAGE_STATE, TIMING);
-    GAME_VAR_SET(Vars_C4, message_countdown, (((GAME_VAR_GET(Vars_C4, posted_flags) & 0x20)) ? GAME_VAR_GET(Vars_C4, posted_time) : GAME_VAR_GET(Vars_C4, message_time)));
+    native_game_image.page.c4.vars.message_countdown = (((native_game_image.page.c4.vars.posted_flags & 0x20)) ? native_game_image.page.c4.vars.posted_time : native_game_image.page.c4.vars.message_time);
 }
 
 /* One step off the countdown; true when it has run out. */
 static int count_down(void) {
-    uint8_t left = (uint8_t)(GAME_VAR_GET(Vars_C4, message_countdown) - 1);
-    GAME_VAR_SET(Vars_C4, message_countdown, left);
+    uint8_t left = (uint8_t)(native_game_image.page.c4.vars.message_countdown - 1);
+    native_game_image.page.c4.vars.message_countdown = left;
     return (int8_t)left < 0;
 }
 
 /* A flash that has run out settles on its entry; a timed message on none,
  * leaving MESSAGE_LOADED. */
 static void end_message(uint16_t code, int settle) {
-    GAME_VAR_SET(Vars_C4, message_shown, code);
-    if (settle) GAME_VAR_SET(Vars_C4, message_loaded, code);
-    GAME_VAR_SET(Vars_C4, message_code, code);
+    native_game_image.page.c4.vars.message_shown = code;
+    if (settle) native_game_image.page.c4.vars.message_loaded = code;
+    native_game_image.page.c4.vars.message_code = code;
     clear_bits(MESSAGE_STATE, TIMING);
     clear_bits(POSTED_FLAGS, 0x20);
     clear_bits(COCKPIT_FLAGS, POSTED_HELD);
 }
 
 static void flash_message(uint16_t code) {
-    if (!(GAME_VAR_GET(Vars_C4, message_state) & TIMING)) start_timing();
-    if (!(GAME_VAR_GET(Vars_C4, notify_code) & ((code & SLOW) ? 4 : 2))) return;
-    if ((GAME_VAR_GET(Vars_C4, message_state) & SECOND_PHASE) && !GAME_VAR_GET(Vars_C4, post_input_event)) {
+    if (!(native_game_image.page.c4.vars.message_state & TIMING)) start_timing();
+    if (!(native_game_image.page.c4.vars.notify_code & ((code & SLOW) ? 4 : 2))) return;
+    if ((native_game_image.page.c4.vars.message_state & SECOND_PHASE) && !native_game_image.page.c4.vars.post_input_event) {
         /* Second phase: the next entry, or none for a timed flash. */
         clear_bits(MESSAGE_STATE, SECOND_PHASE);
-        GAME_VAR_SET(Vars_C4, message_shown, (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1));
-        if (GAME_VAR_GET(Vars_C4, message_sound)) GAME_VAR_SET(Vars_C4, matrix_side_event_status, (uint8_t)(GAME_VAR_GET(Vars_C4, matrix_side_event_status) | 0x08));
+        native_game_image.page.c4.vars.message_shown = (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1);
+        if (native_game_image.page.c4.vars.message_sound) native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x08);
         return;
     }
     set_bits(MESSAGE_STATE, SECOND_PHASE);
-    GAME_VAR_SET(Vars_C4, message_shown, code);
-    if (GAME_VAR_GET(Vars_C4, message_sound)) GAME_VAR_SET(Vars_C4, matrix_side_event_status, (uint8_t)(GAME_VAR_GET(Vars_C4, matrix_side_event_status) | 0x04));
-    if (GAME_VAR_GET(Vars_C4, message_time) && count_down()) end_message(GAME_VAR_GET(Vars_C4, message_shown) & ENTRY, 1);
+    native_game_image.page.c4.vars.message_shown = code;
+    if (native_game_image.page.c4.vars.message_sound) native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x04);
+    if (native_game_image.page.c4.vars.message_time && count_down()) end_message(native_game_image.page.c4.vars.message_shown & ENTRY, 1);
 }
 
 static void time_message(uint16_t code) {
-    if (!(GAME_VAR_GET(Vars_C4, message_state) & TIMING)) {
+    if (!(native_game_image.page.c4.vars.message_state & TIMING)) {
         start_timing();
-        GAME_VAR_SET(Vars_C4, message_shown, code);
+        native_game_image.page.c4.vars.message_shown = code;
     }
-    if ((GAME_VAR_GET(Vars_C4, notify_code) & 2) && count_down()) end_message(0, 0);
+    if ((native_game_image.page.c4.vars.notify_code & 2) && count_down()) end_message(0, 0);
 }
 
 void update_message(void) {
     uint16_t code = wanted_message();
     uint8_t kind;
 
-    if ((GAME_VAR_GET(Vars_C4, message_loaded) & ENTRY) != (code & ENTRY)) load_message(code);
-    code = GAME_VAR_GET(Vars_C4, message_code);
+    if ((native_game_image.page.c4.vars.message_loaded & ENTRY) != (code & ENTRY)) load_message(code);
+    code = native_game_image.page.c4.vars.message_code;
     if (code & FLASH) flash_message(code);
     else if (code & TIMED) time_message(code);
-    else GAME_VAR_SET(Vars_C4, message_shown, code);
+    else native_game_image.page.c4.vars.message_shown = code;
 
-    kind = (uint8_t)(GAME_GET(Shape_b0, MESSAGE_FLAGS, b0) & 0xC0);
-    GAME_SET(Shape_b0, MESSAGE_FLAGS, b0, kind);
-    if (GAME_VAR_GET(Vars_C4, message_kind) != kind) {
-        GAME_VAR_SET(Vars_C4, message_kind, kind);
-        GAME_VAR_SET(Vars_C4, message_redraws, 2);
+    kind = (uint8_t)(GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 & 0xC0);
+    GAME_REF(Shape_b0, MESSAGE_FLAGS)->b0 = kind;
+    if (native_game_image.page.c4.vars.message_kind != kind) {
+        native_game_image.page.c4.vars.message_kind = kind;
+        native_game_image.page.c4.vars.message_redraws = 2;
     }
-    GAME_VAR_SET(Vars_C4, notify_code, 0);
+    native_game_image.page.c4.vars.notify_code = 0;
 }
 
 void take_warning_events(void) {
-    if (!(GAME_VAR_GET(Vars_C4, warning_causes) & 0x4200)) return;
-    GAME_VAR_SET(Vars_C4, warning_causes, GAME_VAR_GET(Vars_C4, warning_causes) & ~0x4200u);
-    GAME_VAR_SET(Vars_C4, event_bits, GAME_VAR_GET(Vars_C4, event_bits) | 8);
+    if (!(native_game_image.page.c4.vars.u5B50.warning_causes & 0x4200)) return;
+    native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & ~0x4200u;
+    native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | 8;
 }
 
 void post_message(uint16_t code) {
     uint16_t kind = (uint16_t)(code & 0xFF00);
-    GAME_VAR_SET(Vars_C4, message_code, code);
+    native_game_image.page.c4.vars.message_code = code;
     set_bits(COCKPIT_FLAGS, POSTED_HELD);
     if (kind & 0x2000) {
         clear_bits(MESSAGE_STATE, 0x8000);

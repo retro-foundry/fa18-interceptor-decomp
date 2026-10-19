@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_UPDATE_SEQUENCE_H
 #define FA18_GAME_UPDATE_SEQUENCE_H
+#include "game/records.h"
 #include "game/memory.h"
 
 /* One child identity per original call site; repeated producers have distinct

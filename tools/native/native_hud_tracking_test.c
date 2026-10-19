@@ -19,12 +19,13 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static int word(const NativeFrontend *g,gaddr at) {
     const uint8_t *p=g->storage.source+at-0xc00000u;
     return (int16_t)((unsigned)p[0]*256+p[1]);
 }
-static void target(int x,int y) {GAME_SET(ScreenPair, TARGET_MARK, x, (int16_t)x);GAME_SET(ScreenPair, TARGET_MARK, y, (int16_t)y);}
+static void target(int x,int y) {GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.x = (int16_t)x;GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.y = (int16_t)y;}
 /* Original C31612 compares the record offset with SELECTED_RECORD before
  * applying C45883 bit 0. Ordinary contacts must survive every STREAM_SKIP
  * phase even though C1CCBC normally throttles radar-relative vectors. */
@@ -38,7 +39,7 @@ static void radar_point(const PostflightVariantWork *work,int marked,void *conte
     for(unsigned i=0;i<points->count;++i) if(points->points[i].record==record) return;
     assert(points->count<16);
     points->points[points->count++]=(RadarPoint){work->submit_x,work->submit_y,
-        work->submit_pair,GAME_VAR_GET(Vars_C4, current_colour),record};
+        work->submit_pair,native_game_image.page.c4.vars.u5954.current_colour,record};
 }
 static void radar_refresh(NativeFrontend *g,NativeFrontend *saved,NativePresentation *p,
     NativeWidescreen *wide,const NativeStorage *entry) {
@@ -53,16 +54,16 @@ static void radar_refresh(NativeFrontend *g,NativeFrontend *saved,NativePresenta
     native_storage_bind(&p->current->storage);
     /* Give the stationary demo target two separated companions in this
      * isolated fixture; the real demo initially has only one scope contact. */
-    const gaddr original=CONTROL_RECORDS+GAME_VAR_GET_AS(u16, Vars_C4, selected_record);
+    const gaddr original=CONTROL_RECORDS+((uint16_t)native_game_image.page.c4.vars.selected_record);
     for(unsigned slot=14;slot<16;++slot) {
         const gaddr clone=CONTROL_RECORDS+slot*512;
         memcpy(native_storage_range(clone,512),native_storage_range(original,512),512);
         memcpy(native_storage_range(0xc22188u+slot*20,20),
-            native_storage_range(0xc22188u+GAME_VAR_GET_AS(u16, Vars_C4, selected_record)/512*20,20),20);
+            native_storage_range(0xc22188u+((uint16_t)native_game_image.page.c4.vars.selected_record)/512*20,20),20);
         native_record_pose_position(clone,rd_s32(original+20)+(slot==14?4:-6)*524288,
             rd_s32(original+24),rd_s32(original+28));
     }
-    GAME_VAR_SET(Vars_C4, gauge_refresh,0);GAME_VAR_SET(Vars_C4, stream_skip,0);wr_u8(0xc45883,0);
+    native_game_image.page.c4.vars.gauge_refresh = 0;native_game_image.page.c4.vars.u58DA.stream_skip = 0;wr_u8(0xc45883,0);
     assert(native_presentation_draw(p,g,p->current_us)!=g && p->hud_valid);
     native_presentation_overlay(p,g,0,NATIVE_HUD_EXTENDED);
     native_storage_bind(&p->work.storage);
@@ -71,7 +72,7 @@ static void radar_refresh(NativeFrontend *g,NativeFrontend *saved,NativePresenta
     const PostflightVariantHooks hooks={.after_submit=radar_point,.context=&points};
     const PostflightDispatchHooks dispatch={.tuple_hooks=&hooks,.fixed_hooks=&hooks};
     draw_postflight_renderer_dispatch_with_hooks(&dispatch);
-    const unsigned selected=GAME_VAR_GET_AS(u16, Vars_C4, selected_record);
+    const unsigned selected=((uint16_t)native_game_image.page.c4.vars.selected_record);
     unsigned ordinary=0,selected_seen=0;
     for(unsigned i=0;i<points.count;++i) {
         RadarPoint point=points.points[i];
@@ -86,8 +87,8 @@ static void radar_refresh(NativeFrontend *g,NativeFrontend *saved,NativePresenta
         int visible[2]={0};
         for(unsigned blink=0;blink<2;++blink) {
             native_storage_bind(&p->current->storage);
-            GAME_VAR_SET(Vars_C4, selected_record,(uint16_t)selections[selection]);
-            GAME_VAR_SET(Vars_C4, stream_skip,(uint16_t)phase);wr_u8(0xc45883,(uint8_t)blink);
+            native_game_image.page.c4.vars.selected_record = (uint16_t)selections[selection];
+            native_game_image.page.c4.vars.u58DA.stream_skip = (uint16_t)phase;wr_u8(0xc45883,(uint8_t)blink);
             const NativeFrontend *reference=native_presentation_draw(p,g,p->current_us);
             assert(reference!=g);
             int centre_visible=0;
@@ -130,11 +131,11 @@ static void seeker_transition(NativeFrontend *g,NativeFrontend *saved,NativePres
     g->storage=*entry;native_storage_bind(&g->storage);
     native_simulation_time_init(&g->simulation_time,60);
     native_presentation_init(p);p->interpolation_enabled=interpolate;g->presentation=p;
-    GAME_SET(ScreenPair, SEEKER_MARK, x, (int16_t)sx);GAME_SET(ScreenPair, SEEKER_MARK, y, (int16_t)sy);
+    GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = (int16_t)sx;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (int16_t)sy;
     g->simulation_us=100000;native_presentation_capture(p,g);
     native_simulation_time_step(&g->simulation_time);g->simulation_us+=20000;
     p->reset_pending=cut;native_presentation_capture(p,g);
-    GAME_SET(ScreenPair, SEEKER_MARK, x, (int16_t)ex);GAME_SET(ScreenPair, SEEKER_MARK, y, (int16_t)ey);
+    GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = (int16_t)ex;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (int16_t)ey;
     *saved=*g;
     for(unsigned fraction=0;fraction<=4;++fraction) {
         const int continuous=sx>0 && ex>0 && !cut && interpolate;
@@ -166,18 +167,18 @@ int main(int argc,char **argv) {
      * demo before applying controlled stationary tracking/range inputs. */
     for(unsigned tick=0;tick<6000;++tick) {
         native_frontend_tick(g);
-        const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
-        if(!GAME_VAR_GET(Vars_C4, context_select) && GAME_VAR_GET(Vars_C4, selected_record)>=0 &&
-           (GAME_GET(Shape_b4_w4A_b63, r, b63)&0xf0)>=0x20 && GAME_VAR_GET(Vars_C4, selection_marker_word)>110 &&
-           GAME_VAR_GET(Vars_C4, selection_marker_word)<208 && GAME_VAR_GET(Vars_C4, selection_marker_02)>60 &&
-           GAME_VAR_GET(Vars_C4, selection_marker_02)<120 && GAME_GET(ScreenPair, SEEKER_MARK, x)>0) break;
+        const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+        if(!native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.selected_record>=0 &&
+           (GAME_REF(Shape_b4_w4A_b63, r)->b63&0xf0)>=0x20 && native_game_image.page.c4.vars.u593A.s593A.selection_marker_word>110 &&
+           native_game_image.page.c4.vars.u593A.s593A.selection_marker_word<208 && native_game_image.page.c4.vars.u593A.s593A.selection_marker_02>60 &&
+           native_game_image.page.c4.vars.u593A.s593A.selection_marker_02<120 && GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x>0) break;
     }
-    assert(g->ticks<6000 && GAME_VAR_GET(Vars_C4, selection_marker_word)>0);
+    assert(g->ticks<6000 && native_game_image.page.c4.vars.u593A.s593A.selection_marker_word>0);
     printf("Real demo HUD: tick=%u kind=%u target=%d,%d seeker=%d,%d\n",g->ticks,
-        GAME_GET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, GAME_VAR_GET_AS(u16, Vars_C4, view_record) + 0x63)&0xf0,
-        GAME_VAR_GET(Vars_C4, selection_marker_word),GAME_VAR_GET(Vars_C4, selection_marker_02),GAME_GET(ScreenPair, SEEKER_MARK, x),GAME_GET(ScreenPair, SEEKER_MARK, y));
+        rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + ((uint16_t)native_game_image.page.c4.vars.view_record) + 0x63)&0xf0,
+        native_game_image.page.c4.vars.u593A.s593A.selection_marker_word,native_game_image.page.c4.vars.u593A.s593A.selection_marker_02,GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x,GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y);
     *entry=g->storage;
-    const int tx=GAME_VAR_GET(Vars_C4, selection_marker_word),ty=GAME_VAR_GET(Vars_C4, selection_marker_02);
+    const int tx=native_game_image.page.c4.vars.u593A.s593A.selection_marker_word,ty=native_game_image.page.c4.vars.u593A.s593A.selection_marker_02;
     unsigned cases=0;
     radar_refresh(g,saved,p,wide,entry);
     amiga_runtime_memory_lock(1);
@@ -188,30 +189,30 @@ int main(int argc,char **argv) {
         NativeSimulationTime *previous=native_simulation_time_bind(&t);
         native_simulation_time_step(&t);
         native_simulation_delta(SEEKER_MARK,1);native_simulation_delta(SEEKER_MARK+2,-1);
-        GAME_VAR_SET(Vars_C4, post_input_event, 0);GAME_SET(ScreenPair, SEEKER_MARK, x, -1);GAME_SET(ScreenPair, SEEKER_MARK, y, 208);
+        native_game_image.page.c4.vars.post_input_event = 0;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = -1;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = 208;
         target(159,91);draw_target_box();
-        assert(GAME_GET(ScreenPair, SEEKER_MARK, x)==159 && GAME_GET(ScreenPair, SEEKER_MARK, y)==91);
+        assert(GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x==159 && GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y==91);
         target(-1,0);draw_target_box();
-        assert(GAME_GET(ScreenPair, SEEKER_MARK, x)==-1 && GAME_GET(ScreenPair, SEEKER_MARK, y)==159);
+        assert(GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x==-1 && GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y==159);
         target(159,91);draw_target_box();
-        assert(GAME_GET(ScreenPair, SEEKER_MARK, x)==159 && GAME_GET(ScreenPair, SEEKER_MARK, y)==91);
+        assert(GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x==159 && GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y==91);
         native_simulation_time_bind(previous);
     }
     for(unsigned fast=0;fast<2;++fast) for(unsigned direction=0;direction<2;++direction) {
         const int start=tx+(direction?40:-40);
         g->storage=*entry;native_storage_bind(&g->storage);
-        GAME_VAR_SET(Vars_C4, post_input_event, 0);GAME_SET(ScreenPair, SEEKER_MARK, x, (int16_t)start);GAME_SET(ScreenPair, SEEKER_MARK, y, (int16_t)ty);
-        GAME_VAR_SET(Vars_C4, warning_causes, fast?0x4000:0);
+        native_game_image.page.c4.vars.post_input_event = 0;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = (int16_t)start;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (int16_t)ty;
+        native_game_image.page.c4.vars.u5B50.warning_causes = fast?0x4000:0;
         for(unsigned i=0;i<5;++i) {target(tx,ty);draw_target_box();}
-        const int source=GAME_GET(ScreenPair, SEEKER_MARK, x);
+        const int source=GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x;
         for(unsigned ri=0;ri<3;++ri) {const unsigned rate=rates[ri];
             g->storage=*entry;native_storage_bind(&g->storage);
             NativeSimulationTime t;native_simulation_time_init(&t,rate);
             NativeSimulationTime *previous=native_simulation_time_bind(&t);
-            GAME_VAR_SET(Vars_C4, post_input_event, 0);GAME_SET(ScreenPair, SEEKER_MARK, x, (int16_t)start);GAME_SET(ScreenPair, SEEKER_MARK, y, (int16_t)ty);
-            GAME_VAR_SET(Vars_C4, warning_causes, fast?0x4000:0);
+            native_game_image.page.c4.vars.post_input_event = 0;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = (int16_t)start;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (int16_t)ty;
+            native_game_image.page.c4.vars.u5B50.warning_causes = fast?0x4000:0;
             while(t.source_steps<5) {native_simulation_time_step(&t);target(tx,ty);draw_target_box();}
-            const int fine=GAME_GET(ScreenPair, SEEKER_MARK, x);
+            const int fine=GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x;
             printf("Seek %u Hz fast=%u direction=%u: source=%d fine=%d\n",rate,fast,direction,source,fine);
             assert(abs(fine-source)<=2);
             native_simulation_time_bind(previous);++cases;
@@ -223,23 +224,23 @@ int main(int argc,char **argv) {
         g->storage=*entry;native_storage_bind(&g->storage);
         NativeSimulationTime t;native_simulation_time_init(&t,rate);
         NativeSimulationTime *previous=native_simulation_time_bind(&t);
-        const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
-        int range=0x2200;GAME_SET(Shape_b4_w4A_b63, r, w4A, (int16_t)range);GAME_VAR_SET(Vars_C4, postflight_range_last, (int16_t)range);
-        GAME_SET(ScreenPair, SEEKER_MARK, x, (int16_t)tx);GAME_SET(ScreenPair, SEEKER_MARK, y, (int16_t)ty);
-        GAME_VAR_SET(Vars_C4, selection_marker_word, (int16_t)tx);GAME_VAR_SET(Vars_C4, selection_marker_02, (int16_t)ty);
-        GAME_VAR_SET(Vars_C4, post_input_event, 0);GAME_VAR_SET(Vars_C4, range_rate, 0);GAME_VAR_SET(Vars_C4, zoom_scale, 0x80);
+        const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+        int range=0x2200;GAME_REF(Shape_b4_w4A_b63, r)->w4A = (int16_t)range;native_game_image.page.c4.vars.postflight_range_last = (int16_t)range;
+        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = (int16_t)tx;GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (int16_t)ty;
+        native_game_image.page.c4.vars.u593A.s593A.selection_marker_word = (int16_t)tx;native_game_image.page.c4.vars.u593A.s593A.selection_marker_02 = (int16_t)ty;
+        native_game_image.page.c4.vars.post_input_event = 0;native_game_image.page.c4.vars.range_rate = 0;native_game_image.page.c4.vars.zoom_scale = 0x80;
         unsigned samples=0;
         while(t.source_steps<8) {
             native_simulation_time_step(&t);
-            range+=native_simulation_delta(r+0x4a,-690);GAME_SET(Shape_b4_w4A_b63, r, w4A, (int16_t)range);
-            GAME_SET(Shape_b4_w4A_b63, r, b4, GAME_GET(Shape_b4_w4A_b63, r, b4)|1);draw_postflight_variant();
+            range+=native_simulation_delta(r+0x4a,-690);GAME_REF(Shape_b4_w4A_b63, r)->w4A = (int16_t)range;
+            GAME_REF(Shape_b4_w4A_b63, r)->b4 = GAME_REF(Shape_b4_w4A_b63, r)->b4|1;draw_postflight_variant();
             if(t.source_due) {
-                printf("Range %u Hz: source quantum=%u rate=%d\n",rate,t.source_steps,GAME_VAR_GET(Vars_C4, range_rate));
+                printf("Range %u Hz: source quantum=%u rate=%d\n",rate,t.source_steps,native_game_image.page.c4.vars.range_rate);
                 const int expected=samples?-690:(int)((int64_t)t.steps*-690*t.numerator/t.denominator);
-                assert(abs(GAME_VAR_GET(Vars_C4, range_rate)-expected)<=2);++samples;
+                assert(abs(native_game_image.page.c4.vars.range_rate-expected)<=2);++samples;
             }
             update_missile_cue();
-            if(samples>=2) assert(GAME_VAR_GET(Vars_C4, shoot_cue)==2);
+            if(samples>=2) assert(native_game_image.page.c4.vars.shoot_cue==2);
         }
         assert(samples==8);native_simulation_time_bind(previous);
     }

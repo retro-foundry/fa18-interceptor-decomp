@@ -12,6 +12,7 @@
 #include "cockpit/cockpit.h"
 #include "game/records.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static NativeInputReturn text_return(NativeInputReturn prior,TextDrawResult text) {
     if(text.kind==TEXT_DRAW_NONE) return prior;
@@ -34,29 +35,29 @@ static NativeInputReturn bar_return(NativeInputReturn prior,BarDrawResult bar) {
     return (NativeInputReturn){0};
 }
 int native_hud_panel_visible(void) {
-    if(GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first)) return 0;
-    const gaddr record=CONTROL_RECORDS+((uint32_t)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, target_record)<<9);
-    return GAME_GET(ControlRecord, record, f62)!=0x30 || GAME_VAR_GET(Vars_C4, redraw_first);
+    if(native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.redraw_first) return 0;
+    ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS+((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record)<<9));
+    return record->f62!=0x30 || native_game_image.page.c4.vars.redraw_first;
 }
 void native_hud_present_redraw(int original_branch) {
-    const int external=GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first);
-    const uint16_t lift=GAME_VAR_GET_AS(u16, Vars_C4, redraw_state_word);
-    const uint32_t rows=GAME_VAR_GET(Vars_C4, redraw_state_long);
-    const int8_t flash=GAME_VAR_GET_AS(s8, Vars_C4, bar_redraws_e);
+    const int external=native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.redraw_first;
+    const uint16_t lift=((uint16_t)native_game_image.page.c4.vars.redraw_state_word);
+    const uint32_t rows=native_game_image.page.c4.vars.redraw_state_long;
+    const int8_t flash=((int8_t)native_game_image.page.c4.vars.bar_redraws_e);
     request_cockpit_redraw();
-    GAME_VAR_SET(Vars_C4, bar_redraws_e, (uint8_t)(flash>0?flash:1));
-    GAME_VAR_SET(Vars_C4, redraw_state_word, lift);GAME_VAR_SET(Vars_C4, redraw_state_long, rows);
-    if(original_branch && external) GAME_VAR_SET(Vars_C4, redraw_first, 0);
+    native_game_image.page.c4.vars.bar_redraws_e = (uint8_t)(flash>0?flash:1);
+    native_game_image.page.c4.vars.redraw_state_word = lift;native_game_image.page.c4.vars.redraw_state_long = rows;
+    if(original_branch && external) native_game_image.page.c4.vars.redraw_first = 0;
 }
 static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     NativeInputReturn result={0};
-    GAME_VAR_SET(Vars_C4, cell_timer, 0xd0);
-    if(GAME_VAR_GET(Vars_C4, context_select) && !GAME_VAR_GET(Vars_C4, redraw_first)) {
-        GAME_VAR_SET(Vars_C4, context_readouts, 1);
+    native_game_image.page.c4.vars.cell_timer = 0xd0;
+    if(native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.redraw_first) {
+        native_game_image.page.c4.vars.context_readouts = 1;
         result=text_return(result,draw_speed_readout());
         result=text_return(result,draw_altitude_readout());
         result=text_return(result,draw_heading_readout());
-        if(GAME_VAR_GET(Vars_C4, mode_select)==2) result=text_return(result,draw_message_line());
+        if(native_game_image.page.c4.vars.mode_select==2) result=text_return(result,draw_message_line());
         return result;
     }
     if(!native_hud_panel_visible()) return result;
@@ -66,15 +67,15 @@ static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     draw_postflight_hud();
     draw_threat_lights();
     draw_compass_tape();
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)>1) {
+    if(native_game_image.page.c4.vars.gauge_refresh>0 || (saved_tick&3u)>1) {
         draw_heading_readout();draw_speed_readout();
     }
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)<2) draw_record_2b_readout();
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&3u)<2 || GAME_VAR_GET_AS(s32, Vars_C4, position_bias)>-0x8000)
+    if(native_game_image.page.c4.vars.gauge_refresh>0 || (saved_tick&3u)<2) draw_record_2b_readout();
+    if(native_game_image.page.c4.vars.gauge_refresh>0 || (saved_tick&3u)<2 || ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)>-0x8000)
         draw_altitude_readout();
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&7u)<2) draw_record_72_readout();
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>0 || (saved_tick&15u)<2) draw_gauge_bar();
-    GAME_VAR_SET(Vars_C4, cell_timer, 0x1a0);
+    if(native_game_image.page.c4.vars.gauge_refresh>0 || (saved_tick&7u)<2) draw_record_72_readout();
+    if(native_game_image.page.c4.vars.gauge_refresh>0 || (saved_tick&15u)<2) draw_gauge_bar();
+    native_game_image.page.c4.vars.cell_timer = 0x1a0;
     draw_panel_mark();
     draw_weapon_status();
     native_hud_draw_stores(); /* C30A00 between weapon status and grid readouts. */
@@ -83,8 +84,8 @@ static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
     result=text_return(result,draw_scale_readout());
     result=text_return(result,draw_message_line());
     result=bar_return(result,draw_indicator_bars());
-    if(GAME_VAR_GET(Vars_C4, gauge_refresh)>=0) GAME_VAR_SET(Vars_C4, gauge_refresh, (uint8_t)(GAME_VAR_GET_AS(u8, Vars_C4, gauge_refresh)-1));
-    GAME_VAR_SET(Vars_C4, cell_timer, 0x1d0);
+    if(native_game_image.page.c4.vars.gauge_refresh>=0) native_game_image.page.c4.vars.gauge_refresh = (uint8_t)(((uint8_t)native_game_image.page.c4.vars.gauge_refresh)-1);
+    native_game_image.page.c4.vars.cell_timer = 0x1d0;
     return result;
 }
 NativeInputReturn native_hud_draw(uint16_t saved_tick) { return hud_draw(saved_tick,0); }

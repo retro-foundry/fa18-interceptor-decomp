@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 static NativeWidescreen a,b;
 static NativeStorage storage,before;
 static char snapshots[32][65];static unsigned polls,checking,mutate,mutate_geometry;
@@ -25,10 +26,10 @@ static unsigned random_value=0x04002550;
 static unsigned random32(void){random_value^=random_value<<13;random_value^=random_value>>17;return random_value^=random_value<<5;}
 static void seed(void *p,size_t n){unsigned char *out=p;for(size_t i=0;i<n;++i)out[i]=(unsigned char)random32();}
 static void prepare(unsigned mode,unsigned variant) {
- GAME_SET(ClipInput, CLIP_INPUT, shift, variant%3);GAME_SET(ClipInput, CLIP_INPUT, count, 4);
+ GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = variant%3;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 4;
  const int16_t points[4][3]={{-100,-100,200},{100,-100,200},{100,100,200},{-100,100,200}};
  for(unsigned i=0;i<4;++i)for(unsigned k=0;k<3;++k)
-  GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*i + 2*k, points[i][k]+(k==2?(int)(variant/3):0));
+  wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i + 2*k, points[i][k]+(k==2?(int)(variant/3):0));
  if(variant>=12) {
   static const int16_t shapes[][18]={
    {-300,-200,-100,300,-200,256,0,200,256},
@@ -41,11 +42,11 @@ static void prepare(unsigned mode,unsigned variant) {
   };
   const unsigned counts[]={3,3,3,6,4,4,3};
   const unsigned shape=(variant-12)%7,count=counts[shape];
-  GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, count);
-  for(unsigned k=0;k<3*count;++k)GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 2*k, shapes[shape][k]);
+  GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = count;
+  for(unsigned k=0;k<3*count;++k)wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 2*k, shapes[shape][k]);
  }
- GAME_VAR_SET(Vars_C4, line_colour, mode%2?0xffff:mode);GAME_VAR_SET(Vars_C4, current_colour, mode*3);
- GAME_VAR_SET(Vars_C4, poly_mask_blit, mode==6);GAME_VAR_SET(Vars_C4, poly_complement_word, mode==4?7:0);GAME_VAR_SET(Vars_C4, line_planes, mode==2?11:15);
+ native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = mode%2?0xffff:mode;native_game_image.page.c4.vars.u5954.current_colour = mode*3;
+ native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = mode==6;native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = mode==4?7:0;native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = mode==2?11:15;
 }
 int main(void){setvbuf(stdout,NULL,_IONBF,0);
  native_storage_bind(&storage);seed(&storage,sizeof storage);

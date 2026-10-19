@@ -8,18 +8,19 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
-static uint8_t phase(gaddr record) { return GAME_GET(ControlRecord, record, f2B); }
-static void set_phase(gaddr record, uint8_t value) { GAME_SET(ControlRecord, record, f2B, value); }
-static uint16_t header(gaddr record) { return GAME_GET(ControlRecord, record, f02w); }
-static void set_header(gaddr record, uint16_t value) { GAME_SET(ControlRecord, record, f02w, value); }
+static uint8_t phase(ControlRecord *record) { return record->f2B; }
+static void set_phase(ControlRecord *record, uint8_t value) { record->f2B = value; }
+static uint16_t header(ControlRecord *record) { return record->u00.s00.u02.f02w; }
+static void set_header(ControlRecord *record, uint16_t value) { record->u00.s00.u02.f02w = value; }
 
 /* Throttle phase and its hold counter are discrete input history. Scaling
  * both turns a one-sample pulse into a fraction of a fraction, and changes
  * when afterburner/idle flags are reached. Speed, fuel and movement below
  * still integrate at the selected physics rate. */
 
-static void phase_rise(gaddr record, int16_t index, int16_t step) {
+static void phase_rise(ControlRecord *record, int16_t index, int16_t step) {
     int8_t value;
     set_header(record, header(record) & (uint16_t)~0x0400u);
     value = (int8_t)(phase(record) + (native_simulation_source_due()?step:0));
@@ -29,29 +30,29 @@ static void phase_rise(gaddr record, int16_t index, int16_t step) {
     if (header(record) & 0x2000u) {
         if (!(header(record) & 0x0008u)) {
             set_header(record, header(record) | 0x0008u);
-            GAME_VAR_SET(Vars_C4, bar_redraws_a, 2);
-            if (index == GAME_VAR_GET_AS(s16, Vars_C4, target_record)) {
-                GAME_VAR_SET(Vars_C4, fire_state, 0xFD);
-                GAME_VAR_SET(Vars_C4, fire_alert_countdown, 6);
+            native_game_image.page.c4.vars.bar_redraws_a = 2;
+            if (index == ((int16_t)native_game_image.page.c4.vars.target_record)) {
+                native_game_image.page.c4.vars.fire_state = 0xFD;
+                native_game_image.page.c4.vars.fire_alert_countdown = 6;
             }
         }
     } else {
         set_header(record, header(record) | 0x2000u);
-        GAME_SET(ControlRecord, record, controls, GAME_GET(ControlRecord, record, controls) & 0xFCu);
-        if (index == 0) GAME_VAR_SET(Vars_C4, function_key_level, 0);
+        record->controls = record->controls & 0xFCu;
+        if (index == 0) native_game_image.page.c4.vars.function_key_level = 0;
     }
     set_phase(record, 0x78);
 }
 
-static void phase_fall(gaddr record, int16_t index, int16_t step) {
+static void phase_fall(ControlRecord *record, int16_t index, int16_t step) {
     int8_t value;
     uint16_t bits = header(record) & (uint16_t)~0x2000u;
     set_header(record, bits);
     if (bits & 0x0008u) {
         set_header(record, bits & (uint16_t)~0x0008u);
         set_phase(record, (uint8_t)(phase(record) - native_simulation_source_due()));
-        GAME_VAR_SET(Vars_C4, bar_redraws_a, 2);
-        if (index == GAME_VAR_GET_AS(s16, Vars_C4, target_record)) GAME_VAR_SET(Vars_C4, fire_state, 0xFC);
+        native_game_image.page.c4.vars.bar_redraws_a = 2;
+        if (index == ((int16_t)native_game_image.page.c4.vars.target_record)) native_game_image.page.c4.vars.fire_state = 0xFC;
         return;
     }
 
@@ -60,12 +61,12 @@ static void phase_fall(gaddr record, int16_t index, int16_t step) {
         value = (int8_t)(value - (native_simulation_source_due()?4:0));
         set_phase(record, (uint8_t)value);
         if (value >= 0) return;
-        if (GAME_GET(ControlRecord, record, state) & 0x08u) {
+        if (record->u04.s04.u04.s04.state & 0x08u) {
             set_phase(record, 0);
             return;
         }
         if (bits & 0x0400u) return;
-        GAME_SET(ControlRecord, record, controls, GAME_GET(ControlRecord, record, controls) & 0xFCu);
+        record->controls = record->controls & 0xFCu;
         set_phase(record, 0);
         set_header(record, bits | 0x0400u);
         return;
@@ -76,73 +77,73 @@ static void phase_fall(gaddr record, int16_t index, int16_t step) {
     if (value < -0x20) set_phase(record, 0xE0);
 }
 
-static void publish_control_words(gaddr record, int16_t distance) {
-    int16_t word = GAME_VAR_GET_AS(s16, Vars_C4, control_accumulator_y);
-    if ((int8_t)GAME_VAR_GET(Vars_C4, mode_select) == 2 || !GAME_VAR_GET(Vars_C4, player_ready)) return;
+static void publish_control_words(ControlRecord *record, int16_t distance) {
+    int16_t word = ((int16_t)native_game_image.page.c4.vars.control_accumulator_y);
+    if ((int8_t)native_game_image.page.c4.vars.mode_select == 2 || !native_game_image.page.c4.vars.player_ready) return;
     if (word < 0x3C0 && distance <= 0x10) return;
 
     if (word < 0) {
-        GAME_VAR_SET(Vars_C4, control_accumulator_y, 0);
-        GAME_VAR_SET(Vars_C4, function_key_level, 0xFF);
+        native_game_image.page.c4.vars.control_accumulator_y = 0;
+        native_game_image.page.c4.vars.function_key_level = 0xFF;
     } else if (header(record) & 0x0008u) {
-        if (word < 0x360) GAME_VAR_SET(Vars_C4, function_key_level, (uint8_t)(word >> 3));
+        if (word < 0x360) native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
     } else if (word != 0) {
-        if (!phase(record) && !GAME_VAR_GET(Vars_C4, target_record)) GAME_VAR_SET(Vars_C4, fire_state, 0xFE);
-        GAME_VAR_SET(Vars_C4, function_key_level, (uint8_t)(word >> 3));
+        if (!phase(record) && !native_game_image.page.c4.vars.target_record) native_game_image.page.c4.vars.fire_state = 0xFE;
+        native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
     }
-    GAME_VAR_SET(Vars_C4, control_accumulator_companion, GAME_VAR_GET(Vars_C4, control_accumulator_y));
+    native_game_image.page.c4.vars.control_accumulator_companion = native_game_image.page.c4.vars.control_accumulator_y;
 }
 
 void prepare_indexed_record_context(IndexedRecordWork *work) {
-    gaddr record;
-    int16_t index = GAME_VAR_GET_AS(s16, Vars_C4, stream_mode);
+    ControlRecord *record;
+    int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
     int16_t distance = 0;
     int16_t step = 0;
     uint8_t controls;
 
-    record = CONTROL_RECORDS + (gaddr)(int32_t)(index * CONTROL_RECORD_BYTES);
+    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(index * CONTROL_RECORD_BYTES));
     work->record = record;
     work->index = index;
-    work->neg_word_6c = (int16_t)-GAME_GET_AS(s16, ControlRecord, record, f6C);
-    GAME_VAR_SET(Vars_C1, current_record, record);
+    work->neg_word_6c = (int16_t)-((int16_t)record->f6C);
+    native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
 
-    if (!GAME_GET(ControlRecord, record, f72)) {
+    if (!record->f72) {
         set_phase(record, 0);
-        if (index == 0 && GAME_VAR_GET(Vars_C4, player_ready)) {
-            GAME_VAR_SET(Vars_C4, control_accumulator_companion, 0);
-            GAME_VAR_SET(Vars_C4, control_accumulator_y, 0);
+        if (index == 0 && native_game_image.page.c4.vars.player_ready) {
+            native_game_image.page.c4.vars.control_accumulator_companion = 0;
+            native_game_image.page.c4.vars.control_accumulator_y = 0;
         }
         set_header(record, header(record) & (uint16_t)~0x0008u);
     } else if(native_simulation_source_due()) {
         if (index == 0) {
-            distance = (int16_t)(GAME_VAR_GET(Vars_C4, control_accumulator_companion) -
-                                 GAME_VAR_GET(Vars_C4, control_accumulator_y));
+            distance = (int16_t)(native_game_image.page.c4.vars.control_accumulator_companion -
+                                 native_game_image.page.c4.vars.control_accumulator_y);
             if (distance < 0) distance = (int16_t)-distance;
         }
 
-        controls = GAME_GET(ControlRecord, record, controls) & 3u;
+        controls = record->controls & 3u;
         if (controls == 0) {
-            GAME_SET(ControlRecord, record, f39, (GAME_GET(ControlRecord, record, f39) & 0xF0u) | 1u);
+            record->f39 = (record->f39 & 0xF0u) | 1u;
         } else {
-            uint8_t count = (uint8_t)((GAME_GET(ControlRecord, record, f39) & 0x0Fu) + native_simulation_source_due());
+            uint8_t count = (uint8_t)((record->f39 & 0x0Fu) + native_simulation_source_due());
             if (count > 8) count = 8;
-            else GAME_SET(ControlRecord, record, f39, (GAME_GET(ControlRecord, record, f39) & 0xF0u) | count);
+            else record->f39 = (record->f39 & 0xF0u) | count;
             step = (int16_t)(count >> 1);
-            if (step && !phase(record) && index == GAME_VAR_GET_AS(s16, Vars_C4, target_record))
-                GAME_VAR_SET(Vars_C4, fire_state, 0xFE);
+            if (step && !phase(record) && index == ((int16_t)native_game_image.page.c4.vars.target_record))
+                native_game_image.page.c4.vars.fire_state = 0xFE;
 
             if (controls == 1) phase_rise(record, index, step);
             else if (controls == 2) phase_fall(record, index, step);
 
             if (index == 0) {
-                int16_t clipped = GAME_GET_AS(s8, ControlRecord, record, f2B);
+                int16_t clipped = ((int8_t)record->f2B);
                 if (clipped < 0) clipped = 0;
-                if (GAME_VAR_GET(Vars_C4, player_ready) &&
-                    (GAME_VAR_GET_AS(s16, Vars_C4, control_accumulator_y) >= 0x3C0 || distance < 0x10)) {
+                if (native_game_image.page.c4.vars.player_ready &&
+                    (((int16_t)native_game_image.page.c4.vars.control_accumulator_y) >= 0x3C0 || distance < 0x10)) {
                     uint16_t scaled = (uint16_t)(clipped << 3);
-                    GAME_VAR_SET(Vars_C4, control_accumulator_companion, scaled);
-                    if (GAME_VAR_GET_AS(s16, Vars_C4, control_accumulator_y) >= 0)
-                        GAME_VAR_SET(Vars_C4, control_accumulator_y, scaled);
+                    native_game_image.page.c4.vars.control_accumulator_companion = scaled;
+                    if (((int16_t)native_game_image.page.c4.vars.control_accumulator_y) >= 0)
+                        native_game_image.page.c4.vars.control_accumulator_y = scaled;
                 }
             }
         }
@@ -150,28 +151,28 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     }
 
     work->reference_distance = distance;
-    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)GAME_GET_AS(s8, ControlRecord, record, f2B) << 8);
+    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)((int8_t)record->f2B) << 8);
 }
 
 IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
-    gaddr record = work->record;
+    ControlRecord *record = work->record;
     int16_t current = (int16_t)-work->neg_word_6c;
     int16_t bound;
 
     work->current_word_6c = current;
     work->attitude_adjustment = current < 0x800 ? 0 : attitude_term();
-    if (!(GAME_VAR_GET(Vars_C4, cockpit_flags) & 0x40u) || (GAME_VAR_GET(Vars_C4, message_state) & 0x4000u))
+    if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40u) || (native_game_image.page.c4.vars.message_state & 0x4000u))
         return INDEXED_COMMON_TAIL;
     if (!work->phase_byte_scaled && !(header(record) & 0x0008u))
         return INDEXED_EMPTY_ROUTE;
-    if (!GAME_GET(ControlRecord, record, f72)) return INDEXED_EMPTY_ROUTE;
+    if (!record->f72) return INDEXED_EMPTY_ROUTE;
     if (!(header(record) & 0x0008u)) return INDEXED_OTHER_ROUTE;
 
-    GAME_SET(ControlRecord, record, f72, GAME_GET(ControlRecord, record, f72) + (uint32_t)native_simulation_delta(record+0x72,-0x600));
+    record->f72 = record->f72 + (uint32_t)native_simulation_delta(CONTROL_ADDR(record)+0x72,-0x600);
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
-    if (!(GAME_GET(ControlRecord, record, f7C) & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
-    if (GAME_GET(ControlRecord, record, head) & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
+    if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
+    if (record->u00.s00.u00.head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
     if (current < bound) {
@@ -181,7 +182,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
                                         (current > 0x1D4C ? 0x2D : 0x36));
         } else {
             ease_record_26(-0x25);
-            work->neg_word_6c = (int16_t)(work->neg_word_6c + GAME_GET_AS(s16, ControlRecord, record, f26));
+            work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
         }
     } else if ((int32_t)current > (int32_t)bound + 0x3C) {
         work->neg_word_6c = (int16_t)(work->neg_word_6c + 0x3C);
@@ -190,7 +191,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
 }
 
 void settle_empty_indexed_record(IndexedRecordWork *work) {
-    gaddr record = work->record;
+    ControlRecord *record = work->record;
     int16_t value = work->neg_word_6c;
     int16_t current = work->current_word_6c;
 
@@ -213,16 +214,16 @@ void settle_empty_indexed_record(IndexedRecordWork *work) {
 }
 
 static int16_t toward_bound_without_flag(IndexedRecordWork *work, int16_t bound) {
-    gaddr record = work->record;
+    ControlRecord *record = work->record;
     int16_t current = work->current_word_6c;
     int16_t neg = work->neg_word_6c;
 
     bound = (int16_t)(bound - (bound >> 2));
-    if (GAME_GET(ControlRecord, record, status) & 1u) bound = (int16_t)(bound >> 2);
+    if (record->status & 1u) bound = (int16_t)(bound >> 2);
     if (bound > 0x1FEF) bound = 0x1FEF;
     bound = (int16_t)(bound - work->attitude_adjustment);
-    if (GAME_GET(ControlRecord, record, head) & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
-    if (!(GAME_GET(ControlRecord, record, f7C) & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
+    if (record->u00.s00.u00.head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
+    if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
     if (current < bound) {
@@ -237,15 +238,15 @@ static int16_t toward_bound_without_flag(IndexedRecordWork *work, int16_t bound)
 }
 
 static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
-    gaddr record = work->record;
+    ControlRecord *record = work->record;
     int16_t current = work->current_word_6c;
     int16_t delta = 0;
-    uint8_t flags = GAME_GET(ControlRecord, record, state);
+    uint8_t flags = record->u04.s04.u04.s04.state;
 
     bound = (int16_t)(bound - (bound >> 2));
-    if (!(flags & 0x08u) && GAME_GET_AS(s8, ControlRecord, record, f2B) < 0x0C) bound = 0;
+    if (!(flags & 0x08u) && ((int8_t)record->f2B) < 0x0C) bound = 0;
     if (!(flags & 0x44u)) bound = (int16_t)(bound >> 1);
-    else if (GAME_GET(ControlRecord, record, status) & 1u) bound = 0;
+    else if (record->status & 1u) bound = 0;
     work->comparison_bound = bound;
 
     if (current < bound) {
@@ -254,18 +255,18 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
                                  ((flags & 0x08u) ? 0x42 : 0x16));
     } else if ((int32_t)current > (int32_t)bound + 15) delta = 15;
     ease_record_26(delta);
-    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + GAME_GET_AS(s16, ControlRecord, record, f26));
+    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
     return bound;
 }
 
 void update_indexed_other_route(IndexedRecordWork *work) {
-    gaddr record = work->record;
+    ControlRecord *record = work->record;
     int16_t phase_value = work->phase_byte_scaled;
     int16_t magnitude = phase_value < 0 ? (int16_t)-phase_value : phase_value;
     int16_t reduction = (int16_t)(magnitude >> 9);
     uint16_t h = header(record);
 
-    GAME_SET(ControlRecord, record, f72, GAME_GET(ControlRecord, record, f72) + (uint32_t)native_simulation_delta(record+0x72,-reduction));
+    record->f72 = record->f72 + (uint32_t)native_simulation_delta(CONTROL_ADDR(record)+0x72,-reduction);
     if (phase_value >= 0) {
         work->current_word_6c = (int16_t)-work->neg_word_6c;
         if (h & 0x0080u) {
@@ -292,13 +293,13 @@ void update_indexed_other_route(IndexedRecordWork *work) {
         else {
             int16_t bound = (int16_t)((int16_t)-phase_value >> 4);
             bound = (int16_t)(bound - (bound >> 2));
-            if (!(GAME_GET(ControlRecord, record, state) & 0x04u)) bound = (int16_t)(bound >> 1);
+            if (!(record->u04.s04.u04.s04.state & 0x04u)) bound = (int16_t)(bound >> 1);
             if (work->neg_word_6c > bound) delta = -0x16;
             else if (work->neg_word_6c < (int16_t)(bound - 0x16)) delta = 0x16;
             work->comparison_bound = bound;
         }
         ease_record_26(delta);
-        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + GAME_GET_AS(s16, ControlRecord, record, f26));
+        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
     }
 }
 
@@ -312,46 +313,46 @@ void update_indexed_record(IndexedRecordWork *work) {
 }
 
 void finish_indexed_record_update(IndexedRecordWork *work) {
-    gaddr record = work->record;
-    gaddr word_6c = record + 0x6C;
-    const uint16_t before=GAME_GET(Shape_w0, word_6c, w0);
+    ControlRecord *record = work->record;
+    gaddr word_6c = CONTROL_ADDR(record) + 0x6C;
+    const uint16_t before=GAME_REF(Shape_w0, word_6c)->w0;
     uint16_t h = header(record);
     int16_t value = (int16_t)-work->neg_word_6c;
     int use_bounded_decay = 0;
 
     work->current_word_6c = value;
     if (work->index == 0) {
-        uint16_t flags = GAME_VAR_GET(Vars_C4, update_display_flags);
-        if (value < 0x20D0) GAME_VAR_SET(Vars_C4, update_display_flags, flags & (uint16_t)~0x4000u);
+        uint16_t flags = native_game_image.page.c4.vars.update_display_flags;
+        if (value < 0x20D0) native_game_image.page.c4.vars.update_display_flags = flags & (uint16_t)~0x4000u;
         else if (!(flags & 0x4000u)) {
-            GAME_VAR_SET(Vars_C4, update_display_flags, flags | 0x4000u);
-            GAME_VAR_SET(Vars_C4, redraw_keep_state, 3);
-            GAME_VAR_SET(Vars_C4, fire_state, 0xFA);
-            GAME_VAR_SET(Vars_C4, fire_alert_countdown, 2);
+            native_game_image.page.c4.vars.update_display_flags = flags | 0x4000u;
+            native_game_image.page.c4.vars.redraw_keep_state = 3;
+            native_game_image.page.c4.vars.fire_state = 0xFA;
+            native_game_image.page.c4.vars.fire_alert_countdown = 2;
         }
     }
 
     if ((h & 0xC000u) == 0xC000u) decay_outside_limit(word_6c, 7, 3);
-    else if ((h & 0x0080u) && (GAME_GET(ControlRecord, record, head) & 0x0800u) && GAME_GET_AS(s16, Shape_w0, word_6c, w0) > 0x40)
+    else if ((h & 0x0080u) && (record->u00.s00.u00.head & 0x0800u) && ((int16_t)GAME_REF(Shape_w0, word_6c)->w0) > 0x40)
         decay_outside_limit(word_6c, 15, 4);
-    else if ((h & 0x0080u) && (GAME_GET(ControlRecord, record, f7C) & 0x80u))
+    else if ((h & 0x0080u) && (record->f7C & 0x80u))
         decay_outside_limit(word_6c, 31, 5);
-    else if (GAME_GET(ControlRecord, record, status) & 1u) decay_outside_limit(word_6c, 3, 2);
-    else if (GAME_GET(ControlRecord, record, state) & 0x08u) use_bounded_decay = 1;
-    else GAME_SET(Shape_w0, word_6c, w0, (uint16_t)value);
+    else if (record->status & 1u) decay_outside_limit(word_6c, 3, 2);
+    else if (record->u04.s04.u04.s04.state & 0x08u) use_bounded_decay = 1;
+    else GAME_REF(Shape_w0, word_6c)->w0 = (uint16_t)value;
 
     if (use_bounded_decay) {
-        int32_t phase_value = GAME_GET_AS(s8, ControlRecord, record, f2B);
+        int32_t phase_value = ((int8_t)record->f2B);
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
-        else GAME_SET(Shape_w0, word_6c, w0, (uint16_t)value);
+        else GAME_REF(Shape_w0, word_6c)->w0 = (uint16_t)value;
     }
-    GAME_SET(Shape_w0, word_6c, w0, native_simulation_word(word_6c,before,GAME_GET(Shape_w0, word_6c, w0)));
-    work->helper_record = CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, script_record);
-    work->helper_m6c = GAME_GET_AS(s16, ControlRecord, work->helper_record, f6C);
-    work->helper_m6e = GAME_GET_AS(s16, ControlRecord, work->helper_record, f6E);
-    work->helper_old76 = GAME_GET_AS(s16, ControlRecord, work->helper_record, f76);
-    work->helper_enabled = GAME_VAR_GET(Vars_C4, record_updates_on) != 0;
+    GAME_REF(Shape_w0, word_6c)->w0 = native_simulation_word(word_6c,before,GAME_REF(Shape_w0, word_6c)->w0);
+    work->helper_record = CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record);
+    work->helper_m6c = ((int16_t)CONTROL_RECORD(work->helper_record)->f6C);
+    work->helper_m6e = ((int16_t)CONTROL_RECORD(work->helper_record)->f6E);
+    work->helper_old76 = ((int16_t)CONTROL_RECORD(work->helper_record)->f76);
+    work->helper_enabled = native_game_image.page.c4.vars.record_updates_on != 0;
     update_record_76_78();
-    record = GAME_VAR_GET(Vars_C1, current_record);
-    GAME_SET(ControlRecord, record, f6E, (uint16_t)(GAME_GET(ControlRecord, record, f78) + GAME_GET(ControlRecord, record, f6C)));
+    record = CONTROL_RECORD(native_game_image.page.c1.vars.current_record);
+    record->f6E = (uint16_t)(record->f78 + record->f6C);
 }

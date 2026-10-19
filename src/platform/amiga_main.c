@@ -76,7 +76,7 @@ static int number(const char *text,unsigned *out,unsigned minimum,unsigned maxim
 static int write_data(const char *path,const NativeFrontend *g) {
     FILE *file=fopen(path,"wb");if(!file) return 0;
     const int ok=fwrite(g->storage.buffers,1,sizeof g->storage.buffers,file)==sizeof g->storage.buffers &&
-        fwrite(g->storage.source,1,sizeof g->storage.source,file)==sizeof g->storage.source;
+        fwrite(g->storage.source,1,0x80000,file)==0x80000;
     return fclose(file)==0 && ok;
 }
 static int pal_tick(int sound) {
@@ -392,7 +392,7 @@ done:
     }
     log_message("Paula: %u waveform submissions, Chip pool %p; remaining Fast %lu, Chip %lu bytes\n",
         app.audio.submissions,app.audio.chip_pool,(unsigned long)AvailMem(MEMF_FAST),(unsigned long)AvailMem(MEMF_CHIP));
-    char ram[65],bitmap[65];amiga_sha256_hex(&app.game->storage,sizeof app.game->storage,ram);
+    char ram[65],bitmap[65];amiga_sha256_hex(app.game->storage.source,0x80000,ram);
     amiga_sha256_hex(app.game->indices,sizeof app.game->indices,bitmap);
     log_message("{\"result\":%d,\"ticks\":%u,\"screen\":\"%s\",\"scene_frames\":%u,\"model_calls\":%u,\"ram_sha256\":\"%s\",\"bitmap_sha256\":\"%s\",\"heap_violations\":%lu}\n",
         result,app.game->ticks,native_frontend_screen(app.game),app.game->scene_frames,app.game->model_calls,ram,bitmap,

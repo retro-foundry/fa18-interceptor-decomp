@@ -3,6 +3,7 @@
 #include "game/globals.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static void observe(const CommandDispatchHooks *h,enum CommandDispatchPhase phase,uint32_t value) {
     if(h->observe) h->observe(h->context,phase,value);
@@ -14,7 +15,7 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
     switch(request->action) {
     case COMMAND_PENDING_EMPTY: case COMMAND_COUNTER_WAIT: case COMMAND_FINISH_EVENT: return result;
     case COMMAND_INVALID_WORD:
-        GAME_VAR_SET(Vars_C4, error_code, 0x33); observe(h,COMMAND_DISPATCH_ERROR,0x33);
+        native_game_image.page.c4.vars.error_code = 0x33; observe(h,COMMAND_DISPATCH_ERROR,0x33);
         h->consume(h->context,COMMAND_INVALID_INPUT_FAULT); return result;
     case COMMAND_RESET_CONTEXT:
         h->consume(h->context,COMMAND_RESET_BEGIN);

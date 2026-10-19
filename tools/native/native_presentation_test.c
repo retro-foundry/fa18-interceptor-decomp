@@ -18,6 +18,7 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static uint32_t image_long(const NativeFrontend *image,gaddr address) {
     const uint8_t *v=image->storage.source+address-0xc00000u;
@@ -65,7 +66,7 @@ static void check_transitions(NativeFrontend *game,NativeFrontend *before,Native
     for(unsigned tick=0;tick<3000;++tick) {
         native_frontend_tick(game);
         if(p->captures==last) continue;
-        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+        const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         if(last && camera_jump(before,game,record)) {
             ++jumps;
             assert(p->previous_us==p->current_us);
@@ -82,14 +83,14 @@ static void check_transitions(NativeFrontend *game,NativeFrontend *before,Native
             assert(image_word(p->previous,VIEW_ROTATE)==last_rotate);
         }
         last=p->captures;
-        last_pan=GAME_VAR_GET(Vars_C4, view_pan);last_rotate=GAME_VAR_GET(Vars_C4, view_rotate);
+        last_pan=native_game_image.page.c4.vars.view_pan;last_rotate=native_game_image.page.c4.vars.view_rotate;
         memcpy(before,game,sizeof *game);
         const NativeClockStats clock=native_clock_stats();
         const uint16_t retained=native_model_retained_result();
         /* Camera endpoints must be the angles actually used by the live frame,
          * after its original tracking step, not the preceding frame's angles. */
-        assert(image_word(p->current,VIEW_PAN)==GAME_VAR_GET(Vars_C4, view_pan));
-        assert(image_word(p->current,VIEW_ROTATE)==GAME_VAR_GET(Vars_C4, view_rotate));
+        assert(image_word(p->current,VIEW_PAN)==native_game_image.page.c4.vars.view_pan);
+        assert(image_word(p->current,VIEW_ROTATE)==native_game_image.page.c4.vars.view_rotate);
         const uint64_t span=p->current_us-p->previous_us;
         for(unsigned fraction=0;fraction<=4;++fraction) {
             const NativeFrontend *image=native_presentation_draw(p,game,p->current_us+span*fraction/4);
@@ -175,9 +176,9 @@ static void cockpit_key(NativeFrontend *game,int key) {
     for(unsigned i=0;i<12;++i) native_frontend_tick(game);
 }
 static void cockpit_stage(NativeFrontend *game,gaddr stage) {
-    for(unsigned i=0;i<5000 && GAME_VAR_GET(Vars_C1, stage_callback)!=stage;++i)
+    for(unsigned i=0;i<5000 && native_game_image.page.c1.vars.stage_callback!=stage;++i)
         native_frontend_tick(game);
-    assert(GAME_VAR_GET(Vars_C1, stage_callback)==stage);
+    assert(native_game_image.page.c1.vars.stage_callback==stage);
 }
 static void cockpit_start_flight(NativeFrontend *game) {
     /* Fresh test directories need ordinary callsign input. Follow the current
@@ -196,8 +197,8 @@ static void cockpit_start_flight(NativeFrontend *game) {
     assert(game->screen==NATIVE_MENU);
     for(unsigned i=0;i<1000;++i) native_frontend_tick(game);
     cockpit_key(game,'2');cockpit_stage(game,0xc10a24);
-    for(unsigned i=0;i<1000 && GAME_VAR_GET(Vars_C4, context_state)!=5;++i) native_frontend_tick(game);
-    assert(GAME_VAR_GET(Vars_C4, context_state)==5);
+    for(unsigned i=0;i<1000 && native_game_image.page.c4.vars.context_state!=5;++i) native_frontend_tick(game);
+    assert(native_game_image.page.c4.vars.context_state==5);
     cockpit_key(game,'2');cockpit_stage(game,0xc10ae6);
     cockpit_key(game,'1');cockpit_stage(game,0xc10dae);
 }
@@ -223,12 +224,12 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
         native_frontend_tick(game);
         if(last==p->captures) continue;
         last=p->captures;
-        const unsigned view=GAME_VAR_GET(Vars_C4, view_mode);
+        const unsigned view=native_game_image.page.c4.vars.view_mode;
         if(view!=last_view) {last_view=view;samples=0;}
-        const int shift=GAME_VAR_GET(Vars_C4, span_origin_y);
+        const int shift=native_game_image.page.c4.vars.span_origin_y;
         if(view>=12 || (view!=0 && view!=1 && view!=2 && view!=6 && view!=10 && view!=11) ||
            samples>=3 || (demo && (view!=1 || views[1]>=3)) || (!demo && tick<100) ||
-           GAME_VAR_GET(Vars_C4, redraw_state_word) || GAME_VAR_GET(Vars_C4, context_select)) continue;
+           native_game_image.page.c4.vars.redraw_state_word || native_game_image.page.c4.vars.context_select) continue;
         memcpy(before,game,sizeof *game);
         if(!views[view]) first_tick[view]=game->ticks;
         const NativeClockStats clock=native_clock_stats();
@@ -239,9 +240,9 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
          * planes directly, independently of the new HUD compositor. */
         uint8_t panel[320]={0};
         for(unsigned plane=0;plane<4;++plane) {
-            const gaddr image=GAME_GET(Shape_l0, GAME_VAR_GET_OFF(u32, Vars_C3, frame_plane_images, 4*plane), l0);
+            const gaddr image=GAME_REF(Shape_l0, rd_u32(GAME_ADDR(Vars_C3, Vars_C3_base, frame_plane_images) + 4*plane))->l0;
             for(unsigned x=0;x<320;++x)
-                if(GAME_GET_OFF(u8, Shape_b0, image, b0, x/8)&(0x80u>>(x&7))) panel[x]|=(uint8_t)(1u<<(3-plane));
+                if(rd_u8(GAME_ADDR(Shape_b0, image, b0) + x/8)&(0x80u>>(x&7))) panel[x]|=(uint8_t)(1u<<(3-plane));
         }
         for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
             const uint64_t time=p->current_us+(p->current_us-p->previous_us)/2;
@@ -473,11 +474,11 @@ int main(int argc,char **argv) {
         const NativeFrontend *image=native_presentation_draw(p,game,p->current_us+span/4);
         if(image!=game) {
             ++seen;
-            const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+            const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
             const int cut=test_demo && !span;
             if(test_demo) {
                 check_render_pose(image,record);
-                if(GAME_VAR_GET(Vars_C4, context_select)) {
+                if(native_game_image.page.c4.vars.context_select) {
                     for(unsigned axis=0;axis<3;++axis)
                         camera_moving+=image_long(image,OBSERVER+12+4*axis)!=image_long(p->current,OBSERVER+12+4*axis);
                 }
@@ -490,7 +491,7 @@ int main(int argc,char **argv) {
                         assert(image_long(image,OBSERVER+12+4*axis)==image_long(p->current,OBSERVER+12+4*axis));
                 }
             }
-            const int32_t x=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x);
+            const int32_t x=((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x);
             const uint8_t *v=image->storage.source+CONTROL_RECORDS+20-0xc00000u;
             const uint32_t render_x=(uint32_t)v[0]<<24|(uint32_t)v[1]<<16|(uint32_t)v[2]<<8|v[3];
             pose_changed+=(uint32_t)x!=render_x;
@@ -520,10 +521,10 @@ int main(int argc,char **argv) {
         assert(!amiga_runtime_memory_violations());
     }
     amiga_runtime_memory_lock(0);
-    fprintf(stderr,"seen=%u changed=%u pose=%u captures=%u draws=%u stage=%06x screen=%u mode=%u cameras=%u cuts=%u\n",seen,changed,pose_changed,p->captures,p->draws,GAME_VAR_GET(Vars_C1, stage_callback),game->screen,GAME_VAR_GET(Vars_C4, mode_select),camera_moving,camera_cuts);
+    fprintf(stderr,"seen=%u changed=%u pose=%u captures=%u draws=%u stage=%06x screen=%u mode=%u cameras=%u cuts=%u\n",seen,changed,pose_changed,p->captures,p->draws,native_game_image.page.c1.vars.stage_callback,game->screen,native_game_image.page.c4.vars.mode_select,camera_moving,camera_cuts);
     assert(seen>20 && (mode!=1 || (changed>0 && pose_changed>0)));
     /* The disk demonstration selected with 1 advances into its mode-3 flight. */
-    assert(GAME_VAR_GET(Vars_C4, mode_select)==(test_demo?3:mode));
+    assert(native_game_image.page.c4.vars.mode_select==(test_demo?3:mode));
     assert(!test_demo || (camera_moving>20 && camera_cuts>0));
     assert(!test_wide || (wide_seen>=8 && side_changed));
     printf("%u isolated renders; %u moving poses; %u distinct intermediate images; live state/clock/audio unchanged, zero heap violations\n",seen,pose_changed,changed);

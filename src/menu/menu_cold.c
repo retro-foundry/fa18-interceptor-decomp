@@ -4,6 +4,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 static void observe(const MenuColdHooks *h,enum MenuColdPhase phase,uint32_t value,gaddr address) {
     if(h->observe) h->observe(h->context,phase,value,address);
 }
@@ -12,16 +13,16 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
     h->consume(h->context,child);
 }
 static void byte(const MenuColdHooks *h,gaddr address,uint8_t value) {
-    GAME_SET(Shape_b0, address, b0, value); observe(h,MC_BYTE_STORE,value,address);
+    GAME_REF(Shape_b0, address)->b0 = value; observe(h,MC_BYTE_STORE,value,address);
 }
 static void callback(const MenuColdHooks *h,gaddr value,int lea) {
-    GAME_VAR_SET(Vars_C1, stage_callback, value); observe(h,MC_CALLBACK,value,(gaddr)lea);
+    native_game_image.page.c1.vars.stage_callback = value; observe(h,MC_CALLBACK,value,(gaddr)lea);
 }
 
 void leave_menu_after_countdown(const MenuColdHooks *h,int set_context) {
     uint16_t countdown;
     if(set_context) byte(h,CONTEXT_GATE,1);
-    countdown=GAME_VAR_GET(Vars_C4, post_input_countdown); observe(h,MC_WORD_D0,countdown,0);
+    countdown=native_game_image.page.c4.vars.post_input_countdown; observe(h,MC_WORD_D0,countdown,0);
     if((int16_t)countdown<0) {
         observe(h,MC_WORD_D0,0,1);
         byte(h,POST_INPUT_AUX,0); byte(h,VIEWPORT_TARGET,15); byte(h,VIEWPORT_MODE,0);
@@ -38,7 +39,7 @@ void set_menu_position_preset(const MenuColdHooks *h,int alternate) {
 void refresh_menu_cockpit(const MenuColdHooks *h) {
     uint16_t flags;
     consume(h,MENU_COLD_POSITION);
-    flags=GAME_VAR_GET(Vars_C4, cockpit_flags)|0x800u;
-    observe(h,MC_COCKPIT,flags,0); GAME_VAR_SET(Vars_C4, cockpit_flags, flags);
+    flags=native_game_image.page.c4.vars.u58CC.cockpit_flags|0x800u;
+    observe(h,MC_COCKPIT,flags,0); native_game_image.page.c4.vars.u58CC.cockpit_flags = flags;
     consume(h,MENU_COLD_UPDATE);
 }

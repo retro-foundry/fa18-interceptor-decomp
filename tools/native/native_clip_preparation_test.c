@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
+#include "game/game_image.h"
 int native_clip_reference_draw_retained(uint16_t *);
 int native_clip_current_draw_retained(uint16_t *);
 unsigned native_clip_test_cached_entries(void);
@@ -21,7 +22,7 @@ static void configure(unsigned variant,unsigned repeat) {
  const unsigned n=variant%19;
  const unsigned shifts[]={0,1,2,16,31,32,63,65535};
  const int shift=variant<180?variant%3:(int)shifts[(variant/19)%8];
- GAME_SET(ClipInput, CLIP_INPUT, shift, (uint16_t)shift);GAME_SET(ClipInput, CLIP_INPUT, count, (uint16_t)n);
+ GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = (uint16_t)shift;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = (uint16_t)n;
  for(unsigned i=0;i<n;++i) {
   int x=(i&1)?180:-180,y=(i&2)?170:-170,z=200;
   if(variant%7==0)x+=300;
@@ -31,9 +32,9 @@ static void configure(unsigned variant,unsigned repeat) {
   if(variant%7==4)z=-200;
   if(variant>=180){x=(variant&1)?-32768:32767;y=(variant&2)?-32768:0;z=(variant&4)?32767:0;}
   if(repeat==2 && i==0)x+=variant<180?13:0;
-  GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*i, (int16_t)x);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, count, 4 + 6*i, (int16_t)y);GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 8 + 6*i, (int16_t)z);
+  wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i, (int16_t)x);wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*i, (int16_t)y);wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, (int16_t)z);
  }
- GAME_VAR_SET(Vars_C4, list_count, (uint16_t)(repeat*437u));
+ native_game_image.page.c4.vars.list_count = (uint16_t)(repeat*437u);
 }
 int main(void) {
  setvbuf(stdout,NULL,_IONBF,0);native_storage_bind(&storage);native_canvas_bind(NULL);

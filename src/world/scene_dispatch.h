@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_SCENE_DISPATCH_H
 #define FA18_GAME_SCENE_DISPATCH_H
+#include "game/records.h"
 
 #include <stdint.h>
 
@@ -10,7 +11,7 @@
 int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status);
 
 /* $C28AFE: dispatch one entry, then aim the newly created record. */
-int initialize_scene_record(gaddr stream);
+int initialize_scene_record(ControlRecord *stream);
 
 /* $C28722: select the scene stream and initialize every admitted record.
  * Hooks let register glue replay the call boundaries while C owns iteration.

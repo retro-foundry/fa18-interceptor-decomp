@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_FRAME_LAYOUTS_H
 #define FA18_GAME_FRAME_LAYOUTS_H
+#include "game/records.h"
 
 /* Stack-frame layouts of the original routines in game/: arguments above the frame pointer, locals below it. */
 
@@ -22,17 +23,5 @@ GAME_FIELD_AT(AdvanceMainLoopControlRecordsFrame, l16, l16, 0x00);
 GAME_FIELD_AT(AdvanceMainLoopControlRecordsFrame, l14, l14, 0x02);
 GAME_FIELD_AT(AdvanceMainLoopControlRecordsFrame, l0C, l0C, 0x0A);
 GAME_FIELD_AT(AdvanceMainLoopControlRecordsFrame, l08, l08, 0x0E);
-#define AdvanceMainLoopControlRecordsFrame_at_l16(b) ((gaddr)(b) - 0x16u)
-#define AdvanceMainLoopControlRecordsFrame_get_l16(b) rd_u8(AdvanceMainLoopControlRecordsFrame_at_l16(b))
-#define AdvanceMainLoopControlRecordsFrame_set_l16(b, ...) wr_u8(AdvanceMainLoopControlRecordsFrame_at_l16(b), __VA_ARGS__)
-#define AdvanceMainLoopControlRecordsFrame_at_l14(b) ((gaddr)(b) - 0x14u)
-#define AdvanceMainLoopControlRecordsFrame_get_l14(b) rd_u32(AdvanceMainLoopControlRecordsFrame_at_l14(b))
-#define AdvanceMainLoopControlRecordsFrame_set_l14(b, ...) wr_u32(AdvanceMainLoopControlRecordsFrame_at_l14(b), __VA_ARGS__)
-#define AdvanceMainLoopControlRecordsFrame_at_l0C(b) ((gaddr)(b) - 0x0Cu)
-#define AdvanceMainLoopControlRecordsFrame_get_l0C(b) rd_u32(AdvanceMainLoopControlRecordsFrame_at_l0C(b))
-#define AdvanceMainLoopControlRecordsFrame_set_l0C(b, ...) wr_u32(AdvanceMainLoopControlRecordsFrame_at_l0C(b), __VA_ARGS__)
-#define AdvanceMainLoopControlRecordsFrame_at_l08(b) ((gaddr)(b) - 0x08u)
-#define AdvanceMainLoopControlRecordsFrame_get_l08(b) rd_u32(AdvanceMainLoopControlRecordsFrame_at_l08(b))
-#define AdvanceMainLoopControlRecordsFrame_set_l08(b, ...) wr_u32(AdvanceMainLoopControlRecordsFrame_at_l08(b), __VA_ARGS__)
 
 #endif

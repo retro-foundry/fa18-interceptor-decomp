@@ -6,6 +6,7 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 #define TURN        0x7080
 #define HALF_TURN   0x3840
@@ -14,14 +15,14 @@
 
 
 static int16_t quotient(int32_t numerator, int16_t divisor) {
-    GAME_VAR_SET(Vars_C4, divide_numerator, numerator);
-    GAME_VAR_SET(Vars_C4, divide_denominator, divisor);
+    native_game_image.page.c4.vars.divide_numerator = numerator;
+    native_game_image.page.c4.vars.divide_denominator = divisor;
     divide_rounded();
-    return GAME_VAR_GET(Vars_C4, divide_quotient);
+    return native_game_image.page.c4.vars.divide_quotient;
 }
 
 /* ARCTAN_TABLE entry `i`, in angle units (tenths of a degree times 8). */
-static int32_t arctan_units(int16_t i) { return (int32_t)GAME_VAR_GET_OFF(s16, Vars_C3, arctan_table, (gaddr)(2 * (int32_t)i)) * 8; }
+static int32_t arctan_units(int16_t i) { return (int32_t)rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, arctan_table) + (gaddr)(2 * (int32_t)i)) * 8; }
 
 /* The angle of x over z in the first quadrant: the table at the ratio
  * times 256 (the shifts make x << lift / (z >> shift) that times 64), taken
@@ -29,31 +30,31 @@ static int32_t arctan_units(int16_t i) { return (int32_t)GAME_VAR_GET_OFF(s16, V
 static int32_t azimuth_of(int32_t x, int32_t z, int shift, int lift) {
     int16_t xs = (int16_t)(x >> shift), zs = (int16_t)(z >> shift), q;
     if (xs <= zs) {
-        GAME_VAR_SET(Vars_C4, divide_numerator, x << lift);
-        GAME_VAR_SET(Vars_C4, divide_denominator, zs);
+        native_game_image.page.c4.vars.divide_numerator = x << lift;
+        native_game_image.page.c4.vars.divide_denominator = zs;
         if (!zs) return EIGHTH_TURN;
         divide_rounded();
-        q = (int16_t)(GAME_VAR_GET(Vars_C4, divide_quotient) >> 6);
-        GAME_VAR_SET(Vars_C4, divide_quotient, q);
+        q = (int16_t)(native_game_image.page.c4.vars.divide_quotient >> 6);
+        native_game_image.page.c4.vars.divide_quotient = q;
         return arctan_units(q);
     }
     q = (int16_t)(quotient(z << lift, xs) >> 6);
-    GAME_VAR_SET(Vars_C4, divide_quotient, q);
+    native_game_image.page.c4.vars.divide_quotient = q;
     return 900 * 8 - arctan_units(q);
 }
 
 static int32_t elevation_of(int32_t x, int32_t y, int32_t z, int shift) {
     int16_t zs = (int16_t)(z >> shift), xs = (int16_t)(x >> shift), ys, level;
-    GAME_VAR_SET(Vars_C4, sqrt_input, (int32_t)zs * zs + (int32_t)xs * xs);
+    native_game_image.page.c4.vars.sqrt_input = (int32_t)zs * zs + (int32_t)xs * xs;
     square_root();
-    level = GAME_VAR_GET_AS(s16, Vars_C4, sqrt_result);
+    level = ((int16_t)native_game_image.page.c4.vars.sqrt_result);
     ys = (int16_t)(y >> shift);
     if (ys <= level) {
-        GAME_VAR_SET(Vars_C4, divide_numerator, (int32_t)((uint32_t)(int32_t)ys << 8));
-        GAME_VAR_SET(Vars_C4, divide_denominator, level);
+        native_game_image.page.c4.vars.divide_numerator = (int32_t)((uint32_t)(int32_t)ys << 8);
+        native_game_image.page.c4.vars.divide_denominator = level;
         if (!level) return EIGHTH_TURN;
         divide_rounded();
-        return arctan_units(GAME_VAR_GET(Vars_C4, divide_quotient));
+        return arctan_units(native_game_image.page.c4.vars.divide_quotient);
     }
     return 900 * 8 - arctan_units(quotient((int32_t)level << 8, ys));
 }
@@ -110,14 +111,14 @@ void track_direction(int32_t *elevation, int32_t *azimuth, int32_t x, int32_t y,
     if (pitch >= TURN) pitch = 0;
     if (heading >= TURN) heading = 0;
 
-    if (max_step < 0 || !(GAME_VAR_GET(Vars_C4, context_state) | GAME_VAR_GET(Vars_C4, track_started))) {
-        GAME_VAR_SET(Vars_C4, track_started, 1);
+    if (max_step < 0 || !(native_game_image.page.c4.vars.context_state | native_game_image.page.c4.vars.track_started)) {
+        native_game_image.page.c4.vars.track_started = 1;
         *elevation = pitch;
         *azimuth = heading;
     } else {
         *elevation = native_simulation_angle(TRACKED_PITCH,(uint16_t)*elevation,(uint16_t)step_angle(*elevation, pitch, max_step));
         *azimuth = native_simulation_angle(TRACKED_HEADING,(uint16_t)*azimuth,(uint16_t)step_angle(*azimuth, heading, max_step));
     }
-    GAME_VAR_SET(Vars_C4, tracked_pitch, (int16_t)*elevation);
-    GAME_VAR_SET(Vars_C4, tracked_heading, (int16_t)*azimuth);
+    native_game_image.page.c4.vars.tracked_pitch = (int16_t)*elevation;
+    native_game_image.page.c4.vars.tracked_heading = (int16_t)*azimuth;
 }

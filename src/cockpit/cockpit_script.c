@@ -5,22 +5,23 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
-static gaddr script_record(void) { return CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, script_record); }
+static gaddr script_record(void) { return CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record); }
 
 gaddr skip_for_type_3_to_6(gaddr script) {
-    int8_t type = (int8_t)(GAME_GET(Shape_b7C, script_record(), b7C) & 0x0F);
+    int8_t type = (int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x0F);
     return script + (type >= 3 && type <= 6 ? 8 : 0);
 }
 
 gaddr skip_counted_entries(gaddr script) {
-    int16_t count = (int16_t)(GAME_VAR_GET(Vars_C4, script_count) & 0x7F);
+    int16_t count = (int16_t)(native_game_image.page.c4.vars.script_count & 0x7F);
     return script + (gaddr)(int32_t)(int16_t)(count * 18);
 }
 
 gaddr select_workspace_script_block(gaddr script) {
-    int16_t index=(int16_t)(GAME_VAR_GET(Vars_C4, stream_mode)*32u);
-    int16_t value=GAME_VAR_GET_OFF(s16, Vars_C4, workspace_records_word, (gaddr)(int32_t)index + 4);
+    int16_t index=(int16_t)(native_game_image.page.c4.vars.u59B4.stream_mode*32u);
+    int16_t value=rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, u8184.workspace_records_word) + (gaddr)(int32_t)index + 4);
     if(value<0) return script;
     script+=2u+0x86u*(((unsigned)value&7u)/2u);
     if(value<12) script+=0x26u+(gaddr)(int32_t)(int16_t)(((11-value)>>1)*8);
@@ -29,17 +30,17 @@ gaddr select_workspace_script_block(gaddr script) {
 }
 
 gaddr skip_for_low_class(gaddr script) {
-    int8_t cls = (int8_t)((int8_t)(GAME_GET(Shape_b7C, script_record(), b7C) & 0x7F) >> 4);
+    int8_t cls = (int8_t)((int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x7F) >> 4);
     return script + (cls < 6 ? 2 : 0);
 }
 
 gaddr skip_to_type_block(gaddr script) {
     static const uint16_t block[7] = {0x00, 0x14, 0x52, 0x7C, 0xA6, 0xD0, 0xFA};
-    int8_t type = (int8_t)(GAME_GET(Shape_b7C, script_record(), b7C) & 0x0F);
+    int8_t type = (int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x0F);
     return script + (type <= 6 ? block[type] : 0);
 }
 
 int viewed_record_flagged(void) {
-    if (GAME_VAR_GET(Vars_C4, context_select)) return 0;
-    return (GAME_GET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, (gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record) + 0x04) & 0x40) != 0;
+    if (native_game_image.page.c4.vars.context_select) return 0;
+    return (rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x04) & 0x40) != 0;
 }

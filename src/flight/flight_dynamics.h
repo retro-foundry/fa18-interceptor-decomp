@@ -1,5 +1,6 @@
 #ifndef FA18_FLIGHT_DYNAMICS_H
 #define FA18_FLIGHT_DYNAMICS_H
+#include "game/records.h"
 #include "game/memory.h"
 #include "flight/record_matrix_update.h"
 #include "flight/indexed_record_update.h"
@@ -10,7 +11,9 @@ enum DynamicsValue { DY_PRIMARY,DY_DETAIL,DY_X,DY_Y,DY_Z,DY_RATE_X,DY_RATE_Y,DY_
     DY_ROOT,DY_RECORD,DY_GEOMETRY,DY_SCENE,DY_TABLE,DY_FACE };
 typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
-    gaddr root,record,geometry,scene,table,face;
+    gaddr root;
+    ControlRecord *record;
+    gaddr geometry, scene, table, face;
     int child_equal;
 } DynamicsState;
 enum DynamicsChild {

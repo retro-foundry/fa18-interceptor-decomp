@@ -10,7 +10,7 @@ unsigned native_clip_test_cached_entries(void) {
     return count;
 }
 int native_clip_test_poison(uint16_t *carry) {
-    const unsigned count=GAME_GET(ClipInput, CLIP_INPUT, count);
+    const unsigned count=GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count;
     ClipPreparation *entry=clip_preparation(count,carry);
     if(!entry || !clip_prepared_matches(entry,count,carry) || !(entry->writes&1u))return 0;
     entry->scratch[0]^=1u;

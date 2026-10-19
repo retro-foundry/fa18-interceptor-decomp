@@ -16,11 +16,5 @@ GAME_RECORD_SIZE(SetupFrame, 0x04);
 /* The base address points 0x34 bytes into SetupFrame: locals lie below it. */
 GAME_FIELD_AT(SetupFrame, l34, l34, 0x00);
 GAME_FIELD_AT(SetupFrame, l32, l32, 0x02);
-#define SetupFrame_at_l34(b) ((gaddr)(b) - 0x34u)
-#define SetupFrame_get_l34(b) rd_u16(SetupFrame_at_l34(b))
-#define SetupFrame_set_l34(b, ...) wr_u16(SetupFrame_at_l34(b), __VA_ARGS__)
-#define SetupFrame_at_l32(b) ((gaddr)(b) - 0x32u)
-#define SetupFrame_get_l32(b) rd_u16(SetupFrame_at_l32(b))
-#define SetupFrame_set_l32(b, ...) wr_u16(SetupFrame_at_l32(b), __VA_ARGS__)
 
 #endif

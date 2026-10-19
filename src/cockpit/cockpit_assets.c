@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
        INSTRUMENT_OBJECT=0xc1ab08,INSTRUMENT_HEADER=0xc1ab0c,INSTRUMENT_PLANES=0xc1ab20,
@@ -45,17 +46,17 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
      * four-plane pixels once so opaque redraws can use bulk copies. */
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
-    GAME_SET(Shape_l0, slot, l0, object);GAME_SET(Shape_w0_w2_b5_l8, object, w0, (uint16_t)row_bytes);
-    GAME_SET(Shape_w0_w2_b5_l8, object, w2, (uint16_t)image.height);GAME_SET(Shape_w0_w2_b5_l8, object, b5, (uint8_t)image.planes);
+    GAME_REF(Shape_l0, slot)->l0 = object;GAME_REF(Shape_w0_w2_b5_l8, object)->w0 = (uint16_t)row_bytes;
+    GAME_REF(Shape_w0_w2_b5_l8, object)->w2 = (uint16_t)image.height;GAME_REF(Shape_w0_w2_b5_l8, object)->b5 = (uint8_t)image.planes;
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
-        gaddr plane=reserve(cursor,plane_bytes);GAME_SET_OFF(u32, Shape_w0_w2_b5_l8, object, l8, 4*p, plane);
+        gaddr plane=reserve(cursor,plane_bytes);wr_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p, plane);
         if(p<4) indexed_sources[asset][3-p]=plane;
         uint8_t *pixels=native_storage_range(plane,plane_bytes);
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
     }
-    for(unsigned i=0;i<32;++i) GAME_VAR_SET_OFF(u16, Vars_C1, var_C1AA9C, 2*i, image.palette[i]);
+    for(unsigned i=0;i<32;++i) wr_u16(GAME_ADDR(Vars_C1, Vars_C1_base, var_C1AA9C) + 2*i, image.palette[i]);
     amiga_ilbm_free(&image);return 1;
 }
 int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
@@ -84,16 +85,16 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        gaddr plane=GAME_GET_OFF(u32, Shape_l8, GAME_VAR_GET(Vars_C1, instrument_object), l8, 4*p);
-        GAME_VAR_SET_OFF(u32, Vars_C1, instrument_planes, 4*p, plane);GAME_VAR_SET_OFF(u32, Vars_C1, panel_subimages, 4*p, plane+0x2d0);
-        GAME_VAR_SET_OFF(u32, Vars_C1, frame_planes, 4*p, GAME_GET_OFF(u32, Shape_l8, GAME_VAR_GET(Vars_C1, frame_object), l8, 4*p));
+        gaddr plane=rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.instrument_object, l8) + 4*p);
+        wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, instrument_planes) + 4*p, plane);wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, panel_subimages) + 4*p, plane+0x2d0);
+        wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, frame_planes) + 4*p, rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.frame_object, l8) + 4*p));
     }
-    GAME_VAR_SET(Vars_C1, panel_workspace, workspace);GAME_VAR_SET(Vars_C1, panel_mask, mask);
-    unsigned bytes=(unsigned)GAME_VAR_GET(Vars_C1, frame_header)*GAME_VAR_GET(Vars_C1, frame_header_02)>>3;
+    native_game_image.page.c1.vars.panel_workspace = workspace;native_game_image.page.c1.vars.panel_mask = mask;
+    unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
-        for(unsigned p=0;p<4;++p) bits|=GAME_GET_OFF(u8, Shape_b0, GAME_VAR_GET_OFF(u32, Vars_C1, frame_planes, 4*p), b0, i);
-        GAME_SET_OFF(u8, Shape_b0, mask, b0, i, bits); /* C16B2A copies plane zero; C16B58 ORs the rest. */
+        for(unsigned p=0;p<4;++p) bits|=rd_u8(GAME_ADDR(Shape_b0, rd_u32(GAME_ADDR(Vars_C1, Vars_C1_base, frame_planes) + 4*p), b0) + i);
+        wr_u8(GAME_ADDR(Shape_b0, mask, b0) + i, bits); /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
     indexed_frame_mask=mask;
 }
@@ -103,19 +104,19 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity) {
     if(!load_bitmap(disk,"pix/inst5",INSTRUMENT_OBJECT,INSTRUMENT_HEADER,&cursor,error,capacity) ||
        !load_bitmap(disk,"pix/frnt5",FRAME_OBJECT,FRAME_HEADER,&cursor,error,capacity)) return 0;
     gaddr workspace=reserve(&cursor,32);
-    unsigned bytes=(unsigned)GAME_VAR_GET(Vars_C1, frame_header)*GAME_VAR_GET(Vars_C1, frame_header_02)>>3;
+    unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     gaddr mask=reserve(&cursor,bytes);
     native_cockpit_prepare(workspace,mask);return 1;
 }
 int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
-    *x=GAME_VAR_GET(Vars_C1, instrument_header_0e);*y=GAME_VAR_GET(Vars_C1, instrument_header_0f);
+    *x=native_game_image.page.c1.vars.instrument_header_0e;*y=native_game_image.page.c1.vars.instrument_header_0f;
     return *x && *y;
 }
 static uint8_t panel_pixel(unsigned x,unsigned y) {
     uint8_t colour=0;
-    const gaddr object=GAME_VAR_GET(Vars_C1, instrument_object);
+    const gaddr object=native_game_image.page.c1.vars.instrument_object;
     for(unsigned p=0;p<4;++p)
-        if(GAME_GET_OFF(u8, Shape_b0, GAME_GET_OFF(u32, Shape_w0_w2_b5_l8, object, l8, 4*p), b0, y*40 + x/8)&(0x80u>>(x&7)))
+        if(rd_u8(GAME_ADDR(Shape_b0, rd_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p), b0) + y*40 + x/8)&(0x80u>>(x&7)))
             /* C30752's image table reverses inst5 planes before the physical
              * display plane mapping; the resulting index retains ILBM order. */
             colour|=(uint8_t)(1u<<p);

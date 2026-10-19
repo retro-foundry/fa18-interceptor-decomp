@@ -4,6 +4,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 /* Complete source-owned menu/context return callbacks. Observer phases carry
  * CPU outputs; actual child calls retain their source entry/return contracts. */
 static void observe(const MenuReturnHooks *h,enum MenuReturnPhase phase,uint32_t value,gaddr address) {
@@ -17,22 +18,22 @@ static void reset(const MenuReturnHooks *h,enum MenuReturnChild child) {
     if(h) consume(h,child); else reset_message_sequence();
 }
 static void byte(const MenuReturnHooks *h,gaddr address,uint8_t value) {
-    GAME_SET(Shape_b0, address, b0, value); observe(h,MR_BYTE_STORE,value,address);
+    GAME_REF(Shape_b0, address)->b0 = value; observe(h,MR_BYTE_STORE,value,address);
 }
 static void word(const MenuReturnHooks *h,gaddr address,uint16_t value) {
-    GAME_SET(Shape_w0, address, w0, value); observe(h,MR_WORD_STORE,value,address);
+    GAME_REF(Shape_w0, address)->w0 = value; observe(h,MR_WORD_STORE,value,address);
 }
 static uint8_t read_byte(const MenuReturnHooks *h,gaddr address) {
-    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,MR_BYTE_D0,value,0); return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,MR_BYTE_D0,value,0); return value;
 }
 static uint8_t subtract(const MenuReturnHooks *h,uint8_t value,uint8_t amount) {
     observe(h,MR_SUBTRACT_BYTE,value,amount); return (uint8_t)(value-amount);
 }
 static void callback(const MenuReturnHooks *h,gaddr entry) {
-    GAME_VAR_SET(Vars_C1, stage_callback, entry); observe(h,MR_CALLBACK,entry,0);
+    native_game_image.page.c1.vars.stage_callback = entry; observe(h,MR_CALLBACK,entry,0);
 }
 static int expired(const MenuReturnHooks *h) {
-    uint16_t count=GAME_VAR_GET(Vars_C4, post_input_countdown);
+    uint16_t count=native_game_image.page.c4.vars.post_input_countdown;
     observe(h,MR_WORD_D0,count,0); return (int16_t)count<0;
 }
 void finish_menu_context_three(const MenuReturnHooks *h) {
@@ -66,7 +67,7 @@ void choose_menu_exit_after_countdown(const MenuReturnHooks *h) {
 }
 void leave_menu_on_key_or_message(const MenuReturnHooks *h) {
     if((int8_t)read_byte(h,MESSAGE_STATE_C)>=0) {
-        uint8_t key=GAME_VAR_GET(Vars_C4, key_taken); observe(h,MR_BYTE_TEST,key,0); if(!key) return;
+        uint8_t key=native_game_image.page.c4.vars.key_taken; observe(h,MR_BYTE_TEST,key,0); if(!key) return;
     }
     byte(h,POST_INPUT_AUX,1); reset(h,MR_LEAVE_RESET); callback(h,ROUTINE_AFTER_POST_INPUT);
 }
@@ -76,7 +77,7 @@ void reset_menu_viewport_after_countdown(const MenuReturnHooks *h) {
     byte(h,VIEWPORT_MODE,0); callback(h,ROUTINE_ENTER_MODE_FOUR);
 }
 void enter_menu_mode_four(const MenuReturnHooks *h) {
-    uint8_t mode=GAME_VAR_GET(Vars_C4, viewport_mode),target=GAME_VAR_GET(Vars_C4, viewport_target);
+    uint8_t mode=native_game_image.page.c4.vars.viewport_mode,target=native_game_image.page.c4.vars.viewport_target;
     observe(h,MR_VIEWPORT_COMPARE,mode,target); if(mode!=target) return;
     word(h,POST_INPUT_COUNTDOWN,2); observe(h,MR_FULL_D0,1,0);
     byte(h,POST_INPUT_AUX,1); byte(h,UPDATE_MASK,0xff); byte(h,CONTEXT_STATE,4);
@@ -99,7 +100,7 @@ void complete_menu_return_after_countdown(const MenuReturnHooks *h) {
     observe(h,MR_FULL_D0,0,0); byte(h,CONTEXT_GATE,0); byte(h,MESSAGE_STATE_B,0); callback(h,0xc10a24);
 }
 void select_menu_return_message(const MenuReturnHooks *h) {
-    uint8_t key=GAME_VAR_GET(Vars_C4, key_taken),mode; gaddr cursor=MESSAGE_QUEUE;
+    uint8_t key=native_game_image.page.c4.vars.key_taken,mode; gaddr cursor=MESSAGE_QUEUE;
     observe(h,MR_CURSOR_INIT,cursor,0); observe(h,MR_BYTE_TEST,key,0);
     if(key) { consume(h,MR_SELECT_KEY); return; }
     if(!expired(h)) return;
@@ -120,7 +121,7 @@ void cancel_menu_return(const MenuReturnHooks *h) {
 void leave_menu_return_on_key(const MenuReturnHooks *h) {
     uint8_t mode;
     if((int8_t)read_byte(h,MESSAGE_STATE_C)>=0) {
-        uint8_t key=GAME_VAR_GET(Vars_C4, key_taken); observe(h,MR_BYTE_TEST,key,0); if(!key) return;
+        uint8_t key=native_game_image.page.c4.vars.key_taken; observe(h,MR_BYTE_TEST,key,0); if(!key) return;
     }
     byte(h,POST_INPUT_AUX,1); byte(h,UPDATE_MASK,0xff); consume(h,MR_SELECT_RESET);
     observe(h,MR_FULL_D0,1,0); byte(h,CONTEXT_STARTED,1); byte(h,CONTEXT_SMOOTH,1);

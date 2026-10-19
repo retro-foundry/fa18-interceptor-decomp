@@ -8,13 +8,14 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static int32_t neg_if_negative(int32_t value) {
     return value < 0 ? (int32_t)(0u - (uint32_t)value) : value;
 }
 
 int begin_history_projection(HistoryProjectionWork *work) {
-    gaddr record;
+    ControlRecord *record;
     int32_t velocity[3], relative[3];
     uint32_t dot;
     int i;
@@ -22,33 +23,33 @@ int begin_history_projection(HistoryProjectionWork *work) {
     work->drawn = 0;
     work->active = 0;
     work->previous_radius = -1;
-    if (GAME_VAR_GET(Vars_C4, script_record) != GAME_VAR_GET(Vars_C4, history_record)) return 0;
-    record = CONTROL_RECORDS + (gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, script_record);
+    if (native_game_image.page.c4.vars.script_record != native_game_image.page.c4.vars.history_record) return 0;
+    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     work->record = record;
     work->direction = -1;
-    work->remaining = GAME_GET_AS(s8, ControlRecord, record, f3D);
-    work->slot_index = GAME_VAR_GET_AS(s8, Vars_C4, history_count) >= 6 ? GAME_VAR_GET_AS(s8, Vars_C4, history_next) : 0;
+    work->remaining = ((int8_t)record->f3D);
+    work->slot_index = ((int8_t)native_game_image.page.c4.vars.history_count) >= 6 ? ((int8_t)native_game_image.page.c4.vars.history_next) : 0;
     if (work->remaining <= 0) return 0;
     work->active = 1;
-    if (GAME_VAR_GET_AS(s8, Vars_C4, history_count) < 6)
+    if (((int8_t)native_game_image.page.c4.vars.history_count) < 6)
         work->remaining = (int8_t)((uint8_t)work->remaining - 1u);
 
     for (i = 0; i < 3; ++i) {
-        velocity[i] = GAME_GET_OFF(s32, ControlRecord, record, f3E, (gaddr)(4 * i));
-        relative[i] = (int32_t)(GAME_GET_OFF(u32, ControlRecord, record, position_x, (gaddr)(4 * i)) -
-                                GAME_GET_OFF(u32, Point3L, PROJECTION_ORIGIN, x, (gaddr)(4 * i)));
+        velocity[i] = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f3E) + (gaddr)(4 * i));
+        relative[i] = (int32_t)(rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u14.position_x) + (gaddr)(4 * i)) -
+                                rd_u32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i)));
         relative[i] >>= 8;
-        if (GAME_GET_AS(s16, ControlRecord, record, f6E) >= 0x100) velocity[i] >>= 8;
+        if (((int16_t)record->f6E) >= 0x100) velocity[i] >>= 8;
     }
     dot = 0;
     for (i = 0; i < 3; ++i)
         dot += (uint32_t)((int32_t)(int16_t)velocity[i] * (int16_t)relative[i]);
     if ((int32_t)dot >= 0) {
-        uint8_t slot = (uint8_t)(GAME_VAR_GET(Vars_C4, history_next) - GAME_VAR_GET(Vars_C4, history_count));
+        uint8_t slot = (uint8_t)(native_game_image.page.c4.vars.history_next - native_game_image.page.c4.vars.history_count);
         work->direction = 0;
-        if (GAME_VAR_GET_AS(s8, Vars_C4, history_count) < 6) slot = (uint8_t)(slot - 1u);
-        slot = (uint8_t)(slot + GAME_GET(ControlRecord, record, f3D));
-        if ((int8_t)slot < 0) slot = (uint8_t)(slot + GAME_VAR_GET(Vars_C4, history_count));
+        if (((int8_t)native_game_image.page.c4.vars.history_count) < 6) slot = (uint8_t)(slot - 1u);
+        slot = (uint8_t)(slot + record->f3D);
+        if ((int8_t)slot < 0) slot = (uint8_t)(slot + native_game_image.page.c4.vars.history_count);
         work->slot_index = (int8_t)slot;
     }
     return 1;
@@ -57,13 +58,13 @@ int begin_history_projection(HistoryProjectionWork *work) {
 void prepare_history_projection_point(HistoryProjectionWork *work) {
     int32_t furthest = 0;
     int i;
-    int alternate = !!(GAME_GET(ControlRecord, work->record, status) & 2u);
+    int alternate = !!(work->record->status & 2u);
 
     work->slot_address = HISTORY_SLOTS +
                          (gaddr)(int32_t)(int16_t)(work->slot_index * 12);
     for (i = 0; i < 3; ++i) {
-        work->delta[i] = (int32_t)(GAME_GET_OFF(u32, Shape_l0, work->slot_address, l0, (gaddr)(4 * i)) -
-                                   GAME_GET_OFF(u32, Point3L, PROJECTION_ORIGIN, x, (gaddr)(4 * i)));
+        work->delta[i] = (int32_t)(rd_u32(GAME_ADDR(Shape_l0, work->slot_address, l0) + (gaddr)(4 * i)) -
+                                   rd_u32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i)));
         work->absolute[i] = neg_if_negative(work->delta[i]);
         if (work->absolute[i] > furthest) furthest = work->absolute[i];
     }
@@ -72,8 +73,8 @@ void prepare_history_projection_point(HistoryProjectionWork *work) {
         work->delta[i] >>= work->shift;
         work->absolute[i] >>= work->shift;
     }
-    GAME_VAR_SET(Vars_C4, current_colour, (work->slot_index & 1) ?
-           (alternate ? 3 : 8) : (alternate ? 12 : 10));
+    native_game_image.page.c4.vars.u5954.current_colour = (work->slot_index & 1) ?
+           (alternate ? 3 : 8) : (alternate ? 12 : 10);
 }
 
 static int16_t word_asr(int16_t value, int count) {
@@ -146,7 +147,7 @@ uint16_t draw_history_projection(HistoryProjectionWork *work) {
         if (radius > 0x7F) radius = 0x7F;
         radius_pack = (radius_pack & 0xFFFF0000u) | (uint16_t)radius;
         work->final_interpolated = work->previous_radius >= 0 &&
-                                   GAME_GET_AS(s8, ControlRecord, work->record, f3D) > 1;
+                                   ((int8_t)work->record->f3D) > 1;
         for (i = 0; i < 3; ++i) work->final_prior[i] = work->previous[i];
         if (work->final_interpolated) {
             int shift = (work->previous_shift - work->shift) & 63;
@@ -179,10 +180,10 @@ uint16_t draw_history_projection(HistoryProjectionWork *work) {
         if (work->direction >= 0) {
             work->slot_index = (int8_t)((uint8_t)work->slot_index - 1u);
             if (work->slot_index < 0)
-                work->slot_index = (int8_t)((uint8_t)GAME_VAR_GET(Vars_C4, history_count) - 1u);
+                work->slot_index = (int8_t)((uint8_t)native_game_image.page.c4.vars.history_count - 1u);
         } else {
             work->slot_index = (int8_t)((uint8_t)work->slot_index + 1u);
-            if (work->slot_index > (int8_t)((uint8_t)GAME_VAR_GET(Vars_C4, history_count) - 1u))
+            if (work->slot_index > (int8_t)((uint8_t)native_game_image.page.c4.vars.history_count - 1u))
                 work->slot_index = 0;
         }
         work->remaining = (int8_t)((uint8_t)work->remaining - 1u);

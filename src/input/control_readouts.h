@@ -1,5 +1,6 @@
 #ifndef FA18_CONTROL_READOUTS_H
 #define FA18_CONTROL_READOUTS_H
+#include "game/records.h"
 #include "game/memory.h"
 enum ControlReadoutField {
  CR_VALUE,CR_AMOUNT,CR_SCRATCH,CR_COUNTER,CR_DIVIDEND_SIGN,CR_DIVISOR_SIGN,
@@ -7,7 +8,8 @@ enum ControlReadoutField {
 };
 typedef struct {
  uint32_t value,amount,scratch,counter,dividend_sign,divisor_sign,spare,reserved;
- gaddr record,lookup,stream,output,target,base,frame,stack;
+ ControlRecord *record;
+ gaddr lookup, stream, output, target, base, frame, stack;
  unsigned extend;
 } ControlReadoutState;
 enum ControlReadoutPhase {

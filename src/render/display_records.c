@@ -9,69 +9,70 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static int16_t rounded_product(int16_t x, int16_t y, int16_t z, gaddr row) {
-    uint32_t sum = (uint32_t)((int32_t)x * GAME_GET(MatrixRow, row, x));
-    sum += (uint32_t)((int32_t)y * GAME_GET(MatrixRow, row, y));
-    sum += (uint32_t)((int32_t)z * GAME_GET(MatrixRow, row, z));
+    uint32_t sum = (uint32_t)((int32_t)x * GAME_REF(MatrixRow, row)->x);
+    sum += (uint32_t)((int32_t)y * GAME_REF(MatrixRow, row)->y);
+    sum += (uint32_t)((int32_t)z * GAME_REF(MatrixRow, row)->z);
     return (int16_t)((int32_t)sum >> 8) + (int16_t)((sum & 0x80u) != 0);
 }
 
 static void prepare_candidates(gaddr matrix) {
-    int16_t y = (int16_t)(GAME_VAR_GET(Vars_C4, position_bias_word) >> 2);
+    int16_t y = (int16_t)(native_game_image.page.c4.vars.u5A66.position_bias_word >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
         gaddr input = DISPLAY_CANDIDATE_INPUTS + (gaddr)(i * 4);
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
-        int16_t x = GAME_GET(Shape_w0_w2, input, w0), z = GAME_GET(Shape_w0_w2, input, w2);
+        int16_t x = GAME_REF(Shape_w0_w2, input)->w0, z = GAME_REF(Shape_w0_w2, input)->w2;
         for (row = 0; row < 3; ++row)
-            GAME_SET_OFF(s16, Shape_w0, out, w0, (gaddr)(row * 2), rounded_product(x, y, z, matrix + (gaddr)(row * 6)));
+            wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, matrix + (gaddr)(row * 6)));
     }
-    for (i = 0; i < 4; ++i) GAME_VAR_SET_OFF(u32, Vars_C4, crossing_counts, (gaddr)(i * 4), 0);
+    for (i = 0; i < 4; ++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE854.crossing_counts) + (gaddr)(i * 4), 0);
 }
 
 static void output_pair(gaddr *at, int16_t x, int16_t y) {
-    GAME_SET(Shape_w0_w2, *at, w0, x);
-    GAME_SET(Shape_w0_w2, *at, w2, y);
+    GAME_REF(Shape_w0_w2, *at)->w0 = x;
+    GAME_REF(Shape_w0_w2, *at)->w2 = y;
     *at += 4;
 }
 
 static void relative_pairs(gaddr *at, int16_t first, int16_t second) {
     gaddr a = CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(first * 8);
     gaddr b = CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(second * 8);
-    output_pair(at, (int16_t)(319 - GAME_GET(Shape_w0_w2, a, w0)), (int16_t)(179 - GAME_GET(Shape_w0_w2, a, w2)));
-    output_pair(at, (int16_t)(319 - GAME_GET(Shape_w0_w2, b, w0)), (int16_t)(179 - GAME_GET(Shape_w0_w2, b, w2)));
+    output_pair(at, (int16_t)(319 - GAME_REF(Shape_w0_w2, a)->w0), (int16_t)(179 - GAME_REF(Shape_w0_w2, a)->w2));
+    output_pair(at, (int16_t)(319 - GAME_REF(Shape_w0_w2, b)->w0), (int16_t)(179 - GAME_REF(Shape_w0_w2, b)->w2));
 }
 
 static int finish_selection(int accepted) {
     if(accepted) {
-        GAME_VAR_SET(Vars_C4, line_style_word, 1);
-        GAME_VAR_SET(Vars_C4, line_colour, 1);
-        GAME_VAR_SET(Vars_C4, poly_complement, 0);
+        native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 1;
+        native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 1;
+        native_game_image.page.c4.vars.u56EA.poly_complement = 0;
     }
-    GAME_VAR_SET(Vars_C4, display_selection_flag, (uint8_t)accepted);
+    native_game_image.page.c4.vars.display_selection_flag = (uint8_t)accepted;
     return !accepted;
 }
 static int full_selection(int sky) {
     gaddr at=CORNER_RECORDS+2;
-    GAME_VAR_SET(Vars_C4, poly_vertices_word, 4);
+    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 4;
     output_pair(&at,0,0); output_pair(&at,319,0);
     output_pair(&at,319,179); output_pair(&at,0,179);
     return finish_selection(sky);
 }
 int prepare_full_display_selection(void) {
-    return full_selection(((GAME_VAR_GET(Vars_C4, context_select)) ? GAME_VAR_GET_AS(s16, Vars_C4, view_pan) : GAME_VAR_GET_AS(s16, Vars_C4, display_mode_zero_threshold))>0x3840);
+    return full_selection(((native_game_image.page.c4.vars.context_select) ? ((int16_t)native_game_image.page.c4.vars.view_pan) : ((int16_t)native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold))>0x3840);
 }
 
 /* Inverse-matrix row for world Y, without dividing. Side tiles shear view X;
  * pitch alone cannot say which half-space their forward ray belongs to. */
 static void sky_normal(gaddr matrix,NativeAtmosphereValue normal[3]) {
 #ifdef FA18_AMIGA
-    int16_t m[9];for(unsigned i=0;i<9;++i) m[i]=GAME_GET_OFF(s16, Shape_w0, matrix, w0, 2*i);
+    int16_t m[9];for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Shape_w0, matrix, w0) + 2*i);
     native_view_normal32(m,normal);
 #else
     int64_t m[9];
-    for(unsigned i=0;i<9;++i) m[i]=GAME_GET_OFF(s16, Shape_w0, matrix, w0, 2*i);
+    for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Shape_w0, matrix, w0) + 2*i);
     normal[0]=m[5]*m[6]-m[3]*m[8];
     normal[1]=m[0]*m[8]-m[2]*m[6];
     normal[2]=m[2]*m[3]-m[0]*m[5];
@@ -83,11 +84,11 @@ static void sky_normal(gaddr matrix,NativeAtmosphereValue normal[3]) {
 
 static int select_pairs(gaddr matrix) {
     int16_t s[8], first = 0, second = 0;
-    uint16_t flags = GAME_VAR_GET(Vars_C4, status_ca);
+    uint16_t flags = native_game_image.page.c4.vars.status_ca;
     int branch, i;
     gaddr at;
 
-    for (i = 0; i < 8; ++i) s[i] = GAME_VAR_GET_OFF(s16, Vars_C4, crossing_counts_word, (gaddr)(2 * i));
+    for (i = 0; i < 8; ++i) s[i] = rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uE854.crossing_counts_word) + (gaddr)(2 * i));
     if (s[1]) {
         if (s[3]) { first = s[5]; second = s[7]; branch = 1; }
         else if (s[0]) { first = s[5]; second = s[4]; branch = 2; }
@@ -108,13 +109,13 @@ static int select_pairs(gaddr matrix) {
         return full_selection(normal[2]>0);
     }
     at = CORNER_RECORDS + 2;
-    GAME_VAR_SET(Vars_C4, poly_vertices_word, (uint16_t)((branch == 1 || branch == 5) ? 4 : 5));
+    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = (uint16_t)((branch == 1 || branch == 5) ? 4 : 5);
     relative_pairs(&at, first, second);
     switch (branch) {
     case 1:
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
-        if (GAME_VAR_GET(Vars_C4, context_select) || !(flags & 2u)) {
+        if (native_game_image.page.c4.vars.context_select || !(flags & 2u)) {
             at = CORNER_RECORDS + 10;
             output_pair(&at, 319, 0);
             output_pair(&at, 0, 0);
@@ -125,7 +126,7 @@ static int select_pairs(gaddr matrix) {
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
         if (!(flags & 2u)) {
-            GAME_VAR_SET(Vars_C4, poly_vertices_word, 3);
+            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
             at = CORNER_RECORDS + 10;
             output_pair(&at, 0, 0);
         }
@@ -135,7 +136,7 @@ static int select_pairs(gaddr matrix) {
         output_pair(&at, 319, 0);
         output_pair(&at, 0, 0);
         if (flags & 2u) {
-            GAME_VAR_SET(Vars_C4, poly_vertices_word, 3);
+            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
             at = CORNER_RECORDS + 10;
             output_pair(&at, 0, 179);
         }
@@ -145,7 +146,7 @@ static int select_pairs(gaddr matrix) {
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
         if (!(flags & 2u)) {
-            GAME_VAR_SET(Vars_C4, poly_vertices_word, 3);
+            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
             at = CORNER_RECORDS + 10;
             output_pair(&at, 319, 0);
         }
@@ -153,7 +154,7 @@ static int select_pairs(gaddr matrix) {
     case 5:
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
-        if (GAME_VAR_GET_AS(s16, Vars_C4, display_selection_threshold) < 0x3840) {
+        if (((int16_t)native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold) < 0x3840) {
             at = CORNER_RECORDS + 10;
             output_pair(&at, 319, 179);
             output_pair(&at, 319, 0);
@@ -164,7 +165,7 @@ static int select_pairs(gaddr matrix) {
         output_pair(&at, 0, 0);
         output_pair(&at, 0, 179);
         if (flags & 2u) {
-            GAME_VAR_SET(Vars_C4, poly_vertices_word, 3);
+            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
             at = CORNER_RECORDS + 10;
             output_pair(&at, 319, 179);
         }

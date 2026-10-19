@@ -34,7 +34,7 @@ int main(int argc,char **argv) {
         if(!game[i] || !owner[i]) goto done;
         native_storage_bind(&game[i]->storage);
         for(unsigned page=0;page<2;++page) for(unsigned component=0;component<4;++component)
-            GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*component, 0x10000u+0x10000u*i+0x20000u*page+8000u*component);
+            wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*component, 0x10000u+0x10000u*i+0x20000u*page+8000u*component);
         native_chunky_attach(game[i],owner[i],NULL,game[i]);attached[i]=1;
     }
     if(argc==3 && !strcmp(argv[1],"--guard")) {

@@ -1,5 +1,6 @@
 #ifndef FA18_CORNER_VIEW_H
 #define FA18_CORNER_VIEW_H
+#include "game/records.h"
 #include "game/memory.h"
 /* Full working values remain observable, including MUL/DIV high words.
  * first_x/first_y/depth become result, neighbour offset and far depth in

@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_PLANE_TESTS_H
 #define FA18_GAME_PLANE_TESTS_H
+#include "game/records.h"
 
 /* Plane-side tests over face streams, for the candidate record scan
  * ($C26EBE). */
@@ -14,8 +15,7 @@
  * word +$E), a face is behind when n . e < 0. Returns 1 when every face is
  * behind, 0 at the first that is not; `*stream` is left 2 bytes into the
  * ending long either way ($C27456). */
-int faces_all_behind(gaddr *stream, gaddr record, int16_t shift,
-                     int16_t eye_x, int32_t eye_y, int16_t eye_z);
+int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z);
 
 /* Whether a face turns toward the eye ($C1FB8C). With `kind` bits 12-13
  * set the face carries its own point and normal (six words at `points`

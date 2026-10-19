@@ -1,5 +1,6 @@
 #ifndef FA18_CONTEXT_COMMANDS_H
 #define FA18_CONTEXT_COMMANDS_H
+#include "game/records.h"
 #include "input/command_selection.h"
 #include "input/context_command_types.h"
 enum ContextCommandPhase {
@@ -13,7 +14,7 @@ enum ContextCommandPhase {
     CONTEXT_GATE_ADDRESS, CONTEXT_RECORDER_CURSOR, CONTEXT_RECORDER_CLEAR_BEGIN,
     CONTEXT_RECORDER_CLEAR_BYTE
 };
-typedef struct { gaddr record; int16_t local[3]; int32_t position[3]; } ContextCommandInput;
+typedef struct { ControlRecord *record; int16_t local[3]; int32_t position[3]; } ContextCommandInput;
 typedef struct { uint32_t event; int32_t position[3]; } ContextCommandResult;
 typedef struct {
     ContextCommandResult (*consume)(void *context,enum ContextCommandChild child,

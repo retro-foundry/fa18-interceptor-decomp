@@ -21,6 +21,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
 static int continuous(const NativeFrontend *a,const NativeFrontend *b);
@@ -83,7 +84,7 @@ void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,ga
     /* The same bits are set/cleared in all four planes by C330FE. Track
      * their footprint once, retaining the original glyph/shift/row stride. */
     for(unsigned row=0;row<(450>>6);++row,offset+=40) {
-        const uint32_t bits=((uint32_t)GAME_GET_OFF(u8, Shape_b0, glyph, b0, row)<<24)>>shift;
+        const uint32_t bits=((uint32_t)rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row)<<24)>>shift;
         for(unsigned byte=0;byte<4;++byte) if(offset+byte<40*200) {
             const uint8_t pixels=(uint8_t)(bits>>(24-8*byte));
             if(erase) mask[offset+byte]&=(uint8_t)~pixels;
@@ -121,9 +122,9 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
         if(!mask[offset]) continue;
         uint8_t changed=0;
         for(unsigned plane=0;plane<4;++plane) {
-            const gaddr at=GAME_VAR_GET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*plane)+offset;
+            const gaddr at=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*plane)+offset;
             const uint8_t *before=native_storage_span(&p->current->storage,at,1);
-            changed|=*before^GAME_GET(Shape_b0, at, b0);
+            changed|=*before^GAME_REF(Shape_b0, at)->b0;
         }
         mask[offset]&=(uint8_t)~changed;
     }
@@ -200,14 +201,14 @@ static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
     /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
      * destruction/type changes, or a displacement beyond both endpoint rates. */
     for(unsigned slot=0;slot<16;++slot) {
-        const gaddr r=CONTROL_RECORDS+512u*slot;
-        if((p->spawn_mask&(1u<<slot)) || !(word(a,r)&word(b,r)&0x40u) ||
-            ((word(a,r)^word(b,r))&0x80c0u) || !same_byte(a,b,r+0x62)) continue;
+        ControlRecord *const r = CONTROL_RECORD(CONTROL_RECORDS+512u*slot);
+        if((p->spawn_mask&(1u<<slot)) || !(word(a,CONTROL_ADDR(r))&word(b,CONTROL_ADDR(r))&0x40u) ||
+            ((word(a,CONTROL_ADDR(r))^word(b,CONTROL_ADDR(r)))&0x80c0u) || !same_byte(a,b,CONTROL_ADDR(r)+0x62)) continue;
         int jump=0;
         for(unsigned axis=0;axis<3;++axis) {
-            const int64_t delta=(int64_t)(int32_t)longword(b,r+20+4*axis)-(int32_t)longword(a,r+20+4*axis);
-            const uint64_t bound=magnitude((int32_t)longword(a,r+62+4*axis))+
-                magnitude((int32_t)longword(b,r+62+4*axis));
+            const int64_t delta=(int64_t)(int32_t)longword(b,CONTROL_ADDR(r)+20+4*axis)-(int32_t)longword(a,CONTROL_ADDR(r)+20+4*axis);
+            const uint64_t bound=magnitude((int32_t)longword(a,CONTROL_ADDR(r)+62+4*axis))+
+                magnitude((int32_t)longword(b,CONTROL_ADDR(r)+62+4*axis));
             if(magnitude(delta)>bound+1) jump=1;
         }
         /* Consecutive validated demo poses follow the offline trajectory.
@@ -217,12 +218,12 @@ static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
         if(jump && !(p->demo_pose_mask&(1u<<slot))) continue;
         int32_t position[3];
         for(unsigned axis=0;axis<3;++axis)
-            position[axis]=blend((int32_t)longword(a,r+20+4*axis),(int32_t)longword(b,r+20+4*axis),alpha);
-        native_record_pose_position(r,position[0],position[1],position[2]);
+            position[axis]=blend((int32_t)longword(a,CONTROL_ADDR(r)+20+4*axis),(int32_t)longword(b,CONTROL_ADDR(r)+20+4*axis),alpha);
+        native_record_pose_position(CONTROL_ADDR(r),position[0],position[1],position[2]);
         uint16_t angles[3];
         for(unsigned axis=0;axis<3;++axis)
-            angles[axis]=native_presentation_angle(word(a,r+0x66+2*axis),word(b,r+0x66+2*axis),alpha);
-        set_record_orientation(r,angles[0],angles[1],angles[2]);
+            angles[axis]=native_presentation_angle(word(a,CONTROL_ADDR(r)+0x66+2*axis),word(b,CONTROL_ADDR(r)+0x66+2*axis),alpha);
+        set_record_orientation(r, angles[0], angles[1], angles[2]);
     }
 }
 static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b,int fine_step) {
@@ -264,7 +265,7 @@ static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b,int
     return 1;
 }
 static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,uint32_t alpha) {
-    if(!GAME_VAR_GET(Vars_C4, context_select)) return;
+    if(!native_game_image.page.c4.vars.context_select) return;
     int32_t position[3];
     for(unsigned axis=0;axis<3;++axis) {
         const gaddr at=OBSERVER+12+4*axis;
@@ -273,14 +274,14 @@ static void interpolate_camera(const NativeFrontend *a,const NativeFrontend *b,u
     /* C29042/set_observer_position also publish masked negative coordinates.
      * seed_projection consumes those companions when constructing TARGET_POINT. */
     set_observer_position(position[0],position[1],position[2]);
-    GAME_VAR_SET(Vars_C4, view_pan, native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha));
-    GAME_VAR_SET(Vars_C4, view_rotate, native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha));
+    native_game_image.page.c4.vars.view_pan = native_presentation_angle(word(a,VIEW_PAN),word(b,VIEW_PAN),alpha);
+    native_game_image.page.c4.vars.view_rotate = native_presentation_angle(word(a,VIEW_ROTATE),word(b,VIEW_ROTATE),alpha);
 }
 static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uint64_t time_us,int x,int y,int world,const NativePixelRegion *region,struct NativeWidescreen *wide) {
     const int centre=!world || world==DRAW_HELD;
     if(centre) p->hud_valid=0;
     native_storage_bind(&game->storage);
-    const int active=GAME_VAR_GET(Vars_C4, post_input_aux)!=0;
+    const int active=native_game_image.page.c4.vars.post_input_aux!=0;
     /* C10CFE pauses world updates while C32CEE types flight messages. The
      * captured scene still exists: redraw its exact endpoint, without motion
      * interpolation or running the live stage/message sequence again. */
@@ -322,13 +323,13 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     for(unsigned axis=0;axis<2;++axis) {
         const gaddr at=SEEKER_MARK+2*axis;
         seeker[axis]=(int16_t)(tracking?blend((int16_t)word(p->current,at),(int16_t)word(game,at),alpha):(int16_t)word(game,at));
-        GAME_SET(Shape_w0, at, w0, seeker[axis]);
+        GAME_REF(Shape_w0, at)->w0 = seeker[axis];
     }
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):
         world==4?native_flight_draw_canvas(work,wide):
         world==2?native_flight_draw_world_tile(work,x,y):!centre?native_flight_draw_tile(work,x):
-        native_flight_draw_presentation(work,GAME_VAR_GET(Vars_C4, stream_skip),p))==NATIVE_FLIGHT_COMPLETE;
+        native_flight_draw_presentation(work,native_game_image.page.c4.vars.u58DA.stream_skip,p))==NATIVE_FLIGHT_COMPLETE;
     native_hud_seeker_bind(old_seeker);
     if(drawn) {
         if(centre) p->hud_valid=1;
@@ -383,21 +384,21 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
     native_hud_present_redraw(mode==NATIVE_HUD_ORIGINAL);
     /* draw_indicator_bars tests the decremented flashing counter's parity. Force a redraw
      * without changing the visible flash phase of an already active lamp. */
-    if(mode==NATIVE_HUD_CANONICAL) {GAME_VAR_SET(Vars_C4, span_origin, 0);GAME_VAR_SET(Vars_C4, span_origin_y, 0);}
-    else if(mode==NATIVE_HUD_FIXED) GAME_VAR_SET(Vars_C4, redraw_first, 0);
-    const gaddr table=GAME_VAR_GET(Vars_C4, page_plane_table);
+    if(mode==NATIVE_HUD_CANONICAL) {native_game_image.page.c4.vars.span_origin = 0;native_game_image.page.c4.vars.span_origin_y = 0;}
+    else if(mode==NATIVE_HUD_FIXED) native_game_image.page.c4.vars.redraw_first = 0;
+    const gaddr table=native_game_image.page.c4.vars.page_plane_table;
     memset(&p->hud_text,0,sizeof p->hud_text);
     for(unsigned plane=0;plane<4;++plane) {
-        const gaddr address=GAME_GET_OFF(u32, Shape_l0, table, l0, 4*plane);
+        const gaddr address=rd_u32(GAME_ADDR(Shape_l0, table, l0) + 4*plane);
         p->hud_text.planes[plane]=address;
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
     native_text_coverage_bind(&p->hud_text);
-    const int16_t seeker[2]={GAME_GET(ScreenPair, SEEKER_MARK, x),GAME_GET(ScreenPair, SEEKER_MARK, y)};
+    const int16_t seeker[2]={GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x,GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y};
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     NativeSimulationTime *hud_time=native_simulation_time_bind(&work->simulation_time);
     NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?
-        native_hud_draw_extended(GAME_VAR_GET(Vars_C4, stream_skip)):native_hud_draw(GAME_VAR_GET(Vars_C4, stream_skip));
+        native_hud_draw_extended(native_game_image.page.c4.vars.u58DA.stream_skip):native_hud_draw(native_game_image.page.c4.vars.u58DA.stream_skip);
     native_simulation_time_bind(hud_time);
     native_hud_seeker_bind(old_seeker);
     if(mode!=NATIVE_HUD_CANONICAL) {

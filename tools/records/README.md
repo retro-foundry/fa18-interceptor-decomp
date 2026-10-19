@@ -2,11 +2,15 @@
 
 Game memory is the original big-endian 68000 image, reached through
 `rd_u16(addr)`, `wr_u32(addr, v)` and friends (`src/game/memory.h`). The code
-used to compute addresses by hand (`rd_s16(record + 0x0C)`); it now reads
-fields through accessors declared in `src/game/record.h`:
+used to compute addresses by hand (`rd_s16(record + 0x0C)`); it now reads and
+writes fields as members of packed structs overlaid on the image with
+`GAME_REF` (`src/game/record.h`):
 
-    GAME_GET(ControlRecord, record, x_fraction)
-    GAME_VAR_SET(Vars_C4, view_mode, 2)
+    GAME_REF(ControlRecord, record)->height
+    GAME_REF(Vars_C4, Vars_C4_base)->view_mode = 2
+
+Members are read as stored, so this is right only on big-endian targets (the
+Amiga) and has no range guard; the desktop and web builds do not compile it.
 
 These scripts did that conversion and generated the layout headers. Their
 output is checked in, so you only need them to change a layout, name a field,
@@ -23,9 +27,9 @@ or confirm that the checked-in files still match.
 
 `src/game/record.h` is written by hand. Each generated struct has a literal
 offset and a negative-array-size check for every field, so a compiler that lays
-it out differently fails to build; the accessors themselves use the literal
-offsets and expand to the same `rd_`/`wr_` call as before. Everything is plain
-C99, because the Amiga builds use vbcc.
+it out differently fails to build. The generators first write per-field
+`GAME_GET`/`GAME_SET` macros; `structify.py` then replaces every call with the
+member access and deletes the macros. The structs need GCC (`packed`).
 
 ## Scripts
 
@@ -38,6 +42,9 @@ C99, because the Amiga builds use vbcc.
   do not cover: one struct per routine frame, and a shape per remaining pointer
   role.
 - `manual.py` makes the few hand edits the generators do not own.
+- `structify.py` runs last and turns the accessor macros into struct member
+  accesses (`GAME_ADDR(T, base, member)` and `rd_`/`wr_` remain for indexed
+  accesses past a struct).
 - `suggest_control_records.py` proposed `rules/auto_records.rules` once; it is
   not part of the run.
 - `rules/` holds the hand-written rules and type definitions.
@@ -71,4 +78,4 @@ flight trace byte for byte.
   repo says what they are. `Shape_*` names only describe width and offset.
 - The `Slot` type in `rules/types.json` is unused: its rule sits under the wrong
   `@file` in `rules/math.rules`. Fixing that changes the generated output.
-- vbcc has not been tried on the result.
+- `regenerate.sh` compares against a base commit older than later upstream changes, so it reports differences in files these scripts do not own.

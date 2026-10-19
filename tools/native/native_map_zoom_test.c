@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 static uint64_t now;
 static uint64_t clock_read(void *context) {(void)context;return now;}
 static int32_t position(const NativeFrontend *g,unsigned axis) {
@@ -48,7 +49,7 @@ int main(int argc,char **argv) {
         const unsigned before=g->record_updates;
         native_frontend_step(g,pal,now);if(pal) native_audio_advance(&g->audio,960,48000);
         if(g->record_updates==before) continue;
-        if(rate && step%30==0 && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10c08 && GAME_VAR_GET(Vars_C4, context_state)==6 &&
+        if(rate && step%30==0 && native_game_image.page.c1.vars.stage_callback==0xc10c08 && native_game_image.page.c4.vars.context_state==6 &&
            p->captures>1 && p->current_us>p->previous_us && !p->reset_pending) {
             memcpy(saved,&g->storage,sizeof *saved);
             const NativeFrontend *image=native_presentation_draw(p,g,p->current_us+(p->current_us-p->previous_us)/2);
@@ -68,13 +69,13 @@ int main(int argc,char **argv) {
             if(memcmp(saved,&g->storage,sizeof *saved)) presentation_failed=1;
         }
         fprintf(out,"{\"us\":%llu,\"tick\":%u,\"stage\":%u,\"state\":%u,\"adjust\":%u,\"counter\":%u,\"position\":[%d,%d,%d],\"velocity\":[%d,%d,%d],\"angles\":[%u,%u]}\n",
-            now,g->ticks,GAME_VAR_GET(Vars_C1, stage_callback),GAME_VAR_GET(Vars_C4, context_state),GAME_VAR_GET(Vars_C4, origin_adjustment_mode),GAME_VAR_GET(Vars_C4, origin_detail_counter),
-            GAME_VAR_GET_AS(s32, Vars_C4, selector_origin),GAME_VAR_GET_AS(s32, Vars_C4, selector_origin_middle),GAME_VAR_GET_AS(s32, Vars_C4, selector_origin_third),
-            GAME_VAR_GET(Vars_C4, origin_smoothed_delta),GAME_VAR_GET_AS(s32, Vars_C4, origin_auxiliary_delta),GAME_VAR_GET_AS(s32, Vars_C4, origin_auxiliary_delta_04),
-            GAME_VAR_GET(Vars_C4, view_pan),GAME_VAR_GET(Vars_C4, view_rotate));
-        if(pal && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae && GAME_VAR_GET(Vars_C4, context_state)==0 && g->ticks>5500) break;
+            now,g->ticks,native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.context_state,native_game_image.page.c4.vars.origin_adjustment_mode,native_game_image.page.c4.vars.origin_detail_counter,
+            ((int32_t)native_game_image.page.c4.vars.selector_origin),((int32_t)native_game_image.page.c4.vars.selector_origin_middle),((int32_t)native_game_image.page.c4.vars.selector_origin_third),
+            native_game_image.page.c4.vars.origin_smoothed_delta,((int32_t)native_game_image.page.c4.vars.origin_auxiliary_delta),((int32_t)native_game_image.page.c4.vars.origin_auxiliary_delta_04),
+            native_game_image.page.c4.vars.view_pan,native_game_image.page.c4.vars.view_rotate);
+        if(pal && native_game_image.page.c1.vars.stage_callback==0xc10dae && native_game_image.page.c4.vars.context_state==0 && g->ticks>5500) break;
     }
-    const int passed=GAME_VAR_GET(Vars_C4, mode_select)==1 && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae && !GAME_VAR_GET(Vars_C4, context_state) &&
+    const int passed=native_game_image.page.c4.vars.mode_select==1 && native_game_image.page.c1.vars.stage_callback==0xc10dae && !native_game_image.page.c4.vars.context_state &&
         !amiga_runtime_memory_violations() && !presentation_failed && (!rate || midpoints>10);
     fprintf(out,"{\"finished\":true,\"passed\":%s,\"us\":%llu,\"tick\":%u,\"midpoint_checks\":%u,\"presentation_failed\":%u,\"violations\":%zu}\n",
         passed?"true":"false",now,g->ticks,midpoints,presentation_failed,amiga_runtime_memory_violations());

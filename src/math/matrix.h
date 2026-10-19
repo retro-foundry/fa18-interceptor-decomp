@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_MATRIX_H
 #define FA18_GAME_MATRIX_H
+#include "game/records.h"
 
 /* 3x3 rotation matrices: nine signed words, row by row. Angles are the
  * game's native angle words (eight per sin_cos unit, 0-28799). */
@@ -64,9 +65,7 @@ int32_t scale_matrix_rows(gaddr matrix, gaddr scales);
 /* $C2DD4E: adjust a record's matrix inputs and its +$22/+24/+54 working
  * words.  `d3`, `d5`, `d6`, and `d7` are the original's live register values
  * on entry and return. */
-void adjust_matrix_record_depth(gaddr record, uint32_t d3, uint32_t d5,
-                                uint32_t d6, uint32_t d7,
-                                MatrixDepthAdjustment *out);
+void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5, uint32_t d6, uint32_t d7, MatrixDepthAdjustment *out);
 
 /* The matrix that undoes a record's orientation ($C2D970): the alternate
  * composition of the three angles negated (a full turn, $7080, less each
@@ -75,7 +74,7 @@ void inverse_orientation_matrix(gaddr record, uint16_t x, uint16_t y, uint16_t z
 
 /* Give a record its orientation ($C2D954): the three angle words at +$66,
  * the rotation at +$80 and its inverse at +$92. */
-void set_record_orientation(gaddr record, uint16_t x, uint16_t y, uint16_t z);
+void set_record_orientation(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z);
 
 /* A record-relative point in world coordinates ($C091E0, $C091CE,
  * $C091A8): `matrix` (2.14) times (x, y, z), shifted down by 4, plus the

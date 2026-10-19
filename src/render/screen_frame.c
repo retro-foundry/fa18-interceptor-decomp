@@ -9,13 +9,13 @@ static gaddr frame_point(int16_t index) {
 }
 
 void append_point(gaddr *cursor, int16_t x, int16_t y) {
-    GAME_SET(Shape_w0_w2, *cursor, w0, x);
-    GAME_SET(Shape_w0_w2, *cursor, w2, y);
+    GAME_REF(Shape_w0_w2, *cursor)->w0 = x;
+    GAME_REF(Shape_w0_w2, *cursor)->w2 = y;
     *cursor += 4;
 }
 
 void append_mirrored_points(gaddr *cursor, int16_t first, int16_t second) {
     gaddr a = frame_point(first), b = frame_point(second);
-    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_GET(Shape_w0_w2, a, w0)), (int16_t)(VIEW_BOTTOM - GAME_GET(Shape_w0_w2, a, w2)));
-    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_GET(Shape_w0_w2, b, w0)), (int16_t)(VIEW_BOTTOM - GAME_GET(Shape_w0_w2, b, w2)));
+    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_REF(Shape_w0_w2, a)->w0), (int16_t)(VIEW_BOTTOM - GAME_REF(Shape_w0_w2, a)->w2));
+    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_REF(Shape_w0_w2, b)->w0), (int16_t)(VIEW_BOTTOM - GAME_REF(Shape_w0_w2, b)->w2));
 }

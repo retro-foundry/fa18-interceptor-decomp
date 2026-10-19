@@ -1,5 +1,6 @@
 /* Native composition of the source C1C63E -> C22C80 update path. */
 #include "flight/records.h"
+#include "game/game_image.h"
 #include "game/memory.h"
 #include "render/presentation.h"
 #include "game/clock.h"
@@ -33,11 +34,11 @@
 #include <stdlib.h>
 void native_record_pose_position(uint32_t r,int32_t x,int32_t y,int32_t z) {
     /* C22C80: full position, coarse cells and masked fractional companions. */
-    GAME_SET(ControlRecord, r, position_x, x);GAME_SET(ControlRecord, r, position_y, y);GAME_SET(ControlRecord, r, position_z, z);
-    GAME_SET(ControlRecord, r, cell_x, (int16_t)(x>>22));GAME_SET(ControlRecord, r, cell_z, (int16_t)(z>>22));
-    GAME_SET(ControlRecord, r, x_fraction, (uint16_t)(((uint32_t)x&0x3fffffu)>>8));
-    GAME_SET(ControlRecord, r, z_fraction, (uint16_t)(((uint32_t)z&0x3fffffu)>>8));GAME_SET(ControlRecord, r, height, y>>8);
-    GAME_SET(ControlRecord, r, f0Ab, (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u))));
+    CONTROL_RECORD(r)->u14.position_x = x;CONTROL_RECORD(r)->position_y = y;CONTROL_RECORD(r)->position_z = z;
+    CONTROL_RECORD(r)->u04.s04.u06.s06.u06.cell_x = (int16_t)(x>>22);CONTROL_RECORD(r)->u04.s04.u06.s06.u08.cell_z = (int16_t)(z>>22);
+    CONTROL_RECORD(r)->u0A.s0A.x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
+    CONTROL_RECORD(r)->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);CONTROL_RECORD(r)->height = y>>8;
+    CONTROL_RECORD(r)->u0A.s0A.f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
 }
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;
@@ -79,7 +80,7 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
     int32_t arguments[9];
-    for(unsigned i=0;i<9;++i) arguments[i]=GAME_VAR_GET_OFF(s16, Vars_C2, var_C23174, 2*i);
+    for(unsigned i=0;i<9;++i) arguments[i]=rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, var_C23174) + 2*i);
     play_programmed_sound(arguments); /* C23186's MOVEM.W sign extends each argument. */
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }
@@ -109,7 +110,7 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         w.product_a=(uint32_t)(int32_t)angles[2];break;
     }
     case FA_ACTION_MATRIX:
-        set_record_orientation(w.record,(uint16_t)w.y,(uint16_t)w.z,(uint16_t)w.product_a);break;
+        set_record_orientation(w.record, (uint16_t)w.y, (uint16_t)w.z, (uint16_t)w.product_a);break;
     case FA_MAGNITUDE_ALERT: play_context_tone_4((int16_t)w.primary);break; /* C3316E */
     case FA_BEGIN_STREAM: case FA_NEXT_STREAM: {
         const FlightActionHooks hooks={.consume_values=action_child,.initialized=record_initialized,.context=context};
@@ -137,14 +138,12 @@ static DynamicsState region_child(void *context,enum DynamicsChild child,Dynamic
         return spawn_region_records(work,&hooks);
     }
     if(child==DY_PLACE_RECORD || child==DY_REGION_RELEASE || child==DY_REGION_REPLACE) {
-        set_record_view(work.root,(int16_t)work.x,(int16_t)work.y,
-            (int16_t)work.z,(int16_t)work.rate_x,work.rate_y); /* C28F16 */
+        set_record_view(CONTROL_RECORD(work.root), (int16_t)work.x, (int16_t)work.y, (int16_t)work.z, (int16_t)work.rate_x, work.rate_y); /* C28F16 */
         return work;
     }
     if(child==DY_ORIENT_RECORD) {
-        set_record_orientation(work.record,(uint16_t)work.z,
-            (uint16_t)work.rate_x,(uint16_t)work.rate_y); /* C2D954 */
-        record_initialized(context,work.record);
+        set_record_orientation(work.record, (uint16_t)work.z, (uint16_t)work.rate_x, (uint16_t)work.rate_y); /* C2D954 */
+        record_initialized(context,CONTROL_ADDR(work.record));
         return work;
     }
     fprintf(stderr,"native scene region child unavailable: %u\n",(unsigned)child); abort();
@@ -156,10 +155,10 @@ static FlightWorking root_control_child(void *context,enum FlightChild child,Fli
         /* C149BE -> C25754 -> C1D974 saves its live status pointer.
          * Its low word overlaps the later C1EE14 model's retained -$7C.
          * Zero scale bypasses that child and preserves the preceding output. */
-        if((uint16_t)w.value) native_model_retain_result((uint16_t)(w.record+2));
+        if((uint16_t)w.value) native_model_retain_result((uint16_t)(CONTROL_ADDR(w.record)+2));
         const gaddr frame=0x4700;
-        GAME_SET(RootControlChildFrame, frame, f08, w.value);GAME_SET(RootControlChildFrame, frame, f0C, w.z);
-        GAME_SET(RootControlChildFrame, frame, f10, w.rate);GAME_SET(RootControlChildFrame, frame, f14, w.depth);
+        GAME_REF(RootControlChildFrame, frame)->f08 = w.value;GAME_REF(RootControlChildFrame, frame)->f0C = w.z;
+        GAME_REF(RootControlChildFrame, frame)->f10 = w.rate;GAME_REF(RootControlChildFrame, frame)->f14 = w.depth;
         const FlightHooks hooks={.consume_values=root_control_child};
         normalise_main_loop_control_vector(frame,&hooks);break;
     }
@@ -186,15 +185,15 @@ static FlightWorking root_control_child(void *context,enum FlightChild child,Fli
     }
     return w;
 }
-static gaddr dynamics(gaddr record,gaddr reference) {
+static gaddr dynamics(ControlRecord *record, gaddr reference) {
     RecordDynamicsFrame frame={0};
-    frame.work.record=record;
+    frame.work.record= record;
     frame.work.scene=reference;
     const DynamicsHooks hooks={0};
     while(!advance_record_dynamics(&frame,&hooks)) {
         DynamicsState *w=&frame.work;
 #ifndef FA18_AMIGA
-        observe_flight_child(record,frame.child,0,w);
+        observe_flight_child(CONTROL_ADDR(record),frame.child,0,w);
 #endif
         switch(frame.child) {
         case DY_SELECTED_RECORD: {
@@ -204,8 +203,7 @@ static gaddr dynamics(gaddr record,gaddr reference) {
             while(!update_dynamics_record_zone_exit(&zone,NULL)) {
                 if(zone.phase==ZONE_AFTER_PLACE) {
                     GeometryState *v=&zone.work;
-                    set_record_view(v->root,(int16_t)v->x,(int16_t)v->y,
-                        (int16_t)v->z,(int16_t)v->rate_x,v->rate_y); /* C28F16 */
+                    set_record_view(CONTROL_RECORD(v->root), (int16_t)v->x, (int16_t)v->y, (int16_t)v->z, (int16_t)v->rate_x, v->rate_y); /* C28F16 */
                 } else if(zone.phase==ZONE_AFTER_FAULT) fault_hook(); /* C06C02 */
                 else {
                     fprintf(stderr,"native record zone child unavailable: %u\n",(unsigned)zone.phase); abort();
@@ -217,7 +215,7 @@ static gaddr dynamics(gaddr record,gaddr reference) {
             break;
         }
         case DY_RECORD_CONTROLS:
-            update_dynamics_record_input(record,w->primary); break;
+            update_dynamics_record_input(CONTROL_ADDR(record),w->primary); break;
         case DY_RECORD_ACTION: {
             AutopilotFrame guidance={0};guidance.work=*w;
             while(!update_dynamics_record_action(&guidance,NULL)) {
@@ -241,16 +239,16 @@ static gaddr dynamics(gaddr record,gaddr reference) {
             fault_hook();break; /* C06C02 is empty in the release executable. */
         case DY_RECORD_SELECTOR: {
             IndexedRecordWork selected={0};update_dynamics_selected_record(&selected);
-            w->primary=GAME_GET(ControlRecord, selected.record, f6E);
-            w->detail=(w->detail&0xffff0000u)|GAME_GET(ControlRecord, selected.record, f6C);
-            w->root=selected.record;break;
+            w->primary=selected.record->f6E;
+            w->detail=(w->detail&0xffff0000u)|selected.record->f6C;
+            w->root=CONTROL_ADDR(selected.record);break;
         }
         case DY_ROOT_FLIGHT: {
             const FlightHooks flight={.consume_values=root_control_child};
             advance_main_loop_flight_controls(0x4800,&flight);break;
         }
         case DY_CELL_MATRIX:
-            inverse_orientation_matrix(record,(uint16_t)w->rate_x,(uint16_t)w->rate_y,(uint16_t)w->rate_z);
+            inverse_orientation_matrix(CONTROL_ADDR(record),(uint16_t)w->rate_x,(uint16_t)w->rate_y,(uint16_t)w->rate_z);
             break;
         case DY_RECORD_MATRIX: {
             const RecordMatrixInput input={record,{w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z}};
@@ -272,7 +270,7 @@ static gaddr dynamics(gaddr record,gaddr reference) {
         }
         case DY_GROUND_PROJECTION: {
             MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                w->root,w->record,w->geometry,w->scene,w->table,w->face,w->child_equal};
+                                w->root,CONTROL_ADDR(w->record),w->geometry,w->scene,w->table,w->face,w->child_equal};
             motion=project_record_motion(motion,NULL);
             w->primary=motion.value; w->detail=motion.selector;
             w->x=motion.x; w->y=motion.y; w->z=motion.z;
@@ -281,13 +279,13 @@ static gaddr dynamics(gaddr record,gaddr reference) {
         case DY_REGION_PROBE: probe_record_regions(NULL); break;
         case DY_MOTION_SLOT: {
             const MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                      w->root,w->record,w->geometry,w->scene,w->table,w->face,w->child_equal};
+                                      w->root,CONTROL_ADDR(w->record),w->geometry,w->scene,w->table,w->face,w->child_equal};
             publish_motion_slot(motion,NULL); break;
         }
         default: fprintf(stderr,"native record dynamics child unavailable: %u\n",(unsigned)frame.child); abort();
         }
 #ifndef FA18_AMIGA
-        observe_flight_child(record,frame.child,1,w);
+        observe_flight_child(CONTROL_ADDR(record),frame.child,1,w);
 #endif
     }
     return frame.work.scene;
@@ -308,7 +306,7 @@ static ContextPublicationResult record_publication_child(void *context,enum Cont
         view->event=finish_view_redraw(view->event,&hooks);
         view->event=(view->event&0xffffff00u)|publish_command_event((uint8_t)view->event,NULL);
     } else abort();
-    return (ContextPublicationResult){view->event,GAME_VAR_GET(Vars_C4, view_record)};
+    return (ContextPublicationResult){view->event,native_game_image.page.c4.vars.view_record};
 }
 static uint32_t action_view(uint32_t event,int16_t index) {
     RecordView state={event};
@@ -319,11 +317,11 @@ static uint32_t action_view(uint32_t event,int16_t index) {
 }
 static PostflightScheduleResult schedule_child(void *context,enum PostflightScheduleChild child,gaddr record) {
     if(child==SCHEDULE_SELECTION_GATE) {
-        uint16_t selected=GAME_VAR_GET_AS(u16, Vars_C4, selected_record);
+        uint16_t selected=((uint16_t)native_game_image.page.c4.vars.selected_record);
         release_lost_selection();
         /* C230B0 retains the incoming selection even when it releases it. */
         *(uint16_t *)context=selected;
-        return (PostflightScheduleResult){selected,GAME_VAR_GET(Vars_C4, selected_record)<0};
+        return (PostflightScheduleResult){selected,native_game_image.page.c4.vars.selected_record<0};
     }
     if(child==SCHEDULE_READY_GATE) return postflight_player_readiness(NULL); /* C0A3EA */
     if(child==SCHEDULE_RESTORE_FIRST || child==SCHEDULE_RESTORE_SECOND) {
@@ -366,17 +364,17 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_OTHER) {
         const PostflightScheduleHooks hooks={schedule_child,NULL,NULL};
         /* C09E30/C0A370 are byte moves; C0A3A6 publishes the retained word. */
-        uint16_t event=(*(uint16_t *)context&0xff00u)|GAME_VAR_GET(Vars_C4, mode_select);
+        uint16_t event=(*(uint16_t *)context&0xff00u)|native_game_image.page.c4.vars.mode_select;
         schedule_postflight(POSTFLIGHT_MODE_OTHER,event,record,&hooks); /* C0A364 */
         return (PostflightScheduleResult){0,1};
     }
     if(child==SCHEDULE_PREPARE_FOUR || child==SCHEDULE_PREPARE_SEVEN) {
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
-        RecordView state={GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, cell_x, 2048)|GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, x_fraction, 2048)};
+        RecordView state={rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u04.s04.u06.s06.u06.cell_x) + 2048)|rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u0A.s0A.x_fraction) + 2048)};
         const ViewCommandHooks view={record_view_child,NULL,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
-        publish_context_record_command(state.event,GAME_VAR_GET_AS(s16, Vars_C4, stream_mode),&hooks);
+        publish_context_record_command(state.event,((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode),&hooks);
         return (PostflightScheduleResult){state.event,0};
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
@@ -397,7 +395,7 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
         local_to_world(w.viewer,w.viewer+RECORD_INVERSE,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);
         w.value=(uint32_t)point[0];w.speed=(uint32_t)point[1];w.turn=(uint32_t)point[2];break;
     }
-    case FC_SIGHT_RECORD: update_in_sight(w.record,w.viewer);break; /* C2436A */
+    case FC_SIGHT_RECORD: update_in_sight(w.record, CONTROL_RECORD(w.viewer));break; /* C2436A */
     case FC_ROUTE_FAULT: case FC_ZONE_FAULT: fault_hook();break;
     default: fprintf(stderr,"native record dispatch child unavailable: %u\n",(unsigned)child);abort();
     }
@@ -407,9 +405,9 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
 static int record_child(void *context,enum RecordUpdateChild child,unsigned slot) {
     native_cooperative_poll();
     RecordLoop *loop=context;
-    gaddr record=CONTROL_RECORDS+512u*slot;
+    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+512u*slot);
     const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
-    FlightActionState work={0}; work.record=record; work.source=loop->companion;
+    FlightActionState work={0}; work.record= record; work.source=loop->companion;
     switch(child) {
     case RECORD_UPDATE_PERIODIC: {
         const DynamicsHooks regions={.consume_values=region_child,.context=loop->presentation};
@@ -419,20 +417,20 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     case RECORD_UPDATE_ROOT_CONTROL: advance_flight_record_control(work,&actions); return 0;
     case RECORD_UPDATE_SECONDARY_CONTROL: advance_flight_record_stream(work,&actions); return 0;
     case RECORD_UPDATE_ROOT_VIEW: {
-        RecordViewUpdateWork view={0}; update_record_view(record,loop->viewer,0,&view);
+        RecordViewUpdateWork view={0}; update_record_view(record, CONTROL_RECORD(loop->viewer), 0, &view);
         loop->viewer=view.viewer;return 1;
     }
     case RECORD_UPDATE_ROOT_MARKER: classify_selected_record_range(record); return 0;
     case RECORD_UPDATE_POSE:
-        loop->viewer=dynamics(record,loop->viewer); return 0;
+        loop->viewer=dynamics(record, loop->viewer); return 0;
     case RECORD_UPDATE_PRIMARY_READY: return select_flight_record_action(work,1,&actions);
     case RECORD_UPDATE_PRIMARY_PLACE: try_primary_flight_record_action(work,&actions);return 0;
     case RECORD_UPDATE_SECONDARY_READY: return select_flight_record_action(work,0,&actions);
     case RECORD_UPDATE_SECONDARY_PLACE: try_flight_record_action(work,&actions);return 0;
     /* C231A2 reads A2, the aircraft owning this inactive paired missile. */
-    case RECORD_UPDATE_PAIRED_READY: return paired_record_ready(loop->companion);
+    case RECORD_UPDATE_PAIRED_READY: return paired_record_ready(CONTROL_RECORD(loop->companion));
     case RECORD_UPDATE_DISPATCH: {
-        FlightWorking flight={0}; flight.record=record; flight.auxiliary=loop->companion;
+        FlightWorking flight={0}; flight.record= record; flight.auxiliary=loop->companion;
         /* C241A6's sight tail can retain the caller's viewer when the
          * selected-reference heading arm bypasses view projection. */
         flight.viewer=loop->viewer;
@@ -444,7 +442,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     case RECORD_UPDATE_FINISH: {
         uint16_t event=0;
         const PostflightScheduleHooks hooks={schedule_child,NULL,&event};
-        schedule_postflight(POSTFLIGHT_DISPATCH,0,record,&hooks); return 0;
+        schedule_postflight(POSTFLIGHT_DISPATCH,0,CONTROL_ADDR(record),&hooks); return 0;
     }
     default: fprintf(stderr,"native control record child unavailable: %u (slot %u)\n",(unsigned)child,slot); abort();
     }
@@ -460,7 +458,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
         return (SelectorOriginTriple){{state.x,state.y,state.z}};
     }
     if(child==ORIGIN_MATRIX_A || child==ORIGIN_MATRIX_B) {
-        gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET(Vars_C4, view_record);
+        gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         if(child==ORIGIN_MATRIX_A) update_view_matrix();
         int32_t out[3];
         local_to_world(record,child==ORIGIN_MATRIX_A?VIEW_MATRIX:record+RECORD_INVERSE,

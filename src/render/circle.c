@@ -11,6 +11,7 @@
 #include "game/game_vars.h"
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
+#include "game/game_image.h"
 #endif
 
 static void circle_spans(gaddr table, int16_t radius) {
@@ -19,12 +20,12 @@ static void circle_spans(gaddr table, int16_t radius) {
     gaddr near = table + 2;
     gaddr far = near + 4 * (gaddr)radius;
 
-    GAME_SET(Shape_w0, table, w0, (uint16_t)radius);
+    GAME_REF(Shape_w0, table)->w0 = (uint16_t)radius;
     while (y < x) {
-        GAME_SET(Shape_w0_w2, near, w0, (uint16_t)-y);
-        GAME_SET(Shape_w0_w2, near, w2, (uint16_t)y);
-        GAME_SET(Shape_w0_w2, far, w0, (uint16_t)-x);
-        GAME_SET(Shape_w0_w2, far, w2, (uint16_t)x);
+        GAME_REF(Shape_w0_w2, near)->w0 = (uint16_t)-y;
+        GAME_REF(Shape_w0_w2, near)->w2 = (uint16_t)y;
+        GAME_REF(Shape_w0_w2, far)->w0 = (uint16_t)-x;
+        GAME_REF(Shape_w0_w2, far)->w2 = (uint16_t)x;
         if (error < 0) {
             error = (int16_t)(error + 4 * y + 6);
         } else {
@@ -36,8 +37,8 @@ static void circle_spans(gaddr table, int16_t radius) {
         y++;
     }
     if (y == x) {
-        GAME_SET(Shape_w0_w2, near, w0, (uint16_t)-y);
-        GAME_SET(Shape_w0_w2, near, w2, (uint16_t)y);
+        GAME_REF(Shape_w0_w2, near)->w0 = (uint16_t)-y;
+        GAME_REF(Shape_w0_w2, near)->w2 = (uint16_t)y;
     }
 }
 
@@ -50,10 +51,10 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         plot_pixel_pair(x, y);
         return;
     }
-    table = GAME_VAR_GET(Vars_C4, circle_spans_ptr);
+    table = native_game_image.page.c4.vars.circle_spans_ptr;
     if (radius == 1) {
-        GAME_SET(Shape_w0_l2, table, w0, 1);
-        GAME_SET(Shape_w0_l2, table, l2, 0xFFFF0001u);
+        GAME_REF(Shape_w0_l2, table)->w0 = 1;
+        GAME_REF(Shape_w0_l2, table)->l2 = 0xFFFF0001u;
     } else {
         if (radius > 127) radius = 127;
         circle_spans(table, radius);
@@ -75,7 +76,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         span += (gaddr)(uint16_t)((uint16_t)(-top) * 4u);
         top = 1;
     }
-    limit = GAME_VAR_GET_AS(s16, Vars_C4, line_last_row);
+    limit = ((int16_t)native_game_image.page.c4.vars.line_last_row);
     if ((int16_t)(top + rising + falling) >= limit) {
         int16_t cut = (int16_t)(top + rising + falling - limit);
         if (top > limit) return;
@@ -83,16 +84,16 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (falling < 0) rising = (int16_t)(rising + falling);
     }
 
-    row_base = GAME_GET(Shape_lC, GAME_VAR_GET(Vars_C4, page_plane_table), lC) + (gaddr)(int32_t)(int16_t)(top * 40);
-    colour = GAME_VAR_GET(Vars_C4, current_colour);
+    row_base = GAME_REF(Shape_lC, native_game_image.page.c4.vars.page_plane_table)->lC + (gaddr)(int32_t)(int16_t)(top * 40);
+    colour = native_game_image.page.c4.vars.u5954.current_colour;
 #ifndef FA18_NATIVE
     wait_blitter();
     custom_write(BLTCON1, 0);
     custom_write(BLTADAT, 0xFFFF);
 #endif
     for (;;) {
-        int16_t left = (int16_t)(GAME_GET(Shape_w0_w2, span, w0) + x);
-        int16_t right = (int16_t)(GAME_GET(Shape_w0_w2, span, w2) + x);
+        int16_t left = (int16_t)(GAME_REF(Shape_w0_w2, span)->w0 + x);
+        int16_t right = (int16_t)(GAME_REF(Shape_w0_w2, span)->w2 + x);
         int16_t count, remainder, extra;
         uint16_t first, last, size;
         gaddr dest;
@@ -106,7 +107,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         first = (uint16_t)(16 - remainder);
         if (first > count) first = (uint16_t)(count + 1);
         extra = (int16_t)(count - first);
-        first = GAME_VAR_GET_OFF(u16, Vars_C2, var_C2F342, 2u * first);
+        first = rd_u16(GAME_ADDR(Vars_C2, Vars_C2_base, var_C2F342) + 2u * first);
         first = (uint16_t)((first >> remainder) | (first << (16 - remainder)));
         size = 0x41;
         if (extra >= 15) {
@@ -116,7 +117,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         }
         if (extra >= 0) {
             size++;
-            last = GAME_VAR_GET_OFF(u16, Vars_C2, var_C2F38A, 2u * (uint16_t)extra);
+            last = rd_u16(GAME_ADDR(Vars_C2, Vars_C2_base, var_C2F38A) + 2u * (uint16_t)extra);
         } else {
             last = 0xFFFF;
         }
@@ -141,8 +142,8 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
                 uint16_t mask=0xffff;
                 if(!i) mask&=first;
                 if(i+1==words) mask&=last;
-                uint16_t value=GAME_GET_OFF(u16, Shape_w0, target, w0, 2*i);
-                GAME_SET_OFF(u16, Shape_w0, target, w0, 2*i, (colour&(1u<<plane))?(uint16_t)(value|mask):(uint16_t)(value&~mask));
+                uint16_t value=rd_u16(GAME_ADDR(Shape_w0, target, w0) + 2*i);
+                wr_u16(GAME_ADDR(Shape_w0, target, w0) + 2*i, (colour&(1u<<plane))?(uint16_t)(value|mask):(uint16_t)(value&~mask));
             }
         }
 #endif

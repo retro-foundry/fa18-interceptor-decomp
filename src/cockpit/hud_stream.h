@@ -1,11 +1,14 @@
 #ifndef FA18_HUD_STREAM_H
 #define FA18_HUD_STREAM_H
+#include "game/records.h"
 #include "game/memory.h"
 enum StreamField { HS_PRIMARY,HS_BASE,HS_CONTROL,HS_SECONDARY,HS_DESTINATION,HS_UNUSED,HS_SIZE,HS_OFFSET,
     HS_REGISTERS,HS_POINTERS,HS_STREAM,HS_RECORD,HS_SCREEN,HS_PLANES };
 typedef struct {
     uint32_t primary,base,control,secondary,destination,unused,size,offset;
-    gaddr registers,pointers,stream,record,screen,planes;
+    gaddr registers, pointers, stream;
+    ControlRecord *record;
+    gaddr screen, planes;
 } HudStreamState;
 enum StreamChild { HS_WAIT_NEXT,HS_WAIT_TABLE,HS_WAIT_OTHER,
     HS_BCD_FIRST,HS_DIGITS_FIRST,HS_BCD_SECOND,HS_DIGITS_SECOND,HS_BCD_THIRD,HS_DIGITS_THIRD,

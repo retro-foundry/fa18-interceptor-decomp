@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
+#include "game/game_image.h"
 #endif
 
 static int16_t add_word(int16_t left, int16_t right) {
@@ -40,17 +41,17 @@ static uint32_t project_component(int16_t value, int16_t scale, int16_t depth,
 static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
                                            int16_t x, int16_t y,int triangle) {
     GridProjectionPoint point = {0};
-    uint32_t horizontal_first = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m00), x);
-    uint32_t horizontal_second = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m02), y);
-    uint32_t vertical_second = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m12), y);
-    uint32_t depth_second = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m22), y);
+    uint32_t horizontal_first = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m00, x);
+    uint32_t horizontal_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m02, y);
+    uint32_t vertical_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m12, y);
+    uint32_t depth_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m22, y);
     int16_t depth, vertical;
     int32_t depth_sum;
     point.horizontal_component = add_word((int16_t)right_eight(horizontal_first + horizontal_second), setup->base[0]);
-    point.vertical_first_product = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m10), x);
+    point.vertical_first_product = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m10, x);
     point.vertical = right_eight(point.vertical_first_product + vertical_second);
     point.vertical = low_word(point.vertical, add_word((int16_t)point.vertical, setup->base[1]));
-    point.depth_first_product = signed_product(GAME_GET(Matrix3, VIEW_ANGLE_MATRIX, m20), x);
+    point.depth_first_product = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m20, x);
     point.depth = right_eight(point.depth_first_product + depth_second);
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
@@ -96,16 +97,16 @@ static inline __attribute__((always_inline)) uint8_t *grid_frame_bytes(gaddr fra
 }
 static inline __attribute__((always_inline)) void grid_frame_store16(gaddr frame,uint8_t *bytes,int offset,uint16_t value) {
     if(bytes)native_storage_store16(bytes+0x22+offset,value);
-    else GAME_SET_OFF(u16, Shape_w0_l0, frame, w0, (gaddr)(int32_t)offset, value);
+    else wr_u16(GAME_ADDR(Shape_w0_l0, frame, u00.w0) + (gaddr)(int32_t)offset, value);
 }
 static inline __attribute__((always_inline)) void grid_frame_store32(gaddr frame,uint8_t *bytes,int offset,uint32_t value) {
     if(bytes)native_storage_store32(bytes+0x22+offset,value);
-    else GAME_SET_OFF(u32, Shape_w0_l0, frame, l0, (gaddr)(int32_t)offset, value);
+    else wr_u32(GAME_ADDR(Shape_w0_l0, frame, u00.l0) + (gaddr)(int32_t)offset, value);
 }
 static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr frame,const uint8_t *bytes,int offset) {
     /* A malformed kind can address outside the normal three pair pointers. */
     if(bytes && offset>=-0x22 && offset<=-4)return native_storage_load32(bytes+0x22+offset);
-    return GAME_GET_OFF(u32, Shape_w0_l0, frame, l0, (gaddr)(int32_t)offset);
+    return rd_u32(GAME_ADDR(Shape_w0_l0, frame, u00.l0) + (gaddr)(int32_t)offset);
 }
 #define GRID_FRAME_BEGIN() uint8_t *frame_bytes=grid_frame_bytes(frame)
 #define GRID_FRAME_REFRESH() (frame_bytes=grid_frame_bytes(frame))
@@ -115,40 +116,40 @@ static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr fr
 #else
 #define GRID_FRAME_BEGIN() ((void)0)
 #define GRID_FRAME_REFRESH() ((void)0)
-#define GRID_FRAME_W16(off,value) GAME_SET_OFF(u16, Shape_w0_l0, frame, w0, (gaddr)(int32_t)(off), (uint16_t)(value))
-#define GRID_FRAME_W32(off,value) GAME_SET_OFF(u32, Shape_w0_l0, frame, l0, (gaddr)(int32_t)(off), (uint32_t)(value))
-#define GRID_FRAME_R32(off) GAME_GET_OFF(u32, Shape_w0_l0, frame, l0, (gaddr)(int32_t)(off))
+#define GRID_FRAME_W16(off,value) wr_u16(GAME_ADDR(Shape_w0_l0, frame, u00.w0) + (gaddr)(int32_t)(off), (uint16_t)(value))
+#define GRID_FRAME_W32(off,value) wr_u32(GAME_ADDR(Shape_w0_l0, frame, u00.l0) + (gaddr)(int32_t)(off), (uint32_t)(value))
+#define GRID_FRAME_R32(off) rd_u32(GAME_ADDR(Shape_w0_l0, frame, u00.l0) + (gaddr)(int32_t)(off))
 #endif
 
 void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) {
     GridProjectionSetup setup = {0};
-    uint8_t mode = GAME_VAR_GET(Vars_C4, attitude_band);
+    uint8_t mode = native_game_image.page.c4.vars.attitude_band;
     int32_t threshold = mode == 0 ? -2048 : mode == 1 ? -3456 : -4608;
-    int32_t depth = GAME_VAR_GET(Vars_C4, projection_y);
+    int32_t depth = native_game_image.page.c4.vars.projection_y;
     int16_t input = (int16_t)depth;
     gaddr table, pair_table;
     int16_t negative_kind_flag = depth < -512;
     unsigned i;
     int more_records;
     if (!hooks || !hooks->triangle || !hooks->pixel) abort();
-    GAME_VAR_SET(Vars_C4, line_style_word, 4); GAME_VAR_SET(Vars_C4, line_colour, 0);
-    GAME_VAR_SET(Vars_C4, poly_complement_word, 0); GAME_VAR_SET(Vars_C4, poly_mask_blit, 0xffff);
-    GAME_VAR_SET(Vars_C4, current_colour, 3);
+    native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 4; native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0;
+    native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = 0; native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = 0xffff;
+    native_game_image.page.c4.vars.u5954.current_colour = 3;
     if (hooks->gate) hooks->gate(hooks->context, mode, threshold, depth);
     if (depth < threshold) goto complete;
-    GAME_VAR_SET(Vars_C4, keep_line_style, 1);
+    native_game_image.page.c4.vars.keep_line_style = 1;
     GRID_FRAME_BEGIN();
     GRID_FRAME_W16(-0x22, negative_kind_flag);
-    GRID_FRAME_W16(-6, GAME_GET(Point3, PROJECTION_WORDS, x)); GRID_FRAME_W16(-4, input);
-    GRID_FRAME_W16(-2, GAME_GET(Point3, PROJECTION_WORDS, z));
+    GRID_FRAME_W16(-6, GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-2, GAME_REF(Point3, PROJECTION_WORDS)->z);
     setup.shift = input >= -128 ? 3 : 0;
     table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
-    setup.count = GAME_GET(Shape_w0_w2, table, w0); setup.bounds_limit = GAME_GET(Shape_w0_w2, table, w2);
+    setup.count = GAME_REF(Shape_w0_w2, table)->w0; setup.bounds_limit = GAME_REF(Shape_w0_w2, table)->w2;
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
-    setup.component_x = align_component(GAME_GET(Point3, PROJECTION_WORDS, x));
-    setup.component_y = align_component(GAME_GET(Point3, PROJECTION_WORDS, z));
+    setup.component_x = align_component(GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x);
+    setup.component_y = align_component(GAME_REF(Point3, PROJECTION_WORDS)->z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
     pair_table = setup.shift ? 0xc286dcu : 0xc286d0u;
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
@@ -156,11 +157,11 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     GRID_FRAME_W32(-0xc, pair_table); GRID_FRAME_W32(-0x10, pair_table + 24);
     GRID_FRAME_W32(-0x14, pair_table + 48);
     for (i = 0; i < 3; ++i) {
-        setup.base_products[i] = right_eight(signed_product(GAME_GET_OFF(s16, Matrix3, VIEW_ANGLE_MATRIX, m01, 6u * i), setup.scaled_input));
+        setup.base_products[i] = right_eight(signed_product(rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m01) + 6u * i), setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];
         GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }
-    GAME_VAR_SET(Vars_C4, poly_vertices_word, 3);
+    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
     if (hooks->setup) {hooks->setup(hooks->context, &setup);GRID_FRAME_REFRESH();}
     /* The source visits a record before testing the decremented count. */
     do {
@@ -168,15 +169,15 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         int16_t absolute_x, absolute_y;
         gaddr cursor = setup.records;
         record.next_record = cursor + 6;
-        record.source_x = GAME_GET(Shape_w0_w2_w4, cursor, w0); record.source_y = GAME_GET(Shape_w0_w2_w4, cursor, w2);
-        record.source_kind = GAME_GET(Shape_w0_w2_w4, cursor, w4); record.kind = record.source_kind;
+        record.source_x = GAME_REF(Shape_w0_w2_w4, cursor)->w0; record.source_y = GAME_REF(Shape_w0_w2_w4, cursor)->w2;
+        record.source_kind = GAME_REF(Shape_w0_w2_w4, cursor)->w4; record.kind = record.source_kind;
         GRID_FRAME_W16(-0x18, record.kind);
         record.x = add_word(record.source_x, setup.component_x);
         record.y = add_word(record.source_y, setup.component_y);
         absolute_x = record.x < 0 ? negate_word(record.x) : record.x;
         absolute_y = record.y < 0 ? negate_word(record.y) : record.y;
         record.bounds_index = add_word((int16_t)((uint16_t)(absolute_y >> 8) << 5), (int16_t)(absolute_x >> 8));
-        record.bound = GAME_VAR_GET_OFF(s8, Vars_C2, var_C27D24, (gaddr)(int32_t)record.bounds_index);
+        record.bound = rd_s8(GAME_ADDR(Vars_C2, Vars_C2_base, var_C27D24) + (gaddr)(int32_t)record.bounds_index);
         record.admitted = record.bound <= setup.bounds_limit;
         if (record.admitted && record.kind < 0 && (negative_kind_flag || record.bound > 1))
             record.kind = record.kind == -12 ? 1 : 2;
@@ -190,21 +191,21 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 gaddr output = POLY_VERTICES + 2;
                 for (i = 0; i < 3; ++i) {
                     GridProjectionPoint point = transform_point(&setup,
-                        add_word(GAME_GET(Shape_w0_w2, pairs, w0), record.shifted_x),
-                        add_word(GAME_GET(Shape_w0_w2, pairs, w2), record.shifted_y),1);
+                        add_word(GAME_REF(Shape_w0_w2, pairs)->w0, record.shifted_x),
+                        add_word(GAME_REF(Shape_w0_w2, pairs)->w2, record.shifted_y),1);
                     pairs += 4; point.next_pair = pairs; point.output = output;
                     point.triangle = 1;
 #ifdef FA18_NATIVE
                     if(native_canvas_current()) {
-                        GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, 3);
-                        GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*i, point.horizontal_component);
-                        GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, count, 4 + 6*i, (int16_t)point.vertical);
-                        GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 8 + 6*i, (int16_t)point.depth);
+                        GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;
+                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i, point.horizontal_component);
+                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*i, (int16_t)point.vertical);
+                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, (int16_t)point.depth);
                     }
 #endif
                     if (point.accepted) {
-                        GAME_SET(Shape_w0_w2, output, w0, (uint16_t)point.screen_x);
-                        GAME_SET(Shape_w0_w2, output, w2, (uint16_t)point.screen_y);
+                        GAME_REF(Shape_w0_w2, output)->w0 = (uint16_t)point.screen_x;
+                        GAME_REF(Shape_w0_w2, output)->w2 = (uint16_t)point.screen_y;
                     }
                     if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                     if (!point.accepted) break;
@@ -218,7 +219,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
 #ifdef FA18_NATIVE
                     native_canvas_current() ||
 #endif
-                    (int16_t)point.screen_y <= GAME_VAR_GET_AS(s16, Vars_C4, line_last_row)))
+                    (int16_t)point.screen_y <= ((int16_t)native_game_image.page.c4.vars.line_last_row)))
                     {hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);GRID_FRAME_REFRESH();}
             }
         }
@@ -230,5 +231,5 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         GRID_FRAME_W16(-8, setup.count);
     } while (more_records);
 complete:
-    GAME_VAR_SET(Vars_C4, keep_line_style, 0);
+    native_game_image.page.c4.vars.keep_line_style = 0;
 }

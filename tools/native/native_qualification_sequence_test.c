@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct {
     NativeReplay replay;
@@ -39,7 +40,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                     uint16_t saved_tick,void *context) {
     Sequence *run=context;
     if(boundary==NATIVE_FRAME_INPUT_BEGIN) {
-        run->entry_stage=GAME_VAR_GET(Vars_C1, stage_callback);run->entry_phase=GAME_VAR_GET(Vars_C4, player_phase);
+        run->entry_stage=native_game_image.page.c1.vars.stage_callback;run->entry_phase=native_game_image.page.c4.vars.player_phase;
         run->entry_tick=game->ticks;run->key_count=game->input_count;
         run->keep_entry=run->entry_stage!=run->previous_entry_stage ||
             run->entry_phase!=run->previous_entry_phase || (run->window && run->key_count) ||
@@ -58,10 +59,10 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         run->begun=1;
         ++run->body;
         run->first_tick=game->ticks;run->saved_tick=saved_tick;
-        run->iteration=run->replay.iteration;run->stage=GAME_VAR_GET(Vars_C1, stage_callback);
-        run->phase=GAME_VAR_GET(Vars_C4, player_phase);
-        run->contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w);
-        run->qualification=GAME_GET(Shape_w0, GAME_VAR_GET(Vars_C1, mode_table), w0);
+        run->iteration=run->replay.iteration;run->stage=native_game_image.page.c1.vars.stage_callback;
+        run->phase=native_game_image.page.c4.vars.player_phase;
+        run->contact=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w;
+        run->qualification=GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0;
         memcpy(run->before,game->storage.buffers,0x80000);
         memcpy(run->before+0x80000,game->storage.source,0x80000);
         if(run->keep_entry) {
@@ -83,10 +84,10 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(!run->begun) return;
     run->begun=0;
-    const uint16_t contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w);
-    const uint8_t phase=GAME_VAR_GET(Vars_C4, player_phase);
-    const uint16_t qualification=GAME_GET(Shape_w0, GAME_VAR_GET(Vars_C1, mode_table), w0);
-    if(GAME_VAR_GET(Vars_C4, mode_select)==9 && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
+    const uint16_t contact=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w;
+    const uint8_t phase=native_game_image.page.c4.vars.player_phase;
+    const uint16_t qualification=GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0;
+    if(native_game_image.page.c4.vars.mode_select==9 && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
     const int touchdown=run->airborne && !run->landed && (contact&0xc080)==0xc080;
     if(touchdown) {run->landed=1;run->window=96;}
     const int keep=run->stage!=run->previous_stage || run->body%128==0 ||
@@ -129,15 +130,15 @@ int main(int argc,char **argv) {
         /* Validation-only saved qualification word, never flight state.
          * Reopen the game through its normal loader before replay starts. */
         native_frontend_enlist(game);
-        if(!GAME_VAR_GET(Vars_C0, menu_file_ready) || GAME_VAR_GET(Vars_C4, menu_table_status)) goto done;
-        GAME_SET(Shape_w0, GAME_VAR_GET(Vars_C1, mode_table), w0, 0);
+        if(!native_game_image.page.c0.vars.menu_file_ready || native_game_image.page.c4.vars.menu_table_status) goto done;
+        GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0 = 0;
         native_frontend_save_log(game);native_frontend_close(game);
         if(!native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {
             fprintf(stderr,"%s\n",error);goto done;
         }
-        if(GAME_GET(Shape_w0, GAME_VAR_GET(Vars_C1, mode_table), w0)!=0) goto done;
+        if(GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0!=0) goto done;
     }
-    const unsigned initial_qualification=GAME_GET(Shape_w0, GAME_VAR_GET(Vars_C1, mode_table), w0);
+    const unsigned initial_qualification=GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0;
     game->begin_update=native_replay_update;game->update_context=&run.replay;
     game->observe_frame=observe;game->frame_context=&run;
     while(game->ticks<30000 && run.replay.iteration<run.replay.end) {
@@ -145,25 +146,25 @@ int main(int argc,char **argv) {
         if(game->ticks==1802) native_frontend_event(game,32,0);
         native_frontend_tick(game);
     }
-    const unsigned mode=GAME_VAR_GET(Vars_C4, mode_select),queued=game->input_count,resets=game->postflight_resets;
-    const gaddr terminal_stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    const unsigned mode=native_game_image.page.c4.vars.mode_select,queued=game->input_count,resets=game->postflight_resets;
+    const gaddr terminal_stage=native_game_image.page.c1.vars.stage_callback;
     if(run.replay.iteration!=run.replay.end || !run.airborne || !run.landed ||
        !run.success || !run.restarted || resets || queued || mode!=9 || terminal_stage!=0xc10dae) goto done;
-    const gaddr log=GAME_VAR_GET(Vars_C1, mode_table);
+    const gaddr log=native_game_image.page.c1.vars.mode_table;
     uint8_t saved[78];char path[4096];
     if(snprintf(path,sizeof path,"%s/config",argv[2])>=(int)sizeof path) goto done;
     FILE *file=fopen(path,"rb");
     if(!file) goto done;
     const int read=fread(saved,1,sizeof saved,file)==sizeof saved && fgetc(file)==EOF;
     if(fclose(file) || !read) goto done;
-    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=GAME_GET_OFF(u8, Shape_b0, log, b0, i)) goto done;
+    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=rd_u8(GAME_ADDR(Shape_b0, log, b0) + i)) goto done;
     native_frontend_close(game);
     /* A second cold startup must consume precisely the persisted log. */
     if(!native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {
         fprintf(stderr,"Reload failed: %s\n",error);goto done;
     }
-    const gaddr loaded=GAME_VAR_GET(Vars_C1, mode_table);
-    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=GAME_GET_OFF(u8, Shape_b0, loaded, b0, i)) goto done;
+    const gaddr loaded=native_game_image.page.c1.vars.mode_table;
+    for(unsigned i=0;i<sizeof saved;++i) if(saved[i]!=rd_u8(GAME_ADDR(Shape_b0, loaded, b0) + i)) goto done;
     run.reloaded=1;
     printf("{\"sequence\":true,\"iterations\":%u,\"events\":%zu,\"captures\":%u,\"bodies\":%u,"
            "\"airborne\":%s,\"landed\":%s,\"success\":%s,\"restarted\":%s,\"mode\":%u,"

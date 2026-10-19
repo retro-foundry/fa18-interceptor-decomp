@@ -3,6 +3,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static void observe(const InputEventHooks *h, enum InputEventPhase phase,
                     uint32_t value, gaddr address) {
@@ -13,7 +14,7 @@ static uint32_t consume(const InputEventHooks *h, enum InputEventChild child) {
     return h->consume(h->context, child);
 }
 static void argument(const InputEventHooks *h, gaddr slot) {
-    observe(h, INPUT_ARGUMENT, GAME_GET(Shape_l0, slot, l0), 0);
+    observe(h, INPUT_ARGUMENT, GAME_REF(Shape_l0, slot)->l0, 0);
 }
 
 /* C16EAE: absent events clear the latch; present events consume their word,
@@ -26,11 +27,11 @@ void consume_external_input_event(const InputEventHooks *h) {
     observe(h, INPUT_ARGUMENT_DROP, 0, 0);
     observe(h, INPUT_SOURCE_RESULT, result, 0);
     if (!result) {
-        GAME_VAR_SET(Vars_C4, external_input_latch, 0);
+        native_game_image.page.c4.vars.external_input_latch = 0;
         observe(h, INPUT_EXTERNAL_EMPTY, 0, 0);
     } else {
-        gaddr descriptor=GAME_VAR_GET(Vars_C1, external_input_descriptor);
-        uint16_t code=GAME_GET(Shape_w6, descriptor, w6);
+        gaddr descriptor=native_game_image.page.c1.vars.external_input_descriptor;
+        uint16_t code=GAME_REF(Shape_w6, descriptor)->w6;
         observe(h, INPUT_CODE_LOAD, code, descriptor);
         observe(h, INPUT_CODE_SAVE, code, 0);
         observe(h, INPUT_CODE_TEST, code, 0);
@@ -43,8 +44,8 @@ void consume_external_input_event(const InputEventHooks *h) {
             }
         }
         /* The dispatcher may replace the descriptor. Reload before clearing. */
-        descriptor=GAME_VAR_GET(Vars_C1, external_input_descriptor);
-        GAME_SET(Shape_w6, descriptor, w6, 0);
+        descriptor=native_game_image.page.c1.vars.external_input_descriptor;
+        GAME_REF(Shape_w6, descriptor)->w6 = 0;
         observe(h, INPUT_CODE_CLEAR, 0, descriptor);
         argument(h, EXTERNAL_INPUT_RELEASE_HANDLE);
         consume(h, INPUT_EXTERNAL_RELEASE);
@@ -66,11 +67,11 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
     observe(h, INPUT_SOURCE_RESULT, result, 0);
     if (!result) observe(h, INPUT_KEY_EMPTY, 0, 0);
     else {
-        gaddr descriptor=GAME_VAR_GET(Vars_C1, keyboard_input_descriptor);
-        uint16_t code=GAME_GET(Shape_w6, descriptor, w6);
+        gaddr descriptor=native_game_image.page.c1.vars.keyboard_input_descriptor;
+        uint16_t code=GAME_REF(Shape_w6, descriptor)->w6;
         key=(uint8_t)code;
         observe(h, INPUT_CODE_LOAD, code, descriptor);
-        GAME_SET(Shape_w6, descriptor, w6, 0);
+        GAME_REF(Shape_w6, descriptor)->w6 = 0;
         observe(h, INPUT_CODE_CLEAR, 0, descriptor);
         argument(h, KEYBOARD_RELEASE_HANDLE);
         observe(h, INPUT_KEY_SAVE, key, 0);
@@ -85,13 +86,13 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
 /* C16C56: a latched word bypasses decoding. Empty/filtered input returns
  * positive $00FF, while accepted release bytes are sign extended to a word. */
 uint16_t poll_raw_keyboard_event(const InputEventHooks *h) {
-    uint16_t result, latch=GAME_VAR_GET(Vars_C0, raw_key_latch);
+    uint16_t result, latch=native_game_image.page.c0.vars.raw_key_latch;
     observe(h, INPUT_FRAME_BEGIN, 4, 0);
     observe(h, INPUT_LATCH_TEST, latch, 0);
     if (latch) {
-        GAME_VAR_SET(Vars_C0, raw_key_latch, 0);
+        native_game_image.page.c0.vars.raw_key_latch = 0;
         observe(h, INPUT_LATCH_CLEAR, 0, 0);
-        result=GAME_VAR_GET(Vars_C1, raw_key_word);
+        result=native_game_image.page.c1.vars.raw_key_word;
         observe(h, INPUT_LATCH_VALUE, result, 0);
     } else {
         uint8_t raw=(uint8_t)consume(h, INPUT_RAW_SOURCE);
@@ -124,30 +125,30 @@ uint16_t poll_raw_keyboard_event(const InputEventHooks *h) {
 /* C13D34: both button bits consume the mirror only after both readiness
  * gates. Command $77 takes priority; signed values $78..$7F select $79. */
 void consume_changed_buttons(const InputEventHooks *h) {
-    uint32_t metric=GAME_VAR_GET_AS(u32, Vars_C4, matrix_side_metric);
+    uint32_t metric=((uint32_t)native_game_image.page.c4.vars.matrix_side_metric);
     uint16_t buttons, flags;
     uint8_t ready, level;
     observe(h, INPUT_BUTTON_METRIC, metric, 0);
     if (!metric) return;
-    ready=GAME_VAR_GET(Vars_C4, player_ready);
+    ready=native_game_image.page.c4.vars.player_ready;
     observe(h, INPUT_BUTTON_READY, ready, 0);
     if (!ready) return;
-    buttons=GAME_VAR_GET(Vars_C4, input_state_mirror);
+    buttons=native_game_image.page.c4.vars.input_state_mirror;
     observe(h, INPUT_BUTTON_MASK, buttons, 0);
     if ((buttons&3)!=3) return;
-    flags=GAME_VAR_GET(Vars_C4, button_command_flags);
+    flags=native_game_image.page.c4.vars.button_command_flags;
     observe(h, INPUT_BUTTON_FLAGS, flags, 0);
     if (flags&8) {
-        GAME_VAR_SET(Vars_C4, function_key_level, 0x77);
+        native_game_image.page.c4.vars.function_key_level = 0x77;
         observe(h, INPUT_BUTTON_COMMAND, 0x77, 0);
     } else {
-        level=GAME_VAR_GET(Vars_C4, button_command_level);
+        level=native_game_image.page.c4.vars.button_command_level;
         observe(h, INPUT_BUTTON_LEVEL, level, 0);
         if ((int8_t)level>=0x78) {
-            GAME_VAR_SET(Vars_C4, function_key_level, 0x79);
+            native_game_image.page.c4.vars.function_key_level = 0x79;
             observe(h, INPUT_BUTTON_COMMAND, 0x79, 0);
         }
     }
-    GAME_VAR_SET(Vars_C4, input_state_mirror, 0);
+    native_game_image.page.c4.vars.input_state_mirror = 0;
     observe(h, INPUT_BUTTON_CLEAR, 0, 0);
 }

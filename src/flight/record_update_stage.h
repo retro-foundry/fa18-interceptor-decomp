@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_RECORD_UPDATE_STAGE_H
 #define FA18_GAME_RECORD_UPDATE_STAGE_H
+#include "game/records.h"
 #include "game/memory.h"
 
 enum RecordUpdateChild {
@@ -19,7 +20,8 @@ typedef struct {
     enum RecordUpdatePhase phase;
     unsigned slot;
     uint32_t value, other;
-    gaddr record, companion;
+    gaddr companion;
+    gaddr record;
 } RecordUpdateEvent;
 typedef struct {
     /* Ready/dispatch children return the original nonzero decision, whose

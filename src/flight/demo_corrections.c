@@ -16,6 +16,7 @@ typedef struct { unsigned input;DemoActorCheckpoint actor[3]; } DemoCheckpoint;
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 static const unsigned slots[3]={0,1,10};
 static const unsigned offsets[6]={20,24,28,102,104,106};
 static int angle_difference(int target,int actual) {
@@ -34,18 +35,18 @@ void native_demo_corrections_reset(NativeDemoCorrections *s) {
     const NativeDemoCorrectionObserver observe=s->observe;void *context=s->observe_context;
     memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;s->observe=observe;s->observe_context=context;
 }
-static int damaged(gaddr r) {return (GAME_GET(ControlRecord, r, head)&0x200)!=0 || (GAME_GET(ControlRecord, r, status)&2)!=0;}
+static int damaged(ControlRecord *r) {return (r->u00.s00.u00.head&0x200)!=0 || (r->status&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
-    if(!s || !t->rate || !t->steps || s->stopped || GAME_VAR_GET(Vars_C4, mode_select)!=3 || GAME_VAR_GET(Vars_C4, recorder_mode)!=3) return 0;
-    const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes),start=GAME_VAR_GET(Vars_C4, recorder_start);
+    if(!s || !t->rate || !t->steps || s->stopped || native_game_image.page.c4.vars.mode_select!=3 || native_game_image.page.c4.vars.recorder_mode!=3) return 0;
+    const uint32_t cursor=native_game_image.page.c4.vars.playback_bytes,start=native_game_image.page.c4.vars.recorder_start;
     if(cursor<=start || cursor-start>2045) return 0;
     if(s->last_cursor && cursor<s->last_cursor) {s->stopped=1;return 0;}
     if(!s->initialized) {
         uint32_t fingerprint=2166136261u;
-        const gaddr starts[2]={start,GAME_VAR_GET(Vars_C4, recorder_words)};
+        const gaddr starts[2]={start,native_game_image.page.c4.vars.recorder_words};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
-            fingerprint=(fingerprint^GAME_GET_OFF(u8, Shape_b0, starts[lane], b0, i))*16777619u;
+            fingerprint=(fingerprint^rd_u8(GAME_ADDR(Shape_b0, starts[lane], b0) + i))*16777619u;
         if(fingerprint!=DEMO_RECORDING_FINGERPRINT) {
             fputs("Demo checkpoint assistance unavailable: recording fingerprint differs\n",stderr);
             s->stopped=1;return 0;
@@ -58,7 +59,7 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
 void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!running(s,t)) return;
     s->last_step=t->steps;s->continuous_mask=0;
-    const unsigned input=GAME_VAR_GET(Vars_C4, playback_bytes)-GAME_VAR_GET(Vars_C4, recorder_start);
+    const unsigned input=native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start;
     if(input>=DEMO_CHECKPOINT_COUNT) return;
     /* C1B27E has now advanced the recorder if this step crossed a coarse
      * boundary. input-1/input bracket the current time, not a past endpoint.
@@ -84,10 +85,10 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             }
             a=&launch;
         }
-        const gaddr r=CONTROL_RECORDS+512*slots[actor];
+        ControlRecord *const r = CONTROL_RECORD(CONTROL_RECORDS+512*slots[actor]);
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
-           !(GAME_GET(ControlRecord, r, head)&0x40) || GAME_GET(ControlRecord, r, f62)!=a->kind || (unsigned)damaged(r)!=a->damaged ||
-           ((GAME_GET(ControlRecord, r, f03)&0x80)!=0)!=a->ground) {
+           !(r->u00.s00.u00.head&0x40) || r->f62!=a->kind || (unsigned)damaged(r)!=a->damaged ||
+           ((r->u00.s00.u02.s02.f03&0x80)!=0)!=a->ground) {
             s->pose_step[actor]=0;
             ++s->skipped;continue;
         }
@@ -96,23 +97,23 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(field<3) {
                 const int32_t difference=(int32_t)((uint32_t)b->position[field]-(uint32_t)a->position[field]);
                 pose[field]=(int32_t)((uint32_t)a->position[field]+(uint32_t)fraction(difference,alpha));
-                delta[field]=(int32_t)((uint32_t)pose[field]-GAME_GET_OFF(u32, ControlRecord, r, f00l, offsets[field]));
+                delta[field]=(int32_t)((uint32_t)pose[field]-rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u00.f00l) + offsets[field]));
             } else {
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);
                 if(pose[field]<0) pose[field]+=28800;if(pose[field]>=28800) pose[field]-=28800;
-                delta[field]=angle_difference(pose[field],GAME_GET_OFF(u16, ControlRecord, r, head, offsets[field]));
+                delta[field]=angle_difference(pose[field],rd_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u00.s00.u00.head) + offsets[field]));
             }
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
         }
-        const uint32_t cell=GAME_GET(ControlRecord, r, f06l);const uint8_t quarter=GAME_GET(ControlRecord, r, f0Ab);
-        native_record_pose_position(r,pose[0],pose[1],pose[2]);
-        if(cell!=GAME_GET(ControlRecord, r, f06l) || quarter!=GAME_GET(ControlRecord, r, f0Ab)) {
+        const uint32_t cell=r->u04.s04.u06.f06l;const uint8_t quarter=r->u0A.s0A.f0Ab;
+        native_record_pose_position(CONTROL_ADDR(r),pose[0],pose[1],pose[2]);
+        if(cell!=r->u04.s04.u06.f06l || quarter!=r->u0A.s0A.f0Ab) {
             /* C22C80 invalidates the region cache on cell changes. */
-            GAME_VAR_SET(Vars_C4, update_mask, 255);GAME_SET(ControlRecord, r, f0B, 15);
+            native_game_image.page.c4.vars.update_mask = 255;r->u0A.s0A.f0B = 15;
         }
-        set_record_orientation(r,(uint16_t)pose[3],(uint16_t)pose[4],(uint16_t)pose[5]);
+        set_record_orientation(r, (uint16_t)pose[3], (uint16_t)pose[4], (uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];
         s->pose_step[actor]=t->steps;
         if(s->observe) s->observe(s->observe_context,actor,delta,pose,input,t->source_phase);

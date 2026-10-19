@@ -10,6 +10,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 enum { DISPLAY_FRAME=0x30c0,PLANE_BYTES=40*256 };
 static int is_wait(enum InputDisplayChild child) {
@@ -40,16 +41,16 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
     switch(child) {
     case IDS_LOAD_VIEW:
         if(game->chunky && native_simulation_time_active() && !game->simulation_draw) return 0;
-        game->displayed_page=GAME_GET(Shape_wn2, DISPLAY_FRAME, wn2);
+        game->displayed_page=GAME_REF(Shape_wn2, (DISPLAY_FRAME) - 2u)->wn2;
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;
     case IDS_LOAD_STATIC_PALETTE: palette=0xc084d0; break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
-        palette=GAME_VAR_GET(Vars_C4, long_table); break;
+        palette=native_game_image.page.c4.vars.long_table; break;
     default: abort();
     }
-    for(unsigned i=0;i<32;++i) game->palette[i]=GAME_GET_OFF(u16, Shape_w0, palette, w0, 2*i);
+    for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(GAME_ADDR(Shape_w0, palette, w0) + 2*i);
     return 0;
 }
 void native_display_begin_frame(NativeFrontend *game) {
@@ -95,7 +96,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
     gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
-        const gaddr address=GAME_GET_OFF(u32, Shape_l0, table, l0, 4*p);
+        const gaddr address=rd_u32(GAME_ADDR(Shape_l0, table, l0) + 4*p);
         planes[p]=region->width && region->height && region->y<200?
             native_storage_span(&game->storage,address,40*200):NULL;
     }

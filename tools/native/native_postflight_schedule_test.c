@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct {
     NativeFrameCapture capture;
@@ -24,28 +25,28 @@ typedef struct {
 } ScheduleFixture;
 static void terminal_conditions(ScheduleFixture *fixture) {
     const gaddr first=CONTROL_RECORDS+4*512,second=CONTROL_RECORDS+6*512;
-    GAME_VAR_SET(Vars_C4, schedule_status, GAME_VAR_GET(Vars_C4, schedule_status)|0x40);
-    GAME_VAR_SET(Vars_C4, schedule_blocked, 0);GAME_VAR_SET(Vars_C4, player_phase, 0);GAME_VAR_SET(Vars_C4, sequence_phase, 0);
+    native_game_image.page.c4.vars.u58CC.s58CC.schedule_status = native_game_image.page.c4.vars.u58CC.s58CC.schedule_status|0x40;
+    native_game_image.page.c4.vars.schedule_blocked = 0;native_game_image.page.c4.vars.player_phase = 0;native_game_image.page.c4.vars.sequence_phase = 0;
     /* C22C80/C23A7E suspend motion while C09E06's terminal countdown runs. */
-    GAME_VAR_SET(Vars_C4, post_input_event, 1);
+    native_game_image.page.c4.vars.post_input_event = 1;
     if(!strcmp(fixture->kind,"four")) {
-        GAME_SET(Shape_b1_b3_l14_w6C, first, b1, GAME_GET(Shape_b1_b3_l14_w6C, first, b1)|0x40);
-        GAME_SET(Shape_b1_b3_l14_w6C, first, b3, GAME_GET(Shape_b1_b3_l14_w6C, first, b3)|0x80);GAME_SET(Shape_b1_b3_l14_w6C, first, w6C, 0);
-        GAME_SET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, 8*512 + 1, GAME_GET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, 8*512 + 1)&~0x40u);
-        GAME_SET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, 10*512 + 1, GAME_GET_OFF(u8, ControlRecord, CONTROL_RECORDS, f00b, 10*512 + 1)&~0x40u);
+        GAME_REF(Shape_b1_b3_l14_w6C, first)->b1 = GAME_REF(Shape_b1_b3_l14_w6C, first)->b1|0x40;
+        GAME_REF(Shape_b1_b3_l14_w6C, first)->b3 = GAME_REF(Shape_b1_b3_l14_w6C, first)->b3|0x80;GAME_REF(Shape_b1_b3_l14_w6C, first)->w6C = 0;
+        wr_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + 8*512 + 1, rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + 8*512 + 1)&~0x40u);
+        wr_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + 10*512 + 1, rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + 10*512 + 1)&~0x40u);
     } else if(!strcmp(fixture->kind,"five")) {
         /* C0A002's close escort condition uses these actual world positions.
          * The fixture copies the captured escort position to the player and
          * expires the source proximity gate; it supplies no replacement AI. */
-        GAME_SET(Shape_b1_b3_l14_w6C, first, b1, GAME_GET(Shape_b1_b3_l14_w6C, first, b1)|0x48);GAME_SET(Shape_b1, second, b1, GAME_GET(Shape_b1, second, b1)|0x40);
-        for(unsigned i=0;i<3;++i) GAME_SET_OFF(u32, ControlRecord, CONTROL_RECORDS, position_x, 4*i, GAME_GET_OFF(u32, Shape_b1_b3_l14_w6C, first, l14, 4*i));
-        GAME_VAR_SET(Vars_C4, scene_dispatch_gate, 0xffff);
+        GAME_REF(Shape_b1_b3_l14_w6C, first)->b1 = GAME_REF(Shape_b1_b3_l14_w6C, first)->b1|0x48;GAME_REF(Shape_b1, second)->b1 = GAME_REF(Shape_b1, second)->b1|0x40;
+        for(unsigned i=0;i<3;++i) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i, rd_u32(GAME_ADDR(Shape_b1_b3_l14_w6C, first, l14) + 4*i));
+        native_game_image.page.c4.vars.scene_dispatch_gate = 0xffff;
     } else {
         /* C0A3EA: ready player, gear/status flags and zero final speed. */
-        GAME_VAR_SET(Vars_C4, player_phase, 1);GAME_SET(ControlRecord, CONTROL_RECORDS, f21, GAME_GET(ControlRecord, CONTROL_RECORDS, f21)|1);
-        GAME_SET(ControlRecord, CONTROL_RECORDS, f03, GAME_GET(ControlRecord, CONTROL_RECORDS, f03)|0x80);
-        GAME_SET(ControlRecord, CONTROL_RECORDS, state, GAME_GET(ControlRecord, CONTROL_RECORDS, state)|4);
-        GAME_VAR_SET(Vars_C4, scene_pose_entry, 0);GAME_SET(ControlRecord, CONTROL_RECORDS, f6E, 0);
+        native_game_image.page.c4.vars.player_phase = 1;CONTROL_RECORD(CONTROL_RECORDS)->f21 = CONTROL_RECORD(CONTROL_RECORDS)->f21|1;
+        CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.s02.f03 = CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.s02.f03|0x80;
+        CONTROL_RECORD(CONTROL_RECORDS)->u04.s04.u04.s04.state = CONTROL_RECORD(CONTROL_RECORDS)->u04.s04.u04.s04.state|4;
+        native_game_image.page.c4.vars.scene_pose_entry = 0;CONTROL_RECORD(CONTROL_RECORDS)->f6E = 0;
     }
 }
 static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
@@ -53,8 +54,8 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     ScheduleFixture *fixture=context;
     fixture->clock.iteration=game->update_iterations;
     if(boundary==NATIVE_FRAME_INPUT_BEGIN && fixture->seeded) {
-        const unsigned stage=GAME_VAR_GET(Vars_C1, stage_callback);
-        const unsigned key=stage|((GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown)<=0)?0x1000000u:0);
+        const unsigned stage=native_game_image.page.c1.vars.stage_callback;
+        const unsigned key=stage|((((int16_t)native_game_image.page.c4.vars.post_input_countdown)<=0)?0x1000000u:0);
         unsigned found=0;
         while(found<fixture->entry_count && fixture->entry_stages[found]!=key) ++found;
         if(found==fixture->entry_count || game->input_count) {
@@ -73,8 +74,8 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(boundary==NATIVE_FRAME_BODY_BEGIN && fixture->entry.begun)
         native_frame_capture(game,NATIVE_FRAME_BODY_END,saved_tick,&fixture->entry);
-    if(boundary==NATIVE_FRAME_BODY_BEGIN && GAME_VAR_GET(Vars_C4, mode_select)==fixture->mode && game->ticks>=10000) {
-        const unsigned stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    if(boundary==NATIVE_FRAME_BODY_BEGIN && native_game_image.page.c4.vars.mode_select==fixture->mode && game->ticks>=10000) {
+        const unsigned stage=native_game_image.page.c1.vars.stage_callback;
         if(!fixture->seeded && stage==0xc10dae) {
             terminal_conditions(fixture);fixture->seeded=1;
         }
@@ -99,18 +100,18 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             fixture->capture.before_tick,fixture->capture.after_tick,fixture->capture.saved_tick,
             fixture->capture.owner_exit?"true":"false");
         ++fixture->captures;
-        if(!fixture->phase && GAME_VAR_GET(Vars_C4, sequence_phase)==3) {
-            fixture->phase=GAME_VAR_GET(Vars_C4, player_phase);fixture->event=GAME_VAR_GET(Vars_C4, phase_word);
+        if(!fixture->phase && native_game_image.page.c4.vars.sequence_phase==3) {
+            fixture->phase=native_game_image.page.c4.vars.player_phase;fixture->event=native_game_image.page.c4.vars.phase_word;
         }
-        if(!strcmp(fixture->kind,"five") && GAME_VAR_GET(Vars_C4, scene_dispatch_gate)<0) {
+        if(!strcmp(fixture->kind,"five") && native_game_image.page.c4.vars.scene_dispatch_gate<0) {
             const gaddr first=CONTROL_RECORDS+4*512,second=CONTROL_RECORDS+6*512;
             /* C0A12E reloads each five-word view entry; compare its source table. */
             for(unsigned i=0;i<2;++i) {
                 const gaddr record=i?second:first;
-                gaddr table=VIEW_PARAMETER_TABLE+(gaddr)(int32_t)GAME_VAR_GET_OFF(s16, Vars_C2, view_parameter_table, 2*GAME_GET(Shape_w2C_l34_b3A, record, b3A));
+                gaddr table=VIEW_PARAMETER_TABLE+(gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + 2*GAME_REF(Shape_w2C_l34_b3A, record)->b3A);
                 int equal=1;
-                for(unsigned k=0;k<4;++k) equal&=GAME_GET_OFF(u16, Shape_w2C_l34_b3A, record, w2C, 2*k)==GAME_GET_OFF(u16, Shape_w0_w8, table, w0, 2*k);
-                equal&=GAME_GET(Shape_w2C_l34_b3A, record, l34)==(uint32_t)(int32_t)GAME_GET_AS(s16, Shape_w0_w8, table, w8);
+                for(unsigned k=0;k<4;++k) equal&=rd_u16(GAME_ADDR(Shape_w2C_l34_b3A, record, w2C) + 2*k)==rd_u16(GAME_ADDR(Shape_w0_w8, table, w0) + 2*k);
+                equal&=GAME_REF(Shape_w2C_l34_b3A, record)->l34==(uint32_t)(int32_t)((int16_t)GAME_REF(Shape_w0_w8, table)->w8);
                 if(equal) fixture->restored|=1u<<i;
             }
         }
@@ -146,7 +147,7 @@ int main(int argc,char **argv) {
         else {
             int valid=fread(saved,1,78,file)==78 && fgetc(file)==EOF;
             if(fclose(file)) valid=0;
-            if(!valid || memcmp(saved,native_storage_range(GAME_VAR_GET(Vars_C1, mode_table),78),78)) {
+            if(!valid || memcmp(saved,native_storage_range(native_game_image.page.c1.vars.mode_table,78),78)) {
                 fprintf(stderr,"Postflight saved log differs from the result table\n");result=1;
             }
         }

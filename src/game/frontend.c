@@ -36,6 +36,7 @@
 #include "platform/file_io.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 /* Keep the original immutable image hunk at $012988 outside display pages. */
 enum { PLANE_TABLE=0x1000,PLAYER_LOG=0x2000,PLANE_FIRST=0x34000,PLANE_SECOND=0x40000,PLANE_BYTES=40*200 };
 static int fail(char *error,size_t cap,const char *why) { if(cap) snprintf(error,cap,"Native startup: %s",why); return 0; }
@@ -48,9 +49,9 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
     for(;*text;++text,x+=7) {
         const unsigned ch=(unsigned char)*text;
         if(ch<32 || ch>126) abort();
-        const gaddr glyph=font+(gaddr)(int32_t)GAME_GET_OFF(s16, Shape_w0, font, w0, 2*(ch-32));
+        const gaddr glyph=font+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, font, w0) + 2*(ch-32));
         for(int row=0;row<7;++row) {
-            const uint8_t bits=GAME_GET_OFF(u8, Shape_b0, glyph, b0, row);
+            const uint8_t bits=rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row);
             for(int bit=0;bit<7;++bit)
                 if((bits&(0x80u>>bit)) && x+bit<320 && y+row<200)
                 {
@@ -143,8 +144,8 @@ static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t
 #ifndef FA18_AMIGA
     if(game->presentation) native_presentation_new_screen(game->presentation);
 #endif
-    GAME_VAR_SET(Vars_C4, message_queue_word, message); GAME_VAR_SET(Vars_C4, message_state_c, (uint8_t)mode);
-    for(unsigned i=0;i<32;++i) game->palette[i]=GAME_VAR_GET_OFF(u16, Vars_C0, max_y_2de, 2*i);
+    native_game_image.page.c4.vars.u574A.s574A.message_queue_word = message; native_game_image.page.c4.vars.message_state_c = (uint8_t)mode;
+    for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, max_y_2de) + 2*i);
 }
 #define MENU_UPDATES_PER_TICK 4
 void native_frontend_start_menu(NativeFrontend *game) {
@@ -152,7 +153,7 @@ void native_frontend_start_menu(NativeFrontend *game) {
     game->menu_updates = MENU_UPDATES_PER_TICK;
     game->graphics_menu_chars=0;
     native_menu_begin(&game->menu_setup,game->ticks);
-    GAME_VAR_SET(Vars_C4, mode_select, 0);
+    native_game_image.page.c4.vars.mode_select = 0;
 }
 void native_frontend_start_demo(NativeFrontend *game) {
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
@@ -166,9 +167,9 @@ void native_frontend_start_demo(NativeFrontend *game) {
 }
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
-    select_screen(game,NATIVE_ENLISTMENT,GAME_GET(Shape_w4_b1E, PLAYER_LOG, w4)?2:1,0);
-    if(GAME_GET(Shape_w4_b1E, PLAYER_LOG, w4)) for(unsigned i=0;i<24 && GAME_GET_OFF(u8, Shape_w4_b1E, PLAYER_LOG, b1E, i);++i)
-        GAME_VAR_SET_OFF(u8, Vars_C3, challenge_text_218, i, GAME_GET_OFF(u8, Shape_w4_b1E, PLAYER_LOG, b1E, i));
+    select_screen(game,NATIVE_ENLISTMENT,GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4?2:1,0);
+    if(GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4) for(unsigned i=0;i<24 && rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i);++i)
+        wr_u8(GAME_ADDR(Vars_C3, Vars_C3_base, challenge_text_218) + i, rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i));
     game->name_finished=0;
     game->enlist_done = 0;
 }
@@ -180,7 +181,7 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
     if(which>=MC_GLYPH_FIRST && which<=MC_GLYPH_FOURTH) {
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
-        plot_glyph8(w.glyph,GAME_GET_OFF(u32, Shape_l0, w.planes, l0, 4*plane)+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
+        plot_glyph8(w.glyph,rd_u32(GAME_ADDR(Shape_l0, w.planes, l0) + 4*plane)+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
 #ifndef FA18_AMIGA
         if(!plane && game->presentation && native_flight_enabled(game))
             native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,
@@ -212,7 +213,11 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
                                  char *error,size_t cap,NativeFrameObserver observer,void *context) {
     AmigaOfs disk={0}; AmigaHunks hunks={0}; FA18MediaInfo media;
     uint8_t *exe=NULL,*bytes=NULL; size_t size=0; int ok=0;
-    memset(game,0,sizeof *game); native_storage_bind(&game->storage);
+    memset(game,0,sizeof *game);
+#ifdef NATIVE_GAME_IMAGE_BYTES
+    memset(NATIVE_GAME_IMAGE_BYTES,0,0x80000);
+#endif
+    native_storage_bind(&game->storage);
     game->observe_frame=observer;game->frame_context=context;
     game->audio.resolve=sample_buffer;game->audio.sample_context=&game->storage;
     native_model_retain_result(0);
@@ -239,13 +244,13 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(segment->kind!=AMIGA_HUNK_BSS) memcpy(destination,segment->data,segment->size);
         for(unsigned j=0;j<segment->reloc_count;++j) {
             AmigaHunkReloc *reloc=&segment->relocs[j];
-            GAME_SET_OFF(u32, Shape_l0, base, l0, reloc->offset, GAME_GET_OFF(u32, Shape_l0, base, l0, reloc->offset)+fa18_placements[reloc->target].payload_base);
+            wr_u32(GAME_ADDR(Shape_l0, base, l0) + reloc->offset, rd_u32(GAME_ADDR(Shape_l0, base, l0) + reloc->offset)+fa18_placements[reloc->target].payload_base);
         }
     }
     /* Disable the source protection check at C25273 and initialize its first
      * context request. CONTEXT_REQUEST is reused by flight transitions; the
      * native clearance adapter also handles later resets of that latch. */
-    GAME_VAR_SET(Vars_C2, var_C25273, 1); GAME_VAR_SET(Vars_C4, context_request, 1);
+    native_game_image.page.c2.vars.var_C25273 = 1; native_game_image.page.c4.vars.context_request = 1;
     
     bytes=amiga_ofs_read(&disk,"pix/splsh",&size);
     if(!bytes || !amiga_ilbm_decode(&game->splash,bytes,size,error,cap)) goto done;
@@ -259,19 +264,19 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
-    GAME_VAR_SET(Vars_C1, mode_table, PLAYER_LOG); GAME_VAR_SET(Vars_C4, page_plane_table, PLANE_TABLE);
+    native_game_image.page.c1.vars.mode_table = PLAYER_LOG; native_game_image.page.c4.vars.page_plane_table = PLANE_TABLE;
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
-    for(unsigned i=0;i<4;++i) GAME_SET_OFF(u32, Shape_l0, PLANE_TABLE, l0, 4*i, PLANE_FIRST+(3-i)*PLANE_BYTES);
+    for(unsigned i=0;i<4;++i) wr_u32(GAME_ADDR(Shape_l0, PLANE_TABLE, l0) + 4*i, PLANE_FIRST+(3-i)*PLANE_BYTES);
     for(unsigned page=0;page<2;++page) for(unsigned i=0;i<4;++i)
-        GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*i, (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES);
+        wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*i, (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES);
     /* C2FD08 clears source work buffers of 2000 longs. Bank B's fifth
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */
     for(unsigned bank=0;bank<2;++bank) for(unsigned i=0;i<5;++i)
-        ((bank) ? GAME_VAR_SET_OFF(u32, Vars_C4, render_buffers_b, 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4) : GAME_VAR_SET_OFF(u32, Vars_C4, render_buffers_a, 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4));
-    GAME_VAR_SET(Vars_C4, poly_mask_plane, 0x30000); /* Separate 40-byte rows, host-owned mask. */
-    GAME_VAR_SET(Vars_C4, circle_spans_ptr, 0x33000); /* 127-radius symmetric span workspace. */
+        ((bank) ? wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, render_buffers_b) + 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4) : wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, render_buffers_a) + 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4));
+    native_game_image.page.c4.vars.poly_mask_plane = 0x30000; /* Separate 40-byte rows, host-owned mask. */
+    native_game_image.page.c4.vars.circle_spans_ptr = 0x33000; /* 127-radius symmetric span workspace. */
     native_menu_initialize();
     native_model_prepare_ground_bounds(); /* Original C0F4D8 -> C2527C startup child. */
     /* C16518 reads the original flight-recorder byte and word buffers from
@@ -281,8 +286,8 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     for(unsigned buffer=0;buffer<2;++buffer) {
         free(bytes);bytes=amiga_ofs_read(&disk,buffer?"text/textctl":"text/textply",&size);
         if(!bytes) { fail(error,cap,"missing original flight-recorder data");goto done; }
-        size_t limit=(size_t)GAME_VAR_GET(Vars_C4, recorder_size)*(buffer?4u:1u);
-        memcpy(native_storage_range(((buffer) ? GAME_VAR_GET(Vars_C4, recorder_words) : GAME_VAR_GET(Vars_C4, recorder_start)),limit),
+        size_t limit=(size_t)native_game_image.page.c4.vars.recorder_size*(buffer?4u:1u);
+        memcpy(native_storage_range(((buffer) ? native_game_image.page.c4.vars.recorder_words : native_game_image.page.c4.vars.recorder_start),limit),
             bytes,size<limit?size:limit);
     }
     if(!native_cockpit_load(&disk,error,cap)) goto done;
@@ -292,11 +297,11 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     /* The executable's data holds 2 for the scene limit ($C458A7, with its saved copy $C458A8: the failed-attempt count
      * that admits extra stream records), and the flight set-up above leaves it; the original has it at 0 from its
      * first frame, so the briefing scenes start without the second enemy that a limit of 2 adds. */
-    GAME_VAR_SET(Vars_C4, scene_dispatch_limit, 0);
-    GAME_VAR_SET(Vars_C4, scene_dispatch_limit_previous, 0);
+    native_game_image.page.c4.vars.scene_dispatch_limit = 0;
+    native_game_image.page.c4.vars.scene_dispatch_limit_previous = 0;
     /* C0E3E6-C0E40C starts the disk music at full master volume before
      * the title/credits path. C17B96 owns its sample pair and sequencing. */
-    GAME_VAR_SET(Vars_C4, master_volume, 0x3f0000u); GAME_VAR_SET(Vars_C4, master_volume_target, 0x3f0000u);
+    native_game_image.page.c4.vars.uFF26.master_volume = 0x3f0000u; native_game_image.page.c4.vars.master_volume_target = 0x3f0000u;
     start_menu_sound_pair(50);
     game->screen=NATIVE_SPLASH; memcpy(game->palette,game->splash.palette,sizeof game->palette);
     for(unsigned y=0;y<game->splash.height;++y) memcpy(game->indices+y*320,game->splash.indices+y*game->splash.width,game->splash.width);
@@ -329,10 +334,10 @@ const char *native_frontend_screen(const NativeFrontend *game) {
  * and physical Amiga keyboard delivery. C32CEE owns editing/Return timing. */
 static void callsign_raw(NativeFrontend *game,unsigned event) {
     (void)game;
-    if((event<0x40 || event==0x41 || event==0x44) && GAME_VAR_GET(Vars_C4, key_count)<10) {
-        const unsigned at=(GAME_VAR_GET(Vars_C4, message_event_cursor)+GAME_VAR_GET(Vars_C4, key_count))%10;
-        GAME_VAR_SET_OFF(u8, Vars_C4, key_raw, at, (uint8_t)event);
-        GAME_VAR_SET(Vars_C4, key_count, (uint8_t)(GAME_VAR_GET(Vars_C4, key_count)+1));
+    if((event<0x40 || event==0x41 || event==0x44) && native_game_image.page.c4.vars.key_count<10) {
+        const unsigned at=(native_game_image.page.c4.vars.message_event_cursor+native_game_image.page.c4.vars.key_count)%10;
+        wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_raw) + at, (uint8_t)event);
+        native_game_image.page.c4.vars.key_count = (uint8_t)(native_game_image.page.c4.vars.key_count+1);
     }
 }
 #define MENU_START_TICKS 35 /* from the finished enlistment text to the menu's first iteration */
@@ -381,7 +386,7 @@ void native_frontend_key(NativeFrontend *game,int key) {
     if(game->screen==NATIVE_CREDITS && game->credits_exit) return; /* The credits are already being left. */
     if(game->screen==NATIVE_SPLASH || game->screen==NATIVE_CREDITS) {
         /* C11478 ducks the existing music on the first key, before enlistment. */
-        GAME_VAR_SET(Vars_C4, master_volume_target, 0x1f0000u); GAME_VAR_SET(Vars_C4, volume_fading, 1);
+        native_game_image.page.c4.vars.master_volume_target = 0x1f0000u; native_game_image.page.c4.vars.volume_fading = 1;
         /* The original fades the title's palette out before the credits (measured
          * on the emulated original: one level off every colour nibble on the first
          * tick and every third tick after, black from tick 43). The credits
@@ -393,7 +398,7 @@ void native_frontend_key(NativeFrontend *game,int key) {
         /* C32E1A consumes raw Amiga key events. Keep the original ring and
          * C331CE translation table; C32CEE owns editing and Return handling. */
         unsigned event=key=='\r'?0x44:key=='\b'?0x41:0xff;
-        if(event==0xff) for(unsigned i=0;i<0x40;++i) if(GAME_VAR_GET_OFF(u8, Vars_C3, key_table, i)==(uint8_t)key) { event=i; break; }
+        if(event==0xff) for(unsigned i=0;i<0x40;++i) if(rd_u8(GAME_ADDR(Vars_C3, Vars_C3_base, key_table) + i)==(uint8_t)key) { event=i; break; }
         callsign_raw(game,event);
     } else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,1));
@@ -412,7 +417,7 @@ void native_frontend_event(NativeFrontend *game,int key,int down) {
          * release (measured: KEY_STATE stays 1 for 120+ frames) until the next
          * key's command publication clears it. A quick Shift tap with Escape still
          * down must therefore keep Shift+Escape's return to the menu. */
-        if(down) GAME_VAR_SET(Vars_C4, key_state, 1);
+        if(down) native_game_image.page.c4.vars.key_state = 1;
         if(down && game->screen==NATIVE_SPLASH) native_frontend_key(game,key);
         return;
     }
@@ -483,14 +488,14 @@ static void update(NativeFrontend *game) {
     if(!game->flight_timer_pending) {
         /* C0F920 publishes C0FBE0 for the following update. Re-enter the
          * existing native menu owner after its last flight display returns. */
-        if(game->screen==NATIVE_SCENE_SETUP && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fbe0)
+        if(game->screen==NATIVE_SCENE_SETUP && native_game_image.page.c1.vars.stage_callback==0xc0fbe0)
             native_frontend_start_menu(game);
         if(game->menu_setup.pending) return;
         /* Fixed presentation budgets the complete source update, including
          * input, recorder, AI and weapons. PAL audio/viewport and suspended
          * timer/display owners above still run at their original rate. */
         if(!native_simulation_time_active() && !native_flight_cadence_due(&game->flight_cadence,game->ticks,
-                                    native_flight_enabled(game) && GAME_VAR_GET(Vars_C4, post_input_aux))) return;
+                                    native_flight_enabled(game) && native_game_image.page.c4.vars.post_input_aux)) return;
         ++game->update_iterations;
         if(game->begin_update) game->begin_update(game,game->update_context);
     }
@@ -503,9 +508,9 @@ static void update(NativeFrontend *game) {
     if(!flight) game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
     const int menu=game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG;
     if(!flight && !menu) advance_main_loop_message_sequence((MessageWorking){0},&hooks);
-    if(game->screen==NATIVE_ENLISTMENT && (int8_t)GAME_VAR_GET(Vars_C4, message_state_c)<0) {
-        if(!GAME_GET(Shape_w4_b1E, PLAYER_LOG, w4)) {
-            select_screen(game,NATIVE_CALLSIGN,3,2); GAME_VAR_SET(Vars_C4, message_buffer_space, 20); GAME_VAR_SET(Vars_C4, message_state_c, 2);
+    if(game->screen==NATIVE_ENLISTMENT && (int8_t)native_game_image.page.c4.vars.message_state_c<0) {
+        if(!GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4) {
+            select_screen(game,NATIVE_CALLSIGN,3,2); native_game_image.page.c4.vars.message_buffer_space = 20; native_game_image.page.c4.vars.message_state_c = 2;
         } else {
             /* The original blanks the screen when the text is done and starts the
              * menu 35 frames later. */
@@ -519,26 +524,26 @@ static void update(NativeFrontend *game) {
             }
             game->enlist_done = 0; native_frontend_start_menu(game);
         }
-        GAME_SET(Shape_w4_b1E, PLAYER_LOG, w4, (uint16_t)(GAME_GET(Shape_w4_b1E, PLAYER_LOG, w4)+1));
+        GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4 = (uint16_t)(GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4+1);
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
     native_menu_tick(game);
     if(game->menu_setup.pending) return;
     /* The C0FECE countdown draws nothing (the emulated original runs it 5.55
      * times per frame), so it does not wait for a display frame. */
-    if(native_flight_enabled(game) && GAME_VAR_GET(Vars_C1, stage_callback) != 0xc0feceu &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10cfeu &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10c68u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc0f946u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc105a6u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc1072eu &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10900u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10ae6u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10362u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc0fbb6u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc10a24u &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc1075au &&
-            GAME_VAR_GET(Vars_C1, stage_callback) != 0xc1078au)
+    if(native_flight_enabled(game) && native_game_image.page.c1.vars.stage_callback != 0xc0feceu &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10cfeu &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10c68u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc0f946u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc105a6u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc1072eu &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10900u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10ae6u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10362u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc0fbb6u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc10a24u &&
+            native_game_image.page.c1.vars.stage_callback != 0xc1075au &&
+            native_game_image.page.c1.vars.stage_callback != 0xc1078au)
         native_display_begin_frame(game);
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */
@@ -551,7 +556,7 @@ static void update(NativeFrontend *game) {
          * cursor 20. Insert the native-only row between those messages, one
          * character per update, rather than showing it before the source
          * menu has drawn. Resume the original help message afterward. */
-        if(game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C4, message_state_a)==20 &&
+        if(game->screen==NATIVE_MENU && native_game_image.page.c4.vars.message_state_a==20 &&
            game->graphics_menu_chars<sizeof graphics_menu_label-1)
             ++game->graphics_menu_chars;
         else {
@@ -570,7 +575,7 @@ static void update(NativeFrontend *game) {
 static int scene_stage_paced(const NativeFrontend *game);
 void native_frontend_update(NativeFrontend *game) {
     native_storage_bind(&game->storage);
-    const int timed=game->simulation_time.rate && native_flight_enabled(game) && GAME_VAR_GET(Vars_C4, post_input_aux) && !scene_stage_paced(game);
+    const int timed=game->simulation_time.rate && native_flight_enabled(game) && native_game_image.page.c4.vars.post_input_aux && !scene_stage_paced(game);
     NativeSimulationTime *previous=native_simulation_time_bind(timed?&game->simulation_time:NULL);
     if(timed) native_simulation_time_step(&game->simulation_time);
     update(game);
@@ -602,7 +607,7 @@ static int intro_family(enum NativeScreen screen) {
  * pace itself differently from the original's and from lockstep. */
 static int scene_stage_paced(const NativeFrontend *game) {
     if (!intro_family(game->screen)) return 0;
-    switch (GAME_VAR_GET(Vars_C1, stage_callback)) {
+    switch (native_game_image.page.c1.vars.stage_callback) {
     case 0xc0fa04: case 0xc0fa4c: case 0xc0fa80: case 0xc0f946: case 0xc0f974: case 0xc0f992: case 0xc0fb70:
     case 0xc0fbb6: case 0xc0fece: case 0xc101fc: case 0xc10228: case 0xc10272: case 0xc1029e: case 0xc10302:
     case 0xc10362: case 0xc103e4: case 0xc10418: case 0xc10458: case 0xc104c2: case 0xc105a6: case 0xc105f4:
@@ -642,15 +647,15 @@ static unsigned typing_updates(const NativeFrontend *game, unsigned typing) {
     return game->ticks - game->last_glyph_tick >= INTRO_QUIET_TICKS ? INTRO_TAIL_UPDATES : typing;
 }
 static unsigned intro_updates(NativeFrontend *game) {
-    const uint32_t stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    const uint32_t stage=native_game_image.page.c1.vars.stage_callback;
     if(stage!=game->stage_seen) { game->stage_prev=game->stage_seen; game->stage_seen=stage; game->stage_since=game->ticks; }
     const unsigned age=game->ticks-game->stage_since;
     switch(stage) {
     case 0xc0fece:
-        if(age<(GAME_VAR_GET(Vars_C4, mode_select)==127?INTRO_COUNTDOWN_START_TICKS:1u)) return 0;
+        if(age<(native_game_image.page.c4.vars.mode_select==127?INTRO_COUNTDOWN_START_TICKS:1u)) return 0;
         /* The countdown's text stays up for INTRO_TEXT_LINGER_TICKS frames after it reaches zero (only the demo's
          * countdown shows text). */
-        if(GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown)<=0 && GAME_VAR_GET(Vars_C4, mode_select)==127) {
+        if(((int16_t)native_game_image.page.c4.vars.post_input_countdown)<=0 && native_game_image.page.c4.vars.mode_select==127) {
             if(!game->intro_linger) game->intro_linger=game->ticks;
             if(game->ticks-game->intro_linger<INTRO_TEXT_LINGER_TICKS) return 0;
             game->intro_linger=0;
@@ -702,7 +707,7 @@ static void run_updates(NativeFrontend *game) {
     if(screen==NATIVE_CREDITS && !n) native_display_read_pixels(game); /* show the cleared text */
     /* The menu is wiped as soon as the key is read, but the countdown's message shows only
      * INTRO_COUNTDOWN_START_TICKS frames later: until then the screen is black. */
-    if(intro_family(screen) && !n && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0feceu && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
+    if(intro_family(screen) && !n && native_game_image.page.c1.vars.stage_callback==0xc0feceu && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
         native_display_read_pixels(game); memset(game->indices,0,320*256);
     }
     /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
@@ -713,7 +718,7 @@ static void run_updates(NativeFrontend *game) {
         if(intro_family(game->screen)) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }
     /* C0FA04 shows nothing; the update that handed over to it would otherwise show the last page drawn. */
-    if(intro_family(game->screen) && (GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fa04u || GAME_VAR_GET(Vars_C1, stage_callback)==0xc103e4u))
+    if(intro_family(game->screen) && (native_game_image.page.c1.vars.stage_callback==0xc0fa04u || native_game_image.page.c1.vars.stage_callback==0xc103e4u))
         memset(game->indices,0,sizeof game->indices);
 }
 void native_frontend_tick(NativeFrontend *game) {
@@ -725,7 +730,7 @@ void native_frontend_service(NativeFrontend *game,int pal_due,int simulation_due
     native_storage_bind(&game->storage);
     const int ready=!pal_due || native_frontend_pal_tick(game);
     if(!ready && game->menu_setup.pending) native_display_read_pixels(game);
-    const int flight=game->simulation_time.rate && native_flight_enabled(game) && GAME_VAR_GET(Vars_C4, post_input_aux) && !scene_stage_paced(game);
+    const int flight=game->simulation_time.rate && native_flight_enabled(game) && native_game_image.page.c4.vars.post_input_aux && !scene_stage_paced(game);
     /* PAL menu/viewport/audio work above remains due between 30 Hz flight
      * steps. Running the complete flight owner on those PAL services would
      * apply 30 Hz motion increments fifty or sixty times each second. */

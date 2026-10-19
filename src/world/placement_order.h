@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_PLACEMENT_ORDER_H
 #define FA18_GAME_PLACEMENT_ORDER_H
+#include "game/records.h"
 
 #include "game/memory.h"
 
@@ -19,7 +20,9 @@ enum PlacementOrderPhase {
 };
 typedef struct {
     enum PlacementOrderPhase phase;
-    gaddr entry, descriptor, cursor, record, point;
+    gaddr entry, descriptor, cursor;
+    ControlRecord *record;
+    gaddr point;
     PlacementOrderPoint coordinate;
     int32_t normal[3];
     uint32_t value;

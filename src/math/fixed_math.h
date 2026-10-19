@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_FIXED_MATH_H
 #define FA18_GAME_FIXED_MATH_H
+#include "game/records.h"
 
 #include <stdint.h>
 
@@ -116,9 +117,9 @@ void update_target_point(void);
  * stored in +$4A (capped at $7FFF), with +$7A toggled between 3 and 4
  * across $1E00 and, for the scripted view, a range band in +$63's high
  * nibble. */
-void classify_record_range(gaddr record);
+void classify_record_range(ControlRecord *record);
 /* $C244E2: warning latch, then range from the selected record's point. */
-void classify_selected_record_range(gaddr record);
+void classify_selected_record_range(ControlRecord *record);
 
 /* Seed the projection ($C1C54E). While a context runs: update_target_point
  * and PROJECTION_ORIGIN = the observer's second position. Otherwise from

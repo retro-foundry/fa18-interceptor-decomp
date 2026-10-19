@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct {
     NativeFrontend *game;
@@ -57,7 +58,7 @@ static void observe(void *context,gaddr record,const RecordMatrixRun *input,int 
     } else {
         uint8_t actual[164];core(actual,record);
         if(p->record!=record || memcmp(actual,p->expected,164)) ++p->errors;
-        const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes),start=GAME_VAR_GET(Vars_C4, recorder_start);
+        const uint32_t cursor=native_game_image.page.c4.vars.playback_bytes,start=native_game_image.page.c4.vars.recorder_start;
         fprintf(p->out,"{\"sample\":%u,\"slot\":%u,\"tick\":%u,\"steps\":%u,"
             "\"numerator\":%u,\"denominator\":%u,\"before\":",
             cursor>=start?cursor-start:0,slot,p->game->ticks,p->steps,

@@ -19,11 +19,11 @@ void native_widescreen_shift_view_2d(int x,int y) {
      * coefficients preserve zoom, eye position, Y and depth. */
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
     for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k) {
-        GAME_SET_OFF(s16, Shape_w0_w6_wC, matrices[m], w0, 2*k, (int16_t)(GAME_GET_OFF(s16, Shape_w0_w6_wC, matrices[m], w0, 2*k)+
-            x/160*GAME_GET_OFF(s16, Shape_w0_w6_wC, matrices[m], wC, 2*k)));
+        wr_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w0) + 2*k, (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w0) + 2*k)+
+            x/160*rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], wC) + 2*k)));
         /* C2EC90/C246A0 mirror Y with a 90-pixel focal length. */
-        GAME_SET_OFF(s16, Shape_w0_w6_wC, matrices[m], w6, 2*k, (int16_t)(GAME_GET_OFF(s16, Shape_w0_w6_wC, matrices[m], w6, 2*k)+
-            y/90*GAME_GET_OFF(s16, Shape_w0_w6_wC, matrices[m], wC, 2*k)));
+        wr_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w6) + 2*k, (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w6) + 2*k)+
+            y/90*rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], wC) + 2*k)));
     }
 }
 #ifndef FA18_AMIGA

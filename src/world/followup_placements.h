@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_FOLLOWUP_PLACEMENTS_H
 #define FA18_GAME_FOLLOWUP_PLACEMENTS_H
+#include "game/records.h"
 #include "game/memory.h"
 #include "world/placement_visibility.h"
 
@@ -16,7 +17,8 @@ enum FollowupPlacementPhase {
 };
 typedef struct {
     enum FollowupPlacementPhase phase;
-    gaddr record, descriptor, routine, parameters;
+    ControlRecord *record;
+    gaddr descriptor, routine, parameters;
     int32_t point[3], terms[3], value;
     uint16_t header, index, shift;
     int selected, transformed;

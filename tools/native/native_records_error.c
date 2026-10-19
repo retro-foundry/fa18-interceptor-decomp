@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct {
     uint8_t core[2][164],seen;
@@ -51,7 +52,7 @@ static void live(NativeFrontend *g,enum NativeFrameBoundary boundary,uint16_t sa
     (void)saved_tick;if(boundary!=NATIVE_FRAME_INPUT_BEGIN) return;
     RecordsProbe *p=context;
     fprintf(p->out,"{\"live\":true,\"iteration\":%u,\"tick\":%u,\"cursor\":%u,\"records\":[",
-        g->update_iterations,g->ticks,GAME_VAR_GET(Vars_C4, playback_bytes));
+        g->update_iterations,g->ticks,native_game_image.page.c4.vars.playback_bytes);
     for(unsigned slot=0;slot<16;++slot) {if(slot) fputc(',',p->out);hex(p->out,native_storage_range(CONTROL_RECORDS+512*slot,164));}
     fputs("]}\n",p->out);
 }
@@ -85,7 +86,7 @@ static void observe(void *context,int completed) {
         native_model_retain_result(p->retained);native_records_observer(observe,p);
     } else {
         if(memcmp(&p->game->storage,&p->expected,sizeof p->expected)) ++p->errors;
-        const uint32_t cursor=GAME_VAR_GET(Vars_C4, playback_bytes),start=GAME_VAR_GET(Vars_C4, recorder_start);
+        const uint32_t cursor=native_game_image.page.c4.vars.playback_bytes,start=native_game_image.page.c4.vars.recorder_start;
         for(unsigned slot=0;slot<16;++slot) if(slot==0 || slot==1 || slot==10) {
             const gaddr r=CONTROL_RECORDS+512*slot;
             fprintf(p->out,"{\"sample\":%u,\"slot\":%u,\"tick\":%u,\"steps\":%u,\"numerator\":%u,\"denominator\":%u,\"before\":",

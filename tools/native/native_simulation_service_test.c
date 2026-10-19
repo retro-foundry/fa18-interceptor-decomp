@@ -46,8 +46,8 @@ static void run(const char *adf,const char *saves,unsigned service_hz,unsigned h
         phase+=hz;const int due=phase>=service_hz;if(due){phase-=service_hz;++scheduled;}
         now_us=(step/service_hz)*1000000u+(step%service_hz)*1000000u/service_hz;
         g->simulation_draw=!catchup || (g->simulation_time.steps+1)%8==0 || step==SECONDS*service_hz;
-        int32_t before[3];for(unsigned k=0;k<3;++k)before[k]=GAME_GET_OFF(s32, Shape_b1_l14_b62_w6E, actor, l14, 4*k);
-        const unsigned speed=GAME_GET(Shape_b1_l14_b62_w6E, actor, w6E),kind=GAME_GET(Shape_b1_l14_b62_w6E, actor, b62),active=GAME_GET(Shape_b1_l14_b62_w6E, actor, b1)&0x40;
+        int32_t before[3];for(unsigned k=0;k<3;++k)before[k]=rd_s32(GAME_ADDR(Shape_b1_l14_b62_w6E, actor, l14) + 4*k);
+        const unsigned speed=GAME_REF(Shape_b1_l14_b62_w6E, actor)->w6E,kind=GAME_REF(Shape_b1_l14_b62_w6E, actor)->b62,active=GAME_REF(Shape_b1_l14_b62_w6E, actor)->b1&0x40;
         const unsigned physics=g->simulation_time.steps;
         native_frontend_service(g,pal,due,now_us);
         if(pal)native_audio_advance(&g->audio,960,48000);
@@ -60,9 +60,9 @@ static void run(const char *adf,const char *saves,unsigned service_hz,unsigned h
             else strcpy(full_hashes[second],hash);
         }
         if(g->simulation_time.steps==physics || g->ticks<=600 || !active ||
-           !(GAME_GET(Shape_b1_l14_b62_w6E, actor, b1)&0x40) || GAME_GET(Shape_b1_l14_b62_w6E, actor, b62)!=kind)continue;
+           !(GAME_REF(Shape_b1_l14_b62_w6E, actor)->b1&0x40) || GAME_REF(Shape_b1_l14_b62_w6E, actor)->b62!=kind)continue;
         double square=0;for(unsigned k=0;k<3;++k) {
-            const double delta=(int32_t)(GAME_GET_OFF(u32, Shape_b1_l14_b62_w6E, actor, l14, 4*k)-(uint32_t)before[k]);square+=delta*delta;
+            const double delta=(int32_t)(rd_u32(GAME_ADDR(Shape_b1_l14_b62_w6E, actor, l14) + 4*k)-(uint32_t)before[k]);square+=delta*delta;
         }
         const double metres=sqrt(square)*5/1024*.3048;
         if(!speed || metres>200)continue;

@@ -20,11 +20,11 @@ static unsigned width(uint16_t size) {return size&63u?size&63u:64;}
 static unsigned height(uint16_t size) {return size>>6?size>>6:1024;}
 static uint16_t read_word(gaddr at) {
     uint32_t value;
-    return native_chunky_read(at,2,&value)?(uint16_t)value:GAME_GET(Shape_w0, at, w0);
+    return native_chunky_read(at,2,&value)?(uint16_t)value:GAME_REF(Shape_w0, at)->w0;
 }
 static void write_word(gaddr at,uint16_t mask,uint16_t value) {
     if(!native_chunky_span(at,mask,value,2))
-        GAME_SET(Shape_w0, at, w0, (uint16_t)((GAME_GET(Shape_w0, at, w0)&~mask)|(value&mask)));
+        GAME_REF(Shape_w0, at)->w0 = (uint16_t)((GAME_REF(Shape_w0, at)->w0&~mask)|(value&mask));
 }
 static int suppressed(void) {
     NativeChunky *o=native_chunky_current();return o && o->semantic_only;
@@ -108,7 +108,7 @@ int main(void) {
             }
             native_storage_bind(&g[i]->storage);
             for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
-                GAME_VAR_SET_OFF(u32, Vars_C4, page0_plane_table, 16*page + 4*c, 0x34000u+0xc000u*page+(mode==4?4000u*c:8000u*(mode==3?c/2:c)));
+                wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*c, 0x34000u+0xc000u*page+(mode==4?4000u*c:8000u*(mode==3?c/2:c)));
             if(mode) {
                 native_chunky_attach(g[i],o[i],canvas[i],g[i]);
                 o[i]->semantic_only=mode==2;

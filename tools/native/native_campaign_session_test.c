@@ -13,17 +13,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct { NativeReplay replay; FILE *keys; unsigned previous_stage; int code_pressed; } QualificationInput;
 typedef struct { int airborne, landed, wire, gear_raised, gear_lowered; unsigned destroyed_tick; } FlightEvidence;
 
 static int failed(NativeFrontend *game,const char *operation) {
     fprintf(stderr,"Campaign %s failed at tick %u, screen %s, stage %06X, mode %u, phase %u, completions %u, resets %u\n",
-        operation,game->ticks,native_frontend_screen(game),GAME_VAR_GET(Vars_C1, stage_callback),
-        GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C4, player_phase),GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w38),game->postflight_resets);
+        operation,game->ticks,native_frontend_screen(game),native_game_image.page.c1.vars.stage_callback,
+        native_game_image.page.c4.vars.mode_select,native_game_image.page.c4.vars.player_phase,GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w38,game->postflight_resets);
     fprintf(stderr,"Player fuel %u, speed %d, damage %u; scene difficulty %u, dispatch gate %d, aircraft expiries %u\n",
-        GAME_GET(ControlRecord, CONTROL_RECORDS, f72),GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E),GAME_GET(ControlRecord, CONTROL_RECORDS, f3C),
-        GAME_VAR_GET(Vars_C4, scene_dispatch_limit),GAME_VAR_GET(Vars_C4, scene_dispatch_gate),GAME_VAR_GET(Vars_C4, scene_dispatch_aux));
+        CONTROL_RECORD(CONTROL_RECORDS)->f72,((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E),CONTROL_RECORD(CONTROL_RECORDS)->f3C,
+        native_game_image.page.c4.vars.scene_dispatch_limit,native_game_image.page.c4.vars.scene_dispatch_gate,native_game_image.page.c4.vars.scene_dispatch_aux);
     return 0;
 }
 static void tick(NativeFrontend *game) {
@@ -37,18 +38,18 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint1
     if(boundary!=NATIVE_FRAME_BODY_END) return;
     /* C13D84 treats record +32 bit 1 as destroyed independently of +60's
      * component damage. Observe the first complete body that sets it. */
-    if(!flight->destroyed_tick && (GAME_GET(ControlRecord, CONTROL_RECORDS, status)&2)) {
+    if(!flight->destroyed_tick && (CONTROL_RECORD(CONTROL_RECORDS)->status&2)) {
         flight->destroyed_tick=game->ticks;
         printf("{\"player_destroyed\":true,\"tick\":%u,\"mode\":%u,\"motion_flags\":%u,\"damage\":%u,\"contact\":%u,\"hit_source\":%u,\"fuel\":%u,\"thrust\":%d,\"height\":%d}\n",
-            game->ticks,GAME_VAR_GET(Vars_C4, mode_select),GAME_GET(ControlRecord, CONTROL_RECORDS, status),GAME_GET(ControlRecord, CONTROL_RECORDS, f3C),
-            GAME_GET(ControlRecord, CONTROL_RECORDS, f02w),GAME_VAR_GET(Vars_C4, history_record),GAME_GET(ControlRecord, CONTROL_RECORDS, f72),
-            GAME_GET_AS(s8, ControlRecord, CONTROL_RECORDS, f2B),GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256);
+            game->ticks,native_game_image.page.c4.vars.mode_select,CONTROL_RECORD(CONTROL_RECORDS)->status,CONTROL_RECORD(CONTROL_RECORDS)->f3C,
+            CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w,native_game_image.page.c4.vars.history_record,CONTROL_RECORD(CONTROL_RECORDS)->f72,
+            ((int8_t)CONTROL_RECORD(CONTROL_RECORDS)->f2B),CONTROL_RECORD(CONTROL_RECORDS)->position_y/256);
         fflush(stdout);
     }
-    unsigned contact=GAME_GET(ControlRecord, CONTROL_RECORDS, f02w);
-    if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae && !(contact&0x80)) flight->airborne=1;
-    if(flight->airborne && !(contact&0x80) && (GAME_VAR_GET(Vars_C4, command_block_flags)&0x80)) flight->gear_raised=1;
-    if(flight->gear_raised && !(contact&0x80) && !(GAME_VAR_GET(Vars_C4, command_block_flags)&0x80)) flight->gear_lowered=1;
+    unsigned contact=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w;
+    if(native_game_image.page.c1.vars.stage_callback==0xc10dae && !(contact&0x80)) flight->airborne=1;
+    if(flight->airborne && !(contact&0x80) && (native_game_image.page.c4.vars.command_block_flags&0x80)) flight->gear_raised=1;
+    if(flight->gear_raised && !(contact&0x80) && !(native_game_image.page.c4.vars.command_block_flags&0x80)) flight->gear_lowered=1;
     if(flight->airborne && (contact&0x80)) flight->landed=1;
     if(flight->landed && (contact&0x4000)) flight->wire=1;
 }
@@ -62,18 +63,18 @@ static void qualification_update(NativeFrontend *game,void *context) {
     ++replay->iteration;
     /* The supplied disk has an empty expected code. A live enlistment clears
      * CONTEXT_REQUEST, so its original mode-three prompt needs Return. */
-    if((replay->iteration==2600 && GAME_VAR_GET(Vars_C4, message_state_c)==3) || (replay->iteration==2602 && input->code_pressed)) {
+    if((replay->iteration==2600 && native_game_image.page.c4.vars.message_state_c==3) || (replay->iteration==2602 && input->code_pressed)) {
         int down=replay->iteration==2600;
-        if(down && (GAME_VAR_GET(Vars_C4, message_state_c)!=3 || GAME_VAR_GET(Vars_C4, expected_code))) {
+        if(down && (native_game_image.page.c4.vars.message_state_c!=3 || native_game_image.page.c4.vars.expected_code)) {
             failed(game,"empty original code prompt");abort();
         }
         fprintf(input->keys,"F %u K 13 0 0 %d\n",game->ticks-1,down);
         native_frontend_event(game,13,down);
         input->code_pressed=down;
     }
-    if(getenv("FA18_MISSION_TRACE") && GAME_VAR_GET(Vars_C1, stage_callback)!=input->previous_stage) {
-        input->previous_stage=GAME_VAR_GET(Vars_C1, stage_callback);
-        fprintf(stderr,"Qualification iteration %u tick %u stage %06X phase %u\n",replay->iteration,game->ticks,input->previous_stage,GAME_VAR_GET(Vars_C4, player_phase));
+    if(getenv("FA18_MISSION_TRACE") && native_game_image.page.c1.vars.stage_callback!=input->previous_stage) {
+        input->previous_stage=native_game_image.page.c1.vars.stage_callback;
+        fprintf(stderr,"Qualification iteration %u tick %u stage %06X phase %u\n",replay->iteration,game->ticks,input->previous_stage,native_game_image.page.c4.vars.player_phase);
     }
     while(replay->next<replay->count && replay->events[replay->next].iteration==replay->iteration) {
         NativeReplayEvent *event=&replay->events[replay->next++];
@@ -96,15 +97,15 @@ static int saved_log(NativeFrontend *game,unsigned mode) {
          * earned result persists it. Initial checkpoint retains the actual
          * enrolled file, while all result checkpoints require full equality. */
         if(!mode && (i==4 || i==5)) continue;
-        ok=saved[i]==GAME_GET_OFF(u8, Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), b0, i);
+        ok=saved[i]==rd_u8(GAME_ADDR(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table, u00.b0) + i);
     }
     if(ok && !mode) {
-        unsigned tours=saved[4]*256u+saved[5],current=GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w4);
+        unsigned tours=saved[4]*256u+saved[5],current=GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w4;
         ok=current==tours || current==(uint16_t)(tours+1);
     }
     if(!ok) return failed(game,"persisted log equality");
     printf("{\"checkpoint\":true,\"mode\":%u,\"tick\":%u,\"stage\":\"%06X\",\"saved_config_hex\":\"",
-        mode,game->ticks,GAME_VAR_GET(Vars_C1, stage_callback));
+        mode,game->ticks,native_game_image.page.c1.vars.stage_callback);
     for(unsigned i=0;i<sizeof saved;++i) printf("%02x",saved[i]);
     puts("\"}");fflush(stdout);
     return 1;
@@ -112,15 +113,15 @@ static int saved_log(NativeFrontend *game,unsigned mode) {
 static int menu_return(NativeFrontend *game,MissionPilot *pilot) {
     unsigned start=game->ticks,escape=0;
     while(game->ticks<start+5000 && !game->postflight_resets) {
-        if(!escape && GAME_VAR_GET(Vars_C4, player_phase)==4 && GAME_VAR_GET_AS(s8, Vars_C4, message_state_c)<0) {
+        if(!escape && native_game_image.page.c4.vars.player_phase==4 && ((int8_t)native_game_image.page.c4.vars.message_state_c)<0) {
             escape=game->ticks;mission_pilot_event(pilot,game,304,1);mission_pilot_event(pilot,game,27,1);
         }
         if(escape && !game->input_count && game->shift_keys) {
             mission_pilot_event(pilot,game,27,0);mission_pilot_event(pilot,game,304,0);
         }
         tick(game);
-        if(escape && game->ticks>escape+2 && game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fcb4) {
-            if(GAME_VAR_GET(Vars_C4, mode_select) || game->input_count || GAME_VAR_GET(Vars_C4, player_phase) || GAME_VAR_GET(Vars_C4, recorder_mode)) return failed(game,"menu reset");
+        if(escape && game->ticks>escape+2 && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4) {
+            if(native_game_image.page.c4.vars.mode_select || game->input_count || native_game_image.page.c4.vars.player_phase || native_game_image.page.c4.vars.recorder_mode) return failed(game,"menu reset");
             return 1;
         }
     }
@@ -135,14 +136,14 @@ static int mission(NativeFrontend *game,FILE *keys,unsigned mode) {
     pilot.campaign_flight=mode!=3;
     pilot.manage_gear=1;
     game->frame_context=&flight;
-    unsigned start=game->ticks,before=GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w38);
+    unsigned start=game->ticks,before=GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w38;
     const unsigned times[]={100,1600,3600,5100,11600};
     const int commands[]={54,282+(int)mode-3,13,13,50};
     unsigned previous_stage=0;
     while(game->ticks<start+65000 && !game->postflight_resets) {
-        if(getenv("FA18_MISSION_TRACE") && previous_stage!=GAME_VAR_GET(Vars_C1, stage_callback)) {
-            previous_stage=GAME_VAR_GET(Vars_C1, stage_callback);
-            fprintf(stderr,"Mission %u tick %u stage %06X player phase %u\n",mode,game->ticks,previous_stage,GAME_VAR_GET(Vars_C4, player_phase));
+        if(getenv("FA18_MISSION_TRACE") && previous_stage!=native_game_image.page.c1.vars.stage_callback) {
+            previous_stage=native_game_image.page.c1.vars.stage_callback;
+            fprintf(stderr,"Mission %u tick %u stage %06X player phase %u\n",mode,game->ticks,previous_stage,native_game_image.page.c4.vars.player_phase);
         }
         for(unsigned i=0;i<(mode==3?5u:4u);++i) {
             if(game->ticks==start+times[i]) mission_pilot_event(&pilot,game,commands[i],1);
@@ -162,16 +163,16 @@ static int mission(NativeFrontend *game,FILE *keys,unsigned mode) {
             if(game->ticks==pilot.started+702+20*i) mission_pilot_event(&pilot,game,13,0);
         }
         mission_pilot_tick(&pilot,game);tick(game);
-        if(pilot.started && GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w38)!=before) break;
-        if(pilot.started && !GAME_VAR_GET(Vars_C4, mode_select)) return failed(game,"unexpected menu before mission result");
-        if(pilot.started && (GAME_VAR_GET(Vars_C4, player_phase)==0xfe || GAME_VAR_GET(Vars_C4, player_phase)==2))
+        if(pilot.started && GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w38!=before) break;
+        if(pilot.started && !native_game_image.page.c4.vars.mode_select) return failed(game,"unexpected menu before mission result");
+        if(pilot.started && (native_game_image.page.c4.vars.player_phase==0xfe || native_game_image.page.c4.vars.player_phase==2))
             return failed(game,"original mission failure outcome");
     }
-    gaddr log=GAME_VAR_GET(Vars_C1, mode_table);
+    gaddr log=native_game_image.page.c1.vars.mode_table;
     if(game->postflight_resets || !pilot.started || !pilot.objective || !flight.airborne || !flight.landed || !flight.gear_raised || !flight.gear_lowered ||
-       (GAME_VAR_GET(Vars_C4, command_block_flags)&0x80) || (mode!=3 && !flight.wire) ||
-       GAME_VAR_GET(Vars_C4, mode_select)!=mode || GAME_VAR_GET(Vars_C4, player_phase)!=0xfc || GAME_GET(ControlRecord, CONTROL_RECORDS, f6E) ||
-       GAME_GET(Shape_b6_b12_w38, log, w38)!=before+1 || GAME_GET_OFF(u8, Shape_b6_b12_w38, log, b12, mode)!=1 || GAME_GET(Shape_b6_b12_w38, log, b6)!=mode)
+       (native_game_image.page.c4.vars.command_block_flags&0x80) || (mode!=3 && !flight.wire) ||
+       native_game_image.page.c4.vars.mode_select!=mode || native_game_image.page.c4.vars.player_phase!=0xfc || CONTROL_RECORD(CONTROL_RECORDS)->f6E ||
+       GAME_REF(Shape_b6_b12_w38, log)->w38!=before+1 || rd_u8(GAME_ADDR(Shape_b6_b12_w38, log, b12) + mode)!=1 || GAME_REF(Shape_b6_b12_w38, log)->b6!=mode)
         return failed(game,"objective/wire/stop/result");
     const int held[]={pilot.rudder,pilot.pitch,pilot.roll,pilot.throttle,pilot.fire,pilot.hook};
     for(unsigned i=0;i<sizeof held/sizeof held[0];++i) if(held[i]) mission_pilot_event(&pilot,game,held[i],0);
@@ -213,13 +214,13 @@ int main(int argc,char **argv) {
     }
     while(game->ticks<9000) tick(game);
     if(start_mode>3) {
-        if(game->screen!=NATIVE_MENU || !GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w0) ||
-           GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w38)!=start_mode-3 || !saved_log(game,0)) {
+        if(game->screen!=NATIVE_MENU || !GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->u00.w0 ||
+           GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w38!=start_mode-3 || !saved_log(game,0)) {
             failed(game,"actual earned suffix save");goto done;
         }
         goto missions;
     }
-    if(game->screen!=NATIVE_MENU || GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w0) || GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w38) ||
+    if(game->screen!=NATIVE_MENU || GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->u00.w0 || GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->w38 ||
        !saved_log(game,0)) {failed(game,"normal enlistment");goto done;}
     game->observe_frame=observe;game->frame_context=&qualification;
     game->begin_update=qualification_update;game->update_context=&input;
@@ -227,7 +228,7 @@ int main(int argc,char **argv) {
     while(game->ticks<qualification_start+45000 && input.replay.iteration<input.replay.end) tick(game);
     game->begin_update=NULL;game->update_context=NULL;
     if(input.replay.iteration!=input.replay.end || input.replay.next!=input.replay.count ||
-       !qualification.airborne || !qualification.landed || !GAME_GET(Shape_b0_w0_w4_w38, GAME_VAR_GET(Vars_C1, mode_table), w0) ||
+       !qualification.airborne || !qualification.landed || !GAME_REF(Shape_b0_w0_w4_w38, native_game_image.page.c1.vars.mode_table)->u00.w0 ||
        game->postflight_resets || !saved_log(game,9)) {failed(game,"qualification");goto done;}
     /* The source qualification result restarts flight. Shift+Escape requests the
      * ordinary scene/menu return before selecting the first earned mission. */
@@ -237,8 +238,8 @@ int main(int argc,char **argv) {
     mission_pilot_event(&keys,game,27,0);
     mission_pilot_event(&keys,game,304,0);
     unsigned escape=game->ticks;
-    while(game->ticks<escape+5000 && !(game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fcb4)) tick(game);
-    if(game->screen!=NATIVE_MENU || GAME_VAR_GET(Vars_C4, mode_select) || game->input_count || game->postflight_resets) {failed(game,"qualification menu return");goto done;}
+    while(game->ticks<escape+5000 && !(game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4)) tick(game);
+    if(game->screen!=NATIVE_MENU || native_game_image.page.c4.vars.mode_select || game->input_count || game->postflight_resets) {failed(game,"qualification menu return");goto done;}
 missions:
     game->observe_frame=observe;
     for(unsigned mode=start_mode;mode<=8;++mode) if(!mission(game,keys.keys,mode)) goto done;

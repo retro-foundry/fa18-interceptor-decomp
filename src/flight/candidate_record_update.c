@@ -4,6 +4,7 @@
 #include "game/globals.h"
 #include "game/records.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 int update_candidate_record(CandidateUpdateWork *work,
                             int32_t relative_x, int32_t relative_y,
@@ -16,7 +17,7 @@ int update_candidate_record(CandidateUpdateWork *work,
     work->had_probe = 0;
     work->final_geometry_a4 = 0;
     scan_candidate_record(&work->scan, relative_x, relative_y, relative_z);
-    if ((GAME_GET(ControlRecord, work->scan.selected_record, f62) & 0xF0u) == 0x20u)
+    if ((CONTROL_RECORD(work->scan.selected_record)->f62 & 0xF0u) == 0x20u)
         return 0;
 
     for (;;) {
@@ -27,20 +28,18 @@ int update_candidate_record(CandidateUpdateWork *work,
             work->path = CANDIDATE_UPDATE_TERMINAL;
             if (work->level.route == CANDIDATE_LEVEL_STOP_ZERO) return 0;
             if (work->level.route == CANDIDATE_LEVEL_TERMINAL)
-                return work->result = candidate_terminal_result(work->scan.selected_record);
+                return work->result = candidate_terminal_result(CONTROL_RECORD(work->scan.selected_record));
             work->path = CANDIDATE_UPDATE_LEVEL;
             return work->result = walk_candidate_level_planes(&work->level);
         }
         if (work->scan.route == CANDIDATE_SCAN_SIDE_RESULT) {
             work->path = CANDIDATE_UPDATE_SIDE;
-            return work->result = candidate_side_result(work->scan.candidate_record,
-                                                        work->scan.selected_record);
+            return work->result = candidate_side_result(CONTROL_RECORD(work->scan.candidate_record), CONTROL_RECORD(work->scan.selected_record));
         }
 
         for (work->pass = 0; work->pass <= 1; work->pass++) {
             work->had_probe = 1;
-            prepare_candidate_probe(&work->probe, work->scan.candidate_record,
-                                    work->pass, relative_x, relative_y, relative_z);
+            prepare_candidate_probe(&work->probe, CONTROL_RECORD(work->scan.candidate_record), work->pass, relative_x, relative_y, relative_z);
             work->reference_record = work->probe.candidate_record; /* C27142 */
             if (work->probe.below_first_height) {
                 int face_result = scan_candidate_lower_faces(&work->probe);
@@ -51,13 +50,10 @@ int update_candidate_record(CandidateUpdateWork *work,
                 }
                 break;
             }
-            if (walk_candidate_edges(&work->probe, work->scan.selected_record,
-                                     work->pass) == CANDIDATE_EDGE_DETAIL) {
-                settle_candidate_edge_detail(&work->probe, work->scan.selected_record,
-                                             work->pass);
+            if (walk_candidate_edges(&work->probe, CONTROL_RECORD(work->scan.selected_record), work->pass) == CANDIDATE_EDGE_DETAIL) {
+                settle_candidate_edge_detail(&work->probe, CONTROL_RECORD(work->scan.selected_record), work->pass);
                 {
-                    int face_result = scan_candidate_detail_faces(&work->probe,
-                                                                  work->scan.selected_record);
+                    int face_result = scan_candidate_detail_faces(&work->probe, CONTROL_RECORD(work->scan.selected_record));
                     work->final_geometry_a4 = work->probe.face_list;
                     if (face_result) {
                         work->path = CANDIDATE_UPDATE_FACE;
@@ -67,7 +63,7 @@ int update_candidate_record(CandidateUpdateWork *work,
             } else {
                 work->final_geometry_a4 = work->probe.edge_cursor;
             }
-            if (GAME_VAR_GET(Vars_C4, view_record) != GAME_VAR_GET_AS(s16, Vars_C4, script_record)) break;
+            if (native_game_image.page.c4.vars.view_record != ((int16_t)native_game_image.page.c4.vars.script_record)) break;
         }
         scan_candidate_record_from(&work->scan, scan_offset,
                                    relative_x, relative_y, relative_z);

@@ -89,6 +89,8 @@ done
 echo "final: everything, then the hand edits"
 full_apply "$rules:$auto"
 ( cd "$tree"; py manual.py src )
+echo "struct field accesses"
+( cd "$tree"; py structify.py src tools/native )
 
 echo "comparing with $repo"
 status=0

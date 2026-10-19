@@ -12,6 +12,7 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 typedef struct {
     NativeFrameCapture capture;
@@ -66,9 +67,9 @@ typedef struct {
     int entered,returned;
 } ModeRun;
 static int inside_region(gaddr region,gaddr record) {
-    const int16_t x=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w6),z=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w8);
-    return x>=GAME_GET(Shape_w0_w2_w4_w6, region, w0) && x<=GAME_GET(Shape_w0_w2_w4_w6, region, w2) &&
-           z>=GAME_GET(Shape_w0_w2_w4_w6, region, w4) && z<=GAME_GET(Shape_w0_w2_w4_w6, region, w6);
+    const int16_t x=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w6,z=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w8;
+    return x>=GAME_REF(Shape_w0_w2_w4_w6, region)->w0 && x<=GAME_REF(Shape_w0_w2_w4_w6, region)->w2 &&
+           z>=GAME_REF(Shape_w0_w2_w4_w6, region)->w4 && z<=GAME_REF(Shape_w0_w2_w4_w6, region)->w6;
 }
 static unsigned hit_counter_offset(unsigned weapon) {
     return weapon==3?60u:60u+4u*weapon; /* C266AE gun; C26EBE missile counters. */
@@ -95,39 +96,39 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         run->hit_tracking=0;
         if(run->weapon!=3) for(unsigned slot=1;slot<=3;++slot) {
             const gaddr projectile=CONTROL_RECORDS+slot*CONTROL_RECORD_BYTES;
-            if((GAME_GET(Shape_b1_b5E_b62, projectile, b1)&0x48u)==0x48u && !GAME_GET(Shape_b1_b5E_b62, projectile, b5E) &&
-               GAME_GET(Shape_b1_b5E_b62, projectile, b62)==2u-run->weapon) run->hit_tracking=1;
+            if((GAME_REF(Shape_b1_b5E_b62, projectile)->b1&0x48u)==0x48u && !GAME_REF(Shape_b1_b5E_b62, projectile)->b5E &&
+               GAME_REF(Shape_b1_b5E_b62, projectile)->b62==2u-run->weapon) run->hit_tracking=1;
         }
         if(run->weapon==3) {
             for(unsigned slot=0;slot<20;++slot)
-                if(GAME_VAR_GET_OFF(u16, Vars_C4, slot_table, 64*slot + 38)&1u) run->hit_tracking=1;
+                if(rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, slot_table) + 64*slot + 38)&1u) run->hit_tracking=1;
         }
         if(run->hit_tracking) {
             memcpy(run->hit_before,game->storage.buffers,0x80000);
             memcpy(run->hit_before+0x80000,game->storage.source,0x80000);
             run->hit_before_tick=game->ticks;run->hit_saved_tick=saved_tick;
             run->hit_serial=run->body_serial;
-            run->hit_stage=GAME_VAR_GET(Vars_C1, stage_callback);
-            run->hit_log=GAME_VAR_GET(Vars_C1, mode_table);
-            run->hit_before_count=GAME_GET_OFF(u16, Shape_w0, run->hit_log, w0, hit_counter_offset(run->weapon));
+            run->hit_stage=native_game_image.page.c1.vars.stage_callback;
+            run->hit_log=native_game_image.page.c1.vars.mode_table;
+            run->hit_before_count=rd_u16(GAME_ADDR(Shape_w0, run->hit_log, w0) + hit_counter_offset(run->weapon));
         }
     }
-    if(boundary==NATIVE_FRAME_INPUT_BEGIN && GAME_VAR_GET(Vars_C4, mode_select)==run->mode) {
-        gaddr stage=GAME_VAR_GET(Vars_C1, stage_callback);
+    if(boundary==NATIVE_FRAME_INPUT_BEGIN && native_game_image.page.c4.vars.mode_select==run->mode) {
+        gaddr stage=native_game_image.page.c1.vars.stage_callback;
         if(run->smoothing_cancel && !run->cancel_phase && stage==0xc10a24) {
             /* Controlled cancel marker at a naturally reached source stage.
              * Preflight normally gates keypad input here. Only this validation
              * entry selects its rare cancel condition; no return is seeded. */
-            GAME_VAR_SET(Vars_C4, key_taken, 2);
+            native_game_image.page.c4.vars.key_taken = 2;
             run->cancel_phase=1;run->callback_bodies=2;
         } else if(run->smoothing_cancel && run->cancel_phase==1) {
             run->cancel_phase=2;
         }
-        gaddr key=stage|((GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown)<=0)?0x1000000u:0);
+        gaddr key=stage|((((int16_t)native_game_image.page.c4.vars.post_input_countdown)<=0)?0x1000000u:0);
         if(run->mode==125 && game->ticks>=11000) key|=0x2000000u;
         unsigned index=0;
         while(index<run->entry_count && run->entry_stages[index]!=key) ++index;
-        const unsigned outcome_state=stage^((unsigned)GAME_VAR_GET(Vars_C4, postflight_reset_remaining)<<24);
+        const unsigned outcome_state=stage^((unsigned)native_game_image.page.c4.vars.postflight_reset_remaining<<24);
         const int outcome_changed=run->outcome && run->outcome_baseline && outcome_state!=run->last_outcome_state;
         if(index==run->entry_count || game->input_count || outcome_changed) {
             if(index==run->entry_count) {
@@ -146,19 +147,19 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(boundary==NATIVE_FRAME_BODY_BEGIN && run->entry.begun)
         native_frame_capture(game,NATIVE_FRAME_BODY_END,saved_tick,&run->entry);
-    if(boundary==NATIVE_FRAME_BODY_BEGIN && (GAME_VAR_GET(Vars_C4, mode_select)==run->mode ||
+    if(boundary==NATIVE_FRAME_BODY_BEGIN && (native_game_image.page.c4.vars.mode_select==run->mode ||
        (run->flight==2 && run->entered))) {
         run->entered=1;
-        gaddr stage=GAME_VAR_GET(Vars_C1, stage_callback);
+        gaddr stage=native_game_image.page.c1.vars.stage_callback;
         if(run->smoothing_cancel && run->cancel_phase==1) {
-            if(stage!=0xc10c68 || GAME_VAR_GET(Vars_C4, post_input_countdown)!=5 ||
-               !GAME_VAR_GET(Vars_C4, post_input_aux) || GAME_VAR_GET(Vars_C4, context_smooth) ||
-               !GAME_VAR_GET(Vars_C4, context_started) || !GAME_VAR_GET(Vars_C4, menu_transition_flag) ||
-               GAME_VAR_GET(Vars_C4, context_gate) || GAME_VAR_GET(Vars_C4, context_aux) || GAME_VAR_GET(Vars_C4, post_input_event)) {
+            if(stage!=0xc10c68 || native_game_image.page.c4.vars.post_input_countdown!=5 ||
+               !native_game_image.page.c4.vars.post_input_aux || native_game_image.page.c4.vars.context_smooth ||
+               !native_game_image.page.c4.vars.context_started || !native_game_image.page.c4.vars.menu_transition_flag ||
+               native_game_image.page.c4.vars.context_gate || native_game_image.page.c4.vars.context_aux || native_game_image.page.c4.vars.post_input_event) {
                 fprintf(stderr,"Smoothing cancel did not execute the source return/reset path: stage=%06X key=%u countdown=%u aux=%u smooth=%u started=%u transition=%u gate=%u context=%u event=%u\n",
-                    stage,GAME_VAR_GET(Vars_C4, key_taken),GAME_VAR_GET(Vars_C4, post_input_countdown),GAME_VAR_GET(Vars_C4, post_input_aux),
-                    GAME_VAR_GET(Vars_C4, context_smooth),GAME_VAR_GET(Vars_C4, context_started),GAME_VAR_GET(Vars_C4, menu_transition_flag),
-                    GAME_VAR_GET(Vars_C4, context_gate),GAME_VAR_GET(Vars_C4, context_aux),GAME_VAR_GET(Vars_C4, post_input_event));abort();
+                    stage,native_game_image.page.c4.vars.key_taken,native_game_image.page.c4.vars.post_input_countdown,native_game_image.page.c4.vars.post_input_aux,
+                    native_game_image.page.c4.vars.context_smooth,native_game_image.page.c4.vars.context_started,native_game_image.page.c4.vars.menu_transition_flag,
+                    native_game_image.page.c4.vars.context_gate,native_game_image.page.c4.vars.context_aux,native_game_image.page.c4.vars.post_input_event);abort();
             }
             run->cancelled=1;
         }
@@ -167,7 +168,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         gaddr key=stage|((run->mode==125 && game->ticks>=11000)?0x2000000u:0);
         unsigned index=0;
         while(index<run->stage_count && run->stages[index]!=key) ++index;
-        const unsigned stream=GAME_VAR_GET(Vars_C4, player_phase_01);
+        const unsigned stream=native_game_image.page.c4.vars.player_phase_01;
         const unsigned bit=stream<8?1u<<stream:0;
         unsigned sample=0;
         if(run->gun_approach && run->hit_tracking && run->gun_bodies<32) {
@@ -187,11 +188,11 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             run->previous_stream=stream;
         }
         if(run->outcome) {
-            const unsigned remaining=GAME_VAR_GET(Vars_C4, postflight_reset_remaining);
+            const unsigned remaining=native_game_image.page.c4.vars.postflight_reset_remaining;
             const unsigned state=stage^(remaining<<24);
             if(stage==0xc10dae && !run->outcome_baseline) {
                 run->outcome_baseline=1;
-                run->initial_losses=GAME_GET(Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), w10);
+                run->initial_losses=GAME_REF(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table)->w10;
             }
             if(run->outcome_baseline) {
                 if(remaining<=3) run->reset_states|=1u<<remaining;
@@ -199,7 +200,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                     run->last_outcome_state=state;sample|=8;
                     ++run->outcome_transitions;
                     printf("{\"outcome_transition\":true,\"tick\":%u,\"stage\":\"%06X\",\"resets_remaining\":%u,\"player_phase\":%u,\"sequence_phase\":%u}\n",
-                        game->ticks,stage,remaining,GAME_VAR_GET(Vars_C4, player_phase),GAME_VAR_GET(Vars_C4, sequence_phase));
+                        game->ticks,stage,remaining,native_game_image.page.c4.vars.player_phase,native_game_image.page.c4.vars.sequence_phase);
                 }
                 if(stage==0xc118a0 || stage==0xc118e6) run->failure_seen=1;
             }
@@ -208,46 +209,46 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         /* Keep sampling active postflight bodies after the flight baseline;
          * these still run record dynamics beyond stage C10DAE. */
         if(run->flight && (stage==0xc10dae || (run->flight==2 && run->flight_baseline &&
-           GAME_VAR_GET(Vars_C4, mode_select)==run->mode && GAME_VAR_GET(Vars_C4, post_input_aux)))) {
+           native_game_image.page.c4.vars.mode_select==run->mode && native_game_image.page.c4.vars.post_input_aux))) {
             if(!run->flight_baseline) {
                 run->flight_baseline=1;
                 for(unsigned i=0;i<3;++i)
-                    run->hit_baseline[i]=GAME_GET_OFF(u16, Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), w3C, 4*i);
-                for(unsigned i=0;i<3;++i) run->initial_position[i]=GAME_GET_OFF(u32, ControlRecord, CONTROL_RECORDS, position_x, 4*i);
+                    run->hit_baseline[i]=rd_u16(GAME_ADDR(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table, w3C) + 4*i);
+                for(unsigned i=0;i<3;++i) run->initial_position[i]=rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i);
                 for(unsigned slot=0;slot<16;++slot)
                     for(unsigned i=0;i<3;++i)
-                        run->aircraft_positions[slot][i]=GAME_GET_OFF(u32, ControlRecord, CONTROL_RECORDS, f00l, slot*CONTROL_RECORD_BYTES + 20 + 4*i);
+                        run->aircraft_positions[slot][i]=rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + slot*CONTROL_RECORD_BYTES + 20 + 4*i);
             }
             for(unsigned i=0;i<3;++i) {
-                const uint16_t hits=(uint16_t)(GAME_GET_OFF(u16, Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), w3C, 4*i)-run->hit_baseline[i]);
+                const uint16_t hits=(uint16_t)(rd_u16(GAME_ADDR(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table, w3C) + 4*i)-run->hit_baseline[i]);
                 if(hits!=run->hit_counts[i]) {run->hit_counts[i]=hits;sample|=8;}
             }
             for(unsigned i=0;i<3;++i)
-                if(GAME_GET_OFF(u32, ControlRecord, CONTROL_RECORDS, position_x, 4*i)!=run->initial_position[i]) run->moved=1;
+                if(rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i)!=run->initial_position[i]) run->moved=1;
             unsigned mask=0,exits=0;
-            for(unsigned i=0;i<8 && GAME_VAR_GET_OFF(s16, Vars_C2, zone_areas_word, 4*i)>=0;++i)
-                if(inside_region(GAME_VAR_GET_OFF(u32, Vars_C2, zone_areas, 4*i),CONTROL_RECORDS)) mask|=1u<<i;
-            const unsigned occupied=GAME_VAR_GET(Vars_C4, command_status_byte_03);
+            for(unsigned i=0;i<8 && rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas_word) + 4*i)>=0;++i)
+                if(inside_region(rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + 4*i),CONTROL_RECORDS)) mask|=1u<<i;
+            const unsigned occupied=native_game_image.page.c4.vars.command_status_byte_03;
             if(mask!=run->region_mask || occupied!=run->occupied_mask ||
-               (mask!=occupied && (GAME_VAR_GET(Vars_C4, stream_skip)&15)==3)) sample|=8;
+               (mask!=occupied && (native_game_image.page.c4.vars.u58DA.stream_skip&15)==3)) sample|=8;
             run->region_mask=mask;run->occupied_mask=occupied;
             for(unsigned slot=0;slot<16;++slot) {
                 const gaddr record=CONTROL_RECORDS+slot*CONTROL_RECORD_BYTES;
-                if((GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62)&0xf0)==0x10 && (GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w0)&0xc0)==0xc0)
+                if((GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62&0xf0)==0x10 && (GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->u00.w0&0xc0)==0xc0)
                     for(unsigned i=0;i<3;++i)
-                        if(GAME_GET_OFF(u32, Shape_w0_b1_b5_and_14_more_af83c8, record, l14, 4*i)!=run->aircraft_positions[slot][i]) run->aircraft_moved|=1u<<slot;
+                        if(rd_u32(GAME_ADDR(Shape_w0_b1_b5_and_14_more_af83c8, record, l14) + 4*i)!=run->aircraft_positions[slot][i]) run->aircraft_moved|=1u<<slot;
                 /* Sample actual manoeuvre/altitude-limit crossings, including
                  * the countdown arm that calls C06C02. No state is seeded. */
-                if(run->flight==2 && (GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62)&0xf0)==0x10 &&
-                   (GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w0)&0xc0)==0xc0) {
-                    const uint16_t guidance=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b5)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C)<0?0:GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C)<2?GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C)+1:3)<<8)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, l42)<0)<<10)|
-                        ((uint16_t)((int32_t)GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w6C)*64>=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, l18))<<11)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w6A)<0x320)<<12)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w6A)<0x3840)<<13)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w66)<0x3840)<<14)|
-                        ((uint16_t)(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w66)>=0x68b0)<<15);
+                if(run->flight==2 && (GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62&0xf0)==0x10 &&
+                   (GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->u00.w0&0xc0)==0xc0) {
+                    const uint16_t guidance=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b5|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C<0?0:GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C<2?GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C+1:3)<<8)|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->l42<0)<<10)|
+                        ((uint16_t)((int32_t)GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w6C*64>=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->l18)<<11)|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w6A<0x320)<<12)|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w6A<0x3840)<<13)|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w66<0x3840)<<14)|
+                        ((uint16_t)(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w66>=0x68b0)<<15);
                     unsigned found=0;
                     while(found<run->guidance_case_counts[slot] && run->guidance_cases[slot][found]!=guidance) ++found;
                     if(found==run->guidance_case_counts[slot]) {
@@ -255,9 +256,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                         run->guidance_cases[slot][run->guidance_case_counts[slot]++]=guidance;sample|=8;
                     }
                 }
-                const unsigned zone=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b5D);
-                const uint32_t state=(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b1)&0x41u)|((uint32_t)GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b38)<<8)|
-                    ((uint32_t)zone<<16)|((uint32_t)GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b7A)<<24);
+                const unsigned zone=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b5D;
+                const uint32_t state=(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->u00.s00.b1&0x41u)|((uint32_t)GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b38<<8)|
+                    ((uint32_t)zone<<16)|((uint32_t)GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b7A<<24);
                 const uint32_t previous=run->record_states[slot];
                 /* First occurrence of each activity/launch/zone/phase and
                  * signed target class; repeated boundary oscillation retains
@@ -269,15 +270,15 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                     if(found==32) abort();
                     run->record_cases[slot][run->record_case_counts[slot]++]=key;sample|=8;
                 }
-                if((slot==9 || slot==11 || slot==13) && (state&0x40) && GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62)<=1)
+                if((slot==9 || slot==11 || slot==13) && (state&0x40) && GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62<=1)
                     run->npc_missiles|=1u<<slot;
                 if(game->ticks>=10000 && (state&0x40) && !(previous&0x40) && zone>=1 && zone<=8)
                     run->spawns|=1u<<slot;
                 if((state>>24)==5 && ((previous>>24)==3 || (previous>>24)==4))
                     run->zone_exits|=1u<<slot;
                 run->record_states[slot]=state;
-                if((state&0x40) && zone>=1 && zone<=8 && (GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62)&0xf0)==0x10 &&
-                   GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b5)!=8 && !inside_region(GAME_VAR_GET_OFF(u32, Vars_C2, zone_areas, 4*(zone-1)),record))
+                if((state&0x40) && zone>=1 && zone<=8 && (GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62&0xf0)==0x10 &&
+                   GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b5!=8 && !inside_region(rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + 4*(zone-1)),record))
                     exits|=1u<<slot;
             }
             if(exits&~run->pending_exits) sample|=8;
@@ -285,22 +286,22 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         }
         if(run->weapon && stage==0xc10dae && !run->weapon_baseline) {
             run->weapon_baseline=1;
-            run->stock=GAME_GET(ControlRecord, CONTROL_RECORDS, f5F);
-            run->ammo=GAME_GET(ControlRecord, CONTROL_RECORDS, f60);
-            gaddr log=GAME_VAR_GET(Vars_C1, mode_table);
-            run->counters[0]=GAME_GET(Shape_w0_b12_w3A_w3E_w42, log, w3A);
-            run->counters[1]=GAME_GET(Shape_w0_b12_w3A_w3E_w42, log, w3E);
-            run->counters[2]=GAME_GET(Shape_w0_b12_w3A_w3E_w42, log, w42);
+            run->stock=CONTROL_RECORD(CONTROL_RECORDS)->f5F;
+            run->ammo=CONTROL_RECORD(CONTROL_RECORDS)->f60;
+            gaddr log=native_game_image.page.c1.vars.mode_table;
+            run->counters[0]=GAME_REF(Shape_w0_b12_w3A_w3E_w42, log)->w3A;
+            run->counters[1]=GAME_REF(Shape_w0_b12_w3A_w3E_w42, log)->w3E;
+            run->counters[2]=GAME_REF(Shape_w0_b12_w3A_w3E_w42, log)->w42;
         }
         if(run->weapon && !run->hit_probe && run->weapon_baseline &&
            !run->weapon_checked && stage==0xc11788) {
             /* Observe consumption before the natural postflight reset
              * restores the player's stores. Keep the later reset exercised. */
             run->weapon_checked=1;
-            run->weapon_stock=GAME_GET(ControlRecord, CONTROL_RECORDS, f5F);
-            run->weapon_ammo=GAME_GET(ControlRecord, CONTROL_RECORDS, f60);
+            run->weapon_stock=CONTROL_RECORD(CONTROL_RECORDS)->f5F;
+            run->weapon_ammo=CONTROL_RECORD(CONTROL_RECORDS)->f60;
             for(unsigned i=0;i<3;++i)
-                run->weapon_counters[i]=GAME_GET_OFF(u16, Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), w3A, 4*i);
+                run->weapon_counters[i]=rd_u16(GAME_ADDR(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table, w3A) + 4*i);
             printf("{\"weapon_checkpoint\":true,\"tick\":%u,\"stock\":%u,\"gun_ammo\":%u,\"initial_stock\":%u,\"initial_gun_ammo\":%u}\n",
                 game->ticks,run->weapon_stock,run->weapon_ammo,run->stock,run->ammo);
         }
@@ -308,9 +309,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             if(run->launch_bodies) {--run->launch_bodies;sample|=8;}
             for(unsigned slot=1;slot<=3;++slot) {
                 const gaddr record=CONTROL_RECORDS+slot*CONTROL_RECORD_BYTES;
-                if(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62)>1) continue;
-                const int16_t lifetime=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C);
-                const unsigned state=(GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b1)&0x40)?
+                if(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62>1) continue;
+                const int16_t lifetime=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C;
+                const unsigned state=(GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->u00.s00.b1&0x40)?
                     (lifetime<0?1u:lifetime==0?2u:lifetime==1?4u:lifetime<12?8u:
                      lifetime<50?16u:lifetime<100?32u:64u):128u;
                 if(state!=128) run->launched|=1u<<slot;
@@ -320,13 +321,13 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                 }
             }
         }
-        if(run->eject && GAME_VAR_GET(Vars_C4, bar_e_flag)) {
+        if(run->eject && native_game_image.page.c4.vars.bar_e_flag) {
             run->ejection|=1;
-            if(!GAME_VAR_GET(Vars_C4, context_record)) sample|=8; /* Sound and the first clone body. */
+            if(!native_game_image.page.c4.vars.context_record) sample|=8; /* Sound and the first clone body. */
             else {
                 run->ejection|=2;
-                const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)GAME_VAR_GET_AS(s16, Vars_C4, context_record);
-                const int16_t lifetime=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C);
+                const gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.context_record);
+                const int16_t lifetime=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C;
                 const unsigned bit=4u<<(lifetime<0?0:lifetime>=5?6:(unsigned)lifetime+1);
                 if(!(run->ejection&bit)) {run->ejection|=bit;sample|=8;}
             }
@@ -361,16 +362,16 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(run->hit_tracking && (boundary==NATIVE_FRAME_BODY_END || boundary==NATIVE_FRAME_OWNER_EXIT)) {
         run->hit_tracking=0;
-        const uint16_t hits=GAME_GET_OFF(u16, Shape_w0, run->hit_log, w0, hit_counter_offset(run->weapon));
+        const uint16_t hits=rd_u16(GAME_ADDR(Shape_w0, run->hit_log, w0) + hit_counter_offset(run->weapon));
         if(hits!=run->hit_before_count) {
             if(run->kill_probe && !run->kill_started) {
-                unsigned index=GAME_VAR_GET(Vars_C4, history_record);
+                unsigned index=native_game_image.page.c4.vars.history_record;
                 if(run->weapon==3) {
                     unsigned changed=0;
                     for(unsigned slot=1;slot<16;++slot) {
                         const gaddr record=CONTROL_RECORDS+slot*512u;
                         const uint8_t *before=run->hit_before+0x80000+record-0xc00000;
-                        if(before[60]!=GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b3C)) {index=slot*512u;++changed;}
+                        if(before[60]!=GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b3C) {index=slot*512u;++changed;}
                     }
                     if(changed!=1) {
                         fputs("First gun hit did not identify one damaged record\n",stderr);abort();
@@ -382,8 +383,8 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                 const unsigned flags=before[0]*256u+before[1];
                 if((flags&0x1648u)!=0x1040u || (before[98]&0xf0u)!=0x10u ||
                    (run->weapon==3?
-                    (before[60]&15u)!=0 || (GAME_GET(Shape_w0_b3C_w4C, run->kill_record, b3C)&15u)!=1:
-                    (GAME_GET(Shape_w0_b3C_w4C, run->kill_record, w0)&0x600u)!=0x400u || GAME_GET(Shape_w0_b3C_w4C, run->kill_record, w4C)!=15)) {
+                    (before[60]&15u)!=0 || (GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->b3C&15u)!=1:
+                    (GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->w0&0x600u)!=0x400u || GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->w4C!=15)) {
                     fputs("Weapon hit did not reach its expected enemy damage/destruction path\n",stderr);abort();
                 }
                 run->kill_started=1;
@@ -391,14 +392,14 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                 run->kill_baseline=run->hit_before[0x80000+0x458ab];
                 run->kill_count=run->kill_baseline;
             }
-            if(run->kill_probe && run->weapon==3 && (GAME_GET(Shape_w0_b3C_w4C, run->kill_record, w0)&0x600u))
+            if(run->kill_probe && run->weapon==3 && (GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->w0&0x600u))
                 run->kill_destroyed=1;
             char tag[32];
             if(run->hit_captured) snprintf(tag,sizeof tag,"gun-hit-%u",run->hit_captured+1);
             else strcpy(tag,"hit");
             /* C4FDD2 need not change on a first gun hit. */
             char impact_record[16];
-            snprintf(impact_record,sizeof impact_record,"%u",GAME_VAR_GET(Vars_C4, history_record));
+            snprintf(impact_record,sizeof impact_record,"%u",native_game_image.page.c4.vars.history_record);
             write_hit_snapshot(run,tag,"before",run->hit_before);
             printf("{\"capture\":\"%s\",\"hit_body\":true,\"stage\":\"%06X\",\"body_serial\":%u,\"before_tick\":%u,\"after_tick\":%u,\"saved_tick\":%u,\"owner_exit\":%s,\"pilot_log\":%u,\"weapon\":%u,\"hits_before\":%u,\"hits_after\":%u,\"impact_record\":%s,\"records\":[",
                 tag,run->hit_stage,run->hit_serial,run->hit_before_tick,game->ticks,run->hit_saved_tick,
@@ -408,9 +409,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                 const gaddr record=CONTROL_RECORDS+slot*CONTROL_RECORD_BYTES;
                 const uint8_t *before=run->hit_before+0x80000+record-0xc00000;
                 printf("%s{\"slot\":%u,\"flags_before\":%u,\"flags_after\":%u,\"kind_before\":%u,\"kind_after\":%u,\"damage_before\":%u,\"damage_after\":%u,\"lifetime_before\":%d,\"lifetime_after\":%d,\"phase_before\":%u,\"phase_after\":%u}",
-                    slot?",":"",slot,(unsigned)(before[0]*256u+before[1]),GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w0),
-                    before[98],GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b62),before[60],GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b3C),
-                    (int16_t)(before[76]*256u+before[77]),GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, w4C),before[122],GAME_GET(Shape_w0_b1_b5_and_14_more_af83c8, record, b7A));
+                    slot?",":"",slot,(unsigned)(before[0]*256u+before[1]),GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->u00.w0,
+                    before[98],GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b62,before[60],GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b3C,
+                    (int16_t)(before[76]*256u+before[77]),GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->w4C,before[122],GAME_REF(Shape_w0_b1_b5_and_14_more_af83c8, record)->b7A);
             }
             puts("]}");
             memcpy(run->hit_before,game->storage.buffers,0x80000);
@@ -421,9 +422,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(run->kill_probe && run->kill_started && !run->kill_inactive &&
        (boundary==NATIVE_FRAME_BODY_END || boundary==NATIVE_FRAME_OWNER_EXIT)) {
-        const uint16_t flags=GAME_GET(Shape_w0_b3C_w4C, run->kill_record, w0);
-        const int16_t lifetime=GAME_GET(Shape_w0_b3C_w4C, run->kill_record, w4C);
-        const uint8_t count=GAME_VAR_GET(Vars_C4, scene_dispatch_aux);
+        const uint16_t flags=GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->w0;
+        const int16_t lifetime=GAME_REF(Shape_w0_b3C_w4C, run->kill_record)->w4C;
+        const uint8_t count=native_game_image.page.c4.vars.scene_dispatch_aux;
         if(flags!=run->kill_last_flags || lifetime!=run->kill_last_lifetime || count!=run->kill_count) {
             printf("{\"kill_transition\":true,\"body_serial\":%u,\"tick\":%u,\"record\":%u,\"flags\":%u,\"lifetime\":%d,\"enemy_expiries\":%u}\n",
                 run->body_serial,game->ticks,run->kill_record,flags,lifetime,count);
@@ -485,16 +486,16 @@ int main(int argc,char **argv) {
          * Reopen through the normal loader before any gameplay/input; only
          * validation creates this fixture, never the playable runtime. */
         native_frontend_enlist(game); /* C162E4 must establish file readiness before C1643A. */
-        if(!GAME_VAR_GET(Vars_C0, menu_file_ready) || GAME_VAR_GET(Vars_C4, menu_table_status)) {
+        if(!native_game_image.page.c0.vars.menu_file_ready || native_game_image.page.c4.vars.menu_table_status) {
             fputs("eligible-pilot fixture has no writable source config file\n",stderr);goto done;
         }
-        gaddr log=GAME_VAR_GET(Vars_C1, mode_table);
-        if(!GAME_GET(Shape_w0_b12_w3A_w3E_w42, log, w0)) goto done;
-        GAME_SET_OFF(u8, Shape_w0_b12_w3A_w3E_w42, log, b12, run.mode - 1, 1);
+        gaddr log=native_game_image.page.c1.vars.mode_table;
+        if(!GAME_REF(Shape_w0_b12_w3A_w3E_w42, log)->w0) goto done;
+        wr_u8(GAME_ADDR(Shape_w0_b12_w3A_w3E_w42, log, b12) + run.mode - 1, 1);
         native_frontend_save_log(game);
         native_frontend_close(game);
         if(!native_frontend_open(game,argv[1],argv[2],error,sizeof error)) {fprintf(stderr,"%s\n",error);goto done;}
-        if(!GAME_GET_OFF(u8, Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), b12, run.mode - 1)) {
+        if(!rd_u8(GAME_ADDR(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table, b12) + run.mode - 1)) {
             fputs("eligible-pilot fixture did not persist its availability byte\n",stderr);goto done;
         }
     }
@@ -539,13 +540,13 @@ int main(int argc,char **argv) {
             if(run.hit_probe && run.weapon==3 && !run.gun_approach)
                 gun_discovery_tick(&run.gun,game,run.hit_captured!=0);
         }
-        if(run.outcome && game->ticks>=20000 && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae &&
-           GAME_VAR_GET(Vars_C4, postflight_reset_remaining)<=3 &&
-           !(run.outcome_controls&(1u<<GAME_VAR_GET(Vars_C4, postflight_reset_remaining)))) {
+        if(run.outcome && game->ticks>=20000 && native_game_image.page.c1.vars.stage_callback==0xc10dae &&
+           native_game_image.page.c4.vars.postflight_reset_remaining<=3 &&
+           !(run.outcome_controls&(1u<<native_game_image.page.c4.vars.postflight_reset_remaining))) {
             /* Ordinary keyboard controls drive the player into the ground.
              * Reset clears source input latches, so release and press again
              * after each reset instead of writing motion or control state. */
-            run.outcome_controls|=1u<<GAME_VAR_GET(Vars_C4, postflight_reset_remaining);
+            run.outcome_controls|=1u<<native_game_image.page.c4.vars.postflight_reset_remaining;
             native_frontend_event(game,61,0);
             native_frontend_event(game,273,0);
             native_frontend_event(game,61,1);
@@ -575,7 +576,7 @@ int main(int argc,char **argv) {
         }
         native_frontend_tick(game);
         native_audio_render(&game->audio,samples,960,48000);
-        if(run.entered && game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fcb4)
+        if(run.entered && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4)
             run.returned=1;
         if(run.outcome && run.returned) break;
     }
@@ -584,29 +585,29 @@ int main(int argc,char **argv) {
         run.clock.iteration=game->update_iterations;
         NativeFrameCapture final={.replay=&run.clock,.prefix=final_data,
             .iteration=game->update_iterations,.count=1};
-        native_frame_capture(game,NATIVE_FRAME_BODY_BEGIN,GAME_VAR_GET(Vars_C4, stream_skip),&final);
+        native_frame_capture(game,NATIVE_FRAME_BODY_BEGIN,native_game_image.page.c4.vars.u58DA.stream_skip,&final);
     }
     if(run.captures<8 || (run.mode==2 &&
        (!run.returned || game->scene_frames<30 || !run.stream_wraps || run.streams!=255)) ||
        (run.mode==125 && (!run.returned || game->scene_frames<2000 || (run.samples&7)!=7 ||
-        GAME_VAR_GET(Vars_C1, stage_callback)!=0xc10dae)) ||
+        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
        (run.mode==6 && !run.flight && (game->scene_frames<384 || run.samples!=7 ||
-        GAME_VAR_GET(Vars_C1, stage_callback)!=0xc10dae)) ||
+        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
        (run.mode==3 && (game->scene_frames<768 || run.samples!=7 ||
-        GAME_VAR_GET(Vars_C4, recorder_mode)!=0 || GAME_VAR_GET(Vars_C4, postflight_failure_input)!=0x12u-aircraft ||
-        GAME_VAR_GET(Vars_C1, stage_callback)!=0xc10dae)) ||
+        native_game_image.page.c4.vars.recorder_mode!=0 || native_game_image.page.c4.vars.postflight_failure_input!=0x12u-aircraft ||
+        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
        (run.eject && (!run.returned || run.ejection!=0x1ff || game->scene_frames<512 ||
-        GAME_VAR_GET(Vars_C4, mode_select)!=0 || GAME_VAR_GET(Vars_C1, stage_callback)!=0xc0fcb4)) ||
+        native_game_image.page.c4.vars.mode_select!=0 || native_game_image.page.c1.vars.stage_callback!=0xc0fcb4)) ||
        ((!run.eject && !run.smoothing_cancel && run.flight!=2 && (run.mode==4 || run.mode==5 || run.mode==7 || run.mode==8)) && (game->scene_frames<2000 || (run.samples&7)!=7 ||
-        GAME_VAR_GET(Vars_C4, recorder_mode)!=0 || GAME_VAR_GET(Vars_C4, postflight_failure_input)!=0x11 ||
-        GAME_VAR_GET(Vars_C1, stage_callback)!=0xc10dae))) {
+        native_game_image.page.c4.vars.recorder_mode!=0 || native_game_image.page.c4.vars.postflight_failure_input!=0x11 ||
+        native_game_image.page.c1.vars.stage_callback!=0xc10dae))) {
         fprintf(stderr,"Mode %u failed: returned=%d captures=%u scene=%u postflight=%u\n",
             run.mode,run.returned,run.captures,game->scene_frames,game->postflight_callbacks);goto done;
     }
     if(run.mode==2)
         printf("{\"stream_wrap\":true,\"wraps\":%u,\"streams\":%u,\"returned\":true}\n",run.stream_wraps,run.streams);
     if(run.smoothing_cancel && (run.cancel_phase!=2 || run.cancelled!=3 ||
-       !run.returned || game->scene_frames<30 || GAME_VAR_GET(Vars_C4, mode_select) || GAME_VAR_GET(Vars_C1, stage_callback)!=0xc0fcb4)) {
+       !run.returned || game->scene_frames<30 || native_game_image.page.c4.vars.mode_select || native_game_image.page.c1.vars.stage_callback!=0xc0fcb4)) {
         fprintf(stderr,"Smoothing cancel failed: phase=%u continuation=%u returned=%d scene=%u\n",
                 run.cancel_phase,run.cancelled,run.returned,game->scene_frames);goto done;
     }
@@ -619,7 +620,7 @@ int main(int argc,char **argv) {
         const unsigned second=(uint16_t)(run.weapon_counters[2]-run.counters[2]);
         const unsigned stock=run.weapon_stock;
         if(!run.weapon_baseline || !run.weapon_checked || !game->postflight_callbacks ||
-           GAME_GET(ControlRecord, CONTROL_RECORDS, f5F)!=run.stock || GAME_GET(ControlRecord, CONTROL_RECORDS, f60)!=run.ammo ||
+           CONTROL_RECORD(CONTROL_RECORDS)->f5F!=run.stock || CONTROL_RECORD(CONTROL_RECORDS)->f60!=run.ammo ||
            (run.weapon==3?
            (!consumed || consumed!=gun_shots || first || second || stock!=run.stock):
            (!run.launched || !run.removed || consumed || gun_shots ||
@@ -637,12 +638,12 @@ int main(int argc,char **argv) {
          * sustained combat and missile probes retain their 5,000-frame guard. */
         const unsigned minimum_frames=run.hit_probe && run.weapon==3 && !run.gun_approach?2000u:5000u;
         if(!run.flight_baseline || (run.mode==5?!(run.aircraft_moved&~1u):!run.moved) || game->scene_frames<minimum_frames ||
-           (run.flight==2 && (GAME_VAR_GET(Vars_C4, recorder_mode)!=0 || (run.samples&7)!=7)) ||
+           (run.flight==2 && (native_game_image.page.c4.vars.recorder_mode!=0 || (run.samples&7)!=7)) ||
            (run.flight==1 && (!run.spawns || !run.zone_exits || !(run.npc_missiles&(1u<<13))))) {
             fprintf(stderr,"Flight failed: baseline=%d moved=%d samples=%X returned=%d recorder=%u spawns=%X exits=%X missiles=%X scene=%u position=%u,%u,%u initial=%u,%u,%u\n",
-                run.flight_baseline,run.moved,run.samples,run.returned,GAME_VAR_GET(Vars_C4, recorder_mode),
+                run.flight_baseline,run.moved,run.samples,run.returned,native_game_image.page.c4.vars.recorder_mode,
                 run.spawns,run.zone_exits,run.npc_missiles,game->scene_frames,
-                GAME_GET(ControlRecord, CONTROL_RECORDS, position_x),GAME_GET_AS(u32, ControlRecord, CONTROL_RECORDS, position_y),GAME_GET(ControlRecord, CONTROL_RECORDS, position_z),
+                CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x,((uint32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_y),CONTROL_RECORD(CONTROL_RECORDS)->position_z,
                 run.initial_position[0],run.initial_position[1],run.initial_position[2]);goto done;
         }
         printf("{\"regions\":true,\"spawned_records\":%u,\"zone_exits\":%u,\"npc_missiles\":%u,\"aircraft_moved\":%u,\"scene_frames\":%u,\"gun_hits\":%u,\"infrared_hits\":%u,\"radar_hits\":%u}\n",
@@ -657,7 +658,7 @@ int main(int argc,char **argv) {
     }
     if(run.hit_probe && !run.gun_approach && (!run.hit_counts[run.weapon==3?0:run.weapon] || run.hit_captured!=(run.weapon==3 && run.kill_probe?3u:1u))) {
         fprintf(stderr,"No normal-input selected weapon hit: gun=%u infrared=%u radar=%u target=%u launched=%u removed=%u\n",
-            run.hit_counts[0],run.hit_counts[1],run.hit_counts[2],GAME_VAR_GET(Vars_C4, target_record),run.launched,run.removed);goto done;
+            run.hit_counts[0],run.hit_counts[1],run.hit_counts[2],native_game_image.page.c4.vars.target_record,run.launched,run.removed);goto done;
     }
     if(run.kill_probe) {
         printf("{\"%s\":true,\"weapon\":%u,\"started\":%s,\"accounted\":%s,\"inactive\":%s,\"record\":%u,\"%s\":%u,\"enemy_expiries_before\":%u,\"enemy_expiries_after\":%u}\n",
@@ -669,13 +670,13 @@ int main(int argc,char **argv) {
         }
     }
     if(run.outcome) {
-        const unsigned losses=(uint16_t)(GAME_GET(Shape_w10_b12_w3A_w3C, GAME_VAR_GET(Vars_C1, mode_table), w10)-run.initial_losses);
+        const unsigned losses=(uint16_t)(GAME_REF(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table)->w10-run.initial_losses);
         if(!run.returned || !run.failure_seen || run.reset_states!=15 ||
-           game->postflight_callbacks<3 || GAME_VAR_GET(Vars_C4, mode_select) ||
-           GAME_VAR_GET(Vars_C1, stage_callback)!=0xc0fcb4 || losses!=3) {
+           game->postflight_callbacks<3 || native_game_image.page.c4.vars.mode_select ||
+           native_game_image.page.c1.vars.stage_callback!=0xc0fcb4 || losses!=3) {
             fprintf(stderr,"Natural outcome failed: returned=%d failure=%u resets=%X callbacks=%u stage=%06X mode=%u losses=%u\n",
                 run.returned,run.failure_seen,run.reset_states,game->postflight_callbacks,
-                GAME_VAR_GET(Vars_C1, stage_callback),GAME_VAR_GET(Vars_C4, mode_select),losses);goto done;
+                native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.mode_select,losses);goto done;
         }
         printf("{\"natural_outcome\":true,\"mode\":6,\"returned\":true,\"failure_seen\":true,\"reset_states\":%u,\"transitions\":%u,\"scene_frames\":%u,\"tick\":%u,\"aircraft_losses\":%u}\n",
             run.reset_states,run.outcome_transitions,game->scene_frames,game->ticks,losses);
@@ -694,10 +695,10 @@ int main(int argc,char **argv) {
             native_frontend_tick(game);
             native_audio_render(&game->audio,samples,960,48000);
         }
-        if(!run.entered || GAME_VAR_GET(Vars_C4, mode_select)!=125 || GAME_VAR_GET(Vars_C1, stage_callback)!=0xc10dae ||
+        if(!run.entered || native_game_image.page.c4.vars.mode_select!=125 || native_game_image.page.c1.vars.stage_callback!=0xc10dae ||
            game->scene_frames<scene_frames+30) {
             fprintf(stderr,"Free Flight after natural failure did not start: mode=%u stage=%06X scene=%u/%u\n",
-                GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C1, stage_callback),game->scene_frames,scene_frames);goto done;
+                native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,game->scene_frames,scene_frames);goto done;
         }
         printf("{\"outcome_restart\":true,\"mode\":125,\"scene_frames\":%u}\n",game->scene_frames-scene_frames);
     }

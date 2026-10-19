@@ -1,11 +1,14 @@
 #ifndef FA18_MAIN_LOOP_FLIGHT_CONTROLS_H
 #define FA18_MAIN_LOOP_FLIGHT_CONTROLS_H
+#include "game/records.h"
 #include "game/memory.h"
 /* Named working values survive actual child calls. Full halves of these
  * source values matter when byte and word operations share the same value. */
 typedef struct {
     uint32_t value,speed,turn,x,y,z,rate,depth;
-    gaddr current,record,auxiliary,viewer,route;
+    gaddr current;
+    ControlRecord *record;
+    gaddr auxiliary, viewer, route;
     int zero;
 } FlightWorking;
 enum FlightChild {

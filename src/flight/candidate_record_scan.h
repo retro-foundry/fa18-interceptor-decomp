@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_CANDIDATE_RECORD_SCAN_H
 #define FA18_GAME_CANDIDATE_RECORD_SCAN_H
+#include "game/records.h"
 
 #include "game/memory.h"
 
@@ -29,8 +30,8 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
                                 int32_t relative_z);
 
 /* Terminal source blocks $C278D6-$C279C6. */
-int candidate_side_result(gaddr candidate, gaddr selected);
-int candidate_terminal_result(gaddr selected);
+int candidate_side_result(ControlRecord *candidate, ControlRecord *selected);
+int candidate_terminal_result(ControlRecord *selected);
 
 /* $C270AE-$C2717C: source coordinates and first face-list height. */
 typedef struct CandidateProbe {
@@ -47,9 +48,7 @@ typedef struct CandidateProbe {
     int16_t edge_a_offset, edge_b_offset;
 } CandidateProbe;
 
-void prepare_candidate_probe(CandidateProbe *probe, gaddr candidate,
-                             int pass, int32_t relative_x,
-                             int32_t relative_y, int32_t relative_z);
+void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, int pass, int32_t relative_x, int32_t relative_y, int32_t relative_z);
 /* $C2717C-$C27194. Advances face_list; returns 0x20 on the early exit,
  * zero when the scan continues to the next candidate. Only called when the
  * probe is below its first height. */
@@ -66,15 +65,13 @@ typedef enum CandidateEdgeRoute {
     CANDIDATE_EDGE_DETAIL
 } CandidateEdgeRoute;
 /* $C27198-$C27218 and $C2741C-$C2744C, before the detailed side checks. */
-CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe,
-                                        gaddr selected, int pass);
+CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *selected, int pass);
 
 /* $C27218-$C273B4: the selected record's three-point side check and
  * per-pass flag/height write after a detailed edge is found. */
-void settle_candidate_edge_detail(const CandidateProbe *probe,
-                                  gaddr selected, int pass);
+void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *selected, int pass);
 /* $C273BA-$C27418: returns 0x20 for the detailed face exit, otherwise zero
  * for the next probe pass. */
-int scan_candidate_detail_faces(CandidateProbe *probe, gaddr selected);
+int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected);
 
 #endif

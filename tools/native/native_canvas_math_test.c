@@ -14,13 +14,14 @@
 #include <stdio.h>
 #include <string.h>
 #include <assert.h>
+#include "game/game_image.h"
 static NativeStorage storage;
 static NativeWidescreen canvas;
 static int coverage;
 static void setup(void) {
     memset(canvas.indices,0,sizeof canvas.indices);memset(canvas.terrain,0,sizeof canvas.terrain);
     canvas.width=320;canvas.atmosphere.active=0;canvas.raster_suppressed=0;coverage=-1;
-    GAME_VAR_SET(Vars_C4, line_colour, 4);GAME_VAR_SET(Vars_C4, line_planes, 15);GAME_VAR_SET(Vars_C4, poly_complement_word, 0);GAME_VAR_SET(Vars_C4, poly_mask_blit, 0);
+    native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 4;native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = 15;native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = 0;native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = 0;
 }
 static void report(unsigned test) {
     char digest[65],materials[65];amiga_sha256_hex(canvas.indices,sizeof canvas.indices,digest);
@@ -39,8 +40,8 @@ int main(void) {
         {-1,-1,-32768,32767,1,1,1,-32768,32767}};
     unsigned test=0;
     for(unsigned i=0;i<sizeof vertices/sizeof *vertices;++i) for(unsigned subpixel=0;subpixel<2;++subpixel) {
-        setup();GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, 3);
-        for(unsigned k=0;k<9;++k) GAME_SET_OFF(u16, ClipInput, CLIP_INPUT, shift, 4 + 2*k, (uint16_t)vertices[i][k]);
+        setup();GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;
+        for(unsigned k=0;k<9;++k) wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 2*k, (uint16_t)vertices[i][k]);
         if(subpixel) native_canvas_terrain_input(&canvas,canvas.indices);
         else native_canvas_input(&canvas,canvas.indices);
         report(test++);
@@ -70,9 +71,9 @@ int main(void) {
     for(unsigned view=0;view<7;++view) for(unsigned h=0;h<3;++h)
         for(unsigned ground=0;ground<2;++ground) for(unsigned fog=0;fog<2;++fog) {
             setup();canvas.atmosphere.enabled=(int)fog;
-            GAME_VAR_SET(Vars_C4, context_select, 0);GAME_VAR_SET(Vars_C4, condition_met_a, (uint8_t)ground);
-            GAME_SET(Point3L, PROJECTION_ORIGIN, y, (uint32_t)heights[h]);
-            for(unsigned k=0;k<9;++k) GAME_SET_OFF(u16, Matrix3, VIEW_ANGLE_MATRIX, m00, 2*k, (uint16_t)backgrounds[view][k]);
+            native_game_image.page.c4.vars.context_select = 0;native_game_image.page.c4.vars.condition_met_a = (uint8_t)ground;
+            GAME_REF(Point3L, PROJECTION_ORIGIN)->y = (uint32_t)heights[h];
+            for(unsigned k=0;k<9;++k) wr_u16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 2*k, (uint16_t)backgrounds[view][k]);
             native_terrain_background(&canvas);report(test++);
         }
     for(unsigned v=0;v<7;++v) for(unsigned ground=0;ground<2;++ground)
@@ -88,9 +89,9 @@ int main(void) {
             canvas.atmosphere.ground_mode=(int)ground;canvas.atmosphere.object_fog_only=1;
             canvas.atmosphere.primitive_fog_q12=1700;
             canvas.atmosphere.occluded=occluded?canvas.hud[0]:NULL;canvas.atmosphere.occlusion_top=0;
-            GAME_VAR_SET(Vars_C4, line_planes, masked?5:15);GAME_VAR_SET(Vars_C4, poly_complement_word, (uint16_t)(masked?3:0));
-            GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, 3);
-            for(unsigned k=0;k<9;++k) GAME_SET_OFF(u16, ClipInput, CLIP_INPUT, shift, 4 + 2*k, (uint16_t)vertices[v][k]);
+            native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = masked?5:15;native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = (uint16_t)(masked?3:0);
+            GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;
+            for(unsigned k=0;k<9;++k) wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 2*k, (uint16_t)vertices[v][k]);
             native_canvas_input(&canvas,canvas.indices);report(test++);
             canvas.atmosphere.occluded=NULL;
         }
@@ -104,12 +105,12 @@ int main(void) {
                 const int edge=positions[p]-(axis && p>=4?120:0),size=sizes[shape];
                 const int half=axis?64:36,delta=jitter<2?(int)jitter:half+(int)jitter-2;
                 const int x=axis?150:edge,y=axis?edge:80;
-                GAME_SET(ClipInput, CLIP_INPUT, shift, 0);GAME_SET(ClipInput, CLIP_INPUT, count, 3);
+                GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;
                 for(unsigned k=0;k<3;++k) {
                     const int px=x+(k==1?size:0),py=y+(k==2?size:0);
-                    GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 4 + 6*k, (int16_t)((159-px)*72+(axis?0:delta)));
-                    GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, count, 4 + 6*k, (int16_t)((89-py)*128+(axis?delta:0)));
-                    GAME_SET_OFF(s16, ClipInput, CLIP_INPUT, shift, 8 + 6*k, 11520);
+                    wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*k, (int16_t)((159-px)*72+(axis?0:delta)));
+                    wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*k, (int16_t)((89-py)*128+(axis?delta:0)));
+                    wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*k, 11520);
                 }
                 coverage=subpixel?native_canvas_terrain_input(&canvas,canvas.indices):
                     native_canvas_input(&canvas,canvas.indices);
@@ -121,7 +122,7 @@ int main(void) {
         for(unsigned i=0;i<4;++i) {
             random=random*1664525u+1013904223u;endpoints[i]=(int32_t)(random%8192u)-4096;
         }
-        setup();GAME_VAR_SET(Vars_C4, line_planes, (uint8_t)(line&15u));
+        setup();native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = (uint8_t)(line&15u);
         canvas.raster_suppressed=line%4==0;
         coverage=native_canvas_line(endpoints[0],endpoints[1],endpoints[2],endpoints[3]);
         report(test++);
@@ -141,14 +142,14 @@ int main(void) {
     for(unsigned shape=0;shape<8;++shape) for(unsigned reverse=0;reverse<2;++reverse)
         for(unsigned shift=0;shift<4;++shift) for(unsigned mask=0;mask<16;++mask) for(unsigned suppress=0;suppress<2;++suppress) {
             setup();canvas.raster_suppressed=(int)suppress;
-            GAME_VAR_SET(Vars_C4, line_planes, (uint8_t)mask);GAME_VAR_SET(Vars_C4, poly_complement_word, (uint16_t)(mask&3u));
-            GAME_VAR_SET(Vars_C4, poly_mask_blit, (uint16_t)(mask&4u));
+            native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes = (uint8_t)mask;native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = (uint16_t)(mask&3u);
+            native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = (uint16_t)(mask&4u);
             for(unsigned at=0;at<320*200;++at) canvas.indices[at]=(uint8_t)(at*37u+shape);
-            const unsigned count=(unsigned)shapes[shape][0];GAME_VAR_SET(Vars_C4, poly_vertices_word, (uint16_t)count);
+            const unsigned count=(unsigned)shapes[shape][0];native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = (uint16_t)count;
             for(unsigned i=0;i<count;++i) {
                 const unsigned index=reverse?count-1-i:i;
-                GAME_VAR_SET_OFF(s16, Vars_C4, poly_vertices_02_word, 4*i, (int16_t)(shapes[shape][1+2*index]+shifts[shift][0]));
-                GAME_VAR_SET_OFF(s16, Vars_C4, poly_vertices_04_word, 4*i, (int16_t)(shapes[shape][2+2*index]+shifts[shift][1]));
+                wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.uB392.sB392.poly_vertices_02_word) + 4*i, (int16_t)(shapes[shape][1+2*index]+shifts[shift][0]));
+                wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word) + 4*i, (int16_t)(shapes[shape][2+2*index]+shifts[shift][1]));
             }
             native_canvas_polygon();report(test++);
         }

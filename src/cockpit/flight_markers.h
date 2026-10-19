@@ -1,5 +1,6 @@
 #ifndef FA18_FLIGHT_MARKERS_H
 #define FA18_FLIGHT_MARKERS_H
+#include "game/records.h"
 #include "game/memory.h"
 #include "cockpit/text.h"
 #include "render/render_line.h"
@@ -9,7 +10,8 @@ enum MarkerValue { MM_OFFSET,MM_SCREEN_Y,MM_X,MM_Y,MM_Z,MM_ROW_X,MM_ROW_Y,MM_ROW
     MM_RECORD,MM_MATRIX,MM_GEOMETRY,MM_SCENE,MM_ORIGIN,MM_POINTS };
 typedef struct {
     uint32_t offset,screen_y,x,y,z,row_x,row_y,row_z;
-    gaddr record,matrix,geometry,scene,origin,points;
+    ControlRecord *record;
+    gaddr matrix, geometry, scene, origin, points;
     int child_negative,child_equal;
 } MarkerState;
 /* Defined outputs of the grid/aircraft-marker owners, separate from their

@@ -6,6 +6,7 @@
 #include <limits.h>
 #include "game/globals.h"
 #include "game/game_vars.h"
+#include "game/game_image.h"
 
 static int read_unsigned(const char *text,unsigned *value) {
     char *end;
@@ -125,8 +126,8 @@ int native_replay_write_anchors(const NativeReplay *replay,const char *path) {
     return ok;
 }
 static int anchor_matches(const NativeReplayAnchor *anchor) {
-    return GAME_VAR_GET(Vars_C4, mode_select)==anchor->mode && GAME_VAR_GET(Vars_C1, stage_callback)==anchor->stage &&
-           GAME_VAR_GET(Vars_C4, stream_skip)==anchor->game_tick;
+    return native_game_image.page.c4.vars.mode_select==anchor->mode && native_game_image.page.c1.vars.stage_callback==anchor->stage &&
+           native_game_image.page.c4.vars.u58DA.stream_skip==anchor->game_tick;
 }
 void native_replay_update(NativeFrontend *game,void *context) {
     NativeReplay *replay=context;

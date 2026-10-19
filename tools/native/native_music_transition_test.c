@@ -10,12 +10,13 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static int music_buffer(NativeFrontend *game,NativePcmBuffer buffer) {
     if(!buffer.data) return 0;
     for(unsigned slot=13;slot<35;++slot) {
-        const gaddr voice=GAME_VAR_GET_OFF(u32, Vars_C0, sound_voices, 4*slot);
-        if(voice && buffer.data==native_storage_span(&game->storage,GAME_GET(Shape_l0, voice, l0),buffer.bytes))
+        const gaddr voice=rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*slot);
+        if(voice && buffer.data==native_storage_span(&game->storage,GAME_REF(Shape_l0, voice)->l0,buffer.bytes))
             return 1;
     }
     return 0;
@@ -48,20 +49,20 @@ int main(int argc,char **argv) {
         const unsigned tick=game->ticks;
         if(tick==1800) {
             assert(game->screen==NATIVE_SPLASH);
-            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x3f0000u);
-            assert(GAME_VAR_GET(Vars_C4, master_volume_target)==0x3f0000u);
+            assert(native_game_image.page.c4.vars.uFF26.master_volume==0x3f0000u);
+            assert(native_game_image.page.c4.vars.master_volume_target==0x3f0000u);
             native_frontend_event(game,'X',1); /* Any ordinary key acknowledges. */
-            assert(GAME_VAR_GET(Vars_C4, master_volume_target)==0x1f0000u);
-            assert(GAME_VAR_GET(Vars_C4, volume_fading)==1);
+            assert(native_game_image.page.c4.vars.master_volume_target==0x1f0000u);
+            assert(native_game_image.page.c4.vars.volume_fading==1);
         }
         if(tick==1802) native_frontend_event(game,'X',0);
         if(tick==2100) {assert(game->screen==NATIVE_CREDITS);native_frontend_event(game,32,1);}
         if(tick==2102) native_frontend_event(game,32,0);
         if(tick==2900) {
             if(game->screen!=NATIVE_MENU || game->menu_setup.pending)
-                fprintf(stderr,"Music check at %u: screen %s stage %06X pending %d\n",tick,native_frontend_screen(game),GAME_VAR_GET(Vars_C1, stage_callback),game->menu_setup.pending);
+                fprintf(stderr,"Music check at %u: screen %s stage %06X pending %d\n",tick,native_frontend_screen(game),native_game_image.page.c1.vars.stage_callback,game->menu_setup.pending);
             assert(game->screen==NATIVE_MENU && !game->menu_setup.pending);
-            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x1f0000u);
+            assert(native_game_image.page.c4.vars.uFF26.master_volume==0x1f0000u);
             music_present(game);
             assert(game->audio.channels[0].volume==31 && game->audio.channels[1].volume==31);
         }
@@ -87,21 +88,21 @@ int main(int argc,char **argv) {
         if(game->ticks<1800) {
             assert(game->screen==NATIVE_SPLASH);
             music_present(game);
-            assert(GAME_VAR_GET(Vars_C4, master_volume)==0x3f0000u);
+            assert(native_game_image.page.c4.vars.uFF26.master_volume==0x3f0000u);
         }
         if(game->ticks>=3500 && (digit!=2 || game->ticks<9000)) {
             music_absent(game);++flight_checks;
-            assert(GAME_VAR_GET(Vars_C4, mode_select)==mode);
+            assert(native_game_image.page.c4.vars.mode_select==mode);
         }
     }
     assert(flight_checks && game->scene_frames && game->hud_frames);
-    if(digit!=2) assert(GAME_VAR_GET(Vars_C1, stage_callback)==0xc10daeu);
+    if(digit!=2) assert(native_game_image.page.c1.vars.stage_callback==0xc10daeu);
     if(digit==2) {
-        if(game->screen!=NATIVE_MENU || GAME_VAR_GET(Vars_C4, mode_select))
+        if(game->screen!=NATIVE_MENU || native_game_image.page.c4.vars.mode_select)
             fprintf(stderr,"Return reached %s mode %u stage %06X\n",
-                native_frontend_screen(game),GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C1, stage_callback));
-        assert(game->screen==NATIVE_MENU && GAME_VAR_GET(Vars_C4, mode_select)==0);
-        assert(GAME_VAR_GET(Vars_C4, master_volume)==0x1f0000u);
+                native_frontend_screen(game),native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback);
+        assert(game->screen==NATIVE_MENU && native_game_image.page.c4.vars.mode_select==0);
+        assert(native_game_image.page.c4.vars.uFF26.master_volume==0x1f0000u);
         music_present(game);
     }
     native_frontend_close(game);free(game);

@@ -8,6 +8,7 @@
 #include "game/game_vars.h"
 #include <stdarg.h>
 #include <string.h>
+#include "game/game_image.h"
 typedef struct { char text[4096];size_t size;int failed; } AudioRow;
 static void append(AudioRow *row,const char *format,...) {
     if(row->failed) return;
@@ -52,15 +53,15 @@ void native_audio_trace_event(void *context,const NativeAudioEvent *event) {
 int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,unsigned iteration) {
     AudioRow row={0};
     append(&row,"{\"kind\":\"boundary\",\"tick\":%u,\"iteration\":%u,\"mode\":%u,\"stage\":%u,\"sample_frames\":%u,\"master_volume\":\"%08x\",\"voices\":[",
-        game->ticks,iteration,GAME_VAR_GET(Vars_C4, mode_select),GAME_VAR_GET(Vars_C1, stage_callback),
-        game->audio.sample_frames,GAME_VAR_GET(Vars_C4, master_volume));
+        game->ticks,iteration,native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,
+        game->audio.sample_frames,native_game_image.page.c4.vars.uFF26.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
-        gaddr address=GAME_VAR_GET_OFF(u32, Vars_C4, voice_slots, 4*channel);
+        gaddr address=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_slots) + 4*channel);
         append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",address);
         if(!address) append(&row,"null}");
         else {
             append(&row,"\"");
-            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",GAME_GET_OFF(u8, Shape_b0, address, b0, byte));
+            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",rd_u8(GAME_ADDR(Shape_b0, address, b0) + byte));
             append(&row,"\"}");
         }
     }

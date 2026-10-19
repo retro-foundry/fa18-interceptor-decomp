@@ -3,6 +3,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static void observe(const MenuTransitionHooks *h,enum MenuTransitionPhase phase,
                     uint32_t value,uint32_t extra,gaddr address) {
@@ -13,36 +14,36 @@ static MenuTransitionResult consume(const MenuTransitionHooks *h,enum MenuTransi
     return h->consume(h->context,call,value);
 }
 static uint8_t test(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,MENU_BYTE_TEST,value,0,address); return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,MENU_BYTE_TEST,value,0,address); return value;
 }
 static uint8_t byte_d0(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_GET(Shape_b0, address, b0); observe(h,MENU_BYTE_D0,value,0,address); return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,MENU_BYTE_D0,value,0,address); return value;
 }
 static void byte(const MenuTransitionHooks *h,gaddr address,uint8_t value) {
-    GAME_SET(Shape_b0, address, b0, value); observe(h,MENU_BYTE_STORE,value,0,address);
+    GAME_REF(Shape_b0, address)->b0 = value; observe(h,MENU_BYTE_STORE,value,0,address);
 }
 static void word(const MenuTransitionHooks *h,gaddr address,uint16_t value) {
-    GAME_SET(Shape_w0, address, w0, value); observe(h,MENU_WORD_STORE,value,0,address);
+    GAME_REF(Shape_w0, address)->w0 = value; observe(h,MENU_WORD_STORE,value,0,address);
 }
 static void longword(const MenuTransitionHooks *h,gaddr address,uint32_t value) {
-    GAME_SET(Shape_l0, address, l0, value); observe(h,MENU_LONG_STORE,value,0,address);
+    GAME_REF(Shape_l0, address)->l0 = value; observe(h,MENU_LONG_STORE,value,0,address);
 }
 static void callback(const MenuTransitionHooks *h,gaddr value) {
-    GAME_VAR_SET(Vars_C1, stage_callback, value); observe(h,MENU_CALLBACK,value,0,STAGE_CALLBACK);
+    native_game_image.page.c1.vars.stage_callback = value; observe(h,MENU_CALLBACK,value,0,STAGE_CALLBACK);
 }
 static void queue(const MenuTransitionHooks *h,gaddr *cursor,uint16_t value,int advance) {
-    GAME_SET(Shape_w0, *cursor, w0, value); observe(h,MENU_QUEUE_WORD,value,0,*cursor);
+    GAME_REF(Shape_w0, *cursor)->w0 = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
     if(advance) { *cursor+=2; observe(h,MENU_QUEUE_ADVANCE,*cursor,0,0); }
 }
 void follow_top_level_menu(const MenuTransitionHooks *h) {
-    uint8_t mode=GAME_VAR_GET(Vars_C4, mode_select),current;
+    uint8_t mode=native_game_image.page.c4.vars.mode_select,current;
     gaddr cursor=MESSAGE_QUEUE;
     uint16_t code=0;
     observe(h,MENU_FOLLOW_LOCALS,mode,0,cursor);
     if(test(h,SEQUENCE_PHASE)) {
         byte(h,SEQUENCE_PHASE,0);
-        observe(h,MENU_PHASE_SUBTRACT,GAME_VAR_GET(Vars_C4, message_queue_28),0,0);
-        if(GAME_VAR_GET(Vars_C4, message_queue_28)==6) return;
+        observe(h,MENU_PHASE_SUBTRACT,native_game_image.page.c4.vars.message_queue_28,0,0);
+        if(native_game_image.page.c4.vars.message_queue_28==6) return;
         consume(h,MENU_PHASE_RESET,0); callback(h,0xc0fbe0u); return;
     }
     current=byte_d0(h,MODE_SELECT);
@@ -72,7 +73,7 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
         queue(h,&cursor,0,0);
         current=byte_d0(h,SEQUENCE_FLAG);
         if(!current) {
-            current=GAME_VAR_GET(Vars_C4, sound_flags); observe(h,MENU_BIT_TEST,current,7,0);
+            current=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags; observe(h,MENU_BIT_TEST,current,7,0);
             word(h,POST_INPUT_COUNTDOWN,(current&0x80u)?0xd2:0x96);
         } else word(h,POST_INPUT_COUNTDOWN,0x96);
         callback(h,0xc0feceu); return;
@@ -111,7 +112,7 @@ static void demonstration(const MenuTransitionHooks *h) {
 void enter_menu_mode_nine(const MenuTransitionHooks *h) { mode_nine(h); refresh(h); }
 void enter_menu_demonstration(const MenuTransitionHooks *h) { demonstration(h); refresh(h); }
 void advance_delayed_menu(const MenuTransitionHooks *h) {
-    int16_t mode=(int8_t)GAME_VAR_GET(Vars_C4, mode_select),delay=GAME_VAR_GET_AS(s16, Vars_C4, post_input_countdown);
+    int16_t mode=(int8_t)native_game_image.page.c4.vars.mode_select,delay=((int16_t)native_game_image.page.c4.vars.post_input_countdown);
     int offset;
     uint16_t request;
     observe(h,MENU_DELAY_LOCALS,(uint16_t)mode,(uint16_t)delay,0);
@@ -123,20 +124,20 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
     if((uint16_t)mode>=3) observe(h,MENU_COMPARE_WORD,(uint16_t)mode,8,0);
     if((uint16_t)mode>=3 && (uint16_t)mode<=8) consume(h,MENU_SOUND_PAIR,40);
     else {
-        uint8_t sound=GAME_VAR_GET(Vars_C4, sound_flags); observe(h,MENU_BIT_TEST,sound,4,0);
+        uint8_t sound=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags; observe(h,MENU_BIT_TEST,sound,4,0);
         consume(h,(sound&0x10u)?MENU_NOISE:MENU_SCRIPTED_NOISE,8);
     }
     word(h,LINE_LAST_ROW,0xb3); consume(h,MENU_DELAY_RESET,0);
     word(h,POST_INPUT_COUNTDOWN,4); byte(h,POSTFLIGHT_RESET_REMAINING,3); byte(h,ATTEMPTS_LEFT,2);
     consume(h,MENU_DELAY_ROOT,0); byte(h,POST_INPUT_EVENT,0); byte(h,POST_INPUT_AUX,1);
-    byte(h,REDRAW_FIRST,3); byte(h,VIEWPORT_TARGET,GAME_VAR_GET(Vars_C4, viewport_mode));
+    byte(h,REDRAW_FIRST,3); byte(h,VIEWPORT_TARGET,native_game_image.page.c4.vars.viewport_mode);
     consume(h,MENU_DELAY_VIEWPORT,0); callback(h,0xc103e4u);
     byte(h,SCENE_POSE_ENTRY,3); byte(h,POSTFLIGHT_FAILURE_INPUT,0x11);
     observe(h,MENU_TABLE_BEGIN,(uint16_t)mode,0,0);
     /* Read all six keys from the original eight-byte key/BRA table, in the
      * source's reverse scan order. The static audit seals every arm. */
     for(offset=40;offset>=0;offset-=8) {
-        uint32_t key=GAME_VAR_GET_OFF(u32, Vars_C0, var_C0FFDE, (gaddr)offset);
+        uint32_t key=rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, var_C0FFDE) + (gaddr)offset);
         observe(h,MENU_TABLE_NEXT,(uint32_t)offset,0,0);
         observe(h,MENU_TABLE_COMPARE,(uint16_t)mode,key,0);
         if(key==(uint16_t)mode) break;
@@ -156,8 +157,8 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
         observe(h,MENU_FULL_D0,0,0,0); byte(h,PAUSE_A,0);
         observe(h,MENU_FULL_D0,1,0,0); byte(h,CONTEXT_SELECT,1); byte(h,CONTEXT_STATE,0);
         byte(h,0xc457b5u,1); word(h,0xc458dcu,4); word(h,VIEW_RECORD,0x800); byte(h,VIEW_SIDE,3);
-        request=GAME_VAR_GET(Vars_C4, secondary_request_flags)|0x100u;
-        observe(h,MENU_REQUEST_WORD,GAME_VAR_GET(Vars_C4, secondary_request_flags),0,0);
+        request=native_game_image.page.c4.vars.u6986.secondary_request_flags|0x100u;
+        observe(h,MENU_REQUEST_WORD,native_game_image.page.c4.vars.u6986.secondary_request_flags,0,0);
         word(h,SECONDARY_REQUEST_FLAGS,request); callback(h,0xc10272u); break;
     case 32:
         consume(h,MENU_MODE_ONE_ROOT,0); byte(h,POSTFLIGHT_RESET_REMAINING,5); callback(h,0xc101fcu); break;
@@ -167,7 +168,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
     refresh(h);
 }
 void start_menu_alert_pair(uint32_t argument,const MenuTransitionHooks *h) {
-    uint8_t enabled=GAME_VAR_GET(Vars_C4, command_gear_gate_02);
+    uint8_t enabled=native_game_image.page.c4.vars.u5B58.s5B58.command_gear_gate_02;
     observe(h,MENU_BIT_TEST,enabled,2,0);
     if(!(enabled&4u)) return;
     consume(h,MENU_PAIR_FIRST,argument); consume(h,MENU_PAIR_SECOND,argument);
@@ -187,17 +188,17 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         {0x3e,0xc3f601u,0x17,5},{0x40,0xc3f601u,0x20,4},
         {0x42,0xc3f629u,0x17,5},{0x44,0xc3f629u,0x20,4}
     };
-    MenuTransitionResult result={0,GAME_VAR_GET(Vars_C1, mode_table)};
+    MenuTransitionResult result={0,native_game_image.page.c1.vars.mode_table};
     uint32_t packed;
     unsigned i;
     observe(h,MENU_FORMAT_BEGIN,0,0,result.record);
     for(i=0;i<8;++i) {
-        result.value=(result.value&0xffff0000u)|GAME_GET_OFF(u16, Shape_w0_l8_w46_w48, result.record, w0, fields[i].record_offset);
+        result.value=(result.value&0xffff0000u)|rd_u16(GAME_ADDR(Shape_w0_l8_w46_w48, result.record, w0) + fields[i].record_offset);
         observe(h,MENU_WORD_D0,result.value,0,0);
         result=field(h,(enum MenuTransitionCall)(MENU_FIELD_FIRST+i),result.value,
                      fields[i].text,fields[i].offset,fields[i].width);
     }
-    result.value=GAME_GET(Shape_w0_l8_w46_w48, result.record, l8); observe(h,MENU_LONG_D0,result.value,0,0);
+    result.value=GAME_REF(Shape_w0_l8_w46_w48, result.record)->l8; observe(h,MENU_LONG_D0,result.value,0,0);
     observe(h,MENU_DIVIDE,3600,0,0); packed=divide_word(result.value,3600);
     observe(h,MENU_SAVE_TIME,packed,0,0); result.value=(uint32_t)(int32_t)(int16_t)packed;
     observe(h,MENU_EXTEND_TIME,result.value,0,0);
@@ -208,10 +209,10 @@ void format_menu_summary(const MenuTransitionHooks *h) {
     observe(h,MENU_DIVIDE,60,0,0); result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
     observe(h,MENU_EXTEND_TIME,result.value,0,0);
     result=field(h,MENU_FIELD_MINUTES,result.value,0xc3f655u,0x21,2);
-    result.value=(result.value&0xffff0000u)|GAME_GET(Shape_w0_l8_w46_w48, result.record, w46);
+    result.value=(result.value&0xffff0000u)|GAME_REF(Shape_w0_l8_w46_w48, result.record)->w46;
     observe(h,MENU_WORD_D0,result.value,0,0);
     result=field(h,MENU_FIELD_NINTH,result.value,0xc3f67fu,0x17,4);
-    result.value=(result.value&0xffff0000u)|GAME_GET(Shape_w0_l8_w46_w48, result.record, w48);
+    result.value=(result.value&0xffff0000u)|GAME_REF(Shape_w0_l8_w46_w48, result.record)->w48;
     observe(h,MENU_WORD_D0,result.value,0,0);
     field(h,MENU_FIELD_LAST,result.value,0xc3f69du,0x17,4);
 }

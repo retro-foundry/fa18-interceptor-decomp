@@ -3,30 +3,27 @@
 
 /* Typed views of records in game memory.
  *
- * Game memory is the original big-endian 68000 image, reached through the
- * rd_/wr_ accessors (see memory.h), so a record cannot be a host pointer
- * cast. Each record layout is instead a real struct (in the *_records.h and
- * *_layouts.h headers) that documents every field's width, signedness and
- * offset, and that header also defines one accessor macro per field. The
- * accessors expand to the same rd_/wr_ call at the same address as the
- * open-coded form they replace:
+ * Game memory is the original big-endian 68000 image. Each record layout is a
+ * packed struct (in the *_records.h and *_layouts.h headers) that documents every
+ * field's width, signedness and offset, and GAME_REF overlays it on the image at
+ * a game address, so a field is read and written as an ordinary member:
  *
- *     uint16_t h = GAME_GET(PlacementEntry, entry, head);
- *     GAME_SET(PlacementEntry, entry, head, h | 1);
- *     int16_t  s = GAME_GET_AS(s16, ControlRecord, record, f56w);
- *     gaddr    a = GAME_ADDR(ControlRecord, record, position_x);
- *     GAME_VAR_SET(Vars_C4, view_mode, 2);       // a fixed-address game variable
+ *     uint16_t h = GAME_REF(PlacementEntry, entry)->head;
+ *     GAME_REF(PlacementEntry, entry)->head = h | 1;
+ *     GAME_REF(Vars_C4, Vars_C4_base)->view_mode = 2;   // a fixed-address game variable
  *
- * GAME_GET_AS reads a field with the other signedness (the suffix is the
- * rd_ suffix: u8 s8 u16 s16 u32 s32) for code that treats it both ways; the
- * width must match the field's.
+ * The image is big-endian and the members are read as stored, so this is right
+ * only on big-endian targets (the Amiga). There is no range guard either.
+ * GAME_ADDR gives a member's game address, for passing a field's address on or for
+ * an indexed access with rd_/wr_ past the struct.
  *
- * This is plain C99: the Amiga builds compile it with vbcc. Offsets in the
- * accessors are literal, and the generated struct is checked against them with
- * negative-array-size typedefs (GAME_FIELD_AT, GAME_RECORD_SIZE), so a compiler
- * that lays a struct out differently fails to build instead of reading the
- * wrong bytes. Fields of an overlapping access (a word and one of its bytes) share a named union. Unknown spans are
- * `uint8_t unknown_NN[n]`, so a struct never relies on padding. */
+ * Offsets are checked: the generated struct is compared with the literal offset
+ * of every field by negative-array-size typedefs (GAME_FIELD_AT, GAME_RECORD_SIZE),
+ * so a compiler that lays a struct out differently fails to build instead of
+ * reading the wrong bytes. Fields of an overlapping access (a word and one of its
+ * bytes) share a named union. Unknown spans are `uint8_t unknown_NN[n]`, so a
+ * struct never relies on padding. A base that lies inside its struct (locals below
+ * a frame pointer) is passed as `(base) - shift`. */
 
 #include <stddef.h>
 #include <stdint.h>
@@ -40,27 +37,18 @@
 #define GAME_PACKED
 #endif
 
-#define GAME_ADDR(T, base, field) T##_at_##field(base)
-#define GAME_GET(T, base, field) T##_get_##field(base)
-#define GAME_SET(T, base, field, ...) T##_set_##field(base, __VA_ARGS__)
-#define GAME_GET_AS(suffix, T, base, field) rd_##suffix(T##_at_##field(base))
-
-/* The same at a computed byte offset from the field, for an array of fields or
- * an indexed table (`field` is the first element, `off` the byte offset of the
- * element wanted). The suffix names the access: rd_/wr_ u8 s8 u16 s16 u32 s32.
- * `off` is spliced in as written, so a sum of terms associates exactly as the
- * address expression it replaces (`BASE + a + b` stays `(BASE + a) + b`); it
- * must only contain + and - at the top level. */
-#define GAME_GET_OFF(suffix, T, base, field, off) rd_##suffix(T##_at_##field(base) + off)
-#define GAME_SET_OFF(suffix, T, base, field, off, ...) wr_##suffix(T##_at_##field(base) + off, __VA_ARGS__)
-
-/* Game variables: a struct per page of RAM (game_vars.h) with a *_base macro. */
-#define GAME_VAR_GET(T, field) GAME_GET(T, T##_base, field)
-#define GAME_VAR_SET(T, field, ...) GAME_SET(T, T##_base, field, __VA_ARGS__)
-#define GAME_VAR_GET_AS(suffix, T, field) GAME_GET_AS(suffix, T, T##_base, field)
-#define GAME_VAR_ADDR(T, field) GAME_ADDR(T, T##_base, field)
-#define GAME_VAR_GET_OFF(suffix, T, field, off) GAME_GET_OFF(suffix, T, T##_base, field, off)
-#define GAME_VAR_SET_OFF(suffix, T, field, off, ...) GAME_SET_OFF(suffix, T, T##_base, field, off, __VA_ARGS__)
+/* A constant address inside the image window (the fixed-address variable pages,
+ * table bases) is an absolute address inside native_game_image: no range check,
+ * no pointer load, no fallback. Any other address goes through native_data_scalar. */
+/* GAME_ARG rejects a pointer where a game address belongs (the conditional
+ * mixes a pointer and an integer, which the compiler refuses), instead of
+ * casting it into a bogus address. */
+#define GAME_ARG(base) (1 ? (base) : (gaddr)1)
+#define GAME_REF(T, base) \
+    ((T *)(__builtin_constant_p((uint32_t)GAME_ARG(base)) && (uint32_t)GAME_ARG(base) - 0xC00000u < 0x80000u \
+        ? NATIVE_GAME_IMAGE_BYTES + ((uint32_t)GAME_ARG(base) - 0xC00000u) \
+        : native_data_scalar((gaddr)GAME_ARG(base), 1)))
+#define GAME_ADDR(T, base, member) ((gaddr)GAME_ARG(base) + offsetof(T, member))
 
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 #define GAME_STATIC_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]

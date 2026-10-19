@@ -1,9 +1,10 @@
 #ifndef FA18_RECORD_STEERING_H
 #define FA18_RECORD_STEERING_H
+#include "game/records.h"
 #include "game/memory.h"
 typedef struct {
  uint32_t controls,selection,turn;
- gaddr record;
+ ControlRecord *record;
 } RecordSteeringState;
 enum SteeringField { ST_CONTROLS=1,ST_SELECTION=2,ST_TURN=3 };
 enum SteeringPhase { ST_BYTE,ST_WORD,ST_LONG,ST_AND_BYTE,ST_OR_BYTE,

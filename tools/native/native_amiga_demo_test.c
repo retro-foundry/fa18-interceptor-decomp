@@ -17,6 +17,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static uint32_t now_us;
 #ifdef FA18_AMIGA
@@ -43,21 +44,21 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
         phase+=hz;const int due=phase>=services;if(due)phase-=services;
         pal_phase+=50;const int pal=pal_phase>=services;if(pal)pal_phase-=services;
         g->simulation_draw=!catchup || (g->simulation_time.steps+1)%8==0;
-        const unsigned old_enemy=GAME_GET_AS(u16, Shape_w0_w2, enemy, w0),old_ground=GAME_GET(Shape_w0_b3_b20_w6E, player, b3)&128;
+        const unsigned old_enemy=((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w0),old_ground=GAME_REF(Shape_w0_b3_b20_w6E, player)->b3&128;
         native_frontend_service(g,pal,due,now_us);
         if(pal)native_audio_advance(&g->audio,960,48000);
-        const unsigned cursor=GAME_VAR_GET(Vars_C4, playback_bytes)-GAME_VAR_GET(Vars_C4, recorder_start);
+        const unsigned cursor=native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start;
         if(cursor<=2045 && cursor>maximum)maximum=cursor;
-        if(GAME_GET(Shape_w0, missile, w0)&0x40)launched=1;
-        if(GAME_GET_AS(u16, Shape_w0_w2, enemy, w2)&0x1000)hit=1;
-        if(hit && (old_enemy&0x40) && !(GAME_GET_AS(u16, Shape_w0_w2, enemy, w0)&0x40))removed=1;
+        if(GAME_REF(Shape_w0, missile)->w0&0x40)launched=1;
+        if(((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w2)&0x1000)hit=1;
+        if(hit && (old_enemy&0x40) && !(((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w0)&0x40))removed=1;
         if(cursor>1500 && cursor<=2045) {
-            if(!old_ground && (GAME_GET(Shape_w0_b3_b20_w6E, player, b3)&128)) {
-                assert((GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x40) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x200) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, b20)&2));
+            if(!old_ground && (GAME_REF(Shape_w0_b3_b20_w6E, player)->b3&128)) {
+                assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
                 landed=1;
             }
-            if(landed && !GAME_GET(Shape_w0_b3_b20_w6E, player, w6E)) {
-                assert((GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x40) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x200) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, b20)&2));
+            if(landed && !GAME_REF(Shape_w0_b3_b20_w6E, player)->w6E) {
+                assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
                 stopped=1;
             }
         }
@@ -68,7 +69,7 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
         services,hz,catchup,assisted,maximum,launched,hit,removed,landed,stopped,ended,corrections.corrections,
         g->ticks,g->audio.ticks,(unsigned)amiga_runtime_memory_violations());fflush(stdout);
     assert(maximum==2045 && launched && hit && removed && landed && stopped && ended);
-    assert((GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x40) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, w0)&0x200) && !(GAME_GET(Shape_w0_b3_b20_w6E, player, b20)&2));
+    assert((GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x40) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->w0&0x200) && !(GAME_REF(Shape_w0_b3_b20_w6E, player)->b20&2));
     assert(g->ticks==305*50 && g->audio.ticks==305*50);
     assert(!amiga_runtime_memory_violations() && !o->plane_accesses);
     /* The ordinary demo stage can already have begun its next recording. */

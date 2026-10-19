@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <math.h>
 #include <stdlib.h>
+#include "game/game_image.h"
 
 void mission_pilot_event(MissionPilot *pilot,NativeFrontend *game,int code,int down) {
     native_frontend_event(game,code,down);
@@ -34,28 +35,28 @@ static void command_throttle(MissionPilot *pilot,NativeFrontend *game,int thrott
 /* Rescue validation input: fly to the normally spawned site and deploy with
  * Shift+F. Position, velocity and pod state are observed, never written. */
 static int rescue_flight(MissionPilot *pilot,NativeFrontend *game) {
-    if(!pilot->rescue_flight || pilot->objective || GAME_VAR_GET(Vars_C4, player_phase)==0xff || GAME_VAR_GET(Vars_C4, player_phase)==1) return 0;
+    if(!pilot->rescue_flight || pilot->objective || native_game_image.page.c4.vars.player_phase==0xff || native_game_image.page.c4.vars.player_phase==1) return 0;
     const gaddr site=CONTROL_RECORDS+0x1600u;
     pilot->target=11;
     double delta[3],velocity[3],local[3]={0};
     for(unsigned i=0;i<3;++i) {
-        delta[i]=((double)GAME_GET_OFF(s32, Shape_l14, site, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0;
-        velocity[i]=GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, f3E, 4*i)/256.0;
+        delta[i]=((double)rd_s32(GAME_ADDR(Shape_l14, site, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0;
+        velocity[i]=rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f3E) + 4*i)/256.0;
     }
     const double range=hypot(delta[0],delta[2]);
-    const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
+    const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
     const double wanted=pilot->rescue_drop_tick?pilot->rescue_drop_yaw:atan2(-delta[0],delta[2]);
     const double error=angle_delta(wanted,yaw);
-    const double speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
+    const double speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
     const double direction[3]={-sin(yaw),fabs(error)>0.3?0:
         clamp((delta[1]+400)/3000-velocity[1]/fmax(speed,30),-0.12,0.12),cos(yaw)};
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        local[i]+=direction[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+        local[i]+=direction[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
     const double pitch=atan2(local[1],hypot(local[0],local[2]));
     if(!pilot->combat_started) {pilot->combat_started=1;pilot->previous_x=yaw;pilot->previous_y=pitch;}
     const double rudder=error-10*feedback_delta(pilot,yaw,pilot->previous_x),elevator=pitch+4*feedback_delta(pilot,pitch,pilot->previous_y);
     pilot->previous_x=yaw;pilot->previous_y=pitch;
-    const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
+    const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
     command_throttle(pilot,game,pilot->rescue_drop_tick?291:range>5000?288:286);
     held(pilot,game,&pilot->roll,bank>0.02?275:bank< -0.02?276:0);
     held(pilot,game,&pilot->rudder,rudder>0.006?46:rudder< -0.006?44:0);
@@ -77,9 +78,9 @@ static int rescue_flight(MissionPilot *pilot,NativeFrontend *game) {
 static void command_throttle(MissionPilot *pilot,NativeFrontend *game,int throttle) {
     /* C1B35A and C13D84 can settle F10 at phase 120 before afterburner.
      * Reapply the normal plus key after the source releases throttle input. */
-    if(throttle==291 && GAME_GET_AS(s8, ControlRecord, CONTROL_RECORDS, f2B)>=120 && !(GAME_GET(ControlRecord, CONTROL_RECORDS, f02w)&8))
+    if(throttle==291 && ((int8_t)CONTROL_RECORD(CONTROL_RECORDS)->f2B)>=120 && !(CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w&8))
         throttle=61;
-    if(throttle==61 && pilot->throttle==61 && !(GAME_VAR_GET(Vars_C4, player_stick)&3))
+    if(throttle==61 && pilot->throttle==61 && !(native_game_image.page.c4.vars.player_stick&3))
         mission_pilot_event(pilot,game,61,1);
     else held(pilot,game,&pilot->throttle,throttle);
 }
@@ -89,7 +90,7 @@ static void command_throttle(MissionPilot *pilot,NativeFrontend *game,int thrott
 static int follow_stolen_aircraft(MissionPilot *pilot,NativeFrontend *game) {
     if(!pilot->force_return || pilot->formation_done || pilot->objective) return 0;
     pilot->target=4;
-    if(GAME_VAR_GET(Vars_C4, scene_dispatch_gate)<0) {
+    if(native_game_image.page.c4.vars.scene_dispatch_gate<0) {
         pilot->formation_done=1;
         held(pilot,game,&pilot->throttle,61);
         pilot->previous_x=pilot->previous_y=0;
@@ -99,20 +100,20 @@ static int follow_stolen_aircraft(MissionPilot *pilot,NativeFrontend *game) {
     const gaddr target=CONTROL_RECORDS+512*pilot->target;
     double delta[3],velocity[3];
     for(unsigned i=0;i<3;++i) {
-        delta[i]=(GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0;
-        velocity[i]=GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l3E, 4*i)/256.0;
+        delta[i]=(rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0;
+        velocity[i]=rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l3E) + 4*i)/256.0;
     }
     const double range=hypot(delta[0],delta[2]);
-    const double speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
-    const double target_speed=GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w6E)/64.0;
+    const double speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
+    const double target_speed=GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w6E/64.0;
     const double horizontal=hypot(velocity[0],velocity[2]);
     const double time=clamp(range/fmax(speed,70),200,1000);
     const double along=horizontal? (delta[0]*velocity[0]+delta[2]*velocity[2])/horizontal:range;
     const double wanted_speed=target_speed+clamp((along-250)/80,-30,45);
-    const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
-    const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
+    const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
+    const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
     const double wanted_yaw=atan2(-(delta[0]+velocity[0]*time),delta[2]+velocity[2]*time);
-    const double height=GAME_VAR_GET_AS(s8, Vars_C4, scene_dispatch_limit)>=3?200:400;
+    const double height=((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit)>=3?200:400;
     /* New-pilot validation input: retain flying speed during the closing
      * turn, and damp height feedback with observed vertical velocity. */
     const double pitch_heading=pilot->tour_flight?yaw:wanted_yaw;
@@ -123,7 +124,7 @@ static int follow_stolen_aircraft(MissionPilot *pilot,NativeFrontend *game) {
         pilot->tour_flight && fabs(angle_delta(wanted_yaw,yaw))>0.3?0:slope,cos(pitch_heading)};
     double local[3]={0};
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        local[i]+=direction[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+        local[i]+=direction[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
     const double pitch=atan2(local[1],hypot(local[0],local[2]));
     if(!pilot->formation_started) {
         pilot->formation_started=1;
@@ -152,18 +153,18 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
     for(unsigned slot=pilot->cruise_flight?4u:pilot->campaign_flight && !pilot->final_flight?8u:4u;
         slot<=(pilot->cruise_flight?4u:pilot->campaign_flight && !pilot->final_flight?12u:14u);slot+=2) {
         const gaddr record=CONTROL_RECORDS+512*slot;
-        if((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x1648u)!=0x1040u || (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62)&0xf0u)!=0x10u ||
-           (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w2)&0x1000u)) continue;
+        if((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x1648u)!=0x1040u || (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62&0xf0u)!=0x10u ||
+           (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w2&0x1000u)) continue;
         double square=0;
         for(unsigned i=0;i<3;++i) {
-            const double d=(GAME_GET_OFF(s32, Shape_w0_b1_w2_and_14_more_687f20, record, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0;
+            const double d=(rd_s32(GAME_ADDR(Shape_w0_b1_w2_and_14_more_687f20, record, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0;
             square+=d*d;
         }
         if(square<nearest) {nearest=square;selected=slot;}
     }
     if(!selected) {held(pilot,game,&pilot->fire,0);return 1;}
     const gaddr target=CONTROL_RECORDS+512*selected;
-    const double speed=198+(GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6C)>>6);
+    const double speed=198+(((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6C)>>6);
     const double range=sqrt(nearest);
     double time=fmin(range/speed,20);
     if(pilot->campaign_flight && (pilot->cruise_flight || pilot->mission_check_route)) {
@@ -172,8 +173,8 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
          * the 198-plus-aircraft-speed projectile; only aim keys change. */
         double a=-speed*speed,b=0;
         for(unsigned i=0;i<3;++i) {
-            const double velocity=GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l3E, 4*i)/256.0;
-            const double distance=(GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0;
+            const double velocity=rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l3E) + 4*i)/256.0;
+            const double distance=(rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0;
             a+=velocity*velocity;b+=2*distance*velocity;
         }
         const double discriminant=b*b-4*a*nearest;
@@ -181,35 +182,35 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
     }
     double local[3]={0};
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j) {
-        const double point=(GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l14, 4*j)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*j))/256.0+
-            GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l3E, 4*j)/256.0*time;
-        local[i]+=point*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384.0;
+        const double point=(rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l14) + 4*j)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*j))/256.0+
+            rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l3E) + 4*j)/256.0*time;
+        local[i]+=point*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384.0;
     }
     for(unsigned i=0;i<3;++i)
-        local[i]+=0.5*time*(time+1)*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f98, 2*i)/16384.0;
+        local[i]+=0.5*time*(time+1)*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f98) + 2*i)/16384.0;
     const double x=atan2(local[0],local[2]);
     const double y=atan2(local[1]-local[2]*67.0/1024,hypot(local[0],local[2]));
     if(pilot->mission_check_route && (local[2]<=0 || fabs(x)>.3 || fabs(y)>.3)) {
         /* A target behind the aircraft is a transit turn, not a gun-sight
          * error. Local +/-pi steering produced repeated rolling dives. */
-        const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
-        const double attitude=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
-        const double wanted=atan2(-(GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, l14)-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x)),
-            GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, l1C)-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z));
+        const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
+        const double attitude=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
+        const double wanted=atan2(-(GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->l14-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x)),
+            GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->l1C-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_z));
         if(pilot->gun_aiming || pilot->target!=selected || !pilot->combat_started) {
             pilot->previous_x=yaw;pilot->previous_y=attitude;
         }
         pilot->gun_aiming=0;pilot->combat_started=1;pilot->target=selected;
-        const double clearance=(GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w2)&0x80u)?400:2000;
-        const double height=fmax(GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, l18)/256.0+400,pilot->home[1]+clearance);
-        const double flying_speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
-        const double slope=clamp((height-GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256.0)/6000-
-            GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0/fmax(flying_speed,30),-.12,.12);
+        const double clearance=(GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w2&0x80u)?400:2000;
+        const double height=fmax(GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->l18/256.0+400,pilot->home[1]+clearance);
+        const double flying_speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
+        const double slope=clamp((height-CONTROL_RECORD(CONTROL_RECORDS)->position_y/256.0)/6000-
+            ((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0/fmax(flying_speed,30),-.12,.12);
         const double elevator=attitude+atan(slope)+10*feedback_delta(pilot,attitude,pilot->previous_y);
         const double rudder=angle_delta(wanted,yaw)-10*feedback_delta(pilot,yaw,pilot->previous_x);
         pilot->previous_x=yaw;pilot->previous_y=attitude;
-        const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
-        const double wanted_speed=fmax(90,GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w6E)/64.0+clamp((range-600)/100,-20,25));
+        const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
+        const double wanted_speed=fmax(90,GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w6E/64.0+clamp((range-600)/100,-20,25));
         command_throttle(pilot,game,flying_speed<wanted_speed-1?291:flying_speed>wanted_speed+1?285:288);
         held(pilot,game,&pilot->roll,bank>.02?275:bank<-.02?276:0);
         held(pilot,game,&pilot->rudder,rudder>.006?46:rudder<-.006?44:0);
@@ -226,42 +227,42 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
     if(pilot->mission_check_route) {
         /* Keyboard pilot only: retain room to recover from a low gun pass
          * before the objective camera temporarily takes input away. */
-        const double height=GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256.0;
-        const double clearance=(GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w2)&0x80u)?400:2000;
+        const double height=CONTROL_RECORD(CONTROL_RECORDS)->position_y/256.0;
+        const double clearance=(GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w2&0x80u)?400:2000;
         if(height<pilot->home[1]+clearance) {
-            const double attitude=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
-            const double flying_speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
+            const double attitude=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
+            const double flying_speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
             const double slope=clamp((pilot->home[1]+clearance-height)/6000-
-                GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0/fmax(flying_speed,30),-0.12,0.12);
+                ((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0/fmax(flying_speed,30),-0.12,0.12);
             elevator=fmax(elevator,attitude+atan(slope));
         }
     }
     pilot->previous_x=x;pilot->previous_y=y;
-    const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
-    const double target_speed=GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w6E)/64.0;
+    const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
+    const double target_speed=GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w6E/64.0;
     const double wanted=pilot->mission_check_route?fmax(90,target_speed+clamp((range-600)/100,-20,25)):
         target_speed+clamp((range-600)/100,-20,25);
-    const double actual=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
+    const double actual=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
     const int throttle=pilot->campaign_flight && pilot->cruise_flight?
         (range>850?291:range<500?285:288):actual<wanted-1?291:actual>wanted+1?285:288;
     command_throttle(pilot,game,throttle);
     held(pilot,game,&pilot->roll,bank>0.02?275:bank< -0.02?276:0);
     held(pilot,game,&pilot->rudder,rudder>0.002?44:rudder< -0.002?46:0);
     held(pilot,game,&pilot->pitch,elevator>0.002?274:elevator< -0.002?273:0);
-    const uint8_t weapon=GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u;
+    const uint8_t weapon=CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u;
     if(weapon==0x30u && range<5000 && local[2]>0 && fabs(x)<0.05 && fabs(y)<0.08 &&
        game->ticks>pilot->final_shot_tick+300) {
         pilot->final_shot_tick=game->ticks;
         printf("{\"patrol_finishing_shot\":true,\"tick\":%u,\"target\":%u,\"range\":%.3f}\n",
             game->ticks,selected,range);
     }
-    const int gun=weapon==0x10u && (pilot->gun_only || (GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, b3C)&15u)<2 ||
-        (pilot->mission_check_route && !GAME_GET(ControlRecord, CONTROL_RECORDS, f5F))) && local[2]>0 &&
+    const int gun=weapon==0x10u && (pilot->gun_only || (GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->b3C&15u)<2 ||
+        (pilot->mission_check_route && !CONTROL_RECORD(CONTROL_RECORDS)->f5F)) && local[2]>0 &&
         local[2]<speed*20 && fabs(x)<0.03 && fabs(y)<0.03;
     if(pilot->campaign_flight && pilot->cruise_flight && getenv("FA18_MISSION_TRACE") && game->ticks%100<3)
         printf("{\"cruise_gun_aim\":true,\"tick\":%u,\"range\":%.3f,\"local_z\":%.3f,\"x\":%.6f,\"y\":%.6f,\"damage\":%u,\"fire\":%s,\"fire_state\":%u,\"weapon\":%u,\"command_word\":%u,\"gear_flags\":%u,\"gun_request\":%u,\"gun_budget\":%u}\n",
-            game->ticks,range,local[2],x,y,GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, b3C),gun?"true":"false",GAME_VAR_GET(Vars_C4, fire_state),weapon,
-            GAME_VAR_GET(Vars_C4, command_word),GAME_VAR_GET(Vars_C4, command_block_flags),GAME_GET(ControlRecord, CONTROL_RECORDS, detail_shift),GAME_GET(ControlRecord, CONTROL_RECORDS, f60));
+            game->ticks,range,local[2],x,y,GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->b3C,gun?"true":"false",native_game_image.page.c4.vars.fire_state,weapon,
+            native_game_image.page.c4.vars.command_word,native_game_image.page.c4.vars.command_block_flags,CONTROL_RECORD(CONTROL_RECORDS)->detail_shift,CONTROL_RECORD(CONTROL_RECORDS)->f60);
     held(pilot,game,&pilot->fire,gun || (weapon==0x30u && game->ticks==pilot->final_shot_tick)?32:0);
     return 1;
 }
@@ -270,29 +271,29 @@ static int final_patrol_gun(MissionPilot *pilot,NativeFrontend *game) {
  * is written. */
 static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     if(!pilot->complete_flight || (pilot->mode==5 && !pilot->formation_done) || pilot->objective ||
-       GAME_VAR_GET(Vars_C4, player_phase)==0xff || GAME_VAR_GET(Vars_C4, player_phase)==1) return 0;
-    if(pilot->gun_only && (GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u)!=0x10u) {
+       native_game_image.page.c4.vars.player_phase==0xff || native_game_image.page.c4.vars.player_phase==1) return 0;
+    if(pilot->gun_only && (CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u)!=0x10u) {
         held(pilot,game,&pilot->fire,0);return 1;
     }
-    if(pilot->campaign_flight && (pilot->gun_only || !GAME_GET(ControlRecord, CONTROL_RECORDS, f5F) || pilot->cruise_flight ||
+    if(pilot->campaign_flight && (pilot->gun_only || !CONTROL_RECORD(CONTROL_RECORDS)->f5F || pilot->cruise_flight ||
        (pilot->mission_check_route && pilot->final_flight)) &&
-       (GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u)==0x10u)
+       (CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u)==0x10u)
         return final_patrol_gun(pilot,game);
-    if(pilot->final_sequence && !pilot->new_final_flight && GAME_VAR_GET(Vars_C4, scene_dispatch_aux)>=3) {
+    if(pilot->final_sequence && !pilot->new_final_flight && native_game_image.page.c4.vars.scene_dispatch_aux>=3) {
         if(!pilot->final_breakaway_tick) {
             pilot->final_breakaway_tick=game->ticks;
-            pilot->final_breakaway_yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
+            pilot->final_breakaway_yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
             printf("{\"patrol_breakaway\":true,\"tick\":%u}\n",game->ticks);
         }
         if(game->ticks<pilot->final_breakaway_tick+1200) {
             /* Validation input: gain separation/height before the last pass.
              * Nothing here writes the aircraft's motion or mission state. */
-            const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
-            const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
+            const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
+            const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
             const double direction[3]={-sin(pilot->final_breakaway_yaw),0.15,cos(pilot->final_breakaway_yaw)};
             double local[3]={0};
             for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-                local[i]+=direction[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+                local[i]+=direction[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
             const double pitch=atan2(local[1],hypot(local[0],local[2]));
             const double rudder=angle_delta(pilot->final_breakaway_yaw,yaw)-10*feedback_delta(pilot,yaw,pilot->previous_x);
             const double elevator=pitch+4*feedback_delta(pilot,pitch,pilot->previous_y);
@@ -311,15 +312,15 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     for(unsigned slot=pilot->final_flight || pilot->cruise_flight?4u:8u;
         slot<=(pilot->cruise_flight?4u:pilot->final_flight?14u:pilot->escort_flight || pilot->tour_flight?12u:10u);slot+=2) {
         const gaddr record=CONTROL_RECORDS+512*slot;
-        if((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x1648u)!=0x1040u) continue;
-        if(pilot->final_flight && (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62)&0xf0u)!=0x10u) continue;
-        if(pilot->new_final_flight && GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62)==0x15u) continue;
-        if(pilot->new_final_flight && ((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w2)&0x1000u) || (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x400u))) continue;
+        if((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x1648u)!=0x1040u) continue;
+        if(pilot->final_flight && (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62&0xf0u)!=0x10u) continue;
+        if(pilot->new_final_flight && GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62==0x15u) continue;
+        if(pilot->new_final_flight && ((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w2&0x1000u) || (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x400u))) continue;
         if(pilot->campaign_flight && pilot->mode==5 &&
-           ((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w2)&0x1000u) || (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x400u))) continue;
+           ((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w2&0x1000u) || (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x400u))) continue;
         double square=0;
         for(unsigned i=0;i<3;++i) {
-            const double d=(GAME_GET_OFF(s32, Shape_w0_b1_w2_and_14_more_687f20, record, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0;
+            const double d=(rd_s32(GAME_ADDR(Shape_w0_b1_w2_and_14_more_687f20, record, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0;
             square+=d*d;
         }
         if(slot==pilot->target && (!pilot->final_flight || square<20000.0*20000.0)) {
@@ -329,17 +330,17 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
             target_distance_squared=square;selected=slot;
         }
     }
-    const int patrol_wait=pilot->new_final_flight && GAME_VAR_GET(Vars_C4, scene_dispatch_created)==3 &&
-        !(GAME_GET(ControlRecord, CONTROL_RECORDS, f5F)&0xf0u) && pilot->missile_tick && game->ticks<pilot->missile_tick+400;
+    const int patrol_wait=pilot->new_final_flight && native_game_image.page.c4.vars.scene_dispatch_created==3 &&
+        !(CONTROL_RECORD(CONTROL_RECORDS)->f5F&0xf0u) && pilot->missile_tick && game->ticks<pilot->missile_tick+400;
     if(!selected || patrol_wait) {
         if(pilot->campaign_flight && pilot->mode==5) {
             /* Wait for the source's falling-wreck expiry instead of chasing
              * its already destroyed aircraft down to the surface. */
-            const double attitude=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
-            const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
-            const double speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
-            const double slope=clamp((pilot->home[1]+2000-GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256.0)/6000-
-                GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0/fmax(speed,30),-0.12,0.12);
+            const double attitude=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
+            const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
+            const double speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
+            const double slope=clamp((pilot->home[1]+2000-CONTROL_RECORD(CONTROL_RECORDS)->position_y/256.0)/6000-
+                ((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0/fmax(speed,30),-0.12,0.12);
             const double elevator=attitude+atan(slope)+10*feedback_delta(pilot,attitude,pilot->previous_y);
             pilot->previous_y=attitude;
             held(pilot,game,&pilot->pitch,elevator>0.006?274:elevator< -0.006?273:0);
@@ -352,27 +353,27 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
              * scheduler prepares another aircraft. Loiter just outside
              * the cruise-missile box in C29720's original region table,
              * leaving the admission slot available for another patrol. */
-            const gaddr cruise_region=GAME_VAR_GET(Vars_C2, zone_areas_0c);
-            double waiting_x=patrol_wait || GAME_VAR_GET(Vars_C4, scene_dispatch_aux)>=3?
-                (GAME_GET_AS(s16, Shape_w0_w4, cruise_region, w0)-0.5)*16384:GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, f00l, 512*12 + 20)/256.0;
-            double waiting_z=patrol_wait || GAME_VAR_GET(Vars_C4, scene_dispatch_aux)>=3?
-                (GAME_GET(Shape_w0_w4, cruise_region, w4)-0.5)*16384:GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, f00l, 512*12 + 28)/256.0;
-            const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
+            const gaddr cruise_region=native_game_image.page.c2.vars.zone_areas_0c;
+            double waiting_x=patrol_wait || native_game_image.page.c4.vars.scene_dispatch_aux>=3?
+                (((int16_t)GAME_REF(Shape_w0_w4, cruise_region)->w0)-0.5)*16384:rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + 512*12 + 20)/256.0;
+            double waiting_z=patrol_wait || native_game_image.page.c4.vars.scene_dispatch_aux>=3?
+                (GAME_REF(Shape_w0_w4, cruise_region)->w4-0.5)*16384:rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + 512*12 + 28)/256.0;
+            const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
             if(pilot->mission_check_route && !patrol_wait) {
                 /* Visit the original patrol region centres when there is no
                  * visible opponent. A fixed orbit around a retired slot can
                  * never admit the remaining regional aircraft. */
-                gaddr region=GAME_VAR_GET_OFF(u32, Vars_C2, zone_areas, 4*(pilot->patrol_waypoint%3));
-                waiting_x=(GAME_GET(Shape_w0_w2_w4_w6, region, w0)+GAME_GET(Shape_w0_w2_w4_w6, region, w2))*8192.0;
-                waiting_z=(GAME_GET(Shape_w0_w2_w4_w6, region, w4)+GAME_GET(Shape_w0_w2_w4_w6, region, w6))*8192.0;
-                if(hypot(waiting_x-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x)/256.0,
-                         waiting_z-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z)/256.0)<5000) ++pilot->patrol_waypoint;
+                gaddr region=rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + 4*(pilot->patrol_waypoint%3));
+                waiting_x=(GAME_REF(Shape_w0_w2_w4_w6, region)->w0+GAME_REF(Shape_w0_w2_w4_w6, region)->w2)*8192.0;
+                waiting_z=(GAME_REF(Shape_w0_w2_w4_w6, region)->w4+GAME_REF(Shape_w0_w2_w4_w6, region)->w6)*8192.0;
+                if(hypot(waiting_x-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x)/256.0,
+                         waiting_z-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_z)/256.0)<5000) ++pilot->patrol_waypoint;
             }
             const double wanted=patrol_wait?3.141592653589793:
-                atan2(-(waiting_x-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_x)/256.0),
-                waiting_z-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, position_z)/256.0);
-            const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
-            const double attitude=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
+                atan2(-(waiting_x-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x)/256.0),
+                waiting_z-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_z)/256.0);
+            const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
+            const double attitude=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
             const double rudder=angle_delta(wanted,yaw)-10*feedback_delta(pilot,yaw,pilot->previous_x);
             const double elevator=attitude+10*feedback_delta(pilot,attitude,pilot->previous_y);
             pilot->previous_x=yaw;pilot->previous_y=attitude;
@@ -384,19 +385,19 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
         held(pilot,game,&pilot->fire,0);return 1;
     }
     const gaddr target=CONTROL_RECORDS+512*selected;
-    const double range=sqrt(target_distance_squared),speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
+    const double range=sqrt(target_distance_squared),speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
     /* Input aim for the regional closing pass uses a shorter intercept lead;
      * the actual projectile continues to use original motion/tracking rules. */
-    const int final_heat=pilot->final_flight && (GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u)==0x30u;
+    const int final_heat=pilot->final_flight && (CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u)==0x30u;
     const double time=clamp(range/(pilot->new_final_flight || final_heat || ((pilot->escort_flight || pilot->tour_flight) && selected==12)?198+speed:fmax(speed,70)),0,400);
     double delta[3],local[3]={0};
     for(unsigned i=0;i<3;++i)
-        delta[i]=(GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l14, 4*i)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i))/256.0+
-            GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l3E, 4*i)/256.0*time;
+        delta[i]=(rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l14) + 4*i)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i))/256.0+
+            rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l3E) + 4*i)/256.0*time;
     delta[1]+=400;
-    const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
+    const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
     double wanted_yaw=atan2(-delta[0],delta[2]);
-    const int ground_attack=pilot->campaign_flight && pilot->mode==5 && (GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w2)&0x80);
+    const int ground_attack=pilot->campaign_flight && pilot->mode==5 && (GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w2&0x80);
     if(ground_attack && pilot->ground_attack_target!=selected && range<8000) {
         pilot->ground_attack_target=selected;pilot->ground_attack_yaw=yaw;pilot->ground_breakaway=1;
         printf("{\"ground_attack_breakaway\":true,\"tick\":%u,\"target\":%u}\n",game->ticks,selected);
@@ -412,15 +413,15 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
      * retain their existing heading choice. */
     const double pitch_heading=pilot->mode==4 || pilot->final_flight || pilot->cruise_flight || pilot->tour_flight?yaw:wanted_yaw;
     const double pitch_slope=pilot->mode==4 || pilot->final_flight || pilot->cruise_flight || pilot->tour_flight?
-        clamp(delta[1]/6000-GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0/fmax(speed,30),-0.12,0.12):
+        clamp(delta[1]/6000-((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0/fmax(speed,30),-0.12,0.12):
         clamp(delta[1]/fmax(horizontal,100),-0.05,0.05);
     const double direction[3]={-sin(pitch_heading),fabs(yaw_error)>0.3?0:
         pitch_slope,cos(pitch_heading)};
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        local[i]+=direction[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
-    const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
+        local[i]+=direction[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
+    const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
     const double x=atan2(local[0],local[2]),y=atan2(local[1],hypot(local[0],local[2]));
-    const double attitude_pitch=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
+    const double attitude_pitch=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
     if(!pilot->combat_started || pilot->target!=selected) {
         pilot->combat_started=1;pilot->previous_x=yaw;pilot->previous_y=pilot->new_final_flight || pilot->campaign_flight?attitude_pitch:y;
     }
@@ -434,18 +435,18 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
         /* In the continuous stolen-aircraft fight, surviving opponents may
          * land while retaining their active records. Descend to the normal
          * low attack height instead of orbiting above an unreachable aim. */
-        const int landed_opponent=pilot->campaign_flight && pilot->mode==5 && (GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w2)&0x80);
-        const int cruise_heat=pilot->campaign_flight && pilot->cruise_flight && (GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u)==0x30u;
-        const double height=fmax(GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, l18)/256.0+400,pilot->home[1]+(landed_opponent || cruise_heat?400:2000));
+        const int landed_opponent=pilot->campaign_flight && pilot->mode==5 && (GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w2&0x80);
+        const int cruise_heat=pilot->campaign_flight && pilot->cruise_flight && (CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u)==0x30u;
+        const double height=fmax(GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->l18/256.0+400,pilot->home[1]+(landed_opponent || cruise_heat?400:2000));
         const double slope=fabs(yaw_error)>0.3 && !landed_opponent?0:
-            clamp((height-GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256.0)/6000-
-                GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0/fmax(speed,30),-0.12,0.12);
+            clamp((height-CONTROL_RECORD(CONTROL_RECORDS)->position_y/256.0)/6000-
+                ((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0/fmax(speed,30),-0.12,0.12);
         const double desired_pitch=-atan(slope);
         pitch_control=attitude_pitch-desired_pitch+10*feedback_delta(pilot,attitude_pitch,pilot->previous_y);
     }
     pilot->previous_x=yaw;pilot->previous_y=pilot->new_final_flight || pilot->campaign_flight?attitude_pitch:y;
     double wanted_speed=pilot->new_final_flight && final_heat?100:
-        GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, w6E)/64.0+clamp((range-1800)/100,-25,pilot->campaign_flight && pilot->cruise_flight?5:25);
+        GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->w6E/64.0+clamp((range-1800)/100,-25,pilot->campaign_flight && pilot->cruise_flight?5:25);
     /* Continuous-campaign pilot input must retain flying speed while a
      * higher-level enemy slows or reverses. This only chooses throttle keys. */
     if(pilot->campaign_flight) wanted_speed=fmax(wanted_speed,90);
@@ -458,7 +459,7 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
         int active=0;
         for(unsigned slot=1;slot<=3;++slot) {
             const gaddr projectile=CONTROL_RECORDS+512*slot;
-            active|=(GAME_GET(Shape_b1_b5E, projectile, b1)&0x48u)==0x48u && !GAME_GET(Shape_b1_b5E, projectile, b5E);
+            active|=(GAME_REF(Shape_b1_b5E, projectile)->b1&0x48u)==0x48u && !GAME_REF(Shape_b1_b5E, projectile)->b5E;
         }
         if(!active) {
             pilot->missile_target=0;
@@ -468,32 +469,32 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     /* Escort validation fires earlier on the closing pass. These are pilot
      * input choices; original launch/tracking/damage rules decide the result. */
     const int close_aim=pilot->mode==4 && !pilot->escort_flight;
-    const double launch_range=pilot->new_final_flight && !final_heat?30000:close_aim || (pilot->campaign_flight && pilot->cruise_flight && (GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u)==0x30u)?10000:20000;
-    const uint8_t weapon=GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u,stock=GAME_GET(ControlRecord, CONTROL_RECORDS, f5F);
+    const double launch_range=pilot->new_final_flight && !final_heat?30000:close_aim || (pilot->campaign_flight && pilot->cruise_flight && (CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u)==0x30u)?10000:20000;
+    const uint8_t weapon=CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u,stock=CONTROL_RECORD(CONTROL_RECORDS)->f5F;
     const int final_ready=(!pilot->final_flight && !pilot->campaign_flight) || (weapon==0x20 && (stock&0xf0u)) ||
         (weapon==0x30 && (stock&15u));
     int projectile_active=0;
     if(pilot->new_final_flight || pilot->campaign_flight) for(unsigned slot=1;slot<=3;++slot) {
         const gaddr projectile=CONTROL_RECORDS+512*slot;
-        projectile_active|=(GAME_GET(Shape_b1_b5E, projectile, b1)&0x48u)==0x48u && !GAME_GET(Shape_b1_b5E, projectile, b5E);
+        projectile_active|=(GAME_REF(Shape_b1_b5E, projectile)->b1&0x48u)==0x48u && !GAME_REF(Shape_b1_b5E, projectile)->b5E;
     }
     double weapon_aim[3]={0};
     if(pilot->new_final_flight || pilot->campaign_flight) for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        weapon_aim[i]+=delta[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+        weapon_aim[i]+=delta[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
     const int weapon_aligned=(!pilot->new_final_flight && (!pilot->campaign_flight || pilot->mode==5 || pilot->cruise_flight)) || (weapon_aim[2]>0 &&
         fabs(atan2(weapon_aim[0],weapon_aim[2]))<(pilot->campaign_flight && pilot->cruise_flight?0.005:pilot->campaign_flight && pilot->mode==5?0.2:0.035) &&
         fabs(atan2(weapon_aim[1],hypot(weapon_aim[0],weapon_aim[2])))<(pilot->campaign_flight && pilot->mode==5?0.25:0.08));
-    const int launch=!pilot->patrol_flight && final_ready && !projectile_active && !pilot->ground_breakaway && GAME_VAR_GET(Vars_C4, selected_record)==(int)(selected*512) && range<launch_range &&
+    const int launch=!pilot->patrol_flight && final_ready && !projectile_active && !pilot->ground_breakaway && native_game_image.page.c4.vars.selected_record==(int)(selected*512) && range<launch_range &&
         weapon_aligned &&
         (!(pilot->final_flight && weapon==0x30) ||
-            ((pilot->new_final_flight || GAME_VAR_GET(Vars_C4, shoot_cue)) && range<(pilot->new_final_flight?15000:10000) && fabs(yaw_error)<0.1)) &&
-        (!(pilot->escort_flight && selected==12) || GAME_VAR_GET(Vars_C4, shoot_cue)) &&
+            ((pilot->new_final_flight || native_game_image.page.c4.vars.shoot_cue) && range<(pilot->new_final_flight?15000:10000) && fabs(yaw_error)<0.1)) &&
+        (!(pilot->escort_flight && selected==12) || native_game_image.page.c4.vars.shoot_cue) &&
         fabs(x)<(close_aim?0.2:0.6) && fabs(y)<(close_aim?0.15:0.3) && pilot->missile_target!=selected;
     if(launch) {
         pilot->missile_target=selected;pilot->missile_tick=game->ticks;
         if(getenv("FA18_MISSION_TRACE"))
             printf("{\"pilot_fire\":true,\"tick\":%u,\"target\":%u,\"range\":%.3f,\"yaw_error\":%.6f,\"stock\":%u,\"linked\":%u}\n",
-                game->ticks,selected,range,yaw_error,GAME_GET(ControlRecord, CONTROL_RECORDS, f5F),GAME_GET(ControlRecord, CONTROL_RECORDS, view_link));
+                game->ticks,selected,range,yaw_error,CONTROL_RECORD(CONTROL_RECORDS)->f5F,CONTROL_RECORD(CONTROL_RECORDS)->view_link);
     }
     held(pilot,game,&pilot->fire,pilot->missile_target==selected &&
         game->ticks-pilot->missile_tick<(pilot->final_flight && weapon==0x30?1u:
@@ -507,20 +508,20 @@ static void carrier_wire_destination(MissionPilot *pilot) {
      * Read the running game's geometry; no recorded coordinates are input. */
     for(unsigned i=0;i<16;++i) {
         const gaddr record=CONTROL_RECORDS+512*i;
-        if((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x40) && GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62)==0x20) {
+        if((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x40) && GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62==0x20) {
             carrier=record;slot=i;++count;
         }
     }
-    if(count!=1 || GAME_VAR_GET(Vars_C4, scene_pose_entry)!=3) {
+    if(count!=1 || native_game_image.page.c4.vars.scene_pose_entry!=3) {
         fprintf(stderr,"Carrier-wire validation requires one live carrier and carrier takeoff; found %u, pose %u\n",
-            count,GAME_VAR_GET(Vars_C4, scene_pose_entry));exit(2);
+            count,native_game_image.page.c4.vars.scene_pose_entry);exit(2);
     }
-    const unsigned scale=GAME_GET(Shape_l14_b7D_w96_w1E8, carrier, b7D)&15;
+    const unsigned scale=GAME_REF(Shape_l14_b7D_w96_w1E8, carrier)->b7D&15;
     const double takeoff[3]={pilot->home[0],pilot->home[1],pilot->home[2]};
     double vertices[3][3],centroid[3]={0};
     for(unsigned vertex=0;vertex<3;++vertex) for(unsigned axis=0;axis<3;++axis) {
-        vertices[vertex][axis]=GAME_GET_OFF(s32, Shape_l14_b7D_w96_w1E8, carrier, l14, 4*axis)/256.0+
-            (GAME_GET_OFF(s16, Shape_l14_b7D_w96_w1E8, carrier, w1E8, 6*vertex + 2*axis)>>scale);
+        vertices[vertex][axis]=rd_s32(GAME_ADDR(Shape_l14_b7D_w96_w1E8, carrier, l14) + 4*axis)/256.0+
+            (rd_s16(GAME_ADDR(Shape_l14_b7D_w96_w1E8, carrier, w1E8) + 6*vertex + 2*axis)>>scale);
         centroid[axis]+=vertices[vertex][axis]/3;
     }
     const double area=(vertices[1][0]-vertices[0][0])*(vertices[2][2]-vertices[0][2])-
@@ -530,7 +531,7 @@ static void carrier_wire_destination(MissionPilot *pilot) {
     /* This route starts on that carrier. Retain its observed aircraft
      * touchdown height; the game owns gear clearance and ground contact. */
     for(unsigned axis=0;axis<3;++axis)
-        pilot->forward[axis]=GAME_GET_OFF(s16, Shape_l14_b7D_w96_w1E8, carrier, w96, 6*axis)/16384.0;
+        pilot->forward[axis]=rd_s16(GAME_ADDR(Shape_l14_b7D_w96_w1E8, carrier, w96) + 6*axis)/16384.0;
     printf("{\"carrier_wire_target\":true,\"slot\":%u,\"takeoff_home\":[%.6f,%.6f,%.6f],"
            "\"target\":[%.6f,%.6f,%.6f],\"wire_height\":%.6f,\"forward\":[%.6f,%.6f,%.6f]}\n",
         slot,takeoff[0],takeoff[1],takeoff[2],pilot->home[0],pilot->home[1],pilot->home[2],
@@ -540,23 +541,23 @@ static void carrier_wire_destination(MissionPilot *pilot) {
  * feedback in world coordinates across the combat/return handoff. */
 static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     if(!pilot->complete_flight || (!pilot->objective &&
-       GAME_VAR_GET(Vars_C4, player_phase)!=0xff && GAME_VAR_GET(Vars_C4, player_phase)!=1)) return 0;
-    if((pilot->escort_flight || pilot->final_flight || pilot->rescue_flight || pilot->cruise_flight || pilot->tour_flight || pilot->campaign_flight) && pilot->return_input_phase!=GAME_VAR_GET(Vars_C4, player_phase)) {
+       native_game_image.page.c4.vars.player_phase!=0xff && native_game_image.page.c4.vars.player_phase!=1)) return 0;
+    if((pilot->escort_flight || pilot->final_flight || pilot->rescue_flight || pilot->cruise_flight || pilot->tour_flight || pilot->campaign_flight) && pilot->return_input_phase!=native_game_image.page.c4.vars.player_phase) {
         /* The escort's result camera clears input while changing FF to one.
          * Release/repress ordinary controls when the player regains the view. */
         held(pilot,game,&pilot->rudder,0);held(pilot,game,&pilot->pitch,0);
         held(pilot,game,&pilot->roll,0);held(pilot,game,&pilot->throttle,0);
-        pilot->return_input_phase=GAME_VAR_GET(Vars_C4, player_phase);
+        pilot->return_input_phase=native_game_image.page.c4.vars.player_phase;
     }
     if(!pilot->objective) {
-        printf("{\"objective\":true,\"tick\":%u,\"phase\":%u}\n",game->ticks,GAME_VAR_GET(Vars_C4, player_phase));
+        printf("{\"objective\":true,\"tick\":%u,\"phase\":%u}\n",game->ticks,native_game_image.page.c4.vars.player_phase);
         pilot->objective=1;pilot->phase=1;
     }
     if(pilot->carrier_wire_return && !pilot->return_started) carrier_wire_destination(pilot);
     double point[3],position[3],local[3]={0};
     const int high_return=pilot->rescue_flight || pilot->cruise_flight;
     for(unsigned i=0;i<3;++i) {
-        position[i]=GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i)/256.0;
+        position[i]=rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i)/256.0;
         point[i]=pilot->home[i]-pilot->forward[i]*(high_return?24000:12000);
     }
     point[1]=pilot->home[1]+(high_return?2200:700);
@@ -591,7 +592,7 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
         if(pilot->touchdown_approach) {
             point[1]=pilot->home[1];
             if(pilot->mission_check_route)
-                point[1]+=(GAME_GET(ControlRecord, CONTROL_RECORDS, state)&0xc0u)?-4:2;
+                point[1]+=(CONTROL_RECORD(CONTROL_RECORDS)->u04.s04.u04.s04.state&0xc0u)?-4:2;
             if(pilot->early_wire_descent==2) {
                 /* Keep clearance over the carrier's rear edge, then descend
                  * along a shallow glide path through the observed wire. */
@@ -608,10 +609,10 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
         }
     }
     const double wanted_yaw=atan2(-(point[0]-position[0]),point[2]-position[2]);
-    const double yaw=GAME_GET(ControlRecord, CONTROL_RECORDS, f68)*6.283185307179586/28800;
+    const double yaw=CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f68*6.283185307179586/28800;
     const double yaw_error=angle_delta(wanted_yaw,yaw);
-    const double speed=GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0;
-    const double vertical_speed=GAME_GET_AS(s32, ControlRecord, CONTROL_RECORDS, f42)/256.0;
+    const double speed=((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0;
+    const double vertical_speed=((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->f42)/256.0;
     /* Pitch follows current heading so a return turn cannot reverse its
      * feedback; observed vertical speed damps the selected height approach. */
     const double descent=pilot->final_sequence && pilot->phase==1?0.25:0.12;
@@ -635,15 +636,15 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
                           vertical_speed/fmax(speed,30),-0.12,0.12);
     }
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        local[i]+=direction[j]*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+        local[i]+=direction[j]*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
     const double pitch=pilot->mission_check_route || pilot->new_final_flight || pilot->patrol_flight?
-        angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0):
+        angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0):
         atan2(local[1],hypot(local[0],local[2]));
-    const double bank=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800,0);
+    const double bank=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800,0);
     if(!pilot->return_started) {
         pilot->return_started=1;pilot->previous_x=yaw;pilot->previous_y=pitch;
         printf("{\"return_start\":true,\"tick\":%u,\"pose\":%u,\"home\":[%.3f,%.3f,%.3f],"
-               "\"forward\":[%.3f,%.3f,%.3f]}\n",game->ticks,GAME_VAR_GET(Vars_C4, scene_pose_entry),
+               "\"forward\":[%.3f,%.3f,%.3f]}\n",game->ticks,native_game_image.page.c4.vars.scene_pose_entry,
                pilot->home[0],pilot->home[1],pilot->home[2],
                pilot->forward[0],pilot->forward[1],pilot->forward[2]);
     }
@@ -657,7 +658,7 @@ static int return_flight(MissionPilot *pilot,NativeFrontend *game) {
     command_throttle(pilot,game,pilot->phase>=2 || approach_distance<20000?(pilot->mission_check_route?288:286):
         pilot->cruise_flight?291:pilot->escort_flight?290:288);
     /* Original A/raw $20 invokes COMMAND_HOOK for the F/A-18 arrestor. */
-    held(pilot,game,&pilot->hook,pilot->phase>=2 && !(GAME_GET(ControlRecord, CONTROL_RECORDS, f02w)&0x8000)?97:0);
+    held(pilot,game,&pilot->hook,pilot->phase>=2 && !(CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w&0x8000)?97:0);
     held(pilot,game,&pilot->roll,bank>0.02?275:bank< -0.02?276:0);
     const double yaw_deadband=pilot->mission_check_route?0.001:0.006;
     const double pitch_deadband=pilot->mission_check_route?0.0005:0.006;
@@ -680,40 +681,40 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         printf("{\"trace\":true,\"tick\":%u,\"phase\":%u,\"pilot_phase\":%u,\"gate\":%d,"
                "\"function_level\":%u,\"controls\":%u,\"thrust\":%d,\"fuel\":%u,"
                "\"admitted\":%u,\"created\":%u,\"aux\":%u,\"gun_hits\":%u,\"radar_hits\":%u,\"weapon\":%u,\"stock\":%u,\"selected\":%d,\"pilot_target\":%u,\"cockpit_flags\":%u,\"message_state\":%u,\"view_record\":%d,\"context_select\":%u,\"stream_mode\":%d,\"input_queued\":%u,\"block_flags\":%u,\"records\":[",
-               game->ticks,GAME_VAR_GET(Vars_C4, player_phase),pilot->phase,GAME_VAR_GET(Vars_C4, scene_dispatch_gate),
-               GAME_VAR_GET(Vars_C4, function_key_level),GAME_VAR_GET(Vars_C4, player_stick),GAME_GET_AS(s8, ControlRecord, CONTROL_RECORDS, f2B),GAME_GET(ControlRecord, CONTROL_RECORDS, f72),
-               GAME_VAR_GET(Vars_C4, scene_dispatch_admitted),GAME_VAR_GET(Vars_C4, scene_dispatch_created),GAME_VAR_GET(Vars_C4, scene_dispatch_aux),
-               GAME_GET(Shape_b12_w38_w3C_w44, GAME_VAR_GET(Vars_C1, mode_table), w3C),GAME_GET(Shape_b12_w38_w3C_w44, GAME_VAR_GET(Vars_C1, mode_table), w44),GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0,
-               GAME_GET(ControlRecord, CONTROL_RECORDS, f5F),GAME_VAR_GET(Vars_C4, selected_record),pilot->target,GAME_VAR_GET(Vars_C4, cockpit_flags),GAME_VAR_GET(Vars_C4, message_state),
-               GAME_VAR_GET(Vars_C4, view_record),GAME_VAR_GET(Vars_C4, context_select),GAME_VAR_GET_AS(s16, Vars_C4, stream_mode),game->input_count,GAME_VAR_GET(Vars_C4, command_block_flags));
+               game->ticks,native_game_image.page.c4.vars.player_phase,pilot->phase,native_game_image.page.c4.vars.scene_dispatch_gate,
+               native_game_image.page.c4.vars.function_key_level,native_game_image.page.c4.vars.player_stick,((int8_t)CONTROL_RECORD(CONTROL_RECORDS)->f2B),CONTROL_RECORD(CONTROL_RECORDS)->f72,
+               native_game_image.page.c4.vars.scene_dispatch_admitted,native_game_image.page.c4.vars.scene_dispatch_created,native_game_image.page.c4.vars.scene_dispatch_aux,
+               GAME_REF(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table)->w3C,GAME_REF(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table)->w44,CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0,
+               CONTROL_RECORD(CONTROL_RECORDS)->f5F,native_game_image.page.c4.vars.selected_record,pilot->target,native_game_image.page.c4.vars.u58CC.cockpit_flags,native_game_image.page.c4.vars.message_state,
+               native_game_image.page.c4.vars.view_record,native_game_image.page.c4.vars.context_select,((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode),game->input_count,native_game_image.page.c4.vars.command_block_flags);
         for(unsigned slot=0;slot<=(pilot->new_final_flight?15u:pilot->rescue_flight || pilot->cruise_flight?14u:12u);slot+=trace_interval==100 || pilot->campaign_flight || pilot->rescue_flight || pilot->cruise_flight || pilot->new_final_flight?1u:2u) {
             gaddr record=CONTROL_RECORDS+512*slot;
             printf("%s{\"slot\":%u,\"flags\":%u,\"kind\":%u,\"contact\":%u,\"region\":%u,\"damage\":%u,\"motion_flags\":%u,"
                    "\"speed\":[%d,%d],\"position\":[%d,%d,%d],\"angles\":[%d,%d,%d],\"linked\":%u,\"lifetime\":%d}",
-                   slot?",":"",slot,GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w2),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b4),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b3C),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b20),
-                   GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w6C),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w6E),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l14)/256,
-                   GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l18)/256,GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l1C)/256,
-                   GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w66),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w68),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w6A),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b38),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w4C));
+                   slot?",":"",slot,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w2,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b4,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b3C,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b20,
+                   GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w6C,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w6E,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l14/256,
+                   GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l18/256,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l1C/256,
+                   GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w66,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w68,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w6A,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b38,GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->w4C);
         }
         puts("]}");fflush(stdout);
     }
-    if(!pilot->started && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae) {
+    if(!pilot->started && native_game_image.page.c1.vars.stage_callback==0xc10dae) {
         pilot->started=game->ticks;
-        pilot->completions=GAME_GET(Shape_b12_w38_w3C_w44, GAME_VAR_GET(Vars_C1, mode_table), w38);
-        pilot->grade=GAME_GET_OFF(u8, Shape_b12_w38_w3C_w44, GAME_VAR_GET(Vars_C1, mode_table), b12, pilot->mode);
+        pilot->completions=GAME_REF(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table)->w38;
+        pilot->grade=rd_u8(GAME_ADDR(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table, b12) + pilot->mode);
         for(unsigned i=0;i<3;++i) {
-            pilot->home[i]=(double)GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i)/256;
-            pilot->forward[i]=(double)GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f96, 6*i)/16384;
+            pilot->home[i]=(double)rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i)/256;
+            pilot->forward[i]=(double)rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f96) + 6*i)/16384;
         }
     }
     if(!pilot->started) return;
-    if(pilot->manage_gear && GAME_VAR_GET(Vars_C1, stage_callback)==0xc10dae &&
-       !(GAME_GET(ControlRecord, CONTROL_RECORDS, f02w)&0x80) && game->ticks>pilot->started+575 &&
+    if(pilot->manage_gear && native_game_image.page.c1.vars.stage_callback==0xc10dae &&
+       !(CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w&0x80) && game->ticks>pilot->started+575 &&
        game->ticks>pilot->gear_key_tick+80) {
         /* Original G/raw $24 toggles C46200 bit seven: set is retracted.
          * Raise after leaving the surface; lower before the return approach.
          * C1BC12 retains the original inhibition and damage-gate decisions. */
-        const int raised=(GAME_VAR_GET(Vars_C4, command_block_flags)&0x80)!=0;
+        const int raised=(native_game_image.page.c4.vars.command_block_flags&0x80)!=0;
         const int wanted=!pilot->objective && !pilot->phase;
         if(raised!=wanted) {
             mission_pilot_event(pilot,game,103,1);pilot->gear_key_tick=game->ticks;
@@ -725,21 +726,21 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
          * countermeasure owner; the game decides stock use and diversion. */
         for(unsigned slot=4;slot<16;++slot) {
             const gaddr incoming=CONTROL_RECORDS+512*slot;
-            const unsigned kind=GAME_GET(Shape_w0_l14_b38_w4C_b62, incoming, b62);
+            const unsigned kind=GAME_REF(Shape_w0_l14_b38_w4C_b62, incoming)->b62;
             /* Guided enemy projectiles also carry the original $0400 bit.
              * Rejecting that bit made the validation pilot ignore them. */
             const unsigned mask=pilot->timed_feedback?0x48u:0x1648u;
             const unsigned wanted=pilot->timed_feedback?0x40u:0x1040u;
-            if((GAME_GET(Shape_w0_l14_b38_w4C_b62, incoming, w0)&mask)!=wanted || kind>1 || GAME_GET(Shape_w0_l14_b38_w4C_b62, incoming, b38)!=0x80u ||
-               (pilot->timed_feedback && GAME_GET(Shape_w0_l14_b38_w4C_b62, incoming, w4C)<=0)) continue;
-            if(((kind) ? GAME_VAR_GET(Vars_C4, mission_level_b) : GAME_VAR_GET(Vars_C4, mission_level_a))<=1) continue;
+            if((GAME_REF(Shape_w0_l14_b38_w4C_b62, incoming)->w0&mask)!=wanted || kind>1 || GAME_REF(Shape_w0_l14_b38_w4C_b62, incoming)->b38!=0x80u ||
+               (pilot->timed_feedback && GAME_REF(Shape_w0_l14_b38_w4C_b62, incoming)->w4C<=0)) continue;
+            if(((kind) ? native_game_image.page.c4.vars.mission_level_b : native_game_image.page.c4.vars.mission_level_a)<=1) continue;
             if(pilot->mission_check_route) {
                 double range_squared=0;
                 for(unsigned axis=0;axis<3;++axis) {
-                    const double distance=(GAME_GET_OFF(s32, Shape_w0_l14_b38_w4C_b62, incoming, l14, 4*axis)-GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*axis))/256.0;
+                    const double distance=(rd_s32(GAME_ADDR(Shape_w0_l14_b38_w4C_b62, incoming, l14) + 4*axis)-rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*axis))/256.0;
                     range_squared+=distance*distance;
                 }
-                if(range_squared>3000.0*3000 || ((kind) ? GAME_VAR_GET(Vars_C4, command_flare_timer) : GAME_VAR_GET(Vars_C4, command_chaff_timer))) continue;
+                if(range_squared>3000.0*3000 || ((kind) ? native_game_image.page.c4.vars.command_flare_timer : native_game_image.page.c4.vars.command_chaff_timer)) continue;
             }
             pilot->defense_key=kind?102:99;
             pilot->defense_tick=game->ticks;
@@ -750,25 +751,25 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
     }
     if(pilot->rescue_drop_tick && game->ticks<pilot->rescue_drop_tick+20) return;
     if(!pilot->patrol_flight && (pilot->final_flight || (pilot->campaign_flight && pilot->mode!=6)) && !pilot->objective && game->ticks>pilot->started+750) {
-        const uint8_t weapon=GAME_GET(ControlRecord, CONTROL_RECORDS, f63)&0xf0u;
-        const uint8_t stock=GAME_GET(ControlRecord, CONTROL_RECORDS, f5F);
+        const uint8_t weapon=CONTROL_RECORD(CONTROL_RECORDS)->f63&0xf0u;
+        const uint8_t stock=CONTROL_RECORD(CONTROL_RECORDS)->f5F;
         const gaddr target=CONTROL_RECORDS+512*pilot->target;
         int cruise_gun=0;
         if(pilot->campaign_flight && pilot->cruise_flight && !stock) {
             int active=0;
             for(unsigned slot=1;slot<=3;++slot) {
                 const gaddr projectile=CONTROL_RECORDS+512*slot;
-                active|=(GAME_GET(Shape_b1_b5E, projectile, b1)&0x48u)==0x48u && !GAME_GET(Shape_b1_b5E, projectile, b5E);
+                active|=(GAME_REF(Shape_b1_b5E, projectile)->b1&0x48u)==0x48u && !GAME_REF(Shape_b1_b5E, projectile)->b5E;
             }
             /* Ordinary gun fallback after a missed missile, using the
              * existing observed-motion gun aiming input. */
             cruise_gun=weapon==0x10u || !active;
         }
         const int final_gun=pilot->mission_check_route && pilot->final_flight &&
-            GAME_VAR_GET(Vars_C4, scene_dispatch_aux)>=3;
-        const uint8_t wanted=pilot->gun_only || cruise_gun || final_gun?0x10u:pilot->new_final_flight && !GAME_VAR_GET(Vars_C4, scene_dispatch_aux) && (stock&15u)?0x30u:
-            pilot->final_sequence && !pilot->new_final_flight && GAME_VAR_GET(Vars_C4, scene_dispatch_aux)>=3?
-            ((GAME_GET(Shape_w2_l14_l18_and_4_more_166fd0, target, b3C)&15u)>=2 && (stock&15u)?0x30u:0x10u):
+            native_game_image.page.c4.vars.scene_dispatch_aux>=3;
+        const uint8_t wanted=pilot->gun_only || cruise_gun || final_gun?0x10u:pilot->new_final_flight && !native_game_image.page.c4.vars.scene_dispatch_aux && (stock&15u)?0x30u:
+            pilot->final_sequence && !pilot->new_final_flight && native_game_image.page.c4.vars.scene_dispatch_aux>=3?
+            ((GAME_REF(Shape_w2_l14_l18_and_4_more_166fd0, target)->b3C&15u)>=2 && (stock&15u)?0x30u:0x10u):
             (stock&0xf0u)?0x20u:(stock&15u)?0x30u:0x10u;
         if(weapon!=wanted && game->ticks>pilot->weapon_press+20) {
             held(pilot,game,&pilot->fire,0);
@@ -776,30 +777,30 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
             pilot->missile_target=0;
         }
     }
-    if(pilot->phase==2 && (GAME_GET(ControlRecord, CONTROL_RECORDS, f03)&0x80)) pilot->phase=3;
+    if(pilot->phase==2 && (CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.s02.f03&0x80)) pilot->phase=3;
     if(pilot->phase==3) {
         held(pilot,game,&pilot->pitch,0);held(pilot,game,&pilot->roll,0);
-        if(GAME_GET(ControlRecord, CONTROL_RECORDS, state)&(GAME_VAR_GET(Vars_C4, scene_pose_entry)==3?0xc0u:4u)) {
+        if(CONTROL_RECORD(CONTROL_RECORDS)->u04.s04.u04.s04.state&(native_game_image.page.c4.vars.scene_pose_entry==3?0xc0u:4u)) {
             held(pilot,game,&pilot->rudder,0);
-            held(pilot,game,&pilot->throttle,GAME_GET(ControlRecord, CONTROL_RECORDS, f6E)?45:0);
+            held(pilot,game,&pilot->throttle,CONTROL_RECORD(CONTROL_RECORDS)->f6E?45:0);
             return;
         }
     }
-    if(!pilot->objective && (GAME_VAR_GET(Vars_C4, selected_record)<0 ||
-       ((pilot->mode==4 || pilot->mode==5 || pilot->final_flight || pilot->cruise_flight) && GAME_VAR_GET(Vars_C4, selected_record)!=(int)(pilot->target*512))) &&
+    if(!pilot->objective && (native_game_image.page.c4.vars.selected_record<0 ||
+       ((pilot->mode==4 || pilot->mode==5 || pilot->final_flight || pilot->cruise_flight) && native_game_image.page.c4.vars.selected_record!=(int)(pilot->target*512))) &&
        game->ticks>pilot->target_press+200) {
         mission_pilot_event(pilot,game,116,1);pilot->target_press=game->ticks;
     }
     const int initial_climb=pilot->complete_flight && (pilot->patrol_flight || pilot->tour_flight) &&
         !pilot->combat_started && !pilot->return_started &&
         !pilot->objective && !pilot->phase &&
-        (GAME_GET(ControlRecord, CONTROL_RECORDS, position_y)/256.0<pilot->home[1]+200);
+        (CONTROL_RECORD(CONTROL_RECORDS)->position_y/256.0<pilot->home[1]+200);
     if(game->ticks<pilot->started+(pilot->force_return || pilot->complete_flight?575u:650u) || initial_climb) {
         held(pilot,game,&pilot->throttle,61);
         /* A fixed elapsed-time turn can start while a slower departure is
          * still over airport buildings. Keep normal takeoff keys until
          * there is clearance, limiting the climb attitude to avoid a loop. */
-        const double attitude=angle_delta(GAME_GET(ControlRecord, CONTROL_RECORDS, f66w)*6.283185307179586/28800,0);
+        const double attitude=angle_delta(CONTROL_RECORD(CONTROL_RECORDS)->u66.s66.f66w*6.283185307179586/28800,0);
         held(pilot,game,&pilot->pitch,game->ticks<pilot->started+550?0:
             attitude>-.15?274:attitude<-.20?273:0);
         held(pilot,game,&pilot->rudder,0);
@@ -810,15 +811,15 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
     if(combat_flight(pilot,game)) return;
     if(return_flight(pilot,game)) return;
     double point[3],position[3],local[3]={0};
-    for(unsigned i=0;i<3;++i) position[i]=(double)GAME_GET_OFF(s32, ControlRecord, CONTROL_RECORDS, position_x, 4*i)/256;
+    for(unsigned i=0;i<3;++i) position[i]=(double)rd_s32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i)/256;
     int gun_target=0,gun_aim=0;
     if(pilot->mode==5 && !pilot->objective) {
         pilot->target=4;
         for(unsigned slot=8;slot<=10;slot+=2) {
             const gaddr record=CONTROL_RECORDS+512*slot;
-            if((GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, w0)&0x1648u)!=0x1040u) continue;
-            const double range=hypot(hypot(GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l14)/256.0-position[0],
-                GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l18)/256.0-position[1]),GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, l1C)/256.0-position[2]);
+            if((GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.w0&0x1648u)!=0x1040u) continue;
+            const double range=hypot(hypot(GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l14/256.0-position[0],
+                GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l18/256.0-position[1]),GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->l1C/256.0-position[2]);
             if(range<30000) {pilot->target=slot;gun_target=1;break;}
         }
     }
@@ -826,30 +827,30 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         double nearest=1e30;
         for(unsigned slot=1;slot<16;++slot) {
             const gaddr record=CONTROL_RECORDS+512*slot;
-            if(!(GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b1)&0x40) || (GAME_GET(Shape_w0_b1_w2_and_14_more_687f20, record, b62)&0xf0)!=0x10) continue;
+            if(!(GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->u00.s00.b1&0x40) || (GAME_REF(Shape_w0_b1_w2_and_14_more_687f20, record)->b62&0xf0)!=0x10) continue;
             double distance=0;
             for(unsigned i=0;i<3;++i) {
-                double delta=(double)GAME_GET_OFF(s32, Shape_w0_b1_w2_and_14_more_687f20, record, l14, 4*i)/256-position[i];distance+=delta*delta;
+                double delta=(double)rd_s32(GAME_ADDR(Shape_w0_b1_w2_and_14_more_687f20, record, l14) + 4*i)/256-position[i];distance+=delta*delta;
             }
             if(distance<nearest) {nearest=distance;pilot->target=slot;}
         }
     }
-    if(GAME_VAR_GET(Vars_C4, player_phase)==0xff || GAME_VAR_GET(Vars_C4, player_phase)==1) {
-        if(!pilot->objective) printf("{\"objective\":true,\"tick\":%u,\"phase\":%u}\n",game->ticks,GAME_VAR_GET(Vars_C4, player_phase));
+    if(native_game_image.page.c4.vars.player_phase==0xff || native_game_image.page.c4.vars.player_phase==1) {
+        if(!pilot->objective) printf("{\"objective\":true,\"tick\":%u,\"phase\":%u}\n",game->ticks,native_game_image.page.c4.vars.player_phase);
         pilot->objective=1;if(!pilot->phase) pilot->phase=1;
     }
     if(!pilot->objective && pilot->target) {
         const gaddr target=CONTROL_RECORDS+512*pilot->target;
-        for(unsigned i=0;i<3;++i) point[i]=(double)GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l14, 4*i)/256;
+        for(unsigned i=0;i<3;++i) point[i]=(double)rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l14) + 4*i)/256;
         if(pilot->mode==5) {
             /* Aim ahead using observed NPC motion; this is pilot input only. */
             double distance=hypot(hypot(point[0]-position[0],point[1]-position[1]),point[2]-position[2]);
             gun_aim=gun_target && distance<5000;
-            double speed=gun_aim?198+(GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6C)>>6):fmax(GAME_GET_AS(s16, ControlRecord, CONTROL_RECORDS, f6E)/64.0,70);
+            double speed=gun_aim?198+(((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6C)>>6):fmax(((int16_t)CONTROL_RECORD(CONTROL_RECORDS)->f6E)/64.0,70);
             double time=distance/speed;
             if(time>(gun_aim?20:2000)) time=gun_aim?20:2000;
             for(unsigned i=0;i<3;++i) if(gun_aim || i!=1)
-                point[i]+=GAME_GET_OFF(s32, Shape_w2_l14_l18_and_4_more_166fd0, target, l3E, 4*i)/256.0*time;
+                point[i]+=rd_s32(GAME_ADDR(Shape_w2_l14_l18_and_4_more_166fd0, target, l3E) + 4*i)/256.0*time;
             point[1]+=gun_aim?0.5*time*(time+1):400;
         }
         /* Takeoff safety is pilot input, not a modification to game physics. */
@@ -865,13 +866,13 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         }
     }
     for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
-        local[i]+=(point[j]-position[j])*GAME_GET_OFF(s16, ControlRecord, CONTROL_RECORDS, f92, 6*j + 2*i)/16384;
+        local[i]+=(point[j]-position[j])*rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, f92) + 6*j + 2*i)/16384;
     if(gun_aim) local[1]-=local[2]*67.0/1024;
     const double x=atan2(local[0],local[2]);
     const double y=atan2(local[1],hypot(local[0],local[2]));
     const double px=x+4*feedback_delta(pilot,x,pilot->previous_x),py=y+4*feedback_delta(pilot,y,pilot->previous_y);
     pilot->previous_x=x;pilot->previous_y=y;
-    double bank=GAME_GET(ControlRecord, CONTROL_RECORDS, f6A)*6.283185307179586/28800;
+    double bank=CONTROL_RECORD(CONTROL_RECORDS)->f6A*6.283185307179586/28800;
     if(bank>3.141592653589793) bank-=6.283185307179586;
     held(pilot,game,&pilot->roll,(pilot->phase==2 || pilot->mode==5) && fabs(x)<0.25?
         (bank>0.025?275:bank< -0.025?276:0):0);

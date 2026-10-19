@@ -5,6 +5,7 @@
 #include "game/game_vars.h"
 #include <stddef.h>
 #include <string.h>
+#include "game/game_image.h"
 
 typedef struct {uint32_t at,initial,final,mask;} McWord;
 typedef struct {uint16_t at,count;uint8_t keep,flip,flags,pad;} McSpan;
@@ -153,7 +154,7 @@ int mc_control(unsigned parameters,unsigned frame,int (*body)(unsigned,unsigned)
        output_overlaps_source(native_canvas_pixels(canvas),64000) ||
        output_overlaps_source(native_canvas_materials(canvas),64000))return body(parameters,frame);
     if(native_canvas_pixels(canvas)==native_canvas_materials(canvas))return body(parameters,frame);
-    McKey k;key(&k);unsigned record=GAME_VAR_GET(Vars_C4, script_record),slot=MC_ENTRIES;
+    McKey k;key(&k);unsigned record=native_game_image.page.c4.vars.script_record,slot=MC_ENTRIES;
     for(unsigned n=0;n<MC_ENTRIES;++n)if(entries[n].valid && entries[n].parameters==parameters && entries[n].frame==frame && entries[n].record==record && entries[n].key.pixels==k.pixels){slot=n;break;}
     ++stats.jobs;
     if(slot<MC_ENTRIES && match(&entries[slot],&k)){current=&entries[slot];++stats.hits;replay(current);return current->result;}

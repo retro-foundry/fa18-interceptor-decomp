@@ -17,6 +17,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include "game/game_image.h"
 
 static uint32_t now_us;
 #ifdef FA18_AMIGA
@@ -46,12 +47,12 @@ int main(int argc,char **argv) {
             pal_phase+=50;const int pal=pal_phase>=60;if(pal)pal_phase-=60;
             native_frontend_service(g,pal,due,now_us);
             if(pal)native_audio_advance(&g->audio,960,48000);
-            const unsigned cursor=GAME_VAR_GET(Vars_C4, playback_bytes)-GAME_VAR_GET(Vars_C4, recorder_start);
-            if(GAME_VAR_GET(Vars_C1, stage_callback)==0xc0fa4cu || (cursor>1 && cursor<100 && GAME_VAR_GET(Vars_C4, recorder_mode)==3))started=1;
-            if(maximum<2045 && cursor>4 && cursor<100 && GAME_VAR_GET(Vars_C4, recorder_mode)==3) {
+            const unsigned cursor=native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start;
+            if(native_game_image.page.c1.vars.stage_callback==0xc0fa4cu || (cursor>1 && cursor<100 && native_game_image.page.c4.vars.recorder_mode==3))started=1;
+            if(maximum<2045 && cursor>4 && cursor<100 && native_game_image.page.c4.vars.recorder_mode==3) {
                 assert(corrections.initialized && !corrections.stopped);
             }
-            if(started && cursor>100 && cursor<=2045 && (GAME_GET_OFF(u16, ControlRecord, CONTROL_RECORDS, head, 512*10 + 2)&0x1000u))hit=1;
+            if(started && cursor>100 && cursor<=2045 && (rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.head) + 512*10 + 2)&0x1000u))hit=1;
             if(maximum==2045 && cursor<2045) {ended=1;break;}
             if(cursor<=2045 && cursor>maximum)maximum=cursor;
         }

@@ -13,6 +13,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include <string.h>
+#include "game/game_image.h"
 
 /* The original per-pixel half-plane test is monotone along a row. Locate its
  * single boundary with exact integer comparisons, including height == 0 on
@@ -39,7 +40,7 @@ static void background_span(uint8_t *pixels,unsigned count,unsigned colour) {
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     NativeAtmosphereValue m[9],n[3];
-    for(unsigned i=0;i<9;++i) m[i]=GAME_GET_OFF(s16, Matrix3, VIEW_ANGLE_MATRIX, m00, 2*i);
+    for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 2*i);
 #ifdef FA18_AMIGA
     int16_t small[9];for(unsigned i=0;i<9;++i) small[i]=(int16_t)m[i];
     native_view_normal32(small,n);
@@ -53,15 +54,15 @@ void native_terrain_background(NativeWidescreen *w) {
     if(determinant<0) for(unsigned i=0;i<3;++i) n[i]=-n[i];
 #endif
     const int cx=(int)(w->width-320)/2+159,cy=NATIVE_VERTICAL_EXTRA+89;
-    const uint8_t ground=GAME_VAR_GET(Vars_C4, condition_met_a)?6:4;
+    const uint8_t ground=native_game_image.page.c4.vars.condition_met_a?6:4;
     int16_t matrix[9];for(unsigned i=0;i<9;++i) matrix[i]=(int16_t)m[i];
     /* The map's context camera points straight down. Presentation rebuilds
      * ORIGIN_GATE_MODE, so use the retained view angle for both live and
      * presented maps; their land/sea colours do not take distance haze. */
-    const int overhead=GAME_VAR_GET(Vars_C4, context_select) && GAME_VAR_GET(Vars_C4, view_pan)==0x1c20u;
+    const int overhead=native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.view_pan==0x1c20u;
     w->atmosphere.active=0;
     if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,native_canvas_height(w),w->width,cx,cy,
-        matrix,GAME_GET(Point3L, PROJECTION_ORIGIN, y),w->palette))
+        matrix,GAME_REF(Point3L, PROJECTION_ORIGIN)->y,w->palette))
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();
@@ -115,9 +116,9 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     const uint8_t *materials=w->target_materials?w->target_materials:w->terrain;
     const int left=(int)(w->width-320)/2+x,top=NATIVE_VERTICAL_EXTRA+y;
     uint8_t *planes[4];
-    const gaddr table=GAME_VAR_GET(Vars_C4, page_plane_table);
+    const gaddr table=native_game_image.page.c4.vars.page_plane_table;
     for(unsigned p=0;p<4;++p) {
-        planes[p]=native_storage_range(GAME_GET_OFF(u32, Shape_l0, table, l0, 4*p),40*200);
+        planes[p]=native_storage_range(rd_u32(GAME_ADDR(Shape_l0, table, l0) + 4*p),40*200);
         memset(planes[p],0,40*180);
     }
     for(int row=0;row<180;++row) {

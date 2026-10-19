@@ -1,5 +1,6 @@
 #ifndef FA18_FLIGHT_RECORD_ACTIONS_H
 #define FA18_FLIGHT_RECORD_ACTIONS_H
+#include "game/records.h"
 #include "game/memory.h"
 /* Full working values are retained where the source mixes byte/word/long
  * operations. Child consumers can replace both values and record cursors. */
@@ -7,7 +8,9 @@ enum FlightActionValue { FA_PRIMARY,FA_SELECTOR,FA_DETAIL,FA_X,FA_Y,FA_Z,FA_PROD
     FA_STATS,FA_RECORD,FA_SOURCE,FA_STREAM,FA_COEFFICIENTS,FA_COPY };
 typedef struct {
     uint32_t primary,selector,detail,x,y,z,product_a,product_b;
-    gaddr stats,record,source,stream,coefficients,copy;
+    gaddr stats;
+    ControlRecord *record;
+    gaddr source, stream, coefficients, copy;
 } FlightActionState;
 enum FlightActionChild {
     FA_RELEASE_ACTION,FA_ACTION_SOUND,FA_MANOEUVRE_ACTION,FA_SOUND_MESSAGE,

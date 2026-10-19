@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_CONTEXT_REFRESH_H
 #define FA18_GAME_CONTEXT_REFRESH_H
+#include "game/records.h"
 #include "game/memory.h"
 
 enum ContextRefreshChild {
