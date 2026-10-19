@@ -81,8 +81,8 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
                  size, ACTIVE_PLANE_BUSY_2);
     submit_plane(table, 3, 0x0100, size, ACTIVE_PLANE_BUSY_3);
 
-    saved_mask = native_game_image.page.c4.vars.poly_mask_plane;
-    native_game_image.page.c4.vars.poly_mask_plane = GAME_REF(Shape_l0_lC, table)->lC;
+    saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
+    native_game_image.page.c4.vars.render_buffers_b[4] = GAME_REF(Shape_l0_lC, table)->lC;
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
@@ -92,7 +92,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
             else composite_polygon_plane(2, PLANE_CLEAR);
         }
     }
-    native_game_image.page.c4.vars.poly_mask_plane = saved_mask;
+    native_game_image.page.c4.vars.render_buffers_b[4] = saved_mask;
 
     if (native_game_image.page.c4.vars.context_select || select_record(1, hooks)) {
         native_game_image.page.c4.vars.display_secondary_record = 0;

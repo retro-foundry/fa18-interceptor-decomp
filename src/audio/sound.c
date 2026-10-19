@@ -178,7 +178,7 @@ void start_sound_6(int32_t period, int32_t ticks) {
 }
 
 void start_sound_12(int32_t period) {
-    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.alert_voice_1c);
+    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.sound_voices[12]);
     int32_t remainder;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.command_gear_gate_02 & 2) || !GAME_ADDR_OF(voice)) return;
     free_voice(2);

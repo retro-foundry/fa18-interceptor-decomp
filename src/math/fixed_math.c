@@ -621,7 +621,7 @@ static int bound_less(uint16_t selector, int16_t offset) {
     }
     default: {
         int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, r, w0) + (gaddr)(int32_t)offset + 0x0E) >> shift) +
-                              (int16_t)(((int16_t)native_game_image.page.c4.vars.bound_offset_z) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
+                              (int16_t)(((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.z < c;
     }
     }

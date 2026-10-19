@@ -63,9 +63,9 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 
     if (!setup_line(x0, y0, x1, y1, last_row, 0, 1, &edge)) return;
 #ifdef FA18_NATIVE
-    native_raster_line(native_game_image.page.c4.vars.poly_mask_plane,&edge,PLANE_COMPLEMENT,1);
+    native_raster_line(native_game_image.page.c4.vars.render_buffers_b[4],&edge,PLANE_COMPLEMENT,1);
 #else
-    start = native_game_image.page.c4.vars.poly_mask_plane + (gaddr)edge.offset;
+    start = native_game_image.page.c4.vars.render_buffers_b[4] + (gaddr)edge.offset;
 
     wait_blitter();
     custom_write(BLTCON0, (uint16_t)(edge.shift + (SRCA | SRCC | DEST | MINTERM_LINE_XOR)));
@@ -190,7 +190,7 @@ fill:
             cut = (int16_t)(clipped * 40);
         }
         native_game_image.page.c4.vars.poly_plane_offset = corner - cut;
-        native_game_image.page.c4.vars.poly_mask_end = corner + ((int32_t)native_game_image.page.c4.vars.poly_mask_plane) - cut;
+        native_game_image.page.c4.vars.poly_mask_end = corner + ((int32_t)native_game_image.page.c4.vars.render_buffers_b[4]) - cut;
         native_game_image.page.c4.vars.poly_mask_source = ((int32_t)native_game_image.page.c4.vars.poly_mask_end);
         size = (uint16_t)(((uint16_t)((int16_t)(maxy - miny + 1) - clipped) << 6) + (uint16_t)(words + 1));
         native_game_image.page.c4.vars.poly_blit_size = size;

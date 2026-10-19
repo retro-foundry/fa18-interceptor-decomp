@@ -298,7 +298,7 @@ w=restored(h);
  CW(w.screen,w.offset);if(S16(w.offset)>S16(w.screen)){
   SW(offset,RL_OFFSET,w.screen);W(value,RL_VALUE,w.offset);ASL(offset,RL_OFFSET,3);W(source,RL_SOURCE,w.offset);AW(source,RL_SOURCE,w.source);AW(source,RL_SOURCE,w.source);AW(offset,RL_OFFSET,w.source);EL(offset,RL_OFFSET);SL(base,RL_BASE,w.offset);
  }else {L(value,RL_VALUE,0);L(offset,RL_OFFSET,0);}
- longword(h,0xc45968,w.base);L(base,RL_BASE,w.control);AL(base,RL_BASE,native_game_image.page.c4.vars.poly_mask_plane);SL(base,RL_BASE,w.offset);longword(h,0xc45960,w.base);L(control,RL_CONTROL,w.base);longword(h,0xc45964,w.base);
+ longword(h,0xc45968,w.base);L(base,RL_BASE,w.control);AL(base,RL_BASE,native_game_image.page.c4.vars.render_buffers_b[4]);SL(base,RL_BASE,w.offset);longword(h,0xc45960,w.base);L(control,RL_CONTROL,w.base);longword(h,0xc45964,w.base);
  SW(stride,RL_STRIDE,native_game_image.page.c4.vars.poly_min_y);AW(stride,RL_STRIDE,1);W(offset,RL_OFFSET,w.stride);AW(size,RL_SIZE,1);SW(offset,RL_OFFSET,w.value);LSL(offset,RL_OFFSET,6);AW(offset,RL_OFFSET,w.size);word(h,0xc4596e,(uint16_t)w.offset);
  L(value,RL_VALUE,0xffffffffu);P(registers,RL_REGISTERS,0xdff000);blitter_ready(h,w.registers,0xc303d2);
  word(h,w.registers+0x40,0x9f0);word(h,w.registers+0x42,0xa);longword(h,w.registers+0x50,w.control);longword(h,w.registers+0x54,w.control);longword(h,w.registers+0x44,w.value);word(h,w.registers+0x64,(uint16_t)w.secondary);word(h,w.registers+0x62,(uint16_t)w.secondary);word(h,w.registers+0x66,(uint16_t)w.secondary);word(h,w.registers+0x58,(uint16_t)w.offset);L(value,RL_VALUE,0);
@@ -327,7 +327,7 @@ void render_leaf_submit_planes(RenderLeafState w,const RenderLeafHooks *h) {
   w=counted_wait(w,h,counters[plane-1],polls[plane-1]);
   word(h,w.registers+0x40,(uint16_t)w.control);longword(h,w.registers+0x48,w.source);longword(h,w.registers+0x54,w.source);word(h,w.registers+0x58,(uint16_t)w.size);
  }
- w=push_long(w,h,native_game_image.page.c4.vars.poly_mask_plane);longword(h,0xc456e2,GAME_REF(Shape_l0_lC, w.stream)->lC);w=consume(h,RL_CALL_C2FEEC);
+ w=push_long(w,h,native_game_image.page.c4.vars.render_buffers_b[4]);longword(h,0xc456e2,GAME_REF(Shape_l0_lC, w.stream)->lC);w=consume(h,RL_CALL_C2FEEC);
  if(w.zero){w=consume(h,RL_CALL_C2FEF4);if(w.zero){TB(native_game_image.page.c4.vars.condition_met_a);if(native_game_image.page.c4.vars.condition_met_a){L(value,RL_VALUE,8);L(secondary,RL_SECONDARY,0);L(source,RL_SOURCE,0);w=consume(h,RL_CALL_C2FF08);}}}
 w=restored(h);TB(native_game_image.page.c4.vars.context_select);if(native_game_image.page.c4.vars.context_select)goto drop_record;
  w=consume(h,RL_CALL_C2FF1A);if(!w.zero)goto drop_record;

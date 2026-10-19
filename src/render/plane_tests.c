@@ -78,7 +78,7 @@ static FaceTestResult point_result(const int16_t point[3], const int16_t normal[
     int k;
     for (k = 0; k < 3; k++) q[k] = asr_word(point[k], bound);
     q[0] = (int16_t)(q[0] + native_game_image.page.c4.vars.bound_offset_x[0]);
-    q[2] = (int16_t)(q[2] + ((int16_t)native_game_image.page.c4.vars.bound_offset_z));
+    q[2] = (int16_t)(q[2] + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
     for (k = 0; k < 3; k++) q[k] = (int16_t)(q[k] - eye[k]);
     return (FaceTestResult){sum_not_negative(q[2] * normal[2], q[0] * normal[0], q[1] * normal[1]),q[0]*normal[0]};
 }
@@ -133,7 +133,7 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
     gaddr table;
 
     horizontal_unit((int16_t)(GAME_REF(Shape_w0_w2_w4_w6, edge)->w4 - GAME_REF(Shape_w0_w2_w4_w6, edge)->w0), (int16_t)(GAME_REF(Shape_w0_w2_w4_w6, edge)->w6 - GAME_REF(Shape_w0_w2_w4_w6, edge)->w2), along);
-    horizontal_unit((int16_t)(eye_x - native_game_image.page.c4.vars.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)native_game_image.page.c4.vars.bound_offset_z)), toward);
+    horizontal_unit((int16_t)(eye_x - native_game_image.page.c4.vars.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2]))), toward);
     table = native_game_image.page.c4.vars.projection_y > -0x80 ? ALIGNMENT_NEAR : ALIGNMENT_FAR;
     index = (int16_t)(range >> 4);
     if (index > 10) index = 11;

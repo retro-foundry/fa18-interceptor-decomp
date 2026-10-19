@@ -62,7 +62,9 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     native_game_image.page.c4.vars.matrix_row_scales = 0xa8; native_game_image.page.c4.vars.matrix_row_scales_02 = 0xfc; native_game_image.page.c4.vars.zoom_scale = 0x80;
     native_game_image.page.c4.vars.zoom_flags = 0x80;
     for(i=0;i<22;++i) native_game_image.page.c4.vars.depth_values[i] = (uint16_t)i;
-    for(i=0;i<48;++i) native_game_image.page.c4.vars.text_line[i] = 0x30;
+    /* the readout line (16) and the message line (32) that follows it */
+    for(i=0;i<16;++i) native_game_image.page.c4.vars.text_line[i] = 0x30;
+    for(i=0;i<32;++i) native_game_image.page.c4.vars.message_line[i] = 0x30;
     for(i=0;i<28;++i) native_game_image.page.c4.vars.message_line[i] = 0x20;
 
     hooks->consume(hooks->context,BOOTSTRAP_PLACE_VIEW);

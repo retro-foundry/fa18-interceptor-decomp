@@ -3,7 +3,7 @@
 #   nix develop .#local --command sh scripts/build_amiga_gcc.sh
 # Needs build/amiga-rtg-sdk/ext (the CGraphX devkit, see README-AMIGA.md) and the cybergraphics shim
 # in build/amiga-gcc-shim/proto. Objects go to build/amiga-gcc-obj, the executable is FA18-RTG-040-gcc.
-# -fno-aggressive-loop-optimizations: some fixed tables are indexed past their declared extents.
+# -fno-aggressive-loop-optimizations: a safeguard; loops with a variable bound could still index a fixed table past its declared extent.
 set -u
 R=$PWD; O=$R/build/amiga-gcc-obj
 SDK=$R/build/amiga-rtg-sdk/ext/CGraphX/C/Include

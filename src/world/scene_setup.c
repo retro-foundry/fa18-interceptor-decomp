@@ -112,7 +112,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    gaddr descriptor = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers_10) + (gaddr)(int32_t)(int16_t)(index * 20));
+    gaddr descriptor = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers[4]) + (gaddr)(int32_t)(int16_t)(index * 20));
     int32_t height = GAME_REF(Shape_l2, descriptor)->l2, out[3], x, z;
     int16_t across, along;
 
@@ -158,7 +158,7 @@ void place_scene_root(void) {
     reset_player_record();
     native_game_image.page.c4.vars.context_record = 0;
     CONTROL_RECORD(ROOT)->f2B = 9;
-    native_game_image.page.c4.vars.control_accumulator_y = 9 << 3;
+    native_game_image.page.c4.vars.input_ticks[2] = 9 << 3;
     native_game_image.page.c4.vars.control_accumulator_companion = 9 << 3;
     native_game_image.page.c4.vars.fire_state = 0xFE;
     input = native_game_image.page.c4.vars.postflight_failure_input;

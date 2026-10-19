@@ -78,12 +78,12 @@ static void phase_fall(ControlRecord *record, int16_t index, int16_t step) {
 }
 
 static void publish_control_words(ControlRecord *record, int16_t distance) {
-    int16_t word = ((int16_t)native_game_image.page.c4.vars.control_accumulator_y);
+    int16_t word = ((int16_t)native_game_image.page.c4.vars.input_ticks[2]);
     if ((int8_t)native_game_image.page.c4.vars.mode_select == 2 || !native_game_image.page.c4.vars.player_ready) return;
     if (word < 0x3C0 && distance <= 0x10) return;
 
     if (word < 0) {
-        native_game_image.page.c4.vars.control_accumulator_y = 0;
+        native_game_image.page.c4.vars.input_ticks[2] = 0;
         native_game_image.page.c4.vars.function_key_level = 0xFF;
     } else if (header(record) & 0x0008u) {
         if (word < 0x360) native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
@@ -91,7 +91,7 @@ static void publish_control_words(ControlRecord *record, int16_t distance) {
         if (!phase(record) && !native_game_image.page.c4.vars.target_record) native_game_image.page.c4.vars.fire_state = 0xFE;
         native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
     }
-    native_game_image.page.c4.vars.control_accumulator_companion = native_game_image.page.c4.vars.control_accumulator_y;
+    native_game_image.page.c4.vars.control_accumulator_companion = native_game_image.page.c4.vars.input_ticks[2];
 }
 
 void prepare_indexed_record_context(IndexedRecordWork *work) {
@@ -111,13 +111,13 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
         set_phase(record, 0);
         if (index == 0 && native_game_image.page.c4.vars.player_ready) {
             native_game_image.page.c4.vars.control_accumulator_companion = 0;
-            native_game_image.page.c4.vars.control_accumulator_y = 0;
+            native_game_image.page.c4.vars.input_ticks[2] = 0;
         }
         set_header(record, header(record) & (uint16_t)~0x0008u);
     } else if(native_simulation_source_due()) {
         if (index == 0) {
             distance = (int16_t)(native_game_image.page.c4.vars.control_accumulator_companion -
-                                 native_game_image.page.c4.vars.control_accumulator_y);
+                                 native_game_image.page.c4.vars.input_ticks[2]);
             if (distance < 0) distance = (int16_t)-distance;
         }
 
@@ -139,11 +139,11 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
                 int16_t clipped = ((int8_t)record->f2B);
                 if (clipped < 0) clipped = 0;
                 if (native_game_image.page.c4.vars.player_ready &&
-                    (((int16_t)native_game_image.page.c4.vars.control_accumulator_y) >= 0x3C0 || distance < 0x10)) {
+                    (((int16_t)native_game_image.page.c4.vars.input_ticks[2]) >= 0x3C0 || distance < 0x10)) {
                     uint16_t scaled = (uint16_t)(clipped << 3);
                     native_game_image.page.c4.vars.control_accumulator_companion = scaled;
-                    if (((int16_t)native_game_image.page.c4.vars.control_accumulator_y) >= 0)
-                        native_game_image.page.c4.vars.control_accumulator_y = scaled;
+                    if (((int16_t)native_game_image.page.c4.vars.input_ticks[2]) >= 0)
+                        native_game_image.page.c4.vars.input_ticks[2] = scaled;
                 }
             }
         }

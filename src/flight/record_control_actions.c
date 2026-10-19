@@ -122,7 +122,7 @@ word(h,frame-4,0xfff8); record=lookup(h,native_game_image.page.c1.vars.selected_
     v=primary_long(h,CONTROL_VECTOR+4); v+=native_game_image.page.c4.vars.origin_root_preset_04;
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+4,v);
     v=primary_long(h,0xc461a0u); v&=0x3fffff;
-    mode=native_game_image.page.c4.vars.control_vector_08; 
+    mode=native_game_image.page.c4.vars.control_vector[2]; 
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+8,mode+v);
     flags=lookup(h,GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l0A); value=primary_word(h,flags); value&=0x3000;
     if(value) { word(h,frame-4,0xffc0); word(h,frame-6,0); }
@@ -176,8 +176,8 @@ record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,rec
 }
 void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h) {
     gaddr alert; uint32_t value;
-    value=native_game_image.page.c0.vars.alert_voice_14; if(!value) return;
-    consume(h,RA_RESERVE_ALERT); alert=lookup(h,native_game_image.page.c0.vars.alert_voice_14); longword(h,alert+44,0);
+    value=native_game_image.page.c0.vars.sound_voices[10]; if(!value) return;
+    consume(h,RA_RESERVE_ALERT); alert=lookup(h,native_game_image.page.c0.vars.sound_voices[10]); longword(h,alert+44,0);
     longword(h,0xc50c74u,frame->f08); value=frame->f0C; 
     longword(h,0xc50c7cu,value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }

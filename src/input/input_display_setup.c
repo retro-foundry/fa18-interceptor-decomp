@@ -101,13 +101,13 @@ void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
     result=consume(h,IDS_LOAD_TEXT_5); if(test_long(h,result)) set_bit(h,0xc45b5b,2);
     if(test_long(h,native_game_image.page.c0.vars.sound_voices[6])) {
         result=consume(h,IDS_DUPLICATE_TEXT_6);
-        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.alert_voice_14); longword(h,a+48,0xc50c70); longword(h,a+8,0x960000); set_bit(h,0xc45b5b,5); }
+        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.sound_voices[10]); longword(h,a+48,0xc50c70); longword(h,a+8,0x960000); set_bit(h,0xc45b5b,5); }
     }
     result=consume(h,IDS_LOAD_TEXT_11);
-    if(test_long(h,result)) { full(h,0,0xffffffffu); a=address(h,0,native_game_image.page.c0.vars.alert_voice_18); longword(h,a+16,0xffffffffu); set_bit(h,0xc45b5b,6); }
+    if(test_long(h,result)) { full(h,0,0xffffffffu); a=address(h,0,native_game_image.page.c0.vars.sound_voices[11]); longword(h,a+16,0xffffffffu); set_bit(h,0xc45b5b,6); }
     if(test_long(h,native_game_image.page.c0.vars.sound_voices[2])) {
         result=consume(h,IDS_DUPLICATE_TEXT_2_TO_12);
-        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.alert_voice_1c); longword(h,a+48,0xc50c30); set_bit(h,0xc45b5a,1); }
+        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.sound_voices[12]); longword(h,a+48,0xc50c30); set_bit(h,0xc45b5a,1); }
     }
     result=consume(h,IDS_LOAD_TEXT_0);
     if(test_long(h,result)) {
@@ -121,8 +121,8 @@ void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
     if(test_long(h,result)) {
         result=consume(h,IDS_DUPLICATE_TEXT_8);
         if(test_long(h,result)) {
-            a=address(h,0,native_game_image.page.c0.vars.alert_voice_10); full(h,0,0xffffffffu); longword(h,a+16,0xffffffffu);
-            b=address(h,1,native_game_image.page.c0.vars.alert_voice_0c); longword(h,b+16,0xffffffffu); add_descriptor_offset(h,a,0x792);
+            a=address(h,0,native_game_image.page.c0.vars.sound_voices[9]); full(h,0,0xffffffffu); longword(h,a+16,0xffffffffu);
+            b=address(h,1,native_game_image.page.c0.vars.sound_voices[8]); longword(h,b+16,0xffffffffu); add_descriptor_offset(h,a,0x792);
             b=address(h,1,native_game_image.page.c0.vars.sound_voices[3]); remap_text_offset(h,b,a,0x792); set_bit(h,0xc45b5b,4);
         }
     }

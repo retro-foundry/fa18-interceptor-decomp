@@ -154,7 +154,7 @@ void set_event_bit_and_clear_command_word_bit(void) {
 void reset_throttle_input_state(void) {
     /* $C1B602: the three CLR stores in their original order. */
     native_game_image.page.c4.vars.function_key_level = 0;
-    native_game_image.page.c4.vars.control_accumulator_y = 0;
+    native_game_image.page.c4.vars.input_ticks[2] = 0;
     native_game_image.page.c4.vars.control_accumulator_companion = 0;
 }
 
