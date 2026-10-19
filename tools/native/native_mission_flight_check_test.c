@@ -1,17 +1,25 @@
-/* Complete desktop mission diagnostic. Game RAM is observed, never seeded.
+/* Complete mission diagnostic. Game RAM is observed, never seeded.
  * The validation pilot publishes ordinary host keys; demo guidance is absent. */
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "game/clock.h"
 #include "platform/runtime_memory.h"
 #include "render/presentation.h"
+#include "render/chunky.h"
+#include "render/widescreen.h"
 #include "mission_pilot.h"
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
 static uint64_t now;
+#ifdef FA18_AMIGA
+static NativeTimeSample read_clock(void *unused) {
+    (void)unused;return (NativeTimeSample){(uint32_t)(now/1000000),(uint32_t)(now%1000000)};
+}
+#else
 static uint64_t read_clock(void *unused) {(void)unused;return now;}
+#endif
 typedef struct {
     FILE *trace;
     unsigned mode, samples, next_sample, stage, phase, contact, stock, gun;
@@ -63,6 +71,8 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,uint16_t
 }
 
 static void inputs(MissionPilot *p,NativeFrontend *g) {
+    if(g->ticks==2100) mission_pilot_event(p,g,32,1);
+    if(g->ticks==2102) mission_pilot_event(p,g,32,0);
     const unsigned times[]={1800,3000,4500,6500,8000,14500};
     const int keys[]={32,54,282+(int)p->mode-3,13,13,50};
     for(unsigned i=0;i<(p->mode==3?6u:5u);++i) {
@@ -86,18 +96,33 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
 }
 
 int main(int argc,char **argv) {
-    if(argc!=7 && (argc!=8 || strcmp(argv[7],"gun"))) {fputs("mission_flight_check ADF SAVES RATE(legacy|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun]\n",stderr);return 2;}
+    if(argc!=7 && (argc!=8 || strcmp(argv[7],"gun"))) {fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun]\n",stderr);return 2;}
     char *end,error[256],path[4096];
     const int legacy=!strcmp(argv[3],"legacy"),x7=!strcmp(argv[3],"x7");
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
-    if(!legacy && !x7 && (*end || (rate!=50 && rate!=60))) return 2;
+    if(!legacy && !x7 && (*end || (rate!=25 && rate!=30 && rate!=50 && rate!=60))) return 2;
     unsigned mode=(unsigned)strtoul(argv[4],&end,10);if(*end || mode<3 || mode>8) return 2;
     unsigned seconds=(unsigned)strtoul(argv[5],&end,10);if(*end || seconds<180 || seconds>3600) return 2;
-    unsigned numerator=x7?NATIVE_SIMULATION_X7_HZ_NUMERATOR:rate?rate:50;
-    unsigned denominator=x7?NATIVE_SIMULATION_X7_HZ_DENOMINATOR:1;
-    NativeFrontend *g=calloc(1,sizeof *g);NativePresentation *presentation=calloc(1,sizeof *presentation);
+    /* Low flight rates retain every PAL service, matching the Amiga entry. */
+    unsigned numerator=rate==30?60:rate==25?50:rate?rate:50,denominator=1;
+#ifndef FA18_AMIGA
+    if(x7) {numerator=NATIVE_SIMULATION_X7_HZ_NUMERATOR;denominator=NATIVE_SIMULATION_X7_HZ_DENOMINATOR;}
+#else
+    if(x7) return 2;
+#endif
+    NativeFrontend *g=calloc(1,sizeof *g);
+#ifdef FA18_COMPACT_VIDEO
+    NativeChunky *output=calloc(1,sizeof *output);NativeWidescreen *canvas=calloc(1,sizeof *canvas);
+#else
+    NativePresentation *presentation=calloc(1,sizeof *presentation);
+#endif
     MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=argc==8;
-    if(!g || !presentation || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
+    if(!g || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
+#ifdef FA18_COMPACT_VIDEO
+    if(!output || !canvas) goto done;
+#else
+    if(!presentation) goto done;
+#endif
     p.keys=fopen(path,"wb");if(!p.keys) goto done;fputs("E9K_INPUT_V1\n",p.keys);
     if(snprintf(path,sizeof path,"%s.jsonl",argv[6])>=(int)sizeof path) goto done;
     e.trace=fopen(path,"wb");if(!e.trace) goto done;
@@ -115,17 +140,34 @@ int main(int argc,char **argv) {
     p.early_wire_descent=mode!=3?2:0;
     /* The pilot selects combat and return controls from live observations. */
     g->flight_cadence.enabled=1;g->simulation_draw=1;
+#ifdef FA18_COMPACT_VIDEO
+    native_chunky_attach(g,output,canvas,g);output->defer_publication=1;
+#else
     native_presentation_init(presentation);if(rate) g->presentation=presentation;
+#endif
     if(rate) native_simulation_time_init(&g->simulation_time,rate);
+#ifndef FA18_AMIGA
     if(x7) native_simulation_time_init_source_x7(&g->simulation_time);
+#endif
     native_clock_set_source(rate?read_clock:NULL,NULL);g->observe_frame=observe;g->frame_context=&e;
-    fprintf(e.trace,"{\"format\":\"FA18_FULL_MISSION_V1\",\"rate\":\"%s\",\"mode\":%u,\"demo_guidance\":false,\"flight_state_seeded\":false,\"regions\":[",argv[3],mode);
+    fprintf(e.trace,"{\"format\":\"FA18_FULL_MISSION_V1\",\"rate\":\"%s\",\"mode\":%u,\"demo_guidance\":false,\"flight_state_seeded\":false,",argv[3],mode);
+#ifdef FA18_COMPACT_VIDEO
+    fputs("\"indexed\":true,",e.trace);
+#else
+    fputs("\"indexed\":false,",e.trace);
+#endif
+#ifdef FA18_AMIGA
+    fputs("\"amiga_abi\":true,",e.trace);
+#else
+    fputs("\"amiga_abi\":false,",e.trace);
+#endif
+    fputs("\"regions\":[",e.trace);
     for(unsigned i=0;i<4;++i) {
         const gaddr region=rd_u32(0xc29720u+4*i);
         fprintf(e.trace,"%s[%d,%d,%d,%d]",i?",":"",rd_s16(region),rd_s16(region+2),rd_s16(region+4),rd_s16(region+6));
     }
     fputs("]}\n",e.trace);
-    unsigned pal_phase=0,escape=0,input_tick=~0u;int released=0,earned=0,menu=0;
+    unsigned pal_phase=0,flight_phase=0,escape=0,input_tick=~0u;int released=0,earned=0,menu=0;
     const unsigned steps=(unsigned)((uint64_t)seconds*numerator/denominator);
     amiga_runtime_memory_lock(1);
     for(unsigned step=0;step<steps;++step) {
@@ -149,7 +191,9 @@ int main(int argc,char **argv) {
             }
         }
         now=(uint64_t)(step+1)*1000000*denominator/numerator;
-        native_frontend_step(g,pal,now);if(pal) native_audio_advance(&g->audio,960,48000);
+        int due=1;
+        if(rate==25 || rate==30) {flight_phase+=rate;due=flight_phase>=numerator;if(due)flight_phase-=numerator;}
+        native_frontend_service(g,pal,due,(NativeCounter)now);if(pal) native_audio_advance(&g->audio,960,48000);
         if(g->demo_corrections || amiga_runtime_memory_violations() || ferror(e.trace) ||
            ftell(e.trace)>32L*1024*1024 || g->postflight_resets) break;
         if(p.started && !earned) {
@@ -200,5 +244,11 @@ done:
     if(opened) native_frontend_close(g);
     if(p.keys && fclose(p.keys)) result=1;
     if(e.trace && fclose(e.trace)) result=1;
-    free(presentation);free(g);return result;
+#ifdef FA18_COMPACT_VIDEO
+    if(output) {if(output->plane_accesses) result=1;native_chunky_detach(output);}
+    free(canvas);free(output);
+#else
+    free(presentation);
+#endif
+    free(g);return result;
 }

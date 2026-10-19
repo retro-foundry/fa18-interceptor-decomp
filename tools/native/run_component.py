@@ -15,11 +15,18 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--test', type=Path, required=True)
     parser.add_argument('--out', type=Path, required=True)
+    parser.add_argument('--pilot-fixture', choices=('region',),
+                        help='Start @pilot with the sealed ordinarily earned pilot log')
     parser.add_argument('arguments', nargs=argparse.REMAINDER)
     args = parser.parse_args()
     assert args.out.resolve().is_relative_to(ROOT / 'build')
     arguments = args.arguments[1:] if args.arguments[:1] == ['--'] else args.arguments
     with CaptureWorkspace(args.out) as temporary:
+        if args.pilot_fixture:
+            from region_pilot_fixture import load_region_pilot
+            pilot = temporary / 'pilot'
+            pilot.mkdir()
+            (pilot / 'config').write_bytes(load_region_pilot())
         command = [str(args.test.resolve())]
         for value in arguments:
             if value.startswith('@'):

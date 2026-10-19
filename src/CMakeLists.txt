@@ -311,6 +311,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     add_test(NAME fa18_native_simulation_flight_25 COMMAND fa18_native_simulation_flight_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-flight25-$<CONFIG> 25)
     if(FA18_COMPACT_VIDEO)
+        add_executable(fa18_native_demo_restart_test ../tools/native/native_demo_restart_test.c)
+        target_link_libraries(fa18_native_demo_restart_test PRIVATE fa18_native_runtime)
+        add_test(NAME fa18_native_demo_restart COMMAND fa18_native_demo_restart_test
+            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/demo-restart)
         add_executable(fa18_native_amiga_demo_test ../tools/native/native_amiga_demo_test.c)
         target_link_libraries(fa18_native_amiga_demo_test PRIVATE fa18_native_runtime)
         add_test(NAME fa18_native_amiga_demo COMMAND fa18_native_amiga_demo_test
@@ -428,6 +432,14 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_${component}_test ${component_sources})
         target_link_libraries(fa18_native_${component}_test PRIVATE fa18_native_runtime)
     endforeach()
+    if(FA18_COMPACT_VIDEO)
+        add_test(NAME fa18_native_amiga_missions COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/check_amiga_missions.py
+            --runner $<TARGET_FILE:fa18_native_mission_flight_check_test>
+            --out ${PROJECT_SOURCE_DIR}/build/amiga-missions-$<CONFIG>)
+        set_tests_properties(fa18_native_amiga_missions PROPERTIES
+            LABELS "amiga;gameplay;missions" RUN_SERIAL TRUE TIMEOUT 1800)
+    endif()
     add_test(NAME fa18_native_presentation COMMAND fa18_native_presentation_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-pilot-$<CONFIG>)
     add_test(NAME fa18_native_widescreen COMMAND fa18_native_presentation_test
@@ -468,15 +480,18 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     add_test(NAME fa18_native_pcm_buffers COMMAND fa18_native_pcm_buffer_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/pcm-buffer-pilot-$<CONFIG>)
     foreach(digit 1 2 5 7)
-        add_test(NAME fa18_native_music_transition_${digit} COMMAND fa18_native_music_transition_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/music-${digit}-pilot-$<CONFIG> ${digit})
+        add_test(NAME fa18_native_music_transition_${digit} COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/run_component.py
+            --test $<TARGET_FILE:fa18_native_music_transition_test>
+            --out ${CMAKE_CURRENT_BINARY_DIR}/music-${digit}-$<CONFIG> --pilot-fixture region
+            -- ${game_disk} @pilot ${digit})
     endforeach()
     # Countermeasure export is an original-oracle fixture with large RAM output;
     # retain its executable, while keeping default standalone checks bounded.
     add_test(NAME fa18_native_host_keys COMMAND ${Python3_EXECUTABLE}
         ${PROJECT_SOURCE_DIR}/tools/native/run_component.py
         --test $<TARGET_FILE:fa18_native_host_keys_test>
-        --out ${CMAKE_CURRENT_BINARY_DIR}/host-keys-$<CONFIG>
+        --out ${CMAKE_CURRENT_BINARY_DIR}/host-keys-$<CONFIG> --pilot-fixture region
         -- ${game_disk} @pilot @frame)
     foreach(mode 3 4 5 6 7 8)
         add_test(NAME fa18_native_mode_${mode} COMMAND ${Python3_EXECUTABLE}

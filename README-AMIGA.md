@@ -261,7 +261,9 @@ Converter, screen-swap and game regression checks are recorded in
 [the AGA/060 qualification notes](docs/amiga-aga060.md).
 The 040 build's checks and WinUAE settings are in
 [the AGA/040 qualification notes](docs/amiga-aga040.md).
-Current 50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).
+Current 25/30/50/60 Hz game-speed checks are in [Amiga timing](docs/amiga-timing.md).
+The [2026-10-19 regression review](docs/amiga-regression.md) covers ordinary
+missions, repeated demo playback, display drivers, input, Paula and saves.
 ## Performance diagnostics
 
 `--fps-profile --demo --frames 1000` measures fresh-world FPS using the

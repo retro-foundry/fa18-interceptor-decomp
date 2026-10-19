@@ -787,9 +787,18 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
        game->ticks>pilot->target_press+200) {
         mission_pilot_event(pilot,game,116,1);pilot->target_press=game->ticks;
     }
-    if(game->ticks<pilot->started+(pilot->force_return || pilot->complete_flight?575u:650u)) {
+    const int initial_climb=pilot->complete_flight && (pilot->patrol_flight || pilot->tour_flight) &&
+        !pilot->combat_started && !pilot->return_started &&
+        !pilot->objective && !pilot->phase &&
+        (rd_s32(CONTROL_RECORDS+24)/256.0<pilot->home[1]+200);
+    if(game->ticks<pilot->started+(pilot->force_return || pilot->complete_flight?575u:650u) || initial_climb) {
         held(pilot,game,&pilot->throttle,61);
-        held(pilot,game,&pilot->pitch,game->ticks>=pilot->started+550?274:0);
+        /* A fixed elapsed-time turn can start while a slower departure is
+         * still over airport buildings. Keep normal takeoff keys until
+         * there is clearance, limiting the climb attitude to avoid a loop. */
+        const double attitude=angle_delta(rd_u16(CONTROL_RECORDS+102)*6.283185307179586/28800,0);
+        held(pilot,game,&pilot->pitch,game->ticks<pilot->started+550?0:
+            attitude>-.15?274:attitude<-.20?273:0);
         held(pilot,game,&pilot->rudder,0);
         return;
     }

@@ -301,7 +301,12 @@ static void stage(void *context,gaddr routine) {
         begin_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
         if(rd_u32(STAGE_CALLBACK)==0xc0fcb4) game->screen=NATIVE_MENU;
-    } else if(routine==0xc0fa04) finish_post_input_followup(NULL);
+    } else if(routine==0xc0fa04) {
+        /* Both the ordinary menu and the startup shortcut enter the disk
+         * recording here. A previous sentinel must not disable a new demo. */
+        if(rd_s16(POST_INPUT_COUNTDOWN)<0) native_demo_corrections_reset(game->demo_corrections);
+        finish_post_input_followup(NULL);
+    }
     else if(routine==0xc0fa4c) await_viewport_match();
     else if(routine==0xc0fa80) complete_post_input();
     else if(routine==0xc0fece) {
@@ -377,7 +382,6 @@ static void stage(void *context,gaddr routine) {
     else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
 void native_flight_start_demo(NativeFrontend *game) {
-    native_demo_corrections_reset(game->demo_corrections);
     if(rd_u8(MODE_SELECT)!=127 || rd_u32(STAGE_CALLBACK)!=0xc0fece) {
         fputs("Native demo shortcut requires the original demonstration selection\n",stderr);abort();
     }

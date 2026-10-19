@@ -34,7 +34,7 @@ static int key_event(NativeFrontend *game,int key,int down,unsigned modifiers,in
 static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint16_t saved_tick,void *context) {
     HostKeysRun *run=context;
     run->clock.iteration=game->update_iterations;
-    if(boundary==NATIVE_FRAME_INPUT_BEGIN && game->ticks>=6000 && game->input_count) {
+    if(boundary==NATIVE_FRAME_INPUT_BEGIN && game->ticks>=6500 && game->input_count) {
         snprintf(run->entry_path,sizeof run->entry_path,"%s.entry.%u",run->prefix,run->entries);
         run->entry=(NativeFrameCapture){.replay=&run->clock,.prefix=run->entry_path,
             .iteration=game->update_iterations,.count=1};
@@ -46,12 +46,12 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint1
     }
     if(boundary==NATIVE_FRAME_BODY_BEGIN) {
         if(run->entry.begun) native_frame_capture(game,NATIVE_FRAME_BODY_END,saved_tick,&run->entry);
-        if(game->ticks>=6000) {
+        if(game->ticks>=6500) {
             const uint8_t rudder=rd_u8(COMMAND_TRIM_INPUT);
             const int axis=rd_s8(CONTROL_RECORDS+41);
             if(rudder==0x80) {++run->left_seen;if(axis<run->left_axis) run->left_axis=axis;}
             if(rudder==0x40) {++run->right_seen;if(axis>run->right_axis) run->right_axis=axis;}
-            if(!rudder && game->ticks>6200) ++run->releases;
+            if(!rudder && game->ticks>6700) ++run->releases;
             run->views|=1u<<rd_u8(VIEW_MODE);
         }
         if(run->pending_bodies) {
@@ -118,20 +118,24 @@ int main(int argc,char **argv) {
     const int menu_keys[]={SDLK_SPACE,SDLK_2,SDLK_RETURN,SDLK_2,SDLK_1};
     const int keypad[]={SDLK_KP_2,SDLK_KP_4,SDLK_KP_6,SDLK_KP_1,SDLK_KP_7,
         SDLK_KP_8,SDLK_KP_9,SDLK_KP_5,SDLK_KP_3,SDLK_KP_PERIOD,SDLK_KP_0};
-    while(game->ticks<7500) {
+    while(game->ticks<8000) {
+        if(game->ticks==2100 && !key_event(game,SDLK_SPACE,1,0,0)) goto done;
+        if(game->ticks==2102 && !key_event(game,SDLK_SPACE,0,0,0)) goto done;
         for(unsigned i=0;i<sizeof startup/sizeof *startup;++i) {
             if(game->ticks==startup[i] && !key_event(game,menu_keys[i],1,0,0)) goto done;
             if(game->ticks==startup[i]+2 && !key_event(game,menu_keys[i],0,0,0)) goto done;
         }
-        if(game->ticks==6000) {
+        if(game->ticks==6500) {
+            if(rd_u32(STAGE_CALLBACK)!=0xc10dae)
+                fprintf(stderr,"Host-key startup: screen %s stage %06X mode %u\n",native_frontend_screen(game),rd_u32(STAGE_CALLBACK),rd_u8(MODE_SELECT));
             if(rd_u32(STAGE_CALLBACK)!=0xc10dae || !key_event(game,SDLK_COMMA,1,0,1) || game->input_count) goto done;
         }
-        if(game->ticks==6200 && !key_event(game,SDLK_COMMA,1,0,0)) goto done;
-        if(game->ticks==6280 && !key_event(game,SDLK_COMMA,0,0,0)) goto done;
-        if(game->ticks==6360 && !key_event(game,SDLK_PERIOD,1,0,0)) goto done;
-        if(game->ticks==6440 && !key_event(game,SDLK_PERIOD,0,0,0)) goto done;
+        if(game->ticks==6700 && !key_event(game,SDLK_COMMA,1,0,0)) goto done;
+        if(game->ticks==6780 && !key_event(game,SDLK_COMMA,0,0,0)) goto done;
+        if(game->ticks==6860 && !key_event(game,SDLK_PERIOD,1,0,0)) goto done;
+        if(game->ticks==6940 && !key_event(game,SDLK_PERIOD,0,0,0)) goto done;
         for(unsigned i=0;i<sizeof keypad/sizeof *keypad;++i) {
-            const unsigned tick=6520+80*i,modifiers=(i&1)?SDL_KMOD_NUM:0;
+            const unsigned tick=7020+80*i,modifiers=(i&1)?SDL_KMOD_NUM:0;
             if(game->ticks==tick && !key_event(game,keypad[i],1,modifiers,0)) goto done;
             if(game->ticks==tick+8 && !key_event(game,keypad[i],0,modifiers,0)) goto done;
         }

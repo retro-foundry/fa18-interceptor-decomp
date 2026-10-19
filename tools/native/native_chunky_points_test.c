@@ -4,6 +4,7 @@
 #include "game/frontend.h"
 #include "game/globals.h"
 #include "render/chunky.h"
+#include "render/corner_view.h"
 #include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -40,6 +41,31 @@ static void check(NativeChunky *o,unsigned mask,unsigned enabled,unsigned colour
     }
     assert(o->writes==writes+7 && o->revision[page]==revision+(unsigned)changed);
     assert(o->published_valid==!changed && !o->plane_accesses);
+}
+static void record_point_tail(NativeFrontend *g,NativeChunky *o) {
+    /* The original point child leaves its last plane address in A0. Its
+     * caller reads A0+38 and clears bit 9 there, rather than in the record. */
+    memset(&g->storage,0,sizeof g->storage);native_storage_bind(&g->storage);
+    for(unsigned page=0;page<2;++page) for(unsigned c=0;c<4;++c)
+        wr_u32(PAGE0_PLANE_TABLE+16*page+4*c,0x10000u+page*0x10000u+c*8000u);
+    wr_u32(PAGE_PLANE_TABLE,PAGE0_PLANE_TABLE);
+    for(unsigned i=0;i<16;++i) wr_u16(PIXEL_MASKS+2*i,(uint16_t)(0x8000u>>i));
+    for(unsigned i=0;i<9;++i) wr_u16(0xc45bd8u+2*i,i%4==0?256:0);
+    wr_u32(0xc45c72u+8,1000u*256);wr_u16(LINE_LAST_ROW,199);
+    wr_u16(CURRENT_COLOUR,15);wr_u8(LINE_PLANES,15);wr_s16(LINE_COLOUR,-1);
+    native_chunky_attach(g,o,NULL,g);native_storage_bind(&g->storage);
+    memset(o->materials,15,sizeof o->materials);memset(o->pages,15,sizeof o->pages);
+    draw_control_record(0,CONTROL_RECORD_POINT);
+    assert(rd_s16(PROJECTED_PAIR)==159 && rd_s16(PROJECTED_PAIR+2)==90);
+    const unsigned offset=90*40+18+38;
+    for(unsigned pixel=0;pixel<64000;++pixel) {
+        const uint8_t expected=pixel==90*320+159?9:pixel==offset*8+6?14:15;
+        if(o->materials[0][pixel]!=expected || o->pages[0][pixel]!=expected)
+            fprintf(stderr,"point tail pixel %u: material %u image %u expected %u\n",pixel,o->materials[0][pixel],o->pages[0][pixel],expected);
+        assert(o->materials[0][pixel]==expected && o->pages[0][pixel]==expected);
+    }
+    assert(!o->plane_accesses);
+    native_chunky_detach(o);
 }
 int main(void) {
     NativeFrontend *g=calloc(1,sizeof *g);NativeChunky *o=calloc(1,sizeof *o);
@@ -87,6 +113,7 @@ int main(void) {
         assert(!native_chunky_points(planes,0xffff,1,15,7,0));
         assert(!memcmp(before,o,sizeof *o));native_chunky_detach(o);
     }
+    record_point_tail(g,o);
     native_storage_bind(NULL);
     assert(!native_chunky_points(planes,0xffff,1,15,7,0));
     free(before);free(o);free(g);

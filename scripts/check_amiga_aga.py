@@ -22,7 +22,8 @@ OUTPUT = ROOT / 'build/amiga-rtg'
 def verify(work, executable_name):
     config = (work / 'test.uae').read_text()
     ntsc = re.findall(r'^ntsc=(true|false)\s*$', config, re.M)
-    simulation_hz = 30 if 'AGA-040-' in executable_name else (60 if ntsc and ntsc[-1] == 'true' else 50)
+    service_hz = 60 if ntsc and ntsc[-1] == 'true' else 50
+    simulation_hz = service_hz // 2 if 'AGA-040-' in executable_name else service_hz
     records = {}
     for name in ('aga-check.log', 'rtg-state.log', 'aga-state.log', 'aga-title.log',
                  'aga-demo.log', 'aga-fog.log', 'rtg-demo.log'):
@@ -58,7 +59,7 @@ def verify(work, executable_name):
         source_status = 'unchanged' if current == source['sha256'] else 'changed since copy; original disk was not mounted by this test'
     except PermissionError:
         source_status = 'open in WinUAE; final source hash unavailable; original disk was not mounted by this test'
-    report = {'c2p_and_screen': 'passed; 8 converter comparisons, 360 flips, stable Chip after warmup',
+    report = {'c2p_and_screen': 'passed; 12 converter comparisons, 360 flips, stable Chip after warmup',
               'headless_state': 'byte-identical RTG/AGA, 1000 demo ticks',
               'title_demo_fog_audio_exit': 'passed', 'original_os_disk': source_status,
               'hardware_performance': 'not qualified',

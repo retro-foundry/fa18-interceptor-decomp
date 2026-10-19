@@ -49,8 +49,16 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
         if(rd_u16(missile)&0x40)launched=1;
         if(rd_u16(enemy+2)&0x1000)hit=1;
         if(hit && (old_enemy&0x40) && !(rd_u16(enemy)&0x40))removed=1;
-        if(cursor>1500 && cursor<=2045 && !old_ground && (rd_u8(player+3)&128))landed=1;
-        if(landed && !rd_u16(player+110))stopped=1;
+        if(cursor>1500 && cursor<=2045) {
+            if(!old_ground && (rd_u8(player+3)&128)) {
+                assert((rd_u16(player)&0x40) && !(rd_u16(player)&0x200) && !(rd_u8(player+32)&2));
+                landed=1;
+            }
+            if(landed && !rd_u16(player+110)) {
+                assert((rd_u16(player)&0x40) && !(rd_u16(player)&0x200) && !(rd_u8(player+32)&2));
+                stopped=1;
+            }
+        }
         if(last_cursor==2045 && cursor<last_cursor)ended=1;
         last_cursor=cursor;
     }
@@ -61,7 +69,8 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
     assert((rd_u16(player)&0x40) && !(rd_u16(player)&0x200) && !(rd_u8(player+32)&2));
     assert(g->ticks==305*50 && g->audio.ticks==305*50);
     assert(!amiga_runtime_memory_violations() && !o->plane_accesses);
-    if(assisted)assert(corrections.corrections && corrections.stopped);
+    /* The ordinary demo stage can already have begun its next recording. */
+    if(assisted)assert(corrections.corrections && ended);
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
     native_frontend_close(g);native_chunky_detach(o);free(w);free(o);free(g);
 }

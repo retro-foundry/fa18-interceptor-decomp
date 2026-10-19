@@ -133,6 +133,10 @@ SetPatch. Hardware audio is explicitly disabled and host output is muted.
 
 ## Earlier 30 Hz focused checks
 
+The subsequent [2026-10-19 regression review](amiga-regression.md) adds all six
+ordinary missions at 25 and 30 Hz, repeated menu-demo playback, and current
+040/060 PAL/NTSC entry checks with Paula enabled and host output muted.
+
 The 30/50/60 Hz scalar check compares 300,000 mixed signed increments with an
 independent wide-integer oracle and integrates ten minutes of equal travel,
 turns and countdowns. Coupled response/velocity precision and 30 Hz HUD range

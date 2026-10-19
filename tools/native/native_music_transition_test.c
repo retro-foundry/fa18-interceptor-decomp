@@ -39,7 +39,7 @@ int main(int argc,char **argv) {
         fprintf(stderr,"Music transition startup: %s\n",game?error:"allocation failed");return 1;
     }
     assert(native_pcm_filter_begin(&game->audio.output_filter,48000)); /* Playable main's output profile. */
-    const unsigned mode=digit==1?3:digit==2?1:digit==5?9:6;
+    const unsigned mode=digit==1?3:digit==2?1:digit==5?9:4;
     int16_t stereo[1920];unsigned flight_checks=0;
     const unsigned end=digit==2?12000:digit==7?11000:9000;
     while(game->ticks<end) {
@@ -53,7 +53,11 @@ int main(int argc,char **argv) {
             assert(rd_u8(VOLUME_FADING)==1);
         }
         if(tick==1802) native_frontend_event(game,'X',0);
-        if(tick==2400) {
+        if(tick==2100) {assert(game->screen==NATIVE_CREDITS);native_frontend_event(game,32,1);}
+        if(tick==2102) native_frontend_event(game,32,0);
+        if(tick==2900) {
+            if(game->screen!=NATIVE_MENU || game->menu_setup.pending)
+                fprintf(stderr,"Music check at %u: screen %s stage %06X pending %d\n",tick,native_frontend_screen(game),rd_u32(STAGE_CALLBACK),game->menu_setup.pending);
             assert(game->screen==NATIVE_MENU && !game->menu_setup.pending);
             assert(rd_u32(MASTER_VOLUME)==0x1f0000u);
             music_present(game);
@@ -63,8 +67,10 @@ int main(int argc,char **argv) {
         if(tick==3002) native_frontend_event(game,'0'+(int)digit,0);
         if(digit!=1 && tick==5000) native_frontend_event(game,13,1);
         if(digit!=1 && tick==5002) native_frontend_event(game,13,0);
-        if(digit!=1 && tick==6500) native_frontend_event(game,32,1);
-        if(digit!=1 && tick==6502) native_frontend_event(game,32,0);
+        if(digit==2 && tick==6000) native_frontend_event(game,'2',1);
+        if(digit==2 && tick==6002) native_frontend_event(game,'2',0);
+        if(digit!=1 && tick==6500) native_frontend_event(game,digit==2?'1':32,1);
+        if(digit!=1 && tick==6502) native_frontend_event(game,digit==2?'1':32,0);
         if(digit==7 && tick==8000) native_frontend_event(game,13,1);
         if(digit==7 && tick==8002) native_frontend_event(game,13,0);
         if(digit==7 && tick==8500) native_frontend_event(game,32,1);

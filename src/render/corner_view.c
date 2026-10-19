@@ -7,6 +7,7 @@
 #include "render/render_line.h"
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
+#include "render/chunky.h"
 #endif
 #include <stdlib.h>
 static void observe(const CornerViewHooks *h,enum CornerViewPhase p,enum CornerViewField f,uint32_t v,uint32_t o) {if(h&&h->observe)h->observe(h->context,p,f,v,o);}
@@ -246,8 +247,18 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  if(visible) destination=plot_pixel(rd_s16(PROJECTED_PAIR),rd_s16(PROJECTED_PAIR+2));
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
- if(!visible || (rd_u16(destination+38)&0x202u))
-  wr_u16(destination+38,rd_u16(destination+38)&0xfdffu);
+ const gaddr tail=destination+38;
+#ifdef FA18_NATIVE
+ uint32_t bits;
+ /* A visible point leaves A0 in the screen, so this original tail can
+  * read and clear a plane bit. Indexed pages own that access too. */
+ const uint16_t value=native_chunky_read(tail,2,&bits)?(uint16_t)bits:rd_u16(tail);
+ if(!visible || (value&0x202u)) {
+  if(!native_chunky_span(tail,0x200u,0,2)) wr_u16(tail,value&0xfdffu);
+ }
+#else
+ if(!visible || (rd_u16(tail)&0x202u)) wr_u16(tail,rd_u16(tail)&0xfdffu);
+#endif
 #ifdef FA18_NATIVE
  native_canvas_bind(canvas);
 #endif
