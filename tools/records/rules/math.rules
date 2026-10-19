@@ -1,0 +1,15 @@
+@global OBSERVER = Observer
+
+@file math/fixed_math.c
+flagged_slot_in_range.record update_target_point.record classify_record_range_point.r classify_record_range.r classify_selected_record_range.r classify_selected_record_range.source seed_projection.r = ControlRecord
+flagged_slot_in_range.observer update_target_point.observer = Observer
+seed_projection.m = MatrixRow
+
+@file math/matrix.c
+rotation_matrix.out rotation_matrix8.out alternate_rotation_matrix.out two_angle_matrix.out = Matrix3
+adjust_matrix_record_depth.record set_record_orientation.record = ControlRecord
+local_to_world.m = MatrixRow
+
+@file math/matrix_route.c
+record_angles.record update_control_record_matrix_route.record = ControlRecord
+flagged_slot_in_range.slot = Slot

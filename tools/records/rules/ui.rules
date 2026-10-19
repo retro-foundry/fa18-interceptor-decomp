@@ -1,0 +1,60 @@
+@global TARGET_MARK POSTFLIGHT_MARK = ScreenPair
+@global POSTFLIGHT_VECTOR_CURRENT POSTFLIGHT_VECTOR_PREVIOUS = Point3L
+
+@file cockpit/hud.c
+native_hud_panel_visible.record = ControlRecord
+
+@file cockpit/hud_bars.c
+record = ControlRecord
+
+@file cockpit/hud_marks.c
+update_missile_cue.record = ControlRecord
+
+@file cockpit/hud_readouts.c
+record = ControlRecord
+
+@file cockpit/hud_stores.c
+record = ControlRecord
+
+@file cockpit/message_line.c
+record = ControlRecord
+
+@file cockpit/postflight_hud.c
+record = ControlRecord
+matrix_dot.matrix = MatrixRow
+
+@file cockpit/postflight_variants.c
+record viewed selected = ControlRecord
+
+@file cockpit/stores.c
+record = ControlRecord
+
+@file game/context_publication.c
+record = ControlRecord
+
+@file game/selector_origin.c
+record = ControlRecord
+
+@file game/stage_tables.c
+skip_if_shown_record_flag.record entry_key.record = ControlRecord
+
+@file game/stages.c
+record = ControlRecord
+
+@file game/update_sequence.c
+record = ControlRecord
+
+@file game/update_stage.c
+record = ControlRecord
+
+@file input/control_actions.c
+record = ControlRecord
+
+@file input/flight_commands.c
+record = ControlRecord
+
+@file input/view_commands.c
+record = ControlRecord
+
+@file menu/postflight_scheduler.c
+record first = ControlRecord

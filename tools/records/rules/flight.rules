@@ -1,0 +1,58 @@
+@global CONTROL_RECORDS = ControlRecord
+
+@file flight/control_records.c
+record r p other viewer target source = ControlRecord
+read_record_pair.entry = PlacementEntry
+refresh_record_view_from_table.entry = ViewParams
+check_zone_exit.area = ZoneEntry
+check_zone_exit.view = ViewParams
+resolve_record_zone_view.list = ZoneEntry
+resolve_record_zone_view.view = ViewParams
+finish_record_view_status.table = StatusRow
+expand_cell_templates.pair = TemplatePair
+
+@file flight/candidate_level_walk.c
+selected = ControlRecord
+point_inside_bounds.bounds = VolumeBounds
+settle_zero_class_velocity.level = LevelLink
+settle_zero_class_velocity.linked = ModelDescriptor
+
+@file flight/candidate_record_scan.c
+selected candidate = ControlRecord
+prepare_candidate_probe.point = Point3
+candidate_horizontal_edge_negative.a candidate_horizontal_edge_negative.b = Point3
+scan_candidate_detail_faces.face = IndexedFace
+
+@file flight/demo_corrections.c
+r = ControlRecord
+
+@file flight/flight.c
+refresh_native_context_sort.record = ControlRecord
+
+@file flight/flight_recorder.c
+update_flight_input.player = ControlRecord
+
+@file flight/indexed_record_update.c
+record = ControlRecord
+
+@file flight/main_loop_flight_controls.c
+record viewer base = ControlRecord
+
+@file flight/record_control_actions.c
+aim_control_record_action.a aim_control_record_action.flags = ControlRecord
+
+@file flight/record_matrix_update.c
+record = ControlRecord
+
+@file flight/record_region_probe.c
+record = ControlRecord
+
+@file flight/records.c
+native_record_pose_position.r = ControlRecord
+
+@file flight/selected_fire.c
+selected destination = ControlRecord
+
+@file flight/target_heading.c
+record = ControlRecord
+refresh_menu_heading.item = ZoneEntry

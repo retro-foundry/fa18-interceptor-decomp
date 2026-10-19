@@ -1,0 +1,71 @@
+@global CLIP_POINT PROJECTION_WORDS = Point3
+@global TARGET_POINT = Point3L
+@global VIEW_ANGLE_MATRIX CAMERA_MATRIX = Matrix3
+@global CLIP_INPUT = ClipInput
+@global PROJECTED_PAIR SEEKER_MARK = ScreenPair
+
+@file render/draw_stream.c
+get.a put.a selected_segment.first selected_segment.second draw_segment_pairs.va draw_segment_pairs.vb = Point3
+shadow_wanted.record draw_record_shadow.record = ControlRecord
+shadow_vertex.m = Matrix3
+
+@file render/history_projection.c
+begin_history_projection.record = ControlRecord
+
+@file render/face_list_parents.c
+copy_vertex.vertex = Point3
+
+@file render/face_stream_parents.c
+copy_vertex.vertex = Point3
+
+@file render/faces.c
+copy_vertex.v = Point3
+
+@file render/model.c
+first_visible.p ground_face.point command.point = Point3
+record_finish.record record_vertices.record control.record scene_placement.record = ControlRecord
+
+@file render/plane_tests.c
+face_behind.record = ControlRecord
+face_behind.face = IndexedFace
+
+@file render/polygon_clip.c
+get.a put.a prepare_clipped_polygon.src = Point3
+
+@file render/projection.c
+draw_display_stream_point.point draw_scaled_view_circle.point = Point3
+draw_fixed_matrix_mark.m = MatrixRow
+
+@file render/render_line.c
+project_point.p segment_point.a = Point3
+
+@file render/view.c
+follow_record.record = ControlRecord
+
+@file render/view_transform.c
+view_transform.in rotate_store.out transform_bound_points.in transform_bound_points.out = Point3
+view_transform.m transform_ground_points.m row_dot.row = MatrixRow
+transform_bound_points.m = Matrix3
+grid_relative_position.record = PlacementEntry
+transform_ground_points.src = GroundPoint
+@global PROJECTION_ORIGIN = Point3L
+
+@file render/draw_stream.c
+__attribute__.a = Point3
+draw_side_face.bound eye_side.bound = ModelBound
+
+@file render/model.c
+record_vertices.bound draw_model.bound = ModelBound
+
+@file render/view_transform.c
+transform_bound_points.bound = ModelBound
+
+@file render/render_parents.c
+matrix_row.row = MatrixRow
+
+@file render/display_records.c
+rounded_product.row = MatrixRow
+@global NORMALIZED = Point3
+@global LIST_MATRIX = Matrix3
+@global MATRIX_TRANSFORM_PRODUCT = Matrix3L
+@global SEGMENT_POINTS = SegmentPoints
