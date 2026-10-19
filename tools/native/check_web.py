@@ -9,6 +9,7 @@ from functools import partial
 import hashlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
+from math import floor
 from pathlib import Path
 from threading import Thread
 import time
@@ -116,8 +117,12 @@ def main():
                 }""")
                 aspect = page.evaluate('[Module.fa18AspectWidth, Module.fa18AspectHeight]')
                 scale = min(viewport['width'] / aspect[0], viewport['height'] / aspect[1])
-                expected = [aspect[0] * scale, aspect[1] * scale]
-                buffer = [max(1, int(value * viewport['density'] + 0.5)) for value in expected]
+                fitted = [aspect[0] * scale, aspect[1] * scale]
+                available = [viewport['width'], viewport['height']]
+                density = viewport['density']
+                buffer = [max(1, min(int(limit * density), int(value * density + 0.5)))
+                          for value, limit in zip(fitted, available)]
+                expected = [value / density for value in buffer]
                 page.wait_for_function("size => Module.ctx && canvas.width === size[0] && canvas.height === size[1]", arg=buffer)
                 # Let the running renderer present after the CSS resize and
                 # prove that the final GPU resampling fits physical display pixels.
@@ -126,8 +131,10 @@ def main():
                 # Chromium lays out fractional sizes in 1/64 CSS-pixel units.
                 tolerance = 1 / 32
                 assert rect and abs(rect['width'] - expected[0]) <= tolerance and abs(rect['height'] - expected[1]) <= tolerance, (viewport, rect, expected)
-                assert abs(rect['x'] - viewport['x'] - (viewport['width'] - expected[0]) / 2) <= tolerance, (viewport, rect)
-                assert abs(rect['y'] - viewport['y'] - (viewport['height'] - expected[1]) / 2) <= tolerance, (viewport, rect)
+                origin = [floor((limit * density - pixels) / 2) / density
+                          for limit, pixels in zip(available, buffer)]
+                assert abs(rect['x'] - viewport['x'] - origin[0]) <= tolerance, (viewport, rect)
+                assert abs(rect['y'] - viewport['y'] - origin[1]) <= tolerance, (viewport, rect)
                 assert rect['x'] >= viewport['x'] - tolerance and rect['y'] >= viewport['y'] - tolerance, (viewport, rect)
                 assert rect['x'] + rect['width'] <= viewport['x'] + viewport['width'] + tolerance, (viewport, rect)
                 assert rect['y'] + rect['height'] <= viewport['y'] + viewport['height'] + tolerance, (viewport, rect)

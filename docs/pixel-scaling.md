@@ -33,19 +33,22 @@ for its display footprint. It does not redraw the full large chain every frame.
 Unused reserved width is filled from the real rightmost source pixel so mip
 filtering cannot pull black or stale columns into the cropped game view.
 Zero-weight second copies are omitted. Every target and render path is warmed
-before the gameplay memory lock. A one-pixel readback completes GPU initialization before the gameplay/audio
-clocks start; flushing only SDL commands can leave that work in flight.
+before the gameplay memory lock. A one-pixel readback completes GPU
+initialization before the gameplay/audio clocks start; flushing only SDL commands can leave that work in flight.
 
 ## Browser output
 
 The source field of view remains selected from screen aspect at launch, with
 256 source rows and the original pixel aspect. The launcher fits that aspect
 inside the visible viewport and reports the final physical display dimensions
-using `devicePixelRatio` and visual-viewport zoom. The existing browser frame
-boundary updates SDL's final drawing surface to those dimensions. Source
+using `devicePixelRatio` and visual-viewport zoom. Both CSS size and the
+canvas origin are snapped to that physical grid, preventing fractional CSS
+scaling or half-pixel positioning from softening the finished image. The
+existing browser frame boundary updates SDL's final drawing surface to those dimensions. Source
 textures, game buffers and mip textures retain their upfront capacities.
 Desktop windows request high pixel density as well. Fullscreen, zoom, high-DPI
-changes and tab resizing now resample directly to the displayed pixels; CSS does not resize an already resampled fixed 3x image.
+changes and tab resizing now resample directly to the displayed pixels; CSS
+does not resize an already resampled fixed 3x image.
 This supersedes the previous fixed-backing-buffer browser presentation policy.
 
 ## Focused validation
