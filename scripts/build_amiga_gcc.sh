@@ -11,6 +11,14 @@ SDK=$R/build/amiga-rtg-sdk/ext/CGraphX/C/Include
 mkdir -p "$O"
 gcc -std=c11 -O2 -I src tools/native/gen_atmosphere.c -o "$O/gen_atmosphere" -lm && "$O/gen_atmosphere" "$O/atmosphere_assets.c"
 python3 scripts/gen_integer_tables.py "$O/integer_tables.c"
+# The game image generated from the disk, so the game never reads the executable.
+# FA18_ADF names the disk (default ../local/media/fa18.adf); without it the game loads the executable at run time.
+ADF=${FA18_ADF:-$R/../local/media/fa18.adf}
+EMBED=
+if [ -f "$ADF" ]; then
+    gcc -std=gnu11 -O1 -w -I src tools/native/gen_game_image.c src/assets/disk.c src/assets/hunk.c src/assets/media.c src/assets/sha256.c -o "$O/gen_game_image" \
+        && "$O/gen_game_image" "$ADF" "$O/game_image_init.c" && EMBED=-DFA18_EMBEDDED_IMAGE
+fi
 python3 - > $O/sources.txt <<'P'
 import re
 s=open('src/core_sources.cmake').read()
@@ -20,8 +28,10 @@ names=[n for n in names if n not in omit]
 names+=['platform/file_io_amiga.c','platform/amiga_rtg.c','platform/amiga_common.c','platform/amiga_audio.c','platform/amiga_memory.c','platform/amiga_main.c','render/atmosphere.c','platform/aga_video.c']
 for n in names: print('src/'+n)
 print('build/amiga-gcc-obj/atmosphere_assets.c'); print('build/amiga-gcc-obj/integer_tables.c')
+import os
+if os.path.exists('build/amiga-gcc-obj/game_image_init.c'): print('build/amiga-gcc-obj/game_image_init.c')
 P
-FLAGS="-fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -Isrc -I$SDK -include src/platform/runtime_memory.h"
+FLAGS="$EMBED -fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -Isrc -I$SDK -include src/platform/runtime_memory.h"
 : > $O/errors.log
 while read s; do
   o=$O/$(echo $s | tr / _).o

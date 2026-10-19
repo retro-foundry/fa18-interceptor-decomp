@@ -32,7 +32,7 @@ uint8_t *fa18_media_read_executable(const AmigaOfs *disk,size_t *size) {
     if(size) *size=0;
     return NULL;
 }
-static int game_resources_match(const AmigaOfs *disk) {
+int fa18_media_resources_match(const AmigaOfs *disk) {
     size_t size=0; uint8_t *config=amiga_ofs_read(disk,"config",&size);
     int match=config && size==78;
     free(config);
@@ -64,7 +64,7 @@ void fa18_media_inspect(const AmigaOfs *disk,const void *executable,size_t size,
          !strcmp(info->executable_sha256,"0c3cb1b81efde14150878930cb1242c24aec132322704c3ab51934c909b64a0f") ||
          !strcmp(info->executable_sha256,"38b6e1f331460aa4939690173d95c38b105d1d089226359a4c8655052ea29ab5") ||
          !strcmp(info->executable_sha256,"e34cba0e0b7a21712807f4f63ffa9a32cf53b4cd87f3cdf55c7e93e66f0dc59c"));
-    if(info->supported) info->supported=game_resources_match(disk);
+    if(info->supported) info->supported=fa18_media_resources_match(disk);
     for (size_t i=0;i<sizeof versions/sizeof versions[0];++i)
         if (!strcmp(info->disk_sha256,versions[i].sha256)) { info->version=versions[i].name; break; }
 }
