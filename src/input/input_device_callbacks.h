@@ -1,5 +1,6 @@
 #ifndef FA18_INPUT_DEVICE_CALLBACKS_H
 #define FA18_INPUT_DEVICE_CALLBACKS_H
+#include "input/frame_layouts.h"
 #include "game/memory.h"
 enum InputDeviceChild {
     IDC_PALETTE_FIRST, IDC_PALETTE_SECOND, IDC_PALETTE_STABLE, IDC_FADE,
@@ -29,10 +30,10 @@ void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,
 void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h);
 void install_input_device_callback(const InputDeviceHooks *h);
 void remove_input_device_callback(const InputDeviceHooks *h);
-void prepare_input_device_port(gaddr frame,const InputDeviceHooks *h);
+void prepare_input_device_port(PrepareInputDevicePortFrame *frame, const InputDeviceHooks *h);
 void open_input_device_timer(gaddr frame,const InputDeviceHooks *h);
 void open_input_device_request(const InputDeviceHooks *h);
-void set_input_device_bounds(gaddr frame,const InputDeviceHooks *h);
+void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h);
 void initialise_input_device_counters(gaddr frame,const InputDeviceHooks *h);
 void initialise_input_device_counters_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw);
 #endif

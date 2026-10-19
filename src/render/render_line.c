@@ -183,8 +183,8 @@ void reset_line_style(void) {
 
 /* A view-space point on the 320 x 180 view, mirrored as the clipper does;
  * 0 when it is behind or outside the view pyramid. */
-static int project_point(gaddr p, int16_t *x, int16_t *y) {
-    int16_t px = GAME_REF(Point3, p)->u00.s00.x, py = GAME_REF(Point3, p)->u00.s00.y, pz = GAME_REF(Point3, p)->z, sx, sy;
+static int project_point(Point3 *p, int16_t *x, int16_t *y) {
+    int16_t px = p->u00.s00.x, py = p->u00.s00.y, pz = p->z, sx, sy;
     if (pz <= 0 || px > pz || -px > pz || py > pz || -py > pz) return 0;
     sx = (int16_t)((int32_t)px * 0xA0 / pz + 0xA0);
     if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
@@ -203,7 +203,7 @@ int draw_projected_segment(void) {
     }
 #endif
     int16_t x0, y0, x1, y1;
-    if (!project_point(SEGMENT_POINTS, &x0, &y0) || !project_point(SEGMENT_POINTS + 6, &x1, &y1)) return 0;
+    if (!project_point(GAME_PTR(Point3, SEGMENT_POINTS), &x0, &y0) || !project_point(GAME_PTR(Point3, SEGMENT_POINTS + 6), &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
     return 1;
 }
@@ -212,11 +212,11 @@ int draw_projected_segment(void) {
 
 typedef struct { int16_t x, y, z; } SegmentPoint;
 
-static SegmentPoint segment_point(gaddr a) {
+static SegmentPoint segment_point(Point3 *a) {
     SegmentPoint p;
-    p.x = GAME_REF(Point3, a)->u00.s00.x;
-    p.y = GAME_REF(Point3, a)->u00.s00.y;
-    p.z = GAME_REF(Point3, a)->z;
+    p.x = a->u00.s00.x;
+    p.y = a->u00.s00.y;
+    p.z = a->z;
     return p;
 }
 
@@ -258,7 +258,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
     SegmentDrawResult result={0};
 
     for (pass = 0; pass < 2; pass++) {
-        SegmentPoint p = segment_point(SEGMENT_POINTS), q = segment_point(SEGMENT_POINTS + 6), e;
+        SegmentPoint p = segment_point(GAME_PTR(Point3, SEGMENT_POINTS)), q = segment_point(GAME_PTR(Point3, SEGMENT_POINTS + 6)), e;
         int16_t pv[3], qv[3], sx, sy;
         int plane;
         result=(SegmentDrawResult){.kind=SEGMENT_DRAW_ENDPOINT_Y,.y=p.y}; /* C2EE60. */
@@ -266,7 +266,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         qv[0] = q.x; qv[1] = q.y; qv[2] = q.z;
         switch (clip_edge_end(pv, qv, enters, pv, &plane)) {
         case CLIP_END_POINT: e = p; break;
-        case CLIP_END_CROSSING: e = segment_point(CLIP_POINT); break;
+        case CLIP_END_CROSSING: e = segment_point(GAME_PTR(Point3, CLIP_POINT)); break;
         default: return result;
         }
         result.y=e.y; /* C2F03A loads the accepted crossing, when selected. */
@@ -285,8 +285,8 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if (!pass) {
             /* The other end next: the two points change places. */
             SegmentPoint first = p;
-            GAME_REF(SegmentPoints, SEGMENT_POINTS)->u00.s00.x0 = q.x; GAME_REF(SegmentPoints, SEGMENT_POINTS)->u00.s00.y0 = q.y; GAME_REF(SegmentPoints, SEGMENT_POINTS)->z0 = q.z;
-            GAME_REF(SegmentPoints, SEGMENT_POINTS)->u06.s06.f06w = first.x; GAME_REF(SegmentPoints, SEGMENT_POINTS)->u06.s06.y1 = first.y; GAME_REF(SegmentPoints, SEGMENT_POINTS)->z1 = first.z;
+            native_game_image.segment_points.value.u00.s00.x0 = q.x; native_game_image.segment_points.value.u00.s00.y0 = q.y; native_game_image.segment_points.value.z0 = q.z;
+            native_game_image.segment_points.value.u06.s06.f06w = first.x; native_game_image.segment_points.value.u06.s06.y1 = first.y; native_game_image.segment_points.value.z1 = first.z;
         }
     }
     result.line=draw_line_to_row_result(((int16_t)native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word), native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word,

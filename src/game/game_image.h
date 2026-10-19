@@ -11,6 +11,10 @@
 #include "game/globals.h"
 #include "game/records.h"
 
+/* An object of type T at a fixed game address, overlaid on the image. */
+#define GAME_OBJECT(name, T, address) \
+    struct { uint8_t before[(address) - 0xC00000u]; T value; } name
+
 union GameImage {
     uint8_t bytes[0x80000];
     struct {
@@ -29,6 +33,23 @@ union GameImage {
         uint8_t before[CONTROL_RECORDS - 0xC00000u];
         ControlRecord control[16];
     } records;
+    GAME_OBJECT(projected_pair, ScreenPair, PROJECTED_PAIR);
+    GAME_OBJECT(seeker_mark, ScreenPair, SEEKER_MARK);
+    GAME_OBJECT(target_mark, ScreenPair, TARGET_MARK);
+    GAME_OBJECT(postflight_vector_previous, Point3L, POSTFLIGHT_VECTOR_PREVIOUS);
+    GAME_OBJECT(postflight_mark, ScreenPair, POSTFLIGHT_MARK);
+    GAME_OBJECT(postflight_vector_current, Point3L, POSTFLIGHT_VECTOR_CURRENT);
+    GAME_OBJECT(view_angle_matrix, Matrix3, VIEW_ANGLE_MATRIX);
+    GAME_OBJECT(projection_origin, Point3L, PROJECTION_ORIGIN);
+    GAME_OBJECT(normalized, Point3, NORMALIZED);
+    GAME_OBJECT(projection_words, Point3, PROJECTION_WORDS);
+    GAME_OBJECT(matrix_transform_product, Matrix3L, MATRIX_TRANSFORM_PRODUCT);
+    GAME_OBJECT(observer, Observer, OBSERVER);
+    GAME_OBJECT(clip_input, ClipInput, CLIP_INPUT);
+    GAME_OBJECT(clip_point, Point3, CLIP_POINT);
+    GAME_OBJECT(segment_points, SegmentPoints, SEGMENT_POINTS);
+    GAME_OBJECT(target_point, Point3L, TARGET_POINT);
+    GAME_OBJECT(list_matrix, Matrix3, LIST_MATRIX);
 };
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
 GAME_STATIC_CHECK(GameImage_records_check,
@@ -53,5 +74,21 @@ static inline gaddr game_control_addr(const ControlRecord *record) {
 }
 #define CONTROL_RECORD(handle) game_control_record(GAME_ARG(handle))
 #define CONTROL_ADDR(record) game_control_addr(record)
+
+/* Any record by its game address, and back. Like the control-record pair, game
+ * address 0 and a null pointer stand for each other. GAME_REF has no null case. */
+static inline void *game_ptr_checked(gaddr address) {
+    return address ? (void *)native_data_scalar(address, 1) : (void *)0;
+}
+#define GAME_PTR(T, address) \
+    ((T *)(__builtin_constant_p(address) ? (void *)GAME_REF(T, address) : game_ptr_checked(GAME_ARG(address))))
+static inline gaddr game_addr_of(const void *pointer) {
+    const uint8_t *bytes = (const uint8_t *)pointer;
+    if (!bytes) return 0;
+    if ((uint32_t)(bytes - NATIVE_GAME_IMAGE_BYTES) < 0x80000u)
+        return 0xC00000u + (gaddr)(bytes - NATIVE_GAME_IMAGE_BYTES);
+    return (gaddr)(bytes - native_storage_buffers);
+}
+#define GAME_ADDR_OF(pointer) game_addr_of(pointer)
 
 #endif

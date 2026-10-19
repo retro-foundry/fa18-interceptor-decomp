@@ -1,4 +1,5 @@
 #include "render/clip.h"
+#include "game/game_image.h"
 
 #include "game/globals.h"
 #include "math/integer.h"
@@ -86,7 +87,7 @@ int clip_to_view_plane(gaddr p, int16_t qx, int16_t qy, int16_t qz, int axis, in
 
 /* ---- one end of an edge, clipped to the view pyramid ---------------------- */
 
-static int crossing_behind(void) { return GAME_REF(Point3, CLIP_POINT)->z < 0; }
+static int crossing_behind(void) { return native_game_image.clip_point.value.z < 0; }
 
 /* After the planes on one axis failed: the other axis's planes, tried only
  * when `p` is beyond one of them (a, qa: that axis of p and of q). */
@@ -184,7 +185,7 @@ void project_corner_edges(void) {
         }
         {
             gaddr n = CROSSING_COUNTS + (gaddr)(2 * counter[plane]);
-            int16_t x = GAME_REF(Point3, CLIP_POINT)->u00.s00.x, y = GAME_REF(Point3, CLIP_POINT)->u00.s00.y, z = GAME_REF(Point3, CLIP_POINT)->z;
+            int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
             GAME_REF(Shape_w0, n)->w0 = (uint16_t)(GAME_REF(Shape_w0, n)->w0 + 1);
             wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, crossing_last) + (gaddr)(2 * counter[plane]), (uint16_t)i);
             if (z <= 0) for (;;) {} /* the original spins here */

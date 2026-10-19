@@ -1,5 +1,6 @@
 #ifndef FA18_FLIGHT_RECORD_ACTIONS_H
 #define FA18_FLIGHT_RECORD_ACTIONS_H
+#include "flight/frame_layouts.h"
 #include "game/records.h"
 #include "game/memory.h"
 /* Full working values are retained where the source mixes byte/word/long
@@ -58,5 +59,5 @@ void try_primary_flight_record_action(FlightActionState w,const FlightActionHook
 /* $C2385A: common internal action-motion tail, not a separate callable owner. */
 void apply_flight_record_action_motion(FlightActionState w,const FlightActionHooks *h);
 /* $C257EC: direction scaling, with the original nonreturning zero-scale fault. */
-void normalise_flight_record_direction(gaddr frame,const FlightActionHooks *h);
+void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *frame, const FlightActionHooks *h);
 #endif

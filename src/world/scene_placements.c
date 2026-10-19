@@ -29,9 +29,8 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
 }
 
-static void visit_placement(gaddr record, uint16_t header,
-                            const ScenePlacementHooks *hooks) {
-    gaddr descriptor = GAME_REF(PlacementEntry, record)->u02.descriptor;
+static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
+    ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, record->u02.descriptor);
     gaddr routine;
     int16_t point[3];
     unsigned i;
@@ -41,23 +40,23 @@ static void visit_placement(gaddr record, uint16_t header,
     native_game_image.page.c4.vars.header_byte = (uint8_t)header;
     native_game_image.page.c4.vars.bound_shift = header & 15u;
     observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_DESCRIPTOR,
-        .placement=record, .descriptor=descriptor, .header=header});
-    if (GAME_REF(ModelDescriptor, descriptor)->u00.f00w < 0) return;
-    routine = GAME_REF(ModelDescriptor, descriptor)->u00.f00l;
+        .placement=GAME_ADDR_OF(record), .descriptor=GAME_ADDR_OF(descriptor), .header=header});
+    if (descriptor->u00.f00w < 0) return;
+    routine = descriptor->u00.f00l;
     if (routine == 0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
-        point[i] = rd_s16(GAME_ADDR(PlacementEntry, record, x) + 2 * i);
+        point[i] = rd_s16(GAME_ADDR(PlacementEntry, GAME_ADDR_OF(record), x) + 2 * i);
         wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2 * i, point[i]);
     }
     for (i = 0; i < 3; ++i)
         wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4 * i, (uint32_t)(int32_t)point[i] << 8);
     observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_POSITION,
-        .placement=record, .x=point[0], .y=point[1], .z=point[2]});
+        .placement=GAME_ADDR_OF(record), .x=point[0], .y=point[1], .z=point[2]});
     /* C1ED3C goes straight to descriptor dispatch, bypassing both the cached
      * distance refresh and negative distance/countdown skip gate. */
     if (routine != 0xC1ED3Cu) {
         int refresh;
-        cached = scaled_distance(GAME_REF(PlacementEntry, record)->distance, header & 15u);
+        cached = scaled_distance(record->distance, header & 15u);
         observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_CACHE,
             .value=(uint32_t)cached});
         refresh = cached < 0x100;
@@ -78,28 +77,28 @@ static void visit_placement(gaddr record, uint16_t header,
             distance = target_distance(point[0], point[1], point[2]);
             observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_DISTANCE_END,
                 .value=(uint32_t)distance});
-            GAME_REF(PlacementEntry, record)->distance = (int16_t)distance;
+            record->distance = (int16_t)distance;
         }
-        native_game_image.page.c4.vars.distance_gate = GAME_REF(PlacementEntry, record)->f14;
+        native_game_image.page.c4.vars.distance_gate = record->f14;
         if (((int16_t)native_game_image.page.c4.vars.distance_gate) < 0) {
-            int countdown = ((int8_t)GAME_REF(PlacementEntry, record)->f12) - 1;
-            GAME_REF(PlacementEntry, record)->f12 = (uint8_t)countdown;
+            int countdown = ((int8_t)record->f12) - 1;
+            record->f12 = (uint8_t)countdown;
             /* SUBQ/BGE tests the unwrapped signed subtraction: -128 - 1
              * takes the negative path even though its stored byte is +127. */
             if (countdown >= 0) {
                 if(hooks->visibility==PLACEMENT_VISIBILITY_CACHED) return;
             } else {
-                GAME_REF(PlacementEntry, record)->f12 = native_game_image.page.c4.vars.record_rate;
+                record->f12 = native_game_image.page.c4.vars.record_rate;
             }
         }
     }
-    GAME_REF(PlacementEntry, record)->f13 = (uint8_t)(GAME_REF(PlacementEntry, record)->f13 - 1);
-    native_game_image.page.c4.vars.visit_clock = GAME_REF(PlacementEntry, record)->f13;
-    call = (ScenePlacementCall){record, descriptor, routine, GAME_REF(ModelDescriptor, descriptor)->data,
-        header, GAME_REF(PlacementEntry, record)->distance, (int16_t)(int8_t)(header >> 8), prior_result};
+    record->f13 = (uint8_t)(record->f13 - 1);
+    native_game_image.page.c4.vars.visit_clock = record->f13;
+    call = (ScenePlacementCall){GAME_ADDR_OF(record), GAME_ADDR_OF(descriptor), routine, descriptor->data,
+        header, record->distance, (int16_t)(int8_t)(header >> 8), prior_result};
     native_game_image.page.c4.vars.magnitude = call.distance;
-    native_game_image.page.c4.vars.control_stream = GAME_REF(ModelDescriptor, descriptor)->f08;
-    native_game_image.page.c4.vars.aux = GAME_REF(ModelDescriptor, descriptor)->f0C;
+    native_game_image.page.c4.vars.control_stream = descriptor->f08;
+    native_game_image.page.c4.vars.aux = descriptor->f0C;
     native_game_image.page.c4.vars.u59B4.stream_mode = call.kind;
     observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_CALL, .call=&call});
     {
@@ -132,7 +131,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
         observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_SCAN,
             .placement=record, .header=header, .x=((int16_t)native_game_image.page.c4.vars.hud_line_index)});
         if (header == 0xffffu) return;
-        visit_placement(record, header, hooks);
+        visit_placement(GAME_PTR(PlacementEntry, record), header, hooks);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index + RECORD_BYTES);
     }
 }

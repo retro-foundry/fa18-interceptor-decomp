@@ -87,8 +87,8 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     add_projection(h,w.record+20,w.value); store_long(h,w.record+24,0); add_projection(h,w.record+28,w.x);
     return w;
 }
-void project_scene_motion(MotionState w,gaddr frame,const MotionHooks *h) {
-    L(value,MH_VALUE,GAME_REF(ProjectSceneMotionFrame, frame)->f08); ALW(value,MH_VALUE,6); P(scene,MH_SCENE,0xc45c72u); P(scene,MH_SCENE,indexed(w.scene,w.value));
+void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
+    L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); P(scene,MH_SCENE,0xc45c72u); P(scene,MH_SCENE,indexed(w.scene,w.value));
     w.value=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->lC; w.selector=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->l10; w.x=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->l14;
     observe(h,MH_LOAD_FACE,MH_VALUE,w.scene+12,0); ASL(selector,MH_SELECTOR,8);
     if(w.selector) {

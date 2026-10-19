@@ -21,12 +21,12 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {
-        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l = 0xffffffffu;return 0;}
-        GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x = sx;GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y = sy;return 1;
+        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.value.u00.f00l = 0xffffffffu;return 0;}
+        native_game_image.projected_pair.value.u00.s00.x = sx;native_game_image.projected_pair.value.u00.s00.y = sy;return 1;
     }
 #endif
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
-        GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.value.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
     if (depth <= 0) {
@@ -43,11 +43,11 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     sx = (int16_t)(319 - sx);
     sy = (int16_t)(180 - sy);
     if (sy > ((int16_t)native_game_image.page.c4.vars.line_last_row)) {
-        GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.value.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
-    GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x = (uint16_t)sx;
-    GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y = (uint16_t)sy;
+    native_game_image.projected_pair.value.u00.s00.x = (uint16_t)sx;
+    native_game_image.projected_pair.value.u00.s00.y = (uint16_t)sy;
     return 1;
 }
 
@@ -55,8 +55,8 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius) {
     int16_t px, py;
     if (!project_view_point(x, y, depth)) return 0;
-    px = GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x;
-    py = GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y;
+    px = native_game_image.projected_pair.value.u00.s00.x;
+    py = native_game_image.projected_pair.value.u00.s00.y;
     if (mode >= 0) {
         int16_t block = (int16_t)(0x30 >> (mode >= 16 ? 15 : mode));
         int16_t pair = (int16_t)(0x50 >> (mode >= 16 ? 15 : mode));
@@ -74,12 +74,11 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
     }
 }
 
-void draw_display_stream_point(uint32_t stream, int16_t mode,
-                               int16_t size, int16_t radius) {
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, stream)->w0;
+void draw_display_stream_point(uint32_t stream, int16_t mode, int16_t size, int16_t radius) {
+    Point3 *point = GAME_PTR(Point3, DISPLAY_VERTEX_BASE + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, stream)->w0);
     native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, stream)->w2);
-    project_view_point_mode(GAME_REF(Point3, point)->u00.s00.x, GAME_REF(Point3, point)->u00.s00.y,
-                            GAME_REF(Point3, point)->z, mode, size, radius);
+    project_view_point_mode(point->u00.s00.x, point->u00.s00.y,
+                            point->z, mode, size, radius);
 }
 
 void draw_fixed_matrix_mark(void) {
@@ -87,10 +86,10 @@ void draw_fixed_matrix_mark(void) {
     int16_t result[3];
     int row;
     for (row = 0; row < 3; row++) {
-        gaddr m = VIEW_ANGLE_MATRIX + (gaddr)(row * 6);
-        uint32_t sum = (uint32_t)((int32_t)point[0] * GAME_REF(MatrixRow, m)->x);
-        sum += (uint32_t)((int32_t)point[1] * GAME_REF(MatrixRow, m)->y);
-        sum += (uint32_t)((int32_t)point[2] * GAME_REF(MatrixRow, m)->z);
+        MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + (gaddr)(row * 6));
+        uint32_t sum = (uint32_t)((int32_t)point[0] * m->x);
+        sum += (uint32_t)((int32_t)point[1] * m->y);
+        sum += (uint32_t)((int32_t)point[2] * m->z);
         result[row] = (int16_t)((int32_t)sum >> 8);
     }
     native_game_image.page.c4.vars.u5954.current_colour = 9;
@@ -152,16 +151,16 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
     x = (int16_t)(x >> shift);
     y = (int16_t)(y >> shift);
     z = (int16_t)(z >> shift);
-    vx = (int16_t)((int32_t)((uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m00 * x) +
-                             (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m01 * y) +
-                             (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m02 * z)) >> 8);
-    vy = (int16_t)((int32_t)((uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m10 * x) +
-                             (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m11 * y) +
-                             (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m12 * z)) >> 8);
+    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m00 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m01 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m02 * z)) >> 8);
+    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m10 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m11 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m12 * z)) >> 8);
     {
-        int32_t depth = (int32_t)((uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m20 * x) +
-                                  (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m21 * y) +
-                                  (uint32_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m22 * z)) >> 8;
+        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m20 * x) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m21 * y) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m22 * z)) >> 8;
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }

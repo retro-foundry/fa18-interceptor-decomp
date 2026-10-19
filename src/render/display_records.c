@@ -11,10 +11,10 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-static int16_t rounded_product(int16_t x, int16_t y, int16_t z, gaddr row) {
-    uint32_t sum = (uint32_t)((int32_t)x * GAME_REF(MatrixRow, row)->x);
-    sum += (uint32_t)((int32_t)y * GAME_REF(MatrixRow, row)->y);
-    sum += (uint32_t)((int32_t)z * GAME_REF(MatrixRow, row)->z);
+static int16_t rounded_product(int16_t x, int16_t y, int16_t z, MatrixRow *row) {
+    uint32_t sum = (uint32_t)((int32_t)x * row->x);
+    sum += (uint32_t)((int32_t)y * row->y);
+    sum += (uint32_t)((int32_t)z * row->z);
     return (int16_t)((int32_t)sum >> 8) + (int16_t)((sum & 0x80u) != 0);
 }
 
@@ -26,7 +26,7 @@ static void prepare_candidates(gaddr matrix) {
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
         int16_t x = GAME_REF(Shape_w0_w2, input)->w0, z = GAME_REF(Shape_w0_w2, input)->w2;
         for (row = 0; row < 3; ++row)
-            wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, matrix + (gaddr)(row * 6)));
+            wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6))));
     }
     for (i = 0; i < 4; ++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE854.crossing_counts) + (gaddr)(i * 4), 0);
 }

@@ -150,12 +150,12 @@ void install_input_device_callback(const InputDeviceHooks *h) {
     address(h,0,0xc1718e); longword(h,0xc1ac02,0xc1718e); consume(h,IDC_ADD_SERVER);
 }
 void remove_input_device_callback(const InputDeviceHooks *h) { consume(h,IDC_REMOVE_SERVER); }
-void prepare_input_device_port(gaddr frame,const InputDeviceHooks *h) {
+void prepare_input_device_port(PrepareInputDevicePortFrame *frame, const InputDeviceHooks *h) {
     gaddr port; uint32_t result;
-    observe(h,IDC_D0_LONG,0,0); port=address(h,0,GAME_REF(PrepareInputDevicePortFrame, frame)->f08);
+    observe(h,IDC_D0_LONG,0,0); port=address(h,0,frame->f08);
     byte(h,port+14,0); byte(h,port+9,0); longword(h,port+10,0); byte(h,port+8,4);
-    result=consume(h,IDC_ALLOCATE_SIGNAL); port=address(h,0,GAME_REF(PrepareInputDevicePortFrame, frame)->f08); byte(h,port+15,(uint8_t)result);
-    result=consume(h,IDC_FIND_TASK); port=address(h,0,GAME_REF(PrepareInputDevicePortFrame, frame)->f08); longword(h,port+16,result);
+    result=consume(h,IDC_ALLOCATE_SIGNAL); port=address(h,0,frame->f08); byte(h,port+15,(uint8_t)result);
+    result=consume(h,IDC_FIND_TASK); port=address(h,0,frame->f08); longword(h,port+16,result);
     address(h,0,port+20); consume(h,IDC_SET_PORT_LIST);
 }
 void open_input_device_timer(gaddr frame,const InputDeviceHooks *h) {
@@ -169,9 +169,9 @@ void open_input_device_request(const InputDeviceHooks *h) {
     port=address(h,1,0xc1abb2); longword(h,request+40,port); word(h,request+28,9);
     observe(h,IDC_PUSH_INPUT_REQUEST,0,0); longword(h,0xc1abac,port); consume(h,IDC_SEND_INPUT_REQUEST);
 }
-void set_input_device_bounds(gaddr frame,const InputDeviceHooks *h) {
-    word(h,MIN_X,GAME_REF(SetInputDeviceBoundsFrame, frame)->f0A); word(h,MIN_Y,GAME_REF(SetInputDeviceBoundsFrame, frame)->f0E);
-    word(h,MAX_X,GAME_REF(SetInputDeviceBoundsFrame, frame)->f12); word(h,MAX_Y,GAME_REF(SetInputDeviceBoundsFrame, frame)->f16);
+void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h) {
+    word(h,MIN_X,frame->f0A); word(h,MIN_Y,frame->f0E);
+    word(h,MAX_X,frame->f12); word(h,MAX_Y,frame->f16);
 }
 void initialise_input_device_counters(gaddr frame,const InputDeviceHooks *h) {
     observe(h,IDC_READ_COUNTERS,0,0);

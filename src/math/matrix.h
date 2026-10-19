@@ -22,7 +22,7 @@ typedef struct MatrixDepthAdjustment {
  *   [ cb*sc - (sb*sa)*cc     ca*cc    sb*sc + (cb*sa)*cc ]
  *   [ -sb*ca                -sa       cb*ca              ]
  * (each product shifted down by 14). */
-void rotation_matrix(uint16_t a, uint16_t b, uint16_t c, gaddr out);
+void rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out);
 
 /* First arithmetic block of $C2DEE0: guard its three signed angle words,
  * build the rotation at $C45B90, and write nine full signed sums at $C45BA2.
@@ -44,17 +44,17 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state);
 /* The three-angle rotation in 2.8 fixed point ($C2E3DE): the same terms,
  * each sum kept as the high word of its 2.14 product shifted down by 4, and
  * the middle bottom term -(sa >> 6). */
-void rotation_matrix8(uint16_t a, uint16_t b, uint16_t c, gaddr out);
+void rotation_matrix8(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out);
 
 /* The other composition order ($C2E514), 2.14:
  *   [ cc*cb - (sc*sa)*sb   -(sc*cb + (cc*sa)*sb)   ca*sb ]
  *   [ sc*ca                 cc*ca                  sa    ]
  *   [ -(cc*sb + (sc*sa)*cb) sc*sb - (cc*sa)*cb     ca*cb ] */
-void alternate_rotation_matrix(uint16_t a, uint16_t b, uint16_t c, gaddr out);
+void alternate_rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out);
 
 /* Rotation from two angles ($C2E38E), 2.8 fixed point: the three-angle
  * matrix with c = 0. */
-void two_angle_matrix(uint16_t a, uint16_t b, gaddr out);
+void two_angle_matrix(uint16_t a, uint16_t b, Matrix3 *out);
 
 /* Multiply each row of `matrix` by the matching word of `scales`, keeping
  * 8 fraction bits ($C2E5AC). Return the full first coefficient of the final

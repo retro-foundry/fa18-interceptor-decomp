@@ -81,8 +81,8 @@ static void result_word(FaceListState w,const FaceListHooks *h) {word(h,w.frame-
 static void increment_word(const FaceListHooks *h,gaddr at) {uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old+1);observe(h,FLS_MEMORY_ADD_WORD,FLS_VALUE,old,1);}
 static FaceListState push_long(FaceListState w,const FaceListHooks *h,uint32_t value) {observe(h,FLS_PUSH_LONG,FLS_VALUE,value,0);return restored(h);}
 static FaceListState pop_pointer(FaceListState w,const FaceListHooks *h,enum FaceListField field) {observe(h,FLS_POP_POINTER,field,0,0);return restored(h);}
-static void copy_vertex(FaceListState *state,const FaceListHooks *h,gaddr vertex,int advance) {
- FaceListState w=*state;longword(h,w.registers,GAME_REF(Point3, vertex)->u00.f00l);P(registers,FLS_REGISTERS,w.registers+4);word(h,w.registers,((uint16_t)GAME_REF(Point3, vertex)->z));if(advance)P(registers,FLS_REGISTERS,w.registers+2);*state=w;
+static void copy_vertex(FaceListState *state, const FaceListHooks *h, Point3 *vertex, int advance) {
+ FaceListState w=*state;longword(h,w.registers,vertex->u00.f00l);P(registers,FLS_REGISTERS,w.registers+4);word(h,w.registers,((uint16_t)vertex->z));if(advance)P(registers,FLS_REGISTERS,w.registers+2);*state=w;
 }
 
 static void style_words(FaceListState *state,const FaceListHooks *h,uint16_t planes,uint16_t colour,uint16_t complement) {
@@ -92,7 +92,7 @@ static void style_words(FaceListState *state,const FaceListHooks *h,uint16_t pla
 /* C1FF0A: all three original corners and the actual predicate CCR. */
 void face_list_test_stream_face(FaceListState w,const FaceListHooks *h) {
  P(registers,FLS_REGISTERS,0xc4bf94);P(descriptor,FLS_DESCRIPTOR,0xc48390);w=load_words(w,h,w.stream,7);P(stream,FLS_STREAM,w.stream+6);
- copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,1);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,1);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.control,1);
+ copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.value), 1);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.base), 1);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.control), 1);
  P(descriptor,FLS_DESCRIPTOR,(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,FLS_STREAM,w.stream+2);W(offset,FLS_OFFSET,w.descriptor);w=consume(h,FLS_STREAM_FACE_TEST);if(!w.zero)P(stream,FLS_STREAM,w.stream+18);
 }
 
@@ -122,7 +122,7 @@ void face_list_tested_face(FaceListState w,const FaceListHooks *h) {
 }
 void face_list_tested_parallelogram(FaceListState w,const FaceListHooks *h) {
  P(descriptor,FLS_DESCRIPTOR,0xc48390);P(registers,FLS_REGISTERS,0xc4bf90);longword(h,w.registers,4);P(registers,FLS_REGISTERS,w.registers+4);w=load_words(w,h,w.stream,0x000e);P(stream,FLS_STREAM,w.stream+6);
- copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,1);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.control,1);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.secondary,1);
+ copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.base), 1);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.control), 1);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.secondary), 1);
  w=load_words(w,h,w.registers-18,0x00fc);W(value,FLS_VALUE,w.source);ANDW(value,FLS_VALUE,w.offset);SW(stride,FLS_STRIDE,w.control);SW(size,FLS_SIZE,w.secondary);SW(offset,FLS_OFFSET,w.source);w=load_words(w,h,w.registers-6,0x001c);ANDW(value,FLS_VALUE,w.source);SW(control,FLS_CONTROL,w.stride);SW(secondary,FLS_SECONDARY,w.size);SW(source,FLS_SOURCE,w.offset);ANDW(value,FLS_VALUE,w.source);
  if((int16_t)w.value<0){L(value,FLS_VALUE,0xffffffffu);return;}store_words(h,w.registers,0x001c);tested_face_tail(w,h);
 }
@@ -133,9 +133,9 @@ void face_list_indexed_face_list(FaceListState w,const FaceListHooks *h) {
  for(;;) {
   W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.stream)->u00.w0);P(stream,FLS_STREAM,w.stream+2);if((int16_t)w.base<0)break;w=push_long(w,h,w.screen);P(screen,FLS_SCREEN,w.screen+(gaddr)(int32_t)(int16_t)w.base);P(registers,FLS_REGISTERS,0xc4bf94);P(descriptor,FLS_DESCRIPTOR,0xc48390);L(offset,FLS_OFFSET,3);
   W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);longword(h,w.registers,rd_u32(GAME_ADDR(Shape_w0_l0_w2_and_4_more_d896b2, w.descriptor, u00.l0) + (gaddr)(int32_t)(int16_t)w.base));P(registers,FLS_REGISTERS,w.registers+4);W(size,FLS_SIZE,rd_u16(GAME_ADDR(Shape_w0_l0_w2_and_4_more_d896b2, w.descriptor, w4) + (gaddr)(int32_t)(int16_t)w.base));word(h,w.registers,(uint16_t)w.size);P(registers,FLS_REGISTERS,w.registers+2);
-  W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);
-  for(;;){W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);if((int16_t)w.base<0)break;copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);AW(offset,FLS_OFFSET,1);}
-  ANDW(base,FLS_BASE,0x7fff);copy_vertex(&w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.base,1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);if((int16_t)w.size<0)goto next_face;
+  W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.base), 1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);
+  for(;;){W(base,FLS_BASE,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);if((int16_t)w.base<0)break;copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.base), 1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);AW(offset,FLS_OFFSET,1);}
+  ANDW(base,FLS_BASE,0x7fff);copy_vertex(&w, h, GAME_PTR(Point3, w.descriptor+(gaddr)(int32_t)(int16_t)w.base), 1);ANDW(size,FLS_SIZE,GAME_REF(Shape_wn2, (w.registers) - 2u)->wn2);if((int16_t)w.size<0)goto next_face;
   word(h,0xc4bf92,(uint16_t)w.offset);P(descriptor,FLS_DESCRIPTOR,(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0_l0, w.screen)->u00.w0));P(screen,FLS_SCREEN,w.screen+2);W(offset,FLS_OFFSET,w.descriptor);
   if((int16_t)w.offset>=0){w=consume(h,FLS_LIST_FACE_TEST);if(!w.zero){W(base,FLS_BASE,w.descriptor);ANDW(base,FLS_BASE,0x4000);if(!(uint16_t)w.base)goto next_face;W(offset,FLS_OFFSET,GAME_REF(Shape_w0_l0, w.screen)->u00.w0);P(screen,FLS_SCREEN,w.screen+2);}else W(offset,FLS_OFFSET,w.descriptor);}
   word(h,0xc45954,(uint16_t)w.offset);w=push_long(w,h,w.stream);w=consume(h,FLS_LIST_FACE_CLIP);result_word(w,h);w=pop_pointer(w,h,FLS_STREAM);

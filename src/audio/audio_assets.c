@@ -2,6 +2,7 @@
  * and C50614 duplicates its named fields while sharing sample storage.
  * The host owns these buffers; no Exec allocator or audio.device is modeled. */
 #include "audio/audio_assets.h"
+#include "game/game_image.h"
 #include "game/storage.h"
 #include "audio/sound_resources.h"
 #include "input/input_display_setup.h"
@@ -50,15 +51,15 @@ static int load(void *context,const char *path,unsigned slot) {
     memcpy(native_storage_range(GAME_REF(Shape_l0, sample_voice(slot))->l0,bytes),data,bytes);free(data);
     return 1;
 }
-static int duplicate(void *context,unsigned source,unsigned destination) {
+static int duplicate(void *context, unsigned source, unsigned destination) {
     AudioAssets *assets=context;gaddr original=sample_voice(source);
     if(!original) return 0;
-    gaddr record=allocate(assets,64);if(!record) return 0;
-    wr_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*destination, record);
+    Voice *record = GAME_PTR(Voice, allocate(assets,64));if(!GAME_ADDR_OF(record)) return 0;
+    wr_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*destination, GAME_ADDR_OF(record));
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
-        wr_u32(GAME_ADDR(Voice, record, sample) + fields[i], rd_u32(GAME_ADDR(Voice, original, sample) + fields[i]));
-    GAME_REF(Voice, record)->length = GAME_REF(Voice, original)->length|0x80000000u;return 1;
+        wr_u32(GAME_ADDR(Voice, GAME_ADDR_OF(record), sample) + fields[i], rd_u32(GAME_ADDR(Voice, original, sample) + fields[i]));
+    record->length = GAME_REF(Voice, original)->length|0x80000000u;return 1;
 }
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage

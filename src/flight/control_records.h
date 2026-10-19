@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_CONTROL_RECORDS_H
 #define FA18_GAME_CONTROL_RECORDS_H
+#include "world/placement_records.h"
 
 #include <stdint.h>
 
@@ -151,7 +152,7 @@ void flag_all_records(void);
 /* The two display bytes of a record entry: its own +$0E word (high, low)
  * unless bit 4 of its first word is set, when they come from the control
  * record its high byte selects (+$06 and +$08 low bytes). */
-void read_record_pair(gaddr entry, int16_t *high, int16_t *low);
+void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low);
 
 /* Heading matrix of the viewed record into VIEW_MATRIX. */
 void update_view_matrix(void);

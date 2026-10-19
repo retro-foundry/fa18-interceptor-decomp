@@ -19,18 +19,18 @@
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
  * at + 6; flags: started[k] at CLIP_FLAGS + k, passed[k] at + 4 + k. */
 
-static ClipPoint get(gaddr a) {
+static ClipPoint get(Point3 *a) {
     ClipPoint p;
-    p.x = GAME_REF(Point3, a)->u00.s00.x;
-    p.y = GAME_REF(Point3, a)->u00.s00.y;
-    p.z = GAME_REF(Point3, a)->z;
+    p.x = a->u00.s00.x;
+    p.y = a->u00.s00.y;
+    p.z = a->z;
     return p;
 }
 
-static void put(gaddr a, ClipPoint p) {
-    GAME_REF(Point3, a)->u00.s00.x = p.x;
-    GAME_REF(Point3, a)->u00.s00.y = p.y;
-    GAME_REF(Point3, a)->z = p.z;
+static void put(Point3 *a, ClipPoint p) {
+    a->u00.s00.x = p.x;
+    a->u00.s00.y = p.y;
+    a->z = p.z;
 }
 
 /* The coordinate the stage's plane tests, signed so that "inside" is
@@ -115,7 +115,7 @@ static ClipAccess clip_access(void) {
  * X_POS passing during Y_NEG closure retains C24974's high return word;
  * X_NEG crossing during X_POS closure retains C249D6's current Y word. */
 #define CLIP_APPEND(view,p,out) do { \
-    put((out)->next,(p));(out)->next+=6;++(out)->count; \
+    put(GAME_PTR(Point3, (out)->next), (p));(out)->next+=6;++(out)->count; \
 } while(0)
 #define CLIP_PASS(stage,next,view,p,out,through_scratch) do { \
     if(through_scratch) {CLIP_STORE(view->scratch,p);CLIP_NOTE(view,1u);} \
@@ -209,7 +209,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
             out->first_stage = stage + 1;
             feed(view,stage+1,crossing,out);
         } else {
-            put(out->next, crossing);
+            put(GAME_PTR(Point3, out->next), crossing);
             out->next += 6;
             out->count++;
         }
@@ -226,7 +226,7 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     return word && (a>=b?a-b<count:b-a<2);
 }
 static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
-    const unsigned count=GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count;
+    const unsigned count=native_game_image.clip_input.value.u00.s00.count;
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
     const unsigned bytes=6*count;
@@ -278,7 +278,7 @@ static int project(const ClipOutput *out) {
     GAME_REF(Shape_w0_w2, dst)->w0 = out->count;
     dst += 2;
     for (i = 0; i < out->count; i++, src += 6) {
-        ClipPoint p = get(src);
+        ClipPoint p = get(GAME_PTR(Point3, src));
         int16_t x, y, q, r;
         if (p.z <= 0) return 0;
         divs_w((int32_t)p.x * 0xA0, p.z, &q, &r);
@@ -424,7 +424,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         return chunky && !chunky->presented?canonical:drawn;
     }
 #endif
-    const int16_t shift=((int16_t)GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift),count=((int16_t)GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count);
+    const int16_t shift=((int16_t)native_game_image.clip_input.value.u00.s00.shift),count=((int16_t)native_game_image.clip_input.value.u00.s00.count);
     if(count<3) {
         native_game_image.page.c4.vars.error_code = 0x1f;fault_hook();return 0;
     }

@@ -198,12 +198,12 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     eye_z = (int16_t)(((uint32_t)relative_z & 0x3FFFFFu) >> 8);
     if (other_offset == selected_offset) {
         ControlRecord *selected = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)other_offset);
-        gaddr point = CONTROL_ADDR(selected) + (pass ? 0xB6u : 0xA4u);
+        Point3 *point = GAME_PTR(Point3, CONTROL_ADDR(selected) + (pass ? 0xB6u : 0xA4u));
         int offset_shift = selected->detail_shift & 0x0F;
-        eye_x = (int16_t)(eye_x + (GAME_REF(Point3, point)->u00.s00.x >> offset_shift));
+        eye_x = (int16_t)(eye_x + (point->u00.s00.x >> offset_shift));
         eye_y = (int32_t)((uint32_t)eye_y +
-                          (uint32_t)(int32_t)(GAME_REF(Point3, point)->u00.s00.y >> offset_shift));
-        eye_z = (int16_t)(eye_z + (GAME_REF(Point3, point)->z >> offset_shift));
+                          (uint32_t)(int32_t)(point->u00.s00.y >> offset_shift));
+        eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
     list = candidate->f62 == 0x20u ? 0xC39168u : 0xC39E48u;
     first = GAME_REF(Shape_l0, list)->l0;
@@ -237,14 +237,12 @@ int scan_candidate_lower_faces(CandidateProbe *probe) {
     return 0;
 }
 
-int candidate_horizontal_edge_negative(const CandidateProbe *probe,
-                                       int16_t point_a_offset,
-                                       int16_t point_b_offset) {
+int candidate_horizontal_edge_negative(const CandidateProbe *probe, int16_t point_a_offset, int16_t point_b_offset) {
     ControlRecord *candidate = CONTROL_RECORD(probe->candidate_record);
-    gaddr a = CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_a_offset + 0xA4);
-    gaddr b = CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_b_offset + 0xA4);
-    int16_t ax = GAME_REF(Point3, a)->u00.s00.x, az = GAME_REF(Point3, a)->z;
-    int16_t bx = GAME_REF(Point3, b)->u00.s00.x, bz = GAME_REF(Point3, b)->z;
+    Point3 *a = GAME_PTR(Point3, CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_a_offset + 0xA4));
+    Point3 *b = GAME_PTR(Point3, CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_b_offset + 0xA4));
+    int16_t ax = a->u00.s00.x, az = a->z;
+    int16_t bx = b->u00.s00.x, bz = b->z;
     int16_t dx = (int16_t)(bx - ax);
     int16_t dz = (int16_t)(az - bz);
     int16_t from_x = (int16_t)-(int16_t)((int16_t)((ax >> probe->shift) +
@@ -358,17 +356,17 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
 int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) {
     ControlRecord *candidate = CONTROL_RECORD(probe->candidate_record);
     gaddr list = candidate->f62 == 0x20u ? 0xC391E4u : 0xC39E68u;
-    gaddr face = GAME_REF(Shape_l0, list)->l0;
+    IndexedFace *face = GAME_PTR(IndexedFace, GAME_REF(Shape_l0, list)->l0);
     int32_t selected_height = selected->height;
-    int16_t offset = (int16_t)(GAME_REF(IndexedFace, face)->first + 0xA4);
+    int16_t offset = (int16_t)(face->first + 0xA4);
     int32_t height = rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(candidate), u00.s00.u00.head) + (gaddr)(int32_t)offset + 2) >> probe->shift;
 
     list += 4;
     if (selected_height >= height) {
         list += 0x12;
-        face = GAME_REF(Shape_l0, list)->l0;
+        face = GAME_PTR(IndexedFace, GAME_REF(Shape_l0, list)->l0);
         list += 4;
-        offset = (int16_t)(GAME_REF(IndexedFace, face)->first + 0xA4);
+        offset = (int16_t)(face->first + 0xA4);
         height = (int16_t)((rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(candidate), u00.s00.u00.head) + (gaddr)(int32_t)offset + 2) >>
                             probe->shift) + 7);
         if (selected_height >= height) {

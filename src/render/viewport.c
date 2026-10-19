@@ -43,7 +43,7 @@ void native_viewport_initialize(NativeFrontend *game) {
      * executable's initial 0..319/199 bounds are for the preceding UI. */
     GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->wA = -960;GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->wE = -960;
     GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->w12 = 960;GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->w16 = 960;
-    set_input_device_bounds(PALETTE_FRAME,&hooks);
+    set_input_device_bounds(GAME_PTR(SetInputDeviceBoundsFrame, PALETTE_FRAME), &hooks);
     initialise_input_device_counters_sample(PALETTE_FRAME,&hooks,
         (uint16_t)(game->mouse_y_counter<<8|game->mouse_x_counter));
 }

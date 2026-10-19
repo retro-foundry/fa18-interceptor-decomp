@@ -76,9 +76,9 @@ static int decrement_word(const RenderParentHooks *h,gaddr at) {
 #define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;observe(h,RDP_ASL_LONG,id,n_,0); } while(0)
 static RenderParentState save_longs(RenderParentState w,const RenderParentHooks *h,uint16_t mask) { observe(h,RDP_SAVE_LONGS,RDP_VALUE,mask,0);return restored(h); }
 static RenderParentState restore_longs(RenderParentState w,const RenderParentHooks *h,uint16_t mask) { observe(h,RDP_RESTORE_LONGS,RDP_VALUE,mask,0);return restored(h); }
-static RenderParentState matrix_row(RenderParentState w,const RenderParentHooks *h,gaddr row) {
+static RenderParentState matrix_row(RenderParentState w, const RenderParentHooks *h, MatrixRow *row) {
  W(stride,RDP_STRIDE,w.control);W(size,RDP_SIZE,w.secondary);W(offset,RDP_OFFSET,w.source);
- MUL(stride,RDP_STRIDE,((uint16_t)GAME_REF(MatrixRow, row)->x));MUL(size,RDP_SIZE,((uint16_t)GAME_REF(MatrixRow, row)->y));MUL(offset,RDP_OFFSET,((uint16_t)GAME_REF(MatrixRow, row)->z));
+ MUL(stride,RDP_STRIDE,((uint16_t)row->x));MUL(size,RDP_SIZE,((uint16_t)row->y));MUL(offset,RDP_OFFSET,((uint16_t)row->z));
  AL(offset,RDP_OFFSET,w.size);AL(offset,RDP_OFFSET,w.stride);ARL(offset,RDP_OFFSET,8);return w;
 }
 
@@ -244,8 +244,8 @@ void render_record_shadow(RenderParentState w,const RenderParentHooks *h) {
   W(offset,RDP_OFFSET,((uint16_t)GAME_REF(Shape_w0_w2, w.stream)->w0));P(stream,RDP_STREAM,w.stream+4);P(registers,RDP_REGISTERS,0xc4bf92);word(h,w.registers,(uint16_t)w.offset);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.frame-14,(uint16_t)w.offset);
   do {
    W(offset,RDP_OFFSET,((uint16_t)GAME_REF(Shape_w0_w2, w.stream)->w0));P(stream,RDP_STREAM,w.stream+2);W(stride,RDP_STRIDE,GAME_REF(RenderRecordShadowFrame, (w.frame) - 32u)->l08);W(control,RDP_CONTROL,rd_u16(GAME_ADDR(ControlRecord, w.screen, u00.s00.u00.head) + (gaddr)(int32_t)(int16_t)w.offset));ASR(control,RDP_CONTROL,w.stride);W(source,RDP_SOURCE,rd_u16(GAME_ADDR(ControlRecord, w.screen, u04.s04.u04.f04w) + (gaddr)(int32_t)(int16_t)w.offset));ASR(source,RDP_SOURCE,w.stride);AW(control,RDP_CONTROL,GAME_REF(RenderRecordShadowFrame, (w.frame) - 32u)->l14);W(secondary,RDP_SECONDARY,GAME_REF(RenderRecordShadowFrame, (w.frame) - 32u)->l12);AW(source,RDP_SOURCE,GAME_REF(RenderRecordShadowFrame, (w.frame) - 32u)->l10);P(modulo,RDP_MODULO,0xc45bd8);
-   w=matrix_row(w,h,w.modulo);P(modulo,RDP_MODULO,w.modulo+6);word(h,w.registers,(uint16_t)w.offset);P(registers,RDP_REGISTERS,w.registers+2);
-   w=matrix_row(w,h,w.modulo);P(modulo,RDP_MODULO,w.modulo+6);word(h,w.registers,(uint16_t)w.offset);P(registers,RDP_REGISTERS,w.registers+2);
+   w=matrix_row(w, h, GAME_PTR(MatrixRow, w.modulo));P(modulo,RDP_MODULO,w.modulo+6);word(h,w.registers,(uint16_t)w.offset);P(registers,RDP_REGISTERS,w.registers+2);
+   w=matrix_row(w, h, GAME_PTR(MatrixRow, w.modulo));P(modulo,RDP_MODULO,w.modulo+6);word(h,w.registers,(uint16_t)w.offset);P(registers,RDP_REGISTERS,w.registers+2);
    MUP(control,RDP_CONTROL,modulo,RDP_MODULO);MUP(secondary,RDP_SECONDARY,modulo,RDP_MODULO);MUP(source,RDP_SOURCE,modulo,RDP_MODULO);AL(source,RDP_SOURCE,w.secondary);AL(source,RDP_SOURCE,w.control);ARL(source,RDP_SOURCE,8);word(h,w.registers,(uint16_t)w.source);P(registers,RDP_REGISTERS,w.registers+2);
   }while(decrement_word(h,w.frame-14)>0);
   w=save_longs(w,h,0x0028);w=consume(h,RDP_SHADOW_FACE);w=restore_longs(w,h,0x1400);
@@ -257,15 +257,15 @@ one:L(value,RDP_VALUE,1);
 }
 
 static RenderParentState vertex_orientation(RenderParentState w,const RenderParentHooks *h) {
- w=matrix_row(w,h,w.stream);P(stream,RDP_STREAM,w.stream+6);P(modulo,RDP_MODULO,(gaddr)(int32_t)(int16_t)w.offset);
- w=matrix_row(w,h,w.stream);P(stream,RDP_STREAM,w.stream+6);
+ w=matrix_row(w, h, GAME_PTR(MatrixRow, w.stream));P(stream,RDP_STREAM,w.stream+6);P(modulo,RDP_MODULO,(gaddr)(int32_t)(int16_t)w.offset);
+ w=matrix_row(w, h, GAME_PTR(MatrixRow, w.stream));P(stream,RDP_STREAM,w.stream+6);
  MUP(control,RDP_CONTROL,stream,RDP_STREAM);MUP(secondary,RDP_SECONDARY,stream,RDP_STREAM);MUP(source,RDP_SOURCE,stream,RDP_STREAM);AL(source,RDP_SOURCE,w.secondary);AL(source,RDP_SOURCE,w.control);ARL(source,RDP_SOURCE,8);return w;
 }
 static RenderParentState vertex_view(RenderParentState w,const RenderParentHooks *h,int pointer) {
  gaddr row=pointer?w.stream:w.registers;
- w=matrix_row(w,h,row);row+=6;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
+ w=matrix_row(w, h, GAME_PTR(MatrixRow, row));row+=6;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
  word(h,w.descriptor,(uint16_t)w.offset);P(descriptor,RDP_DESCRIPTOR,w.descriptor+2);
- w=matrix_row(w,h,row);row+=6;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
+ w=matrix_row(w, h, GAME_PTR(MatrixRow, row));row+=6;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
  word(h,w.descriptor,(uint16_t)w.offset);P(descriptor,RDP_DESCRIPTOR,w.descriptor+2);
  MUL(control,RDP_CONTROL,GAME_REF(Shape_w0, row)->w0);row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
  MUL(secondary,RDP_SECONDARY,GAME_REF(Shape_w0, row)->w0);row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);

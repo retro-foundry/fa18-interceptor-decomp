@@ -10,10 +10,10 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-static int point_inside_bounds(gaddr bounds, int32_t x, int32_t y, int32_t z) {
-    return (int16_t)y <= GAME_REF(VolumeBounds, bounds)->f00 &&
-           x > GAME_REF(VolumeBounds, bounds)->f02 && x < GAME_REF(VolumeBounds, bounds)->f04 &&
-           z > GAME_REF(VolumeBounds, bounds)->f06 && z < GAME_REF(VolumeBounds, bounds)->f08;
+static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32_t z) {
+    return (int16_t)y <= bounds->f00 &&
+           x > bounds->f02 && x < bounds->f04 &&
+           z > bounds->f06 && z < bounds->f08;
 }
 
 void select_candidate_level(CandidateLevelWork *work) {
@@ -74,14 +74,14 @@ void select_candidate_level(CandidateLevelWork *work) {
         work->x = x;
         work->y = y;
         work->z = z;
-        if (!point_inside_bounds(bounds, x, y, z)) goto next_level;
+        if (!point_inside_bounds(GAME_PTR(VolumeBounds, bounds), x, y, z)) goto next_level;
 
         native_game_image.page.c4.vars.display_selection_flag_01 = 1;
         volume += 0xA;
         bounds += 0xA;
         for (;;) {
             gaddr next;
-            if (point_inside_bounds(bounds, x, y, z)) {
+            if (point_inside_bounds(GAME_PTR(VolumeBounds, bounds), x, y, z)) {
                 work->volume_stream = volume;
                 work->bounds_stream = bounds;
                 work->route = (selected->u00.s00.u02.f02w & 2u) ?
@@ -164,22 +164,21 @@ static int special_point_result(CandidateLevelWork *work) {
     return 0x20;
 }
 
-static void settle_zero_class_velocity(CandidateLevelWork *work,
-                                       const int32_t accumulated[3]) {
+static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t accumulated[3]) {
     gaddr selected = work->selected;
     int32_t response[3];
     uint16_t level_flags;
-    gaddr level = work->level_cursor + 0x18;
-    gaddr linked;
+    LevelLink *level = GAME_PTR(LevelLink, work->level_cursor + 0x18);
+    ModelDescriptor *linked;
     int i;
 
     for (i = 0; i < 3; i++)
         response[i] = (int32_t)((uint32_t)rd_s32(GAME_ADDR(ControlRecord, selected, f3E) + (gaddr)(4 * i)) -
                                 (uint32_t)accumulated[i]);
-    level_flags = GAME_REF(LevelLink, level)->flags;
-    linked = GAME_REF(LevelLink, level)->linked;
-    if (!(level_flags & 0x50u) && ((int32_t)GAME_REF(ModelDescriptor, linked)->data) > 0) {
-        gaddr data = GAME_REF(ModelDescriptor, linked)->data;
+    level_flags = level->flags;
+    linked = GAME_PTR(ModelDescriptor, level->linked);
+    if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
+        gaddr data = linked->data;
         int16_t word = GAME_REF(Shape_w0_w2_w4_b7, data)->w0;
         int16_t offset;
         if (word < 0) offset = word;

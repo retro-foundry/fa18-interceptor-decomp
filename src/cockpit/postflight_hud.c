@@ -343,10 +343,10 @@ void draw_postflight_tape(void) {
     draw_heading_tape(record);
 }
 
-static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, gaddr matrix) {
-    uint32_t sum = (uint32_t)((int32_t)x * GAME_REF(MatrixRow, matrix)->x);
-    sum += (uint32_t)((int32_t)y * GAME_REF(MatrixRow, matrix)->y);
-    sum += (uint32_t)((int32_t)z * GAME_REF(MatrixRow, matrix)->z);
+static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, MatrixRow *matrix) {
+    uint32_t sum = (uint32_t)((int32_t)x * matrix->x);
+    sum += (uint32_t)((int32_t)y * matrix->y);
+    sum += (uint32_t)((int32_t)z * matrix->z);
     return (int16_t)((int32_t)sum >> 8);
 }
 
@@ -355,14 +355,14 @@ void transform_postflight_record(void) {
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->x) - record->u14.position_x) >> 8);
-    y = (int16_t)((int32_t)(((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->y) - ((uint32_t)record->position_y)) >> 8);
-    z = (int16_t)((int32_t)(GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->z - record->position_z) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.value.x) - record->u14.position_x) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.value.y) - ((uint32_t)record->position_y)) >> 8);
+    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.value.z - record->position_z) >> 8);
     {
-        int16_t px = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX), py = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 6);
-        int16_t depth = matrix_dot(x, y, z, VIEW_ANGLE_MATRIX + 12);
+        int16_t px = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX)), py = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + 6));
+        int16_t depth = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + 12));
         if (project_view_point(px, py, depth)) {
-            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.f00l = GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l;
+            native_game_image.postflight_mark.value.u00.f00l = native_game_image.projected_pair.value.u00.f00l;
         } else {
             /* The projector's leftovers: x 0, y as given or, when only the
              * row limit rejected it, the screen row. */
@@ -373,8 +373,8 @@ void transform_postflight_record(void) {
                 else if (row >= 180) row = 179;
                 row = (int16_t)(180 - row);
             }
-            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x = 0;
-            GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y = (uint16_t)row;
+            native_game_image.postflight_mark.value.u00.s00.x = 0;
+            native_game_image.postflight_mark.value.u00.s00.y = (uint16_t)row;
         }
     }
 
@@ -384,12 +384,12 @@ void transform_postflight_record(void) {
     current[0] = (int32_t)((uint32_t)current[0] + record->u14.position_x);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
     current[2] = (int32_t)((uint32_t)current[2] + record->position_z);
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->x = ((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->x);
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->y = ((uint32_t)GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->y);
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_PREVIOUS)->z = GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->z;
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->x = (uint32_t)current[0];
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->y = (uint32_t)current[1];
-    GAME_REF(Point3L, POSTFLIGHT_VECTOR_CURRENT)->z = (uint32_t)current[2];
+    native_game_image.postflight_vector_previous.value.x = ((uint32_t)native_game_image.postflight_vector_current.value.x);
+    native_game_image.postflight_vector_previous.value.y = ((uint32_t)native_game_image.postflight_vector_current.value.y);
+    native_game_image.postflight_vector_previous.value.z = native_game_image.postflight_vector_current.value.z;
+    native_game_image.postflight_vector_current.value.x = (uint32_t)current[0];
+    native_game_image.postflight_vector_current.value.y = (uint32_t)current[1];
+    native_game_image.postflight_vector_current.value.z = (uint32_t)current[2];
 }
 
 void draw_postflight_variant(void) {
@@ -400,13 +400,13 @@ void draw_postflight_variant(void) {
     record = CONTROL_RECORD(viewed_record());
     if ((record->f63 & 0xF0) != 0x10) {
         if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
-        if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word <= 0) GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.f00l = 0x009F005Bu;
+        if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word <= 0) native_game_image.postflight_mark.value.u00.f00l = 0x009F005Bu;
         goto display;
     }
 
     if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word > 0
-        && word_abs((int16_t)(native_game_image.page.c4.vars.u593A.s593A.selection_marker_word - GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x)) <= 8
-        && word_abs((int16_t)(((int16_t)GAME_REF(Shape_w0, SELECTION_MARKER_Y)->w0) - GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y)) <= 8
+        && word_abs((int16_t)(native_game_image.page.c4.vars.u593A.s593A.selection_marker_word - native_game_image.postflight_mark.value.u00.s00.x)) <= 8
+        && word_abs((int16_t)(((int16_t)GAME_REF(Shape_w0, SELECTION_MARKER_Y)->w0) - native_game_image.postflight_mark.value.u00.s00.y)) <= 8
         && record->f4A <= 0x900) {
         if (!native_game_image.page.c4.vars.shoot_cue) {
             if (native_game_image.page.c4.vars.selected_record < 0) goto clear_cue;
@@ -422,12 +422,12 @@ clear_cue:
         native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | 8;
     }
 dot:
-    x = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x;
-    y = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y;
+    x = native_game_image.postflight_mark.value.u00.s00.x;
+    y = native_game_image.postflight_mark.value.u00.s00.y;
     if (x > 0) plot_pixel_in_view(x, y);
 display:
-    x = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.x;
-    y = GAME_REF(ScreenPair, POSTFLIGHT_MARK)->u00.s00.y;
+    x = native_game_image.postflight_mark.value.u00.s00.x;
+    y = native_game_image.postflight_mark.value.u00.s00.y;
     if (x <= 0) goto transform;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     native_game_image.page.c4.vars.u5954.current_colour = 10;

@@ -62,7 +62,7 @@ void native_terrain_background(NativeWidescreen *w) {
     const int overhead=native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.view_pan==0x1c20u;
     w->atmosphere.active=0;
     if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,native_canvas_height(w),w->width,cx,cy,
-        matrix,GAME_REF(Point3L, PROJECTION_ORIGIN)->y,w->palette))
+        matrix,native_game_image.projection_origin.value.y,w->palette))
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();

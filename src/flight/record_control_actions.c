@@ -177,11 +177,11 @@ void publish_control_record_direction(gaddr frame,const RecordActionHooks *h) {
     for(i=0;i<3;++i) { v=primary_long(h,0xc461c2u+4*i); if(i) record=lookup(h,native_game_image.page.c1.vars.selected_control); add_long(h,record+12+4*i,v); }
     for(i=0;i<3;++i) { v=primary_long(h,0xc461c2u+4*i); observe(h,RA_PRIMARY_ASR_LONG,3,0); record=lookup(h,native_game_image.page.c1.vars.selected_control); add_long(h,record+24+4*i,shifted(v,3)); }
 }
-void start_control_record_alert(gaddr frame,const RecordActionHooks *h) {
+void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h) {
     gaddr alert; uint32_t value;
     value=native_game_image.page.c0.vars.alert_voice_14; observe(h,RA_TEST_LONG,value,0); if(!value) return;
     consume(h,RA_RESERVE_ALERT); alert=lookup(h,native_game_image.page.c0.vars.alert_voice_14); observe(h,RA_PRIMARY_LONG,0,0); longword(h,alert+44,0);
-    longword(h,0xc50c74u,GAME_REF(StartControlRecordAlertFrame, frame)->f08); observe(h,RA_PRIMARY_LONG,16,0); value=GAME_REF(StartControlRecordAlertFrame, frame)->f0C; observe(h,RA_SECONDARY_LONG,value,0); observe(h,RA_SECONDARY_ASL_LONG,16,0);
+    longword(h,0xc50c74u,frame->f08); observe(h,RA_PRIMARY_LONG,16,0); value=frame->f0C; observe(h,RA_SECONDARY_LONG,value,0); observe(h,RA_SECONDARY_ASL_LONG,16,0);
     longword(h,0xc50c7cu,value<<16); observe(h,RA_PRIMARY_LONG,0,0); longword(h,alert+52,0); observe(h,RA_PRIMARY_LONG,1,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }
 void attenuate_control_record_offset(gaddr frame,const RecordActionHooks *h) {

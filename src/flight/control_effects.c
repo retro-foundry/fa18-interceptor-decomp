@@ -58,7 +58,7 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
     case RA_PROJECT_DIRECTION: {
         for(unsigned i=0;i<4;++i) wr_u32(GAME_ADDR(Shape_l8, NORMAL_FRAME, l8) + 4*i, rd_u32(GAME_ADDR(Shape_l8_lC, DIRECTION_FRAME, l8) + 4*i));
         const FlightActionHooks direction={.context=context,.consume_values=direction_child};
-        normalise_flight_record_direction(NORMAL_FRAME,&direction);break;
+        normalise_flight_record_direction(GAME_PTR(NormaliseFlightRecordDirectionFrame, NORMAL_FRAME), &direction);break;
     }
     case RA_CHECK_RECORD: {
         GAME_REF(Shape_l8, COLLISION_FRAME)->l8 = (uint32_t)(int32_t)index;
@@ -67,7 +67,7 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
     }
     case RA_CHECK_GROUND:
         GAME_REF(Shape_l8, COLLISION_FRAME)->l8 = (uint32_t)(int32_t)index;
-        project_scene_motion((MotionState){0},COLLISION_FRAME,NULL);return 0;
+        project_scene_motion((MotionState){0}, GAME_PTR(ProjectSceneMotionFrame, COLLISION_FRAME), NULL);return 0;
     case RA_DRAW_SPECIAL: draw_control_record(index,CONTROL_RECORD_PAIRS);break;
     case RA_DRAW_TRACKED: draw_control_record(index,CONTROL_RECORD_LAYERS);break;
     case RA_DRAW_STANDARD: draw_control_record(index,CONTROL_RECORD_POINT);break;
@@ -90,7 +90,7 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
     case MC_CONTROL_ALERT_FIRST: case MC_CONTROL_ALERT_SECOND: {
         GAME_REF(Shape_l8_lC, ACTION_FRAME)->l8 = 6;GAME_REF(Shape_l8_lC, ACTION_FRAME)->lC = child==MC_CONTROL_ALERT_FIRST?30:22;
         const RecordActionHooks alert={alert_child,NULL,NULL};
-        start_control_record_alert(ACTION_FRAME,&alert);break;
+        start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
     }
     case MC_BEGIN_RECORD: case MC_ADVANCE_RECORD: {
         const int16_t index=GAME_REF(Shape_wn10, (CONTROL_FRAME) - 16u)->wn10;

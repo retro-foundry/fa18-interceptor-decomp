@@ -141,29 +141,29 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 
 static void step_seeker(int16_t tx, int16_t ty) {
     uint8_t kind = rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x63) & 0xF0;
-    int16_t sx = GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x, sy = GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y;
+    int16_t sx = native_game_image.seeker_mark.value.u00.s00.x, sy = native_game_image.seeker_mark.value.u00.s00.y;
     int fast = (native_game_image.page.c4.vars.u5B50.warning_causes & 0x4000) != 0;
 
 #ifndef FA18_AMIGA
     if(presented_seeker && kind && tx>0) {
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = presented_seeker[0];GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = presented_seeker[1];
+        native_game_image.seeker_mark.value.u00.s00.x = presented_seeker[0];native_game_image.seeker_mark.value.u00.s00.y = presented_seeker[1];
         return;
     }
 #endif
     if (!kind || tx <= 0) {
         if(sx>0) native_simulation_time_reset(SEEKER_MARK,4);
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = 0xFFFF;
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
+        native_game_image.seeker_mark.value.u00.s00.x = 0xFFFF;
+        native_game_image.seeker_mark.value.u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
     } else if (sx <= 0) {
         native_simulation_time_reset(SEEKER_MARK,4);
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = 0x9F;
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = 0x5B;
+        native_game_image.seeker_mark.value.u00.s00.x = 0x9F;
+        native_game_image.seeker_mark.value.u00.s00.y = 0x5B;
     } else {
         /* C342D0 makes four capped pixel steps per original update.
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x = native_simulation_word(SEEKER_MARK,(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
-        GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y = native_simulation_word(SEEKER_MARK+2,(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
+        native_game_image.seeker_mark.value.u00.s00.x = native_simulation_word(SEEKER_MARK,(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
+        native_game_image.seeker_mark.value.u00.s00.y = native_simulation_word(SEEKER_MARK+2,(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }
 
@@ -211,7 +211,7 @@ void draw_target_box(void) {
     native_game_image.page.c4.vars.hud_line_index = 0;
     native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
     for (i = 0; i < 4; i++) {
-        int16_t x = GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.x, y = GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.y;
+        int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
         if (!native_game_image.page.c4.vars.post_input_event) step_seeker(x, y);
         if (CONTROL_RECORD(CONTROL_RECORDS)->u56.s56.f56w) {
             gaddr step = JITTER_STEPS + (CONTROL_RECORD(CONTROL_RECORDS)->u14.s14.f16 & 0x1C);
@@ -224,8 +224,8 @@ void draw_target_box(void) {
         box_side(i, x, y);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.page.c4.vars.u593A.selection_marker = GAME_REF(ScreenPair, TARGET_MARK)->u00.f00l;
-    GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.x = 0xFFFF;
+    native_game_image.page.c4.vars.u593A.selection_marker = native_game_image.target_mark.value.u00.f00l;
+    native_game_image.target_mark.value.u00.s00.x = 0xFFFF;
 }
 
 #define LOCKED   0x4000u /* WARNING_CAUSES: the seeker is on the target */
@@ -259,7 +259,7 @@ static int16_t distance(int16_t a, int16_t b) {
 void update_missile_cue(void) {
     ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
     uint8_t kind = record->f63 & 0xF0;
-    int16_t x = GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x, y = GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y, reach;
+    int16_t x = native_game_image.seeker_mark.value.u00.s00.x, y = native_game_image.seeker_mark.value.u00.s00.y, reach;
     int on_target = 0;
 
     if (native_game_image.page.c4.vars.selected_record < 0 || kind == 0x10 || x < 0) {

@@ -9,16 +9,16 @@
 #include "game/game_image.h"
 
 /* Copy the vertex at `v` to `*dst`; returns its z. */
-static uint16_t copy_vertex(gaddr *dst, gaddr v) {
-    GAME_REF(Shape_l0_w4, *dst)->l0 = GAME_REF(Point3, v)->u00.f00l;
-    GAME_REF(Shape_l0_w4, *dst)->w4 = ((uint16_t)GAME_REF(Point3, v)->z);
+static uint16_t copy_vertex(gaddr *dst, Point3 *v) {
+    GAME_REF(Shape_l0_w4, *dst)->l0 = v->u00.f00l;
+    GAME_REF(Shape_l0_w4, *dst)->w4 = ((uint16_t)v->z);
     *dst += 6;
-    return ((uint16_t)GAME_REF(Point3, v)->z);
+    return ((uint16_t)v->z);
 }
 
 static gaddr start_input(int16_t count) {
-    GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0; /* no shift */
-    GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = count;
+    native_game_image.clip_input.value.u00.s00.shift = 0; /* no shift */
+    native_game_image.clip_input.value.u00.s00.count = count;
     return CLIP_INPUT + 4;
 }
 
@@ -28,7 +28,7 @@ int draw_indexed_face(gaddr *face) {
     uint16_t behind = 0xFFFF;
 
     *face += 2;
-    for (i = 0; i < reads; i++, *face += 2) behind &= copy_vertex(&dst, WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w0);
+    for (i = 0; i < reads; i++, *face += 2) behind &= copy_vertex(&dst, GAME_PTR(Point3, WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w0));
     native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, *face)->w0);
     *face += 2;
     if ((int16_t)behind < 0) return 0;
@@ -43,7 +43,7 @@ int draw_outlined_face(gaddr *face) {
     int drawn;
 
     *face += 4;
-    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, v);
+    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
     if ((int16_t)behind < 0) return 0;
     native_game_image.page.c4.vars.u5954.current_colour = 7;
     native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 3;      /* planes */
@@ -73,7 +73,7 @@ int draw_coloured_face(gaddr *face) {
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
     *face += 2;
-    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, v);
+    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
     native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, *face)->w0);
     *face += 2;
     if ((int16_t)behind < 0) return 0;

@@ -40,8 +40,8 @@ static MarkerState marker_child(void *context,enum MarkerChild child,MarkerState
                                            (int16_t)values.x,-5,0,0); /* C2EC90 */
         values.child_negative=!visible;
         if(visible) {
-            values.offset=(values.offset&0xffff0000u)|((uint16_t)GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x);
-            values.screen_y=(values.screen_y&0xffff0000u)|((uint16_t)GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y);
+            values.offset=(values.offset&0xffff0000u)|((uint16_t)native_game_image.projected_pair.value.u00.s00.x);
+            values.screen_y=(values.screen_y&0xffff0000u)|((uint16_t)native_game_image.projected_pair.value.u00.s00.y);
         }
         break;
     }

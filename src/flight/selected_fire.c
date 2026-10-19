@@ -100,9 +100,9 @@ void consume_selected_fire_request(ControlRecord *destination, ControlRecord *se
             z = (int16_t)-z;
         }
         normalize_vector(0x3C0, x, y, z);
-        destination->f3E = ((uint32_t)destination->f3E) + (int32_t)GAME_REF(Point3, NORMALIZED)->u00.s00.x;
-        destination->f42 = destination->f42 + (int32_t)GAME_REF(Point3, NORMALIZED)->u00.s00.y;
-        destination->f46 = destination->f46 + (int32_t)GAME_REF(Point3, NORMALIZED)->z;
+        destination->f3E = ((uint32_t)destination->f3E) + (int32_t)native_game_image.normalized.value.u00.s00.x;
+        destination->f42 = destination->f42 + (int32_t)native_game_image.normalized.value.u00.s00.y;
+        destination->f46 = destination->f46 + (int32_t)native_game_image.normalized.value.z;
         destination->f4C = 0xFFECu;
     }
 }

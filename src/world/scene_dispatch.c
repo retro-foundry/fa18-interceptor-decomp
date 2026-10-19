@@ -50,10 +50,10 @@ static void record_components(ControlRecord *record, int16_t x, int16_t z, int16
     record->position_z = z_fixed;
 }
 
-static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, gaddr parameters, int8_t previous_status) {
-    int16_t x = GAME_REF(ViewParams, parameters)->u00.s00.a, z = GAME_REF(ViewParams, parameters)->u00.s00.b;
-    int16_t dx = GAME_REF(ViewParams, parameters)->u04.s04.c, dz = GAME_REF(ViewParams, parameters)->u04.s04.d;
-    int32_t height = GAME_REF(ViewParams, parameters)->e;
+static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, ViewParams *parameters, int8_t previous_status) {
+    int16_t x = parameters->u00.s00.a, z = parameters->u00.s00.b;
+    int16_t dx = parameters->u04.s04.c, dz = parameters->u04.s04.d;
+    int32_t height = parameters->e;
     int i;
 
     for (i = 0; i < 41; i++) wr_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u00.f00l) + (gaddr)(4 * i), 0);
@@ -94,9 +94,9 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     if ((int16_t)source_word < 0) {
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
-            gaddr at = geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7));
-            for (i = 0; i < 4; i++) wr_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u2C.s2C.view_a) + (gaddr)(2 * i), rd_u16(GAME_ADDR(ViewParams, at, u00.s00.a) + (gaddr)(2 * i)));
-            record->view_e = GAME_REF(ViewParams, at)->e;
+            ViewParams *at = GAME_PTR(ViewParams, geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7)));
+            for (i = 0; i < 4; i++) wr_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u2C.s2C.view_a) + (gaddr)(2 * i), rd_u16(GAME_ADDR(ViewParams, GAME_ADDR_OF(at), u00.s00.a) + (gaddr)(2 * i)));
+            record->view_e = at->e;
         }
         record->view_link = 0xFF;
     } else {
@@ -156,7 +156,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
         parameters = geometry(VIEW_PARAMETER_TABLE, GAME_REF(Shape_wn4_w0_w2_w4_w8, (stream) - 4u)->wn4);
-        create_record(record, type, index, kind, source_word, flags, parameters, incoming_status);
+        create_record(record, type, index, kind, source_word, flags, GAME_PTR(ViewParams, parameters), incoming_status);
         status = 0;
         previous_status = 0;
     }

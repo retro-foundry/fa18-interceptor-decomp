@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Retype `gaddr` handles used as a record of one type to `T *`.
+
+    retype_typed.py DIR [TYPE...]
+
+A function parameter or single-declarator local `gaddr x` qualifies when every
+GAME_REF(T, x) in the function names the same T (not a Shape_* placeholder; if
+TYPE arguments are given, one of them) and x is never advanced by arithmetic or
+address-taking. Then
+  - the declaration becomes `T *x` (a local's initialiser and assignments are
+    wrapped in GAME_PTR(T, ...));
+  - GAME_REF(T, x) becomes x and any other use of x GAME_ADDR_OF(x);
+  - every call of a retyped function wraps that argument in GAME_PTR(T, ...);
+and GAME_PTR(T, GAME_ADDR_OF(y)) collapses to y. Functions are keyed by name for
+non-static ones (so prototypes follow) and by file for static ones."""
+import pathlib
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from structify import skip, split_call  # noqa: E402
+from retype import idents, matching, split_args, functions  # noqa: E402
+
+
+# Files whose accesses go through local macros the rewrite cannot see.
+EXCLUDE = {'render/draw_stream.c'}
+
+
+def uses_of(body, nm):
+    return re.findall(r'GAME_REF\(\s*(\w+)\s*,\s*%s\s*\)' % nm, body)
+
+
+def modified(body, nm):
+    return re.search(rf'(?<![\w.>]){nm}\s*(?:[-+*/&|^]=(?!=)|<<=|>>=|\+\+|--)|(?:\+\+|--)\s*{nm}\b|&\s*{nm}\b', body)
+
+
+def pick_type(body, nm, allowed):
+    ts = set(uses_of(body, nm))
+    if len(ts) != 1:
+        return None
+    t = ts.pop()
+    if t.startswith('Shape_') or t == 'ControlRecord' or (allowed and t not in allowed):
+        return None
+    return t
+
+
+def fix_body(body, decls):
+    """decls: name -> type. Rewrites uses, assignments and local declarations."""
+    holders = {}
+    for nm, T in decls.items():
+        def decl(m, nm=nm, T=T):
+            token = f'@@D{len(holders)}@@'
+            holders[token] = nm
+            const = m[2] is not None
+            init = f' = GAME_PTR({T}, {m[3]})' if m[3] else ''
+            return f'{m[1]}{T} *{"const " if const else ""}{token}{init};'
+        body = re.sub(r'^([ \t]*)(const\s+)?gaddr\s+%s\s*(?:=\s*([^;]*?))?\s*;' % nm, decl, body, flags=re.M)
+
+        def assign(m, nm=nm, T=T):
+            token = f'@@D{len(holders)}@@'
+            holders[token] = nm
+            return f'{token} = GAME_PTR({T}, {m[1].strip()});'
+        body = re.sub(rf'(?<![\w.>@]){nm}\s*=(?!=)\s*([^;{{}}]*?);', assign, body)
+        body = re.sub(r'GAME_REF\(\s*%s\s*,\s*%s\s*\)' % (T, nm), '\x01' + nm + '\x01', body)
+    out, last = [], 0
+    for s, e, name in list(idents(body)):
+        if name in decls and s >= last:
+            before = body[:s].rstrip()
+            if before.endswith('.') or before.endswith('->') or body[s - 1:s] == '\x01':
+                continue
+            out.append(body[last:s])
+            out.append(f'GAME_ADDR_OF({name})')
+            last = e
+    out.append(body[last:])
+    body = ''.join(out).replace('\x01', '')
+    for token, nm in holders.items():
+        body = body.replace(token, nm)
+    return body
+
+
+def main(root, allowed):
+    files = [p for p in sorted(pathlib.Path(root).rglob('*'))
+             if p.suffix in ('.c', '.h') and p.relative_to(root).as_posix() not in EXCLUDE]
+    plan = {}          # (scope, func) -> {position: type}
+    locals_plan = {}   # (path, func, start) -> {name: type}
+    for path in files:
+        if path.suffix != '.c':
+            continue
+        text = path.read_text()
+        for name, static, params, body, start, end, m in functions(text):
+            if body is None:
+                continue
+            for i, prm in enumerate(params):
+                mm = re.fullmatch(r'gaddr\s+(\w+)', prm)
+                if mm and not modified(body, mm[1]):
+                    T = pick_type(body, mm[1], allowed)
+                    if T:
+                        plan.setdefault((str(path) if static else None, name), {})[i] = T
+            names, multi = set(), set()
+            for mm in re.finditer(r'^[ \t]*(?:const\s+)?gaddr\s+([^;]*);', body, re.M):
+                declarators = split_args(mm[1])
+                for d in declarators:
+                    nm = re.match(r'(\w+)', d)
+                    if nm:
+                        (names if len(declarators) == 1 else multi).add(nm[1])
+            for nm in names - multi:
+                if any(re.search(rf'\b{nm}\b', prm) for prm in params) or modified(body, nm):
+                    continue
+                T = pick_type(body, nm, allowed)
+                if T:
+                    locals_plan.setdefault((str(path), name), {})[nm] = T
+    print(len(plan), 'functions with handle parameters,', sum(len(v) for v in locals_plan.values()), 'locals')
+    for path in files:
+        text = path.read_text()
+        orig = text
+        out, last = [], 0
+        for name, static, params, body, start, end, m in functions(text):
+            key = (str(path) if static else None, name)
+            ps = plan.get(key) or plan.get((None, name))
+            ls = locals_plan.get((str(path), name), {}) if body is not None else {}
+            if not ps and not ls:
+                continue
+            new, decls = list(params), dict(ls)
+            for i, T in (ps or {}).items():
+                mm = re.fullmatch(r'gaddr\s+(\w+)', params[i]) if i < len(params) else None
+                if mm:
+                    new[i] = f'{T} *{mm[1]}'
+                    decls[mm[1]] = T
+            out.append(text[last:start])
+            out.append(f'{m[1]}{name}({", ".join(new)}){m[4]}')
+            if body is not None:
+                out.append(fix_body(body, decls))
+                last = end
+            else:
+                last = m.end()
+        out.append(text[last:])
+        text = ''.join(out)
+        # call sites (arguments are rewritten first, so nested calls are found)
+        def wrap_calls(text):
+            out, last = [], 0
+            for s, e, name in list(idents(text)):
+                if s < last:
+                    continue
+                key = (str(path), name) if (str(path), name) in plan else (None, name)
+                if key not in plan:
+                    continue
+                k = e
+                while k < len(text) and text[k] in ' \t':
+                    k += 1
+                if k >= len(text) or text[k] != '(':
+                    continue
+                ls = text.rfind('\n', 0, s) + 1
+                prefix = text[ls:s]
+                if prefix.strip() and re.fullmatch(r'(?:static\s+)?[A-Za-z_][\w \t\*]*?[ \t\*]', prefix):
+                    continue
+                args, after = split_call(text, k)
+                args = [wrap_calls(a) for a in args]
+                args = [f'GAME_PTR({plan[key][i]}, {a})' if i in plan[key] and not a.startswith('GAME_PTR(') else a
+                        for i, a in enumerate(args)]
+                out.append(text[last:k] + '(' + ', '.join(args) + ')')
+                last = after
+            out.append(text[last:])
+            return ''.join(out)
+        text = wrap_calls(text)
+        text = re.sub(r'GAME_PTR\(\s*\w+\s*,\s*GAME_ADDR_OF\(([^()]*)\)\)', r'\1', text)
+        text = re.sub(r'GAME_ADDR_OF\(GAME_PTR\(\s*\w+\s*,\s*([^()]*)\)\)', r'\1', text)
+        if text != orig:
+            if path.suffix == '.c' and '"game/game_image.h"' not in text:
+                lines = text.split('\n')
+                first = min(i for i, l in enumerate(lines) if l.startswith('#include'))
+                lines.insert(first + 1, '#include "game/game_image.h"')
+                text = '\n'.join(lines)
+            path.write_text(text)
+
+
+if __name__ == '__main__':
+    main(sys.argv[1], set(sys.argv[2:]))

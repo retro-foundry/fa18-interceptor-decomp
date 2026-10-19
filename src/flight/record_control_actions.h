@@ -1,5 +1,6 @@
 #ifndef FA18_RECORD_CONTROL_ACTIONS_H
 #define FA18_RECORD_CONTROL_ACTIONS_H
+#include "flight/frame_layouts.h"
 #include "game/memory.h"
 enum RecordActionChild {
     RA_CHECK_RECORD,RA_CHECK_GROUND,RA_DRAW_SPECIAL,RA_DRAW_TRACKED,RA_DRAW_STANDARD,
@@ -26,6 +27,6 @@ void advance_control_record_action(gaddr frame,const RecordActionHooks *h);
 void initialise_control_record_action(gaddr frame,const RecordActionHooks *h);
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h);
 void publish_control_record_direction(gaddr frame,const RecordActionHooks *h);
-void start_control_record_alert(gaddr frame,const RecordActionHooks *h);
+void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h);
 void attenuate_control_record_offset(gaddr frame,const RecordActionHooks *h);
 #endif

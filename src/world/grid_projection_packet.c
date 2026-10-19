@@ -41,17 +41,17 @@ static uint32_t project_component(int16_t value, int16_t scale, int16_t depth,
 static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
                                            int16_t x, int16_t y,int triangle) {
     GridProjectionPoint point = {0};
-    uint32_t horizontal_first = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m00, x);
-    uint32_t horizontal_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m02, y);
-    uint32_t vertical_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m12, y);
-    uint32_t depth_second = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m22, y);
+    uint32_t horizontal_first = signed_product(native_game_image.view_angle_matrix.value.m00, x);
+    uint32_t horizontal_second = signed_product(native_game_image.view_angle_matrix.value.m02, y);
+    uint32_t vertical_second = signed_product(native_game_image.view_angle_matrix.value.m12, y);
+    uint32_t depth_second = signed_product(native_game_image.view_angle_matrix.value.m22, y);
     int16_t depth, vertical;
     int32_t depth_sum;
     point.horizontal_component = add_word((int16_t)right_eight(horizontal_first + horizontal_second), setup->base[0]);
-    point.vertical_first_product = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m10, x);
+    point.vertical_first_product = signed_product(native_game_image.view_angle_matrix.value.m10, x);
     point.vertical = right_eight(point.vertical_first_product + vertical_second);
     point.vertical = low_word(point.vertical, add_word((int16_t)point.vertical, setup->base[1]));
-    point.depth_first_product = signed_product(GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m20, x);
+    point.depth_first_product = signed_product(native_game_image.view_angle_matrix.value.m20, x);
     point.depth = right_eight(point.depth_first_product + depth_second);
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
@@ -140,16 +140,16 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     native_game_image.page.c4.vars.keep_line_style = 1;
     GRID_FRAME_BEGIN();
     GRID_FRAME_W16(-0x22, negative_kind_flag);
-    GRID_FRAME_W16(-6, GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x); GRID_FRAME_W16(-4, input);
-    GRID_FRAME_W16(-2, GAME_REF(Point3, PROJECTION_WORDS)->z);
+    GRID_FRAME_W16(-6, native_game_image.projection_words.value.u00.s00.x); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
     setup.shift = input >= -128 ? 3 : 0;
     table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
     setup.count = GAME_REF(Shape_w0_w2, table)->w0; setup.bounds_limit = GAME_REF(Shape_w0_w2, table)->w2;
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
-    setup.component_x = align_component(GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x);
-    setup.component_y = align_component(GAME_REF(Point3, PROJECTION_WORDS)->z);
+    setup.component_x = align_component(native_game_image.projection_words.value.u00.s00.x);
+    setup.component_y = align_component(native_game_image.projection_words.value.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
     pair_table = setup.shift ? 0xc286dcu : 0xc286d0u;
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
@@ -197,7 +197,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                     point.triangle = 1;
 #ifdef FA18_NATIVE
                     if(native_canvas_current()) {
-                        GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = 3;
+                        native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = 3;
                         wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i, point.horizontal_component);
                         wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*i, (int16_t)point.vertical);
                         wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, (int16_t)point.depth);

@@ -45,7 +45,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     y_rotation_matrix8(((int16_t)record->u66.s66.f68), LIST_MATRIX);
     if (!native_game_image.page.c4.vars.context_select) {
         record_angles(record, tuple);
-        rotation_matrix8(tuple[0], tuple[1], tuple[2], DISPLAY_CANDIDATE_MATRIX_WIDE);
+        rotation_matrix8(tuple[0], tuple[1], tuple[2], GAME_PTR(Matrix3, DISPLAY_CANDIDATE_MATRIX_WIDE));
     }
     tuple[0] = tuple[1] = tuple[2] = 0;
 
@@ -80,7 +80,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
 
     if (generate) {
         int16_t result[3];
-        rotation_matrix8(tuple[0], tuple[1], tuple[2], CAMERA_MATRIX);
+        rotation_matrix8(tuple[0], tuple[1], tuple[2], GAME_PTR(Matrix3, CAMERA_MATRIX));
         scale_matrix_rows(CAMERA_MATRIX, MATRIX_ROW_SCALES);
         build_transform_product(CONTROL_ADDR(record) + 0x80, tuple[0], tuple[1], tuple[2]);
         extract_transform_angles(result, 0);
@@ -89,8 +89,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         native_game_image.page.c4.vars.u5A8C.heading_angle = result[1];
         native_game_image.page.c4.vars.u5A90.attitude_b = result[2];
     }
-    rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A8C.s5A8C.heading_angle_02,
-                     native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold, VIEW_ANGLE_MATRIX);
+    rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A8C.s5A8C.heading_angle_02, native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold, GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
     scale_matrix_rows(VIEW_ANGLE_MATRIX, MATRIX_ROW_SCALES);
 }

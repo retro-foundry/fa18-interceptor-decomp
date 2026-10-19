@@ -147,10 +147,10 @@ void flag_all_records(void) {
     }
 }
 
-void read_record_pair(gaddr entry, int16_t *high, int16_t *low) {
-    uint16_t head = GAME_REF(PlacementEntry, entry)->head;
+void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
+    uint16_t head = entry->head;
     if (!(head & 0x10)) {
-        uint16_t pair = GAME_REF(PlacementEntry, entry)->u0C.s0C.cell;
+        uint16_t pair = entry->u0C.s0C.cell;
         *low = (int16_t)(pair & 0xFF);
         *high = (int16_t)(pair >> 8);
     } else {
@@ -781,12 +781,12 @@ void check_zone_exit(void) {
     if (x >= left && x <= right && y >= top && y <= bottom) return;
     exits = GAME_REF(ZoneEntry, area)->f08;
     for (area += 10; exits-- > 0; area += 10) {
-        gaddr view;
+        ViewParams *view;
         if ((((int16_t)GAME_REF(ZoneEntry, area)->f04) & 0x7F) != index) continue;
-        view = ZONE_VIEWS + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, area)->f06);
+        view = GAME_PTR(ViewParams, ZONE_VIEWS + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, area)->f06));
         if (CONTROL_RECORD(record)->f7A == 3 || CONTROL_RECORD(record)->f7A == 4) CONTROL_RECORD(record)->f7A = 5;
         CONTROL_RECORD(record)->u00.s00.u00.head = (uint16_t)(CONTROL_RECORD(record)->u00.s00.u00.head & 0xFFFE);
-        set_record_view(CONTROL_RECORD(record), GAME_REF(ViewParams, view)->u00.s00.a, GAME_REF(ViewParams, view)->u00.s00.b, GAME_REF(ViewParams, view)->u04.s04.c, GAME_REF(ViewParams, view)->u04.s04.d, (uint32_t)(int32_t)GAME_REF(ViewParams, view)->e);
+        set_record_view(CONTROL_RECORD(record), view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
         CONTROL_RECORD(record)->view_link = 0xFF;
         return;
     }
@@ -798,8 +798,7 @@ void check_zone_exit(void) {
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 
-void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap,
-                           gaddr lists, gaddr cursor, FilingState *state) {
+void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap, gaddr lists, gaddr cursor, FilingState *state) {
     gaddr cell = templates + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, templates, w0) + (gaddr)(int32_t)(int16_t)(2 * row));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
@@ -827,11 +826,11 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
             GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x80);
             GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x7F);
             if (flags & 0x80) {
-                gaddr pair = TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F));
-                int16_t first = (int16_t)(int8_t)GAME_REF(TemplatePair, pair)->first;
+                TemplatePair *pair = GAME_PTR(TemplatePair, TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F)));
+                int16_t first = (int16_t)(int8_t)pair->first;
                 GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)first;
                 cursor += 2;
-                GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)((first & 0xFF00) | GAME_REF(TemplatePair, pair)->second);
+                GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)((first & 0xFF00) | pair->second);
                 cursor += 2;
             } else {
                 GAME_REF(Shape_b0_w0_l0, cursor)->u00.l0 = GAME_REF(Shape_b0_l0, stream)->u00.l0;
@@ -922,9 +921,9 @@ void resolve_record_zone_view(ControlRecord *record) {
     for (;;) {
         while (GAME_REF(ZoneEntry, list)->f00 >= 0) {
             if ((GAME_REF(ZoneEntry, list)->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
-                gaddr view = VIEW_PARAMETER_TABLE +
-                             (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, list)->f06);
-                set_record_view(record, GAME_REF(ViewParams, view)->u00.s00.a, GAME_REF(ViewParams, view)->u00.s00.b, GAME_REF(ViewParams, view)->u04.s04.c, GAME_REF(ViewParams, view)->u04.s04.d, (uint32_t)(int32_t)GAME_REF(ViewParams, view)->e);
+                ViewParams *view = GAME_PTR(ViewParams, VIEW_PARAMETER_TABLE +
+                             (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, list)->f06));
+                set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
                 goto done;

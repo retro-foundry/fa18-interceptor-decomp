@@ -119,7 +119,7 @@ static void follow_record(void) {
 int32_t view_pose_depth_factor(void) {
     int k;
     int32_t factor;
-    two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, VIEW_ANGLE_MATRIX);
+    two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX));
     factor = scale_matrix_rows(VIEW_ANGLE_MATRIX, MATRIX_ROW_SCALES);
     y_rotation_matrix8(((int16_t)native_game_image.page.c4.vars.view_rotate), LIST_MATRIX);
     for (k = 0; k < 3; k++) wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, u5A88.attitude_a) + (gaddr)(4 * k), rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u66.s66.f66w) + (gaddr)(2 * k)));
@@ -137,12 +137,12 @@ void aim_view(void) {
 }
 
 void set_observer_position(int32_t x, int32_t y, int32_t z) {
-    GAME_REF(Observer, OBSERVER)->position_x = x;
-    GAME_REF(Observer, OBSERVER)->position_y = y;
-    GAME_REF(Observer, OBSERVER)->position_z = z;
-    GAME_REF(Observer, OBSERVER)->offset_x = -(x & 0x3FFFFF);
-    GAME_REF(Observer, OBSERVER)->offset_y = (int32_t)(0u - (uint32_t)y);
-    GAME_REF(Observer, OBSERVER)->offset_z = -(z & 0x3FFFFF);
+    native_game_image.observer.value.position_x = x;
+    native_game_image.observer.value.position_y = y;
+    native_game_image.observer.value.position_z = z;
+    native_game_image.observer.value.offset_x = -(x & 0x3FFFFF);
+    native_game_image.observer.value.offset_y = (int32_t)(0u - (uint32_t)y);
+    native_game_image.observer.value.offset_z = -(z & 0x3FFFFF);
 }
 
 void start_position(int32_t out[3]) {

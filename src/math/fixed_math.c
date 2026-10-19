@@ -223,8 +223,8 @@ static int16_t asr16(int16_t v, int count) {
 
 DistanceResult target_distance_result(int16_t x, int16_t y, int16_t z) {
     int shift = native_game_image.page.c4.vars.bound_shift & 63;
-    int16_t dx = (int16_t)(x + asr16(GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x, shift));
-    int16_t dz = (int16_t)(z + asr16(GAME_REF(Point3, PROJECTION_WORDS)->z, shift));
+    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words.value.u00.s00.x, shift));
+    int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words.value.z, shift));
     int32_t dy;
 
     if (dx < 0) dx = (int16_t)-dx;
@@ -279,9 +279,9 @@ void normalize_vector(int32_t scale, int32_t x, int32_t y, int32_t z) {
             rz = (int16_t)-rz;
         }
     }
-    GAME_REF(Point3, NORMALIZED)->u00.s00.x = rx;
-    GAME_REF(Point3, NORMALIZED)->u00.s00.y = ry;
-    GAME_REF(Point3, NORMALIZED)->z = rz;
+    native_game_image.normalized.value.u00.s00.x = rx;
+    native_game_image.normalized.value.u00.s00.y = ry;
+    native_game_image.normalized.value.z = rz;
 }
 
 static uint32_t normalized_word(uint32_t old,uint32_t word) {
@@ -353,7 +353,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s,FixedNorma
             }
         } else s.x=s.y=s.z=0;
     } else s.x=s.y=s.z=0;
-    GAME_REF(Point3, NORMALIZED)->u00.s00.x = (uint16_t)s.x; GAME_REF(Point3, NORMALIZED)->u00.s00.y = (uint16_t)s.y; GAME_REF(Point3, NORMALIZED)->z = (uint16_t)s.z;
+    native_game_image.normalized.value.u00.s00.x = (uint16_t)s.x; native_game_image.normalized.value.u00.s00.y = (uint16_t)s.y; native_game_image.normalized.value.z = (uint16_t)s.z;
     s.x=(uint32_t)(int32_t)(int16_t)s.x; s.y=(uint32_t)(int32_t)(int16_t)s.y; s.z=(uint32_t)(int32_t)(int16_t)s.z;
     if(hook) hook(context,FIXED_NORMALIZE_LEAVE,&s);
     return s;
@@ -532,8 +532,8 @@ void seed_projection(void) {
         if (type == 0x30) { eye[1] = 1; eye[2] = -5; }
         else if (type == 0x11) { eye[1] = 5; eye[2] = 20; }
         for (i = 0; i < 3; i++) {
-            gaddr m = CONTROL_ADDR(r) + 0x92 + (gaddr)(6 * i);
-            int32_t sum = (int32_t)eye[0] * GAME_REF(MatrixRow, m)->x + (int32_t)eye[1] * GAME_REF(MatrixRow, m)->y + (int32_t)eye[2] * GAME_REF(MatrixRow, m)->z;
+            MatrixRow *m = GAME_PTR(MatrixRow, CONTROL_ADDR(r) + 0x92 + (gaddr)(6 * i));
+            int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
             wr_s32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i), rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u14.position_x) + (gaddr)(4 * i)) + d[i]);
         }
@@ -617,12 +617,12 @@ static int bound_less(uint16_t selector, int16_t offset) {
     case 2: {
         int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, r, w0) + (gaddr)(int32_t)offset + 0x0A) >> shift) +
                               (int16_t)(native_game_image.page.c4.vars.bound_offset_x << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
-        return (int16_t)-GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x < c;
+        return (int16_t)-native_game_image.projection_words.value.u00.s00.x < c;
     }
     default: {
         int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, r, w0) + (gaddr)(int32_t)offset + 0x0E) >> shift) +
                               (int16_t)(((int16_t)native_game_image.page.c4.vars.bound_offset_z) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
-        return (int16_t)-GAME_REF(Point3, PROJECTION_WORDS)->z < c;
+        return (int16_t)-native_game_image.projection_words.value.z < c;
     }
     }
 }

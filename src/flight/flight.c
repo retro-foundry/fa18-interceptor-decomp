@@ -76,8 +76,8 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
          * C1C2C8's save/restore. Two-angle coefficients and the source zoom
          * limit ($80) bound it to a signed word, retained at matrix +16. */
         context.template_translation_word=native_game_image.page.c4.vars.context_select
-            ? (uint16_t)((int32_t)GAME_REF(Matrix3, VIEW_ANGLE_MATRIX)->m22>>16)
-            : (uint16_t)(GAME_REF(Point3L, PROJECTION_ORIGIN)->z>>16);
+            ? (uint16_t)((int32_t)native_game_image.view_angle_matrix.value.m22>>16)
+            : (uint16_t)(native_game_image.projection_origin.value.z>>16);
         context.has_template_translation=1;
         context.retain_template_save=1;
     } else if(!native_game_image.page.c4.vars.context_select) {

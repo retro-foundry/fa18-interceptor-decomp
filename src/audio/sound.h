@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_AUDIO_H
 #define FA18_GAME_AUDIO_H
+#include "audio/audio_records.h"
 
 #include "game/memory.h"
 
@@ -29,7 +30,7 @@ enum { AUD_PERIOD = 0x06, AUD_VOLUME = 0x08 };
  * descriptor's output identity; the platform owns publication. */
 typedef struct { int16_t period, volume; } VoiceOutput;
 typedef void (*VoiceOutputSink)(void *context, gaddr destination, VoiceOutput output);
-VoiceOutput voice_output_levels(gaddr voice);
+VoiceOutput voice_output_levels(Voice *voice);
 void advance_voice_channels(VoiceOutputSink publish, void *context);
 
 /* C500D8's buffer-request handler. The original slot/repetition/link
@@ -65,7 +66,7 @@ enum { VOICE_LOOP_COUNTERS = 0x24, VOICE_DELAY = 0x2C, VOICE_PROGRAM = 0x30, VOI
 
 /* Advance a voice program; when it ends, free `slot` and request channel
  * service to stop its samples. */
-void step_voice_program(gaddr voice, gaddr slot, int channel);
+void step_voice_program(Voice *voice, gaddr slot, int channel);
 
 /* Free the voice slot and request channel service. */
 void free_voice(int channel);

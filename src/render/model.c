@@ -215,8 +215,8 @@ static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
         native_storage_store16(output_words+2*row,(uint16_t)value);
     }
 }
-static int first_visible(gaddr p) {
-    int16_t z=GAME_REF(Point3, p)->z,x=GAME_REF(Point3, p)->u00.s00.x,y=GAME_REF(Point3, p)->u00.s00.y;
+static int first_visible(Point3 *p) {
+    int16_t z=p->z,x=p->u00.s00.x,y=p->u00.s00.y;
     /* The source's +/-1.5z first-point gate is tied to the old viewport.
      * Canonical host drawing keeps positive-depth/range/LOD decisions and
      * clips each actual primitive against the final viewport instead. */
@@ -251,9 +251,9 @@ static void record_finish(ControlRecord *record, gaddr frame, int16_t timer) {
                 if(radius>127) radius=127;
             }
             int16_t point[3];int shift=native_game_image.page.c4.vars.bound_shift;
-            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x);
+            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words.value.u00.s00.x);
             world[1]=vertical;
-            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)GAME_REF(Point3, PROJECTION_WORDS)->z);
+            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words.value.z);
             for(int k=0;k<3;++k) point[k]=(int16_t)shift_long(world[k],shift);
             draw_shape(point[0],point[1],point[2],(uint16_t)scale,(int8_t)kind,radius,(int16_t)shift);
             if(kind>=3) {
@@ -270,7 +270,7 @@ static void record_finish(ControlRecord *record, gaddr frame, int16_t timer) {
     (void)frame;
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
-static int record_vertices(gaddr bound,gaddr frame) {
+static int record_vertices(ModelBound *bound, gaddr frame) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     RecordTransformCache *prepared=NULL;
 #endif
@@ -305,9 +305,9 @@ static int record_vertices(gaddr bound,gaddr frame) {
         origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
     for(int i=0;i<9;++i) wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_matrix) + 2*i, (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6));
-    int visible=GAME_REF(ModelBound, bound)->visible_count-1,extra=GAME_REF(ModelBound, bound)->hull_count-GAME_REF(ModelBound, bound)->visible_count;
-    if(extra<0) missing("invalid hull counts C1F2D4",bound);
-    gaddr input=bound+10,cache=CONTROL_ADDR(record)+0xa4,output=WORKSPACES;
+    int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
+    if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
+    gaddr input=GAME_ADDR_OF(bound)+10,cache=CONTROL_ADDR(record)+0xa4,output=WORKSPACES;
     /* Both matrices remain live byte views: resolve their owned storage once,
      * then retain the original per-vertex reads and word-wrap arithmetic. */
     const uint8_t *bound_matrix=native_storage_view(BOUND_MATRIX,18);
@@ -330,7 +330,7 @@ static int record_vertices(gaddr bound,gaddr frame) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
-                view_transform(input-6,(int16_t)shift,output);
+                view_transform(GAME_PTR(Point3, input-6), (int16_t)shift, output);
             } else {
                 for(int k=0;k<3;++k) point[k]=(int16_t)(shift_word(local[k],shift)+origin[k]);
                 uint8_t *output_words=native_storage_view(output,6);
@@ -342,10 +342,10 @@ static int record_vertices(gaddr bound,gaddr frame) {
                     .value=(uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, output)->w4};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
                 point=project_and_plot_point_result(point,-5,&hooks); /* C1F1D0 uses returned D0/D1, including rejection. */
-                GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.page.c4.vars.span_origin_y));
-                GAME_REF(ScreenPair, TARGET_MARK)->u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
+                native_game_image.target_mark.value.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.page.c4.vars.span_origin_y));
+                native_game_image.target_mark.value.u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
             }
-            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible(output)) return 0;
+            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible(GAME_PTR(Point3, output))) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
             if(first && record_transform_begin(input,output+6,cache_words+6*cached,CONTROL_ADDR(record),frame,
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
@@ -378,16 +378,16 @@ static void flat_extensions(gaddr *input,gaddr *output,gaddr frame) {
         }
     }
 }
-static int ground_face(gaddr *stream,unsigned variant) {
+static int ground_face(gaddr *stream, unsigned variant) {
     int count=word(stream);gaddr input=WORKSPACES;
     if(variant==0x68) input+=(gaddr)(int32_t)word(stream);
-    GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.shift = 0;GAME_REF(ClipInput, CLIP_INPUT)->u00.s00.count = (int16_t)count;
+    native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = (int16_t)count;
     uint16_t depths=0xffff;
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
-        gaddr point=variant==0x60?WORKSPACES+(gaddr)(int32_t)word(stream):input+6*i;
-        wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, GAME_REF(Point3, point)->u00.f00l);wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)GAME_REF(Point3, point)->z));
-        depths&=((uint16_t)GAME_REF(Point3, point)->z);
+        Point3 *point = GAME_PTR(Point3, variant==0x60?WORKSPACES+(gaddr)(int32_t)word(stream):input+6*i);
+        wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, point->u00.f00l);wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)point->z));
+        depths&=((uint16_t)point->z);
     }
     if(variant!=0x68) native_game_image.page.c4.vars.u5954.current_colour = word(stream);
     if((int16_t)depths<0) return 0;
@@ -398,7 +398,7 @@ static int ground_face(gaddr *stream,unsigned variant) {
     if(variant==0x68) {native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;}
     return drawn;
 }
-static int command(uint16_t code,gaddr *stream,gaddr frame) {
+static int command(uint16_t code, gaddr *stream, gaddr frame) {
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     unsigned index=code&0x3fffu;
     int16_t eye_x=(int16_t)native_storage_load16(frame_bytes-0x26),eye_z=(int16_t)native_storage_load16(frame_bytes-0x22);
@@ -406,9 +406,9 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     switch(index) {
     case 0x000: return 0;
     case 0x004: case 0x0e8: {
-        gaddr point=WORKSPACES+(gaddr)(int32_t)word(stream);
+        Point3 *point = GAME_PTR(Point3, WORKSPACES+(gaddr)(int32_t)word(stream));
         native_game_image.page.c4.vars.u5954.current_colour = word(stream);
-        return project_view_point_mode(GAME_REF(Point3, point)->u00.s00.x,GAME_REF(Point3, point)->u00.s00.y,GAME_REF(Point3, point)->z,
+        return project_view_point_mode(point->u00.s00.x,point->u00.s00.y,point->z,
             index==4?native_game_image.page.c4.vars.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
@@ -459,9 +459,9 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
     case 0x0c4: {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
-            gaddr point=WORKSPACES+(gaddr)(int32_t)word(stream);
-            wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, GAME_REF(Point3, point)->u00.f00l);
-            wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)GAME_REF(Point3, point)->z));
+            Point3 *point = GAME_PTR(Point3, WORKSPACES+(gaddr)(int32_t)word(stream));
+            wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, point->u00.f00l);
+            wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)point->z));
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
@@ -483,7 +483,7 @@ static int command(uint16_t code,gaddr *stream,gaddr frame) {
         draw_scaled_stream_circle(*stream,(int16_t)native_storage_load16(frame_bytes-8));*stream+=6;
         /* C2EC82 clears its result but sets N with the -1 pair store.
          * C1F944 consequently ends this command sequence on rejection. */
-        return GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.f00l==0xffffffffu?-1:1;
+        return native_game_image.projected_pair.value.u00.f00l==0xffffffffu?-1:1;
     }
     case 0x0fc: derive_shown_parallelogram_vertices(); return 0;
     case 0x100: derive_shown_midpoint_vertices(); return 0;
@@ -647,16 +647,16 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
         a->object_fog_only=(flags&1) && (*(frame_bytes-0x7f)&1);
-        const int32_t target_y=a->altitude_m+native_atmosphere_metres(GAME_REF(Point3L, TARGET_POINT)->y);
+        const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.value.y);
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
-        native_atmosphere_world_primitive(a,GAME_REF(Point3L, TARGET_POINT)->x,GAME_REF(Point3L, TARGET_POINT)->y,((int32_t)GAME_REF(Point3L, TARGET_POINT)->z));
+        native_atmosphere_world_primitive(a,native_game_image.target_point.value.x,native_game_image.target_point.value.y,((int32_t)native_game_image.target_point.value.z));
     }
     if(native_game_image.page.c4.vars.projection_y>-0x140 && !native_game_image.page.c4.vars.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.page.c4.vars.distance_gate)<=0 || !(native_game_image.page.c4.vars.visit_clock&3)) &&
        edge_alignment(bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
     native_game_image.page.c4.vars.clip_input = 0;
     if(flags&1) {
-        int vertices=record_vertices(bound,frame);
+        int vertices=record_vertices(GAME_PTR(ModelBound, bound), frame);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
         return control(parameters,frame);
     }
@@ -670,7 +670,7 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     }
     do {
         transform_vertex(input,output,frame,flat);input+=flat?4:6;output+=6;
-        if(output==WORKSPACES+6 && reject_first && !first_visible(WORKSPACES)) return 0;
+        if(output==WORKSPACES+6 && reject_first && !first_visible(GAME_PTR(Point3, WORKSPACES))) return 0;
     } while(--count>0);
     if(flat && (flags&4) && GAME_REF(ModelBound, bound)->hull_count>1) flat_extensions(&input,&output,frame);
     if(!flat && (flags&8)) {
@@ -710,7 +710,7 @@ static int aircraft_descriptor(gaddr parameters,gaddr frame) {
 static int ground_draw(gaddr frame,int32_t minimum_height) {
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     /* C096CA: separate absolute ground descriptor and command stream. */
-    if(GAME_REF(Point3L, TARGET_POINT)->y<minimum_height) return 0;
+    if(native_game_image.target_point.value.y<minimum_height) return 0;
     native_game_image.page.c4.vars.u56E6.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.page.c4.vars.magnitude);
     native_storage_store16(frame_bytes-0x28,scaled_range());
     gaddr stream=native_game_image.page.c4.vars.control_stream;int16_t code;
@@ -729,7 +729,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
     int16_t origin[3]={shift_word(((int16_t)native_game_image.page.c4.vars.projection_words),shift),
-        (int16_t)shift_long(GAME_REF(Point3L, TARGET_POINT)->y>>8,shift),shift_word(((int16_t)native_game_image.page.c4.vars.projection_words_04),shift)};
+        (int16_t)shift_long(native_game_image.target_point.value.y>>8,shift),shift_word(((int16_t)native_game_image.page.c4.vars.projection_words_04),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     native_game_image.page.c4.vars.clip_input = 0;
     for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 6*row + 2))>>8));
@@ -834,7 +834,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         return call->prior_result;
     }
     if(call->routine==0xc1ed3c) {
-        if(GAME_REF(Point3L, TARGET_POINT)->y>=-0x280000) return 0;
+        if(native_game_image.target_point.value.y>=-0x280000) return 0;
         return native_model_draw(call->parameters,NATIVE_SCENE_MODEL_FRAME);
     }
     if(call->routine==0xc096ca) return ground_draw(NATIVE_SCENE_MODEL_FRAME,-0x800000);

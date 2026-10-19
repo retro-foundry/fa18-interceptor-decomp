@@ -394,7 +394,7 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
     native_text_coverage_bind(&p->hud_text);
-    const int16_t seeker[2]={GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.x,GAME_REF(ScreenPair, SEEKER_MARK)->u00.s00.y};
+    const int16_t seeker[2]={native_game_image.seeker_mark.value.u00.s00.x,native_game_image.seeker_mark.value.u00.s00.y};
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     NativeSimulationTime *hud_time=native_simulation_time_bind(&work->simulation_time);
     NativeInputReturn result=mode==NATIVE_HUD_EXTENDED?

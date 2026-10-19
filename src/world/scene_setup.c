@@ -92,8 +92,8 @@ static void place_root_from_entry(ControlRecord *record, gaddr entry, const int1
     z += dz;
     record->u14.position_x = (uint32_t)x;
     record->position_z = (uint32_t)z;
-    GAME_REF(Point3L, TARGET_POINT)->x = (uint32_t)-dx;
-    GAME_REF(Point3L, TARGET_POINT)->z = (uint32_t)-dz;
+    native_game_image.target_point.value.x = (uint32_t)-dx;
+    native_game_image.target_point.value.z = (uint32_t)-dz;
     native_game_image.page.c4.vars.u5A66.position_bias = 0xFFFFF8F8u;
     record->u0A.s0A.x_fraction = (int16_t)(dx >> 8);
     record->z_fraction = (int16_t)(dz >> 8);

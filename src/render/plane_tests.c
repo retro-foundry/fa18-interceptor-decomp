@@ -28,8 +28,8 @@ static int16_t word_at(gaddr record, int16_t offset, int k) {
 }
 
 /* n . e for one face: < 0 when the face is behind. */
-static int face_behind(gaddr face, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
-    int16_t p = GAME_REF(IndexedFace, face)->first, q = GAME_REF(IndexedFace, face)->second, r = (int16_t)(((int16_t)GAME_REF(IndexedFace, face)->third) & 0xFFF);
+static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
+    int16_t p = face->first, q = face->second, r = (int16_t)(((int16_t)face->third) & 0xFFF);
     int16_t u[3], v[3], n[3], e[3];
     int k, count = (int16_t)(7 + shift);
     int32_t sum;
@@ -57,7 +57,7 @@ int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_
         int32_t face = ((int32_t)GAME_REF(Shape_w0_l0, *stream)->u00.l0);
         *stream += 4;
         if (face < 0) break;
-        if (!face_behind((gaddr)face, record, shift, eye_x, eye_y, eye_z)) {
+        if (!face_behind(GAME_PTR(IndexedFace, (gaddr)face), record, shift, eye_x, eye_y, eye_z)) {
             while (((int32_t)GAME_REF(Shape_w0_l0, *stream)->u00.l0) >= 0) *stream += 4;
             *stream += 2;
             return 0;

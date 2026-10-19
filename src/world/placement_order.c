@@ -48,9 +48,8 @@ static gaddr offset_word(gaddr base, int32_t offset) {
     return base + (gaddr)(int32_t)(int16_t)offset;
 }
 
-static OrderPoint position(gaddr entry, int16_t column, int16_t row, int cells,
-                           const PlacementOrderObserver *observer) {
-    uint16_t head = GAME_REF(PlacementEntry, entry)->head;
+static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, int cells, const PlacementOrderObserver *observer) {
+    uint16_t head = entry->head;
     OrderPoint p;
     ControlRecord *record;
     int32_t out[3];
@@ -67,7 +66,7 @@ static OrderPoint position(gaddr entry, int16_t column, int16_t row, int cells,
         p = (OrderPoint){out[0], out[1], out[2]};
         visit(observer, (PlacementOrderEvent){.phase=ORDER_PACKED_POSITION});
         if (cells) {
-            uint16_t cell = GAME_REF(PlacementEntry, entry)->u0C.s0C.cell;
+            uint16_t cell = entry->u0C.s0C.cell;
             p.x = add32(p.x, cell_step(sub16(cell >> 8, column)));
             p.z = add32(p.z, cell_step(sub16(cell & 255u, row)));
         }
@@ -88,12 +87,12 @@ static int outside(OrderPoint value, OrderPoint origin, int32_t limit) {
         || outside_axis(value.z, origin.z, limit);
 }
 
-static int eligible_reference(gaddr entry, const PlacementOrderObserver *observer) {
-    gaddr descriptor = GAME_REF(PlacementEntry, entry)->u02.descriptor;
-    int32_t flags = ((int32_t)GAME_REF(ModelDescriptor, descriptor)->data);
+static int eligible_reference(PlacementEntry *entry, const PlacementOrderObserver *observer) {
+    ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
+    int32_t flags = ((int32_t)descriptor->data);
     int16_t at;
     uint8_t attribute;
-    visit(observer, (PlacementOrderEvent){.phase=ORDER_DESCRIPTOR, .descriptor=descriptor, .value=(uint32_t)flags});
+    visit(observer, (PlacementOrderEvent){.phase=ORDER_DESCRIPTOR, .descriptor=GAME_ADDR_OF(descriptor), .value=(uint32_t)flags});
     if (flags <= 0) return 0;
     at = ((int16_t)GAME_REF(Shape_w0_b7, flags)->w0);
     if (at >= 0) at = rd_s16(GAME_ADDR(Shape_w0_b7, flags, w0) + ((at & 0x4000) ? 2u : 4u));
@@ -117,19 +116,19 @@ static int dot_negative(const int16_t normal[3], OrderPoint p) {
     return native_add_sign32(yz,(int32_t)(int16_t)p.x * normal[0]) < 0;
 }
 
-static OrderPoint from_candidate(gaddr vertex, ControlRecord *record, unsigned shift, OrderPoint candidate) {
+static OrderPoint from_candidate(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint candidate) {
     return (OrderPoint){
-        neg16(sub16(add16(asr16(GAME_REF(Point3, vertex)->u00.s00.x, shift), record->u0A.s0A.x_fraction), candidate.x)),
-        neg32(sub32(add32(asr32(GAME_REF(Point3, vertex)->u00.s00.y, shift), record->height), candidate.y)),
-        neg16(sub16(add16(asr16(GAME_REF(Point3, vertex)->z, shift), record->z_fraction), candidate.z))
+        neg16(sub16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), candidate.x)),
+        neg32(sub32(add32(asr32(vertex->u00.s00.y, shift), record->height), candidate.y)),
+        neg16(sub16(add16(asr16(vertex->z, shift), record->z_fraction), candidate.z))
     };
 }
 
-static OrderPoint from_view(gaddr vertex, ControlRecord *record, unsigned shift, OrderPoint view) {
-    int16_t x = add16(asr16(GAME_REF(Point3, vertex)->u00.s00.x, shift), record->u0A.s0A.x_fraction);
-    int16_t z = add16(asr16(GAME_REF(Point3, vertex)->z, shift), record->z_fraction);
+static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint view) {
+    int16_t x = add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction);
+    int16_t z = add16(asr16(vertex->z, shift), record->z_fraction);
     return (OrderPoint){neg32(sub32(x, view.x)),
-        neg32(add32(add32(asr32(GAME_REF(Point3, vertex)->u00.s00.y, shift), record->height), native_game_image.page.c4.vars.projection_y)),
+        neg32(add32(add32(asr32(vertex->u00.s00.y, shift), record->height), native_game_image.page.c4.vars.projection_y)),
         neg32(sub32(z, view.z))};
 }
 
@@ -172,8 +171,8 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
             other = offset_word(CONTROL_ADDR(record), add16(next, 0xA4));
             nx = asr32((int32_t)sub16(GAME_REF(Point3, other)->z, GAME_REF(Point3, vertex)->z) * -256, 6);
             nz = asr32(neg32((int32_t)sub16(GAME_REF(Point3, other)->u00.s00.x, GAME_REF(Point3, vertex)->u00.s00.x) * -256), 6);
-            x = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->u00.s00.x, shift), record->u0A.s0A.x_fraction), GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x));
-            z = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->z, shift), record->z_fraction), GAME_REF(Point3, PROJECTION_WORDS)->z));
+            x = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words.value.u00.s00.x));
+            z = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->z, shift), record->z_fraction), native_game_image.projection_words.value.z));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
             visit(observer, (PlacementOrderEvent){.phase=ORDER_EDGE, .cursor=edges, .point=vertex,
@@ -193,12 +192,12 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
 static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view, const PlacementOrderObserver *observer) {
     uint32_t i;
     for (i = 0; i <= last_face; ++i, faces += 4) {
-        gaddr face = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0;
-        gaddr a = offset_word(CONTROL_ADDR(record), add16(GAME_REF(IndexedFace, face)->first, 0xA4));
-        gaddr b = offset_word(CONTROL_ADDR(record), add16(GAME_REF(IndexedFace, face)->second, 0xA4));
-        gaddr c = offset_word(CONTROL_ADDR(record), add16(GAME_REF(IndexedFace, face)->third & 0x0FFFu, 0xA4));
-        int16_t u[3] = {sub16(GAME_REF(Point3, b)->u00.s00.x, GAME_REF(Point3, a)->u00.s00.x), sub16(GAME_REF(Point3, b)->u00.s00.y, GAME_REF(Point3, a)->u00.s00.y), sub16(GAME_REF(Point3, b)->z, GAME_REF(Point3, a)->z)};
-        int16_t v[3] = {sub16(GAME_REF(Point3, c)->u00.s00.x, GAME_REF(Point3, a)->u00.s00.x), sub16(GAME_REF(Point3, c)->u00.s00.y, GAME_REF(Point3, a)->u00.s00.y), sub16(GAME_REF(Point3, c)->z, GAME_REF(Point3, a)->z)};
+        IndexedFace *face = GAME_PTR(IndexedFace, GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0);
+        Point3 *a = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->first, 0xA4)));
+        Point3 *b = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->second, 0xA4)));
+        Point3 *c = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->third & 0x0FFFu, 0xA4)));
+        int16_t u[3] = {sub16(b->u00.s00.x, a->u00.s00.x), sub16(b->u00.s00.y, a->u00.s00.y), sub16(b->z, a->z)};
+        int16_t v[3] = {sub16(c->u00.s00.x, a->u00.s00.x), sub16(c->u00.s00.y, a->u00.s00.y), sub16(c->z, a->z)};
         int32_t cross[3] = {
             asr32(sub32((int32_t)u[1] * v[2], (int32_t)v[1] * u[2]), 6),
             asr32(sub32((int32_t)u[2] * v[0], (int32_t)u[0] * v[2]), 6),
@@ -207,12 +206,12 @@ static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metad
         int16_t normal[3] = {(int16_t)cross[0],(int16_t)cross[1],(int16_t)cross[2]};
         int32_t candidate_dot = dot_value(normal, from_candidate(a, record, shift, candidate));
         visit(observer, (PlacementOrderEvent){.phase=ORDER_TRIANGLE, .record= record, .cursor=faces + 4,
-            .point=a, .normal={cross[0],cross[1],cross[2]}, .value=(uint32_t)((int32_t)u[1]*v[0])});
+            .point=GAME_ADDR_OF(a), .normal={cross[0],cross[1],cross[2]}, .value=(uint32_t)((int32_t)u[1]*v[0])});
         if (dot_negative(normal, from_view(a, record, shift, view))) continue;
         if (candidate_dot >= 0) return FRONT;
         if ((int16_t)(metadata >> 16) < 0) {
             int16_t side[3];
-            int16_t dy = GAME_REF(Point3, a)->u00.s00.y;
+            int16_t dy = a->u00.s00.y;
             int32_t nz = asr32((int32_t)neg16(dy) * u[0], 6);
             int32_t nx = asr32((int32_t)dy * u[2], 6);
             OrderPoint p = from_candidate(a, record, shift, candidate);
@@ -224,10 +223,8 @@ static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metad
     return BEHIND;
 }
 
-static unsigned relation(gaddr reference_entry, gaddr entry,
-                          int16_t column, int16_t row, OrderPoint view,
-                          const PlacementOrderObserver *observer) {
-    uint16_t head = GAME_REF(PlacementEntry, entry)->head;
+static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry, int16_t column, int16_t row, OrderPoint view, const PlacementOrderObserver *observer) {
+    uint16_t head = entry->head;
     OrderPoint candidate;
     gaddr descriptor, faces, record;
     uint16_t header;
@@ -243,22 +240,22 @@ static unsigned relation(gaddr reference_entry, gaddr entry,
         /* These special paths retain only the adjusted words. */
         candidate.x = add16(candidate.x, cell_step(sub16(CONTROL_RECORD(record)->u04.s04.u06.s06.u06.cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(CONTROL_RECORD(record)->u04.s04.u06.s06.u08.cell_z & 255u, row)));
-        descriptor = GAME_REF(PlacementEntry, reference_entry)->u02.descriptor;
+        descriptor = reference_entry->u02.descriptor;
         faces = GAME_REF(ModelDescriptor, descriptor)->faces;
         height = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.u02.l2;
         if ((head & 0x40u) || (CONTROL_RECORD(record)->u04.s04.u04.s04.state & 0xC0u)) {
             visit(observer, (PlacementOrderEvent){.phase=ORDER_SPECIAL_HEIGHT, .cursor=faces,
                 .attribute=height < 0});
             if (height < 0) {
-                gaddr base = (head & 0x40u) ? CONTROL_RECORDS : control_record(GAME_REF(PlacementEntry, reference_entry)->head);
-                if (head & 0x40u) base += (GAME_REF(PlacementEntry, reference_entry)->head & 0xFF00u) >> 3;
+                gaddr base = (head & 0x40u) ? CONTROL_RECORDS : control_record(reference_entry->head);
+                if (head & 0x40u) base += (reference_entry->head & 0xFF00u) >> 3;
                 height = add32((int32_t)((uint32_t)height & 0x7FFFFFFFu), CONTROL_RECORD(base)->height);
                 return neg32(native_game_image.page.c4.vars.projection_y) > height ? FRONT : BEHIND;
             }
             if (!(head & 0x40u)) { native_game_image.page.c4.vars.error_code = 0x22; fault_hook(); return FRONT; }
         }
     } else candidate = position(entry, column, row, 1, observer);
-    descriptor = GAME_REF(PlacementEntry, reference_entry)->u02.descriptor;
+    descriptor = reference_entry->u02.descriptor;
     faces = GAME_REF(ModelDescriptor, descriptor)->faces;
     header = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.w0; faces += 2;
     if ((int16_t)header >= 0) {
@@ -276,13 +273,13 @@ static unsigned relation(gaddr reference_entry, gaddr entry,
         unsigned shift;
         gaddr edges;
         faces += 4;
-        record = control_record(GAME_REF(PlacementEntry, reference_entry)->head);
+        record = control_record(reference_entry->head);
         shift = CONTROL_RECORD(record)->detail_shift & 15u;
         edges = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0;
         visit(observer, (PlacementOrderEvent){.phase=ORDER_INDEXED_BEGIN, .record= CONTROL_RECORD(record), .cursor=edges});
         {
-            gaddr first = offset_word(record, add16(((int16_t)GAME_REF(Shape_w0, edges)->w0), 0xA4));
-            int16_t height = asr16(GAME_REF(Point3, first)->u00.s00.y, shift);
+            Point3 *first = GAME_PTR(Point3, offset_word(record, add16(((int16_t)GAME_REF(Shape_w0, edges)->w0), 0xA4)));
+            int16_t height = asr16(first->u00.s00.y, shift);
             if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, CONTROL_RECORD(record), shift, observer)) {
                 visit(observer, (PlacementOrderEvent){.phase=ORDER_INDEXED_RESTORE, .cursor=faces});
                 return BEHIND;
@@ -314,7 +311,7 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
     if (last < 1) return;
     entry -= RECORD_BYTES;
     visit(observer, (PlacementOrderEvent){.phase=ORDER_ENTRY, .entry=entry});
-    while (!eligible_reference(entry, observer)) {
+    while (!eligible_reference(GAME_PTR(PlacementEntry, entry), observer)) {
         last = sub16(last, 1);
         visit(observer, (PlacementOrderEvent){.phase=ORDER_SCAN, .entry=entry, .index=last});
         if (last < 0) return;
@@ -323,16 +320,16 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
     }
     native_game_image.page.c4.vars.anchor_index = last;
     reference = entry;
-    read_record_pair(reference, &column, &row);
-    view = (OrderPoint){add32(neg16(GAME_REF(Point3, PROJECTION_WORDS)->u00.s00.x), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_x & 255u, column))),
+    read_record_pair(GAME_PTR(PlacementEntry, reference), &column, &row);
+    view = (OrderPoint){add32(neg16(native_game_image.projection_words.value.u00.s00.x), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_x & 255u, column))),
                         0,
-                       add32(neg16(GAME_REF(Point3, PROJECTION_WORDS)->z), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_z & 255u, row)))};
+                       add32(neg16(native_game_image.projection_words.value.z), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */
     if (GAME_REF(Shape_w0, reference)->w0 & 0x10u) {
         read_record_fields(CONTROL_RECORD(control_record(GAME_REF(Shape_w0, reference)->w0)), &anchor.x, &anchor.y, &anchor.z);
         visit(observer, (PlacementOrderEvent){.phase=ORDER_FIELDS, .record= CONTROL_RECORD(control_record(GAME_REF(Shape_w0, reference)->w0))});
     } else {
-        int32_t out[3]; grid_relative_position(reference, GAME_REF(Shape_w0, reference)->w0 & 15u, out);
+        int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_REF(Shape_w0, reference)->w0 & 15u, out);
         anchor = (OrderPoint){out[0], out[1], out[2]};
         visit(observer, (PlacementOrderEvent){.phase=ORDER_PACKED_POSITION});
     }
@@ -344,7 +341,7 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
         if (first < 0) { first = add16(first, 1); break; }
         entry -= RECORD_BYTES;
         visit(observer, (PlacementOrderEvent){.phase=ORDER_ENTRY, .entry=entry});
-        if (outside(position(entry, column, row, 1, observer), anchor, 0xC00)) {
+        if (outside(position(GAME_PTR(PlacementEntry, entry), column, row, 1, observer), anchor, 0xC00)) {
             entry += RECORD_BYTES; first = add16(first, 1); break;
         }
     }
@@ -360,15 +357,15 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
                     read_record_fields(CONTROL_RECORD(control_record(GAME_REF(Shape_w0, reference)->w0)), &ref.x, &ref.y, &ref.z);
                     visit(observer, (PlacementOrderEvent){.phase=ORDER_FIELDS, .record= CONTROL_RECORD(control_record(GAME_REF(Shape_w0, reference)->w0))});
                 } else {
-                    int32_t out[3]; grid_relative_position(reference, GAME_REF(Shape_w0, reference)->w0 & 15u, out);
+                    int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_REF(Shape_w0, reference)->w0 & 15u, out);
                     ref = (OrderPoint){out[0],out[1],out[2]};
                     visit(observer, (PlacementOrderEvent){.phase=ORDER_PACKED_POSITION});
                 }
                 visit(observer, (PlacementOrderEvent){.phase=ORDER_REFERENCE_POINT, .coordinate=ref});
-                p = position(entry, column, row, 1, observer);
+                p = position(GAME_PTR(PlacementEntry, entry), column, row, 1, observer);
                 if (outside(p, ref, 0xA00)) break;
             }
-            GAME_REF(PlacementEntry, entry)->u02.relation = GAME_REF(PlacementEntry, entry)->u02.relation | relation(reference, entry, column, row, view, observer);
+            GAME_REF(PlacementEntry, entry)->u02.relation = GAME_REF(PlacementEntry, entry)->u02.relation | relation(GAME_PTR(PlacementEntry, reference), GAME_PTR(PlacementEntry, entry), column, row, view, observer);
         }
         classified = add16(classified, 1);
         native_game_image.page.c4.vars.classified_count = classified;

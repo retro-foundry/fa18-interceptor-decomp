@@ -241,7 +241,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  struct NativeWidescreen *canvas=native_canvas_current();
  if(canvas) {
   if(project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z))
-   native_canvas_plot(GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x,GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y,0,1);
+   native_canvas_plot(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y,0,1);
   /* C2CD14/C2CD1E consume original visibility and the original plane-word
    * address. Extra host visibility must not change that control-record tail. */
   native_canvas_bind(NULL);
@@ -249,7 +249,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
 #endif
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
  gaddr destination=w.workspaces;
- if(visible) destination=plot_pixel(GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.x,GAME_REF(ScreenPair, PROJECTED_PAIR)->u00.s00.y);
+ if(visible) destination=plot_pixel(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y);
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
  const gaddr tail=destination+38;

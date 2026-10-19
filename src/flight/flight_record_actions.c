@@ -292,9 +292,9 @@ inactive:
 }
 void try_primary_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,1); }
 void try_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,0); }
-void normalise_flight_record_direction(gaddr frame,const FlightActionHooks *h) {
+void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *frame, const FlightActionHooks *h) {
     FlightActionState w={0}; uint32_t factor,length,quotient; unsigned shift; uint16_t divisor;
-    observe(h,FA_DIRECTION_ARGUMENTS,FA_PRIMARY,frame+8,0); w.primary=GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->u08.f08l; w.z=GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->f0C; w.product_a=GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->f10; w.product_b=GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->f14;
+    observe(h,FA_DIRECTION_ARGUMENTS,FA_PRIMARY,GAME_ADDR_OF(frame)+8,0); w.primary=frame->u08.f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame->f14;
     observe(h,FA_TEST_WORD,FA_PRIMARY,(uint16_t)w.primary,0);
     if(!(uint16_t)w.primary) { for(;;) { word(h,0xc4599eu,21); consume_input(h,FA_DIRECTION_FAULT,w); } }
     if((int16_t)w.primary<0) { w.primary=word_half(w.primary,(uint16_t)(0u-w.primary)); observe(h,FA_NEG_WORD,FA_PRIMARY,0,0); }
@@ -312,8 +312,8 @@ void normalise_flight_record_direction(gaddr frame,const FlightActionHooks *h) {
     else { quotient=factor/divisor; quotient=quotient>0xffff?factor:((factor%divisor)<<16)|quotient; observe(h,FA_DIRECTION_DIVIDE,FA_PRIMARY,divisor,0); }
 #define PRODUCT(field,id) do { w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)quotient); observe(h,FA_MULTIPLY,id,(uint16_t)quotient,0); } while(0)
     PRODUCT(z,FA_Z); PRODUCT(product_a,FA_PRODUCT_A); PRODUCT(product_b,FA_PRODUCT_B); ASL(z,FA_Z,shift); ASL(product_a,FA_PRODUCT_A,shift); ASL(product_b,FA_PRODUCT_B,shift);
-    observe(h,FA_TEST_WORD,FA_PRIMARY,GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->u08.f08w,0);
-    if(((int16_t)GAME_REF(NormaliseFlightRecordDirectionFrame, frame)->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); observe(h,FA_NEG_WORD,FA_Z,0,0); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); observe(h,FA_NEG_WORD,FA_PRODUCT_A,0,0); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); observe(h,FA_NEG_WORD,FA_PRODUCT_B,0,0); }
+    observe(h,FA_TEST_WORD,FA_PRIMARY,frame->u08.f08w,0);
+    if(((int16_t)frame->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); observe(h,FA_NEG_WORD,FA_Z,0,0); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); observe(h,FA_NEG_WORD,FA_PRODUCT_A,0,0); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); observe(h,FA_NEG_WORD,FA_PRODUCT_B,0,0); }
     native_game_image.page.c4.vars.normalized = (uint16_t)w.z; native_game_image.page.c4.vars.normalized_02 = (uint16_t)w.product_a; native_game_image.page.c4.vars.normalized_04 = (uint16_t)w.product_b; observe(h,FA_DIRECTION_PUBLISH,FA_PRIMARY,0,0);
 #undef PRODUCT
 }
