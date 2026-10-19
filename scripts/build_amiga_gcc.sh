@@ -8,8 +8,9 @@ set -u
 R=$PWD; O=$R/build/amiga-gcc-obj
 SDK=$R/build/amiga-rtg-sdk/ext/CGraphX/C/Include
 # generated sources
-true
-true
+mkdir -p "$O"
+gcc -std=c11 -O2 -I src tools/native/gen_atmosphere.c -o "$O/gen_atmosphere" -lm && "$O/gen_atmosphere" "$O/atmosphere_assets.c"
+python3 scripts/gen_integer_tables.py "$O/integer_tables.c"
 python3 - > $O/sources.txt <<'P'
 import re
 s=open('src/core_sources.cmake').read()
