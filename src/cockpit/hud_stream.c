@@ -16,7 +16,7 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
-static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_REF(Shape_w0, address)->w0 = v; }
+static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { (*GAME_REF(GameWord, address)) = v; }
 static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_REF(Shape_l0, address)->l0 = v; }
 
 /* A0 is the original caller's register base, not a hardcoded Custom address. */

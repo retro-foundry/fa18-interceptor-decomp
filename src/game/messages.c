@@ -24,8 +24,8 @@
 #define TIMING        0x2000u
 #define SECOND_PHASE  0x0020u
 
-static void set_bits(gaddr a, uint16_t bits) { GAME_REF(Shape_w0, a)->w0 = (uint16_t)(GAME_REF(Shape_w0, a)->w0 | bits); }
-static void clear_bits(gaddr a, uint16_t bits) { GAME_REF(Shape_w0, a)->w0 = (uint16_t)(GAME_REF(Shape_w0, a)->w0 & ~bits); }
+static void set_bits(gaddr a, uint16_t bits) { (*GAME_REF(GameWord, a)) = (uint16_t)((*GAME_REF(GameWord, a)) | bits); }
+static void clear_bits(gaddr a, uint16_t bits) { (*GAME_REF(GameWord, a)) = (uint16_t)((*GAME_REF(GameWord, a)) & ~bits); }
 
 /* The threat or warning to show, in priority order; `code` when none. */
 static uint16_t threat_message(uint16_t code) {

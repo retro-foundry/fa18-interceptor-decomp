@@ -18,7 +18,7 @@ static void byte(const IndexedCommandHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void word(const IndexedCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    (*GAME_REF(GameWord, address)) = value;
 }
 static int compare(const IndexedCommandHooks *h,int16_t index,int16_t limit) {
 

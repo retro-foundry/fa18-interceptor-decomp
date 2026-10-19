@@ -16,12 +16,12 @@ static uint32_t consume(const InputDisplayHooks *h,enum InputDisplayChild child)
     abort();
 }
 static void byte(const InputDisplayHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const InputDisplayHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const InputDisplayHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const InputDisplayHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static void full(const InputDisplayHooks *h,unsigned reg,uint32_t v) { }
 static gaddr address(const InputDisplayHooks *h,unsigned reg,gaddr a) { return a; }
 static uint8_t byte_d0(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
-static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v; }
+static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
 static int test_long(const InputDisplayHooks *h,uint32_t v) { return v!=0; }
 static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
 static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {

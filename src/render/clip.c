@@ -186,7 +186,7 @@ void project_corner_edges(void) {
         {
             gaddr n = CROSSING_COUNTS + (gaddr)(2 * counter[plane]);
             int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
-            GAME_REF(Shape_w0, n)->w0 = (uint16_t)(GAME_REF(Shape_w0, n)->w0 + 1);
+            (*GAME_REF(GameWord, n)) = (uint16_t)((*GAME_REF(GameWord, n)) + 1);
             native_game_image.page.c4.vars.crossing_last[counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
             GAME_REF(Shape_w0_l0_w2, out)->u00.s00.w0 = rounded_screen(x, z, 0xA0);

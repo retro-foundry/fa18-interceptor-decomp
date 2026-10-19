@@ -19,7 +19,7 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define MUL(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=(uint32_t)((int32_t)S(w.f)*(int16_t)n_);}while(0)
 #define CW(src,dst) ((void)0)
 #define TW(v) ((void)0)
-static void word(const SegmentProjectionHooks *h,gaddr a,uint16_t v) {GAME_REF(Shape_w0, a)->w0 = v;}
+static void word(const SegmentProjectionHooks *h,gaddr a,uint16_t v) {(*GAME_REF(GameWord, a)) = v;}
 static void longword(const SegmentProjectionHooks *h,gaddr a,uint32_t v) {GAME_REF(Shape_l0, a)->l0 = v;}
 static SegmentProjectionState save(SegmentProjectionState w,const SegmentProjectionHooks *h,uint16_t mask) {return restored(h);}
 static SegmentProjectionState restore(SegmentProjectionState w,const SegmentProjectionHooks *h,uint16_t mask) {(void)w;return restored(h);}
@@ -55,12 +55,12 @@ void segment_selected(SegmentProjectionState w,const SegmentProjectionHooks *h,i
  }
  P(target,SP_TARGET,clipped?0xc2ee4au:0xc2ed70u);longword(h,0xc456e6,0xffffffffu);
  P(cursor,SP_CURSOR,0xc4c592u);P(workspaces,SP_WORKSPACES,0xc48390u);
- W(first_y,SP_FIRST_Y,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
+ W(first_y,SP_FIRST_Y,(*GAME_REF(GameWord, w.stream)));P(stream,SP_STREAM,w.stream+2);
  longword(h,w.cursor,rd_u32(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.l0) + (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
  W(scratch,SP_SCRATCH,rd_u16(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.w0) + (gaddr)(int32_t)S(w.first_y) + 4));word(h,w.cursor,(uint16_t)w.scratch);P(cursor,SP_CURSOR,w.cursor+2);
- W(first_y,SP_FIRST_Y,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
+ W(first_y,SP_FIRST_Y,(*GAME_REF(GameWord, w.stream)));P(stream,SP_STREAM,w.stream+2);
  longword(h,w.cursor,rd_u32(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.l0) + (gaddr)(int32_t)S(w.first_y)));P(cursor,SP_CURSOR,w.cursor+4);
- W(selector,SP_SELECTOR,rd_u16(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.w0) + (gaddr)(int32_t)S(w.first_y) + 4));word(h,0xc45954,GAME_REF(Shape_w0, w.stream)->w0);P(stream,SP_STREAM,w.stream+2);
+ W(selector,SP_SELECTOR,rd_u16(GAME_ADDR(Shape_w0_l0, w.workspaces, u00.w0) + (gaddr)(int32_t)S(w.first_y) + 4));word(h,0xc45954,(*GAME_REF(GameWord, w.stream)));P(stream,SP_STREAM,w.stream+2);
  w.scratch=low_word(w.scratch,(uint16_t)(w.scratch&w.selector));
  if(S(w.scratch)<0){L(first_x,SP_FIRST_X,0);return;}
  word(h,w.cursor,(uint16_t)w.selector);P(cursor,SP_CURSOR,w.cursor+2);

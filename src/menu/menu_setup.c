@@ -16,7 +16,7 @@ static void byte(const MenuSetupHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value; observe(h,MENU_SETUP_BYTE_STORE,value,address);
 }
 static void word(const MenuSetupHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value; observe(h,MENU_SETUP_WORD_STORE,value,address);
+    (*GAME_REF(GameWord, address)) = value; observe(h,MENU_SETUP_WORD_STORE,value,address);
 }
 static void longword(const MenuSetupHooks *h,gaddr address,uint32_t value) {
     GAME_REF(Shape_l0, address)->l0 = value; observe(h,MENU_SETUP_LONG_STORE,value,address);
@@ -27,10 +27,10 @@ void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     unsigned i;
     longword(h,MESSAGE_TIMER,0x1e0);
     for(i=0;i<sizeof codes/sizeof codes[0];++i) {
-        GAME_REF(Shape_w0, cursor)->w0 = codes[i]; observe(h,MENU_SETUP_QUEUE_WORD,codes[i],cursor);
+        (*GAME_REF(GameWord, cursor)) = codes[i]; observe(h,MENU_SETUP_QUEUE_WORD,codes[i],cursor);
         cursor+=2; observe(h,MENU_SETUP_QUEUE_NEXT,cursor,0);
     }
-    GAME_REF(Shape_w0, cursor)->w0 = 0; observe(h,MENU_SETUP_QUEUE_WORD,0,cursor);
+    (*GAME_REF(GameWord, cursor)) = 0; observe(h,MENU_SETUP_QUEUE_WORD,0,cursor);
 }
 void begin_top_level_menu(const MenuSetupHooks *h) {
     gaddr cursor=MESSAGE_QUEUE;

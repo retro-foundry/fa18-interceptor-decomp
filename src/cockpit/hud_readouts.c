@@ -185,11 +185,11 @@ void draw_record_2b_readout(void) {
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
 static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout, gaddr rows) {
-    if (value == ((int16_t)GAME_REF(Shape_w0, shown)->w0)) {
+    if (value == ((int16_t)(*GAME_REF(GameWord, shown)))) {
         if ((int8_t)GAME_REF(Shape_b0, redraws)->b0 <= 0) return;
         GAME_REF(Shape_b0, redraws)->b0 = (uint8_t)(GAME_REF(Shape_b0, redraws)->b0 - 1);
     } else {
-        GAME_REF(Shape_w0, shown)->w0 = (uint16_t)value;
+        (*GAME_REF(GameWord, shown)) = (uint16_t)value;
         GAME_REF(Shape_b0, redraws)->b0 = 2;
     }
     if (!native_game_image.page.c4.vars.fixed_readouts) show(value);

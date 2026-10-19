@@ -39,7 +39,7 @@ static void distance(const FollowupPlacementHooks *h, gaddr cached) {
 
     e.value=target_distance((int16_t)e.point[0],(int16_t)e.point[1],(int16_t)e.point[2]);
     e.phase=FOLLOWUP_DISTANCE_END;
-    if (cached) GAME_REF(Shape_w0, cached)->w0 = (int16_t)e.value;
+    if (cached) (*GAME_REF(GameWord, cached)) = (int16_t)e.value;
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
@@ -51,7 +51,7 @@ static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent 
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
         ControlRecord *cursor = CONTROL_RECORD(SELECTED_LIST+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
-        int16_t index=((int16_t)GAME_REF(Shape_w0, CONTROL_ADDR(cursor))->w0);
+        int16_t index=((int16_t)(*GAME_REF(GameWord, CONTROL_ADDR(cursor))));
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record= cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;
         uint16_t half;

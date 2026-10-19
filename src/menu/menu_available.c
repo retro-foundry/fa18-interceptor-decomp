@@ -14,7 +14,7 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
     gaddr cursor=MESSAGE_QUEUE,code_cursor=MENU_AVAILABLE_CODES;
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
-    GAME_REF(Shape_w0, cursor)->w0 = 0x40; cursor+=2;
+    (*GAME_REF(GameWord, cursor)) = 0x40; cursor+=2;
 
     for(mode=3;mode<9;++mode) {
         uint8_t enabled;
@@ -22,15 +22,15 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
         enabled=rd_u8(GAME_ADDR(Shape_b12, native_game_image.page.c1.vars.mode_table, b12) + mode);
 
         if(enabled) {
-            uint16_t code=GAME_REF(Shape_w0, code_cursor)->w0;
-            GAME_REF(Shape_w0, cursor)->w0 = code;
+            uint16_t code=(*GAME_REF(GameWord, code_cursor));
+            (*GAME_REF(GameWord, cursor)) = code;
             code_cursor+=2; cursor+=2;
         }
 
     }
 
-    GAME_REF(Shape_w0, cursor)->w0 = 0x806e;
+    (*GAME_REF(GameWord, cursor)) = 0x806e;
     cursor+=2;
-    GAME_REF(Shape_w0, cursor)->w0 = 0;
+    (*GAME_REF(GameWord, cursor)) = 0;
     native_game_image.page.c1.vars.stage_callback = 0xc0fcb4;
 }

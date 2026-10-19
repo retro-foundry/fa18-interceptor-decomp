@@ -323,7 +323,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     for(unsigned axis=0;axis<2;++axis) {
         const gaddr at=SEEKER_MARK+2*axis;
         seeker[axis]=(int16_t)(tracking?blend((int16_t)word(p->current,at),(int16_t)word(game,at),alpha):(int16_t)word(game,at));
-        GAME_REF(Shape_w0, at)->w0 = seeker[axis];
+        (*GAME_REF(GameWord, at)) = seeker[axis];
     }
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):

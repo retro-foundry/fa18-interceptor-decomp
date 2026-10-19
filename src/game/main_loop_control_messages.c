@@ -45,10 +45,10 @@ static MessageWorking consume_message(const MainControlHooks *h,enum MainControl
     return consume(h,child);
 }
 static void byte(const MainControlHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const MainControlHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const MainControlHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const MainControlHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static uint8_t primary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
-static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v; }
+static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
 static gaddr lookup(const MainControlHooks *h,gaddr a) { return a; }
 static int test_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
 static void add_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
@@ -58,10 +58,10 @@ static uint8_t subtract_byte(const MainControlHooks *h,gaddr a,unsigned amount) 
     uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-amount); return old;
 }
 static void add_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+amount);
+    uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old+amount);
 }
 static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-amount); return old;
+    uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old-amount); return old;
 }
 static int bit(const MainControlHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {

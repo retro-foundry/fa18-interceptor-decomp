@@ -20,7 +20,7 @@ static void circle_spans(gaddr table, int16_t radius) {
     gaddr near = table + 2;
     gaddr far = near + 4 * (gaddr)radius;
 
-    GAME_REF(Shape_w0, table)->w0 = (uint16_t)radius;
+    (*GAME_REF(GameWord, table)) = (uint16_t)radius;
     while (y < x) {
         GAME_REF(Shape_w0_w2, near)->w0 = (uint16_t)-y;
         GAME_REF(Shape_w0_w2, near)->w2 = (uint16_t)y;

@@ -315,7 +315,7 @@ void update_indexed_record(IndexedRecordWork *work) {
 void finish_indexed_record_update(IndexedRecordWork *work) {
     ControlRecord *record = work->record;
     gaddr word_6c = CONTROL_ADDR(record) + 0x6C;
-    const uint16_t before=GAME_REF(Shape_w0, word_6c)->w0;
+    const uint16_t before=(*GAME_REF(GameWord, word_6c));
     uint16_t h = header(record);
     int16_t value = (int16_t)-work->neg_word_6c;
     int use_bounded_decay = 0;
@@ -333,20 +333,20 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     }
 
     if ((h & 0xC000u) == 0xC000u) decay_outside_limit(word_6c, 7, 3);
-    else if ((h & 0x0080u) && (record->u00.s00.u00.head & 0x0800u) && ((int16_t)GAME_REF(Shape_w0, word_6c)->w0) > 0x40)
+    else if ((h & 0x0080u) && (record->u00.s00.u00.head & 0x0800u) && ((int16_t)(*GAME_REF(GameWord, word_6c))) > 0x40)
         decay_outside_limit(word_6c, 15, 4);
     else if ((h & 0x0080u) && (record->f7C & 0x80u))
         decay_outside_limit(word_6c, 31, 5);
     else if (record->status & 1u) decay_outside_limit(word_6c, 3, 2);
     else if (record->u04.s04.u04.s04.state & 0x08u) use_bounded_decay = 1;
-    else GAME_REF(Shape_w0, word_6c)->w0 = (uint16_t)value;
+    else (*GAME_REF(GameWord, word_6c)) = (uint16_t)value;
 
     if (use_bounded_decay) {
         int32_t phase_value = ((int8_t)record->f2B);
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
-        else GAME_REF(Shape_w0, word_6c)->w0 = (uint16_t)value;
+        else (*GAME_REF(GameWord, word_6c)) = (uint16_t)value;
     }
-    GAME_REF(Shape_w0, word_6c)->w0 = native_simulation_word(word_6c,before,GAME_REF(Shape_w0, word_6c)->w0);
+    (*GAME_REF(GameWord, word_6c)) = native_simulation_word(word_6c,before,(*GAME_REF(GameWord, word_6c)));
     work->helper_record = CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record);
     work->helper_m6c = ((int16_t)CONTROL_RECORD(work->helper_record)->f6C);
     work->helper_m6e = ((int16_t)CONTROL_RECORD(work->helper_record)->f6E);

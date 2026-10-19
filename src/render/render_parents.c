@@ -34,7 +34,7 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const RenderParentHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const RenderParentHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void byte(const RenderParentHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
 static void longword(const RenderParentHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static void decrement_byte(const RenderParentHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
@@ -43,7 +43,7 @@ static int bit(const RenderParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_R
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
 #define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
-#define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_REF(Shape_w0, w.ptr)->w0); P(ptr,pi,w.ptr+2); } while(0)
+#define MUP(f,id,ptr,pi) do { MUL(f,id,(*GAME_REF(GameWord, w.ptr))); P(ptr,pi,w.ptr+2); } while(0)
 #define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
 #define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
@@ -68,7 +68,7 @@ static RenderParentState load_longs(RenderParentState w,const RenderParentHooks 
 static void store_words(const RenderParentHooks *h,gaddr at,uint16_t mask) { }
 static void store_longs(const RenderParentHooks *h,gaddr at,uint16_t mask) { }
 static int decrement_word(const RenderParentHooks *h,gaddr at) {
- uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old-1);return (int16_t)old-1;
+ uint16_t old=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(old-1);return (int16_t)old-1;
 }
 #define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;} while(0)
 static RenderParentState save_longs(RenderParentState w,const RenderParentHooks *h,uint16_t mask) { return restored(h); }
@@ -144,11 +144,11 @@ void render_marker_polygon(RenderParentState w,const RenderParentHooks *h) {
 /* C2122A: consume every offset segment; source frame count/status and
  * MOVEM.W stack transfers survive each actual returned child state. */
 void render_offset_run(RenderParentState w,const RenderParentHooks *h) {
- W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);W(base,RDP_BASE,w.value);ANDW(base,RDP_BASE,63);word(h,0xc45954,(uint16_t)w.base);
+ W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);W(base,RDP_BASE,w.value);ANDW(base,RDP_BASE,63);word(h,0xc45954,(uint16_t)w.base);
  w.value=low_word(w.value,(uint16_t)w.value>>8);word(h,w.frame-0x30,(uint16_t)w.value);
- W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);P(descriptor,RDP_DESCRIPTOR,0xc48390);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x00fc);
+ W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);P(descriptor,RDP_DESCRIPTOR,0xc48390);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x00fc);
  SW(stride,RDP_STRIDE,w.control);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);P(screen,RDP_SCREEN,(gaddr)(int32_t)(int16_t)w.stride);
- P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,RDP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);word(h,w.frame-0x7e,0);
+ P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, w.stream))));P(stream,RDP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);word(h,w.frame-0x7e,0);
  do {
   w=load_words(w,h,w.descriptor,0x003f);P(descriptor,RDP_DESCRIPTOR,w.descriptor+12);
   SW(value,RDP_VALUE,w.screen);SW(base,RDP_BASE,w.size);SW(control,RDP_CONTROL,w.offset);SW(secondary,RDP_SECONDARY,w.screen);SW(source,RDP_SOURCE,w.size);SW(stride,RDP_STRIDE,w.offset);
@@ -160,7 +160,7 @@ void render_offset_run(RenderParentState w,const RenderParentHooks *h) {
 
 /* C21500: complete four-point block face, rejection and clip child. */
 void render_block_face(RenderParentState w,const RenderParentHooks *h) {
- word(h,0xc45954,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);P(descriptor,RDP_DESCRIPTOR,0xc48390);P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,RDP_STREAM,w.stream+2);
+ word(h,0xc45954,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);P(descriptor,RDP_DESCRIPTOR,0xc48390);P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, w.stream))));P(stream,RDP_STREAM,w.stream+2);
  CL((uint32_t)-128,((uint32_t)native_game_image.page.c4.vars.projection_y));if(native_game_image.page.c4.vars.projection_y<-128) {L(value,RDP_VALUE,0);return;}
  w=save_longs(w,h,0x0064);P(registers,RDP_REGISTERS,0xc4bf90);word(h,w.registers,0);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,4);P(registers,RDP_REGISTERS,w.registers+2);
  w=load_words(w,h,w.descriptor,0x00fc);SW(stride,RDP_STRIDE,w.control);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);P(table,RDP_TABLE,(gaddr)(int32_t)(int16_t)w.stride);P(screen,RDP_SCREEN,(gaddr)(int32_t)(int16_t)w.size);P(modulo,RDP_MODULO,(gaddr)(int32_t)(int16_t)w.offset);
@@ -264,9 +264,9 @@ static RenderParentState vertex_view(RenderParentState w,const RenderParentHooks
  word(h,w.descriptor,(uint16_t)w.offset);P(descriptor,RDP_DESCRIPTOR,w.descriptor+2);
  w=matrix_row(w, h, GAME_PTR(MatrixRow, row));row+=6;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
  word(h,w.descriptor,(uint16_t)w.offset);P(descriptor,RDP_DESCRIPTOR,w.descriptor+2);
- MUL(control,RDP_CONTROL,GAME_REF(Shape_w0, row)->w0);row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
- MUL(secondary,RDP_SECONDARY,GAME_REF(Shape_w0, row)->w0);row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
- MUL(source,RDP_SOURCE,GAME_REF(Shape_w0, row)->w0);row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
+ MUL(control,RDP_CONTROL,(*GAME_REF(GameWord, row)));row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
+ MUL(secondary,RDP_SECONDARY,(*GAME_REF(GameWord, row)));row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
+ MUL(source,RDP_SOURCE,(*GAME_REF(GameWord, row)));row+=2;if(pointer)P(stream,RDP_STREAM,row);else P(registers,RDP_REGISTERS,row);
  AL(source,RDP_SOURCE,w.secondary);AL(source,RDP_SOURCE,w.control);ARL(source,RDP_SOURCE,8);word(h,w.descriptor,(uint16_t)w.source);P(descriptor,RDP_DESCRIPTOR,w.descriptor+2);return w;
 }
 
@@ -342,16 +342,16 @@ w=restored(h);byte(h,w.frame-0x2e,(uint8_t)w.source);word(h,w.frame-0x1e,0);word
 void render_side_triangle(RenderParentState w,const RenderParentHooks *h) {
  int first_path;
  P(descriptor,RDP_DESCRIPTOR,0xc48390);P(registers,RDP_REGISTERS,0xc4bf92);word(h,w.registers,3);P(registers,RDP_REGISTERS,w.registers+2);
- word(h,0xc45954,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x00fc);
+ word(h,0xc45954,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x00fc);
  SW(stride,RDP_STRIDE,w.control);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);SWAP(size,RDP_SIZE);SWAP(offset,RDP_OFFSET);P(screen,RDP_SCREEN,native_game_image.page.c4.vars.bound_record);
- W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);W(base,RDP_BASE,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));W(control,RDP_CONTROL,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));W(secondary,RDP_SECONDARY,w.base);W(source,RDP_SOURCE,w.control);
- W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);W(size,RDP_SIZE,w.value);w.value&=~0x8000u;
+ W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);W(base,RDP_BASE,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));W(control,RDP_CONTROL,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));W(secondary,RDP_SECONDARY,w.base);W(source,RDP_SOURCE,w.control);
+ W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);W(size,RDP_SIZE,w.value);w.value&=~0x8000u;
  SW(base,RDP_BASE,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wA) + (gaddr)(int32_t)(int16_t)w.value));SW(control,RDP_CONTROL,rd_u16(GAME_ADDR(Shape_b0_b1_b2_b6_wA_wE, w.screen, wE) + (gaddr)(int32_t)(int16_t)w.value));B(offset,RDP_OFFSET,GAME_REF(Shape_b0_b1_b2_b6_wA_wE, w.screen)->b6);ANDW(offset,RDP_OFFSET,15);
  ASR(secondary,RDP_SECONDARY,w.offset);ASR(source,RDP_SOURCE,w.offset);AW(secondary,RDP_SECONDARY,((uint16_t)native_game_image.page.c4.vars.bound_offset_x[0]));AW(source,RDP_SOURCE,((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2]));W(offset,RDP_OFFSET,((uint16_t)native_game_image.page.c4.vars.bound_shift));ASL(secondary,RDP_SECONDARY,w.offset);ASL(source,RDP_SOURCE,w.offset);
  AW(secondary,RDP_SECONDARY,native_game_image.page.c4.vars.projection_words);AW(source,RDP_SOURCE,native_game_image.page.c4.vars.projection_words_04);MUL(secondary,RDP_SECONDARY,w.base);MUL(source,RDP_SOURCE,w.control);AL(source,RDP_SOURCE,w.secondary);SWAP(size,RDP_SIZE);SWAP(offset,RDP_OFFSET);
- W(value,RDP_VALUE,GAME_REF(Shape_w0, w.stream)->w0);P(stream,RDP_STREAM,w.stream+2);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x000e);SW(base,RDP_BASE,w.stride);SW(control,RDP_CONTROL,w.size);SW(secondary,RDP_SECONDARY,w.offset);
+ W(value,RDP_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RDP_STREAM,w.stream+2);w=load_words(w,h,w.descriptor+(gaddr)(int32_t)(int16_t)w.value,0x000e);SW(base,RDP_BASE,w.stride);SW(control,RDP_CONTROL,w.size);SW(secondary,RDP_SECONDARY,w.offset);
  word(h,w.registers,(uint16_t)w.base);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.control);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.secondary);P(registers,RDP_REGISTERS,w.registers+2);
- P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, w.stream)->w0));P(stream,RDP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);TL(w.source);TL(w.size);first_path=((int32_t)w.source<0)==((int32_t)w.size<0);
+ P(descriptor,RDP_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, w.stream))));P(stream,RDP_STREAM,w.stream+2);w=save_longs(w,h,0x0064);TL(w.source);TL(w.size);first_path=((int32_t)w.source<0)==((int32_t)w.size<0);
  w=load_words(w,h,w.descriptor,0x00fc);SW(stride,RDP_STRIDE,w.control);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);
  if(first_path) {
   w=load_words(w,h,w.descriptor+18,7);word(h,w.registers,(uint16_t)w.value);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.base);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.control);P(registers,RDP_REGISTERS,w.registers+2);

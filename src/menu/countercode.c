@@ -55,7 +55,7 @@ void generate_countercode(void) {
     const gaddr variable[4]={WHEEL_A,WHEEL_B,WHEEL_C,WHEEL_D};
     for(unsigned i=0;i<4;++i) {
         const uint16_t nibble=(uint16_t)(clock&0xf);
-        GAME_REF(Shape_w0, variable[i])->w0 = nibble; GAME_REF(Shape_b0, at++)->b0 = (uint8_t)nibble;
+        (*GAME_REF(GameWord, variable[i])) = nibble; GAME_REF(Shape_b0, at++)->b0 = (uint8_t)nibble;
         clock>>=1;
     }
     const uint16_t answer=wheel_answer();

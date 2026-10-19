@@ -7,7 +7,7 @@
 
 enum { STRIP_POINTS=0xC4AD90u };
 static int16_t next_word(gaddr *input) {
-    int16_t value=((int16_t)GAME_REF(Shape_w0, *input)->w0); *input+=2; return value;
+    int16_t value=((int16_t)(*GAME_REF(GameWord, *input))); *input+=2; return value;
 }
 static int16_t vertex_shift(int16_t value,int shift) {
     unsigned bits=(unsigned)shift&63u;
@@ -72,7 +72,7 @@ void transform_model_strips(gaddr input,gaddr output,const int16_t origin[3],int
             output-=reverse&0x8000u?6u:18u;
             segments=(int16_t)(reverse&0x7fffu);
         }
-        if(((int16_t)GAME_REF(Shape_w0, input)->w0)<=0) return;
+        if(((int16_t)(*GAME_REF(GameWord, input)))<=0) return;
         output=next_lane;
     }
 }

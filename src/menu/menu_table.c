@@ -55,7 +55,7 @@ void clear_menu_mode_table(const MenuColdHooks *h) {
     unsigned count;
 
     for(count=0;count<39;++count) {
-        GAME_REF(Shape_w0, cursor)->w0 = 0; cursor+=2;
+        (*GAME_REF(GameWord, cursor)) = 0; cursor+=2;
 
     }
 byte(h,MODE_TABLE_CHANGED,1);

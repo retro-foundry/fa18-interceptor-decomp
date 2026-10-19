@@ -52,14 +52,14 @@ static uint32_t low_word(uint32_t v,uint16_t w){return (v&0xffff0000u)|w;}
 #define DROP(n) do {s.stack+=n;}while(0)
 #define CALL(ret) do {s=consume(h,ret);}while(0)
 static void byte(const ControlReadoutHooks *h,gaddr at,uint8_t v){GAME_REF(Shape_b0, at)->b0 = v;}
-static void word(const ControlReadoutHooks *h,gaddr at,uint16_t v){GAME_REF(Shape_w0, at)->w0 = v;}
+static void word(const ControlReadoutHooks *h,gaddr at,uint16_t v){(*GAME_REF(GameWord, at)) = v;}
 static void longword(const ControlReadoutHooks *h,gaddr at,uint32_t v){GAME_REF(Shape_l0, at)->l0 = v;}
 static int test_byte(const ControlReadoutHooks *h,gaddr at){uint8_t v=GAME_REF(Shape_b0, at)->b0;TB(v);return v!=0;}
-static int test_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;TW(v);return v!=0;}
+static int test_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=(*GAME_REF(GameWord, at));TW(v);return v!=0;}
 static int bit(const ControlReadoutHooks *h,uint32_t v,unsigned n){return (v&(1u<<n))!=0;}
-static void negate_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(0u-v);}
-static void add_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v+n);}
-static void subtract_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v-n);}
+static void negate_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(0u-v);}
+static void add_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(v+n);}
+static void subtract_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(v-n);}
 
 /* C13396 replaces the low word of its original long argument. */
 void scale_control_five_eighths(ControlReadoutState s,const ControlReadoutHooks *h){

@@ -19,7 +19,7 @@ static void store_byte(const FlightCommandHooks *h,gaddr address,uint8_t value) 
     GAME_REF(Shape_b0, address)->b0 = value; observe(h,FLIGHT_BYTE_STORE,value,0,address);
 }
 static void store_word(const FlightCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value; observe(h,FLIGHT_WORD_STORE,value,0,address);
+    (*GAME_REF(GameWord, address)) = value; observe(h,FLIGHT_WORD_STORE,value,0,address);
 }
 static uint8_t request_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
     uint8_t old=GAME_REF(Shape_b0, address)->b0;

@@ -28,7 +28,7 @@ enum {
 
 static uint16_t *segment_points(void) { return (uint16_t *)&native_game_image.segment_points.value; }
 static uint8_t stream_byte(gaddr address) { return GAME_REF(Shape_b0, address)->b0; }
-static uint16_t stream_word(gaddr address) { return GAME_REF(Shape_w0, address)->w0; }
+static uint16_t stream_word(gaddr address) { return (*GAME_REF(GameWord, address)); }
 
 /* Three products summed in 32 bits, as the source's accumulations wrap, then
  * scaled down by the matrix's 8 fraction bits. */

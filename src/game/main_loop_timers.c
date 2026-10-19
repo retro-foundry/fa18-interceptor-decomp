@@ -24,7 +24,7 @@ static MainTimerBounds consume(const MainTimerHooks *h,enum MainTimerChild child
     abort();
 }
 static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,MT_BYTE_STORE,v,0); }
-static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,MT_WORD_STORE,v,0); }
+static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; observe(h,MT_WORD_STORE,v,0); }
 static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,MT_LONG_STORE,v,0); }
 static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,MT_BYTE_TEST,v,0); return v!=0; }
 /* A 20-byte setup bounds record: a box, then the six corner offsets the pass fills in. */
@@ -38,7 +38,7 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
     gaddr cursor=0xc44880u,record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
     observe(h,MT_BOUNDS_BEGIN,cursor,0);
     for(;;) {
-        offset=((int16_t)GAME_REF(Shape_w0, cursor)->w0); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);
+        offset=((int16_t)(*GAME_REF(GameWord, cursor))); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);
         if(offset<0) return;
         record=0xc44880u+(uint32_t)(int32_t)offset;
         for(;;) {

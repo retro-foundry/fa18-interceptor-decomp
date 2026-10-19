@@ -29,7 +29,7 @@ gaddr workspace_record(uint16_t selector) {
 
 int32_t add_workspace_cell_steps(gaddr entry, int16_t column, int16_t row,
                                  uint32_t *x, uint32_t *z) {
-    ControlRecord *record = CONTROL_RECORD(workspace_record(GAME_REF(Shape_w0, entry)->w0));
+    ControlRecord *record = CONTROL_RECORD(workspace_record((*GAME_REF(GameWord, entry))));
     int32_t dx = cell_step((int16_t)((record->u04.s04.u06.s06.u06.cell_x & 0xFFu) - column));
     int32_t dz = cell_step((int16_t)((record->u04.s04.u06.s06.u08.cell_z & 0xFFu) - row));
     *x += (uint32_t)dx;
@@ -186,13 +186,13 @@ void update_compass(void) {
 
 void nudge_outside_dead_zone(ControlRecord *record, gaddr value) {
     int16_t step = (int16_t)(((int16_t)record->f6C) >> 7);
-    int16_t v = ((int16_t)GAME_REF(Shape_w0, value)->w0);
+    int16_t v = ((int16_t)(*GAME_REF(GameWord, value)));
     if (v >= 0) {
         if (v < 0x500) step = 0;
-        GAME_REF(Shape_w0, value)->w0 = (int16_t)(v + step);
+        (*GAME_REF(GameWord, value)) = (int16_t)(v + step);
     } else {
         if (v > -0x500) step = 0;
-        GAME_REF(Shape_w0, value)->w0 = (int16_t)(v - step);
+        (*GAME_REF(GameWord, value)) = (int16_t)(v - step);
     }
 }
 
@@ -260,21 +260,21 @@ void prepare_player_record(void) {
 }
 
 static void ease_field(ControlRecord *record, gaddr field, int16_t target, int shift) {
-    int16_t v = ((int16_t)GAME_REF(Shape_w0, field)->w0);
-    GAME_REF(Shape_w0, field)->w0 = (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift));
+    int16_t v = ((int16_t)(*GAME_REF(GameWord, field)));
+    (*GAME_REF(GameWord, field)) = (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift));
     nudge_outside_dead_zone(record, field);
-    GAME_REF(Shape_w0, field)->w0 = field==CONTROL_ADDR(record)+0x5a?native_simulation_control_response(field,(uint16_t)v,GAME_REF(Shape_w0, field)->w0,(unsigned)shift):
-        native_simulation_word(field,(uint16_t)v,GAME_REF(Shape_w0, field)->w0);
+    (*GAME_REF(GameWord, field)) = field==CONTROL_ADDR(record)+0x5a?native_simulation_control_response(field,(uint16_t)v,(*GAME_REF(GameWord, field)),(unsigned)shift):
+        native_simulation_word(field,(uint16_t)v,(*GAME_REF(GameWord, field)));
 }
 
 static void decay_control_response(gaddr record,gaddr field,int16_t shift) {
-    const uint16_t before=GAME_REF(Shape_w0, field)->w0;
+    const uint16_t before=(*GAME_REF(GameWord, field));
     decay_toward_zero(field,shift);
     const int16_t v=(int16_t)before;
     if(field==record+0x5a && (v>15 || v<-15))
-        GAME_REF(Shape_w0, field)->w0 = native_simulation_control_response(field,before,GAME_REF(Shape_w0, field)->w0,(unsigned)shift);
+        (*GAME_REF(GameWord, field)) = native_simulation_control_response(field,before,(*GAME_REF(GameWord, field)),(unsigned)shift);
     else {
-        GAME_REF(Shape_w0, field)->w0 = native_simulation_word(field,before,GAME_REF(Shape_w0, field)->w0);
+        (*GAME_REF(GameWord, field)) = native_simulation_word(field,before,(*GAME_REF(GameWord, field)));
         if(field==record+0x5a) native_simulation_response_clear(field);
     }
 }
@@ -521,10 +521,10 @@ int16_t ease_record_58(ControlRecord *r, int16_t target) {
 
     target = five_eighths(target);
     if (r->status & 4) target = (int16_t)(target >> 1);
-    old = ((int16_t)GAME_REF(Shape_w0, value)->w0);
-    GAME_REF(Shape_w0, value)->w0 = (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2));
+    old = ((int16_t)(*GAME_REF(GameWord, value)));
+    (*GAME_REF(GameWord, value)) = (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2));
     nudge_outside_dead_zone(r, value);
-    GAME_REF(Shape_w0, value)->w0 = native_simulation_word(value,(uint16_t)old,GAME_REF(Shape_w0, value)->w0);
+    (*GAME_REF(GameWord, value)) = native_simulation_word(value,(uint16_t)old,(*GAME_REF(GameWord, value)));
     return target;
 }
 
@@ -545,9 +545,9 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
-    table = (index == 0 || (GAME_REF(Shape_w0, header)->w0 & 0x100))
+    table = (index == 0 || ((*GAME_REF(GameWord, header)) & 0x100))
           ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS;
-    GAME_REF(Shape_w0, header)->w0 = (uint16_t)(GAME_REF(Shape_w0, header)->w0 & 0xFFBF);
+    (*GAME_REF(GameWord, header)) = (uint16_t)((*GAME_REF(GameWord, header)) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
         native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBCu;
@@ -560,7 +560,7 @@ void update_matrix_side_record(void) {
             native_game_image.page.c4.vars.matrix_side_metric = 0;
             if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x40)) {
                 native_game_image.page.c4.vars.u5B50.warning_causes = (native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
-                GAME_REF(Shape_w0, header)->w0 = (uint16_t)(GAME_REF(Shape_w0, header)->w0 & 0xFFF7);
+                (*GAME_REF(GameWord, header)) = (uint16_t)((*GAME_REF(GameWord, header)) & 0xFFF7);
                 native_game_image.page.c4.vars.bar_redraws_a = 2;
             }
         } else if (native_game_image.page.c4.vars.matrix_side_metric < 0x70800) {
@@ -582,7 +582,7 @@ void update_matrix_side_record(void) {
     if (x != 0) {
         target = matrix_side_target(table, x);
         native_game_image.page.c4.vars.matrix_side_target_x = target;
-        if (!(GAME_REF(Shape_w0, header)->w0 & 0x80)) {
+        if (!((*GAME_REF(GameWord, header)) & 0x80)) {
             steer_record_56(record, target);
         } else if (record->status & 0x01) {
             update_record_56_from_66(record);
@@ -602,7 +602,7 @@ void update_matrix_side_record(void) {
         }
     } else {
         native_game_image.page.c4.vars.matrix_side_target_x = 0;
-        if (GAME_REF(Shape_w0, header)->w0 & 0x80) {
+        if ((*GAME_REF(GameWord, header)) & 0x80) {
             update_record_56_from_66(record);
         } else if (((int16_t)record->u56.s56.f56w) != 0 && ((int16_t)record->f26) == 0) {
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x56, index == 0 ? 2 : 1);
@@ -616,19 +616,19 @@ void update_matrix_side_record(void) {
             ease_record_58(record, target);
         else
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
-    } else if (z == 0 || !(GAME_REF(Shape_w0, header)->w0 & 0x80)) {
+    } else if (z == 0 || !((*GAME_REF(GameWord, header)) & 0x80)) {
         native_game_image.page.c4.vars.matrix_side_target_y = 0;
         if (record->u56.s56.f58 != 0) decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
     }
 
     if (z != 0) {
-        if (GAME_REF(Shape_w0, header)->w0 & 0x80) {
+        if ((*GAME_REF(GameWord, header)) & 0x80) {
             if (z < -10) z = -10;
             else if (z > 10) z = 10;
         }
         target = matrix_side_target(table, z);
         native_game_image.page.c4.vars.matrix_side_target_z = target;
-        if (!(GAME_REF(Shape_w0, header)->w0 & 0x80)) {
+        if (!((*GAME_REF(GameWord, header)) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
         } else if ((record->u04.s04.u04.s04.state & 0x02) || ((int16_t)record->f6E) == 0) {
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
@@ -644,13 +644,13 @@ void update_matrix_side_record(void) {
         }
     } else {
         native_game_image.page.c4.vars.matrix_side_target_z = 0;
-        if (GAME_REF(Shape_w0, header)->w0 & 0x80) update_record_5a(record);
+        if ((*GAME_REF(GameWord, header)) & 0x80) update_record_5a(record);
         if (((int16_t)record->f5A) != 0) decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x5A, 1);
     }
 
     if (index != 0) return;
     if ((native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40) && native_game_image.page.c4.vars.matrix_side_metric != 0 &&
-        (record->status & 0x04) && !(GAME_REF(Shape_w0, header)->w0 & 0x80)) {
+        (record->status & 0x04) && !((*GAME_REF(GameWord, header)) & 0x80)) {
         if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x80)) {
             native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status | 0x80);
             native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x20);
@@ -802,8 +802,8 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
     gaddr cell = templates + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, templates, w0) + (gaddr)(int32_t)(int16_t)(2 * row));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)GAME_REF(Shape_w0, cell)->w0) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
-        gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0, cell)->w0) + 2;
+    if (((int16_t)(*GAME_REF(GameWord, cell))) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
+        gaddr entries = cell + (gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, cell))) + 2;
         gaddr stream = rd_u32(GAME_ADDR(Shape_l0, entries, l0) + (gaddr)(int32_t)(int16_t)(4 * find_sorted_word(cell, column)));
         uint8_t previous = 0xFF;
         int left = 0;

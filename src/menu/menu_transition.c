@@ -23,7 +23,7 @@ static void byte(const MenuTransitionHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value; observe(h,MENU_BYTE_STORE,value,0,address);
 }
 static void word(const MenuTransitionHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value; observe(h,MENU_WORD_STORE,value,0,address);
+    (*GAME_REF(GameWord, address)) = value; observe(h,MENU_WORD_STORE,value,0,address);
 }
 static void longword(const MenuTransitionHooks *h,gaddr address,uint32_t value) {
     GAME_REF(Shape_l0, address)->l0 = value; observe(h,MENU_LONG_STORE,value,0,address);
@@ -32,7 +32,7 @@ static void callback(const MenuTransitionHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value; observe(h,MENU_CALLBACK,value,0,STAGE_CALLBACK);
 }
 static void queue(const MenuTransitionHooks *h,gaddr *cursor,uint16_t value,int advance) {
-    GAME_REF(Shape_w0, *cursor)->w0 = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
+    (*GAME_REF(GameWord, *cursor)) = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
     if(advance) { *cursor+=2; observe(h,MENU_QUEUE_ADVANCE,*cursor,0,0); }
 }
 void follow_top_level_menu(const MenuTransitionHooks *h) {

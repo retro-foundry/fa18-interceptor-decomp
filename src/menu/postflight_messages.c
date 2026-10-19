@@ -15,10 +15,10 @@ static uint8_t read_byte(const PostflightMessageHooks *h,gaddr a) {
     uint8_t v=GAME_REF(Shape_b0, a)->b0; return v;
 }
 static uint16_t read_word(const PostflightMessageHooks *h,gaddr a) {
-    uint16_t v=GAME_REF(Shape_w0, a)->w0; return v;
+    uint16_t v=(*GAME_REF(GameWord, a)); return v;
 }
 static void byte(const PostflightMessageHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const PostflightMessageHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const PostflightMessageHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const PostflightMessageHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static gaddr address(const PostflightMessageHooks *h,unsigned reg,gaddr a) { return a; }
 static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
@@ -60,7 +60,7 @@ void copy_postflight_text(gaddr frame,const PostflightMessageHooks *h) {
         count=read_word(h,frame-10); compare(h,count,32,2); if((int16_t)count>=32) break;
 
         src=address(h,0,(uint32_t)(int32_t)(int16_t)count*2u); src=address(h,0,src+0xc08510);
-        dst=address(h,1,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l04); value=GAME_REF(Shape_w0, src)->w0; word(h,dst,value);
+        dst=address(h,1,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l04); value=(*GAME_REF(GameWord, src)); word(h,dst,value);
         add_local(h,frame-4,2,4); add_local(h,frame-10,1,2);
     }
     byte(h,MODE_SELECT,0);

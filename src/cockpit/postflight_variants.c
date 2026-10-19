@@ -262,7 +262,7 @@ static void add_postflight_event(uint32_t bits) {
 void resolve_postflight_variant_status(PostflightVariantWork *work) {
     uint8_t current = native_game_image.page.c4.vars.postflight_prefix_bits;
     uint8_t previous = native_game_image.page.c4.vars.threat_events;
-    GAME_REF(Shape_w0, work->table)->w0 = 0xFFFFu;
+    (*GAME_REF(GameWord, work->table)) = 0xFFFFu;
 
     if (current & 0x10u) {
         if (!(previous & 0x10u)) add_postflight_event(1);

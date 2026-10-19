@@ -18,7 +18,7 @@ static void byte(const MenuContextHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void word(const MenuContextHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    (*GAME_REF(GameWord, address)) = value;
 }
 static void longword(const MenuContextHooks *h,gaddr address,uint32_t value) {
     GAME_REF(Shape_l0, address)->l0 = value;
@@ -27,7 +27,7 @@ static uint8_t read_byte(const MenuContextHooks *h,gaddr address) {
     uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
 }
 static uint16_t read_word(const MenuContextHooks *h,gaddr address) {
-    uint16_t value=GAME_REF(Shape_w0, address)->w0; return value;
+    uint16_t value=(*GAME_REF(GameWord, address)); return value;
 }
 static uint32_t read_long(const MenuContextHooks *h,gaddr address) {
     uint32_t value=GAME_REF(Shape_l0, address)->l0; return value;
@@ -112,7 +112,7 @@ typedef struct { gaddr frame,cursor; uint8_t mode; } QueueLocals;
 static gaddr queue_cursor(const QueueLocals *local) { return local->frame?GAME_REF(QueueCursorFrame, (local->frame) - 4u)->l04:local->cursor; }
 static void queue_word(QueueLocals *local,const MenuContextHooks *h,uint16_t code,int advance) {
     gaddr cursor=queue_cursor(local);
-    GAME_REF(Shape_w0, cursor)->w0 = code;
+    (*GAME_REF(GameWord, cursor)) = code;
     if(advance) {
 local->cursor=cursor+2;
         if(local->frame) GAME_REF(QueueWordFrame, (local->frame) - 4u)->l04 = local->cursor;

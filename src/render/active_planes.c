@@ -34,7 +34,7 @@ static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size
     (void)busy_count; /* Hardware poll counters have no host event clock. */
 #else
     if (busy_count) {
-        GAME_REF(Shape_w0, busy_count)->w0 = (uint16_t)(GAME_REF(Shape_w0, busy_count)->w0 + count_blitter_polls());
+        (*GAME_REF(GameWord, busy_count)) = (uint16_t)((*GAME_REF(GameWord, busy_count)) + count_blitter_polls());
         normalize_busy_count(busy_count);
     } else wait_blitter();
     custom_write(BLTCON0, control);

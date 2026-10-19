@@ -215,7 +215,7 @@ static const enum CommandAction second_word[]={
 };
 static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
                         gaddr word,const enum CommandAction *actions,unsigned count) {
-    uint16_t value=GAME_REF(Shape_w0, word)->w0;
+    uint16_t value=(*GAME_REF(GameWord, word));
     unsigned i;
     observe(h,COMMAND_TEST_WORD,value,0);
     if(!value) return 0;

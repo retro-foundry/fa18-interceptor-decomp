@@ -37,24 +37,24 @@ static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int3
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
 static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static int test_byte(const DynamicsHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
-static int test_word(const DynamicsHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v!=0; }
+static int test_word(const DynamicsHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v!=0; }
 static int bit(const DynamicsHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; b&=7; return (v&(1u<<b))!=0; }
 static int change_bit(const DynamicsHooks *h,gaddr a,unsigned b,int set) {
     uint8_t old=GAME_REF(Shape_b0, a)->b0; b&=7; GAME_REF(Shape_b0, a)->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
 static void and_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0&mask); }
-static void and_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0&mask); }
+static void and_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,(*GAME_REF(GameWord, a))&mask); }
 static void or_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0|mask); }
-static void or_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0|mask); }
+static void or_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,(*GAME_REF(GameWord, a))|mask); }
 static void or_long(const DynamicsHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_REF(Shape_l0, a)->l0|mask); }
 static void add_byte(const DynamicsHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+v); }
-static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+v); }
+static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old+v); }
 static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v; }
-static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
+static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) {
     uint32_t old=GAME_REF(Shape_l0, a)->l0;GAME_REF(Shape_l0, a)->l0 = old-v;
 
@@ -99,7 +99,7 @@ static int decrement(uint32_t *v,enum DynamicsValue id,const DynamicsHooks *h) {
 static void load_words(DynamicsState *w,gaddr a,uint16_t mask,int advance,const DynamicsHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z};
     unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_REF(Shape_w0, next)->w0); next+=2; }
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word((*GAME_REF(GameWord, next))); next+=2; }
 
     if(advance==2) w->geometry=next; else if(advance==4) w->table=next;
     if(advance>=0) ((void)0);
@@ -609,7 +609,7 @@ release:
             code=CONTROL_RECORD(w.root)->f7A; CB(code,3); if(code!=3) { CB(code,4); if(code!=4) goto release_position; }
             byte(h,w.root+122,5);
 release_position:
-            W(rate_y,DY_RATE_Y,GAME_REF(Shape_w0, w.table)->w0); P(table,DY_TABLE,w.table+2); EL(rate_y,DY_RATE_Y);
+            W(rate_y,DY_RATE_Y,(*GAME_REF(GameWord, w.table))); P(table,DY_TABLE,w.table+2); EL(rate_y,DY_RATE_Y);
             w=consume(h,DY_REGION_RELEASE,w); byte(h,w.root+56,128); and_word(h,w.root,0xfffe);
 next_row:;
         } while(decrement(&w.primary,DY_PRIMARY,h));
@@ -672,9 +672,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
             AND_W(detail,DY_DETAIL,0x7f00);
             if((uint16_t)w.detail) {
                 ASW(detail,DY_DETAIL,7); w=geometry_table(w,w.detail,h);
-                word(h,w.root+44,GAME_REF(Shape_w0, w.table)->w0); P(table,DY_TABLE,w.table+2); word(h,w.root+46,GAME_REF(Shape_w0, w.table)->w0); P(table,DY_TABLE,w.table+2);
-                word(h,w.root+48,GAME_REF(Shape_w0, w.table)->w0); P(table,DY_TABLE,w.table+2); word(h,w.root+50,GAME_REF(Shape_w0, w.table)->w0); P(table,DY_TABLE,w.table+2);
-                W(detail,DY_DETAIL,GAME_REF(Shape_w0, w.table)->w0); EL(detail,DY_DETAIL); longword(h,w.root+52,w.detail);
+                word(h,w.root+44,(*GAME_REF(GameWord, w.table))); P(table,DY_TABLE,w.table+2); word(h,w.root+46,(*GAME_REF(GameWord, w.table))); P(table,DY_TABLE,w.table+2);
+                word(h,w.root+48,(*GAME_REF(GameWord, w.table))); P(table,DY_TABLE,w.table+2); word(h,w.root+50,(*GAME_REF(GameWord, w.table))); P(table,DY_TABLE,w.table+2);
+                W(detail,DY_DETAIL,(*GAME_REF(GameWord, w.table))); EL(detail,DY_DETAIL); longword(h,w.root+52,w.detail);
             }
             B(detail,DY_DETAIL,255);
         } else { w=consume(h,DY_PLACE_RECORD,w); LSW(detail,DY_DETAIL,8); OR_B(detail,DY_DETAIL,128); }
@@ -779,7 +779,7 @@ dispatch:
 if(((int16_t)w.record->f4C)>0) goto action_index;
     byte(h,CONTROL_ADDR(w.record)+5,8); L(primary,DY_PRIMARY,0); B(primary,DY_PRIMARY,w.record->f3A); AW(primary,DY_PRIMARY,w.primary);
     w=geometry_table(w,w.primary,h);
-    if(((int16_t)GAME_REF(Shape_w0, w.table)->w0)<0) goto action_index;
+    if(((int16_t)(*GAME_REF(GameWord, w.table)))<0) goto action_index;
     load_words(&w,w.table,31,-1,h); store_values(w,CONTROL_ADDR(w.record)+44,15,0,h); EL(z,DY_Z); longword(h,CONTROL_ADDR(w.record)+52,w.z); goto redispatch;
 action_index: {
         uint8_t action=(uint8_t)w.primary;

@@ -75,11 +75,11 @@ static int16_t asr_word(int16_t v, int shift) {
 }
 
 void decay_toward_zero(gaddr value, int16_t shift) {
-    int16_t v = ((int16_t)GAME_REF(Shape_w0, value)->w0);
-    if (v < -15) GAME_REF(Shape_w0, value)->w0 = (int16_t)(v + asr_word((int16_t)-v, shift));
-    else if (v > 15) GAME_REF(Shape_w0, value)->w0 = (int16_t)(v - asr_word(v, shift));
-    else if (v < 0) GAME_REF(Shape_w0, value)->w0 = (int16_t)(v + 1);
-    else GAME_REF(Shape_w0, value)->w0 = (int16_t)(v - 1);
+    int16_t v = ((int16_t)(*GAME_REF(GameWord, value)));
+    if (v < -15) (*GAME_REF(GameWord, value)) = (int16_t)(v + asr_word((int16_t)-v, shift));
+    else if (v > 15) (*GAME_REF(GameWord, value)) = (int16_t)(v - asr_word(v, shift));
+    else if (v < 0) (*GAME_REF(GameWord, value)) = (int16_t)(v + 1);
+    else (*GAME_REF(GameWord, value)) = (int16_t)(v - 1);
 }
 
 int16_t five_eighths(int16_t x) { return (int16_t)((x >> 1) + (x >> 3)); }
@@ -94,12 +94,12 @@ int32_t random_bit(void) {
 }
 
 void decay_outside_limit(gaddr value, int16_t limit, int16_t shift) {
-    int32_t v = ((int16_t)GAME_REF(Shape_w0, value)->w0), lim = limit;
+    int32_t v = ((int16_t)(*GAME_REF(GameWord, value))), lim = limit;
     if (v > lim || v < -lim) {
         int16_t w = (int16_t)v;
-        GAME_REF(Shape_w0, value)->w0 = (int16_t)(w - asr_word(w, shift));
+        (*GAME_REF(GameWord, value)) = (int16_t)(w - asr_word(w, shift));
     } else {
-        GAME_REF(Shape_w0, value)->w0 = 0;
+        (*GAME_REF(GameWord, value)) = 0;
     }
 }
 
@@ -553,11 +553,11 @@ static gaddr keyed_entry(gaddr list, gaddr base, int16_t key) {
     int16_t index = -2, value;
     do {
         index = (int16_t)(index + 2);
-        value = ((int16_t)GAME_REF(Shape_w0, p)->w0);
+        value = ((int16_t)(*GAME_REF(GameWord, p)));
         p += 2;
         if (value < 0) return 0;
     } while (value != key);
-    while (((int16_t)GAME_REF(Shape_w0, p)->w0) >= 0) p += 2;
+    while (((int16_t)(*GAME_REF(GameWord, p))) >= 0) p += 2;
     p += 2;
     return base + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, p, w0) + (gaddr)(int32_t)index);
 }

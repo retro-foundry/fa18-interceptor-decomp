@@ -34,7 +34,7 @@ static void publish_byte(const SelectorOriginHooks *h,gaddr address,uint8_t valu
     GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void publish_word(const SelectorOriginHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    (*GAME_REF(GameWord, address)) = value;
 }
 static int threshold(const SelectorOriginHooks *h,uint32_t magnitude,uint32_t limit,
                      unsigned shift) {

@@ -28,7 +28,7 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define MUL(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=(uint32_t)((int32_t)S(w.f)*(int16_t)n_);}while(0)
 #define CW(src,dst) ((void)0)
 #define TW(v) ((void)0)
-static void word(const CornerViewHooks *h,gaddr a,uint16_t v) {GAME_REF(Shape_w0, a)->w0 = v;}
+static void word(const CornerViewHooks *h,gaddr a,uint16_t v) {(*GAME_REF(GameWord, a)) = v;}
 static void longword(const CornerViewHooks *h,gaddr a,uint32_t v) {GAME_REF(Shape_l0, a)->l0 = v;}
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
@@ -53,12 +53,12 @@ static void byte(const CornerViewHooks *h,gaddr at,uint8_t v) {GAME_REF(Shape_b0
 static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {
  if(h && h->restored){return restored(h);}
  uint32_t *values[]={&w.first_x,&w.first_y,&w.depth,&w.x,&w.y,&w.z,&w.scratch,&w.selector};
- for(unsigned i=0;i<8;++i) if(mask&(1u<<i)){*values[i]=(uint32_t)(int32_t)((int16_t)GAME_REF(Shape_w0, w.cursor)->w0);w.cursor+=2;}
+ for(unsigned i=0;i<8;++i) if(mask&(1u<<i)){*values[i]=(uint32_t)(int32_t)((int16_t)(*GAME_REF(GameWord, w.cursor)));w.cursor+=2;}
  return w;
 }
 static CornerViewState stack_words(CornerViewState w,const CornerViewHooks *h,uint16_t mask,int restore_words) {(void)w;return restored(h);}
 static void bit_zero(const CornerViewHooks *h,uint32_t v) {}
-static void memory_add(const CornerViewHooks *h,gaddr at) {uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old+1);}
+static void memory_add(const CornerViewHooks *h,gaddr at) {uint16_t old=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(old+1);}
 
 /* Each accepted rounded plane has its own original count/index pair. */
 static CornerViewState crossing_child(CornerViewState w,const CornerViewHooks *h,enum CornerViewChild child) {
@@ -184,9 +184,9 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  AL(first_x,CV_FIRST_X,w.first_y);AL(first_x,CV_FIRST_X,w.depth);ASR(first_x,CV_FIRST_X,8);W(scratch,CV_SCRATCH,w.first_x);
  w=load_post(w,h,7);MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
  AL(depth,CV_DEPTH,w.first_x);AL(depth,CV_DEPTH,w.first_y);ASR(depth,CV_DEPTH,8);
- MUL(x,CV_X,GAME_REF(Shape_w0, w.cursor)->w0);P(cursor,CV_CURSOR,w.cursor+2);
- MUL(y,CV_Y,GAME_REF(Shape_w0, w.cursor)->w0);P(cursor,CV_CURSOR,w.cursor+2);
- MUL(z,CV_Z,GAME_REF(Shape_w0, w.cursor)->w0);P(cursor,CV_CURSOR,w.cursor+2);
+ MUL(x,CV_X,(*GAME_REF(GameWord, w.cursor)));P(cursor,CV_CURSOR,w.cursor+2);
+ MUL(y,CV_Y,(*GAME_REF(GameWord, w.cursor)));P(cursor,CV_CURSOR,w.cursor+2);
+ MUL(z,CV_Z,(*GAME_REF(GameWord, w.cursor)));P(cursor,CV_CURSOR,w.cursor+2);
  AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);word(h,0xc45ab6,(uint16_t)w.z);
  return w;
 }
@@ -256,12 +256,12 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  uint32_t bits;
  /* A visible point leaves A0 in the screen, so this original tail can
   * read and clear a plane bit. Indexed pages own that access too. */
- const uint16_t value=native_chunky_read(tail,2,&bits)?(uint16_t)bits:GAME_REF(Shape_w0, tail)->w0;
+ const uint16_t value=native_chunky_read(tail,2,&bits)?(uint16_t)bits:(*GAME_REF(GameWord, tail));
  if(!visible || (value&0x202u)) {
-  if(!native_chunky_span(tail,0x200u,0,2)) GAME_REF(Shape_w0, tail)->w0 = value&0xfdffu;
+  if(!native_chunky_span(tail,0x200u,0,2)) (*GAME_REF(GameWord, tail)) = value&0xfdffu;
  }
 #else
- if(!visible || (GAME_REF(Shape_w0, tail)->w0&0x202u)) GAME_REF(Shape_w0, tail)->w0 = GAME_REF(Shape_w0, tail)->w0&0xfdffu;
+ if(!visible || ((*GAME_REF(GameWord, tail))&0x202u)) (*GAME_REF(GameWord, tail)) = (*GAME_REF(GameWord, tail))&0xfdffu;
 #endif
 #ifdef FA18_NATIVE
  native_canvas_bind(canvas);
@@ -314,7 +314,7 @@ w=restored(h);w=consume(h,CV_PAIR_LINE);w=restored(h);
 static void unsigned_divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t divisor) {
  if(divisor)*v=native_divu_word(*v,divisor);
 }
-static void or_frame_word(const CornerViewHooks *h,gaddr at,uint16_t value) {word(h,at,GAME_REF(Shape_w0, at)->w0|value);}
+static void or_frame_word(const CornerViewHooks *h,gaddr at,uint16_t value) {word(h,at,(*GAME_REF(GameWord, at))|value);}
 /* C2D082, also the C2CD28 tail: all three layers consume the original
  * C2D16C returns; MOVEM.W deliberately sign-extends restored high words. */
 void corner_draw_layers(CornerViewState w,const CornerViewHooks *h) {

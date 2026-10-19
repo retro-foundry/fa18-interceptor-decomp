@@ -16,7 +16,7 @@ static void byte(const MenuOutcomeHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void word(const MenuOutcomeHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    (*GAME_REF(GameWord, address)) = value;
 }
 static void callback(const MenuOutcomeHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value;

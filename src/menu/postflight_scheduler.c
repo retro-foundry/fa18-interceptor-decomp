@@ -16,7 +16,7 @@ static uint8_t test_byte(const PostflightScheduleHooks *h,gaddr a) {
     uint8_t v=GAME_REF(Shape_b0, a)->b0; return v;
 }
 static uint16_t test_word(const PostflightScheduleHooks *h,gaddr a) {
-    uint16_t v=GAME_REF(Shape_w0, a)->w0; return v;
+    uint16_t v=(*GAME_REF(GameWord, a)); return v;
 }
 static int bit(const PostflightScheduleHooks *h,gaddr a,unsigned n) {
     uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>n)&1;
@@ -31,7 +31,7 @@ static void store_byte(const PostflightScheduleHooks *h,gaddr a,uint8_t v) {
     GAME_REF(Shape_b0, a)->b0 = v;
 }
 static void store_word(const PostflightScheduleHooks *h,gaddr a,uint16_t v) {
-    GAME_REF(Shape_w0, a)->w0 = v;
+    (*GAME_REF(GameWord, a)) = v;
 }
 static uint16_t event_byte(const PostflightScheduleHooks *h,uint16_t event,uint8_t v) {
 return (event&0xff00u)|v;

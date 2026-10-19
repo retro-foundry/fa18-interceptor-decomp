@@ -217,7 +217,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     probe->eye_y = eye_y;
     probe->eye_z = eye_z;
     probe->shift = shift;
-    probe->first_height = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(candidate), u00.s00.u00.head) + (gaddr)(int32_t)(int16_t)(((int16_t)GAME_REF(Shape_w0, first)->w0) + 0xA4) + 2) >> shift);
+    probe->first_height = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(candidate), u00.s00.u00.head) + (gaddr)(int32_t)(int16_t)(((int16_t)(*GAME_REF(GameWord, first))) + 0xA4) + 2) >> shift);
     probe->below_first_height = (int16_t)eye_y < probe->first_height;
     probe->edge_cursor = first;
     probe->edge_a_offset = 0;
@@ -226,7 +226,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
 
 int scan_candidate_lower_faces(CandidateProbe *probe) {
     gaddr stream = probe->face_list;
-    while (*GAME_PTR(GameWord, stream) >= 0) {
+    while (*GAME_REF(GameWord, stream) >= 0) {
         probe->last_face_input = stream;
         if (faces_all_behind(&stream, CONTROL_RECORD(probe->candidate_record), probe->shift, probe->eye_x, probe->eye_y, probe->eye_z)) {
             probe->face_list = stream;

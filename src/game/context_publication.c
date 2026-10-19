@@ -18,7 +18,7 @@ static void byte(const ContextPublicationHooks *h,gaddr address,uint8_t value) {
     GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void word(const ContextPublicationHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value;
+    (*GAME_REF(GameWord, address)) = value;
 }
 void publish_context_detail_command(uint8_t event,const ContextPublicationHooks *h) {
     set_context_view_detail(4,h->view); publish_command_event(event,h->publication);

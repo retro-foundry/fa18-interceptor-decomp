@@ -15,15 +15,15 @@ static uint32_t consume(const RecordActionHooks *h,enum RecordActionChild c) {
     abort();
 }
 static gaddr lookup(const RecordActionHooks *h,gaddr a) { return a; }
-static uint16_t primary_word(const RecordActionHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v; }
+static uint16_t primary_word(const RecordActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
 static uint32_t primary_long(const RecordActionHooks *h,gaddr a) { uint32_t v=GAME_REF(Shape_l0, a)->l0; return v; }
-static void word(const RecordActionHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const RecordActionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const RecordActionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static void byte(const RecordActionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
 static int bit(const RecordActionHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 static uint32_t extend(const RecordActionHooks *h,uint16_t v) { uint32_t x=(uint32_t)(int32_t)(int16_t)v; return x; }
 static uint32_t shifted(uint32_t v,unsigned n) { return (uint32_t)((int32_t)v>>n); }
-static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(v+n); }
+static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(v+n); }
 static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v+n; }
 static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v-n; }
 static void prepare_index(const RecordActionHooks *h,gaddr frame) { extend(h,primary_word(h,frame+10)); }

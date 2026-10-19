@@ -25,16 +25,16 @@ static uint32_t extended_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v
 static uint32_t asr(uint32_t v,unsigned count) { count&=63u; return (uint32_t)((int32_t)v>>(count<32?count:31)); }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
 static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
 static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
-static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v!=0; }
+static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
     uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit));
 return old;
 }
 static int byte_bit(const FlightActionHooks *h,gaddr a,unsigned bit) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v&(1u<<bit))!=0; }
-static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(v+1); }
+static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(v+1); }
 static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
     uint32_t last=0; unsigned i;
     for(i=0;i<41;++i) { last=rd_u32(GAME_ADDR(Shape_l0, w->source, l0) + 4*i); wr_u32(GAME_ADDR(Shape_l0, CONTROL_ADDR(w->record), l0) + 4*i, last); }
