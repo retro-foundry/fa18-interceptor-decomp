@@ -5,6 +5,7 @@
 #include "game/fault.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
@@ -122,17 +123,17 @@ void load_long_table(gaddr src) {
 #define MOST_SORTED 22
 
 /* One entry's key. */
-static int16_t entry_key(gaddr entry, DisplaySortResult *result) {
-    uint16_t flags = GAME_REF(Shape_w0_w6_w8_wA_w10, entry)->w0;
+static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result) {
+    uint16_t flags = entry->head;
     int16_t shift = (int16_t)(flags & 15), x, y, z, depth;
 
     native_game_image.page.c4.vars.bound_shift = (uint16_t)shift;
     if (flags & 0x40) return 0x7FFF;
-    depth = GAME_REF(Shape_w0_w6_w8_wA_w10, entry)->w10;
+    depth = entry->distance;
     if (depth) return (int16_t)((uint16_t)depth << shift);
-    x = GAME_REF(Shape_w0_w6_w8_wA_w10, entry)->w6;
-    y = GAME_REF(Shape_w0_w6_w8_wA_w10, entry)->w8;
-    z = GAME_REF(Shape_w0_w6_w8_wA_w10, entry)->wA;
+    x = entry->x;
+    y = entry->y;
+    z = entry->z;
     native_game_image.page.c4.vars.position_valid = 0;
     if (flags & 0x10) {
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((flags & 0xFF00) * 2));
@@ -155,7 +156,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
     gaddr copy = WORKSPACES;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source_word) + (gaddr)(2 * i), (uint16_t)entry_key(list + (gaddr)(ENTRY_BYTES * i), result));
+    for (i = 0; i < n; i++) wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source_word) + (gaddr)(2 * i), (uint16_t)entry_key(GAME_PTR(PlacementEntry, list + (gaddr)(ENTRY_BYTES * i)), result));
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;
@@ -167,7 +168,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
         for (k = 0; k < ENTRY_BYTES; k++) wr_u8(GAME_ADDR(Shape_b0, list, b0) + (gaddr)(ENTRY_BYTES * i + k), rd_u8(GAME_ADDR(Shape_b0_lC, from, b0) + (gaddr)k));
         /* C1E472's six-long copy leaves the entry's fourth long for the
          * following list's cached-depth paths. */
-        result->planar_factor = GAME_REF(Shape_b0_lC, from)->lC;
+        result->planar_factor = GAME_PTR(PlacementEntry, from)->u0C.extra;
         result->has_factor = 1;
     }
 }
