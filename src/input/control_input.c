@@ -28,10 +28,10 @@ int drop_lost_selection(void) {
     return drop_lost_selection_result().published;
 }
 SelectionCleanupResult drop_lost_selection_result(void) {
-    gaddr record;
+    ControlRecord *record;
     if (!native_game_image.page.c4.vars.target_record) return (SelectionCleanupResult){0};
-    record = CONTROL_RECORDS + (gaddr)((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9);
-    if (GAME_REF(Shape_w0, record)->w0 & 0x40) return (SelectionCleanupResult){0};
+    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9));
+    if (record->u00.s00.u00.head & 0x40) return (SelectionCleanupResult){0};
     native_game_image.page.c4.vars.target_record = 0;
     native_game_image.page.c4.vars.view_record = 0;
     native_game_image.page.c4.vars.update_mask = 0xFF;

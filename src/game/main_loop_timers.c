@@ -27,6 +27,10 @@ static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0,
 static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,MT_WORD_STORE,v,0); }
 static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,MT_LONG_STORE,v,0); }
 static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,MT_BYTE_TEST,v,0); return v!=0; }
+/* A 20-byte setup bounds record: a box, then the six corner offsets the pass fills in. */
+typedef struct GAME_PACKED { int16_t x0, y0, x1, y1; int16_t points[6]; } SetupBounds;
+GAME_RECORD_SIZE(SetupBounds, 20);
+#define BOUNDS(record) GAME_PTR(SetupBounds, record)
 static int16_t corner(int16_t width,int16_t height,int16_t x,int16_t y) {
     return (int16_t)(((int32_t)width*x+(int32_t)height*y)>>8);
 }
@@ -38,19 +42,19 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
         if(offset<0) return;
         record=0xc44880u+(uint32_t)(int32_t)offset;
         for(;;) {
-            observe(h,MT_BOUNDS_LOAD,record,0); observe(h,MT_BOUNDS_SENTINEL,((uint16_t)GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w0),0);
-            if(GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w0==-1) break;
-            width=(int16_t)(((uint16_t)GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w4)-((uint16_t)GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w0)); height=(int16_t)(((uint16_t)GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w6)-((uint16_t)GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w2));
+            observe(h,MT_BOUNDS_LOAD,record,0); observe(h,MT_BOUNDS_SENTINEL,((uint16_t)BOUNDS(record)->x0),0);
+            if(BOUNDS(record)->x0==-1) break;
+            width=(int16_t)(((uint16_t)BOUNDS(record)->x1)-((uint16_t)BOUNDS(record)->x0)); height=(int16_t)(((uint16_t)BOUNDS(record)->y1)-((uint16_t)BOUNDS(record)->y0));
             observe(h,MT_BOUNDS_VECTOR,(uint16_t)width,(uint16_t)height); scaled=consume(h,MT_SCALE_BOUNDS);
             cursor=scaled.cursor; record=scaled.record; width=scaled.width; height=scaled.height;
             points[0]=corner(width,height,-88,241); points[1]=corner(width,height,-241,-88);
             points[2]=corner(width,height,-88,-241); points[3]=corner(width,height,241,-88);
             points[4]=(int16_t)(0u-(uint16_t)points[0]); points[5]=(int16_t)(0u-(uint16_t)points[1]);
-            points[0]=(int16_t)(points[0]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w0); points[1]=(int16_t)(points[1]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w2);
-            points[2]=(int16_t)(points[2]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w0); points[3]=(int16_t)(points[3]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w2);
-            points[4]=(int16_t)(points[4]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w4); points[5]=(int16_t)(points[5]+GAME_REF(Shape_w0_w2_w4_w6_w8, record)->w6);
+            points[0]=(int16_t)(points[0]+BOUNDS(record)->x0); points[1]=(int16_t)(points[1]+BOUNDS(record)->y0);
+            points[2]=(int16_t)(points[2]+BOUNDS(record)->x0); points[3]=(int16_t)(points[3]+BOUNDS(record)->y0);
+            points[4]=(int16_t)(points[4]+BOUNDS(record)->x1); points[5]=(int16_t)(points[5]+BOUNDS(record)->y1);
             observe(h,MT_BOUNDS_CORNERS,record,0);
-            for(i=0;i<6;++i) wr_u16(GAME_ADDR(Shape_w0_w2_w4_w6_w8, record, w8) + 2*i, (uint16_t)points[i]);
+            for(i=0;i<6;++i) BOUNDS(record)->points[i] = points[i];
             record+=20; observe(h,MT_BOUNDS_NEXT,record,0);
         }
     }

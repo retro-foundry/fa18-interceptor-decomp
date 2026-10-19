@@ -186,7 +186,7 @@ void place_scene_root(void) {
         }
         index = (int16_t)(v[0] & 0x7FFF);
         record += (gaddr)(int32_t)(int16_t)((int16_t)(index << 8) * 2);
-        if (!(GAME_REF(Shape_b1, record)->b1 & 0x40)) {
+        if (!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags & 0x40)) {
             native_game_image.page.c4.vars.scene_pose_entry = 0;
             continue;
         }

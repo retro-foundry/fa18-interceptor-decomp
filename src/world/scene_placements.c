@@ -115,11 +115,11 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     native_game_image.page.c4.vars.comparison = comparison;
 
     for (;;) {
-        gaddr record = selected_list() + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index);
-        uint16_t header = GAME_REF(Shape_w0, record)->w0;
+        PlacementEntry *record = GAME_PTR(PlacementEntry, selected_list() + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        uint16_t header = record->head;
 
         if (header == 0xffffu) return;
-        visit_placement(GAME_PTR(PlacementEntry, record), header, hooks);
+        visit_placement(record, header, hooks);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index + RECORD_BYTES);
     }
 }
