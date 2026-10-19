@@ -102,6 +102,26 @@
             export EM_CACHE="$PWD/build/emscripten-cache"
           '';
         };
+
+        local = pkgs.mkShell {
+          packages = [
+            pkgs.cmake
+            pkgs.ninja
+            pkgs.pkg-config
+            pkgs.gcc
+            pkgs.nodejs
+            pkgs.emscripten
+            pkgs.sdl3
+            m68k-amigaos-gcc.packages.${pkgs.system}.default
+            (pkgs.python3.withPackages (ps: [ ps.playwright ]))
+          ];
+          FA18_SDL3_SOURCE_DIR = pkgs.sdl3.src;
+          PLAYWRIGHT_BROWSERS_PATH = pkgs.playwright-driver.browsers;
+          PLAYWRIGHT_SKIP_VALIDATE_HOST_REQUIREMENTS = "true";
+          shellHook = ''
+            export EM_CACHE="$PWD/build/emscripten-cache"
+          '';
+        };
       });
     };
 }
