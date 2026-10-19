@@ -52,6 +52,37 @@ Desktop/browser initialize the same integer time adapter as Amiga, rather
 than gating the whole flight update inside the service loop. The diagnostic
 `--timing original` path retains its original evidence behavior.
 
+## Free Flight initialization and secret location 0
+
+Location `0` intentionally retains the original unlisted scene selection, index
+9. C1BC72 maps its raw key to index 9 and C1BE60's source scan accepts it. The
+listed locations 1 through 4 and the aircraft-choice prompt keep their original
+input paths; no new menu row or location restriction is introduced.
+
+After choosing the aircraft, C10B1E calls C10B90: C09266 places the player from
+the selected disk entry, then C22C80 runs one original record update. This is
+initialization, not elapsed flight motion. C10B1E was missing from the native
+setup-stage classification, allowing that update to inherit the fine simulation
+clock. The secret entry's raw heading `$E800` then reached the canonical-angle
+integrator and aborted (`C461EC`, old 59392, target 30592).
+
+C10B1E now runs with the other original-paced setup stages. The existing source
+matrix update processes the raw template before ordinary fine flight resumes.
+The location, disk coordinates, original orientation calculation and 60 Hz
+flight policy remain owned by their existing routines. The angle guard still
+rejects invalid motion intervals and now reports its address and endpoints.
+
+`fa18_native_free_flight_input_test` follows the menu, location and aircraft
+keys through the real setup stages while rendering every service interval.
+Its focused cases cover secret location 0 with both aircraft at 50/60 Hz and
+all four listed locations at 60 Hz, including the carrier's direct initialization
+route. They assert that C10B1E is unscaled, the selected scene survives startup,
+final angles are canonical and gameplay heap guards remain clear. The browser
+check accepts `--mode free-flight --location 0 --aircraft 1`, using actual SDL
+keys and recording the location/aircraft prompts and final execution report.
+The original abort stack and browser reproduction remain in ignored
+`build/free-flight-*` and `build/menu-demo-repro.json`.
+
 ## Distance, speed and elapsed time
 
 At constant speed, `seconds = 3600 * nautical_miles / knots`. For example,

@@ -605,7 +605,11 @@ static int scene_stage_paced(const NativeFrontend *game) {
     case 0xc0fbb6: case 0xc0fece: case 0xc101fc: case 0xc10228: case 0xc10272: case 0xc1029e: case 0xc10302:
     case 0xc10362: case 0xc103e4: case 0xc10418: case 0xc10458: case 0xc104c2: case 0xc105a6: case 0xc105f4:
     case 0xc10626: case 0xc1064c: case 0xc10678: case 0xc1072e: case 0xc1075a: case 0xc1078a: case 0xc10900:
-    case 0xc10942: case 0xc10970: case 0xc109ac: case 0xc10a24: case 0xc10ab2: case 0xc10ae6: case 0xc10c08:
+    case 0xc10942: case 0xc10970: case 0xc109ac: case 0xc10a24: case 0xc10ab2: case 0xc10ae6:
+    /* C10B1E -> C10B90 replaces the player from the selected location, then
+     * runs its original initialization update. Its raw template angles are
+     * not a fine-step rotation interval (secret location 0 includes $E800). */
+    case 0xc10b1e: case 0xc10c08:
     case 0xc10c68: case 0xc10cfe:
         return 1;
     }

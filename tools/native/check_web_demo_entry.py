@@ -1,4 +1,4 @@
-"""Check the ordinary title/menu/demo route in Chromium, without --demo."""
+"""Check ordinary title/menu flight entry in Chromium, without --demo."""
 import argparse
 import base64
 from functools import partial
@@ -19,6 +19,9 @@ def main():
     parser.add_argument('--adf', type=Path, default=ROOT/'local/media/fa18.adf')
     parser.add_argument('--output', type=Path, default=ROOT/'build/web-demo-entry')
     parser.add_argument('--fog', choices=('on', 'off'), default='on')
+    parser.add_argument('--mode', choices=('demo', 'free-flight'), default='demo')
+    parser.add_argument('--location', choices=('0', '1', '2', '3', '4'), default='0')
+    parser.add_argument('--aircraft', choices=('1', '2'), default='1')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
     server = None
@@ -50,7 +53,7 @@ def main():
             page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
             page.locator('#files').set_input_files(str(args.adf.resolve()))
             page.wait_for_function("!document.getElementById('start').disabled")
-            page.evaluate("Module.arguments.push('--frames','2000','--memory-report','/data/demo-entry-memory.json')")
+            page.evaluate("frames=>Module.arguments.push('--frames',String(frames),'--memory-report','/data/demo-entry-memory.json')",2600 if args.mode=='free-flight' else 2000)
             page.locator('#start').click()
             page.wait_for_timeout(300)
             page.keyboard.press('Space')
@@ -58,11 +61,19 @@ def main():
             page.keyboard.press('Space')
             page.wait_for_timeout(12000)
             page.screenshot(path=str(args.output/'menu.png'))
-            page.keyboard.press('1')
+            page.keyboard.press('2' if args.mode=='free-flight' else '1')
+            if args.mode=='free-flight':
+                page.wait_for_timeout(14000)
+                page.screenshot(path=str(args.output/'location.png'))
+                page.keyboard.press(args.location)
+                if args.location!='4':
+                    page.wait_for_timeout(6500)
+                    page.screenshot(path=str(args.output/'aircraft.png'))
+                    page.keyboard.press(args.aircraft)
             # The old renderer aborts on the first isolated startup image.
             page.wait_for_function("Module.FS.analyzePath('/data/demo-entry-memory.json').exists || document.getElementById('status').textContent.startsWith('Game stopped:')", timeout=60000)
             assert not errors and not any('native data range invalid' in m for m in messages), (errors, messages)
-            assert stats and stats[-1]['screen']=='scene-setup' and stats[-1]['mode']==3, stats
+            assert stats and stats[-1]['screen']=='scene-setup' and stats[-1]['mode']==(1 if args.mode=='free-flight' else 3), stats
             assert stats[-1]['scene_selected'] and stats[-1]['scene_frames']>100, stats[-1]
             assert stats[-1]['nonzero_sample_frames']>0 and stats[-1]['audio_device'], stats[-1]
             memory = json.loads(page.evaluate("Module.FS.readFile('/data/demo-entry-memory.json',{encoding:'utf8'})"))
@@ -71,7 +82,7 @@ def main():
             # Record its pool growth separately from project heap violations;
             # all requests must stay within the existing fixed startup arena.
             assert memory['sdl_startup_bytes']<=memory['sdl_peak_bytes']<=memory['sdl_arena_bytes'], memory
-            (args.output/'report.json').write_text(json.dumps({'url':url,'fog':args.fog,'stats':stats,'memory':memory,'errors':errors}, indent=2)+'\n')
+            (args.output/'report.json').write_text(json.dumps({'url':url,'mode':args.mode,'location':args.location,'aircraft':args.aircraft,'fog':args.fog,'stats':stats,'memory':memory,'errors':errors}, indent=2)+'\n')
             browser.close()
     except Exception:
         (args.output/'failure.json').write_text(json.dumps({'errors':errors,'messages':messages}, indent=2)+'\n')
@@ -79,7 +90,7 @@ def main():
     finally:
         if server:
             server.shutdown()
-    print(f'Chrome menu demo entry (fog {args.fog}): title/credits/menu key 1 reaches recorded flight; zero page errors/heap violations')
+    print(f'Chrome menu flight entry ({args.mode}, location {args.location}, aircraft {args.aircraft}, fog {args.fog}): selected flight runs; zero page errors/heap violations')
 
 
 if __name__ == '__main__':

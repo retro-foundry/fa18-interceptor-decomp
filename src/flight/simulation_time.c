@@ -202,7 +202,10 @@ void native_simulation_response_clear(uint32_t address) {
 }
 uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target) {
     if(!active) return target;
-    if(old>=28800 || target>=28800) abort();
+    if(old>=28800 || target>=28800) {
+        fprintf(stderr,"simulation angle invalid: %08X old=%u target=%u step=%u\n",address,old,target,active->steps);
+        abort();
+    }
     int difference=(int)target-old;
     if(difference>14400) difference-=28800;
     if(difference<-14400) difference+=28800;

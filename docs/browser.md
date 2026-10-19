@@ -67,13 +67,18 @@ scope and focused device-thread continuity checks at both sample rates.
 
 `tools/native/check_web_demo_entry.py --browser <chromium-executable>` checks
 normal title/credits/menu entry into the demonstration with fog enabled, without
-the `--demo` shortcut. It verifies completed recorded flight, audible sample
+the `--demo` shortcut. It verifies entry into recorded flight, audible sample
 production, zero page errors and no project gameplay heap violations. `--fog off` checks
 original colours; `--base <launcher-url>` checks an already deployed build.
 The title-to-flight transition's SDL requests are reported separately within
 the existing fixed arena; this check does not assert zero SDL pool growth.
 This covers the startup plane-table alias described in
 [the presentation notes](widescreen.md#fog-during-opening-demo-messages).
+Add `--mode free-flight --location 0 --aircraft 1` to exercise the unlisted
+location through its actual location and aircraft prompts. Locations 1 through
+4 and aircraft 2 can also be selected. The
+[timing notes](timing.md#free-flight-initialization-and-secret-location-0) record
+the original initialization path and focused native checks.
 
 `tools/native/check_web.py` runs a real Chromium browser with local media and a
 fresh browser context. It checks drop and file-picker import, invalid suffix and
