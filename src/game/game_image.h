@@ -20,6 +20,9 @@
 #define GAME_TABLE(name, T, address) \
     struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
 
+/* A big-endian word in the image, which streams read at any 2-byte step. */
+typedef int16_t GameWord __attribute__((aligned(1)));
+
 /* Row types of the template selection tables (world/template_placements.c). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;

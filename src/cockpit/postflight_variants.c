@@ -62,20 +62,18 @@ void draw_postflight_fixed_quad(void) {
 }
 
 int begin_postflight_variant_tail(PostflightVariantWork *work) {
-    gaddr cursor;
+    const GameWord *cursor;
     int i;
     if (!native_game_image.page.c4.vars.postflight_prefix_gate) return 0;
 
     work->table = POSTFLIGHT_POINT_TABLE + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
-    cursor = work->table;
+    cursor = GAME_PTR(GameWord, work->table);
     native_game_image.page.c4.vars.u5954.current_colour = 0;
     for (i = 0; i < 11; ++i) {
-        int16_t x = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
+        int16_t x = *cursor++;
         int16_t y;
-        cursor += 2;
         if (x == -1) break;
-        y = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
-        cursor += 2;
+        y = *cursor++;
         if (x < 0) plot_pixel_pair((int16_t)((uint16_t)x & 0x7FFFu), y);
         else plot_pixel(x, y);
     }

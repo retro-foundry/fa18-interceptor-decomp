@@ -226,7 +226,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
 
 int scan_candidate_lower_faces(CandidateProbe *probe) {
     gaddr stream = probe->face_list;
-    while (((int16_t)GAME_REF(Shape_w0, stream)->w0) >= 0) {
+    while (*GAME_PTR(GameWord, stream) >= 0) {
         probe->last_face_input = stream;
         if (faces_all_behind(&stream, CONTROL_RECORD(probe->candidate_record), probe->shift, probe->eye_x, probe->eye_y, probe->eye_z)) {
             probe->face_list = stream;
@@ -255,38 +255,38 @@ int candidate_horizontal_edge_negative(const CandidateProbe *probe, int16_t poin
 }
 
 CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *selected, int pass) {
-    gaddr cursor = probe->edge_cursor;
+    const GameWord *cursor = GAME_PTR(GameWord, probe->edge_cursor);
 
     for (;;) {
-        int16_t first = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
+        int16_t first = *cursor;
         int wrapped = 0;
         if (first < 0) {
             if (!pass && (selected->u04.s04.u04.s04.state & 0x40u))
                 selected->f42 = 0;
-            probe->edge_cursor = cursor;
+            probe->edge_cursor = GAME_ADDR_OF(cursor);
             return CANDIDATE_EDGE_NEXT_PASS;
         }
         for (;;) {
-            int16_t a = ((int16_t)GAME_REF(Shape_w0, cursor)->w0);
+            int16_t a = *cursor;
             int16_t b;
-            cursor += 2;
+            ++cursor;
             if (a < 0) {
                 a = (int16_t)(a & 0x0FFF);
                 b = (int16_t)(first & 0x0FFF);
                 wrapped = 1;
             } else {
-                b = (int16_t)(GAME_REF(Shape_w0, cursor)->w0 & 0x0FFFu);
+                b = (int16_t)(*cursor & 0x0FFFu);
             }
             if (candidate_horizontal_edge_negative(probe, a, b)) {
                 if (!wrapped) continue;
-                probe->edge_cursor = cursor;
+                probe->edge_cursor = GAME_ADDR_OF(cursor);
                 probe->edge_a_offset = a;
                 probe->edge_b_offset = b;
                 return CANDIDATE_EDGE_DETAIL;
             }
             if (wrapped) break;
-            while (((int16_t)GAME_REF(Shape_w0, cursor)->w0) >= 0) cursor += 2;
-            cursor += 2;
+            while (*cursor >= 0) ++cursor;
+            ++cursor;
             break;
         }
     }
