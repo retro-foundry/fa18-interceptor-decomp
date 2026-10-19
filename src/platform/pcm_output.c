@@ -3,28 +3,18 @@
 #include <string.h>
 #include <errno.h>
 #include <stdlib.h>
+#ifdef __EMSCRIPTEN__
+#include "platform/browser_pcm.h"
+#endif
 
 enum { PCM_CALLBACK_FRAMES=1024,PCM_WARM_FRAMES=6*PCM_CALLBACK_FRAMES };
 void amiga_pcm_consume(AmigaPcmOutput *output,int16_t *samples,unsigned frames) {
-    /* PAL production arrives in 20 ms blocks on a 60 Hz browser loop, so
-     * adjacent publications can be 33 ms apart. Prime bounded playback with
-     * its bounded cushion once, rather than alternating data and silence
-     * with a small device callback. An underrun starts a fresh prime. */
-    if(output->latency_frames && !output->playback_primed) {
-        if(output->queued_frames<output->latency_frames) {
-            memset(samples,0,4*frames);return;
-        }
-        output->playback_primed=1;
-    }
     unsigned count=frames<output->queued_frames?frames:output->queued_frames;
     unsigned first=AMIGA_PCM_RING_FRAMES-output->read_frame;
     if(first>count) first=count;
     if(first) memcpy(samples,output->ring+2*output->read_frame,4*first);
     if(count>first) memcpy(samples+2*first,output->ring,4*(count-first));
-    if(frames>count) {
-        memset(samples+2*count,0,4*(frames-count));
-        output->playback_primed=0;
-    }
+    if(frames>count) memset(samples+2*count,0,4*(frames-count));
     output->read_frame=(output->read_frame+count)%AMIGA_PCM_RING_FRAMES;
     output->queued_frames-=count;
 }
@@ -69,26 +59,17 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
         }
     }
     if(audible) {
+#ifdef __EMSCRIPTEN__
+        if(!native_browser_pcm_open(rate,error,capacity)) {amiga_pcm_close(output);return 0;}
+        output->browser_active=1;
+#else
         output->ring=calloc(AMIGA_PCM_RING_FRAMES,4);
         if(!output->ring) {
             if(capacity) snprintf(error,capacity,"Cannot allocate fixed PCM ring");
             amiga_pcm_close(output);return 0;
         }
         const SDL_AudioSpec spec={SDL_AUDIO_S16,2,(int)rate};
-#ifdef __EMSCRIPTEN__
-        /* Asyncify/rAF stalls can leave seconds of catch-up PCM queued even
-         * after simulation has caught up. Reserve 6 ms of a 60 ms delivery
-         * budget for the device, and prime the remaining 54 ms ring before
-         * playback. A partially filled start leaves recurring gaps when the
-         * 60 Hz producer publishes adjacent PAL blocks 33 ms apart.
-         * SDL doubles the browser hint to a 256-frame callback (~6 ms),
-         * rather than the desktop's doubled 1024-frame hint (~43 ms).
-         * Only audible presentation skips stale frames; WAV is lossless. */
-        output->latency_frames=rate*54/1000;
-        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"128");
-#else
         SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"1024");
-#endif
         if(SDL_InitSubSystem(SDL_INIT_AUDIO))
             output->stream=SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,consume,output);
         if(!output->stream) {
@@ -117,34 +98,39 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
             }
             SDL_Delay(1);
         }
+#endif
     }
     return 1;
 }
+void amiga_pcm_start(AmigaPcmOutput *output) {
+#ifdef __EMSCRIPTEN__
+    if(output->browser_active) native_browser_pcm_start();
+#else
+    (void)output;
+#endif
+}
 int amiga_pcm_can_write(AmigaPcmOutput *output,unsigned frames) {
+#ifdef __EMSCRIPTEN__
+    if(output->browser_active) return native_browser_pcm_can_write(frames);
+#endif
     if(!output->stream) return 1;
     SDL_LockAudioStream(output->stream);
-    const int room=output->latency_frames?frames<=output->latency_frames:
-        frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
+    const int room=frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
     SDL_UnlockAudioStream(output->stream);
     return room;
 }
 int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frames) {
     output->error=NULL;
     if(frames>UINT32_MAX/4 || (output->wave && output->bytes>UINT32_MAX-36-4*frames)) return 0;
+#ifdef __EMSCRIPTEN__
+    if(output->browser_active && !native_browser_pcm_write(samples,frames)) return 0;
+#endif
     if(output->stream) {
         SDL_LockAudioStream(output->stream);
-        if(output->latency_frames?frames>output->latency_frames:
-           frames>AMIGA_PCM_RING_FRAMES-output->queued_frames) {
+        if(frames>AMIGA_PCM_RING_FRAMES-output->queued_frames) {
             SDL_UnlockAudioStream(output->stream);
-            output->error=output->latency_frames?"PCM block exceeds playback latency budget":
-                "Fixed PCM ring exhausted; queued PCM was preserved";
+            output->error="Fixed PCM ring exhausted; queued PCM was preserved";
             return 0;
-        }
-        if(output->latency_frames && output->queued_frames+frames>output->latency_frames) {
-            const unsigned stale=output->queued_frames+frames-output->latency_frames;
-            output->read_frame=(output->read_frame+stale)%AMIGA_PCM_RING_FRAMES;
-            output->queued_frames-=stale;
-            output->discarded_frames+=stale;
         }
         const unsigned write=(output->read_frame+output->queued_frames)%AMIGA_PCM_RING_FRAMES;
         unsigned first=AMIGA_PCM_RING_FRAMES-write;
@@ -172,6 +158,9 @@ int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frame
 }
 int amiga_pcm_close(AmigaPcmOutput *output) {
     int result=1;
+#ifdef __EMSCRIPTEN__
+    if(output->browser_active) native_browser_pcm_close();
+#endif
     if(output->stream) SDL_DestroyAudioStream(output->stream);
     free(output->ring);
     if(output->wave) {

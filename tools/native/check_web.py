@@ -19,6 +19,13 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 class StaticHandler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if (getattr(self.server, 'reject_audio_module', False)
+                and self.path == '/fa18-pcm-worklet.js'):
+            self.send_error(404, 'Audio module deliberately unavailable')
+        else:
+            super().do_GET()
+
     def log_message(self, *_):
         pass
 
@@ -162,7 +169,7 @@ def main():
             # Preserve native bounded diagnostics instead of adding game telemetry.
             page.evaluate("Module.arguments.push('--demo', '--frames', '650', '--memory-report', '/data/memory.json')")
             page.locator('#start').click()
-            page.wait_for_function("Module.SDL3.audioContext.state === 'running'")
+            page.wait_for_function("Module.fa18AudioContext.state === 'running' && Module.fa18Pcm")
             watch_buffer()
             check_display()
             for width, height in [(1280, 800), (1200, 800), (1024, 768), (1680, 720),
@@ -293,6 +300,28 @@ def main():
                 check_display()
                 context.close()
             assert not errors, errors
+            audio_failures = []
+            for failure, expected in [('missing-module', 'Cannot open browser PCM'),
+                                      ('processor', 'AudioWorklet processor failed')]:
+                context = browser.new_context()
+                page = context.new_page()
+                server.reject_audio_module = failure == 'missing-module'
+                page.goto(url)
+                ready()
+                load_disk()
+                page.evaluate("Module.arguments.push('--demo')")
+                page.locator('#start').click()
+                if failure == 'processor':
+                    page.wait_for_function('Module.fa18Pcm && Module.fa18Pcm.submitted > 0')
+                    # A failed device must report its error even if no transport
+                    # buffer is available; otherwise capacity polling can hang.
+                    page.evaluate("Module.fa18Pcm.free = 0; Module.fa18Pcm.node.onprocessorerror()")
+                page.wait_for_function("text => document.getElementById('status').textContent.includes(text)",
+                                       arg=expected)
+                assert page.locator('#launcher').is_visible()
+                audio_failures.append(failure)
+                context.close()
+            server.reject_audio_module = False
             (output / 'report.json').write_text(json.dumps({
                 'browser': browser.version, 'adf_sha256': seal,
                 'demo': stats[-1], 'memory': memory,
@@ -302,6 +331,7 @@ def main():
                 'fog_reloaded': True,
                 'display_checks': display_checks,
                 'runtime_errors': errors,
+                'audio_failures_reported': audio_failures,
             }, indent=2) + '\n')
             browser.close()
     except Exception:

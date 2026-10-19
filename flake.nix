@@ -72,6 +72,7 @@
             cp build-web/native/fa18.html $out/
             cp build-web/native/fa18.js $out/
             cp build-web/native/fa18.wasm $out/
+            cp build-web/native/fa18-pcm-worklet.js $out/
             cp build-web/native/retro-foundry.png $out/
           '';
         };

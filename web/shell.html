@@ -172,13 +172,14 @@
     function startGame() {
       if (!diskReady || launching) return;
       try {
-        // SDL's browser backend uses this context. Create it in the click
-        // gesture before the synchronous game startup yields to Asyncify.
+        // Create the device context in the click gesture. Native startup
+        // then loads the AudioWorklet before entering the game loop.
         const AudioContextClass = window.AudioContext || window.webkitAudioContext;
         if (!AudioContextClass) throw new Error('this browser does not provide Web Audio');
-        Module.SDL3 = Module.SDL3 || {};
-        Module.SDL3.audioContext = new AudioContextClass({ sampleRate: 48000 });
-        Module.SDL3.audioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
+        const rateOption = Module.arguments.indexOf('--audio-rate');
+        const sampleRate = rateOption < 0 ? 48000 : Number(Module.arguments[rateOption + 1]);
+        Module.fa18AudioContext = new AudioContextClass({ sampleRate, latencyHint: 'interactive' });
+        Module.fa18AudioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
         displayAspect = screenAspect();
         Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
         launching = true;
@@ -274,7 +275,7 @@
       printErr(message) { lastRuntimeError = String(message); console.error(message); },
       onAbort(reason) { rejectRuntime(new Error(String(reason))); fail(`Game stopped: ${lastRuntimeError || reason}`); },
       onExit(code) {
-        if (code) fail(`Game stopped: ${lastRuntimeError || `exit ${code}`}`);
+        if (code || lastRuntimeError) fail(`Game stopped: ${lastRuntimeError || `exit ${code}`}`);
         else {
           launcher.hidden = false;
           gameViewport.hidden = true;

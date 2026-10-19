@@ -242,7 +242,8 @@ Open `http://localhost:8000/fa18.html`, drop your supported `.adf` (or use
 the same OFS reader and executable SHA-256 gate as the native port. The disk
 remains in memory for this tab and is never uploaded or included in the build.
 The deployable output (`result/` or `build/web/`) is `fa18.html`, `fa18.js`,
-`fa18.wasm` and `retro-foundry.png`; serve them together over HTTP. The launcher displays the
+`fa18.wasm`, `fa18-pcm-worklet.js` and `retro-foundry.png`; serve them together
+over HTTPS (or localhost for development). The launcher displays the
 supplied Retro Foundry logo, and the page keeps Discord and Patreon links in
 the top-right corner. No special isolation headers or
 server backend are required. ADF ZIPs are not accepted.

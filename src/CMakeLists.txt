@@ -185,6 +185,8 @@ target_link_libraries(fa18_native_runtime PUBLIC SDL3::SDL3-static)
 target_link_libraries(fa18_native PRIVATE fa18_native_runtime)
 if(EMSCRIPTEN)
     configure_file(../web/retro-foundry.png retro-foundry.png COPYONLY)
+    configure_file(../web/fa18-pcm-worklet.js fa18-pcm-worklet.js COPYONLY)
+    target_sources(fa18_native_runtime PRIVATE platform/browser_pcm.c)
     target_sources(fa18_native PRIVATE platform/browser.c)
     target_link_options(fa18_native PRIVATE
         -sASYNCIFY=1 -sASYNCIFY_STACK_SIZE=1048576

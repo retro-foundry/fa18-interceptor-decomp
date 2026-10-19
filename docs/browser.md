@@ -26,8 +26,9 @@ limit; browser execution alone does not establish new whole-game parity.
   close succeeds. Both C1643A menu writes and postflight create/close use this
   boundary. Desktop return values and disk-overlay semantics remain unchanged.
 - `scripts/build_web.py` uses a separate `build/web-cmake` cache and copies the
-  HTML, JavaScript, WASM and the supplied logo to `build/web`. Generated atmosphere tables are produced
-  by the same generator through Node and NODERAWFS during cross-compilation.
+  HTML, JavaScript, WASM, AudioWorklet module and supplied logo to `build/web`.
+  Generated atmosphere tables use the same generator through Node and NODERAWFS
+  during cross-compilation.
 
 The runtime retains the original 32 MiB fixed SDL arena, upfront presentation
 snapshots, output/texture capacity and gameplay heap guard. The browser uses the
@@ -47,20 +48,26 @@ in `/data/fa18.adf` in the tab's memory filesystem. Invalid storage, unsupported
 media and runtime errors are visible on the launcher; no replacement game,
 guessed media or substituted gameplay is used.
 
-Audible browser PCM retains at most 54 ms in the game's output ring. A small
-256-frame callback and a full-queue startup/recovery prefill preserve continuity
-between the game's PAL blocks and browser animation frames. After a
-browser stall, publication retires stale playback frames while original audio
-sequencing and WAV capture retain every sample. See the
-[smoke and audio correction](smoke-and-browser-audio.md) for the source authority,
-negative controls and focused latency check at both supported sample rates.
+Audible browser PCM uses `platform/browser_pcm.c` and
+`web/fa18-pcm-worklet.js`. The launcher creates the AudioContext in the Start
+button gesture; native startup loads the worklet before gameplay. Its device
+thread consumes timestamped original PAL blocks independently of rendering.
+A fixed 80 ms source-clock offset accommodates PAL publication on the 60 Hz
+service loop. Preallocated transfer buffers and an upfront device ring avoid
+PCM-buffer allocation in the rendering callback. Only frames whose actual
+device deadlines have passed are retired after a long main-thread stall;
+normal catch-up bursts retain every playable sample. Desktop SDL playback,
+original audio sequencing and full WAV capture keep their existing behavior.
+HTTPS or localhost is required; cross-origin isolation is not required.
+See the [smoke and audio correction](smoke-and-browser-audio.md) for source
+scope and focused device-thread continuity checks at both sample rates.
 
 ## Focused validation
 
 `tools/native/check_web.py` runs a real Chromium browser with local media and a
 fresh browser context. It checks drop and file-picker import, invalid suffix and
-damaged disk rejection, screen-selected ratios in narrow and portrait launch
-tabs, portrait and one-pixel viewport resizes, centred CSS scaling over a fixed
+damaged disk rejection, visible worklet-load/device failure reporting,
+screen-selected ratios in narrow and portrait launch tabs, portrait and one-pixel viewport resizes, centred CSS scaling over a fixed
 buffer, browser fullscreen, live SDL keyboard events, active Web
 Audio with nonzero original PCM, and a bounded demo's allocation report. It also
 uses Space, callsign typing, Backspace and Return through SDL to save `PILOT`,
