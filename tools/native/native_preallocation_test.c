@@ -67,6 +67,28 @@ int main(void) {
     assert(!memcmp(played,input+1920,4*2880));
     assert(!output.queued_frames);
     assert(!amiga_pcm_write(&output,input,2881));
+    /* Small browser callbacks must not drain the first PAL block before
+     * the next rAF publication. Re-prime after a real underrun as well. */
+    amiga_pcm_consume(&output,played,512);
+    assert(!output.playback_primed);
+    output.latency_frames=2592; /* Browser's 54 ms at 48 kHz. */
+    assert(amiga_pcm_write(&output,input,960));
+    memset(played,0x7f,512*4);
+    amiga_pcm_consume(&output,played,512);
+    assert(output.queued_frames==960 && !output.playback_primed);
+    for(unsigned i=0;i<1024;++i) assert(!played[i]);
+    assert(amiga_pcm_write(&output,input+1920,960));
+    amiga_pcm_consume(&output,played,512);
+    assert(output.queued_frames==1920 && !output.playback_primed);
+    for(unsigned i=0;i<1024;++i) assert(!played[i]);
+    assert(amiga_pcm_write(&output,input+3840,960));
+    amiga_pcm_consume(&output,played,512);
+    assert(output.playback_primed && output.queued_frames==2080);
+    assert(!memcmp(played,input+576,512*4));
+    amiga_pcm_consume(&output,played,2208);
+    assert(!output.playback_primed && !output.queued_frames);
+    assert(!memcmp(played,input+1600,2080*4));
+    for(unsigned i=2080*2;i<2208*2;++i) assert(!played[i]);
     /* None of these publications/consumptions requested even SDL pool space. */
     assert(amiga_sdl_memory_stats().requests==ready);
     assert(!malloc(8));assert(!calloc(2,4));assert(!realloc(input,8));free(input);

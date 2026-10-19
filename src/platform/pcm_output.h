@@ -15,7 +15,10 @@ typedef struct {
     /* Zero preserves every frame. Browser playback bounds presentation age;
      * captured WAV and the game-owned sequencer always retain every frame. */
     unsigned latency_frames,discarded_frames;
-    unsigned startup_callbacks;
+    /* A bounded browser stream waits for its prefill before starting or
+     * recovering from an underrun; subsequent callbacks consume normally. */
+    int playback_primed;
+    unsigned startup_frames;
     const char *error;
 } AmigaPcmOutput;
 /* Stereo signed 16-bit PCM. Headless callers may capture without a device. */

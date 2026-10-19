@@ -35,21 +35,39 @@ Previously, a browser stall could leave seconds of catch-up PCM in the
 131,072-frame output ring. New input affected current game state while its
 sound waited behind those old samples; ordinary playback never closed the gap.
 
-Browser `pcm_output.c` now retains at most four PAL blocks (80 ms) for audible
-playback. A write retires only the oldest queued presentation frames when
-necessary. The stream lock also protects this operation from the SDL callback.
+Browser `pcm_output.c` retains at most 54 ms of PCM for audible
+playback. Its SDL hint is 128 frames, which SDL's browser backend doubles to
+the ScriptProcessor minimum of 256 frames (5.3 ms at 48 kHz, 5.8 ms at 44.1 kHz).
+Desktop retains its 1,024-frame device hint.
+
+Playback initially waits for the bounded queue to fill and starts a fresh
+prefill after an underrun. The 60 Hz producer sometimes publishes adjacent
+20 ms PAL blocks 33 ms apart; draining a partially filled queue with a small
+callback otherwise creates recurring gaps. The 54 ms queue reserves another
+6 ms of a 60 ms delivery budget for the device. A write retires only the oldest queued
+presentation frames when necessary. The stream lock protects both publication
+and prefill/consumption from concurrent access.
 Simulation debt, original sample requests, filtering and complete WAV capture
 remain intact. Desktop playback retains its existing lossless ring policy;
 the Amiga audio-device backend is separate. No runtime allocations were added.
 
 `check_web_audio_latency.py` matches actual Web Audio callback PCM to the
 lossless game-clock WAV, before and after a deliberate 1.8-second main-thread
-stall. It includes the browser callback's scheduled playback lead and allows
-for the WAV writer's 20 ms flush boundary. Both 44.1 and 48 kHz must remain
-below 200 ms. A build with the playback bound removed measured 1,713 ms and
-failed; corrected builds measured at most 111 ms at 48 kHz and 101 ms at
-44.1 kHz across the checks. This measures browser PCM delivery rather than
-physical speaker latency or full original/native waveform acceptance.
+stall. It flushes the WAV writer at each observation to include the complete
+generated endpoint, and includes the callback's scheduled playback lead.
+An older delivered block is matched and subsequent output accounted for, so
+even the small callback has a complete WAV counterpart. Both 44.1 and 48 kHz
+must remain below 60 ms and avoid stereo silence lasting 1 ms or longer during
+the continuous-engine observation windows, including after stall recovery.
+
+The initial 80 ms queue with a 2,048-frame callback measured up to 111 ms at
+48 kHz and 101 ms at 44.1 kHz. The smaller callback is checked against the
+stricter 60 ms bound with a full-queue prefill; the final checks measured
+55.3 ms at 48 kHz and 49.6 ms at 44.1 kHz, with no stereo gaps in either
+observation window. Partially filled starts and
+smaller ceilings produced recurring stereo gaps and were rejected. These
+are browser PCM delivery measurements rather
+than physical speaker latency or full original/native waveform acceptance.
 
 ## Focused checks
 
@@ -64,7 +82,11 @@ python tools/native/check_web.py
 
 Use `build/linux-cmake` on Linux. Both browser checks accept `--browser PATH`.
 The preallocation check covers bounded stereo queue retention across wrap,
-oversized writes, existing lossless overflow/silence behavior and heap guards.
+oversized writes, startup/recovery prefill, existing lossless overflow/silence
+behavior and heap guards. SDL's startup handshake feeds 6,144 silent frames
+through the real callback, retaining its previous warmup volume at either
+callback size; counting six small callbacks alone leaves a later queue chunk
+to allocate during gameplay.
 The audio-rate check explicitly selects original stepping for device/headless
 comparisons, so window-default timing metadata cannot invalidate its sound
 ownership comparison. The browser integration check also exercises display,

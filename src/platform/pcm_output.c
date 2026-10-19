@@ -4,14 +4,27 @@
 #include <errno.h>
 #include <stdlib.h>
 
-enum { PCM_CALLBACK_FRAMES=1024,PCM_WARM_CALLBACKS=6 };
+enum { PCM_CALLBACK_FRAMES=1024,PCM_WARM_FRAMES=6*PCM_CALLBACK_FRAMES };
 void amiga_pcm_consume(AmigaPcmOutput *output,int16_t *samples,unsigned frames) {
+    /* PAL production arrives in 20 ms blocks on a 60 Hz browser loop, so
+     * adjacent publications can be 33 ms apart. Prime bounded playback with
+     * its bounded cushion once, rather than alternating data and silence
+     * with a small device callback. An underrun starts a fresh prime. */
+    if(output->latency_frames && !output->playback_primed) {
+        if(output->queued_frames<output->latency_frames) {
+            memset(samples,0,4*frames);return;
+        }
+        output->playback_primed=1;
+    }
     unsigned count=frames<output->queued_frames?frames:output->queued_frames;
     unsigned first=AMIGA_PCM_RING_FRAMES-output->read_frame;
     if(first>count) first=count;
     if(first) memcpy(samples,output->ring+2*output->read_frame,4*first);
     if(count>first) memcpy(samples+2*first,output->ring,4*(count-first));
-    if(frames>count) memset(samples+2*count,0,4*(frames-count));
+    if(frames>count) {
+        memset(samples+2*count,0,4*(frames-count));
+        output->playback_primed=0;
+    }
     output->read_frame=(output->read_frame+count)%AMIGA_PCM_RING_FRAMES;
     output->queued_frames-=count;
 }
@@ -28,9 +41,9 @@ static void SDLCALL consume(void *context,SDL_AudioStream *stream,int additional
         if(frames>PCM_CALLBACK_FRAMES) frames=PCM_CALLBACK_FRAMES;
         amiga_pcm_consume(output,samples,frames);
         if(!SDL_PutAudioStreamData(stream,samples,(int)(4*frames))) break;
+        if(output->startup_frames<PCM_WARM_FRAMES) output->startup_frames+=frames;
         additional-=(int)(4*frames);
     }
-    if(output->startup_callbacks<PCM_WARM_CALLBACKS) ++output->startup_callbacks;
 }
 
 static void little32(uint8_t *p,uint32_t n) {
@@ -64,12 +77,18 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
         const SDL_AudioSpec spec={SDL_AUDIO_S16,2,(int)rate};
 #ifdef __EMSCRIPTEN__
         /* Asyncify/rAF stalls can leave seconds of catch-up PCM queued even
-         * after simulation has caught up. Retain four PAL blocks (80 ms),
-         * enough for SDL's doubled 1024-frame browser callback at either rate.
+         * after simulation has caught up. Reserve 6 ms of a 60 ms delivery
+         * budget for the device, and prime the remaining 54 ms ring before
+         * playback. A partially filled start leaves recurring gaps when the
+         * 60 Hz producer publishes adjacent PAL blocks 33 ms apart.
+         * SDL doubles the browser hint to a 256-frame callback (~6 ms),
+         * rather than the desktop's doubled 1024-frame hint (~43 ms).
          * Only audible presentation skips stale frames; WAV is lossless. */
-        output->latency_frames=4*(rate/50);
-#endif
+        output->latency_frames=rate*54/1000;
+        SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"128");
+#else
         SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"1024");
+#endif
         if(SDL_InitSubSystem(SDL_INIT_AUDIO))
             output->stream=SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,consume,output);
         if(!output->stream) {
@@ -81,16 +100,17 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
             amiga_pcm_close(output);return 0;
         }
         /* The audio thread feeds the stream through SDL's chunk queue, which
-         * allocates a chunk per in-flight callback. Several callbacks with
-         * the empty ring fill that queue's pool before gameplay; no
+         * allocates chunks as its write cursor advances. Feed the same frame
+         * volume at either callback size to fill its reusable pool before
+         * gameplay; six small browser callbacks do not fill one chunk. No
          * game/sample sequencing or captured WAV samples run on this
          * startup handshake. */
         const Uint64 deadline=SDL_GetTicks()+5000;
         for(;;) {
             SDL_LockAudioStream(output->stream);
-            const unsigned callbacks=output->startup_callbacks;
+            const unsigned frames=output->startup_frames;
             SDL_UnlockAudioStream(output->stream);
-            if(callbacks>=PCM_WARM_CALLBACKS) break;
+            if(frames>=PCM_WARM_FRAMES) break;
             if(SDL_AudioStreamDevicePaused(output->stream) || SDL_GetTicks()>=deadline) {
                 if(capacity) snprintf(error,capacity,"Cannot initialize PCM device callback buffers");
                 amiga_pcm_close(output);return 0;

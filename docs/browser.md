@@ -47,7 +47,9 @@ in `/data/fa18.adf` in the tab's memory filesystem. Invalid storage, unsupported
 media and runtime errors are visible on the launcher; no replacement game,
 guessed media or substituted gameplay is used.
 
-Audible browser PCM retains at most 80 ms in the game's output ring. After a
+Audible browser PCM retains at most 54 ms in the game's output ring. A small
+256-frame callback and a full-queue startup/recovery prefill preserve continuity
+between the game's PAL blocks and browser animation frames. After a
 browser stall, publication retires stale playback frames while original audio
 sequencing and WAV capture retain every sample. See the
 [smoke and audio correction](smoke-and-browser-audio.md) for the source authority,

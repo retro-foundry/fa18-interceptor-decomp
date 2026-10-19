@@ -61,9 +61,21 @@ def main():
                 const node = Module.SDL3.audio_playback.scriptProcessorNode;
                 const original = node.onaudioprocess;
                 window.pcmProbe = null;
+                window.pcmContinuity = {frames: 0, silent_frames: 0, longest_silence: 0, run: 0};
+                window.pcmHistory = [];
                 node.onaudioprocess = event => {
                     original(event);
                     const pcm = event.outputBuffer.getChannelData(0);
+                    const right = event.outputBuffer.getChannelData(1);
+                    const continuity = window.pcmContinuity;
+                    continuity.frames += pcm.length;
+                    for (let i = 0; i < pcm.length; ++i) {
+                        if (pcm[i] || right[i]) continuity.run = 0;
+                        else {
+                            ++continuity.silent_frames;
+                            continuity.longest_silence = Math.max(continuity.longest_silence, ++continuity.run);
+                        }
+                    }
                     let first = 0;
                     while (first < pcm.length && !pcm[first]) ++first;
                     if (first + 128 > pcm.length) return;
@@ -72,8 +84,11 @@ def main():
                     const last = first + 128;
                     window.pcmProbe = {tail: Array.from(pcm.slice(first, last)),
                         trailing_frames: pcm.length - last,
+                        delivered_frames: continuity.frames,
                         playback_ms: 1000 * (event.playbackTime - Module.SDL3.audioContext.currentTime),
                         callback_frames: node.bufferSize};
+                    window.pcmHistory.push(window.pcmProbe);
+                    if (window.pcmHistory.length > 8) window.pcmHistory.shift();
                 };
             }""")
             page.wait_for_timeout(1600)
@@ -81,9 +96,14 @@ def main():
                 if phase == 'recovered':
                     page.evaluate("() => { const end = performance.now() + 1800; while (performance.now() < end) {} }")
                     page.wait_for_timeout(700)
-                for _ in range(4):
+                page.evaluate('pcmContinuity.silent_frames = pcmContinuity.longest_silence = pcmContinuity.run = 0')
+                for _ in range(12):
                     page.wait_for_timeout(250)
                     sample = page.evaluate("""() => {
+                        // Observe the complete generated endpoint, including
+                        // PCM still in C stdio's 4 KiB buffer. Emscripten also
+                        // uses this exported function when closing its FS.
+                        if (_fflush(0)) throw new Error('Cannot flush PCM capture');
                         const wave = Module.FS.readFile('/data/latency.wav');
                         // Only the last three seconds are needed. Preserve the
                         // left channel's exact signed-16 bytes, without JSON PCM.
@@ -95,7 +115,14 @@ def main():
                         let binary = '';
                         for (let i = 0; i < left.length; i += 8192)
                             binary += String.fromCharCode(...left.subarray(i, i + 8192));
-                        return {...pcmProbe, wave: btoa(binary), rate: Module.SDL3.audioContext.sampleRate};
+                        // A smaller audio callback can precede the WAV's 20 ms
+                        // stdio flush. Match an older delivered block, then
+                        // account for subsequent delivery at the snapshot.
+                        const probe = pcmHistory.find(p =>
+                            pcmContinuity.frames - p.delivered_frames >= Module.SDL3.audioContext.sampleRate / 50) || pcmProbe;
+                        return {...probe, subsequent_frames: pcmContinuity.frames - probe.delivered_frames,
+                            playback_ms: pcmProbe.playback_ms, continuity: {...pcmContinuity},
+                            wave: btoa(binary), rate: Module.SDL3.audioContext.sampleRate};
                     }""")
                     wave = base64.b64decode(sample.pop('wave'))
                     tail = sample.pop('tail')
@@ -106,15 +133,21 @@ def main():
                         (args.output / 'needle.pcm').write_bytes(needle)
                     assert any(tail) and match >= 0, ('Delivered PCM did not match the game WAV', sample, tail[:8])
                     sample['queued_ms'] = max(0, 1000 * ((len(wave) - match - len(needle)) / 2
-                                                       - sample['trailing_frames']) / sample['rate'])
+                                                       - sample['trailing_frames'] - sample['subsequent_frames']) / sample['rate'])
                     sample['phase'] = phase
                     report['samples'].append(sample)
             browser.close()
         assert not report['errors'], report['errors']
-        # Includes one 20 ms stdio buffer of uncertainty and the Web Audio
-        # callback scheduling lead. The old unbounded queue retains ~1.8 s.
-        assert max(s['queued_ms'] + s['playback_ms'] for s in report['samples']) < 200, report['samples']
-        print('Browser PCM stays within 200 ms of game audio before and after a 1.8 s stall')
+        # Include the Web Audio scheduling lead. Flushing above includes the
+        # full generated endpoint; continuity prevents underruns from making
+        # a small queue appear deceptively responsive.
+        report['max_delivery_ms'] = max(s['queued_ms'] + s['playback_ms'] for s in report['samples'])
+        report['max_stereo_gap_ms'] = max(1000 * s['continuity']['longest_silence'] / s['rate']
+                                          for s in report['samples'])
+        assert report['max_delivery_ms'] < 60, report
+        assert report['max_stereo_gap_ms'] < 1, report
+        print(f"Browser PCM: {report['max_delivery_ms']:.1f} ms peak, no 1 ms stereo gaps "
+              'before and after a 1.8 s stall')
     finally:
         server.shutdown()
         (args.output / 'report.json').write_text(json.dumps(report, indent=2) + '\n')
