@@ -90,6 +90,9 @@ void clear_voice_interrupt(int channel) {
 #endif
 }
 
+/* One step of a voice program: a field offset (or the delay/loop command) and its operand. */
+typedef struct GAME_PACKED { uint32_t field, value; } VoiceStep;
+
 void step_voice_program(Voice *voice, gaddr slot, int channel) {
     gaddr program, pc;
 
@@ -100,8 +103,9 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
     program = voice->program;
     pc = program + voice->position;
     for (;;) {
-        int32_t field = ((int32_t)GAME_REF(Shape_l0_l4, pc)->l0);
-        uint32_t value = GAME_REF(Shape_l0_l4, pc)->l4;
+        const VoiceStep *step = GAME_PTR(VoiceStep, pc);
+        int32_t field = (int32_t)step->field;
+        uint32_t value = step->value;
         pc += 8;
         if (field < VOICE_DELAY) {
             wr_u32(GAME_ADDR(Voice, GAME_ADDR_OF(voice), sample) + (gaddr)field, value);
@@ -117,10 +121,10 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
             return;
         }
         {
-            gaddr counter = GAME_ADDR_OF(voice) + VOICE_LOOP_COUNTERS + (gaddr)(int32_t)(int16_t)(field - 0x40);
-            if (GAME_REF(Shape_l0, counter)->l0 != 0) {
-                GAME_REF(Shape_l0, counter)->l0 = GAME_REF(Shape_l0, counter)->l0 - 1;
-                if (GAME_REF(Shape_l0, counter)->l0 == 0) continue;
+            uint32_t *counter = GAME_PTR(uint32_t, GAME_ADDR_OF(voice) + VOICE_LOOP_COUNTERS + (gaddr)(int32_t)(int16_t)(field - 0x40));
+            if (*counter != 0) {
+                *counter = *counter - 1;
+                if (*counter == 0) continue;
             }
             pc = program + value;
         }
@@ -135,11 +139,11 @@ void free_voice(int channel) {
 void stop_channel_2(void) { free_voice(2); }
 
 void play_sound(int sound, int channel, int32_t volume) {
-    gaddr entry = SOUND_VOICES + (gaddr)(sound * 4);
-    if (!GAME_REF(Shape_l0, entry)->l0) return;
+    const uint32_t *entry = &native_game_image.page.c0.vars.sound_voices[sound];
+    if (!*entry) return;
     free_voice(channel);
-    GAME_REF(Shape_lC, GAME_REF(Shape_l0, entry)->l0)->lC = (uint32_t)volume << 16;
-    native_game_image.page.c4.vars.voice_slots[channel] = GAME_REF(Shape_l0, entry)->l0;
+    GAME_PTR(Voice, *entry)->volume = (uint32_t)volume << 16;
+    native_game_image.page.c4.vars.voice_slots[channel] = *entry;
     clear_voice_interrupt(channel);
 }
 
