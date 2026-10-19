@@ -2,9 +2,9 @@ F/A-18 Interceptor - Amiga release @VERSION@
 
 INSTALL
 
-Extract the complete folder to a writable Amiga drive. Copy your supported
-original F/A-18 Interceptor ADF into that folder and name it fa18.adf.
-The original game disk, Kickstart and Workbench are not included.
+Extract the complete folder to a writable Amiga drive. The supported game
+disk is included as fa18.adf alongside the executables.
+Use your existing Kickstart and Workbench installation.
 
 Open an Amiga Shell and assign FA18: to the extracted folder, for example:
 
@@ -68,8 +68,8 @@ https://github.com/retro-foundry/fa18-interceptor-decomp
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/README-AMIGA.md
 https://github.com/retro-foundry/fa18-interceptor-decomp/blob/main/docs/amiga-regression.md
 
-SHA256SUMS lists the packaged files; Manifest.json identifies each executable,
-its CPU/display target, simulation rate, hash and build audits.
+SHA256SUMS lists the packaged files, including fa18.adf. Manifest.json identifies
+the disk and each executable, its CPU/display target, rate, hash and build audits.
 The AGA converter credit and public-domain notice are in Kalms-C2P-ReadMe.txt.
 
 Support the project: https://www.patreon.com/c/retrofoundry
