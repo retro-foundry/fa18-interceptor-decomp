@@ -2,8 +2,65 @@
 #include "assets/media.h"
 #include <emscripten.h>
 
-EM_ASYNC_JS(void,native_browser_wait_frame,(void),{
-    await new Promise(resolve => requestAnimationFrame(resolve));
+EM_ASYNC_JS(double,native_browser_wait_frame,(void),{
+    let state = Module['fa18Visibility'];
+    if (!state) {
+        const context = Module['fa18AudioContext'];
+        state = {pause: false, revision: 0,
+                 transition: Promise.resolve(), wake: null, error: null};
+        state.changed = () => {
+            const hidden = document.hidden, revision = ++state.revision;
+            if (hidden) state.pause = true;
+            // Serialize rapid tab switches: resume must finish after suspend.
+            state.transition = state.transition.then(async () => {
+                if (revision !== state.revision) return;
+                if (hidden) await context.suspend();
+                else await context.resume();
+                if (revision === state.revision && !document.hidden && state.pause) {
+                    state.pause = false;
+                    if (state.wake) state.wake();
+                }
+            }).catch(error => {
+                state.error = error;
+                if (state.wake) state.wake();
+            });
+        };
+        Module['fa18Visibility'] = state;
+        document.addEventListener('visibilitychange', state.changed);
+        if (document.hidden) state.changed();
+    }
+    for (;;) {
+        if (state.error) throw new Error('Cannot change browser suspension: ' + state.error.message);
+        if (document.hidden || state.pause) {
+            await new Promise(resolve => {state.wake = resolve;});
+        } else {
+            await new Promise(resolve => {
+                const frame = requestAnimationFrame(resolve);
+                // Resume service alongside audio even if a frame request was
+                // already pending when hidden. Do not drain PCM for another
+                // animation interval before servicing the resumed clock.
+                state.wake = () => {cancelAnimationFrame(frame); resolve();};
+            });
+        }
+        state.wake = null;
+        if (state.error) continue;
+        // A browser may deliver one last animation callback after hiding.
+        if (!document.hidden && !state.pause) {
+            // Use the suspendable device clock for browser elapsed time. In
+            // particular, resume can refill the hardware ahead of wall time
+            // over several callbacks, especially when resampling at 44.1 kHz.
+            // Following that clock preserves the fixed PCM lead without
+            // dropping queued samples or accumulating drift over tab switches.
+            return Module['fa18AudioContext'].currentTime;
+        }
+    }
+});
+EM_JS(double,native_browser_audio_time,(void),{
+    return Module['fa18AudioContext'].currentTime;
+});
+EM_JS(void,native_browser_stop,(void),{
+    const state = Module['fa18Visibility'];
+    if (state) document.removeEventListener('visibilitychange', state.changed);
 });
 EM_JS(void,browser_output_size,(int width,int height),{
     Module['fa18AspectWidth'] = width;

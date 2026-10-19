@@ -2,7 +2,10 @@
 #define FA18_BROWSER_H
 #include <SDL3/SDL.h>
 /* Browser pacing and physical display surface; source geometry stays fixed. */
-void native_browser_wait_frame(void);
+/* AudioContext seconds are monotonic and stop advancing during suspension. */
+double native_browser_wait_frame(void);
+double native_browser_audio_time(void);
+void native_browser_stop(void);
 int native_browser_prepare_window(SDL_Window *window,int width,int height);
 int native_browser_update_window(SDL_Window *window);
 /* Flush completed original pilot-file writes to browser storage. */

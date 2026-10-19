@@ -532,6 +532,10 @@ int main(int argc,char **argv) {
     FA18FramePacer virtual_pacer;fa18_frame_pacer_init(&virtual_pacer,host_clock.origin,frequency);
     if(render_hz) fa18_frame_pacer_rate(&virtual_pacer,render_hz);
     uint64_t virtual_now=host_clock.origin;
+#ifdef __EMSCRIPTEN__
+    const double browser_audio_origin=headless?0:native_browser_audio_time();
+    uint64_t browser_now=host_clock.origin;
+#endif
     if(fixed_timing) native_clock_set_source(simulation_microseconds,game);
     else native_clock_set_source(!strcmp(clock_mode,"host")?host_microseconds:NULL,&host_clock);
     if(lockstep) {
@@ -555,7 +559,11 @@ int main(int argc,char **argv) {
 #ifdef __EMSCRIPTEN__
             /* Yield the existing synchronous loop to the browser compositor.
              * Fixed service/game/audio clocks keep their native ownership. */
-            native_browser_wait_frame();
+            /* The same suspendable device clock owns elapsed game time and
+             * timestamped PCM. Keep phases/queued samples across tab switches;
+             * hidden wall time cannot become simulation catch-up debt. */
+            const double audio_time=native_browser_wait_frame();
+            browser_now=host_clock.origin+(uint64_t)((audio_time-browser_audio_origin)*(double)frequency);
             if(native_browser_update_window(window)) goto sdl_error;
 #endif
             SDL_Event event;
@@ -572,7 +580,11 @@ int main(int argc,char **argv) {
         if(timing) times[1]=SDL_GetPerformanceCounter();
         if(fixed_timing) {
             if(headless) virtual_now=fa18_frame_pacer_next(&virtual_pacer,virtual_now);
+#ifdef __EMSCRIPTEN__
+            fa18_fixed_step_advance(&fixed,headless?virtual_now:browser_now);
+#else
             fa18_fixed_step_advance(&fixed,headless?virtual_now:SDL_GetPerformanceCounter());
+#endif
         }
         uint64_t audio_cost=0;
         /* A bounded batch retains all debt. Rendering and event polling run
@@ -740,6 +752,9 @@ memory_error:
 sdl_error:
     fprintf(stderr,"SDL: %s\n",SDL_GetError());
 done:
+#ifdef __EMSCRIPTEN__
+    native_browser_stop();
+#endif
     amiga_runtime_memory_lock(0);
     native_clock_set_source(NULL,NULL);
     if(amiga_runtime_memory_violations()) result=1;

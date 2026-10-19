@@ -15,7 +15,8 @@ limit; browser execution alone does not establish new whole-game parity.
   final physical display dimensions and letterboxing. Raw disks are required.
 - `platform/browser.c` reports source aspect to the shell and updates SDL's
   final physical display surface at the existing `requestAnimationFrame`
-  boundary. It also exposes the original native media validator.
+  boundary. It also exposes the original native media validator and suspends
+  the frame waiter and AudioContext while the document is hidden.
 - `platform/pixel_scale.c` shares ZXSC-style nearest supersampling and filtered
   mip resampling with desktop, preserving the original source pixel aspect.
 - `main.c` retains the existing synchronous loop with Asyncify. Browser waits
@@ -63,7 +64,28 @@ HTTPS or localhost is required; cross-origin isolation is not required.
 See the [smoke and audio correction](smoke-and-browser-audio.md) for source
 scope and focused device-thread continuity checks at both sample rates.
 
+Switching tabs or minimizing the browser explicitly pauses game service,
+rendering and audio. Returning resumes the preserved game and queued PCM;
+hidden time does not become simulation catch-up debt. The browser frame waiter
+reports AudioContext time to `main.c`, which uses it as the monotonic elapsed
+counter for fixed stepping, retaining PAL/flight phases and interpolation
+history. The simulation and PCM follow the same suspendable clock, including
+hardware refill immediately after resume, preserving the existing PCM timestamp offset.
+Superseded visibility transitions are coalesced before touching the device.
+This is browser lifecycle policy; original game routines and desktop behavior
+are unchanged.
+
 ## Focused validation
+
+`tools/native/check_web_visibility.py --browser <chromium-executable>` checks
+flight and menu suspension with the real WASM game and AudioWorklet. Headless
+Chrome keeps tabs visible, so this fixture injects Page Visibility events. It
+verifies a frozen canvas, unchanged submitted PCM and AudioContext time during
+each 2.2-second pause, normal-speed resumption, and six rapid opposing switches
+without additional missed/late PCM. `--audio-rate 44100` checks the other
+supported device rate; `--base <launcher-url>` checks a deployed build.
+Both device rates passed on 2026-10-19 with zero missed/late frames and page
+errors. The desktop executable rebuilt and the focused fixed-step check passed.
 
 `tools/native/check_web_demo_entry.py --browser <chromium-executable>` checks
 normal title/credits/menu entry into the demonstration with fog enabled, without
