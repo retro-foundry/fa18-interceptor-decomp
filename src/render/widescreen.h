@@ -24,6 +24,7 @@ typedef struct NativeWidescreen {
     NativeAtmosphere atmosphere;
     uint8_t ground_fog[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
     unsigned width,tiles;
+    unsigned fade_steps; /* RGB4 channel reduction for added atmosphere colours; 0 is full brightness. */
     unsigned world_passes,polygons,segments,points;
     uint8_t *target_indices,*target_materials;
     unsigned raster_height;

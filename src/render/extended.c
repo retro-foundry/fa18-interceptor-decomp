@@ -17,6 +17,12 @@ static int16_t word(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;
     return (int16_t)((unsigned)v[0]*256u+v[1]);
 }
+static unsigned fade_steps(void) {
+    /* C1718E selects C08510+(15-VIEWPORT_MODE)*32. Original RGB4
+     * channels lose one unit per step; new RGB8 colours lose 17. */
+    const unsigned level=rd_u8(VIEWPORT_MODE);
+    return level<15?15-level:0;
+}
 void native_extended_prepare(NativeWidescreen *w) { native_cockpit_outline(&w->panel); }
 const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
     NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us) {
@@ -25,6 +31,7 @@ const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
     memcpy(w->palette,centre->palette,sizeof w->palette);
     if(!game->fog_enabled) return centre->indices;
     native_storage_bind(&game->storage);
+    w->fade_steps=fade_steps();
     if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
         centre=native_presentation_held(p,game);
     if(!p || centre==game || !p->hud_valid) return centre->indices;
@@ -55,7 +62,17 @@ const uint8_t *native_bitmap_draw(NativeWidescreen *w,NativePresentation *p,
     return pixels;
 }
 uint32_t native_widescreen_rgb(const NativeWidescreen *w,uint8_t index) {
-    if(w->atmosphere.active) return w->atmosphere.palette[index];
+    if(w->atmosphere.active) {
+        const uint32_t rgb=w->atmosphere.palette[index];
+        if(index<32 || !w->fade_steps) return rgb; /* Original colours are already faded. */
+        uint32_t faded=0;
+        const unsigned loss=w->fade_steps*17u;
+        for(unsigned shift=0;shift<24;shift+=8) {
+            const unsigned channel=(rgb>>shift)&255;
+            if(channel>loss) faded|=(channel-loss)<<shift;
+        }
+        return faded;
+    }
     const uint16_t c=w->palette[index&31u];
     return (((c>>8)&15)*17u<<16)|(((c>>4)&15)*17u<<8)|((c&15)*17u);
 }
@@ -72,6 +89,7 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     w->width=width;w->tiles=w->world_passes=w->polygons=w->segments=w->points=0;
     w->atmosphere.active=0;
     native_storage_bind(&game->storage);
+    w->fade_steps=fade_steps();
     if(p && centre==game && native_flight_enabled(game) && !rd_u8(POST_INPUT_AUX))
         centre=native_presentation_held(p,game);
     memcpy(w->palette,centre->palette,sizeof w->palette);

@@ -51,6 +51,35 @@ families; their original indices remain distinct at zero fog.
 Applying fog is explicitly a world-renderer operation;
 the HUD uses the same original colours without passing through the fog map.
 
+### Original palette fades
+
+The SDL desktop/browser colour conversion applies the current `VIEWPORT_MODE`
+to the added atmosphere entries (32 through 255). C1718E selects the original
+RGB4 fade bank at `C08510+(15-mode)*32`: each step subtracts one channel unit,
+clamped at zero. The RGB8 sky/fog colours therefore subtract 17 per channel per
+step. Mode 15 retains the authored colours; mode 0 makes them completely black.
+Indices 0 through 31 already contain the original display owner's fade and are
+passed through without a second reduction. Presentation always takes their
+palette from the live PAL owner, including active/interpolated snapshots and
+held scenes. Fade timing remains with the original callback.
+
+The reduction occurs at final RGB conversion, including `--presentation-ppm`.
+The atmosphere's authored palette/cache and the image's indices stay unchanged,
+so repeated frames cannot accumulate dimming or leave a faded cached palette.
+
+`fa18_native_atmosphere_fade` runs the actual original palette callback through
+both directions and checks its channel rule against all sixteen ADF colours at
+every level. It verifies 300 held/active, original-bitmap/extended frames and
+76,800 palette results, unchanged indexed pixels and live state/clock/retained
+output, and no gameplay heap violations. The previous renderer failed on the
+first fade-out step: haze stayed `C2D2DB` instead of becoming `B1C1CA`.
+Nine focused rendering tests pass, including the message, radar, fuel and
+cockpit regressions. Chrome's actual opening-demo outputs at PAL ticks 15, 30,
+45 and 110 match the desktop at all 24,168 sampled sky pixels; these include
+fade levels 5, 10 and 15 and partially typed text. Browser page errors, gameplay
+heap violations and SDL gameplay growth are zero. Ignored reports and captures
+are under `build/fog-fade-*`.
+
 `tools/native/gen_atmosphere.c` generates linked constant tables into ignored
 CMake build storage. The defaults follow the proposal: 101 altitude rows,
 64 nonuniform elevation samples, smoothstep gradients, six altitude keyframes,

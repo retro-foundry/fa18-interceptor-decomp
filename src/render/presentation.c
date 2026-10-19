@@ -284,7 +284,9 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     }
     copy_frontend(&p->work,p->current);
     NativeFrontend *work=&p->work;
-    if(!active) memcpy(work->palette,game->palette,sizeof work->palette);
+    /* Palette fades belong to the current PAL display owner, even when the
+     * pose is an older/interpolated snapshot or a held message scene. */
+    memcpy(work->palette,game->palette,sizeof work->palette);
     work->render_hidden_records=alpha==ALPHA_ONE?0:p->spawn_mask;
     work->presentation=NULL;work->observe_frame=NULL;work->begin_update=NULL;
     work->audio.observe=NULL;
