@@ -29,6 +29,12 @@ static uint16_t word(const NativeFrontend *g,gaddr address) {
     const uint8_t *p=g->storage.source+address-0xc00000u;
     return (uint16_t)(p[0]*256u+p[1]);
 }
+static unsigned drawing_page(void) {
+    /* A held C32CEE message can follow the page swap: DRAW_PAGE already
+     * names the next page while the plane table still selects the completed
+     * one. Decode the destination actually used by the isolated renderer. */
+    return (rd_u32(PAGE_PLANE_TABLE)-PAGE0_PLANE_TABLE)/16u;
+}
 static uint32_t longword(const NativeFrontend *g,gaddr address) {
     return (uint32_t)word(g,address)*65536u+word(g,address+2);
 }
@@ -310,7 +316,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
         if(centre) p->hud_valid=1;
         /* This page is complete synchronously. Original WaitBOVP/page flips
          * remain exclusively with the live game's display owner. */
-        work->displayed_page=rd_u16(DRAW_PAGE);
+        work->displayed_page=drawing_page();
         if(world!=3 && world!=4) {
             if(!work->chunky) {
                 if(region) native_display_read_region(work,region);
@@ -382,7 +388,7 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
         native_frame_scene_labels(result);
     }
     native_text_coverage_bind(NULL);
-    work->displayed_page=rd_u16(DRAW_PAGE);
+    work->displayed_page=drawing_page();
     native_display_read_pixels(work);
     native_model_retain_result(retained);
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);

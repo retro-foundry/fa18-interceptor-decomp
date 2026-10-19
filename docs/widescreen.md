@@ -916,3 +916,32 @@ Those failures are recorded in ignored `build/radar-baseline-tests.log` and
 `build/radar-tests.log`; they are not changes to the radar behavior.
 Desktop and WASM builds pass. Chrome's disk import, resizing, input, audio,
 allocation and save checks pass on the rebuilt browser game.
+
+## Fog during opening demo messages
+
+During C32CEE typing, the original display owner can advance `DRAW_PAGE` to
+the next buffer while `PAGE_PLANE_TABLE` still selects the completed buffer.
+Isolated presentation drew and cleared the plane-table destination but decoded
+`DRAW_PAGE`. Its two HUD basis images therefore both contained the other page's
+old world bitmap, which the fog compositor correctly interpreted as an opaque
+overlay. This produced a rectangular patch of original sky over the fog.
+
+Presentation now decodes the destination selected by `PAGE_PLANE_TABLE`, both
+for the completed scene image and the HUD basis images. Original page swaps,
+typing, glyph colours and live simulation state are unchanged.
+
+The message regression explicitly tests both destination banks with the next
+draw flag selected. Its new fog variant compares 19 rows above the first glyph
+against an independently drawn fogged world, including the curved sky gradient.
+Each fog/clear run checks 220 frozen aspect draws and 66,916 original text pixels.
+The fixture waits for both actual pages to be redrawn before checking retirement
+of viewport text, and preserves the documented bottom-row prompt lifetime.
+The unchanged renderer fails the new bank test with sky colour 5 instead of
+the transparent basis value. The focused message, original-aspect atmosphere,
+radar, fuel and cockpit checks all pass (eight tests including cleanup).
+
+Production before/after captures at demo PAL tick 110 show the patch disappearing
+while the partially typed vector message remains. The rebuilt Chrome WASM image
+matches the desktop render at all 6,042 checked sky pixels during that same
+message, with no page errors or gameplay heap violations. Ignored evidence is
+under `build/message-fog-*`.
