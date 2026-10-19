@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
 """Retype `gaddr` handles used as a record of one type to `T *`.
 
-    retype_typed.py DIR [TYPE...]
+    retype_typed.py DIR [--files REL.c,...] [--list] [TYPE...]
+
+--shapes also retypes handles used as one of the generated Shape_* placeholders. --files limits the functions retyped to those defined in the named files (relative to DIR;
+their callers anywhere are still updated); --list prints the candidates per file and changes
+nothing. The word-stream type GameWord is never used as a handle type.
 
 A function parameter or single-declarator local `gaddr x` qualifies when every
 GAME_REF(T, x) in the function names the same T (not a Shape_* placeholder; if
@@ -24,6 +28,7 @@ from retype import idents, matching, split_args, functions  # noqa: E402
 
 # Files whose accesses go through local macros the rewrite cannot see.
 EXCLUDE = {'render/draw_stream.c'}
+SHAPES = False   # --shapes: placeholder Shape_* types count as handle types too
 
 
 def uses_of(body, nm):
@@ -39,7 +44,7 @@ def pick_type(body, nm, allowed):
     if len(ts) != 1:
         return None
     t = ts.pop()
-    if t.startswith('Shape_') or t == 'ControlRecord' or (allowed and t not in allowed):
+    if (t.startswith('Shape_') and not SHAPES) or t in ('ControlRecord', 'GameWord') or (allowed and t not in allowed):
         return None
     return t
 
@@ -78,13 +83,15 @@ def fix_body(body, decls):
     return body
 
 
-def main(root, allowed):
+def main(root, allowed, only_files=None, list_only=False):
     files = [p for p in sorted(pathlib.Path(root).rglob('*'))
              if p.suffix in ('.c', '.h') and p.relative_to(root).as_posix() not in EXCLUDE]
     plan = {}          # (scope, func) -> {position: type}
     locals_plan = {}   # (path, func, start) -> {name: type}
     for path in files:
         if path.suffix != '.c':
+            continue
+        if only_files is not None and path.relative_to(root).as_posix() not in only_files:
             continue
         text = path.read_text()
         for name, static, params, body, start, end, m in functions(text):
@@ -110,6 +117,15 @@ def main(root, allowed):
                 if T:
                     locals_plan.setdefault((str(path), name), {})[nm] = T
     print(len(plan), 'functions with handle parameters,', sum(len(v) for v in locals_plan.values()), 'locals')
+    if list_only:
+        per = {}
+        for (scope, name), v in plan.items():
+            per.setdefault(scope or '(exported)', []).append(name)
+        for (path, name), v in locals_plan.items():
+            per.setdefault(path, []).append(name + ':locals')
+        for k in sorted(per):
+            print(k, len(per[k]))
+        return
     for path in files:
         text = path.read_text()
         orig = text
@@ -174,4 +190,12 @@ def main(root, allowed):
 
 
 if __name__ == '__main__':
-    main(sys.argv[1], set(sys.argv[2:]))
+    args = sys.argv[2:]
+    only, lst = None, False
+    if '--shapes' in args:
+        args.remove('--shapes'); SHAPES = True
+    if '--list' in args:
+        args.remove('--list'); lst = True
+    if '--files' in args:
+        i = args.index('--files'); only = set(args[i + 1].split(',')); del args[i:i + 2]
+    main(sys.argv[1], set(args), only, lst)
