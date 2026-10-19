@@ -389,6 +389,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_test(NAME fa18_native_free_flight_location_${location} COMMAND fa18_native_free_flight_input_test
             ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/free-flight-location-${location}-$<CONFIG> ${location} 1 60)
     endforeach()
+    foreach(rate 50 60)
+        add_test(NAME fa18_native_free_flight_camera_${rate} COMMAND fa18_native_free_flight_input_test
+            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/free-flight-camera-${rate}-$<CONFIG> 2 1 ${rate} --camera)
+    endforeach()
     add_executable(fa18_native_presentation_readouts_test ../tools/native/native_presentation_readouts_test.c)
     target_link_libraries(fa18_native_presentation_readouts_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_presentation_readouts COMMAND fa18_native_presentation_readouts_test

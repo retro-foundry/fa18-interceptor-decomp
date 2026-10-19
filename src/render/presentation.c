@@ -21,7 +21,7 @@
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
 static int continuous(const NativeFrontend *a,const NativeFrontend *b);
-static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b);
+static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b,int fine_step);
 static void copy_frontend(NativeFrontend *to,const NativeFrontend *from) {
     NativeChunky *indexed=to->chunky;
     amiga_runtime_copy(to,from,sizeof *to);to->chunky=indexed;
@@ -156,7 +156,7 @@ void native_presentation_capture(NativePresentation *p,const NativeFrontend *gam
     const int new_view=view<16*512u && !(view%512u) &&
         (p->spawn_mask&(1u<<(view/512u)));
     if(!p->captures || p->reset_pending || !continuous(p->previous,p->current) ||
-       !camera_continuous(p->previous,p->current) || new_view) {
+       !camera_continuous(p->previous,p->current,native_simulation_time_active()) || new_view) {
         /* A cut starts a fresh interval for the whole pose. Reusing a pre-cut
          * endpoint can pull the next frame back toward the old camera. */
         copy_frontend(p->previous,p->current);
@@ -222,7 +222,7 @@ static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
         set_record_orientation(r,angles[0],angles[1],angles[2]);
     }
 }
-static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
+static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b,int fine_step) {
     /* C2D99C's independent camera has its own observer position and angle
      * words. A reset exceeding the viewed aircraft's two endpoint rates is
      * a cut, just as it is for aircraft records. */
@@ -242,9 +242,12 @@ static int camera_continuous(const NativeFrontend *a,const NativeFrontend *b) {
          * rather than the larger source-unit camera velocity. A held frame
          * has no applied increment. Presets/stale velocities remain cuts. */
         int32_t movement=(int32_t)longword(b,ORIGIN_SMOOTHED_DELTA+4*axis);
-        if(b->simulation_time.rate && b->storage.source[MODE_SELECT-0xc00000u]==1)
-            native_simulation_time_applied(&b->simulation_time,SELECTOR_ORIGIN+4*axis,&movement);
-        adjusted=delta==movement;
+        /* Setup stages retain source-paced camera updates even when flight
+         * is configured for 50/60 Hz. Only an actually timed capture owns a
+         * fine-step accumulator; otherwise C45C4A is the applied movement. */
+        if(fine_step && b->storage.source[MODE_SELECT-0xc00000u]==1)
+            adjusted=native_simulation_time_applied(&b->simulation_time,SELECTOR_ORIGIN+4*axis,&movement);
+        adjusted=adjusted && delta==movement;
     }
     if(adjusted) return 1;
     const gaddr r=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)word(b,VIEW_RECORD);

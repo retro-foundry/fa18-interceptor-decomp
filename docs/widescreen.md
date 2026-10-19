@@ -700,6 +700,29 @@ Aircraft speed alone cannot bound this independent camera. Presets, unmatched
 displacements and existing discrete scene/view changes still reset history.
 The original step rate, source smoothing and approach duration are unchanged.
 
+Desktop/browser interpolation remains enabled by default. With fine flight
+configured, Free Flight setup still moves this camera at its original cadence.
+The continuity check now uses the timing owner active at the actual capture:
+source-paced updates match C45C4A directly; timed updates match the completed
+fine displacement. The configured flight rate alone does not identify that
+owner. Previously the source-paced case read an absent/stale fine accumulator,
+resetting history on every approach step despite interpolation being enabled.
+
+`fa18_native_free_flight_camera_50` and `_60` run the actual location/aircraft
+selection under the desktop/browser service policy. The 60 Hz failing case had
+87 moving camera steps and zero interpolation intervals. The corrected case
+retains 85 intervals and verifies 32 exact intermediate observer poses and 32
+changing rendered images. These checks also preserve the complete live game,
+clock, retained renderer result and gameplay heap guard. The existing source-
+cadence location and camera-cut checks remain separate.
+
+The focused batch passes twelve checks. The older `presentation_location` and
+`presentation_spawn` fixtures fail at their initial menu/missile-state assertions
+on both this change and the unchanged `4dbfec6` release. A baseline rebuild
+reproduced the identical failures; their logs and report are retained under
+`build/camera-baseline-*`. The new service-clock camera cases reach the actual
+Free Flight approach through current menu input.
+
 `native_presentation_location_test.c` exercises the actual Free Flight keys with
 calibrated cadence enabled from startup. It checks 180 source label pixels and
 3,330 prompt pixels across five widths (320, 500, 658, 1002 and 1126), then 32
