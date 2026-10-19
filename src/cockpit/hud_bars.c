@@ -135,7 +135,7 @@ BarDrawResult draw_mode_bar(void) {
     if (!counts_down(BAR_REDRAWS_D)) return result;
     {
         int index = (int8_t)(record->f7C & 0x7F) >> 5;
-        uint32_t mask = rd_u32(GAME_ADDR(Vars_C3, Vars_C3_base, mode_masks) + (gaddr)(4 * index));
+        uint32_t mask = native_game_image.page.c3.vars.mode_masks[index];
         int32_t cursor = (int32_t)(0x1D88 + native_game_image.page.c4.vars.redraw_state_long);
         int16_t position = 0, shown_right = bound_span(&position, 2, &cursor), cut;
         uint16_t size = 0x1C2, modulo;
@@ -322,12 +322,12 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             gaddr sources[4];
-            for(k=0;k<4;++k) sources[k]=GAME_REF(Shape_l0, rd_u32(GAME_ADDR(Vars_C3, Vars_C3_base, frame_plane_images) + (gaddr)(4*k)))->l0+skip;
+            for(k=0;k<4;++k) sources[k]=GAME_REF(Shape_l0, native_game_image.page.c3.vars.frame_plane_images[k])->l0+skip;
             const int copied=native_chunky_bitmap(sources,plane_address(0)+(gaddr)cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
-                uint32_t image = GAME_REF(Shape_l0, rd_u32(GAME_ADDR(Vars_C3, Vars_C3_base, frame_plane_images) + (gaddr)(4 * k)))->l0 + skip;
+                uint32_t image = GAME_REF(Shape_l0, native_game_image.page.c3.vars.frame_plane_images[k])->l0 + skip;
 #ifdef FA18_NATIVE
                 native_raster_panel_copy(image,dest,size,(int16_t)modulo);
 #else

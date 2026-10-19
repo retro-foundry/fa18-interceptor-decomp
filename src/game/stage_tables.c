@@ -162,7 +162,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
     sort_by_depth(n);
     for (i = 0; i < n * ENTRY_BYTES; i++) wr_u8(GAME_ADDR(Shape_b0, copy, b0) + (gaddr)i, rd_u8(GAME_ADDR(Shape_b0, list, b0) + (gaddr)i));
     for (i = 0; i < n; i++) {
-        gaddr from = copy + (gaddr)(int32_t)(int16_t)(rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, depth_order) + (gaddr)(2 * i)) * ENTRY_BYTES);
+        gaddr from = copy + (gaddr)(int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
         int k;
         for (k = 0; k < ENTRY_BYTES; k++) wr_u8(GAME_ADDR(Shape_b0, list, b0) + (gaddr)(ENTRY_BYTES * i + k), rd_u8(GAME_ADDR(Shape_b0_lC, from, b0) + (gaddr)k));
         /* C1E472's six-long copy leaves the entry's fourth long for the

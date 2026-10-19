@@ -304,7 +304,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
             (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*k));
         origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
-    for(int i=0;i<9;++i) wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_matrix) + 2*i, (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6));
+    for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
     if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
     gaddr input=GAME_ADDR_OF(bound)+10,cache=CONTROL_ADDR(record)+0xa4,output=WORKSPACES;
@@ -467,8 +467,8 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,native_storage_load32(frame_bytes-0x2c),stream,eye)) return 0;
         native_game_image.page.c4.vars.u5954.current_colour = kind;
-        return project_view_point_mode(rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4),rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4),
-            rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
+        return project_view_point_mode(((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[1].u00.s00.shift),((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[1].u00.s00.count),
+            ((int16_t)(GAME_REF(ClipInput, CLIP_INPUT))[2].u00.s00.shift),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
     case 0x0cc: *stream=skip_if_shown_record_flag(*stream); return 0;

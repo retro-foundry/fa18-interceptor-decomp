@@ -50,7 +50,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         index = (int16_t)(index + 1);
         work->table_index = index;
         work->register_a0 = 0xC4D790u;
-        volume = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, descriptor_pointers) + (gaddr)(4 * index));
+        volume = native_game_image.page.c4.vars.descriptor_pointers[index];
         if ((int32_t)volume < 0) goto next_level;
         work->register_a0 = volume;
         bounds = 0xC4D7BCu + (gaddr)(0x100 * index) + 2;

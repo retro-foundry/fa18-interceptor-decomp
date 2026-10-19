@@ -185,7 +185,7 @@ void load_menu_position_preset(const MenuContextHooks *h) {
     uint32_t result[3]; unsigned i;
     observe(h,MC_PRESET_INPUT,0,0); consume(h,MC_POSITION_TRANSFORM);
     if(!h || !h->position_result) abort(); h->position_result(h->context,result);
-    for(i=0;i<3;++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, origin_candidate_triple) + 4*i, result[i]);
+    for(i=0;i<3;++i) native_game_image.page.c4.vars.origin_candidate_triple[i] = result[i];
 }
 void read_menu_time_sample(const MenuContextHooks *h) {
     byte(h,MENU_TIME_REQUEST+8,5); byte(h,MENU_TIME_REQUEST+9,0);

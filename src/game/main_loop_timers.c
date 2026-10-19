@@ -128,7 +128,7 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     if(delta/divisor<=65535) delta=delta/divisor;
     observe(h,MT_THRESHOLD_BASE,0xc2502eu,0); index=native_game_image.page.c4.vars.visit_clock_01; observe(h,MT_THRESHOLD_INDEX,index,0);
     observe(h,MT_THRESHOLD_EXTEND,(uint16_t)(int16_t)(int8_t)index,0); observe(h,MT_THRESHOLD_SCALE,0,0);
-    partial=rd_u16(GAME_ADDR(Vars_C2, Vars_C2_base, month_names_226) + (uint32_t)(int32_t)(int16_t)((int16_t)(int8_t)index*2)); observe(h,MT_THRESHOLD_COMPARE,partial,0);
+    partial=native_game_image.page.c2.vars.month_names_226[(int8_t)index]; observe(h,MT_THRESHOLD_COMPARE,partial,0);
     return (int16_t)delta>=(int16_t)partial;
 }
 void advance_main_loop_timers(const MainTimerHooks *h) {

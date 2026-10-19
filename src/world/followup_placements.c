@@ -38,7 +38,7 @@ gaddr accumulate_selected_position(int workspace, uint16_t header, int32_t point
 static void distance(const FollowupPlacementHooks *h, gaddr cached) {
     FollowupPlacementEvent e = {.phase=FOLLOWUP_DISTANCE_BEGIN,.selected=!cached};
     unsigned i;
-    for (i=0;i<3;++i) e.point[i]=rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2*i);
+    for (i=0;i<3;++i) e.point[i]=native_game_image.page.c4.vars.bound_offset_x[i];
     emit(h,e);
     e.value=target_distance((int16_t)e.point[0],(int16_t)e.point[1],(int16_t)e.point[2]);
     e.phase=FOLLOWUP_DISTANCE_END; emit(h,e);
@@ -82,7 +82,7 @@ static void selected_records(const FollowupPlacementHooks *h) {
         emit(h,e);
         if (half>0xefu) { native_game_image.page.c4.vars.error_code = 0x29; fault_hook(); half=0xef; }
         e.header=half;
-        e.shift=(uint16_t)(int16_t)rd_s8(GAME_ADDR(Vars_C1, Vars_C1_base, shift_table) + (gaddr)(int32_t)(int16_t)half);
+        e.shift=(uint16_t)(int16_t)native_game_image.page.c1.vars.shift_table[half];
         native_game_image.page.c4.vars.bound_shift = e.shift;
         e.value=shifted(add32(e.record->position_y,((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)),e.shift);
         native_game_image.page.c4.vars.position_level = e.value; native_game_image.page.c4.vars.position_valid = 1;
@@ -90,7 +90,7 @@ static void selected_records(const FollowupPlacementHooks *h) {
         e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position_y,e.shift);
         e.point[2]=shifted(raw_z,e.shift);
         for (i=0;i<3;++i) wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*i, e.point[i]);
-        for (i=0;i<3;++i) { e.point[i] >>= 8; wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2*i, (int16_t)e.point[i]); }
+        for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; emit(h,e); distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
         e.descriptor=0xC22188+(gaddr)(int32_t)(int16_t)(e.index*20u);
@@ -120,12 +120,12 @@ static void alternate_records(const FollowupPlacementHooks *h) {
             gaddr owner=accumulate_selected_position((header&0x40u)!=0,header,e.point);
             e.value=(int32_t)owner;
         } else {
-            for(i=0;i<3;++i) wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2*i, (int16_t)e.point[i]);
+            for(i=0;i<3;++i) native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
             for(i=0;i<3;++i) e.point[i]=(int32_t)((uint32_t)e.point[i]<<8);
         }
         for(i=0;i<3;++i) wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*i, e.point[i]);
         if (e.transformed) for(i=0;i<3;++i) {
-            e.point[i] >>= 8; wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2*i, (int16_t)e.point[i]);
+            e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
         }
         e.phase=FOLLOWUP_ALTERNATE_PACKED; emit(h,e);
         e.value=(int32_t)((uint32_t)(int32_t)GAME_REF(PlacementEntry, CONTROL_ADDR(record))->distance<<(header&15u));

@@ -36,20 +36,20 @@ void step_cockpit_slide(void) {
         return;
     }
     entry = SLIDE_TABLE + (gaddr)(int32_t)(int16_t)((animation - 1) * 8);
-    if ((int8_t)GAME_REF(Shape_b0, GAME_REF(Shape_l0_l4, entry)->l0)->b0 > (int8_t)native_game_image.page.c4.vars.slide_step) {
+    if ((int8_t)GAME_REF(Shape_b0, GAME_REF(Shape_l0_l4, entry)->l0)->b0 > (int8_t)native_game_image.page.c4.vars.mission_flags_b[3]) {
         int16_t rows;
         if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x400)) {
-            native_game_image.page.c4.vars.slide_step = 0;
+            native_game_image.page.c4.vars.mission_flags_b[3] = 0;
             native_game_image.page.c4.vars.u58CC.cockpit_flags = (uint16_t)(native_game_image.page.c4.vars.u58CC.cockpit_flags | 0x400);
         }
-        rows = rd_s8(GAME_ADDR(Shape_b0, GAME_REF(Shape_l0_l4, entry)->l4, b0) + (gaddr)(int32_t)(int8_t)native_game_image.page.c4.vars.slide_step);
-        native_game_image.page.c4.vars.slide_step = (uint8_t)(native_game_image.page.c4.vars.slide_step + 1);
+        rows = rd_s8(GAME_ADDR(Shape_b0, GAME_REF(Shape_l0_l4, entry)->l4, b0) + (gaddr)(int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3]);
+        native_game_image.page.c4.vars.mission_flags_b[3] = (uint8_t)(native_game_image.page.c4.vars.mission_flags_b[3] + 1);
         native_game_image.page.c4.vars.line_last_row = (int16_t)(rows + 0x90);
         native_game_image.page.c4.vars.redraw_state_word = rows;
         native_game_image.page.c4.vars.redraw_state_long = (int16_t)(rows * 40);
     } else {
         native_game_image.page.c4.vars.redraw_keep_state = 0;
-        native_game_image.page.c4.vars.slide_step = 0;
+        native_game_image.page.c4.vars.mission_flags_b[3] = 0;
         native_game_image.page.c4.vars.u58CC.cockpit_flags = (uint16_t)(native_game_image.page.c4.vars.u58CC.cockpit_flags & ~0x400);
         native_game_image.page.c4.vars.redraw_state_long = 0;
         native_game_image.page.c4.vars.line_last_row = 0x90;

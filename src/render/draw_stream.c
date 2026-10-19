@@ -601,7 +601,7 @@ int draw_side_face(gaddr *stream) {
     ex = (int16_t)(ax - rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)b));
     ez = (int16_t)(az - rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)b));
     /* Which side of the edge a..b the eye is on. */
-    ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x);
+    ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)native_game_image.page.c4.vars.bound_offset_z));
     ax = (int16_t)((uint16_t)ax << (grid & 15)) ;
     az = (int16_t)((uint16_t)az << (grid & 15));
@@ -869,7 +869,7 @@ int draw_split_square(gaddr *stream) {
     if (reject_square_origin(corner))
         return -1;
     native_game_image.clip_input.value.u00.f00l = 3;
-    a = (int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x << (shift & 63));
+    a = (int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)native_game_image.page.c4.vars.bound_offset_z) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     /* The eye's offsets from the square's corner, with their true signs. */
@@ -901,7 +901,7 @@ static int eye_side(int16_t a, int16_t b) {
     int16_t ex = (int16_t)(ax - rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)b));
     int16_t ez = (int16_t)(az - rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)b));
 
-    ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x);
+    ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)native_game_image.page.c4.vars.bound_offset_z));
     ax = (int16_t)((uint16_t)ax << (grid & 15));
     az = (int16_t)((uint16_t)az << (grid & 15));
@@ -951,7 +951,7 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
     int16_t shift = native_game_image.page.c4.vars.bound_shift, a, b, dx, dz;
     int32_t sx, sz;
 
-    a = (int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x << (shift & 63));
+    a = (int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)native_game_image.page.c4.vars.bound_offset_z) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     sx = (int32_t)(int16_t)-native_game_image.projection_words.value.u00.s00.x - a;

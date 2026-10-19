@@ -183,7 +183,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     else {
         byte(h,MESSAGE_EVENT_COUNT,0); byte(h,MESSAGE_EVENT_CURSOR,0); byte(h,0xc457f7u,0);
         observe(h,MC_MESSAGE_CLEAR_BEGIN,0,0);
-        for(i=0;i<10;++i) { wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_raw) + i, 0); wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_translated) + i, 0); observe(h,MC_MESSAGE_CLEAR_BYTE,0,0); }
+        for(i=0;i<10;++i) { native_game_image.page.c4.vars.key_raw[i] = 0; native_game_image.page.c4.vars.key_translated[i] = 0; observe(h,MC_MESSAGE_CLEAR_BYTE,0,0); }
         observe(h,MC_MESSAGE_CLEAR_DONE,0,0); w.character=0; assigned=1; byte(h,MESSAGE_READY,0);
     }
     byte(h,MESSAGE_ACTIVE,1); byte(h,MESSAGE_FLAGS,GAME_REF(Shape_b0, w.text)->b0); set_text(h,&w,w.text+1);

@@ -29,14 +29,14 @@ static void take_scene_pointers(uint8_t input) {
     gaddr from = SCENE_POINTER_TABLE + (gaddr)(input == 0x10 ? 0x3C : 0x50);
     int k;
 
-    native_game_image.page.c2.vars.scene_pointers = 0x00C1ED4Cu;
-    for (k = 1; k < 5; k++) wr_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers) + (gaddr)(4 * k), rd_u32(GAME_ADDR(Shape_l0, from, l0) + (gaddr)(4 * k)));
+    native_game_image.page.c2.vars.scene_pointers[0] = 0x00C1ED4Cu;
+    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = rd_u32(GAME_ADDR(Shape_l0, from, l0) + (gaddr)(4 * k));
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    gaddr scene = native_game_image.page.c2.vars.scene_pointers_04;
+    gaddr scene = native_game_image.page.c2.vars.scene_pointers[1];
     int16_t word = GAME_REF(Shape_w0_w2_w4_b6, scene)->w0, at;
 
     if (word >= 0) word = (word & 0x4000) ? GAME_REF(Shape_w0_w2_w4_b6, scene)->w2 : GAME_REF(Shape_w0_w2_w4_b6, scene)->w4;

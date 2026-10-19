@@ -74,7 +74,7 @@ after_origin:
         requests=f->result.requests;
         observe(hooks,UPDATE_STAGE_ORIGIN_RATE,0,0,0,0,CONTROL_RECORDS,requests);
         classify_stage_rate(hooks, CONTROL_RECORD(CONTROL_RECORDS));
-        x=native_game_image.page.c4.vars.selector_origin&0x1fffffffu; z=native_game_image.page.c4.vars.selector_origin_third&0x1fffffffu;
+        x=native_game_image.page.c4.vars.selector_origin[0]&0x1fffffffu; z=native_game_image.page.c4.vars.selector_origin[2]&0x1fffffffu;
         coarse_x=(uint16_t)((x>>16)>>4); coarse_z=(uint16_t)((z>>16)>>4);
         first=reverse_cell(coarse_x,coarse_z);
         coarse_x=(uint16_t)(coarse_x>>2); coarse_z=(uint16_t)(coarse_z>>2);

@@ -40,7 +40,7 @@ void set_voice_output(gaddr channel, gaddr voice) {
 }
 
 VoiceSample request_voice_sample(unsigned channel) {
-    ChannelRecord *record = GAME_PTR(ChannelRecord, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_table) + 4 * channel));
+    ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
     gaddr slot = record->slot, voice = GAME_REF(Shape_l0, slot)->l0;
     VoiceSample sample = {0, 0, {PAULA_MIN_PERIOD, 0}, 0};
     if (!voice) return sample;
@@ -84,7 +84,7 @@ void clear_voice_interrupt(int channel) {
 #ifdef FA18_NATIVE
     native_audio_request_channel(channel);
 #else
-    ChannelRecord *voice = GAME_PTR(ChannelRecord, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_table) + (gaddr)(int32_t)(int16_t)(channel * 4)));
+    ChannelRecord *voice = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
     custom_write(INTREQ, voice->interrupt);
 #endif
 }
@@ -127,7 +127,7 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
 }
 
 void free_voice(int channel) {
-    wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_slots) + (gaddr)(channel * 4), 0);
+    native_game_image.page.c4.vars.voice_slots[channel] = 0;
     clear_voice_interrupt(channel);
 }
 
@@ -138,7 +138,7 @@ void play_sound(int sound, int channel, int32_t volume) {
     if (!GAME_REF(Shape_l0, entry)->l0) return;
     free_voice(channel);
     GAME_REF(Shape_lC, GAME_REF(Shape_l0, entry)->l0)->lC = (uint32_t)volume << 16;
-    wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_slots) + (gaddr)(channel * 4), GAME_REF(Shape_l0, entry)->l0);
+    native_game_image.page.c4.vars.voice_slots[channel] = GAME_REF(Shape_l0, entry)->l0;
     clear_voice_interrupt(channel);
 }
 
@@ -159,7 +159,7 @@ void start_menu_sound_pair(int32_t volume) {
 }
 
 void start_sound_6(int32_t period, int32_t ticks) {
-    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.alert_voice_04);
+    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.sound_voices[6]);
     int32_t remainder;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.command_gear_gate_02 & 1)) {
         native_game_image.page.c4.vars.fire_state = 0xFA;
@@ -203,7 +203,7 @@ void play_alert_tone(int32_t volume) {
     Voice *voice;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x04)) return;
     if (native_game_image.page.c4.vars.script_record != ((uint16_t)native_game_image.page.c4.vars.view_record)) return;
-    voice = GAME_PTR(Voice, rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4 * SOUND_ALERT));
+    voice = GAME_PTR(Voice, native_game_image.page.c0.vars.sound_voices[SOUND_ALERT]);
     if (!GAME_ADDR_OF(voice)) return;
     voice->period = 0x1360000u; /* period 310 */
     voice->period_slide = 0xFFFE0000u;        /* pitch slide -2 per tick */
@@ -212,7 +212,7 @@ void play_alert_tone(int32_t volume) {
 }
 
 static gaddr sound_voice(int sound) {
-    return rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + (gaddr)(4 * sound));
+    return native_game_image.page.c0.vars.sound_voices[sound];
 }
 
 void play_engine(int32_t period, int32_t volume) {
@@ -233,9 +233,9 @@ void play_engine(int32_t period, int32_t volume) {
 void slide_engine(int32_t period, int32_t volume, int32_t ticks) {
     gaddr high, low;
     int32_t remainder, step;
-    if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x02) || !native_game_image.page.c4.vars.voice_slots_04) return;
-    high = native_game_image.page.c4.vars.voice_slots_04;
-    low = native_game_image.page.c4.vars.voice_slots;
+    if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x02) || !native_game_image.page.c4.vars.voice_slots[1]) return;
+    high = native_game_image.page.c4.vars.voice_slots[1];
+    low = native_game_image.page.c4.vars.voice_slots[0];
     step = long_divide((int32_t)((uint32_t)period << 16) - ((int32_t)GAME_REF(Voice, low)->period), ticks, &remainder);
     GAME_REF(Voice, high)->period_slide = step;
     GAME_REF(Voice, low)->period_slide = step;
@@ -352,7 +352,7 @@ static void apply_slide(gaddr voice, int value, int slide) {
 void advance_voice_channels(VoiceOutputSink publish, void *context) {
     int channel;
     for (channel = 0; channel < 4; channel++) {
-        ChannelRecord *record = GAME_PTR(ChannelRecord, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_table) + (gaddr)(4 * channel)));
+        ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
         gaddr slot = record->slot;
         Voice *voice = GAME_PTR(Voice, GAME_REF(Shape_l0, slot)->l0);
         if (!GAME_ADDR_OF(voice)) continue;
@@ -381,7 +381,7 @@ void free_all_voices(void) {
 }
 
 void sound_chosen_record_alert(int32_t volume) {
-    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.alert_voice);
+    Voice *voice = GAME_PTR(Voice, native_game_image.page.c0.vars.sound_voices[5]);
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 4) || native_game_image.page.c4.vars.script_record != ((uint16_t)native_game_image.page.c4.vars.view_record) || !GAME_ADDR_OF(voice)) return;
     voice->period = 0x1360000;
     voice->period_slide = 0xFFFE0000u;

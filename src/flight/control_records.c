@@ -206,8 +206,8 @@ void reset_mission_objects(void) {
     native_game_image.page.c4.vars.mission_level_a = 0x10;
     native_game_image.page.c4.vars.mission_level_b = 0x10;
     native_game_image.page.c4.vars.mission_flags_a = 0;
-    native_game_image.page.c4.vars.mission_flags_c = 0;
-    native_game_image.page.c4.vars.mission_flags_b = 0;
+    native_game_image.page.c4.vars.mission_flags_b[1] = 0;
+    native_game_image.page.c4.vars.mission_flags_b[0] = 0;
     native_game_image.page.c4.vars.mission_counter = 0;
     for (record = 1; record <= 3; record++)
         for (i = 0; i < 41; i++) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + (gaddr)(record * CONTROL_RECORD_BYTES + 4 * i), 0);
@@ -405,7 +405,7 @@ void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, in
 }
 
 /* The 2.14 sine table as 2.8: entry i and i + 1. */
-static int16_t sine8(int16_t index) { return (int16_t)(rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, sine_table) + (gaddr)(int32_t)(int16_t)(index * 2)) >> 6); }
+static int16_t sine8(int16_t index) { return (int16_t)(native_game_image.page.c3.vars.sine_table[index] >> 6); }
 
 static int16_t table_by_magnitude(gaddr table, int16_t v) {
     int16_t i = (int16_t)((int16_t)(v < 0 ? -v : v) >> 7);
@@ -860,7 +860,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
         return;
 
     entry = VIEW_PARAMETER_TABLE +
-            (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(record->f3A * 2u));
+            (gaddr)(int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A];
     while (GAME_REF(ViewParams, entry)->u00.pair_ab != record->u2C.view_pair_ab ||
            GAME_REF(ViewParams, entry)->u04.pair_cd != record->u30.view_pair_cd) {
         entry += 10;
@@ -871,8 +871,8 @@ void refresh_record_view_from_table(ControlRecord *record) {
         }
     }
 
-    if (rd_s16(GAME_ADDR(ViewParams, entry, u00.s00.a) + 10) >= 0) {
-        set_record_view(record, rd_s16(GAME_ADDR(ViewParams, entry, u00.s00.a) + 10), rd_s16(GAME_ADDR(ViewParams, entry, u00.s00.b) + 10), rd_s16(GAME_ADDR(ViewParams, entry, u04.s04.c) + 10), rd_s16(GAME_ADDR(ViewParams, entry, u04.s04.d) + 10), (uint32_t)(int32_t)rd_s16(GAME_ADDR(ViewParams, entry, e) + 10));
+    if (((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.a) >= 0) {
+        set_record_view(record, ((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.a), ((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.b), ((int16_t)(GAME_REF(ViewParams, entry))[1].u04.s04.c), ((int16_t)(GAME_REF(ViewParams, entry))[1].u04.s04.d), (uint32_t)(int32_t)((int16_t)(GAME_REF(ViewParams, entry))[1].e));
         record->f4A = 0x7FFF;
         return;
     }

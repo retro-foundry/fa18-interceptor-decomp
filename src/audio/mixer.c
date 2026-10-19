@@ -1,4 +1,5 @@
 #include "audio/mixer.h"
+#include "game/game_image.h"
 #include "game/globals.h"
 #include "game/game_vars.h"
 #include "game/shapes.h"
@@ -50,7 +51,7 @@ void native_audio_request_channel(int channel) {
     /* C50134-C50150 silences and stops an empty slot before the caller
      * starts another voice. Preserve that stop even when requests share a
      * host block, so the new pitch cannot be applied to the old music buffer. */
-    if(!rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_slots) + 4u*(unsigned)channel)) {
+    if(!native_game_image.page.c4.vars.voice_slots[channel]) {
         memset(&active_audio->streams[channel],0,sizeof active_audio->streams[channel]);
         active_audio->channels[channel]=(VoiceOutput){PAULA_MIN_PERIOD,0};
         if(active_audio->observe) {
@@ -64,7 +65,7 @@ void native_audio_request_channel(int channel) {
 }
 
 static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
-    const gaddr voice=audio->observe?GAME_REF(Shape_l0, GAME_REF(Shape_l4, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, voice_table) + 4*channel))->l4)->l0:0;
+    const gaddr voice=audio->observe?GAME_REF(Shape_l0, GAME_REF(Shape_l4, native_game_image.page.c4.vars.voice_table[channel])->l4)->l0:0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
     audio->channels[channel]=sample.output;

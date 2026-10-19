@@ -80,9 +80,9 @@ void start_view_mode_zero(uint8_t raw_key) {
     native_game_image.page.c4.vars.u5936.target_mark_word = 0xFFFF;
     native_game_image.page.c4.vars.update_mask = 0xFF;
     native_game_image.page.c4.vars.view_mode_companion = 0;
-    native_game_image.page.c4.vars.view_refresh_request = 0xFF;
+    native_game_image.page.c4.vars.mission_flags_b[5] = 0xFF;
     if ((record->f62 & 0xF0) != 0x30) {
-        int16_t origin = native_game_image.page.c1.vars.view_span_offsets;
+        int16_t origin = native_game_image.page.c1.vars.view_span_offsets[0];
         native_game_image.page.c4.vars.span_origin = origin;
         native_game_image.page.c4.vars.span_origin_y = (int16_t)(origin << 4);
         request_cockpit_redraw();
@@ -96,7 +96,7 @@ void update_view_controls(void) {
     uint8_t type;
     uint16_t command;
 
-    if (!native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.view_refresh_request)
+    if (!native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.mission_flags_b[5])
         start_view_mode_zero(0);
     record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)((int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9));
     type = record->f62 & 0xF0;
@@ -138,7 +138,7 @@ void update_view_controls(void) {
         native_game_image.page.c4.vars.command_word = native_game_image.page.c4.vars.command_word & (uint16_t)~0x10u;
         native_game_image.page.c4.vars.target_enabled = native_game_image.page.c4.vars.target_enabled ^ 1;
     }
-    if (native_game_image.page.c4.vars.context_state == 6 && ((int32_t)native_game_image.page.c4.vars.selector_origin_middle) < 0x24000 &&
+    if (native_game_image.page.c4.vars.context_state == 6 && ((int32_t)native_game_image.page.c4.vars.selector_origin[1]) < 0x24000 &&
         native_game_image.page.c4.vars.line_last_row != 0xA7) {
         native_game_image.page.c4.vars.line_last_row = 0xA7;
         request_cockpit_redraw();

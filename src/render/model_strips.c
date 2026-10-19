@@ -1,4 +1,5 @@
 #include "render/model_strips.h"
+#include "game/game_image.h"
 #include "game/globals.h"
 #include "game/records.h"
 #include "game/shapes.h"
@@ -47,8 +48,8 @@ void transform_model_strips(gaddr input,gaddr output,const int16_t origin[3],int
                 if(divisions>1) {
                     int32_t position[3],step[3];
                     for(int k=0;k<3;++k) {
-                        position[k]=rd_s32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points) + 4*k)>>4;
-                        int32_t end=rd_s32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points_0c) + 4*k)>>4;
+                        position[k]=((int32_t)native_game_image.page.c4.vars.strip_points[k])>>4;
+                        int32_t end=((int32_t)native_game_image.page.c4.vars.strip_points_0c[k])>>4;
                         step[k]=divide_step((int32_t)((uint32_t)end-(uint32_t)position[k]),divisions);
                     }
                     for(int i=1;i<divisions;++i) {
@@ -59,7 +60,7 @@ void transform_model_strips(gaddr input,gaddr output,const int16_t origin[3],int
                         output+=(gaddr)(int32_t)stride;
                     }
                 }
-                for(int k=0;k<3;++k) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points) + 4*k, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points_0c) + 4*k));
+                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points_0c) + 4*k);
                 store_point(output,STRIP_POINTS);
                 output+=(gaddr)(int32_t)stride;
                 segments=(int16_t)(segments-1);

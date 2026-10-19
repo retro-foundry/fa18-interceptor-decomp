@@ -177,7 +177,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         absolute_x = record.x < 0 ? negate_word(record.x) : record.x;
         absolute_y = record.y < 0 ? negate_word(record.y) : record.y;
         record.bounds_index = add_word((int16_t)((uint16_t)(absolute_y >> 8) << 5), (int16_t)(absolute_x >> 8));
-        record.bound = rd_s8(GAME_ADDR(Vars_C2, Vars_C2_base, var_C27D24) + (gaddr)(int32_t)record.bounds_index);
+        record.bound = native_game_image.page.c2.vars.var_C27D24[record.bounds_index];
         record.admitted = record.bound <= setup.bounds_limit;
         if (record.admitted && record.kind < 0 && (negative_kind_flag || record.bound > 1))
             record.kind = record.kind == -12 ? 1 : 2;

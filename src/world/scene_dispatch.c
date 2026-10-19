@@ -185,7 +185,7 @@ static void initialize_special_scene_record(void) {
     native_game_image.page.c4.vars.script_record = 0x800;
     for (i = 0; i < 64; ++i) wr_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u00.f00l) + (gaddr)(4 * i), rd_u32(GAME_ADDR(Shape_l0, source, l0) + (gaddr)(4 * i)));
     for (i = 0; i < 5; ++i)
-        wr_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers_50) + (gaddr)(4 * i), rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table_3c) + (gaddr)(4 * i)));
+        native_game_image.page.c2.vars.scene_pointers_50[i] = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table_3c) + (gaddr)(4 * i));
     update_view_matrix();
     local_to_world(viewed, VIEW_MATRIX, 0, 0, 0x48, point);
     record->f62 = 0x10;

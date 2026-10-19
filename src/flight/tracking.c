@@ -22,7 +22,7 @@ static int16_t quotient(int32_t numerator, int16_t divisor) {
 }
 
 /* ARCTAN_TABLE entry `i`, in angle units (tenths of a degree times 8). */
-static int32_t arctan_units(int16_t i) { return (int32_t)rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, arctan_table) + (gaddr)(2 * (int32_t)i)) * 8; }
+static int32_t arctan_units(int16_t i) { return (int32_t)native_game_image.page.c3.vars.arctan_table[i] * 8; }
 
 /* The angle of x over z in the first quadrant: the table at the ratio
  * times 256 (the shifts make x << lift / (z >> shift) that times 64), taken

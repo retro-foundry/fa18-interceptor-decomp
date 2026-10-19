@@ -314,7 +314,7 @@ void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *fram
     PRODUCT(z,FA_Z); PRODUCT(product_a,FA_PRODUCT_A); PRODUCT(product_b,FA_PRODUCT_B); ASL(z,FA_Z,shift); ASL(product_a,FA_PRODUCT_A,shift); ASL(product_b,FA_PRODUCT_B,shift);
     observe(h,FA_TEST_WORD,FA_PRIMARY,frame->u08.f08w,0);
     if(((int16_t)frame->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); observe(h,FA_NEG_WORD,FA_Z,0,0); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); observe(h,FA_NEG_WORD,FA_PRODUCT_A,0,0); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); observe(h,FA_NEG_WORD,FA_PRODUCT_B,0,0); }
-    native_game_image.page.c4.vars.normalized = (uint16_t)w.z; native_game_image.page.c4.vars.normalized_02 = (uint16_t)w.product_a; native_game_image.page.c4.vars.normalized_04 = (uint16_t)w.product_b; observe(h,FA_DIRECTION_PUBLISH,FA_PRIMARY,0,0);
+    native_game_image.page.c4.vars.normalized[0] = (uint16_t)w.z; native_game_image.page.c4.vars.normalized[1] = (uint16_t)w.product_a; native_game_image.page.c4.vars.normalized[2] = (uint16_t)w.product_b; observe(h,FA_DIRECTION_PUBLISH,FA_PRIMARY,0,0);
 #undef PRODUCT
 }
 #undef B

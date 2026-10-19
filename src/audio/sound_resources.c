@@ -6,7 +6,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
-static gaddr voice(unsigned slot) { return rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*slot); }
+static gaddr voice(unsigned slot) { return native_game_image.page.c0.vars.sound_voices[slot]; }
 void load_intro_sound_resources(const SoundResourceHooks *h) {
     if(!h->load(h->context,"text/text201",35) || !h->duplicate(h->context,35,36)) return;
     GAME_REF(Shape_l8_l10_l14_l20, voice(35))->l10 = 0xffffffffu;GAME_REF(Shape_l8_l10_l14_l20, voice(36))->l10 = 0xffffffffu;

@@ -145,7 +145,7 @@ static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t
     if(game->presentation) native_presentation_new_screen(game->presentation);
 #endif
     native_game_image.page.c4.vars.u574A.s574A.message_queue_word = message; native_game_image.page.c4.vars.message_state_c = (uint8_t)mode;
-    for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, max_y_2de) + 2*i);
+    for(unsigned i=0;i<32;++i) game->palette[i]=native_game_image.page.c0.vars.max_y_2de[i];
 }
 #define MENU_UPDATES_PER_TICK 4
 void native_frontend_start_menu(NativeFrontend *game) {
@@ -169,7 +169,7 @@ void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
     select_screen(game,NATIVE_ENLISTMENT,GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4?2:1,0);
     if(GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4) for(unsigned i=0;i<24 && rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i);++i)
-        wr_u8(GAME_ADDR(Vars_C3, Vars_C3_base, challenge_text_218) + i, rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i));
+        native_game_image.page.c3.vars.challenge_text_218[i] = rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i);
     game->name_finished=0;
     game->enlist_done = 0;
 }
@@ -274,7 +274,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */
     for(unsigned bank=0;bank<2;++bank) for(unsigned i=0;i<5;++i)
-        ((bank) ? wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, render_buffers_b) + 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4) : wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, render_buffers_a) + 4*i, 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4));
+        ((bank) ? ((void)(native_game_image.page.c4.vars.render_buffers_b[i] = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)) : ((void)(native_game_image.page.c4.vars.render_buffers_a[i] = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)));
     native_game_image.page.c4.vars.poly_mask_plane = 0x30000; /* Separate 40-byte rows, host-owned mask. */
     native_game_image.page.c4.vars.circle_spans_ptr = 0x33000; /* 127-radius symmetric span workspace. */
     native_menu_initialize();
@@ -336,7 +336,7 @@ static void callsign_raw(NativeFrontend *game,unsigned event) {
     (void)game;
     if((event<0x40 || event==0x41 || event==0x44) && native_game_image.page.c4.vars.key_count<10) {
         const unsigned at=(native_game_image.page.c4.vars.message_event_cursor+native_game_image.page.c4.vars.key_count)%10;
-        wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_raw) + at, (uint8_t)event);
+        native_game_image.page.c4.vars.key_raw[at] = (uint8_t)event;
         native_game_image.page.c4.vars.key_count = (uint8_t)(native_game_image.page.c4.vars.key_count+1);
     }
 }
@@ -398,7 +398,7 @@ void native_frontend_key(NativeFrontend *game,int key) {
         /* C32E1A consumes raw Amiga key events. Keep the original ring and
          * C331CE translation table; C32CEE owns editing and Return handling. */
         unsigned event=key=='\r'?0x44:key=='\b'?0x41:0xff;
-        if(event==0xff) for(unsigned i=0;i<0x40;++i) if(rd_u8(GAME_ADDR(Vars_C3, Vars_C3_base, key_table) + i)==(uint8_t)key) { event=i; break; }
+        if(event==0xff) for(unsigned i=0;i<0x40;++i) if(native_game_image.page.c3.vars.key_table[i]==(uint8_t)key) { event=i; break; }
         callsign_raw(game,event);
     } else if(game->screen==NATIVE_GRAPHICS_OPTIONS)
         native_frontend_graphics_key(game,(uint8_t)native_menu_raw_key(key,1));

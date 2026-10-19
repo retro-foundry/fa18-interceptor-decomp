@@ -196,7 +196,7 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)offset);
     observe(h,SCHEDULE_TARGET_RECORD,offset,0,CONTROL_ADDR(record));
     if(!bit(h,CONTROL_ADDR(record),7) || (int16_t)test_word(h,CONTROL_ADDR(record)+0x4c)>0) return;
-    x=rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 5632); z=rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, position_z) + 5632);
+    x=((uint32_t)native_game_image.records.control[11].u14.position_x); z=((uint32_t)native_game_image.records.control[11].position_z);
     observe(h,SCHEDULE_TARGET_POSITION,0,0,CONTROL_RECORDS+0x1614);
     px=record->u14.position_x; pz=record->position_z;
     delta=x-px; observe(h,SCHEDULE_TARGET_SUBTRACT_X,px,0,0);

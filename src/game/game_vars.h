@@ -34,28 +34,17 @@ typedef struct GAME_PACKED Vars_C0 {
     uint8_t unknown_728C[3460];
     uint16_t menu_file_ready; /* +8010: word gate checked before the source file open */
     uint8_t unknown_8012[170];
-    uint16_t wheel_table_1; /* +80BC */
-    uint8_t unknown_80BE[30];
-    uint16_t wheel_table_2; /* +80DC */
-    uint8_t unknown_80DE[30];
-    uint16_t wheel_table_3; /* +80FC */
-    uint8_t unknown_80FE[54];
+    uint16_t wheel_table_1[16]; /* +80BC */
+    uint16_t wheel_table_2[16]; /* +80DC */
+    uint16_t wheel_table_3[28]; /* +80FC */
     uint32_t keyboard_release_handle; /* +8134 */
     uint8_t unknown_8138[36];
     uint32_t keyboard_input_handle; /* +815C */
     uint8_t unknown_8160[34];
     uint16_t raw_key_latch; /* +8182 */
     uint8_t unknown_8184[780];
-    uint16_t max_y_2de; /* +8490 */
-    uint8_t unknown_8492[8102];
-    uint32_t sound_voices; /* +A438: long[]: voice record of each sound */
-    uint32_t sound_voices_04; /* +A43C */
-    uint32_t sound_voices_08; /* +A440 */
-    uint32_t sound_voices_0c; /* +A444 */
-    uint32_t sound_voices_10; /* +A448 */
-    uint32_t alert_voice; /* +A44C: long: voice parameters for the chosen-record alert, or 0 */
-    uint32_t alert_voice_04; /* +A450 */
-    uint8_t unknown_A454[4];
+    uint16_t max_y_2de[4052]; /* +8490 */
+    uint32_t sound_voices[8]; /* +A438: long[]: voice record of each sound */
     uint32_t alert_voice_0c; /* +A458 */
     uint32_t alert_voice_10; /* +A45C */
     uint32_t alert_voice_14; /* +A460 */
@@ -77,12 +66,6 @@ GAME_FIELD_AT(Vars_C0, keyboard_input_handle, keyboard_input_handle, 0x815C);
 GAME_FIELD_AT(Vars_C0, raw_key_latch, raw_key_latch, 0x8182);
 GAME_FIELD_AT(Vars_C0, max_y_2de, max_y_2de, 0x8490);
 GAME_FIELD_AT(Vars_C0, sound_voices, sound_voices, 0xA438);
-GAME_FIELD_AT(Vars_C0, sound_voices_04, sound_voices_04, 0xA43C);
-GAME_FIELD_AT(Vars_C0, sound_voices_08, sound_voices_08, 0xA440);
-GAME_FIELD_AT(Vars_C0, sound_voices_0c, sound_voices_0c, 0xA444);
-GAME_FIELD_AT(Vars_C0, sound_voices_10, sound_voices_10, 0xA448);
-GAME_FIELD_AT(Vars_C0, alert_voice, alert_voice, 0xA44C);
-GAME_FIELD_AT(Vars_C0, alert_voice_04, alert_voice_04, 0xA450);
 GAME_FIELD_AT(Vars_C0, alert_voice_0c, alert_voice_0c, 0xA458);
 GAME_FIELD_AT(Vars_C0, alert_voice_10, alert_voice_10, 0xA45C);
 GAME_FIELD_AT(Vars_C0, alert_voice_14, alert_voice_14, 0xA460);
@@ -115,25 +98,21 @@ typedef struct GAME_PACKED Vars_C1 {
     uint8_t unknown_8218[386];
     uint8_t ciaa_port_copy; /* +839A: byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
     uint8_t unknown_839B[9985];
-    uint16_t var_C1AA9C; /* +AA9C */
-    uint8_t unknown_AA9E[106];
+    uint16_t var_C1AA9C[54]; /* +AA9C */
     uint32_t instrument_object; /* +AB08 */
     uint8_t unknown_AB0C[14];
     uint8_t instrument_header_0e; /* +AB1A */
     uint8_t instrument_header_0f; /* +AB1B */
     uint8_t unknown_AB1C[4];
-    uint32_t instrument_planes; /* +AB20 */
-    uint8_t unknown_AB24[16];
+    uint32_t instrument_planes[5]; /* +AB20 */
     uint32_t panel_mask; /* +AB34 */
     uint32_t frame_object; /* +AB38 */
     uint16_t frame_header; /* +AB3C */
     uint16_t frame_header_02; /* +AB3E */
     uint8_t unknown_AB40[16];
-    uint32_t frame_planes; /* +AB50 */
-    uint8_t unknown_AB54[12];
+    uint32_t frame_planes[4]; /* +AB50 */
     uint32_t panel_workspace; /* +AB60 */
-    uint32_t panel_subimages; /* +AB64 */
-    uint8_t unknown_AB68[12];
+    uint32_t panel_subimages[4]; /* +AB64 */
     uint32_t mode_table; /* +AB74: long: address of a table; bytes from +$12 */
     uint8_t unknown_AB78[10];
     int16_t expected_length; /* +AB82: word: its length less 2 */
@@ -156,16 +135,13 @@ typedef struct GAME_PACKED Vars_C1 {
     uint16_t counter_x; /* +AC06 */
     uint16_t counter_y; /* +AC08 */
     uint8_t unknown_AC0A[3786];
-    int8_t view_span_offsets; /* +BAD4 */
-    uint8_t unknown_BAD5[7437];
+    int8_t view_span_offsets[7438]; /* +BAD4 */
     int16_t grid_adjust_words; /* +D7E2: 61 signed word pairs, $C1D7E2-$C1D8D5 ($C0941C) */
     uint8_t unknown_D7E4[242];
     uint8_t grid_adjust_bytes; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
     uint8_t unknown_D8D7[257];
-    uint16_t magnitude_table; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
-    uint8_t unknown_D9DA[1388];
-    int8_t shift_table; /* +DF46 */
-    uint8_t unknown_DF47[471];
+    uint16_t magnitude_table[695]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
+    int8_t shift_table[472]; /* +DF46 */
     int16_t cache_thresholds; /* +E11E */
 } Vars_C1;
 GAME_RECORD_SIZE(Vars_C1, 0xE120);
@@ -219,27 +195,20 @@ typedef struct GAME_PACKED Vars_C2 {
     uint8_t unknown_00[8264];
     uint32_t scene_pointer_table; /* +2048: scene pointer triplets, $C22048-$C22C74 */
     uint8_t unknown_204C[56];
-    uint32_t scene_pointer_table_3c; /* +2084 */
-    uint8_t unknown_2088[256];
-    uint32_t scene_pointers; /* +2188: long[5]: the scene's pointers, copied from that table */
-    uint32_t scene_pointers_04; /* +218C */
-    uint8_t unknown_2190[8];
+    uint32_t scene_pointer_table_3c[65]; /* +2084 */
+    uint32_t scene_pointers[4]; /* +2188: long[5]: the scene's pointers, copied from that table */
     uint32_t scene_pointers_10; /* +2198 */
     uint8_t unknown_219C[60];
-    uint32_t scene_pointers_50; /* +21D8 */
-    uint8_t unknown_21DC[3992];
-    int16_t var_C23174; /* +3174 */
-    uint8_t unknown_3176[7864];
-    uint16_t month_names_226; /* +502E */
-    uint8_t unknown_5030[579];
+    uint32_t scene_pointers_50[999]; /* +21D8 */
+    int16_t var_C23174[3933]; /* +3174 */
+    uint16_t month_names_226[290]; /* +502E */
+    uint8_t unknown_5272[1];
     uint8_t var_C25273; /* +5273 */
     uint8_t unknown_5274[10928];
-    int8_t var_C27D24; /* +7D24 */
-    uint8_t unknown_7D25[2475];
+    int8_t var_C27D24[2476]; /* +7D24 */
     int16_t var_C286D0; /* +86D0 */
     uint8_t unknown_86D2[3854];
-    int16_t view_parameter_table; /* +95E0: word offsets to five-word view parameter sets ($C28800) */
-    uint8_t unknown_95E2[318];
+    int16_t view_parameter_table[160]; /* +95E0: word offsets to five-word view parameter sets ($C28800) */
     union GAME_PACKED {
         uint32_t zone_areas;
         int16_t zone_areas_word;
@@ -254,21 +223,17 @@ typedef struct GAME_PACKED Vars_C2 {
     uint8_t unknown_97D4[14058];
     uint32_t shape_point_lists; /* +CEBE */
     uint8_t unknown_CEC2[380];
-    uint16_t shape_point_sets; /* +D03E */
-    uint8_t unknown_D040[3714];
+    uint16_t shape_point_sets[1858]; /* +D03E */
     int16_t matrix_depth_scale_table; /* +DEC2: word scale table selected by $C2DD4E */
     uint8_t unknown_DEC4[5246];
-    uint16_t var_C2F342; /* +F342 */
-    uint8_t unknown_F344[70];
-    uint16_t var_C2F38A; /* +F38A */
-    uint8_t unknown_F38C[986];
+    uint16_t var_C2F342[36]; /* +F342 */
+    uint16_t var_C2F38A[494]; /* +F38A */
     uint16_t pixel_masks; /* +F766: word[16]: one pixel at x & 15 */
 } Vars_C2;
 GAME_RECORD_SIZE(Vars_C2, 0xF768);
 GAME_FIELD_AT(Vars_C2, scene_pointer_table, scene_pointer_table, 0x2048);
 GAME_FIELD_AT(Vars_C2, scene_pointer_table_3c, scene_pointer_table_3c, 0x2084);
 GAME_FIELD_AT(Vars_C2, scene_pointers, scene_pointers, 0x2188);
-GAME_FIELD_AT(Vars_C2, scene_pointers_04, scene_pointers_04, 0x218C);
 GAME_FIELD_AT(Vars_C2, scene_pointers_10, scene_pointers_10, 0x2198);
 GAME_FIELD_AT(Vars_C2, scene_pointers_50, scene_pointers_50, 0x21D8);
 GAME_FIELD_AT(Vars_C2, var_C23174, var_C23174, 0x3174);
@@ -293,14 +258,12 @@ GAME_FIELD_AT(Vars_C2, pixel_masks, pixel_masks, 0xF766);
 #define Vars_C3_base 0xC30000u
 typedef struct GAME_PACKED Vars_C3 {
     uint8_t unknown_00[1874];
-    uint32_t frame_plane_images; /* +752 */
-    uint8_t unknown_756[588];
+    uint32_t frame_plane_images[148]; /* +752 */
     uint32_t panel_image; /* +9A2 */
     uint8_t unknown_9A6[892];
-    uint32_t mode_masks; /* +D22 */
-    uint8_t unknown_D26[9384];
-    uint8_t key_table; /* +31CE: byte[128]: raw key -> translated */
-    uint8_t unknown_31CF[5009];
+    uint32_t mode_masks[2347]; /* +D22 */
+    uint8_t key_table[128]; /* +31CE: byte[128]: raw key -> translated */
+    uint8_t unknown_324E[4882];
     uint16_t hud_frame_points; /* +4560 */
     uint16_t hud_frame_points_02; /* +4562 */
     uint8_t unknown_4564[2];
@@ -312,20 +275,17 @@ typedef struct GAME_PACKED Vars_C3 {
     uint8_t unknown_457A[37154];
     int16_t matrix_side_zero_targets_0c; /* +D69C */
     uint8_t unknown_D69E[242];
-    int16_t small_glyphs; /* +D790: word offsets from here, per character from ' ' */
-    uint8_t unknown_D792[878];
-    int16_t arctan_table; /* +DB00: word[257]: atan(i / 256) in tenths of a degree */
-    uint8_t unknown_DB02[656];
+    int16_t small_glyphs[440]; /* +D790: word offsets from here, per character from ' ' */
+    int16_t arctan_table[257]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree */
+    uint8_t unknown_DD02[144];
     int16_t matrix_angle_table_fine; /* +DD92: signed angle lookup in $C2DEE0 */
     uint8_t unknown_DD94[2132];
-    int16_t sine_table; /* +E5E8: word[901]: sin(i/10 degree), 2.14 ($C2E6DA) */
-    uint8_t unknown_E5EA[2044];
+    int16_t sine_table[901]; /* +E5E8: word[901]: sin(i/10 degree), 2.14 ($C2E6DA) */
+    uint8_t unknown_ECF2[244];
     int16_t menu_selector_directory; /* +EDE6: signed relative words in C24FA4 */
     uint8_t unknown_EDE8[493];
-    uint8_t challenge_text; /* +EFD5 */
-    uint8_t unknown_EFD6[535];
-    uint8_t challenge_text_218; /* +F1ED */
-    uint8_t unknown_F1EE[3004];
+    uint8_t challenge_text[536]; /* +EFD5 */
+    uint8_t challenge_text_218[3005]; /* +F1ED */
     uint8_t date_line_14; /* +FDAA */
 } Vars_C3;
 GAME_RECORD_SIZE(Vars_C3, 0xFDAB);
@@ -368,11 +328,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_5672[68];
     uint32_t page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
     uint32_t page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
-    uint32_t render_buffers_a; /* +56BE: long[5]: work buffers, the fifth optional */
-    uint8_t unknown_56C2[12];
+    uint32_t render_buffers_a[4]; /* +56BE: long[5]: work buffers, the fifth optional */
     uint32_t render_buffers_a_10; /* +56CE */
-    uint32_t render_buffers_b; /* +56D2: long[5]: work buffers */
-    uint8_t unknown_56D6[12];
+    uint32_t render_buffers_b[4]; /* +56D2: long[5]: work buffers */
     uint32_t poly_mask_plane; /* +56E2: long: row 0 of the one-plane mask buffer ($C305AA) */
     union GAME_PACKED {
         uint32_t line_style; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
@@ -436,8 +394,7 @@ typedef struct GAME_PACKED Vars_C4 {
     } u574A; /* +574A */
     uint8_t unknown_574E[36];
     uint16_t message_queue_28; /* +5772 */
-    uint16_t input_ticks; /* +5774 */
-    uint8_t unknown_5776[2];
+    uint16_t input_ticks[2]; /* +5774 */
     uint16_t control_accumulator_y; /* +5778: word: cleared by $C1B602 */
     uint8_t unknown_577A[2];
     uint16_t control_accumulator_companion; /* +577C: word: cleared by $C1B602 */
@@ -509,9 +466,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_57C4[1];
     uint8_t mode_table_changed; /* +57C5: byte: mode-table counter changed ($C23832/$C23852) */
     uint8_t message_state_a; /* +57C6: byte */
-    uint8_t challenge; /* +57C7 */
-    uint8_t challenge_01; /* +57C8 */
-    uint8_t unknown_57C9[2];
+    uint8_t challenge[4]; /* +57C7 */
     uint8_t expected_code; /* +57CB: byte[]: the code to type; a byte <= 0 ends it */
     uint8_t unknown_57CC[7];
     uint8_t command_return_state; /* +57D3 */
@@ -527,19 +482,15 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t message_ready; /* +57DE */
     uint8_t unknown_57DF[1];
     uint8_t message_state_c; /* +57E0: byte */
-    uint8_t key_raw; /* +57E1: byte[10]: raw key codes */
-    uint8_t unknown_57E2[9];
-    uint8_t key_translated; /* +57EB: byte[]: translated keys */
-    uint8_t unknown_57EC[9];
+    uint8_t key_raw[10]; /* +57E1: byte[10]: raw key codes */
+    uint8_t key_translated[10]; /* +57EB: byte[]: translated keys */
     uint8_t message_buffer_space; /* +57F5 */
     uint8_t key_translated_write; /* +57F6: byte: KEY_TRANSLATED slot */
     uint8_t key_write; /* +57F7: byte: next KEY_RAW slot */
     uint8_t message_event_cursor; /* +57F8 */
     uint8_t key_count; /* +57F9: byte: keys queued */
-    uint8_t text_line; /* +57FA: bytes: a readout's characters, built for the text plotters */
-    uint8_t unknown_57FB[15];
-    uint8_t message_line; /* +580A: 26 characters: the message line as drawn */
-    uint8_t unknown_580B[31];
+    uint8_t text_line[16]; /* +57FA: bytes: a readout's characters, built for the text plotters */
+    uint8_t message_line[32]; /* +580A: 26 characters: the message line as drawn */
     uint8_t sequence_phase; /* +582A: byte: $FF, 1, 2 or 3 */
     uint8_t sequence_flag; /* +582B: byte */
     int8_t sequence_step; /* +582C: byte: set to 4 with phase 3 */
@@ -624,15 +575,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t player_flags_e; /* +5889 */
     uint8_t tone_mute; /* +588A: byte: > 0 suppresses tones ($C3316A) */
     uint8_t mission_flags_a; /* +588B */
-    uint8_t mission_flags_b; /* +588C */
-    uint8_t mission_flags_c; /* +588D */
-    uint8_t notify_code; /* +588E: byte: code for this step ($86, $06, $04 or 0) */
-    uint8_t slide_step; /* +588F: byte: current step */
-    uint8_t notify_countdown; /* +5890: byte: 8..1 cadence counter */
-    uint8_t view_refresh_request; /* +5891 */
-    uint8_t message_countdown; /* +5892: byte: steps left to show or flash */
-    uint8_t message_time; /* +5893: byte: the loaded entry's time (flag bits 0-5) */
-    uint8_t unknown_5894[3];
+    uint8_t mission_flags_b[11]; /* +588C */
     uint8_t postflight_reset_remaining; /* +5897: byte: decremented by $C11788; positive value repeats at $C11830 */
     uint8_t attempts_left; /* +5898: byte: decremented by the outcome stage; negative ends it */
     uint8_t player_flags_a; /* +5899 */
@@ -823,11 +766,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t matrix_row_scales_02; /* +5A40 */
     uint16_t zoom_scale; /* +5A42: word: $20 (wide) .. $80 */
     uint8_t unknown_5A44[8];
-    uint16_t normalized; /* +5A4C: word[3]: normalize_vector's result */
-    uint16_t normalized_02; /* +5A4E */
-    uint16_t normalized_04; /* +5A50 */
-    uint32_t control_vector; /* +5A52 */
-    uint8_t unknown_5A56[4];
+    uint16_t normalized[3]; /* +5A4C: word[3]: normalize_vector's result */
+    uint32_t control_vector[2]; /* +5A52 */
     uint32_t control_vector_08; /* +5A5A */
     uint16_t control_vector_0c; /* +5A5E */
     uint16_t tracked_view; /* +5A60: word: VIEW_RECORD | VIEW_SIDE last aimed at */
@@ -935,8 +875,7 @@ typedef struct GAME_PACKED Vars_C4 {
         } s5B22;
     } u5B22; /* +5B22 */
     uint32_t postflight_bcd_tick; /* +5B26: long: postflight tape's BCD tick scratch */
-    int16_t bound_offset_x; /* +5B2A: word */
-    uint8_t unknown_5B2C[2];
+    int16_t bound_offset_x[2]; /* +5B2A: word */
     uint16_t bound_offset_z; /* +5B2E: word */
     uint32_t shadow_offset_x; /* +5B30: long: added (scaled) to a shadow's x */
     int32_t shadow_offset_y; /* +5B34: long */
@@ -981,18 +920,14 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_5B75[27];
     int16_t matrix_transform_rotation; /* +5B90: nine-word rotation built by $C2DEE0 */
     uint8_t unknown_5B92[52];
-    int16_t bound_matrix; /* +5BC6: word[9]: the bound record's own rotation (8 fraction bits) */
-    uint8_t unknown_5BC8[16];
+    int16_t bound_matrix[9]; /* +5BC6: word[9]: the bound record's own rotation (8 fraction bits) */
     uint16_t view_angle_matrix; /* +5BD8: word[9]: pan and rotate matrix, rows scaled, 8 fraction bits */
     uint8_t unknown_5BDA[100];
-    uint32_t selector_origin; /* +5C3E */
-    uint32_t selector_origin_middle; /* +5C42 */
-    uint32_t selector_origin_third; /* +5C46 */
+    uint32_t selector_origin[3]; /* +5C3E */
     int32_t origin_smoothed_delta; /* +5C4A */
     uint32_t origin_auxiliary_delta; /* +5C4E */
     uint32_t origin_auxiliary_delta_04; /* +5C52 */
-    uint32_t origin_candidate_triple; /* +5C56 */
-    uint8_t unknown_5C5A[24];
+    uint32_t origin_candidate_triple[7]; /* +5C56 */
     uint16_t slot_table; /* +5C72: 20 slots of 64 bytes */
     uint8_t unknown_5C74[6];
     uint32_t slot_table_08; /* +5C7A */
@@ -1052,10 +987,8 @@ typedef struct GAME_PACKED Vars_C4 {
     int16_t display_vertex_base_08; /* +8398 */
     int16_t display_vertex_base_0a; /* +839A */
     uint8_t unknown_839C[10740];
-    uint32_t strip_points; /* +AD90 */
-    uint8_t unknown_AD94[8];
-    uint32_t strip_points_0c; /* +AD9C */
-    uint8_t unknown_ADA0[1520];
+    uint32_t strip_points[3]; /* +AD90 */
+    uint32_t strip_points_0c[381]; /* +AD9C */
     union GAME_PACKED {
         uint32_t poly_vertices; /* +B390: word count, then (x, y) word pairs */
         struct GAME_PACKED {
@@ -1078,16 +1011,14 @@ typedef struct GAME_PACKED Vars_C4 {
     int16_t poly_vertices_08; /* +B398 */
     uint8_t unknown_B39A[152];
     uint16_t display_secondary_record; /* +B432: selected wide record copy ($C2FF2E) */
-    uint32_t display_secondary_record_02; /* +B434 */
-    uint8_t unknown_B438[2904];
+    uint32_t display_secondary_record_02[727]; /* +B434 */
     uint16_t clip_input; /* +BF90: word shift, word count, then word[3] vertices */
     uint8_t unknown_BF92[1536];
     uint16_t segment_points; /* +C592: word[6]: two view-space points of a segment */
     uint16_t segment_points_02; /* +C594 */
     uint16_t segment_points_04; /* +C596 */
     uint8_t unknown_C598[4600];
-    uint32_t descriptor_pointers; /* +D790 */
-    uint8_t unknown_D794[2856];
+    uint32_t descriptor_pointers[715]; /* +D790 */
     union GAME_PACKED {
         int32_t list_buffer;
         uint16_t list_buffer_word;
@@ -1104,17 +1035,15 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_E77C[40];
     uint32_t depth_keys; /* +E7A4: working copy; values follow at +$2C */
     uint8_t unknown_E7A8[40];
-    uint16_t depth_values; /* +E7D0 */
-    uint8_t unknown_E7D2[86];
-    int16_t depth_order; /* +E828: output: values, far to near */
-    uint8_t unknown_E82A[42];
+    uint16_t depth_values[44]; /* +E7D0 */
+    int16_t depth_order[22]; /* +E828: output: values, far to near */
     union GAME_PACKED {
         uint32_t crossing_counts; /* +E854: word[4]: crossings through y = z, x = z, y = -z, x = -z */
         int16_t crossing_counts_word; /* +E854: word[4]: crossings through y = z, x = z, y = -z, x = -z */
     } uE854; /* +E854 */
     uint8_t unknown_E858[4];
-    uint16_t crossing_last; /* +E85C: word[4]: the corner of each plane's last crossing */
-    uint8_t unknown_E85E[22];
+    uint16_t crossing_last[4]; /* +E85C: word[4]: the corner of each plane's last crossing */
+    uint8_t unknown_E864[16];
     uint8_t clip_flags; /* +E874: byte[4] started, byte[4] passed, per stage */
     uint8_t unknown_E875[3];
     uint8_t clip_flags_04; /* +E878 */
@@ -1146,11 +1075,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_FDD4[72];
     uint32_t circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
     uint8_t unknown_FE20[8];
-    uint32_t voice_table; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
-    uint8_t unknown_FE2C[12];
-    uint32_t voice_slots; /* +FE38: long[4]: the voice playing on each channel */
-    uint32_t voice_slots_04; /* +FE3C */
-    uint8_t unknown_FE40[230];
+    uint32_t voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
+    uint32_t voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
+    uint8_t unknown_FE48[222];
     union GAME_PACKED {
         uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */
         int16_t master_volume_word; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */
@@ -1265,7 +1192,6 @@ GAME_FIELD_AT(Vars_C4, message_state_b, message_state_b, 0x57C3);
 GAME_FIELD_AT(Vars_C4, mode_table_changed, mode_table_changed, 0x57C5);
 GAME_FIELD_AT(Vars_C4, message_state_a, message_state_a, 0x57C6);
 GAME_FIELD_AT(Vars_C4, challenge, challenge, 0x57C7);
-GAME_FIELD_AT(Vars_C4, challenge_01, challenge_01, 0x57C8);
 GAME_FIELD_AT(Vars_C4, expected_code, expected_code, 0x57CB);
 GAME_FIELD_AT(Vars_C4, command_return_state, command_return_state, 0x57D3);
 GAME_FIELD_AT(Vars_C4, command_return_state_01, command_return_state_01, 0x57D4);
@@ -1364,13 +1290,6 @@ GAME_FIELD_AT(Vars_C4, player_flags_e, player_flags_e, 0x5889);
 GAME_FIELD_AT(Vars_C4, tone_mute, tone_mute, 0x588A);
 GAME_FIELD_AT(Vars_C4, mission_flags_a, mission_flags_a, 0x588B);
 GAME_FIELD_AT(Vars_C4, mission_flags_b, mission_flags_b, 0x588C);
-GAME_FIELD_AT(Vars_C4, mission_flags_c, mission_flags_c, 0x588D);
-GAME_FIELD_AT(Vars_C4, notify_code, notify_code, 0x588E);
-GAME_FIELD_AT(Vars_C4, slide_step, slide_step, 0x588F);
-GAME_FIELD_AT(Vars_C4, notify_countdown, notify_countdown, 0x5890);
-GAME_FIELD_AT(Vars_C4, view_refresh_request, view_refresh_request, 0x5891);
-GAME_FIELD_AT(Vars_C4, message_countdown, message_countdown, 0x5892);
-GAME_FIELD_AT(Vars_C4, message_time, message_time, 0x5893);
 GAME_FIELD_AT(Vars_C4, postflight_reset_remaining, postflight_reset_remaining, 0x5897);
 GAME_FIELD_AT(Vars_C4, attempts_left, attempts_left, 0x5898);
 GAME_FIELD_AT(Vars_C4, player_flags_a, player_flags_a, 0x5899);
@@ -1507,8 +1426,6 @@ GAME_FIELD_AT(Vars_C4, matrix_row_scales, matrix_row_scales, 0x5A3E);
 GAME_FIELD_AT(Vars_C4, matrix_row_scales_02, matrix_row_scales_02, 0x5A40);
 GAME_FIELD_AT(Vars_C4, zoom_scale, zoom_scale, 0x5A42);
 GAME_FIELD_AT(Vars_C4, normalized, normalized, 0x5A4C);
-GAME_FIELD_AT(Vars_C4, normalized_02, normalized_02, 0x5A4E);
-GAME_FIELD_AT(Vars_C4, normalized_04, normalized_04, 0x5A50);
 GAME_FIELD_AT(Vars_C4, control_vector, control_vector, 0x5A52);
 GAME_FIELD_AT(Vars_C4, control_vector_08, control_vector_08, 0x5A5A);
 GAME_FIELD_AT(Vars_C4, control_vector_0c, control_vector_0c, 0x5A5E);
@@ -1597,8 +1514,6 @@ GAME_FIELD_AT(Vars_C4, matrix_transform_rotation, matrix_transform_rotation, 0x5
 GAME_FIELD_AT(Vars_C4, bound_matrix, bound_matrix, 0x5BC6);
 GAME_FIELD_AT(Vars_C4, view_angle_matrix, view_angle_matrix, 0x5BD8);
 GAME_FIELD_AT(Vars_C4, selector_origin, selector_origin, 0x5C3E);
-GAME_FIELD_AT(Vars_C4, selector_origin_middle, selector_origin_middle, 0x5C42);
-GAME_FIELD_AT(Vars_C4, selector_origin_third, selector_origin_third, 0x5C46);
 GAME_FIELD_AT(Vars_C4, origin_smoothed_delta, origin_smoothed_delta, 0x5C4A);
 GAME_FIELD_AT(Vars_C4, origin_auxiliary_delta, origin_auxiliary_delta, 0x5C4E);
 GAME_FIELD_AT(Vars_C4, origin_auxiliary_delta_04, origin_auxiliary_delta_04, 0x5C52);
@@ -1687,7 +1602,6 @@ GAME_FIELD_AT(Vars_C4, history_record, history_record, 0xFDD2);
 GAME_FIELD_AT(Vars_C4, circle_spans_ptr, circle_spans_ptr, 0xFE1C);
 GAME_FIELD_AT(Vars_C4, voice_table, voice_table, 0xFE28);
 GAME_FIELD_AT(Vars_C4, voice_slots, voice_slots, 0xFE38);
-GAME_FIELD_AT(Vars_C4, voice_slots_04, voice_slots_04, 0xFE3C);
 GAME_FIELD_AT(Vars_C4, master_volume, uFF26.master_volume, 0xFF26);
 GAME_FIELD_AT(Vars_C4, master_volume_word, uFF26.master_volume_word, 0xFF26);
 

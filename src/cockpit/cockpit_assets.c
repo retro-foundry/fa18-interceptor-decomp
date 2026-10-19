@@ -56,7 +56,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
     }
-    for(unsigned i=0;i<32;++i) wr_u16(GAME_ADDR(Vars_C1, Vars_C1_base, var_C1AA9C) + 2*i, image.palette[i]);
+    for(unsigned i=0;i<32;++i) native_game_image.page.c1.vars.var_C1AA9C[i] = image.palette[i];
     amiga_ilbm_free(&image);return 1;
 }
 int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
@@ -86,14 +86,14 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
         gaddr plane=rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.instrument_object, l8) + 4*p);
-        wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, instrument_planes) + 4*p, plane);wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, panel_subimages) + 4*p, plane+0x2d0);
-        wr_u32(GAME_ADDR(Vars_C1, Vars_C1_base, frame_planes) + 4*p, rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.frame_object, l8) + 4*p));
+        native_game_image.page.c1.vars.instrument_planes[p] = plane;native_game_image.page.c1.vars.panel_subimages[p] = plane+0x2d0;
+        native_game_image.page.c1.vars.frame_planes[p] = rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.frame_object, l8) + 4*p);
     }
     native_game_image.page.c1.vars.panel_workspace = workspace;native_game_image.page.c1.vars.panel_mask = mask;
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
-        for(unsigned p=0;p<4;++p) bits|=rd_u8(GAME_ADDR(Shape_b0, rd_u32(GAME_ADDR(Vars_C1, Vars_C1_base, frame_planes) + 4*p), b0) + i);
+        for(unsigned p=0;p<4;++p) bits|=rd_u8(GAME_ADDR(Shape_b0, native_game_image.page.c1.vars.frame_planes[p], b0) + i);
         wr_u8(GAME_ADDR(Shape_b0, mask, b0) + i, bits); /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
     indexed_frame_mask=mask;

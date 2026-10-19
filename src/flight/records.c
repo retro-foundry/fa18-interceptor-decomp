@@ -80,7 +80,7 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
     int32_t arguments[9];
-    for(unsigned i=0;i<9;++i) arguments[i]=rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, var_C23174) + 2*i);
+    for(unsigned i=0;i<9;++i) arguments[i]=native_game_image.page.c2.vars.var_C23174[i];
     play_programmed_sound(arguments); /* C23186's MOVEM.W sign extends each argument. */
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }
@@ -371,7 +371,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_PREPARE_FOUR || child==SCHEDULE_PREPARE_SEVEN) {
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
-        RecordView state={rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u04.s04.u06.s06.u06.cell_x) + 2048)|rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u0A.s0A.x_fraction) + 2048)};
+        RecordView state={((uint16_t)native_game_image.records.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.records.control[4].u0A.s0A.x_fraction)};
         const ViewCommandHooks view={record_view_child,NULL,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
         publish_context_record_command(state.event,((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode),&hooks);

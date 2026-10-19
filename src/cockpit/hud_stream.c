@@ -62,7 +62,7 @@ void draw_stream_numeric_fields(HudStreamState w,const HudStreamHooks *h) {
     word(h,0xc45954u,9); W(primary,HS_PRIMARY,native_game_image.page.c4.vars.readout_value); w=numeric_field(w,0,h);
     observe(h,HS_TEST_BYTE,HS_PRIMARY,native_game_image.page.c4.vars.update_tail_condition_01,0); if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
     for(field=1;field<3;++field) {
-        W(primary,HS_PRIMARY,rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, input_ticks) + 2*field));
+        W(primary,HS_PRIMARY,native_game_image.page.c4.vars.input_ticks[field]);
         if((int16_t)w.primary<0) {
             w.primary=low_word(w.primary,(uint16_t)(0u-w.primary)); observe(h,HS_NEG_WORD,HS_PRIMARY,0,0);
         }

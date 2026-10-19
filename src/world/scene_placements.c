@@ -46,7 +46,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     if (routine == 0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
         point[i] = rd_s16(GAME_ADDR(PlacementEntry, GAME_ADDR_OF(record), x) + 2 * i);
-        wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2 * i, point[i]);
+        native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
     }
     for (i = 0; i < 3; ++i)
         wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4 * i, (uint32_t)(int32_t)point[i] << 8);
@@ -71,7 +71,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
             int32_t distance;
             /* Reload after the observation: this is the source's MOVEM.W
              * of the shared point, not a cached copy of the list fields. */
-            for (i = 0; i < 3; ++i) point[i] = rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, bound_offset_x) + 2 * i);
+            for (i = 0; i < 3; ++i) point[i] = native_game_image.page.c4.vars.bound_offset_x[i];
             observe(hooks, (ScenePlacementEvent){.phase=SCENE_PLACEMENT_DISTANCE_BEGIN,
                 .x=point[0], .y=point[1], .z=point[2]});
             distance = target_distance(point[0], point[1], point[2]);

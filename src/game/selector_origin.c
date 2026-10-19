@@ -289,7 +289,7 @@ selected_record:
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,0xff);
     v.component[0]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x14u);
     v.component[2]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x1cu);
-    v.component[1]=native_game_image.page.c4.vars.selector_origin_middle;
+    v.component[1]=native_game_image.page.c4.vars.selector_origin[1];
     observe(h,ORIGIN_SCAN_RESULT,0,selected,0,0);
     v.component[1]-=arithmetic_right(v.component[1],2);
     store_triple(ORIGIN_CANDIDATE_TRIPLE,v);

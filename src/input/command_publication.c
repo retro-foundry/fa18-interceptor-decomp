@@ -26,9 +26,9 @@ CommandPublicationResult publish_command_event_result(uint8_t raw,const CommandP
                 if(index>=10) {
                     index=0; observe(h,COMMAND_PUBLICATION_RESET_INDEX,0,0);
                 }
-                wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_raw) + (gaddr)(int32_t)index, raw);
+                native_game_image.page.c4.vars.key_raw[index] = raw;
                 observe(h,COMMAND_PUBLICATION_RAW,raw,KEY_RAW+(gaddr)(int32_t)index);
-                result.event=rd_u8(GAME_ADDR(Vars_C3, Vars_C3_base, key_table) + raw);
+                result.event=native_game_image.page.c3.vars.key_table[raw];
                 observe(h,COMMAND_PUBLICATION_TRANSLATED,result.event,0);
                 observe(h,COMMAND_PUBLICATION_ADVANCE_INDEX,(uint8_t)index,0);
                 native_game_image.page.c4.vars.key_write = (uint8_t)(index+1);
@@ -39,7 +39,7 @@ CommandPublicationResult publish_command_event_result(uint8_t raw,const CommandP
                 index=((int8_t)native_game_image.page.c4.vars.key_translated_write);
                 observe(h,COMMAND_PUBLICATION_TRANSLATED_INDEX,(uint8_t)index,0);
                 result.queued=1;result.translated_index=index;
-                wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, key_translated) + (gaddr)(int32_t)index, result.event);
+                native_game_image.page.c4.vars.key_translated[index] = result.event;
                 observe(h,COMMAND_PUBLICATION_TRANSLATED_WRITE,result.event,0);
             }
         }

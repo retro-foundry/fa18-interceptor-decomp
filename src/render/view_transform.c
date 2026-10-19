@@ -66,7 +66,7 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
 }
 
 void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int16_t offset[3], gaddr out) {
-    int16_t ox = (int16_t)(offset[0] + native_game_image.page.c4.vars.bound_offset_x), oz = (int16_t)(offset[2] + ((int16_t)native_game_image.page.c4.vars.bound_offset_z));
+    int16_t ox = (int16_t)(offset[0] + native_game_image.page.c4.vars.bound_offset_x[0]), oz = (int16_t)(offset[2] + ((int16_t)native_game_image.page.c4.vars.bound_offset_z));
     const int16_t *base = offset + 3;
     int count_bits = shift & 63;
     do {

@@ -62,7 +62,7 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
     w.rate=(uint32_t)(int32_t)CONTROL_RECORD(base)->f9C;
     w.depth=(uint32_t)(int32_t)CONTROL_RECORD(base)->fA2;
     consume_input(h,FC_NORMALISE_CONTROL,w);
-    word(h,frame-2,native_game_image.page.c4.vars.normalized); word(h,frame-4,native_game_image.page.c4.vars.normalized_02); word(h,frame-6,native_game_image.page.c4.vars.normalized_04);
+    word(h,frame-2,native_game_image.page.c4.vars.normalized[0]); word(h,frame-4,native_game_image.page.c4.vars.normalized[1]); word(h,frame-6,native_game_image.page.c4.vars.normalized[2]);
     pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer);
     if(!bit(h,v,7)) {
         record=lookup(h,native_game_image.page.c1.vars.current_record); n=value_long(h,record+62); observe(h,FC_VALUE_ASR_LONG,2,0); n=shift_right(n,2);
@@ -276,7 +276,7 @@ zero_vector:
     w.z=narrow_word(w.z,0); w.rate=narrow_word(w.rate,0); w.depth=narrow_word(w.depth,0);
     observe(h,FC_Z_WORD,0,0); observe(h,FC_RATE_WORD,0,0); observe(h,FC_DEPTH_WORD,0,0);
 publish:
-    native_game_image.page.c4.vars.normalized = (uint16_t)w.z; native_game_image.page.c4.vars.normalized_02 = (uint16_t)w.rate; native_game_image.page.c4.vars.normalized_04 = (uint16_t)w.depth; observe(h,FC_NORMALISE_PUBLISH,0,0);
+    native_game_image.page.c4.vars.normalized[0] = (uint16_t)w.z; native_game_image.page.c4.vars.normalized[1] = (uint16_t)w.rate; native_game_image.page.c4.vars.normalized[2] = (uint16_t)w.depth; observe(h,FC_NORMALISE_PUBLISH,0,0);
 }
 static uint32_t range_axis(gaddr record,unsigned band,unsigned fine,unsigned origin_band,unsigned origin_fine) {
     uint32_t cell=sign_word(rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + band)); uint16_t delta=(uint16_t)(cell-rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + origin_band));
@@ -646,7 +646,7 @@ track_target:
     word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f); observe(h,FC_VALUE_AND_WORD,0x7f,0);
     w.value=narrow_word(w.value,(uint16_t)(w.value<<8)); observe(h,FC_VALUE_ASL_WORD,8,0); AW(value,FC_VALUE_ADD_WORD,w.value);
     if(!(uint16_t)w.value) {
-        observe(h,FC_COMPARE_BYTE,w.record->f62,0); B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.mission_flags_b : native_game_image.page.c4.vars.mission_flags_c)); if((uint8_t)w.speed) goto selected_control_target;
+        observe(h,FC_COMPARE_BYTE,w.record->f62,0); B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.mission_flags_b[0] : native_game_image.page.c4.vars.mission_flags_b[1])); if((uint8_t)w.speed) goto selected_control_target;
     }
     w.viewer=0xc46184u; observe(h,FC_VIEWER,w.viewer,0); w.viewer+=(uint32_t)(int32_t)(int16_t)w.value; observe(h,FC_VIEWER,w.viewer,0);
     if(!byte_bit(h,CONTROL_ADDR(w.record)+1,6)) memory_bit(h,CONTROL_ADDR(w.record)+1,7,FC_MEMORY_BIT_CLEAR);

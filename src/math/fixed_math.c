@@ -12,7 +12,7 @@
 
 /* sin(i / 10 degrees) for i = 0..900, 2.14 fixed point. */
 static Fixed14 quarter_sine(int16_t tenths) {
-    return rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, sine_table) + (gaddr)(int32_t)(int16_t)(tenths * 2));
+    return native_game_image.page.c3.vars.sine_table[tenths];
 }
 
 void sin_cos(Angle angle, Fixed14 *sine, Fixed14 *cosine) {
@@ -173,7 +173,7 @@ static uint32_t divu_w(uint32_t dividend, uint16_t divisor) {
 /* sqrt(1 + (small/large)^2) from the table, for a table index made from the
  * ratio. */
 static uint16_t magnitude_factor(int16_t index) {
-    return rd_u16(GAME_ADDR(Vars_C1, Vars_C1_base, magnitude_table) + (gaddr)(int32_t)(int16_t)(index * 2));
+    return native_game_image.page.c1.vars.magnitude_table[index];
 }
 
 DistanceResult magnitude3_result(int16_t x, int16_t y, int16_t z) {
@@ -616,7 +616,7 @@ static int bound_less(uint16_t selector, int16_t offset) {
         return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(rd_s16(GAME_ADDR(Shape_w0_b6, r, w0) + (gaddr)(int32_t)offset + 0x0C) >> shift);
     case 2: {
         int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, r, w0) + (gaddr)(int32_t)offset + 0x0A) >> shift) +
-                              (int16_t)(native_game_image.page.c4.vars.bound_offset_x << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
+                              (int16_t)(native_game_image.page.c4.vars.bound_offset_x[0] << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.u00.s00.x < c;
     }
     default: {

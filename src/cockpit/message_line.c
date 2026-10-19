@@ -134,7 +134,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 static void copy_entry(uint16_t entry) {
     gaddr from = MESSAGE_TABLE + (gaddr)(ENTRY_SIZE * (entry & 0xFF)) + 1;
     int i;
-    for (i = 0; i <= LINE_LENGTH; i++) wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, message_line) + (gaddr)i, rd_u8(GAME_ADDR(Shape_b0, from, b0) + (gaddr)i));
+    for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = rd_u8(GAME_ADDR(Shape_b0, from, b0) + (gaddr)i);
 }
 
 /* The message entry: 1 when the line is to be drawn. */

@@ -29,11 +29,11 @@ static gaddr allocate(AudioAssets *assets,size_t bytes) {
     if(assets->capacity) snprintf(assets->error,assets->capacity,"native sound asset storage exhausted (%zu bytes)",bytes);
     return 0;
 }
-static gaddr sample_voice(unsigned slot) { return rd_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*slot); }
+static gaddr sample_voice(unsigned slot) { return native_game_image.page.c0.vars.sound_voices[slot]; }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     gaddr record=allocate(assets,64),samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
-    wr_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*slot, record);
+    native_game_image.page.c0.vars.sound_voices[slot] = record;
     GAME_REF(Voice, record)->sample = samples;GAME_REF(Voice, record)->length = (uint32_t)bytes;
     GAME_REF(Voice, record)->period = 0x1660000;GAME_REF(Voice, record)->volume = 0x3f0000;GAME_REF(Voice, record)->repetitions = 1;
     return 1;
@@ -55,7 +55,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
     AudioAssets *assets=context;gaddr original=sample_voice(source);
     if(!original) return 0;
     Voice *record = GAME_PTR(Voice, allocate(assets,64));if(!GAME_ADDR_OF(record)) return 0;
-    wr_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*destination, GAME_ADDR_OF(record));
+    native_game_image.page.c0.vars.sound_voices[destination] = GAME_ADDR_OF(record);
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
         wr_u32(GAME_ADDR(Voice, GAME_ADDR_OF(record), sample) + fields[i], rd_u32(GAME_ADDR(Voice, original, sample) + fields[i]));
@@ -64,7 +64,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage
      * belongs to this frontend lifetime; failed startup discards it together. */
-    (void)context;wr_u32(GAME_ADDR(Vars_C0, Vars_C0_base, sound_voices) + 4*slot, 0);
+    (void)context;native_game_image.page.c0.vars.sound_voices[slot] = 0;
 }
 static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     AudioAssets *assets=context;gaddr record;

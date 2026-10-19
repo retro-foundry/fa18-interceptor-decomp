@@ -130,7 +130,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         if(test(h,ORIGIN_DETAIL_MODE)) break;
         request(h,0);
         if(test(h,ORIGIN_GATE_MODE)) {
-            middle=native_game_image.page.c4.vars.selector_origin_middle;
+            middle=native_game_image.page.c4.vars.selector_origin[1];
             observe(h,CONTEXT_MAP_CACHED_POSITION,middle,0,0);
             long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
             byte(h,ORIGIN_GATE_B,1);

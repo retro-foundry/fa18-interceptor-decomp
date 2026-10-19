@@ -215,7 +215,7 @@ int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks) {
         runtime.original.selector.coordinate.control_component[i] =
             rd_s32(GAME_ADDR(Shape_l0_l4_l8, runtime.component, l0) + (gaddr)(4 * i));
         runtime.original.selector.coordinate.selector_component[i] =
-            rd_s32(GAME_ADDR(Vars_C4, Vars_C4_base, selector_origin) + (gaddr)(4 * i));
+            ((int32_t)native_game_image.page.c4.vars.selector_origin[i]);
     }
     runtime.original.selector.metric = GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l28;
     runtime.original.selector.metric_selector = ((int8_t)native_game_image.page.c4.vars.view_octant);

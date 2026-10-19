@@ -22,7 +22,7 @@
 /* C0D444: a 16-step shift register seeded from the wheel position. */
 static uint16_t wheel_mix(uint16_t position, uint16_t mode, uint16_t d, uint16_t a) {
     uint16_t value=(uint16_t)((uint16_t)(position-a)<<4);
-    value=(uint16_t)(value+rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_1) + 2u*d)+mode);
+    value=(uint16_t)(value+native_game_image.page.c0.vars.wheel_table_1[d]+mode);
     const uint16_t seed=value&0xffu;
     uint16_t state=(uint16_t)((seed<<8)+seed);
     for(unsigned step=0;step<15;++step) {
@@ -36,17 +36,17 @@ static uint16_t wheel_mix(uint16_t position, uint16_t mode, uint16_t d, uint16_t
 /* C0D4D0: the answer for the challenge nibbles in the wheel variables. */
 static uint16_t wheel_answer(void) {
     const uint16_t d=native_game_image.page.c1.vars.wheel_d,a=native_game_image.page.c1.vars.wheel_a;
-    const uint16_t slot=rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_1) + 2u*d),b=slot&7u,c=(uint16_t)((int16_t)slot>>4);
+    const uint16_t slot=native_game_image.page.c0.vars.wheel_table_1[d],b=slot&7u,c=(uint16_t)((int16_t)slot>>4);
     if((d^a)&1u) {
         const uint16_t index=(uint16_t)((b<<1)+(native_game_image.page.c1.vars.u1C34.wheel_b&1u));
-        native_game_image.page.c1.vars.u1C34.wheel_b = (uint16_t)((rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_2) + 2u*index)+a-c)&0xfu);
+        native_game_image.page.c1.vars.u1C34.wheel_b = (uint16_t)((native_game_image.page.c0.vars.wheel_table_2[index]+a-c)&0xfu);
     }
     const uint16_t index=(uint16_t)(b<<1),e=(uint16_t)((native_game_image.page.c1.vars.u1C34.wheel_b-a+c)&0xfu);
     uint16_t result;
-    if(rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_2) + 2u*index)==e || rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_2) + 2u*(index+1u))==e)
+    if(native_game_image.page.c0.vars.wheel_table_2[index]==e || native_game_image.page.c0.vars.wheel_table_2[(index+1u)]==e)
         result=wheel_mix(native_game_image.page.c1.vars.wheel_c,8,d,a);
     else result=wheel_mix(native_game_image.page.c1.vars.u1C34.wheel_b,0,d,a);
-    return (uint16_t)(rd_u16(GAME_ADDR(Vars_C0, Vars_C0_base, wheel_table_3) + 2u*native_game_image.page.c1.vars.wheel_length)&result);
+    return (uint16_t)(native_game_image.page.c0.vars.wheel_table_3[native_game_image.page.c1.vars.wheel_length]&result);
 }
 static uint8_t digit(uint8_t value) { return (uint8_t)((int8_t)value>9?value+7+0x30:value+0x30); }
 void generate_countercode(void) {
@@ -60,8 +60,8 @@ void generate_countercode(void) {
     }
     const uint16_t answer=wheel_answer();
     native_game_image.page.c4.vars.message_buffer_space = (uint8_t)(native_game_image.page.c1.vars.wheel_length+3u);
-    native_game_image.page.c4.vars.challenge_01 = native_game_image.page.c1.vars.u1C34.s1C34.wheel_b_01; /* the wheel may have changed the second nibble */
-    for(unsigned i=0;i<4;++i) wr_u8(GAME_ADDR(Vars_C3, Vars_C3_base, challenge_text) + i, digit(rd_u8(GAME_ADDR(Vars_C4, Vars_C4_base, challenge) + i)));
+    native_game_image.page.c4.vars.challenge[1] = native_game_image.page.c1.vars.u1C34.s1C34.wheel_b_01; /* the wheel may have changed the second nibble */
+    for(unsigned i=0;i<4;++i) native_game_image.page.c3.vars.challenge_text[i] = digit(rd_u8(GAME_ADDR(Vars_C4, Vars_C4_base, challenge) + i));
     gaddr out=EXPECTED_CODE;
     for(int count=(int)native_game_image.page.c1.vars.wheel_length+2;count>=0;--count)
         GAME_REF(Shape_b0, out++)->b0 = digit((uint8_t)((answer>>(3*count))&7u));

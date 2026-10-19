@@ -53,7 +53,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
     if(!increase) request(h,PENDING_COMMAND_WORD_B,3);
     if(test(h,ORIGIN_GATE_MODE)) {
-        middle=native_game_image.page.c4.vars.selector_origin_middle; observe(h,VIEW_MIDDLE_READ,middle,0,0);
+        middle=native_game_image.page.c4.vars.selector_origin[1]; observe(h,VIEW_MIDDLE_READ,middle,0,0);
         observe(h,increase?VIEW_MIDDLE_INCREASE:VIEW_MIDDLE_DECREASE,middle,0,0);
         middle=increase?middle+0x02000000u:middle-0x02000000u;
         observe(h,VIEW_MIDDLE_COMPARE,middle,increase?0x08000000u:0x01000000u,0);
@@ -61,7 +61,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
             middle=increase?0x08000000u:0x01000000u;
             observe(h,VIEW_MIDDLE_SET,middle,0,0);
         }
-        native_game_image.page.c4.vars.selector_origin_middle = middle;
+        native_game_image.page.c4.vars.selector_origin[1] = middle;
         observe(h,VIEW_LONG_STORE,middle,0,SELECTOR_ORIGIN_MIDDLE);
         byte(h,UPDATE_MASK,0xff);
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
@@ -110,7 +110,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     }
     observe(h,VIEW_SPAN_TABLE,0,0,VIEW_SPAN_OFFSETS);
     value=native_game_image.page.c4.vars.view_mode; observe(h,VIEW_SPAN_INDEX,value,0,0);
-    span=rd_s8(GAME_ADDR(Vars_C1, Vars_C1_base, view_span_offsets) + (gaddr)(int32_t)(int8_t)value);
+    span=native_game_image.page.c1.vars.view_span_offsets[(int8_t)value];
     observe(h,VIEW_SPAN_READ,(uint16_t)span,0,0);
     word(h,SPAN_ORIGIN,(uint16_t)span);
     observe(h,VIEW_SPAN_SCALE,(uint16_t)span,0,0);

@@ -189,7 +189,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b0 * scale) >> shift));
         int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b1 * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b2 * scale) >> shift));
-        uint16_t set = rd_u16(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_sets) + (gaddr)(2 * part + 2 * scale));
+        uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
         gaddr out = POLY_VERTICES + 2;
         int visible = 1;
 

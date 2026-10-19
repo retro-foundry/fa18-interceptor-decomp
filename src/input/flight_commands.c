@@ -263,7 +263,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE; /* Tone and target bit update only. */
         if(!compare_byte(h,MODE_SELECT,0x7d)) {
             event=h->consume(h->context,FLIGHT_TARGET).event;
-            store_word(h,CONTROL_RECORDS+0x802,rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u02.f02w) + 2048)^0x1000);
+            store_word(h,CONTROL_RECORDS+0x802,((uint16_t)native_game_image.records.control[4].u00.s00.u02.f02w)^0x1000);
         }
         break;
     case COMMAND_FLARE:

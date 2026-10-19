@@ -232,7 +232,7 @@ void draw_signed_readout(int16_t value) {
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
     /* The sign is shown inverted: '-' for values at or above zero. */
-    native_game_image.page.c4.vars.text_line = value < 0 ? ' ' : '-';
+    native_game_image.page.c4.vars.text_line[0] = value < 0 ? ' ' : '-';
     if (value < 0) value = (int16_t)-value;
     show(value);
     print_bcd_in_view(TEXT_LINE + 5, 4, 1, &line);
@@ -264,7 +264,7 @@ void draw_load_readout(void) {
     if ((trim < 0 ? (int16_t)-trim : trim) > 1) load = (int16_t)(load + trim);
     load = (int16_t)(load >> 3);
     load = (int16_t)(load + ((native_game_image.page.c4.vars.status_ca & 2) ? 10 : -10));
-    native_game_image.page.c4.vars.text_line = load < 0 ? ' ' : '-';
+    native_game_image.page.c4.vars.text_line[0] = load < 0 ? ' ' : '-';
     if (load < 0) load = (int16_t)-load;
     show(load);
     line = text_line(3, TEXT_LINE, layout, rows, x_origin);
