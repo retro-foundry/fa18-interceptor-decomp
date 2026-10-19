@@ -373,6 +373,10 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     target_link_libraries(fa18_native_atmosphere_fade_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_atmosphere_fade COMMAND fa18_native_atmosphere_fade_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/atmosphere-fade-$<CONFIG>)
+    add_executable(fa18_native_demo_entry_test ../tools/native/native_demo_entry_test.c)
+    target_link_libraries(fa18_native_demo_entry_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_demo_entry COMMAND fa18_native_demo_entry_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/demo-entry-$<CONFIG>)
     add_executable(fa18_native_presentation_readouts_test ../tools/native/native_presentation_readouts_test.c)
     target_link_libraries(fa18_native_presentation_readouts_test PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_presentation_readouts COMMAND fa18_native_presentation_readouts_test

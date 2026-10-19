@@ -15,6 +15,8 @@
 #include "cockpit/frame_labels.h"
 #include "platform/runtime_memory.h"
 #include "render/chunky.h"
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 enum { FULL_TURN=0x7080,ALPHA_ONE=65536,DRAW_HELD=5 };
@@ -32,8 +34,16 @@ static uint16_t word(const NativeFrontend *g,gaddr address) {
 static unsigned drawing_page(void) {
     /* A held C32CEE message can follow the page swap: DRAW_PAGE already
      * names the next page while the plane table still selects the completed
-     * one. Decode the destination actually used by the isolated renderer. */
-    return (rd_u32(PAGE_PLANE_TABLE)-PAGE0_PLANE_TABLE)/16u;
+     * one. Startup also uses a separate table at $1000 that aliases page 0
+     * (native_frontend_open). Identify the actual four-plane destination;
+     * the table's address alone does not identify a page. */
+    const gaddr table=rd_u32(PAGE_PLANE_TABLE);
+    for(unsigned page=0;page<2;++page) {
+        unsigned plane=0;
+        while(plane<4 && rd_u32(table+4*plane)==rd_u32(PAGE0_PLANE_TABLE+16*page+4*plane)) ++plane;
+        if(plane==4) return page;
+    }
+    fprintf(stderr,"presentation draw table has no display page: %08X\n",table);abort();
 }
 static uint32_t longword(const NativeFrontend *g,gaddr address) {
     return (uint32_t)word(g,address)*65536u+word(g,address+2);

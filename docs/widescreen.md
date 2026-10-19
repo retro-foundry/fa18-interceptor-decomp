@@ -930,6 +930,24 @@ Presentation now decodes the destination selected by `PAGE_PLANE_TABLE`, both
 for the completed scene image and the HUD basis images. Original page swaps,
 typing, glyph colours and live simulation state are unchanged.
 
+The first scene entered through the ordinary menu can still use the startup
+table at `$1000`, initialized by `native_frontend_open` with the same four
+plane pointers as page 0. Subtracting `PAGE0_PLANE_TABLE` from that table address
+produced an invalid page number and an unaligned plane read at `$1002`, aborting
+with `native data range invalid: 9DC00003 + 8000`. Presentation now identifies
+the destination by matching all four plane pointers to a display page, accepting
+the startup alias as well as both ordinary page tables. An unmatched destination
+still fails explicitly. No live table, page swap or startup stage is changed.
+
+`fa18_native_demo_entry` uses the ordinary menu's 1 key, preserving the complete
+startup transition that `--demo` bypasses. Before the fix it reproduces the exact
+invalid address; afterward it checks 4,048 original-bitmap/extended, fog on/off
+frames, including 364 startup aliases and both display pages, with live state,
+clock, retained output and gameplay heap guards unchanged. The focused browser
+check `tools/native/check_web_demo_entry.py` follows title, credits, menu and key
+1 through actual SDL events, verifies the recorded flight and allocation report,
+and rejects page errors. It also reproduces the original WASM abort.
+
 The message regression explicitly tests both destination banks with the next
 draw flag selected. Its new fog variant compares 19 rows above the first glyph
 against an independently drawn fogged world, including the curved sky gradient.
