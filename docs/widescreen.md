@@ -839,3 +839,25 @@ All gameplay allocation guards remain zero; presentation/widescreen storage
 stays at 5,122,168/2,375,960 bytes on MSVC. Evidence and failing regressions are
 retained in ignored `build/building-boundary/`. No full suite or original
 emulator capture was run for this explicitly extended-view correction.
+
+## Original cockpit edges (2026-10-19)
+
+At the user's request, extended presentation no longer draws the sloping
+cockpit side pieces. `native_extended_draw` now composes the original panel
+and HUD directly over the world, retaining rounded-corner transparency,
+original instrument size, panning and vertical movement. The side-material
+renderer and its startup bevel/material samples have been removed. The
+silhouette additions described earlier in this document are historical.
+Original-aspect and compact Amiga presentation keep their existing paths.
+
+Five focused Release checks pass: cockpit outline, horizontal cockpit and demo,
+and full-height cockpit and demo. They cover the source bitmap, rounded corners,
+panned views, original HUD composition, and live state/clock/allocation isolation.
+The ordinary-flight fixture now enters a callsign when needed and follows the
+current automatic clearance flow instead of assuming a pre-existing pilot and
+fixed menu timings. A muted headless desktop capture at demo tick 3360 shows the
+original edge without the added material. No full gameplay suite was run.
+
+The rebuilt browser also passes a muted 650-tick Chromium demo with 545 scene
+frames, no runtime errors and zero gameplay heap violations. Browser and desktop
+captures are retained under the framework's ignored `build/fa18-cockpit-sides/`.

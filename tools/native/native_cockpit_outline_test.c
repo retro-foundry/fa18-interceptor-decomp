@@ -103,19 +103,12 @@ int main(int argc,char **argv) {
     /* Independently observed inst5 silhouette; distinguish exterior backing
      * from the same palette index inside the panel and black instruments. */
     assert(w->panel.background==3 && w->panel.left[0]==18 && w->panel.right[0]==297);
-    assert(w->panel.join[0]==15 && w->panel.join[1]==21);
-    assert(w->panel.profile[1][54][0]==10 && w->panel.profile[1][54][1]==2);
-    /* Independently inspected inst5 material patch (1,25)..(4,28). The
-     * original right row edges instead contain bright radio/frame pixels. */
-    static const uint8_t material[4][4]={{3,3,3,0},{3,3,3,3},{3,0,3,0},{0,3,3,3}};
-    assert(!memcmp(w->panel.material,material,sizeof material));
     static const unsigned widths[]={500,658,1002,1126};
     static const int shifts[]={0,-150,150,-320,320},lifts[]={0,-55,20};
     unsigned cases=0;
     amiga_runtime_memory_lock(1);
     for(unsigned i=0;i<4;++i) for(unsigned s=0;s<5;++s) for(unsigned t=0;t<3;++t) {
         w->width=widths[i];const int shift=shifts[s],top=145+lifts[t];
-        const int left=(int)(w->width-320)/2+shift;
         memset(w->hud,3,sizeof w->hud);
         /* A black instrument and an XOR cue must remain owned by the HUD. */
         const unsigned opaque=top*320+160;
@@ -134,40 +127,10 @@ int main(int argc,char **argv) {
                 assert(w->hud[layer*2][at]==(corner?0:3));
                 assert(w->hud[layer*2+1][at]==(corner?15:3));
             }
-        memset(w->indices,5,(size_t)w->width*256);
-        native_panel_extend(w,left,top+56);
-        for(unsigned side=0;side<2;++side)
-            for(unsigned y=w->panel.join[side];y<55;++y) {
-                const int row=top+56+(int)y;
-                if(row<0 || row>=256) continue;
-                const int reach=(int)(y-w->panel.join[side])*4/5;
-                const int edge=side?left+319+reach:left-reach;
-                for(int d=3;d<reach+3;++d) {
-                    const int x=edge+(side?-d:d);
-                    if(x<0 || x>=(int)w->width) continue;
-                    const unsigned phase=(unsigned)(x-left+320)%4;
-                    assert(w->indices[row*w->width+x]==material[y%4][phase]);
-                }
-            }
-        /* Marked slope endpoints, independently fixed in source pixels.
-         * Check both sides of each bevel and the untouched instrument area. */
-        static const unsigned edges[][3]={{0,15,0},{0,20,4},{0,40,20},{0,54,31},
-            {1,21,0},{1,26,4},{1,41,16},{1,54,26}};
-        for(unsigned e=0;e<8;++e) {
-            const unsigned side=edges[e][0],y=edges[e][1],reach=edges[e][2];
-            const int row=top+56+(int)y;
-            if(row<0 || row>=256) continue;
-            const int edge=side?left+319+(int)reach:left-(int)reach;
-            const int outside=edge+(side?1:-1),inside=left+(side?316:3);
-            if(edge>=0 && edge<(int)w->width)
-                assert(w->indices[row*w->width+edge]==w->panel.profile[side][y][0]);
-            if(outside>=0 && outside<(int)w->width) assert(w->indices[row*w->width+outside]==5);
-            if(inside>=0 && inside<(int)w->width) assert(w->indices[row*w->width+inside]==5);
-        }
         assert(!memcmp(before,g,sizeof *g));assert(!amiga_runtime_memory_violations());++cases;
     }
     amiga_runtime_memory_lock(0);
-    printf("Cockpit outline: %u aspect/pan/slide cases; clean panel material, corner transparency, opaque HUD, slopes and clipped edges; live RAM unchanged, zero heap violations\n",cases);
+    printf("Cockpit outline: %u aspect/pan/slide cases; corner transparency and opaque HUD; live RAM unchanged, zero heap violations\n",cases);
     check_extended_hud(g,before,p);
     native_frontend_close(g);free(p);free(w);free(before);free(g);return 0;
 }

@@ -321,9 +321,9 @@ the cockpit stays anchored at the bottom and menus remain centred.
 When a view turns the cockpit sideways, its panel and HUD continue into the
 added columns instead of being clipped at the old 320-pixel boundary.
 Extended presentation reveals scenery outside the cockpit's rounded upper
-corners and adds textured sides sloping outward toward the bottom. The
-instrument artwork keeps its original size; the outline follows view panning
-and vertical cockpit movement. Original-aspect output retains the Amiga bitmap.
+corners. The cockpit uses only its original bitmap, without added side panels.
+The instrument artwork keeps its original size and follows view panning and
+vertical cockpit movement. Original-aspect output retains the Amiga bitmap.
 The extended HUD leaves scenery visible beside a shifted cockpit, omitting
 the original renderer's rectangular side filler.
 Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow

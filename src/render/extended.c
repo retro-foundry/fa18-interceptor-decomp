@@ -129,6 +129,5 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
             } else w->indices[target]=(uint8_t)((w->indices[target]&(a[source]^b[source]))^a[source]);
         }
     }
-    if(panel) native_panel_extend(w,left+shift,panel_top+NATIVE_VERTICAL_EXTRA);
     native_presentation_text_overlay(p,game,w->indices,width,left,NATIVE_VERTICAL_EXTRA);
 }
