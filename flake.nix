@@ -92,7 +92,7 @@
             pkgs.nodejs
             pkgs.emscripten
             pkgs.sdl3
-            m68k-amigaos-gcc.packages.${pkgs.system}.default
+            #m68k-amigaos-gcc.packages.${pkgs.system}.default
             (pkgs.python3.withPackages (ps: [ ps.playwright ]))
           ];
           FA18_SDL3_SOURCE_DIR = pkgs.sdl3.src;
