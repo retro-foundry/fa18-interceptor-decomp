@@ -62,6 +62,13 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
             amiga_pcm_close(output);return 0;
         }
         const SDL_AudioSpec spec={SDL_AUDIO_S16,2,(int)rate};
+#ifdef __EMSCRIPTEN__
+        /* Asyncify/rAF stalls can leave seconds of catch-up PCM queued even
+         * after simulation has caught up. Retain four PAL blocks (80 ms),
+         * enough for SDL's doubled 1024-frame browser callback at either rate.
+         * Only audible presentation skips stale frames; WAV is lossless. */
+        output->latency_frames=4*(rate/50);
+#endif
         SDL_SetHint(SDL_HINT_AUDIO_DEVICE_SAMPLE_FRAMES,"1024");
         if(SDL_InitSubSystem(SDL_INIT_AUDIO))
             output->stream=SDL_OpenAudioDeviceStream(SDL_AUDIO_DEVICE_DEFAULT_PLAYBACK,&spec,consume,output);
@@ -96,7 +103,8 @@ int amiga_pcm_open(AmigaPcmOutput *output,unsigned rate,int audible,const char *
 int amiga_pcm_can_write(AmigaPcmOutput *output,unsigned frames) {
     if(!output->stream) return 1;
     SDL_LockAudioStream(output->stream);
-    const int room=frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
+    const int room=output->latency_frames?frames<=output->latency_frames:
+        frames<=AMIGA_PCM_RING_FRAMES-output->queued_frames;
     SDL_UnlockAudioStream(output->stream);
     return room;
 }
@@ -105,10 +113,18 @@ int amiga_pcm_write(AmigaPcmOutput *output,const int16_t *samples,unsigned frame
     if(frames>UINT32_MAX/4 || (output->wave && output->bytes>UINT32_MAX-36-4*frames)) return 0;
     if(output->stream) {
         SDL_LockAudioStream(output->stream);
-        if(frames>AMIGA_PCM_RING_FRAMES-output->queued_frames) {
+        if(output->latency_frames?frames>output->latency_frames:
+           frames>AMIGA_PCM_RING_FRAMES-output->queued_frames) {
             SDL_UnlockAudioStream(output->stream);
-            output->error="Fixed PCM ring exhausted; queued PCM was preserved";
+            output->error=output->latency_frames?"PCM block exceeds playback latency budget":
+                "Fixed PCM ring exhausted; queued PCM was preserved";
             return 0;
+        }
+        if(output->latency_frames && output->queued_frames+frames>output->latency_frames) {
+            const unsigned stale=output->queued_frames+frames-output->latency_frames;
+            output->read_frame=(output->read_frame+stale)%AMIGA_PCM_RING_FRAMES;
+            output->queued_frames-=stale;
+            output->discarded_frames+=stale;
         }
         const unsigned write=(output->read_frame+output->queued_frames)%AMIGA_PCM_RING_FRAMES;
         unsigned first=AMIGA_PCM_RING_FRAMES-write;

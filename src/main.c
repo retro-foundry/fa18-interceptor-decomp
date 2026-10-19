@@ -575,7 +575,9 @@ int main(int argc,char **argv) {
                 if(!fixed.pending) break;
                 /* A host stall can create more PCM than the fixed ring holds.
                  * Keep simulation debt until its next complete audio block
-                 * fits; the callback drains it while we poll/draw normally. */
+                 * fits; the callback drains it while we poll/draw normally.
+                 * Browser playback instead bounds its queue at publication,
+                 * skipping stale output while keeping all simulation debt. */
                 if(fixed.pal_phase+fixed.pal_step>=fixed.rate && !amiga_pcm_can_write(&audio_output,audio_rate/50)) break;
                 pal_due=fa18_fixed_step_take(&fixed);
             }

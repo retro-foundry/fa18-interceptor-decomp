@@ -150,7 +150,10 @@ def main():
             folder = work / name; folder.mkdir()
             if pilot:
                 (folder / 'config').write_bytes(pilot)
-            command = [str(runner.resolve()), '--frames', str(frames),
+            # Compare identical source-tick stepping for device ownership.
+            # Window play otherwise defaults to fixed presentation and emits
+            # extra wall-clock metadata absent from the headless source run.
+            command = [str(runner.resolve()), '--timing', 'original', '--frames', str(frames),
                        '--save-dir', str(folder), '--replay', str(replay), '--wav', str(folder / 'audio.wav'),
                        '--data-out', str(folder / 'data.dat'), '--ppm', str(folder / 'pixels.ppm'),
                        '--memory-report', str(folder / 'memory.json')]
@@ -217,7 +220,10 @@ def main():
         for rate in (44100, 48000):
             headless, _, fh = run(args.runner, f'headless-startup-{rate}', 120, intro, None, rate, observe=False)
             device, _, fd = run(args.runner, f'device-startup-{rate}', 120, intro, None, rate, observe=False, window=True)
-            assert device['stats'] == dict(headless['stats'], audio_device=True)
+            # Audible window runs also report elapsed presentation time;
+            # it is not game/audio state and has no headless counterpart.
+            device_stats = {k: v for k, v in device['stats'].items() if k != 'wall_elapsed_us'}
+            assert device_stats == dict(headless['stats'], audio_device=True)
             for key in ('wav_sha256', 'data_sha256', 'ppm_sha256', 'save_sha256'):
                 assert device[key] == headless[key], ('Device changed complete startup output', rate, key)
             report['device_startup'][rate] = dict(device=device, complete_output_matches_headless=True,

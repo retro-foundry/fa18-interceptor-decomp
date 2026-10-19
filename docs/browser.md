@@ -47,6 +47,12 @@ in `/data/fa18.adf` in the tab's memory filesystem. Invalid storage, unsupported
 media and runtime errors are visible on the launcher; no replacement game,
 guessed media or substituted gameplay is used.
 
+Audible browser PCM retains at most 80 ms in the game's output ring. After a
+browser stall, publication retires stale playback frames while original audio
+sequencing and WAV capture retain every sample. See the
+[smoke and audio correction](smoke-and-browser-audio.md) for the source authority,
+negative controls and focused latency check at both supported sample rates.
+
 ## Focused validation
 
 `tools/native/check_web.py` runs a real Chromium browser with local media and a

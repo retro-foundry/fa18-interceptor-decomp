@@ -54,6 +54,19 @@ int main(void) {
     assert(!memcmp(played+4,input,4*(AMIGA_PCM_RING_FRAMES-2)));
     for(unsigned i=AMIGA_PCM_RING_FRAMES*2;i<(AMIGA_PCM_RING_FRAMES+8)*2;++i) assert(!played[i]);
     assert(!output.queued_frames && !amiga_runtime_memory_violations());
+    /* A browser stall must not leave subsequent input behind old PCM.
+     * Retain the newest stereo samples, including across the physical wrap. */
+    output.latency_frames=2880;
+    output.read_frame=AMIGA_PCM_RING_FRAMES-100;
+    assert(amiga_pcm_write(&output,input,1920));
+    assert(amiga_pcm_can_write(&output,1920));
+    assert(!amiga_pcm_can_write(&output,2881));
+    assert(amiga_pcm_write(&output,input+3840,1920));
+    assert(output.queued_frames==2880 && output.discarded_frames==960);
+    amiga_pcm_consume(&output,played,2880);
+    assert(!memcmp(played,input+1920,4*2880));
+    assert(!output.queued_frames);
+    assert(!amiga_pcm_write(&output,input,2881));
     /* None of these publications/consumptions requested even SDL pool space. */
     assert(amiga_sdl_memory_stats().requests==ready);
     assert(!malloc(8));assert(!calloc(2,4));assert(!realloc(input,8));free(input);

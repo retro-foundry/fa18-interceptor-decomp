@@ -339,6 +339,10 @@ void record_position_history(void) {
     if (offset != rd_s16(HISTORY_RECORD)) return;
     record = CONTROL_RECORDS + (gaddr)(int32_t)offset;
     if (rd_u8(POST_INPUT_EVENT)) return;
+    /* C2651E retains six original flight updates, not six fine physics
+     * steps. Sampling at 60 Hz bunches the C0D04C smoke at the wreck and
+     * expires its tail too soon. Keep both sampling and decay on source time. */
+    if (!native_simulation_source_due()) return;
 
     slot = HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(rd_s8(HISTORY_NEXT) * 12);
     copies = (int8_t)rd_u8(HISTORY_COUNT) < 5 ? 2 : 1;
