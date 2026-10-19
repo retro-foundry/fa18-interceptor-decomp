@@ -41,23 +41,24 @@ void set_voice_output(gaddr channel, gaddr voice) {
 
 VoiceSample request_voice_sample(unsigned channel) {
     ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
-    gaddr slot = record->slot, voice = GAME_REF(Shape_l0, slot)->l0;
+    uint32_t *slot = GAME_PTR(uint32_t, record->slot);
+    Voice *voice = GAME_PTR(Voice, *slot);
     VoiceSample sample = {0, 0, {PAULA_MIN_PERIOD, 0}, 0};
     if (!voice) return sample;
-    sample.samples = GAME_REF(Voice, voice)->sample;
+    sample.samples = voice->sample;
     /* ASR.L followed by a word write drops the shared-allocation flag and
      * any odd trailing byte. A zero length word denotes 65536 words. */
-    uint16_t words = (uint16_t)(GAME_REF(Voice, voice)->length >> 1);
+    uint16_t words = (uint16_t)(voice->length >> 1);
     sample.bytes = words ? 2u * words : 131072u;
-    sample.output = voice_output_levels(GAME_PTR(Voice, voice));
+    sample.output = voice_output_levels(voice);
     sample.active = 1;
-    uint32_t repetitions = GAME_REF(Voice, voice)->repetitions;
+    uint32_t repetitions = voice->repetitions;
     if (repetitions != 0xffffffffu) {
         repetitions -= 1;
-        GAME_REF(Voice, voice)->repetitions = repetitions;
+        voice->repetitions = repetitions;
         if (repetitions & 0x80000000u) {
-            GAME_REF(Shape_l0, slot)->l0 = GAME_REF(Voice, voice)->f20;
-            GAME_REF(Voice, voice)->repetitions = GAME_REF(Voice, voice)->repetitions_reload;
+            *slot = voice->f20;
+            voice->repetitions = voice->repetitions_reload;
         }
     }
     return sample;
@@ -110,7 +111,7 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
             voice->delay = value;
             voice->position = pc - program;
             if (value == 0) {
-                GAME_REF(Shape_l0, slot)->l0 = 0;
+                *GAME_PTR(uint32_t, slot) = 0;
                 clear_voice_interrupt(channel);
             }
             return;
@@ -354,7 +355,7 @@ void advance_voice_channels(VoiceOutputSink publish, void *context) {
     for (channel = 0; channel < 4; channel++) {
         ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
         gaddr slot = record->slot;
-        Voice *voice = GAME_PTR(Voice, GAME_REF(Shape_l0, slot)->l0);
+        Voice *voice = GAME_PTR(Voice, *GAME_PTR(uint32_t, slot));
         if (!GAME_ADDR_OF(voice)) continue;
         step_voice_program(voice, slot, channel);
         publish(context, record->f00, voice_output_levels(voice));

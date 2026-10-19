@@ -74,10 +74,10 @@ static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     case IDS_DUPLICATE_TEXT_2: return duplicate(assets,2,3);
     case IDS_ALLOCATE_TEXT_4: return create_voice(assets,32,4);
     case IDS_CLEAR_TEXT_4:
-        record=sample_voice(4);initialize_square_wave_samples(GAME_REF(Shape_l0_l4, record)->l0,((int32_t)GAME_REF(Shape_l0_l4, record)->l4));return 0;
+        record=sample_voice(4);initialize_square_wave_samples(GAME_PTR(Voice, record)->sample,(int32_t)GAME_PTR(Voice, record)->length);return 0;
     case IDS_ALLOCATE_TEXT_6: return create_voice(assets,0x800,6);
     case IDS_CLEAR_TEXT_6:
-        record=sample_voice(6);initialize_noise_samples(GAME_REF(Shape_l0_l4, record)->l0,((int32_t)GAME_REF(Shape_l0_l4, record)->l4));return 0;
+        record=sample_voice(6);initialize_noise_samples(GAME_PTR(Voice, record)->sample,(int32_t)GAME_PTR(Voice, record)->length);return 0;
     case IDS_LOAD_TEXT_5: return load(assets,"text/texttre",5);
     case IDS_DUPLICATE_TEXT_6: return duplicate(assets,6,10);
     case IDS_LOAD_TEXT_11: return load(assets,"text/textger",11);
