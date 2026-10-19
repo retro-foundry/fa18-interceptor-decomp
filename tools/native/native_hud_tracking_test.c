@@ -10,15 +10,118 @@
 #include "game/clock.h"
 #include "cockpit/hud_marks.h"
 #include "cockpit/postflight_hud.h"
+#include "cockpit/postflight_variants.h"
+#include "cockpit/hud.h"
 #include "render/presentation.h"
 #include "render/extended.h"
 #include "platform/runtime_memory.h"
+#include "flight/records.h"
 
 static int word(const NativeFrontend *g,gaddr at) {
     const uint8_t *p=g->storage.source+at-0xc00000u;
     return (int16_t)((unsigned)p[0]*256+p[1]);
 }
 static void target(int x,int y) {wr_s16(TARGET_MARK,(int16_t)x);wr_s16(TARGET_MARK+2,(int16_t)y);}
+/* Original C31612 compares the record offset with SELECTED_RECORD before
+ * applying C45883 bit 0. Ordinary contacts must survive every STREAM_SKIP
+ * phase even though C1CCBC normally throttles radar-relative vectors. */
+typedef struct { int x,y,pair;unsigned colour,record; } RadarPoint;
+typedef struct { RadarPoint points[16];unsigned count; } RadarPoints;
+static void radar_point(const PostflightVariantWork *work,int marked,void *context) {
+    RadarPoints *points=context;
+    (void)marked;
+    if(!work->submitted_point) return;
+    const unsigned record=(work->record_word&0xff00u)<<1;
+    for(unsigned i=0;i<points->count;++i) if(points->points[i].record==record) return;
+    assert(points->count<16);
+    points->points[points->count++]=(RadarPoint){work->submit_x,work->submit_y,
+        work->submit_pair,rd_u16(CURRENT_COLOUR),record};
+}
+static void radar_refresh(NativeFrontend *g,NativeFrontend *saved,NativePresentation *p,
+    NativeWidescreen *wide,const NativeStorage *entry) {
+    g->storage=*entry;native_storage_bind(&g->storage);
+    native_presentation_init(p);g->presentation=p;
+    g->simulation_us=100000;native_presentation_capture(p,g);
+    g->simulation_us+=20000;native_presentation_capture(p,g);
+    *saved=*g;
+    const NativeClockStats clock=native_clock_stats();
+    const uint16_t retained=native_model_retained_result();
+    amiga_runtime_memory_lock(1);
+    native_storage_bind(&p->current->storage);
+    /* Give the stationary demo target two separated companions in this
+     * isolated fixture; the real demo initially has only one scope contact. */
+    const gaddr original=CONTROL_RECORDS+rd_u16(SELECTED_RECORD);
+    for(unsigned slot=14;slot<16;++slot) {
+        const gaddr clone=CONTROL_RECORDS+slot*512;
+        memcpy(native_storage_range(clone,512),native_storage_range(original,512),512);
+        memcpy(native_storage_range(0xc22188u+slot*20,20),
+            native_storage_range(0xc22188u+rd_u16(SELECTED_RECORD)/512*20,20),20);
+        native_record_pose_position(clone,rd_s32(original+20)+(slot==14?4:-6)*524288,
+            rd_s32(original+24),rd_s32(original+28));
+    }
+    wr_u8(GAUGE_REFRESH,0);wr_u16(STREAM_SKIP,0);wr_u8(0xc45883,0);
+    assert(native_presentation_draw(p,g,p->current_us)!=g && p->hud_valid);
+    native_presentation_overlay(p,g,0,NATIVE_HUD_EXTENDED);
+    native_storage_bind(&p->work.storage);
+    native_hud_present_redraw(0);wr_u8(0xc45883,0);
+    RadarPoints points={0};
+    const PostflightVariantHooks hooks={.after_submit=radar_point,.context=&points};
+    const PostflightDispatchHooks dispatch={.tuple_hooks=&hooks,.fixed_hooks=&hooks};
+    draw_postflight_renderer_dispatch_with_hooks(&dispatch);
+    const unsigned selected=rd_u16(SELECTED_RECORD);
+    unsigned ordinary=0,selected_seen=0;
+    for(unsigned i=0;i<points.count;++i) {
+        RadarPoint point=points.points[i];
+        printf("Radar reference record=%u at %d,%d pair=%d colour=%u selected=%u\n",
+            point.record,point.x,point.y,point.pair,point.colour,point.record==selected);
+        if(point.record==selected) ++selected_seen;else ++ordinary;
+    }
+    assert(ordinary && selected_seen);
+    unsigned errors=0,checks=0,lit=0,dark=0;
+    const unsigned selections[]={selected,14*512,0xffff};
+    for(unsigned selection=0;selection<3;++selection) for(unsigned phase=0;phase<16;++phase) {
+        int visible[2]={0};
+        for(unsigned blink=0;blink<2;++blink) {
+            native_storage_bind(&p->current->storage);
+            wr_u16(SELECTED_RECORD,(uint16_t)selections[selection]);
+            wr_u16(STREAM_SKIP,(uint16_t)phase);wr_u8(0xc45883,(uint8_t)blink);
+            const NativeFrontend *reference=native_presentation_draw(p,g,p->current_us);
+            assert(reference!=g);
+            int centre_visible=0;
+            for(unsigned i=0;i<points.count;++i) {
+                const RadarPoint point=points.points[i];
+                const unsigned got=reference->indices[point.y*320+point.x];
+                if(point.record==selections[selection]) centre_visible=got==point.colour;
+                else assert(got==point.colour);
+            }
+            native_extended_draw(wide,p,g,reference,p->current_us,500);
+            for(unsigned i=0;i<points.count;++i) {
+                const RadarPoint point=points.points[i];
+                const unsigned got=wide->indices[(point.y+56)*500+90+point.x];
+                if(point.record==selections[selection]) {
+                    visible[blink]=got==point.colour;
+                    assert(visible[blink]==centre_visible);
+                    lit+=visible[blink];dark+=!visible[blink];
+                } else if(got!=point.colour) {
+                    if(errors<8) fprintf(stderr,"Radar phase=%u blink=%u record=%u got=%u expected=%u gate=%u\n",
+                        phase,blink,point.record,got,point.colour,p->hud_source.storage.source[0xc45838-0xc00000]);
+                    ++errors;
+                }
+                ++checks;
+            }
+            assert(!memcmp(saved,g,sizeof *g));
+        }
+        if(selection<2) assert(visible[0]!=visible[1]);
+    }
+    printf("Radar: %u contact checks, %u errors; selected lit=%u dark=%u\n",checks,errors,lit,dark);
+    native_storage_bind(&g->storage);
+    assert(!errors && lit && dark);
+    const NativeClockStats after=native_clock_stats();
+    assert(!memcmp(&clock,&after,sizeof clock));
+    assert(retained==native_model_retained_result());
+    assert(!amiga_runtime_memory_violations());
+    amiga_runtime_memory_lock(0);
+}
 static void seeker_transition(NativeFrontend *g,NativeFrontend *saved,NativePresentation *p,
     const NativeStorage *entry,int sx,int sy,int ex,int ey,int cut,int interpolate) {
     g->storage=*entry;native_storage_bind(&g->storage);
@@ -73,6 +176,7 @@ int main(int argc,char **argv) {
     *entry=g->storage;
     const int tx=rd_s16(SELECTION_MARKER),ty=rd_s16(SELECTION_MARKER+2);
     unsigned cases=0;
+    radar_refresh(g,saved,p,wide,entry);
     amiga_runtime_memory_lock(1);
     const unsigned rates[]={25,30,50,60};
     for(unsigned ri=0;ri<4;++ri) {

@@ -884,3 +884,35 @@ The keypad and recorded-demo cockpit checks also verify the composed fuel
 tape across their eight aspect ratios.
 Desktop and WASM builds pass, along with the focused cockpit tests and Chrome
 checks for disk import, display scaling, keyboard input, audible PCM and saves.
+
+## Radar contact persistence
+
+The original C31612 target test flashes only the record matching
+`SELECTED_RECORD`, using C45883 bit 0. C1CCBC separately schedules radar-vector
+preparation with `STREAM_SKIP` and C45838; the original panel retains its last
+scope image between those updates. A full redraw bypasses that scheduling
+through the existing positive instrument-activity flag.
+
+Presentation requested its full panel redraw after preparing the scene.
+Consequently the scope was repainted on frames whose radar vectors had been
+skipped, making every contact appear to flash. `native_flight_draw_presentation`
+now requests the redraw before scene preparation, so C1CCBC supplies the inputs
+required by that redraw. Live simulation scheduling and the original selected
+record blink test are unchanged.
+
+`fa18_native_hud_tracking` uses an actual demo target and two isolated fixture
+companions. It checks 16 refresh phases and both blink parities, selects either
+of two contacts and then clears selection. All 288 contact states pass in the
+original bitmap and full-height composition; ordinary contacts stay visible
+and only the selected contact alternates. Live state, clock and retained render
+state remain unchanged, with no gameplay heap violations. The initial narrower
+regression reported 48 missing ordinary contacts in 96 contact checks.
+
+The cockpit, recorded-demo and fuel checks also pass. Three older presentation
+tests (`presentation_temporal`, `presentation`, `presentation_demo`) fail
+identically at unchanged commit `e213813` and with this fix: their fixed flight
+setup/timing assumptions do not reach the asserted motion or cell crossing.
+Those failures are recorded in ignored `build/radar-baseline-tests.log` and
+`build/radar-tests.log`; they are not changes to the radar behavior.
+Desktop and WASM builds pass. Chrome's disk import, resizing, input, audio,
+allocation and save checks pass on the rebuilt browser game.

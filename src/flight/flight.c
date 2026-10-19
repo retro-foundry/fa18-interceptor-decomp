@@ -478,6 +478,11 @@ int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     return native_scene_draw_canvas(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
 static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
+    /* C1CCBC builds radar-relative vectors only on its scheduled refresh,
+     * unless C082B8 has requested a full instrument redraw. Presentation
+     * replaces the panel, so request that redraw before building its scene
+     * inputs; doing it after C1CCBC cleared every contact between refreshes. */
+    if(presented) native_hud_present_redraw(1);
     if(draw_scene(game,0,0,presented,0)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
     if(game->chunky && presented) wr_u16(LINE_LAST_ROW,game->chunky->canonical_last_row);
     update_message(); /* C11BFC at C0F12C, before instruments. */
@@ -496,7 +501,6 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
 #endif
     const uint8_t hud_mode=rd_u8(UPDATE_HUD_MODE);
     const int external=rd_u8(ORIGIN_ENABLE) && !hud_mode,panel=native_hud_panel_visible();
-    if(game->chunky && presented) native_hud_present_redraw(1);
     /* Isolated HUD redraws use their copied fine timestep/carry too. Without
      * this binding C342D0 slews four whole source pixels on each image, while
      * the live seeker advances only a fraction of that amount. */
