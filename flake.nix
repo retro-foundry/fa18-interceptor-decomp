@@ -1,9 +1,12 @@
 {
   description = "F/A-18 Interceptor native and browser builds";
 
-  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+  inputs = {
+    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+    m68k-amigaos-gcc.url = "github:AmigaPorts/m68k-amigaos-gcc";
+  };
 
-  outputs = { self, nixpkgs }:
+  outputs = { self, nixpkgs, m68k-amigaos-gcc }:
     let
       systems = [ "x86_64-linux" "aarch64-linux" ];
       forAll = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
@@ -89,6 +92,7 @@
             pkgs.nodejs
             pkgs.emscripten
             pkgs.sdl3
+            m68k-amigaos-gcc.packages.${pkgs.system}.default
             (pkgs.python3.withPackages (ps: [ ps.playwright ]))
           ];
           FA18_SDL3_SOURCE_DIR = pkgs.sdl3.src;
