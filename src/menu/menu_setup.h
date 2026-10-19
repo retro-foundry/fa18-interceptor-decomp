@@ -17,7 +17,6 @@ enum MenuSetupPhase {
 };
 typedef struct {
     void (*consume)(void *context,enum MenuSetupCall call,uint32_t value);
-    void (*observe)(void *context,enum MenuSetupPhase phase,uint32_t value,gaddr address);
     void *context;
 } MenuSetupHooks;
 void start_top_level_menu(const MenuSetupHooks *hooks);

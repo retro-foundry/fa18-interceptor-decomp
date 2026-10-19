@@ -20,8 +20,6 @@ enum ViewCommandPhase {
 };
 typedef struct {
     uint32_t (*consume)(void *context,enum ViewCommandChild child);
-    void (*observe)(void *context,enum ViewCommandPhase phase,
-                    uint32_t value,uint32_t limit,gaddr address);
     void *context;
 } ViewCommandHooks;
 int is_view_command(enum CommandAction action);

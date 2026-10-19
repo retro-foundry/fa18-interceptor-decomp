@@ -25,8 +25,6 @@ enum FlightCommandPhase {
 };
 typedef struct {
     FlightCommandResult (*consume)(void *context, enum FlightCommandChild child);
-    void (*observe)(void *context, enum FlightCommandPhase phase,
-                    uint32_t value, uint32_t limit, gaddr address);
     void *context;
 } FlightCommandHooks;
 int is_flight_command(enum CommandAction action);

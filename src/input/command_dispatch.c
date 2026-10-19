@@ -5,9 +5,6 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 
-static void observe(const CommandDispatchHooks *h,enum CommandDispatchPhase phase,uint32_t value) {
-    if(h->observe) h->observe(h->context,phase,value);
-}
 static CommandDispatchResult execute_request(const CommandRequest *request,const CommandDispatchHooks *h) {
     uint32_t event=request->raw_event;
     CommandDispatchResult result={.action=request->action};
@@ -15,7 +12,7 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
     switch(request->action) {
     case COMMAND_PENDING_EMPTY: case COMMAND_COUNTER_WAIT: case COMMAND_FINISH_EVENT: return result;
     case COMMAND_INVALID_WORD:
-        native_game_image.page.c4.vars.error_code = 0x33; observe(h,COMMAND_DISPATCH_ERROR,0x33);
+        native_game_image.page.c4.vars.error_code = 0x33;
         h->consume(h->context,COMMAND_INVALID_INPUT_FAULT); return result;
     case COMMAND_RESET_CONTEXT:
         h->consume(h->context,COMMAND_RESET_BEGIN);
@@ -42,7 +39,7 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
         else abort();
         break;
     }
-    observe(h,COMMAND_DISPATCH_PUBLICATION,event);
+
     result.publication_ran=1;
     result.publication=publish_command_event_result((uint8_t)event,h->publication);
     return result;

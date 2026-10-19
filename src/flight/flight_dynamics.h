@@ -40,7 +40,6 @@ enum DynamicsPhase {
 };
 typedef struct {
     DynamicsState (*consume)(void *context,enum DynamicsChild child);
-    void (*observe)(void *context,enum DynamicsPhase phase,enum DynamicsValue field,uint32_t value,uint32_t operand);
     gaddr (*frame)(void *context);
     DynamicsState (*restored)(void *context);
     void *context;

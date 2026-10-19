@@ -27,7 +27,6 @@ typedef struct {
     /* Ready/dispatch children return the original nonzero decision, whose
      * representation belongs to the CPU adapter. All child effects stay live. */
     int (*consume)(void *context, enum RecordUpdateChild child, unsigned slot);
-    void (*observe)(void *context, const RecordUpdateEvent *event);
     void *context;
 } RecordUpdateHooks;
 enum ControlRecordsPhase {

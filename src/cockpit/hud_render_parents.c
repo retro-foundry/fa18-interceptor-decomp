@@ -5,9 +5,6 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
-static void observe(const HudRenderHooks *h,enum HudRenderPhase p,enum HudRenderField f,uint32_t v,uint32_t o) {
-    if(h && h->observe) h->observe(h->context,p,f,v,o);
-}
 static HudRenderState consume(const HudRenderHooks *h,enum HudRenderChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -16,84 +13,84 @@ static HudRenderState restored(const HudRenderHooks *h) {
 }
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
 static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,HRR_WORD,id,w.f,0); } while(0)
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,HRR_BYTE,id,w.f,0); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,HRR_LONG,id,w.f,0); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,HRR_POINTER,id,w.f,0); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,HRR_ADD_WORD,id,n_,0); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,HRR_SUB_WORD,id,n_,0); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,HRR_ADD_LONG,id,n_,0); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,HRR_SUB_LONG,id,n_,0); } while(0)
-#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); observe(h,HRR_AND_WORD,id,n_,0); } while(0)
-#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); observe(h,HRR_AND_BYTE,id,n_,0); } while(0)
-#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); observe(h,HRR_OR_WORD,id,n_,0); } while(0)
-#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; observe(h,HRR_EXT_LONG,id,0,0); } while(0)
-#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,HRR_NEG_WORD,id,0,0); } while(0)
-#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); observe(h,HRR_SWAP,id,0,0); } while(0)
-#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,HRR_ASL_WORD,id,n,0); } while(0)
-#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); observe(h,HRR_LSL_WORD,id,n,0); } while(0)
-#define ASR(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n_<16?n_:15))); observe(h,HRR_ASR_WORD,id,n_,0); } while(0)
-#define CW(v,n) observe(h,HRR_COMPARE_WORD,HRR_VALUE,(uint16_t)(n),(uint16_t)(v))
-#define CB(v,n) observe(h,HRR_COMPARE_BYTE,HRR_VALUE,(uint8_t)(n),(uint8_t)(v))
-#define TW(v) observe(h,HRR_TEST_WORD,HRR_VALUE,(uint16_t)(v),0)
-#define TB(v) observe(h,HRR_TEST_BYTE,HRR_VALUE,(uint8_t)(v),0)
-static void word(const HudRenderHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,HRR_STORE_WORD,HRR_VALUE,v,0); }
-static void byte(const HudRenderHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,HRR_STORE_BYTE,HRR_VALUE,v,0); }
-static void longword(const HudRenderHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,HRR_STORE_LONG,HRR_VALUE,v,0); }
-static void decrement_byte(const HudRenderHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); observe(h,HRR_MEMORY_SUB_BYTE,HRR_VALUE,old,1); }
-static int bit(const HudRenderHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,HRR_BIT_TEST,HRR_VALUE,v,b); return (v>>b)&1; }
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
+#define ANDW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f&n_)); } while(0)
+#define ANDB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f&n_)); } while(0)
+#define ORW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f|n_)); } while(0)
+#define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
+#define NEG(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
+#define SWAP(f,id) do { w.f=(w.f<<16)|(w.f>>16); } while(0)
+#define ASL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define LSL(f,id,n) do { w.f=low_word(w.f,(uint16_t)((((unsigned)(n)&63u)<16?w.f<<((unsigned)(n)&63u):0))); } while(0)
+#define ASR(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=low_word(w.f,(uint16_t)((int16_t)w.f>>(n_<16?n_:15))); } while(0)
+#define CW(v,n) ((void)0)
+#define CB(v,n) ((void)0)
+#define TW(v) ((void)0)
+#define TB(v) ((void)0)
+static void word(const HudRenderHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void byte(const HudRenderHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static void longword(const HudRenderHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void decrement_byte(const HudRenderHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
+static int bit(const HudRenderHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
-#define RAW(f,id,v) do { w.f=(uint32_t)(v); observe(h,HRR_RAW_LONG,id,w.f,0); } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); observe(h,HRR_MULS,id,n_,0); } while(0)
+#define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
 #define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_REF(Shape_w0, w.ptr)->w0); P(ptr,pi,w.ptr+2); } while(0)
-#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); observe(h,HRR_ASR_LONG,id,n_,0); } while(0)
-#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); observe(h,HRR_DIVU,id,n_,0); } while(0)
+#define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
+#define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
-#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); observe(h,HRR_ADD_BYTE,id,n_,0); } while(0)
-#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); observe(h,HRR_SUB_BYTE,id,n_,0); } while(0)
-#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); observe(h,HRR_EXT_WORD,id,0,0); } while(0)
-#define NL(f,id) do { w.f=0u-w.f; observe(h,HRR_NEG_LONG,id,0,0); } while(0)
-#define CL(v,n) observe(h,HRR_COMPARE_LONG,HRR_VALUE,(uint32_t)(n),(uint32_t)(v))
-#define TL(v) observe(h,HRR_TEST_LONG,HRR_VALUE,(uint32_t)(v),0)
+#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
+#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); } while(0)
+#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); } while(0)
+#define NL(f,id) do { w.f=0u-w.f; } while(0)
+#define CL(v,n) ((void)0)
+#define TL(v) ((void)0)
 static int memory_decrement(const HudRenderHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); observe(h,HRR_MEMORY_SUB_BYTE,HRR_VALUE,v,1); return (int8_t)v-1>=0;
+    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
 static void memory_increment(const HudRenderHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);observe(h,HRR_MEMORY_ADD_BYTE,HRR_VALUE,v,1);
+    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);
 }
 static HudRenderState load_words(HudRenderState w,const HudRenderHooks *h,gaddr at,uint16_t mask) {
-    (void)w;observe(h,HRR_LOAD_WORDS_AT,HRR_VALUE,at,mask);return restored(h);
+    (void)w;return restored(h);
 }
 static HudRenderState load_longs(HudRenderState w,const HudRenderHooks *h,gaddr at,uint16_t mask) {
-    (void)w;observe(h,HRR_LOAD_LONGS_AT,HRR_VALUE,at,mask);return restored(h);
+    (void)w;return restored(h);
 }
-static void store_words(const HudRenderHooks *h,gaddr at,uint16_t mask) { observe(h,HRR_STORE_WORDS_AT,HRR_VALUE,at,mask); }
-static void store_longs(const HudRenderHooks *h,gaddr at,uint16_t mask) { observe(h,HRR_STORE_LONGS_AT,HRR_VALUE,at,mask); }
+static void store_words(const HudRenderHooks *h,gaddr at,uint16_t mask) { }
+static void store_longs(const HudRenderHooks *h,gaddr at,uint16_t mask) { }
 static int decrement_word(const HudRenderHooks *h,gaddr at) {
- uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old-1);observe(h,HRR_MEMORY_SUB_WORD,HRR_VALUE,old,1);return (int16_t)old-1;
+ uint16_t old=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(old-1);return (int16_t)old-1;
 }
-#define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;observe(h,HRR_ASL_LONG,id,n_,0); } while(0)
-static HudRenderState save_longs(HudRenderState w,const HudRenderHooks *h,uint16_t mask) { observe(h,HRR_SAVE_LONGS,HRR_VALUE,mask,0);return restored(h); }
-static HudRenderState restore_longs(HudRenderState w,const HudRenderHooks *h,uint16_t mask) { observe(h,HRR_RESTORE_LONGS,HRR_VALUE,mask,0);return restored(h); }
+#define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;} while(0)
+static HudRenderState save_longs(HudRenderState w,const HudRenderHooks *h,uint16_t mask) { return restored(h); }
+static HudRenderState restore_longs(HudRenderState w,const HudRenderHooks *h,uint16_t mask) { return restored(h); }
 
 /* Typed transfers keep the source's bus order and operand widths. */
 #define S16(v) ((int16_t)(v))
 #define S8(v) ((int8_t)(v))
 #define SADDR(v) ((gaddr)(int32_t)(int16_t)(v))
-#define NB(f,id) do {w.f=low_byte(w.f,(uint8_t)(0u-w.f));observe(h,HRR_NEG_BYTE,id,0,0);}while(0)
-#define ANDL(f,id,v) do {uint32_t n_=(uint32_t)(v);w.f&=n_;observe(h,HRR_AND_LONG,id,n_,0);}while(0)
-static HudRenderState push_long(HudRenderState w,const HudRenderHooks *h,uint32_t v) {observe(h,HRR_PUSH_LONG,HRR_VALUE,v,0);return restored(h);}
-static HudRenderState pop_pointer(HudRenderState w,const HudRenderHooks *h,enum HudRenderField f) {observe(h,HRR_POP_POINTER,f,0,0);return restored(h);}
-static HudRenderState push_word(HudRenderState w,const HudRenderHooks *h,uint16_t v) {observe(h,HRR_PUSH_WORD,HRR_VALUE,v,0);return restored(h);}
-static HudRenderState pop_word(HudRenderState w,const HudRenderHooks *h,enum HudRenderField f) {observe(h,HRR_POP_WORD,f,0,0);return restored(h);}
-static HudRenderState link_frame(HudRenderState w,const HudRenderHooks *h,unsigned bytes) {observe(h,HRR_LINK_FRAME,HRR_VALUE,bytes,0);return restored(h);}
-static void unlink_frame(const HudRenderHooks *h) {observe(h,HRR_UNLINK_FRAME,HRR_VALUE,0,0);}
-static void increment_word(const HudRenderHooks *h,gaddr at,unsigned n) {uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v+n);observe(h,HRR_MEMORY_ADD_WORD,HRR_VALUE,v,n);}
-static void logic_long(const HudRenderHooks *h,gaddr at,uint32_t mask,int set) {uint32_t v=GAME_REF(Shape_l0, at)->l0;v=set?v|mask:v&mask;GAME_REF(Shape_l0, at)->l0 = v;observe(h,HRR_MEMORY_LOGIC_LONG,HRR_VALUE,v,0);}
+#define NB(f,id) do {w.f=low_byte(w.f,(uint8_t)(0u-w.f));}while(0)
+#define ANDL(f,id,v) do {uint32_t n_=(uint32_t)(v);w.f&=n_;}while(0)
+static HudRenderState push_long(HudRenderState w,const HudRenderHooks *h,uint32_t v) {return restored(h);}
+static HudRenderState pop_pointer(HudRenderState w,const HudRenderHooks *h,enum HudRenderField f) {return restored(h);}
+static HudRenderState push_word(HudRenderState w,const HudRenderHooks *h,uint16_t v) {return restored(h);}
+static HudRenderState pop_word(HudRenderState w,const HudRenderHooks *h,enum HudRenderField f) {return restored(h);}
+static HudRenderState link_frame(HudRenderState w,const HudRenderHooks *h,unsigned bytes) {return restored(h);}
+static void unlink_frame(const HudRenderHooks *h) {}
+static void increment_word(const HudRenderHooks *h,gaddr at,unsigned n) {uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v+n);}
+static void logic_long(const HudRenderHooks *h,gaddr at,uint32_t mask,int set) {uint32_t v=GAME_REF(Shape_l0, at)->l0;v=set?v|mask:v&mask;GAME_REF(Shape_l0, at)->l0 = v;}
 static void logic_byte(const HudRenderHooks *h,gaddr at,uint8_t mask,int set) {byte(h,at,set?GAME_REF(Shape_b0, at)->b0|mask:GAME_REF(Shape_b0, at)->b0&mask);}
-static int dbra(uint32_t *v,const HudRenderHooks *h,enum HudRenderField f) {*v=low_word(*v,(uint16_t)(*v-1));observe(h,HRR_DECREMENT,f,*v,0);return (uint16_t)*v!=0xffff;}
-static void blitter_ready(const HudRenderHooks *h,gaddr custom,gaddr source_pc) {observe(h,HRR_WAIT_BLITTER,HRR_VALUE,source_pc,custom);}
+static int dbra(uint32_t *v,const HudRenderHooks *h,enum HudRenderField f) {*v=low_word(*v,(uint16_t)(*v-1));return (uint16_t)*v!=0xffff;}
+static void blitter_ready(const HudRenderHooks *h,gaddr custom,gaddr source_pc) {}
 
 /* C098C6: every ground point and all three matrix rows. */
 void hud_render_ground_points(HudRenderState w,const HudRenderHooks *h) {
@@ -136,17 +133,17 @@ void hud_render_coloured_face(HudRenderState w,const HudRenderHooks *h) {contigu
 
 void hud_render_view_marker(HudRenderState w,const HudRenderHooks *h) {
  W(value,HRR_VALUE,160);AW(value,HRR_VALUE,((uint16_t)native_game_image.page.c4.vars.span_origin_y));CW(1,w.value);if(S16(w.value)<=1)return;CW(317,w.value);if(S16(w.value)>=317)return;W(base,HRR_BASE,129);AW(base,HRR_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));word(h,0xc45954,8);
- observe(h,HRR_SAVE_WORDS,HRR_VALUE,0xc000,0);w=restored(h);w=consume(h,HRR_CALL_C3332A);observe(h,HRR_RESTORE_WORDS,HRR_VALUE,3,0);w=restored(h);AW(base,HRR_BASE,1);
- observe(h,HRR_SAVE_WORDS,HRR_VALUE,0xc000,0);w=restored(h);w=consume(h,HRR_CALL_C3333A);observe(h,HRR_RESTORE_WORDS,HRR_VALUE,3,0);w=restored(h);AW(base,HRR_BASE,1);
- observe(h,HRR_SAVE_WORDS,HRR_VALUE,0xc000,0);w=restored(h);w=consume(h,HRR_CALL_C3334A);observe(h,HRR_RESTORE_WORDS,HRR_VALUE,3,0);w=restored(h);SW(value,HRR_VALUE,1);AW(base,HRR_BASE,1);
- observe(h,HRR_SAVE_WORDS,HRR_VALUE,0xc000,0);w=restored(h);w=consume(h,HRR_CALL_C3335C);observe(h,HRR_RESTORE_WORDS,HRR_VALUE,3,0);w=restored(h);AW(value,HRR_VALUE,2);w=consume(h,HRR_CALL_C33368);
+w=restored(h);w=consume(h,HRR_CALL_C3332A);w=restored(h);AW(base,HRR_BASE,1);
+w=restored(h);w=consume(h,HRR_CALL_C3333A);w=restored(h);AW(base,HRR_BASE,1);
+w=restored(h);w=consume(h,HRR_CALL_C3334A);w=restored(h);SW(value,HRR_VALUE,1);AW(base,HRR_BASE,1);
+w=restored(h);w=consume(h,HRR_CALL_C3335C);w=restored(h);AW(value,HRR_VALUE,2);w=consume(h,HRR_CALL_C33368);
 }
 
 /* C304FA: ordered lane-blit setup, including both minterms. */
 void hud_render_blit_lane(HudRenderState w,const HudRenderHooks *h) {
  P(stream,HRR_STREAM,native_game_image.page.c4.vars.page_plane_table);L(control,HRR_CONTROL,rd_u32(GAME_ADDR(Shape_l0, w.stream, l0) + SADDR(w.value)));W(value,HRR_VALUE,native_game_image.page.c4.vars.poly_blit_size);L(base,HRR_BASE,native_game_image.page.c4.vars.poly_plane_offset);AL(base,HRR_BASE,w.control);L(control,HRR_CONTROL,native_game_image.page.c4.vars.poly_mask_source);W(size,HRR_SIZE,native_game_image.page.c4.vars.poly_max_y);SW(size,HRR_SIZE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));SW(size,HRR_SIZE,183);AW(size,HRR_SIZE,w.size);AW(size,HRR_SIZE,w.size);EL(size,HRR_SIZE);L(stride,HRR_STRIDE,0x12adc);AL(stride,HRR_STRIDE,w.size);SL(stride,HRR_STRIDE,2);W(source,HRR_SOURCE,w.value);ANDW(source,HRR_SOURCE,63);SW(source,HRR_SOURCE,3);NEG(source,HRR_SOURCE);CW(1,w.source);
  if(S16(w.source)!=1){W(size,HRR_SIZE,((uint16_t)native_game_image.page.c4.vars.poly_min_x));ASR(size,HRR_SIZE,4);W(offset,HRR_OFFSET,native_game_image.page.c4.vars.span_origin);AW(offset,HRR_OFFSET,12);CW(w.offset,w.size);if(S16(w.size)==S16(w.offset))SL(stride,HRR_STRIDE,2);}
- P(registers,HRR_REGISTERS,0xdff000);blitter_ready(h,w.registers,0xc30568);observe(h,HRR_BIT_TEST,HRR_SECONDARY,w.secondary,0);word(h,w.registers+0x40,(w.secondary&1)?0xfec:0xf4c);word(h,w.registers+0x42,2);longword(h,w.registers+0x50,w.control);longword(h,w.registers+0x48,w.stride);word(h,w.registers+0x60,(uint16_t)w.source);longword(h,w.registers+0x4c,w.base);longword(h,w.registers+0x54,w.base);word(h,w.registers+0x58,(uint16_t)w.value);
+ P(registers,HRR_REGISTERS,0xdff000);blitter_ready(h,w.registers,0xc30568);word(h,w.registers+0x40,(w.secondary&1)?0xfec:0xf4c);word(h,w.registers+0x42,2);longword(h,w.registers+0x50,w.control);longword(h,w.registers+0x48,w.stride);word(h,w.registers+0x60,(uint16_t)w.source);longword(h,w.registers+0x4c,w.base);longword(h,w.registers+0x54,w.base);word(h,w.registers+0x58,(uint16_t)w.value);
 }
 
 void hud_render_symbol(HudRenderState w,const HudRenderHooks *h) {
@@ -154,7 +151,7 @@ void hud_render_symbol(HudRenderState w,const HudRenderHooks *h) {
  if(!(uint16_t)w.source){CW(88,w.value);if(S16(w.value)<=88)return;CW(230,w.value);if(S16(w.value)>=230)return;CW(39,w.base);if(S16(w.base)<=39)return;CW(141,w.base);if(S16(w.base)>=141)return;P(registers,HRR_REGISTERS,0xc349d0);}
  else {W(control,HRR_CONTROL,native_game_image.page.c4.vars.u58DA.stream_skip);ANDW(control,HRR_CONTROL,3);if(!(uint16_t)w.control)return;CW(96,w.value);if(S16(w.value)<=96)return;CW(222,w.value);if(S16(w.value)>=222)return;CW(46,w.base);if(S16(w.base)<=46)return;CW(134,w.base);if(S16(w.base)>=134)return;P(registers,HRR_REGISTERS,0xc349ea);}
  AW(value,HRR_VALUE,((uint16_t)native_game_image.page.c4.vars.span_origin_y));CW(10,w.value);if(S16(w.value)<10)return;CW(310,w.value);if(S16(w.value)>310)return;AW(base,HRR_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));w=link_frame(w,h,16);word(h,w.frame-2,(uint16_t)w.value);word(h,w.frame-4,(uint16_t)w.base);
- for(;;){B(value,HRR_VALUE,GAME_REF(Shape_b0_w0_l0_w2_w4_w6, w.registers)->u00.s00.u00.b0);P(registers,HRR_REGISTERS,w.registers+1);B(base,HRR_BASE,GAME_REF(Shape_b0_w0_l0_w2_w4_w6, w.registers)->u00.s00.u00.b0);P(registers,HRR_REGISTERS,w.registers+1);B(control,HRR_CONTROL,w.value);w.control=low_byte(w.control,(uint8_t)(w.control|w.base));observe(h,HRR_OR_BYTE,HRR_CONTROL,w.base,0);if(!(uint8_t)w.control)break;EW(value,HRR_VALUE);EW(base,HRR_BASE);AW(value,HRR_VALUE,GAME_REF(HudRenderSymbolFrame, (w.frame) - 4u)->l02);AW(base,HRR_BASE,GAME_REF(HudRenderSymbolFrame, (w.frame) - 4u)->l04);w=push_long(w,h,w.registers);w=consume(h,HRR_CALL_C3493C);w=pop_pointer(w,h,HRR_REGISTERS);}
+ for(;;){B(value,HRR_VALUE,GAME_REF(Shape_b0_w0_l0_w2_w4_w6, w.registers)->u00.s00.u00.b0);P(registers,HRR_REGISTERS,w.registers+1);B(base,HRR_BASE,GAME_REF(Shape_b0_w0_l0_w2_w4_w6, w.registers)->u00.s00.u00.b0);P(registers,HRR_REGISTERS,w.registers+1);B(control,HRR_CONTROL,w.value);w.control=low_byte(w.control,(uint8_t)(w.control|w.base));if(!(uint8_t)w.control)break;EW(value,HRR_VALUE);EW(base,HRR_BASE);AW(value,HRR_VALUE,GAME_REF(HudRenderSymbolFrame, (w.frame) - 4u)->l02);AW(base,HRR_BASE,GAME_REF(HudRenderSymbolFrame, (w.frame) - 4u)->l04);w=push_long(w,h,w.registers);w=consume(h,HRR_CALL_C3493C);w=pop_pointer(w,h,HRR_REGISTERS);}
  unlink_frame(h);
 }
 
@@ -316,8 +313,8 @@ static void message_text_tail(HudRenderState w,const HudRenderHooks *h,int below
  do {
   int sum;
   W(stride,HRR_STRIDE,GAME_REF(Shape_w0, w.table)->w0);P(table,HRR_TABLE,w.table+2);W(secondary,HRR_SECONDARY,GAME_REF(Shape_w0, w.table)->w0);P(table,HRR_TABLE,w.table+2);B(source,HRR_SOURCE,GAME_REF(Shape_b0, w.stream)->b0);P(stream,HRR_STREAM,w.stream+1);W(control,HRR_CONTROL,w.modulo);AW(control,HRR_CONTROL,w.size);sum=S16(w.control)+S16(w.stride);AW(control,HRR_CONTROL,w.stride);if(sum<0)goto next_cell;CW(40,w.control);if(S16(w.control)>=40)goto next_cell;
-  AW(stride,HRR_STRIDE,w.size);EL(stride,HRR_STRIDE);AL(stride,HRR_STRIDE,w.screen);AL(stride,HRR_STRIDE,w.base);ANDW(source,HRR_SOURCE,255);SW(source,HRR_SOURCE,32);AW(source,HRR_SOURCE,w.source);P(descriptor,HRR_DESCRIPTOR,0xc3d790);P(descriptor,HRR_DESCRIPTOR,w.descriptor+SADDR(rd_u16(GAME_ADDR(Shape_w0_l0, w.descriptor, u00.w0) + SADDR(w.source))));L(source,HRR_SOURCE,w.descriptor);SWAP(size,HRR_SIZE);W(control,HRR_CONTROL,w.size);SWAP(size,HRR_SIZE);ORW(control,HRR_CONTROL,w.secondary);observe(h,HRR_BIT_TEST,HRR_STRIDE,w.stride,0);
-  if(!(w.stride&1)){w=push_long(w,h,w.base);L(base,HRR_BASE,w.stride);w=consume(h,HRR_CALL_C327EA);observe(h,HRR_POP_LONG,HRR_BASE,0,0);w=restored(h);}
+  AW(stride,HRR_STRIDE,w.size);EL(stride,HRR_STRIDE);AL(stride,HRR_STRIDE,w.screen);AL(stride,HRR_STRIDE,w.base);ANDW(source,HRR_SOURCE,255);SW(source,HRR_SOURCE,32);AW(source,HRR_SOURCE,w.source);P(descriptor,HRR_DESCRIPTOR,0xc3d790);P(descriptor,HRR_DESCRIPTOR,w.descriptor+SADDR(rd_u16(GAME_ADDR(Shape_w0_l0, w.descriptor, u00.w0) + SADDR(w.source))));L(source,HRR_SOURCE,w.descriptor);SWAP(size,HRR_SIZE);W(control,HRR_CONTROL,w.size);SWAP(size,HRR_SIZE);ORW(control,HRR_CONTROL,w.secondary);
+  if(!(w.stride&1)){w=push_long(w,h,w.base);L(base,HRR_BASE,w.stride);w=consume(h,HRR_CALL_C327EA);w=restored(h);}
   else {word(h,0xc4599e,70);w=consume(h,HRR_CALL_C327FE);}
 next_cell:;
  }while(dbra(&w.value,h,HRR_VALUE));
@@ -330,8 +327,8 @@ void hud_render_message_line(HudRenderState w,const HudRenderHooks *h) {
  {uint8_t old=native_game_image.page.c4.vars.info_delay;decrement_byte(h,0xc45887);if((int8_t)old-1>=0)goto message;}byte(h,0xc45887,0xff);P(table,HRR_TABLE,0xc46184);TB(native_game_image.page.c4.vars.info_redraws);if(((int8_t)native_game_image.page.c4.vars.info_redraws)>0)goto page;
  TB(native_game_image.page.c4.vars.info_request);if(((int8_t)native_game_image.page.c4.vars.info_request)<0){byte(h,0xc45886,1);W(value,HRR_VALUE,native_game_image.page.c4.vars.info_page);AW(value,HRR_VALUE,1);CW(3,w.value);if(S16(w.value)>3)L(value,HRR_VALUE,1);}
  else {if(!bit(h,0xc45886,0))return;W(value,HRR_VALUE,native_game_image.page.c4.vars.info_page);}
- observe(h,HRR_BIT_SET,HRR_VALUE,w.value,15);w.value|=0x8000;word(h,0xc459c4,(uint16_t)w.value);byte(h,0xc4583c,2);
-page:W(value,HRR_VALUE,native_game_image.page.c4.vars.info_page);oldbit=w.value&0x8000;observe(h,HRR_BIT_CLEAR,HRR_VALUE,w.value,15);w.value&=~0x8000u;
+w.value|=0x8000;word(h,0xc459c4,(uint16_t)w.value);byte(h,0xc4583c,2);
+page:W(value,HRR_VALUE,native_game_image.page.c4.vars.info_page);oldbit=w.value&0x8000;w.value&=~0x8000u;
  if(!oldbit){if(hud_render_page_delay(h))goto draw;return;}
  word(h,0xc459c4,(uint16_t)w.value);P(stream,HRR_STREAM,0xc4580a);P(table,HRR_TABLE,0xc326b8);w=copy_string(w,h);logic_byte(h,0xc45862,0x3f,0);logic_byte(h,0xc45862,0x80,1);P(screen,HRR_SCREEN,0xc46184);P(screen,HRR_SCREEN,w.screen+SADDR(w.control));
  if(!bit(h,w.screen+0x20,6)){P(table,HRR_TABLE,0xc32705);logic_byte(h,0xc45862,0x3f,0);goto record_text;}
@@ -346,7 +343,7 @@ message:TW(native_game_image.page.c4.vars.info_page);if(((int16_t)native_game_im
  word(h,0xc45ae4,(uint16_t)w.value);ANDW(value,HRR_VALUE,255);AW(value,HRR_VALUE,w.value);AW(value,HRR_VALUE,w.value);W(base,HRR_BASE,w.value);AW(value,HRR_VALUE,w.value);AW(base,HRR_BASE,w.value);AW(value,HRR_VALUE,w.value);AW(base,HRR_BASE,w.value);AW(base,HRR_BASE,1);P(table,HRR_TABLE,0xc3d0a0);P(table,HRR_TABLE,w.table+SADDR(w.base));P(stream,HRR_STREAM,0xc4580a);w=copy_message(w,h);byte(h,0xc4583c,2);goto draw;
 empty_message:P(table,HRR_TABLE,0xc3d0a0);P(table,HRR_TABLE,w.table+1);P(stream,HRR_STREAM,0xc4580a);w=copy_message(w,h);
 draw:P(stream,HRR_STREAM,0xc4580a);P(table,HRR_TABLE,0xc31998);P(screen,HRR_SCREEN,0x1e0c);P(modulo,HRR_MODULO,12);L(value,HRR_VALUE,25);W(size,HRR_SIZE,0xfca);SWAP(size,HRR_SIZE);W(size,HRR_SIZE,native_game_image.page.c4.vars.span_origin);L(offset,HRR_OFFSET,native_game_image.page.c4.vars.redraw_state_long);w=save_longs(w,h,0x836c);
- B(secondary,HRR_SECONDARY,native_game_image.page.c4.vars.message_flags_5862);{uint8_t b=(uint8_t)w.secondary;w.secondary=low_byte(w.secondary,(uint8_t)((b<<2)|(b>>6)));observe(h,HRR_ROL_BYTE,HRR_SECONDARY,2,0);}ANDB(secondary,HRR_SECONDARY,3);if(!(uint8_t)w.secondary){W(stride,HRR_STRIDE,0);w=consume(h,HRR_CALL_C325F8);W(stride,HRR_STRIDE,12);W(secondary,HRR_SECONDARY,4);}
+ B(secondary,HRR_SECONDARY,native_game_image.page.c4.vars.message_flags_5862);{uint8_t b=(uint8_t)w.secondary;w.secondary=low_byte(w.secondary,(uint8_t)((b<<2)|(b>>6)));}ANDB(secondary,HRR_SECONDARY,3);if(!(uint8_t)w.secondary){W(stride,HRR_STRIDE,0);w=consume(h,HRR_CALL_C325F8);W(stride,HRR_STRIDE,12);W(secondary,HRR_SECONDARY,4);}
  else {SB(secondary,HRR_SECONDARY,1);if(!(uint8_t)w.secondary){W(stride,HRR_STRIDE,4);w=consume(h,HRR_CALL_C3260A);W(stride,HRR_STRIDE,12);W(secondary,HRR_SECONDARY,0);}else {W(stride,HRR_STRIDE,12);w=consume(h,HRR_CALL_C325E6);W(stride,HRR_STRIDE,4);W(secondary,HRR_SECONDARY,0);}}
  w=restore_longs(w,h,0x36c1);TB(native_game_image.page.c4.vars.context_select);if(native_game_image.page.c4.vars.context_select){TB(native_game_image.page.c4.vars.text_always);if(!native_game_image.page.c4.vars.text_always)return;P(screen,HRR_SCREEN,0x1b14);P(modulo,HRR_MODULO,12);W(stride,HRR_STRIDE,12);W(size,HRR_SIZE,0xf3a);message_text_tail(w,h,1);return;}
  TB(native_game_image.page.c4.vars.message_redraws);if(((int8_t)native_game_image.page.c4.vars.message_redraws)<0)return;decrement_byte(h,0xc45861);SWAP(size,HRR_SIZE);W(size,HRR_SIZE,0xf0a);SWAP(size,HRR_SIZE);w=save_longs(w,h,0x936c);w=consume(h,HRR_CALL_C32658);w=restore_longs(w,h,0x36c9);W(stride,HRR_STRIDE,w.secondary);TB(native_game_image.page.c4.vars.context_select);if(native_game_image.page.c4.vars.context_select){TB(native_game_image.page.c4.vars.text_always);if(!native_game_image.page.c4.vars.text_always)return;}message_text_tail(w,h,0);

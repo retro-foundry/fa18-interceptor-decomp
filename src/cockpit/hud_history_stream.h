@@ -18,7 +18,6 @@ enum HudHistoryStreamPhase {
 };
 typedef struct {
     HudHistoryStreamState (*consume)(void *context,enum HudHistoryStreamChild child);
-    void (*observe)(void *context,enum HudHistoryStreamPhase phase,enum HudHistoryStreamField field,uint32_t value,uint32_t operand);
     HudHistoryStreamState (*restored)(void *context);
     void *context;
 } HudHistoryStreamHooks;

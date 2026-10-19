@@ -24,7 +24,6 @@ enum SegmentProjectionPhase {
 };
 typedef struct {
  SegmentProjectionState (*consume)(void *,enum SegmentProjectionChild);
- void (*observe)(void *,enum SegmentProjectionPhase,enum SegmentProjectionField,uint32_t,uint32_t);
  SegmentProjectionState (*restored)(void *);
  void *context;
 } SegmentProjectionHooks;

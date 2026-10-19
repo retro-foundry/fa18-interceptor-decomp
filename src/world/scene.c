@@ -109,8 +109,8 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
     const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
-    const ScenePlacementHooks placements={native_scene_placement,NULL,game,visibility};
-    const FollowupPlacementHooks followups={followup,NULL,game,visibility};
+    const ScenePlacementHooks placements={native_scene_placement,game,visibility};
+    const FollowupPlacementHooks followups={followup,game,visibility};
     UpdateSequenceResult result={0,0};
     if(draw->terrain_only && child>=UPDATE_MATRIX_MARK && child<=UPDATE_FALSE_SCENE)
         return result;

@@ -22,9 +22,6 @@ void update_dynamics_record_input(gaddr record, uint32_t incoming) {
 void update_dynamics_selected_record(IndexedRecordWork *work) {
     update_indexed_record(work);
 }
-static void observe(const DynamicsHooks *h,enum DynamicsPhase p,enum DynamicsValue f,uint32_t v,uint32_t o) {
-    if(h && h->observe) h->observe(h->context,p,f,v,o);
-}
 static DynamicsState consume(const DynamicsHooks *h,enum DynamicsChild child,DynamicsState work) {
     if(h && h->consume_values) return h->consume_values(h->context,child,work);
     if(h && h->consume) return h->consume(h->context,child); abort();
@@ -39,88 +36,88 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,DY_STORE_BYTE,DY_PRIMARY,v,0); }
-static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; observe(h,DY_STORE_WORD,DY_PRIMARY,v,0); }
-static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,DY_STORE_LONG,DY_PRIMARY,v,0); }
-static int test_byte(const DynamicsHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,DY_TEST_BYTE,DY_PRIMARY,v,0); return v!=0; }
-static int test_word(const DynamicsHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; observe(h,DY_TEST_WORD,DY_PRIMARY,v,0); return v!=0; }
-static int bit(const DynamicsHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; b&=7; observe(h,DY_BIT_TEST,DY_PRIMARY,v,b); return (v&(1u<<b))!=0; }
+static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_REF(Shape_w0, a)->w0 = v; }
+static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static int test_byte(const DynamicsHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
+static int test_word(const DynamicsHooks *h,gaddr a) { uint16_t v=GAME_REF(Shape_w0, a)->w0; return v!=0; }
+static int bit(const DynamicsHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; b&=7; return (v&(1u<<b))!=0; }
 static int change_bit(const DynamicsHooks *h,gaddr a,unsigned b,int set) {
     uint8_t old=GAME_REF(Shape_b0, a)->b0; b&=7; GAME_REF(Shape_b0, a)->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
-    observe(h,set?DY_BIT_SET:DY_BIT_CLEAR,DY_PRIMARY,old,b); return (old&(1u<<b))!=0;
+return (old&(1u<<b))!=0;
 }
 static void and_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0&mask); }
 static void and_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0&mask); }
 static void or_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_REF(Shape_b0, a)->b0|mask); }
 static void or_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_REF(Shape_w0, a)->w0|mask); }
 static void or_long(const DynamicsHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_REF(Shape_l0, a)->l0|mask); }
-static void add_byte(const DynamicsHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+v); observe(h,DY_MEMORY_ADD_BYTE,DY_PRIMARY,old,v); }
-static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+v); observe(h,DY_MEMORY_ADD_WORD,DY_PRIMARY,old,v); }
-static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v; observe(h,DY_MEMORY_ADD_LONG,DY_PRIMARY,old,v); }
-static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-v); observe(h,DY_MEMORY_SUB_WORD,DY_PRIMARY,old,v); return (int32_t)(int16_t)old-(int16_t)v; }
+static void add_byte(const DynamicsHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+v); }
+static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old+v); }
+static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v; }
+static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_REF(Shape_w0, a)->w0; GAME_REF(Shape_w0, a)->w0 = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) {
     uint32_t old=GAME_REF(Shape_l0, a)->l0;GAME_REF(Shape_l0, a)->l0 = old-v;
-    observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v);
+
 }
 static void undo_record_motion(const DynamicsHooks *h,gaddr a,uint32_t v) {
     uint32_t old=GAME_REF(Shape_l0, a)->l0;GAME_REF(Shape_l0, a)->l0 = old-(uint32_t)native_simulation_applied(a,(int32_t)v);
-    observe(h,DY_MEMORY_SUB_LONG,DY_PRIMARY,old,v);
+
 }
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); observe(h,DY_BYTE,id,w.f,0); } while(0)
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); observe(h,DY_WORD,id,w.f,0); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); observe(h,DY_LONG,id,w.f,0); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); observe(h,DY_POINTER,id,w.f,0); } while(0)
-#define PR(id,v) do { w.record=CONTROL_RECORD(v); observe(h,DY_POINTER,id,CONTROL_ADDR(w.record),0); } while(0)
-#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); observe(h,DY_ADD_BYTE,id,n_,0); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); observe(h,DY_ADD_WORD,id,n_,0); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; observe(h,DY_ADD_LONG,id,n_,0); } while(0)
-#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); observe(h,DY_SUB_BYTE,id,n_,0); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); observe(h,DY_SUB_WORD,id,n_,0); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; observe(h,DY_SUB_LONG,id,n_,0); } while(0)
-#define AND_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f&(v))); observe(h,DY_AND_BYTE,id,v,0); } while(0)
-#define AND_W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(w.f&(v))); observe(h,DY_AND_WORD,id,v,0); } while(0)
-#define AND_L(f,id,v) do { w.f&=(v); observe(h,DY_AND_LONG,id,v,0); } while(0)
-#define OR_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f|(v))); observe(h,DY_OR_BYTE,id,v,0); } while(0)
-#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); observe(h,DY_EXT_WORD,id,0,0); } while(0)
-#define EL(f,id) do { w.f=sign_word(w.f); observe(h,DY_EXT_LONG,id,0,0); } while(0)
-#define SWAP(f,id) do { w.f=swapped(w.f); observe(h,DY_SWAP,id,0,0); } while(0)
-#define ASW(f,id,n) do { unsigned n_=(unsigned)(n); w.f=low_word(w.f,asr_word(w.f,n_)); observe(h,DY_ASR_WORD,id,n_,0); } while(0)
-#define ASL(f,id,n) do { unsigned n_=(unsigned)(n); w.f=asr_long(w.f,n_); observe(h,DY_ASR_LONG,id,n_,0); } while(0)
-#define ALW(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); observe(h,DY_ASL_WORD,id,n,0); } while(0)
-#define ALL(f,id,n) do { w.f<<=(n); observe(h,DY_ASL_LONG,id,n,0); } while(0)
-#define LSW(f,id,n) do { w.f=low_word(w.f,(uint16_t)w.f>>(n)); observe(h,DY_LSR_WORD,id,n,0); } while(0)
-#define ROL(f,id,n) do { w.f=(w.f<<(n))|(w.f>>(32-(n))); observe(h,DY_ROL_LONG,id,n,0); } while(0)
-#define NEGW(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); observe(h,DY_NEG_WORD,id,0,0); } while(0)
-#define NEGL(f,id) do { w.f=0u-w.f; observe(h,DY_NEG_LONG,id,0,0); } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int32_t)(int16_t)n_); observe(h,DY_MULTIPLY,id,n_,0); } while(0)
-#define CB(a,b) observe(h,DY_COMPARE_BYTE,DY_PRIMARY,(uint8_t)(a),(uint8_t)(b))
-#define CW(a,b) observe(h,DY_COMPARE_WORD,DY_PRIMARY,(uint16_t)(a),(uint16_t)(b))
-#define CL(a,b) observe(h,DY_COMPARE_LONG,DY_PRIMARY,(uint32_t)(a),(uint32_t)(b))
+#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
+#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
+#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
+#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
+#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
+#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
+#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
+#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); } while(0)
+#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
+#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
+#define AND_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f&(v))); } while(0)
+#define AND_W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(w.f&(v))); } while(0)
+#define AND_L(f,id,v) do { w.f&=(v); } while(0)
+#define OR_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f|(v))); } while(0)
+#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); } while(0)
+#define EL(f,id) do { w.f=sign_word(w.f); } while(0)
+#define SWAP(f,id) do { w.f=swapped(w.f); } while(0)
+#define ASW(f,id,n) do { unsigned n_=(unsigned)(n); w.f=low_word(w.f,asr_word(w.f,n_)); } while(0)
+#define ASL(f,id,n) do { unsigned n_=(unsigned)(n); w.f=asr_long(w.f,n_); } while(0)
+#define ALW(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); } while(0)
+#define ALL(f,id,n) do { w.f<<=(n); } while(0)
+#define LSW(f,id,n) do { w.f=low_word(w.f,(uint16_t)w.f>>(n)); } while(0)
+#define ROL(f,id,n) do { w.f=(w.f<<(n))|(w.f>>(32-(n))); } while(0)
+#define NEGW(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
+#define NEGL(f,id) do { w.f=0u-w.f; } while(0)
+#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int32_t)(int16_t)n_); } while(0)
+#define CB(a,b) ((void)0)
+#define CW(a,b) ((void)0)
+#define CL(a,b) ((void)0)
 static int decrement(uint32_t *v,enum DynamicsValue id,const DynamicsHooks *h) {
-    *v=low_word(*v,(uint16_t)(*v-1)); observe(h,DY_DECREMENT,id,*v,0); return (uint16_t)*v!=0xffff;
+    *v=low_word(*v,(uint16_t)(*v-1)); return (uint16_t)*v!=0xffff;
 }
 static void load_words(DynamicsState *w,gaddr a,uint16_t mask,int advance,const DynamicsHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z};
     unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_REF(Shape_w0, next)->w0); next+=2; }
-    observe(h,DY_LOAD_WORDS,DY_PRIMARY,a,mask);
+
     if(advance==2) w->geometry=next; else if(advance==4) w->table=next;
-    if(advance>=0) observe(h,DY_POINTER,(enum DynamicsValue)(DY_ROOT+advance),next,0);
+    if(advance>=0) ((void)0);
 }
 static void load_longs(DynamicsState *w,gaddr a,uint16_t mask,const DynamicsHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_REF(Shape_l0, next)->l0; next+=4; } observe(h,DY_LOAD_LONGS,DY_PRIMARY,a,mask);
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_REF(Shape_l0, next)->l0; next+=4; }
 }
 static void store_values(DynamicsState w,gaddr a,uint16_t mask,int wide,const DynamicsHooks *h) {
     uint32_t values[]={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z}; unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) { if(wide) GAME_REF(Shape_w0_l0, next)->u00.l0 = values[i]; else GAME_REF(Shape_w0_l0, next)->u00.w0 = (uint16_t)values[i]; next+=wide?4:2; }
-    observe(h,wide?DY_STORE_LONGS:DY_STORE_WORDS,DY_PRIMARY,a,mask);
+
 }
 static DynamicsState geometry_table(DynamicsState w,uint32_t offset,const DynamicsHooks *h) {
     P(table,DY_TABLE,0xc295e0u); P(table,DY_TABLE,indexed(w.table,GAME_REF(Shape_b0_w0_l0, indexed(w.table,offset))->u00.s00.u00.w0)); return w;
 }
 static DynamicsState restore_rates(DynamicsState w,DynamicsState saved,const DynamicsHooks *h) {
-    observe(h,DY_RESTORE_RATES,DY_PRIMARY,0,0); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w.record= saved.record; return restored(h,w);
+w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w.record= saved.record; return restored(h,w);
 }
 static DynamicsState publish_record_coordinates(DynamicsState w,const DynamicsHooks *h) {
     ASL(x,DY_X,8); ASL(y,DY_Y,8); ASL(z,DY_Z,8);
@@ -161,9 +158,9 @@ int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
         OR_B(primary,DY_PRIMARY,native_game_image.page.c4.vars.context_aux);
         if((uint8_t)w.primary) {
             if(!bit(h,CONTROL_ADDR(w.record)+1,6)) goto complete;
-            load_words(&w,CONTROL_ADDR(w.record)+102,0xe0,-1,h); saved_record=CONTROL_ADDR(w.record); saved_root=w.root; observe(h,DY_SAVE_CELL,DY_PRIMARY,0,0);
+            load_words(&w,CONTROL_ADDR(w.record)+102,0xe0,-1,h); saved_record=CONTROL_ADDR(w.record); saved_root=w.root;
             DYNAMICS_WAIT(DY_CELL_MATRIX,DYNAMICS_AFTER_CELL);
-resume_cell: observe(h,DY_RESTORE_CELL,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w.root=saved_root; w=restored(h,w);
+resume_cell: ((void)0); w.record= CONTROL_RECORD(saved_record); w.root=saved_root; w=restored(h,w);
             W(x,DY_X,((uint16_t)w.record->u0A.s0A.x_fraction)); W(z,DY_Z,((uint16_t)w.record->z_fraction)); EL(x,DY_X); EL(z,DY_Z); w=record_cell(w,h); byte(h,CONTROL_ADDR(w.record)+10,(uint8_t)w.z); goto complete;
         }
     }
@@ -175,7 +172,7 @@ resume_zone:;
     } else if(!test_byte(h,0xc45785u)) goto control_gates;
     W(primary,DY_PRIMARY,w.record->u00.s00.u00.head); W(detail,DY_DETAIL,w.primary); AND_W(primary,DY_PRIMARY,0x400);
     if((uint16_t)w.primary) {
-        uint16_t timer=w.record->f4C; observe(h,DY_TEST_WORD,DY_PRIMARY,timer,0);
+        uint16_t timer=w.record->f4C;
         if((int16_t)timer>0) goto clear_expiry;
         and_word(h,CONTROL_ADDR(w.record),0xfbff); B(x,DY_X,w.record->f62); CB(w.x,21); if((uint8_t)w.x==21) goto expire;
         AND_B(x,DY_X,240); CB(w.x,0); if(!(uint8_t)w.x) goto expire;
@@ -230,17 +227,17 @@ resume_alert: or_long(h,0xc45b54u,128); }
     if(!bit(h,CONTROL_ADDR(w.record)+32,1)) {
         B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
         if((uint8_t)w.primary==16 && bit(h,CONTROL_ADDR(w.record),4)) {
-            saved_record=CONTROL_ADDR(w.record); observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); DYNAMICS_WAIT(DY_RECORD_SELECTOR,DYNAMICS_AFTER_SELECTOR);
+            saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_RECORD_SELECTOR,DYNAMICS_AFTER_SELECTOR);
 resume_selector:
-            observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+            ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
         }
     }
 matrix:
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48);
     if((uint8_t)w.primary==48 || !bit(h,CONTROL_ADDR(w.record),7)) {
-        saved_record=CONTROL_ADDR(w.record); observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); DYNAMICS_WAIT(DY_RECORD_MATRIX,DYNAMICS_AFTER_MATRIX);
+        saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_RECORD_MATRIX,DYNAMICS_AFTER_MATRIX);
 resume_matrix:
-        observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+        ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
     }
     if(!test_word(h,0xc459b4u)) goto root_flight;
     W(rate_x,DY_RATE_X,((uint16_t)w.record->f96)); W(rate_y,DY_RATE_Y,((uint16_t)w.record->f9C)); W(rate_z,DY_RATE_Z,((uint16_t)w.record->fA2)); ASW(rate_x,DY_RATE_X,2); ASW(rate_y,DY_RATE_Y,2); ASW(rate_z,DY_RATE_Z,2);
@@ -257,9 +254,9 @@ root_flight:
     W(primary,DY_PRIMARY,native_game_image.page.c4.vars.u58CC.cockpit_flags); AND_W(primary,DY_PRIMARY,64);
     if(!(uint16_t)w.primary) { L(rate_x,DY_RATE_X,0); L(rate_y,DY_RATE_Y,0); L(rate_z,DY_RATE_Z,0); }
     else {
-        saved_record=CONTROL_ADDR(w.record); observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); DYNAMICS_WAIT(DY_ROOT_FLIGHT,DYNAMICS_AFTER_ROOT);
+        saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_ROOT_FLIGHT,DYNAMICS_AFTER_ROOT);
 resume_root:
-        observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w); load_longs(&w,CONTROL_ADDR(w.record)+62,0xe0,h);
+        ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w); load_longs(&w,CONTROL_ADDR(w.record)+62,0xe0,h);
         if((w.record->f62&0xf0)==0) {
             w.rate_x=(uint32_t)native_simulation_velocity_motion(CONTROL_ADDR(w.record)+62,(int32_t)w.rate_x);
             /* A filtered velocity can cross zero in the air while its
@@ -271,7 +268,7 @@ resume_root:
         }
     }
 integrate:
-    if(!bit(h,CONTROL_ADDR(w.record),4)) { saved=w; observe(h,DY_SAVE_RATES,DY_PRIMARY,0,0); goto action_decay; }
+    if(!bit(h,CONTROL_ADDR(w.record),4)) { saved=w; goto action_decay; }
     L(primary,DY_PRIMARY,0x1fffffffu); L(x,DY_X,w.record->u14.position_x); L(z,DY_Z,w.record->position_z);
     const int32_t motion_x=native_simulation_delta(CONTROL_ADDR(w.record)+20,(int32_t)w.rate_x);
     const int32_t motion_z=native_simulation_delta(CONTROL_ADDR(w.record)+28,(int32_t)w.rate_z);
@@ -282,11 +279,11 @@ integrate:
     if(signed_value<0) L(z,DY_Z,0); else { CL(w.z,w.primary); if((int32_t)w.z>(int32_t)w.primary) L(z,DY_Z,w.primary); }
     longword(h,CONTROL_ADDR(w.record)+20,w.x); longword(h,CONTROL_ADDR(w.record)+28,w.z); CB(w.record->f62,21); if(w.record->f62==21) longword(h,CONTROL_ADDR(w.record)+24,0xb000);
 publish:
-    saved=w; observe(h,DY_SAVE_RATES,DY_PRIMARY,0,0); L(y,DY_Y,((uint32_t)w.record->position_y)); L(rate_y,DY_RATE_Y,0);
+    saved=w; L(y,DY_Y,((uint32_t)w.record->position_y)); L(rate_y,DY_RATE_Y,0);
     L(primary,DY_PRIMARY,w.record->u14.position_x); L(x,DY_X,w.primary); AND_L(x,DY_X,0x3fffff); L(detail,DY_DETAIL,w.record->position_z); L(z,DY_Z,w.detail); AND_L(z,DY_Z,0x3fffff);
     SWAP(primary,DY_PRIMARY); ASW(primary,DY_PRIMARY,6); CW(w.primary,w.record->u04.s04.u06.s06.u06.cell_x); if((uint16_t)w.primary!=w.record->u04.s04.u06.s06.u06.cell_x) { word(h,CONTROL_ADDR(w.record)+6,(uint16_t)w.primary); L(rate_y,DY_RATE_Y,0xffffffffu); }
     SWAP(detail,DY_DETAIL); ASW(detail,DY_DETAIL,6); CW(w.detail,w.record->u04.s04.u06.s06.u08.cell_z); if((uint16_t)w.detail!=w.record->u04.s04.u06.s06.u08.cell_z) { word(h,CONTROL_ADDR(w.record)+8,(uint16_t)w.detail); L(rate_y,DY_RATE_Y,0xffffffffu); }
-    observe(h,DY_TEST_BYTE,DY_PRIMARY,w.rate_y,0); if((uint8_t)w.rate_y) byte(h,0xc45858u,(uint8_t)w.rate_y);
+if((uint8_t)w.rate_y) byte(h,0xc45858u,(uint8_t)w.rate_y);
     w=publish_record_coordinates(w,h); SWAP(x,DY_X); ROL(x,DY_X,4); SWAP(z,DY_Z); ROL(z,DY_Z,4); W(rate_x,DY_RATE_X,w.x); W(rate_z,DY_RATE_Z,w.z);
     SW(x,DY_X,3); NEGW(x,DY_X); SW(z,DY_Z,3); NEGW(z,DY_Z); AW(z,DY_Z,w.z); AW(z,DY_Z,w.z); AW(z,DY_Z,w.x);
     CB(w.z,w.record->u0A.s0A.f0Ab); if((uint8_t)w.z==w.record->u0A.s0A.f0Ab) goto action_decay; byte(h,CONTROL_ADDR(w.record)+10,(uint8_t)w.z);
@@ -305,11 +302,11 @@ action_decay:
 store_action:
         OR_B(primary,DY_PRIMARY,w.detail); byte(h,CONTROL_ADDR(w.record)+124,(uint8_t)w.primary);
     }
-    B(primary,DY_PRIMARY,w.detail); AND_B(primary,DY_PRIMARY,15); observe(h,DY_TEST_BYTE,DY_PRIMARY,w.detail,0);
+    B(primary,DY_PRIMARY,w.detail); AND_B(primary,DY_PRIMARY,15);
     if((int8_t)w.detail>0) SB(detail,DY_DETAIL,16);
     else if((int8_t)w.detail<0) {
-        old_byte=(uint8_t)w.detail; w.detail&=~128u; observe(h,DY_REGISTER_BIT_CLEAR,DY_DETAIL,old_byte,7); CB(w.detail,96); if((int8_t)w.detail>=96) goto view_decay;
-        AB(detail,DY_DETAIL,16); old_byte=(uint8_t)w.detail; w.detail|=128; observe(h,DY_REGISTER_BIT_SET,DY_DETAIL,old_byte,7);
+        old_byte=(uint8_t)w.detail; w.detail&=~128u; CB(w.detail,96); if((int8_t)w.detail>=96) goto view_decay;
+        AB(detail,DY_DETAIL,16); old_byte=(uint8_t)w.detail; w.detail|=128;
     } else goto view_decay;
     OR_B(detail,DY_DETAIL,w.primary); byte(h,CONTROL_ADDR(w.record)+124,(uint8_t)w.detail); byte(h,0xc45845u,3);
 view_decay:
@@ -317,14 +314,14 @@ view_decay:
         B(detail,DY_DETAIL,native_game_image.page.c4.vars.script_count);
         if((int8_t)w.detail>0) SB(detail,DY_DETAIL,1);
         else if((int8_t)w.detail<0) {
-            old_byte=(uint8_t)w.detail; w.detail&=~128u; observe(h,DY_REGISTER_BIT_CLEAR,DY_DETAIL,old_byte,7); CB(w.detail,5); if((int8_t)w.detail>=5) goto candidate;
-            AB(detail,DY_DETAIL,1); old_byte=(uint8_t)w.detail; w.detail|=128; observe(h,DY_REGISTER_BIT_SET,DY_DETAIL,old_byte,7);
+            old_byte=(uint8_t)w.detail; w.detail&=~128u; CB(w.detail,5); if((int8_t)w.detail>=5) goto candidate;
+            AB(detail,DY_DETAIL,1); old_byte=(uint8_t)w.detail; w.detail|=128;
         } else goto candidate;
         byte(h,0xc45847u,(uint8_t)w.detail);
     }
 candidate:
     if(bit(h,CONTROL_ADDR(w.record),2)) { w=restore_rates(w,saved,h); goto record_timer; }
-    load_longs(&w,CONTROL_ADDR(w.record)+20,0x1c,h); observe(h,DY_LOAD_LONGS,DY_PRIMARY,0,0xe0); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w=restored(h,w);
+    load_longs(&w,CONTROL_ADDR(w.record)+20,0x1c,h); w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w=restored(h,w);
     /* C26322/C26EBE receives a point, rather than two segment endpoints.
      * C149BE can clamp Y and clear its stored rate after scaling an attempted
      * descent. That discarded increment must not lift the query off the deck. */
@@ -334,7 +331,7 @@ candidate:
     DYNAMICS_WAIT(DY_MOTION_CANDIDATE,DYNAMICS_AFTER_CANDIDATE);
 resume_candidate: w=restore_rates(w,saved,h);
     if(w.child_equal) goto no_collision;
-    W(detail,DY_DETAIL,native_game_image.page.c4.vars.u59B4.stream_mode); observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,5);
+    W(detail,DY_DETAIL,native_game_image.page.c4.vars.u59B4.stream_mode);
     if(w.primary&32) { longword(h,CONTROL_ADDR(w.record)+86,0); word(h,CONTROL_ADDR(w.record)+90,0); }
     CW(w.primary,16); if((uint16_t)w.primary==16) goto collision_position; CW(w.primary,32); if((uint16_t)w.primary!=32) goto collision_position;
     B(x,DY_X,w.record->f62); AND_B(x,DY_X,240); CB(w.x,0); if(!(uint8_t)w.x) goto collision_position;
@@ -344,18 +341,18 @@ resume_candidate: w=restore_rates(w,saved,h);
     undo_record_motion(h,CONTROL_ADDR(w.record)+20,w.rate_x); undo_record_motion(h,CONTROL_ADDR(w.record)+28,w.rate_z);
 collision_position:
     load_longs(&w,CONTROL_ADDR(w.record)+20,0x1c,h); AND_L(x,DY_X,0x3fffff); AND_L(z,DY_Z,0x3fffff); w=publish_record_coordinates(w,h); W(x,DY_X,w.record->f6E);
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.detail,0); if((uint16_t)w.detail) goto collision_class;
+if((uint16_t)w.detail) goto collision_class;
     B(y,DY_Y,w.record->f7C); AND_B(y,DY_Y,15); if((uint8_t)w.y) goto collision_status;
-    observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,4); if(w.primary&16) { change_bit(h,CONTROL_ADDR(w.record)+3,7,1); goto collision_speed; }
+if(w.primary&16) { change_bit(h,CONTROL_ADDR(w.record)+3,7,1); goto collision_speed; }
     if(!test_byte(h,0xc4578cu)) goto record_timer; CW(w.primary,32); if((int16_t)w.primary>32) goto collision_speed;
     if(change_bit(h,CONTROL_ADDR(w.record),7,1)) goto collision_speed; CW(w.x,960); if((int16_t)w.x>960) goto collision_speed;
-    observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,5); if(!(w.primary&32)) goto collision_speed;
-    saved_record=CONTROL_ADDR(w.record); observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); observe(h,DY_SOUND_ARGUMENTS,DY_PRIMARY,0,0);
+if(!(w.primary&32)) goto collision_speed;
+    saved_record=CONTROL_ADDR(w.record); 
     DYNAMICS_WAIT(DY_COLLISION_SOUND,DYNAMICS_AFTER_SOUND);
-resume_sound: observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+resume_sound: ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
 collision_speed:
     change_bit(h,CONTROL_ADDR(w.record),7,1); CW(w.x,960); if((int16_t)w.x<=960 || test_byte(h,0xc4589au)) goto record_timer;
-    observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,6); if(!(w.primary&64)) goto collision_damage;
+if(!(w.primary&64)) goto collision_damage;
     if(!bit(h,0xc458dbu,0)) {
         B(detail,DY_DETAIL,native_game_image.page.c4.vars.command_flare_timer); OR_B(detail,DY_DETAIL,native_game_image.page.c4.vars.command_chaff_timer); if((int8_t)w.detail>0) goto record_timer;
         change_bit(h,CONTROL_ADDR(w.record)+32,1,1); W(detail,DY_DETAIL,0x9014); or_word(h,0xc458ccu,256);
@@ -363,7 +360,7 @@ collision_speed:
     SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,w.detail); DYNAMICS_WAIT(DY_COLLISION_MESSAGE,DYNAMICS_AFTER_MESSAGE);
 resume_message: SWAP(primary,DY_PRIMARY); byte(h,0xc457c0u,1); goto record_timer;
 collision_damage:
-    or_word(h,CONTROL_ADDR(w.record),0x200); observe(h,DY_BIT_TEST,DY_PRIMARY,w.primary,6);
+    or_word(h,CONTROL_ADDR(w.record),0x200);
     if(!(w.primary&64)) { P(root,DY_ROOT,native_game_image.page.c1.vars.mode_table); add_word(h,w.root+70,1); byte(h,0xc457c5u,1); byte(h,0xc45798u,4); }
     if(!test_byte(h,0xc45785u)) goto record_timer;
 collision_class:
@@ -382,8 +379,8 @@ ground_collision:
 choose_slot:
     L(detail,DY_DETAIL,17); CW(w.primary,32); if((int16_t)w.primary>=32) goto motion_slot;
     DYNAMICS_WAIT(DY_GROUND_PROJECTION,DYNAMICS_AFTER_PROJECTION);
-resume_projection: saved_record=CONTROL_ADDR(w.record); observe(h,DY_SAVE_RECORD,DY_PRIMARY,0,0); DYNAMICS_WAIT(DY_REGION_PROBE,DYNAMICS_AFTER_REGION);
-resume_region: observe(h,DY_RESTORE_RECORD,DY_PRIMARY,0,0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+resume_projection: saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_REGION_PROBE,DYNAMICS_AFTER_REGION);
+resume_region: ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
     if(bit(h,CONTROL_ADDR(w.record)+4,1)) goto mark_expiry; L(detail,DY_DETAIL,0);
 motion_slot:
     DYNAMICS_WAIT(DY_MOTION_SLOT,DYNAMICS_AFTER_SLOT);
@@ -452,7 +449,7 @@ static void subtract_scene_motion(const DynamicsHooks *h,gaddr address,uint32_t 
 DynamicsState collide_scene_motion(DynamicsState w,const DynamicsHooks *h) {
     gaddr frame; int32_t difference,signed_sum; uint32_t saved_scan; int component;
     L(primary,DY_PRIMARY,0); B(detail,DY_DETAIL,native_game_image.page.c4.vars.pair_override_01); OR_B(detail,DY_DETAIL,native_game_image.page.c4.vars.post_input_event); if((uint8_t)w.detail) return w;
-    observe(h,DY_BEGIN_FRAME,DY_PRIMARY,92,0); if(!h || !h->frame) abort(); frame=h->frame(h->context);
+if(!h || !h->frame) abort(); frame=h->frame(h->context);
     L(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->f08); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCENE,0xc45c72u); P(scene,DY_SCENE,indexed(w.scene,w.primary));
     load_longs(&w,w.scene+12,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); store_values(w,0xc46178u,7,0,h);
     word(h,frame-18,native_game_image.page.c4.vars.var_C46180); load_words(&w,0xc46172u,7,-1,h); store_values(w,frame-16,7,0,h); word(h,0xc459b8u,0);
@@ -533,9 +530,9 @@ collision_candidate:
 component_retry:
     load_longs(&w,w.scene+24,7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l02); EW(primary,DY_PRIMARY); word(h,0xc459b8u,(uint16_t)w.primary);
-    saved_scan=w.rate_x; observe(h,DY_SAVE_SCAN,DY_PRIMARY,0,0); L(rate_z,DY_RATE_Z,0); B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l04); AND_B(primary,DY_PRIMARY,16); component=(uint8_t)w.primary!=0;
-    w=consume(h,component?DY_COMPONENT_COLLISION:DY_FACE_COLLISION,w); observe(h,DY_RESTORE_SCAN,DY_PRIMARY,0,0); w.rate_x=saved_scan; w=restored(h,w);
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.rate_z,0); if((uint16_t)w.rate_z) goto component_hit;
+    saved_scan=w.rate_x; L(rate_z,DY_RATE_Z,0); B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l04); AND_B(primary,DY_PRIMARY,16); component=(uint8_t)w.primary!=0;
+    w=consume(h,component?DY_COMPONENT_COLLISION:DY_FACE_COLLISION,w); w.rate_x=saved_scan; w=restored(h,w);
+if((uint16_t)w.rate_z) goto component_hit;
     if(decrement(&w.rate_x,DY_RATE_X,h)) goto component_retry;
     load_longs(&w,w.scene+12,7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+4,w.detail); subtract_scene_motion(h,w.scene+8,w.x); goto next_descriptor;
 component_hit:
@@ -565,16 +562,16 @@ plane:
     P(root,DY_ROOT,w.geometry); load_longs(&w,w.scene,7,h); load_longs(&w,w.scene+12,0x70,h); SL(primary,DY_PRIMARY,w.z); SL(detail,DY_DETAIL,w.rate_x); SL(x,DY_X,w.rate_y);
     store_values(w,w.scene,7,1,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); goto follow_chain;
 hit:
-    L(primary,DY_PRIMARY,1); observe(h,DY_END_FRAME,DY_PRIMARY,0,0); return w;
+    L(primary,DY_PRIMARY,1); return w;
 miss:
-    L(primary,DY_PRIMARY,0); observe(h,DY_END_FRAME,DY_PRIMARY,0,0); return w;
+    L(primary,DY_PRIMARY,0); return w;
 }
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     int occupied; uint8_t code;
     if(test_byte(h,0xc45790u)) return;
     P(scene,DY_SCENE,0xc29720u); L(rate_z,DY_RATE_Z,0);
     for(;;) {
-        uint16_t marker=GAME_REF(Shape_w0_l0_w26_w2E_w30_w32, w.scene)->u00.w0; observe(h,DY_TEST_WORD,DY_PRIMARY,marker,0); if((int16_t)marker<0) return;
+        uint16_t marker=GAME_REF(Shape_w0_l0_w26_w2E_w30_w32, w.scene)->u00.w0; if((int16_t)marker<0) return;
         load_words(&w,0xc4618au,0x60,-1,h); occupied=bit(h,0xc4579du,w.rate_z);
         P(geometry,DY_GEOMETRY,GAME_REF(Shape_w0_l0_w26_w2E_w30_w32, w.scene)->u00.l0); load_words(&w,w.geometry,0x1e,2,h);
         CW(w.rate_x,w.detail); if((int16_t)w.rate_x<(int16_t)w.detail) goto outside;
@@ -598,7 +595,7 @@ outside:
             if((int8_t)w.detail<0) { AND_B(detail,DY_DETAIL,127); if((uint8_t)w.detail) goto next_row; }
             W(detail,DY_DETAIL,w.rate_y); AND_W(detail,DY_DETAIL,0xff00);
             if(!(uint16_t)w.detail) goto release;
-            observe(h,DY_TEST_WORD,DY_PRIMARY,w.rate_y,0);
+
             if((int16_t)w.rate_y<0) {
                 AND_W(rate_y,DY_RATE_Y,0x7f00); if(!(uint16_t)w.rate_y) goto next_row;
                 ASW(rate_y,DY_RATE_Y,7); w=geometry_table(w,w.rate_y,h); load_words(&w,w.table,0x7c,4,h);
@@ -665,12 +662,12 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
                 W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,1); AND_W(detail,DY_DETAIL,3); if(bit(h,0xc45af9u,4)) NEGW(detail,DY_DETAIL);
                 word(h,0xc45b18u,(uint16_t)w.detail); AND_W(primary,DY_PRIMARY,128); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(x,DY_X,w.detail);
                 W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,2); AND_W(detail,DY_DETAIL,3); if(bit(h,0xc45af9u,5)) NEGW(detail,DY_DETAIL);
-                word(h,0xc45b1au,(uint16_t)w.detail); observe(h,DY_TEST_WORD,DY_PRIMARY,w.primary,0); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(y,DY_Y,w.detail);
+                word(h,0xc45b1au,(uint16_t)w.detail); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(y,DY_Y,w.detail);
             }
         }
         SWAP(detail,DY_DETAIL); SWAP(primary,DY_PRIMARY); AB(rate_z,DY_RATE_Z,1); byte(h,w.root+93,(uint8_t)w.rate_z); byte(h,w.root+122,3);
         B(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->f62); AND_B(rate_z,DY_RATE_Z,240); CB(w.rate_z,32); if((uint8_t)w.rate_z!=32) or_word(h,w.root,0x1080);
-        observe(h,DY_TEST_WORD,DY_PRIMARY,w.detail,0);
+
         if((int16_t)w.detail<0) {
             AND_W(detail,DY_DETAIL,0x7f00);
             if((uint16_t)w.detail) {
@@ -683,15 +680,15 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         } else { w=consume(h,DY_PLACE_RECORD,w); LSW(detail,DY_DETAIL,8); OR_B(detail,DY_DETAIL,128); }
         byte(h,w.root+56,(uint8_t)w.detail); word(h,w.root+6,(uint16_t)w.x); word(h,w.root+8,(uint16_t)w.y); word(h,w.root+12,(uint16_t)w.z); word(h,w.root+14,(uint16_t)w.rate_x); longword(h,w.root+16,w.rate_y);
         EL(z,DY_Z); EL(rate_x,DY_RATE_X); ALL(z,DY_Z,8); ALL(rate_y,DY_RATE_Y,8); ALL(rate_x,DY_RATE_X,8);
-        observe(h,DY_TEST_LONG,DY_PRIMARY,w.rate_y,0);
+
         if(w.rate_y) { change_bit(h,w.root+124,7,1); or_byte(h,w.root+124,96); word(h,w.root+108,0x2000); word(h,w.root+110,0x2000); }
         or_word(h,w.root,0x140); and_word(h,w.root,0x7fff); byte(h,w.root+95,68); word(h,w.root+96,500); longword(h,w.root+114,0x61a800);
         byte(h,w.root+99,61); byte(h,w.root+113,255); byte(h,w.root+100,6); byte(h,w.root+100,16);
         EL(x,DY_X); EL(y,DY_Y); SWAP(x,DY_X); SWAP(y,DY_Y); ALL(x,DY_X,6); ALL(y,DY_Y,6); AL(x,DY_X,w.z); AL(y,DY_Y,w.rate_x);
         longword(h,w.root+20,w.x); longword(h,w.root+24,w.rate_y); longword(h,w.root+28,w.y);
         L(z,DY_Z,0); L(rate_x,DY_RATE_X,0); L(rate_y,DY_RATE_Y,0); PR(DY_RECORD,w.root);
-        saved_count=w.primary; saved_root=w.root; saved_geometry=w.geometry; observe(h,DY_SAVE_ORIENTATION,DY_PRIMARY,0,0);
-        w=consume(h,DY_ORIENT_RECORD,w); observe(h,DY_RESTORE_ORIENTATION,DY_PRIMARY,0,0); w.primary=saved_count; w.root=saved_root; w.geometry=saved_geometry; w=restored(h,w);
+        saved_count=w.primary; saved_root=w.root; saved_geometry=w.geometry;
+        w=consume(h,DY_ORIENT_RECORD,w); w.primary=saved_count; w.root=saved_root; w.geometry=saved_geometry; w=restored(h,w);
         L(rate_z,DY_RATE_Z,0); goto next;
 skipped:
         P(geometry,DY_GEOMETRY,w.geometry+6); SWAP(primary,DY_PRIMARY); L(rate_z,DY_RATE_Z,0xffffffffu);
@@ -714,7 +711,7 @@ static void autopilot_limits(AutopilotFrame *f,const DynamicsHooks *h) {
         f->negative_roll,f->negative_pitch,f->negative_hysteresis,
         f->direction_limit,f->steep_limit};
     unsigned i;
-    for(i=0;i<8;++i) observe(h,DY_AUTOPILOT_LIMIT,DY_PRIMARY,(uint32_t)offsets[i],(uint32_t)values[i]);
+    for(i=0;i<8;++i) ((void)0);
 }
 int advance_record_autopilot(AutopilotFrame *f,const DynamicsHooks *h) {
     DynamicsState w=f->work;
@@ -754,7 +751,7 @@ int advance_record_autopilot(AutopilotFrame *f,const DynamicsHooks *h) {
     case AP_ORIGINAL_TRANSFER: return 0;
     case AP_COMPLETE: return 1;
     }
-    observe(h,DY_BEGIN_FRAME,DY_PRIMARY,44,0);
+
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48);
     if((uint8_t)w.primary==48) goto clear_control_flags;
     word(h,CONTROL_ADDR(w.record)+126,0x1400); W(primary,DY_PRIMARY,w.record->u00.s00.u00.head); AND_W(primary,DY_PRIMARY,128);
@@ -768,20 +765,20 @@ redispatch:
     if(bit(h,CONTROL_ADDR(w.record)+32,1) || bit(h,CONTROL_ADDR(w.record)+2,0)) goto dispatch;
     W(z,DY_Z,w.record->f6C); EL(z,DY_Z); ALL(z,DY_Z,6);
     if(((int32_t)w.record->f42)<0) {
-        observe(h,DY_TEST_LONG,DY_PRIMARY,w.record->f42,0); CL(w.z,((uint32_t)w.record->position_y));
+CL(w.z,((uint32_t)w.record->position_y));
         if((int32_t)w.z<w.record->position_y) goto dispatch;
         goto start_level;
     }
-    observe(h,DY_TEST_LONG,DY_PRIMARY,w.record->f42,0);
+
     NEGL(z,DY_Z); AL(z,DY_Z,0x800000); CL(w.z,((uint32_t)w.record->position_y));
     if((int32_t)w.z<w.record->position_y) goto start_level;
 dispatch:
     CB(w.primary,8); if((uint8_t)w.primary==8) goto action_index;
     CB(native_game_image.page.c4.vars.mode_select,5); if(native_game_image.page.c4.vars.mode_select!=5) goto action_index;
     if(!bit(h,CONTROL_ADDR(w.record)+1,3)) goto action_index;
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto action_index;
+if(((int16_t)w.record->f4C)>0) goto action_index;
     byte(h,CONTROL_ADDR(w.record)+5,8); L(primary,DY_PRIMARY,0); B(primary,DY_PRIMARY,w.record->f3A); AW(primary,DY_PRIMARY,w.primary);
-    w=geometry_table(w,w.primary,h); observe(h,DY_TEST_WORD,DY_PRIMARY,GAME_REF(Shape_w0, w.table)->w0,0);
+    w=geometry_table(w,w.primary,h);
     if(((int16_t)GAME_REF(Shape_w0, w.table)->w0)<0) goto action_index;
     load_words(&w,w.table,31,-1,h); store_values(w,CONTROL_ADDR(w.record)+44,15,0,h); EL(z,DY_Z); longword(h,CONTROL_ADDR(w.record)+52,w.z); goto redispatch;
 action_index: {
@@ -845,12 +842,12 @@ active_guidance:
     }
     CB(w.record->u04.s04.u04.s04.kind,8); if(w.record->u04.s04.u04.s04.kind!=8) {
         if(bit(h,CONTROL_ADDR(w.record)+2,0)) goto aim_target;
-        observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0);
+
         if(((int16_t)w.record->f4C)<0) goto reset_guidance; goto aim_target;
     }
     if(bit(h,CONTROL_ADDR(w.record)+2,0)) {
-        observe(h,DY_TEST_BYTE,DY_PRIMARY,native_game_image.page.c4.vars.command_status_byte,0); if(((int8_t)native_game_image.page.c4.vars.command_status_byte)>=0) goto finished;
-        observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0);
+if(((int8_t)native_game_image.page.c4.vars.command_status_byte)>=0) goto finished;
+
         if(((int16_t)w.record->f4C)<0) { word(h,CONTROL_ADDR(w.record)+76,11); goto set_countdown_phase; }
     }
     W(z,DY_Z,w.record->u66.s66.f66w); CW(w.z,0xe10);
@@ -873,7 +870,7 @@ aim_target:
     CB(w.record->f62,21); if(w.record->f62==21) goto target_height;
     W(z,DY_Z,w.record->f6C); EL(z,DY_Z); CB(w.record->u04.s04.u04.s04.kind,8);
     ALL(z,DY_Z,w.record->u04.s04.u04.s04.kind==8?6:7);
-    observe(h,DY_TEST_LONG,DY_PRIMARY,w.record->f42,0);
+
     if(((int32_t)w.record->f42)<0) {
         CL(w.z,((uint32_t)w.record->position_y)); if((int32_t)w.z<w.record->position_y) goto target_height;
         CL(w.z,w.record->view_e); if((int32_t)w.z<((int32_t)w.record->view_e)) goto target_height;
@@ -884,7 +881,7 @@ aim_target:
     goto displacement;
 target_height: L(z,DY_Z,w.record->view_e);
 displacement:
-    EL(y,DY_Y); EL(rate_x,DY_RATE_X); observe(h,DY_TEST_BYTE,DY_PRIMARY,w.record->view_link,0);
+    EL(y,DY_Y); EL(rate_x,DY_RATE_X);
     if(((int8_t)w.record->view_link)>=0) {
         B(rate_z,DY_RATE_Z,w.record->view_link); EW(rate_z,DY_RATE_Z); shift=w.rate_z&63;
         if(shift>=32) { L(y,DY_Y,0); L(z,DY_Z,0); L(rate_x,DY_RATE_X,0); }
@@ -921,7 +918,7 @@ choose_limits:
     MUL(primary,DY_PRIMARY,w.rate_x); MUL(detail,DY_DETAIL,w.rate_y); MUL(y,DY_Y,w.rate_z); AL(y,DY_Y,w.primary); AL(y,DY_Y,w.detail);
     L(primary,DY_PRIMARY,w.y); if((int32_t)w.primary<0) NEGL(primary,DY_PRIMARY); CL(w.z,w.primary);
     if((int32_t)w.z<=(int32_t)w.primary) { or_byte(h,CONTROL_ADDR(w.record)+100,8); L(x,DY_X,w.y); }
-    else { and_byte(h,CONTROL_ADDR(w.record)+100,0xf7); observe(h,DY_TEST_LONG,DY_PRIMARY,w.x,0); }
+    else { and_byte(h,CONTROL_ADDR(w.record)+100,0xf7); }
     L(y,DY_Y,w.x);
     if((int32_t)w.y<0) { and_byte(h,CONTROL_ADDR(w.record)+100,0xfe); int is_roll=bit(h,CONTROL_ADDR(w.record)+100,3);
         CL(w.x,is_roll?f->negative_roll:f->negative_pitch);
@@ -945,7 +942,7 @@ turn_direction_ready:
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
     if((uint8_t)w.primary==16) goto aircraft_turn;
     P(root,DY_ROOT,0xc2cc2au); AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0);
-    observe(h,DY_TEST_LONG,DY_PRIMARY,w.x,0); if((int32_t)w.x>=0) NEGW(y,DY_Y); goto choose_roll_input;
+if((int32_t)w.x>=0) NEGW(y,DY_Y); goto choose_roll_input;
 aircraft_turn:
     CB(w.record->f62,20);
     if(w.record->f62==20) P(root,DY_ROOT,0xc2cc82u);
@@ -964,7 +961,7 @@ aircraft_turn:
     else { CW(w.primary,32); if((int16_t)w.primary<=32) { CW(w.primary,0x1000); if((int16_t)w.primary<0x1000) W(primary,DY_PRIMARY,0x1000); }
         else { CW(w.primary,0x1800); if((int16_t)w.primary<0x1800) W(primary,DY_PRIMARY,0x1800); } }
     CB(w.record->f7A,3); if(w.record->f7A!=3) { CB(w.record->f7A,4); if(w.record->f7A!=4) goto apply_turn; }
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.y,0);
+
     if((int16_t)w.y<0) {
         B(x,DY_X,w.record->f64); AND_B(x,DY_X,96); CB(w.x,96);
         if((uint8_t)w.x==96) { CW(w.z,0x3840); if((int16_t)w.z>=0x3840) { CW(w.z,0x6d60); if((int16_t)w.z<0x6d60) goto fixed_right_turn; } }
@@ -992,7 +989,7 @@ publish_turn:
     CB(w.record->u04.s04.u04.s04.kind,8); if(w.record->u04.s04.u04.s04.kind==8) ASW(primary,DY_PRIMARY,1);
     word(h,CONTROL_ADDR(w.record)+126,(uint16_t)w.primary); goto finished;
 choose_roll_input:
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.y,0);
+    ((void)0);
     if(!(uint16_t)w.y) L(x,DY_X,0);
     else if((int16_t)w.y>0) { CW(w.y,((uint16_t)w.record->u56.s56.f58)); if((int16_t)w.y>w.record->u56.s56.f58) B(x,DY_X,128); else L(x,DY_X,0); }
     else { CW(w.y,((uint16_t)w.record->u56.s56.f58)); if((int16_t)w.y<w.record->u56.s56.f58) B(x,DY_X,64); else L(x,DY_X,0); }
@@ -1014,7 +1011,7 @@ pitch_direction_ready:
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
     if((uint8_t)w.primary!=16) P(root,DY_ROOT,0xc2cc2au);
     else { CB(w.record->f62,20); P(root,DY_ROOT,w.record->f62==20?0xc2cc6cu:0xc2cc40u); }
-    AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0); observe(h,DY_TEST_LONG,DY_PRIMARY,w.x,0); if((int32_t)w.x>=0) NEGW(y,DY_Y);
+    AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0); if((int32_t)w.x>=0) NEGW(y,DY_Y);
     B(x,DY_X,w.record->u04.s04.u04.s04.kind); if(!(uint8_t)w.x) goto pitch_child;
     CB(w.x,1); if((uint8_t)w.x==1) goto pitch_child;
     CB(w.x,8); if((uint8_t)w.x!=8) goto finished;
@@ -1034,7 +1031,7 @@ aligned:
     if(difference<0) { L(x,DY_X,w.y); goto pitch_direction_ready; }
     or_byte(h,CONTROL_ADDR(w.record)+100,4); or_byte(h,CONTROL_ADDR(w.record)+100,64);
 latch_phase:
-    old=w.record->f64; w.record->f64 = (uint8_t)(old^1); observe(h,DY_AUTOPILOT_TOGGLE,DY_PRIMARY,old,0);
+    old=w.record->f64; w.record->f64 = (uint8_t)(old^1);
 toggle_phase:
     or_byte(h,CONTROL_ADDR(w.record)+100,16); goto finished;
 /* Maneuver sequence arms. Shared countdown and attitude tests retain the
@@ -1043,7 +1040,7 @@ throttle_phase:
     CB(w.record->f2B,96); if(((int8_t)w.record->f2B)<96) or_byte(h,CONTROL_ADDR(w.record)+101,1); else and_byte(h,CONTROL_ADDR(w.record)+101,0xfc);
     CW(w.record->f6E,0x840); if(((int16_t)w.record->f6E)>=0x840) { byte(h,CONTROL_ADDR(w.record)+5,36); word(h,CONTROL_ADDR(w.record)+76,60); } goto toggle_phase;
 loop_countdown:
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>=0) goto toggle_phase;
+    ((void)0); if(((int16_t)w.record->f4C)>=0) goto toggle_phase;
     change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,37);
 loop:
     P(root,DY_ROOT,0xc2cc40u); L(y,DY_Y,-40); W(z,DY_Z,w.record->u66.s66.f66w);
@@ -1053,7 +1050,7 @@ loop:
 clear_loop_stick: byte(h,CONTROL_ADDR(w.record)+101,0); byte(h,CONTROL_ADDR(w.record)+5,38);
 height_phase: CL(((uint32_t)w.record->position_y),0x240000); if(w.record->position_y>0x240000) goto reset_guidance; goto toggle_phase;
 begin_bank: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,12); word(h,CONTROL_ADDR(w.record)+76,15);
-bank_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver;
+bank_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver;
     byte(h,CONTROL_ADDR(w.record)+5,13);
 bank_arc:
     w=autopilot_table_term(w,0xc2cc56u,16,h); W(z,DY_Z,w.record->f6A);
@@ -1063,7 +1060,7 @@ bank_arc:
 bank_arc_exit:
     CW(w.z,0x320); if((int16_t)w.z<0x320) goto reset_guidance; CW(w.z,0x6e00); if((int16_t)w.z>=0x6e00) L(y,DY_Y,0); AP_WAIT(AP_AFTER_BANK_ROLL);
 begin_pitch_arc: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,15); word(h,CONTROL_ADDR(w.record)+76,15);
-pitch_arc_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,16);
+pitch_arc_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,16);
 pitch_arc:
     w=autopilot_table_term(w,0xc2cc40u,12,h); NEGW(y,DY_Y); W(z,DY_Z,w.record->u66.s66.f66w);
     if(bit(h,CONTROL_ADDR(w.record)+32,4)) goto pitch_arc_exit;
@@ -1071,20 +1068,20 @@ pitch_arc:
     CW(w.z,0x3840); if((int16_t)w.z>0x3840) AP_WAIT(AP_AFTER_PITCH_ARC); change_bit(h,CONTROL_ADDR(w.record)+32,4,1);
 pitch_arc_exit: CW(w.z,0x3840); if((int16_t)w.z>0x3840) goto reset_guidance; AP_WAIT(AP_AFTER_PITCH_ARC);
 begin_level_roll: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,18); word(h,CONTROL_ADDR(w.record)+76,15);
-level_roll_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,19);
+level_roll_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,19);
 level_roll:
     w=autopilot_table_term(w,0xc2cc56u,16,h); W(z,DY_Z,w.record->f6A);
     if(!bit(h,CONTROL_ADDR(w.record)+32,3)) { CW(w.z,0x3840); if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_LEVEL_ROLL); change_bit(h,CONTROL_ADDR(w.record)+32,3,1); }
     CW(w.z,0x3840); if((int16_t)w.z==0x3840) { byte(h,CONTROL_ADDR(w.record)+5,15); word(h,CONTROL_ADDR(w.record)+76,2); goto pitch_arc_countdown; }
     CW(w.z,0x35c0); if((int16_t)w.z>=0x35c0) { change_bit(h,CONTROL_ADDR(w.record)+3,4,1); L(y,DY_Y,0); } AP_WAIT(AP_AFTER_LEVEL_ROLL);
 begin_reverse_pitch: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); byte(h,CONTROL_ADDR(w.record)+5,21); word(h,CONTROL_ADDR(w.record)+76,15);
-reverse_pitch_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,22);
+reverse_pitch_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,22);
 reverse_pitch:
     w=autopilot_table_term(w,0xc2cc40u,12,h); NEGW(y,DY_Y); W(z,DY_Z,w.record->u66.s66.f66w);
     if(!bit(h,CONTROL_ADDR(w.record)+32,3)) { CW(w.z,0x3840); if((int16_t)w.z<=0x3840) AP_WAIT(AP_AFTER_REVERSE_PITCH); change_bit(h,CONTROL_ADDR(w.record)+32,3,1); }
     CW(w.z,0x3840); if((int16_t)w.z>0x3840) AP_WAIT(AP_AFTER_REVERSE_PITCH); byte(h,CONTROL_ADDR(w.record)+5,13); goto bank_arc;
 begin_combined: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,24); word(h,CONTROL_ADDR(w.record)+76,15);
-combined_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,25);
+combined_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,25);
 combined_roll:
     w=autopilot_table_term(w,0xc2cc56u,14,h); W(z,DY_Z,w.record->f6A);
     if(bit(h,CONTROL_ADDR(w.record)+32,4)) goto combined_exit;
@@ -1093,14 +1090,14 @@ combined_roll:
 combined_exit: CW(w.z,0x3840); if((int16_t)w.z<0x3840) goto reset_guidance; AP_WAIT(AP_AFTER_COMBINED_ROLL);
 combined_pitch: w=autopilot_table_term(w,0xc2cc40u,14,h); NEGW(y,DY_Y); AP_WAIT(AP_AFTER_COMBINED_PITCH);
 begin_reverse_roll: change_bit(h,CONTROL_ADDR(w.record)+32,3,0); change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,27); word(h,CONTROL_ADDR(w.record)+76,15);
-reverse_roll_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,28);
+reverse_roll_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,28);
 reverse_roll:
     w=autopilot_table_term(w,0xc2cc56u,16,h); W(z,DY_Z,w.record->f6A);
     if(!bit(h,CONTROL_ADDR(w.record)+32,3)) { CW(w.z,0x3840); if((int16_t)w.z>=0x3840) AP_WAIT(AP_AFTER_REVERSE_ROLL); change_bit(h,CONTROL_ADDR(w.record)+32,3,1); }
     CW(w.z,0x3840); if((int16_t)w.z==0x3840) goto begin_dive;
     CW(w.z,0x35c0); if((int16_t)w.z>=0x35c0) { change_bit(h,CONTROL_ADDR(w.record)+3,4,1); L(y,DY_Y,0); } AP_WAIT(AP_AFTER_REVERSE_ROLL);
 begin_dive: change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,30); word(h,CONTROL_ADDR(w.record)+76,10);
-dive_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,31);
+dive_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,31);
 dive:
     w=autopilot_table_term(w,0xc2cc40u,8,h); NEGW(y,DY_Y); W(z,DY_Z,w.record->u66.s66.f66w); W(x,DY_X,w.record->f6A);
     CW(w.x,0x5460); if((int16_t)w.x>0x5460) goto dive_upright; CW(w.x,0x1c20); if((int16_t)w.x<0x1c20) goto dive_upright;
@@ -1111,7 +1108,7 @@ dive_upright:
     CW(w.z,0x6720); if((int16_t)w.z>=0x6720) AP_WAIT(AP_AFTER_DIVE_PITCH);
 dive_level: L(y,DY_Y,0); AP_WAIT(AP_AFTER_DIVE_LEVEL);
 begin_climb: change_bit(h,CONTROL_ADDR(w.record)+32,4,0); byte(h,CONTROL_ADDR(w.record)+5,33); word(h,CONTROL_ADDR(w.record)+76,25);
-climb_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,34);
+climb_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,34);
 climb:
     w=autopilot_table_term(w,0xc2cc40u,8,h); W(z,DY_Z,w.record->u66.s66.f66w); W(x,DY_X,w.record->f6A);
     CW(w.x,0x5460); if((int16_t)w.x>0x5460) goto climb_upright; CW(w.x,0x1c20); if((int16_t)w.x<0x1c20) goto climb_upright;
@@ -1122,30 +1119,30 @@ climb_upright:
     CW(w.z,0x960); if((int16_t)w.z<=0x960) AP_WAIT(AP_AFTER_CLIMB_PITCH);
 climb_level: L(y,DY_Y,0); AP_WAIT(AP_AFTER_CLIMB_LEVEL);
 finish_climb: change_bit(h,CONTROL_ADDR(w.record)+32,3,1); byte(h,CONTROL_ADDR(w.record)+5,22); goto reverse_pitch;
-final_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,2);
+final_countdown: ((void)0); if(((int16_t)w.record->f4C)>0) goto hold_maneuver; byte(h,CONTROL_ADDR(w.record)+5,2);
 simple_roll:
     L(x,DY_X,0); w=autopilot_table_term(w,0xc2cc56u,16,h); W(primary,DY_PRIMARY,0x1c20); W(detail,DY_DETAIL,0x5460); W(z,DY_Z,w.record->f6A);
     CW(w.z,0x3840); if((int16_t)w.z>=0x3840) W(primary,DY_PRIMARY,w.detail);
     CW(w.z,w.primary); if((int16_t)w.z>=(int16_t)w.primary) AW(x,DY_X,1);
     difference=(int16_t)w.z-(int16_t)w.primary; SW(z,DY_Z,w.primary); if(difference<0) NEGW(z,DY_Z);
     CW(w.z,0x4b0); if((int16_t)w.z<0x4b0) { byte(h,CONTROL_ADDR(w.record)+5,7); word(h,CONTROL_ADDR(w.record)+76,32); and_byte(h,CONTROL_ADDR(w.record)+101,3); goto toggle_phase; }
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.x,0); if((uint16_t)w.x) NEGW(y,DY_Y); AP_WAIT(AP_AFTER_SIMPLE_ROLL);
+if((uint16_t)w.x) NEGW(y,DY_Y); AP_WAIT(AP_AFTER_SIMPLE_ROLL);
 wait_pitch:
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)<0) goto reset_guidance;
+    ((void)0); if(((int16_t)w.record->f4C)<0) goto reset_guidance;
     w=autopilot_table_term(w,0xc2cc40u,8,h); NEGW(y,DY_Y); AP_WAIT(AP_AFTER_WAIT_PITCH);
 rate_roll:
     W(detail,DY_DETAIL,0x7080); SW(detail,DY_DETAIL,w.primary);
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)<0) goto release_guidance;
+if(((int16_t)w.record->f4C)<0) goto release_guidance;
     L(x,DY_X,0); w=autopilot_table_term(w,0xc2cc56u,4,h); W(z,DY_Z,w.record->f6A);
     CW(w.z,0x3840); if((int16_t)w.z>=0x3840) W(primary,DY_PRIMARY,w.detail);
     CW(w.z,w.primary); if((int16_t)w.z>=(int16_t)w.primary) AW(x,DY_X,1);
     difference=(int16_t)w.z-(int16_t)w.primary; SW(z,DY_Z,w.primary); if(difference<0) NEGW(z,DY_Z);
     W(primary,DY_PRIMARY,0x1000); CW(w.z,w.rate_x); if((int16_t)w.z<(int16_t)w.rate_x) AP_WAIT(AP_AFTER_RATE_NEUTRAL);
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.x,0); if((uint16_t)w.x) NEGW(y,DY_Y); AP_WAIT(AP_AFTER_RATE_ROLL);
+if((uint16_t)w.x) NEGW(y,DY_Y); AP_WAIT(AP_AFTER_RATE_ROLL);
 hold_maneuver: change_bit(h,CONTROL_ADDR(w.record)+3,4,1); goto toggle_phase;
 reset_guidance:
-    if(bit(h,CONTROL_ADDR(w.record)+2,0)) { observe(h,DY_TEST_BYTE,DY_PRIMARY,native_game_image.page.c4.vars.command_status_byte,0); if(((int8_t)native_game_image.page.c4.vars.command_status_byte)>=0) goto begin_level_countdown; goto default_countdown; }
-    observe(h,DY_TEST_BYTE,DY_PRIMARY,w.record->view_link,0); if(((int8_t)w.record->view_link)>=0) goto default_countdown;
+    if(bit(h,CONTROL_ADDR(w.record)+2,0)) { if(((int8_t)native_game_image.page.c4.vars.command_status_byte)>=0) goto begin_level_countdown; goto default_countdown; }
+if(((int8_t)w.record->view_link)>=0) goto default_countdown;
     CB(w.record->view_link,255); if(w.record->view_link==255) goto default_countdown;
     CB(native_game_image.page.c4.vars.scene_dispatch_limit,2); if(((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit)>2) { B(primary,DY_PRIMARY,w.record->f64); AND_B(primary,DY_PRIMARY,96); CB(w.primary,96); if((uint8_t)w.primary!=96) goto default_countdown; }
     B(primary,DY_PRIMARY,native_game_image.page.c4.vars.scene_dispatch_limit);
@@ -1158,20 +1155,20 @@ set_countdown_phase: byte(h,CONTROL_ADDR(w.record)+5,6);
 countdown_guidance:
     if(bit(h,CONTROL_ADDR(w.record)+32,1)) goto finished;
     if(bit(h,CONTROL_ADDR(w.record)+2,0)) {
-        observe(h,DY_TEST_BYTE,DY_PRIMARY,native_game_image.page.c4.vars.command_status_byte,0); if(((int8_t)native_game_image.page.c4.vars.command_status_byte)<0) goto finished;
-        observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)<0) goto start_bank; goto finished;
+if(((int8_t)native_game_image.page.c4.vars.command_status_byte)<0) goto finished;
+if(((int16_t)w.record->f4C)<0) goto start_bank; goto finished;
     }
-    observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)<0) goto start_level;
-    W(z,DY_Z,w.record->f6C); EL(z,DY_Z); ALL(z,DY_Z,6); observe(h,DY_TEST_LONG,DY_PRIMARY,w.record->f42,0);
+if(((int16_t)w.record->f4C)<0) goto start_level;
+    W(z,DY_Z,w.record->f6C); EL(z,DY_Z); ALL(z,DY_Z,6);
     if(((int32_t)w.record->f42)<0) { CL(w.z,((uint32_t)w.record->position_y)); if((int32_t)w.z<w.record->position_y) goto finished;
         word(h,0xc4599eu,60); AP_WAIT(AP_AFTER_FAULT); }
     NEGL(z,DY_Z); AL(z,DY_Z,0x800000); CL(w.z,((uint32_t)w.record->position_y)); if((int32_t)w.z<w.record->position_y) goto start_level; goto finished;
-begin_level_countdown: byte(h,CONTROL_ADDR(w.record)+5,10); observe(h,DY_TEST_BYTE,DY_PRIMARY,native_game_image.page.c4.vars.text_always,0); word(h,CONTROL_ADDR(w.record)+76,native_game_image.page.c4.vars.text_always?36:60);
-level_countdown: observe(h,DY_TEST_WORD,DY_PRIMARY,w.record->f4C,0); if(((int16_t)w.record->f4C)<0) goto release_guidance; goto finished;
+begin_level_countdown: byte(h,CONTROL_ADDR(w.record)+5,10); word(h,CONTROL_ADDR(w.record)+76,native_game_image.page.c4.vars.text_always?36:60);
+level_countdown: ((void)0); if(((int16_t)w.record->f4C)<0) goto release_guidance; goto finished;
 release_guidance: byte(h,CONTROL_ADDR(w.record)+5,0); and_byte(h,CONTROL_ADDR(w.record)+101,3); goto finished;
 clear_control_flags: byte(h,CONTROL_ADDR(w.record)+100,0);
 finished:
-    observe(h,DY_END_FRAME,DY_PRIMARY,0,0); f->work=w; f->phase=AP_COMPLETE; return 1;
+    ((void)0); f->work=w; f->phase=AP_COMPLETE; return 1;
 #undef AP_WAIT
 }
 static void steering_outputs(void *context,enum SteeringPhase phase,enum SteeringField field,
@@ -1180,7 +1177,7 @@ static void steering_outputs(void *context,enum SteeringPhase phase,enum Steerin
     static const enum DynamicsPhase phases[]={DY_BYTE,DY_WORD,DY_LONG,DY_AND_BYTE,DY_OR_BYTE,
         DY_TEST_WORD,DY_COMPARE_BYTE,DY_COMPARE_WORD,DY_BIT_TEST,DY_STORE_BYTE};
     static const enum DynamicsValue fields[]={DY_PRIMARY,DY_DETAIL,DY_X,DY_Y};
-    observe(hooks,phases[phase],fields[field],value,operand);
+
 }
 /* The maneuver phase selects a game function. Results return as C values;
  * the optional observer only publishes temporary caller compatibility state. */
@@ -1191,43 +1188,43 @@ static int update_autopilot_steering(AutopilotFrame *frame,const DynamicsHooks *
     case AP_AFTER_FAULT: case AP_AFTER_NORMALIZE: case AP_ORIGINAL_TRANSFER:
         return 0;
     case AP_AFTER_TURN:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_turn(state,&output); break;
     case AP_AFTER_PITCH: case AP_AFTER_WAIT_PITCH:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_pitch(state,&output); break;
     case AP_AFTER_SIMPLE_ROLL: case AP_AFTER_RATE_ROLL: case AP_AFTER_BANK_ROLL:
     case AP_AFTER_LEVEL_ROLL: case AP_AFTER_COMBINED_ROLL: case AP_AFTER_REVERSE_ROLL:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_roll(state,&output); break;
     case AP_AFTER_RATE_NEUTRAL:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_neutral(state,&output); break;
     case AP_AFTER_COMBINED_PITCH:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_pitch_preserving_controls(state,&output); break;
     case AP_AFTER_LOOP_PITCH: case AP_AFTER_LOOP_LEVEL: case AP_AFTER_PITCH_ARC:
     case AP_AFTER_REVERSE_PITCH: case AP_AFTER_DIVE_PITCH: case AP_AFTER_DIVE_LEVEL:
     case AP_AFTER_CLIMB_PITCH: case AP_AFTER_CLIMB_LEVEL:
-        observe(hooks,DY_STEERING_ENTER,DY_PRIMARY,frame->phase,0);
+        ((void)0);
         state=select_record_pitch_branch(state,&output); break;
     default: abort();
     }
-    observe(hooks,DY_STEERING_LEAVE,DY_PRIMARY,frame->phase,0);
+
     frame->work.detail=state.controls; frame->work.x=state.selection; frame->work.y=state.turn;
     return 1;
 }
 static void normalization_outputs(void *context,enum FixedNormalizationPhase phase,const NormalizedVectorState *s) {
     const DynamicsHooks *hooks=(const DynamicsHooks *)context;
-    if(phase==FIXED_NORMALIZE_ENTER) observe(hooks,DY_NORMALIZE_ENTER,DY_PRIMARY,s->scale,0);
-    else if(phase==FIXED_MAGNITUDE_ENTER) observe(hooks,DY_MAGNITUDE_ENTER,DY_PRIMARY,s->x,0);
+    if(phase==FIXED_NORMALIZE_ENTER) ((void)0);
+    else if(phase==FIXED_MAGNITUDE_ENTER) ((void)0);
     else {
-        observe(hooks,DY_LONG,DY_PRIMARY,s->scale,0); observe(hooks,DY_LONG,DY_DETAIL,s->length,0);
-        observe(hooks,DY_LONG,DY_X,s->shift,0); observe(hooks,DY_LONG,DY_Y,s->planar_factor,0);
-        observe(hooks,DY_LONG,DY_Z,s->height_ratio,0); observe(hooks,DY_LONG,DY_RATE_X,s->x,0);
-        observe(hooks,DY_LONG,DY_RATE_Y,s->y,0); observe(hooks,DY_LONG,DY_RATE_Z,s->z,0);
-        if(s->rounding_valid) observe(hooks,DY_NORMALIZE_EXTENSION,DY_PRIMARY,s->rounding_bit,0);
-        observe(hooks,DY_NORMALIZE_LEAVE,DY_PRIMARY,0,0);
+
+
+
+
+        if(s->rounding_valid) ((void)0);
+
     }
 }
 static void update_autopilot_direction(AutopilotFrame *frame,const DynamicsHooks *hooks) {

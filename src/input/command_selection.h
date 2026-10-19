@@ -18,8 +18,6 @@ enum CommandSelectionPhase {
     COMMAND_CLEAR_LATCH
 };
 typedef struct {
-    void (*observe)(void *context, enum CommandSelectionPhase phase,
-                    uint32_t value, uint32_t limit);
     void *context;
 } CommandSelectionHooks;
 CommandRequest select_keyboard_command(uint32_t raw_event,

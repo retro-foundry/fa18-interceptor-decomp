@@ -19,8 +19,6 @@ typedef struct { uint32_t event; int32_t position[3]; } ContextCommandResult;
 typedef struct {
     ContextCommandResult (*consume)(void *context,enum ContextCommandChild child,
                                    const ContextCommandInput *input);
-    void (*observe)(void *context,enum ContextCommandPhase phase,
-                    uint32_t value,uint32_t limit,gaddr address);
     void *context;
 } ContextCommandHooks;
 int is_context_command(enum CommandAction action);

@@ -15,7 +15,6 @@ enum PostflightFilePhase {
 };
 typedef struct {
     int32_t (*consume)(void *context,enum PostflightFileChild child);
-    void (*observe)(void *context,enum PostflightFilePhase phase,uint32_t value,uint32_t other);
     void *context;
 } PostflightFileHooks;
 void format_postflight_hex_frame(gaddr frame,const PostflightFileHooks *h);

@@ -7,11 +7,6 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 
-static void observe(const SelectorOriginHooks *h, enum SelectorOriginPhase phase,
-                    gaddr address, uint32_t value, uint32_t previous, uint32_t parameter) {
-    SelectorOriginEvent e={phase,address,value,previous,parameter};
-    if(h->observe) h->observe(h->context,&e);
-}
 static SelectorOriginTriple load_triple(gaddr address) {
     SelectorOriginTriple v; unsigned i;
     for(i=0;i<3;++i) v.component[i]=rd_u32(GAME_ADDR(Shape_l0, address, l0) + 4*i);
@@ -28,27 +23,27 @@ static uint32_t left(uint32_t value,unsigned shift) {
     shift&=63u; return shift<32 ? value<<shift : 0;
 }
 static int byte_test(const SelectorOriginHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,ORIGIN_BYTE_TEST,address,value,0,0); return value;
+    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
 }
 static int byte_compare(const SelectorOriginHooks *h,gaddr address,int8_t limit) {
     int8_t value=((int8_t)GAME_REF(Shape_b0, address)->b0);
-    observe(h,ORIGIN_BYTE_COMPARE,address,(uint8_t)value,(uint8_t)limit,0);
+
     return value<limit ? -1 : value>limit;
 }
 static void publish_byte(const SelectorOriginHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value; observe(h,ORIGIN_BYTE_PUBLISH,address,value,0,0);
+    GAME_REF(Shape_b0, address)->b0 = value;
 }
 static void publish_word(const SelectorOriginHooks *h,gaddr address,uint16_t value) {
-    GAME_REF(Shape_w0, address)->w0 = value; observe(h,ORIGIN_WORD_PUBLISH,address,value,0,0);
+    GAME_REF(Shape_w0, address)->w0 = value;
 }
 static int threshold(const SelectorOriginHooks *h,uint32_t magnitude,uint32_t limit,
                      unsigned shift) {
-    observe(h,ORIGIN_THRESHOLD,0,magnitude,limit,shift);
+
     return (int32_t)magnitude>(int32_t)limit;
 }
 static void companion(const SelectorOriginHooks *h,SelectorOriginTriple v) {
     unsigned i;
-    observe(h,ORIGIN_COMPANION,0,0,0,0);
+
     for(i=0;i<3;++i) v.component[i]=0u-(v.component[i]&(i==1 ? UINT32_MAX : 0x3fffffu));
     store_triple(ORIGIN_NEGATED_COMPANION,v);
 }
@@ -56,44 +51,44 @@ static void blend(const SelectorOriginHooks *h) {
     SelectorOriginTriple v=load_triple(SELECTOR_ORIGIN),first,second,record;
     gaddr active=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
     unsigned i;
-    observe(h,ORIGIN_BLEND_SAVE,0,0,0,0);
+
     record=load_triple(active+0x14u);
-    observe(h,ORIGIN_BLEND_START,active,0,0,0);
+
     for(i=0;i<3;++i) first.component[i]=arithmetic_right(v.component[i]+record.component[i],1);
-    observe(h,ORIGIN_BLEND_FIRST,0,0,0,0);
+
     for(i=0;i<3;++i) second.component[i]=arithmetic_right(first.component[i]+(i==1?0:v.component[i]),1);
-    observe(h,ORIGIN_BLEND_SECOND,0,0,0,0);
+
     for(i=0;i<3;++i) second.component[i]=arithmetic_right(second.component[i]+first.component[i],1);
-    observe(h,ORIGIN_BLEND_THIRD,0,0,0,0);
+
     for(i=0;i<3;++i) first.component[i]=arithmetic_right(second.component[i]+first.component[i],1);
-    observe(h,ORIGIN_BLEND_LAST,0,0,0,0);
+
     for(i=0;i<3;++i) v.component[i]=arithmetic_right(first.component[i]+second.component[i],1);
     store_triple(ORIGIN_CANDIDATE_TRIPLE,v);
 }
 void load_origin_candidate_preset(const SelectorOriginHooks *h,gaddr preset) {
-    observe(h,ORIGIN_PRESET_RESULT,preset,0,0,0);
+
     store_triple(ORIGIN_CANDIDATE_TRIPLE,load_triple(preset));
 }
 static void small_candidate(const SelectorOriginHooks *h,int alternate) {
     SelectorOriginTriple result,input;
     int positive=native_game_image.page.c4.vars.scene_pose_entry==1 || native_game_image.page.c4.vars.scene_pose_entry==2;
-    observe(h,ORIGIN_SMALL_SAVE,0,0,0,0);
-    observe(h,ORIGIN_SMALL_INPUTS,0,native_game_image.page.c4.vars.scene_pose_entry,0,(unsigned)alternate);
+
+
     input.component[0]=positive?6:0xfffffffau;
     input.component[1]=alternate?1:4;
     input.component[2]=alternate?6:positive?3:0xfffffff7u;
     result=h->consume(h->context,ORIGIN_MATRIX_B,&input);
     store_triple(ORIGIN_CANDIDATE_TRIPLE,result);
-    observe(h,ORIGIN_SMALL_RESTORE,0,0,0,0);
+
 }
 static void countdown(const SelectorOriginHooks *h) {
     if(native_game_image.page.c4.vars.mode_select==1 && !native_simulation_source_due()) return;
     uint8_t old=native_game_image.page.c4.vars.origin_detail_counter,value=(uint8_t)(old-1u);
-    native_game_image.page.c4.vars.origin_detail_counter = value; observe(h,ORIGIN_COUNTDOWN,0,value,old,0);
+    native_game_image.page.c4.vars.origin_detail_counter = value;
     /* Preserve the source's signed byte countdown, including wraparound. */
     if((int8_t)old>1) return;
     native_game_image.page.c4.vars.command_word = (uint16_t)(native_game_image.page.c4.vars.command_word|2u);
-    observe(h,ORIGIN_STATUS,0,native_game_image.page.c4.vars.command_word,0,0);
+
     publish_byte(h,ORIGIN_DETAIL_MODE,0);
 }
 static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
@@ -101,23 +96,23 @@ static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
     SelectorOriginTriple normalized,old,origin;
     unsigned i;
     for(;;) {
-        observe(h,ORIGIN_LONG_COMPARE,0,magnitude,0x4800u,0);
+
         if((int32_t)magnitude<0x4800) break;
-        observe(h,ORIGIN_REDUCE,0,0,0,0);
+
         for(i=0;i<3;++i) delta.component[i]=arithmetic_right(delta.component[i],2);
         magnitude=arithmetic_right(magnitude,2);
     }
-    observe(h,ORIGIN_NORMALIZE_SAVE,0,0,0,0);
+
     normalized=h->consume(h->context,ORIGIN_NORMALIZE,&delta);
-    observe(h,ORIGIN_NORMALIZE_RESULT,0,0,0,0);
+
     for(i=0;i<3;++i) delta.component[i]=left((uint32_t)(int32_t)(int16_t)normalized.component[i],shift);
     old=load_triple(ORIGIN_SMOOTHED_DELTA);
-    observe(h,ORIGIN_SMOOTH,0,0,0,0);
+
     if(old.component[0]|old.component[1]|old.component[2])
         for(i=0;i<3;++i) delta.component[i]=old.component[i]+arithmetic_right(delta.component[i]-old.component[i],1);
     store_triple(ORIGIN_SMOOTHED_DELTA,delta);
     origin=load_triple(SELECTOR_ORIGIN);
-    observe(h,ORIGIN_ADD,0,0,0,0);
+
     for(i=0;i<3;++i) origin.component[i]+=native_game_image.page.c4.vars.mode_select==1
         ?(uint32_t)native_simulation_delta(SELECTOR_ORIGIN+4*i,(int32_t)delta.component[i]):delta.component[i];
     store_triple(SELECTOR_ORIGIN,origin); companion(h,origin);
@@ -145,7 +140,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
         }
         return;
     }
-    observe(h,ORIGIN_DELTAS,0,0,0,0); observe(h,ORIGIN_DISPATCH,0,mode,0,0);
+
     switch(mode) {
     case 0:
         shift=13; if(threshold(h,magnitude,0x1c00000u,shift)) break;
@@ -169,16 +164,16 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     case 4:
         shift=2; if(threshold(h,magnitude,0x2800u,shift)) break;
         publish_byte(h,ORIGIN_ADJUSTMENT_MODE,5); route=ALTERNATE; break;
-    case 5: shift=1; observe(h,ORIGIN_THRESHOLD,0,magnitude,0,shift); break;
+    case 5: shift=1; break;
     case 6: countdown(h); return;
     case 7:
         if((int8_t)byte_test(h,ORIGIN_AUXILIARY_FLAG)<=0) {
             shift=14; if(threshold(h,magnitude,0x800000u,shift)) { route=ADJUST; break; }
             shift=12;
-            observe(h,ORIGIN_THRESHOLD,0,magnitude,0,shift);
-            observe(h,ORIGIN_LONG_COMPARE,0,native_game_image.page.c4.vars.origin_auxiliary_delta,0xfff00000u,0);
+
+
             if(((int32_t)native_game_image.page.c4.vars.origin_auxiliary_delta)<-0x100000) {
-                observe(h,ORIGIN_LONG_COMPARE,0,magnitude,0x100000u,0);
+
                 if((int32_t)magnitude>0x100000) { route=ADJUST; break; }
             }
         }
@@ -192,11 +187,11 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     }
     if(route==BLEND) blend(h);
     else if(route==PRESET) {
-        observe(h,ORIGIN_PRESET_SAVE,0,0,0,0);
+
         load_origin_candidate_preset(h,ORIGIN_ROOT_PRESET);
     } else if(route==SMALL || route==ALTERNATE) small_candidate(h,route==ALTERNATE);
     if(route!=ADJUST) {
-        observe(h,ORIGIN_LONG_COMPARE,0,magnitude,0x240u,0);
+
         if((int32_t)magnitude<=0x240) {
             if(byte_compare(h,ORIGIN_DETAIL_MODE,6)<0) return;
             publish_byte(h,ORIGIN_ADJUSTMENT_MODE,6); publish_byte(h,ORIGIN_DETAIL_COUNTER,5);
@@ -216,7 +211,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(byte_test(h,ORIGIN_GATE_MODE) && !byte_test(h,ORIGIN_DETAIL_MODE)) {
         record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         v=load_triple(SELECTOR_ORIGIN); v.component[0]=CONTROL_RECORD(record)->u14.position_x; v.component[2]=CONTROL_RECORD(record)->position_z;
-        observe(h,ORIGIN_DIRECT,record,0,0,0);
+
         store_triple(SELECTOR_ORIGIN,v); companion(h,v); return;
     }
     if(byte_compare(h,ORIGIN_DETAIL_MODE,5)!=0 && byte_compare(h,ORIGIN_DETAIL_MODE,2)>=0) { adjustment_mode(h); return; }
@@ -228,14 +223,14 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
         int16_t previous=((int16_t)native_game_image.page.c4.vars.origin_angle_history);
         int16_t change=(int16_t)((uint16_t)previous-(uint16_t)angle);
         if(previous<angle) change=(int16_t)(0u-(uint16_t)change);
-        observe(h,ORIGIN_ANGLE,record,(uint16_t)angle,native_game_image.page.c4.vars.origin_angle_history,index);
+
         native_game_image.page.c4.vars.origin_angle_history = (uint16_t)angle;
         if(change>=0x1c20 && change<=0x5460 && index && (int8_t)index<8 && index!=4) {
             index=(uint8_t)(index+4u); if((int8_t)index>=8) index=(uint8_t)(index-8u);
             native_game_image.page.c4.vars.view_side = index;
         }
         table=type==0x11 ? ORIGIN_MATRIX_CLASS_11 : type==0x14 ? ORIGIN_MATRIX_CLASS_14 : ORIGIN_MATRIX_TABLE;
-    } else observe(h,ORIGIN_ANGLE,record,0,0,index);
+    } else ((void)0);
     enable=((int8_t)native_game_image.page.c4.vars.context_select);
     /* Six-byte rows and original byte/word wrap precede the signed lookup. */
     for(i=0;i<3;++i) {
@@ -246,11 +241,11 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
         }
         v.component[i]=(uint32_t)(int32_t)(int16_t)word;
     }
-    observe(h,ORIGIN_MATRIX_INPUTS,table,index,(uint8_t)enable,0);
-    observe(h,ORIGIN_MATRIX_SAVE,record,type&0xf0u,index,0);
+
+
     v=h->consume(h->context,(type&0xf0u)==0x30u || (index!=0 && index!=4) ? ORIGIN_MATRIX_A : ORIGIN_MATRIX_B,&v);
-    store_triple(ORIGIN_CANDIDATE_TRIPLE,v); observe(h,ORIGIN_MATRIX_RESULT,record,0,0,0);
-    observe(h,ORIGIN_FLOOR,record,0,0,0);
+    store_triple(ORIGIN_CANDIDATE_TRIPLE,v);
+
     {
         int16_t floor=(int16_t)(((CONTROL_RECORD(record)->u04.s04.u04.s04.state&0xc0u)?CONTROL_RECORD(record)->f4E:0)+7u);
         uint32_t minimum=(uint32_t)(int32_t)floor<<8;
@@ -263,22 +258,22 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
     gaddr list=native_game_image.page.c4.vars.post_input_record_list,base=CONTROL_RECORDS;
     uint16_t selected=0;
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,1); publish_word(h,ORIGIN_SELECTED_OFFSET,0); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,7);
-    observe(h,ORIGIN_SCAN_START,list,0,0,0);
+
     for(;;) {
         uint16_t offset; gaddr record;
-        observe(h,ORIGIN_SCAN_TEST,list,GAME_REF(Shape_w0_w4, list)->w0,0,0);
+
         if(((int16_t)GAME_REF(Shape_w0_w4, list)->w0)<0) break;
         offset=(uint16_t)(((uint16_t)GAME_REF(Shape_w0_w4, list)->w4)<<9); list+=10;
         record=base+(gaddr)(int32_t)(int16_t)offset;
-        observe(h,ORIGIN_SCAN_RECORD,list,offset,CONTROL_RECORD(record)->f62,0);
+
         if((CONTROL_RECORD(record)->f62&0xf0u)!=0x10u) continue;
-        observe(h,ORIGIN_SCAN_ACTIVE,record,CONTROL_RECORD(record)->u00.s00.u00.s00.flags,0,0);
+
         if(!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags&0x40u)) continue;
         selected=offset; native_game_image.page.c4.vars.origin_selected_offset = selected;
-        observe(h,ORIGIN_SCAN_SELECTED,record,selected,0,0);
+
         if(!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags&8u)) goto selected_record;
     }
-    observe(h,ORIGIN_SCAN_FINISH,0,selected,0,0);
+
     if(!selected) {
         publish_word(h,ORIGIN_FALLBACK_WORD,0x3e);
         h->consume(h->context,ORIGIN_FALLBACK,0);
@@ -290,7 +285,7 @@ selected_record:
     v.component[0]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x14u);
     v.component[2]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x1cu);
     v.component[1]=native_game_image.page.c4.vars.selector_origin[1];
-    observe(h,ORIGIN_SCAN_RESULT,0,selected,0,0);
+
     v.component[1]-=arithmetic_right(v.component[1],2);
     store_triple(ORIGIN_CANDIDATE_TRIPLE,v);
 }

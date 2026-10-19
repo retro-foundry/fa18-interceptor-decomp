@@ -16,51 +16,50 @@
 #define READOUT_VIEW_FACTOR 0xc457b5u
 #define READOUT_COUNTDOWN 0xc45797u
 #define READOUT_DIVISOR 0xc45b42u
-static void observe(const ControlReadoutHooks *h,enum ControlReadoutPhase p,enum ControlReadoutField f,uint32_t v,uint32_t o) {if(h&&h->observe)h->observe(h->context,p,f,v,o);}
 static ControlReadoutState restored(const ControlReadoutHooks *h) {if(h&&h->restored)return h->restored(h->context);abort();}
 static ControlReadoutState consume(const ControlReadoutHooks *h,gaddr ret) {if(h&&h->consume)return h->consume(h->context,ret);abort();}
 static uint32_t low_byte(uint32_t v,uint8_t b){return (v&0xffffff00u)|b;}
 static uint32_t low_word(uint32_t v,uint16_t w){return (v&0xffff0000u)|w;}
-#define B(f,id,v) do {s.f=low_byte(s.f,(uint8_t)(v));observe(h,CR_BYTE,id,s.f,0);}while(0)
-#define W(f,id,v) do {s.f=low_word(s.f,(uint16_t)(v));observe(h,CR_WORD,id,s.f,0);}while(0)
-#define L(f,id,v) do {s.f=(uint32_t)(v);observe(h,CR_LONG,id,s.f,0);}while(0)
-#define P(f,id,v) do {s.f=(gaddr)(v);observe(h,CR_POINTER,id,s.f,0);}while(0)
-#define AW(f,id,v) do {uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,(uint16_t)(s.f+n_));observe(h,CR_ADD_WORD,id,n_,0);}while(0)
-#define SW(f,id,v) do {uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,(uint16_t)(s.f-n_));observe(h,CR_SUB_WORD,id,n_,0);}while(0)
-#define AL(f,id,v) do {uint32_t n_=(uint32_t)(v);s.f+=n_;observe(h,CR_ADD_LONG,id,n_,0);}while(0)
-#define SL(f,id,v) do {uint32_t n_=(uint32_t)(v);s.f-=n_;observe(h,CR_SUB_LONG,id,n_,0);}while(0)
-#define SB(f,id,v) do {uint8_t n_=(uint8_t)(v);s.f=low_byte(s.f,(uint8_t)(s.f-n_));observe(h,CR_SUB_BYTE,id,n_,0);}while(0)
-#define AND_B(f,id,v) do {s.f=low_byte(s.f,(uint8_t)(s.f&(v)));observe(h,CR_AND_BYTE,id,v,0);}while(0)
-#define OR_B(f,id,v) do {uint8_t n_=(uint8_t)(v);s.f=low_byte(s.f,(uint8_t)(s.f|n_));observe(h,CR_OR_BYTE,id,n_,0);}while(0)
-#define ASR_W(f,id,n) do {s.f=low_word(s.f,(uint16_t)((int16_t)s.f>>(n)));observe(h,CR_ASR_WORD,id,n,0);}while(0)
-#define ASR_L(f,id,n) do {s.f=(uint32_t)((int32_t)s.f>>(n));observe(h,CR_ASR_LONG,id,n,0);}while(0)
-#define ASL_W(f,id,n) do {s.f=low_word(s.f,(uint16_t)(s.f<<(n)));observe(h,CR_ASL_WORD,id,n,0);}while(0)
-#define ASL_L(f,id,n) do {unsigned n_=(n)&63u;uint32_t old_=s.f;s.f=n_<32?old_<<n_:0;s.extend=n_&&n_<=32?(old_>>(32-n_))&1u:s.extend;observe(h,CR_ASL_LONG,id,n_,0);}while(0)
-#define EXT_W(f,id) do {s.f=low_word(s.f,(uint16_t)(int16_t)(int8_t)s.f);observe(h,CR_EXT_WORD,id,0,0);}while(0)
-#define EXT_L(f,id) do {s.f=(uint32_t)(int32_t)(int16_t)s.f;observe(h,CR_EXT_LONG,id,0,0);}while(0)
-#define NEG_L(f,id) do {s.f=0u-s.f;observe(h,CR_NEG_LONG,id,0,0);}while(0)
-#define CW(src,dst) observe(h,CR_COMPARE_WORD,CR_VALUE,(uint16_t)(dst),(uint16_t)(src))
-#define CB(src,dst) observe(h,CR_COMPARE_BYTE,CR_VALUE,(uint8_t)(dst),(uint8_t)(src))
-#define CL(src,dst) observe(h,CR_COMPARE_LONG,CR_VALUE,(uint32_t)(dst),(uint32_t)(src))
-#define TW(v) observe(h,CR_TEST_WORD,CR_VALUE,(uint16_t)(v),0)
-#define TB(v) observe(h,CR_TEST_BYTE,CR_VALUE,(uint8_t)(v),0)
-#define TL(v) observe(h,CR_TEST_LONG,CR_VALUE,(uint32_t)(v),0)
-#define LINK(n) do {observe(h,CR_LINK,CR_FRAME,n,0);s=restored(h);}while(0)
-#define UNLINK() do {observe(h,CR_UNLINK,CR_FRAME,0,0);s=restored(h);}while(0)
-#define SAVE(mask) do {observe(h,CR_SAVE_LONGS,CR_STACK,mask,0);s=restored(h);}while(0)
-#define RESTORE(mask) do {observe(h,CR_RESTORE_LONGS,CR_STACK,mask,0);s=restored(h);}while(0)
-#define PUSH(v) do {uint32_t pushed_=(uint32_t)(v);s.stack-=4;GAME_REF(Shape_l0_l8, s.stack)->l0 = pushed_;observe(h,CR_PUSH_LONG,CR_STACK,pushed_,0);}while(0)
-#define DROP(n) do {s.stack+=n;observe(h,CR_STACK_ADD,CR_STACK,n,0);}while(0)
+#define B(f,id,v) do {s.f=low_byte(s.f,(uint8_t)(v));}while(0)
+#define W(f,id,v) do {s.f=low_word(s.f,(uint16_t)(v));}while(0)
+#define L(f,id,v) do {s.f=(uint32_t)(v);}while(0)
+#define P(f,id,v) do {s.f=(gaddr)(v);}while(0)
+#define AW(f,id,v) do {uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,(uint16_t)(s.f+n_));}while(0)
+#define SW(f,id,v) do {uint16_t n_=(uint16_t)(v);s.f=low_word(s.f,(uint16_t)(s.f-n_));}while(0)
+#define AL(f,id,v) do {uint32_t n_=(uint32_t)(v);s.f+=n_;}while(0)
+#define SL(f,id,v) do {uint32_t n_=(uint32_t)(v);s.f-=n_;}while(0)
+#define SB(f,id,v) do {uint8_t n_=(uint8_t)(v);s.f=low_byte(s.f,(uint8_t)(s.f-n_));}while(0)
+#define AND_B(f,id,v) do {s.f=low_byte(s.f,(uint8_t)(s.f&(v)));}while(0)
+#define OR_B(f,id,v) do {uint8_t n_=(uint8_t)(v);s.f=low_byte(s.f,(uint8_t)(s.f|n_));}while(0)
+#define ASR_W(f,id,n) do {s.f=low_word(s.f,(uint16_t)((int16_t)s.f>>(n)));}while(0)
+#define ASR_L(f,id,n) do {s.f=(uint32_t)((int32_t)s.f>>(n));}while(0)
+#define ASL_W(f,id,n) do {s.f=low_word(s.f,(uint16_t)(s.f<<(n)));}while(0)
+#define ASL_L(f,id,n) do {unsigned n_=(n)&63u;uint32_t old_=s.f;s.f=n_<32?old_<<n_:0;s.extend=n_&&n_<=32?(old_>>(32-n_))&1u:s.extend;}while(0)
+#define EXT_W(f,id) do {s.f=low_word(s.f,(uint16_t)(int16_t)(int8_t)s.f);}while(0)
+#define EXT_L(f,id) do {s.f=(uint32_t)(int32_t)(int16_t)s.f;}while(0)
+#define NEG_L(f,id) do {s.f=0u-s.f;}while(0)
+#define CW(src,dst) ((void)0)
+#define CB(src,dst) ((void)0)
+#define CL(src,dst) ((void)0)
+#define TW(v) ((void)0)
+#define TB(v) ((void)0)
+#define TL(v) ((void)0)
+#define LINK(n) do {s=restored(h);}while(0)
+#define UNLINK() do {s=restored(h);}while(0)
+#define SAVE(mask) do {s=restored(h);}while(0)
+#define RESTORE(mask) do {s=restored(h);}while(0)
+#define PUSH(v) do {uint32_t pushed_=(uint32_t)(v);s.stack-=4;GAME_REF(Shape_l0_l8, s.stack)->l0 = pushed_;}while(0)
+#define DROP(n) do {s.stack+=n;}while(0)
 #define CALL(ret) do {s=consume(h,ret);}while(0)
-static void byte(const ControlReadoutHooks *h,gaddr at,uint8_t v){GAME_REF(Shape_b0, at)->b0 = v;observe(h,CR_STORE_BYTE,CR_VALUE,v,0);}
-static void word(const ControlReadoutHooks *h,gaddr at,uint16_t v){GAME_REF(Shape_w0, at)->w0 = v;observe(h,CR_STORE_WORD,CR_VALUE,v,0);}
-static void longword(const ControlReadoutHooks *h,gaddr at,uint32_t v){GAME_REF(Shape_l0, at)->l0 = v;observe(h,CR_STORE_LONG,CR_VALUE,v,0);}
+static void byte(const ControlReadoutHooks *h,gaddr at,uint8_t v){GAME_REF(Shape_b0, at)->b0 = v;}
+static void word(const ControlReadoutHooks *h,gaddr at,uint16_t v){GAME_REF(Shape_w0, at)->w0 = v;}
+static void longword(const ControlReadoutHooks *h,gaddr at,uint32_t v){GAME_REF(Shape_l0, at)->l0 = v;}
 static int test_byte(const ControlReadoutHooks *h,gaddr at){uint8_t v=GAME_REF(Shape_b0, at)->b0;TB(v);return v!=0;}
 static int test_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;TW(v);return v!=0;}
-static int bit(const ControlReadoutHooks *h,uint32_t v,unsigned n){observe(h,CR_BIT_TEST,CR_VALUE,v,n);return (v&(1u<<n))!=0;}
-static void negate_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(0u-v);observe(h,CR_NEGATE_MEMORY_WORD,CR_VALUE,v,0);}
-static void add_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v+n);observe(h,CR_ADD_MEMORY_WORD,CR_VALUE,v,n);}
-static void subtract_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v-n);observe(h,CR_SUB_MEMORY_WORD,CR_VALUE,v,n);}
+static int bit(const ControlReadoutHooks *h,uint32_t v,unsigned n){return (v&(1u<<n))!=0;}
+static void negate_word(const ControlReadoutHooks *h,gaddr at){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(0u-v);}
+static void add_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v+n);}
+static void subtract_word(const ControlReadoutHooks *h,gaddr at,uint16_t n){uint16_t v=GAME_REF(Shape_w0, at)->w0;GAME_REF(Shape_w0, at)->w0 = (uint16_t)(v-n);}
 
 /* C13396 replaces the low word of its original long argument. */
 void scale_control_five_eighths(ControlReadoutState s,const ControlReadoutHooks *h){
@@ -110,14 +109,14 @@ void divide_control_long(ControlReadoutState s,const ControlReadoutHooks *h){
  L(scratch,CR_SCRATCH,0);L(counter,CR_COUNTER,31);
  do {
   unsigned next;
-  ASL_L(value,CR_VALUE,1);next=s.scratch>>31;s.scratch=(s.scratch<<1)|s.extend;s.extend=next;observe(h,CR_ROXL_LONG,CR_SCRATCH,1,0);
+  ASL_L(value,CR_VALUE,1);next=s.scratch>>31;s.scratch=(s.scratch<<1)|s.extend;s.extend=next;
   CL(s.amount,s.scratch);
   if(s.scratch>=s.amount){SL(scratch,CR_SCRATCH,s.amount);AL(value,CR_VALUE,1);}
-  s.counter=low_word(s.counter,(uint16_t)(s.counter-1));observe(h,CR_DBRA,CR_COUNTER,0,0);
+  s.counter=low_word(s.counter,(uint16_t)(s.counter-1));
  }while((uint16_t)s.counter!=0xffffu);
- L(amount,CR_AMOUNT,s.scratch);s.divisor_sign^=s.dividend_sign;observe(h,CR_XOR_LONG,CR_DIVISOR_SIGN,s.dividend_sign,0);
+ L(amount,CR_AMOUNT,s.scratch);s.divisor_sign^=s.dividend_sign;
  if((int32_t)s.divisor_sign<0)NEG_L(value,CR_VALUE);
- s.dividend_sign^=s.amount;observe(h,CR_XOR_LONG,CR_DIVIDEND_SIGN,s.amount,0);
+ s.dividend_sign^=s.amount;
  if((int32_t)s.dividend_sign<0)NEG_L(amount,CR_AMOUNT);
 done:RESTORE(0x003c);
 }

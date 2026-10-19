@@ -7,10 +7,6 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 
-static void observe(const SceneBootstrapHooks *hooks,enum SceneBootstrapPhase phase,uint32_t value) {
-    SceneBootstrapEvent event={phase,value};
-    if(hooks->observe) hooks->observe(hooks->context,&event);
-}
 static void require_hooks(const SceneBootstrapHooks *hooks) {
     if(!hooks || !hooks->consume) abort();
 }
@@ -41,7 +37,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     native_game_image.page.c4.vars.menu_return_word = 0; native_game_image.page.c4.vars.classified_count_42 = 0; native_game_image.page.c4.vars.u574A.message_queue = 0;
     native_game_image.page.c4.vars.update_mask = 0xff; native_game_image.page.c4.vars.message_state_c = 0xff; native_game_image.page.c4.vars.context_state = 0xff;
     native_game_image.page.c4.vars.post_input_countdown = 5; native_game_image.page.c4.vars.message_timer = 0x1b8;
-    observe(hooks,BOOTSTRAP_BUFFERS,0);
+
     hooks->consume(hooks->context,BOOTSTRAP_CLEAR_BUFFERS);
     /* Source clears 41 longs per 512-byte control slot, then every long
      * of sixteen 32-byte workspace records. Preserve the control padding. */
@@ -49,11 +45,11 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
         for(i=0;i<41;++i) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + slot*512u + i*4u, 0);
     for(slot=0;slot<16;++slot)
         for(i=0;i<8;++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, u8184.workspace_records) + slot*32u + i*4u, 0);
-    observe(hooks,BOOTSTRAP_RECORDS_CLEARED,0);
+
     hooks->consume(hooks->context,BOOTSTRAP_PREPARE_PLAYER);
     native_game_image.page.c4.vars.gauge_shown_02 = 0x140; native_game_image.page.c4.vars.gauge_shown_04 = 0x140;
     native_game_image.page.c4.vars.scene_pose_entry = 0; native_game_image.page.c4.vars.menu_transition_flag = 1; native_game_image.page.c4.vars.history_record = 0x800;
-    observe(hooks,BOOTSTRAP_POSITION,0);
+
     hooks->consume(hooks->context,BOOTSTRAP_START_POSITION);
     hooks->consume(hooks->context,BOOTSTRAP_SET_OBSERVER);
     native_game_image.page.c4.vars.context_map_middle_cache = 0x03000000u;
@@ -68,7 +64,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     for(i=0;i<22;++i) native_game_image.page.c4.vars.depth_values[i] = (uint16_t)i;
     for(i=0;i<48;++i) native_game_image.page.c4.vars.text_line[i] = 0x30;
     for(i=0;i<28;++i) native_game_image.page.c4.vars.message_line[i] = 0x20;
-    observe(hooks,BOOTSTRAP_INITIALIZED,0);
+
     hooks->consume(hooks->context,BOOTSTRAP_PLACE_VIEW);
     hooks->consume(hooks->context,BOOTSTRAP_BUILD_GATES);
 }
@@ -82,7 +78,7 @@ void reset_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
     native_game_image.page.c4.vars.context_request = 0; native_game_image.page.c4.vars.mode_select = 0; native_game_image.page.c4.vars.recorder_mode = 0;
     native_game_image.page.c1.vars.stage_callback = 0xc0fbe0u;
-    observe(hooks,BOOTSTRAP_RESET_CALLBACK,0xc0fbe0u);
+
 }
 void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     uint8_t mode;
@@ -92,7 +88,7 @@ void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
     if(native_game_image.page.c4.vars.mode_select==2) native_game_image.page.c4.vars.mode_select = 0x7d;
     mode=native_game_image.page.c4.vars.recorder_mode;
-    observe(hooks,BOOTSTRAP_FOLLOWUP_MODE,mode);
+
     if(mode==3) {
         native_game_image.page.c4.vars.post_input_event = 1; native_game_image.page.c4.vars.post_input_countdown = 2;
         native_game_image.page.c4.vars.viewport_target = 0; native_game_image.page.c4.vars.mode_select = 0x7f; callback=0xc0fa04u;
@@ -101,5 +97,5 @@ void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
         hooks->consume(hooks->context,BOOTSTRAP_LOAD_MENU_TABLE); callback=0xc0fcb4u;
     }
     native_game_image.page.c1.vars.stage_callback = callback;
-    observe(hooks,BOOTSTRAP_FOLLOWUP_CALLBACK,callback);
+
 }

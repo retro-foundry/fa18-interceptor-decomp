@@ -27,7 +27,6 @@ typedef struct {
     const FilingState *filing;
 } TemplatePlacementEvent;
 typedef struct {
-    void (*observe)(void *context, const TemplatePlacementEvent *event);
     void *context;
 } TemplatePlacementObserver;
 

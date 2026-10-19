@@ -50,7 +50,6 @@ enum HudReadoutParentPhase {
 };
 typedef struct {
     HudReadoutParentState (*consume)(void *context,enum HudReadoutParentChild child);
-    void (*observe)(void *context,enum HudReadoutParentPhase phase,enum HudReadoutParentField field,uint32_t value,uint32_t operand);
     HudReadoutParentState (*restored)(void *context);
     void *context;
 } HudReadoutParentHooks;

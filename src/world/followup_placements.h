@@ -26,7 +26,6 @@ typedef struct {
 } FollowupPlacementEvent;
 typedef struct {
     int32_t (*consume)(void *context, const FollowupPlacementEvent *call);
-    void (*observe)(void *context, const FollowupPlacementEvent *event);
     void *context;
     enum PlacementVisibility visibility;
 } FollowupPlacementHooks;

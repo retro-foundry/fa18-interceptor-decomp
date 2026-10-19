@@ -18,7 +18,6 @@ enum HudProjectionPhase {
 };
 typedef struct {
     HudProjectionState (*consume)(void *context,enum HudProjectionChild child);
-    void (*observe)(void *context,enum HudProjectionPhase phase,enum HudProjectionField field,uint32_t value,uint32_t operand);
     HudProjectionState (*restored)(void *context);
     void *context;
 } HudProjectionHooks;

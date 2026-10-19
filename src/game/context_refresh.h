@@ -22,7 +22,6 @@ typedef struct {
 } ContextRefreshEvent;
 typedef struct {
     void (*consume)(void *context, enum ContextRefreshChild child);
-    void (*observe)(void *context, const ContextRefreshEvent *event);
     void *context;
 } ContextRefreshHooks;
 /* Complete C1C860. The semantic frame-gate observations describe its caller

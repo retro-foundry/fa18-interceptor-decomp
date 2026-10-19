@@ -19,7 +19,6 @@ typedef struct {
     const ContextCommandHooks *context_actions;
     int16_t (*carried_selection)(void *context);
     void (*consume)(void *context,enum CommandDispatchChild child);
-    void (*observe)(void *context,enum CommandDispatchPhase phase,uint32_t value);
     void *context;
     /* Native consumers need the selected action's arguments, including an
      * event byte changed by the selection owner. CPU adapters already have
