@@ -39,7 +39,7 @@ static Outcome run(int side, int which, gaddr start, gaddr edge) {
     case 0: o.ret = side ? draw_indexed_face(&face) : old_draw_indexed_face(&face); break;
     case 1: o.ret = side ? draw_outlined_face(&face) : old_draw_outlined_face(&face); break;
     case 2: o.ret = side ? draw_coloured_face(&face) : old_draw_coloured_face(&face); break;
-    case 3: if (side) split_edge(edge); else old_split_edge(edge); break;
+    case 3: if (side) split_edge(GAME_REF(EdgePoints, edge)); else old_split_edge(edge); break;
     default: if (side) split_record_and_stream_edges(&face); else old_split_record_and_stream_edges(&face); break;
     }
     o.face = face; o.calls = calls;

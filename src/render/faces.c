@@ -55,18 +55,7 @@ int draw_outlined_face(gaddr *face) {
     return drawn;
 }
 
-/* Two points (x, y, z words) and, further on, the halfway and quarter-way points between them. */
-typedef struct GAME_PACKED {
-    int16_t from[3];       /* +00 */
-    int16_t to[3];         /* +06 */
-    uint8_t unknown_0C[18];
-    int16_t halfway[3];    /* +1E */
-    int16_t quarter[3];    /* +24 */
-} EdgePoints;
-GAME_RECORD_SIZE(EdgePoints, 0x2A);
-
-void split_edge(gaddr points) {
-    EdgePoints *edge = GAME_REF(EdgePoints, points);
+void split_edge(EdgePoints *edge) {
     int16_t p[3], d[3];
     int k;
     for (k = 0; k < 3; k++) {
@@ -94,7 +83,7 @@ int draw_coloured_face(gaddr *face) {
 }
 
 void split_record_and_stream_edges(gaddr *stream) {
-    split_edge(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xA4));
-    split_edge(WORKSPACES + (gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, *stream))));
+    split_edge(GAME_REF(EdgePoints, CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xA4)));
+    split_edge(GAME_REF(EdgePoints, WORKSPACES + (gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, *stream)))));
     *stream += 2;
 }

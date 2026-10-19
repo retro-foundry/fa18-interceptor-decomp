@@ -8,6 +8,17 @@
  * returns what the clipper did (1 when drawn). */
 
 #include "game/memory.h"
+#include "game/record.h"
+
+/* Two points (x, y, z words) and, further on, the halfway and quarter-way points between them. */
+typedef struct GAME_PACKED {
+    int16_t from[3];       /* +00 */
+    int16_t to[3];         /* +06 */
+    uint8_t unknown_0C[18];
+    int16_t halfway[3];    /* +1E */
+    int16_t quarter[3];    /* +24 */
+} EdgePoints;
+GAME_RECORD_SIZE(EdgePoints, 0x2A);
 
 /* Word count, `count` vertex offsets, word colour ($C09952). At least
  * three offsets are read. */
@@ -27,8 +38,8 @@ int draw_coloured_face(gaddr *face);
  * ($C21C2E). */
 void split_record_and_stream_edges(gaddr *stream);
 
-/* From the two points at `points` (words 0-2 and 3-5), the midpoint to
+/* From the edge's two points, the midpoint to
  * +$1E and the quarter point to +$24 ($C21C4C). */
-void split_edge(gaddr points);
+void split_edge(EdgePoints *edge);
 
 #endif
