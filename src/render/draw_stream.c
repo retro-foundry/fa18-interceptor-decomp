@@ -366,8 +366,7 @@ int draw_parallelogram_face_near(gaddr *stream) {
     put(in + 12, p2);
     put(in + 18, p3);
     /* The original's offsets run past the corners (from the fourth). */
-    Shape_w1C_w22_w28 *in_ref = GAME_REF(Shape_w1C_w22_w28, in);
-    if ((int16_t)(p3.z & in_ref->w1C & in_ref->w22 & in_ref->w28) < 0) return 0;
+    if ((int16_t)(p3.z & ((uint16_t)stream_word((in) + 28u)) & ((uint16_t)stream_word((in) + 34u)) & ((uint16_t)stream_word((in) + 40u))) < 0) return 0;
     return clip_and_draw_polygon();
 }
 
@@ -1151,12 +1150,11 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
     native_game_image.clip_input.value.u00.s00.shift = 0;
     for (;;) {
         gaddr face = *stream;
-        Shape_w0_w2_w4_w6_w8 *face_ref = GAME_REF(Shape_w0_w2_w4_w6_w8, face);
-        int16_t count = face_ref->w0;
+        int16_t count = ((int16_t)stream_word(face));
         int visible = 1;
-        if (face_ref->w2 == 0) {
+        if (((int16_t)stream_word((face) + 2u)) == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
-            int16_t a = face_ref->w4, b = face_ref->w6, c = face_ref->w8;
+            int16_t a = ((int16_t)stream_word((face) + 4u)), b = ((int16_t)stream_word((face) + 6u)), c = ((int16_t)stream_word((face) + 8u));
             int16_t x0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)a), z0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)a);
             int16_t dxb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)b) - x0), dxc = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)c) - x0);
             int16_t dzb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)b) - z0);
