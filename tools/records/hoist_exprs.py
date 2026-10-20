@@ -164,7 +164,18 @@ def entry_plan(body, params):
     function runs, so the single conversion at entry cannot fault where the original would not, and no
     jump can skip it. Applies to GAME_REF(T, EXPR) where EXPR is built only from one unassigned parameter
     whose name contains 'frame' and numbers (frame, (frame) - 52u)."""
-    stable = {n for n in param_names(params) if n and 'frame' in n and not modified(body, n) and not re.search(r'&\s*%s\b' % re.escape(n), body)}
+    dep = depths(body)
+    where = {}          # name -> offset after which its value is final (0 for a parameter)
+    for n in param_names(params):
+        if n and 'frame' in n and not modified(body, n) and not re.search(r'&\s*%s\b' % re.escape(n), body):
+            where[n] = 0
+    for m in re.finditer(r'(?m)^[ \t]*(?:const\s+)?(?:gaddr|uint32_t)\s+(\w*frame\w*)\s*;', body):
+        n = m[1]
+        assigns = list(re.finditer(r'(?<![\w.>])%s\s*=(?!=)[^;]*;' % re.escape(n), body))
+        if len(assigns) != 1 or modified(body, n) or re.search(r'&\s*%s\b' % re.escape(n), body) or dep[assigns[0].start()] != 0:
+            continue
+        where[n] = assigns[0].end()
+    stable = set(where)
     groups = {}
     for j, k, T, expr in refs(body):
         names = variables(expr)
@@ -181,7 +192,10 @@ def entry_plan(body, params):
             n += 1
             var = f'{base}_ref{n}'
         taken.add(var)
-        plan.append((0, T, expr, var, uses))
+        at = where[sorted(variables(expr))[0]]
+        if any(j < at for j, k in uses):
+            continue
+        plan.append((at, T, expr, var, uses))
     return plan
 
 
@@ -198,7 +212,7 @@ def apply(text):
             for j, k in uses:
                 edits.append((j, k, var))
             if ENTRY:
-                s = len(body) - len(body.lstrip())
+                s = s if s else len(body) - len(body.lstrip())
             ls = body.rfind('\n', 0, s) + 1
             ind = re.match(r'[ \t]*', body[ls:])[0]
             ins = s
