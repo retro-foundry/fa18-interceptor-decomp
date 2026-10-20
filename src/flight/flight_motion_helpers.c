@@ -129,10 +129,11 @@ static MotionState component_table(MotionState w,gaddr address,const MotionHooks
     W(nz,MH_NZ,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); AW(nz,MH_NZ,164); return w;
 }
 static MotionState component_faces(MotionState w,gaddr frame,const MotionHooks *h,int upper) {
+    ComponentFacesFrame *frame_ref = GAME_REF(ComponentFacesFrame, (frame) - 90u);
     if(h && h->consume_face) return h->consume_face(h->context,upper);
     /* C27456: consume the actual pointer stream and original plane-side
      * predicate. Only its result and stream cursor are live on return here. */
-    w.nz=(uint32_t)faces_all_behind(&w.table, CONTROL_RECORD(w.scene), GAME_REF(ComponentFacesFrame, (frame) - 90u)->l5A, (int16_t)w.point_x, (int32_t)w.record, GAME_REF(ComponentFacesFrame, (frame) - 90u)->l42);
+    w.nz=(uint32_t)faces_all_behind(&w.table, CONTROL_RECORD(w.scene), frame_ref->l5A, (int16_t)w.point_x, (int32_t)w.record, frame_ref->l42);
     w.child_equal=w.nz==0;return w;
 }
 MotionState test_component_motion(MotionState w,gaddr frame,const MotionHooks *h) {
