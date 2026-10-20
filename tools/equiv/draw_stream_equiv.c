@@ -63,7 +63,8 @@ typedef uint8_t *OldFrame;
 #define OLD_FRAME_ARG(f) (f)
 typedef gaddr OldFrame;
 #endif
-#define NFN 8
+#define NFN 11
+int old_draw_selected_segment(gaddr *); int old_draw_selected_segment_clipped(gaddr *); int old_draw_segment_pairs(gaddr *);
 typedef int (*Fn)(gaddr *, gaddr);
 int old_draw_interpolated_segments(gaddr *, OldFrame); int old_draw_tested_segment_pairs(gaddr *, OldFrame); int old_draw_record_shadow(gaddr *, OldFrame);
 uint16_t old_test_stream_face_accumulation(gaddr *, OldFrame); int old_draw_tested_face(gaddr *, OldFrame); int old_draw_tested_parallelogram(gaddr *, OldFrame);
@@ -82,7 +83,10 @@ static int call(int side, int which, gaddr *stream, gaddr frame) {
     case 4: return side ? draw_tested_face(stream, FRAME_ARG(frame)) : old_draw_tested_face(stream, OLD_FRAME_ARG(frame));
     case 5: return side ? draw_tested_parallelogram(stream, FRAME_ARG(frame)) : old_draw_tested_parallelogram(stream, OLD_FRAME_ARG(frame));
     case 6: return side ? draw_stream_circles(stream, FRAME_ARG(frame)) : old_draw_stream_circles(stream, OLD_FRAME_ARG(frame));
-    default: return side ? draw_indexed_face_list(stream, FRAME_ARG(frame)) : old_draw_indexed_face_list(stream, OLD_FRAME_ARG(frame));
+    case 7: return side ? draw_indexed_face_list(stream, FRAME_ARG(frame)) : old_draw_indexed_face_list(stream, OLD_FRAME_ARG(frame));
+    case 8: return side ? draw_selected_segment(stream) : old_draw_selected_segment(stream);
+    case 9: return side ? draw_selected_segment_clipped(stream) : old_draw_selected_segment_clipped(stream);
+    default: return side ? draw_segment_pairs(stream) : old_draw_segment_pairs(stream);
     }
 }
 typedef struct { uint64_t image, low, calls; int ret; gaddr cursor; int clamped; } Outcome;
@@ -102,6 +106,7 @@ int main(int argc, char **argv) {
         for (unsigned i = 0; i < 0x400; ++i) img[0x40000 + 0x5000 + rnd() % 0x1800] = (uint8_t)(rnd() % 3 ? rnd() % 8 : rnd());   /* the c4 variables */
         for (unsigned r = 0; r < 16; ++r) { uint8_t *rec = img + (0xC46184u - 0xC00000u) + r * 512; for (unsigned k = 0; k < 512; ++k) rec[k] = (uint8_t)(rnd() % 3 ? rnd() & 0x3f : rnd()); }   /* the control records the shadow reads */
         { uint16_t sr = (uint16_t)(rnd() % 16); memcpy(img + offsetof(union GameImage, page.c4.vars.script_record), &sr, 2); }
+        for (unsigned k = 0; k < 0x800; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? (int)(rnd() % 40) - 20 : rnd()); memcpy(img + (0xC48390u - 0xC00000u) + k, &v, 2); }   /* the workspace vertices */
         for (unsigned k = 0; k < 0x1000; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? rnd() % 6 : rnd() % 3 ? (int)(rnd() % 400) - 200 : rnd()); memcpy(low0 + FRAME - 0x200 + k, &v, 2); }   /* the frame */
         for (unsigned k = 0; k < 0x600; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? rnd() % 6 : rnd() % 4 == 0 ? 0x8000u | (rnd() % 6) : (int)(rnd() % 600) - 300); memcpy(low0 + STREAM + k, &v, 2); }   /* the stream */
         for (unsigned k = 0; k < 0x2000; k += 2) { uint16_t v = (uint16_t)((int)(rnd() % 600) - 300); memcpy(low0 + 0x60000 + k, &v, 2); }   /* workspace-like data */

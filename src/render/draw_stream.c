@@ -52,6 +52,8 @@ static int16_t next_word(gaddr *stream) {
 }
 
 static gaddr vertex_at(int16_t offset) { return WORKSPACES + (gaddr)(int32_t)offset; }
+/* The same vertex as a pointer. WORKSPACES +- 32768 lies inside the image (0xC40390..0xC50390), so no range check is needed. */
+static Point3 *workspace_point(int16_t offset) { return (Point3 *)(GAME_IMAGE_AT(WORKSPACES) + (int32_t)offset); }
 
 /* C206FE-C20798 store alternating lanes of fixed-point intermediate points.
  * DIVS overflow preserves the dividend before EXT.L takes its low word. */
@@ -228,17 +230,13 @@ int draw_tested_segment_pairs(gaddr *stream,uint8_t *frame) {
 /* ---- segments ------------------------------------------------------------ */
 
 static int selected_segment(gaddr *stream, int clipped) {
-    gaddr first;
-    gaddr second;
     uint16_t depth0, depth1;
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFFFFFu;
-    first = vertex_at(next_word(stream));
-    Point3 *first_ref = GAME_REF(Point3, first);
+    Point3 *first_ref = workspace_point(next_word(stream));
     native_game_image.segment_points.value.u00.f00l = first_ref->u00.f00l;
     depth0 = ((uint16_t)first_ref->z);
     native_game_image.segment_points.value.z0 = depth0;
-    second = vertex_at(next_word(stream));
-    Point3 *second_ref = GAME_REF(Point3, second);
+    Point3 *second_ref = workspace_point(next_word(stream));
     native_game_image.segment_points.value.u06.x1 = second_ref->u00.f00l;
     depth1 = ((uint16_t)second_ref->z);
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
@@ -269,17 +267,15 @@ int draw_segment_pairs(gaddr *stream) {
     while (!last) {
         int16_t a = next_word(stream), b = next_word(stream);
         gaddr va;
-        gaddr vb;
         if (b < 0) {
             last = 1;
             b &= 0x7FFF;
         }
         va = vertex_at(a);
-        vb = vertex_at(b);
         put(SEGMENT_POINTS, get(va));
-        Point3 *vb_ref = GAME_REF(Point3, vb);
+        Point3 *vb_ref = workspace_point(b);
         native_game_image.segment_points.value.u06.x1 = vb_ref->u00.f00l;
-        if ((int16_t)(((uint16_t)GAME_REF(Point3, va)->z) & ((uint16_t)vb_ref->z)) < 0) continue; /* both behind */
+        if ((int16_t)(((uint16_t)workspace_point(a)->z) & ((uint16_t)vb_ref->z)) < 0) continue; /* both behind */
         native_game_image.segment_points.value.z1 = ((uint16_t)vb_ref->z);
         drawn |= draw_clipped_segment();
     }
