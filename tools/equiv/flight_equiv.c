@@ -20,6 +20,7 @@ __attribute__((section("gimg"), aligned(4096))) GameImage native_game_image;
 __attribute__((section("gimg"), aligned(4096))) char guard_after[0x100000];
 __attribute__((constructor)) static void protect_guards(void) { mprotect(guard_before, sizeof guard_before, PROT_NONE); mprotect(guard_after, sizeof guard_after, PROT_NONE); }
 uint8_t equiv_low[0x80000];
+void flight_stub_reset(void);
 uint8_t *native_storage_buffers = equiv_low;
 static uint64_t rng_state = 88172645463325252ull;
 static uint32_t rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (uint32_t)(rng_state >> 11); }
@@ -66,7 +67,7 @@ static void on_crash(int sig) { (void)sig; siglongjmp(crash_jump, 1); }
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 typedef struct { FlightWorking w; uint64_t image, low, hooks; int clamped; } Out;
 static Out run(int side, FlightWorking w, const uint8_t *img, const uint8_t *low) {
-    memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
+    memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); flight_stub_reset(); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
     FlightHooks hk; memset(&hk, 0, sizeof hk); hk.consume_values = hook_consume;
     Out o; memset(&o, 0, sizeof o);
     o.w = side ? advance_main_loop_flight_record(w, &hk) : old_advance_main_loop_flight_record(w, &hk);

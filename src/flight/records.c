@@ -243,7 +243,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
         }
         case DY_ROOT_FLIGHT: {
             const FlightHooks flight={.consume_values=root_control_child};
-            advance_main_loop_flight_controls(0x4800,&flight);break;
+            advance_main_loop_flight_controls(&flight);break;
         }
         case DY_CELL_MATRIX:
             inverse_orientation_matrix(CONTROL_ADDR(record),(uint16_t)w->rate_x,(uint16_t)w->rate_y,(uint16_t)w->rate_z);

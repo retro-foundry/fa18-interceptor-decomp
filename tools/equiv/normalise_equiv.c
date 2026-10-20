@@ -21,6 +21,7 @@ __attribute__((section("gimg"), aligned(4096))) GameImage native_game_image;
 __attribute__((section("gimg"), aligned(4096))) char guard_after[0x100000];
 __attribute__((constructor)) static void protect_guards(void) { mprotect(guard_before, sizeof guard_before, PROT_NONE); mprotect(guard_after, sizeof guard_after, PROT_NONE); }
 uint8_t equiv_low[0x80000];
+void flight_stub_reset(void);
 uint8_t *native_storage_buffers = equiv_low;
 static uint64_t rng_state = 88172645463325252ull;
 static uint32_t rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (uint32_t)(rng_state >> 11); }
@@ -77,7 +78,7 @@ int main(int argc, char **argv) {
         Outcome o[2];
         for (int side = 0; side < 2; ++side) {
             memset(&native_game_image, 0, sizeof native_game_image); memset(equiv_low, 0, sizeof equiv_low);
-            clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
+            flight_stub_reset(); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
             FlightHooks hk; memset(&hk, 0, sizeof hk); hk.consume_values = hook_consume; hk.divide_exception = hook_divide;
             if (side) { NormaliseVectorArgs a = {value, z, rate, depth}; normalise_main_loop_control_vector(&a, &hk); }
             else {

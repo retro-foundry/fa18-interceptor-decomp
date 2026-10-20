@@ -205,43 +205,6 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);
 
-/* The stack frame advance_main_loop_flight_controls works in
- * (flight/main_loop_flight_controls.c): arguments above the frame base,
- * locals below it. */
-typedef struct GAME_PACKED AdvanceMainLoopFlightControlsFrame {
-    uint32_t l34; /* +00 */
-    uint32_t l30; /* +04 */
-    uint32_t l2C; /* +08 */
-    uint32_t l28; /* +0C */
-    uint16_t l24; /* +10 */
-    uint16_t l22; /* +12 */
-    uint32_t l20; /* +14 */
-    uint8_t unknown_18[8];
-    uint32_t l14; /* +20 */
-    uint32_t l10; /* +24 */
-    uint16_t l0C; /* +28 */
-    uint16_t l0A; /* +2A */
-    uint16_t l08; /* +2C */
-    uint16_t l06; /* +2E */
-    uint16_t l04; /* +30 */
-} AdvanceMainLoopFlightControlsFrame;
-GAME_RECORD_SIZE(AdvanceMainLoopFlightControlsFrame, 0x32);
-/* The base address points 0x34 bytes into AdvanceMainLoopFlightControlsFrame: locals lie below it. */
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l34, l34, 0x00);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l30, l30, 0x04);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l2C, l2C, 0x08);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l28, l28, 0x0C);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l24, l24, 0x10);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l22, l22, 0x12);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l20, l20, 0x14);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l14, l14, 0x20);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l10, l10, 0x24);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l0C, l0C, 0x28);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l0A, l0A, 0x2A);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l08, l08, 0x2C);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l06, l06, 0x2E);
-GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l04, l04, 0x30);
-
 /* The stack frame advance_control_record_action works in
  * (flight/record_control_actions.c): arguments above the frame base, locals
  * below it. */

@@ -52,7 +52,7 @@ typedef struct {
     /* Native children receive the actual scalar/vector arguments directly. */
     FlightWorking (*consume_values)(void *context,enum FlightChild child,FlightWorking work);
 } FlightHooks;
-void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h);
+void advance_main_loop_flight_controls(const FlightHooks *h);
 FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks *h);
 /* The arguments the original received in its frame: a scale whose high word is the sign (as the
  * Amiga reads the long) and three components. */
