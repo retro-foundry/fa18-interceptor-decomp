@@ -53,13 +53,11 @@ static int bit(const FaceStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYT
 #define NL(f,id) do { w.f=0u-w.f; } while(0)
 #define CL(v,n) ((void)0)
 #define TL(v) ((void)0)
-static int memory_decrement(const FaceStreamHooks *h,gaddr at) {
-    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
-    uint8_t v=at_ref->b0; at_ref->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
+static int memory_decrement(const FaceStreamHooks *h, Shape_b0 *at) {
+    uint8_t v=at->b0; at->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
-static void memory_increment(const FaceStreamHooks *h,gaddr at) {
-    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
-    uint8_t v=at_ref->b0;at_ref->b0 = (uint8_t)(v+1);
+static void memory_increment(const FaceStreamHooks *h, Shape_b0 *at) {
+    uint8_t v=at->b0;at->b0 = (uint8_t)(v+1);
 }
 static FaceStreamState load_words(FaceStreamState w,const FaceStreamHooks *h,gaddr at,uint16_t mask) {
     (void)w;return restored(h);
