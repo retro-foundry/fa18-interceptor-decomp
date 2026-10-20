@@ -192,10 +192,10 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 gaddr pairs = GRID_FRAME_R32(record.kind);
                 gaddr output = POLY_VERTICES + 2;
                 for (i = 0; i < 3; ++i) {
-                    Shape_w0_w2 *pairs_ref = GAME_REF(Shape_w0_w2, pairs);
+                    const gaddr pairs_ref_addr = pairs;
                 GridProjectionPoint point = transform_point(&setup,
-                        add_word(pairs_ref->w0, record.shifted_x),
-                        add_word(pairs_ref->w2, record.shifted_y),1);
+                        add_word(((int16_t)stream_word(pairs_ref_addr)), record.shifted_x),
+                        add_word(((int16_t)stream_word((pairs_ref_addr) + 2u)), record.shifted_y),1);
                     pairs += 4; point.next_pair = pairs; point.output = output;
                     point.triangle = 1;
 #ifdef FA18_NATIVE
@@ -207,9 +207,9 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                     }
 #endif
                     if (point.accepted) {
-                        Shape_w0_w2 *output_ref = GAME_REF(Shape_w0_w2, output);
-                    output_ref->w0 = (uint16_t)point.screen_x;
-                        output_ref->w2 = (uint16_t)point.screen_y;
+                        const gaddr output_ref_addr = output;
+                    stream_store_word(output_ref_addr, (uint16_t)((uint16_t)point.screen_x));
+                        stream_store_word((output_ref_addr) + 2u, (uint16_t)((uint16_t)point.screen_y));
                     }
                     if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                     if (!point.accepted) break;
