@@ -150,7 +150,8 @@ static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h)
 static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,const GeometryHooks *h) {
     CandidateRelativeEdgePointFrame *frame_ref = GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u);
     W(detail,FG_DETAIL,frame_ref->l5A); ASW(z,FG_Z,w.detail); ASW(rate_x,FG_RATE_X,w.detail);
-    AW(z,FG_Z,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); AW(rate_x,FG_RATE_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction));
+    ControlRecord *scene_ref = GAME_REF(ControlRecord, w.scene);
+    AW(z,FG_Z,((uint16_t)scene_ref->u0A.s0A.x_fraction)); AW(rate_x,FG_RATE_X,((uint16_t)scene_ref->z_fraction));
     SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,frame_ref->l42); return w;
 }
 static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
