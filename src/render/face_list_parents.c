@@ -53,13 +53,11 @@ static int bit(const FaceListHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(
 #define NL(f,id) do { w.f=0u-w.f; } while(0)
 #define CL(v,n) ((void)0)
 #define TL(v) ((void)0)
-static int memory_decrement(const FaceListHooks *h,gaddr at) {
-    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
-    uint8_t v=at_ref->b0; at_ref->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
+static int memory_decrement(const FaceListHooks *h, Shape_b0 *at) {
+    uint8_t v=at->b0; at->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
-static void memory_increment(const FaceListHooks *h,gaddr at) {
-    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
-    uint8_t v=at_ref->b0;at_ref->b0 = (uint8_t)(v+1);
+static void memory_increment(const FaceListHooks *h, Shape_b0 *at) {
+    uint8_t v=at->b0;at->b0 = (uint8_t)(v+1);
 }
 static FaceListState load_words(FaceListState w,const FaceListHooks *h,gaddr at,uint16_t mask) {
     (void)w;return restored(h);
