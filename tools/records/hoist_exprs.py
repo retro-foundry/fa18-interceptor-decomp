@@ -89,17 +89,30 @@ def plan_function(body, params):
         if len(inside) < 2:
             continue
         end = inside[-1][1]
-        # every variable of EXPR appears in the span only inside GAME_REF(_, EXPR)
         spans = [(j, k) for j, k, _, e in allrefs if e == expr and p <= j < end]
         bad = False
-        for nm in names:
-            for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[p:end]):
-                a = x.start() + p
-                if not any(s <= a < e for s, e in spans):
-                    bad = True
+        path = re.fullmatch(r'(\w+)((?:\.\w+)+)', expr)
+        if path:
+            # a field of a local struct: only a store to that field, a store to the whole struct,
+            # or taking its address can change it; reads of the other fields are harmless
+            root = path[1]
+            cond = (r'(?<![\w.>])%s\s*(?:=(?!=)|[-+*/&|^]=|<<=|>>=|\+\+|--)' % re.escape(expr),
+                    r'(?:\+\+|--)\s*%s\b' % re.escape(expr),
+                    r'(?<![\w.>])%s\s*=(?!=)' % re.escape(root),
+                    r'&\s*%s\b' % re.escape(root))
+            bad = any(re.search(c, body[p:end]) for c in cond)
+            # the transliterated routines store through macros that name the field bare: L(scene, ...)
+            field = path[2].split('.')[-1]
+            bad = bad or re.search(r'(?<![\w.>])%s\b' % re.escape(field), body[p:end])
+        else:
+            for nm in names:
+                for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[p:end]):
+                    a = x.start() + p
+                    if not any(s <= a < e for s, e in spans):
+                        bad = True
+                        break
+                if bad:
                     break
-            if bad:
-                break
         if bad:
             continue
         s = p
@@ -117,7 +130,7 @@ def plan_function(body, params):
             continue
         if any(a < end and s < b for a, b in claimed):
             continue                  # overlaps another hoist's span; a later run takes it
-        base = sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+        base = expr.split('.')[-1] if '.' in expr and re.fullmatch(r'\w+(\.\w+)+', expr) else sorted(names, key=lambda n: (n[0].isupper(), n))[0]
         var = f'{base}_ref'
         if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
             var = f'{base}_{T.lower()}'

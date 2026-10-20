@@ -194,9 +194,11 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     P(coefficients,FA_COEFFICIENTS,0xc22048u); P(coefficients,FA_COEFFICIENTS,w.coefficients+(uint32_t)(int32_t)(int16_t)w.primary); P(copy,FA_COPY,0xc22188u);
     W(x,FA_X,native_game_image.page.c4.vars.u59B4.stream_mode); AW(x,FA_X,w.x); AW(x,FA_X,w.x); W(y,FA_Y,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.y);
     P(copy,FA_COPY,w.copy+(uint32_t)(int32_t)(int16_t)w.x);
-    w.detail=GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->u00.l0; w.x=GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->l4; w.y=GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->l8; w.z=GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->lC; w.product_a=GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->l10;
+    Shape_w0_l0_l4_l8_lC_l10 *coefficients_ref = GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients);
+    w.detail=coefficients_ref->u00.l0; w.x=coefficients_ref->l4; w.y=coefficients_ref->l8; w.z=coefficients_ref->lC; w.product_a=coefficients_ref->l10;
 
-    GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->u00.l0 = w.detail; GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->l4 = w.x; GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->l8 = w.y; GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->lC = w.z; GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->l10 = w.product_a;
+    Shape_w0_l0_w2_and_4_more_1cff93 *copy_ref = GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy);
+    copy_ref->u00.l0 = w.detail; copy_ref->l4 = w.x; copy_ref->l8 = w.y; copy_ref->lC = w.z; copy_ref->l10 = w.product_a;
     word(h,CONTROL_ADDR(w.record)+86,0); word(h,CONTROL_ADDR(w.record)+88,0); word(h,CONTROL_ADDR(w.record)+90,0); byte(h,CONTROL_ADDR(w.record)+100,0); bit_change(h,CONTROL_ADDR(w.record)+3,2,0);
     B(selector,FA_SELECTOR,w.record->f62); w.selector=byte_half(w.selector,w.selector&0xf0); CBYTE(w.selector,48);
     if((uint8_t)w.selector==48) { P(coefficients,FA_COEFFICIENTS,0xc23a26u); L(primary,FA_PRIMARY,0); CBYTE(w.record->f62,48); if(w.record->f62!=48) L(primary,FA_PRIMARY,1); }

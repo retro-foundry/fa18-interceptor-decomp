@@ -90,10 +90,11 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
 }
 void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
     L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); P(scene,MH_SCENE,0xc45c72u); P(scene,MH_SCENE,indexed(w.scene,w.value));
-    w.value=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->lC; w.selector=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->l10; w.x=GAME_REF(Shape_l4_lC_l10_l14, w.scene)->l14;
+    Shape_l4_lC_l10_l14 *scene_ref = GAME_REF(Shape_l4_lC_l10_l14, w.scene);
+    w.value=scene_ref->lC; w.selector=scene_ref->l10; w.x=scene_ref->l14;
 ASL(selector,MH_SELECTOR,8);
     if(w.selector) {
-        L(y,MH_Y,GAME_REF(Shape_l4_lC_l10_l14, w.scene)->l4); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
+        L(y,MH_Y,scene_ref->l4); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
         w=divide_projection(w,2,h);
         add_projection(h,w.scene,w.value); store_long(h,w.scene+4,0); add_projection(h,w.scene+8,w.x);
         ASL(value,MH_VALUE,8); ASL(x,MH_X,8);
