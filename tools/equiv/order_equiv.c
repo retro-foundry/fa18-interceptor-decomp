@@ -89,6 +89,8 @@ int main(int argc, char **argv) {
         { if (memcmp(saved_image + (0xC48390u - 0xC00000u), (uint8_t *)&native_game_image + (0xC48390u - 0xC00000u), 24 * 14)) ++partitioned; }
         memcpy(&native_game_image, saved_image, sizeof saved_image); memcpy(equiv_low, saved_low, sizeof saved_low);
         Outcome b = run(1);
+        /* an address the game aborts on ('native data range invalid') that only the new code reaches: a hoisted reference the old code never evaluated */
+        if (b.clamped && !a.clamped && !a.escaped && !b.escaped) { if (++dif < 4) printf("#%u new code makes an out-of-range access the old code does not\n", it); continue; }
         if ((a.escaped && a.code == -1) || (b.escaped && b.code == -1) || a.clamped) { ++skp; continue; }
         ++cmp; if (a.escaped) ++fatals; else if (a.count >= 1) ++deep;
         if (a.escaped != b.escaped || a.code != b.code || a.image != b.image || a.low != b.low || a.calls != b.calls) {
