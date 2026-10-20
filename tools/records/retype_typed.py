@@ -184,7 +184,7 @@ def main(root, allowed, only_files=None, list_only=False):
                     continue
                 args, after = split_call(text, k)
                 args = [wrap_calls(a) for a in args]
-                args = [f'GAME_PTR({plan[key][i]}, {a})' if i in plan[key] and not a.startswith('GAME_PTR(') else a
+                args = [f'{CONV}({plan[key][i]}, {a})' if i in plan[key] and not a.startswith(('GAME_PTR(', 'GAME_REF(')) else a
                         for i, a in enumerate(args)]
                 out.append(text[last:k] + '(' + ', '.join(args) + ')')
                 last = after
