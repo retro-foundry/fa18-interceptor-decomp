@@ -44,8 +44,8 @@ static int32_t signed_mode(const PostflightMessageHooks *h,int full) {
 static void compare(const PostflightMessageHooks *h,uint32_t v,uint32_t limit,unsigned width) {
 
 }
-static void append(const PostflightMessageHooks *h,gaddr local,uint16_t code) {
-    gaddr cursor=address(h,0,GAME_LONG(local)); word(h,cursor,code); add_local(h, GAME_REF(Shape_w0_l0, local), 2, 4);
+static void append(const PostflightMessageHooks *h, Shape_w0_l0 *local, uint16_t code) {
+    gaddr cursor=address(h,0,GAME_LONG(GAME_ADDR_OF(local))); word(h,cursor,code); add_local(h, local, 2, 4);
 }
 void raise_postflight_message_event(const PostflightMessageHooks *h) {
     if(!expired(h)) return;
