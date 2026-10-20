@@ -30,27 +30,27 @@ void sort_by_depth(int16_t count) {
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         gaddr key = DEPTH_KEYS;
-        gaddr best_key;
+        Shape_w0_w2C *best_key;
         /* First unused key. */
         while ((best = ((int16_t)GAME_WORD(key))) < 0) {
             key += 2;
             if (--left < 0) return;
         }
-        best_key = key;
+        best_key = GAME_REF(Shape_w0_w2C, key);
         key += 2;
         if (--left < 0) {
             /* It was the last key: output it, without advancing the list. */
-            GAME_WORD(out) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
+            GAME_WORD(out) = best_key->w2C;
             return;
         }
         for (; left >= 0; left--, key += 2) {
             if (best < ((int16_t)GAME_WORD(key))) {
-                best_key = key;
+                best_key = GAME_REF(Shape_w0_w2C, key);
                 best = ((int16_t)GAME_WORD(key));
             }
         }
-        GAME_REF(Shape_w0_w2C, best_key)->w0 = 0xFFFF;
-        GAME_WORD(out) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
+        best_key->w0 = 0xFFFF;
+        GAME_WORD(out) = best_key->w2C;
         out += 2;
     }
 }
