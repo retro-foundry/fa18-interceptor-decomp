@@ -145,11 +145,14 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
 
     if (selected_first & 0x08u) {
         if (!selected->f5E) {
-            Shape_w40_w44_w48 *metadata = GAME_REF(Shape_w40_w44_w48, native_game_image.page.c1.vars.mode_table);
-            if (selected->f62 == 0 && !(candidate_first & 0x08u))
+            /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
+            if (selected->f62 == 0 && !(candidate_first & 0x08u)) {
+                Shape_w40_w44_w48 *metadata = GAME_REF(Shape_w40_w44_w48, native_game_image.page.c1.vars.mode_table);
                 metadata->w44 = metadata->w44 + 1u;
-            else if (selected->f62 == 1 && !(candidate_first & 0x08u))
+            } else if (selected->f62 == 1 && !(candidate_first & 0x08u)) {
+                Shape_w40_w44_w48 *metadata = GAME_REF(Shape_w40_w44_w48, native_game_image.page.c1.vars.mode_table);
                 metadata->w40 = metadata->w40 + 1u;
+            }
         }
         if (candidate_first & 0x08u) {
             candidate->status = candidate->status | 0x80u;
