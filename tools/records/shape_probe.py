@@ -55,7 +55,7 @@ def probe(shape_paths, fields, tmp):
         lines.append(f'printf("C {r} {p} {int(off, 16)} %zu %d\\n", sizeof((({r}*)0)->{p}), (int)(((__typeof__((({r}*)0)->{p}))-1)<0));')
     lines.append('return 0;}')
     (tmp / 'probe.c').write_text('\n'.join(lines))
-    subprocess.check_call(['gcc', '-m32', '-std=gnu11', '-w', '-DFA18_NATIVE', f'-I{ROOT}/tools/equiv/shim', f'-I{ROOT}/src', str(tmp / 'probe.c'), '-o', str(tmp / 'probe')])
+    subprocess.check_call([os.environ.get('HOST_CC', '/usr/bin/gcc'), '-m32', '-std=gnu11', '-w', '-DFA18_NATIVE', f'-I{ROOT}/tools/equiv/shim', f'-I{ROOT}/src', str(tmp / 'probe.c'), '-o', str(tmp / 'probe')])
     return subprocess.check_output([str(tmp / 'probe')], text=True).splitlines()
 
 
