@@ -74,7 +74,7 @@ static void save_view(const PostflightScheduleHooks *h, ControlRecord *record, u
     old=native_game_image.page.c4.vars.schedule_saved_view; native_game_image.page.c4.vars.schedule_saved_view = old|0x80;
 
     store_byte(h,0xc45834u,native_game_image.page.c4.vars.context_select);
-    if(!bit(h,CONTROL_ADDR(record)+1,6)) return;
+    if(!((record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) return;
     store_byte(h,VIEW_SIDE,7); store_byte(h,CONTEXT_SMOOTH,1);
     store_byte(h,CONTEXT_STARTED,1); store_byte(h,0xc457adu,0);
     if(test_byte(h,CONTEXT_SELECT)) return;
@@ -96,10 +96,10 @@ store_word(h,STREAM_MODE,4);
     value=record->u04.s04.u06.s06.u06.cell_x;
     value|=((uint16_t)record->u0A.s0A.x_fraction);
     if(!value) return;
-    if(bit(h,CONTROL_ADDR(record)+1,6)) {
-        if(seven) { if(bit(h,CONTROL_ADDR(record)+1,7)) return; }
+    if(((record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) {
+        if(seven) { if(((record->u00.s00.u00.s00.flags & (1u << 7)) != 0)) return; }
         else {
-            if(!bit(h,CONTROL_ADDR(record)+3,7) || compare_word(h,record->f6C,0x320)>0 ||
+            if(!((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) || compare_word(h,record->f6C,0x320)>0 ||
                bit(h,CONTROL_RECORDS+0x1001,6) || bit(h,CONTROL_RECORDS+0x1401,6)) return;
         }
     }
@@ -112,7 +112,7 @@ store_word(h,STREAM_MODE,4);
             prepare_index(h,SCHEDULE_PREPARE_SEVEN);
             if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) outcome(h,0xfe,7);
         }
-    } else if(bit(h,CONTROL_ADDR(record)+1,6)) {
+    } else if(((record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) {
         prepare_index(h,SCHEDULE_PREPARE_FOUR);
         if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) outcome(h,0xff,4);
     } else if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) {
@@ -135,12 +135,12 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
     uint16_t gate;
     if(!start_or_continue(h,event)) return;
 
-    if(!bit(h,CONTROL_ADDR(first)+1,6)) {
-        if(!bit(h,CONTROL_ADDR(second)+1,6)) goto admit;
-        if(!bit(h,CONTROL_ADDR(second)+1,3)) goto gate_test;
+    if(!((first->u00.s00.u00.s00.flags & (1u << 6)) != 0)) {
+        if(!((second->u00.s00.u00.s00.flags & (1u << 6)) != 0)) goto admit;
+        if(!((second->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto gate_test;
         { gaddr swap=CONTROL_ADDR(first); first = second; second = CONTROL_RECORD(swap); }
 
-    } else if(!bit(h,CONTROL_ADDR(first)+1,3)) goto gate_test;
+    } else if(!((first->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto gate_test;
     if(compare_word(h,first->u04.s04.u06.s06.u06.cell_x,0x70)>=0) {
         if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) outcome(h,0xfe,0);
         return;
@@ -213,9 +213,9 @@ PostflightScheduleResult postflight_player_readiness(const PostflightScheduleHoo
     ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS);
     uint8_t value;
 
-    if(!bit(h,CONTROL_ADDR(record)+0x21,0) || !bit(h,CONTROL_ADDR(record)+3,7)) goto not_ready;
+    if(!bit(h,CONTROL_ADDR(record)+0x21,0) || !((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0)) goto not_ready;
     if(compare_byte(h,native_game_image.page.c4.vars.scene_pose_entry,3)) {
-        if(!bit(h,CONTROL_ADDR(record)+4,2)) goto not_ready;
+        if(!((record->u04.s04.u04.s04.state & (1u << 2)) != 0)) goto not_ready;
     } else {
         value=record->u04.s04.u04.s04.state;
         value&=0xc0;
