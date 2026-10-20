@@ -21,6 +21,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from retype import functions  # noqa: E402
 from hoist_refs import depths, param_names, KEYWORDS  # noqa: E402
 
+NESTED = False      # --nested: also locals declared inside a block (the address is a valid table value)
 MAX_READS = 2       # a plain read becomes GAME_ADDR_OF(x), so keep them few
 
 
@@ -66,13 +67,35 @@ def statement_start(body, dep, p):
     return s
 
 
+class Decl:
+    def __init__(self, indent, name, init, start, end, name_start):
+        self.indent, self.name, self.init, self._s, self._e, self._n = indent, name, init, start, end, name_start
+    def start(self, g=0): return self._n if g == 2 else self._s
+    def end(self): return self._e
+    def __getitem__(self, g): return {1: self.indent, 2: self.name, 3: self.init}[g]
+
+
+def decls(body):
+    """`gaddr x = INIT;` declarations with one declarator (the initialiser may contain commas)."""
+    for m in re.finditer(r'(?:(?<=[;{}])|^)([ \t]*)gaddr\s+(\w+)\s*=\s*', body, re.M):
+        i, d = m.end(), 0
+        while i < len(body):
+            c = body[i]
+            d += (c in '([{') - (c in ')]}')
+            if d < 0 or (d == 0 and c in ';,'):
+                break
+            i += 1
+        if i < len(body) and body[i] == ';':
+            yield Decl(m[1], m[2], body[m.end():i], m.start(), i + 1, m.start(2))
+
+
 def plan_function(body, params):
     dep = depths(body)
     out = []
     # locals: `gaddr x = INIT;` at the top level
-    for m in re.finditer(r'(?:(?<=[;{}])|^)([ \t]*)gaddr\s+(\w+)\s*=\s*([^;,]*?);', body, re.M):
+    for m in decls(body):
         nm = m[2]
-        if dep[m.start()] != 0 or re.search(r'(?<![\w.>])%s\b' % re.escape(nm), body[:m.start(2)]):
+        if (dep[m.start()] != 0 and not NESTED) or re.search(r'(?<![\w.>])%s\b' % re.escape(nm), body[:m.start(2)]):
             continue
         uses = classify(body, nm, m.end())
         if not uses or sum(u[0] == 'read' for u in uses) > MAX_READS:
@@ -81,7 +104,7 @@ def plan_function(body, params):
         if not refs:
             continue
         first = min(r.start() for r in refs)
-        if dep[first] != 0 or re.search(r'\breturn\b', body[m.end():first]):
+        if (dep[first] != dep[m.start()] and not NESTED) or (dep[first] != 0 and not NESTED) or re.search(r'\breturn\b', body[m.end():first]):
             continue
         out.append(('local', m, nm, uses, None))
     # parameters not touched before the first dereference
@@ -157,6 +180,8 @@ def main(root, only, list_only):
 if __name__ == '__main__':
     a = sys.argv[2:]
     only, lst = None, False
+    if '--nested' in a:
+        a.remove('--nested'); NESTED = True
     if '--list' in a:
         a.remove('--list'); lst = True
     if '--files' in a:
