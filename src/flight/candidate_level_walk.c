@@ -106,12 +106,13 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
     int32_t dx, dz, first, third;
     int16_t dy;
     gaddr n = *normals + 6, b = *bounds;
-    dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, b)->w0);
-    dy = (int16_t)(y - GAME_REF(Shape_w0_w2_w4, b)->w2);
-    dz = (int32_t)((uint32_t)z - (uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, b)->w4);
-    first = (int32_t)((uint32_t)((int32_t)GAME_REF(Shape_w0_w2_w4, n)->w0 * (int16_t)dx) +
-                      (uint32_t)((int32_t)GAME_REF(Shape_w0_w2_w4, n)->w2 * dy));
-    third = (int32_t)GAME_REF(Shape_w0_w2_w4, n)->w4 * (int16_t)dz;
+    const Shape_w0_w2_w4 *normal = GAME_REF(Shape_w0_w2_w4, n), *bound = GAME_REF(Shape_w0_w2_w4, b);
+    dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->w0);
+    dy = (int16_t)(y - bound->w2);
+    dz = (int32_t)((uint32_t)z - (uint32_t)(int32_t)bound->w4);
+    first = (int32_t)((uint32_t)((int32_t)normal->w0 * (int16_t)dx) +
+                      (uint32_t)((int32_t)normal->w2 * dy));
+    third = (int32_t)normal->w4 * (int16_t)dz;
     work->plane_d3 = dx;
     work->plane_d4 = (int32_t)(((uint32_t)y & 0xFFFF0000u) | (uint16_t)dy);
     work->plane_normals_end = n + 6;
