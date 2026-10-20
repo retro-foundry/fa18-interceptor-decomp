@@ -23,14 +23,14 @@ static Point3 *start_input(int16_t count) {
 }
 
 int draw_indexed_face(gaddr *face) {
-    int16_t count = GAME_REF(Shape_w0_w2, *face)->w0, i, reads = count < 3 ? 3 : count;
+    GameWord *words = GAME_REF(GameWord, *face);   /* count, `reads` vertex offsets, colour */
+    int16_t count = words[0], i, reads = count < 3 ? 3 : count;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
 
-    *face += 2;
-    for (i = 0; i < reads; i++, *face += 2) behind &= copy_vertex(&dst, GAME_PTR(Point3, WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w0));
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, *face)->w0);
-    *face += 2;
+    for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, GAME_PTR(Point3, WORKSPACES + (gaddr)(int32_t)(int16_t)words[1 + i]));
+    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1 + reads];
+    *face += 2 * (gaddr)(2 + reads);
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
 }
@@ -69,16 +69,16 @@ void split_edge(EdgePoints *edge) {
 }
 
 int draw_coloured_face(gaddr *face) {
-    int16_t count = GAME_REF(Shape_w0_w2, *face)->w0;
+    Shape_w0_w2 *head = GAME_REF(Shape_w0_w2, *face);   /* count, colour */
+    int16_t count = head->w0;
     gaddr v = WORKSPACES;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
-    *face += 2;
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, *face)->w0);
-    *face += 2;
+    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)head->w2);
+    *face += 4;
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
 }

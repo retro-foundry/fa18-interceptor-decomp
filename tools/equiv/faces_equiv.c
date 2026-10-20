@@ -31,7 +31,7 @@ int clip_and_draw_polygon(void) {
     return (int)(calls >> 33) & 0xff;
 }
 int old_draw_indexed_face(gaddr *); int old_draw_outlined_face(gaddr *); int old_draw_coloured_face(gaddr *);
-void old_split_edge(gaddr); void old_split_record_and_stream_edges(gaddr *);
+void old_split_edge(EdgePoints *); void old_split_record_and_stream_edges(gaddr *);
 typedef struct { int ret; gaddr face; uint64_t image, low, calls; } Outcome;
 static Outcome run(int side, int which, gaddr start, gaddr edge) {
     Outcome o = {0}; gaddr face = start; calls = 14695981039346656037ull;
@@ -39,7 +39,7 @@ static Outcome run(int side, int which, gaddr start, gaddr edge) {
     case 0: o.ret = side ? draw_indexed_face(&face) : old_draw_indexed_face(&face); break;
     case 1: o.ret = side ? draw_outlined_face(&face) : old_draw_outlined_face(&face); break;
     case 2: o.ret = side ? draw_coloured_face(&face) : old_draw_coloured_face(&face); break;
-    case 3: if (side) split_edge(GAME_REF(EdgePoints, edge)); else old_split_edge(edge); break;
+    case 3: if (side) split_edge(GAME_REF(EdgePoints, edge)); else old_split_edge(GAME_REF(EdgePoints, edge)); break;
     default: if (side) split_record_and_stream_edges(&face); else old_split_record_and_stream_edges(&face); break;
     }
     o.face = face; o.calls = calls;
