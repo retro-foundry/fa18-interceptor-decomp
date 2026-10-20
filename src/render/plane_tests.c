@@ -133,8 +133,7 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
     int16_t along[3], toward[3], index;
     gaddr table;
 
-    Shape_w0_w2_w4_w6 *edge_ref = GAME_REF(Shape_w0_w2_w4_w6, edge);
-    horizontal_unit((int16_t)(edge_ref->w4 - edge_ref->w0), (int16_t)(edge_ref->w6 - edge_ref->w2), along);
+    horizontal_unit((int16_t)(((int16_t)stream_word((edge) + 4u)) - ((int16_t)stream_word(edge))), (int16_t)(((int16_t)stream_word((edge) + 6u)) - ((int16_t)stream_word((edge) + 2u))), along);
     horizontal_unit((int16_t)(eye_x - native_game_image.page.c4.vars.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2]))), toward);
     table = native_game_image.page.c4.vars.projection_y > -0x80 ? ALIGNMENT_NEAR : ALIGNMENT_FAR;
     index = (int16_t)(range >> 4);
