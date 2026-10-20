@@ -509,11 +509,12 @@ prepare_view_projection:
     } else {
         W(x,FC_X_WORD,native_game_image.page.c4.vars.u58DA.stream_skip); w.x=narrow_word(w.x,w.x&255);
         if(!(uint16_t)w.x) {
-            B(x,FC_X_BYTE,20); B(y,FC_Y_BYTE,GAME_REF(ControlRecord, w.viewer)->f28); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
+            const ControlRecord *viewer_record=GAME_REF(ControlRecord,w.viewer);   /* w.viewer holds still through this arm */
+            B(x,FC_X_BYTE,20); B(y,FC_Y_BYTE,viewer_record->f28); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 
-            if((int16_t)w.y<=(int16_t)w.x) { B(y,FC_Y_BYTE,GAME_REF(ControlRecord, w.viewer)->f2A); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
+            if((int16_t)w.y<=(int16_t)w.x) { B(y,FC_Y_BYTE,viewer_record->f2A); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 if((int8_t)w.y<=(int8_t)w.x) goto default_projection; }
-            W(y,FC_Y_WORD,GAME_REF(ControlRecord, w.viewer)->u14.s14.f16); w.y=narrow_word(w.y,w.y&4); byte(h,0xc4578au,(uint8_t)w.y);
+            W(y,FC_Y_WORD,viewer_record->u14.s14.f16); w.y=narrow_word(w.y,w.y&4); byte(h,0xc4578au,(uint8_t)w.y);
         }
 default_projection:
         test_byte(h,0xc4578au); L(x,FC_X_LONG,0); L(y,FC_Y_LONG,0); W(z,FC_Z_WORD,0xffdc);
@@ -572,7 +573,8 @@ resolve_zone:
     }
 publish_zone:
     W(turn,FC_TURN_WORD,GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0_w2_and_9_more_f09e51, w.route, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.turn);
-    w.turn=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u00.head); w.x=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u02.f02w); w.y=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u04.f04w); w.z=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u06.cell_x); w.rate=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u08.cell_z); w.route+=10;
+    const ControlRecord *route_row=GAME_REF(ControlRecord,w.route);
+    w.turn=sign_word(route_row->u00.s00.u00.head); w.x=sign_word(route_row->u00.s00.u02.f02w); w.y=sign_word(route_row->u04.s04.u04.f04w); w.z=sign_word(route_row->u04.s04.u06.s06.u06.cell_x); w.rate=sign_word(route_row->u04.s04.u06.s06.u08.cell_z); w.route+=10;
     (w.record->u2C.s2C.view_a = (uint16_t)w.turn); (w.record->u2C.s2C.view_b = (uint16_t)w.x); (w.record->u30.s30.view_c = (uint16_t)w.y); (w.record->u30.s30.view_d = (uint16_t)w.z); (w.record->view_e = w.rate); (w.record->view_link = 255); memory_bit(h, &w.record->u00.s00.u00.s00.flags, 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
 track_target:
     word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f);
@@ -582,7 +584,8 @@ B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.missi
     }
     w.viewer=0xc46184u; w.viewer+=(uint32_t)(int32_t)(int16_t)w.value;
     if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR);
-    (w.record->u2C.s2C.view_a = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->z_fraction)); (w.record->view_e = ((uint32_t)GAME_REF(ControlRecord, w.viewer)->height)); goto keep_record;
+    const ControlRecord *viewer_now=GAME_REF(ControlRecord,w.viewer);
+    (w.record->u2C.s2C.view_a = viewer_now->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = viewer_now->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)viewer_now->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)viewer_now->z_fraction)); (w.record->view_e = ((uint32_t)viewer_now->height)); goto keep_record;
 selected_control_target:
     w.viewer=0xc45c72u; w.speed=narrow_byte(w.speed,(uint8_t)(w.speed-1));
     w.speed=narrow_word(w.speed,(uint16_t)(int16_t)(int8_t)w.speed); w.speed=narrow_word(w.speed,(uint16_t)(w.speed<<6)); w.viewer+=(uint32_t)(int32_t)(int16_t)w.speed;

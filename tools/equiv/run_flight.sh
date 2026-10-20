@@ -1,0 +1,17 @@
+#!/bin/sh
+# Old (git REV) versus new flight/main_loop_flight_controls.c (advance_main_loop_flight_record), fuzzed.
+#   tools/equiv/run_flight.sh [ITERATIONS] [SEED]      EQUIV_OLD_REV selects the old commit (default HEAD)
+set -e
+here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
+rev=${EQUIV_OLD_REV:-HEAD}
+work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' EXIT; mkdir -p "$work"
+git -C "$root" show "$rev:src/flight/main_loop_flight_controls.c" > "$work/old_main_loop_flight_controls.c"
+cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src"
+$cc -c "$work/old_main_loop_flight_controls.c" -o "$work/old0.o"
+# prefix every global the file defines (the stubs it calls stay unprefixed)
+objcopy --prefix-symbols=old_ "$work/old0.o" "$work/old1.o"
+nm -u "$work/old0.o" | awk '{print "old_"$2" "$2}' | sort -u > "$work/undef.txt"
+objcopy --redefine-syms="$work/undef.txt" "$work/old1.o" "$work/old.o"
+$cc -c "$root/src/flight/main_loop_flight_controls.c" -o "$work/new.o"
+$cc "$here/flight_equiv.c" "$here/flight_stubs.c" "$work/old.o" "$work/new.o" -o "$work/flight_equiv"
+"$work/flight_equiv" "$@"
