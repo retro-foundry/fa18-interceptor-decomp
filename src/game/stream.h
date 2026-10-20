@@ -10,4 +10,9 @@
 static inline __attribute__((always_inline)) int16_t stream_word(gaddr at) { return GAME_REF(Shape_w0_l0, at)->u00.w0; }
 static inline __attribute__((always_inline)) uint32_t stream_long(gaddr at) { return GAME_REF(Shape_w0_l0, at)->u00.l0; }
 
+/* A word of the view parameter table at a signed byte offset (the offsets the source indexes it by are not always even). */
+static inline int16_t view_parameter_word(int16_t byte_offset) {
+    return *(const GameWord *)((const uint8_t *)native_game_image.page.c2.vars.view_parameter_table + byte_offset);
+}
+
 #endif

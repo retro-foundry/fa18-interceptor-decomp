@@ -12,6 +12,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                                    RecordMatrixSideHook side_hook, void *context) {
     update_record_matrix(input, result, side_hook, context);
@@ -131,7 +132,7 @@ static void store_values(DynamicsState w,gaddr a,uint16_t mask,int wide,const Dy
 
 }
 static DynamicsState geometry_table(DynamicsState w,uint32_t offset,const DynamicsHooks *h) {
-    P(table,DY_TABLE,0xc295e0u); P(table,DY_TABLE,indexed(w.table,GAME_REF(Shape_b0_w0_l0, indexed(w.table,offset))->u00.s00.u00.w0)); return w;
+    P(table,DY_TABLE,0xc295e0u); P(table,DY_TABLE,indexed(w.table,view_parameter_word((int16_t)offset))); return w;
 }
 static DynamicsState restore_rates(DynamicsState w,DynamicsState saved,const DynamicsHooks *h) {
 w.rate_x=saved.rate_x; w.rate_y=saved.rate_y; w.rate_z=saved.rate_z; w.record= saved.record; return restored(h,w);

@@ -8,6 +8,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 static GeometryState consume(const GeometryHooks *h,enum GeometryChild child) {
     if(h && h->consume) return h->consume(h->context,child); abort();
 }
@@ -120,7 +121,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     do {
         P(scene,FG_SCENE,w.scene+4); W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
         W(x,FG_X,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+4);
-        P(table,FG_TABLE,0xc295e0u); P(table,FG_TABLE,indexed(w.table,GAME_REF(Shape_b0_w0_l0, indexed(w.table,w.x))->u00.s00.u00.w0));
+        P(table,FG_TABLE,0xc295e0u); P(table,FG_TABLE,indexed(w.table,view_parameter_word((int16_t)w.x)));
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;
