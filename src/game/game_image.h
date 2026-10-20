@@ -25,6 +25,10 @@
 typedef int16_t GameWord __attribute__((aligned(1)));
 typedef uint32_t GameLong __attribute__((aligned(1)));
 
+/* A fixed address of the image as a byte pointer; an address outside the image fails to compile. */
+#define GAME_IMAGE_AT(address) \
+    (NATIVE_GAME_IMAGE_BYTES + ((address) - 0xC00000u) + 0u * sizeof(char[((address) - 0xC00000u) < 0x80000u ? 1 : -1]))
+
 /* A byte, word or long at a computed game address (a stream, a table entry, a field of a record
  * whose layout is not named yet). */
 #define GAME_BYTE(a) (GAME_REF(Shape_b0, a)->b0)

@@ -950,7 +950,7 @@ done:
 }
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
-    uint8_t *table = GAME_REF(uint8_t, 0xC2BB98u);
+    uint8_t *table = GAME_IMAGE_AT(0xC2BB98u);
     int16_t range = viewer->f4A;
     uint8_t kind;
     int16_t row;

@@ -69,7 +69,7 @@ static void clear_root_flags(void) {
  * through the record that entry had named. */
 static void place_root_from_entry(ControlRecord *record, gaddr entry, const int16_t v[5]) {
     int16_t tail[3], square = v[2], k;
-    uint8_t *pair = GAME_REF(uint8_t, GRID_ADJUST_WORDS + (gaddr)(int32_t)(int16_t)(square * 4));
+    uint8_t *pair = (GAME_IMAGE_AT(GRID_ADJUST_WORDS) + (int32_t)(int16_t)(square * 4));
     int32_t x, z, dx, dz;
 
     native_game_image.page.c4.vars.condition_key_a = v[0];

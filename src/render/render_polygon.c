@@ -277,7 +277,7 @@ void draw_polygon(void) {
 #define MARK_POLYGON 0xC4B432u /* word count, then (x, y) word pairs at 1/256 scale */
 
 int scale_mark_polygon(void) {
-    uint8_t *from = GAME_REF(uint8_t, MARK_POLYGON);
+    uint8_t *from = GAME_IMAGE_AT(MARK_POLYGON);
     gaddr to = POLY_VERTICES;
     int16_t count = ((Shape_w0_w2 *)from)->w0;
 

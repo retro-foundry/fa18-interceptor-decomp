@@ -204,11 +204,11 @@ void sort_display_list(int all) {
 
 void clear_scene_startup_state(void) {
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */
-    memset(GAME_REF(uint8_t, 0xC45790u), 0, 0xC457C5u - 0xC45790u);
-    memset(GAME_REF(uint8_t, 0xC458C0u), 0, 0xC45928u - 0xC458C0u);
+    memset(GAME_IMAGE_AT(0xC45790u), 0, 0xC457C5u - 0xC45790u);
+    memset(GAME_IMAGE_AT(0xC458C0u), 0, 0xC45928u - 0xC458C0u);
 }
 
 void enable_scene_record_updates(void) {
     /* $C090F2: twelve consecutive byte stores. */
-    memset(GAME_REF(uint8_t, RECORD_UPDATES_ON), 1, 0xC45790u - RECORD_UPDATES_ON);
+    memset(GAME_IMAGE_AT(RECORD_UPDATES_ON), 1, 0xC45790u - RECORD_UPDATES_ON);
 }

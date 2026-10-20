@@ -308,7 +308,7 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
 static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
     gaddr band = WORKSPACE;
     gaddr output = c->cache;
-    uint8_t *group = GAME_REF(uint8_t, GROUP_LIST);
+    uint8_t *group = GAME_IMAGE_AT(GROUP_LIST);
     uint8_t cycle = 0;
     if (!native_game_image.page.c4.vars.retain_context) GAME_WORD(c->context) = 0;
     native_game_image.page.c4.vars.cache_count = 0; native_game_image.page.c4.vars.sort_list_count = 0;

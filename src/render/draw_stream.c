@@ -1094,7 +1094,7 @@ static Vertex shadow_vertex(gaddr hull, int16_t offset, gaddr frame) {
     int16_t y = frame_w(frame, F_ORIGIN + 2);
     int16_t z = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
-    uint8_t *m = GAME_REF(uint8_t, VIEW_ANGLE_MATRIX);
+    uint8_t *m = GAME_IMAGE_AT(VIEW_ANGLE_MATRIX);
     v.x = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m00 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m01 * y) +
                               (uint32_t)((int32_t)((Matrix3 *)m)->m02 * z)) >> 8);
     v.y = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m10 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m11 * y) +
