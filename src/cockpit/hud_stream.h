@@ -20,11 +20,5 @@ typedef struct {
     void *context;
     HudStreamState (*consume_values)(void *context,enum StreamChild child,HudStreamState values);
 } HudStreamHooks;
-void store_stream_cd(HudStreamState w,const HudStreamHooks *h);
-void store_stream_ad(HudStreamState w,const HudStreamHooks *h);
-void submit_next_stream_cd(HudStreamState w,const HudStreamHooks *h);
-void submit_table_stream_ad(HudStreamState w,const HudStreamHooks *h);
-void submit_other_stream_acd(HudStreamState w,const HudStreamHooks *h);
 void draw_stream_numeric_fields(HudStreamState w,const HudStreamHooks *h);
-void draw_bounded_stream_marker(HudStreamState w,int second,const HudStreamHooks *h);
 #endif

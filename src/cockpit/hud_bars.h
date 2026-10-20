@@ -23,8 +23,6 @@ typedef struct { enum BarDrawKind kind; gaddr destination; LineDrawResult line; 
 /* Actual C30CCA/C30CE0 destination, or no assignment when clipped. */
 BarDrawResult fill_bar_result(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words,
                              uint16_t size, int16_t modulo, uint16_t first_mask, uint16_t last_mask);
-int fill_bar(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words, uint16_t size,
-             int16_t modulo, uint16_t first_mask, uint16_t last_mask);
 
 /* The same once bounded ($C30CC4): `cursor` the rows' offset, words cut
  * off on the right (shown_right, bound_span's result) and on the left. */

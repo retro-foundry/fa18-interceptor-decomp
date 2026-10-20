@@ -72,10 +72,6 @@ BarDrawResult fill_bar_result(uint16_t con0, int16_t plane, uint32_t rows, int16
     return (BarDrawResult){BAR_DRAW_DESTINATION,
         fill_bar_words(con0, plane, (uint32_t)cursor, shown_right, position, size, modulo, first_mask, last_mask)};
 }
-int fill_bar(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words, uint16_t size,
-             int16_t modulo, uint16_t first_mask, uint16_t last_mask) {
-    return fill_bar_result(con0,plane,rows,position,words,size,modulo,first_mask,last_mask).kind==BAR_DRAW_DESTINATION;
-}
 static BarDrawResult last_bar(BarDrawResult prior,BarDrawResult next) {
     return next.kind==BAR_DRAW_NONE?prior:next;
 }

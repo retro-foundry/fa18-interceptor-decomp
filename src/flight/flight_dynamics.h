@@ -45,7 +45,6 @@ typedef struct {
     void *context;
     DynamicsState (*consume_values)(void *context,enum DynamicsChild child,DynamicsState work);
 } DynamicsHooks;
-void advance_indexed_record_dynamics(DynamicsState w,const DynamicsHooks *h); /* C25B66 */
 enum RecordDynamicsPhase {
     DYNAMICS_BEGIN,DYNAMICS_AFTER_CELL,DYNAMICS_AFTER_ZONE,DYNAMICS_AFTER_ACTION,
     DYNAMICS_AFTER_CONTROLS,DYNAMICS_AFTER_DESCENT,DYNAMICS_AFTER_ALERT,

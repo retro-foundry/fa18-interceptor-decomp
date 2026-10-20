@@ -63,14 +63,6 @@ void unpack_display_value(void) {
     native_game_image.page.c4.vars.display_value = value;
 }
 
-uint32_t add_repeated_nibble_weight(gaddr table_word, uint16_t repeats, uint32_t total) {
-    uint32_t weight = GAME_LONG(table_word);
-    uint32_t i;
-    /* Entry at $C25A00 is DBRA; each taken branch lands on the ADD.L. */
-    for (i = 0; i < repeats; ++i) total += weight;
-    return total;
-}
-
 void format_date_line(void) {
     uint32_t seconds = GAME_REF(Shape_l8, native_game_image.page.c1.vars.mode_table)->l8;
     uint32_t q = seconds / 3600;

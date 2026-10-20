@@ -24,9 +24,6 @@ ViewKeyResult queue_view_key_result(uint8_t raw) {
     return (ViewKeyResult){mode,publication.queued,publication.translated_index};
 }
 
-int drop_lost_selection(void) {
-    return drop_lost_selection_result().published;
-}
 SelectionCleanupResult drop_lost_selection_result(void) {
     ControlRecord *record;
     if (!native_game_image.page.c4.vars.target_record) return (SelectionCleanupResult){0};
@@ -64,17 +61,3 @@ void set_stick_x(uint8_t value) {
     if (native_game_image.page.c4.vars.pause_a || native_game_image.page.c4.vars.context_started) set_stick_bits(0xF3, value);
 }
 
-void check_typed_code(void) {
-    gaddr expected = EXPECTED_CODE;
-    gaddr typed = KEY_TRANSLATED;
-    int16_t left = (int16_t)(native_game_image.page.c1.vars.expected_length + 2);
-    do {
-        int8_t want = (int8_t)GAME_BYTE(expected++);
-        if (want <= 0) break;
-        if ((uint8_t)want != GAME_BYTE(typed++)) {
-            native_game_image.page.c4.vars.context_request = 0xFF;
-            return;
-        }
-    } while (left-- != 0);
-    native_game_image.page.c4.vars.context_request = 1;
-}

@@ -66,13 +66,6 @@ void pause_menu_after_countdown(const MenuOutcomeHooks *h) {
 byte(h,PAUSE_A,1); byte(h,MENU_TRANSITION_FLAG,1);
     word(h,POST_INPUT_COUNTDOWN,1); consume(h,MO_PAUSE_SCENE,0); callback(h,0xc10626);
 }
-void queue_menu_message_four(const MenuOutcomeHooks *h) {
-    uint8_t state=native_game_image.page.c4.vars.message_state_c;
-
-    if((uint8_t)(state-1u)) return;
-    word(h,MESSAGE_QUEUE,4); byte(h,MESSAGE_STATE_B,0); byte(h,MESSAGE_STATE_C,3);
-    callback(h,ROUTINE_START_OUTCOME);
-}
 void finish_menu_outcome(const MenuOutcomeHooks *h) {
     uint16_t mode; uint8_t request;
     if(!expired(h)) return;

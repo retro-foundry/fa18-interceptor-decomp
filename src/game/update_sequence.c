@@ -103,58 +103,6 @@ int run_game_scene_sequence(const UpdateSequenceHooks *h) {
     }
     return 1;
 }
-void run_game_update_sequence(const UpdateSequenceHooks *h) {
-    uint16_t saved_tick;
-    if(!h || !h->consume) abort();
-    saved_tick=native_game_image.page.c4.vars.u58DA.stream_skip;
-
-    h->consume(h->context,UPDATE_KEYS); h->consume(h->context,UPDATE_POST_INPUT);
-    h->consume(h->context,UPDATE_NOTIFY);
-    if(byte(h,UPDATE_ACTIVE,0)) {
-        ControlRecord *record; uint16_t index; uint8_t type;
-        marker(h,8); h->consume(h->context,UPDATE_VIEW_CONTROLS);
-        marker(h,0x10); h->consume(h->context,UPDATE_INDEXED_EMPTY);
-        h->consume(h->context,UPDATE_RECORDS);
-        marker(h,0x20); h->consume(h->context,UPDATE_POST_RECORD_EMPTY);
-        h->consume(h->context,UPDATE_MATRIX); h->consume(h->context,UPDATE_PROJECTION);
-        h->consume(h->context,UPDATE_OCTANT); h->consume(h->context,UPDATE_ATTITUDE);
-        h->consume(h->context,UPDATE_CONTEXT);
-        if(!run_game_scene_sequence(h)) return;
-        marker(h,0xc0); h->consume(h->context,UPDATE_MESSAGE);
-        h->consume(h->context,UPDATE_RECORD_STATUS); marker(h,0xd0);
-        if(byte(h,ORIGIN_ENABLE,1) && !byte(h,UPDATE_HUD_MODE,0)) context_readouts(h);
-        else {
-            index=native_game_image.page.c4.vars.target_record;
-            record = CONTROL_RECORD(CONTROL_RECORDS+((uint32_t)(int32_t)(int16_t)index<<9));
-            type=record->f62;
-
-            if(type!=0x30 || byte(h,UPDATE_HUD_MODE,0)) normal_readouts(h,saved_tick);
-        }
-        marker(h,0x1d4); h->consume(h->context,UPDATE_LOST_SELECTION);
-        h->consume(h->context,UPDATE_READOUT_EMPTY); h->consume(h->context,UPDATE_RANGE_STAGE);
-        h->consume(h->context,UPDATE_SELECTION_STAGE);
-        if(tick_key(h,saved_tick,7,7,1)==7) h->consume(h->context,UPDATE_PERIODIC_READOUT);
-        if(tick_key(h,saved_tick,15,4,1)==4) zero_argument(h,UPDATE_PERIODIC_WAIT);
-        if(tick_key(h,saved_tick,31,8,1)==8) h->consume(h->context,UPDATE_PERIODIC_PAGE);
-        else if(!byte(h,ORIGIN_DETAIL_MODE,1) && tick_key(h,saved_tick,31,16,0)==16)
-            h->consume(h->context,UPDATE_PERIODIC_REDRAW);
-        if(!byte(h,ORIGIN_GATE_A,1)) {
-            uint16_t tick=native_game_image.page.c4.vars.u58DA.stream_skip;
-            native_game_image.page.c4.vars.u58DA.stream_skip = (uint16_t)(tick+1u);
-
-        }
-    } else {
-        h->consume(h->context,UPDATE_IDLE_STATUS);
-        zero_argument(h,UPDATE_IDLE_WAIT);
-    }
-    h->consume(h->context,UPDATE_AFTER_TICK);
-    if(byte(h,UPDATE_TAIL_CONDITION,0) && byte(h,UPDATE_ACTIVE,0)) {
-        marker(h,0x210); h->consume(h->context,UPDATE_TAIL_DRAW);
-        marker(h,0x218); h->consume(h->context,UPDATE_TAIL_READOUT);
-    }
-    marker(h,0x220); h->consume(h->context,UPDATE_FINAL);
-
-}
 UpdateSequenceResult submit_update_display_buffers(const UpdateSequenceHooks *h) {
     uint16_t flags=native_game_image.page.c4.vars.update_display_flags;
 

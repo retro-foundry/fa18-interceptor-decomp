@@ -14,8 +14,6 @@ void tick_timer(gaddr timer) {
     if (((int8_t)GAME_BYTE(timer)) >= 0) GAME_BYTE(timer) = (uint8_t)(GAME_BYTE(timer) - 1);
 }
 
-int zero_result(void) { return 0; }
-
 void clear_long_table(void) {
     uint8_t *p = GAME_REF(uint8_t, native_game_image.page.c4.vars.long_table);
     int i;
@@ -195,12 +193,6 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
         if (!all) return;
     }
 }
-
-void sort_display_list(int all) {
-    DisplaySortResult result = {0};
-    sort_display_list_retained(all, &result);
-}
-
 
 void clear_scene_startup_state(void) {
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */

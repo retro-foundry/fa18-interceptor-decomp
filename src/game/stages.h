@@ -3,9 +3,6 @@
 
 #include "game/memory.h"
 
-/* A stage with nothing to do (several update tables point here). */
-void empty_stage(void);
-
 /* Empty the list at LIST_BUFFER. */
 void reset_list(void);
 
@@ -19,15 +16,6 @@ void set_event_bit_and_clear_command_word_bit(void);
 void reset_throttle_input_state(void);
 /* Space command's observed state effects ($C0833E); returns its D4 byte. */
 uint8_t dispatch_space_command_effect(void);
-/* $C118A0: when the countdown expires, queue the selected failure message. */
-void queue_postflight_failure_message(void);
-/* $C11788/$C11830: restart the scene after the postflight result, then
- * schedule the next callback. */
-void advance_postflight_reset(void);
-void restart_postflight_scene(void);
-/* $C10C68: after the post-input countdown, queue the context command and
- * optional heading marker, then install the next callback. */
-void queue_post_input_context_command(void);
 
 /* $C0FAA4: reset and enter a scene. Glue supplies the ordered child calls
  * when their register effects must be replayed. */
@@ -50,9 +38,6 @@ void finish_post_input_followup(const PostInputFollowupHooks *hooks);
 /* Count a byte timer down to zero; negative timers are stopped. */
 void tick_timer(gaddr timer);
 
-/* Handlers that report "nothing" (0). */
-int zero_result(void);
-
 /* Clear the 16-long table at LONG_TABLE. */
 void clear_long_table(void);
 /* Fill it from `src` instead ($C11ACC). */
@@ -69,7 +54,6 @@ void sort_by_depth(int16_t count);
  * entries are sorted. The lists are taken in turn from SORT_LIST_NEXT down;
  * `all` goes on through the rest this pass. A list with no entries is a
  * fatal error ($37). */
-void sort_display_list(int all);
 typedef struct {
     /* Incoming projection/template planar value; cached depth words retain
      * its upper half. The copy/reorder stage supplies it to the next list. */

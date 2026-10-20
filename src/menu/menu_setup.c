@@ -51,10 +51,6 @@ void finish_top_level_menu(const MenuSetupHooks *h) {
     consume(h,MENU_SETUP_SCRIPT,0xc08490); queue_top_level_menu_messages(h);
     native_game_image.page.c1.vars.stage_callback = 0xc0fcb4; observe(h,MENU_SETUP_CALLBACK,0xc0fcb4,0);
 }
-void start_top_level_menu(const MenuSetupHooks *h) {
-    begin_top_level_menu(h);
-    finish_top_level_menu(h);
-}
 void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
     uint8_t value=native_game_image.page.c4.vars.volume_fading;
     observe(h,MENU_SETUP_BYTE_D0,value,0);

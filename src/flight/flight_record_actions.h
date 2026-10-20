@@ -46,9 +46,6 @@ void queue_flight_record_action_sound(const FlightActionHooks *h);
 void advance_flight_record_control(FlightActionState w,const FlightActionHooks *h);
 void advance_flight_record_stream(FlightActionState w,const FlightActionHooks *h);
 void select_next_flight_record_stream(FlightActionState w,const FlightActionHooks *h);
-/* $C23354: internal source arm unreachable after the sealed BNE/BEQ pair.
- * Kept separately for source-segment proof; never a registered callable owner. */
-void append_flight_record_stream(FlightActionState w,const FlightActionHooks *h);
 /* $C236AA/$C23716/$C2377E: original clone/setup and common action-motion tail. */
 void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHooks *h);
 void initialise_flight_record_release(FlightActionState w,const FlightActionHooks *h);

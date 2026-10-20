@@ -23,21 +23,6 @@ int native_file_info(const char *path,NativeFileInfo *info) {
     }
     UnLock(lock);return ok;
 }
-int native_file_enumerate(const char *path,NativeFileEntry entry,void *context) {
-    BPTR lock=Lock((STRPTR)path,ACCESS_READ);if(!lock) return 1;
-    struct FileInfoBlock *fib=AllocDosObject(DOS_FIB,NULL);int ok=0;
-    if(fib && Examine(lock,fib)) {
-        ok=1;
-        if(fib->fib_DirEntryType>0) {
-            while(ExNext(lock,fib)) {
-                const NativeFileInfo info={(uint32_t)fib->fib_Size,fib->fib_DirEntryType>0};
-                if(!entry(context,fib->fib_FileName,&info)) {ok=0;break;}
-            }
-            if(ok && IoErr()!=ERROR_NO_MORE_ENTRIES) ok=0;
-        }
-    }
-    if(fib) FreeDosObject(DOS_FIB,fib);UnLock(lock);return ok;
-}
 intptr_t native_file_open(const char *path,int create) {
     BPTR file=Open((STRPTR)path,create?MODE_NEWFILE:MODE_OLDFILE);
     return file?(intptr_t)file:-1;

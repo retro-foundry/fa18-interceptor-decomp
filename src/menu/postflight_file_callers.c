@@ -25,30 +25,6 @@ static void add_local(const PostflightFileHooks *h,gaddr a,uint32_t amount,unsig
 
     if(width==1) GAME_REF(Shape_b0_l0, a)->u00.b0 = (uint8_t)v; else GAME_REF(Shape_b0_l0, a)->u00.l0 = v;
 }
-void format_postflight_hex_frame(gaddr frame,const PostflightFileHooks *h) {
-    uint8_t width,count,digit; uint32_t value; gaddr cursor;
-    width=read_byte(h,frame+19);
-    value=(uint32_t)(int32_t)(int8_t)width;
-    add_local(h,frame+8,value,4,0); byte(h,frame-1,0);
-    for(;;) {
-        count=read_byte(h,frame-1); width=GAME_REF(FormatPostflightHexFrameFrame, (frame) - 2u)->f13; compare_byte(h,count,width);
-        if((int8_t)count>=(int8_t)width) break;
-        value=read_long(h,frame+12); value&=15;
-digit=(uint8_t)(value+0x30); byte(h,frame-2,digit);
-        compare_byte(h,digit,0x39); if((int8_t)digit>0x39) add_local(h,frame-2,7,1,0);
-        cursor=address(h,GAME_REF(FormatPostflightHexFrameFrame, (frame) - 2u)->f08); byte(h,cursor,GAME_REF(FormatPostflightHexFrameFrame, (frame) - 2u)->l02);
-        add_local(h,frame+8,1,4,1); add_local(h,frame-1,1,1,0);
-        value=read_long(h,frame+12); longword(h,frame+12,value>>4);
-    }
-    add_local(h,frame+19,1,1,1); add_local(h,frame+8,1,4,0); byte(h,frame-1,0);
-    for(;;) {
-        count=read_byte(h,frame-1); width=GAME_REF(FormatPostflightHexFrameFrame, (frame) - 2u)->f13; compare_byte(h,count,width);
-        if((int8_t)count>=(int8_t)width) break;
-        cursor=address(h,GAME_REF(FormatPostflightHexFrameFrame, (frame) - 2u)->f08); digit=read_byte(h,cursor); compare_byte(h,digit,0x30);
-        if(digit!=0x30) break;
-        byte(h,cursor,0x20); add_local(h,frame+8,1,4,0); add_local(h,frame-1,1,1,0);
-    }
-}
 static void local_long(gaddr frame,int offset,uint32_t value,const PostflightFileHooks *h) {
     if(frame) longword(h,frame+offset,value); else ((void)0);
 }
@@ -74,7 +50,6 @@ buffer+=3; buffer&=0xfffffffcu;
     if(frame) return read_long(h,frame-8);
 return status;
 }
-uint32_t check_postflight_mode_file(gaddr frame,const PostflightFileHooks *h) {return check_volume(frame,h);}
 uint32_t check_postflight_volume(const PostflightFileHooks *h) {return check_volume(0,h);}
 void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t status,result;

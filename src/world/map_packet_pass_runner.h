@@ -19,13 +19,4 @@ typedef struct {
     void *context;
 } FA18MapPacketPassRunnerInput;
 
-/* `$C2AB34-$C2AFF9` composition boundary: select one pass's directory and
- * control-stream address, resolve that original stream, then execute its
- * control records until the original terminator/frame-stop return. */
-int fa18_run_map_packet_pass(const FA18MapPacketPassRunnerInput *input,
-                             FA18MapPacketProjectionRecord *records,
-                             size_t record_capacity, uint16_t *record_count,
-                             FA18MapPacketPassSelectorResult *pass,
-                             FA18MapPacketControlWalkerRoute *route);
-
 #endif

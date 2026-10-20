@@ -33,9 +33,6 @@ typedef struct {
 } RecordUpdateStageFrame;
 /* Zero requests a child; one finishes the retained game stage. */
 int advance_record_update_stage(RecordUpdateStageFrame *frame,const UpdateStageHooks *hooks);
-/* Complete C1C63E-C1C7F4 owner. Rate classification is a direct C call;
- * record update and origin remain children. Signed widths/order are source-owned. */
-void run_record_update_stage(const UpdateStageHooks *hooks);
 /* Publish the C1C63E suffix for already resolved records/observer, without
  * executing either the motion update or the camera tracking child. */
 void publish_resolved_view_keys(void);

@@ -36,8 +36,6 @@ typedef struct {
 
 void follow_top_level_menu(const MenuTransitionHooks *hooks);
 void advance_delayed_menu(const MenuTransitionHooks *hooks);
-void enter_menu_mode_nine(const MenuTransitionHooks *hooks);
-void enter_menu_demonstration(const MenuTransitionHooks *hooks);
 void start_menu_alert_pair(uint32_t argument,const MenuTransitionHooks *hooks);
 void format_menu_summary(const MenuTransitionHooks *hooks);
 #endif

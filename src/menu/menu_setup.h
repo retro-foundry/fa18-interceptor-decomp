@@ -20,7 +20,6 @@ typedef struct {
     void (*observe)(void *context,enum MenuSetupPhase phase,uint32_t value,gaddr address);
     void *context;
 } MenuSetupHooks;
-void start_top_level_menu(const MenuSetupHooks *hooks);
 /* C0FBE0 split at C0E78A's busy delay for a yielding host frontend. */
 void begin_top_level_menu(const MenuSetupHooks *hooks);
 void finish_top_level_menu(const MenuSetupHooks *hooks);

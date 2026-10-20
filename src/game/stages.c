@@ -60,12 +60,6 @@ void finish_post_input_followup(const PostInputFollowupHooks *hooks) {
     native_game_image.page.c1.vars.stage_callback = ROUTINE_POST_INPUT_MATCH;
 }
 
-void queue_post_input_context_command(void) {
-    queue_menu_context_command(0,NULL);
-}
-
-void empty_stage(void) {}
-
 void reset_list(void) {
     native_game_image.page.c4.vars.list_count = 0;
     native_game_image.page.c4.vars.list_write = LIST_BUFFER;
@@ -173,8 +167,3 @@ uint8_t dispatch_space_command_effect(void) {
     return command;
 }
 
-void queue_postflight_failure_message(void) { queue_postflight_failure(NULL); }
-
-void restart_postflight_scene(void) { restart_postflight_completion(NULL); }
-
-void advance_postflight_reset(void) { advance_postflight_completion(NULL); }

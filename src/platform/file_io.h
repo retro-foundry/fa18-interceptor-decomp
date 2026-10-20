@@ -13,7 +13,6 @@ typedef int (*NativeFileEntry)(void *context,const char *name,const NativeFileIn
 int native_file_mkdir(const char *path);
 int native_file_missing(const char *path);
 int native_file_info(const char *path,NativeFileInfo *info);
-int native_file_enumerate(const char *path,NativeFileEntry entry,void *context);
 intptr_t native_file_open(const char *path,int create);
 int native_file_close(intptr_t file);
 int32_t native_file_transfer(intptr_t file,void *bytes,int32_t length,int writing);

@@ -19,34 +19,6 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_WORD(address) = v; }
 static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_LONG(address) = v; }
 
-/* A0 is the original caller's register base, not a hardcoded Custom address. */
-void store_stream_cd(HudStreamState w,const HudStreamHooks *h) {
-    word(h,w.registers+0x40,(uint16_t)w.control); longword(h,w.registers+0x48,w.destination);
-    longword(h,w.registers+0x54,w.destination); word(h,w.registers+0x58,(uint16_t)w.size);
-}
-void store_stream_ad(HudStreamState w,const HudStreamHooks *h) {
-    word(h,w.registers+0x40,(uint16_t)w.control); longword(h,w.registers+0x50,w.primary);
-    longword(h,w.registers+0x54,w.destination); word(h,w.registers+0x58,(uint16_t)w.size);
-}
-void submit_next_stream_cd(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
-    w=consume(h,HS_WAIT_NEXT,w); store_stream_cd(w,h);
-}
-void submit_table_stream_ad(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
-    PR(HS_RECORD,GAME_LONG(w.pointers)); P(pointers,HS_POINTERS,w.pointers+4);
-    L(primary,HS_PRIMARY,GAME_LONG(CONTROL_ADDR(w.record))); AL(primary,HS_PRIMARY,w.offset);
-    w=consume(h,HS_WAIT_TABLE,w); store_stream_ad(w,h);
-}
-void submit_other_stream_acd(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
-    PR(HS_RECORD,GAME_LONG(w.pointers)); P(pointers,HS_POINTERS,w.pointers+4);
-    L(secondary,HS_SECONDARY,GAME_LONG(CONTROL_ADDR(w.record))); AL(secondary,HS_SECONDARY,w.offset);
-    w=consume(h,HS_WAIT_OTHER,w);
-    word(h,w.registers+0x40,(uint16_t)w.control); longword(h,w.registers+0x50,w.primary);
-    longword(h,w.registers+0x4c,w.secondary); longword(h,w.registers+0x48,w.destination);
-    longword(h,w.registers+0x54,w.destination); word(h,w.registers+0x58,(uint16_t)w.size);
-}
 static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStreamHooks *h) {
     EL(primary,HS_PRIMARY); longword(h,0xc45b1eu,w.primary);
     w=consume(h,(enum StreamChild)(HS_BCD_FIRST+2*field),w);
@@ -65,12 +37,4 @@ if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
         }
         w=numeric_field(w,field,h);
     }
-}
-void draw_bounded_stream_marker(HudStreamState w,int second,const HudStreamHooks *h) {
-    AW(primary,HS_PRIMARY,((uint16_t)native_game_image.page.c4.vars.span_origin_y));
-if((int16_t)w.primary>=315) return;
-    W(base,HS_BASE,90); W(control,HS_CONTROL,w.primary); AW(control,HS_CONTROL,4);
-if((int16_t)w.control<=4) return;
-    W(secondary,HS_SECONDARY,w.base); AW(base,HS_BASE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word)); AW(secondary,HS_SECONDARY,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
-    (void)consume(h,second?HS_LINE_SECOND:HS_LINE_FIRST,w);
 }

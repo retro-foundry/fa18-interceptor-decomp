@@ -62,9 +62,6 @@ typedef struct { enum TextDrawKind kind; uint8_t character; gaddr glyph; uint8_t
 /* Draw a SmallText line (characters outside the 40-byte row are skipped). */
 TextDrawResult draw_small_text(const SmallText *text);
 
-/* Write `count` hex digits of DISPLAY_VALUE_BCD backwards ending before
- * `end`, leading zeros (not the last digit) as spaces. */
-void format_small_hex(gaddr end, int count);
 /* The same in decimal or hex, leading zeros kept or blanked ($C32726 keeps
  * them in hex; $C32AA4 blanks them in decimal, $C32AA6 as asked). */
 void format_digits(gaddr end, int count, int hex, int keep_zeros);

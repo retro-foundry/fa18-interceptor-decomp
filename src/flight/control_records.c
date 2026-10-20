@@ -27,16 +27,6 @@ gaddr workspace_record(uint16_t selector) {
     return WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3);
 }
 
-int32_t add_workspace_cell_steps(gaddr entry, int16_t column, int16_t row,
-                                 uint32_t *x, uint32_t *z) {
-    ControlRecord *record = CONTROL_RECORD(workspace_record(GAME_WORD(entry)));
-    int32_t dx = cell_step((int16_t)((record->u04.s04.u06.s06.u06.cell_x & 0xFFu) - column));
-    int32_t dz = cell_step((int16_t)((record->u04.s04.u06.s06.u08.cell_z & 0xFFu) - row));
-    *x += (uint32_t)dx;
-    *z += (uint32_t)dz;
-    return dz;
-}
-
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
     *field_0c = record->u0A.s0A.x_fraction;
     *field_10 = record->height;
@@ -213,19 +203,6 @@ void reset_mission_objects(void) {
     native_game_image.page.c4.vars.mission_counter = 0;
     for (record = 1; record <= 3; record++)
         for (i = 0; i < 41; i++) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + (gaddr)(record * CONTROL_RECORD_BYTES + 4 * i), 0);
-}
-
-int32_t record_6e_step(void) {
-    ControlRecord *record = CONTROL_RECORD(native_game_image.page.c1.vars.current_record);
-    int16_t step;
-    if ((record->f62 & 0xF0) == 0x30) return 0x10;
-    step = ((int16_t)record->f6E);
-    if (step < 0) step = (int16_t)(0u - (uint16_t)step);
-    step = (int16_t)(step >> 9);
-    if (step > 0x3F) step = 0x3F;
-    if (!native_game_image.page.c4.vars.context_select) step = (int16_t)(step >> 1);
-    if (!step) step = 1;
-    return step;
 }
 
 void begin_mission_reset(void) {
@@ -678,44 +655,6 @@ static void set_controls(ControlRecord *record, uint8_t value) {
 
 static uint8_t roll_toward(int16_t turn) { return turn == 0 ? 0 : turn < 0 ? 0x04 : 0x08; }
 
-void steer_record_neutral(ControlRecord *record) { set_controls(record, 0); }
-
-void steer_record_roll(ControlRecord *record, int16_t turn) { set_controls(record, roll_toward(turn)); }
-
-void steer_record_turn(ControlRecord *record, int16_t turn) {
-    uint8_t flags = record->f64;
-    int16_t heading = ((int16_t)record->f6A);
-    uint8_t value;
-
-    if ((flags & 0x60) == 0x60) {
-        /* Rudder toward the turn beyond +$58, with the roll that the bank
-         * (+$6A, a half turn either way) still allows. */
-        if (turn == 0) { set_controls(record, 0); return; }
-        if (turn > 0 ? turn <= record->u56.s56.f58 : turn >= record->u56.s56.f58) { set_controls(record, 0); return; }
-        value = turn > 0 ? 0x80 : 0x40;
-        if (heading > 0x3840) { if (heading <= 0x7030) value |= 0x08; }
-        else if (heading > 0x50) value |= 0x04;
-        set_controls(record, value);
-        return;
-    }
-    if (flags & 0x80) {
-        if (heading > 0x3840) {
-            if (heading <= 0x6EF0) { set_controls(record, 0x08); return; }
-        } else if (heading >= 0x190) {
-            set_controls(record, 0x04);
-            return;
-        }
-    }
-    set_controls(record, roll_toward(turn));
-}
-
-void steer_record_pitch(ControlRecord *record, int16_t climb) {
-    int16_t limit = ((int16_t)record->u56.s56.f56w);
-    uint8_t value = 0;
-    if (climb >= 0 ? climb > limit : climb < limit) value = climb >= 0 ? 0x10 : 0x20;
-    set_controls(record, value);
-}
-
 /* The true sign of a + b + c as the 68000 sees it after two ADD.L (the last
  * one's N xor V). */
 static int true_sum_negative(int32_t a, int32_t b, int32_t c) {
@@ -760,44 +699,6 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 #define ZONE_AREAS  0xC29720u /* per zone: a pointer to its box and exits */
 #define ZONE_VIEWS  0xC295E0u /* word offsets from here to five view words */
-
-void check_zone_exit(void) {
-    int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode), x, y, left, right, top, bottom, exits;
-    uint16_t offset = (uint16_t)(index << 9);
-    gaddr record;
-    ZoneEntry *area;
-    int8_t zone;
-
-    if (!offset) return;
-    record = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset;
-    if ((CONTROL_RECORD(record)->f62 & 0xF0) != 0x10 || CONTROL_RECORD(record)->u04.s04.u04.s04.kind == 8) return;
-    zone = (int8_t)CONTROL_RECORD(record)->zone;
-    if (zone < 0) return;
-    if (--zone < 0) {
-        native_game_image.page.c4.vars.error_code = 0x1E;
-        fault_hook();
-        return;
-    }
-    area = GAME_REF(ZoneEntry, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)(4 * zone)));
-    x = ((int16_t)CONTROL_RECORD(record)->u04.s04.u06.s06.u06.cell_x);
-    y = ((int16_t)CONTROL_RECORD(record)->u04.s04.u06.s06.u08.cell_z);
-    left = area->f00;
-    right = area->f02;
-    top = ((int16_t)area->f04);
-    bottom = area->f06;
-    if (x >= left && x <= right && y >= top && y <= bottom) return;
-    exits = area->f08;
-    for (++area; exits-- > 0; ++area) {
-        ViewParams *view;
-        if ((((int16_t)area->f04) & 0x7F) != index) continue;
-        view = GAME_PTR(ViewParams, ZONE_VIEWS + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)area->f06));
-        if (CONTROL_RECORD(record)->f7A == 3 || CONTROL_RECORD(record)->f7A == 4) CONTROL_RECORD(record)->f7A = 5;
-        CONTROL_RECORD(record)->u00.s00.u00.head = (uint16_t)(CONTROL_RECORD(record)->u00.s00.u00.head & 0xFFFE);
-        set_record_view(CONTROL_RECORD(record), view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
-        CONTROL_RECORD(record)->view_link = 0xFF;
-        return;
-    }
-}
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */

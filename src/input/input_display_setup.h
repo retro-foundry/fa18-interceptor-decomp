@@ -27,9 +27,6 @@ typedef struct {
     int32_t (*consume)(void *context,enum InputDisplayChild child);
     void *context;
 } InputDisplayHooks;
-void open_gameport_device(gaddr frame,const InputDisplayHooks *h);
-void set_gameport_controller_type(gaddr frame,const InputDisplayHooks *h);
-void configure_gameport_events(gaddr frame,const InputDisplayHooks *h);
 void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h);
 /* C1612C continuation. A zero-initialized state starts a new publication.
  * await_child returns zero while a service is pending; consume runs exactly
@@ -46,5 +43,4 @@ typedef struct { enum OuterDisplayPhase phase; } OuterDisplayState;
 int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
     OuterDisplayState *state,
     int (*await_child)(void *context,enum InputDisplayChild child));
-void synchronize_outer_display(gaddr frame,const InputDisplayHooks *h);
 #endif

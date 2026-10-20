@@ -223,20 +223,6 @@ word(h,pointer,v&0xff7f); pointer=lookup(h,frame_ref->l30); code=value_byte(h,po
     } else consume_input(h,FC_REQUEST_CONTROL,w);
     pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer); byte(h,pointer,code&0xfd);
 }
-void begin_main_loop_mission_reset(const FlightHooks *h) {
-    FlightWorking w; uint8_t attempts; unsigned slot,i;
-w=consume(h,FC_RESET_MESSAGE); (void)w;
-
-    if(native_game_image.page.c4.vars.mode_select==6) {
-        attempts=native_game_image.page.c4.vars.player_phase; attempts=(uint8_t)(attempts-1);
-        if(attempts) { attempts=(uint8_t)(attempts+2); if(attempts) byte(h,0xc45798u,0); }
-    }
-    longword(h,0xc461f6u,0x61a800); byte(h,0xc461e3u,0x24); word(h,0xc461e4u,500);
-    byte(h,0xc45843u,3); byte(h,0xc45844u,3); byte(h,0xc4584cu,16); byte(h,0xc4584du,16);
-    byte(h,0xc4588bu,0); byte(h,0xc4588du,0); byte(h,0xc4588cu,0); word(h,0xc458c2u,0);
-    for(slot=0;slot<3;++slot) for(i=0;i<41;++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, control_request_183) + 512*slot + 4*i, 0);
-
-}
 void normalise_main_loop_control_vector(gaddr frame,const FlightHooks *h) {
     FlightWorking w={0}; uint32_t factor,length,quotient; uint16_t sign; unsigned shift;
 
@@ -278,61 +264,6 @@ zero_vector:
 
 publish:
     native_game_image.page.c4.vars.normalized[0] = (uint16_t)w.z; native_game_image.page.c4.vars.normalized[1] = (uint16_t)w.rate; native_game_image.page.c4.vars.normalized[2] = (uint16_t)w.depth;
-}
-static uint32_t range_axis(gaddr record,unsigned band,unsigned fine,unsigned origin_band,unsigned origin_fine) {
-    uint32_t cell=sign_word(rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + band)); uint16_t delta=(uint16_t)(cell-rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + origin_band));
-    cell=narrow_word(cell,delta); cell=shift_right(swap_words(cell),2);
-    uint32_t fraction=sign_word((uint16_t)(rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + fine)-rd_u16(GAME_ADDR(ControlRecord, record, u00.s00.u00.head) + origin_fine))),sum=cell+fraction;
-    return native_add_sign32((int32_t)cell,(int32_t)fraction)<0?0u-sum:sum;
-}
-void classify_main_loop_record_range(FlightWorking w,const FlightHooks *h) {
-    ControlRecord *record = w.record; uint8_t counter; uint16_t range; uint32_t dx,dy,dz; int8_t period;
-    if(!native_simulation_source_due()) return;
-    counter=record->f39; record->f39 = (uint8_t)(counter+16);
-    range=((uint16_t)record->f4A);
-    if((int16_t)range>=0x480) {
-        period=32; 
-        if(record->f4A>=0x900) { period=80; }
-        counter=value_byte(h,CONTROL_ADDR(record)+57); counter&=0xf0;
-        if(period>=(int8_t)counter) return;
-    }
-    and_byte(h,CONTROL_ADDR(record)+57,15); range=record->u2C.s2C.view_a; if((int16_t)range<0) return;
-dx=range_axis(CONTROL_ADDR(record),44,48,6,12); dz=range_axis(CONTROL_ADDR(record),46,50,8,14);
-    dy=record->view_e-((uint32_t)record->height); if(native_sub_sign32(((int32_t)record->view_e),record->height)<0) dy=0u-dy;
-if((int32_t)dx>0x7f00) goto distant;
-if((int32_t)dy>0x7f00) goto distant;
-if((int32_t)dz>0x7f00) goto distant;
-    w=consume(h,FC_CLASSIFY_LENGTH); record = w.record; range=(uint16_t)w.speed; word(h,CONTROL_ADDR(record)+74,range); memory_bit(h,CONTROL_ADDR(record)+4,0,FC_MEMORY_BIT_SET);
-if((int16_t)range>0x36c0) goto distant_flags;
-
-    if((int16_t)range<=0x1e00) { if(record->f7A==3) byte(h,CONTROL_ADDR(record)+122,4); }
-    else { if(record->f7A==4) byte(h,CONTROL_ADDR(record)+122,3); }
-    if(!test_word(h,0xc459b6u)) return;
-if((int16_t)range>0x1800) goto distant;
-
-    if((int16_t)range<=0x300) { and_byte(h,CONTROL_ADDR(record)+99,15); or_byte(h,CONTROL_ADDR(record)+99,16); return; }
-    and_byte(h,CONTROL_ADDR(record)+99,15); or_byte(h,CONTROL_ADDR(record)+99,(int16_t)range>0xc00?48:32); return;
-distant:
-    word(h,CONTROL_ADDR(record)+74,0x7fff);
-distant_flags:
-    if(test_word(h,0xc459b6u)) or_byte(h,CONTROL_ADDR(record)+99,0xf0);
-}
-void update_main_loop_record_sight(FlightWorking w,const FlightHooks *h) {
-    uint8_t counter; uint32_t a,b,c,sum; gaddr record=CONTROL_ADDR(w.record);
- gaddr viewer=w.viewer;
-    if(!native_simulation_source_due()) return;
-    counter=value_byte(h,record+57); counter&=0xf0; if(counter!=16) return;
-if(CONTROL_RECORD(viewer)->f4A>0x3000) goto clear_sight;
-w=consume(h,FC_SIGHT_VECTOR); record=CONTROL_ADDR(w.record); viewer=w.viewer;
-    a=(uint32_t)((int32_t)(int16_t)w.z*CONTROL_RECORD(viewer)->f96); b=(uint32_t)((int32_t)(int16_t)w.rate*CONTROL_RECORD(viewer)->f9C); c=(uint32_t)((int32_t)(int16_t)w.depth*CONTROL_RECORD(viewer)->fA2);
-    sum=c+a; if(native_add_sign32((int32_t)sum,(int32_t)b)>=0) goto clear_sight;
-    sum+=b; if((int32_t)sum>-0x2c0000) goto clear_sight;
-    a=(uint32_t)((int32_t)CONTROL_RECORD(viewer)->f96*CONTROL_RECORD(record)->f96); b=(uint32_t)((int32_t)CONTROL_RECORD(viewer)->f9C*CONTROL_RECORD(record)->f9C); c=(uint32_t)((int32_t)CONTROL_RECORD(viewer)->fA2*CONTROL_RECORD(record)->fA2);
-    sum=c+a; if(native_add_sign32((int32_t)sum,(int32_t)b)<0) goto clear_sight;
-    sum+=b; if((int32_t)sum<0xd000000) goto clear_sight;
-    memory_bit(h,record+4,5,FC_MEMORY_BIT_SET); return;
-clear_sight:
-    memory_bit(h,record+4,5,FC_MEMORY_BIT_CLEAR);
 }
 static void working_byte(uint32_t *field,const FlightHooks *h,enum FlightPhase p,uint8_t v) { *field=narrow_byte(*field,v); }
 static void working_word(uint32_t *field,const FlightHooks *h,enum FlightPhase p,uint16_t v) { *field=narrow_word(*field,v); }

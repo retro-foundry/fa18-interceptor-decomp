@@ -252,10 +252,6 @@ static void process_postflight_variant_records_with_hooks(
     }
 }
 
-void process_postflight_variant_records(PostflightVariantWork *work) {
-    process_postflight_variant_records_with_hooks(work, 0);
-}
-
 static void add_postflight_event(uint32_t bits) {
     native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | bits;
 }
@@ -374,14 +370,6 @@ void draw_postflight_fixed_variant_with_hooks(const PostflightVariantHooks *hook
     draw_postflight_fixed_quad();
     if (hooks && hooks->after_head) hooks->after_head(hooks->context);
     run_postflight_variant_tail(hooks);
-}
-
-void draw_postflight_tuple_variant(void) {
-    draw_postflight_tuple_variant_with_hooks(0);
-}
-
-void draw_postflight_fixed_variant(void) {
-    draw_postflight_fixed_variant_with_hooks(0);
 }
 
 /* $C31226-$C31289. The positive activity route uses two BSR calls, so each

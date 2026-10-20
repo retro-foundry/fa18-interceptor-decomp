@@ -68,10 +68,6 @@ int submit_postflight_variant_record(PostflightVariantWork *work);
  * next three-long vector for the shared loop. */
 void advance_postflight_variant_record(PostflightVariantWork *work, int marked);
 
-/* Source loop from $C31410 back through $C31721, stopping at the status
- * resolution entry $C31722 when the three-long terminator is reached. */
-void process_postflight_variant_records(PostflightVariantWork *work);
-
 /* $C31722-$C3180B: terminate the point table, compare the current status
  * byte with its previous value, and publish event bits. */
 void resolve_postflight_variant_status(PostflightVariantWork *work);
@@ -80,8 +76,6 @@ void resolve_postflight_variant_status(PostflightVariantWork *work);
 void scan_postflight_variant_records(void);
 
 /* Complete C memory/drawing paths for the two parents. */
-void draw_postflight_tuple_variant(void); /* $C3129A */
-void draw_postflight_fixed_variant(void); /* $C31312 */
 void draw_postflight_tuple_variant_with_hooks(const PostflightVariantHooks *hooks);
 void draw_postflight_fixed_variant_with_hooks(const PostflightVariantHooks *hooks);
 /* $C31226-$C31289: bounds gate and tuple/fixed/plain tail dispatch. */

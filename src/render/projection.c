@@ -74,14 +74,6 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
     }
 }
 
-void draw_display_stream_point(uint32_t stream, int16_t mode, int16_t size, int16_t radius) {
-    Shape_w0_w2 *stream_ref = GAME_REF(Shape_w0_w2, stream);
-    Point3 *point = GAME_PTR(Point3, DISPLAY_VERTEX_BASE + (gaddr)(int32_t)stream_ref->w0);
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)stream_ref->w2);
-    project_view_point_mode(point->u00.s00.x, point->u00.s00.y,
-                            point->z, mode, size, radius);
-}
-
 void draw_fixed_matrix_mark(void) {
     static const int16_t point[3] = { (int16_t)0xE000, 0x3800, (int16_t)0xE000 };
     int16_t result[3];

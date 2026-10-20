@@ -134,19 +134,3 @@ void amiga_hunks_free(AmigaHunks *hunks) {
     memset(hunks, 0, sizeof *hunks);
 }
 
-int amiga_hunk_pointer(const AmigaHunks *hunks, uint32_t seg, uint32_t offset,
-                      uint32_t *target_seg, uint32_t *target_offset) {
-    if (seg >= hunks->count) return 0;
-    const AmigaHunkSegment *s = &hunks->segments[seg];
-    AmigaHunkReloc key = {offset, 0};
-    const AmigaHunkReloc *hit = bsearch(&key, s->relocs, s->reloc_count, sizeof key, by_offset);
-    if (!hit || s->size < 4 || offset > s->size - 4) return 0;
-    *target_seg = hit->target;
-    *target_offset = amiga_be32(s->data + offset);
-    return 1;
-}
-
-/* Existing native-port API; parser semantics are shared with the guest loader. */
-int fa18_hunks_load(FA18Hunks *h, const uint8_t *p, size_t n) { return amiga_hunks_parse(h,p,n); }
-void fa18_hunks_free(FA18Hunks *h) { amiga_hunks_free(h); }
-int fa18_hunk_pointer(const FA18Hunks *h, uint32_t s, uint32_t o, uint32_t *t, uint32_t *v) { return amiga_hunk_pointer(h,s,o,t,v); }

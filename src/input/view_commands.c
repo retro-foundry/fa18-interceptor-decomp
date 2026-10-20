@@ -32,9 +32,6 @@ static void request(const ViewCommandHooks *h, uint8_t *address, unsigned bit) {
 static int compare(const ViewCommandHooks *h,uint8_t value,uint8_t limit) {
 return (int8_t)value-(int8_t)limit;
 }
-void set_context_view_detail(unsigned value,const ViewCommandHooks *h) {
-    set_context_view_detail_result(value,h);
-}
 ViewActionOutput set_context_view_detail_result(unsigned value,const ViewCommandHooks *h) {
 
     byte(h,ORIGIN_DETAIL_INDEX,(uint8_t)value); byte(h,UPDATE_MASK,0xff);
@@ -155,9 +152,6 @@ int is_view_command(enum CommandAction action) {
     case COMMAND_ZOOM_OUT: case COMMAND_ZOOM_IN: return 1;
     default: return 0;
     }
-}
-uint32_t execute_view_command(const CommandRequest *r,const ViewCommandHooks *h) {
-    return execute_view_command_result(r,h).event;
 }
 ViewCommandExecution execute_view_command_result(const CommandRequest *r,const ViewCommandHooks *h) {
     uint32_t event=r->raw_event;

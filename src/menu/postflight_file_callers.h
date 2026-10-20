@@ -17,8 +17,6 @@ typedef struct {
     int32_t (*consume)(void *context,enum PostflightFileChild child);
     void *context;
 } PostflightFileHooks;
-void format_postflight_hex_frame(gaddr frame,const PostflightFileHooks *h);
-uint32_t check_postflight_mode_file(gaddr frame,const PostflightFileHooks *h);
 /* Same C0EF08 decisions using ordinary local results for native composition. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h);
 void refresh_postflight_mode_file(const PostflightFileHooks *h);

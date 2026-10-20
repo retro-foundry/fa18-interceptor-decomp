@@ -24,12 +24,6 @@ gaddr control_record(uint16_t selector);
 /* $C1EBB0/$C1EC84: the high selector byte indexes 32-byte workspace records. */
 gaddr workspace_record(uint16_t selector);
 
-/* Add the selected workspace record's low-byte +6/+8 cell displacements,
- * relative to column/row, to x/z. Differences wrap as signed words before
- * conversion to fixed point. Returns the z displacement ($C1EC84). */
-int32_t add_workspace_cell_steps(gaddr entry, int16_t column, int16_t row,
-                                 uint32_t *x, uint32_t *z);
-
 /* Read a record's +$0C, +$10 and +$0E fields (the words sign-extended). */
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e);
 
@@ -75,11 +69,6 @@ void update_matrix_side_record(void);
  * axis (its +$96 column) and the two records' first axes point the same
  * way ($C2436A). */
 void update_in_sight(ControlRecord *target, ControlRecord *viewer);
-
-void steer_record_neutral(ControlRecord *record);
-void steer_record_roll(ControlRecord *record, int16_t turn);
-void steer_record_turn(ControlRecord *record, int16_t turn);
-void steer_record_pitch(ControlRecord *record, int16_t climb);
 
 /* Mark a record pending (+$50 = -1), negating +$54 if it was not already. */
 void mark_record_pending(ControlRecord *record);
@@ -166,8 +155,6 @@ void nudge_outside_dead_zone(ControlRecord *record, gaddr value);
 
 /* Reset the player record's mission fields and clear records 1-3. */
 void reset_mission_objects(void);
-/* $C133B2: step from the current record's +$6E word (or $10 for type $3x). */
-int32_t record_6e_step(void);
 /* $C083E2: post message $4005, settle player phase, then reset objects. */
 void begin_mission_reset(void);
 
@@ -252,11 +239,5 @@ void file_records_by_level(int16_t column, int16_t row, gaddr lists, FilingState
  * and the whole cell is then filed by level. */
 void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap,
                            gaddr lists, gaddr cursor, FilingState *state);
-
-/* When the record numbered STREAM_MODE (type $1x) has left its zone's box
- * (+$5D, 1-based; 0 none, a negative none), take the zone's exit for it:
- * +$7A 3 or 4 becomes 5, +$0 bit 0 clears, its view comes from the exit
- * and +$38 is set to $FF ($C28E28). Zone 0 raises error $1E. */
-void check_zone_exit(void);
 
 #endif

@@ -27,5 +27,4 @@ void initialise_control_record_action(gaddr frame,const RecordActionHooks *h);
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h);
 void publish_control_record_direction(gaddr frame,const RecordActionHooks *h);
 void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h);
-void attenuate_control_record_offset(gaddr frame,const RecordActionHooks *h);
 #endif

@@ -54,11 +54,6 @@ int amiga_host_init(AmigaHostCompat *,const AmigaGuestMemory *,const AmigaOfs *,
 int amiga_host_close(AmigaHostCompat *);
 uint32_t amiga_host_alloc(AmigaHostCompat *,uint32_t size,uint32_t flags);
 int amiga_host_free(AmigaHostCompat *,uint32_t address,uint32_t size);
-uint32_t amiga_host_available(const AmigaHostCompat *,uint32_t flags);
-uint32_t amiga_host_library(AmigaHostCompat *,const char *name,uint32_t version);
-const char *amiga_host_library_name(unsigned id);
-int amiga_host_string(const AmigaHostCompat *,uint32_t address,char *out,size_t capacity);
-uint32_t amiga_host_open(AmigaHostCompat *,const char *path,int32_t mode);
 /* Fixed file profile: immutable original bytes are owned by the caller for
  * the context lifetime. Runtime I/O uses OS handles, without CRT file buffers
  * or OFS heap copies. The normalized name must match the declared binding. */
@@ -70,19 +65,7 @@ int amiga_host_write_file(const char *path,const void *first,size_t first_size,
 int amiga_host_file_close(AmigaHostCompat *,uint32_t handle);
 int32_t amiga_host_read(AmigaHostCompat *,uint32_t handle,void *,int32_t length);
 int32_t amiga_host_write(AmigaHostCompat *,uint32_t handle,const void *,int32_t length);
-int32_t amiga_host_seek(AmigaHostCompat *,uint32_t handle,int32_t position,int32_t mode);
 uint32_t amiga_host_lock(AmigaHostCompat *,const char *path);
 int amiga_host_unlock(AmigaHostCompat *,uint32_t lock);
-int amiga_host_examine(AmigaHostCompat *,uint32_t lock,uint8_t *fib,size_t size);
-int amiga_host_exnext(AmigaHostCompat *,uint32_t lock,uint8_t *fib,size_t size);
 int amiga_host_info(AmigaHostCompat *,uint32_t lock,uint8_t *info,size_t size);
-int amiga_host_add_tail(AmigaHostCompat *,uint32_t list,uint32_t node);
-int amiga_host_remove(AmigaHostCompat *,uint32_t node);
-int amiga_host_queue_key(AmigaHostCompat *,unsigned rawkey,int down);
-/* Buttons 0/1/2 correspond to left/fire, right, middle. Repeated states and
- * unselected trigger edges succeed without adding an event. Overflow fails
- * atomically. Motion thresholds and trigger timeouts are not implemented. */
-int amiga_host_gameport_button(AmigaHostCompat *,unsigned unit,unsigned button,
-                               int down,uint32_t seconds,uint32_t microseconds);
-int amiga_host_gameport_read(AmigaHostCompat *,unsigned unit,uint8_t *event,size_t size);
 #endif

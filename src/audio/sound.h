@@ -43,10 +43,6 @@ typedef struct {
 } VoiceSample;
 VoiceSample request_voice_sample(unsigned channel);
 
-/* Write a voice's period and volume to its channel, limiting the period to
- * what Paula can play and the volume to the master volume. */
-void set_voice_output(gaddr channel, gaddr voice);
-
 /* Move the master volume a quarter step toward its target while a fade is
  * active. */
 void fade_master_volume(void);
@@ -144,10 +140,5 @@ void play_status_tone(void);
 
 /* play_status_tone unless a context runs ($C33186). */
 void play_status_tone_outside_context(void);
-
-/* The PAL interrupt server's work ($C50158): for each channel with a
- * voice, step its program, write it to Paula, and apply its period and
- * volume slides, each stopping when its tick count runs out. */
-void update_voices(void);
 
 #endif

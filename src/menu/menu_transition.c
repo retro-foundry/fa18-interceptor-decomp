@@ -109,8 +109,6 @@ static void mode_nine(const MenuTransitionHooks *h) {
 static void demonstration(const MenuTransitionHooks *h) {
     byte(h,POST_INPUT_EVENT,1); callback(h,0xc0fa04u);
 }
-void enter_menu_mode_nine(const MenuTransitionHooks *h) { mode_nine(h); refresh(h); }
-void enter_menu_demonstration(const MenuTransitionHooks *h) { demonstration(h); refresh(h); }
 void advance_delayed_menu(const MenuTransitionHooks *h) {
     int16_t mode=(int8_t)native_game_image.page.c4.vars.mode_select,delay=((int16_t)native_game_image.page.c4.vars.post_input_countdown);
     int offset;

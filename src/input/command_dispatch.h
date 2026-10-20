@@ -25,9 +25,6 @@ typedef struct {
      * these values in their caller state and can leave this unset. */
     void (*prepare_action)(void *context,const CommandRequest *request);
 } CommandDispatchHooks;
-/* Complete original owners, including shared actions and every exit. */
-void dispatch_keyboard_command(uint32_t raw,const CommandDispatchHooks *hooks);
-void dispatch_pending_command(const CommandDispatchHooks *hooks);
 /* Selection/action and the actual shared publication result. The action's
  * other outputs belong to its own domain owner, not a CPU register shadow. */
 typedef struct {

@@ -1192,7 +1192,6 @@ static FaceTestResult stream_face_result(gaddr *stream, gaddr frame) {
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
-int test_stream_face(gaddr *stream,gaddr frame) { return stream_face_result(stream,frame).passes; }
 uint16_t test_stream_face_accumulation(gaddr *stream,gaddr frame) {
     return (uint16_t)stream_face_result(stream,frame).accumulation;
 }

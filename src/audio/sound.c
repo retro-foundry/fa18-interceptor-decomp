@@ -29,17 +29,6 @@ VoiceOutput voice_output_levels(Voice *voice) {
     return output;
 }
 
-static void publish_voice_registers(void *context, gaddr channel, VoiceOutput output) {
-    (void)context;
-    Shape_w6_w8 *channel_ref = GAME_REF(Shape_w6_w8, channel);
-    channel_ref->w6 = output.period;
-    channel_ref->w8 = output.volume;
-}
-
-void set_voice_output(gaddr channel, gaddr voice) {
-    publish_voice_registers(NULL, channel, voice_output_levels(GAME_PTR(Voice, voice)));
-}
-
 VoiceSample request_voice_sample(unsigned channel) {
     ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
     uint32_t *slot = GAME_PTR(uint32_t, record->slot);
@@ -379,10 +368,6 @@ void advance_voice_channels(VoiceOutputSink publish, void *context) {
             if (!voice->volume_ticks) voice->volume_slide = 0;
         }
     }
-}
-
-void update_voices(void) {
-    advance_voice_channels(publish_voice_registers, NULL);
 }
 
 void free_all_voices(void) {

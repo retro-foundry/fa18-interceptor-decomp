@@ -143,8 +143,6 @@ void format_digits(gaddr end, int count, int hex, int keep_zeros) {
     for (i = 0; i < count - 1 && GAME_BYTE(p) == '0'; i++) GAME_BYTE(p++) = ' ';
 }
 
-void format_small_hex(gaddr end, int count) { format_digits(end, count, 1, 0); }
-
 Text text_line(int count, gaddr chars, gaddr layout, gaddr rows, int16_t x_origin) {
     Text text;
     text.count = count;

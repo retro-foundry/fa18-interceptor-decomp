@@ -40,7 +40,6 @@ static void divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,i
 }
 static void set_word(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=low_word(*v,n);}
 static void subtract(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=low_word(*v,(uint16_t)(*v-n));}
-static void negate(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h) {*v=low_word(*v,(uint16_t)(0u-*v));}
 static void swap(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h) {*v=(*v<<16)|(*v>>16);}
 static void multiply(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=(uint32_t)((int32_t)S(*v)*(int16_t)n);}
 
@@ -60,13 +59,6 @@ static CornerViewState stack_words(CornerViewState w,const CornerViewHooks *h,ui
 static void bit_zero(const CornerViewHooks *h,uint32_t v) {}
 static void memory_add(const CornerViewHooks *h,gaddr at) {uint16_t old=GAME_WORD(at);GAME_WORD(at) = (uint16_t)(old+1);}
 
-/* Each accepted rounded plane has its own original count/index pair. */
-static CornerViewState crossing_child(CornerViewState w,const CornerViewHooks *h,enum CornerViewChild child) {
- static const unsigned planes[]={1,3,3,1,2,0,0,2,0,2,2,0,3,1,1,3};
- unsigned plane=planes[child];w=consume(h,child);
- if(w.zero){memory_add(h,0xc4e854u+2*plane);word(h,0xc4e85cu+2*plane,(uint16_t)w.first_x);}
- return w;
-}
 static void screen_coordinate(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,int16_t depth,unsigned span) {
  int sum;unsigned carry;multiply(v,f,h,(uint16_t)span);divide(v,f,h,depth);carry=*v&1u;
  *v=low_word(*v,(uint16_t)(S(*v)>>1));
@@ -74,107 +66,6 @@ static void screen_coordinate(uint32_t *v,enum CornerViewField f,const CornerVie
  sum=S(*v)+(int)(span/2);*v=low_word(*v,(uint16_t)(*v+span/2));
  if(sum<0)set_word(v,f,h,0);
  else {CW(span,*v);if(S(*v)>=(int)span)set_word(v,f,h,(uint16_t)(span-1));}
-}
-/* C2E758: follow each corner's original neighbours and four plane chain.
- * The caller argument remains live and is reread after actual children. */
-void corner_project_edges(CornerViewState w,const CornerViewHooks *h) {
- int16_t clip_depth;
-w=restored(h);byte(h,w.frame-2,0);
- P(cursor,CV_CURSOR,0xc4b990u);P(points,CV_POINTS,0xc4b390u);W(first_x,CV_FIRST_X,0);word(h,w.frame+8,7);
-endpoint:
- bit_zero(h,w.first_x);
- if(w.first_x&1u){W(x,CV_X,w.first_x);AW(x,CV_X,1);CW(GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08,w.x);if(S(w.x)>((int16_t)GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08))W(x,CV_X,0);W(first_y,CV_FIRST_Y,w.first_x);SW(first_y,CV_FIRST_Y,1);}
- else {W(x,CV_X,w.first_x);W(first_y,CV_FIRST_Y,w.first_x);AW(first_y,CV_FIRST_Y,2);CW(GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08,w.first_y);if(S(w.first_y)>((int16_t)GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08))W(first_y,CV_FIRST_Y,0);}
- ASL(first_y,CV_FIRST_Y,4);W(scratch,CV_SCRATCH,w.first_x);ASL(scratch,CV_SCRATCH,3);P(workspaces,CV_WORKSPACES,w.cursor+(gaddr)(int32_t)S(w.scratch));
-
- if(GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->l02){byte(h,w.frame-2,0);goto next;}
- ASL(x,CV_X,4);w=load_words(w,h,w.points+(gaddr)(int32_t)S(w.x),0x38);AW(x,CV_X,1);AW(y,CV_Y,1);
- /* Complete plane decisions are below. */
- CW(w.z,w.x);if(S(w.x)<S(w.z))goto negative_x;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 0));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E7D0);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_y;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_y;
- w=crossing_child(w,h,CV_CROSS_E7E6);if(w.zero)goto crossing;goto other_y;
-negative_x:
- W(scratch,CV_SCRATCH,w.x);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);
- if(S(w.scratch)<S(w.z))goto positive_y;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 0));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E816);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_y;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_y;
- w=crossing_child(w,h,CV_CROSS_E82C);if(w.zero)goto crossing;
-other_y:
- TW(w.y);if(S(w.y)>=0)goto other_y_positive;
- W(scratch,CV_SCRATCH,w.y);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 2));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E852);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
- CW(w.z,w.y);if(S(w.y)<S(w.z))goto reject;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E870);if(w.zero)goto crossing;goto reject;
-other_y_positive:
- CW(w.z,w.y);if(S(w.y)<S(w.z))goto reject;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 2));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E89C);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
- W(scratch,CV_SCRATCH,w.y);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E8C2);if(w.zero)goto crossing;goto reject;
-positive_y:
- CW(w.z,w.y);if(S(w.y)<S(w.z))goto negative_y;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 2));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E8EC);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_x;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_x;
- w=crossing_child(w,h,CV_CROSS_E900);if(w.zero)goto crossing;goto other_x;
-negative_y:
- W(scratch,CV_SCRATCH,w.y);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z)) {
-  TW(w.z);if(S(w.z)>=0)goto inside;goto reject;
- }
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 2));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E930);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto other_x;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto other_x;
- w=crossing_child(w,h,CV_CROSS_E944);if(w.zero)goto crossing;
-other_x:
- TW(w.x);if(S(w.x)>=0)goto other_x_positive;
- W(scratch,CV_SCRATCH,w.x);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 0));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E968);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
- CW(w.z,w.x);if(S(w.x)<S(w.z))goto reject;
- NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E980);if(w.zero)goto crossing;goto reject;
-other_x_positive:
- CW(w.z,w.x);if(S(w.x)<S(w.z))goto reject;
- W(depth,CV_DEPTH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 0));W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));
- CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E9A4);if(w.zero)goto crossing;
- clip_depth=native_game_image.page.c4.vars.clip_point_04;TW(clip_depth);if(clip_depth>=0)goto reject;
- W(scratch,CV_SCRATCH,w.x);NEG(scratch,CV_SCRATCH);CW(w.z,w.scratch);if(S(w.scratch)<S(w.z))goto reject;
- W(scratch,CV_SCRATCH,rd_u16(GAME_ADDR(Shape_w0, w.points, w0) + (gaddr)(int32_t)S(w.first_y) + 4));NEG(depth,CV_DEPTH);CW(w.depth,w.scratch);if(S(w.scratch)<=S(w.depth))goto reject;
- w=crossing_child(w,h,CV_CROSS_E9C4);if(!w.zero)goto reject;
-
-crossing:
- w=load_words(w,h,0xc45ac6,0x38);TW(w.z);
- if(S(w.z)<=0)for(;;)((void)0);
- screen_coordinate(&w.x,CV_X,h,S(w.z),320);screen_coordinate(&w.y,CV_Y,h,S(w.z),180);
- store_words(h,w.workspaces,0x18);goto next;
-inside:
- bit_zero(h,w.first_x);if(w.first_x&1u)byte(h,w.frame-2,1);goto next;
-reject:
- longword(h,w.workspaces,0);W(scratch,CV_SCRATCH,w.first_x);ASL(scratch,CV_SCRATCH,4);word(h,w.points+(gaddr)(int32_t)S(w.scratch)+14,0);
-next:
- AW(first_x,CV_FIRST_X,1);CW(GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08,w.first_x);if(S(w.first_x)<=((int16_t)GAME_REF(CornerProjectEdgesFrame, (w.frame) - 2u)->f08))goto endpoint;
-
 }
 
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
@@ -267,100 +158,8 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  native_canvas_bind(canvas);
 #endif
 }
-static CornerViewState record_frame(CornerViewState w,const CornerViewHooks *h) {
-w=restored(h);L(first_x,CV_FIRST_X,GAME_REF(RecordFrameFrame, w.frame)->f08);ASL(first_x,CV_FIRST_X,6);
- P(workspaces,CV_WORKSPACES,0xc45c72);P(workspaces,CV_WORKSPACES,w.workspaces+(gaddr)(int32_t)S(w.first_x));return w;
-}
-/* C2CCA0/C2CD28: the latter's high record type shares the full test tail.
- * The low type unlinks and tail-transfers into the actual layer owner. */
-void corner_test_record(CornerViewState w,const CornerViewHooks *h,int layered) {
- w=record_frame(w,h);word(h,0xc45954,layered?13:9);
- if(layered){
-  CW(0x3a,((uint16_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28));
-  if(GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28<=0x3a){
-   W(x,CV_X,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_c);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
-   W(z,CV_Z,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_d);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
-w=restored(h);
-   ASR(first_x,CV_FIRST_X,8);ASR(first_y,CV_FIRST_Y,8);ASR(depth,CV_DEPTH,8);AL(first_x,CV_FIRST_X,w.x);AL(depth,CV_DEPTH,w.z);
-   L(x,CV_X,0x3a);SW(x,CV_X,((uint16_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28));CW(12,w.x);if(S(w.x)>12)L(x,CV_X,12);
-   L(y,CV_Y,0);L(selector,CV_SELECTOR,0);w=restored(h);corner_draw_layers(w,h);return;
-  }
- }
- w=record_position(w,h);w=consume(h,CV_RECORD_ROTATION);W(first_x,CV_FIRST_X,w.scratch);W(first_y,CV_FIRST_Y,w.depth);W(depth,CV_DEPTH,w.z);
- w=consume(h,CV_RECORD_TEST);
- if(!w.zero){W(first_x,CV_FIRST_X,GAME_REF(ControlRecord, w.workspaces)->f26);w.first_x=low_word(w.first_x,(uint16_t)(w.first_x&0x202));if(!(uint16_t)w.first_x)goto finish;}
- word(h,w.workspaces+0x26,GAME_REF(ControlRecord, w.workspaces)->f26&0xfdffu);
-finish:((void)0);
-}
-
-/* C2CD94 constructs three template pairs; each real child return governs
- * the next record and cursor, including changes to the loop's frame word. */
-void corner_draw_record_pairs(CornerViewState w,const CornerViewHooks *h) {
- w=record_frame(w,h);w=record_position(w,h);store_words(h,w.frame-8,0x38);word(h,w.frame-10,3);
- word(h,0xc456e6,15);word(h,0xc456e8,0xffff);longword(h,0xc456ea,0);word(h,0xc45954,9);
- P(stream,CV_STREAM,0xc2ce5e);P(target,CV_TARGET,(gaddr)(int32_t)GAME_REF(CornerDrawRecordPairsFrame, (w.frame) - 10u)->l08);P(modulo,CV_MODULO,(gaddr)(int32_t)GAME_REF(CornerDrawRecordPairsFrame, (w.frame) - 10u)->l06);
-pair:
- P(points,CV_POINTS,0xc4c592);
-point:
- ((void)0);w=restored(h);AW(x,CV_X,w.target);AW(y,CV_Y,w.modulo);AW(z,CV_Z,GAME_REF(CornerDrawRecordPairsFrame, (w.frame) - 10u)->l04);
- w=consume(h,CV_PAIR_ROTATION);word(h,w.points,(uint16_t)w.scratch);P(points,CV_POINTS,w.points+2);
- word(h,w.points,(uint16_t)w.depth);P(points,CV_POINTS,w.points+2);word(h,w.points,(uint16_t)w.z);P(points,CV_POINTS,w.points+2);
-if((int32_t)w.points<(int32_t)0xc4c59e)goto point;
-w=restored(h);w=consume(h,CV_PAIR_LINE);w=restored(h);
- {uint16_t old=GAME_REF(CornerDrawRecordPairsFrame, (w.frame) - 10u)->l0A;GAME_REF(CornerDrawRecordPairsFrame, (w.frame) - 10u)->l0A = (uint16_t)(old-1);if((int16_t)(old-1)>0)goto pair;}
-
-}
 
 static void unsigned_divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t divisor) {
  if(divisor)*v=native_divu_word(*v,divisor);
 }
 static void or_frame_word(const CornerViewHooks *h,gaddr at,uint16_t value) {word(h,at,GAME_WORD(at)|value);}
-/* C2D082, also the C2CD28 tail: all three layers consume the original
- * C2D16C returns; MOVEM.W deliberately sign-extends restored high words. */
-void corner_draw_layers(CornerViewState w,const CornerViewHooks *h) {
- word(h,0xc456e6,15);word(h,0xc456e8,0xffff);longword(h,0xc456ea,0);
- L(z,CV_Z,w.first_y);AL(z,CV_Z,((uint32_t)native_game_image.page.c4.vars.projection_y));if(w.less)NL(z,CV_Z);
-if((int32_t)w.z>0x8000)return;
-
- if((uint8_t)w.y==3){
-  w=save(w,h,0xf900);w=consume(h,CV_SHAPE_DEPTH);W(z,CV_Z,w.first_y);w=restore(w,h,0x9f);
-  W(scratch,CV_SCRATCH,0x2800);w.scratch=(uint32_t)(uint16_t)w.scratch*(uint16_t)w.x;
-  unsigned_divide(&w.scratch,CV_SCRATCH,h,6);AW(scratch,CV_SCRATCH,0x2800);EXT(scratch,CV_SCRATCH);TW(w.z);
-  if(S(w.z)>0){unsigned_divide(&w.scratch,CV_SCRATCH,h,(uint16_t)w.z);CW(0x7f,w.scratch);if(S(w.scratch)<=0x7f)goto scale_ready;}
-  W(scratch,CV_SCRATCH,0x7f);
-scale_ready:
-  swap(&w.selector,CV_SELECTOR,h);W(selector,CV_SELECTOR,w.scratch);swap(&w.selector,CV_SELECTOR,h);
- }
- AL(first_y,CV_FIRST_Y,((uint32_t)native_game_image.page.c4.vars.projection_y));W(z,CV_Z,native_game_image.page.c4.vars.projection_words);W(scratch,CV_SCRATCH,native_game_image.page.c4.vars.projection_words_04);EXT(z,CV_Z);EXT(scratch,CV_SCRATCH);
- AL(first_x,CV_FIRST_X,w.z);AL(depth,CV_DEPTH,w.scratch);ASR(first_x,CV_FIRST_X,w.selector);ASR(first_y,CV_FIRST_Y,w.selector);ASR(depth,CV_DEPTH,w.selector);
-w=restored(h);word(h,w.frame-2,0);swap(&w.selector,CV_SELECTOR,h);W(scratch,CV_SCRATCH,w.selector);swap(&w.selector,CV_SELECTOR,h);
- w=stack_words(w,h,0xfb00,0);w=consume(h,CV_SHAPE_FIRST);or_frame_word(h,w.frame-2,(uint16_t)w.first_x);w=stack_words(w,h,0xdf,1);
-if((int8_t)w.y<3)goto done;
- AW(y,CV_Y,1);{int n=S(w.x)-1;SW(x,CV_X,1);if(n<0)L(x,CV_X,0);}
- w=stack_words(w,h,0xfb00,0);w=consume(h,CV_SHAPE_SECOND);or_frame_word(h,w.frame-2,(uint16_t)w.first_x);w=stack_words(w,h,0xdf,1);
-if((int8_t)w.y<4)goto done;
- AW(y,CV_Y,1);{int n=S(w.x)-1;SW(x,CV_X,1);if(n<0)L(x,CV_X,0);}AW(first_x,CV_FIRST_X,20);AW(first_y,CV_FIRST_Y,10);AW(depth,CV_DEPTH,20);
- w=consume(h,CV_SHAPE_THIRD);or_frame_word(h,w.frame-2,(uint16_t)w.first_x);
-done:
- W(first_x,CV_FIRST_X,GAME_REF(CornerDrawLayersFrame, (w.frame) - 2u)->l02);
-}
-/* C2D3A4: original unsigned-width additions use signed branch flags before
- * optional 4/8-bit scaling and the existing three-coordinate distance child. */
-void corner_distance(CornerViewState w,const CornerViewHooks *h) {
- w=load_words(w,h,0xc45a72,0x38);L(selector,CV_SELECTOR,0);
- AL(first_x,CV_FIRST_X,w.x);if(w.less)NL(first_x,CV_FIRST_X);AL(first_y,CV_FIRST_Y,w.y);if(w.less)NL(first_y,CV_FIRST_Y);AL(depth,CV_DEPTH,w.z);if(w.less)NL(depth,CV_DEPTH);
- L(scratch,CV_SCRATCH,0x4000);
- if((int32_t)w.first_x>(int32_t)w.scratch)goto scaled;
-if((int32_t)w.first_y>(int32_t)w.scratch)goto scaled;
-if((int32_t)w.depth<=(int32_t)w.scratch)goto distance;
-scaled:
- L(selector,CV_SELECTOR,8);L(scratch,CV_SCRATCH,0x40000);
- if((int32_t)w.first_x>(int32_t)w.scratch)goto shift;
-if((int32_t)w.first_y>(int32_t)w.scratch)goto shift;
-if((int32_t)w.depth<=(int32_t)w.scratch)L(selector,CV_SELECTOR,4);
-shift:ASR(first_x,CV_FIRST_X,w.selector);ASR(first_y,CV_FIRST_Y,w.selector);ASR(depth,CV_DEPTH,w.selector);
-distance:W(y,CV_Y,w.depth);W(x,CV_X,w.first_y);W(depth,CV_DEPTH,w.first_x);(void)consume(h,CV_DISTANCE);
-}
-/* Original separately callable renderer return tails. */
-void corner_return_list(CornerViewState w,const CornerViewHooks *h) {w=restored(h);W(first_x,CV_FIRST_X,GAME_REF(CornerReturnListFrame, (w.frame) - 126u)->l7E);}
-void corner_reject(CornerViewState w,const CornerViewHooks *h,int value) {L(first_x,CV_FIRST_X,(uint32_t)value);}

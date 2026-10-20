@@ -37,26 +37,6 @@ static int visit(const char *path,const char *name,NativeFileEntry entry,void *c
     const int n=snprintf(full,sizeof full,"%s/%s",path,name);
     return n>=0 && (size_t)n<sizeof full && native_file_info(full,&info) && entry(context,name,&info);
 }
-int native_file_enumerate(const char *path,NativeFileEntry entry,void *context) {
-    int ok=1;
-#ifdef _WIN32
-    char pattern[1024];WIN32_FIND_DATAA data;
-    if(snprintf(pattern,sizeof pattern,"%s/*",path)>=(int)sizeof pattern) return 0;
-    HANDLE handle=FindFirstFileA(pattern,&data);
-    if(handle!=INVALID_HANDLE_VALUE) {
-        do {if(!visit(path,data.cFileName,entry,context)) {ok=0;break;}} while(FindNextFileA(handle,&data));
-        FindClose(handle);
-    }
-#else
-    DIR *handle=opendir(path);
-    if(handle) {
-        struct dirent *item;
-        while((item=readdir(handle))) if(!visit(path,item->d_name,entry,context)) {ok=0;break;}
-        closedir(handle);
-    }
-#endif
-    return ok;
-}
 intptr_t native_file_open(const char *path,int create) {
 #ifdef _WIN32
     return (intptr_t)CreateFileA(path,GENERIC_READ|GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,

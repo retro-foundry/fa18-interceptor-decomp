@@ -48,19 +48,3 @@ static int resolve_record(void *context, const FA18MapPacketPassSelectorResult *
         owner->input, pass, mode, record);
 }
 
-int fa18_run_original_map_packet_pass(
-    const FA18MapPacketOriginalPassInput *input,
-    FA18MapPacketProjectionRecord *records, size_t record_capacity,
-    uint16_t *record_count, FA18MapPacketPassSelectorResult *pass,
-    FA18MapPacketControlWalkerRoute *route) {
-    FA18MapPacketOriginalPassContext context;
-    FA18MapPacketPassRunnerInput runner;
-    if (!input || !input->static_data) return -1;
-    context.input = input;
-    runner = (FA18MapPacketPassRunnerInput){
-        input->selector, resolve_control_stream, resolve_record,
-        &context
-    };
-    return fa18_run_map_packet_pass(&runner, records, record_capacity,
-                                    record_count, pass, route);
-}

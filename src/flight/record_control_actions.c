@@ -190,13 +190,3 @@ void start_control_record_alert(StartControlRecordAlertFrame *frame, const Recor
     longword(h,0xc50c74u,frame->f08); value=frame->f0C; 
     longword(h,0xc50c7cu,value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }
-void attenuate_control_record_offset(gaddr frame,const RecordActionHooks *h) {
-    uint16_t sum,size,other,value;
-    sum=primary_word(h,frame+10); other=GAME_REF(AttenuateControlRecordOffsetFrame, (frame) - 4u)->f0E; sum+=other;
-    word(h,frame-2,sum); word(h,frame-4,sum); size=sum;
-    if((int16_t)sum<0) { size=(uint16_t)(0u-sum); GAME_REF(AttenuateControlRecordOffsetFrame, (frame) - 4u)->l04 = size; }
-
-    if((int16_t)size>4) { sum=primary_word(h,frame-2); sum=(uint16_t)((int16_t)sum>>2); word(h,frame-2,sum); }
-    else { if((int16_t)size>2) { sum=primary_word(h,frame-2); sum=(uint16_t)((int16_t)sum>>1); word(h,frame-2,sum); } }
-    value=primary_word(h,frame-2); value-=GAME_REF(AttenuateControlRecordOffsetFrame, (frame) - 4u)->f0E; word(h,frame+10,value); extend(h,value);
-}

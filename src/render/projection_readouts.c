@@ -81,13 +81,11 @@ rejected:
     return w;
 }
 
-
 /* C2ECE4: the upper Y clamp is shared with the complete projector. */
 static ReadoutState finish_projected_y_result(ReadoutState w,const ReadoutHooks *h) {
     CW(w.y,180); if((int16_t)w.y>=180) W(y,PR_Y,179);
     return finish_point_projection(w,h);
 }
-void finish_projected_y_limit(ReadoutState w,const ReadoutHooks *h) { (void)finish_projected_y_result(w,h); }
 static ReadoutState scale_projected_y(ReadoutState w,const ReadoutHooks *h) {
     int32_t sum;
     MUL(y,PR_Y,90); divide(&w.y,(int16_t)w.value,PR_Y,h); sum=(int16_t)w.y+90; AW(y,PR_Y,90);
@@ -99,7 +97,6 @@ static ReadoutState finish_projected_x_result(ReadoutState w,const ReadoutHooks 
     CW(w.x,320); if((int16_t)w.x>=320) W(x,PR_X,319);
     return scale_projected_y(w,h);
 }
-void finish_projected_x_limit(ReadoutState w,const ReadoutHooks *h) { (void)finish_projected_x_result(w,h); }
 /* C2EC90/94/9C/A4/A8 share C2ECAA. One actual child performs the drawing. */
 ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,const ReadoutHooks *h) {
     int32_t sum;
@@ -118,7 +115,6 @@ rejected:
     L(x,PR_X,0); longword(h,0xc45958u,0xffffffffu);
     return w;
 }
-void project_and_plot_point(ReadoutState w,int selected_mode,const ReadoutHooks *h) { (void)project_and_plot_point_result(w,selected_mode,h); }
 
 /* C32AD0: packed digits, optional leading blanks and the four original planes. */
 static void draw_packed_digits(ReadoutState w,const ReadoutHooks *h) {
@@ -158,43 +154,9 @@ next_glyph:
     } while(decrement(&w.x,PR_X,h));
 }
 
-void draw_scene_numeric_label(ReadoutState w,const ReadoutHooks *h) {
-    EL(value,PR_VALUE); longword(h,0xc45b1eu,w.value); w=consume(h,PR_TO_BCD);
-    P(layout,PR_LAYOUT,0xc3198cu); P(text,PR_TEXT,0xc457fau); W(value,PR_VALUE,w.shift); P(output,PR_OUTPUT,indexed(w.text+1,w.value));
-    W(shift,PR_SHIFT,w.x); AND_W(shift,PR_SHIFT,15); ASW(shift,PR_SHIFT,2); AW(shift,PR_SHIFT,2); AW(shift,PR_SHIFT,w.shift); AW(shift,PR_SHIFT,w.shift); P(layout,PR_LAYOUT,indexed(w.layout,w.shift));
-    ASW(x,PR_X,3); EL(x,PR_X); ALW(y,PR_Y,3); W(shift,PR_SHIFT,w.y); AW(shift,PR_SHIFT,w.shift); AW(shift,PR_SHIFT,w.shift); AW(y,PR_Y,w.shift); EL(y,PR_Y);
-    P(destination,PR_DESTINATION,w.y); w.x&=~1u;
-    P(destination,PR_DESTINATION,w.destination+w.x); SWAP(x,PR_X); W(x,PR_X,w.value); L(stride,PR_STRIDE,0); L(mode,PR_MODE,0); L(glyph,PR_GLYPH,1); draw_packed_digits(w,h);
-}
-void draw_packed_numeric_readout(ReadoutState w,const ReadoutHooks *h) {
-    L(stride,PR_STRIDE,0); L(mode,PR_MODE,0); W(value,PR_VALUE,w.x); L(glyph,PR_GLYPH,0); draw_packed_digits(w,h);
-}
 static void draw_readout_tick(ReadoutState w,int altitude,const ReadoutHooks *h) {
     L(glyph,PR_GLYPH,altitude?1:0); P(layout,PR_LAYOUT,altitude?0xc33258u:0xc33264u); W(x,PR_X,altitude?26:10);
     L(stride,PR_STRIDE,2); L(mode,PR_MODE,2); P(text,PR_TEXT,0xc457fau); P(output,PR_OUTPUT,w.text+3);
     W(value,PR_VALUE,w.mode); P(destination,PR_DESTINATION,w.offset); SWAP(x,PR_X); W(x,PR_X,w.stride); (void)consume(h,PR_TICK);
 }
-void draw_speed_readout_tick(ReadoutState w,const ReadoutHooks *h) { draw_readout_tick(w,0,h); }
-void draw_altitude_readout_tick(ReadoutState w,const ReadoutHooks *h) { draw_readout_tick(w,1,h); }
 
-void draw_bounded_readout_sweep(ReadoutState w,const ReadoutHooks *h) {
-    gaddr frame; int32_t sum=(int16_t)w.x+native_game_image.page.c4.vars.span_origin_y; unsigned pass;
-    AW(x,PR_X,((uint16_t)native_game_image.page.c4.vars.span_origin_y)); if(sum<0 || !(uint16_t)w.x) return;
-    CW(w.x,319); if((int16_t)w.x>=319) return;
-if(!h || !h->frame) abort(); frame=h->frame(h->context);
-    word(h,frame-4,(uint16_t)w.x); word(h,frame-6,(uint16_t)w.y); AW(x,PR_X,w.y); W(y,PR_Y,((uint16_t)native_game_image.page.c4.vars.hud_centre_x));
-w=consume(h,PR_SWEEP_CENTRE); w=pop_word(w,PR_Y,h); word(h,frame-2,0);
-    for(pass=0;pass<2;++pass) {
-        if(pass) { W(y,PR_Y,((uint16_t)native_game_image.page.c4.vars.hud_centre_x)); word(h,frame-2,0); }
-        for(;;) {
-            W(x,PR_X,GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l04); if(pass) AW(y,PR_Y,3); else SW(y,PR_Y,3);
-            CW(w.y,pass?112:71); if(pass?(int16_t)w.y>=112:(int16_t)w.y<=71) break;
-CW(GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l02,4);
-            if(GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l02!=4) { CW(GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l02,9); if(GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l02!=9) { w=consume(h,pass?PR_SWEEP_DOWN_PIXEL:PR_SWEEP_UP_PIXEL); goto restore_y; } }
-            AW(x,PR_X,GAME_REF(DrawBoundedReadoutSweepFrame, (frame) - 6u)->l06); w=consume(h,pass?PR_SWEEP_DOWN_PAIR:PR_SWEEP_UP_PAIR);
-restore_y:
-            w=pop_word(w,PR_Y,h); add_word(h,frame-2,1);
-        }
-    }
-
-}

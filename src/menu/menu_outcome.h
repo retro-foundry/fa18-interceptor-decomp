@@ -16,7 +16,6 @@ typedef struct {
 } MenuOutcomeHooks;
 void select_delayed_menu_message(const MenuOutcomeHooks *hooks);
 void pause_menu_after_countdown(const MenuOutcomeHooks *hooks);
-void queue_menu_message_four(const MenuOutcomeHooks *hooks);
 void finish_menu_outcome(const MenuOutcomeHooks *hooks);
 void leave_delayed_menu_message(const MenuOutcomeHooks *hooks);
 void start_menu_context_after_countdown(const MenuOutcomeHooks *hooks);

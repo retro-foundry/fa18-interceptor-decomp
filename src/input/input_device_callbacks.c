@@ -99,11 +99,6 @@ static void advance_sampled_callback(gaddr frame,const InputDeviceHooks *h,uint1
     v=read_word(h,INPUT_TICKS,0); word(h,INPUT_TICKS,(uint16_t)(v+1));
     advance_viewport_palette(frame,h);
 }
-void advance_input_device_callback(gaddr frame,const InputDeviceHooks *h) {
-
-    uint16_t raw=read_word(h,0xdff00a,0);
-    advance_sampled_callback(frame,h,raw);
-}
 void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
     /* The host supplies the two byte counters. All delta/wrap/clamp and PAL
      * bookkeeping remains the same C1718E owner as the hardware caller. */
@@ -121,8 +116,6 @@ void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h) {
         if((int8_t)mode>(int8_t)target) { byte(h,VIEWPORT_MODE,(uint8_t)(mode-1)); byte(h,VIEWPORT_COUNTDOWN,1); }
         else { mode=read_byte(h,VIEWPORT_MODE,0); byte(h,VIEWPORT_MODE,(uint8_t)(mode+1)); byte(h,VIEWPORT_COUNTDOWN,2); }
         src=address(h,0,0xc08510); signed_mode=(int8_t)read_byte(h,VIEWPORT_MODE,0);
-
-
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=address(h,0,src+offset);
 longword(h,frame-16,src);
@@ -149,34 +142,9 @@ void install_input_device_callback(const InputDeviceHooks *h) {
     address(h,0,0xc1718e); longword(h,0xc1ac02,0xc1718e); consume(h,IDC_ADD_SERVER);
 }
 void remove_input_device_callback(const InputDeviceHooks *h) { consume(h,IDC_REMOVE_SERVER); }
-void prepare_input_device_port(PrepareInputDevicePortFrame *frame, const InputDeviceHooks *h) {
-    gaddr port; uint32_t result;
-port=address(h,0,frame->f08);
-    byte(h,port+14,0); byte(h,port+9,0); longword(h,port+10,0); byte(h,port+8,4);
-    result=consume(h,IDC_ALLOCATE_SIGNAL); port=address(h,0,frame->f08); byte(h,port+15,(uint8_t)result);
-    result=consume(h,IDC_FIND_TASK); port=address(h,0,frame->f08); longword(h,port+16,result);
-    address(h,0,port+20); consume(h,IDC_SET_PORT_LIST);
-}
-void open_input_device_timer(gaddr frame,const InputDeviceHooks *h) {
-    uint32_t result=consume(h,IDC_OPEN_TIMER); word(h,frame-2,(uint16_t)result);
-}
-void open_input_device_request(const InputDeviceHooks *h) {
-    uint32_t result=consume(h,IDC_OPEN_INPUT); gaddr request;
- gaddr port;
-word(h,0xc1abb0,(uint16_t)result); consume(h,IDC_PREPARE_INPUT_PORT);
-    request=address(h,0,native_game_image.page.c0.vars.keyboard_release_handle); longword(h,request+14,native_game_image.page.c0.vars.keyboard_input_handle);
-longword(h,request+36,22);
-    port=address(h,1,0xc1abb2); longword(h,request+40,port); word(h,request+28,9);
-longword(h,0xc1abac,port); consume(h,IDC_SEND_INPUT_REQUEST);
-}
 void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h) {
     word(h,MIN_X,frame->f0A); word(h,MIN_Y,frame->f0E);
     word(h,MAX_X,frame->f12); word(h,MAX_Y,frame->f16);
-}
-void initialise_input_device_counters(gaddr frame,const InputDeviceHooks *h) {
-
-    uint16_t raw=read_word(h,0xdff00a,0);
-    read_counters(frame,h,frame-2,0,raw); consume(h,IDC_START_SERVER);
 }
 void initialise_input_device_counters_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
 

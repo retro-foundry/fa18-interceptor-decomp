@@ -28,45 +28,6 @@ static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {
     Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
     uint8_t v=a_ref->b0; a_ref->b0 = (uint8_t)(v|(1u<<bit));
 }
-void open_gameport_device(gaddr frame,const InputDisplayHooks *h) {
-    uint32_t result; gaddr request;
-    longword(h,GAMEPORT_BUFFER,0xc1abd2);
-    result=consume(h,IDS_CREATE_PORT); longword(h,GAMEPORT_PORT,result);
-    if(!test_long(h,result)) consume(h,IDS_PORT_FAILURE);
-    result=consume(h,IDS_CREATE_REQUEST); longword(h,GAMEPORT_REQUEST,result);
-    if(!test_long(h,result)) { consume(h,IDS_DELETE_FAILED_PORT); consume(h,IDS_REQUEST_FAILURE); }
-    result=consume(h,IDS_OPEN_GAMEPORT); word(h,frame-2,(uint16_t)result);
-    if((uint16_t)result) { consume(h,IDS_DELETE_OPEN_REQUEST); consume(h,IDS_DELETE_OPEN_PORT); consume(h,IDS_OPEN_FAILURE); }
-    longword(h,0xc1abca,0xc1abd2);
-    result=consume(h,IDS_CONTROLLER_TYPE);
-    if(test_long(h,result)) { consume(h,IDS_DELETE_TYPE_REQUEST); consume(h,IDS_DELETE_TYPE_PORT); consume(h,IDS_TYPE_FAILURE); }
-    result=consume(h,IDS_TRIGGER);
-    if(test_long(h,result)) { consume(h,IDS_DELETE_TRIGGER_REQUEST); consume(h,IDS_DELETE_TRIGGER_PORT); consume(h,IDS_TRIGGER_FAILURE); }
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); word(h,request+28,9);
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+40,0xc1abd2);
-    full(h,0,22); request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,22); byte(h,request+30,0);
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,22); consume(h,IDS_READ_GAMEPORT);
-}
-void set_gameport_controller_type(gaddr frame,const InputDisplayHooks *h) {
-    gaddr request;
-    gaddr buffer; uint16_t type; int32_t error;
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); word(h,request+28,11);
-    full(h,0,1); request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,1);
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+40,native_game_image.page.c1.vars.gameport_buffer);
-    type=word_d0(h,frame+10); buffer=address(h,0,native_game_image.page.c1.vars.gameport_buffer); byte(h,buffer,(uint8_t)type);
-    consume(h,IDS_SEND_CONTROLLER_TYPE); consume(h,IDS_WAIT_CONTROLLER_TYPE); consume(h,IDS_GET_CONTROLLER_REPLY);
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); error=(int8_t)byte_d0(h,request+31);
-
-}
-void configure_gameport_events(gaddr frame,const InputDisplayHooks *h) {
-    gaddr request;
-    gaddr trigger;
-    request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); word(h,request+28,13);
-    full(h,0,8); request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,8);
-    trigger=address(h,0,frame-8); request=address(h,1,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+40,trigger);
-    word(h,frame-8,3); word(h,frame-6,0); full(h,0,1); word(h,frame-4,1); word(h,frame-2,1);
-    consume(h,IDS_SEND_TRIGGER);
-}
 static void add_descriptor_offset(const InputDisplayHooks *h,gaddr descriptor,uint32_t amount) {
     Shape_l0 *descriptor_ref = GAME_REF(Shape_l0, descriptor);
     uint32_t old=descriptor_ref->l0; descriptor_ref->l0 = old+amount;
@@ -185,8 +146,4 @@ int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
     default: abort();
     }
 #undef SERVICE
-}
-void synchronize_outer_display(gaddr frame,const InputDisplayHooks *h) {
-    OuterDisplayState state={0};
-    (void)advance_outer_display(frame,h,&state,NULL);
 }

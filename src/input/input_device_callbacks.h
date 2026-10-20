@@ -21,7 +21,6 @@ typedef struct {
     int32_t (*consume)(void *context,enum InputDeviceChild child);
     void *context;
 } InputDeviceHooks;
-void advance_input_device_callback(gaddr frame,const InputDeviceHooks *h);
 /* Host acquisition of C17196's packed X/Y byte counters, without MMIO. */
 void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw);
 /* Palette/countdown tail shared by the source input callback and host video
@@ -29,10 +28,6 @@ void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,
 void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h);
 void install_input_device_callback(const InputDeviceHooks *h);
 void remove_input_device_callback(const InputDeviceHooks *h);
-void prepare_input_device_port(PrepareInputDevicePortFrame *frame, const InputDeviceHooks *h);
-void open_input_device_timer(gaddr frame,const InputDeviceHooks *h);
-void open_input_device_request(const InputDeviceHooks *h);
 void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h);
-void initialise_input_device_counters(gaddr frame,const InputDeviceHooks *h);
 void initialise_input_device_counters_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw);
 #endif

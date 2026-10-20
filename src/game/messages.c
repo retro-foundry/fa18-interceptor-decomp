@@ -142,12 +142,6 @@ void update_message(void) {
     native_game_image.page.c4.vars.mission_flags_b[2] = 0;
 }
 
-void take_warning_events(void) {
-    if (!(native_game_image.page.c4.vars.u5B50.warning_causes & 0x4200)) return;
-    native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & ~0x4200u;
-    native_game_image.page.c4.vars.u5B54.event_bits = native_game_image.page.c4.vars.u5B54.event_bits | 8;
-}
-
 void post_message(uint16_t code) {
     uint16_t kind = (uint16_t)(code & 0xFF00);
     native_game_image.page.c4.vars.message_code = code;

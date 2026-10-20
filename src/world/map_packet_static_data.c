@@ -10,21 +10,6 @@ static int resolve(const uint8_t *bytes, size_t byte_count, uint32_t base,
     return 0;
 }
 
-int fa18_load_map_packet_static_data(const FA18Hunks *hunks,
-                                     FA18MapPacketStaticData *data) {
-    const FA18HunkSegment *control;
-    const FA18HunkSegment *packet;
-    if (!hunks || !data || hunks->count <= FA18_MAP_PACKET_PACKET_HUNK)
-        return -1;
-    control = &hunks->segments[FA18_MAP_PACKET_CONTROL_HUNK];
-    packet = &hunks->segments[FA18_MAP_PACKET_PACKET_HUNK];
-    if (!control->data || !control->size || !packet->data || !packet->size)
-        return -1;
-    *data = (FA18MapPacketStaticData){control->data, control->size,
-                                      packet->data, packet->size};
-    return 0;
-}
-
 int fa18_resolve_map_packet_control_pair(void *context, uint8_t mode,
                                          int8_t pair[2]) {
     FA18MapPacketStaticData *data = context;

@@ -48,15 +48,9 @@ static void check_hooks(const CommandDispatchHooks *h) {
     if(!h || !h->selection || !h->publication || !h->flight || !h->view ||
        !h->indexed || !h->context_actions || !h->carried_selection || !h->consume) abort();
 }
-void dispatch_keyboard_command(uint32_t raw,const CommandDispatchHooks *h) {
-    dispatch_keyboard_command_result(raw,h);
-}
 CommandDispatchResult dispatch_keyboard_command_result(uint32_t raw,const CommandDispatchHooks *h) {
     CommandRequest request;
     check_hooks(h); request=select_keyboard_command(raw,h->selection); return execute_request(&request,h);
-}
-void dispatch_pending_command(const CommandDispatchHooks *h) {
-    dispatch_pending_command_result(h);
 }
 CommandDispatchResult dispatch_pending_command_result(const CommandDispatchHooks *h) {
     CommandRequest request;

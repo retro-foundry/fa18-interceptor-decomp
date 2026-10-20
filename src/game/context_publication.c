@@ -20,12 +20,6 @@ static void byte(const ContextPublicationHooks *h,gaddr address,uint8_t value) {
 static void word(const ContextPublicationHooks *h,gaddr address,uint16_t value) {
     GAME_WORD(address) = value;
 }
-void publish_context_detail_command(uint8_t event,const ContextPublicationHooks *h) {
-    set_context_view_detail(4,h->view); publish_command_event(event,h->publication);
-}
-uint8_t publish_context_toggle_command(uint8_t event,gaddr flag,const ContextPublicationHooks *h) {
-    return publish_context_toggle_command_result(event,flag,h).event;
-}
 CommandPublicationResult publish_context_toggle_command_result(uint8_t event,gaddr flag,const ContextPublicationHooks *h) {
     byte(h,flag,test(h,flag)?0:1); return publish_command_event_result(event,h->publication);
 }
@@ -72,7 +66,6 @@ void set_selected_record_request(uint8_t level,const ContextPublicationHooks *h)
 void clear_matching_record_selection(const ContextPublicationHooks *h) {
     uint16_t selected=((uint16_t)native_game_image.page.c4.vars.selected_record),chosen;
     uint32_t causes;
-
 
     if(selected==0xffff) return;
     chosen=native_game_image.page.c4.vars.script_record;

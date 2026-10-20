@@ -20,13 +20,4 @@ int fa18_prepare_original_map_packet_record(
     const FA18MapPacketPassSelectorResult *pass, uint8_t mode,
     FA18MapPacketRecordStageInput *record);
 
-/* `$C2AB34-$C2AFF9`: compose one source-shaped map pass using Hunk 28/68
- * resolvers. The parent still owns all live coordinate, matrix, detail, and
- * page-submission state in `record`. */
-int fa18_run_original_map_packet_pass(
-    const FA18MapPacketOriginalPassInput *input,
-    FA18MapPacketProjectionRecord *records, size_t record_capacity,
-    uint16_t *record_count, FA18MapPacketPassSelectorResult *pass,
-    FA18MapPacketControlWalkerRoute *route);
-
 #endif

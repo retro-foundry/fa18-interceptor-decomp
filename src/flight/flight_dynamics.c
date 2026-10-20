@@ -410,10 +410,6 @@ complete:
     f->work=w; f->phase=DYNAMICS_COMPLETE; return 1;
 #undef DYNAMICS_WAIT
 }
-void advance_indexed_record_dynamics(DynamicsState w,const DynamicsHooks *h) {
-    RecordDynamicsFrame frame={0}; frame.work=w; frame.phase=DYNAMICS_BEGIN;
-    while(!advance_record_dynamics(&frame,h)) frame.work=consume(h,frame.child,frame.work);
-}
 static DynamicsState scene_reference_distance(DynamicsState w,gaddr frame,const DynamicsHooks *h) {
     int32_t difference;
     load_longs(&w,w.scene,0x43,h); ASL(primary,DY_PRIMARY,8);
@@ -1224,9 +1220,6 @@ static void normalization_outputs(void *context,enum FixedNormalizationPhase pha
     if(phase==FIXED_NORMALIZE_ENTER) ((void)0);
     else if(phase==FIXED_MAGNITUDE_ENTER) ((void)0);
     else {
-
-
-
 
         if(s->rounding_valid) ((void)0);
 

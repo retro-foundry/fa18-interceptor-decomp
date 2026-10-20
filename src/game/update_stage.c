@@ -94,12 +94,6 @@ after_origin:
     f->requests=requests; f->phase=RECORD_STAGE_COMPLETE; return 1;
 #undef STAGE_WAIT
 }
-void run_record_update_stage(const UpdateStageHooks *hooks) {
-    RecordUpdateStageFrame frame={0};
-    if(!hooks || !hooks->consume) abort();
-    while(!advance_record_update_stage(&frame,hooks))
-        frame.result=hooks->consume(hooks->context,frame.child);
-}
 void publish_resolved_view_keys(void) {
     RecordUpdateStageFrame frame={0};
     const UpdateStageHooks hooks={0};

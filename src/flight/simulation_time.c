@@ -116,9 +116,6 @@ int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t add
     return 0;
 }
 #endif
-uint8_t native_simulation_byte(uint32_t address,uint8_t old,uint8_t target) {
-    return (uint8_t)(old+native_simulation_delta(address,(int8_t)(target-old)));
-}
 uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target) {
     return (uint16_t)(old+native_simulation_delta(address,(int16_t)(target-old)));
 }

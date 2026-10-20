@@ -136,10 +136,6 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     partial=native_game_image.page.c2.vars.month_names_226[(int8_t)index]; observe(h,MT_THRESHOLD_COMPARE,partial,0);
     return (int16_t)delta>=(int16_t)partial;
 }
-void advance_main_loop_timers(const MainTimerHooks *h) {
-    begin_main_loop_timers(h);
-    while(!poll_main_loop_timers(h)) { }
-}
 void sample_main_loop_readout(const MainTimerHooks *h) {
     uint32_t divisor,result,quotient; int16_t value;
     observe(h,MT_LONG_TEST,native_game_image.page.c4.vars.readout_source_valid,0);
