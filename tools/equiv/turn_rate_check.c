@@ -14,4 +14,5 @@ int main(void){ FILE*f=fopen(getenv("EQUIV_IMAGE"),"rb"); fread(&native_game_ima
  static const gaddr roots[]={0xc2cc2a,0xc2cc40,0xc2cc56,0xc2cc6c,0xc2cc82}; unsigned long n=0,bad=0;
  for(int r=0;r<5;++r) for(uint32_t off=0;off<0x10000;off+=2){ int16_t a=*(int16_t*)GAME_REF(Shape_b0_w0_l0, indexed(roots[r],off)); int16_t b=turn_rate_at(roots[r],off); ++n; if(a!=b) ++bad; }
  { unsigned long m=0,d=0; for(uint32_t off=0;off<0x10000;off+=4){ uint32_t a=*(uint32_t*)GAME_REF(Shape_b0_w0_l0, indexed(0xc2baf8,off)); uint32_t b=action_target_at(0xc2baf8,off); ++m; if(a!=b) ++d; } printf("action table: %lu compared, %lu differ\n",m,d); bad+=d; }
+ { unsigned long m=0,d=0; for(uint32_t off=0;off<0x10000;off+=4){ uint32_t a=*(uint32_t*)GAME_REF(Shape_b0_w0_l0, indexed(0xc4d790,off)); uint32_t b=native_game_image.descriptor_pointers.at[(int16_t)off/4]; ++m; if(a!=b) ++d; } printf("descriptor pointers: %lu compared, %lu differ\n",m,d); bad+=d; }
  printf("%lu compared, %lu differ\n",n,bad); return bad!=0; }

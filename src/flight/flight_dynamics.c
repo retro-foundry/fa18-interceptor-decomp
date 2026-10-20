@@ -46,6 +46,8 @@ static uint32_t action_target_at(gaddr root,uint32_t offset) {
     const uint32_t *table=native_game_image.page.c2.vars.action_table+(root-0xc2baf8u)/4;
     return table[(int16_t)offset/4];
 }
+/* A packet pointer, by the signed byte offset (a multiple of four) the source computes; the root is $C4D790. */
+static uint32_t descriptor_pointer_at(uint32_t offset) { return native_game_image.descriptor_pointers.at[(int16_t)offset/4]; }
 static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
@@ -495,7 +497,7 @@ scan_descriptor:
     CW(w.z,w.rate_z); if((int16_t)w.z>=(int16_t)w.rate_z) goto next_descriptor; goto collision_candidate;
 map_descriptor:
     CW(w.rate_x,10); if((int16_t)w.rate_x>=10) goto next_descriptor; AW(rate_x,DY_RATE_X,1);
-    P(root,DY_ROOT,0xc4d790u); PR(DY_RECORD,0xc4d7bcu); W(primary,DY_PRIMARY,w.rate_x); ALW(primary,DY_PRIMARY,2); L(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.primary))->u00.l0); if((int32_t)w.detail<0) goto next_descriptor;
+    P(root,DY_ROOT,0xc4d790u); PR(DY_RECORD,0xc4d7bcu); W(primary,DY_PRIMARY,w.rate_x); ALW(primary,DY_PRIMARY,2); L(detail,DY_DETAIL,descriptor_pointer_at(w.primary)); if((int32_t)w.detail<0) goto next_descriptor;
     P(root,DY_ROOT,w.detail); ALW(primary,DY_PRIMARY,6); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),w.primary)); PR(DY_RECORD,CONTROL_ADDR(w.record)+2); L(primary,DY_PRIMARY,0); W(primary,DY_PRIMARY,scene->u30.s30.view_c);
     B(x,DY_X,w.record->u00.s00.u00.s00.f00b); PR(DY_RECORD,CONTROL_ADDR(w.record)+1); EW(x,DY_X); SW(primary,DY_PRIMARY,w.x); W(x,DY_X,w.primary); if((int16_t)w.x<0) NEGW(x,DY_X);
     CW(w.x,1); if((int16_t)w.x>1) goto next_descriptor;
