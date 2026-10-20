@@ -154,7 +154,7 @@ void prepare_postflight_result(const PostflightMessageHooks *h) {
     ResultMessageLocals locals={0}; prepare_result_messages(&locals,h);
 }
 static void record_result(gaddr frame,const PostflightMessageHooks *h) {
-    RecordResultFrame *frame_ref = GAME_REF(RecordResultFrame, (frame) - 4u);
+    RecordResultFrame *frame_ref = frame ? GAME_REF(RecordResultFrame, (frame) - 4u) : NULL;   /* no frame in the stand-alone call */
     int32_t mode=signed_mode(h,1); gaddr a;
  gaddr b;
  gaddr entry; uint16_t count; uint8_t attempts;

@@ -120,7 +120,7 @@ local->cursor=GAME_ADDR_OF(cursor)+2;
     }
 }
 void queue_menu_context_command(gaddr frame,const MenuContextHooks *h) {
-    QueueMenuContextCommandFrame *frame_ref = GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u);
+    QueueMenuContextCommandFrame *frame_ref = frame ? GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u) : NULL;   /* no frame when called from setup */
     QueueLocals local={frame,MESSAGE_QUEUE,0}; uint8_t mode,flags; int32_t result;
     if(!expired(h)) return;
     mode=read_byte(h,MODE_SELECT); byte(h,POST_INPUT_AUX,0);
@@ -194,7 +194,7 @@ longword(h,MENU_TIME_REQUEST+10,0);
     longword(h,READOUT_SAMPLE+4,native_game_image.page.c1.vars.menu_time_request_24);
 }
 void update_menu_context(gaddr frame,const MenuContextHooks *h) {
-    UpdateMenuContextFrame *frame_ref = GAME_REF(UpdateMenuContextFrame, (frame) - 1u);
+    UpdateMenuContextFrame *frame_ref = frame ? GAME_REF(UpdateMenuContextFrame, (frame) - 1u) : NULL;   /* no frame when called from setup */
     uint8_t phase=native_game_image.page.c4.vars.player_phase,value,selected; uint16_t status,offset;
     uint8_t saved=phase;
     if(frame) frame_ref->l01 = phase;
