@@ -37,7 +37,11 @@ for path in (sys.argv[1:] or glob.glob('src/**/*.c',recursive=True)):
             capture=var+'_addr'; arg_use=capture   # the address is captured once, as the pointer was
         else: arg_use=arg
         roots=set(re.findall(r'[A-Za-z_]\w*',arg)) if simple else set()
-        if any(re.search(r'(?<![\w])%s\b\s*(?:=(?!=)|\+=|-=|\+\+|--|\[)|(?:\+\+|--)\s*%s\b|&\s*%s\b'%(r,r,r),body) for r in roots if not r.isupper() and r not in ('u',)): continue
+        assigned=any(re.search(r'(?<![\w])%s\b\s*(?:=(?!=)|\+=|-=|\+\+|--|\[)|(?:\+\+|--)\s*%s\b|&\s*%s\b'%(r,r,r),body) for r in roots if not r.isupper() and r not in ('u',))
+        if assigned:
+            if len(uses)==0: continue
+            capture=var+'_addr'; arg_use=capture   # the address changes after the declaration: capture it, as the pointer did
+
         out=[]; i=0; ok=True
         for u in uses:
             tail=body[u.end():]
