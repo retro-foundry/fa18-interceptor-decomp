@@ -55,18 +55,7 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
     CW(w.y,native_game_image.page.c4.vars.line_last_row); if((int16_t)w.y>((int16_t)native_game_image.page.c4.vars.line_last_row)) goto rejected;
     native_game_image.page.c4.vars.projected_pair = (uint16_t)w.x; native_game_image.page.c4.vars.projected_pair_02 = (uint16_t)w.y; /* MOVEM leaves flags. */
     ((void)0);
-    if((int16_t)w.mode>=0) {
-        W(value,PR_VALUE,48); ASW(value,PR_VALUE,w.mode);
-    }
-    /* Nonnegative modes select the original size-dependent block/pair/pixel. */
-    if((int16_t)w.mode>=0) {
-        gaddr frame; if(!h || !h->frame) abort(); frame=h->frame(h->context);
-        FinishPointProjectionFrame *frame_ref = GAME_REF(FinishPointProjectionFrame, (frame) - 40u);
-        CW(w.value,frame_ref->l28); if((int16_t)w.value>=((int16_t)frame_ref->l28)) { w=consume(h,PR_BLOCK); goto drawn; }
-        W(value,PR_VALUE,80); ASW(value,PR_VALUE,w.mode); CW(w.value,frame_ref->l28);
-        if((int16_t)w.value>=((int16_t)frame_ref->l28)) w=consume(h,PR_PAIR); else w=consume(h,PR_PIXEL);
-        goto drawn;
-    }
+    /* The size-dependent plot modes (nonnegative) have no native caller; model.c selects -5. */
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_PIXEL); goto drawn; }
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_PAIR); goto drawn; }
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_BLOCK); goto drawn; }
@@ -98,8 +87,8 @@ static ReadoutState finish_projected_x_result(ReadoutState w,const ReadoutHooks 
 /* C2EC90/94/9C/A4/A8 share C2ECAA. One actual child performs the drawing. */
 ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,const ReadoutHooks *h) {
     int32_t sum;
-    if(selected_mode==1) W(mode,PR_MODE,((uint16_t)native_game_image.page.c4.vars.bound_shift));
-    else L(mode,PR_MODE,selected_mode);
+    if(selected_mode>=0) abort();   /* the size-dependent plot modes are not used */
+    L(mode,PR_MODE,selected_mode);
     CW(w.x,w.value); if((int16_t)w.x>=(int16_t)w.value) goto rejected;
     CW(w.y,w.value); if((int16_t)w.y>=(int16_t)w.value) goto rejected;
     W(shift,PR_SHIFT,w.x); NEGW(shift,PR_SHIFT); CW(w.shift,w.value); if((int16_t)w.shift>=(int16_t)w.value) goto rejected;

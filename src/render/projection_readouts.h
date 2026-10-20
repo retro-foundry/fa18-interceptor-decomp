@@ -18,7 +18,6 @@ enum ReadoutPhase { PR_WORD,PR_BYTE,PR_LONG,PR_POINTER,PR_ADD_WORD,PR_ADD_LONG,P
 typedef struct {
     ReadoutState (*consume)(void *context,enum ReadoutChild child);
     ReadoutState (*restored)(void *context);
-    gaddr (*frame)(void *context);
     void *context;
 } ReadoutHooks;
 /* C2EC90 callers can use the returned coordinates even on rejection, when

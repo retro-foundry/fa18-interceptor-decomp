@@ -398,16 +398,6 @@ GAME_FIELD_AT(DrawBoundedReadoutSweepFrame, l06, l06, 0x00);
 GAME_FIELD_AT(DrawBoundedReadoutSweepFrame, l04, l04, 0x02);
 GAME_FIELD_AT(DrawBoundedReadoutSweepFrame, l02, l02, 0x04);
 
-/* The stack frame finish_point_projection works in
- * (render/projection_readouts.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED FinishPointProjectionFrame {
-    uint16_t l28; /* +00 */
-} FinishPointProjectionFrame;
-GAME_RECORD_SIZE(FinishPointProjectionFrame, 0x02);
-/* The base address points 0x28 bytes into FinishPointProjectionFrame: locals lie below it. */
-GAME_FIELD_AT(FinishPointProjectionFrame, l28, l28, 0x00);
-
 /* The stack frame render_face_side works in (render/render_parents.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED RenderFaceSideFrame {
