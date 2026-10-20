@@ -1,0 +1,104 @@
+/* Old-versus-new equivalence test for game/stage_tables.c (sort_display_list_retained).
+ * Same scheme as template_equiv.c: the real game image with perturbed state, both
+ * versions run on identical copies, image, low memory, result and calls compared. */
+#include <setjmp.h>
+#include <signal.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "flight/flight_dynamics.h"
+#include "game/fault.h"
+#include "math/fixed_math.h"
+#include "game/game_image.h"
+
+GameImage native_game_image;
+uint8_t equiv_low[0x80000];
+uint8_t *native_storage_buffers = equiv_low;
+static uint64_t rng_state = 88172645463325252ull;
+static uint32_t rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (uint32_t)(rng_state >> 11); }
+static int clamped; static unsigned accesses; static jmp_buf escape; static int fatal_code;
+uint8_t *native_data_scalar(uint32_t address, unsigned bytes) {
+    if (++accesses > 3000000u) { fatal_code = -1; longjmp(escape, 1); }
+    uint8_t *base; uint32_t off;
+    if (address - 0xC00000u < 0x80000u) { base = (uint8_t *)&native_game_image; off = address - 0xC00000u; }
+    else { base = equiv_low; off = address & 0x7ffffu; if (address >= 0x80000u) clamped = 1; }
+    if (off > 0x80000u - bytes) { off = 0x80000u - bytes; clamped = 1; }
+    return base + off;
+}
+void native_storage_bind(NativeStorage *s) { (void)s; }
+uint8_t *native_storage_span(NativeStorage *s, uint32_t a, size_t b) { (void)s; return native_data_scalar(a, (unsigned)b); }
+uint8_t *native_storage_range(uint32_t a, size_t b) { return native_data_scalar(a, (unsigned)b); }
+static uint64_t call_hash; static unsigned call_count;
+static void note(uint32_t id, const int32_t *args, int n) {
+    call_hash = (call_hash * 1099511628211ull) + id; ++call_count;
+    for (int i = 0; i < n; ++i) call_hash = (call_hash ^ (uint32_t)args[i]) * 1099511628211ull;
+}
+void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
+static uint64_t hook_hash; static unsigned hook_calls;
+static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a << 6) + (a >> 2))) * 2654435761u; }
+static uint32_t hash_state(const DynamicsState *w, enum DynamicsChild c) {
+    uint32_t h = (uint32_t)c;
+    const uint32_t *r = &w->primary; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
+    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, w->scene); h = mixu(h, w->table); h = mixu(h, w->face);
+    return h;
+}
+static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsState w) {
+    (void)ctx; uint32_t h = hash_state(&w, child); hook_hash = hook_hash * 1099511628211ull ^ h; ++hook_calls;
+    /* the child changes the working values, as the real children do; addresses it leaves alone */
+    uint32_t *r = &w.primary; for (int i = 0; i < 8; ++i) if ((h >> i) & 1) r[i] = mixu(r[i], h + i);
+    w.child_equal = (int)(h & 1);
+    return w;
+}
+static DynamicsState hook_restored(void *ctx) { (void)ctx; DynamicsState w; memset(&w, 0, sizeof w); ++hook_calls; hook_hash = hook_hash * 31 + 7; return w; }
+DynamicsState old_dispatch_region_records(DynamicsState w, const DynamicsHooks *h);
+DynamicsState old_spawn_region_records(DynamicsState w, const DynamicsHooks *h);
+static uint8_t baseline[0x80000];
+static sigjmp_buf crash_jump;
+static void on_crash(int sig) { (void)sig; siglongjmp(crash_jump, 1); }   /* a wild pointer from impossible random data: the run is skipped */
+static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
+typedef struct { DynamicsState w; uint64_t image, low, hooks; } Out;
+static Out run(int side, int which, DynamicsState w, const uint8_t *img, const uint8_t *low) {
+    memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
+    DynamicsHooks hk = {0}; hk.consume_values = hook_consume; hk.restored = hook_restored;
+    Out o; memset(&o, 0, sizeof o);
+    if (which == 0) o.w = side ? dispatch_region_records(w, &hk) : old_dispatch_region_records(w, &hk);
+    else o.w = side ? spawn_region_records(w, &hk) : old_spawn_region_records(w, &hk);
+    o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls;
+    return o;
+}
+static int same(const Out *a, const Out *b) {
+    DynamicsState x = a->w, y = b->w; gaddr ra = x.record ? GAME_ADDR_OF(x.record) : 0, rb = y.record ? GAME_ADDR_OF(y.record) : 0; x.record = y.record = NULL;
+    return ra == rb && memcmp(&x, &y, sizeof x) == 0 && a->image == b->image && a->low == b->low && a->hooks == b->hooks;
+}
+int main(int argc, char **argv) {
+    unsigned iterations = argc > 1 ? (unsigned)atoi(argv[1]) : 3000; unsigned long dif = 0, skp = 0, hooked = 0;
+    { const char *path = getenv("EQUIV_IMAGE"); FILE *f = path ? fopen(path, "rb") : NULL;
+      if (!f || fread(baseline, 1, sizeof baseline, f) != sizeof baseline) { fprintf(stderr, "set EQUIV_IMAGE\n"); return 2; } fclose(f); }
+    if (argc > 2) rng_state ^= (uint64_t)atoll(argv[2]) * 0x9E3779B97F4A7C15ull;
+    static uint8_t img[0x80000], low[0x80000];
+    for (unsigned it = 0; it < iterations; ++it) {
+        memcpy(img, baseline, sizeof baseline);
+        for (size_t i = 0; i < 0x4000; ++i) img[0x40000 + rnd() % 0x10000] = (uint8_t)rnd();
+        for (size_t i = 0; i < sizeof low; i += 4) *(uint32_t *)(low + i) = rnd() & 0xfffe;
+        for (uint32_t a = 0xC18000u; a < 0xC2C000u; a += 4) { uint32_t link = 0xC46184u + (rnd() % 16) * 512u; memcpy(img + (a - 0xC00000u), &link, 4); }   /* every long there is a valid record address */
+        int which = (int)(rnd() & 1);
+        DynamicsState w; memset(&w, 0, sizeof w);
+        for (uint32_t *p = &w.primary; p <= &w.rate_z; ++p) *p = rnd() & 0x3fff;   /* small, so computed offsets stay inside the image */
+        w.primary = (w.primary & 0xffff0000u) | (rnd() % 4);                       /* a short region list */
+        w.root = 0xC22188u; w.table = 0xC295E0u + (rnd() % 64) * 2;
+        w.scene = 0xC45C72u + (rnd() % 8) * 64;                                    /* a workspace record */
+        { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (w.scene - 0xC00000u), &list, 4); w.geometry = list + 8; w.scene = w.scene; }
+        { uint16_t n = (uint16_t)(rnd() % 4 + 1); memcpy(low + 0x30008, &n, 2); }
+        { uint32_t reg = 0xC45C72u + (rnd() % 16) * 64; w.record = GAME_REF(ControlRecord, reg); }
+        if (which == 0) w.geometry = 0x30000u + (rnd() % 0x100) * 2;                // dispatch starts at the entries
+        signal(SIGSEGV, on_crash);
+        if (sigsetjmp(crash_jump, 1)) { ++skp; continue; }
+        Out a = run(0, which, w, img, low); int ca = clamped;
+        Out b = run(1, which, w, img, low);
+        if (ca) { ++skp; continue; }
+        if (a.hooks) ++hooked;
+        if (!same(&a, &b)) { if (++dif < 4) printf("#%u (fn %d) differs: image %d low %d hooks %d regs primary %x/%x x %x/%x y %x/%x z %x/%x rate_z %x/%x\n", it, which, a.image == b.image, a.low == b.low, a.hooks == b.hooks, a.w.primary, b.w.primary, a.w.x, b.w.x, a.w.y, b.w.y, a.w.z, b.w.z, a.w.rate_z, b.w.rate_z); }
+    }
+    printf("%u iterations, %lu skipped (out of range), %lu called hooks, %lu DIFFER\n", iterations, skp, hooked, dif);
+    return dif != 0;
+}
