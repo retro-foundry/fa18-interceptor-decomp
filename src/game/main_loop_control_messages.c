@@ -59,12 +59,10 @@ static uint8_t subtract_byte(const MainControlHooks *h,gaddr a,unsigned amount) 
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)((uint8_t)(old-amount))); return old;
 }
 static void add_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    GameWord *a_ref = GAME_REF(GameWord, a);
-    uint16_t old=(*a_ref); (*a_ref) = (uint16_t)(old+amount);
+    uint16_t old=(uint16_t)stream_word(a); stream_store_word(a, (uint16_t)(old+amount));
 }
 static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    GameWord *a_ref = GAME_REF(GameWord, a);
-    uint16_t old=(*a_ref); (*a_ref) = (uint16_t)(old-amount); return old;
+    uint16_t old=(uint16_t)stream_word(a); stream_store_word(a, (uint16_t)(old-amount)); return old;
 }
 static int bit(const MainControlHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
