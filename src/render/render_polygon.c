@@ -285,8 +285,9 @@ int scale_mark_polygon(void) {
     if (count <= 0) return 0;
     GAME_REF(Shape_w0_w2, to)->w0 = (uint16_t)count;
     for (to += 2; count-- > 0; from += 4, to += 4) {
-        GAME_REF(Shape_w0_w2, to)->w0 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
-        GAME_REF(Shape_w0_w2, to)->w2 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
+        Shape_w0_w2 *to_ref = GAME_REF(Shape_w0_w2, to);
+    to_ref->w0 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
+        to_ref->w2 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
     }
     return 1;
 }
