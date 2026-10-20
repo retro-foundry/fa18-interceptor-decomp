@@ -380,10 +380,9 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
 
 /* $C1E230-$C1E2A4: translate bounds/vertices and preserve linked sections.
  * Positive links are replaced with the address of the next output section. */
-static void copy_descriptor_packet(const TemplateContext *c, gaddr source, gaddr destination, uint32_t tail,
-                                   int16_t x, int16_t z) {
-    const uint8_t *src = GAME_REF(uint8_t, source);
-    uint8_t *dst = GAME_REF(uint8_t, destination), *link;
+static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, uint8_t *destination, uint32_t tail, int16_t x, int16_t z) {
+    const uint8_t *src = source;
+    uint8_t *dst = destination, *link;
     uint32_t next;
     uint32_t count, i;
 #define SRC_WORD(at) (*(const GameWord *)(src + (at)))
@@ -462,7 +461,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
                     .cursor=packet, .count=accepted, .word=(int16_t)header});
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, at_word(DESCRIPTOR_PACKETS, accepted * 256), GAME_REF(PlacementEntry, placement)->u0C.extra, x, z);
+                copy_descriptor_packet(c, GAME_REF(uint8_t, packet), GAME_REF(uint8_t, at_word(DESCRIPTOR_PACKETS, accepted * 256)), GAME_REF(PlacementEntry, placement)->u0C.extra, x, z);
             } else {
                 native_game_image.descriptor_pointers.at[accepted] = 0xFFFFFFFFu;
                 publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_MISSING, .count=accepted});
