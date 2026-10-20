@@ -308,7 +308,7 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
 static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
     gaddr band = WORKSPACE;
     gaddr output = c->cache;
-    gaddr group = GROUP_LIST;
+    uint8_t *group = GAME_REF(uint8_t, GROUP_LIST);
     uint8_t cycle = 0;
     if (!native_game_image.page.c4.vars.retain_context) GAME_WORD(c->context) = 0;
     native_game_image.page.c4.vars.cache_count = 0; native_game_image.page.c4.vars.sort_list_count = 0;
@@ -356,18 +356,18 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
             for (k = 0; k < 2; ++k)
                 translation[k] = (int32_t)table_word(c->translation_pairs, word_add(selected * 4, k * 2)) * 4;
             cell = at_word(band, selected * CELL_BYTES);
-            GAME_REF(Shape_w0_l0, group)->u00.l0 = output;
+            ((Shape_w0_l0 *)group)->u00.l0 = output;
             publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CELL,
                 .type=(uint8_t)selector, .word=selected, .x=translation[0], .y=translation[1],
-                .cursor=cursor, .cell=cell, .group=group, .table=GAME_ADDR_OF(c->translation_pairs)});
+                .cursor=cursor, .cell=cell, .group=GAME_ADDR_OF(group), .table=GAME_ADDR_OF(c->translation_pairs)});
             emit_cell(c, cell, origin, translation, &cycle, &output, &ordinal);
             if (native_game_image.page.c4.vars.cell_checks && !native_game_image.page.c4.vars.retain_context) {
-                if ((int8_t)ordinal <= 1) GAME_REF(Shape_w0_l0, group)->u00.l0 = 0xFFFFFFFFu;
-                else { group += 4; GAME_REF(Shape_w0_l0, group)->u00.w0 = ordinal; group += 2; GAME_REF(Shape_w0_l0, group)->u00.l0 = 0xFFFFFFFFu; native_game_image.page.c4.vars.sort_list_count = native_game_image.page.c4.vars.sort_list_count + 1; }
+                if ((int8_t)ordinal <= 1) ((Shape_w0_l0 *)group)->u00.l0 = 0xFFFFFFFFu;
+                else { group += 4; ((Shape_w0_l0 *)group)->u00.w0 = ordinal; group += 2; ((Shape_w0_l0 *)group)->u00.l0 = 0xFFFFFFFFu; native_game_image.page.c4.vars.sort_list_count = native_game_image.page.c4.vars.sort_list_count + 1; }
             }
             count = (uint8_t)(count - 1);
             publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CELL_END,
-                .count=count, .group=group, .cell=cell});
+                .count=count, .group=GAME_ADDR_OF(group), .cell=cell});
         } while ((int8_t)count > 0);
         band += BAND_BYTES;
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_NEXT, .cell=band});
