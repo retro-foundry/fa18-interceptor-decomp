@@ -1,4 +1,5 @@
 /* Source stage tables, counters and display-list ordering. */
+#include <string.h>
 #include "game/stages.h"
 #include "game/globals.h"
 #include "math/fixed_math.h"
@@ -202,14 +203,12 @@ void sort_display_list(int all) {
 
 
 void clear_scene_startup_state(void) {
-    gaddr p;
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */
-    for (p = 0xC45790u; p < 0xC457C5u; ++p) GAME_REF(Shape_b0_w0, p)->u00.b0 = 0;
-    for (p = 0xC458C0u; p < 0xC45928u; p += 2) GAME_REF(Shape_b0_w0, p)->u00.w0 = 0;
+    memset(GAME_REF(uint8_t, 0xC45790u), 0, 0xC457C5u - 0xC45790u);
+    memset(GAME_REF(uint8_t, 0xC458C0u), 0, 0xC45928u - 0xC458C0u);
 }
 
 void enable_scene_record_updates(void) {
-    gaddr p;
     /* $C090F2: twelve consecutive byte stores. */
-    for (p = RECORD_UPDATES_ON; p < 0xC45790u; ++p) GAME_BYTE(p) = 1;
+    memset(GAME_REF(uint8_t, RECORD_UPDATES_ON), 1, 0xC45790u - RECORD_UPDATES_ON);
 }

@@ -39,6 +39,7 @@ DistanceResult target_distance_result(int16_t x, int16_t y, int16_t z) {
     r.length = (uint16_t)h; r.planar_factor = h * 2654435761u; return r;
 }
 void old_sort_display_list_retained(int all, DisplaySortResult *result);
+void old_clear_scene_startup_state(void); void old_enable_scene_record_updates(void);
 typedef struct { int escaped, code; uint64_t image, low, calls, result; unsigned count; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(void (*fn)(int, DisplaySortResult *), int all) {
@@ -82,6 +83,15 @@ int main(int argc, char **argv) {
         Outcome b = run(sort_display_list_retained, all);
         if ((a.escaped && a.code == -1) || (b.escaped && b.code == -1)) { ++skp; continue; }
         if (getenv("EQUIV_STATS") && it < 12) printf("it %u esc %d code %d calls %u all %d next %u\n", it, a.escaped, a.code, a.count, all, native_game_image.page.c4.vars.sort_list_next);
+        { /* the two block-fill routines, on the same random state */
+          uint64_t h[2];
+          for (int side = 0; side < 2; ++side) {
+              memcpy(&native_game_image, saved_image, sizeof saved_image);
+              { uint64_t r = rng_state ^ it; for (unsigned k = 0xC45780u; k < 0xC45940u; ++k) { r = r * 6364136223846793005ull + 1442695040888963407ull; ((uint8_t *)&native_game_image)[k - 0xC00000u] = (uint8_t)(r >> 56); } }
+              if (side) { clear_scene_startup_state(); enable_scene_record_updates(); } else { old_clear_scene_startup_state(); old_enable_scene_record_updates(); }
+              h[side] = fnv((uint8_t *)&native_game_image, sizeof native_game_image);
+          }
+          if (h[0] != h[1]) { ++dif; if (dif < 4) printf("#%u: scene fill routines differ\n", it); } }
         ++cmp; if (a.escaped) ++fatals; else if (a.count >= 1) ++deep;
         if (a.escaped != b.escaped || a.code != b.code || a.image != b.image || a.low != b.low || a.calls != b.calls || a.result != b.result) {
             ++dif; if (dif < 4) printf("#%u differs: escaped %d/%d code %d/%d image %d low %d calls %d result %d\n", it, a.escaped, b.escaped, a.code, b.code, a.image == b.image, a.low == b.low, a.calls == b.calls, a.result == b.result);
