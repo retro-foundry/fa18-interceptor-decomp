@@ -406,8 +406,8 @@ chain_next:
 level_planes:
     W(rate_y,FG_RATE_Y,GAME_REF(ControlRecord, w.scene)->u00.s00.u02.f02w); AND_W(rate_y,FG_RATE_Y,2); if(!(uint16_t)w.rate_y) goto zero;
     SWAP(rate_x,FG_RATE_X); P(geometry,FG_GEOMETRY,w.root); P(table,FG_TABLE,CONTROL_ADDR(w.record)); P(root,FG_ROOT,w.geometry+14); PR(FG_RECORD,w.table+14);
-    word(h,frame-30,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,FG_ROOT,w.root+2); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA4); AND_W(y,FG_Y,15); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(primary,FG_PRIMARY,w.rate_y);
-    W(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA6); ASW(z,FG_Z,w.y); AW(detail,FG_DETAIL,w.z); W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA8); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(x,FG_X,w.rate_y); EL(detail,FG_DETAIL);
+    word(h,frame-30,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,FG_ROOT,w.root+2); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); W(rate_y,FG_RATE_Y,GAME_REF(ControlRecord, w.scene)->fA4); AND_W(y,FG_Y,15); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(primary,FG_PRIMARY,w.rate_y);
+    W(z,FG_Z,GAME_REF(ControlRecord, w.scene)->fA6); ASW(z,FG_Z,w.y); AW(detail,FG_DETAIL,w.z); W(rate_y,FG_RATE_Y,GAME_REF(ControlRecord, w.scene)->fA8); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(x,FG_X,w.rate_y); EL(detail,FG_DETAIL);
     B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->f62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto plane_run;
     word(h,frame-76,8); load_longs(&w,w.scene+62,0x38,h); ASL(y,FG_Y,3); ASL(z,FG_Z,3); ASL(rate_x,FG_RATE_X,3); NEGL(y,FG_Y); NEGL(z,FG_Z); NEGL(rate_x,FG_RATE_X); store_values(w,frame-88,0x38,1,h);
     NEGL(y,FG_Y); NEGL(z,FG_Z); NEGL(rate_x,FG_RATE_X); ASL(y,FG_Y,5); ASL(z,FG_Z,5); ASL(rate_x,FG_RATE_X,5); SL(primary,FG_PRIMARY,w.y); SL(detail,FG_DETAIL,w.z); SL(x,FG_X,w.rate_x);
@@ -457,10 +457,10 @@ terminal:
     L(detail,FG_DETAIL,((uint32_t)GAME_REF(ControlRecord, w.scene)->height)); L(x,FG_X,w.detail); B(primary,FG_PRIMARY,GAME_REF(ControlRecord, w.scene)->f7B); if((int8_t)w.primary<0) goto final_height;
     B(rate_z,FG_RATE_Z,GAME_REF(ControlRecord, w.scene)->f62); AND_B(rate_z,FG_RATE_Z,240); CB(w.rate_z,16); if((uint8_t)w.rate_z!=16) goto final_height;
     AND_W(primary,FG_PRIMARY,15); if((uint16_t)w.primary) goto final_height;
-    W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA6); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); AND_W(y,FG_Y,15); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL);
+    W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->fA6); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); AND_W(y,FG_Y,15); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL);
     signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
-    W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wAC); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
-    W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wB2); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); AL(detail,FG_DETAIL,w.x); goto final_height;
+    W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->fAC); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
+    W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->fB2); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); AL(detail,FG_DETAIL,w.x); goto final_height;
 terminal_height:
     L(detail,FG_DETAIL,((uint32_t)GAME_REF(ControlRecord, w.scene)->height));
 final_height:

@@ -188,7 +188,14 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t f9E; /* +9E */
     uint16_t fA0; /* +A0 */
     int16_t fA2; /* +A2 */
-    uint8_t unknown_A4[20];
+    uint16_t fA4; /* +A4 */
+    uint16_t fA6; /* +A6 */
+    uint16_t fA8; /* +A8 */
+    uint8_t unknown_AA[2];
+    uint16_t fAC; /* +AC */
+    uint8_t unknown_AE[4];
+    uint16_t fB2; /* +B2 */
+    uint8_t unknown_B4[4];
     uint16_t fB8; /* +B8 */
     uint8_t unknown_BA[326];
 } ControlRecord;
@@ -288,6 +295,11 @@ GAME_FIELD_AT(ControlRecord, f9C, f9C, 0x9C);
 GAME_FIELD_AT(ControlRecord, f9E, f9E, 0x9E);
 GAME_FIELD_AT(ControlRecord, fA0, fA0, 0xA0);
 GAME_FIELD_AT(ControlRecord, fA2, fA2, 0xA2);
+GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
+GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
+GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);
+GAME_FIELD_AT(ControlRecord, fAC, fAC, 0xAC);
+GAME_FIELD_AT(ControlRecord, fB2, fB2, 0xB2);
 GAME_FIELD_AT(ControlRecord, fB8, fB8, 0xB8);
 
 /* A signed 32-bit point (a long[3] block such as TARGET_POINT). */

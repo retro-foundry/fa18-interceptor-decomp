@@ -94,6 +94,16 @@ def main(apply, min_fields, only):
             print(f'{s}: {fits[0]} ({len(ps)} fields)')
         elif fits and len(offsets) >= min_fields and max(offsets) >= SPAN:
             print(f'{s}: ambiguous {fits}')
+    if '--missing' in sys.argv:
+        # fields a record would need to cover shapes it nearly fits (all but a few used fields map)
+        for s, ps in sorted(used.items()):
+            offs = {sf[(s, p)][0] for p in ps}
+            if len(offs) < min_fields or max(offs) < SPAN:
+                continue
+            for r in records:
+                miss = [p for p in ps if (r, sf[(s, p)][0], sf[(s, p)][1]) not in cf]
+                if miss and len(miss) <= len(ps) // 2:
+                    print(f'{s} -> {r}: needs', ', '.join(f'{p} at +{sf[(s, p)][0]:#x} width {sf[(s, p)][1]} {"s" if sf[(s, p)][2] else "u"}' for p in sorted(miss)))
     if not apply:
         return
     for path, text in files.items():
