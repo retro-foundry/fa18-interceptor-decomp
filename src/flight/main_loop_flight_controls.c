@@ -32,9 +32,9 @@ static void longword(const FlightHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v
 static int test_byte(const FlightHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static int test_word(const FlightHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static int bit(const FlightHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
-static uint8_t memory_bit(const FlightHooks *h, Shape_b0 *a, unsigned index, enum FlightPhase phase) {
-    uint8_t old=a->b0,v=phase==FC_MEMORY_BIT_SET?(uint8_t)(old|(1u<<index)):phase==FC_MEMORY_BIT_CLEAR?(uint8_t)(old&~(1u<<index)):(uint8_t)(old^(1u<<index));
-    a->b0 = v; return old;
+static uint8_t memory_bit(const FlightHooks *h, uint8_t *a, unsigned index, enum FlightPhase phase) {
+    uint8_t old=*a,v=phase==FC_MEMORY_BIT_SET?(uint8_t)(old|(1u<<index)):phase==FC_MEMORY_BIT_CLEAR?(uint8_t)(old&~(1u<<index)):(uint8_t)(old^(1u<<index));
+    *a = v; return old;
 }
 static void add_word(const FlightHooks *h,gaddr a,uint16_t n) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+n); }
 static void add_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v+n; }
@@ -176,7 +176,7 @@ continuing_contact:
     v=value_word(h,0xc461f2u);
     if(v) {
         v=value_word(h,0xc458d2u); if(!bit(h,v,1)) goto clear_inherited_height;
-        byte(h,0xc457c0u,3); memory_bit(h, ((Shape_b0 *)GAME_IMAGE_AT(0xc45b56u)), 1, FC_MEMORY_BIT_SET); word(h,0xc458d2u,v&0xfffd); goto clear_inherited_height;
+        byte(h,0xc457c0u,3); memory_bit(h, GAME_IMAGE_AT(0xc45b56u), 1, FC_MEMORY_BIT_SET); word(h,0xc458d2u,v&0xfffd); goto clear_inherited_height;
     }
     v=value_word(h,0xc458d2u);
     if(!bit(h,v,1)) {
@@ -304,7 +304,7 @@ if(w.record->f62!=20) goto default_heading;
         W(speed,FC_SPEED_WORD,w.record->u00.s00.u02.f02w); w.speed=narrow_word(w.speed,w.speed&0x80);
         if((uint16_t)w.speed) { W(speed,FC_SPEED_WORD,w.record->f6C); if((int16_t)w.speed<0x100) goto no_heading; w.speed=narrow_word(w.speed,(uint16_t)((int16_t)w.speed>>1)); goto blend_heading; }
         W(speed,FC_SPEED_WORD,0x1680); if(w.record->height>0x6c0) goto minimum_heading;
-        code=w.record->f7C; if((int8_t)code<0) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+124), 7, FC_MEMORY_BIT_CHANGE);
+        code=w.record->f7C; if((int8_t)code<0) memory_bit(h, &w.record->f7C, 7, FC_MEMORY_BIT_CHANGE);
         W(speed,FC_SPEED_WORD,0x600); goto minimum_heading;
     }
     w.auxiliary=0xc46184u; B(speed,FC_SPEED_BYTE,w.record->view_link);
@@ -367,7 +367,7 @@ if(w.record->f4A>0x480) goto select_record_reference;
         if((int16_t)value<0) { word(h,0xc4599eu,0x35); w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
     value=GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->wA;
-    if((int16_t)value<0) { if(!(memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
+    if((int16_t)value<0) { if(!(memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
 if(w.record->f62==21) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x200); }
     else {
 w.value=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->wA); w.speed=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->u0A.s0A.x_fraction)); w.turn=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->z_fraction)); w.x=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w10); w.y=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w12);
@@ -554,7 +554,7 @@ publish_status_row:
     if((int16_t)w.speed>3) L(speed,FC_SPEED_LONG,3); AW(speed,FC_SPEED_ADD_WORD,w.speed); AW(speed,FC_SPEED_ADD_WORD,w.speed);
     p=w.route+(uint32_t)(int32_t)(int16_t)w.speed; (w.record->f4C = ((uint16_t)GAME_REF(Shape_w0_w2, p)->w0)); W(value,FC_VALUE_WORD,((uint16_t)GAME_REF(Shape_w0_w2, p)->w2));
 
-    if(w.record->u04.s04.u04.s04.kind==8 && ((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) { memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
+    if(w.record->u04.s04.u04.s04.kind==8 && ((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) { memory_bit(h, &w.record->u00.s00.u00.s00.flags, 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
     (w.record->u04.s04.u04.s04.kind = (uint8_t)w.value); goto finish_pending;
 resolve_zone:
     if(!byte_bit(h,CONTROL_ADDR(w.record),4)) goto keep_record;
@@ -573,7 +573,7 @@ resolve_zone:
 publish_zone:
     W(turn,FC_TURN_WORD,GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0_w2_and_9_more_f09e51, w.route, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.turn);
     w.turn=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u00.head); w.x=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u02.f02w); w.y=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u04.f04w); w.z=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u06.cell_x); w.rate=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u08.cell_z); w.route+=10;
-    (w.record->u2C.s2C.view_a = (uint16_t)w.turn); (w.record->u2C.s2C.view_b = (uint16_t)w.x); (w.record->u30.s30.view_c = (uint16_t)w.y); (w.record->u30.s30.view_d = (uint16_t)w.z); (w.record->view_e = w.rate); (w.record->view_link = 255); memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
+    (w.record->u2C.s2C.view_a = (uint16_t)w.turn); (w.record->u2C.s2C.view_b = (uint16_t)w.x); (w.record->u30.s30.view_c = (uint16_t)w.y); (w.record->u30.s30.view_d = (uint16_t)w.z); (w.record->view_e = w.rate); (w.record->view_link = 255); memory_bit(h, &w.record->u00.s00.u00.s00.flags, 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
 track_target:
     word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f);
     w.value=narrow_word(w.value,(uint16_t)(w.value<<8)); AW(value,FC_VALUE_ADD_WORD,w.value);
@@ -581,7 +581,7 @@ track_target:
 B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.mission_flags_b[0] : native_game_image.page.c4.vars.mission_flags_b[1])); if((uint8_t)w.speed) goto selected_control_target;
     }
     w.viewer=0xc46184u; w.viewer+=(uint32_t)(int32_t)(int16_t)w.value;
-    if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 7, FC_MEMORY_BIT_CLEAR);
+    if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR);
     (w.record->u2C.s2C.view_a = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->z_fraction)); (w.record->view_e = ((uint32_t)GAME_REF(ControlRecord, w.viewer)->height)); goto keep_record;
 selected_control_target:
     w.viewer=0xc45c72u; w.speed=narrow_byte(w.speed,(uint8_t)(w.speed-1));
@@ -599,9 +599,9 @@ if((int32_t)w.x>(int32_t)w.value) goto distant_control_target;
 if((int32_t)w.y>(int32_t)w.value) goto distant_control_target;
     negative=native_sub_sign32((int32_t)w.z,((int32_t)w.record->position_z))<0; operand=w.record->position_z; w.z-=operand; if(negative) { w.z=0u-w.z; }
 if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
-    memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+3), 0, FC_MEMORY_BIT_SET); goto keep_record;
+    memory_bit(h, &w.record->u00.s00.u02.s02.f03, 0, FC_MEMORY_BIT_SET); goto keep_record;
 distant_control_target:
-    if(((w.record->u00.s00.u02.s02.f03 & (1u << 0)) != 0)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+32), 5, FC_MEMORY_BIT_SET); goto keep_record;
+    if(((w.record->u00.s00.u02.s02.f03 & (1u << 0)) != 0)) memory_bit(h, &w.record->status, 5, FC_MEMORY_BIT_SET); goto keep_record;
 clear_record:
     word(h,CONTROL_ADDR(w.record),0); byte(h,0xc45858u,12); L(value,FC_VALUE_LONG,0); goto done;
 finish_pending:
