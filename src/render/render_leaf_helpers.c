@@ -32,16 +32,16 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const RenderLeafHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const RenderLeafHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const RenderLeafHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const RenderLeafHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const RenderLeafHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+static void word(const RenderLeafHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const RenderLeafHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const RenderLeafHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void decrement_byte(const RenderLeafHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); }
+static int bit(const RenderLeafHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
 #define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
-#define MUP(f,id,ptr,pi) do { MUL(f,id,(*GAME_REF(GameWord, w.ptr))); P(ptr,pi,w.ptr+2); } while(0)
+#define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_WORD(w.ptr)); P(ptr,pi,w.ptr+2); } while(0)
 #define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
 #define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
@@ -87,9 +87,9 @@ static RenderLeafState push_word(RenderLeafState w,const RenderLeafHooks *h,uint
 static RenderLeafState pop_word(RenderLeafState w,const RenderLeafHooks *h,enum RenderLeafField f) {return restored(h);}
 static RenderLeafState link_frame(RenderLeafState w,const RenderLeafHooks *h,unsigned bytes) {return restored(h);}
 static void unlink_frame(const RenderLeafHooks *h) {}
-static void increment_word(const RenderLeafHooks *h,gaddr at,unsigned n) {uint16_t v=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(v+n);}
-static void logic_long(const RenderLeafHooks *h,gaddr at,uint32_t mask,int set) {uint32_t v=GAME_REF(Shape_l0, at)->l0;v=set?v|mask:v&mask;GAME_REF(Shape_l0, at)->l0 = v;}
-static void logic_byte(const RenderLeafHooks *h,gaddr at,uint8_t mask,int set) {byte(h,at,set?GAME_REF(Shape_b0, at)->b0|mask:GAME_REF(Shape_b0, at)->b0&mask);}
+static void increment_word(const RenderLeafHooks *h,gaddr at,unsigned n) {uint16_t v=GAME_WORD(at);GAME_WORD(at) = (uint16_t)(v+n);}
+static void logic_long(const RenderLeafHooks *h,gaddr at,uint32_t mask,int set) {uint32_t v=GAME_LONG(at);v=set?v|mask:v&mask;GAME_LONG(at) = v;}
+static void logic_byte(const RenderLeafHooks *h,gaddr at,uint8_t mask,int set) {byte(h,at,set?GAME_BYTE(at)|mask:GAME_BYTE(at)&mask);}
 static int dbra(uint32_t *v,const RenderLeafHooks *h,enum RenderLeafField f) {*v=low_word(*v,(uint16_t)(*v-1));return (uint16_t)*v!=0xffff;}
 static void blitter_ready(const RenderLeafHooks *h,gaddr custom,gaddr source_pc) {}
 
@@ -102,7 +102,7 @@ static void pixel_writer(RenderLeafState w,const RenderLeafHooks *h,unsigned col
  gaddr planes[]={w.descriptor,w.stream,w.table,w.registers};
  unsigned plane,row;
  for(plane=0;plane<4;++plane)for(row=0;row<rows;++row){
-  gaddr at=planes[plane]+40*row;uint16_t old=(*GAME_REF(GameWord, at));
+  gaddr at=planes[plane]+40*row;uint16_t old=GAME_WORD(at);
   word(h,at,(uint16_t)((colour&(1u<<plane))?old|set[plane]:old&keep[plane]));
  }
 }
@@ -125,8 +125,8 @@ static void pixel_body(RenderLeafState w,const RenderLeafHooks *h,unsigned rows)
  TW(native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour);if(((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour)<0){pixel_writer(w,h,colour,rows);return;}
  ANDL(value,RL_VALUE,0xffff);
  if(bit(h,0xc456eb,0)){word(h,w.descriptor,GAME_REF(Shape_w0_l0, w.descriptor)->u00.w0^(uint16_t)w.source);L(value,RL_VALUE,0xffffffffu);toggled=1;}
- if(bit(h,0xc456eb,1)){word(h,w.stream,(*GAME_REF(GameWord, w.stream))^(uint16_t)w.stride);L(value,RL_VALUE,0xffffffffu);toggled=1;}
- if(bit(h,0xc456eb,2)){word(h,w.table,(*GAME_REF(GameWord, w.table))^(uint16_t)w.size);L(value,RL_VALUE,0xffffffffu);toggled=1;}
+ if(bit(h,0xc456eb,1)){word(h,w.stream,GAME_WORD(w.stream)^(uint16_t)w.stride);L(value,RL_VALUE,0xffffffffu);toggled=1;}
+ if(bit(h,0xc456eb,2)){word(h,w.table,GAME_WORD(w.table)^(uint16_t)w.size);L(value,RL_VALUE,0xffffffffu);toggled=1;}
  if(bit(h,0xc456eb,3)){word(h,w.registers,GAME_REF(Shape_b0_w0_l0, w.registers)->u00.s00.u00.w0^(uint16_t)w.offset);L(value,RL_VALUE,0xffffffffu);toggled=1;}
  TL(w.value);if(!toggled)pixel_writer(w,h,colour,rows);
 }
@@ -289,12 +289,12 @@ tiny_line:
  w=consume(h,RL_CALL_C302B6);w=restored(h);L(value,RL_VALUE,1);return;
 fill:
  sum=S16(w.value)-1;SW(value,RL_VALUE,1);if(sum<0)W(value,RL_VALUE,0);w=exchange(w,h,RL_BASE,RL_CONTROL);store_words(h,0xc4597c,15);word(h,0xc45956,native_game_image.page.c4.vars.u5954.current_colour);
- P(stream,RL_STREAM,0xc4b390);P(descriptor,RL_DESCRIPTOR,0xc45970);word(h,w.descriptor,(*GAME_REF(GameWord, w.stream)));P(stream,RL_STREAM,w.stream+2);decrement_word(h,w.descriptor);P(registers,RL_REGISTERS,0xdff000);
+ P(stream,RL_STREAM,0xc4b390);P(descriptor,RL_DESCRIPTOR,0xc45970);word(h,w.descriptor,GAME_WORD(w.stream));P(stream,RL_STREAM,w.stream+2);decrement_word(h,w.descriptor);P(registers,RL_REGISTERS,0xdff000);
  do{
   w=load_words(w,h,w.stream,15);P(stream,RL_STREAM,w.stream+4);w=push_word(w,h,(uint16_t)w.screen);w=consume(h,RL_CALL_C30324);
 w=restored(h);
  }while(decrement_word(h,w.descriptor)>0);
- W(value,RL_VALUE,(*GAME_REF(GameWord, w.stream)));P(stream,RL_STREAM,w.stream+2);W(base,RL_BASE,(*GAME_REF(GameWord, w.stream)));w=load_words(w,h,0xc4b392,12);
+ W(value,RL_VALUE,GAME_WORD(w.stream));P(stream,RL_STREAM,w.stream+2);W(base,RL_BASE,GAME_WORD(w.stream));w=load_words(w,h,0xc4b392,12);
  w=push_word(w,h,(uint16_t)w.screen);w=consume(h,RL_CALL_C3033C);w=restored(h);
  w=load_words(w,h,0xc4597c,10);ASR(secondary,RL_SECONDARY,4);W(control,RL_CONTROL,w.secondary);ASR(base,RL_BASE,4);SW(secondary,RL_SECONDARY,w.base);W(size,RL_SIZE,w.secondary);AW(secondary,RL_SECONDARY,w.secondary);NEG(secondary,RL_SECONDARY);AW(secondary,RL_SECONDARY,39);
  W(stride,RL_STRIDE,native_game_image.page.c4.vars.poly_max_y);W(base,RL_BASE,w.stride);W(offset,RL_OFFSET,w.stride);ASL(base,RL_BASE,3);W(value,RL_VALUE,w.base);AW(value,RL_VALUE,w.value);AW(value,RL_VALUE,w.value);AW(base,RL_BASE,w.value);AW(control,RL_CONTROL,w.control);EL(control,RL_CONTROL);AL(base,RL_BASE,w.control);L(control,RL_CONTROL,w.base);
@@ -309,7 +309,7 @@ w=restored(h);
 
 static RenderLeafState counted_wait(RenderLeafState w,const RenderLeafHooks *h,gaddr counter,gaddr pc) {
  for(;;){w=restored(h);if(w.zero)break;increment_word(h,counter,1);}
- L(value,RL_VALUE,GAME_REF(Shape_l0, counter)->l0);W(secondary,RL_SECONDARY,w.value);SWAP(value,RL_VALUE);CW(w.secondary,w.value);
+ L(value,RL_VALUE,GAME_LONG(counter));W(secondary,RL_SECONDARY,w.value);SWAP(value,RL_VALUE);CW(w.secondary,w.value);
  if(S16(w.value)>S16(w.secondary))W(secondary,RL_SECONDARY,w.value);
  W(value,RL_VALUE,0);SWAP(value,RL_VALUE);W(value,RL_VALUE,w.secondary);longword(h,counter,w.value);return w;
 }

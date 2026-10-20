@@ -32,7 +32,7 @@ void record_flight_input(void) {
         native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
         return;
     }
-    GAME_REF(Shape_b0, cursor)->b0 = native_game_image.page.c4.vars.player_stick;
+    GAME_BYTE(cursor) = native_game_image.page.c4.vars.player_stick;
     native_game_image.page.c4.vars.recorder_cursor = cursor + 1;
     words = native_game_image.page.c4.vars.recorder_word_cursor;
     GAME_REF(Shape_w0_w2, words)->w0 = native_game_image.page.c4.vars.record_word_a;
@@ -62,7 +62,7 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         uint32_t word_end;
         uint32_t last_d0;
         int ended;
-        native_game_image.page.c4.vars.player_stick = GAME_REF(Shape_b0, bytes++)->b0;
+        native_game_image.page.c4.vars.player_stick = GAME_BYTE(bytes++);
         native_game_image.page.c4.vars.playback_bytes = bytes;
         native_game_image.page.c4.vars.record_word_a = ((uint16_t)GAME_REF(Shape_w0_w2, words)->w0);
         if (mode != 1) native_game_image.page.c4.vars.record_word_b = ((uint16_t)GAME_REF(Shape_w0_w2, words)->w2);
@@ -73,7 +73,7 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         last_d0 = word_end;
         for (;;) {
             gaddr scan = bytes;
-            ended = GAME_REF(Shape_b0, scan++)->b0 == 0xFF && GAME_REF(Shape_b0, scan++)->b0 == 0xFF && GAME_REF(Shape_b0, scan++)->b0 == 0xFF;
+            ended = GAME_BYTE(scan++) == 0xFF && GAME_BYTE(scan++) == 0xFF && GAME_BYTE(scan++) == 0xFF;
             if (ended || bytes == native_game_image.page.c4.vars.recorder_cursor) break;
             last_d0 = native_game_image.page.c4.vars.recorder_start + native_game_image.page.c4.vars.recorder_size;
             if ((int32_t)last_d0 > (int32_t)bytes) break;

@@ -61,7 +61,7 @@ static int context_allows(void) {
 }
 
 static void put(gaddr at, const char *s) {
-    while (*s) GAME_REF(Shape_b0, at++)->b0 = (uint8_t)*s++;
+    while (*s) GAME_BYTE(at++) = (uint8_t)*s++;
 }
 
 /* `count` characters from `chars`, `digits` hex digits of DISPLAY_VALUE_BCD
@@ -185,12 +185,12 @@ void draw_record_2b_readout(void) {
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
 static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout, gaddr rows) {
-    if (value == ((int16_t)(*GAME_REF(GameWord, shown)))) {
-        if ((int8_t)GAME_REF(Shape_b0, redraws)->b0 <= 0) return;
-        GAME_REF(Shape_b0, redraws)->b0 = (uint8_t)(GAME_REF(Shape_b0, redraws)->b0 - 1);
+    if (value == ((int16_t)GAME_WORD(shown))) {
+        if ((int8_t)GAME_BYTE(redraws) <= 0) return;
+        GAME_BYTE(redraws) = (uint8_t)(GAME_BYTE(redraws) - 1);
     } else {
-        (*GAME_REF(GameWord, shown)) = (uint16_t)value;
-        GAME_REF(Shape_b0, redraws)->b0 = 2;
+        GAME_WORD(shown) = (uint16_t)value;
+        GAME_BYTE(redraws) = 2;
     }
     if (!native_game_image.page.c4.vars.fixed_readouts) show(value);
     small_readout(4, TEXT_LINE, TEXT_LINE + 4, 4, 0, layout, rows, 0x24, 4, SMALL_INVERSE, 1);

@@ -35,16 +35,16 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const HudProjectionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const HudProjectionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const HudProjectionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const HudProjectionHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const HudProjectionHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+static void word(const HudProjectionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const HudProjectionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const HudProjectionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void decrement_byte(const HudProjectionHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); }
+static int bit(const HudProjectionHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
 #define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
-#define MUP(f,id,ptr,pi) do { MUL(f,id,(*GAME_REF(GameWord, w.ptr))); P(ptr,pi,w.ptr+2); } while(0)
+#define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_WORD(w.ptr)); P(ptr,pi,w.ptr+2); } while(0)
 #define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
 #define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 

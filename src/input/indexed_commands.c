@@ -12,13 +12,13 @@
 #define INDEXED_ENABLE_SELECTION 0xc45849u
 
 static uint8_t test(const IndexedCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_BYTE(address); return value;
 }
 static void byte(const IndexedCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void word(const IndexedCommandHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static int compare(const IndexedCommandHooks *h,int16_t index,int16_t limit) {
 

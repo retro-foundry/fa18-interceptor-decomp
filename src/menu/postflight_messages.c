@@ -12,14 +12,14 @@ static int32_t consume(const PostflightMessageHooks *h,enum PostflightMessageChi
     abort(); /* These children require the platform's actual service boundary. */
 }
 static uint8_t read_byte(const PostflightMessageHooks *h,gaddr a) {
-    uint8_t v=GAME_REF(Shape_b0, a)->b0; return v;
+    uint8_t v=GAME_BYTE(a); return v;
 }
 static uint16_t read_word(const PostflightMessageHooks *h,gaddr a) {
-    uint16_t v=(*GAME_REF(GameWord, a)); return v;
+    uint16_t v=GAME_WORD(a); return v;
 }
-static void byte(const PostflightMessageHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const PostflightMessageHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const PostflightMessageHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void byte(const PostflightMessageHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const PostflightMessageHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const PostflightMessageHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static gaddr address(const PostflightMessageHooks *h,unsigned reg,gaddr a) { return a; }
 static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
     if(lea) address(h,0,a);
@@ -45,7 +45,7 @@ static void compare(const PostflightMessageHooks *h,uint32_t v,uint32_t limit,un
 
 }
 static void append(const PostflightMessageHooks *h,gaddr local,uint16_t code) {
-    gaddr cursor=address(h,0,GAME_REF(Shape_l0, local)->l0); word(h,cursor,code); add_local(h,local,2,4);
+    gaddr cursor=address(h,0,GAME_LONG(local)); word(h,cursor,code); add_local(h,local,2,4);
 }
 void initialise_postflight_text(const PostflightMessageHooks *h) {
     consume(h,PM_BOOT_INPUT); consume(h,PM_BOOT_DISPLAY); consume(h,PM_OPEN_TEXT);
@@ -60,7 +60,7 @@ void copy_postflight_text(gaddr frame,const PostflightMessageHooks *h) {
         count=read_word(h,frame-10); compare(h,count,32,2); if((int16_t)count>=32) break;
 
         src=address(h,0,(uint32_t)(int32_t)(int16_t)count*2u); src=address(h,0,src+0xc08510);
-        dst=address(h,1,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l04); value=(*GAME_REF(GameWord, src)); word(h,dst,value);
+        dst=address(h,1,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l04); value=GAME_WORD(src); word(h,dst,value);
         add_local(h,frame-4,2,4); add_local(h,frame-10,1,2);
     }
     byte(h,MODE_SELECT,0);
@@ -72,12 +72,12 @@ void copy_postflight_text(gaddr frame,const PostflightMessageHooks *h) {
     if(selected!=0xc560) { byte(h,dst,0x31); longword(h,frame-8,selected); }
 selected=read_word(h,0xc45650); compare(h,selected,0x7e70,4);
     if(selected!=0x7e70) {
-        dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); old=GAME_REF(Shape_b0, dst)->b0;
+        dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); old=GAME_BYTE(dst);
 byte(h,dst,old|0x32); longword(h,frame-8,selected);
     }
 selected=read_word(h,0xc45654); compare(h,selected,0x4de8,4);
     if(selected!=0x4de8) {
-        dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); old=GAME_REF(Shape_b0, dst)->b0;
+        dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); old=GAME_BYTE(dst);
 byte(h,dst,old|0x34); longword(h,frame-8,selected);
     }
     selected=GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l08;
@@ -201,7 +201,7 @@ static void record_result(gaddr frame,const PostflightMessageHooks *h) {
     if(frame) longword(h,frame-4,a); else ((void)0);
     consume(h,PM_REFRESH_OUTCOME);
     a=address(h,0,native_game_image.page.c1.vars.mode_table); byte(h,a+6,native_game_image.page.c4.vars.mode_select);
-    a=address(h,0,frame?GAME_REF(RecordResultFrame, (frame) - 4u)->l04:entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_REF(Shape_b0, a)->b0);
+    a=address(h,0,frame?GAME_REF(RecordResultFrame, (frame) - 4u)->l04:entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
     a=address(h,0,native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
     attempts=read_byte(h,SCENE_DISPATCH_LIMIT); attempts++;
@@ -270,7 +270,7 @@ byte(h,MESSAGE_STATE_C,0); byte(h,0xc457c3,0);
     for(;;) {
         count=GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l02; compare(h,count,24,2); if((int16_t)count>=24) break;
         a=address(h,0,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l0A); c=read_byte(h,a); if(!c) break;
-        a=address(h,0,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l0A); b=address(h,1,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l06); byte(h,b,GAME_REF(Shape_b0, a)->b0);
+        a=address(h,0,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l0A); b=address(h,1,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l06); byte(h,b,GAME_BYTE(a));
         add_local(h,frame-10,1,4); add_local(h,frame-6,1,4); add_local(h,frame-2,1,2);
     }
     callback(h,0xc116b0,1);

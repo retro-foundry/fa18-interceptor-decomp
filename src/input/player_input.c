@@ -23,7 +23,7 @@ int read_mouse_buttons(void) {
 /* Latch one axis; while paused (or a context is starting) it is also
  * mirrored into the player record under `mask`. */
 static void latch_axis(gaddr axis, uint8_t direction, uint8_t mask) {
-    GAME_REF(Shape_b0, axis)->b0 = direction;
+    GAME_BYTE(axis) = direction;
     if (native_game_image.page.c4.vars.pause_a || native_game_image.page.c4.vars.context_started)
         native_game_image.page.c4.vars.player_stick = (uint8_t)((native_game_image.page.c4.vars.player_stick & ~mask) | direction);
 }

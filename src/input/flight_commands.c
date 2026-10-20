@@ -12,14 +12,14 @@ static void observe(const FlightCommandHooks *h, enum FlightCommandPhase phase,
     if(h->observe) h->observe(h->context,phase,value,limit,address);
 }
 static uint8_t test_byte(const FlightCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0;
+    uint8_t value=GAME_BYTE(address);
     observe(h,FLIGHT_BYTE_TEST,value,0,address); return value;
 }
 static void store_byte(const FlightCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value; observe(h,FLIGHT_BYTE_STORE,value,0,address);
+    GAME_BYTE(address) = value; observe(h,FLIGHT_BYTE_STORE,value,0,address);
 }
 static void store_word(const FlightCommandHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value; observe(h,FLIGHT_WORD_STORE,value,0,address);
+    GAME_WORD(address) = value; observe(h,FLIGHT_WORD_STORE,value,0,address);
 }
 static uint8_t request_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
     Shape_b0 *address_ref = GAME_REF(Shape_b0, address);
@@ -28,11 +28,11 @@ static uint8_t request_bit(const FlightCommandHooks *h,gaddr address,unsigned bi
     observe(h,FLIGHT_REQUEST_BIT,old,bit,address); return old;
 }
 static int test_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0&(1u<<bit);
+    uint8_t value=GAME_BYTE(address)&(1u<<bit);
     observe(h,FLIGHT_TEST_BIT,value,bit,address); return value!=0;
 }
 static int compare_byte(const FlightCommandHooks *h,gaddr address,uint8_t limit) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0;
+    uint8_t value=GAME_BYTE(address);
     observe(h,FLIGHT_BYTE_COMPARE,value,limit,address);
     return (int8_t)value-(int8_t)limit;
 }

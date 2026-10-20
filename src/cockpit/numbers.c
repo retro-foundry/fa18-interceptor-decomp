@@ -33,12 +33,12 @@ gaddr format_decimal(gaddr end, uint32_t value, int count, int keep_zeros) {
     pack_display_value();
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
     for (i = 0; i < count; i++) {
-        GAME_REF(Shape_b0, --p)->b0 = (uint8_t)((bcd & 15) + '0');
+        GAME_BYTE(--p) = (uint8_t)((bcd & 15) + '0');
         bcd >>= 4;
     }
     if (!keep_zeros) {
         gaddr q = p;
-        for (i = 0; i < count - 1 && GAME_REF(Shape_b0, q)->b0 == '0'; i++) GAME_REF(Shape_b0, q++)->b0 = ' ';
+        for (i = 0; i < count - 1 && GAME_BYTE(q) == '0'; i++) GAME_BYTE(q++) = ' ';
     }
     return p;
 }
@@ -64,7 +64,7 @@ void unpack_display_value(void) {
 }
 
 uint32_t add_repeated_nibble_weight(gaddr table_word, uint16_t repeats, uint32_t total) {
-    uint32_t weight = GAME_REF(Shape_l0, table_word)->l0;
+    uint32_t weight = GAME_LONG(table_word);
     uint32_t i;
     /* Entry at $C25A00 is DBRA; each taken branch lands on the ADD.L. */
     for (i = 0; i < repeats; ++i) total += weight;

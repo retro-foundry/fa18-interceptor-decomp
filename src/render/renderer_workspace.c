@@ -15,7 +15,7 @@ void clear_renderer_blocks(gaddr blocks) {
 void fill_column(gaddr *dest, uint16_t value, int16_t stride) {
     int i;
     for (i = 0; i < 16; i++) {
-        (*GAME_REF(GameWord, *dest)) = value;
+        GAME_WORD(*dest) = value;
         *dest += (gaddr)(int32_t)stride;
     }
 }

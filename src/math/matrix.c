@@ -113,8 +113,8 @@ int32_t scale_matrix_rows(gaddr matrix, gaddr scales) {
         int16_t scale = rd_s16(GAME_ADDR(Shape_w0, scales, w0) + (gaddr)(2 * row));
         for (col = 0; col < 3; col++) {
             gaddr cell = matrix + (gaddr)(6 * row + 2 * col);
-            int32_t scaled = ((int32_t)((int16_t)(*GAME_REF(GameWord, cell))) * scale) >> 8;
-            (*GAME_REF(GameWord, cell)) = (int16_t)scaled;
+            int32_t scaled = ((int32_t)((int16_t)GAME_WORD(cell)) * scale) >> 8;
+            GAME_WORD(cell) = (int16_t)scaled;
             if (row == 2 && col == 0) final_first = scaled;
         }
     }

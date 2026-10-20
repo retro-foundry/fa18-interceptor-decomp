@@ -1026,7 +1026,7 @@ static int16_t frame_w(gaddr frame, int off) {
     const uint8_t *bytes=native_storage_cpu_buffer(address,2);
     if(bytes)return (int16_t)native_storage_load16(bytes);
 #endif
-    return ((int16_t)(*GAME_REF(GameWord, address)));
+    return ((int16_t)GAME_WORD(address));
 }
 static int32_t frame_l(gaddr frame, int off) {
     const gaddr address=frame+(gaddr)(int32_t)off;
@@ -1034,7 +1034,7 @@ static int32_t frame_l(gaddr frame, int off) {
     const uint8_t *bytes=native_storage_cpu_buffer(address,4);
     if(bytes)return (int32_t)native_storage_load32(bytes);
 #endif
-    return ((int32_t)GAME_REF(Shape_l0, address)->l0);
+    return ((int32_t)GAME_LONG(address));
 }
 
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,

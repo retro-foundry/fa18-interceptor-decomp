@@ -14,25 +14,25 @@ static MenuTransitionResult consume(const MenuTransitionHooks *h,enum MenuTransi
     return h->consume(h->context,call,value);
 }
 static uint8_t test(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,MENU_BYTE_TEST,value,0,address); return value;
+    uint8_t value=GAME_BYTE(address); observe(h,MENU_BYTE_TEST,value,0,address); return value;
 }
 static uint8_t byte_d0(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; observe(h,MENU_BYTE_D0,value,0,address); return value;
+    uint8_t value=GAME_BYTE(address); observe(h,MENU_BYTE_D0,value,0,address); return value;
 }
 static void byte(const MenuTransitionHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value; observe(h,MENU_BYTE_STORE,value,0,address);
+    GAME_BYTE(address) = value; observe(h,MENU_BYTE_STORE,value,0,address);
 }
 static void word(const MenuTransitionHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value; observe(h,MENU_WORD_STORE,value,0,address);
+    GAME_WORD(address) = value; observe(h,MENU_WORD_STORE,value,0,address);
 }
 static void longword(const MenuTransitionHooks *h,gaddr address,uint32_t value) {
-    GAME_REF(Shape_l0, address)->l0 = value; observe(h,MENU_LONG_STORE,value,0,address);
+    GAME_LONG(address) = value; observe(h,MENU_LONG_STORE,value,0,address);
 }
 static void callback(const MenuTransitionHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value; observe(h,MENU_CALLBACK,value,0,STAGE_CALLBACK);
 }
 static void queue(const MenuTransitionHooks *h,gaddr *cursor,uint16_t value,int advance) {
-    (*GAME_REF(GameWord, *cursor)) = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
+    GAME_WORD(*cursor) = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
     if(advance) { *cursor+=2; observe(h,MENU_QUEUE_ADVANCE,*cursor,0,0); }
 }
 void follow_top_level_menu(const MenuTransitionHooks *h) {

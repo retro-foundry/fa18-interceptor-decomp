@@ -23,10 +23,10 @@ static MainTimerBounds consume(const MainTimerHooks *h,enum MainTimerChild child
     if(h && h->consume) return h->consume(h->context,child);
     abort();
 }
-static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,MT_BYTE_STORE,v,0); }
-static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; observe(h,MT_WORD_STORE,v,0); }
-static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,MT_LONG_STORE,v,0); }
-static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,MT_BYTE_TEST,v,0); return v!=0; }
+static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; observe(h,MT_BYTE_STORE,v,0); }
+static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; observe(h,MT_WORD_STORE,v,0); }
+static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; observe(h,MT_LONG_STORE,v,0); }
+static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); observe(h,MT_BYTE_TEST,v,0); return v!=0; }
 /* A 20-byte setup bounds record: a box, then the six corner offsets the pass fills in. */
 typedef struct GAME_PACKED { int16_t x0, y0, x1, y1; int16_t points[6]; } SetupBounds;
 GAME_RECORD_SIZE(SetupBounds, 20);
@@ -38,7 +38,7 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
     gaddr cursor=0xc44880u,record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
     observe(h,MT_BOUNDS_BEGIN,cursor,0);
     for(;;) {
-        offset=((int16_t)(*GAME_REF(GameWord, cursor))); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);
+        offset=((int16_t)GAME_WORD(cursor)); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);
         if(offset<0) return;
         record=0xc44880u+(uint32_t)(int32_t)offset;
         for(;;) {

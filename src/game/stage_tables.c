@@ -10,7 +10,7 @@
 #include "game/game_image.h"
 
 void tick_timer(gaddr timer) {
-    if (((int8_t)GAME_REF(Shape_b0, timer)->b0) >= 0) GAME_REF(Shape_b0, timer)->b0 = (uint8_t)(GAME_REF(Shape_b0, timer)->b0 - 1);
+    if (((int8_t)GAME_BYTE(timer)) >= 0) GAME_BYTE(timer) = (uint8_t)(GAME_BYTE(timer) - 1);
 }
 
 int zero_result(void) { return 0; }
@@ -31,7 +31,7 @@ void sort_by_depth(int16_t count) {
         int16_t left = (int16_t)(count - 1), best;
         gaddr key = DEPTH_KEYS, best_key;
         /* First unused key. */
-        while ((best = ((int16_t)(*GAME_REF(GameWord, key)))) < 0) {
+        while ((best = ((int16_t)GAME_WORD(key))) < 0) {
             key += 2;
             if (--left < 0) return;
         }
@@ -39,17 +39,17 @@ void sort_by_depth(int16_t count) {
         key += 2;
         if (--left < 0) {
             /* It was the last key: output it, without advancing the list. */
-            (*GAME_REF(GameWord, out)) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
+            GAME_WORD(out) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
             return;
         }
         for (; left >= 0; left--, key += 2) {
-            if (best < ((int16_t)(*GAME_REF(GameWord, key)))) {
+            if (best < ((int16_t)GAME_WORD(key))) {
                 best_key = key;
-                best = ((int16_t)(*GAME_REF(GameWord, key)));
+                best = ((int16_t)GAME_WORD(key));
             }
         }
         GAME_REF(Shape_w0_w2C, best_key)->w0 = 0xFFFF;
-        (*GAME_REF(GameWord, out)) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
+        GAME_WORD(out) = GAME_REF(Shape_w0_w2C, best_key)->w2C;
         out += 2;
     }
 }
@@ -68,24 +68,24 @@ gaddr skip_stream_records(gaddr stream) {
 int16_t display_value_to_draw(gaddr cache, int16_t value) {
     int16_t cached;
     if ((int8_t)((uint8_t)native_game_image.page.c4.vars.gauge_refresh) > 0) {
-        (*GAME_REF(GameWord, cache)) = (uint16_t)(value | 0x8000);
+        GAME_WORD(cache) = (uint16_t)(value | 0x8000);
         return value;
     }
-    cached = ((int16_t)(*GAME_REF(GameWord, cache)));
+    cached = ((int16_t)GAME_WORD(cache));
     if (cached >= 0) {
         if (cached == value || (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 1)) return -1;
         if (!native_game_image.page.c4.vars.post_input_event) {
-            (*GAME_REF(GameWord, cache)) = (uint16_t)(value | 0x8000);
+            GAME_WORD(cache) = (uint16_t)(value | 0x8000);
             return value;
         }
     }
-    (*GAME_REF(GameWord, cache)) = (uint16_t)((*GAME_REF(GameWord, cache)) & 0x7FFF);
+    GAME_WORD(cache) = (uint16_t)(GAME_WORD(cache) & 0x7FFF);
     return (int16_t)(cached & 0x7FFF);
 }
 
 int16_t find_sorted_word(gaddr table, int16_t key) {
     gaddr entries = table + 2;
-    int16_t low = 0, high = (int16_t)(((int16_t)(*GAME_REF(GameWord, table))) >> 1);
+    int16_t low = 0, high = (int16_t)(((int16_t)GAME_WORD(table)) >> 1);
     for (;;) {
         int16_t mid, entry;
         if ((int32_t)high - low < 0) {
@@ -101,7 +101,7 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
 }
 
 gaddr skip_if_shown_record_flag(gaddr stream) {
-    int16_t skip = ((int16_t)(*GAME_REF(GameWord, stream)));
+    int16_t skip = ((int16_t)GAME_WORD(stream));
     ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     stream += 2;
     if (record->u00.s00.u02.f02w & 0x08) stream += (gaddr)(int32_t)skip;
@@ -115,7 +115,7 @@ gaddr skip_word_for_mode_57(gaddr stream) {
 void load_long_table(gaddr src) {
     uint8_t *p = GAME_REF(uint8_t, native_game_image.page.c4.vars.long_table);
     int i;
-    for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = GAME_REF(Shape_l0, src)->l0;
+    for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = GAME_LONG(src);
     native_game_image.page.c4.vars.table_clear_mode = 2;
 }
 
@@ -210,5 +210,5 @@ void clear_scene_startup_state(void) {
 void enable_scene_record_updates(void) {
     gaddr p;
     /* $C090F2: twelve consecutive byte stores. */
-    for (p = RECORD_UPDATES_ON; p < 0xC45790u; ++p) GAME_REF(Shape_b0, p)->b0 = 1;
+    for (p = RECORD_UPDATES_ON; p < 0xC45790u; ++p) GAME_BYTE(p) = 1;
 }

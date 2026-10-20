@@ -90,9 +90,9 @@ static void adjust_tape_bcd(int add) {
     for (i = 0; i < 3; i++) {
         gaddr destination = DISPLAY_VALUE_BCD + 3u - (gaddr)i;
         gaddr step = POSTFLIGHT_BCD_STEP - 1u - (gaddr)i;
-        uint8_t value = add ? bcd_add_byte(GAME_REF(Shape_b0, destination)->b0, GAME_REF(Shape_b0, step)->b0, &carry)
-                            : bcd_sub_byte(GAME_REF(Shape_b0, destination)->b0, GAME_REF(Shape_b0, step)->b0, &carry);
-        GAME_REF(Shape_b0, destination)->b0 = value;
+        uint8_t value = add ? bcd_add_byte(GAME_BYTE(destination), GAME_BYTE(step), &carry)
+                            : bcd_sub_byte(GAME_BYTE(destination), GAME_BYTE(step), &carry);
+        GAME_BYTE(destination) = value;
     }
 }
 

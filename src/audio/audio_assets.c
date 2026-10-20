@@ -49,7 +49,7 @@ static int load(void *context,const char *path,unsigned slot) {
         return 0;
     }
     if(!create_voice(assets,bytes,slot)) {free(data);return 0;}
-    memcpy(native_storage_range(GAME_REF(Shape_l0, sample_voice(slot))->l0,bytes),data,bytes);free(data);
+    memcpy(native_storage_range(GAME_LONG(sample_voice(slot)),bytes),data,bytes);free(data);
     return 1;
 }
 static int duplicate(void *context, unsigned source, unsigned destination) {

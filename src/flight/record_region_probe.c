@@ -146,13 +146,13 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
         return;
     }
     cursor += (gaddr)(int32_t)offset;
-    if (((int16_t)(*GAME_REF(GameWord, cursor))) < 0) {
+    if (((int16_t)GAME_WORD(cursor)) < 0) {
         set_record_bit(record, 1, 0);
         return;
     }
     cursor += 4;
     for (;;) {
-        int16_t count = ((int16_t)(*GAME_REF(GameWord, cursor)));
+        int16_t count = ((int16_t)GAME_WORD(cursor));
         gaddr first;
         uint16_t crossings = 0;
         cursor += 2;
@@ -162,7 +162,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
                 set_record_bit(record, 1, 0);
                 return;
             }
-            count = ((int16_t)(*GAME_REF(GameWord, cursor)));
+            count = ((int16_t)GAME_WORD(cursor));
             cursor += 2;
             if (hooks && hooks->remaining) hooks->remaining(hooks->context, count);
         }
@@ -253,7 +253,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         if ((int32_t)polygon <= 0) goto next_entry;
         for (;;) {
             if (hooks && hooks->polygon) hooks->polygon(hooks->context, polygon);
-            if (((int16_t)(*GAME_REF(GameWord, polygon))) == -1) break;
+            if (((int16_t)GAME_WORD(polygon)) == -1) break;
             if (polygon_contains_record(record, polygon, &position, hooks)) {
                 set_record_bit(record, 2, 1);
                 return;

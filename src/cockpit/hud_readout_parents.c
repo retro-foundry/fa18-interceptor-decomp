@@ -34,19 +34,19 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const HudReadoutParentHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const HudReadoutParentHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const HudReadoutParentHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const HudReadoutParentHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const HudReadoutParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+static void word(const HudReadoutParentHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const HudReadoutParentHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const HudReadoutParentHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void decrement_byte(const HudReadoutParentHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); }
+static int bit(const HudReadoutParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); return (v>>b)&1; }
 
 static void draw_glyphs(HudReadoutParentState w,const HudReadoutParentHooks *h) {
     int32_t sum;
     P(screen,HRP_SCREEN,w.screen+w.offset); W(offset,HRP_OFFSET,0x142); P(registers,HRP_REGISTERS,native_game_image.page.c4.vars.page_plane_table);
     L(base,HRP_BASE,rd_u32(GAME_ADDR(Shape_b0_l0_w68, w.registers, u00.l0) + (gaddr)(int32_t)(int16_t)w.stride)); AW(size,HRP_SIZE,w.size);
     do {
-        W(stride,HRP_STRIDE,(*GAME_REF(GameWord, w.table))); P(table,HRP_TABLE,w.table+2); W(secondary,HRP_SECONDARY,(*GAME_REF(GameWord, w.table))); P(table,HRP_TABLE,w.table+2);
-        B(source,HRP_SOURCE,GAME_REF(Shape_b0, w.stream)->b0); P(stream,HRP_STREAM,w.stream+1); W(control,HRP_CONTROL,w.modulo); AW(control,HRP_CONTROL,w.size);
+        W(stride,HRP_STRIDE,GAME_WORD(w.table)); P(table,HRP_TABLE,w.table+2); W(secondary,HRP_SECONDARY,GAME_WORD(w.table)); P(table,HRP_TABLE,w.table+2);
+        B(source,HRP_SOURCE,GAME_BYTE(w.stream)); P(stream,HRP_STREAM,w.stream+1); W(control,HRP_CONTROL,w.modulo); AW(control,HRP_CONTROL,w.size);
         sum=(int16_t)w.control+(int16_t)w.stride; AW(control,HRP_CONTROL,w.stride);
         if(sum>=0) {
             CW(w.control,40); if((int16_t)w.control<40) {
@@ -156,7 +156,7 @@ void hud_readout_C32178(HudReadoutParentState w,const HudReadoutParentHooks *h) 
 static void grid_readout(HudReadoutParentState w,const HudReadoutParentHooks *h,int x) {
     gaddr cache=x?0xc4595e:0xc4595c,gate=x?0xc4583a:0xc45839;
     record_table(&w,h); L(value,HRP_VALUE,rd_u32(GAME_ADDR(Shape_l0, w.table, l0) + (x?0x14:0x1c))); SL(value,HRP_VALUE,x?0x0f000000:0x10000000); ASRL(value,HRP_VALUE,8); DIVS(value,HRP_VALUE,x?0x5999:0x7000); AW(value,HRP_VALUE,x?0x4c4:0x177);
-    CW(w.value,(*GAME_REF(GameWord, cache))); if((uint16_t)w.value==(*GAME_REF(GameWord, cache))) { TB(GAME_REF(Shape_b0, gate)->b0); if(((int8_t)GAME_REF(Shape_b0, gate)->b0)<=0) return; decrement_byte(h,gate); }
+    CW(w.value,GAME_WORD(cache)); if((uint16_t)w.value==GAME_WORD(cache)) { TB(GAME_BYTE(gate)); if(((int8_t)GAME_BYTE(gate))<=0) return; decrement_byte(h,gate); }
     else { word(h,cache,(uint16_t)w.value); byte(h,gate,2); }
     TB(native_game_image.page.c4.vars.fixed_readouts); if(!native_game_image.page.c4.vars.fixed_readouts) { EL(value,HRP_VALUE); longword(h,0xc45b1eu,w.value); w=consume(h,x?HRP_CALL_C322BC:HRP_CALL_C3222E); }
     L(value,HRP_VALUE,3); P(table,HRP_TABLE,x?0xc31a24u:0xc31a38u); P(stream,HRP_STREAM,0xc457fau); P(registers,HRP_REGISTERS,w.stream+4);

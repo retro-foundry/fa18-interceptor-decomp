@@ -77,7 +77,7 @@ void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int1
         for (row = 0; row < 3; row++) {
             MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + (gaddr)(6 * row));
             int32_t sum = (int32_t)((uint32_t)(x * m->x) + (uint32_t)(z * m->z));
-            (*GAME_REF(GameWord, out)) = (int16_t)((sum >> 8) + base[row]);
+            GAME_WORD(out) = (int16_t)((sum >> 8) + base[row]);
             out += 2;
         }
     } while (--count > 0);

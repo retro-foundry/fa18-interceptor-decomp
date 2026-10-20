@@ -22,14 +22,14 @@ static uint32_t consume(const InputDeviceHooks *h,enum InputDeviceChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
 }
-static void byte(const InputDeviceHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const InputDeviceHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const InputDeviceHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void byte(const InputDeviceHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const InputDeviceHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const InputDeviceHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static uint8_t read_byte(const InputDeviceHooks *h,gaddr a,unsigned reg) {
-    uint8_t v=GAME_REF(Shape_b0, a)->b0; return v;
+    uint8_t v=GAME_BYTE(a); return v;
 }
 static uint16_t read_word(const InputDeviceHooks *h,gaddr a,unsigned reg) {
-    uint16_t v=(*GAME_REF(GameWord, a)); return v;
+    uint16_t v=GAME_WORD(a); return v;
 }
 static gaddr address(const InputDeviceHooks *h,unsigned reg,gaddr a) { return a; }
 static void compare_word(const InputDeviceHooks *h,uint16_t dst,uint16_t src) { }
@@ -79,10 +79,10 @@ offset=(uint32_t)(int32_t)(int16_t)index<<2;
         index=read_word(h,frame-22,0);
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     }
-    a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,SAVED_VIEW,GAME_REF(Shape_l0, a)->l0);
+    a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,SAVED_VIEW,GAME_LONG(a));
     index=read_word(h,frame-22,0);
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
-    a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,SAVED_PALETTE,GAME_REF(Shape_l0, a)->l0);
+    a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,SAVED_PALETTE,GAME_LONG(a));
 }
 static void advance_sampled_callback(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
     uint8_t ready; uint16_t v,delta;
@@ -132,7 +132,7 @@ longword(h,frame-16,src);
         longword(h,frame-20,native_game_image.page.c4.vars.long_table); word(h,frame-2,0);
         for(;;) {
             v=GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l02; compare_word(h,v,16); if((int16_t)v>=16) break;
-            src=address(h,0,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l10); dst=address(h,1,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l14); word(h,dst,(*GAME_REF(GameWord, src)));
+            src=address(h,0,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l10); dst=address(h,1,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l14); word(h,dst,GAME_WORD(src));
             add_local(h,frame-16,2,4,0); add_local(h,frame-20,2,4,0); add_local(h,frame-2,1,2,0);
         }
         byte(h,TABLE_CLEAR_MODE,3);

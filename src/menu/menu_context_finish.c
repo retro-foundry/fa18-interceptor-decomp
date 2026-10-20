@@ -15,28 +15,28 @@ static int32_t consume(const MenuContextHooks *h,enum MenuContextChild child) {
     abort();
 }
 static void byte(const MenuContextHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void word(const MenuContextHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static void longword(const MenuContextHooks *h,gaddr address,uint32_t value) {
-    GAME_REF(Shape_l0, address)->l0 = value;
+    GAME_LONG(address) = value;
 }
 static uint8_t read_byte(const MenuContextHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_BYTE(address); return value;
 }
 static uint16_t read_word(const MenuContextHooks *h,gaddr address) {
-    uint16_t value=(*GAME_REF(GameWord, address)); return value;
+    uint16_t value=GAME_WORD(address); return value;
 }
 static uint32_t read_long(const MenuContextHooks *h,gaddr address) {
-    uint32_t value=GAME_REF(Shape_l0, address)->l0; return value;
+    uint32_t value=GAME_LONG(address); return value;
 }
 static uint8_t subtract(const MenuContextHooks *h,uint8_t value,uint8_t amount) {
 return (uint8_t)(value-amount);
 }
 static int test_byte(const MenuContextHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value!=0;
+    uint8_t value=GAME_BYTE(address); return value!=0;
 }
 static int expired(const MenuContextHooks *h) {
     uint16_t value=read_word(h,POST_INPUT_COUNTDOWN);

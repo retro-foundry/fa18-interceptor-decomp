@@ -555,11 +555,11 @@ static gaddr keyed_entry(gaddr list, gaddr base, int16_t key) {
     int16_t index = -2, value;
     do {
         index = (int16_t)(index + 2);
-        value = ((int16_t)(*GAME_REF(GameWord, p)));
+        value = ((int16_t)GAME_WORD(p));
         p += 2;
         if (value < 0) return 0;
     } while (value != key);
-    while (((int16_t)(*GAME_REF(GameWord, p))) >= 0) p += 2;
+    while (((int16_t)GAME_WORD(p)) >= 0) p += 2;
     p += 2;
     return base + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, p, w0) + (gaddr)(int32_t)index);
 }

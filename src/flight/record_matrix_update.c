@@ -145,12 +145,12 @@ static void smooth_record_velocity(gaddr record, uint32_t d[8]) {
     int i;
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
-        const gaddr at=record+0x56+(gaddr)lane;const uint16_t before=(*GAME_REF(GameWord, at));
+        const gaddr at=record+0x56+(gaddr)lane;const uint16_t before=GAME_WORD(at);
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
         d[lane] = halve_sum_word(d[lane], d[5 + i]);
         uint16_t motion;
-        (*GAME_REF(GameWord, at)) = native_simulation_rotation_response(at,before,(uint16_t)d[lane],&motion);
+        GAME_WORD(at) = native_simulation_rotation_response(at,before,(uint16_t)d[lane],&motion);
         d[lane]=low_word(d[lane],motion);
     }
 }
@@ -168,7 +168,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
         }
         for(i=0;i<3;i++) {
             const gaddr at=CONTROL_ADDR(record)+0x56+2*i;
-            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(at,(*GAME_REF(GameWord, at))):(*GAME_REF(GameWord, at)));
+            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(at,GAME_WORD(at)):GAME_WORD(at));
         }
         return;
     }
@@ -359,8 +359,8 @@ static void add_response_to_velocity(ControlRecord *record) {
     if (!(old & 0x04u) && !record->f28) return;
     velocity = CONTROL_ADDR(record) + ((old & 0x04u) ? 0x58 : 0x56);
     delta = native_game_image.page.c3.vars.matrix_side_zero_targets_0c;
-    if (((int16_t)(*GAME_REF(GameWord, velocity))) < 0) delta = (int16_t)-delta;
-    (*GAME_REF(GameWord, velocity)) = (uint16_t)((*GAME_REF(GameWord, velocity)) + native_simulation_delta(velocity,delta));
+    if (((int16_t)GAME_WORD(velocity)) < 0) delta = (int16_t)-delta;
+    GAME_WORD(velocity) = (uint16_t)(GAME_WORD(velocity) + native_simulation_delta(velocity,delta));
 }
 
 static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_first) {
@@ -436,7 +436,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 write_orientation:
     for(unsigned i=0;i<3;++i) {
         const gaddr at=CONTROL_ADDR(record)+0x66+2*i;
-        angles[i]=native_simulation_angle(at,(*GAME_REF(GameWord, at)),angles[i]);
+        angles[i]=native_simulation_angle(at,GAME_WORD(at),angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);
     return 1;

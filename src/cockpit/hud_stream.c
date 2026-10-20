@@ -16,8 +16,8 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
-static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { (*GAME_REF(GameWord, address)) = v; }
-static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_REF(Shape_l0, address)->l0 = v; }
+static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_WORD(address) = v; }
+static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_LONG(address) = v; }
 
 /* A0 is the original caller's register base, not a hardcoded Custom address. */
 void store_stream_cd(HudStreamState w,const HudStreamHooks *h) {
@@ -29,19 +29,19 @@ void store_stream_ad(HudStreamState w,const HudStreamHooks *h) {
     longword(h,w.registers+0x54,w.destination); word(h,w.registers+0x58,(uint16_t)w.size);
 }
 void submit_next_stream_cd(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_REF(Shape_l0, w.stream)->l0); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
+    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
     w=consume(h,HS_WAIT_NEXT,w); store_stream_cd(w,h);
 }
 void submit_table_stream_ad(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_REF(Shape_l0, w.stream)->l0); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
-    PR(HS_RECORD,GAME_REF(Shape_l0, w.pointers)->l0); P(pointers,HS_POINTERS,w.pointers+4);
-    L(primary,HS_PRIMARY,GAME_REF(Shape_l0, CONTROL_ADDR(w.record))->l0); AL(primary,HS_PRIMARY,w.offset);
+    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
+    PR(HS_RECORD,GAME_LONG(w.pointers)); P(pointers,HS_POINTERS,w.pointers+4);
+    L(primary,HS_PRIMARY,GAME_LONG(CONTROL_ADDR(w.record))); AL(primary,HS_PRIMARY,w.offset);
     w=consume(h,HS_WAIT_TABLE,w); store_stream_ad(w,h);
 }
 void submit_other_stream_acd(HudStreamState w,const HudStreamHooks *h) {
-    L(destination,HS_DESTINATION,GAME_REF(Shape_l0, w.stream)->l0); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
-    PR(HS_RECORD,GAME_REF(Shape_l0, w.pointers)->l0); P(pointers,HS_POINTERS,w.pointers+4);
-    L(secondary,HS_SECONDARY,GAME_REF(Shape_l0, CONTROL_ADDR(w.record))->l0); AL(secondary,HS_SECONDARY,w.offset);
+    L(destination,HS_DESTINATION,GAME_LONG(w.stream)); P(stream,HS_STREAM,w.stream+4); AL(destination,HS_DESTINATION,w.base);
+    PR(HS_RECORD,GAME_LONG(w.pointers)); P(pointers,HS_POINTERS,w.pointers+4);
+    L(secondary,HS_SECONDARY,GAME_LONG(CONTROL_ADDR(w.record))); AL(secondary,HS_SECONDARY,w.offset);
     w=consume(h,HS_WAIT_OTHER,w);
     word(h,w.registers+0x40,(uint16_t)w.control); longword(h,w.registers+0x50,w.primary);
     longword(h,w.registers+0x4c,w.secondary); longword(h,w.registers+0x48,w.destination);

@@ -10,7 +10,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
     h->consume(h->context,child);
 }
 static void byte(const MenuColdHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void callback(const MenuColdHooks *h,gaddr value,int lea) {
     native_game_image.page.c1.vars.stage_callback = value;
@@ -55,7 +55,7 @@ void clear_menu_mode_table(const MenuColdHooks *h) {
     unsigned count;
 
     for(count=0;count<39;++count) {
-        (*GAME_REF(GameWord, cursor)) = 0; cursor+=2;
+        GAME_WORD(cursor) = 0; cursor+=2;
 
     }
 byte(h,MODE_TABLE_CHANGED,1);

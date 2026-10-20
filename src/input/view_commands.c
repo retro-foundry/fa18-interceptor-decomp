@@ -13,13 +13,13 @@
 #define VIEW_SPAN_OFFSETS 0xc1bad4u
 
 static uint8_t test(const ViewCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_BYTE(address); return value;
 }
 static void byte(const ViewCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void word(const ViewCommandHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static void request(const ViewCommandHooks *h,gaddr address,unsigned bit) {
     Shape_b0 *address_ref = GAME_REF(Shape_b0, address);

@@ -124,7 +124,7 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
         for(unsigned plane=0;plane<4;++plane) {
             const gaddr at=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*plane)+offset;
             const uint8_t *before=native_storage_span(&p->current->storage,at,1);
-            changed|=*before^GAME_REF(Shape_b0, at)->b0;
+            changed|=*before^GAME_BYTE(at);
         }
         mask[offset]&=(uint8_t)~changed;
     }
@@ -323,7 +323,7 @@ static const NativeFrontend *draw(NativePresentation *p,NativeFrontend *game,uin
     for(unsigned axis=0;axis<2;++axis) {
         const gaddr at=SEEKER_MARK+2*axis;
         seeker[axis]=(int16_t)(tracking?blend((int16_t)word(p->current,at),(int16_t)word(game,at),alpha):(int16_t)word(game,at));
-        (*GAME_REF(GameWord, at)) = seeker[axis];
+        GAME_WORD(at) = seeker[axis];
     }
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     const int drawn=(world==3?native_flight_draw_terrain(work,wide):

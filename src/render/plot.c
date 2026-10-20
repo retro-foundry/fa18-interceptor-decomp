@@ -45,7 +45,7 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
                 if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
                     uint32_t value;
                     if(!native_chunky_read(w,2,&value) || !native_chunky_span(w,mask,value^mask,2))
-                        (*GAME_REF(GameWord, w)) = (uint16_t)((*GAME_REF(GameWord, w))^mask);
+                        GAME_WORD(w) = (uint16_t)(GAME_WORD(w)^mask);
                 }
             }
             return word[3];
@@ -57,8 +57,8 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
         for (row = 0; row < rows; row++) {
             gaddr w = word[3 - bit] + (gaddr)(ROW_BYTES * row);
             if(!native_chunky_span(w,mask,colour&(1<<bit)?mask:0,2)) {
-                if (colour & (1 << bit)) (*GAME_REF(GameWord, w)) = (uint16_t)((*GAME_REF(GameWord, w)) | mask);
-                else (*GAME_REF(GameWord, w)) = (uint16_t)((*GAME_REF(GameWord, w)) & ~mask);
+                if (colour & (1 << bit)) GAME_WORD(w) = (uint16_t)(GAME_WORD(w) | mask);
+                else GAME_WORD(w) = (uint16_t)(GAME_WORD(w) & ~mask);
             }
         }
     }

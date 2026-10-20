@@ -34,7 +34,7 @@
 
 static void copy_string(gaddr to, gaddr from) {
     uint8_t c;
-    while ((c = GAME_REF(Shape_b0, from++)->b0) != 0) GAME_REF(Shape_b0, to++)->b0 = c;
+    while ((c = GAME_BYTE(from++)) != 0) GAME_BYTE(to++) = c;
 }
 
 static void set_kind(uint8_t kind) {

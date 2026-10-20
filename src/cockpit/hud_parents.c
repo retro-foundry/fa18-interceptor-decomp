@@ -34,11 +34,11 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const HudParentHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const HudParentHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const HudParentHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const HudParentHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const HudParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+static void word(const HudParentHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const HudParentHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const HudParentHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void decrement_byte(const HudParentHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); }
+static int bit(const HudParentHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); return (v>>b)&1; }
 
 void draw_table_stream_display(HudParentState w,const HudParentHooks *h) {
     P(table,HP_TABLE,0xc309a6u); P(descriptor,HP_DESCRIPTOR,0xc309a2u); W(control,HP_CONTROL,0x0fce);
@@ -56,9 +56,9 @@ void draw_counter_stream_display(HudParentState w,const HudParentHooks *h) {
     w=consume(h,HP_COUNTER_CLIP);
     if(!w.less) {
         AW(stride,HP_STRIDE,w.offset); AW(offset,HP_OFFSET,w.offset); EL(offset,HP_OFFSET);
-        L(source,HP_SOURCE,GAME_REF(Shape_l0, w.stream)->l0); P(stream,HP_STREAM,w.stream+4); AL(source,HP_SOURCE,w.base);
+        L(source,HP_SOURCE,GAME_LONG(w.stream)); P(stream,HP_STREAM,w.stream+4); AL(source,HP_SOURCE,w.base);
         SW(size,HP_SIZE,w.stride); AW(stride,HP_STRIDE,w.stride);
-        P(descriptor,HP_DESCRIPTOR,GAME_REF(Shape_l0, w.table)->l0); P(table,HP_TABLE,w.table+4); L(value,HP_VALUE,GAME_REF(Shape_w0_l0, w.descriptor)->u00.l0); AL(value,HP_VALUE,w.offset);
+        P(descriptor,HP_DESCRIPTOR,GAME_LONG(w.table)); P(table,HP_TABLE,w.table+4); L(value,HP_VALUE,GAME_REF(Shape_w0_l0, w.descriptor)->u00.l0); AL(value,HP_VALUE,w.offset);
         AW(stride,HP_STRIDE,1); w=consume(h,HP_COUNTER_WAIT);
         word(h,w.registers+0x42,0); word(h,w.registers+0x44,0xffff); word(h,w.registers+0x46,0xffff); word(h,w.registers+0x64,(uint16_t)w.stride);
         SW(stride,HP_STRIDE,1); AW(stride,HP_STRIDE,w.modulo); word(h,w.registers+0x66,(uint16_t)w.stride);
@@ -76,9 +76,9 @@ void draw_counter_stream_display(HudParentState w,const HudParentHooks *h) {
     W(stride,HP_STRIDE,w.size); SW(stride,HP_STRIDE,20); NEG(stride,HP_STRIDE); AW(stride,HP_STRIDE,w.stride); AW(stride,HP_STRIDE,1); AW(size,HP_SIZE,0xdc0);
     height=native_game_image.page.c4.vars.redraw_state_word; TW((uint16_t)height);
     if(height>0) { W(source,HP_SOURCE,(uint16_t)height); LSL(source,HP_SOURCE,6); SW(size,HP_SIZE,w.source); }
-    P(stream,HP_STREAM,native_game_image.page.c4.vars.page_plane_table); L(source,HP_SOURCE,GAME_REF(Shape_l0, w.stream)->l0); AL(source,HP_SOURCE,w.base); L(secondary,HP_SECONDARY,0xffffffffu);
+    P(stream,HP_STREAM,native_game_image.page.c4.vars.page_plane_table); L(source,HP_SOURCE,GAME_LONG(w.stream)); AL(source,HP_SOURCE,w.base); L(secondary,HP_SECONDARY,0xffffffffu);
     AL(base,HP_BASE,w.value); ASL(offset,HP_OFFSET,6); SW(size,HP_SIZE,w.offset); W(control,HP_CONTROL,0x30a);
-    L(source,HP_SOURCE,GAME_REF(Shape_l0, w.stream)->l0); P(stream,HP_STREAM,w.stream+4); AL(source,HP_SOURCE,w.base); w=consume(h,HP_COUNTER_WAIT_OTHER);
+    L(source,HP_SOURCE,GAME_LONG(w.stream)); P(stream,HP_STREAM,w.stream+4); AL(source,HP_SOURCE,w.base); w=consume(h,HP_COUNTER_WAIT_OTHER);
     word(h,w.registers+0x42,0); word(h,w.registers+0x74,(uint16_t)w.secondary); word(h,w.registers+0x44,(uint16_t)w.secondary); word(h,w.registers+0x46,(uint16_t)w.secondary);
     word(h,w.registers+0x60,(uint16_t)w.stride); word(h,w.registers+0x66,(uint16_t)w.stride); w=consume(h,HP_COUNTER_STORE_OTHER);
     W(control,HP_CONTROL,0x30a); w=consume(h,HP_COUNTER_NEXT_FIRST); W(control,HP_CONTROL,0x3fa); w=consume(h,HP_COUNTER_NEXT_SECOND);
@@ -141,7 +141,7 @@ void draw_record_stream_display(HudParentState w,const HudParentHooks *h) {
     L(value,HP_VALUE,0x129fc); L(base,HP_BASE,0x1d88); W(offset,HP_OFFSET,0); P(screen,HP_SCREEN,2); W(size,HP_SIZE,0x1c2); P(modulo,HP_MODULO,37);
     P(stream,HP_STREAM,native_game_image.page.c4.vars.page_plane_table); AL(base,HP_BASE,native_game_image.page.c4.vars.redraw_state_long); w=consume(h,HP_RECORD_CLIP_SECOND); if(w.less) return;
     AW(stride,HP_STRIDE,w.offset); AW(offset,HP_OFFSET,w.offset); EL(offset,HP_OFFSET); SW(size,HP_SIZE,w.stride); AW(stride,HP_STRIDE,w.stride); AW(stride,HP_STRIDE,1); EL(stride,HP_STRIDE);
-    L(source,HP_SOURCE,GAME_REF(Shape_l0, w.stream)->l0); AL(source,HP_SOURCE,w.base); L(secondary,HP_SECONDARY,CONTROL_RECORD(w.table)->u00.f00l); P(table,HP_TABLE,w.table+4); AL(secondary,HP_SECONDARY,w.offset); AL(value,HP_VALUE,w.offset);
+    L(source,HP_SOURCE,GAME_LONG(w.stream)); AL(source,HP_SOURCE,w.base); L(secondary,HP_SECONDARY,CONTROL_RECORD(w.table)->u00.f00l); P(table,HP_TABLE,w.table+4); AL(secondary,HP_SECONDARY,w.offset); AL(value,HP_VALUE,w.offset);
     W(control,HP_CONTROL,0xf3a); P(registers,HP_REGISTERS,0xdff000u); w=consume(h,HP_RECORD_WAIT);
     word(h,w.registers+0x40,(uint16_t)w.control); word(h,w.registers+0x42,0); word(h,w.registers+0x44,0xffff); word(h,w.registers+0x46,0xffff);
     word(h,w.registers+0x64,(uint16_t)w.stride); word(h,w.registers+0x62,(uint16_t)w.stride); SW(stride,HP_STRIDE,1); AW(stride,HP_STRIDE,w.modulo);
@@ -214,8 +214,8 @@ static void draw_digits(HudParentState w,const HudParentHooks *h) {
     P(screen,HP_SCREEN,w.screen+w.offset); W(offset,HP_OFFSET,0x142); P(registers,HP_REGISTERS,native_game_image.page.c4.vars.page_plane_table);
     L(base,HP_BASE,rd_u32(GAME_ADDR(Shape_b0_w0_l0, w.registers, u00.l0) + (gaddr)(int32_t)(int16_t)w.stride)); AW(size,HP_SIZE,w.size);
     do {
-        W(stride,HP_STRIDE,(*GAME_REF(GameWord, w.table))); P(table,HP_TABLE,w.table+2); W(secondary,HP_SECONDARY,(*GAME_REF(GameWord, w.table))); P(table,HP_TABLE,w.table+2);
-        B(source,HP_SOURCE,GAME_REF(Shape_b0, w.stream)->b0); P(stream,HP_STREAM,w.stream+1); W(control,HP_CONTROL,w.modulo); AW(control,HP_CONTROL,w.size);
+        W(stride,HP_STRIDE,GAME_WORD(w.table)); P(table,HP_TABLE,w.table+2); W(secondary,HP_SECONDARY,GAME_WORD(w.table)); P(table,HP_TABLE,w.table+2);
+        B(source,HP_SOURCE,GAME_BYTE(w.stream)); P(stream,HP_STREAM,w.stream+1); W(control,HP_CONTROL,w.modulo); AW(control,HP_CONTROL,w.size);
         sum=(int16_t)w.control+(int16_t)w.stride; AW(control,HP_CONTROL,w.stride);
         if(sum>=0) {
             CW(w.control,40); if((int16_t)w.control<40) {

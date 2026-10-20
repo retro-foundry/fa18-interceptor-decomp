@@ -35,16 +35,16 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) ((void)0)
 #define TW(v) ((void)0)
 #define TB(v) ((void)0)
-static void word(const HudHistoryStreamHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const HudHistoryStreamHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const HudHistoryStreamHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void decrement_byte(const HudHistoryStreamHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); }
-static int bit(const HudHistoryStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v>>b)&1; }
+static void word(const HudHistoryStreamHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const HudHistoryStreamHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const HudHistoryStreamHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void decrement_byte(const HudHistoryStreamHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); }
+static int bit(const HudHistoryStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); return (v>>b)&1; }
 
 /* MOVEM transfers retain CCR; individual MOVE transfers above update it. */
 #define RAW(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int16_t)n_); } while(0)
-#define MUP(f,id,ptr,pi) do { MUL(f,id,(*GAME_REF(GameWord, w.ptr))); P(ptr,pi,w.ptr+2); } while(0)
+#define MUP(f,id,ptr,pi) do { MUL(f,id,GAME_WORD(w.ptr)); P(ptr,pi,w.ptr+2); } while(0)
 #define ARL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=(uint32_t)((int32_t)w.f>>(n_<32?n_:31)); } while(0)
 #define DU(f,id,n) do { uint16_t n_=(uint16_t)(n); if(n_ && w.f/n_<=65535u) w.f=(w.f%n_)<<16|(w.f/n_); } while(0)
 
@@ -164,13 +164,13 @@ finish:
 
 /* Original indirect display-stream children and their saved cursors. */
 void hud_stream_point(HudHistoryStreamState w,const HudHistoryStreamHooks *h,int fixed) {
-    P(descriptor,HHS_DESCRIPTOR,0xc48390u);P(descriptor,HHS_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, w.stream))));P(stream,HHS_STREAM,w.stream+2);
-    w=load_words(w,h,w.descriptor,7);word(h,0xc45954u,(*GAME_REF(GameWord, w.stream)));P(stream,HHS_STREAM,w.stream+2);
+    P(descriptor,HHS_DESCRIPTOR,0xc48390u);P(descriptor,HHS_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_WORD(w.stream)));P(stream,HHS_STREAM,w.stream+2);
+    w=load_words(w,h,w.descriptor,7);word(h,0xc45954u,GAME_WORD(w.stream));P(stream,HHS_STREAM,w.stream+2);
 w=consume(h,fixed?HHS_STREAM_FIXED_POINT:HHS_STREAM_POINT);
 }
 void hud_stream_circle(HudHistoryStreamState w,const HudHistoryStreamHooks *h) {
-    P(descriptor,HHS_DESCRIPTOR,0xc48390u);P(descriptor,HHS_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, w.stream))));P(stream,HHS_STREAM,w.stream+2);
-    word(h,0xc45954u,(*GAME_REF(GameWord, w.stream)));P(stream,HHS_STREAM,w.stream+2);W(size,HHS_SIZE,(*GAME_REF(GameWord, w.stream)));P(stream,HHS_STREAM,w.stream+2);
+    P(descriptor,HHS_DESCRIPTOR,0xc48390u);P(descriptor,HHS_DESCRIPTOR,w.descriptor+(gaddr)(int32_t)((int16_t)GAME_WORD(w.stream)));P(stream,HHS_STREAM,w.stream+2);
+    word(h,0xc45954u,GAME_WORD(w.stream));P(stream,HHS_STREAM,w.stream+2);W(size,HHS_SIZE,GAME_WORD(w.stream));P(stream,HHS_STREAM,w.stream+2);
 w=consume(h,HHS_STREAM_CIRCLE);
 }
 
@@ -192,7 +192,7 @@ static HudHistoryStreamState decimal_step(HudHistoryStreamState w,const HudHisto
     P(table,HHS_TABLE,0xc45b26u);P(stream,HHS_STREAM,0xc45b2au);AW(value,HHS_VALUE,0);
     for(i=0;i<3;++i) {
         uint8_t source,destination;uint32_t result;
-        P(stream,HHS_STREAM,w.stream-1);source=GAME_REF(Shape_b0, w.stream)->b0;P(table,HHS_TABLE,w.table-1);destination=GAME_REF(Shape_b0, w.table)->b0;
+        P(stream,HHS_STREAM,w.stream-1);source=GAME_BYTE(w.stream);P(table,HHS_TABLE,w.table-1);destination=GAME_BYTE(w.table);
         if(add) {
             result=(source&15u)+(destination&15u)+carry;if(result>9) result+=6;
             result+=(source&0xf0u)+(destination&0xf0u);carry=result>0x99u;if(carry) result-=0xa0u;
@@ -200,7 +200,7 @@ static HudHistoryStreamState decimal_step(HudHistoryStreamState w,const HudHisto
             result=(destination&15u)-(source&15u)-carry;if(result>9) result-=6;
             result+=(destination&0xf0u)-(source&0xf0u);carry=result>0x99u;if(carry) result+=0xa0u;
         }
-        GAME_REF(Shape_b0, w.table)->b0 = (uint8_t)result;
+        GAME_BYTE(w.table) = (uint8_t)result;
     }
     return w;
 }

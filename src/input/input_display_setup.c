@@ -15,15 +15,15 @@ static uint32_t consume(const InputDisplayHooks *h,enum InputDisplayChild child)
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
 }
-static void byte(const InputDisplayHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const InputDisplayHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const InputDisplayHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void byte(const InputDisplayHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const InputDisplayHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const InputDisplayHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static void full(const InputDisplayHooks *h,unsigned reg,uint32_t v) { }
 static gaddr address(const InputDisplayHooks *h,unsigned reg,gaddr a) { return a; }
-static uint8_t byte_d0(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
-static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
+static uint8_t byte_d0(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
+static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v; }
 static int test_long(const InputDisplayHooks *h,uint32_t v) { return v!=0; }
-static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
+static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {
     Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
     uint8_t v=a_ref->b0; a_ref->b0 = (uint8_t)(v|(1u<<bit));
@@ -132,9 +132,9 @@ void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
 static void publish_outer_pair(gaddr frame,const InputDisplayHooks *h) {
     uint16_t index=word_d0(h,DRAW_PAGE); uint32_t offset; gaddr a;
     word(h,frame-2,index); 
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,0xc1821c,GAME_REF(Shape_l0, a)->l0);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,0xc1821c,GAME_LONG(a));
     index=word_d0(h,frame-2); 
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,0xc18232,GAME_REF(Shape_l0, a)->l0);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,0xc18232,GAME_LONG(a));
 }
 int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
     OuterDisplayState *state,int (*await_child)(void *,enum InputDisplayChild)) {

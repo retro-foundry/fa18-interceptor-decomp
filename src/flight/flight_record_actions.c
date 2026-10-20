@@ -24,18 +24,18 @@ static uint32_t byte_half(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; 
 static uint32_t extended_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t asr(uint32_t v,unsigned count) { count&=63u; return (uint32_t)((int32_t)v>>(count<32?count:31)); }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
-static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
-static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v!=0; }
+static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
+static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
     Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
     uint8_t old=a_ref->b0; a_ref->b0 = set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit));
 return old;
 }
-static int byte_bit(const FlightActionHooks *h,gaddr a,unsigned bit) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return (v&(1u<<bit))!=0; }
-static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(v+1); }
+static int byte_bit(const FlightActionHooks *h,gaddr a,unsigned bit) { uint8_t v=GAME_BYTE(a); return (v&(1u<<bit))!=0; }
+static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+1); }
 static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
     uint32_t last=0; unsigned i;
     for(i=0;i<41;++i) { last=rd_u32(GAME_ADDR(Shape_l0, w->source, l0) + 4*i); wr_u32(GAME_ADDR(Shape_l0, CONTROL_ADDR(w->record), l0) + 4*i, last); }
@@ -83,11 +83,11 @@ consume(h,FA_SOUND_MESSAGE);
 void append_flight_record_stream(FlightActionState w,const FlightActionHooks *h) {
     B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,2);
     P(stream,FA_STREAM,0xc2366au); P(stream,FA_STREAM,rd_u32(GAME_ADDR(Shape_l0, w.stream, l0) + (uint32_t)(int32_t)(int16_t)w.primary));
-    P(stream,FA_STREAM,GAME_REF(Shape_l0, w.stream)->l0); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
+    P(stream,FA_STREAM,GAME_LONG(w.stream)); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->u00.w0); byte(h,w.stream,w.record->controls); increment_word(h,w.coefficients);
     CWORD(((uint16_t)GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->u00.w0),0x1fd); if(GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->u00.w0<0x1fd) return;
     byte(h,w.stream,255); byte(h,0xc4579cu,255); B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,2);
-    P(stream,FA_STREAM,0xc2366au); P(stream,FA_STREAM,rd_u32(GAME_ADDR(Shape_l0, w.stream, l0) + (uint32_t)(int32_t)(int16_t)w.primary)); P(stream,FA_STREAM,GAME_REF(Shape_l0, w.stream)->l0);
+    P(stream,FA_STREAM,0xc2366au); P(stream,FA_STREAM,rd_u32(GAME_ADDR(Shape_l0, w.stream, l0) + (uint32_t)(int32_t)(int16_t)w.primary)); P(stream,FA_STREAM,GAME_LONG(w.stream));
     word(h,w.stream,((uint16_t)GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients)->u00.w0));
 }
 static void play_flight_record_stream(FlightActionState w,const FlightActionHooks *h) {

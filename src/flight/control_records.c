@@ -29,7 +29,7 @@ gaddr workspace_record(uint16_t selector) {
 
 int32_t add_workspace_cell_steps(gaddr entry, int16_t column, int16_t row,
                                  uint32_t *x, uint32_t *z) {
-    ControlRecord *record = CONTROL_RECORD(workspace_record((*GAME_REF(GameWord, entry))));
+    ControlRecord *record = CONTROL_RECORD(workspace_record(GAME_WORD(entry)));
     int32_t dx = cell_step((int16_t)((record->u04.s04.u06.s06.u06.cell_x & 0xFFu) - column));
     int32_t dz = cell_step((int16_t)((record->u04.s04.u06.s06.u08.cell_z & 0xFFu) - row));
     *x += (uint32_t)dx;
@@ -357,7 +357,7 @@ void record_position_history(void) {
     slot = HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12);
     copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
     while (copies--)
-        for (i = 0; i < 12; i += 4, slot += 4) GAME_REF(Shape_l0, slot)->l0 = rd_u32(GAME_ADDR(ControlRecord, record, u14.position_x) + (gaddr)i);
+        for (i = 0; i < 12; i += 4, slot += 4) GAME_LONG(slot) = rd_u32(GAME_ADDR(ControlRecord, record, u14.position_x) + (gaddr)i);
     native_game_image.page.c4.vars.history_next = (uint8_t)(native_game_image.page.c4.vars.history_next + 1);
     if ((int8_t)native_game_image.page.c4.vars.history_next > 5) native_game_image.page.c4.vars.history_next = 0;
     if ((int8_t)native_game_image.page.c4.vars.history_count < 6) native_game_image.page.c4.vars.history_count = (uint8_t)(native_game_image.page.c4.vars.history_count + 1);
@@ -384,9 +384,9 @@ static gaddr collect_in(gaddr base, int stride, uint8_t kind, int16_t column, in
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->u04.s04.u06.s06.u06.cell_x) == column && ((int16_t)r->u04.s04.u06.s06.u08.cell_z) == row &&
             (int8_t)r->u0A.s0A.f0Ab == level) {
             r->u00.s00.u00.s00.flags = (uint8_t)(flags & ~0x10);
-            GAME_REF(Shape_b0, events++)->b0 = kind;
-            GAME_REF(Shape_b0, events++)->b0 = (uint8_t)i;
-            GAME_REF(Shape_b0, events)->b0 = 0xFF;
+            GAME_BYTE(events++) = kind;
+            GAME_BYTE(events++) = (uint8_t)i;
+            GAME_BYTE(events) = 0xFF;
         }
     }
     return events;
@@ -806,8 +806,8 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
     gaddr cell = templates + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, templates, w0) + (gaddr)(int32_t)(int16_t)(2 * row));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)(*GAME_REF(GameWord, cell))) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
-        gaddr entries = cell + (gaddr)(int32_t)((int16_t)(*GAME_REF(GameWord, cell))) + 2;
+    if (((int16_t)GAME_WORD(cell)) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
+        gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
         gaddr stream = rd_u32(GAME_ADDR(Shape_l0, entries, l0) + (gaddr)(int32_t)(int16_t)(4 * find_sorted_word(cell, column)));
         uint8_t previous = 0xFF;
         int left = 0;

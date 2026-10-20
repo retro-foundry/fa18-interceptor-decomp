@@ -16,10 +16,10 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void word(const ReadoutHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void byte(const ReadoutHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old+v); }
+static void word(const ReadoutHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void byte(const ReadoutHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(old+v); }
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
@@ -132,20 +132,20 @@ static void draw_packed_digits(ReadoutState w,const ReadoutHooks *h) {
     if(!(uint8_t)w.glyph) {
         SW(offset,PR_OFFSET,1);
         for(;;) {
-            uint8_t c=GAME_REF(Shape_b0, w.output)->b0; P(output,PR_OUTPUT,w.output+1); CB(c,48); if(c!=48) break;
+            uint8_t c=GAME_BYTE(w.output); P(output,PR_OUTPUT,w.output+1); CB(c,48); if(c!=48) break;
             byte(h,w.output-1,32); sum=(int16_t)w.offset-1; SW(offset,PR_OFFSET,1); if(sum<0) break;
         }
     }
     P(destination,PR_DESTINATION,w.destination+w.mode); W(mode,PR_MODE,322); P(planes,PR_PLANES,native_game_image.page.c4.vars.page_plane_table); AW(stride,PR_STRIDE,w.stride);
     do {
-        W(offset,PR_OFFSET,(*GAME_REF(GameWord, w.layout))); P(layout,PR_LAYOUT,w.layout+2); W(shift,PR_SHIFT,(*GAME_REF(GameWord, w.layout))); P(layout,PR_LAYOUT,w.layout+2);
-        B(glyph,PR_GLYPH,GAME_REF(Shape_b0, w.text)->b0); P(text,PR_TEXT,w.text+1); CB(w.glyph,32); if((uint8_t)w.glyph==32) goto next_glyph;
+        W(offset,PR_OFFSET,GAME_WORD(w.layout)); P(layout,PR_LAYOUT,w.layout+2); W(shift,PR_SHIFT,GAME_WORD(w.layout)); P(layout,PR_LAYOUT,w.layout+2);
+        B(glyph,PR_GLYPH,GAME_BYTE(w.text)); P(text,PR_TEXT,w.text+1); CB(w.glyph,32); if((uint8_t)w.glyph==32) goto next_glyph;
         SWAP(x,PR_X); W(value,PR_VALUE,w.x); SWAP(x,PR_X); AW(value,PR_VALUE,w.stride);
         sum=(int16_t)w.value+(int16_t)w.offset; AW(value,PR_VALUE,w.offset); if(sum<0) goto next_glyph;
         CW(w.value,40); if((int16_t)w.value>=40) goto next_glyph;
         AW(offset,PR_OFFSET,w.stride); EL(offset,PR_OFFSET); AL(offset,PR_OFFSET,w.destination);
-        AND_W(glyph,PR_GLYPH,255); SW(glyph,PR_GLYPH,32); AW(glyph,PR_GLYPH,w.glyph); P(shape,PR_SHAPE,0xc3d790u); P(shape,PR_SHAPE,indexed(w.shape,(*GAME_REF(GameWord, indexed(w.shape,w.glyph)))));
-        L(glyph,PR_GLYPH,w.shape); L(y,PR_Y,GAME_REF(Shape_l0, w.planes)->l0); AL(y,PR_Y,w.offset);
+        AND_W(glyph,PR_GLYPH,255); SW(glyph,PR_GLYPH,32); AW(glyph,PR_GLYPH,w.glyph); P(shape,PR_SHAPE,0xc3d790u); P(shape,PR_SHAPE,indexed(w.shape,GAME_WORD(indexed(w.shape,w.glyph))));
+        L(glyph,PR_GLYPH,w.shape); L(y,PR_Y,GAME_LONG(w.planes)); AL(y,PR_Y,w.offset);
 if(w.y&1) goto next_glyph;
         for(plane=0;plane<4;++plane) {
             if(plane) { L(y,PR_Y,rd_u32(GAME_ADDR(Shape_l0, w.planes, l0) + 4*plane)); AL(y,PR_Y,w.offset); }

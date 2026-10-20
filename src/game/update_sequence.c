@@ -11,7 +11,7 @@ static void marker(const UpdateSequenceHooks *h,uint16_t value) {
 
 }
 static uint8_t byte(const UpdateSequenceHooks *h,gaddr address,int load) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0;
+    uint8_t value=GAME_BYTE(address);
 
     return value;
 }

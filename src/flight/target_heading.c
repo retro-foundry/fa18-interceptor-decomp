@@ -60,22 +60,22 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     if(digit>=5) {
         digit_address+=2; native_game_image.page.c4.vars.postflight_bcd_tick = 10;
         for(i=0;i<2;++i) {
-            source=GAME_REF(Shape_b0, --step)->b0; value=GAME_REF(Shape_b0, --digit_address)->b0;
+            source=GAME_BYTE(--step); value=GAME_BYTE(--digit_address);
 
-            GAME_REF(Shape_b0, digit_address)->b0 = decimal_sum(source,value,&carry);
+            GAME_BYTE(digit_address) = decimal_sum(source,value,&carry);
         }
         packed=native_game_image.page.c4.vars.u5B22.display_value_bcd;
         if((int32_t)packed>=0x360) { native_game_image.page.c4.vars.u5B22.s5B22.u5B24.display_value_bcd_02 = 0; }
     }
-    value=GAME_REF(Shape_b0, digit_address++)->b0;
+    value=GAME_BYTE(digit_address++);
     digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_REF(Shape_b0, text++)->b0 = digit;
-    value=GAME_REF(Shape_b0, digit_address)->b0;
+    digit=(uint8_t)(digit+0x30); GAME_BYTE(text++) = digit;
+    value=GAME_BYTE(digit_address);
     value>>=4; digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_REF(Shape_b0, text++)->b0 = digit;
-    value=GAME_REF(Shape_b0, digit_address)->b0;
+    digit=(uint8_t)(digit+0x30); GAME_BYTE(text++) = digit;
+    value=GAME_BYTE(digit_address);
     digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_REF(Shape_b0, text)->b0 = digit;
+    digit=(uint8_t)(digit+0x30); GAME_BYTE(text) = digit;
 return 0;
 }
 int refresh_post_input_heading(void) { return refresh_menu_heading(NULL); }

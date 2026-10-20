@@ -16,9 +16,9 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void store_byte(const MotionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void store_word(const MotionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
+static void store_byte(const MotionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void store_word(const MotionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 /* C26322/C26C72 project points onto a collision plane. Corrections are
  * geometric offsets, not rates to multiply by the timestep. */
 static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
@@ -124,7 +124,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
     }
 }
 static MotionState component_table(MotionState w,gaddr address,const MotionHooks *h) {
-    P(table,MH_TABLE,address); P(face,MH_FACE,GAME_REF(Shape_l0, w.table)->l0); P(table,MH_TABLE,w.table+4);
+    P(table,MH_TABLE,address); P(face,MH_FACE,GAME_LONG(w.table)); P(table,MH_TABLE,w.table+4);
     W(nz,MH_NZ,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); AW(nz,MH_NZ,164); return w;
 }
 static MotionState component_faces(MotionState w,gaddr frame,const MotionHooks *h,int upper) {

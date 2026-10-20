@@ -96,7 +96,7 @@ static int32_t turn_limit(void) {
 
 /* A world coordinate relative to the observer's (SUB.L wraps). */
 static int32_t relative(int32_t world, gaddr observer) {
-    return (int32_t)((uint32_t)world - GAME_REF(Shape_l0, observer)->l0);
+    return (int32_t)((uint32_t)world - GAME_LONG(observer));
 }
 
 static void follow_record(void) {

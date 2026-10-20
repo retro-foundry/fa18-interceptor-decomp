@@ -101,7 +101,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
             gaddr counter=WORKSPACE_RECORDS+4+slot*32u;
-            last=(*GAME_REF(GameWord, counter)); (*GAME_REF(GameWord, counter)) = (uint16_t)(last+native_simulation_delta(counter,-1));
+            last=GAME_WORD(counter); GAME_WORD(counter) = (uint16_t)(last+native_simulation_delta(counter,-1));
         }
         observe(hooks,RECORD_UPDATE_COUNTDOWNS,0,last,0,0,0);
     }

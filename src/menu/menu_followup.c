@@ -13,10 +13,10 @@ static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,
     return h->consume(h->context,child,value,address);
 }
 static void byte(const MenuFollowupHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void word(const MenuFollowupHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static void callback(const MenuFollowupHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value;

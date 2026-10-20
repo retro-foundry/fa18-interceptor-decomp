@@ -4,11 +4,11 @@
 #include "game/game_image.h"
 static uint16_t source_word(gaddr address) {
     uint32_t bits;
-    return native_chunky_read(address,2,&bits)?(uint16_t)bits:(*GAME_REF(GameWord, address));
+    return native_chunky_read(address,2,&bits)?(uint16_t)bits:GAME_WORD(address);
 }
 static void pixel_word(gaddr address,uint16_t coverage,uint16_t ink) {
     if(!native_chunky_span(address,coverage,ink,2))
-        (*GAME_REF(GameWord, address)) = coverage==0xffff?ink:(uint16_t)(((*GAME_REF(GameWord, address))&~coverage)|(ink&coverage));
+        GAME_WORD(address) = coverage==0xffff?ink:(uint16_t)((GAME_WORD(address)&~coverage)|(ink&coverage));
 }
 static int semantic_only(void) {
     NativeChunky *target=native_chunky_current();return target && target->semantic_only;

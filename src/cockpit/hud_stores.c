@@ -24,10 +24,10 @@ gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
         else colour = 1;
         native_game_image.page.c4.vars.u5954.current_colour = colour;
 
-        x = ((int16_t)(*GAME_REF(GameWord, points)));
+        x = ((int16_t)GAME_WORD(points));
         points += 2;
         if (x < 0) break;
-        y = ((int16_t)(*GAME_REF(GameWord, points)));
+        y = ((int16_t)GAME_WORD(points));
         points += 2;
         x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
         if (x <= 0 || x >= 0x13E) continue;

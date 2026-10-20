@@ -151,16 +151,16 @@ static unsigned plane_relation(gaddr planes, uint16_t last_plane,
  * final offset, and the whole group list terminated by a negative first. */
 static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift, const PlacementOrderObserver *observer) {
     for (;;) {
-        int16_t first = ((int16_t)(*GAME_REF(GameWord, edges)));
+        int16_t first = ((int16_t)GAME_WORD(edges));
         if (first < 0) return 0;
         for (;;) {
-            int16_t offset = ((int16_t)(*GAME_REF(GameWord, edges))), next;
+            int16_t offset = ((int16_t)GAME_WORD(edges)), next;
             int closing = offset < 0;
             gaddr vertex, other;
             int32_t nx, nz, px, pz;
             int16_t x, z;
             edges += 2;
-            next = closing ? first : (int16_t)((*GAME_REF(GameWord, edges)) & 0x0FFFu);
+            next = closing ? first : (int16_t)(GAME_WORD(edges) & 0x0FFFu);
             vertex = offset_word(CONTROL_ADDR(record), add16(offset & 0x0FFFu, 0xA4));
             other = offset_word(CONTROL_ADDR(record), add16(next, 0xA4));
             nx = asr32((int32_t)sub16(GAME_REF(Point3, other)->z, GAME_REF(Point3, vertex)->z) * -256, 6);
@@ -172,7 +172,7 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
 
             if (native_add_sign32(px,pz) >= 0) {
                 if (!closing) {
-                    do { offset = ((int16_t)(*GAME_REF(GameWord, edges))); edges += 2; } while (offset >= 0);
+                    do { offset = ((int16_t)GAME_WORD(edges)); edges += 2; } while (offset >= 0);
 
                 }
                 break;
@@ -268,7 +268,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         edges = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0;
 
         {
-            Point3 *first = GAME_PTR(Point3, offset_word(record, add16(((int16_t)(*GAME_REF(GameWord, edges))), 0xA4)));
+            Point3 *first = GAME_PTR(Point3, offset_word(record, add16(((int16_t)GAME_WORD(edges)), 0xA4)));
             int16_t height = asr16(first->u00.s00.y, shift);
             if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, CONTROL_RECORD(record), shift, observer)) {
 
@@ -315,11 +315,11 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
                         0,
                        add32(neg16(native_game_image.projection_words.value.z), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */
-    if ((*GAME_REF(GameWord, reference)) & 0x10u) {
-        read_record_fields(CONTROL_RECORD(control_record((*GAME_REF(GameWord, reference)))), &anchor.x, &anchor.y, &anchor.z);
+    if (GAME_WORD(reference) & 0x10u) {
+        read_record_fields(CONTROL_RECORD(control_record(GAME_WORD(reference))), &anchor.x, &anchor.y, &anchor.z);
 
     } else {
-        int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), (*GAME_REF(GameWord, reference)) & 15u, out);
+        int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_WORD(reference) & 15u, out);
         anchor = (OrderPoint){out[0], out[1], out[2]};
 
     }
@@ -343,11 +343,11 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
         if (entry != reference) {
             if (entry > reference) {
                 OrderPoint p, ref;
-                if ((*GAME_REF(GameWord, reference)) & 0x10u) {
-                    read_record_fields(CONTROL_RECORD(control_record((*GAME_REF(GameWord, reference)))), &ref.x, &ref.y, &ref.z);
+                if (GAME_WORD(reference) & 0x10u) {
+                    read_record_fields(CONTROL_RECORD(control_record(GAME_WORD(reference))), &ref.x, &ref.y, &ref.z);
 
                 } else {
-                    int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), (*GAME_REF(GameWord, reference)) & 15u, out);
+                    int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_WORD(reference) & 15u, out);
                     ref = (OrderPoint){out[0],out[1],out[2]};
 
                 }

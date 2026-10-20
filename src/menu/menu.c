@@ -221,7 +221,7 @@ static int16_t carried_selection(void *context) {
          * is dead: publication skips both its release test and queue writes.
          * C25704 still owns the stock message and the exit clears modifiers. */
         if(command->selection_known) return command->flight.carried_event;
-        if(((int8_t)GAME_REF(Shape_b0, stock)->b0)>1) return 0;
+        if(((int8_t)GAME_BYTE(stock))>1) return 0;
         if(native_game_image.page.c4.vars.key_taken) return 0;
         if(command->game->completed_input_return.owner!=NATIVE_INPUT_RETURN_UNKNOWN) {
             command->flight.carried_event=command->game->completed_input_return.value;

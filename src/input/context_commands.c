@@ -12,16 +12,16 @@
 #define CONTEXT_POSITION_PRESETS 0xc42a54u
 
 static uint8_t test(const ContextCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_BYTE(address); return value;
 }
 static void byte(const ContextCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void word(const ContextCommandHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static void long_value(const ContextCommandHooks *h,gaddr address,uint32_t value) {
-    GAME_REF(Shape_l0, address)->l0 = value;
+    GAME_LONG(address) = value;
 }
 static void request(const ContextCommandHooks *h,unsigned bit) {
     uint8_t old=native_game_image.page.c4.vars.u599C.pending_command_word_b_byte;

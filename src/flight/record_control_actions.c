@@ -15,21 +15,21 @@ static uint32_t consume(const RecordActionHooks *h,enum RecordActionChild c) {
     abort();
 }
 static gaddr lookup(const RecordActionHooks *h,gaddr a) { return a; }
-static uint16_t primary_word(const RecordActionHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
-static uint32_t primary_long(const RecordActionHooks *h,gaddr a) { uint32_t v=GAME_REF(Shape_l0, a)->l0; return v; }
-static void word(const RecordActionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const RecordActionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static void byte(const RecordActionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
+static uint16_t primary_word(const RecordActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v; }
+static uint32_t primary_long(const RecordActionHooks *h,gaddr a) { uint32_t v=GAME_LONG(a); return v; }
+static void word(const RecordActionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const RecordActionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void byte(const RecordActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static int bit(const RecordActionHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 static uint32_t extend(const RecordActionHooks *h,uint16_t v) { uint32_t x=(uint32_t)(int32_t)(int16_t)v; return x; }
 static uint32_t shifted(uint32_t v,unsigned n) { return (uint32_t)((int32_t)v>>n); }
-static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(v+n); }
-static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v+n; }
-static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v-n; }
+static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+n); }
+static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v+n; }
+static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v-n; }
 static void prepare_index(const RecordActionHooks *h,gaddr frame) { extend(h,primary_word(h,frame+10)); }
 static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved,unsigned cell_offset) {
     Shape_l0 *saved_ref = GAME_REF(Shape_l0, saved);
-    gaddr a=lookup(h,saved_ref->l0),record; uint32_t position=GAME_REF(Shape_l0, a)->l0; uint16_t cell;
+    gaddr a=lookup(h,saved_ref->l0),record; uint32_t position=GAME_LONG(a); uint16_t cell;
 
     if((int32_t)position<0) {
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); --cell;
@@ -38,7 +38,7 @@ static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved
         a=lookup(h,saved_ref->l0); add_long(h,a,0x400000);
     } else {
         a=lookup(h,saved_ref->l0);
-        if((int32_t)GAME_REF(Shape_l0, a)->l0<0x400000) return;
+        if((int32_t)GAME_LONG(a)<0x400000) return;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); ++cell;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+cell_offset,cell);
         if((int16_t)cell>127) word(h,record+cell_offset,0);
@@ -60,7 +60,7 @@ void advance_control_record_action(gaddr frame,const RecordActionHooks *h) {
             flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); value&=0xfff7;
 word(h,flags,value|0x12); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,2); goto draw_record;
         }
-        height=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l0E); result=GAME_REF(Shape_l0, height)->l0;
+        height=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l0E); result=GAME_LONG(height);
         if((int32_t)result<0) {
             flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); value&=0xffe7;
 word(h,flags,value|2); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,2);

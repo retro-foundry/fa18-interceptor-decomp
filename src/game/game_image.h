@@ -10,6 +10,7 @@
 #include "game/game_vars.h"
 #include "game/globals.h"
 #include "game/records.h"
+#include "game/shapes.h"
 
 /* An object of type T at a fixed game address, overlaid on the image. */
 #define GAME_OBJECT(name, T, address) \
@@ -22,6 +23,12 @@
 
 /* A big-endian word in the image, which streams read at any 2-byte step. */
 typedef int16_t GameWord __attribute__((aligned(1)));
+
+/* A byte, word or long at a computed game address (a stream, a table entry, a field of a record
+ * whose layout is not named yet). */
+#define GAME_BYTE(a) (GAME_REF(Shape_b0, a)->b0)
+#define GAME_WORD(a) (*GAME_REF(GameWord, a))
+#define GAME_LONG(a) (GAME_REF(Shape_l0, a)->l0)
 
 /* Row types of the template selection tables (world/template_placements.c). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;

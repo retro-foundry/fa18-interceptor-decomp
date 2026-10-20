@@ -68,9 +68,9 @@ void check_typed_code(void) {
     gaddr expected = EXPECTED_CODE, typed = KEY_TRANSLATED;
     int16_t left = (int16_t)(native_game_image.page.c1.vars.expected_length + 2);
     do {
-        int8_t want = (int8_t)GAME_REF(Shape_b0, expected++)->b0;
+        int8_t want = (int8_t)GAME_BYTE(expected++);
         if (want <= 0) break;
-        if ((uint8_t)want != GAME_REF(Shape_b0, typed++)->b0) {
+        if ((uint8_t)want != GAME_BYTE(typed++)) {
             native_game_image.page.c4.vars.context_request = 0xFF;
             return;
         }

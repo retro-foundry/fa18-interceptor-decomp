@@ -21,11 +21,11 @@ static uint32_t low_word(uint32_t old,uint32_t value){return (old&0xffff0000u)|(
 #define SWAP(f,id) do{s.f=(s.f<<16)|(s.f>>16);}while(0)
 #define MUL(f,id,v) do{uint16_t n_=(v);s.f=(uint32_t)((int32_t)(int16_t)s.f*(int16_t)n_);}while(0)
 #define CALL(ret) do{s=consume(h,ret);}while(0)
-static void word(const DisplaySelectionHooks *h,gaddr at,uint16_t value){(*GAME_REF(GameWord, at)) = value;}
-static void longword(const DisplaySelectionHooks *h,gaddr at,uint32_t value){GAME_REF(Shape_l0, at)->l0 = value;}
-static void byte(const DisplaySelectionHooks *h,gaddr at,uint8_t value){GAME_REF(Shape_b0, at)->b0 = value;}
-static int test_word(const DisplaySelectionHooks *h,gaddr at){uint16_t v=(*GAME_REF(GameWord, at));return v!=0;}
-static int test_byte(const DisplaySelectionHooks *h,gaddr at){uint8_t v=GAME_REF(Shape_b0, at)->b0;return v!=0;}
+static void word(const DisplaySelectionHooks *h,gaddr at,uint16_t value){GAME_WORD(at) = value;}
+static void longword(const DisplaySelectionHooks *h,gaddr at,uint32_t value){GAME_LONG(at) = value;}
+static void byte(const DisplaySelectionHooks *h,gaddr at,uint8_t value){GAME_BYTE(at) = value;}
+static int test_word(const DisplaySelectionHooks *h,gaddr at){uint16_t v=GAME_WORD(at);return v!=0;}
+static int test_byte(const DisplaySelectionHooks *h,gaddr at){uint8_t v=GAME_BYTE(at);return v!=0;}
 static void compare(const DisplaySelectionHooks *h,uint16_t value,uint16_t bound){}
 static void rounded_row(uint32_t *value,enum DisplaySelectionField field,const DisplaySelectionHooks *h){
  unsigned carry=(*value>>7)&1u;*value=(uint32_t)((int32_t)*value>>8);
@@ -54,15 +54,15 @@ s=restored(h);
   W(z,DS_Z,GAME_REF(Shape_w0_w8_wA_wC_wE, s.input)->w0);P(input,DS_INPUT,s.input+2);P(coefficients,DS_COEFFICIENTS,s.matrix);
   for(pair=0;pair<2;++pair){
    W(row_x,DS_ROW_X,s.x);W(row_y,DS_ROW_Y,s.y);W(row_z,DS_ROW_Z,s.z);
-   MUL(row_x,DS_ROW_X,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
-   MUL(row_y,DS_ROW_Y,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
-   MUL(row_z,DS_ROW_Z,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+   MUL(row_x,DS_ROW_X,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+   MUL(row_y,DS_ROW_Y,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+   MUL(row_z,DS_ROW_Z,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
    AL(row_z,DS_ROW_Z,s.row_y);AL(row_z,DS_ROW_Z,s.row_x);rounded_row(&s.row_z,DS_ROW_Z,h);
    word(h,s.output,(uint16_t)s.row_z);P(output,DS_OUTPUT,s.output+2);
   }
-  MUL(x,DS_X,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
-  MUL(y,DS_Y,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
-  MUL(z,DS_Z,(*GAME_REF(GameWord, s.coefficients)));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+  MUL(x,DS_X,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+  MUL(y,DS_Y,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
+  MUL(z,DS_Z,GAME_WORD(s.coefficients));P(coefficients,DS_COEFFICIENTS,s.coefficients+2);
   AL(z,DS_Z,s.y);AL(z,DS_Z,s.x);rounded_row(&s.z,DS_Z,h);word(h,s.output,(uint16_t)s.z);P(output,DS_OUTPUT,s.output+2);
   W(y,DS_Y,s.z);P(output,DS_OUTPUT,s.output+0x1a);count=((uint16_t)GAME_REF(Shape_w0_w2, s.counter)->w0);GAME_REF(Shape_w0_w2, s.counter)->w0 = (uint16_t)(count-1);
  }while((int16_t)(count-1)>0);

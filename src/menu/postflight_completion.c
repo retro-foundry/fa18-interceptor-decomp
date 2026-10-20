@@ -19,13 +19,13 @@ static void consume(const PostflightCompletionHooks *h,enum PostflightCompletion
     abort();
 }
 static uint8_t read_byte(const PostflightCompletionHooks *h,gaddr a) {
-    uint8_t v=GAME_REF(Shape_b0, a)->b0; return v;
+    uint8_t v=GAME_BYTE(a); return v;
 }
 static uint16_t read_word(const PostflightCompletionHooks *h,gaddr a) {
-    uint16_t v=(*GAME_REF(GameWord, a)); return v;
+    uint16_t v=GAME_WORD(a); return v;
 }
-static void byte(const PostflightCompletionHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const PostflightCompletionHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
+static void byte(const PostflightCompletionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const PostflightCompletionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void callback(const PostflightCompletionHooks *h,gaddr entry,int lea) {
     native_game_image.page.c1.vars.stage_callback = entry;
 }

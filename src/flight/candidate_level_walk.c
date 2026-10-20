@@ -37,7 +37,7 @@ void select_candidate_level(CandidateLevelWork *work) {
     if (work->route == CANDIDATE_LEVEL_STOP_ZERO) return;
 
     for (;;) {
-        uint16_t level_word = (*GAME_REF(GameWord, level));
+        uint16_t level_word = GAME_WORD(level);
         gaddr volume, bounds;
         int8_t delta_x, delta_z;
         int32_t x, y, z;

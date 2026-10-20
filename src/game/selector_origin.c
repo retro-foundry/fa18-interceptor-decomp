@@ -23,18 +23,18 @@ static uint32_t left(uint32_t value,unsigned shift) {
     shift&=63u; return shift<32 ? value<<shift : 0;
 }
 static int byte_test(const SelectorOriginHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0; return value;
+    uint8_t value=GAME_BYTE(address); return value;
 }
 static int byte_compare(const SelectorOriginHooks *h,gaddr address,int8_t limit) {
-    int8_t value=((int8_t)GAME_REF(Shape_b0, address)->b0);
+    int8_t value=((int8_t)GAME_BYTE(address));
 
     return value<limit ? -1 : value>limit;
 }
 static void publish_byte(const SelectorOriginHooks *h,gaddr address,uint8_t value) {
-    GAME_REF(Shape_b0, address)->b0 = value;
+    GAME_BYTE(address) = value;
 }
 static void publish_word(const SelectorOriginHooks *h,gaddr address,uint16_t value) {
-    (*GAME_REF(GameWord, address)) = value;
+    GAME_WORD(address) = value;
 }
 static int threshold(const SelectorOriginHooks *h,uint32_t magnitude,uint32_t limit,
                      unsigned shift) {

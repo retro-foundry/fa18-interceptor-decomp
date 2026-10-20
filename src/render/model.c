@@ -162,7 +162,7 @@ static void missing(const char *part,gaddr at) {
         (long)((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_z),native_game_image.page.c4.vars.scene_pose_entry,native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback);
     fflush(stderr);abort();
 }
-static int16_t word(gaddr *p) { int16_t n=((int16_t)(*GAME_REF(GameWord, *p))); *p+=2; return n; }
+static int16_t word(gaddr *p) { int16_t n=((int16_t)GAME_WORD(*p)); *p+=2; return n; }
 static ReadoutState projection_child(void *context,enum ReadoutChild child) {
     if(child!=PR_FAULT) abort();
     fault_hook();return *(const ReadoutState *)context;
@@ -580,7 +580,7 @@ static int control(gaddr parameters,gaddr frame) {
         else list=parameters+(code&0xfff);
         for(;;) {
             uint16_t entry=(uint16_t)word(&list); gaddr commands;
-            if(entry&0x1000) {commands=GAME_REF(Shape_l0, list)->l0;list+=4;}
+            if(entry&0x1000) {commands=GAME_LONG(list);list+=4;}
             else commands=parameters+(entry&0xfff);
             drawn|=sequence(commands,frame);
             if(native_storage_load16(frame_bytes-0x7a)) break;
@@ -610,7 +610,7 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
         if(code&0x8000) break;
         if(shift_word((int16_t)(code&0x3fff),bound_shift)<=range) {
             if(code&0x4000) {stream+=4;continue;}
-            int16_t offset=((int16_t)(*GAME_REF(GameWord, stream))); if(offset<0) return 0;
+            int16_t offset=((int16_t)GAME_WORD(stream)); if(offset<0) return 0;
             stream=parameters+(gaddr)(int32_t)offset;
         } else {
             if(!(code&0x4000)) stream+=2;
@@ -621,8 +621,8 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     if(code&0x2000) {if(native_game_image.page.c4.vars.cell_checks) return 1;}
     else if(!native_game_image.page.c4.vars.cell_checks) {
         if(((int16_t)native_game_image.page.c4.vars.zoom_scale)>=0x80) return 1;
-        for(gaddr p=0xc4f6ca;((int16_t)(*GAME_REF(GameWord, p)))>=0;p+=24)
-            if(((*GAME_REF(GameWord, p))>>8)==native_game_image.page.c4.vars.u59B4.stream_mode) return 1;
+        for(gaddr p=0xc4f6ca;((int16_t)GAME_WORD(p))>=0;p+=24)
+            if((GAME_WORD(p)>>8)==native_game_image.page.c4.vars.u59B4.stream_mode) return 1;
     }
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;
@@ -717,11 +717,11 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
     for(;;) {
         code=word(&stream);if(code<0) break;
         if(shift_word(code,native_game_image.page.c4.vars.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
-        gaddr next=GAME_REF(Shape_l0, stream)->l0;native_game_image.page.c4.vars.control_stream = next;
+        gaddr next=GAME_LONG(stream);native_game_image.page.c4.vars.control_stream = next;
         if((int32_t)next<0) return 0;stream=next;
     }
     if(code==-1) return 0;
-    gaddr bound=GAME_REF(Shape_l0, stream)->l0;stream+=4;
+    gaddr bound=GAME_LONG(stream);stream+=4;
     native_game_image.page.c4.vars.bound_record = bound;native_game_image.page.c4.vars.control_stream = stream;
     int shift=native_game_image.page.c4.vars.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
@@ -736,7 +736,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
-    transform_ground_points(bound+6,((int16_t)(*GAME_REF(GameWord, bound))),(int16_t)shift,offset,WORKSPACES);
+    transform_ground_points(bound+6,((int16_t)GAME_WORD(bound)),(int16_t)shift,offset,WORKSPACES);
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
     native_storage_store16(frame_bytes-0x7c,0);
@@ -748,7 +748,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
                 if(shift_word(code,native_game_image.page.c4.vars.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) {
                     code=word(&stream);
                     if(code<0 || shift_word(code,native_game_image.page.c4.vars.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
-                    stream=GAME_REF(Shape_l0, stream)->l0;
+                    stream=GAME_LONG(stream);
                 }
                 if(code!=0x7fff && word(&stream)>=0) stream+=2;
             }

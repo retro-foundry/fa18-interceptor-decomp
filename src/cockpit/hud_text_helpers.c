@@ -36,19 +36,19 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 #define CB(v,n) observe(h,HTH_COMPARE_BYTE,HTH_VALUE,(uint8_t)(v),(uint8_t)(n))
 #define TW(v) observe(h,HTH_TEST_WORD,HTH_VALUE,(uint16_t)(v),0)
 #define TB(v) observe(h,HTH_TEST_BYTE,HTH_VALUE,(uint8_t)(v),0)
-static void word(const HudTextHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; observe(h,HTH_STORE_WORD,HTH_VALUE,v,0); }
-static void byte(const HudTextHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; observe(h,HTH_STORE_BYTE,HTH_VALUE,v,0); }
-static void longword(const HudTextHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; observe(h,HTH_STORE_LONG,HTH_VALUE,v,0); }
-static void decrement_byte(const HudTextHooks *h,gaddr a) { uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-1); observe(h,HTH_MEMORY_SUB_BYTE,HTH_VALUE,old,1); }
-static int bit(const HudTextHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF(Shape_b0, a)->b0; observe(h,HTH_BIT_TEST,HTH_VALUE,v,b); return (v>>b)&1; }
+static void word(const HudTextHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; observe(h,HTH_STORE_WORD,HTH_VALUE,v,0); }
+static void byte(const HudTextHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; observe(h,HTH_STORE_BYTE,HTH_VALUE,v,0); }
+static void longword(const HudTextHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; observe(h,HTH_STORE_LONG,HTH_VALUE,v,0); }
+static void decrement_byte(const HudTextHooks *h,gaddr a) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old-1); observe(h,HTH_MEMORY_SUB_BYTE,HTH_VALUE,old,1); }
+static int bit(const HudTextHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); observe(h,HTH_BIT_TEST,HTH_VALUE,v,b); return (v>>b)&1; }
 
 static void draw_glyphs(HudTextState w,const HudTextHooks *h) {
     int32_t sum;
     P(screen,HTH_SCREEN,w.screen+w.offset); W(offset,HTH_OFFSET,0x142); P(registers,HTH_REGISTERS,native_game_image.page.c4.vars.page_plane_table);
     L(base,HTH_BASE,rd_u32(GAME_ADDR(Shape_b0_l0, w.registers, u00.l0) + (gaddr)(int32_t)(int16_t)w.stride)); AW(size,HTH_SIZE,w.size);
     do {
-        W(stride,HTH_STRIDE,(*GAME_REF(GameWord, w.table))); P(table,HTH_TABLE,w.table+2); W(secondary,HTH_SECONDARY,(*GAME_REF(GameWord, w.table))); P(table,HTH_TABLE,w.table+2);
-        B(source,HTH_SOURCE,GAME_REF(Shape_b0, w.stream)->b0); P(stream,HTH_STREAM,w.stream+1); W(control,HTH_CONTROL,w.modulo); AW(control,HTH_CONTROL,w.size);
+        W(stride,HTH_STRIDE,GAME_WORD(w.table)); P(table,HTH_TABLE,w.table+2); W(secondary,HTH_SECONDARY,GAME_WORD(w.table)); P(table,HTH_TABLE,w.table+2);
+        B(source,HTH_SOURCE,GAME_BYTE(w.stream)); P(stream,HTH_STREAM,w.stream+1); W(control,HTH_CONTROL,w.modulo); AW(control,HTH_CONTROL,w.size);
         sum=(int16_t)w.control+(int16_t)w.stride; AW(control,HTH_CONTROL,w.stride);
         if(sum>=0) {
             CW(w.control,40); if((int16_t)w.control<40) {
@@ -92,14 +92,14 @@ static void view_glyphs(HudTextState w,const HudTextHooks *h) {
     unsigned plane; int32_t sum;
     P(screen,HTH_SCREEN,w.screen+w.offset); W(offset,HTH_OFFSET,322); P(modulo,HTH_MODULO,native_game_image.page.c4.vars.page_plane_table); AW(size,HTH_SIZE,w.size);
     do {
-        W(stride,HTH_STRIDE,(*GAME_REF(GameWord, w.table))); P(table,HTH_TABLE,w.table+2); W(secondary,HTH_SECONDARY,(*GAME_REF(GameWord, w.table))); P(table,HTH_TABLE,w.table+2);
-        B(source,HTH_SOURCE,GAME_REF(Shape_b0, w.stream)->b0); P(stream,HTH_STREAM,w.stream+1); CB(w.source,32); if((uint8_t)w.source==32) goto next_glyph;
+        W(stride,HTH_STRIDE,GAME_WORD(w.table)); P(table,HTH_TABLE,w.table+2); W(secondary,HTH_SECONDARY,GAME_WORD(w.table)); P(table,HTH_TABLE,w.table+2);
+        B(source,HTH_SOURCE,GAME_BYTE(w.stream)); P(stream,HTH_STREAM,w.stream+1); CB(w.source,32); if((uint8_t)w.source==32) goto next_glyph;
         SWAP(value,HTH_VALUE); W(control,HTH_CONTROL,w.value); SWAP(value,HTH_VALUE); AW(control,HTH_CONTROL,w.size);
         sum=(int16_t)w.control+(int16_t)w.stride; AW(control,HTH_CONTROL,w.stride); if(sum<0) goto next_glyph;
         CW(w.control,40); if((int16_t)w.control>=40) goto next_glyph;
         AW(stride,HTH_STRIDE,w.size); EL(stride,HTH_STRIDE); AL(stride,HTH_STRIDE,w.screen);
-        ANDW(source,HTH_SOURCE,255); SW(source,HTH_SOURCE,32); AW(source,HTH_SOURCE,w.source); P(descriptor,HTH_DESCRIPTOR,0xc3d790u); P(descriptor,HTH_DESCRIPTOR,indexed(w.descriptor,(*GAME_REF(GameWord, indexed(w.descriptor,w.source)))));
-        L(source,HTH_SOURCE,w.descriptor); L(base,HTH_BASE,GAME_REF(Shape_l0, w.modulo)->l0); AL(base,HTH_BASE,w.stride);
+        ANDW(source,HTH_SOURCE,255); SW(source,HTH_SOURCE,32); AW(source,HTH_SOURCE,w.source); P(descriptor,HTH_DESCRIPTOR,0xc3d790u); P(descriptor,HTH_DESCRIPTOR,indexed(w.descriptor,GAME_WORD(indexed(w.descriptor,w.source))));
+        L(source,HTH_SOURCE,w.descriptor); L(base,HTH_BASE,GAME_LONG(w.modulo)); AL(base,HTH_BASE,w.stride);
         observe(h,HTH_BIT_TEST,HTH_VALUE,w.base,0); if(w.base&1) goto next_glyph;
         for(plane=0;plane<4;++plane) {
             if(plane) { L(base,HTH_BASE,rd_u32(GAME_ADDR(Shape_l0, w.modulo, l0) + 4*plane)); AL(base,HTH_BASE,w.stride); }
@@ -133,16 +133,16 @@ static void view_digits(HudTextState w,const HudTextHooks *h) {
 void hud_text_cache(HudTextState w,const HudTextHooks *h) {
     TB(((uint8_t)native_game_image.page.c4.vars.gauge_refresh));
     if(native_game_image.page.c4.vars.gauge_refresh<=0) {
-        W(control,HTH_CONTROL,(*GAME_REF(GameWord, w.table)));
+        W(control,HTH_CONTROL,GAME_WORD(w.table));
         if((int16_t)w.control>=0) {
             CW(w.value,w.control); if((uint16_t)w.value==(uint16_t)w.control) { L(value,HTH_VALUE,0xffffffffu); return; }
             if(bit(h,0xc458dbu,0)) { L(value,HTH_VALUE,0xffffffffu); return; }
             TB(native_game_image.page.c4.vars.post_input_event); if(!native_game_image.page.c4.vars.post_input_event) goto publish;
         }
-        word(h,w.table,(uint16_t)((*GAME_REF(GameWord, w.table))&0x7fff)); ANDW(control,HTH_CONTROL,0x7fff); W(value,HTH_VALUE,w.control); goto finish;
+        word(h,w.table,(uint16_t)(GAME_WORD(w.table)&0x7fff)); ANDW(control,HTH_CONTROL,0x7fff); W(value,HTH_VALUE,w.control); goto finish;
     }
 publish:
-    word(h,w.table,(uint16_t)w.value); word(h,w.table,(uint16_t)((*GAME_REF(GameWord, w.table))|0x8000));
+    word(h,w.table,(uint16_t)w.value); word(h,w.table,(uint16_t)(GAME_WORD(w.table)|0x8000));
 finish:
     TW(w.value);
 }

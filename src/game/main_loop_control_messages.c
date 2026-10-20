@@ -44,13 +44,13 @@ static MessageWorking consume_message(const MainControlHooks *h,enum MainControl
     if(h && h->consume_values) return h->consume_values(h->context,child,work);
     return consume(h,child);
 }
-static void byte(const MainControlHooks *h,gaddr a,uint8_t v) { GAME_REF(Shape_b0, a)->b0 = v; }
-static void word(const MainControlHooks *h,gaddr a,uint16_t v) { (*GAME_REF(GameWord, a)) = v; }
-static void longword(const MainControlHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape_l0, a)->l0 = v; }
-static uint8_t primary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
-static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v; }
+static void byte(const MainControlHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
+static void word(const MainControlHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void longword(const MainControlHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static uint8_t primary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
+static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v; }
 static gaddr lookup(const MainControlHooks *h,gaddr a) { return a; }
-static int test_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
+static int test_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static void add_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
     Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
     uint8_t old=a_ref->b0; a_ref->b0 = (uint8_t)(old+amount);
@@ -143,7 +143,7 @@ static void store_cursor(const MainControlHooks *h,MessageWorking w,gaddr a) {
     Shape_l0_l4_l8 *a_ref = GAME_REF(Shape_l0_l4_l8, a);
     a_ref->l0 = w.positions; a_ref->l4 = w.text; a_ref->l8 = w.origin;
 }
-static uint8_t secondary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
+static uint8_t secondary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
 static void set_lookup(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->lookup=lookup(h,a); }
 static void set_positions(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->positions=a; }
 static void set_text(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->text=a; }
@@ -189,7 +189,7 @@ set_origin(h,&w,(uint32_t)(int32_t)(int16_t)value);
         for(i=0;i<10;++i) { native_game_image.page.c4.vars.key_raw[i] = 0; native_game_image.page.c4.vars.key_translated[i] = 0; }
 w.character=0; assigned=1; byte(h,MESSAGE_READY,0);
     }
-    byte(h,MESSAGE_ACTIVE,1); byte(h,MESSAGE_FLAGS,GAME_REF(Shape_b0, w.text)->b0); set_text(h,&w,w.text+1);
+    byte(h,MESSAGE_ACTIVE,1); byte(h,MESSAGE_FLAGS,GAME_BYTE(w.text)); set_text(h,&w,w.text+1);
     w.control=secondary_byte(h,w.text); set_text(h,&w,w.text+1); refresh_colour(h,&w);
     if(bit(h,selector,14)) { byte(h,MESSAGE_PACE,2); goto emit_character; }
 w.control&=15; byte(h,MESSAGE_PACE,(uint8_t)w.control); store_cursor(h,w,MESSAGE_RESTART_CURSOR); goto emit_character;
@@ -246,7 +246,7 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,(uint8_t)w.character);
         add_byte(h,MESSAGE_BUFFER_SIZE,1); previous=subtract_byte(h,MESSAGE_BUFFER_SPACE,1);
         if((int8_t)previous<1) { w.character=32; assigned=1; }
     } else {
-        w.character=GAME_REF(Shape_b0, w.text)->b0; assigned=1;
+        w.character=GAME_BYTE(w.text); assigned=1;
         if((int8_t)w.character<0) goto next_selector;
         if(!w.character) goto next_segment;
     }
@@ -303,7 +303,7 @@ consume_message(h,MC_SEQUENCE_RESTART_TONE,w); return message_result(w,assigned)
         }
     }
     set_text(h,&w,w.text+1); value=primary_byte(h,w.text); set_text(h,&w,w.text+1);
-word(h,MESSAGE_WAIT,(uint16_t)((int16_t)(int8_t)value*4)); flags=GAME_REF(Shape_b0, w.text)->b0; byte(h,MESSAGE_FLAGS,flags);
+word(h,MESSAGE_WAIT,(uint16_t)((int16_t)(int8_t)value*4)); flags=GAME_BYTE(w.text); byte(h,MESSAGE_FLAGS,flags);
     if((int8_t)flags>=0) { set_text(h,&w,w.text+1); byte(h,MESSAGE_SEGMENT_DELAY,1); w.control=secondary_byte(h,w.text); set_text(h,&w,w.text+1); refresh_colour(h,&w); }
     word(h,MESSAGE_REPEAT,0xffff); set_origin(h,&w,w.origin+native_game_image.page.c4.vars.message_timer); w.control&=15;
     set_lookup(h,&w,MESSAGE_SELECTORS); cursor=primary_byte(h,MESSAGE_CURSOR);

@@ -9,7 +9,7 @@ static void observe(const CommandSelectionHooks *h, enum CommandSelectionPhase p
     if(h && h->observe) h->observe(h->context,phase,value,limit);
 }
 static uint8_t test_byte(const CommandSelectionHooks *h,gaddr address) {
-    uint8_t value=GAME_REF(Shape_b0, address)->b0;
+    uint8_t value=GAME_BYTE(address);
     observe(h,COMMAND_TEST_BYTE,value,0); return value;
 }
 static int compare(const CommandSelectionHooks *h,enum CommandSelectionPhase phase,
@@ -215,7 +215,7 @@ static const enum CommandAction second_word[]={
 };
 static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
                         gaddr word,const enum CommandAction *actions,unsigned count) {
-    uint16_t value=(*GAME_REF(GameWord, word));
+    uint16_t value=GAME_WORD(word);
     unsigned i;
     observe(h,COMMAND_TEST_WORD,value,0);
     if(!value) return 0;

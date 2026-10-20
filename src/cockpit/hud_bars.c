@@ -31,8 +31,8 @@ static gaddr plane_address(int16_t plane) {
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */
 static int counts_down(gaddr redraws) {
-    if ((int8_t)GAME_REF(Shape_b0, redraws)->b0 <= 0) return 0;
-    GAME_REF(Shape_b0, redraws)->b0 = (uint8_t)(GAME_REF(Shape_b0, redraws)->b0 - 1);
+    if ((int8_t)GAME_BYTE(redraws) <= 0) return 0;
+    GAME_BYTE(redraws) = (uint8_t)(GAME_BYTE(redraws) - 1);
     return 1;
 }
 
@@ -204,7 +204,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         gaddr sources[4],destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=GAME_REF(Shape_l0, rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4*k)))->l0+skip;
+            sources[k]=GAME_LONG(rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4*k)))+skip;
             destinations[k]=plane_address((int16_t)(4*k))+(gaddr)cursor;
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
@@ -215,7 +215,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
 #endif
     for (k = 0; k < 4; k++) {
         gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
-        uint32_t image = GAME_REF(Shape_l0, rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4 * k)))->l0 + skip;
+        uint32_t image = GAME_LONG(rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4 * k))) + skip;
 #ifdef FA18_NATIVE
         if(con0!=0x0fce) abort();
         native_raster_panel_image(mask,image,dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
@@ -322,12 +322,12 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             gaddr sources[4];
-            for(k=0;k<4;++k) sources[k]=GAME_REF(Shape_l0, native_game_image.page.c3.vars.frame_plane_images[k])->l0+skip;
+            for(k=0;k<4;++k) sources[k]=GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip;
             const int copied=native_chunky_bitmap(sources,plane_address(0)+(gaddr)cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
-                uint32_t image = GAME_REF(Shape_l0, native_game_image.page.c3.vars.frame_plane_images[k])->l0 + skip;
+                uint32_t image = GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k]) + skip;
 #ifdef FA18_NATIVE
                 native_raster_panel_copy(image,dest,size,(int16_t)modulo);
 #else

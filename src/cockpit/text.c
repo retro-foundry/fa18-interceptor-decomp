@@ -32,11 +32,11 @@ void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
     if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
 #endif
     while (rows-- > 0) {
-        uint32_t pixels = ((uint32_t)GAME_REF(Shape_b0, glyph)->b0 << 24) >> shift;
+        uint32_t pixels = ((uint32_t)GAME_BYTE(glyph) << 24) >> shift;
         cover(dest,pixels,pixels);
         if(native_chunky_span(dest,pixels,draw?pixels:0,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
-        uint32_t plane = GAME_REF(Shape_l0, dest)->l0;
-        GAME_REF(Shape_l0, dest)->l0 = draw ? (plane | pixels) : (plane & ~pixels);
+        uint32_t plane = GAME_LONG(dest);
+        GAME_LONG(dest) = draw ? (plane | pixels) : (plane & ~pixels);
         glyph += 1;
         dest += ROW_BYTES;
     }
@@ -48,14 +48,14 @@ void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
 #endif
     const uint32_t cell = 0xE0000000u >> shift;
     while (rows-- > 0) {
-        const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)GAME_REF(Shape_b0, glyph)->b0 << 24) >> shift;
+        const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)GAME_BYTE(glyph) << 24) >> shift;
         cover(dest,pixels,cell);
         if(native_chunky_span(dest,cell,mode==GLYPH_INVERSE?~pixels:pixels,4)) {glyph+=1;dest+=ROW_BYTES;continue;}
-        uint32_t plane = GAME_REF(Shape_l0, dest)->l0 & ~cell;
+        uint32_t plane = GAME_LONG(dest) & ~cell;
         if (mode != GLYPH_CLEAR) {
             plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;
         }
-        GAME_REF(Shape_l0, dest)->l0 = plane;
+        GAME_LONG(dest) = plane;
         glyph += 1;
         dest += ROW_BYTES;
     }
@@ -68,14 +68,14 @@ void format_hex(gaddr p, uint32_t value, int8_t width) {
     for (i = 0; i < width; i++) {
         int8_t digit = (int8_t)((value & 15) + '0');
         if (digit > '9') digit = (int8_t)(digit + 7);
-        GAME_REF(Shape_b0, p--)->b0 = (uint8_t)digit;
+        GAME_BYTE(p--) = (uint8_t)digit;
         value >>= 4;
     }
     width--;
     p++;
     for (i = 0; i < width; i++) {
-        if (GAME_REF(Shape_b0, p)->b0 != '0') break;
-        GAME_REF(Shape_b0, p++)->b0 = ' ';
+        if (GAME_BYTE(p) != '0') break;
+        GAME_BYTE(p++) = ' ';
     }
 }
 
@@ -103,7 +103,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
     for (i = 0; i < text->count; i++, layout += 4) {
         int16_t at = GAME_REF(Shape_w0_w2, layout)->w0;
         uint16_t mode = ((uint16_t)GAME_REF(Shape_w0_w2, layout)->w2);
-        uint8_t ch = GAME_REF(Shape_b0, chars++)->b0;
+        uint8_t ch = GAME_BYTE(chars++);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
         gaddr dest, glyph;
@@ -133,11 +133,11 @@ void format_digits(gaddr end, int count, int hex, int keep_zeros) {
     for (i = 0; i < count; i++) {
         int digit = (int)(bcd & 15) + '0';
         if (hex && digit > '9') digit += 7;
-        GAME_REF(Shape_b0, --p)->b0 = (uint8_t)digit;
+        GAME_BYTE(--p) = (uint8_t)digit;
         bcd >>= 4;
     }
     if (keep_zeros) return;
-    for (i = 0; i < count - 1 && GAME_REF(Shape_b0, p)->b0 == '0'; i++) GAME_REF(Shape_b0, p++)->b0 = ' ';
+    for (i = 0; i < count - 1 && GAME_BYTE(p) == '0'; i++) GAME_BYTE(p++) = ' ';
 }
 
 void format_small_hex(gaddr end, int count) { format_digits(end, count, 1, 0); }
@@ -171,7 +171,7 @@ TextDrawResult draw_text(const Text *text) {
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;
         glyph = SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)];
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
-        if ((GAME_REF(Shape_l0, planes)->l0 + offset) & 1) continue;
+        if ((GAME_LONG(planes) + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
             plot_glyph8(glyph, rd_u32(GAME_ADDR(Shape_l0, planes, l0) + (gaddr)(4 * k)) + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
