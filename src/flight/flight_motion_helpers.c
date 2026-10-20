@@ -30,13 +30,13 @@ static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
     w->x=a_ref->x; w->y=a_ref->y; w->z=a_ref->z;
 }
 static void load_normal(MotionState *w,gaddr a,const MotionHooks *h) {
-    Shape_w0_w2_w4 *a_ref = GAME_REF(Shape_w0_w2_w4, a);
-    w->x=sign_word(((uint16_t)a_ref->w0)); w->y=sign_word(((uint16_t)a_ref->w2)); w->z=sign_word(((uint16_t)a_ref->w4));
+    Point3 *a_ref = GAME_REF(Point3, a);
+    w->x=sign_word(((uint16_t)a_ref->u00.s00.x)); w->y=sign_word(((uint16_t)a_ref->u00.s00.y)); w->z=sign_word(((uint16_t)a_ref->z));
 
 }
 static void load_vector(MotionState *w,gaddr a,const MotionHooks *h) {
-    Shape_w0_w2_w4 *a_ref = GAME_REF(Shape_w0_w2_w4, a);
-    w->nx=sign_word(((uint16_t)a_ref->w0)); w->ny=sign_word(((uint16_t)a_ref->w2)); w->nz=sign_word(((uint16_t)a_ref->w4));
+    Point3 *a_ref = GAME_REF(Point3, a);
+    w->nx=sign_word(((uint16_t)a_ref->u00.s00.x)); w->ny=sign_word(((uint16_t)a_ref->u00.s00.y)); w->nz=sign_word(((uint16_t)a_ref->z));
 
 }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
@@ -126,7 +126,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
 }
 static MotionState component_table(MotionState w,gaddr address,const MotionHooks *h) {
     P(table,MH_TABLE,address); P(face,MH_FACE,GAME_LONG(w.table)); P(table,MH_TABLE,w.table+4);
-    W(nz,MH_NZ,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); AW(nz,MH_NZ,164); return w;
+    W(nz,MH_NZ,((uint16_t)GAME_REF(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164); return w;
 }
 static MotionState component_faces(MotionState w,gaddr frame,const MotionHooks *h,int upper) {
     ComponentFacesFrame *frame_ref = GAME_REF(ComponentFacesFrame, (frame) - 90u);
@@ -160,7 +160,7 @@ store_byte(h,frame-32,0); load_position(&w,w.scene,h);
         W(z,MH_Z,GAME_REF(Shape_w0_l0, indexed(w.scene+2,w.nz))->u00.w0); EL(z,MH_Z); CL(w.z,w.record);
         if((int32_t)w.z<(int32_t)w.record) {
             P(table,MH_TABLE,w.table+18); P(face,MH_FACE,GAME_REF(Shape_w0_l0, w.table)->u00.l0); P(table,MH_TABLE,w.table+4);
-            W(nz,MH_NZ,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); AW(nz,MH_NZ,164);
+            W(nz,MH_NZ,((uint16_t)GAME_REF(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164);
             W(z,MH_Z,GAME_REF(Shape_w0_l0, indexed(w.scene+2,w.nz))->u00.w0); EL(z,MH_Z); CL(w.z,w.record);
             if((int32_t)w.z<(int32_t)w.record) goto done;
         }
