@@ -53,27 +53,19 @@ void raise_postflight_message_event(const PostflightMessageHooks *h) {
 byte(h,POST_INPUT_EVENT,1); word(h,POST_INPUT_COUNTDOWN,2);
     callback(h,0xc110a4,1); byte(h,CONTEXT_GATE,1);
 }
+/* The queue cursor and the mode: plain locals (the original kept them in the caller's frame,
+ * which no entry point passes any more). */
 typedef struct {
-    gaddr frame;
     gaddr cursor;
     uint16_t mode;
 } ResultMessageLocals;
-static gaddr result_cursor(const ResultMessageLocals *locals) {
-    return locals->frame?GAME_REF(ResultCursorFrame, (locals->frame) - 6u)->l06:locals->cursor;
-}
-static uint16_t result_mode(const ResultMessageLocals *locals) {
-    return locals->frame?GAME_REF(ResultModeFrame, (locals->frame) - 2u)->l02:locals->mode;
-}
+static gaddr result_cursor(const ResultMessageLocals *locals) { return locals->cursor; }
+static uint16_t result_mode(const ResultMessageLocals *locals) { return locals->mode; }
 static void result_store_cursor(ResultMessageLocals *locals,gaddr cursor,const PostflightMessageHooks *h) {
     locals->cursor=cursor;
-    if(locals->frame) GAME_REF(ResultStoreCursorFrame, (locals->frame) - 6u)->l06 = cursor;
-
 }
 static void result_advance(ResultMessageLocals *locals,const PostflightMessageHooks *h) {
-    gaddr cursor=result_cursor(locals);
-
-    locals->cursor=cursor+2;
-    if(locals->frame) GAME_REF(ResultAdvanceFrame, (locals->frame) - 6u)->l06 = locals->cursor;
+    locals->cursor=locals->cursor+2;
 }
 static void result_append(ResultMessageLocals *locals,const PostflightMessageHooks *h,uint16_t code) {
     gaddr cursor=address(h,0,result_cursor(locals)); word(h,cursor,code); result_advance(locals,h);
@@ -83,7 +75,6 @@ static void prepare_result_messages(ResultMessageLocals *locals,const Postflight
     if(!expired(h)) return;
     mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,MESSAGE_QUEUE,h); byte(h,POST_INPUT_AUX,0);
     callback(h,0xc10dae,1); locals->mode=mode;
-    if(locals->frame) GAME_REF(PrepareResultMessagesFrame, (locals->frame) - 2u)->l02 = mode;
 consume(h,PM_RESET_SEQUENCE);
     phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xff,1);
     if(phase==0xff) {
@@ -152,28 +143,26 @@ consume(h,PM_RESET_SEQUENCE);
     cursor=address(h,0,result_cursor(locals)); word(h,cursor,0);
 }
 void prepare_postflight_result(const PostflightMessageHooks *h) {
-    ResultMessageLocals locals={0}; prepare_result_messages(&locals,h);
+    ResultMessageLocals locals={0,0}; prepare_result_messages(&locals,h);
 }
-static void record_result(gaddr frame,const PostflightMessageHooks *h) {
-    RecordResultFrame *frame_ref = frame ? GAME_REF(RecordResultFrame, (frame) - 4u) : NULL;   /* no frame in the stand-alone call */
+static void record_result(const PostflightMessageHooks *h) {
     int32_t mode=signed_mode(h,1); gaddr a;
  gaddr b;
  gaddr entry; uint16_t count; uint8_t attempts;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); a=address(h,0,a+18); a=address(h,0,a+(uint32_t)mode);
     entry=a;
-    if(frame) longword(h,frame-4,a); else ((void)0);
     consume(h,PM_REFRESH_OUTCOME);
     a=address(h,0,native_game_image.page.c1.vars.mode_table); byte(h,a+6,native_game_image.page.c4.vars.mode_select);
-    a=address(h,0,frame?frame_ref->l04:entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
+    a=address(h,0,entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
     a=address(h,0,native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
     attempts=read_byte(h,SCENE_DISPATCH_LIMIT); attempts++;
     byte(h,SCENE_DISPATCH_LIMIT,attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) byte(h,SCENE_DISPATCH_LIMIT,3);
-    a=address(h,0,frame?frame_ref->l04:entry); attempts=read_byte(h,a); attempts++;
+    a=address(h,0,entry); attempts=read_byte(h,a); attempts++;
     byte(h,a,attempts); compare(h,attempts,3,1); if(attempts>3) byte(h,a,3);
     byte(h,SCENE_DISPATCH_LIMIT_PREVIOUS,native_game_image.page.c4.vars.scene_dispatch_limit);
 }
-void record_postflight_result(const PostflightMessageHooks *h) { record_result(0,h); }
+void record_postflight_result(const PostflightMessageHooks *h) { record_result(h); }
 void refresh_postflight_grade(void) {
     stream_store_word((native_game_image.page.c1.vars.mode_table) + 2u, (uint16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit));
 }
