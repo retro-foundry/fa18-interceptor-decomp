@@ -99,17 +99,17 @@ static void alternate_records(const FollowupPlacementHooks *h) {
     native_game_image.page.c4.vars.hud_line_index = native_game_image.page.c4.vars.alternate_offset_59B0;
     for (;;) {
         ControlRecord *record = CONTROL_RECORD(ALTERNATE_LIST+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
-        uint16_t header=GAME_REF(PlacementEntry, CONTROL_ADDR(record))->head;
+        uint16_t header=((PlacementEntry *)record)->head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_ALTERNATE_SCAN,.record= record,
                                  .header=header,.index=native_game_image.page.c4.vars.hud_line_index};
         unsigned i;
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
-        e.descriptor=GAME_REF(PlacementEntry, CONTROL_ADDR(record))->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
+        e.descriptor=((PlacementEntry *)record)->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         if (GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->u00.w0<0 ||
             (GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->u00.l0==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=rd_s16(GAME_ADDR(PlacementEntry, CONTROL_ADDR(record), x) + 2*i);
-        native_game_image.page.c4.vars.extra = GAME_REF(PlacementEntry, CONTROL_ADDR(record))->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
+        native_game_image.page.c4.vars.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
         e.transformed=(header&0x50u)!=0;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */
@@ -125,7 +125,7 @@ if (header==0xffffu) return;
             e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
         }
         e.phase=FOLLOWUP_ALTERNATE_PACKED;
-        e.value=(int32_t)((uint32_t)(int32_t)GAME_REF(PlacementEntry, CONTROL_ADDR(record))->distance<<(header&15u));
+        e.value=(int32_t)((uint32_t)(int32_t)((PlacementEntry *)record)->distance<<(header&15u));
         e.phase=FOLLOWUP_CACHE;
         if (e.value<0x100) distance(h,CONTROL_ADDR(record)+16);
         else if (e.value<0x400) {
@@ -134,19 +134,19 @@ if (header==0xffffu) return;
             if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,CONTROL_ADDR(record)+16);
         }
         if (!e.transformed) {
-            native_game_image.page.c4.vars.distance_gate = GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f14;
+            native_game_image.page.c4.vars.distance_gate = ((PlacementEntry *)record)->f14;
             if (((int16_t)native_game_image.page.c4.vars.distance_gate)<0) {
-                int countdown=((int8_t)GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f12)-1;
-                GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f12 = (uint8_t)countdown;
+                int countdown=((int8_t)((PlacementEntry *)record)->f12)-1;
+                ((PlacementEntry *)record)->f12 = (uint8_t)countdown;
                 if (countdown>=0) {
                     if(h->visibility==PLACEMENT_VISIBILITY_CACHED) goto advance;
                 } else {
-                    GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f12 = native_game_image.page.c4.vars.record_rate;
+                    ((PlacementEntry *)record)->f12 = native_game_image.page.c4.vars.record_rate;
                 }
             }
         }
-        GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f13 = (uint8_t)(GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f13-1); native_game_image.page.c4.vars.visit_clock = GAME_REF(PlacementEntry, CONTROL_ADDR(record))->f13;
-        e.value=GAME_REF(PlacementEntry, CONTROL_ADDR(record))->distance; native_game_image.page.c4.vars.magnitude = (int16_t)e.value;
+        ((PlacementEntry *)record)->f13 = (uint8_t)(((PlacementEntry *)record)->f13-1); native_game_image.page.c4.vars.visit_clock = ((PlacementEntry *)record)->f13;
+        e.value=((PlacementEntry *)record)->distance; native_game_image.page.c4.vars.magnitude = (int16_t)e.value;
         native_game_image.page.c4.vars.script_record = (uint16_t)((header&0xff00u)*2);
         if (native_game_image.page.c4.vars.script_record==((uint16_t)native_game_image.page.c4.vars.view_record)) {
             if (!native_game_image.page.c4.vars.context_select) e.value=0x7fff;

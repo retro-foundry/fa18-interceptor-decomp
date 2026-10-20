@@ -167,7 +167,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
 int initialize_scene_record(ControlRecord *stream) {
     int status = dispatch_scene_records(CONTROL_ADDR(stream), 0, -2);
     if (status >= 0) {
-        uint16_t index = ((uint16_t)GAME_REF(Shape_w4, CONTROL_ADDR(stream))->w4) & 0x7Fu;
+        uint16_t index = ((uint16_t)((Shape_w4 *)stream)->w4) & 0x7Fu;
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)record_offset(index));
         aim_record_at_view(record, stream);
     }
