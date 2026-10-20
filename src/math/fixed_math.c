@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 /* sin(i / 10 degrees) for i = 0..900, 2.14 fixed point. */
 static Fixed14 quarter_sine(int16_t tenths) {
@@ -577,11 +578,11 @@ int condition_table_scan(gaddr table, int *last_byte) {
     if (!p) return 0;
     value = -native_game_image.page.c4.vars.projection_y;
     for (;;) {
-        Shape_b0_w0_l2 *p_ref = GAME_REF(Shape_b0_w0_l2, p);
-    int16_t mode = p_ref->u00.w0;
+        const gaddr p_ref_addr = p;
+    int16_t mode = ((int16_t)stream_word(p_ref_addr));
         int32_t threshold;
         if (mode < 0) return 0;
-        threshold = p_ref->l2;
+        threshold = ((int32_t)stream_long((p_ref_addr) + 2u));
         p += 6;
         if (mode == 0 ? value > threshold : value < threshold) return 0;
         want = (int8_t)((uint8_t)native_game_image.page.c4.vars.condition_byte_a);
