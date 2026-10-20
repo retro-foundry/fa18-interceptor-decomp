@@ -16,11 +16,20 @@
 #include "render/widescreen.h"
 #endif
 #include <stdio.h>
+#include <string.h>
+#include <stddef.h>
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
 
 typedef struct { int16_t x, y, z; } Vertex;
+
+/* The model frame is native scratch handed in by the caller; `frame` is its base and the offsets below are signed. */
+static int16_t frame_w(const uint8_t *frame, int off) { int16_t v; memcpy(&v, frame + off, sizeof v); return v; }
+static int32_t frame_l(const uint8_t *frame, int off) { int32_t v; memcpy(&v, frame + off, sizeof v); return v; }
+static void frame_store_w(uint8_t *frame, int off, uint16_t v) { memcpy(frame + off, &v, sizeof v); }
+static void frame_store_l(uint8_t *frame, int off, uint32_t v) { memcpy(frame + off, &v, sizeof v); }
+
 
 /* C203D0/C20592 reject their whole command from the second workspace
  * point before emitting any faces. This is the original viewport gate. */
@@ -65,9 +74,9 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
         }
     }
 }
-int draw_interpolated_segments(gaddr *stream,gaddr frame) {
+int draw_interpolated_segments(gaddr *stream,uint8_t *frame) {
     const gaddr points=0xc4ad90u;
-    DrawInterpolatedSegmentsFrame *frame_ref = GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u);
+    DrawInterpolatedSegmentsFrame *frame_ref = ((DrawInterpolatedSegmentsFrame *)((frame) - 126));
     frame_ref->l7E = 0;
     const int16_t divisions=next_word(stream);
     frame_ref->l30 = divisions;
@@ -92,8 +101,8 @@ int draw_interpolated_segments(gaddr *stream,gaddr frame) {
     return frame_ref->l7E;
 }
 
-int draw_stream_circles(gaddr *stream,gaddr frame) {
-    DrawStreamCirclesFrame *frame_ref = GAME_REF(DrawStreamCirclesFrame, (frame) - 126u);
+int draw_stream_circles(gaddr *stream,uint8_t *frame) {
+    DrawStreamCirclesFrame *frame_ref = ((DrawStreamCirclesFrame *)((frame) - 126));
 frame_ref->l7E = 0; frame_ref->l6E = 0;
     while(!frame_ref->l6E) {
         gaddr point=vertex_at(next_word(stream));
@@ -185,15 +194,15 @@ static Vertex edge_after(gaddr a) { return minus(get(a + 6), get(a)); }
 
 /* C20656-C206E2. The face predicate counts rejection but never suppresses
  * the following pairs. Their depth gate is zero AND, not a sign test. */
-int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
-    DrawTestedSegmentPairsFrame *frame_ref2 = GAME_REF(DrawTestedSegmentPairsFrame, (frame) - 52u);
+int draw_tested_segment_pairs(gaddr *stream,uint8_t *frame) {
+    DrawTestedSegmentPairsFrame *frame_ref2 = ((DrawTestedSegmentPairsFrame *)((frame) - 52));
     for(unsigned point=0;point<3;++point)
         put(CLIP_INPUT+4+6*point,get(vertex_at(next_word(stream))));
         frame_ref2->l32 = (uint16_t)(frame_ref2->l32+1);
     const uint16_t kind=(uint16_t)stream_long(*stream);
     *stream+=4;
     int16_t eye[3];
-    for(unsigned axis=0;axis<3;++axis) eye[axis]=rd_s16(GAME_ADDR(DrawTestedSegmentPairsFrame, (frame) - 52u, l26) + 2*axis);
+    for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, l26) - 52 + 2*(int)axis);
     if(!face_test_passes(kind,frame_ref2->l2C,stream,eye))
         frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
@@ -1047,26 +1056,9 @@ uint32_t colours = (uint32_t)((uint16_t)stream_word(stream_ref_addr)) << 16 | ((
 #define F_Z           (-0x18)/* long */
 #define F_POINT       (-0x94)/* long[3] */
 
-static int16_t frame_w(gaddr frame, int off) {
-    const gaddr address=frame+(gaddr)(int32_t)off;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-    const uint8_t *bytes=native_storage_cpu_buffer(address,2);
-    if(bytes)return (int16_t)native_storage_load16(bytes);
-#endif
-    return ((int16_t)GAME_WORD(address));
-}
-static int32_t frame_l(gaddr frame, int off) {
-    const gaddr address=frame+(gaddr)(int32_t)off;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-    const uint8_t *bytes=native_storage_cpu_buffer(address,4);
-    if(bytes)return (int32_t)native_storage_load32(bytes);
-#endif
-    return ((int32_t)GAME_LONG(address));
-}
-
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
-static int shadow_wanted(ControlRecord *record, gaddr frame, int32_t *height) {
+static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height) {
     int32_t level = ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias), floor;
     uint8_t kind = record->u04.s04.u04.s04.state & 0xC0;
 
@@ -1075,9 +1067,9 @@ static int shadow_wanted(ControlRecord *record, gaddr frame, int32_t *height) {
         floor = (int32_t)(int16_t)-((int16_t)record->f4E) << 8;
         if (level >= floor) return 0;
         level = (level - floor) >> (native_game_image.page.c4.vars.bound_shift & 63);
-        wr_u32(GAME_ADDR(Shape_l0, frame, l0) + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)level);
+        frame_store_l(frame, F_POINT + 4, (uint32_t)level);
     } else {
-        wr_u32(GAME_ADDR(Shape_l0, frame, l0) + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)frame_l(frame, F_Y));
+        frame_store_l(frame, F_POINT + 4, (uint32_t)frame_l(frame, F_Y));
     }
     *height = level;
     if (level < -0x100000) return -1;
@@ -1097,7 +1089,7 @@ static int shadow_wanted(ControlRecord *record, gaddr frame, int32_t *height) {
 }
 
 /* A hull vertex at `offset` in the record's list, placed at the shadow. */
-static Vertex shadow_vertex(gaddr hull, int16_t offset, gaddr frame) {
+static Vertex shadow_vertex(gaddr hull, int16_t offset, uint8_t *frame) {
     int16_t shift = frame_w(frame, F_VERTEX_SHIFT);
     int16_t x = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
     int16_t y = frame_w(frame, F_ORIGIN + 2);
@@ -1113,8 +1105,8 @@ static Vertex shadow_vertex(gaddr hull, int16_t offset, gaddr frame) {
     return v;
 }
 
-int draw_record_shadow(gaddr *stream, gaddr frame) {
-    DrawRecordShadowFrame *frame_ref = GAME_REF(DrawRecordShadowFrame, (frame) - 148u);
+int draw_record_shadow(gaddr *stream, uint8_t *frame) {
+    DrawRecordShadowFrame *frame_ref = ((DrawRecordShadowFrame *)((frame) - 148));
     ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     gaddr hull = CONTROL_ADDR(record) + 0xA4;
     int32_t height, top, scaled_y;
@@ -1130,12 +1122,12 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
     if (extra > 0) {
         shift = (int16_t)(shift + extra);
         frame_ref->l94 = (uint32_t)(frame_l(frame, F_X) >> (extra & 63));
-        wr_u32(GAME_ADDR(DrawRecordShadowFrame, (frame) - 148u, u94.f00l) + (gaddr)(int32_t)(F_POINT + 4), (uint32_t)(top >> (shift & 63)));
-        wr_u32(GAME_ADDR(DrawRecordShadowFrame, (frame) - 148u, u94.f00l) + (gaddr)(int32_t)(F_POINT + 8), (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
+        frame_store_l(frame, F_POINT + 4, (uint32_t)(top >> (shift & 63)));
+        frame_store_l(frame, F_POINT + 8, (uint32_t)(frame_l(frame, F_Z) >> (extra & 63)));
     } else {
         extra = 0;
         frame_ref->l94 = (uint32_t)frame_l(frame, F_X);
-        wr_u32(GAME_ADDR(DrawRecordShadowFrame, (frame) - 148u, u94.f00l) + (gaddr)(int32_t)(F_POINT + 8), (uint32_t)frame_l(frame, F_Z));
+        frame_store_l(frame, F_POINT + 8, (uint32_t)frame_l(frame, F_Z));
     }
     frame_ref->l02 = (uint16_t)shift;
     {
@@ -1145,8 +1137,8 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
         int32_t z = frame_l(frame, F_POINT + 8) + (native_game_image.page.c4.vars.shadow_offset_z >> by);
         scaled_y = frame_l(frame, F_POINT + 4);
         frame_ref->l14 = (uint16_t)(x >> down);
-        wr_u16(GAME_ADDR(DrawRecordShadowFrame, (frame) - 148u, u94.f00w) + (gaddr)(int32_t)(F_ORIGIN + 2), (uint16_t)(scaled_y >> down));
-        wr_u16(GAME_ADDR(DrawRecordShadowFrame, (frame) - 148u, u94.f00w) + (gaddr)(int32_t)(F_ORIGIN + 4), (uint16_t)(z >> down));
+        frame_store_w(frame, F_ORIGIN + 2, (uint16_t)(scaled_y >> down));
+        frame_store_w(frame, F_ORIGIN + 4, (uint16_t)(z >> down));
     }
     native_game_image.page.c4.vars.u5954.current_colour = 0;
     native_game_image.clip_input.value.u00.s00.shift = 0;
@@ -1186,7 +1178,7 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
 
 /* ---- face tests ---------------------------------------------------------- */
 
-static FaceTestResult stream_face_result(gaddr *stream, gaddr frame) {
+static FaceTestResult stream_face_result(gaddr *stream, uint8_t *frame) {
     gaddr in = CLIP_INPUT + 4;
     gaddr faces;
     int16_t eye[3];
@@ -1196,12 +1188,12 @@ static FaceTestResult stream_face_result(gaddr *stream, gaddr frame) {
     for (k = 0; k < 3; k++) put(in + (gaddr)(6 * k), get(vertex_at(next_word(stream))));
     kind = (uint16_t)next_word(stream);
     faces = *stream;
-    for (k = 0; k < 3; k++) eye[k] = rd_s16(GAME_ADDR(StreamFaceResultFrame, (frame) - 44u, l26) + (gaddr)(2 * k));
-    FaceTestResult result=face_test_result(kind,GAME_REF(StreamFaceResultFrame, (frame) - 44u)->l2C,&faces,eye);
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, l26) - 44 + 2 * k);
+    FaceTestResult result=face_test_result(kind,((StreamFaceResultFrame *)((frame) - 44))->l2C,&faces,eye);
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
-uint16_t test_stream_face_accumulation(gaddr *stream,gaddr frame) {
+uint16_t test_stream_face_accumulation(gaddr *stream,uint8_t *frame) {
     return (uint16_t)stream_face_result(stream,frame).accumulation;
 }
 
@@ -1238,7 +1230,7 @@ static int build_face_vertices(gaddr *face) {
  * colour that follows it when the face test passes. `face` reads the kind
  * and that colour, `stream` is what the test reads and advances; `tested`
  * is 1 when the test passed, -1 when it failed, 0 when it did not run. */
-static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, gaddr frame,
+static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, uint8_t *frame,
                        uint16_t *colour, int *tested) {
     gaddr faces = *stream;
     int16_t eye[3];
@@ -1247,19 +1239,8 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, gaddr frame,
     *tested = 0;
     *colour = kind;
     if ((int16_t)kind < 0) return 1;
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-    /* The complete face-test eye/pointer span. No callback or store separates
-     * these four reads. Incomplete and source-bank ranges keep their owner. */
-    const uint8_t *frame_bytes=native_storage_cpu_buffer(frame-0x2cu,12);
-    if(frame_bytes) {
-        for(k=0;k<3;++k)eye[k]=(int16_t)native_storage_load16(frame_bytes+6+2*k);
-        *tested=face_test_passes(kind,native_storage_load32(frame_bytes),&faces,eye)?1:-1;
-    } else
-#endif
-    {
-        for (k = 0; k < 3; k++) eye[k] = rd_s16(GAME_ADDR(FaceColourFrame, (frame) - 44u, l26) + (gaddr)(2 * k));
-        *tested = face_test_passes(kind, GAME_REF(FaceColourFrame, (frame) - 44u)->l2C, &faces, eye) ? 1 : -1;
-    }
+    for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, l26) - 44 + 2 * k);
+    *tested = face_test_passes(kind, ((FaceColourFrame *)((frame) - 44))->l2C, &faces, eye) ? 1 : -1;
     *stream = faces;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;
@@ -1269,22 +1250,13 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, gaddr frame,
 
 /* The kind word and the draw, once the clipper input holds the face: the
  * test is counted in the frame at -$32 and its failures at -$34. */
-static int tested_face_tail(gaddr *stream, gaddr frame) {
-    TestedFaceTailFrame *frame_ref = GAME_REF(TestedFaceTailFrame, (frame) - 52u);
+static int tested_face_tail(gaddr *stream, uint8_t *frame) {
+    TestedFaceTailFrame *frame_ref = ((TestedFaceTailFrame *)((frame) - 52));
     uint16_t kind = (uint16_t)next_word(stream), colour;
     int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested);
 
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-    uint8_t *counts=tested?native_storage_cpu_buffer(frame-0x34u,4):NULL;
-    if(counts) {
-        native_storage_store16(counts+2,(uint16_t)(native_storage_load16(counts+2)+1u));
-        if(tested<0)native_storage_store16(counts,(uint16_t)(native_storage_load16(counts)+1u));
-    } else
-#endif
-    {
-        if (tested) frame_ref->l32 = (uint16_t)(frame_ref->l32 + 1);
-        if (tested < 0) frame_ref->l34 = (uint16_t)(frame_ref->l34 + 1);
-    }
+    if (tested) frame_ref->l32 = (uint16_t)(frame_ref->l32 + 1);
+    if (tested < 0) frame_ref->l34 = (uint16_t)(frame_ref->l34 + 1);
     if (tested < 0) {
         if (kind & 0x4000) *stream += 2;
     }
@@ -1293,13 +1265,13 @@ static int tested_face_tail(gaddr *stream, gaddr frame) {
     return clip_and_draw_polygon();
 }
 
-int draw_tested_face(gaddr *stream, gaddr frame) {
+int draw_tested_face(gaddr *stream, uint8_t *frame) {
     native_game_image.clip_input.value.u00.s00.shift = 0;
     if (build_face_vertices(stream)) return -1;
     return tested_face_tail(stream, frame);
 }
 
-int draw_tested_parallelogram(gaddr *stream, gaddr frame) {
+int draw_tested_parallelogram(gaddr *stream, uint8_t *frame) {
     gaddr in = CLIP_INPUT + 4;
     Vertex p0, p1, p2, q;
 
@@ -1316,8 +1288,8 @@ int draw_tested_parallelogram(gaddr *stream, gaddr frame) {
     return tested_face_tail(stream, frame);
 }
 
-int draw_indexed_face_list(gaddr *stream, gaddr frame) {
-    DrawIndexedFaceListFrame *frame_ref3 = GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u);
+int draw_indexed_face_list(gaddr *stream, uint8_t *frame) {
+    DrawIndexedFaceListFrame *frame_ref3 = ((DrawIndexedFaceListFrame *)((frame) - 126));
     gaddr base = stream_long(*stream);
 
     *stream += 4;

@@ -21,7 +21,7 @@ int draw_selected_segment_near(gaddr *stream);
 /* C206E4: division count, two endpoint pairs, then colour. Interpolate each
  * pair in sixteenths and draw the count-1 clipped segments between them.
  * The caller's -$30 countdown and -$7E result belong to this command. */
-int draw_interpolated_segments(gaddr *stream,gaddr frame);
+int draw_interpolated_segments(gaddr *stream,uint8_t *frame);
 
 /* C20656: three face offsets, packed bound-component offset/kind, optional
  * stored-normal offset, colour/count, then count vertex pairs. Count the
@@ -29,7 +29,7 @@ int draw_interpolated_segments(gaddr *stream,gaddr frame);
  * zero. An accepted clipped line replaces the following pairs' base with
  * its signed blitter stride (C2FB4C). Return 1 even when no pair draws,
  * preserving frame-$7E. */
-int draw_tested_segment_pairs(gaddr *stream,gaddr frame);
+int draw_tested_segment_pairs(gaddr *stream,uint8_t *frame);
 
 /* Colour, then vertex offset pairs, the second offset of the last pair
  * with bit 15 set: a segment for each pair not wholly behind the eye.
@@ -190,11 +190,11 @@ int draw_square_faces(gaddr *stream);
  * face's height word is below the record's +$10. It works in its caller's
  * frame at `frame` (the placed point and scales). Returns 1, or -1 when the
  * record is far below. */
-int draw_record_shadow(gaddr *stream, gaddr frame);
+int draw_record_shadow(gaddr *stream, uint8_t *frame);
 
 /* C1FF0A's result word accumulated by the model owner, separate from its
  * face predicate and the predicate-controlled stream skip. */
-uint16_t test_stream_face_accumulation(gaddr *stream,gaddr frame);
+uint16_t test_stream_face_accumulation(gaddr *stream,uint8_t *frame);
 
 /* A face of at least three vertex offsets, the last flagged by bit 15,
  * then its kind word ($C2005C). The face is drawn in the kind's colour;
@@ -203,21 +203,21 @@ uint16_t test_stream_face_accumulation(gaddr *stream,gaddr frame);
  * the kind has no bit 14 (which is skipped when the test fails). The
  * frame counts the tests at -$32 and the failures at -$34. Nothing is
  * drawn when every vertex is behind. -1 when nothing was drawn. */
-int draw_tested_face(gaddr *stream, gaddr frame);
+int draw_tested_face(gaddr *stream, uint8_t *frame);
 
 /* Three vertex offsets ($C20002): the parallelogram p0, p1, p2 and the
  * fourth corner p2 - (p1 - p0), then the kind word as for
  * draw_tested_face. Nothing when all four corners are behind. */
-int draw_tested_parallelogram(gaddr *stream, gaddr frame);
+int draw_tested_parallelogram(gaddr *stream, uint8_t *frame);
 /* C0CFB6: workspace offset, colour and radius triples until the radius
  * word has bit 15. Scale/project each circle as C0CFFA does, accumulating
  * acceptance at frame-$7E and the final-entry flag at frame-$6E. */
-int draw_stream_circles(gaddr *stream, gaddr frame);
+int draw_stream_circles(gaddr *stream, uint8_t *frame);
 
 /* A base pointer, then offsets from it to such faces until a negative one
  * ($C20100), each drawn the same way except that the test reads and
  * advances the stream, not the face. The results are ORed at -$7E in the
  * frame, which is also the result. */
-int draw_indexed_face_list(gaddr *stream, gaddr frame);
+int draw_indexed_face_list(gaddr *stream, uint8_t *frame);
 
 #endif
