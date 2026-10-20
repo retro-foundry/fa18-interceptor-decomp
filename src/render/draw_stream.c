@@ -71,7 +71,8 @@ int draw_interpolated_segments(gaddr *stream,gaddr frame) {
     const int16_t divisions=next_word(stream);
     frame_ref->l30 = divisions;
     for(unsigned lane=0;lane<2;++lane) {
-        gaddr first=vertex_at(next_word(stream)),last=vertex_at(next_word(stream));
+        gaddr first=vertex_at(next_word(stream));
+        gaddr last=vertex_at(next_word(stream));
         interpolate_segment_lane(first,last,points+12*lane,divisions);
     }
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
@@ -215,7 +216,8 @@ int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
 /* ---- segments ------------------------------------------------------------ */
 
 static int selected_segment(gaddr *stream, int clipped) {
-    gaddr first, second;
+    gaddr first;
+    gaddr second;
     uint16_t depth0, depth1;
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFFFFFu;
     first = vertex_at(next_word(stream));
@@ -253,7 +255,8 @@ int draw_segment_pairs(gaddr *stream) {
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
     while (!last) {
         int16_t a = next_word(stream), b = next_word(stream);
-        gaddr va, vb;
+        gaddr va;
+        gaddr vb;
         if (b < 0) {
             last = 1;
             b &= 0x7FFF;
@@ -318,7 +321,8 @@ static gaddr four_corners(void) {
 }
 
 static int parallelogram(gaddr *stream, uint16_t planes, uint16_t colour, uint16_t complement) {
-    gaddr v, in;
+    gaddr v;
+    gaddr in;
     Vertex p0, p1, p2, p3;
     native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = planes;
     native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = colour;
@@ -343,7 +347,8 @@ int draw_parallelogram_face(gaddr *stream) { return parallelogram(stream, 8, 8, 
 int draw_parallelogram_face_2(gaddr *stream) { return parallelogram(stream, 2, 0, 2); }
 
 int draw_parallelogram_face_near(gaddr *stream) {
-    gaddr v, in;
+    gaddr v;
+    gaddr in;
     Vertex p0, p1, p2, p3;
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
     v = vertex_at(next_word(stream));
@@ -551,7 +556,8 @@ int draw_segment_lattice(gaddr *stream) {
 /* ---- more derived points --------------------------------------------------- */
 
 void offset_block_copies(gaddr *stream) {
-    gaddr base = vertex_at(next_word(stream)), ref = vertex_at(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0));
+    gaddr base = vertex_at(next_word(stream));
+    gaddr ref = vertex_at(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0));
     int k, i;
     *stream += 2;
     for (k = 0; k < 3; k++) {
@@ -590,7 +596,9 @@ void extend_block_scaled(gaddr *stream) {
 /* ---- more faces ------------------------------------------------------------ */
 
 int draw_side_face(gaddr *stream) {
-    gaddr bound = native_game_image.page.c4.vars.bound_record, in = CLIP_INPUT + 4, v;
+    gaddr bound = native_game_image.page.c4.vars.bound_record;
+    gaddr in = CLIP_INPUT + 4;
+    gaddr v;
     int16_t a, b, first, second, shift = (int16_t)(GAME_REF(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
     int16_t ax, az, ex, ez;
     int side, flagged, first_path;
@@ -821,7 +829,8 @@ int draw_face_lattice_plain(gaddr *stream) {
 }
 
 int draw_block_face(gaddr *stream) {
-    gaddr block, in = CLIP_INPUT + 4;
+    gaddr block;
+    gaddr in = CLIP_INPUT + 4;
     Vertex side, across, p;
 
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
@@ -919,7 +928,8 @@ static int eye_side(int16_t a, int16_t b) {
 }
 
 int draw_side_triangle(gaddr *stream) {
-    gaddr in = CLIP_INPUT + 4, block;
+    gaddr in = CLIP_INPUT + 4;
+    gaddr block;
     Vertex edge, q0, q1, q2, p;
     int16_t a, b, c;
     int flagged, first_path;
@@ -1166,7 +1176,8 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
 /* ---- face tests ---------------------------------------------------------- */
 
 static FaceTestResult stream_face_result(gaddr *stream, gaddr frame) {
-    gaddr in = CLIP_INPUT + 4, faces;
+    gaddr in = CLIP_INPUT + 4;
+    gaddr faces;
     int16_t eye[3];
     uint16_t kind;
     int k;

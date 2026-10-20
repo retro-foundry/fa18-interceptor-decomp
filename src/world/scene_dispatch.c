@@ -139,7 +139,9 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         uint16_t flags = stream_ref->w8;
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)record_offset(index));
-        gaddr pointers, descriptor, parameters;
+        gaddr pointers;
+        gaddr descriptor;
+        gaddr parameters;
         uint8_t kind;
         int i;
 
@@ -208,7 +210,8 @@ static void initialize_special_scene_record(void) {
 void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     uint8_t raw_mode;
     int16_t mode, variant, entry_offset, shift;
-    gaddr block, stream;
+    gaddr block;
+    gaddr stream;
     int first = 1;
 
     format_date_line();

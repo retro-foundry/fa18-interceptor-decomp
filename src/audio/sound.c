@@ -95,7 +95,8 @@ void clear_voice_interrupt(int channel) {
 typedef struct GAME_PACKED { uint32_t field, value; } VoiceStep;
 
 void step_voice_program(Voice *voice, gaddr slot, int channel) {
-    gaddr program, pc;
+    gaddr program;
+    gaddr pc;
 
     if (voice->delay == 0) return;
     voice->delay = voice->delay - 1;

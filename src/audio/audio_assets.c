@@ -31,7 +31,8 @@ static gaddr allocate(AudioAssets *assets,size_t bytes) {
 }
 static gaddr sample_voice(unsigned slot) { return native_game_image.page.c0.vars.sound_voices[slot]; }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
-    gaddr record=allocate(assets,64),samples=allocate(assets,bytes);
+    gaddr record=allocate(assets,64);
+    gaddr samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
     native_game_image.page.c0.vars.sound_voices[slot] = record;
     Voice *record_ref = GAME_REF(Voice, record);

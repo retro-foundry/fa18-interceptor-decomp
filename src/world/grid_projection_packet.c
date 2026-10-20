@@ -127,7 +127,8 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     int32_t threshold = mode == 0 ? -2048 : mode == 1 ? -3456 : -4608;
     int32_t depth = native_game_image.page.c4.vars.projection_y;
     int16_t input = (int16_t)depth;
-    gaddr table, pair_table;
+    gaddr table;
+    gaddr pair_table;
     int16_t negative_kind_flag = depth < -512;
     unsigned i;
     int more_records;

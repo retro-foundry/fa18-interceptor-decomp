@@ -46,7 +46,9 @@ static void circle_spans(gaddr table, int16_t radius) {
 }
 
 void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
-    gaddr table, span, row_base;
+    gaddr table;
+    gaddr span;
+    gaddr row_base;
     int16_t top, rising, falling, limit;
     uint16_t colour;
 

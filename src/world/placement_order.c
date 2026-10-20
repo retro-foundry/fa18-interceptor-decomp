@@ -296,7 +296,8 @@ void order_placement_cache(void) {
 }
 
 void order_placement_cache_observed(const PlacementOrderObserver *observer) {
-    gaddr entry = CACHE, reference;
+    gaddr entry = CACHE;
+    gaddr reference;
     int16_t last = -1, first, column, row, classified = -1;
     OrderPoint anchor, view;
     while (((int16_t)GAME_REF(PlacementEntry, entry)->head) >= 0) { last = add16(last, 1); entry += RECORD_BYTES; }
@@ -369,7 +370,8 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
     if (classified > 0)
         ((void)0);
     if (classified > 0 && first >= 0) {
-        gaddr source = CACHE + (gaddr)(int32_t)(int16_t)(first * RECORD_BYTES), out = source;
+        gaddr source = CACHE + (gaddr)(int32_t)(int16_t)(first * RECORD_BYTES);
+        gaddr out = source;
         gaddr scratch = WORKSPACES;
         uint32_t i;
 

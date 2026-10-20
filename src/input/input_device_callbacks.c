@@ -111,7 +111,8 @@ void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,
     advance_sampled_callback(frame,h,raw);
 }
 void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h) {
-    uint8_t mode,target,count; uint16_t v; int32_t signed_mode; gaddr src,dst; uint32_t offset;
+    uint8_t mode,target,count; uint16_t v; int32_t signed_mode; gaddr src;
+ gaddr dst; uint32_t offset;
     mode=read_byte(h,VIEWPORT_MODE,0); target=read_byte(h,VIEWPORT_TARGET,1); compare_byte(h,mode,target);
     if(mode!=target) {
         count=read_byte(h,VIEWPORT_COUNTDOWN,2); count=(uint8_t)(count-1);
@@ -160,7 +161,8 @@ void open_input_device_timer(gaddr frame,const InputDeviceHooks *h) {
     uint32_t result=consume(h,IDC_OPEN_TIMER); word(h,frame-2,(uint16_t)result);
 }
 void open_input_device_request(const InputDeviceHooks *h) {
-    uint32_t result=consume(h,IDC_OPEN_INPUT); gaddr request,port;
+    uint32_t result=consume(h,IDC_OPEN_INPUT); gaddr request;
+ gaddr port;
 word(h,0xc1abb0,(uint16_t)result); consume(h,IDC_PREPARE_INPUT_PORT);
     request=address(h,0,native_game_image.page.c0.vars.keyboard_release_handle); longword(h,request+14,native_game_image.page.c0.vars.keyboard_input_handle);
 longword(h,request+36,22);

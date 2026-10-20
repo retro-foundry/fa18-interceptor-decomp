@@ -35,7 +35,8 @@ static int16_t corner(int16_t width,int16_t height,int16_t x,int16_t y) {
     return (int16_t)(((int32_t)width*x+(int32_t)height*y)>>8);
 }
 void prepare_setup_bounds(const MainTimerHooks *h) {
-    gaddr cursor=0xc44880u,record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
+    gaddr cursor=0xc44880u;
+    gaddr record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
     observe(h,MT_BOUNDS_BEGIN,cursor,0);
     for(;;) {
         offset=((int16_t)GAME_WORD(cursor)); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);

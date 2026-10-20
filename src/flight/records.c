@@ -379,7 +379,8 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
 }
-typedef struct { gaddr companion,viewer; NativePresentation *presentation; } RecordLoop;
+typedef struct { gaddr companion;
+ gaddr viewer; NativePresentation *presentation; } RecordLoop;
 static void record_event(void *context,const RecordUpdateEvent *event) {
     RecordLoop *loop=context;
     if(event->phase==RECORD_UPDATE_ROOT ||

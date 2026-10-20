@@ -48,7 +48,8 @@ static int quarter_attenuator(uint32_t value,uint32_t speed) {
     return size>4; /* C149BE/attenuate_offset's source-width branch. */
 }
 void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
-    FlightWorking w={0}; gaddr record,pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold,base; unsigned i,scale,filtered=0;
+    FlightWorking w={0}; gaddr record;
+ gaddr pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold,base; unsigned i,scale,filtered=0;
     index=native_game_image.page.c4.vars.u59B4.stream_mode; base=0xc46184u+((uint32_t)(int32_t)(int16_t)index<<9);
 
     GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l24 = index; native_game_image.page.c1.vars.current_record = base; GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l28 = base;
@@ -315,7 +316,8 @@ distant_flags:
     if(test_word(h,0xc459b6u)) or_byte(h,CONTROL_ADDR(record)+99,0xf0);
 }
 void update_main_loop_record_sight(FlightWorking w,const FlightHooks *h) {
-    uint8_t counter; uint32_t a,b,c,sum; gaddr record=CONTROL_ADDR(w.record),viewer=w.viewer;
+    uint8_t counter; uint32_t a,b,c,sum; gaddr record=CONTROL_ADDR(w.record);
+ gaddr viewer=w.viewer;
     if(!native_simulation_source_due()) return;
     counter=value_byte(h,record+57); counter&=0xf0; if(counter!=16) return;
 if(CONTROL_RECORD(viewer)->f4A>0x3000) goto clear_sight;

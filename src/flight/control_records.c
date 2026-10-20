@@ -342,7 +342,8 @@ int16_t attitude_term(void) {
 
 void record_position_history(void) {
     int16_t offset = ((int16_t)native_game_image.page.c4.vars.script_record);
-    gaddr record, slot;
+    gaddr record;
+    gaddr slot;
     int copies, i;
     int8_t length;
 

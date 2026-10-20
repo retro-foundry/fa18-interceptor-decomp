@@ -133,7 +133,8 @@ static DynamicsState record_cell(DynamicsState w,const DynamicsHooks *h) {
 int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
 #define DYNAMICS_WAIT(selected,next) do { f->work=w; f->saved=saved; f->saved_record=saved_record; f->saved_root=saved_root; f->child=selected; f->phase=next; return 0; } while(0)
 
-    DynamicsState w=f->work,saved=f->saved; gaddr saved_record=f->saved_record,saved_root=f->saved_root; int32_t signed_value; uint8_t old_byte,code;
+    DynamicsState w=f->work,saved=f->saved; gaddr saved_record=f->saved_record;
+ gaddr saved_root=f->saved_root; int32_t signed_value; uint8_t old_byte,code;
     switch(f->phase) {
     case DYNAMICS_BEGIN: break;
     case DYNAMICS_AFTER_CELL: goto resume_cell;
@@ -628,7 +629,8 @@ DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     return dispatch_region_records(w,h);
 }
 DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
-    gaddr saved_root,saved_geometry; uint32_t saved_count;
+    gaddr saved_root;
+    gaddr saved_geometry; uint32_t saved_count;
     do {
         PR(DY_RECORD,0xc22048u); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),GAME_REF(Shape_w0_w4, w.geometry)->w0)); P(geometry,DY_GEOMETRY,w.geometry+2);
         SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2);

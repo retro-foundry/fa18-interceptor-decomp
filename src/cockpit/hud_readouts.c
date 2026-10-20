@@ -240,7 +240,8 @@ void draw_signed_readout(int16_t value) {
 
 void draw_load_readout(void) {
     ControlRecord *record = CONTROL_RECORD(viewed_record());
-    gaddr layout, rows;
+    gaddr layout;
+    gaddr rows;
     int16_t load, trim = ((int16_t)native_game_image.page.c4.vars.load_trim), x_origin;
     Text line;
 

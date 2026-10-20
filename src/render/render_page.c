@@ -12,7 +12,8 @@
 #define PAGE_TABLE_BYTES 0x14
 
 void select_draw_page(void) {
-    gaddr planes = PAGE0_PLANE_TABLE, pointers = PAGE0_POINTER_TABLE;
+    gaddr planes = PAGE0_PLANE_TABLE;
+    gaddr pointers = PAGE0_POINTER_TABLE;
     if (native_game_image.page.c4.vars.draw_page) {
         planes += PLANE_TABLE_BYTES;
         pointers += PAGE_TABLE_BYTES;

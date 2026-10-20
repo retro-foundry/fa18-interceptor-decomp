@@ -29,7 +29,8 @@ static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint3
 static void prepare_index(const RecordActionHooks *h,gaddr frame) { extend(h,primary_word(h,frame+10)); }
 static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved,unsigned cell_offset) {
     Shape_l0 *saved_ref = GAME_REF(Shape_l0, saved);
-    gaddr a=lookup(h,saved_ref->l0),record; uint32_t position=GAME_LONG(a); uint16_t cell;
+    gaddr a=lookup(h,saved_ref->l0);
+    gaddr record; uint32_t position=GAME_LONG(a); uint16_t cell;
 
     if((int32_t)position<0) {
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); --cell;
@@ -47,7 +48,11 @@ static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved
     (void)frame;
 }
 void advance_control_record_action(gaddr frame,const RecordActionHooks *h) {
-    gaddr flags,record,height,x,z; uint16_t value; uint32_t result; unsigned i;
+    gaddr flags;
+    gaddr record;
+    gaddr height;
+    gaddr x;
+    gaddr z; uint16_t value; uint32_t result; unsigned i;
     flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=lookup(h,flags+38);
     record=native_game_image.page.c1.vars.selected_control; value=primary_word(h,record+40); longword(h,frame-4,flags);
     if((int16_t)value<=0) goto expire_record;
@@ -99,7 +104,8 @@ static uint32_t position_component(gaddr coefficients,int16_t x,int16_t y,int16_
     v+=(uint32_t)((int32_t)coefficients_ref->w2*y); v+=(uint32_t)((int32_t)coefficients_ref->w4*z); return shifted(v,shift);
 }
 void initialise_control_record_action(gaddr frame,const RecordActionHooks *h) {
-    gaddr flags,record; uint16_t value; uint32_t v,mode; unsigned i;
+    gaddr flags;
+    gaddr record; uint16_t value; uint32_t v,mode; unsigned i;
     native_simulation_time_reset(native_game_image.page.c1.vars.selected_control,64);
     flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=lookup(h,flags+38); value=primary_word(h,flags); longword(h,frame-10,flags);
     if(bit(h,value,12)) {
@@ -139,7 +145,8 @@ if(mode==2) add_word(h,frame-4,5);
     word(h,0xc459b8u,0); prepare_index(h,frame); consume(h,RA_INITIALISE_DIRECTION);
 }
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h) {
-    uint32_t mode,v; uint16_t heading,value; gaddr a,flags; unsigned i;
+    uint32_t mode,v; uint16_t heading,value; gaddr a;
+ gaddr flags; unsigned i;
     mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
 
     if(mode==2) word(h,frame-4,0);

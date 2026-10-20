@@ -29,7 +29,8 @@ void sort_by_depth(int16_t count) {
     for (i = 0; i < 0x2C; i += 4) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, depth_keys) + (gaddr)i, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source) + (gaddr)i));
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
-        gaddr key = DEPTH_KEYS, best_key;
+        gaddr key = DEPTH_KEYS;
+        gaddr best_key;
         /* First unused key. */
         while ((best = ((int16_t)GAME_WORD(key))) < 0) {
             key += 2;

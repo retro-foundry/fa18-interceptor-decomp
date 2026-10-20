@@ -176,7 +176,8 @@ void derive_workspace_midpoint_extensions(void) {
 gaddr derive_edge_vertices(gaddr stream) {
     Shape_w0_w2_w4 *stream_ref = GAME_REF(Shape_w0_w2_w4, stream);
     int16_t a = stream_ref->w0, b = stream_ref->w2, w = stream_ref->w4;
-    gaddr bank = WORKSPACES, target = WORKSPACES + (gaddr)(int32_t)w;
+    gaddr bank = WORKSPACES;
+    gaddr target = WORKSPACES + (gaddr)(int32_t)w;
     Vertex edge = sub(get(bank + (gaddr)(int32_t)b, 0), get(bank + (gaddr)(int32_t)a, 0));
     int steps;
 

@@ -154,7 +154,8 @@ void hud_readout_C32178(HudReadoutParentState w,const HudReadoutParentHooks *h) 
     P(table,HRP_TABLE,0xc3198cu); P(stream,HRP_STREAM,0xc457fau); P(registers,HRP_REGISTERS,w.stream+3); P(screen,HRP_SCREEN,0x1b76); P(modulo,HRP_MODULO,30); W(stride,HRP_STRIDE,4); W(size,HRP_SIZE,0xfca); draw_digits(w,h,1);
 }
 static void grid_readout(HudReadoutParentState w,const HudReadoutParentHooks *h,int x) {
-    gaddr cache=x?0xc4595e:0xc4595c,gate=x?0xc4583a:0xc45839;
+    gaddr cache=x?0xc4595e:0xc4595c;
+    gaddr gate=x?0xc4583a:0xc45839;
     record_table(&w,h); L(value,HRP_VALUE,rd_u32(GAME_ADDR(Shape_l0, w.table, l0) + (x?0x14:0x1c))); SL(value,HRP_VALUE,x?0x0f000000:0x10000000); ASRL(value,HRP_VALUE,8); DIVS(value,HRP_VALUE,x?0x5999:0x7000); AW(value,HRP_VALUE,x?0x4c4:0x177);
     CW(w.value,GAME_WORD(cache)); if((uint16_t)w.value==GAME_WORD(cache)) { TB(GAME_BYTE(gate)); if(((int8_t)GAME_BYTE(gate))<=0) return; decrement_byte(h,gate); }
     else { word(h,cache,(uint16_t)w.value); byte(h,gate,2); }

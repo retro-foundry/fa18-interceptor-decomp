@@ -44,7 +44,10 @@ GAME_RECORD_SIZE(SharedRecordHead, 0x14);
 
 typedef struct {
     const void *root;                              /* word table: offsets of the template streams */
-    gaddr templates, gates, cache, context;
+    gaddr templates;
+    gaddr gates;
+    gaddr cache;
+    gaddr context;
     const void *origin_pairs, *translation_pairs;  /* word pairs */
     const void *row_helpers, *group_helpers, *translate;
     int16_t column_term, row_term;
@@ -303,7 +306,9 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
 }
 
 static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
-    gaddr band = WORKSPACE, output = c->cache, group = GROUP_LIST;
+    gaddr band = WORKSPACE;
+    gaddr output = c->cache;
+    gaddr group = GROUP_LIST;
     uint8_t cycle = 0;
     if (!native_game_image.page.c4.vars.retain_context) GAME_WORD(c->context) = 0;
     native_game_image.page.c4.vars.cache_count = 0; native_game_image.page.c4.vars.sort_list_count = 0;
@@ -431,7 +436,8 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
             .x=GAME_REF(PlacementEntry, placement)->x, .y=GAME_REF(PlacementEntry, placement)->y, .z=GAME_REF(PlacementEntry, placement)->z,
             .value=GAME_REF(PlacementEntry, placement)->u0C.extra});
         if (!(header & 0x50u)) {
-            gaddr flags = descriptor->data, packet = 0;
+            gaddr flags = descriptor->data;
+            gaddr packet = 0;
             publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_FLAGS, .value=flags});
             if ((int32_t)flags > 0) {
                 int16_t index = ((int16_t)GAME_WORD(flags));
@@ -467,7 +473,8 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
 }
 
 static void publish_control_list(const TemplateContext *c) {
-    gaddr output = CONTROL_LIST, record = CONTROL_RECORDS;
+    gaddr output = CONTROL_LIST;
+    gaddr record = CONTROL_RECORDS;
     uint16_t index;
     GAME_WORD(output) = 0xFFFF;
     for (index = 0; index < 16; ++index, record += CONTROL_RECORD_BYTES) {
@@ -480,7 +487,9 @@ static void publish_control_list(const TemplateContext *c) {
 
 void refresh_template_placements_observed(const TemplatePlacementObserver *observer) {
     TemplateContext context = select_context(observer);
-    gaddr markers = WORKSPACE, cursor, output;
+    gaddr markers = WORKSPACE;
+    gaddr cursor;
+    gaddr output;
     int i;
     for (i = 0; i < 14; ++i) fill_column(&markers, 0xFFFF, CELL_BYTES);
     publish(&context, (TemplatePlacementEvent){.phase=TEMPLATE_MARKERS, .cursor=markers});

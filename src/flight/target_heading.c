@@ -18,8 +18,11 @@ static uint8_t decimal_sum(uint8_t source,uint8_t value,unsigned *carry) {
     return (uint8_t)sum;
 }
 int refresh_menu_heading(const MenuHeadingHooks *h) {
-    gaddr item=native_game_image.page.c4.vars.post_input_record_list,record=0,text=POST_INPUT_HEADING_TEXT;
-    gaddr digit_address=DISPLAY_VALUE_BCD+2,step=POSTFLIGHT_BCD_STEP;
+    gaddr item=native_game_image.page.c4.vars.post_input_record_list;
+    gaddr record=0;
+    gaddr text=POST_INPUT_HEADING_TEXT;
+    gaddr digit_address=DISPLAY_VALUE_BCD+2;
+    gaddr step=POSTFLIGHT_BCD_STEP;
     uint8_t type,digit,source,value; uint16_t index,heading;
     uint32_t point[3],player_x,player_z,dividend,quotient,packed;
     unsigned carry=0,i;

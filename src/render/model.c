@@ -307,7 +307,9 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
     for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
     if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
-    gaddr input=GAME_ADDR_OF(bound)+10,cache=CONTROL_ADDR(record)+0xa4,output=WORKSPACES;
+    gaddr input=GAME_ADDR_OF(bound)+10;
+    gaddr cache=CONTROL_ADDR(record)+0xa4;
+    gaddr output=WORKSPACES;
     /* Both matrices remain live byte views: resolve their owned storage once,
      * then retain the original per-vertex reads and word-wrap arithmetic. */
     const uint8_t *bound_matrix=native_storage_view(BOUND_MATRIX,18);
@@ -601,7 +603,8 @@ static int control(gaddr parameters,gaddr frame) {
 }
 static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
-    int16_t range=scaled_range(); gaddr stream=native_game_image.page.c4.vars.control_stream,bound;
+    int16_t range=scaled_range(); gaddr stream=native_game_image.page.c4.vars.control_stream;
+ gaddr bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
     native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters);
@@ -661,7 +664,8 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
         return control(parameters,frame);
     }
     int flat=!!(flags&2),count=GAME_REF(ModelBound, bound)->hull_count;
-    gaddr input=bound+10,output=WORKSPACES;
+    gaddr input=bound+10;
+    gaddr output=WORKSPACES;
     if(flat) {
         if(native_game_image.page.c4.vars.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
         int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.page.c4.vars.shadow_offset_y));

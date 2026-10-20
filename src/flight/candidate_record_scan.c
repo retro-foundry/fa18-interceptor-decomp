@@ -191,7 +191,8 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     int16_t eye_x, eye_z;
     int32_t eye_y;
     int16_t shift = candidate->detail_shift & 0x0F;
-    gaddr list, first;
+    gaddr list;
+    gaddr first;
 
     eye_x = (int16_t)(((uint32_t)relative_x & 0x3FFFFFu) >> 8);
     eye_y = relative_y >> 8;

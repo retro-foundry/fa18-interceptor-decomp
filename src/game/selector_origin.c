@@ -202,7 +202,8 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
 }
 void publish_selector_origin(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    gaddr record,table;
+    gaddr record;
+    gaddr table;
     uint8_t type,index; int8_t enable;
     unsigned i;
     if(!h || !h->consume) abort();
@@ -255,7 +256,8 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
 }
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    gaddr list=native_game_image.page.c4.vars.post_input_record_list,base=CONTROL_RECORDS;
+    gaddr list=native_game_image.page.c4.vars.post_input_record_list;
+    gaddr base=CONTROL_RECORDS;
     uint16_t selected=0;
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,1); publish_word(h,ORIGIN_SELECTED_OFFSET,0); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,7);
 

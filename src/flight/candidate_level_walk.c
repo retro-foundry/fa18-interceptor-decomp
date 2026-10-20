@@ -38,7 +38,8 @@ void select_candidate_level(CandidateLevelWork *work) {
 
     for (;;) {
         uint16_t level_word = GAME_WORD(level);
-        gaddr volume, bounds;
+        gaddr volume;
+        gaddr bounds;
         int8_t delta_x, delta_z;
         int32_t x, y, z;
 
@@ -105,7 +106,8 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
                                 int32_t x, int32_t y, int32_t z) {
     int32_t dx, dz, first, third;
     int16_t dy;
-    gaddr n = *normals + 6, b = *bounds;
+    gaddr n = *normals + 6;
+    gaddr b = *bounds;
     const Shape_w0_w2_w4 *normal = GAME_REF(Shape_w0_w2_w4, n), *bound = GAME_REF(Shape_w0_w2_w4, b);
     dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->w0);
     dy = (int16_t)(y - bound->w2);

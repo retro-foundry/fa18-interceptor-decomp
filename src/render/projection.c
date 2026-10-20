@@ -135,7 +135,8 @@ void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
 #define SHAPE_POINT_SETS 0xC2D03Eu
 #define SHAPE_POINT_LISTS 0xC2CEBEu
 
-typedef struct { gaddr offsets, colours; int parts; } ShapeKind;
+typedef struct { gaddr offsets;
+ gaddr colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
     ShapeKind k = {0xC2CF6Eu, 0xC2D001u, 12};

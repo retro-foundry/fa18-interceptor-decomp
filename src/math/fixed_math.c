@@ -371,7 +371,9 @@ static int16_t distance_part(int32_t a, int32_t b) {
 int flagged_slot_in_range(void) {
     int i;
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
-        gaddr slot = SLOT_TABLE + (gaddr)(SLOT_SIZE * i), record, observer = OBSERVER;
+        gaddr slot = SLOT_TABLE + (gaddr)(SLOT_SIZE * i);
+        gaddr record;
+        gaddr observer = OBSERVER;
         int16_t near, far;
         if (!(GAME_REF(Shape_l0_l4_l8_and_5_more_009f6f, slot)->b27 & 0x01)) continue;
         if (!(GAME_REF(Shape_l0_l4_l8_and_5_more_009f6f, slot)->b26 & 0x20) && !native_game_image.page.c4.vars.context_select) return 0;
@@ -389,7 +391,8 @@ int flagged_slot_in_range(void) {
 }
 
 void update_target_point(void) {
-    gaddr record, observer = OBSERVER;
+    gaddr record;
+    gaddr observer = OBSERVER;
     int32_t d[3];
     int16_t length, beyond;
     int negative[3], i;

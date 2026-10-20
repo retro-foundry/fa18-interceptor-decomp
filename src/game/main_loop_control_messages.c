@@ -69,7 +69,11 @@ static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount)
 }
 static int bit(const MainControlHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
-    gaddr record,flags,request,cooldown,player; uint8_t packed,remaining,mode; uint16_t index,value;
+    gaddr record;
+    gaddr flags;
+    gaddr request;
+    gaddr cooldown;
+    gaddr player; uint8_t packed,remaining,mode; uint16_t index,value;
 byte(h,frame-3,0); byte(h,frame-1,0); byte(h,frame-2,0);
     consume(h,MC_RESET_FACE_STATE); longword(h,frame-8,CONTROL_REQUEST); longword(h,frame-12,CONTROL_COOLDOWN);
     cooldown=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l0C); remaining=primary_byte(h,cooldown);

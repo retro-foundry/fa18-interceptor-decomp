@@ -48,7 +48,8 @@ void open_gameport_device(gaddr frame,const InputDisplayHooks *h) {
     request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,22); consume(h,IDS_READ_GAMEPORT);
 }
 void set_gameport_controller_type(gaddr frame,const InputDisplayHooks *h) {
-    gaddr request,buffer; uint16_t type; int32_t error;
+    gaddr request;
+    gaddr buffer; uint16_t type; int32_t error;
     request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); word(h,request+28,11);
     full(h,0,1); request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,1);
     request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+40,native_game_image.page.c1.vars.gameport_buffer);
@@ -58,7 +59,8 @@ void set_gameport_controller_type(gaddr frame,const InputDisplayHooks *h) {
 
 }
 void configure_gameport_events(gaddr frame,const InputDisplayHooks *h) {
-    gaddr request,trigger;
+    gaddr request;
+    gaddr trigger;
     request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); word(h,request+28,13);
     full(h,0,8); request=address(h,0,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+36,8);
     trigger=address(h,0,frame-8); request=address(h,1,native_game_image.page.c1.vars.external_input_release_handle); longword(h,request+40,trigger);
@@ -76,7 +78,8 @@ static void remap_text_offset(const InputDisplayHooks *h,gaddr source,gaddr dest
     offset|=0x80000000u; longword(h,destination+4,offset);
 }
 void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
-    gaddr a,b; uint32_t result;
+    gaddr a;
+    gaddr b; uint32_t result;
     word(h,frame-2,0); result=consume(h,IDS_LOAD_TEXT_2);
     if(test_long(h,result)) word(h,frame-2,1);
     else { result=consume(h,IDS_LOAD_TEXT_2_ALTERNATE); if(test_long(h,result)) word(h,frame-2,1); }

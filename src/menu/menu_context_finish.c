@@ -108,7 +108,8 @@ void begin_menu_context(const MenuContextHooks *h) {
         }
     }
 }
-typedef struct { gaddr frame,cursor; uint8_t mode; } QueueLocals;
+typedef struct { gaddr frame;
+ gaddr cursor; uint8_t mode; } QueueLocals;
 static gaddr queue_cursor(const QueueLocals *local) { return local->frame?GAME_REF(QueueCursorFrame, (local->frame) - 4u)->l04:local->cursor; }
 static void queue_word(QueueLocals *local,const MenuContextHooks *h,uint16_t code,int advance) {
     uint8_t *cursor = GAME_REF(uint8_t, queue_cursor(local));

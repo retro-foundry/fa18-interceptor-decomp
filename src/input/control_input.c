@@ -65,7 +65,8 @@ void set_stick_x(uint8_t value) {
 }
 
 void check_typed_code(void) {
-    gaddr expected = EXPECTED_CODE, typed = KEY_TRANSLATED;
+    gaddr expected = EXPECTED_CODE;
+    gaddr typed = KEY_TRANSLATED;
     int16_t left = (int16_t)(native_game_image.page.c1.vars.expected_length + 2);
     do {
         int8_t want = (int8_t)GAME_BYTE(expected++);

@@ -248,7 +248,8 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
 #undef MULT
 }
 void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHooks *h) {
-    gaddr saved_record,saved_source;
+    gaddr saved_record;
+    gaddr saved_source;
     L(selector,FA_SELECTOR,CONTROL_ADDR(w.record)); w.selector-=0xc46184u; word(h,0xc459c2u,(uint16_t)w.selector);
     if(!test_byte(h,0xc45785u)) { W(selector,FA_SELECTOR,native_game_image.page.c4.vars.u59B4.stream_mode); w=consume_input(h,FA_REFRESH_ACTION_VIEW,w); }
     copy_record(&w,h); bit_change(h,CONTROL_ADDR(w.record),7,0); byte(h,CONTROL_ADDR(w.record)+98,48); W(primary,FA_PRIMARY,0xe10); W(detail,FA_DETAIL,0x3840); W(y,FA_Y,0x3840); P(coefficients,FA_COEFFICIENTS,CONTROL_ADDR(w.record)+128);

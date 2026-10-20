@@ -92,7 +92,8 @@ uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
 }
 void queue_indexed_menu_message(uint32_t mode,uint32_t position,uint32_t row,const MenuSetupHooks *h) {
     uint16_t index=(uint16_t)((uint16_t)((uint16_t)mode-3u)*2u),code;
-    gaddr selected,destination;
+    gaddr selected;
+    gaddr destination;
     observe(h,MENU_SETUP_SELECTOR_BASE,0,MENU_SELECTOR_RECORDS);
     observe(h,MENU_SETUP_SELECTOR_MODE,mode,0);
     selected=MENU_SELECTOR_RECORDS+(gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, menu_selector_directory) + (gaddr)(int32_t)(int16_t)index);

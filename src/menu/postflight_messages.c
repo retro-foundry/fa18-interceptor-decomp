@@ -54,7 +54,8 @@ void initialise_postflight_text(const PostflightMessageHooks *h) {
     byte(h,0xc4584b,0); consume(h,PM_BOOT_MENU); consume(h,PM_BOOT_RECORDS); callback(h,0xc0f812,1);
 }
 void copy_postflight_text(gaddr frame,const PostflightMessageHooks *h) {
-    uint16_t count,value; gaddr src,dst; uint32_t selected; uint8_t old;
+    uint16_t count,value; gaddr src;
+ gaddr dst; uint32_t selected; uint8_t old;
     consume(h,PM_INIT_TEXT); longword(h,frame-4,native_game_image.page.c4.vars.long_table); word(h,frame-10,0);
     for(;;) {
         count=read_word(h,frame-10); compare(h,count,32,2); if((int16_t)count>=32) break;
@@ -93,7 +94,8 @@ byte(h,POST_INPUT_EVENT,1); word(h,POST_INPUT_COUNTDOWN,2);
     callback(h,0xc110a4,1); byte(h,CONTEXT_GATE,1);
 }
 typedef struct {
-    gaddr frame,cursor;
+    gaddr frame;
+    gaddr cursor;
     uint16_t mode;
 } ResultMessageLocals;
 static gaddr result_cursor(const ResultMessageLocals *locals) {
@@ -196,7 +198,9 @@ void prepare_postflight_result(const PostflightMessageHooks *h) {
     ResultMessageLocals locals={0}; prepare_result_messages(&locals,h);
 }
 static void record_result(gaddr frame,const PostflightMessageHooks *h) {
-    int32_t mode=signed_mode(h,1); gaddr a,b,entry; uint16_t count; uint8_t attempts;
+    int32_t mode=signed_mode(h,1); gaddr a;
+ gaddr b;
+ gaddr entry; uint16_t count; uint8_t attempts;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); a=address(h,0,a+18); a=address(h,0,a+(uint32_t)mode);
     entry=a;
     if(frame) longword(h,frame-4,a); else ((void)0);
@@ -257,7 +261,8 @@ void wait_postflight_status(const PostflightMessageHooks *h) {
     consume(h,PM_CLEAR_STATUS_WAIT); callback(h,0xc114d2,1);
 }
 void prepare_postflight_retry(gaddr frame,const PostflightMessageHooks *h) {
-    uint16_t status,count; uint8_t c; gaddr a,b;
+    uint16_t status,count; uint8_t c; gaddr a;
+ gaddr b;
     status=read_word(h,MENU_TABLE_STATUS);
     if(status) { consume(h,PM_RESET_RETRY); callback(h,0xc0fbe0,0); return; }
     if(!expired(h)) { consume(h,PM_CLEAR_RETRY); return; }

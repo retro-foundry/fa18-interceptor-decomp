@@ -11,7 +11,8 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 }
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
-    gaddr cursor=MESSAGE_QUEUE,code_cursor=MENU_AVAILABLE_CODES;
+    gaddr cursor=MESSAGE_QUEUE;
+    gaddr code_cursor=MENU_AVAILABLE_CODES;
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
     GAME_WORD(cursor) = 0x40; cursor+=2;

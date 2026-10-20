@@ -97,7 +97,8 @@ TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
     gaddr plane = rd_u32(GAME_ADDR(Shape_l0, native_game_image.page.c4.vars.page_plane_table, l0) + (gaddr)(int32_t)text->plane_offset);
     int16_t column = (int16_t)(text->column * 2);
-    gaddr layout = text->layout, chars = text->chars;
+    gaddr layout = text->layout;
+    gaddr chars = text->chars;
     int i;
 
     for (i = 0; i < text->count; i++, layout += 4) {
@@ -107,7 +108,8 @@ TextDrawResult draw_small_text(const SmallText *text) {
         uint8_t ch = GAME_BYTE(chars++);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
-        gaddr dest, glyph;
+        gaddr dest;
+        gaddr glyph;
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
         dest = (gaddr)(int32_t)(int16_t)(column + at) + text->rows + plane;
@@ -167,7 +169,8 @@ TextDrawResult draw_text(const Text *text) {
         uint8_t ch = rd_u8(GAME_ADDR(Shape_b0, text->chars, b0) + (gaddr)i);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
-        gaddr offset, glyph;
+        gaddr offset;
+        gaddr glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;
         glyph = SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)];

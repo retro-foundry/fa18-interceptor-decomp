@@ -18,7 +18,10 @@ static uint32_t transformed(gaddr selected, gaddr table, int row) {
 }
 
 void consume_selected_fire_request(ControlRecord *destination, ControlRecord *selected) {
-    gaddr mode = native_game_image.page.c1.vars.mode_table, pointer_source, pointer_target, offset_table;
+    gaddr mode = native_game_image.page.c1.vars.mode_table;
+    gaddr pointer_source;
+    gaddr pointer_target;
+    gaddr offset_table;
     uint8_t record_class = selected->f63 & 0xF0u;
     uint8_t remaining = selected->f5F;
     uint8_t used, selector;

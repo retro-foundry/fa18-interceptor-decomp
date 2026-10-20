@@ -137,7 +137,8 @@ static MotionState component_faces(MotionState w,gaddr frame,const MotionHooks *
 }
 MotionState test_component_motion(MotionState w,gaddr frame,const MotionHooks *h) {
     uint8_t code; int hit=0;
-    const gaddr saved_scene=w.scene,saved_face=w.face;
+    const gaddr saved_scene=w.scene;
+    const gaddr saved_face=w.face;
 store_byte(h,frame-32,0); load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     P(point_x,MH_POINT_X,sign_word(w.x)); P(record,MH_RECORD,w.y); store_word(h,frame-66,(uint16_t)w.z);
@@ -170,7 +171,8 @@ done:
 }
 MotionState test_face_motion(MotionState w,gaddr frame,const MotionHooks *h) {
     uint32_t old; int hit=0; int32_t signed_sum;
-    const gaddr saved_scene=w.scene,saved_face=w.face;
+    const gaddr saved_scene=w.scene;
+    const gaddr saved_face=w.face;
 store_byte(h,frame-32,0); load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     P(point_x,MH_POINT_X,sign_word(w.x)); P(record,MH_RECORD,w.y); P(table,MH_TABLE,sign_word(w.z));

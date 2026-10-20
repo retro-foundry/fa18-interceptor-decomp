@@ -273,7 +273,8 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
-    gaddr src = CLIP_OUTPUT, dst = POLY_VERTICES;
+    gaddr src = CLIP_OUTPUT;
+    gaddr dst = POLY_VERTICES;
     int i;
     GAME_REF(Shape_w0_w2, dst)->w0 = out->count;
     dst += 2;
