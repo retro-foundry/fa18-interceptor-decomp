@@ -132,11 +132,11 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
 
     while (remaining--) {
         int8_t incoming_status = previous_status;
-        Shape_wn4_w0_w2_w4_w8 *stream_ref = GAME_REF(Shape_wn4_w0_w2_w4_w8, (stream) - 4u);
-        int16_t template_offset = stream_ref->w0;
-        uint8_t type = (uint8_t)stream_ref->w2;
-        uint16_t source_word = stream_ref->w4;
-        uint16_t flags = stream_ref->w8;
+        const gaddr stream_ref_addr = (stream) - 4u;
+        int16_t template_offset = ((int16_t)stream_word((stream_ref_addr) + 4u));
+        uint8_t type = (uint8_t)((uint16_t)stream_word((stream_ref_addr) + 6u));
+        uint16_t source_word = ((uint16_t)stream_word((stream_ref_addr) + 8u));
+        uint16_t flags = ((uint16_t)stream_word((stream_ref_addr) + 12u));
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)record_offset(index));
         gaddr pointers;
