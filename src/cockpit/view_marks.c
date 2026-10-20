@@ -107,11 +107,11 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
 
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     int16_t shift = native_game_image.page.c4.vars.span_origin_y, px, py;
-    gaddr at = outline;
+    uint8_t *at = GAME_REF(uint8_t, outline);
     int8_t dx, dy;
 
     for (;;) { /* upper right */
-        Shape_b0_b1 *at_ref = GAME_REF(Shape_b0_b1, at);
+        Shape_b0_b1 *at_ref = ((Shape_b0_b1 *)at);
     dx = (int8_t)at_ref->b0;
         dy = (int8_t)at_ref->b1;
         at += 2;
@@ -123,15 +123,15 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y - 1);
     for (;;) { /* lower right, back up the table */
         at -= 2;
-        dy = (int8_t)GAME_REF(Shape_b0_b1, at)->b1;
-        dx = (int8_t)GAME_REF(Shape_b0_b1, at)->b0;
+        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
+        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
         if (dx < 0) break;
         if (--steps < 0) goto found;
     }
     at += 2;
     for (;;) { /* lower left */
-        dx = (int8_t)GAME_REF(Shape_b0_b1, at)->b0;
-        dy = (int8_t)GAME_REF(Shape_b0_b1, at)->b1;
+        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
+        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
         at += 2;
         if (dy < 0) break;
         dx = (int8_t)-dx;
@@ -141,8 +141,8 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     y = (int16_t)(y + 1);
     for (;;) { /* upper left */
         at -= 2;
-        dy = (int8_t)GAME_REF(Shape_b0_b1, at)->b1;
-        dx = (int8_t)GAME_REF(Shape_b0_b1, at)->b0;
+        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
+        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
         if (dx < 0) return;
         dx = (int8_t)-dx;
         dy = (int8_t)-dy;
