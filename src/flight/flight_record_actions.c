@@ -100,10 +100,10 @@ read_stream:
     L(primary,FA_PRIMARY,rd_u32(GAME_ADDR(Shape_b0_l0_l4, w.stream, l4) + (uint32_t)(int32_t)(int16_t)w.primary)); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
     P(stream,FA_STREAM,w.primary); P(stream,FA_STREAM,((uint32_t)stream_long(w.stream))); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
-    Shape_w0_l0_l4_l8_lC_l10 *coefficients_ref = GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients);
-    P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)coefficients_ref->u00.w0); B(primary,FA_PRIMARY,((uint8_t)stream_byte(w.stream))); if((int8_t)w.primary<0) goto stream_end;
-    bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->controls = (uint8_t)w.primary); increment_word(h,w.coefficients); CWORD(((uint16_t)coefficients_ref->u00.w0),0x1fd);
-    if(coefficients_ref->u00.w0<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); bit_change(h,CONTROL_ADDR(w.record)+2,0,0); return;
+    const gaddr coefficients_ref_addr = w.coefficients;
+    P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)((int16_t)stream_word(coefficients_ref_addr))); B(primary,FA_PRIMARY,((uint8_t)stream_byte(w.stream))); if((int8_t)w.primary<0) goto stream_end;
+    bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->controls = (uint8_t)w.primary); increment_word(h,w.coefficients); CWORD(((uint16_t)((int16_t)stream_word(coefficients_ref_addr))),0x1fd);
+    if(((int16_t)stream_word(coefficients_ref_addr))<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); bit_change(h,CONTROL_ADDR(w.record)+2,0,0); return;
 negative_stream:
     if(!test_word(h,0xc4fda2u)) { bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->u04.s04.u04.s04.kind = (uint8_t)w.primary); word(h,0xc4fda2u,1); return; }
     if((w.record->u04.s04.u04.s04.kind != 0)) return; (w.record->controls = w.record->controls&0xc3);
@@ -185,11 +185,11 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     P(coefficients,FA_COEFFICIENTS,0xc22048u); P(coefficients,FA_COEFFICIENTS,w.coefficients+(uint32_t)(int32_t)(int16_t)w.primary); P(copy,FA_COPY,0xc22188u);
     W(x,FA_X,native_game_image.page.c4.vars.u59B4.stream_mode); AW(x,FA_X,w.x); AW(x,FA_X,w.x); W(y,FA_Y,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.y);
     P(copy,FA_COPY,w.copy+(uint32_t)(int32_t)(int16_t)w.x);
-    Shape_w0_l0_l4_l8_lC_l10 *coefficients_ref = GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients);
-    w.detail=coefficients_ref->u00.l0; w.x=coefficients_ref->l4; w.y=coefficients_ref->l8; w.z=coefficients_ref->lC; w.product_a=coefficients_ref->l10;
+    const gaddr coefficients_ref_addr = w.coefficients;
+    w.detail=((uint32_t)stream_long(coefficients_ref_addr)); w.x=((uint32_t)stream_long((coefficients_ref_addr) + 4u)); w.y=((uint32_t)stream_long((coefficients_ref_addr) + 8u)); w.z=((uint32_t)stream_long((coefficients_ref_addr) + 12u)); w.product_a=((uint32_t)stream_long((coefficients_ref_addr) + 16u));
 
-    Shape_w0_l0_w2_and_4_more_1cff93 *copy_ref = GAME_REF(Shape_w0_l0_w2_and_4_more_1cff93, w.copy);
-    copy_ref->u00.l0 = w.detail; copy_ref->l4 = w.x; copy_ref->l8 = w.y; copy_ref->lC = w.z; copy_ref->l10 = w.product_a;
+    const gaddr copy_ref_addr = w.copy;
+    stream_store_long(copy_ref_addr, (uint32_t)(w.detail)); stream_store_long((copy_ref_addr) + 4u, (uint32_t)(w.x)); stream_store_long((copy_ref_addr) + 8u, (uint32_t)(w.y)); stream_store_long((copy_ref_addr) + 12u, (uint32_t)(w.z)); stream_store_long((copy_ref_addr) + 16u, (uint32_t)(w.product_a));
     (w.record->u56.s56.f56w = 0); (w.record->u56.s56.f58 = 0); (w.record->f5A = 0); (w.record->f64 = 0); bit_change(h,CONTROL_ADDR(w.record)+3,2,0);
     B(selector,FA_SELECTOR,w.record->f62); w.selector=byte_half(w.selector,w.selector&0xf0); CBYTE(w.selector,48);
     if((uint8_t)w.selector==48) { P(coefficients,FA_COEFFICIENTS,0xc23a26u); L(primary,FA_PRIMARY,0); CBYTE(w.record->f62,48); if(w.record->f62!=48) L(primary,FA_PRIMARY,1); }
