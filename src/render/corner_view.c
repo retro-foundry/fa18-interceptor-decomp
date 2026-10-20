@@ -74,7 +74,7 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  * offset from the grid origin as a 2.14 fraction (the low word only, sign-extended) plus the record's
  * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
- const ControlRecord *r=GAME_REF(ControlRecord,w.workspaces);
+ const ControlRecord *r=CONTROL_RECORD(w.workspaces);
  const uint16_t projection_x=native_game_image.page.c4.vars.projection_words,projection_z=native_game_image.page.c4.vars.projection_words_04;
  const int32_t bias=(int32_t)native_game_image.page.c4.vars.u5A66.position_bias,height=(int32_t)r->u04.f04l;
  int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)GAME_LONG(w.workspaces+8)>>8;
@@ -90,7 +90,7 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  CornerViewState w={0};w.workspaces=0xc45c72u+(gaddr)(int32_t)(int16_t)((uint16_t)index<<6);
  native_game_image.page.c4.vars.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
- const ControlRecord *layer=GAME_REF(ControlRecord,w.workspaces);   /* the record index always names a record */
+ const ControlRecord *layer=CONTROL_RECORD(w.workspaces);   /* the record index always names a record */
  if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
   int16_t cx=(int16_t)((uint16_t)(layer->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);

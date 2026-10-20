@@ -110,17 +110,17 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { word(h,0xc4599eu,30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u08.cell_z);
-    P(scene,FG_SCENE,indexed(0xc29720u,w.primary)); P(scene,FG_SCENE,GAME_REF(ControlRecord, w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); P(scene,FG_SCENE,w.scene+8);
+    P(scene,FG_SCENE,indexed(0xc29720u,w.primary)); P(scene,FG_SCENE,CONTROL_RECORD(w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); P(scene,FG_SCENE,w.scene+8);
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
     if(!outside) { CW(w.rate_y,w.z); outside=(int16_t)w.rate_y>(int16_t)w.z; }
     if(!outside) { CB(CONTROL_RECORD(w.root)->f7A,5); if(CONTROL_RECORD(w.root)->f7A!=5) goto finished; }
-    W(primary,FG_PRIMARY,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
+    W(primary,FG_PRIMARY,CONTROL_RECORD(w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
     { int32_t count=(int16_t)w.primary-1; SW(primary,FG_PRIMARY,1); if(count<0) goto finished; }
     do {
-        P(scene,FG_SCENE,w.scene+4); W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
-        W(x,FG_X,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+4);
+        P(scene,FG_SCENE,w.scene+4); W(detail,FG_DETAIL,CONTROL_RECORD(w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
+        W(x,FG_X,CONTROL_RECORD(w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+4);
         P(table,FG_TABLE,0xc295e0u); P(table,FG_TABLE,indexed(w.table,view_parameter_word((int16_t)w.x)));
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;

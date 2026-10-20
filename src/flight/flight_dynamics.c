@@ -473,7 +473,7 @@ DynamicsState collide_scene_motion(DynamicsState w,int32_t index,const DynamicsH
     L(primary,DY_PRIMARY,0); B(detail,DY_DETAIL,native_game_image.page.c4.vars.pair_override_01); OR_B(detail,DY_DETAIL,native_game_image.page.c4.vars.post_input_event); if((uint8_t)w.detail) return w;
 memset(&frame_local,0,sizeof frame_local); CollideSceneMotionFrame *frame_ref=&frame_local;
 L(primary,DY_PRIMARY,(uint32_t)index); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCENE,0xc45c72u); P(scene,DY_SCENE,indexed(w.scene,w.primary));
-    const ControlRecord *scene=GAME_REF(ControlRecord,w.scene);   /* fixed from here on: the children hand w.scene back as they got it */
+    const ControlRecord *scene=CONTROL_RECORD(w.scene);   /* fixed from here on: the children hand w.scene back as they got it */
     load_longs(&w,w.scene+12,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); store_values(w,0xc46178u,7,0,h);
     load_words(&w,0xc46172u,7,-1,h); word(h,0xc459b8u,0);
     P(root,DY_ROOT,0xc46184u); FRAME_WORD(-26)=((uint16_t)CONTROL_RECORD(w.root)->u0A.s0A.x_fraction); FRAME_LONG(-22)=((uint32_t)CONTROL_RECORD(w.root)->height); FRAME_WORD(-20)=((uint16_t)CONTROL_RECORD(w.root)->z_fraction);
@@ -486,7 +486,7 @@ scan_descriptor:
     {   /* the record the descriptor's index names */
     B(primary,DY_PRIMARY,frame_ref->l02); EW(primary,DY_PRIMARY); CW(w.primary,scene->u2C.s2C.view_b); if((uint16_t)w.primary==scene->u2C.s2C.view_b) goto next_descriptor;
     W(x,DY_X,w.primary); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); P(root,DY_ROOT,0xc46184u);
-    const ControlRecord *scan=GAME_REF(ControlRecord,indexed(w.root,w.primary));
+    const ControlRecord *scan=CONTROL_RECORD(indexed(w.root,w.primary));
     W(detail,DY_DETAIL,scan->u04.s04.u06.s06.u06.cell_x); CW(w.detail,scene->u30.s30.view_c); if((uint16_t)w.detail!=scene->u30.s30.view_c) goto next_descriptor;
     W(detail,DY_DETAIL,scan->u04.s04.u06.s06.u08.cell_z); CW(w.detail,scene->u30.s30.view_d); if((uint16_t)w.detail!=scene->u30.s30.view_d) goto next_descriptor;
     PR(DY_RECORD,0xc46184u); W(detail,DY_DETAIL,scan->u00.s00.u00.head); AND_W(detail,DY_DETAIL,64); if(!(uint16_t)w.detail) goto next_descriptor;
@@ -603,7 +603,7 @@ void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     if(test_byte(h,0xc45790u)) return;
     P(scene,DY_SCENE,0xc29720u); L(rate_z,DY_RATE_Z,0);
     for(;;) {
-        const ControlRecord *zone=GAME_REF(ControlRecord, w.scene);   /* the load_words below fill rate_x/rate_y only */
+        const ControlRecord *zone=CONTROL_RECORD(w.scene);   /* the load_words below fill rate_x/rate_y only */
         uint16_t marker=zone->u00.s00.u00.head; if((int16_t)marker<0) return;
         load_words(&w,0xc4618au,0x60,-1,h); occupied=bit(h,0xc4579du,w.rate_z);
         P(geometry,DY_GEOMETRY,zone->u00.f00l); load_words(&w,w.geometry,0x1e,2,h);
@@ -654,7 +654,7 @@ next_region:
 DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     B(primary,DY_PRIMARY,native_game_image.page.c4.vars.mode_select); CB(w.primary,2); if((int8_t)w.primary<=2) return w;
     CB(w.primary,125); if((uint8_t)w.primary==125) return w;
-    P(geometry,DY_GEOMETRY,GAME_REF(ControlRecord, w.scene)->u00.f00l); P(geometry,DY_GEOMETRY,w.geometry+8); W(primary,DY_PRIMARY,((uint16_t)stream_word(w.geometry))); P(geometry,DY_GEOMETRY,w.geometry+2);
+    P(geometry,DY_GEOMETRY,CONTROL_RECORD(w.scene)->u00.f00l); P(geometry,DY_GEOMETRY,w.geometry+8); W(primary,DY_PRIMARY,((uint16_t)stream_word(w.geometry))); P(geometry,DY_GEOMETRY,w.geometry+2);
     { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) { L(rate_z,DY_RATE_Z,0xffffffffu); return w; } }
     return dispatch_region_records(w,h);
 }
