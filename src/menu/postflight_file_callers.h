@@ -20,8 +20,6 @@ typedef struct {
 /* Same C0EF08 decisions using ordinary local results for native composition. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h);
 void refresh_postflight_mode_file(const PostflightFileHooks *h);
-uint32_t save_postflight_mode_file(gaddr frame,const PostflightFileHooks *h);
-uint32_t read_postflight_mode_file(gaddr frame,const PostflightFileHooks *h);
 uint32_t create_postflight_mode_file(const PostflightFileHooks *h);
 uint32_t load_postflight_mode_file(const PostflightFileHooks *h);
 #endif

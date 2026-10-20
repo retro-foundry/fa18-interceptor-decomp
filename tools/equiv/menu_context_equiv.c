@@ -34,7 +34,7 @@ static void note(uint32_t id, const int32_t *args, int n) {
 void old_begin_menu_context(const MenuContextHooks *); void old_queue_menu_context_command(gaddr, const MenuContextHooks *);
 void old_finish_menu_context_message(const MenuContextHooks *); void old_expire_menu_context(const MenuContextHooks *);
 void old_update_menu_context(gaddr, const MenuContextHooks *);
-static uint64_t hook_state, hook_hash; static unsigned hook_calls;
+static uint64_t hook_seed, hook_state, hook_hash; static unsigned hook_calls;
 void play_tone_2(void) { hook_hash = hook_hash * 131 + 3; ++hook_calls; }
 int refresh_post_input_heading(void) { hook_state = hook_state * 6364136223846793005ull + 99; hook_hash = hook_hash * 137 + 5; ++hook_calls; return (int)((hook_state >> 40) % 3) - 1; }
 static int32_t hook_consume(void *context, enum MenuContextChild child) {
@@ -46,7 +46,7 @@ static void hook_position(void *context, uint32_t result[3]) { (void)context; fo
 typedef struct { uint64_t image, low, hooks; int clamped; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(int side, int which) {
-    Outcome o = {0}; accesses = 0; clamped = 0; hook_state = 12345; hook_hash = 14695981039346656037ull; hook_calls = 0;
+    Outcome o = {0}; accesses = 0; clamped = 0; hook_state = hook_seed; hook_hash = 14695981039346656037ull; hook_calls = 0;
     MenuContextHooks hk = {hook_consume, hook_position, NULL};
     switch (which) {
     case 0: if (side) begin_menu_context(&hk); else old_begin_menu_context(&hk); break;
@@ -75,6 +75,7 @@ int main(int argc, char **argv) {
         native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
         native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
         native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = (int)(rnd() % 5);
         if (setjmp(escape)) { ++skp; continue; }

@@ -35,7 +35,7 @@ void old_raise_postflight_message_event(const PostflightMessageHooks *);
 void old_prepare_postflight_result(const PostflightMessageHooks *);
 void old_record_postflight_result(const PostflightMessageHooks *);
 void old_refresh_postflight_grade(void);
-static uint64_t hook_state, hook_hash; static unsigned hook_calls;
+static uint64_t hook_seed, hook_state, hook_hash; static unsigned hook_calls;
 static int32_t hook_consume(void *context, enum PostflightMessageChild child) {
     (void)context; hook_state = hook_state * 6364136223846793005ull + 1442695040888963407ull + (uint64_t)child;
     ++hook_calls; hook_hash = (hook_hash ^ (uint64_t)child) * 1099511628211ull;
@@ -44,7 +44,7 @@ static int32_t hook_consume(void *context, enum PostflightMessageChild child) {
 typedef struct { uint64_t image, low, hooks; int clamped; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(int side, int which) {
-    Outcome o = {0}; accesses = 0; clamped = 0; hook_state = 12345; hook_hash = 14695981039346656037ull; hook_calls = 0;
+    Outcome o = {0}; accesses = 0; clamped = 0; hook_state = hook_seed; hook_hash = 14695981039346656037ull; hook_calls = 0;
     PostflightMessageHooks hk = {hook_consume, NULL};
     switch (which) {
     case 0: if (side) raise_postflight_message_event(&hk); else old_raise_postflight_message_event(&hk); break;
@@ -72,6 +72,7 @@ int main(int argc, char **argv) {
         native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
         native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
         native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = (int)(rnd() % 4);
         if (setjmp(escape)) { ++skp; continue; }

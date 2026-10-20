@@ -26,32 +26,26 @@ static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amo
 
     if(width==1) a->u00.b0 = (uint8_t)v; else a->u00.l0 = v;
 }
-static void local_long(gaddr frame,int offset,uint32_t value,const PostflightFileHooks *h) {
-    if(frame) longword(h,frame+offset,value); else ((void)0);
-}
-static uint32_t check_volume(gaddr frame,const PostflightFileHooks *h) {
+/* The routines below kept their locals in the caller's frame; no caller supplied one, so they are plain locals. */
+uint32_t check_postflight_volume(const PostflightFileHooks *h) {
     uint32_t buffer,tag,result,status;
     buffer=consume(h,PFF_ALLOCATE_CHECK); longword(h,MODE_FILE_INFO_POINTER,buffer);
 buffer+=3; buffer&=0xfffffffcu;
     longword(h,MODE_FILE_INFO_POINTER,buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
     buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); tag=read_long(h,buffer+24);
-    local_long(frame,-4,tag,h);
-    if((int32_t)tag<0) { status=1;local_long(frame,-8,1,h); }
+    if((int32_t)tag<0) { status=1; }
     else {
-        if(frame) tag=GAME_REF(CheckVolumeFrame, (frame) - 4u)->l04;
         compare_long(h,tag,0x42414400u);
-        if(tag==0x42414400u) { status=2;local_long(frame,-8,2,h); }
+        if(tag==0x42414400u) { status=2; }
         else {
             buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=((uint32_t)stream_long((buffer) + 8u)); compare_long(h,result,0x50);
-            if(result==0x50) { status=3;local_long(frame,-8,3,h); }
-            else {status=0;local_long(frame,-8,0,h);}
+            if(result==0x50) { status=3; }
+            else { status=0; }
         }
     }
     buffer=native_game_image.page.c4.vars.mode_file_info_pointer; if(buffer) consume(h,PFF_FREE_CHECK);
-    if(frame) return read_long(h,frame-8);
-return status;
+    return status;
 }
-uint32_t check_postflight_volume(const PostflightFileHooks *h) {return check_volume(0,h);}
 void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t status,result;
     consume(h,PFF_RELEASE_TABLE); status=consume(h,PFF_CHECK_TABLE);
@@ -63,24 +57,21 @@ void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     }
     consume(h,PFF_OWN_TABLE);
 }
-uint32_t save_postflight_mode_file(gaddr frame,const PostflightFileHooks *h) {
+uint32_t create_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t handle,result;
-    handle=consume(h,PFF_OPEN_SAVE); local_long(frame,-12,handle,h);
+    handle=consume(h,PFF_OPEN_SAVE);
     if((int32_t)handle<=0) { return 0; }
-    result=consume(h,PFF_WRITE_SAVE); local_long(frame,-8,result,h);
+    result=consume(h,PFF_WRITE_SAVE);
     if(result==0xffffffffu) { return 0; }
     word(h,MENU_FILE_READY,1); return consume(h,PFF_CLOSE_SAVE);
 }
-uint32_t read_postflight_mode_file(gaddr frame,const PostflightFileHooks *h) {
+uint32_t load_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t handle,result;
-    handle=consume(h,PFF_OPEN_LOAD); local_long(frame,-12,handle,h);
+    handle=consume(h,PFF_OPEN_LOAD);
     if((int32_t)handle<=0) { word(h,MENU_FILE_READY,0); return 0; }
     word(h,MENU_FILE_READY,1); result=consume(h,PFF_READ_LOAD);
-local_long(frame,-8,result,h); consume(h,PFF_CLOSE_LOAD);
-    if(frame) result=GAME_REF(ReadPostflightModeFileFrame, (frame) - 8u)->l08;
+consume(h,PFF_CLOSE_LOAD);
     compare_long(h,result,0xffffffffu);
     if(result==0xffffffffu) { return 0; }
     word(h,MENU_FILE_READY,1); return 1;
 }
-uint32_t create_postflight_mode_file(const PostflightFileHooks *h) {return save_postflight_mode_file(0,h);}
-uint32_t load_postflight_mode_file(const PostflightFileHooks *h) {return read_postflight_mode_file(0,h);}
