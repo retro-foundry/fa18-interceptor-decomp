@@ -3,6 +3,10 @@
 #include "flight/record_control_actions.h"
 #include "flight/simulation_time.h"
 #include "flight/frame_layouts.h"
+#include "flight/flight_record_actions.h"
+#include "math/fixed_math.h"
+#include <string.h>
+#include <stdio.h>
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
@@ -147,44 +151,58 @@ if(mode==2) w4=(uint16_t)(w4+5);
     for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(&native_game_image.page.c4.vars.control_matrix[i], 0, ((int16_t)w4), w6, 4);
     word(h,0xc459b8u,0); consume(h,RA_INITIALISE_DIRECTION);
 }
-void aim_control_record_action(gaddr frame,const RecordActionHooks *h) {
-    uint32_t mode,v; uint16_t heading,value; gaddr a;
- gaddr flags; unsigned i;
-    mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
-
-    if(mode==2) word(h,frame-4,0);
-    else { if(mode==1) word(h,frame-4,16);
-        else { word(h,frame-4,mode?0xfff0:0); } }
-    value=primary_word(h,0xc459b8u); a=0xc46184u+((uint32_t)(int32_t)(int16_t)value<<9);
-    heading=primary_word(h,a+108); heading=(uint16_t)(((int16_t)CONTROL_RECORD(a)->f6C)>>6);
-    flags=lookup(h,native_game_image.page.c1.vars.selected_control); value=CONTROL_RECORD(flags)->f26; word(h,frame-6,heading);
-    if(bit(h,value,12)) word(h,frame-2,13);
-    else { flags=lookup(h,native_game_image.page.c1.vars.selected_control); value=primary_word(h,flags+38);
-        if(bit(h,value,13)) word(h,frame-2,5);
-        else { value=primary_word(h,frame-4); value+=198; word(h,frame-2,(uint16_t)(value+GAME_REF(AimControlRecordActionFrame, (frame) - 20u)->l06)); } }
-a=native_game_image.page.c1.vars.selected_control;
-    for(i=0;i<3;++i) {
-        v=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, u6198.origin_root_preset) + 4*i); if(i!=1) v&=0x3fffff; v+=native_game_image.page.c4.vars.control_vector[i]; v-=rd_u32(GAME_ADDR(ControlRecord, a, u00.f00l) + 4*i);
-        wr_u32(GAME_ADDR(AimControlRecordActionFrame, (frame) - 20u, l0A) + -(4*i), v); wr_u16(GAME_ADDR(AimControlRecordActionFrame, (frame) - 20u, l14) + -(2*i), (uint16_t)shifted(v,8));
-    }
-    consume(h,RA_TRANSFORM_DIRECTION);
+/* The direction handed from the aim step to the publish step (the original's frame words, sign-extended). */
+typedef struct {
+    int32_t w2;
+    int32_t vector[3];
+} AimDirection;
+static FlightActionState direction_length(void *context,enum FlightActionChild child,FlightActionState w) {
+    (void)context;
+    if(child==FA_DIRECTION_LENGTH) { w.selector=(uint32_t)magnitude3((int16_t)w.detail,(int16_t)w.x,(int16_t)w.y);return w; }
+    fprintf(stderr,"native control direction child unavailable: %u\n",(unsigned)child);abort();
 }
-void publish_control_record_direction(gaddr frame,const RecordActionHooks *h) {
-    gaddr record; uint16_t value; uint32_t v; unsigned i;
-consume(h,RA_PROJECT_DIRECTION);
+static void publish_control_record_direction(const AimDirection *aim,const RecordActionHooks *h) {
+    gaddr record; uint16_t value; uint32_t v; unsigned i; int32_t direction[3];
+    NormaliseFlightRecordDirectionFrame frame;
+    memset(&frame,0,sizeof frame);
+    frame.u08.f08l=(uint32_t)aim->w2; frame.f0C=(uint32_t)aim->vector[0]; frame.f10=(uint32_t)aim->vector[1]; frame.f14=(uint32_t)aim->vector[2];
+    { const FlightActionHooks hooks={.consume_values=direction_length}; normalise_flight_record_direction(&frame,&hooks); }
     for(i=0;i<3;++i) {
         value=native_game_image.page.c4.vars.normalized[i];
-        v=(uint32_t)(int32_t)(int16_t)value; longword(h,frame-12+4*i,v);
+        v=(uint32_t)(int32_t)(int16_t)value; direction[i]=(int32_t)v;
 record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+12+4*i,v<<3);
     }
     for(i=0;i<3;++i) {
-        v=rd_u32(GAME_ADDR(PublishControlRecordDirectionFrame, (frame) - 12u, l0C) + 4*i);
+        v=(uint32_t)direction[i];
         record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+24+4*i,v);
     }
     word(h,record+36,0); record=lookup(h,native_game_image.page.c1.vars.selected_control); value=primary_word(h,record+38); value&=0x3000;
     if(!value) return;
     for(i=0;i<3;++i) { v=primary_long(h,0xc461c2u+4*i); if(i) record=lookup(h,native_game_image.page.c1.vars.selected_control); add_long(h,record+12+4*i,v); }
     for(i=0;i<3;++i) { v=primary_long(h,0xc461c2u+4*i); record=lookup(h,native_game_image.page.c1.vars.selected_control); add_long(h,record+24+4*i,shifted(v,3)); }
+}
+void aim_control_record_action(const RecordActionHooks *h) {
+    uint32_t mode,v; uint16_t heading,value,w2,w4; gaddr a;
+ gaddr flags; unsigned i; AimDirection aim;
+    mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
+
+    if(mode==2) w4=0;
+    else { if(mode==1) w4=16;
+        else { w4=mode?0xfff0:0; } }
+    value=primary_word(h,0xc459b8u); a=0xc46184u+((uint32_t)(int32_t)(int16_t)value<<9);
+    heading=primary_word(h,a+108); heading=(uint16_t)(((int16_t)CONTROL_RECORD(a)->f6C)>>6);
+    flags=lookup(h,native_game_image.page.c1.vars.selected_control); value=CONTROL_RECORD(flags)->f26;
+    if(bit(h,value,12)) w2=13;
+    else { flags=lookup(h,native_game_image.page.c1.vars.selected_control); value=primary_word(h,flags+38);
+        if(bit(h,value,13)) w2=5;
+        else { value=w4; value+=198; w2=(uint16_t)(value+heading); } }
+a=native_game_image.page.c1.vars.selected_control;
+    for(i=0;i<3;++i) {
+        v=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, u6198.origin_root_preset) + 4*i); if(i!=1) v&=0x3fffff; v+=native_game_image.page.c4.vars.control_vector[i]; v-=rd_u32(GAME_ADDR(ControlRecord, a, u00.f00l) + 4*i);
+        aim.vector[i]=(int32_t)(int16_t)(uint16_t)shifted(v,8);
+    }
+    aim.w2=(int32_t)(int16_t)w2;
+    publish_control_record_direction(&aim,h);
 }
 void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h) {
     gaddr alert; uint32_t value;

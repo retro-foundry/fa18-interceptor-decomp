@@ -205,21 +205,6 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);
 
-/* The stack frame aim_control_record_action works in
- * (flight/record_control_actions.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED AimControlRecordActionFrame {
-    uint16_t l14; /* +00 */
-    uint8_t unknown_02[8];
-    uint32_t l0A; /* +0A */
-    uint16_t l06; /* +0E */
-} AimControlRecordActionFrame;
-GAME_RECORD_SIZE(AimControlRecordActionFrame, 0x10);
-/* The base address points 0x14 bytes into AimControlRecordActionFrame: locals lie below it. */
-GAME_FIELD_AT(AimControlRecordActionFrame, l14, l14, 0x00);
-GAME_FIELD_AT(AimControlRecordActionFrame, l0A, l0A, 0x0A);
-GAME_FIELD_AT(AimControlRecordActionFrame, l06, l06, 0x0E);
-
 /* The stack frame attenuate_control_record_offset works in
  * (flight/record_control_actions.c): arguments above the frame base, locals
  * below it. */
@@ -232,16 +217,6 @@ GAME_RECORD_SIZE(AttenuateControlRecordOffsetFrame, 0x14);
 /* The base address points 0x4 bytes into AttenuateControlRecordOffsetFrame: locals lie below it. */
 GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, l04, l04, 0x00);
 GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, f0E, f0E, 0x12);
-
-/* The stack frame publish_control_record_direction works in
- * (flight/record_control_actions.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED PublishControlRecordDirectionFrame {
-    uint32_t l0C; /* +00 */
-} PublishControlRecordDirectionFrame;
-GAME_RECORD_SIZE(PublishControlRecordDirectionFrame, 0x04);
-/* The base address points 0xC bytes into PublishControlRecordDirectionFrame: locals lie below it. */
-GAME_FIELD_AT(PublishControlRecordDirectionFrame, l0C, l0C, 0x00);
 
 /* The stack frame start_control_record_alert works in
  * (flight/record_control_actions.c): arguments above the frame base, locals

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "flight/record_control_actions.h"
+#include "flight/flight_record_actions.h"
 #include "flight/simulation_time.h"
 #include "game/fault.h"
 #include "math/fixed_math.h"
@@ -45,14 +46,40 @@ static void note(uint32_t id, const int32_t *args, int n) {
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
 static uint64_t hook_hash, hook_state; static unsigned hook_calls;
 void native_simulation_time_reset(uint32_t address, uint32_t bytes) { hook_hash = (hook_hash ^ address ^ ((uint64_t)bytes << 32)) * 1099511628211ull; ++hook_calls; }
+static int side_now;
+void old_aim_control_record_action(gaddr frame, const RecordActionHooks *h);
+void old_publish_control_record_direction(gaddr frame, const RecordActionHooks *h);
+void old_advance_control_record_action(int16_t index, const RecordActionHooks *h);
+void old_initialise_control_record_action(const RecordActionHooks *h);
+int32_t magnitude3(int16_t x, int16_t y, int16_t z) { (void)x; (void)y; (void)z; return 0; }
+/* The normalise step: recorded and answered from its four inputs, so both versions must hand it the same frame. */
+void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *frame, const FlightActionHooks *h) {
+    (void)h; uint32_t in[4] = {frame->u08.f08l, frame->f0C, frame->f10, frame->f14}; uint64_t k = 1469598103934665603ull;
+    for (int i = 0; i < 4; ++i) k = (k ^ in[i]) * 1099511628211ull;
+    hook_hash = (hook_hash ^ k) * 1099511628211ull; ++hook_calls;
+    for (int i = 0; i < 3; ++i) native_game_image.page.c4.vars.normalized[i] = (uint16_t)(k >> (16 * i));
+}
+#define AIM 0x4900u
+#define DIRECTION 0x4940u
+#define NORMAL 0x4980u
 static uint32_t hook_consume(void *ctx, enum RecordActionChild child) {
-    (void)ctx; hook_state = hook_state * 6364136223846793005ull + 1442695040888963407ull + (uint64_t)child;
+    RecordActionHooks self = {hook_consume, ctx};
+    if (side_now == 0 && (int)child == 5) { old_aim_control_record_action(AIM, &self); return 0; }
+    if (side_now == 1 && (int)child == 5) { aim_control_record_action(&self); return 0; }
+    if (side_now == 0 && (int)child == 6) {   /* what control_effects did between the aim and publish steps */
+        uint32_t w2 = (uint32_t)(int32_t)(int16_t)*(uint16_t *)native_data_scalar(AIM - 2, 2); memcpy(native_data_scalar(DIRECTION + 8, 4), &w2, 4);
+        for (int i = 0; i < 3; ++i) { uint32_t v = (uint32_t)(int32_t)(int16_t)*(uint16_t *)native_data_scalar(AIM - 20 - 2 * i, 2); memcpy(native_data_scalar(DIRECTION + 12 + 4 * i, 4), &v, 4); }
+        old_publish_control_record_direction(DIRECTION, &self); return 0;
+    }
+    if (side_now == 0 && (int)child == 7) {
+        for (int i = 0; i < 4; ++i) memcpy(native_data_scalar(NORMAL + 8 + 4 * i, 4), native_data_scalar(DIRECTION + 8 + 4 * i, 4), 4);
+        normalise_flight_record_direction((NormaliseFlightRecordDirectionFrame *)native_data_scalar(NORMAL, 0x18), NULL); return 0;
+    }
+    hook_state = hook_state * 6364136223846793005ull + 1442695040888963407ull + (uint64_t)child;
     hook_hash = (hook_hash ^ (uint64_t)child) * 1099511628211ull; ++hook_calls;
     static const uint32_t pick[] = {0, 1, 0xffffffffu, 0, 5, 0x80000000u};
     return pick[(hook_state >> 40) % 6];
 }
-void old_advance_control_record_action(gaddr frame, const RecordActionHooks *h);
-void old_initialise_control_record_action(gaddr frame, const RecordActionHooks *h);
 #define OLD_FRAME 0x4600u
 typedef struct { uint64_t image, low, hooks; int clamped; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
@@ -75,20 +102,23 @@ int main(int argc, char **argv) {
         for (unsigned i = 0; i < 18; i += 2) { uint16_t v = (uint16_t)rnd(); memcpy(img + (0xC46216u - 0xC00000u) + i, &v, 2); }   /* the control matrix: full-range coefficients */
         { uint32_t sel = 0xC46184u + (rnd() % 16) * 512u; memcpy(img + offsetof(union GameImage, page.c1.vars.selected_control), &sel, 4); }
         for (unsigned i = 0; i < 0x200; ++i) img[0x40000 + 0x5700 + rnd() % 0x800] = (uint8_t)(rnd() % 3 ? rnd() % 8 : rnd());
-        int which = (int)(rnd() % 2); int16_t index = (int16_t)(rnd() % 20); uint64_t seed = ((uint64_t)rnd() << 32) | rnd();
+        { uint16_t rec_index = (uint16_t)(rnd() % 16); memcpy(img + (0xC459B8u - 0xC00000u), &rec_index, 2); }   /* the record the aim step reads */
+        int which = (int)(rnd() % 3); int16_t index = (int16_t)(rnd() % 20); uint64_t seed = ((uint64_t)rnd() << 32) | rnd();
         Outcome o[2];
         for (int side = 0; side < 2; ++side) {
             memcpy(&native_game_image, img, sizeof img); memset(equiv_low, 0, sizeof equiv_low);
-            flight_stub_reset(); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0; hook_state = seed;
+            flight_stub_reset(); side_now = side; clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0; hook_state = seed;
             RecordActionHooks hk = {hook_consume, NULL};
             if (setjmp(escape)) { o[side].clamped = 1; o[side].hooks = 0; o[side].image = 0; o[side].low = 0; continue; }
             if (which == 0) {
                 if (side) advance_control_record_action(index, &hk);
-                else { uint32_t wide = ((uint32_t)(uint16_t)index << 16) | (uint16_t)index; memcpy(equiv_low + OLD_FRAME + 8, &wide, 4); old_advance_control_record_action(OLD_FRAME, &hk); }
+                else old_advance_control_record_action(index, &hk);
+            } else if (which == 1) {
+                if (side) initialise_control_record_action(&hk); else old_initialise_control_record_action(&hk);
             } else {
-                if (side) initialise_control_record_action(&hk); else old_initialise_control_record_action(OLD_FRAME, &hk);
+                if (side) aim_control_record_action(&hk); else old_aim_control_record_action(AIM, &hk);
             }
-            memset(equiv_low + OLD_FRAME - 32, 0, 48);   /* the old frame: the only difference in low memory */
+            memset(equiv_low + OLD_FRAME - 32, 0, 0x700);   /* the old frames: the only difference in low memory */
             o[side].clamped = clamped; o[side].hooks = hook_hash ^ hook_calls;
             o[side].image = fnv((uint8_t *)&native_game_image, sizeof native_game_image); o[side].low = fnv(equiv_low, sizeof equiv_low);
         }

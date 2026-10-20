@@ -16,8 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { ACTION_FRAME=0x4600,AIM_FRAME=0x4900,
-       DIRECTION_FRAME=0x4940,NORMAL_FRAME=0x4980,COLLISION_FRAME=0x4a00 };
+enum { ACTION_FRAME=0x4600,COLLISION_FRAME=0x4a00 };
 static uint32_t action_child(void *context,enum RecordActionChild child);
 #ifndef FA18_AMIGA
 static void (*effects_observer)(void *,int);
@@ -37,30 +36,11 @@ static DynamicsState collision_child(void *context,enum DynamicsChild child,Dyna
     return (DynamicsState){motion.value,motion.selector,motion.x,motion.y,motion.z,motion.nx,motion.ny,motion.nz,
                           motion.root,CONTROL_RECORD(motion.record),motion.point_x,motion.scene,motion.table,motion.face,motion.child_equal};
 }
-static FlightActionState direction_child(void *context,enum FlightActionChild child,FlightActionState w) {
-    (void)context;
-    if(child==FA_DIRECTION_LENGTH) {
-        w.selector=(uint32_t)magnitude3((int16_t)w.detail,(int16_t)w.x,(int16_t)w.y);return w;
-    }
-    fprintf(stderr,"native control direction child unavailable: %u\n",(unsigned)child);abort();
-}
 static uint32_t action_child(void *context,enum RecordActionChild child) {
     const int16_t index=*(const int16_t *)context;
     const RecordActionHooks hooks={action_child,context};
     switch(child) {
-    case RA_INITIALISE_DIRECTION:
-        stream_store_long(((AIM_FRAME) - 20u) + 28u, (uint32_t)((uint32_t)(int32_t)index));
-        aim_control_record_action(AIM_FRAME,&hooks);break;
-    case RA_TRANSFORM_DIRECTION:
-        stream_store_long((DIRECTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)((int16_t)stream_word(((AIM_FRAME) - 20u) + 18u))));
-        for(unsigned i=0;i<3;++i)
-            wr_u32(GAME_ADDR(Shape_l8_lC, DIRECTION_FRAME, lC) + 4*i, (uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u, wn14) + -(2*i)));
-        publish_control_record_direction(DIRECTION_FRAME,&hooks);break;
-    case RA_PROJECT_DIRECTION: {
-        for(unsigned i=0;i<4;++i) wr_u32(GAME_ADDR(Shape_l8, NORMAL_FRAME, l8) + 4*i, rd_u32(GAME_ADDR(Shape_l8_lC, DIRECTION_FRAME, l8) + 4*i));
-        const FlightActionHooks direction={.context=context,.consume_values=direction_child};
-        normalise_flight_record_direction(GAME_PTR(NormaliseFlightRecordDirectionFrame, NORMAL_FRAME), &direction);break;
-    }
+    case RA_INITIALISE_DIRECTION: aim_control_record_action(&hooks);break;
     case RA_CHECK_RECORD: {
         stream_store_long((COLLISION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
         const DynamicsHooks collision={.frame=collision_frame,.context=context,.consume_values=collision_child};
