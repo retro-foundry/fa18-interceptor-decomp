@@ -194,16 +194,16 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
 static int polygon_contains_record(ControlRecord *record, gaddr polygon, const RegionShapePosition *position, const RecordRegionProbeHooks *hooks) {
     unsigned edge;
     for (edge = 0; edge < 4; ++edge) {
-        gaddr start = polygon + 4u * edge;
-        gaddr next = polygon + 4u * ((edge + 1u) & 3u);
-        uint16_t dx = (uint16_t)(((uint16_t)GAME_REF(Shape_w0_w2, next)->w0) - ((uint16_t)GAME_REF(Shape_w0_w2, start)->w0));
-        uint16_t negative_dy = (uint16_t)(((uint16_t)GAME_REF(Shape_w0_w2, start)->w2) - ((uint16_t)GAME_REF(Shape_w0_w2, next)->w2));
+        Shape_w0_w2 *start = GAME_REF(Shape_w0_w2, polygon + 4u * edge);
+        Shape_w0_w2 *next = GAME_REF(Shape_w0_w2, polygon + 4u * ((edge + 1u) & 3u));
+        uint16_t dx = (uint16_t)(((uint16_t)next->w0) - ((uint16_t)start->w0));
+        uint16_t negative_dy = (uint16_t)(((uint16_t)start->w2) - ((uint16_t)next->w2));
         RegionShapeEdge result;
         result.relative_x = arithmetic_right(
-            ((uint32_t)(int32_t)GAME_REF(Shape_w0_w2, start)->w0 << 8) + position->origin[0] -
+            ((uint32_t)(int32_t)start->w0 << 8) + position->origin[0] -
                 record->u14.position_x, 8);
         result.relative_y = arithmetic_right(
-            ((uint32_t)(int32_t)GAME_REF(Shape_w0_w2, start)->w2 << 8) + position->origin[1] -
+            ((uint32_t)(int32_t)start->w2 << 8) + position->origin[1] -
                 record->position_z, 8);
         result.x_product = signed_product(negative_dy, result.relative_x);
         result.cross_product = signed_product(dx, result.relative_y) + result.x_product;
@@ -216,14 +216,14 @@ static int polygon_contains_record(ControlRecord *record, gaddr polygon, const R
 static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint16_t offset = 0;
     for (;;) {
-        gaddr entry = 0xc42a96u + (gaddr)(int32_t)(int16_t)offset;
+        Shape_w0_w2 *entry = GAME_REF(Shape_w0_w2, 0xc42a96u + (gaddr)(int32_t)(int16_t)offset);
         int16_t fields[5];
         RegionShapePosition position;
         uint32_t magnitude;
         int16_t selector;
         gaddr polygon;
         unsigned i;
-        for (i = 0; i < 5; ++i) fields[i] = rd_s16(GAME_ADDR(Shape_w0_w2, entry, w2) + 2u * i);
+        for (i = 0; i < 5; ++i) fields[i] = rd_s16(GAME_ADDR(Shape_w0_w2, GAME_ADDR_OF(entry), w2) + 2u * i);
         if (hooks && hooks->shape) hooks->shape(hooks->context, offset, fields);
         if (fields[0] == -1) {
             set_record_bit(record, 2, 0);
@@ -247,7 +247,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         magnitude = abs_long(arithmetic_right(position.origin[1] - record->position_z, 8));
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
-        selector = GAME_REF(Shape_w0_w2, entry)->w0;
+        selector = entry->w0;
         polygon = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers) + (gaddr)(int32_t)selector + 0x10u);
         if (hooks && hooks->stream) hooks->stream(hooks->context, selector, polygon);
         if ((int32_t)polygon <= 0) goto next_entry;

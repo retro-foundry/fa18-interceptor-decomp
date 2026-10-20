@@ -26,8 +26,8 @@ void consume_external_input_event(const InputEventHooks *h) {
         native_game_image.page.c4.vars.external_input_latch = 0;
 
     } else {
-        gaddr descriptor=native_game_image.page.c1.vars.external_input_descriptor;
-        uint16_t code=GAME_REF(Shape_w6, descriptor)->w6;
+        Shape_w6 *descriptor = GAME_REF(Shape_w6, native_game_image.page.c1.vars.external_input_descriptor);
+        uint16_t code=descriptor->w6;
 
 
 
@@ -40,8 +40,8 @@ void consume_external_input_event(const InputEventHooks *h) {
             }
         }
         /* The dispatcher may replace the descriptor. Reload before clearing. */
-        descriptor=native_game_image.page.c1.vars.external_input_descriptor;
-        GAME_REF(Shape_w6, descriptor)->w6 = 0;
+        descriptor = GAME_REF(Shape_w6, native_game_image.page.c1.vars.external_input_descriptor);
+        descriptor->w6 = 0;
 
         argument(h, EXTERNAL_INPUT_RELEASE_HANDLE);
         consume(h, INPUT_EXTERNAL_RELEASE);
@@ -63,8 +63,8 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
 
     if (!result) ((void)0);
     else {
-        gaddr descriptor=native_game_image.page.c1.vars.keyboard_input_descriptor;
-        Shape_w6 *descriptor_ref = GAME_REF(Shape_w6, descriptor);
+        Shape_w6 *descriptor = GAME_REF(Shape_w6, native_game_image.page.c1.vars.keyboard_input_descriptor);
+        Shape_w6 *descriptor_ref = descriptor;
         uint16_t code=descriptor_ref->w6;
         key=(uint8_t)code;
 

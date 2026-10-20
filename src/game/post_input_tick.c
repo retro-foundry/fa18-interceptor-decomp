@@ -37,9 +37,9 @@ static void account_offset(const PostInputTickHooks *hooks) {
         native_game_image.page.c4.vars.error_code = 0x3f;
         fault_hook();
     } else {
-        gaddr target=native_game_image.page.c1.vars.mode_table;
+        Shape_l8 *target = GAME_REF(Shape_l8, native_game_image.page.c1.vars.mode_table);
 
-        Shape_l8 *target_ref = GAME_REF(Shape_l8, target);
+        Shape_l8 *target_ref = target;
         target_ref->l8 = target_ref->l8+offset;
         native_game_image.page.c4.vars.mode_table_changed = 1;
     }

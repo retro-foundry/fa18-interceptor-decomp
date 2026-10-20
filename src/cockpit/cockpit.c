@@ -28,21 +28,21 @@ void finish_scene_setup(void) {
 void step_cockpit_slide(void) {
     int8_t animation = (int8_t)native_game_image.page.c4.vars.redraw_keep_state;
     int16_t origin = ((int16_t)native_game_image.page.c4.vars.span_origin);
-    gaddr entry;
+    Shape_l0_l4 *entry;
 
     if (!animation) return;
     if ((origin < 0 ? -origin : origin) > 14) {
         native_game_image.page.c4.vars.redraw_keep_state = 0;
         return;
     }
-    entry = SLIDE_TABLE + (gaddr)(int32_t)(int16_t)((animation - 1) * 8);
-    if ((int8_t)GAME_BYTE(GAME_REF(Shape_l0_l4, entry)->l0) > (int8_t)native_game_image.page.c4.vars.mission_flags_b[3]) {
+    entry = GAME_REF(Shape_l0_l4, SLIDE_TABLE + (gaddr)(int32_t)(int16_t)((animation - 1) * 8));
+    if ((int8_t)GAME_BYTE(entry->l0) > (int8_t)native_game_image.page.c4.vars.mission_flags_b[3]) {
         int16_t rows;
         if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x400)) {
             native_game_image.page.c4.vars.mission_flags_b[3] = 0;
             native_game_image.page.c4.vars.u58CC.cockpit_flags = (uint16_t)(native_game_image.page.c4.vars.u58CC.cockpit_flags | 0x400);
         }
-        rows = rd_s8(GAME_ADDR(Shape_b0, GAME_REF(Shape_l0_l4, entry)->l4, b0) + (gaddr)(int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3]);
+        rows = rd_s8(GAME_ADDR(Shape_b0, entry->l4, b0) + (gaddr)(int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3]);
         native_game_image.page.c4.vars.mission_flags_b[3] = (uint8_t)(native_game_image.page.c4.vars.mission_flags_b[3] + 1);
         native_game_image.page.c4.vars.line_last_row = (int16_t)(rows + 0x90);
         native_game_image.page.c4.vars.redraw_state_word = rows;

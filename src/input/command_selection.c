@@ -213,15 +213,14 @@ static const enum CommandAction second_word[]={
     COMMAND_VIEW_THIRTEEN,COMMAND_VIEW_DECREMENT,COMMAND_VIEW_TWELVE,
     COMMAND_VIEW_EIGHT,COMMAND_VIEW_NINE,COMMAND_FIRE_REQUEST,COMMAND_CONTEXT_VIEW_INCREMENT
 };
-static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
-                        gaddr word,const enum CommandAction *actions,unsigned count) {
+static int consume_word(CommandRequest *request, const CommandSelectionHooks *h, gaddr word, const enum CommandAction *actions, unsigned count) {
     uint16_t value=GAME_WORD(word);
     unsigned i;
     observe(h,COMMAND_TEST_WORD,value,0);
     if(!value) return 0;
     for(i=0;i<count;++i) {
-        gaddr address=word+i/8;
-        Shape_b0 *address_ref = GAME_REF(Shape_b0, address);
+        Shape_b0 *address = GAME_REF(Shape_b0, word+i/8);
+        Shape_b0 *address_ref = address;
         uint8_t old=address_ref->b0,mask=(uint8_t)(1u<<(i%8));
         address_ref->b0 = (uint8_t)(old&~mask);
         observe(h,COMMAND_CLEAR_WORD_BIT,old,i%8);

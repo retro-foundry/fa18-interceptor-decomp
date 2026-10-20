@@ -145,11 +145,11 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
 
     if (selected_first & 0x08u) {
         if (!selected->f5E) {
-            gaddr metadata = native_game_image.page.c1.vars.mode_table;
+            Shape_w40_w44_w48 *metadata = GAME_REF(Shape_w40_w44_w48, native_game_image.page.c1.vars.mode_table);
             if (selected->f62 == 0 && !(candidate_first & 0x08u))
-                GAME_REF(Shape_w40_w44_w48, metadata)->w44 = GAME_REF(Shape_w40_w44_w48, metadata)->w44 + 1u;
+                metadata->w44 = metadata->w44 + 1u;
             else if (selected->f62 == 1 && !(candidate_first & 0x08u))
-                GAME_REF(Shape_w40_w44_w48, metadata)->w40 = GAME_REF(Shape_w40_w44_w48, metadata)->w40 + 1u;
+                metadata->w40 = metadata->w40 + 1u;
         }
         if (candidate_first & 0x08u) {
             candidate->status = candidate->status | 0x80u;
@@ -161,8 +161,8 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
     if (!native_game_image.page.c4.vars.script_record && !(candidate->f62 & 0xF0u)) {
-        gaddr metadata = native_game_image.page.c1.vars.mode_table;
-        GAME_REF(Shape_w40_w44_w48, metadata)->w48 = GAME_REF(Shape_w40_w44_w48, metadata)->w48 + 1u;
+        Shape_w40_w44_w48 *metadata = GAME_REF(Shape_w40_w44_w48, native_game_image.page.c1.vars.mode_table);
+        metadata->w48 = metadata->w48 + 1u;
     }
     return 0x40;
 }

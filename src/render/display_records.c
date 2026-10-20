@@ -22,9 +22,9 @@ static void prepare_candidates(gaddr matrix) {
     int16_t y = (int16_t)(native_game_image.page.c4.vars.u5A66.position_bias_word >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
-        gaddr input = DISPLAY_CANDIDATE_INPUTS + (gaddr)(i * 4);
+        Shape_w0_w2 *input = GAME_REF(Shape_w0_w2, DISPLAY_CANDIDATE_INPUTS + (gaddr)(i * 4));
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
-        Shape_w0_w2 *input_ref = GAME_REF(Shape_w0_w2, input);
+        Shape_w0_w2 *input_ref = input;
         int16_t x = input_ref->w0, z = input_ref->w2;
         for (row = 0; row < 3; ++row)
             wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6))));

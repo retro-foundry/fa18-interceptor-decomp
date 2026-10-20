@@ -178,12 +178,12 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
     for (;;) {
         int8_t index = (int8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if (index >= 0) {
-            gaddr slot = SORT_LISTS + (gaddr)(6 * index);
+            Shape_w0_l0_w4 *slot = GAME_REF(Shape_w0_l0_w4, SORT_LISTS + (gaddr)(6 * index));
             int16_t count;
-            if (((int16_t)GAME_REF(Shape_w0_l0_w4, slot)->u00.w0) < 0) return;
-            count = ((int16_t)GAME_REF(Shape_w0_l0_w4, slot)->w4);
+            if (((int16_t)slot->u00.w0) < 0) return;
+            count = ((int16_t)slot->w4);
             if (count <= 0) fatal_error(0x37);
-            sort_list(GAME_REF(Shape_w0_l0_w4, slot)->u00.l0, count, result);
+            sort_list(slot->u00.l0, count, result);
         }
         native_game_image.page.c4.vars.sort_list_next = (uint8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if ((int8_t)native_game_image.page.c4.vars.sort_list_next < 0) {

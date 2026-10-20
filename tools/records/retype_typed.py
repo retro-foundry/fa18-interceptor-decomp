@@ -28,6 +28,7 @@ from retype import idents, matching, split_args, functions  # noqa: E402
 
 # Files whose accesses go through local macros the rewrite cannot see.
 EXCLUDE = {'render/draw_stream.c'}
+CONV = 'GAME_PTR'      # --ref: GAME_REF, which keeps the original's behaviour for address 0 and adds no null test
 LOCALS_ONLY = False   # --locals-only: leave parameters (and so every call) alone
 SHAPES = False   # --shapes: placeholder Shape_* types count as handle types too
 
@@ -58,14 +59,14 @@ def fix_body(body, decls):
             token = f'@@D{len(holders)}@@'
             holders[token] = nm
             const = m[2] is not None
-            init = f' = GAME_PTR({T}, {m[3]})' if m[3] else ''
+            init = f' = {CONV}({T}, {m[3]})' if m[3] else ''
             return f'{m[1]}{T} *{"const " if const else ""}{token}{init};'
         body = re.sub(r'^([ \t]*)(const\s+)?gaddr\s+%s\s*(?:=\s*([^;]*?))?\s*;' % nm, decl, body, flags=re.M)
 
         def assign(m, nm=nm, T=T):
             token = f'@@D{len(holders)}@@'
             holders[token] = nm
-            return f'{token} = GAME_PTR({T}, {m[1].strip()});'
+            return f'{token} = {CONV}({T}, {m[1].strip()});'
         body = re.sub(rf'(?<![\w.>@]){nm}\s*=(?!=)\s*([^;{{}}]*?);', assign, body)
         body = re.sub(r'GAME_REF\(\s*%s\s*,\s*%s\s*\)' % (T, nm), '\x01' + nm + '\x01', body)
     out, last = [], 0
@@ -204,6 +205,8 @@ def main(root, allowed, only_files=None, list_only=False):
 if __name__ == '__main__':
     args = sys.argv[2:]
     only, lst = None, False
+    if '--ref' in args:
+        args.remove('--ref'); CONV = 'GAME_REF'
     if '--locals-only' in args:
         args.remove('--locals-only'); LOCALS_ONLY = True
     if '--shapes' in args:

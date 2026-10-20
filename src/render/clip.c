@@ -152,7 +152,7 @@ void project_corner_edges(void) {
 
     for (i = 0; i <= 7; i++) {
         int from, to, plane = 0, end;
-        gaddr out = CORNER_SCREEN + (gaddr)(8 * i);
+        Shape_w0_l0_w2 *out = GAME_REF(Shape_w0_l0_w2, CORNER_SCREEN + (gaddr)(8 * i));
         CornerProbe probe;
         int16_t q[3];
         if (i & 1) {
@@ -179,7 +179,7 @@ void project_corner_edges(void) {
             continue;
         }
         if (end != CLIP_END_CROSSING) {
-            GAME_REF(Shape_w0_l0_w2, out)->u00.l0 = 0;
+            out->u00.l0 = 0;
             wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * i) + 0xE, 0);
             continue;
         }
@@ -189,8 +189,8 @@ void project_corner_edges(void) {
             GAME_WORD(n) = (uint16_t)(GAME_WORD(n) + 1);
             native_game_image.page.c4.vars.crossing_last[counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
-            GAME_REF(Shape_w0_l0_w2, out)->u00.s00.w0 = rounded_screen(x, z, 0xA0);
-            GAME_REF(Shape_w0_l0_w2, out)->u00.s00.w2 = rounded_screen(y, z, 0x5A);
+            out->u00.s00.w0 = rounded_screen(x, z, 0xA0);
+            out->u00.s00.w2 = rounded_screen(y, z, 0x5A);
         }
     }
 }

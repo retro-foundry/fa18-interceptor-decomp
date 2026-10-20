@@ -216,9 +216,9 @@ void draw_target_box(void) {
         int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
         if (!native_game_image.page.c4.vars.post_input_event) step_seeker(x, y);
         if (CONTROL_RECORD(CONTROL_RECORDS)->u56.s56.f56w) {
-            gaddr step = JITTER_STEPS + (CONTROL_RECORD(CONTROL_RECORDS)->u14.s14.f16 & 0x1C);
-            x = (int16_t)(x + GAME_REF(Shape_w0_w2, step)->w0);
-            y = (int16_t)(y + GAME_REF(Shape_w0_w2, step)->w2);
+            Shape_w0_w2 *step = GAME_REF(Shape_w0_w2, JITTER_STEPS + (CONTROL_RECORD(CONTROL_RECORDS)->u14.s14.f16 & 0x1C));
+            x = (int16_t)(x + step->w0);
+            y = (int16_t)(y + step->w2);
         }
         x = across(x);
         y = down(y);

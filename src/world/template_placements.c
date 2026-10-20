@@ -83,7 +83,7 @@ static int16_t table_word(const void *table, int32_t offset) { return ((const Ta
 /* $C1D10C-$C1D272: three source-owned packs share the helper maps. */
 static TemplateContext select_context(const TemplatePlacementObserver *observer) {
     TemplateContext c;
-    gaddr terms;
+    Shape_w0_w2 *terms;
     int16_t mapped;
     c.observer = observer;
     native_game_image.page.c4.vars.derived_root = 0;
@@ -92,7 +92,7 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
         c.cache = CACHE_APPEND; c.context = CONTEXT_APPEND;
         c.templates = TEMPLATE_SELECTOR_Z; c.gates = TEMPLATE_GATES_Z;
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
-        terms = TERMS_B; c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
+        terms = GAME_REF(Shape_w0_w2, TERMS_B); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
     } else {
         c.root = native_game_image.root_normal.at;
         if (!native_game_image.page.c4.vars.refresh_alternate && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) > -0xA000) {
@@ -106,10 +106,9 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
             c.cache = CACHE_A; c.context = CONTEXT_A;
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
-        terms = TERMS_A; c.selector = native_game_image.page.c4.vars.condition_byte_a;
+        terms = GAME_REF(Shape_w0_w2, TERMS_A); c.selector = native_game_image.page.c4.vars.condition_byte_a;
     }
-    Shape_w0_w2 *terms_ref = GAME_REF(Shape_w0_w2, terms);
-    c.column_term = terms_ref->w0; c.row_term = terms_ref->w2;
+    c.column_term = terms->w0; c.row_term = terms->w2;
     mapped = table_byte(native_game_image.selector_map.at, c.selector);
     c.row_helpers = table_at(native_game_image.row_helpers.at, mapped * 8);
     c.group_helpers = table_at(native_game_image.group_helpers.at, mapped * 16);

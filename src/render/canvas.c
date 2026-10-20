@@ -585,7 +585,7 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
     return (NativeCanvasPoint){a.x+(dx<0?-(int32_t)x:(int32_t)x),
         a.y+(dy<0?-(int32_t)y:(int32_t)y),1};
 }
-static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_PREPARED_PARAMETER) {
+static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVAS_PREPARED_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
     const unsigned count=native_game_image.clip_input.value.u00.s00.count,shift=native_game_image.clip_input.value.u00.s00.shift&63u;
     if(count<3) return 0;
@@ -600,10 +600,10 @@ static int canvas_input(NativeWidescreen *w,uint8_t *pixels,int subpixel CANVAS_
     }
 #endif
     for(unsigned i=0;i<count;++i) {
-        const gaddr at=CLIP_INPUT+4+6*i;
-        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, at)->w0<<shift);
-        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, at)->w2<<shift);
-        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, at)->w4<<shift);
+        Shape_w0_w2_w4 *const at = GAME_REF(Shape_w0_w2_w4, CLIP_INPUT+4+6*i);
+        s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w0<<shift);
+        s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w2<<shift);
+        s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w4<<shift);
     }
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     CanvasGeometry *geometry=NULL;
