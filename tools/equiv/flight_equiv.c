@@ -96,8 +96,10 @@ int main(int argc, char **argv) {
             { uint16_t f4a = (uint16_t)(0x100 + rnd() % 0x800); memcpy(rec + 0x4A, &f4a, 2); }
             if (rnd() % 3) rec[0x38] = 255;                                      /* view_link */
             rec[1] = (uint8_t)(rnd() % 2 ? 0x50 | (rnd() & 0x2f) : rnd());      /* flags: often the live-record pair */
-            uint32_t link = 0xC46184u + (rnd() % 16) * 512u; if (rnd() % 3) memcpy(rec + 4, &link, 4);   /* else the union holds state flags and kind: random */
+            uint32_t link = 0xC46184u + (rnd() % 16) * 512u; if (rnd() % 3) memcpy(rec + 4, &link, 4);   /* else the union holds state flags and kind */
+            else { static const uint8_t kinds5[] = {8, 0, 0, 1, 1, 6}; rec[5] = kinds5[rnd() % 6]; if (rnd() % 2) rec[2] &= 0xfe; }
         }
+        { uint8_t *mf = img + offsetof(union GameImage, page.c4.vars.mission_flags_b); mf[0] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); mf[1] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); }   /* selected-control target */
         {   /* the zone lists the routine walks: 10-byte entries (head word, ..., word at +4 holding the mode) ended by a negative head */
             uint8_t mode = (uint8_t)(rnd() % 8);
             img[offsetof(union GameImage, page.c4.vars.u59B4.stream_mode)] = mode;
