@@ -283,12 +283,10 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
     }
 }
 
-static void copy_record(gaddr from, gaddr to, const PlacementOrderObserver *observer) {
-    uint32_t words[6];
-    unsigned i;
-    for (i = 0; i < 6; ++i) words[i] = rd_u32(GAME_ADDR(Shape_l0, from, l0) + 4u * i);
-    for (i = 0; i < 6; ++i) wr_u32(GAME_ADDR(Shape_l0, to, l0) + 4u * i, words[i]);
-
+static void copy_record(const PlacementEntry *from, PlacementEntry *to, const PlacementOrderObserver *observer) {
+    PlacementEntry words = *from;       /* read the whole record before writing, as the six MOVE.L pairs do */
+    *to = words;
+    (void)observer;
 }
 
 void order_placement_cache(void) {
@@ -296,34 +294,34 @@ void order_placement_cache(void) {
 }
 
 void order_placement_cache_observed(const PlacementOrderObserver *observer) {
-    gaddr entry = CACHE;
-    gaddr reference;
+    PlacementEntry *entry = GAME_REF(PlacementEntry, CACHE);
+    PlacementEntry *reference;
     int16_t last = -1, first, column, row, classified = -1;
     OrderPoint anchor, view;
-    while (((int16_t)GAME_REF(PlacementEntry, entry)->head) >= 0) { last = add16(last, 1); entry += RECORD_BYTES; }
+    while (((int16_t)entry->head) >= 0) { last = add16(last, 1); ++entry; }
 
     if (last < 1) return;
-    entry -= RECORD_BYTES;
+    --entry;
 
-    while (!eligible_reference(GAME_PTR(PlacementEntry, entry), observer)) {
+    while (!eligible_reference(entry, observer)) {
         last = sub16(last, 1);
 
         if (last < 0) return;
-        entry -= RECORD_BYTES;
+        --entry;
 
     }
     native_game_image.page.c4.vars.anchor_index = last;
     reference = entry;
-    read_record_pair(GAME_PTR(PlacementEntry, reference), &column, &row);
+    read_record_pair(reference, &column, &row);
     view = (OrderPoint){add32(neg16(native_game_image.projection_words.value.u00.s00.x), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_x & 255u, column))),
                         0,
                        add32(neg16(native_game_image.projection_words.value.z), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */
-    if (GAME_WORD(reference) & 0x10u) {
-        read_record_fields(CONTROL_RECORD(control_record(GAME_WORD(reference))), &anchor.x, &anchor.y, &anchor.z);
+    if (reference->head & 0x10u) {
+        read_record_fields(CONTROL_RECORD(control_record(reference->head)), &anchor.x, &anchor.y, &anchor.z);
 
     } else {
-        int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_WORD(reference) & 15u, out);
+        int32_t out[3]; grid_relative_position(reference, reference->head & 15u, out);
         anchor = (OrderPoint){out[0], out[1], out[2]};
 
     }
@@ -333,64 +331,64 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
         first = sub16(first, 1);
 
         if (first < 0) { first = add16(first, 1); break; }
-        entry -= RECORD_BYTES;
+        --entry;
 
-        if (outside(position(GAME_PTR(PlacementEntry, entry), column, row, 1, observer), anchor, 0xC00)) {
-            entry += RECORD_BYTES; first = add16(first, 1); break;
+        if (outside(position(entry, column, row, 1, observer), anchor, 0xC00)) {
+            ++entry; first = add16(first, 1); break;
         }
     }
     native_game_image.page.c4.vars.suffix_index = first;
 
     native_game_image.page.c4.vars.classified_count = -1;
-    while (((int16_t)GAME_REF(PlacementEntry, entry)->head) >= 0) {
+    while (((int16_t)entry->head) >= 0) {
 
         if (entry != reference) {
             if (entry > reference) {
                 OrderPoint p, ref;
-                if (GAME_WORD(reference) & 0x10u) {
-                    read_record_fields(CONTROL_RECORD(control_record(GAME_WORD(reference))), &ref.x, &ref.y, &ref.z);
+                if (reference->head & 0x10u) {
+                    read_record_fields(CONTROL_RECORD(control_record(reference->head)), &ref.x, &ref.y, &ref.z);
 
                 } else {
-                    int32_t out[3]; grid_relative_position(GAME_PTR(PlacementEntry, reference), GAME_WORD(reference) & 15u, out);
+                    int32_t out[3]; grid_relative_position(reference, reference->head & 15u, out);
                     ref = (OrderPoint){out[0],out[1],out[2]};
 
                 }
 
-                p = position(GAME_PTR(PlacementEntry, entry), column, row, 1, observer);
+                p = position(entry, column, row, 1, observer);
                 if (outside(p, ref, 0xA00)) break;
             }
-            GAME_REF(PlacementEntry, entry)->u02.relation = GAME_REF(PlacementEntry, entry)->u02.relation | relation(GAME_PTR(PlacementEntry, reference), GAME_PTR(PlacementEntry, entry), column, row, view, observer);
+            entry->u02.relation = entry->u02.relation | relation(reference, entry, column, row, view, observer);
         }
         classified = add16(classified, 1);
         native_game_image.page.c4.vars.classified_count = classified;
-        entry += RECORD_BYTES;
+        ++entry;
     }
 
 
     if (classified > 0)
         ((void)0);
     if (classified > 0 && first >= 0) {
-        gaddr source = CACHE + (gaddr)(int32_t)(int16_t)(first * RECORD_BYTES);
-        gaddr out = source;
-        gaddr scratch = WORKSPACES;
+        PlacementEntry *source = GAME_REF(PlacementEntry, CACHE + (gaddr)(int32_t)(int16_t)(first * RECORD_BYTES));
+        PlacementEntry *out = source;
+        PlacementEntry *scratch = GAME_REF(PlacementEntry, WORKSPACES);
         uint32_t i;
 
-        for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch, observer); source += RECORD_BYTES; scratch += RECORD_BYTES; }
-        scratch = WORKSPACES;
-        for (i = 0; i <= (uint16_t)classified; ++i, scratch += RECORD_BYTES) {
-            if (((int16_t)GAME_REF(PlacementEntry, scratch)->head) >= 0 && (GAME_REF(PlacementEntry, scratch)->u02.relation & 0xC000u) == BEHIND) {
-                GAME_REF(PlacementEntry, scratch)->u02.relation = GAME_REF(PlacementEntry, scratch)->u02.relation & 0x0FFFu;
-                copy_record(scratch, out, observer); out += RECORD_BYTES;
-                GAME_REF(PlacementEntry, scratch)->head = -1;
+        for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch, observer); ++source; ++scratch; }
+        scratch = GAME_REF(PlacementEntry, WORKSPACES);
+        for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
+            if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == BEHIND) {
+                scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
+                copy_record(scratch, out, observer); ++out;
+                scratch->head = -1;
             }
         }
-        copy_record(WORKSPACES + (gaddr)(int32_t)(int16_t)((last - first) * RECORD_BYTES), out, observer);
-        out += RECORD_BYTES;
-        scratch = WORKSPACES;
-        for (i = 0; i <= (uint16_t)classified; ++i, scratch += RECORD_BYTES) {
-            if (((int16_t)GAME_REF(PlacementEntry, scratch)->head) >= 0 && (GAME_REF(PlacementEntry, scratch)->u02.relation & 0xC000u) == FRONT) {
-                GAME_REF(PlacementEntry, scratch)->u02.relation = GAME_REF(PlacementEntry, scratch)->u02.relation & 0x0FFFu;
-                copy_record(scratch, out, observer); out += RECORD_BYTES;
+        copy_record(GAME_REF(PlacementEntry, WORKSPACES + (gaddr)(int32_t)(int16_t)((last - first) * RECORD_BYTES)), out, observer);
+        ++out;
+        scratch = GAME_REF(PlacementEntry, WORKSPACES);
+        for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
+            if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == FRONT) {
+                scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
+                copy_record(scratch, out, observer); ++out;
             }
         }
 
