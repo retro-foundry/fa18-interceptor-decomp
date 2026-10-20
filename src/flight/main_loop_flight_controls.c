@@ -607,7 +607,7 @@ selected_control_target:
     L(x,FC_X_LONG,0); L(z,FC_Z_LONG,0); W(x,FC_X_WORD,target_viewer_ref->u30.s30.view_c); W(z,FC_Z_WORD,target_viewer_ref->u30.s30.view_d); (w.record->u2C.s2C.view_a = (uint16_t)w.x); (w.record->u2C.s2C.view_b = (uint16_t)w.z);
     w.x=narrow_word(w.x,(uint16_t)(w.x<<6)); w.z=narrow_word(w.z,(uint16_t)(w.z<<6));
     w.x=swap_words(w.x); w.z=swap_words(w.z);
-    w.value=target_viewer_ref->u00.f00l; w.speed=target_viewer_ref->u04.f04l; w.turn=GAME_REF(Shape_w0_l0_w4_and_14_more_c88487, w.viewer)->u08.l8;
+    w.value=target_viewer_ref->u00.f00l; w.speed=target_viewer_ref->u04.f04l; w.turn=((uint32_t)stream_long((w.viewer) + 8u));
     w.x+=w.value; w.z+=w.turn; L(y,FC_Y_LONG,w.speed);
     w.value=shift_right(w.value,8); w.speed=shift_right(w.speed,8); w.turn=shift_right(w.turn,8);
     (w.record->u30.s30.view_c = (uint16_t)w.value); (w.record->u30.s30.view_d = (uint16_t)w.turn); (w.record->view_e = w.speed); W(value,FC_VALUE_WORD,0x4800);

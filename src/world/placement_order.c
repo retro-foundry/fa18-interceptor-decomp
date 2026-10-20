@@ -188,7 +188,7 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
 static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view, const PlacementOrderObserver *observer) {
     uint32_t i;
     for (i = 0; i <= last_face; ++i, faces += 4) {
-        IndexedFace *face = GAME_PTR(IndexedFace, GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0);
+        IndexedFace *face = GAME_PTR(IndexedFace, ((uint32_t)stream_long(faces)));
         Point3 *a = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->first, 0xA4)));
         Point3 *b = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->second, 0xA4)));
         Point3 *c = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(face->third & 0x0FFFu, 0xA4)));
@@ -238,7 +238,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         candidate.z = add16(candidate.z, cell_step(sub16(CONTROL_RECORD(record)->u04.s04.u06.s06.u08.cell_z & 255u, row)));
         descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
         faces = descriptor->faces;
-        height = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.u02.l2;
+        height = ((int32_t)stream_long((faces) + 2u));
         if ((head & 0x40u) || (CONTROL_RECORD(record)->u04.s04.u04.s04.state & 0xC0u)) {
 
             if (height < 0) {
@@ -252,7 +252,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
     } else candidate = position(entry, column, row, 1, observer);
     descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
     faces = descriptor->faces;
-    header = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.w0; faces += 2;
+    header = ((uint16_t)stream_word(faces)); faces += 2;
     if ((int16_t)header >= 0) {
         int32_t out[3];
         OrderPoint ref;
@@ -261,16 +261,16 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         grid_relative_position(reference_entry, 0, out);
 
         ref = (OrderPoint){out[0], out[1], out[2]};
-        return plane_relation(GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.u02.s02.l4, header, ref, candidate, view, faces + 4, observer);
+        return plane_relation(((uint32_t)stream_long((faces) + 4u)), header, ref, candidate, view, faces + 4, observer);
     }
     {
-        uint32_t metadata = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0;
+        uint32_t metadata = ((uint32_t)stream_long(faces));
         unsigned shift;
         gaddr edges;
         faces += 4;
         record = control_record(reference_entry->head);
         shift = CONTROL_RECORD(record)->detail_shift & 15u;
-        edges = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.l0;
+        edges = ((uint32_t)stream_long(faces));
 
         {
             Point3 *first = GAME_PTR(Point3, offset_word(record, add16(((int16_t)GAME_WORD(edges)), 0xA4)));

@@ -37,8 +37,12 @@ def layout(body,kind):
             if kind=='struct': off+=sz; size=off
             else: size=max(size,sz)
             i+=m.end(); continue
-        m=re.match(r'(u?int(?:8|16|32)_t) (\w+)\[\d+\];',body[i:])
-        if m: return None
+        m=re.match(r'uint8_t unknown_\w+\[(\d+)\];',body[i:])
+        if m:
+            sz=int(m[1])
+            if kind=='struct': off+=sz; size=off
+            else: size=max(size,sz)
+            i+=m.end(); continue
         return None
     return mem,size
 for m in re.finditer(r'typedef struct GAME_PACKED (Shape_\w+) \{\n(.*?)\n\} \1;',sh,re.S):

@@ -106,7 +106,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
     unsigned slot;
     P(table,MH_TABLE,0xc48184u); L(value,MH_VALUE,15);
     for(slot=0;slot<16;++slot) {
-        uint8_t flags=GAME_REF(Shape_l0_b1, w.table)->u00.s00.b1;
+        uint8_t flags=((uint8_t)stream_byte((w.table) + 1u));
         if(!(flags&64)) {
             uint32_t values[8]; unsigned i;
             for(i=0;i<8;++i) values[i]=rd_u32(GAME_ADDR(Shape_l0, w.record, l0) + 4*i);
