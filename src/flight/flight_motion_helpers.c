@@ -22,12 +22,12 @@ static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) =
 /* C26322/C26C72 project points onto a collision plane. Corrections are
  * geometric offsets, not rates to multiply by the timestep. */
 static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
-    Shape_l0 *a_ref = GAME_REF(Shape_l0, a);
-    uint32_t old=a_ref->l0; a_ref->l0 = old+v;
+    Point3L *a_ref = GAME_REF(Point3L, a);
+    uint32_t old=a_ref->x; a_ref->x = old+v;
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
-    Shape_l0_l4_l8 *a_ref = GAME_REF(Shape_l0_l4_l8, a);
-    w->x=a_ref->l0; w->y=a_ref->l4; w->z=a_ref->l8;
+    Point3L *a_ref = GAME_REF(Point3L, a);
+    w->x=a_ref->x; w->y=a_ref->y; w->z=a_ref->z;
 }
 static void load_normal(MotionState *w,gaddr a,const MotionHooks *h) {
     Shape_w0_w2_w4 *a_ref = GAME_REF(Shape_w0_w2_w4, a);
