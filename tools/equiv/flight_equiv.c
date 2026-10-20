@@ -96,7 +96,7 @@ int main(int argc, char **argv) {
             { uint16_t f4a = (uint16_t)(0x100 + rnd() % 0x800); memcpy(rec + 0x4A, &f4a, 2); }
             if (rnd() % 3) rec[0x38] = 255;                                      /* view_link */
             rec[1] = (uint8_t)(rnd() % 2 ? 0x50 | (rnd() & 0x2f) : rnd());      /* flags: often the live-record pair */
-            uint32_t link = 0xC46184u + (rnd() % 16) * 512u; memcpy(rec + 4, &link, 4);
+            uint32_t link = 0xC46184u + (rnd() % 16) * 512u; if (rnd() % 3) memcpy(rec + 4, &link, 4);   /* else the union holds state flags and kind: random */
         }
         {   /* the zone lists the routine walks: 10-byte entries (head word, ..., word at +4 holding the mode) ended by a negative head */
             uint8_t mode = (uint8_t)(rnd() % 8);
