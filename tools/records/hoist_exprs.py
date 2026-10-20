@@ -140,7 +140,7 @@ def plan_function(body, params):
             first = re.match(r'\s*(\w+)', prefix)
             if first and first[1] in KEYWORDS:
                 continue
-            if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
+            if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', ''):
                 continue
             if jump_hazard(body, s, c):
                 continue

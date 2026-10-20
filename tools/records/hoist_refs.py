@@ -130,7 +130,7 @@ def hoist(body, params):
                 continue
             if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', ''):
                 continue
-            if prefix.count('(') != prefix.count(')'):
+            if False:
                 continue
             if jump_hazard(body, s, c):
                 continue
