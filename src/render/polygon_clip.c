@@ -296,7 +296,7 @@ static int project(const ClipOutput *out) {
 
 static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
-    gaddr src = CLIP_INPUT + 4;
+    uint8_t *src = GAME_REF(uint8_t, CLIP_INPUT + 4);
 
     out->next = CLIP_OUTPUT;
     out->count = 0;
@@ -307,9 +307,9 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     for (i = 0; i < count; i++, src += 6) {
         ClipPoint cur;
         int s = shift & 63;
-        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)GAME_REF(Point3, src)->u00.s00.x << s);
-        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)GAME_REF(Point3, src)->u00.s00.y << s);
-        cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)GAME_REF(Point3, src)->z << s);
+        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->u00.s00.x << s);
+        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->u00.s00.y << s);
+        cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->z << s);
         if (view->flags[0]) {
             ClipPoint prev = CLIP_LOAD(view->states);
             if (CLIP_INSIDE(CLIP_Y_POS, prev) != CLIP_INSIDE(CLIP_Y_POS, cur)) {
