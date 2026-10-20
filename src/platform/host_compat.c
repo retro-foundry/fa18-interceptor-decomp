@@ -205,15 +205,6 @@ int amiga_host_unlock(AmigaHostCompat *c,uint32_t lock) {
     if (lock>64 || !c->locks[lock-1].active) { c->error=205; return 0; }
     free(c->locks[lock-1].entries); memset(&c->locks[lock-1],0,sizeof c->locks[lock-1]); return 1;
 }
-static void fill_fib(uint8_t *fib,const AmigaOfsEntry *entry) {
-    memset(fib,0,260);
-    amiga_store_be32(fib,entry->block); amiga_store_be32(fib+4,(uint32_t)entry->type);
-    snprintf((char *)fib+8,108,"%s",entry->name);
-    amiga_store_be32(fib+116,entry->protection); amiga_store_be32(fib+120,(uint32_t)entry->type);
-    amiga_store_be32(fib+124,entry->size); amiga_store_be32(fib+128,(entry->size+487)/488);
-    amiga_store_be32(fib+132,entry->days); amiga_store_be32(fib+136,entry->minutes);
-    amiga_store_be32(fib+140,entry->ticks); snprintf((char *)fib+144,80,"%s",entry->comment);
-}
 int amiga_host_info(AmigaHostCompat *c,uint32_t lock,uint8_t *info,size_t size) {
     if (!info || (lock && (lock>64 || !c->locks[lock-1].active)) || size<36) { c->error=205; return 0; }
     uint32_t blocks=(uint32_t)(c->disk->size/512),used=blocks;

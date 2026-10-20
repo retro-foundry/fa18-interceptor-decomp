@@ -33,7 +33,6 @@ static void longword(const CornerViewHooks *h,gaddr a,uint32_t v) {GAME_LONG(a) 
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
 static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,gaddr at,uint16_t mask) {(void)w;return restored(h);}
-static void store_words(const CornerViewHooks *h,gaddr at,uint16_t mask) {}
 static void divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,int16_t divisor) {
  if(divisor) *v=native_divs_word((int32_t)*v,divisor);
 
@@ -54,18 +53,6 @@ static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint
  uint32_t *values[]={&w.first_x,&w.first_y,&w.depth,&w.x,&w.y,&w.z,&w.scratch,&w.selector};
  for(unsigned i=0;i<8;++i) if(mask&(1u<<i)){*values[i]=(uint32_t)(int32_t)((int16_t)GAME_WORD(w.cursor));w.cursor+=2;}
  return w;
-}
-static CornerViewState stack_words(CornerViewState w,const CornerViewHooks *h,uint16_t mask,int restore_words) {(void)w;return restored(h);}
-static void bit_zero(const CornerViewHooks *h,uint32_t v) {}
-static void memory_add(const CornerViewHooks *h,gaddr at) {uint16_t old=GAME_WORD(at);GAME_WORD(at) = (uint16_t)(old+1);}
-
-static void screen_coordinate(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,int16_t depth,unsigned span) {
- int sum;unsigned carry;multiply(v,f,h,(uint16_t)span);divide(v,f,h,depth);carry=*v&1u;
- *v=low_word(*v,(uint16_t)(S(*v)>>1));
- if(carry){*v=low_word(*v,(uint16_t)(*v+1));}
- sum=S(*v)+(int)(span/2);*v=low_word(*v,(uint16_t)(*v+span/2));
- if(sum<0)set_word(v,f,h,0);
- else {CW(span,*v);if(S(*v)>=(int)span)set_word(v,f,h,(uint16_t)(span-1));}
 }
 
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
@@ -170,7 +157,3 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
 #endif
 }
 
-static void unsigned_divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t divisor) {
- if(divisor)*v=native_divu_word(*v,divisor);
-}
-static void or_frame_word(const CornerViewHooks *h,gaddr at,uint16_t value) {word(h,at,GAME_WORD(at)|value);}

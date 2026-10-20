@@ -647,12 +647,6 @@ void update_matrix_side_record(void) {
  * 4-5 stick Y, 6-7 the rudder. */
 #define REC_CONTROLS 0x65
 
-static void set_controls(ControlRecord *record, uint8_t value) {
-    record->controls = (uint8_t)((record->controls & 3) | value);
-}
-
-static uint8_t roll_toward(int16_t turn) { return turn == 0 ? 0 : turn < 0 ? 0x04 : 0x08; }
-
 /* The true sign of a + b + c as the 68000 sees it after two ADD.L (the last
  * one's N xor V). */
 static int true_sum_negative(int32_t a, int32_t b, int32_t c) {

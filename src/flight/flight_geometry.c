@@ -134,29 +134,6 @@ finished:
     f->work=w; f->phase=ZONE_COMPLETE; return 1;
 }
 
-/* Each cube component uses the source's SUB/BLT absolute-value route, including
- * signed overflow. Later components remain untouched when an earlier one exits. */
-static GeometryState candidate_cube(GeometryState w,uint32_t bound,const GeometryHooks *h) {
-    int32_t difference;
-    difference=native_sub_sign32((int32_t)w.rate_x,(int32_t)w.x); SL(rate_x,FG_RATE_X,w.x); if(difference<0) NEGL(rate_x,FG_RATE_X);
-    CL(w.rate_x,bound); if((int32_t)w.rate_x>(int32_t)bound) { w.child_equal=0; return w; }
-    difference=native_sub_sign32((int32_t)w.rate_y,(int32_t)w.y); SL(rate_y,FG_RATE_Y,w.y); if(difference<0) NEGL(rate_y,FG_RATE_Y);
-    CL(w.rate_y,bound); if((int32_t)w.rate_y>(int32_t)bound) { w.child_equal=0; return w; }
-    difference=native_sub_sign32((int32_t)w.rate_z,(int32_t)w.z); SL(rate_z,FG_RATE_Z,w.z); if(difference<0) NEGL(rate_z,FG_RATE_Z);
-    CL(w.rate_z,bound); w.child_equal=(int32_t)w.rate_z<=(int32_t)bound; return w;
-}
-static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h) {
-    W(rate_y,FG_RATE_Y,stream_word(indexed(w.scene,w.primary))); W(rate_z,FG_RATE_Z,stream_word(indexed(w.scene+4,w.primary)));
-    SW(rate_y,FG_RATE_Y,stream_word(indexed(w.scene,w.detail))); SW(rate_z,FG_RATE_Z,stream_word(indexed(w.scene+4,w.detail))); NEGW(rate_z,FG_RATE_Z);
-    W(x,FG_X,w.rate_y); W(y,FG_Y,w.rate_z); return w;
-}
-static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,const GeometryHooks *h) {
-    CandidateRelativeEdgePointFrame *frame_ref = GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u);
-    W(detail,FG_DETAIL,frame_ref->l5A); ASW(z,FG_Z,w.detail); ASW(rate_x,FG_RATE_X,w.detail);
-    ControlRecord *scene_ref = GAME_REF(ControlRecord, w.scene);
-    AW(z,FG_Z,((uint16_t)scene_ref->u0A.s0A.x_fraction)); AW(rate_x,FG_RATE_X,((uint16_t)scene_ref->z_fraction));
-    SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,frame_ref->l42); return w;
-}
 static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
     int32_t sum;
     P(root,FG_ROOT,w.root+6); L(y,FG_Y,w.primary); L(z,FG_Z,w.detail); L(rate_x,FG_RATE_X,w.x);
@@ -172,14 +149,5 @@ static GeometryState candidate_plane_run(GeometryState w,gaddr frame,const Geome
         w=candidate_plane_dot(w,h); if(w.child_equal) return w;
         remaining=sub_word(h,frame-30,1); if(remaining<=0 || !GAME_REF(CandidatePlaneRunFrame, (frame) - 30u)->l1E) return w;
     }
-}
-static GeometryState candidate_special_point(GeometryState w,gaddr frame,gaddr offset,const GeometryHooks *h) {
-    CandidateSpecialPointFrame *frame_ref = GAME_REF(CandidateSpecialPointFrame, (frame) - 60u);
-    P(root,FG_ROOT,w.geometry+14); PR(FG_RECORD,w.table+14); word(h,frame-30,GAME_WORD(w.root)); P(root,FG_ROOT,w.root+2);
-    B(y,FG_Y,CONTROL_RECORD(w.scene)->detail_shift); AND_W(y,FG_Y,15);
-    W(primary,FG_PRIMARY,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset)); W(detail,FG_DETAIL,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset + 2)); W(x,FG_X,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset + 4));
-    ASW(primary,FG_PRIMARY,w.y); ASW(detail,FG_DETAIL,w.y); ASW(x,FG_X,w.y); EL(detail,FG_DETAIL);
-    AW(primary,FG_PRIMARY,((uint16_t)CONTROL_RECORD(w.scene)->u0A.s0A.x_fraction)); AL(detail,FG_DETAIL,((uint32_t)CONTROL_RECORD(w.scene)->height)); AW(x,FG_X,((uint16_t)CONTROL_RECORD(w.scene)->z_fraction));
-    EL(primary,FG_PRIMARY); EL(x,FG_X); AL(primary,FG_PRIMARY,frame_ref->l38); AL(x,FG_X,frame_ref->l3C); return candidate_plane_run(w,frame,h);
 }
 

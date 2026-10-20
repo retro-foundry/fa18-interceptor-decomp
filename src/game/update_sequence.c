@@ -32,37 +32,6 @@ static int activity(const UpdateSequenceHooks *h,uint16_t tick,uint16_t mask,
     key=tick_key(h,tick,mask,limit,0);
     return greater?key>limit:key<limit;
 }
-static void zero_argument(const UpdateSequenceHooks *h,enum UpdateSequenceChild child) {
-
-    h->consume(h->context,child);
-
-}
-static void normal_readouts(const UpdateSequenceHooks *h,uint16_t tick) {
-    uint8_t value;
-    h->consume(h->context,UPDATE_PANEL_FRAME); h->consume(h->context,UPDATE_PANEL_IMAGE);
-    h->consume(h->context,UPDATE_POSTFLIGHT); h->consume(h->context,UPDATE_HUD);
-    h->consume(h->context,UPDATE_THREAT_LIGHTS); h->consume(h->context,UPDATE_COMPASS);
-    if(activity(h,tick,3,1,1)) {
-        h->consume(h->context,UPDATE_HEADING); h->consume(h->context,UPDATE_SPEED);
-    }
-    if(activity(h,tick,3,2,0)) h->consume(h->context,UPDATE_RECORD_2B);
-    if(activity(h,tick,3,2,0) || signed_value(h,-0x8000)>-0x8000)
-        h->consume(h->context,UPDATE_ALTITUDE);
-    if(activity(h,tick,7,2,0)) h->consume(h->context,UPDATE_RECORD_72);
-    if(activity(h,tick,15,2,0)) h->consume(h->context,UPDATE_GAUGE);
-    marker(h,0x1a0);
-    h->consume(h->context,UPDATE_PANEL_MARK); h->consume(h->context,UPDATE_WEAPON);
-    h->consume(h->context,UPDATE_STORES); h->consume(h->context,UPDATE_GRID_Z);
-    h->consume(h->context,UPDATE_GRID_X); h->consume(h->context,UPDATE_ZOOM);
-    h->consume(h->context,UPDATE_MODE_BAR); h->consume(h->context,UPDATE_SCALE);
-    h->consume(h->context,UPDATE_MESSAGE_LINE); h->consume(h->context,UPDATE_INDICATOR_BARS);
-    value=byte(h,UPDATE_ACTIVITY,1);
-    if((int8_t)value>=0) {
-        native_game_image.page.c4.vars.gauge_refresh = (uint8_t)(value-1u);
-
-    }
-    marker(h,0x1d0);
-}
 static void context_readouts(const UpdateSequenceHooks *h) {
     uint8_t mode;
     if(!byte(h,ORIGIN_ENABLE,0)) return;

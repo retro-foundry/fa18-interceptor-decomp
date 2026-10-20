@@ -41,9 +41,6 @@ static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=GA
 static int decrement(uint32_t *v,enum ReadoutValue field,const ReadoutHooks *h) {
     *v=low_word(*v,(uint16_t)(*v-1)); return (uint16_t)*v!=0xffff;
 }
-static ReadoutState pop_word(ReadoutState w,enum ReadoutValue field,const ReadoutHooks *h) {
-if(!h || !h->restored) abort(); return h->restored(h->context);
-}
 static void divide(uint32_t *v,int16_t divisor,enum ReadoutValue field,const ReadoutHooks *h) {
     /* Original callers test positive depth before either division. */
     if(!divisor) abort();
@@ -115,49 +112,5 @@ ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,cons
 rejected:
     L(x,PR_X,0); longword(h,0xc45958u,0xffffffffu);
     return w;
-}
-
-/* C32AD0: packed digits, optional leading blanks and the four original planes. */
-static void draw_packed_digits(ReadoutState w,const ReadoutHooks *h) {
-    unsigned plane; int32_t sum;
-    L(shift,PR_SHIFT,native_game_image.page.c4.vars.u5B22.display_value_bcd); W(offset,PR_OFFSET,w.value);
-    do {
-        W(y,PR_Y,w.shift); AND_W(y,PR_Y,15); AW(y,PR_Y,48);
-        P(output,PR_OUTPUT,w.output-1); byte(h,w.output,(uint8_t)w.y); LSL(shift,PR_SHIFT,4);
-    } while(decrement(&w.value,PR_VALUE,h));
-
-    if(!(uint8_t)w.glyph) {
-        SW(offset,PR_OFFSET,1);
-        for(;;) {
-            uint8_t c=GAME_BYTE(w.output); P(output,PR_OUTPUT,w.output+1); CB(c,48); if(c!=48) break;
-            byte(h,w.output-1,32); sum=(int16_t)w.offset-1; SW(offset,PR_OFFSET,1); if(sum<0) break;
-        }
-    }
-    P(destination,PR_DESTINATION,w.destination+w.mode); W(mode,PR_MODE,322); P(planes,PR_PLANES,native_game_image.page.c4.vars.page_plane_table); AW(stride,PR_STRIDE,w.stride);
-    do {
-        W(offset,PR_OFFSET,GAME_WORD(w.layout)); P(layout,PR_LAYOUT,w.layout+2); W(shift,PR_SHIFT,GAME_WORD(w.layout)); P(layout,PR_LAYOUT,w.layout+2);
-        B(glyph,PR_GLYPH,GAME_BYTE(w.text)); P(text,PR_TEXT,w.text+1); CB(w.glyph,32); if((uint8_t)w.glyph==32) goto next_glyph;
-        SWAP(x,PR_X); W(value,PR_VALUE,w.x); SWAP(x,PR_X); AW(value,PR_VALUE,w.stride);
-        sum=(int16_t)w.value+(int16_t)w.offset; AW(value,PR_VALUE,w.offset); if(sum<0) goto next_glyph;
-        CW(w.value,40); if((int16_t)w.value>=40) goto next_glyph;
-        AW(offset,PR_OFFSET,w.stride); EL(offset,PR_OFFSET); AL(offset,PR_OFFSET,w.destination);
-        AND_W(glyph,PR_GLYPH,255); SW(glyph,PR_GLYPH,32); AW(glyph,PR_GLYPH,w.glyph); P(shape,PR_SHAPE,0xc3d790u); P(shape,PR_SHAPE,indexed(w.shape,GAME_WORD(indexed(w.shape,w.glyph))));
-        L(glyph,PR_GLYPH,w.shape); L(y,PR_Y,GAME_LONG(w.planes)); AL(y,PR_Y,w.offset);
-if(w.y&1) goto next_glyph;
-        for(plane=0;plane<4;++plane) {
-            if(plane) { L(y,PR_Y,rd_u32(GAME_ADDR(Shape_l0, w.planes, l0) + 4*plane)); AL(y,PR_Y,w.offset); }
-            W(value,PR_VALUE,0xb0a);
-            if(native_game_image.page.c4.vars.u5954.s5954.current_colour_01&(1u<<(3-plane))) W(value,PR_VALUE,0xbfa);
-            OR_W(value,PR_VALUE,w.shift); w=consume(h,(enum ReadoutChild)(PR_GLYPH_FIRST+plane));
-        }
-next_glyph:
-        ;
-    } while(decrement(&w.x,PR_X,h));
-}
-
-static void draw_readout_tick(ReadoutState w,int altitude,const ReadoutHooks *h) {
-    L(glyph,PR_GLYPH,altitude?1:0); P(layout,PR_LAYOUT,altitude?0xc33258u:0xc33264u); W(x,PR_X,altitude?26:10);
-    L(stride,PR_STRIDE,2); L(mode,PR_MODE,2); P(text,PR_TEXT,0xc457fau); P(output,PR_OUTPUT,w.text+3);
-    W(value,PR_VALUE,w.mode); P(destination,PR_DESTINATION,w.offset); SWAP(x,PR_X); W(x,PR_X,w.stride); (void)consume(h,PR_TICK);
 }
 
