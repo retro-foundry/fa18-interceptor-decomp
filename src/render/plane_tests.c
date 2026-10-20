@@ -92,7 +92,7 @@ static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, con
     int k, shift;
 
     if (kind & 0x3000) {
-        gaddr face = points + (gaddr)(int32_t)GAME_REF(Shape_wn4_w0, (*faces) - 4u)->w0;
+        gaddr face = points + (gaddr)(int32_t)stream_word((*faces) - 4u);
         *faces += 2;
         for (k = 0; k < 3; k++) {
             q[k] = rd_s16(GAME_ADDR(Shape_w0_w6, face, w0) + (gaddr)(2 * k));
@@ -152,12 +152,12 @@ int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t ran
 /* $C1FB82: face kind bits 10-11 pick the bound-component test, on the
  * face's word before last as the offset; otherwise the face test itself. */
 int face_test_passes(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
-    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(GAME_REF(Shape_wn4_w0, (*faces) - 4u)->wn4 & 0x3FFF));
+    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(stream_word((*faces) - 8u) & 0x3FFF));
     return face_toward_eye(kind, points, faces, eye);
 }
 FaceTestResult face_test_result(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]) {
     if(kind&0x0c00) {
-        int16_t offset=(int16_t)(GAME_REF(Shape_wn4_w0, (*faces) - 4u)->wn4&0x3fff);
+        int16_t offset=(int16_t)(stream_word((*faces) - 8u)&0x3fff);
         return (FaceTestResult){component_beyond_bound(kind,offset),offset};
     }
     return face_result(kind,points,faces,eye);
