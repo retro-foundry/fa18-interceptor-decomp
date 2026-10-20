@@ -36,6 +36,11 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
+/* A word of one of the rate tables: `root` is a table's address, `offset` the byte offset (a signed word) into it. */
+static int16_t turn_rate_at(gaddr root,uint32_t offset) {
+    const int16_t *table=&native_game_image.page.c2.vars.turn_rate_tables[0][0]+(root-0xc2cc2au)/2;
+    return table[(int16_t)offset/2];
+}
 static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
@@ -958,13 +963,13 @@ turn_direction_ready:
     (w.record->f64 &= 0xfd); SWAP(y,DY_Y); CW(w.y,10); if((int16_t)w.y>10) L(y,DY_Y,10);
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
     if((uint8_t)w.primary==16) goto aircraft_turn;
-    P(root,DY_ROOT,0xc2cc2au); AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0);
+    P(root,DY_ROOT,0xc2cc2au); AW(y,DY_Y,w.y); W(y,DY_Y,turn_rate_at(w.root,w.y));
 if((int32_t)w.x>=0) NEGW(y,DY_Y); goto choose_roll_input;
 aircraft_turn:
     CB(w.record->f62,20);
     if(w.record->f62==20) P(root,DY_ROOT,0xc2cc82u);
     else { CB(w.record->u04.s04.u04.s04.kind,8); P(root,DY_ROOT,w.record->u04.s04.u04.s04.kind==8?0xc2cc82u:0xc2cc56u); }
-    AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0); CW(w.record->f6C,0x1800); if(((int16_t)w.record->f6C)>=0x1800) ASW(y,DY_Y,1);
+    AW(y,DY_Y,w.y); W(y,DY_Y,turn_rate_at(w.root,w.y)); CW(w.record->f6C,0x1800); if(((int16_t)w.record->f6C)>=0x1800) ASW(y,DY_Y,1);
     L(primary,DY_PRIMARY,w.x); if((int32_t)w.primary<0) { NEGW(y,DY_Y); NEGL(primary,DY_PRIMARY); }
     W(z,DY_Z,w.record->f6A); CW(w.z,0x1770);
     if((int16_t)w.z>=0x1770) { CW(w.z,0x5910); if((int16_t)w.z<=0x5910) goto choose_roll_input; }
@@ -1028,7 +1033,7 @@ pitch_direction_ready:
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
     if((uint8_t)w.primary!=16) P(root,DY_ROOT,0xc2cc2au);
     else { CB(w.record->f62,20); P(root,DY_ROOT,w.record->f62==20?0xc2cc6cu:0xc2cc40u); }
-    AW(y,DY_Y,w.y); W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0); if((int32_t)w.x>=0) NEGW(y,DY_Y);
+    AW(y,DY_Y,w.y); W(y,DY_Y,turn_rate_at(w.root,w.y)); if((int32_t)w.x>=0) NEGW(y,DY_Y);
     B(x,DY_X,w.record->u04.s04.u04.s04.kind); if(!(uint8_t)w.x) goto pitch_child;
     CB(w.x,1); if((uint8_t)w.x==1) goto pitch_child;
     CB(w.x,8); if((uint8_t)w.x!=8) goto finished;

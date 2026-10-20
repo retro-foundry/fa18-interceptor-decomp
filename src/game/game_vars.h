@@ -209,7 +209,9 @@ typedef struct GAME_PACKED Vars_C2 {
         int16_t scene_dispatch_table; /* +97D2: mode/variant stream-offset table ($C28760) */
         uint8_t scene_dispatch_table_byte; /* +97D2: mode/variant stream-offset table ($C28760) */
     } u97D2; /* +97D2 */
-    uint8_t unknown_97D4[14058];
+    uint8_t unknown_97D4[13398];
+    int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
+    uint8_t unknown_CC98[550];
     uint32_t shape_point_lists; /* +CEBE */
     uint8_t unknown_CEC2[380];
     uint16_t shape_point_sets[1858]; /* +D03E */
@@ -221,6 +223,7 @@ typedef struct GAME_PACKED Vars_C2 {
 } Vars_C2;
 GAME_RECORD_SIZE(Vars_C2, 0xF768);
 GAME_FIELD_AT(Vars_C2, scene_pointer_table, scene_pointer_table, 0x2048);
+GAME_FIELD_AT(Vars_C2, turn_rate_tables, turn_rate_tables, 0xCC2A);
 GAME_FIELD_AT(Vars_C2, scene_pointer_table_3c, scene_pointer_table_3c, 0x2084);
 GAME_FIELD_AT(Vars_C2, scene_pointers, scene_pointers, 0x2188);
 GAME_FIELD_AT(Vars_C2, scene_pointers_50, scene_pointers_50, 0x21D8);
