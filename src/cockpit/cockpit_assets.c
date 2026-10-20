@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
        INSTRUMENT_OBJECT=0xc1ab08,INSTRUMENT_HEADER=0xc1ab0c,INSTRUMENT_PLANES=0xc1ab20,
@@ -46,9 +47,9 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
      * four-plane pixels once so opaque redraws can use bulk copies. */
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
-    GAME_LONG(slot) = object;Shape_w0_w2_b5_l8 *object_ref = GAME_REF(Shape_w0_w2_b5_l8, object);
-    object_ref->w0 = (uint16_t)row_bytes;
-    object_ref->w2 = (uint16_t)image.height;object_ref->b5 = (uint8_t)image.planes;
+    GAME_LONG(slot) = object;
+    stream_store_word(object, (uint16_t)row_bytes);
+    stream_store_word(object + 2u, (uint16_t)image.height);stream_store_byte(object + 5u, (uint8_t)image.planes);
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         gaddr plane=reserve(cursor,plane_bytes);wr_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p, plane);
