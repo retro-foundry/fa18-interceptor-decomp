@@ -20,10 +20,10 @@ static uint32_t read_long(const PostflightFileHooks *h,gaddr a) { uint32_t v=GAM
 static gaddr address(const PostflightFileHooks *h,gaddr a) { return a; }
 static void compare_long(const PostflightFileHooks *h,uint32_t v,uint32_t limit) { }
 static void compare_byte(const PostflightFileHooks *h,uint8_t v,uint8_t limit) { }
-static void add_local(const PostflightFileHooks *h,gaddr a,uint32_t amount,unsigned width,int subtract) {
-    uint32_t old=width==1?GAME_REF(Shape_b0_l0, a)->u00.b0:GAME_REF(Shape_b0_l0, a)->u00.l0,v=subtract?old-amount:old+amount;
+static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amount, unsigned width, int subtract) {
+    uint32_t old=width==1?a->u00.b0:a->u00.l0,v=subtract?old-amount:old+amount;
 
-    if(width==1) GAME_REF(Shape_b0_l0, a)->u00.b0 = (uint8_t)v; else GAME_REF(Shape_b0_l0, a)->u00.l0 = v;
+    if(width==1) a->u00.b0 = (uint8_t)v; else a->u00.l0 = v;
 }
 static void local_long(gaddr frame,int offset,uint32_t value,const PostflightFileHooks *h) {
     if(frame) longword(h,frame+offset,value); else ((void)0);
