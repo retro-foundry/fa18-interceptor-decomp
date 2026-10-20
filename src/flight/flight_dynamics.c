@@ -125,8 +125,8 @@ static void load_longs(DynamicsState *w,gaddr a,uint16_t mask,const DynamicsHook
 static void store_values(DynamicsState w,gaddr a,uint16_t mask,int wide,const DynamicsHooks *h) {
     uint32_t values[]={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z}; unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) {
-        Shape_w0_l0 *next_ref = GAME_REF(Shape_w0_l0, next);
-        if(wide) next_ref->u00.l0 = values[i]; else next_ref->u00.w0 = (uint16_t)values[i]; next+=wide?4:2; }
+        const gaddr next_ref_addr = next;
+        if(wide) stream_store_long(next_ref_addr, (uint32_t)(values[i])); else stream_store_word(next_ref_addr, (uint16_t)((uint16_t)values[i])); next+=wide?4:2; }
 
 }
 static DynamicsState geometry_table(DynamicsState w,uint32_t offset,const DynamicsHooks *h) {
