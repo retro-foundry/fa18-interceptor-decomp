@@ -382,42 +382,47 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
  * Positive links are replaced with the address of the next output section. */
 static void copy_descriptor_packet(const TemplateContext *c, gaddr source, gaddr destination, uint32_t tail,
                                    int16_t x, int16_t z) {
+    const uint8_t *src = GAME_REF(uint8_t, source);
+    uint8_t *dst = GAME_REF(uint8_t, destination), *link;
     uint32_t next;
     uint32_t count, i;
-    gaddr link;
-    GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.l0 = tail; destination += 4;
-    GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w0 = GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0; source += 2; destination += 2;
+#define SRC_WORD(at) (*(const GameWord *)(src + (at)))
+#define DST_WORD(at) (*(GameWord *)(dst + (at)))
+    *(GameLong *)dst = tail; dst += 4;
+    DST_WORD(0) = SRC_WORD(0); src += 2; dst += 2;
     for (i = 0; i < 4; ++i) {
-        GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w0 = word_add(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0), i < 2 ? x : z);
-        source += 2; destination += 2;
+        DST_WORD(0) = word_add(((int16_t)SRC_WORD(0)), i < 2 ? x : z);
+        src += 2; dst += 2;
     }
     for (;;) {
         int16_t last_z = 0;
-        GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w0 = GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0; source += 2; destination += 2;
+        DST_WORD(0) = SRC_WORD(0); src += 2; dst += 2;
         for (i = 0; i < 4; ++i) {
-            GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w0 = word_add(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0), i < 2 ? x : z);
-            source += 2; destination += 2;
+            DST_WORD(0) = word_add(((int16_t)SRC_WORD(0)), i < 2 ? x : z);
+            src += 2; dst += 2;
         }
-        next = GAME_REF(Shape_w0_l0_w2_w4, source)->u00.l0; source += 4;
-        link = destination;
-        if ((int32_t)next <= 0) GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.l0 = next;
-        destination += 4;
-        count = GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0; source += 2;
+        next = *(const GameLong *)src; src += 4;
+        link = dst;
+        if ((int32_t)next <= 0) *(GameLong *)dst = next;
+        dst += 4;
+        count = (uint16_t)SRC_WORD(0); src += 2;
         if (!count) count = 65536; /* DBRA after count-1 still enters once. */
         for (i = 0; i < count; ++i) {
-            GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w0 = word_add(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w0), x);
-            GAME_REF(Shape_w0_l0_w2_w4, destination)->u00.s00.w2 = GAME_REF(Shape_w0_l0_w2_w4, source)->u00.s00.w2;
-            last_z = word_add(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, source)->w4), z);
-            GAME_REF(Shape_w0_l0_w2_w4, destination)->w4 = last_z;
-            source += 12; destination += 6;
+            DST_WORD(0) = word_add(((int16_t)SRC_WORD(0)), x);
+            DST_WORD(2) = SRC_WORD(2);
+            last_z = word_add(((int16_t)SRC_WORD(4)), z);
+            DST_WORD(4) = last_z;
+            src += 12; dst += 6;
         }
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_SECTION,
-            .cursor=source, .output=destination, .value=next, .word=last_z});
+            .cursor=GAME_ADDR_OF(src), .output=GAME_ADDR_OF(dst), .value=next, .word=last_z});
         if ((int32_t)next <= 0) break;
-        GAME_LONG(link) = destination; source = next;
+        *(GameLong *)link = GAME_ADDR_OF(dst); src = GAME_REF(uint8_t, next);
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_LINK,
-            .cursor=source, .output=destination, .other=link});
+            .cursor=GAME_ADDR_OF(src), .output=GAME_ADDR_OF(dst), .other=GAME_ADDR_OF(link)});
     }
+#undef SRC_WORD
+#undef DST_WORD
 }
 
 static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {

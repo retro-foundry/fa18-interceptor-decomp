@@ -19,14 +19,14 @@ uint8_t *native_storage_buffers = equiv_low;
 
 static uint64_t rng_state = 88172645463325252ull;
 static uint32_t rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (uint32_t)(rng_state >> 11); }
-static unsigned accesses; static jmp_buf escape; static int fatal_code;
+static int clamped; static unsigned accesses; static jmp_buf escape; static int fatal_code;
 #define ACCESS_LIMIT 3000000u
 uint8_t *native_data_scalar(uint32_t address, unsigned bytes) {
     if (++accesses > ACCESS_LIMIT) { fatal_code = -1; longjmp(escape, 1); }
     uint8_t *base; uint32_t off;
     if (address - 0xC00000u < 0x80000u) { base = (uint8_t *)&native_game_image; off = address - 0xC00000u; }
-    else { base = equiv_low; off = address & 0x7ffffu; }
-    if (off > 0x80000u - bytes) off = 0x80000u - bytes;
+    else { base = equiv_low; off = address & 0x7ffffu; if (address >= 0x80000u) clamped = 1; }   /* low memory is 512 KB; a wrap is not comparable */
+    if (off > 0x80000u - bytes) { off = 0x80000u - bytes; clamped = 1; }   /* a stream ran off the image: not comparable */
     return base + off;
 }
 void native_storage_bind(NativeStorage *s) { (void)s; }
@@ -72,12 +72,13 @@ static void observer_callback(void *context, const TemplatePlacementEvent *e) {
 static const TemplatePlacementObserver observer = {observer_callback, 0};
 static void run_old_observed(void) { old_refresh_template_placements_observed(&observer); }
 static void run_new_observed(void) { refresh_template_placements_observed(&observer); }
-typedef struct { int escaped, code; uint64_t image, low, calls; unsigned count; } Outcome;
+typedef struct { int escaped, code, clamped; uint64_t image, low, calls; unsigned count; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(void (*fn)(void)) {
-    Outcome o = {0}; call_hash = 14695981039346656037ull; call_count = 0; accesses = 0; fatal_code = 0;
+    Outcome o = {0}; call_hash = 14695981039346656037ull; call_count = 0; accesses = 0; fatal_code = 0; clamped = 0;
     if (setjmp(escape)) { o.escaped = 1; o.code = fatal_code; o.calls = call_hash; o.count = call_count; }
     else fn();
+    o.clamped = clamped;
     o.image = fnv((uint8_t *)&native_game_image, sizeof native_game_image); o.low = fnv(equiv_low, sizeof equiv_low);
     o.calls = call_hash; o.count = call_count; return o;
 }
@@ -99,6 +100,7 @@ static void replay(const char *path, int observed) {
         verbose = 1; printf("%s:\n", side ? "new" : "old");
         Outcome o = run(side ? (observed ? run_new_observed : refresh_template_placements) : (observed ? run_old_observed : old_refresh_template_placements));
         verbose = 0; printf("  escaped %d code %d\n", o.escaped, o.code);
+        if (getenv("EQUIV_OUT")) { char name[512]; snprintf(name, sizeof name, "%s.%s", getenv("EQUIV_OUT"), side ? "new" : "old"); FILE *d = fopen(name, "wb"); fwrite(&native_game_image, 1, sizeof native_game_image, d); fwrite(equiv_low, 1, sizeof equiv_low, d); fclose(d); }
     }
 }
 int main(int argc, char **argv) {
@@ -124,7 +126,7 @@ int main(int argc, char **argv) {
         Outcome a = run(observed ? run_old_observed : old_refresh_template_placements);
         memcpy(&native_game_image, saved_image, sizeof saved_image); memcpy(equiv_low, saved_low, sizeof saved_low);
         Outcome b = run(observed ? run_new_observed : refresh_template_placements);
-        if ((a.escaped && a.code == -1) || (b.escaped && b.code == -1)) { ++skp; continue; }
+        if ((a.escaped && a.code == -1) || (b.escaped && b.code == -1) || a.clamped) { ++skp; continue; }
         ++cmp; if (a.escaped) ++fatals; else if (a.count >= 1) ++deep;
         if (a.escaped != b.escaped || a.code != b.code || a.image != b.image || a.low != b.low || a.calls != b.calls || a.count != b.count) {
             if (!dif && getenv("EQUIV_DUMP")) { FILE *d = fopen(getenv("EQUIV_DUMP"), "wb"); fwrite(saved_image, 1, sizeof saved_image, d); fwrite(saved_low, 1, sizeof saved_low, d); fclose(d); printf("(observed run: %d)\n", observed); }

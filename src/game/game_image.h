@@ -23,6 +23,7 @@
 
 /* A big-endian word in the image, which streams read at any 2-byte step. */
 typedef int16_t GameWord __attribute__((aligned(1)));
+typedef uint32_t GameLong __attribute__((aligned(1)));
 
 /* A byte, word or long at a computed game address (a stream, a table entry, a field of a record
  * whose layout is not named yet). */
