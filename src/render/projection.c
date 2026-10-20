@@ -188,32 +188,33 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
 
     native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
-        gaddr offset = k.offsets + (gaddr)(3 * part), points;
-        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b0 * scale) >> shift));
-        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b1 * scale) >> shift));
-        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)GAME_REF(Shape_b0_b1_b2, offset)->b2 * scale) >> shift));
+        Shape_b0_b1_b2 *offset = GAME_REF(Shape_b0_b1_b2, k.offsets + (gaddr)(3 * part));
+        Shape_w0_w2_w4 *points;
+        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)offset->b0 * scale) >> shift));
+        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)offset->b1 * scale) >> shift));
+        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)offset->b2 * scale) >> shift));
         uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
-        gaddr out = POLY_VERTICES + 2;
+        Shape_w0_w2 *out = GAME_REF(Shape_w0_w2, POLY_VERTICES + 2);
         int visible = 1;
 
         native_game_image.page.c4.vars.u5954.current_colour = kind ? rd_u8(GAME_ADDR(Shape_b0, k.colours, b0) + (gaddr)part) : 13;
-        points = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_lists) + (gaddr)set);
+        points = GAME_REF(Shape_w0_w2_w4, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_lists) + (gaddr)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {
-                dx = GAME_REF(Shape_w0_w2_w4, points)->w0;
-                dy = GAME_REF(Shape_w0_w2_w4, points)->w2;
-                dz = GAME_REF(Shape_w0_w2_w4, points)->w4;
-                points += 6;
+                dx = points->w0;
+                dy = points->w2;
+                dz = points->w4;
+                ++points;
             }
             if (!shape_point((int16_t)(dx + px), (int16_t)(dy + py), (int16_t)(dz + pz), shift, &sx, &sy)) {
                 visible = 0;
                 break;
             }
-            GAME_REF(Shape_w0_w2, out)->w0 = (uint16_t)sx;
-            GAME_REF(Shape_w0_w2, out)->w2 = (uint16_t)sy;
-            out += 4;
-        } while (kind != 3 && out < POLY_VERTICES + 14);
+            out->w0 = (uint16_t)sx;
+            out->w2 = (uint16_t)sy;
+            ++out;
+        } while (kind != 3 && GAME_ADDR_OF(out) < POLY_VERTICES + 14);
         if (!visible) continue;
         if (kind == 0) draw_line(native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,
                                  native_game_image.page.c4.vars.poly_vertices_08);
