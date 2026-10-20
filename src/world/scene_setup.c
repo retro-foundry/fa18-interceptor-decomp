@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #define ROOT CONTROL_RECORDS
 
@@ -113,8 +114,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    Shape_l2 *descriptor = GAME_REF(Shape_l2, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers[4]) + (gaddr)(int32_t)(int16_t)(index * 20)));
-    int32_t height = descriptor->l2, out[3], x, z;
+    int32_t height = ((int32_t)stream_long((rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers[4]) + (gaddr)(int32_t)(int16_t)(index * 20))) + 2u)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

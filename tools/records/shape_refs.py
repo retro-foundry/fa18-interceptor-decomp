@@ -25,20 +25,25 @@ for path in (sys.argv[1:] or glob.glob('src/**/*.c',recursive=True)):
         pos=m.end()
         shape,var,arg=m[2],m[3],m[4].strip()
         sp=shapes.get(shape)
-        if not sp or not re.fullmatch(r'\w+|\(\w+\) - \d+u|\w+ \+ \d+u',arg): continue
+        if not sp: continue
+        simple=re.fullmatch(r'\w+|\(\w+\) - \d+u|\w+ \+ \d+u',arg)
         end=s.find('\n}\n',m.end()); end=len(s) if end<0 else end
         nxt=re.search(r'\*\s*(?:const )?%s\b\s*(?:=|;|,)'%var,s[m.end():end])   # a later declaration of the same name ends this one's uses
         if nxt: end=m.end()+nxt.start()
         body=s[m.end():end]
-        roots=set(re.findall(r'[A-Za-z_]\w*',arg))
-        if any(re.search(r'(?<![\w])%s\b\s*(?:=(?!=)|\+=|-=|\+\+|--|\[)|(?:\+\+|--)\s*%s\b|&\s*%s\b'%(r,r,r),body) for r in roots if not r.isupper() and r not in ('u',)): continue
         uses=list(re.finditer(r'\b%s\b'%var,body))
+        capture=None
+        if not simple and len(uses)!=1:
+            capture=var+'_addr'; arg_use=capture   # the address is captured once, as the pointer was
+        else: arg_use=arg
+        roots=set(re.findall(r'[A-Za-z_]\w*',arg)) if simple else set()
+        if any(re.search(r'(?<![\w])%s\b\s*(?:=(?!=)|\+=|-=|\+\+|--|\[)|(?:\+\+|--)\s*%s\b|&\s*%s\b'%(r,r,r),body) for r in roots if not r.isupper() and r not in ('u',)): continue
         out=[]; i=0; ok=True
         for u in uses:
             tail=body[u.end():]
             fm=re.match(r'->([\w.]+)',tail)
             if u.start()<i or not fm or fm[1] not in sp: ok=False; break
-            t,off=sp[fm[1]]; a=addr(arg,off); k=u.end()+fm.end()
+            t,off=sp[fm[1]]; a=addr(arg_use,off); k=u.end()+fm.end()
             am=re.match(r'\s*=(?!=)',body[k:])
             if am:
                 e=k+am.end(); d=0
@@ -55,7 +60,8 @@ for path in (sys.argv[1:] or glob.glob('src/**/*.c',recursive=True)):
                 out.append(body[i:u.start()]+'((%s)%s(%s))'%(t,fn[t],a)); i=k
         if not ok or not uses: continue
         out.append(body[i:])
-        s=s[:m.start()]+''.join(out)+s[end:]; n+=1; pos=m.start()
+        decl='' if not capture else '%sconst gaddr %s = %s;\n'%(m[1],capture,arg)
+        s=s[:m.start()]+decl+''.join(out)+s[end:]; n+=1; pos=m.start()
     if n:
         if '"game/stream.h"' not in s:
             s=s.replace('#include "game/game_image.h"','#include "game/game_image.h"\n#include "game/stream.h"',1) if '#include "game/game_image.h"' in s else s.replace('#include','#include "game/stream.h"\n#include',1)
