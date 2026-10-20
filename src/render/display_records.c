@@ -39,10 +39,10 @@ static void output_pair(gaddr *at, int16_t x, int16_t y) {
 }
 
 static void relative_pairs(gaddr *at, int16_t first, int16_t second) {
-    gaddr a = CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(first * 8);
-    gaddr b = CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(second * 8);
-    output_pair(at, (int16_t)(319 - GAME_REF(Shape_w0_w2, a)->w0), (int16_t)(179 - GAME_REF(Shape_w0_w2, a)->w2));
-    output_pair(at, (int16_t)(319 - GAME_REF(Shape_w0_w2, b)->w0), (int16_t)(179 - GAME_REF(Shape_w0_w2, b)->w2));
+    uint8_t *a = GAME_REF(uint8_t, CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(first * 8));
+    uint8_t *b = GAME_REF(uint8_t, CORNER_SCREEN + (gaddr)(int32_t)(int16_t)(second * 8));
+    output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)a)->w0), (int16_t)(179 - ((Shape_w0_w2 *)a)->w2));
+    output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)b)->w0), (int16_t)(179 - ((Shape_w0_w2 *)b)->w2));
 }
 
 static int finish_selection(int accepted) {

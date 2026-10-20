@@ -36,8 +36,8 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
 static void frame_line(int i) {
-    gaddr p = HUD_FRAME_POINTS + (gaddr)(4 * i);
-    Shape_w0_w2_w4_w6 *p_ref = GAME_REF(Shape_w0_w2_w4_w6, p);
+    uint8_t *p = GAME_REF(uint8_t, HUD_FRAME_POINTS + (gaddr)(4 * i));
+    Shape_w0_w2_w4_w6 *p_ref = ((Shape_w0_w2_w4_w6 *)p);
     int16_t x0 = p_ref->w0, y0 = p_ref->w2, x1 = p_ref->w4, y1 = p_ref->w6;
     int16_t origin = native_game_image.page.c4.vars.span_origin_y;
     int32_t left = (int32_t)x0 + origin, right = (int32_t)x1 + origin;
@@ -176,8 +176,8 @@ static int16_t clamp_column(int32_t x) {
 /* One side of the box around (x, y), clipped to the HUD frame's inside; a
  * side lying wholly outside it is skipped. */
 static void box_side(int i, int16_t x, int16_t y) {
-    gaddr c = BOX_CORNERS + (gaddr)(4 * i);
-    Shape_w0_w2_w4_w6 *c_ref = GAME_REF(Shape_w0_w2_w4_w6, c);
+    uint8_t *c = GAME_REF(uint8_t, BOX_CORNERS + (gaddr)(4 * i));
+    Shape_w0_w2_w4_w6 *c_ref = ((Shape_w0_w2_w4_w6 *)c);
     int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.page.c4.vars.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
     int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->w6));

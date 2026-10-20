@@ -64,13 +64,13 @@ static uint16_t wanted_message(void) {
 
 /* Load a new entry's flags, sound and time. */
 static void load_message(uint16_t code) {
-    gaddr entry = MESSAGE_TABLE + (gaddr)((code & ENTRY) * ENTRY_SIZE);
+    uint8_t *entry = GAME_REF(uint8_t, MESSAGE_TABLE + (gaddr)((code & ENTRY) * ENTRY_SIZE));
 
     native_game_image.page.c4.vars.message_code = code;
     native_game_image.page.c4.vars.message_loaded = code;
     clear_bits(MESSAGE_STATE, TIMING);
     clear_bits(COCKPIT_FLAGS, KEEP_MESSAGE);
-    Shape_b0_b1B *entry_ref = GAME_REF(Shape_b0_b1B, entry);
+    Shape_b0_b1B *entry_ref = ((Shape_b0_b1B *)entry);
     native_game_image.page.c4.vars.message_flags_5862 = entry_ref->b0;
     native_game_image.page.c4.vars.message_sound = entry_ref->b1B;
     native_game_image.page.c4.vars.mission_flags_b[7] = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 & 0x3F);

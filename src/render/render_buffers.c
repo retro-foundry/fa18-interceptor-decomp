@@ -39,9 +39,9 @@ void clear_render_buffers(void) {
 }
 
 void blit_mask_between_planes(void) {
-    gaddr table = native_game_image.page.c4.vars.page_plane_table;
+    uint8_t *table = GAME_REF(uint8_t, native_game_image.page.c4.vars.page_plane_table);
     uint32_t offset = native_game_image.page.c4.vars.poly_plane_offset;
-    Shape_l0_l4 *table_ref = GAME_REF(Shape_l0_l4, table);
+    Shape_l0_l4 *table_ref = ((Shape_l0_l4 *)table);
     uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
 
 #ifdef FA18_NATIVE

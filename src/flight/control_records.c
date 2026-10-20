@@ -544,14 +544,14 @@ static void clear_matrix_side_status(void) {
 void update_matrix_side_record(void) {
     int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
     ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(index * CONTROL_RECORD_BYTES));
-    gaddr header = CONTROL_ADDR(record) + 2;
+    uint8_t *header = GAME_REF(uint8_t, CONTROL_ADDR(record) + 2);
     gaddr table;
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
-    table = (index == 0 || ((*GAME_REF(GameWord, header)) & 0x100))
+    table = (index == 0 || ((*((GameWord *)header)) & 0x100))
           ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS;
-    (*GAME_REF(GameWord, header)) = (uint16_t)((*GAME_REF(GameWord, header)) & 0xFFBF);
+    (*((GameWord *)header)) = (uint16_t)((*((GameWord *)header)) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
         native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBCu;
@@ -564,7 +564,7 @@ void update_matrix_side_record(void) {
             native_game_image.page.c4.vars.matrix_side_metric = 0;
             if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x40)) {
                 native_game_image.page.c4.vars.u5B50.warning_causes = (native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
-                (*GAME_REF(GameWord, header)) = (uint16_t)((*GAME_REF(GameWord, header)) & 0xFFF7);
+                (*((GameWord *)header)) = (uint16_t)((*((GameWord *)header)) & 0xFFF7);
                 native_game_image.page.c4.vars.bar_redraws_a = 2;
             }
         } else if (native_game_image.page.c4.vars.matrix_side_metric < 0x70800) {
@@ -586,7 +586,7 @@ void update_matrix_side_record(void) {
     if (x != 0) {
         target = matrix_side_target(table, x);
         native_game_image.page.c4.vars.matrix_side_target_x = target;
-        if (!((*GAME_REF(GameWord, header)) & 0x80)) {
+        if (!((*((GameWord *)header)) & 0x80)) {
             steer_record_56(record, target);
         } else if (record->status & 0x01) {
             update_record_56_from_66(record);
@@ -606,7 +606,7 @@ void update_matrix_side_record(void) {
         }
     } else {
         native_game_image.page.c4.vars.matrix_side_target_x = 0;
-        if ((*GAME_REF(GameWord, header)) & 0x80) {
+        if ((*((GameWord *)header)) & 0x80) {
             update_record_56_from_66(record);
         } else if (((int16_t)record->u56.s56.f56w) != 0 && ((int16_t)record->f26) == 0) {
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x56, index == 0 ? 2 : 1);
@@ -620,19 +620,19 @@ void update_matrix_side_record(void) {
             ease_record_58(record, target);
         else
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
-    } else if (z == 0 || !((*GAME_REF(GameWord, header)) & 0x80)) {
+    } else if (z == 0 || !((*((GameWord *)header)) & 0x80)) {
         native_game_image.page.c4.vars.matrix_side_target_y = 0;
         if (record->u56.s56.f58 != 0) decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
     }
 
     if (z != 0) {
-        if ((*GAME_REF(GameWord, header)) & 0x80) {
+        if ((*((GameWord *)header)) & 0x80) {
             if (z < -10) z = -10;
             else if (z > 10) z = 10;
         }
         target = matrix_side_target(table, z);
         native_game_image.page.c4.vars.matrix_side_target_z = target;
-        if (!((*GAME_REF(GameWord, header)) & 0x80)) {
+        if (!((*((GameWord *)header)) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
         } else if ((record->u04.s04.u04.s04.state & 0x02) || ((int16_t)record->f6E) == 0) {
             decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x58, 1);
@@ -648,13 +648,13 @@ void update_matrix_side_record(void) {
         }
     } else {
         native_game_image.page.c4.vars.matrix_side_target_z = 0;
-        if ((*GAME_REF(GameWord, header)) & 0x80) update_record_5a(record);
+        if ((*((GameWord *)header)) & 0x80) update_record_5a(record);
         if (((int16_t)record->f5A) != 0) decay_control_response(CONTROL_ADDR(record),CONTROL_ADDR(record) + 0x5A, 1);
     }
 
     if (index != 0) return;
     if ((native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40) && native_game_image.page.c4.vars.matrix_side_metric != 0 &&
-        (record->status & 0x04) && !((*GAME_REF(GameWord, header)) & 0x80)) {
+        (record->status & 0x04) && !((*((GameWord *)header)) & 0x80)) {
         if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x80)) {
             native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status | 0x80);
             native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x20);
@@ -947,7 +947,7 @@ done:
 }
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
-    gaddr table = 0xC2BB98u;
+    uint8_t *table = GAME_REF(uint8_t, 0xC2BB98u);
     int16_t range = viewer->f4A;
     uint8_t kind;
     int16_t row;
@@ -992,8 +992,8 @@ select_row:
     row = ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
     if (row > 3) row = 3;
     table += (gaddr)(int32_t)(int16_t)(row * 4);
-    record->f4C = GAME_REF(StatusRow, table)->word;
-    kind = GAME_REF(StatusRow, table)->kind;
+    record->f4C = ((StatusRow *)table)->word;
+    kind = ((StatusRow *)table)->kind;
     if (record->u04.s04.u04.s04.kind == 8 && (record->u00.s00.u00.s00.flags & 8u)) {
         record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~8u);
         native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(native_game_image.page.c4.vars.scene_dispatch_created + 1u);

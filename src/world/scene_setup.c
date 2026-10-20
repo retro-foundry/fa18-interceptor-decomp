@@ -69,7 +69,7 @@ static void clear_root_flags(void) {
  * through the record that entry had named. */
 static void place_root_from_entry(ControlRecord *record, gaddr entry, const int16_t v[5]) {
     int16_t tail[3], square = v[2], k;
-    gaddr pair = GRID_ADJUST_WORDS + (gaddr)(int32_t)(int16_t)(square * 4);
+    uint8_t *pair = GAME_REF(uint8_t, GRID_ADJUST_WORDS + (gaddr)(int32_t)(int16_t)(square * 4));
     int32_t x, z, dx, dz;
 
     native_game_image.page.c4.vars.condition_key_a = v[0];
@@ -84,8 +84,8 @@ static void place_root_from_entry(ControlRecord *record, gaddr entry, const int1
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
-    x += (int32_t)((uint32_t)(int32_t)GAME_REF(Shape_w0_w2, pair)->w0 << 10);
-    z += (int32_t)((uint32_t)(int32_t)GAME_REF(Shape_w0_w2, pair)->w2 << 10);
+    x += (int32_t)((uint32_t)(int32_t)((Shape_w0_w2 *)pair)->w0 << 10);
+    z += (int32_t)((uint32_t)(int32_t)((Shape_w0_w2 *)pair)->w2 << 10);
     dx = (int32_t)((uint32_t)(int32_t)v[3] << 10) + (int32_t)((uint32_t)(int32_t)tail[0] << 4);
     dz = (int32_t)((uint32_t)(int32_t)v[4] << 10) + (int32_t)((uint32_t)(int32_t)tail[1] << 4);
     record->position_y = 0x708;

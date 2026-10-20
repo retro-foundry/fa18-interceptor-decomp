@@ -16,10 +16,10 @@ void tick_timer(gaddr timer) {
 int zero_result(void) { return 0; }
 
 void clear_long_table(void) {
-    gaddr p = native_game_image.page.c4.vars.long_table;
+    uint8_t *p = GAME_REF(uint8_t, native_game_image.page.c4.vars.long_table);
     int i;
     native_game_image.page.c4.vars.table_clear_mode = 2;
-    for (i = 0; i < 16; i++, p += 4) GAME_REF(Shape_l0, p)->l0 = 0;
+    for (i = 0; i < 16; i++, p += 4) ((Shape_l0 *)p)->l0 = 0;
 }
 
 void sort_by_depth(int16_t count) {
@@ -113,9 +113,9 @@ gaddr skip_word_for_mode_57(gaddr stream) {
 }
 
 void load_long_table(gaddr src) {
-    gaddr p = native_game_image.page.c4.vars.long_table;
+    uint8_t *p = GAME_REF(uint8_t, native_game_image.page.c4.vars.long_table);
     int i;
-    for (i = 0; i < 16; i++, src += 4, p += 4) GAME_REF(Shape_l0, p)->l0 = GAME_REF(Shape_l0, src)->l0;
+    for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = GAME_REF(Shape_l0, src)->l0;
     native_game_image.page.c4.vars.table_clear_mode = 2;
 }
 

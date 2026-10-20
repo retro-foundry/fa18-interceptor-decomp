@@ -3,7 +3,8 @@
 
     verify_hoist.py REV [FILE...]
 
-Undoes every `T *v = GAME_REF(T, p);` declaration that hoist_refs.py wrote, in both
+Undoes the changes of hoist_refs.py (`T *v = GAME_REF(T, p);` declarations) and
+pointer_locals.py (byte-pointer cursors), in both
 the file at REV and the working copy (removes it and puts GAME_REF(T, p) back in place
 of v), and requires the two results to be equal, byte for byte. Anything else that changed shows up as a difference."""
 import re
@@ -14,7 +15,26 @@ import sys
 DECL = re.compile(r'(?:^([ \t]*)|(?<=[;{}])())(\w+) \*(\w+_(?:ref|\w+)) = GAME_REF\(\3, (\w+)\);\n[ \t]*', re.M)
 
 
+CURSOR = re.compile(r'^([ \t]*)uint8_t \*(\w+) = GAME_REF\(uint8_t, ([^;]*)\);', re.M)
+
+
+def undo_cursors(text):
+    """pointer_locals.py: byte-pointer cursors back to gaddr locals and GAME_REF uses."""
+    pos = 0
+    while True:
+        m = CURSOR.search(text, pos)
+        if not m:
+            return text
+        nm = m[2]
+        end = text.find('\n}\n', m.end())
+        end = len(text) if end < 0 else end
+        rest = re.sub(r'\(\((\w+) \*\)%s(\+\+)?\)' % re.escape(nm), lambda r: f'GAME_REF({r[1]}, {nm}{r[2] or ""})', text[m.end():end])
+        text = text[:m.start()] + f'{m[1]}gaddr {nm} = {m[3]};' + rest + text[end:]
+        pos = m.start() + 1
+
+
 def undo(text):
+    text = re.sub(r'\bgaddr (\w+)\s*=\s*', r'gaddr \1 = ', undo_cursors(text))   # the tool spaces the `=`
     pos = 0
     while True:
         m = DECL.search(text, pos)
