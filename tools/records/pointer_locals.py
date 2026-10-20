@@ -19,64 +19,118 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from retype import functions  # noqa: E402
-from hoist_refs import depths  # noqa: E402
+from hoist_refs import depths, param_names, KEYWORDS  # noqa: E402
+
+MAX_READS = 2       # a plain read becomes GAME_ADDR_OF(x), so keep them few
 
 
-def plan_function(body):
+def classify(body, nm, start):
+    """Mentions of nm at or after offset start, as (kind, match): 'ref' GAME_REF(T, nm[++]),
+    'adv' an advance, 'read' any other plain read; None when one is not understood."""
+    ref_re = re.compile(r'GAME_REF\(\s*(\w+)\s*,\s*%s(\+\+)?\s*\)' % re.escape(nm))
+    adv_re = re.compile(r'%s\s*(?:\+=|-=|\+\+|--)' % re.escape(nm))
+    out, spans = [], []
+    for r in ref_re.finditer(body, start):
+        out.append(('ref', r.start(), r.end(), r)); spans.append((r.start(), r.end()))
+    for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[start:]):
+        s = x.start() + start
+        if any(a <= s < b for a, b in spans):
+            continue
+        if adv_re.match(body, s) or re.search(r'(?:\+\+|--)\s*$', body[max(0, s - 3):s]):
+            out.append(('adv', s, s + len(nm), x)); continue
+        before = body[max(0, s - 24):s]
+        after = body[s + len(nm):s + len(nm) + 4]
+        if re.search(r'&\s*$', before) or re.match(r'\s*(?:=(?!=)|\[|\.|->)', after) or re.search(r'GAME_(?:REF|PTR|ARG|ADDR)\(\s*\w+\s*,\s*$', before):
+            return None             # address taken, assigned, indexed or handed to a macro we do not rewrite
+        out.append(('read', s, s + len(nm), x))
+    return out
+
+
+def statement_start(body, dep, p):
+    """Start of the unconditional top-level statement holding offset p, or None."""
+    if dep[p] != 0:
+        return None
+    s = p
+    while s > 0 and body[s - 1] not in ';{}':
+        s -= 1
+    if s > 0 and body[s - 1] == '{':
+        before = body[:s - 1].rstrip()
+        if not (before.endswith(')') or before.endswith('else') or before.endswith('do')):
+            return None
+    prefix = body[s:p]
+    first = re.match(r'\s*(\w+)', prefix)
+    if first and first[1] in KEYWORDS:
+        return None
+    if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
+        return None
+    return s
+
+
+def plan_function(body, params):
     dep = depths(body)
     out = []
+    # locals: `gaddr x = INIT;` at the top level
     for m in re.finditer(r'(?:(?<=[;{}])|^)([ \t]*)gaddr\s+(\w+)\s*=\s*([^;,]*?);', body, re.M):
         nm = m[2]
-        if dep[m.start()] != 0:
+        if dep[m.start()] != 0 or re.search(r'(?<![\w.>])%s\b' % re.escape(nm), body[:m.start(2)]):
             continue
-        decl_end = m.end()
-        # every mention of the name after its declaration
-        mentions = list(re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body))
-        if any(x.start() < m.start(2) for x in mentions):
-            continue            # shadowing or an earlier use of another variable of this name
-        refs = []
-        ok = True
-        for x in mentions:
-            if x.start() == m.start(2):
-                continue
-            a = body.rfind('GAME_REF(', 0, x.start())
-            r = re.compile(r'GAME_REF\(\s*(\w+)\s*,\s*%s(\+\+)?\s*\)' % re.escape(nm)).match(body, a) if a >= 0 else None
-            if r and r.start() <= x.start() < r.end():
-                refs.append(r)
-                continue
-            if re.compile(r'%s\s*(?:\+=|-=|\+\+|--)' % re.escape(nm)).match(body, x.start()) or \
-               re.compile(r'(?:\+\+|--)\s*$').search(body[max(0, x.start() - 3):x.start()]):
-                continue
-            ok = False
-            break
-        if not ok or not refs:
+        uses = classify(body, nm, m.end())
+        if not uses or sum(u[0] == 'read' for u in uses) > MAX_READS:
+            continue
+        refs = [u[3] for u in uses if u[0] == 'ref']
+        if not refs:
             continue
         first = min(r.start() for r in refs)
-        types = {r[1] for r in refs}
-        if dep[first] != 0 or re.search(r'\breturn\b', body[decl_end:first]):
+        if dep[first] != 0 or re.search(r'\breturn\b', body[m.end():first]):
             continue
-        out.append((m, nm, refs))
+        out.append(('local', m, nm, uses, None))
+    # parameters not touched before the first dereference
+    for nm, prm in zip(param_names(params), params):
+        if not nm or not re.fullmatch(r'\s*gaddr\s+%s\s*' % re.escape(nm), prm):
+            continue
+        uses = classify(body, nm, 0)
+        refs = [u[3] for u in uses or [] if u[0] == 'ref']
+        if not refs or sum(u[0] == 'read' for u in uses) > MAX_READS:
+            continue
+        if len(refs) < 2 and not any(u[0] == 'adv' for u in uses):
+            continue            # one dereference: the pointer would only move the conversion
+        first = min(r.start() for r in refs)
+        if any(u[1] < first for u in uses if u[0] != 'ref'):
+            continue
+        s = statement_start(body, dep, first)
+        if s is None:
+            continue
+        out.append(('param', None, nm, uses, s))
     return out
 
 
 def apply(text):
     out, last, count = [], 0, 0
     for name, static, params, body, start, end, m0 in functions(text):
-        if body is None:
-            continue
-        plan = plan_function(body)
+        if body is None or not body.startswith('\n'):
+            continue            # leave one-line helpers alone
+        plan = plan_function(body, params)
         if not plan:
             continue
         edits = []          # (start, end, replacement), applied last to first
-        for m, nm, refs in plan:
-            for r in refs:
-                T, inc = r[1], r[2] or ''
-                edits.append((r.start(), r.end(), f'(({T} *){nm}{inc})'))
-            edits.append((m.start(), m.end(), f'{m[1]}uint8_t *{nm} = GAME_REF(uint8_t, {m[3]});'))
+        for kind, m, nm, uses, s in plan:
+            var = nm if kind == 'local' else f'{nm}_p'
+            for k, s0, e0, x in uses:
+                if k == 'ref':
+                    edits.append((s0, e0, f'(({x[1]} *){var}{x[2] or ""})'))
+                elif k == 'adv':
+                    if var != nm:
+                        edits.append((s0, e0, var))
+                else:
+                    edits.append((s0, e0, f'GAME_ADDR_OF({var})'))
+            if kind == 'local':
+                edits.append((m.start(), m.end(), f'{m[1]}uint8_t *{nm} = GAME_REF(uint8_t, {m[3]});'))
+            else:
+                edits.append((s, s, f'uint8_t *{var} = GAME_REF(uint8_t, {nm});\n' + (re.match(r'[ \t]*', body[body.rfind("\n", 0, s) + 1:])[0])))
             count += 1
         new = body
-        for s, e, rep in sorted(edits, reverse=True):
-            new = new[:s] + rep + new[e:]
+        for s0, e0, rep in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+            new = new[:s0] + rep + new[e0:]
         out.append(text[last:m0.end()])
         out.append(new)
         last = end

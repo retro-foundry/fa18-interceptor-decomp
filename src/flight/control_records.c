@@ -520,15 +520,15 @@ void file_records_by_level(int16_t column, int16_t row, gaddr lists, FilingState
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
-    gaddr value = CONTROL_ADDR(r) + 0x58;
+    uint8_t *value = GAME_REF(uint8_t, CONTROL_ADDR(r) + 0x58);
     int16_t old;
 
     target = five_eighths(target);
     if (r->status & 4) target = (int16_t)(target >> 1);
-    old = ((int16_t)(*GAME_REF(GameWord, value)));
-    (*GAME_REF(GameWord, value)) = (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2));
-    nudge_outside_dead_zone(r, value);
-    (*GAME_REF(GameWord, value)) = native_simulation_word(value,(uint16_t)old,(*GAME_REF(GameWord, value)));
+    old = ((int16_t)(*((GameWord *)value)));
+    (*((GameWord *)value)) = (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2));
+    nudge_outside_dead_zone(r, GAME_ADDR_OF(value));
+    (*((GameWord *)value)) = native_simulation_word(GAME_ADDR_OF(value),(uint16_t)old,(*((GameWord *)value)));
     return target;
 }
 

@@ -29,11 +29,34 @@ def undo_cursors(text):
         end = text.find('\n}\n', m.end())
         end = len(text) if end < 0 else end
         rest = re.sub(r'\(\((\w+) \*\)%s(\+\+)?\)' % re.escape(nm), lambda r: f'GAME_REF({r[1]}, {nm}{r[2] or ""})', text[m.end():end])
+        rest = rest.replace(f'GAME_ADDR_OF({nm})', nm)
         text = text[:m.start()] + f'{m[1]}gaddr {nm} = {m[3]};' + rest + text[end:]
         pos = m.start() + 1
 
 
+PARAM = re.compile(r'(?:^([ \t]*)|(?<=[;{}]))uint8_t \*(\w+)_p = GAME_REF\(uint8_t, \2\);\n[ \t]*', re.M)
+
+
+def undo_params(text):
+    """pointer_locals.py: a parameter's byte pointer back to the parameter."""
+    pos = 0
+    while True:
+        m = PARAM.search(text, pos)
+        if not m:
+            return text
+        nm = m[2]
+        end = text.find('\n}\n', m.end())
+        end = len(text) if end < 0 else end
+        rest = re.sub(r'\(\((\w+) \*\)%s_p(\+\+)?\)' % re.escape(nm), lambda r: f'GAME_REF({r[1]}, {nm}{r[2] or ""})', text[m.end():end])
+        rest = rest.replace(f'GAME_ADDR_OF({nm}_p)', nm)
+        rest = re.sub(r'\b%s_p\b' % re.escape(nm), nm, rest)
+        lead = m[1] or ''
+        text = text[:m.start()] + lead + rest + text[end:]
+        pos = m.start() + len(lead)
+
+
 def undo(text):
+    text = undo_params(text)
     text = re.sub(r'\bgaddr (\w+)\s*=\s*', r'gaddr \1 = ', undo_cursors(text))   # the tool spaces the `=`
     pos = 0
     while True:

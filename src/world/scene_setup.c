@@ -36,13 +36,13 @@ static void take_scene_pointers(uint8_t input) {
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    gaddr scene = native_game_image.page.c2.vars.scene_pointers[1];
-    Shape_w0_w2_w4_b6 *scene_ref = GAME_REF(Shape_w0_w2_w4_b6, scene);
+    uint8_t *scene = GAME_REF(uint8_t, native_game_image.page.c2.vars.scene_pointers[1]);
+    Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
     int16_t word = scene_ref->w0, at;
 
     if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
-    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)(rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, scene, b6) + (gaddr)(int32_t)at) & 0x0F);
+    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)(rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene), b6) + (gaddr)(int32_t)at) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */

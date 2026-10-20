@@ -111,10 +111,10 @@ void begin_menu_context(const MenuContextHooks *h) {
 typedef struct { gaddr frame,cursor; uint8_t mode; } QueueLocals;
 static gaddr queue_cursor(const QueueLocals *local) { return local->frame?GAME_REF(QueueCursorFrame, (local->frame) - 4u)->l04:local->cursor; }
 static void queue_word(QueueLocals *local,const MenuContextHooks *h,uint16_t code,int advance) {
-    gaddr cursor=queue_cursor(local);
-    (*GAME_REF(GameWord, cursor)) = code;
+    uint8_t *cursor = GAME_REF(uint8_t, queue_cursor(local));
+    (*((GameWord *)cursor)) = code;
     if(advance) {
-local->cursor=cursor+2;
+local->cursor=GAME_ADDR_OF(cursor)+2;
         if(local->frame) GAME_REF(QueueWordFrame, (local->frame) - 4u)->l04 = local->cursor;
     }
 }
