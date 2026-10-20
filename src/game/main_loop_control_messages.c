@@ -2,7 +2,6 @@
  * Actual sound, record-update, code-check and glyph children remain distinct. */
 #include "game/main_loop_control_messages.h"
 #include "flight/simulation_time.h"
-#include "game/frame_layouts.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
@@ -64,28 +63,36 @@ static void add_word(const MainControlHooks *h,gaddr a,unsigned amount) {
 static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount) {
     uint16_t old=(uint16_t)stream_word(a); stream_store_word(a, (uint16_t)(old-amount)); return old;
 }
+/* The record children take the loop index the original passed in its frame slot. */
+static void consume_record(const MainControlHooks *h,enum MainControlChild child,uint16_t index) {
+    MessageWorking work={0}; work.offset=index;
+    consume_message(h,child,work);
+}
 static int bit(const MainControlHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
-void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
+void advance_main_loop_control_records(const MainControlHooks *h) {
     gaddr record;
     gaddr flags;
     gaddr request;
     gaddr cooldown;
     gaddr player; uint8_t packed,remaining,mode; uint16_t index,value;
-byte(h,frame-3,0); byte(h,frame-1,0); byte(h,frame-2,0);
-    consume(h,MC_RESET_FACE_STATE); longword(h,frame-8,CONTROL_REQUEST); longword(h,frame-12,CONTROL_COOLDOWN);
-    AdvanceMainLoopControlRecordsFrame *frame_ref = GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u);
-    cooldown=lookup(h,frame_ref->l0C); remaining=primary_byte(h,cooldown);
+    /* The original kept these in its frame: two counters (-3 bursts taken, -1 any activity; the -2 counter was never read), the loop index
+     * (-16), the request, cooldown and flag-word pointers (-8, -12, -20) and the request byte it saved (-22). */
+    uint8_t burst=0,activity=0,saved_request; gaddr flag_word;
+    const gaddr request_pointer=CONTROL_REQUEST, cooldown_pointer=CONTROL_COOLDOWN;
+    uint16_t loop_index;
+    consume(h,MC_RESET_FACE_STATE);
+    cooldown=lookup(h,cooldown_pointer); remaining=primary_byte(h,cooldown);
     if(native_simulation_source_due()) byte(h,cooldown,(uint8_t)(remaining-1));
-    word(h,frame-16,0);
+    loop_index=0;
     for(;;) {
-        index=primary_word(h,frame-16); if((int16_t)index>=20) break;
+        index=loop_index; if((int16_t)index>=20) break;
 
         record=lookup(h,(uint32_t)(int32_t)(int16_t)index<<6); record=lookup(h,record+CONTROL_RECORDS); longword(h,CONTROL_SELECTED_RECORD,record);
         if(native_simulation_source_due() && !test_byte(h,0xc457bdu) && !test_byte(h,0xc457aeu)) {
             value=primary_word(h,record+40);
             record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,(uint16_t)(value-1));
         }
-        flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=lookup(h,flags+38); packed=primary_byte(h,0xc457aeu); longword(h,frame-20,flags);
+        flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=lookup(h,flags+38); packed=primary_byte(h,0xc457aeu); flag_word=flags;
 
         if(!packed) { value=primary_word(h,0xc458c6u); if(bit(h,value,3)) goto consider_request; }
         if(!test_byte(h,0xc4588bu)) goto update_record;
@@ -93,24 +100,24 @@ consider_request:
         /* C1518C admits one burst round per source quantum. Motion and
          * collision still run every fine step; ammunition is not a rate. */
         if(!native_simulation_source_due()) goto update_record;
-        flags=lookup(h,frame_ref->l14); value=primary_word(h,flags); if(bit(h,value,0)) goto update_record;
-        if(test_byte(h,frame-3)) goto wait_for_cooldown;
-        request=lookup(h,frame_ref->l08); packed=primary_byte(h,request); packed&=0xf0;
+        flags=lookup(h,flag_word); value=primary_word(h,flags); if(bit(h,value,0)) goto update_record;
+        if(burst) goto wait_for_cooldown;
+        request=lookup(h,request_pointer); packed=primary_byte(h,request); packed&=0xf0;
         if(!packed) goto wait_for_cooldown;
         value=primary_word(h,CONTROL_BUDGET); if((int16_t)value<1) goto wait_for_cooldown;
-        add_byte(h,frame-3,1); packed=primary_byte(h,request); byte(h,frame-22,packed);
+        burst=(uint8_t)(burst+1); packed=primary_byte(h,request); saved_request=packed;
 remaining=(uint8_t)((packed&0xf0)-0x10);
-        packed=frame_ref->l16; 
-        byte(h,request,(uint8_t)((packed&0x0f)|remaining)); add_byte(h,frame-1,1); add_byte(h,frame-2,1);
+        packed=saved_request; 
+        byte(h,request,(uint8_t)((packed&0x0f)|remaining)); activity=(uint8_t)(activity+1);
         player=lookup(h,native_game_image.page.c1.vars.mode_table); value=((uint16_t)stream_word((player) + 58u)); 
         player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); byte(h,0xc457c5u,1);
-        flags=lookup(h,frame_ref->l14); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0); byte(h,frame-13,remaining);
+        flags=lookup(h,flag_word); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0);
         if(test_byte(h,0xc4588bu)) {
             packed=primary_byte(h,0xc457adu); if(!packed) consume(h,MC_CONTROL_TONE);
             mode=primary_byte(h,0xc4588bu);
-            flags=lookup(h,frame_ref->l14); value=primary_word(h,flags);
+            flags=lookup(h,flag_word); value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
-            index=primary_word(h,frame-16); 
+            index=loop_index; 
             byte(h,mode==1?0xc4588du:0xc4588cu,(uint8_t)(index+1)); byte(h,0xc4588bu,0);
         } else {
             packed=primary_byte(h,0xc457adu);
@@ -121,19 +128,19 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             }
             value=primary_word(h,CONTROL_BUDGET); word(h,CONTROL_BUDGET,(uint16_t)(value-3));
             if((int16_t)(value-3)<0) word(h,CONTROL_BUDGET,0);
-            byte(h,0xc45843u,3); cooldown=lookup(h,frame_ref->l0C); byte(h,cooldown,20);
+            byte(h,0xc45843u,3); cooldown=lookup(h,cooldown_pointer); byte(h,cooldown,20);
         }
-        index=primary_word(h,frame-16); consume(h,MC_BEGIN_RECORD); goto update_record;
+        index=loop_index; consume_record(h,MC_BEGIN_RECORD,index); goto update_record;
 wait_for_cooldown:
-        cooldown=lookup(h,frame_ref->l0C); packed=primary_byte(h,cooldown);
-        if((int8_t)packed>0) add_byte(h,frame-1,1);
+        cooldown=lookup(h,cooldown_pointer); packed=primary_byte(h,cooldown);
+        if((int8_t)packed>0) activity=(uint8_t)(activity+1);
 update_record:
-        flags=lookup(h,frame_ref->l14); value=primary_word(h,flags);
-        if(bit(h,value,0)) { index=primary_word(h,frame-16); consume(h,MC_ADVANCE_RECORD); }
-        add_word(h,frame-16,2);
+        flags=lookup(h,flag_word); value=primary_word(h,flags);
+        if(bit(h,value,0)) { index=loop_index; consume_record(h,MC_ADVANCE_RECORD,index); }
+        loop_index=(uint16_t)(loop_index+2);
     }
-    if(native_simulation_source_due() && !test_byte(h,frame-1)) {
-        cooldown=lookup(h,frame_ref->l0C); byte(h,cooldown,0); request=lookup(h,frame_ref->l08); packed=primary_byte(h,request);
+    if(native_simulation_source_due() && !activity) {
+        cooldown=lookup(h,cooldown_pointer); byte(h,cooldown,0); request=lookup(h,request_pointer); packed=primary_byte(h,request);
 byte(h,request,(uint8_t)((packed&0x0f)|0x50));
     }
 }

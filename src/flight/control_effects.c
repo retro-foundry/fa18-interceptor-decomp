@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { CONTROL_FRAME=0x4500,ACTION_FRAME=0x4600,AIM_FRAME=0x4900,
+enum { ACTION_FRAME=0x4600,AIM_FRAME=0x4900,
        DIRECTION_FRAME=0x4940,NORMAL_FRAME=0x4980,COLLISION_FRAME=0x4a00 };
 static uint32_t action_child(void *context,enum RecordActionChild child);
 #ifndef FA18_AMIGA
@@ -83,8 +83,23 @@ static uint32_t alert_child(void *context,enum RecordActionChild child) {
     else abort();
     return 0;
 }
+static MessageWorking control_child_dispatch(enum MainControlChild child);
+/* The record children: `work.offset` carries the loop index. */
+static MessageWorking control_record_child(void *context,enum MainControlChild child,MessageWorking work) {
+    (void)context;
+    if(child!=MC_BEGIN_RECORD && child!=MC_ADVANCE_RECORD) return control_child_dispatch(child);
+    const int16_t index=(int16_t)work.offset;
+    stream_store_long((ACTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
+    const RecordActionHooks actions={action_child,(void *)&index};
+    if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);
+    else advance_control_record_action(ACTION_FRAME,&actions);
+    return (MessageWorking){0};
+}
 static MessageWorking control_child(void *context,enum MainControlChild child) {
     (void)context;
+    return control_child_dispatch(child);
+}
+static MessageWorking control_child_dispatch(enum MainControlChild child) {
     switch(child) {
     case MC_RESET_FACE_STATE: reset_line_style();break;
     case MC_CONTROL_TONE: case MC_CONTROL_FALLBACK_TONE: start_sound_6(28,48);break;
@@ -92,14 +107,6 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
         stream_store_long((ACTION_FRAME) + 8u, (uint32_t)(6));stream_store_long((ACTION_FRAME) + 12u, (uint32_t)(child==MC_CONTROL_ALERT_FIRST?30:22));
         const RecordActionHooks alert={alert_child,NULL};
         start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
-    }
-    case MC_BEGIN_RECORD: case MC_ADVANCE_RECORD: {
-        const int16_t index=((int16_t)stream_word((CONTROL_FRAME) - 16u));
-        stream_store_long((ACTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
-        const RecordActionHooks actions={action_child,(void *)&index};
-        if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);
-        else advance_control_record_action(ACTION_FRAME,&actions);
-        break;
     }
     default: fprintf(stderr,"native control effect child unavailable: %u\n",(unsigned)child);abort();
     }
@@ -109,8 +116,8 @@ void native_control_effects(void) {
 #ifndef FA18_AMIGA
     if(effects_observer) effects_observer(effects_context,0);
 #endif
-    const MainControlHooks controls={.consume=control_child};
-    advance_main_loop_control_records(CONTROL_FRAME,&controls);
+    const MainControlHooks controls={.consume=control_child,.consume_values=control_record_child};
+    advance_main_loop_control_records(&controls);
 #ifndef FA18_AMIGA
     if(effects_observer) effects_observer(effects_context,1);
 #endif

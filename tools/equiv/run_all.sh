@@ -14,7 +14,7 @@ run() {   # name, environment words...
     printf '%-10s ' "$name"
     env EQUIV_OLD_REV=$rev "$@" 2>&1 | tail -1 | tee /dev/stderr | grep -q ' 0 DIFFER' || bad=1
 }
-for h in template stage order faces circle corner scan flight postflight postflight_file menu_context display_setup input_device map_packet projection_readouts; do
+for h in template stage order faces circle corner scan flight postflight postflight_file menu_context display_setup input_device map_packet projection_readouts normalise control_records; do
     run "$h" "$here/run_$h.sh" "$n" "$seed"
 done
 for which in 0 1 2 3; do   # dispatch, spawn, update_scene_regions, collide_scene_motion

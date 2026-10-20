@@ -35,7 +35,9 @@ typedef struct {
     /* Native callers pass game values directly, with no register observer. */
     MessageWorking (*consume_values)(void *context,enum MainControlChild child,MessageWorking work);
 } MainControlHooks;
-void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h);
+/* The record children (MC_BEGIN_RECORD, MC_ADVANCE_RECORD) receive the loop index in work.offset
+ * through consume_values. */
+void advance_main_loop_control_records(const MainControlHooks *h);
 /* C32CEE can assign a character or glyph address consumed by the following
  * pending-input parent. Only the low byte is part of that publication contract.
  * Delay/no-message exits preserve the caller's value rather than define zero. */
