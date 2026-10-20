@@ -18,7 +18,7 @@ static uint32_t transformed(gaddr selected, gaddr table, int row) {
 }
 
 void consume_selected_fire_request(ControlRecord *destination, ControlRecord *selected) {
-    gaddr mode = native_game_image.page.c1.vars.mode_table;
+    Shape_w3E_w42 *mode = GAME_REF(Shape_w3E_w42, native_game_image.page.c1.vars.mode_table);
     gaddr pointer_source;
     gaddr pointer_target;
     gaddr offset_table;
@@ -49,7 +49,7 @@ void consume_selected_fire_request(ControlRecord *destination, ControlRecord *se
         destination->f62 = 1;
         pointer_source = SCENE_POINTER_TABLE + 0x14u;
         if (CONTROL_ADDR(selected) == CONTROL_RECORDS) {
-            Shape_w3E_w42 *mode_ref = GAME_REF(Shape_w3E_w42, mode);
+            Shape_w3E_w42 *mode_ref = mode;
         mode_ref->w3E = (uint16_t)(mode_ref->w3E + 1);
             native_game_image.page.c4.vars.mode_table_changed = 1;
         }
@@ -60,7 +60,7 @@ void consume_selected_fire_request(ControlRecord *destination, ControlRecord *se
         destination->f62 = 0;
         pointer_source = SCENE_POINTER_TABLE;
         if (CONTROL_ADDR(selected) == CONTROL_RECORDS) {
-            Shape_w3E_w42 *mode_ref2 = GAME_REF(Shape_w3E_w42, mode);
+            Shape_w3E_w42 *mode_ref2 = mode;
         mode_ref2->w42 = (uint16_t)(mode_ref2->w42 + 1);
             native_game_image.page.c4.vars.mode_table_changed = 1;
         }
