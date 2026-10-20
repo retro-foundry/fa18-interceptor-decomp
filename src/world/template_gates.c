@@ -7,6 +7,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static const gaddr directory[3] = {TEMPLATE_SELECTOR_X, TEMPLATE_SELECTOR_Y, TEMPLATE_SELECTOR_Z};
 static const gaddr gates[3] = {TEMPLATE_GATES_X, TEMPLATE_GATES_Y, TEMPLATE_GATES_Z};
@@ -31,7 +32,7 @@ void build_template_bit_gates(void) {
                 return;
             }
             list = directory[axis] + (gaddr)(int32_t)relative;
-            bytes = GAME_REF(Shape_w0_w2, list)->w0;
+            bytes = ((int16_t)stream_word(list));
             if (bytes < 0) continue;
             n = (uint16_t)((uint16_t)(bytes >> 1) - 1u);
             for (i = 0; i <= n; ++i) {

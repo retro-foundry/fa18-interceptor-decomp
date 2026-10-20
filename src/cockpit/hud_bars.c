@@ -17,6 +17,7 @@
 #include "render/raster.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 #define ROW_BYTES 40
@@ -237,7 +238,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, GAME_REF(Shape_l0_l4, native_game_image.page.c3.vars.panel_image)->l0, PANEL_PLANE_IMAGES, 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, ((uint32_t)stream_long(native_game_image.page.c3.vars.panel_image)), PANEL_PLANE_IMAGES, 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu
@@ -412,7 +413,7 @@ void draw_panel_mark(void) {
     last_mask = result ? 0xFFFF : 0xFFF0;
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
-    dest = GAME_REF(Shape_l0_l4, native_game_image.page.c4.vars.page_plane_table)->l4 + (uint32_t)cursor;
+    dest = ((uint32_t)stream_long((native_game_image.page.c4.vars.page_plane_table) + 4u)) + (uint32_t)cursor;
 #ifdef FA18_NATIVE
     native_raster_mark_clear(MARK_PANEL_IMAGE,dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 #else

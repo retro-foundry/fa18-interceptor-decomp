@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static int32_t consume(const MenuContextHooks *h,enum MenuContextChild child) {
     if(h && h->consume) return h->consume(h->context,child);
@@ -205,7 +206,7 @@ void update_menu_context(gaddr frame,const MenuContextHooks *h) {
         if(!value) {
             if(test_byte(h,MENU_CONTEXT_FLAG)) {
                 gaddr table=native_game_image.page.c1.vars.mode_table;
-                offset=GAME_REF(Shape_w10, table)->w10;
+                offset=((uint16_t)stream_word((table) + 16u));
 offset=(uint16_t)(offset+1);
                 table=native_game_image.page.c1.vars.mode_table; word(h,table+0x10,offset);
 byte(h,0xc457c5,1);

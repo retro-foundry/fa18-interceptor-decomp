@@ -13,6 +13,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum {
     CACHE = 0xC4F6CA, ANCHOR_INDEX = 0xC4FD5A,
@@ -90,7 +91,7 @@ static int eligible_reference(PlacementEntry *entry, const PlacementOrderObserve
     uint8_t attribute;
 
     if (flags <= 0) return 0;
-    at = ((int16_t)GAME_REF(Shape_w0_b7, flags)->w0);
+    at = ((int16_t)((uint16_t)stream_word(flags)));
     if (at >= 0) at = rd_s16(GAME_ADDR(Shape_w0_b7, flags, w0) + ((at & 0x4000) ? 2u : 4u));
 
     if (at == -1) return 0;

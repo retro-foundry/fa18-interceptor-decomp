@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum { PALETTE_FRAME=0x3080 };
 static int32_t palette_child(void *context,enum InputDeviceChild child) {
@@ -19,7 +20,7 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     case IDC_ADD_SERVER: game->input_server_installed=1;return 0;
     case IDC_REMOVE_SERVER: game->input_server_installed=0;return 0;
     case IDC_PALETTE_FIRST: case IDC_PALETTE_SECOND:
-        source=GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u)->ln10;break;
+        source=((uint32_t)stream_long((PALETTE_FRAME) - 16u));break;
     case IDC_PALETTE_STABLE: source=native_game_image.page.c4.vars.long_table;break;
     case IDC_FADE: fade_master_volume();return 0;
     default: fprintf(stderr,"native viewport child unavailable: %u\n",(unsigned)child);abort();

@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #define CONTROL_SELECTED_RECORD 0xc18214u
 #undef CONTROL_RECORDS /* this file's table, not globals.h's control records */
 #define CONTROL_RECORDS 0xc45c72u
@@ -105,7 +106,7 @@ consider_request:
 remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=frame_ref->l16; 
         byte(h,request,(uint8_t)((packed&0x0f)|remaining)); add_byte(h,frame-1,1); add_byte(h,frame-2,1);
-        player=lookup(h,native_game_image.page.c1.vars.mode_table); value=GAME_REF(Shape_w3A, player)->w3A; 
+        player=lookup(h,native_game_image.page.c1.vars.mode_table); value=((uint16_t)stream_word((player) + 58u)); 
         player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); byte(h,0xc457c5u,1);
         flags=lookup(h,frame_ref->l14); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0); byte(h,frame-13,remaining);
         if(test_byte(h,0xc4588bu)) {
@@ -256,9 +257,9 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,(uint8_t)w.character);
         if(!w.character) goto next_segment;
     }
 prepare_character:
-    value=((uint16_t)GAME_REF(Shape_w0_w2, w.positions)->w0); 
+    value=((uint16_t)((int16_t)stream_word(w.positions))); 
     w.offset=(uint32_t)(int32_t)(int16_t)value+w.origin;
-    w.style=((uint16_t)GAME_REF(Shape_w0_w2, w.positions)->w2); w.colour=native_game_image.page.c4.vars.message_colour;
+    w.style=((uint16_t)((int16_t)stream_word((w.positions) + 2u))); w.colour=native_game_image.page.c4.vars.message_colour;
     w.character&=255; 
     if((uint8_t)w.character==8) {
         flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) set_positions(h,&w,w.positions-4);

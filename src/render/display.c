@@ -11,6 +11,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum { DISPLAY_FRAME=0x30c0,PLANE_BYTES=40*256 };
 static int is_wait(enum InputDisplayChild child) {
@@ -41,7 +42,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
     switch(child) {
     case IDS_LOAD_VIEW:
         if(game->chunky && native_simulation_time_active() && !game->simulation_draw) return 0;
-        game->displayed_page=GAME_REF(Shape_wn2, (DISPLAY_FRAME) - 2u)->wn2;
+        game->displayed_page=((uint16_t)stream_word((DISPLAY_FRAME) - 2u));
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;

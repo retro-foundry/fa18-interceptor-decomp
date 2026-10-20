@@ -6,6 +6,7 @@
 #include "game/shapes.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static void require_hooks(const SceneBootstrapHooks *hooks) {
     if(!hooks || !hooks->consume) abort();
@@ -24,7 +25,7 @@ void initialize_scene_startup_defaults(void) {
 void load_saved_scene_level(void) {
     /* C08EB8 follows C08EE4: retain the saved word's low byte in both
      * selectors. Subsequent bootstrap restores the previous selector. */
-    uint8_t level=(uint8_t)GAME_REF(Shape_w2, native_game_image.page.c1.vars.mode_table)->w2;
+    uint8_t level=(uint8_t)((uint16_t)stream_word((native_game_image.page.c1.vars.mode_table) + 2u));
     native_game_image.page.c4.vars.scene_dispatch_limit = level;
     native_game_image.page.c4.vars.scene_dispatch_limit_previous = level;
 }

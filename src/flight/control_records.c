@@ -17,6 +17,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 gaddr control_record(uint16_t selector) {
     /* The original adds the doubled high-byte index as a signed word. */
@@ -475,7 +476,7 @@ static int file_bank(gaddr base, int stride, uint8_t kind, int16_t column, int16
             for (;;) {
                 int8_t b;
                 if (s->cursor >= end) return 0;
-                b = (int8_t)GAME_REF(Shape_b0_b1_b2, s->cursor)->b0;
+                b = (int8_t)((uint8_t)stream_byte(s->cursor));
                 if (b < 0) break;
                 s->cursor += (b & 0x50) ? 2 : 4;
             }

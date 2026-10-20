@@ -6,11 +6,12 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static gaddr script_record(void) { return CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record); }
 
 gaddr skip_for_type_3_to_6(gaddr script) {
-    int8_t type = (int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x0F);
+    int8_t type = (int8_t)(((uint8_t)stream_byte((script_record()) + 124u)) & 0x0F);
     return script + (type >= 3 && type <= 6 ? 8 : 0);
 }
 
@@ -30,13 +31,13 @@ gaddr select_workspace_script_block(gaddr script) {
 }
 
 gaddr skip_for_low_class(gaddr script) {
-    int8_t cls = (int8_t)((int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x7F) >> 4);
+    int8_t cls = (int8_t)((int8_t)(((uint8_t)stream_byte((script_record()) + 124u)) & 0x7F) >> 4);
     return script + (cls < 6 ? 2 : 0);
 }
 
 gaddr skip_to_type_block(gaddr script) {
     static const uint16_t block[7] = {0x00, 0x14, 0x52, 0x7C, 0xA6, 0xD0, 0xFA};
-    int8_t type = (int8_t)(GAME_REF(Shape_b7C, script_record())->b7C & 0x0F);
+    int8_t type = (int8_t)(((uint8_t)stream_byte((script_record()) + 124u)) & 0x0F);
     return script + (type <= 6 ? block[type] : 0);
 }
 

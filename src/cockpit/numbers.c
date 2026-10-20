@@ -7,6 +7,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 uint32_t to_packed_bcd(uint32_t value) {
     static const uint32_t place_value[8] = {10000000u, 1000000u, 100000u, 10000u,
@@ -64,7 +65,7 @@ void unpack_display_value(void) {
 }
 
 void format_date_line(void) {
-    uint32_t seconds = GAME_REF(Shape_l8, native_game_image.page.c1.vars.mode_table)->l8;
+    uint32_t seconds = ((uint32_t)stream_long((native_game_image.page.c1.vars.mode_table) + 8u));
     uint32_t q = seconds / 3600;
     int16_t days = (int16_t)(q > 0xFFFF ? seconds : q); /* DIVU overflow keeps the dividend */
     int16_t capped = days > 0x7F ? 0x7F : days, day;

@@ -41,6 +41,7 @@ extern const uint8_t native_game_low_init[];
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 /* Keep the original immutable image hunk at $012988 outside display pages. */
 enum { PLANE_TABLE=0x1000,PLAYER_LOG=0x2000,PLANE_FIRST=0x34000,PLANE_SECOND=0x40000,PLANE_BYTES=40*200 };
 static int fail(char *error,size_t cap,const char *why) { if(cap) snprintf(error,cap,"Native startup: %s",why); return 0; }
@@ -522,7 +523,7 @@ static void update(NativeFrontend *game) {
     const int menu=game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG;
     if(!flight && !menu) advance_main_loop_message_sequence((MessageWorking){0},&hooks);
     if(game->screen==NATIVE_ENLISTMENT && (int8_t)native_game_image.page.c4.vars.message_state_c<0) {
-        if(!GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4) {
+        if(!((uint16_t)stream_word((PLAYER_LOG) + 4u))) {
             select_screen(game,NATIVE_CALLSIGN,3,2); native_game_image.page.c4.vars.message_buffer_space = 20; native_game_image.page.c4.vars.message_state_c = 2;
         } else {
             /* The original blanks the screen when the text is done and starts the

@@ -12,6 +12,7 @@
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 static void circle_spans(gaddr table, int16_t radius) {
@@ -87,7 +88,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (falling < 0) rising = (int16_t)(rising + falling);
     }
 
-    row_base = GAME_REF(Shape_lC, native_game_image.page.c4.vars.page_plane_table)->lC + (gaddr)(int32_t)(int16_t)(top * 40);
+    row_base = ((uint32_t)stream_long((native_game_image.page.c4.vars.page_plane_table) + 12u)) + (gaddr)(int32_t)(int16_t)(top * 40);
     colour = native_game_image.page.c4.vars.u5954.current_colour;
 #ifndef FA18_NATIVE
     wait_blitter();

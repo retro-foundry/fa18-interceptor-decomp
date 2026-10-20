@@ -1,6 +1,7 @@
 /* C1518C -> C15688/C159AE/C15AD4 and C153FC: flight control effects.
  * All frame storage below is native scratch, separate from game records. */
 #include "game/game_image.h"
+#include "game/stream.h"
 #include "flight/control_effects.h"
 #include "game/main_loop_control_messages.h"
 #include "flight/record_control_actions.h"
@@ -51,7 +52,7 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
         GAME_REF(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u)->l8 = (uint32_t)(int32_t)index;
         aim_control_record_action(AIM_FRAME,&hooks);break;
     case RA_TRANSFORM_DIRECTION:
-        GAME_REF(Shape_l8_lC, DIRECTION_FRAME)->l8 = (uint32_t)(int32_t)GAME_REF(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u)->wn2;
+        GAME_REF(Shape_l8_lC, DIRECTION_FRAME)->l8 = (uint32_t)(int32_t)((int16_t)stream_word(((AIM_FRAME) - 20u) + 18u));
         for(unsigned i=0;i<3;++i)
             wr_u32(GAME_ADDR(Shape_l8_lC, DIRECTION_FRAME, lC) + 4*i, (uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u, wn14) + -(2*i)));
         publish_control_record_direction(DIRECTION_FRAME,&hooks);break;
@@ -94,7 +95,7 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
         start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
     }
     case MC_BEGIN_RECORD: case MC_ADVANCE_RECORD: {
-        const int16_t index=GAME_REF(Shape_wn10, (CONTROL_FRAME) - 16u)->wn10;
+        const int16_t index=((int16_t)stream_word((CONTROL_FRAME) - 16u));
         GAME_REF(Shape_l8_lC, ACTION_FRAME)->l8 = (uint32_t)(int32_t)index;
         const RecordActionHooks actions={action_child,(void *)&index};
         if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);

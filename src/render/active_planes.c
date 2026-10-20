@@ -10,6 +10,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #ifndef FA18_NATIVE
 static void normalize_busy_count(gaddr count) {
@@ -71,7 +72,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     custom_write(BLTCMOD, 1);
     custom_write(BLTDMOD, 1);
     {
-        uint32_t plane = GAME_REF(Shape_l0_lC, table)->l0 + 0x28u;
+        uint32_t plane = ((uint32_t)stream_long(table)) + 0x28u;
         custom_write_ptr(BLTCPT, plane);
         custom_write_ptr(BLTDPT, plane);
         custom_write(BLTSIZE, size);
@@ -83,7 +84,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     submit_plane(table, 3, 0x0100, size, ACTIVE_PLANE_BUSY_3);
 
     saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
-    native_game_image.page.c4.vars.render_buffers_b[4] = GAME_REF(Shape_l0_lC, table)->lC;
+    native_game_image.page.c4.vars.render_buffers_b[4] = ((uint32_t)stream_long((table) + 12u));
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon

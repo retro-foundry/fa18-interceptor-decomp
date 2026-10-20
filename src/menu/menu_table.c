@@ -5,6 +5,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
     if(!h || !h->consume) abort();
     h->consume(h->context,child);
@@ -28,7 +29,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
                 value=native_game_image.page.c4.vars.menu_table_status;
                 if(!value) {
                     consume(h,MENU_COLD_LOAD); byte(h,COMMAND_EVENT_COUNTER,0xff);
-                    value=((uint16_t)GAME_REF(Shape_w4, native_game_image.page.c1.vars.mode_table)->w4);
+                    value=((uint16_t)((int16_t)stream_word((native_game_image.page.c1.vars.mode_table) + 4u)));
 
 
                     if(value<=1) callback(h,0xc114d2,0);

@@ -6,6 +6,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 /* Source-owned delayed menu selection and outcome callbacks. CPU adaptation
  * and resumable instruction timing are separate from these game decisions. */
 static void consume(const MenuOutcomeHooks *h,enum MenuOutcomeChild child,uint32_t value) {
@@ -79,7 +80,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 uint16_t count; gaddr table;
                 word(h,MESSAGE_QUEUE,0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
-                table=native_game_image.page.c1.vars.mode_table; count=GAME_REF(Shape_w36, table)->w36;
+                table=native_game_image.page.c1.vars.mode_table; count=((uint16_t)stream_word((table) + 54u));
 
                 table=native_game_image.page.c1.vars.mode_table;
                 word(h,table+0x36,(uint16_t)(count+1u)); byte(h,MODE_TABLE_CHANGED,1); return;

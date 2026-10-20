@@ -855,6 +855,6 @@ int32_t native_scene_placement(void *context,const ScenePlacementCall *call) {
      * ordinary native scratch frame. Startup updates publish host state. */
     GAME_REF(Shape_wn7C, (NATIVE_SCENE_MODEL_FRAME) - 124u)->wn7C = native_model_retained_result();
     const int32_t result=scene_placement(context,call);
-    native_model_retain_result(GAME_REF(Shape_wn7C, (NATIVE_SCENE_MODEL_FRAME) - 124u)->wn7C);
+    native_model_retain_result(((uint16_t)stream_word((NATIVE_SCENE_MODEL_FRAME) - 124u)));
     return result;
 }

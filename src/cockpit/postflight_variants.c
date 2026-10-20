@@ -10,6 +10,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #define POSTFLIGHT_TUPLES 0xC3128Au
 #define POSTFLIGHT_POINT_TABLE 0xC4E71Cu
@@ -102,7 +103,7 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     work->source_z = work->vector[2];
     work->screen_x = shifted_with_carry(work->source_x, 13);
     work->screen_y = shifted_with_carry(work->source_z, 13);
-    work->record_word = GAME_REF(Shape_lnC_w0, (work->vector_stream) - 12u)->w0;
+    work->record_word = ((uint16_t)stream_word(((work->vector_stream) - 12u) + 12u));
     if (!(work->record_word & 0x10u)) return 0;
 
     offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
