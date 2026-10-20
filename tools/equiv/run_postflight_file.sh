@@ -6,7 +6,8 @@ here=$(cd "$(dirname "$0")" && pwd); root=$(cd "$here/../.." && pwd)
 rev=${EQUIV_OLD_REV:-HEAD}
 work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' EXIT; mkdir -p "$work"
 git -C "$root" show "$rev:src/menu/postflight_file_callers.c" > "$work/old_postflight_file_callers.c"
-mkdir -p "$work/oldinc/menu"; git -C "$root" show "$rev:src/menu/postflight_file_callers.h" > "$work/oldinc/menu/postflight_file_callers.h"
+mkdir -p "$work/oldinc/menu"   # the old headers (prototypes, frame layouts) of the revision under test
+for hh in postflight_file_callers.h frame_layouts.h; do git -C "$root" show "$rev:src/menu/$hh" > "$work/oldinc/menu/$hh"; done
 cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src"
 gcc -m32 -I"$work/oldinc" -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src -c "$work/old_postflight_file_callers.c" -o "$work/old0.o"
 # prefix every global the file defines (the stubs it calls stay unprefixed)
