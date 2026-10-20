@@ -193,21 +193,21 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
 
 /* Shared record-position construction at C2CCBA and C2CDA6. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
- W(x,CV_X,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w30);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
- W(z,CV_Z,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w32);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
- L(y,CV_Y,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l0);ASR(y,CV_Y,8);AW(x,CV_X,w.y);AW(x,CV_X,native_game_image.page.c4.vars.projection_words);
+ W(x,CV_X,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_c);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
+ W(z,CV_Z,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_d);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
+ L(y,CV_Y,GAME_REF(ControlRecord, w.workspaces)->u00.f00l);ASR(y,CV_Y,8);AW(x,CV_X,w.y);AW(x,CV_X,native_game_image.page.c4.vars.projection_words);
  L(y,CV_Y,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l8);ASR(y,CV_Y,8);AW(z,CV_Z,w.y);AW(z,CV_Z,native_game_image.page.c4.vars.projection_words_04);
- L(y,CV_Y,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l4);AL(y,CV_Y,native_game_image.page.c4.vars.u5A66.position_bias);ASR(y,CV_Y,8);return w;
+ L(y,CV_Y,GAME_REF(ControlRecord, w.workspaces)->u04.f04l);AL(y,CV_Y,native_game_image.page.c4.vars.u5A66.position_bias);ASR(y,CV_Y,8);return w;
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  CornerViewState w={0};w.workspaces=0xc45c72u+(gaddr)(int32_t)(int16_t)((uint16_t)index<<6);
  native_game_image.page.c4.vars.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
  if(drawing==CONTROL_RECORD_LAYERS && GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
-  int16_t cx=(int16_t)((uint16_t)(GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w30-native_game_image.page.c4.vars.grid_origin_x)<<14);
-  int16_t cz=(int16_t)((uint16_t)(GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w32-native_game_image.page.c4.vars.grid_origin_z)<<14);
-  uint32_t x=(uint32_t)(((int32_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l0)>>8)+(uint32_t)(int32_t)cx;
-  uint32_t y=(uint32_t)(((int32_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l4)>>8)+((uint32_t)native_game_image.page.c4.vars.projection_y);
+  int16_t cx=(int16_t)((uint16_t)(GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
+  int16_t cz=(int16_t)((uint16_t)(GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_d-native_game_image.page.c4.vars.grid_origin_z)<<14);
+  uint32_t x=(uint32_t)(((int32_t)GAME_REF(ControlRecord, w.workspaces)->u00.f00l)>>8)+(uint32_t)(int32_t)cx;
+  uint32_t y=(uint32_t)(((int32_t)GAME_REF(ControlRecord, w.workspaces)->u04.f04l)>>8)+((uint32_t)native_game_image.page.c4.vars.projection_y);
   uint32_t z=(uint32_t)(((int32_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l8)>>8)+(uint32_t)(int32_t)cz;
   native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.page.c4.vars.u56EA.poly_complement = 0;
   int32_t height=(int32_t)y;if(height<0) height=(int32_t)(0u-y);
@@ -278,8 +278,8 @@ void corner_test_record(CornerViewState w,const CornerViewHooks *h,int layered) 
  if(layered){
   CW(0x3a,((uint16_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28));
   if(GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28<=0x3a){
-   W(x,CV_X,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w30);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
-   W(z,CV_Z,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w32);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
+   W(x,CV_X,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_c);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
+   W(z,CV_Z,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_d);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
 w=restored(h);
    ASR(first_x,CV_FIRST_X,8);ASR(first_y,CV_FIRST_Y,8);ASR(depth,CV_DEPTH,8);AL(first_x,CV_FIRST_X,w.x);AL(depth,CV_DEPTH,w.z);
    L(x,CV_X,0x3a);SW(x,CV_X,((uint16_t)GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w28));CW(12,w.x);if(S(w.x)>12)L(x,CV_X,12);
@@ -288,8 +288,8 @@ w=restored(h);
  }
  w=record_position(w,h);w=consume(h,CV_RECORD_ROTATION);W(first_x,CV_FIRST_X,w.scratch);W(first_y,CV_FIRST_Y,w.depth);W(depth,CV_DEPTH,w.z);
  w=consume(h,CV_RECORD_TEST);
- if(!w.zero){W(first_x,CV_FIRST_X,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w26);w.first_x=low_word(w.first_x,(uint16_t)(w.first_x&0x202));if(!(uint16_t)w.first_x)goto finish;}
- word(h,w.workspaces+0x26,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->w26&0xfdffu);
+ if(!w.zero){W(first_x,CV_FIRST_X,GAME_REF(ControlRecord, w.workspaces)->f26);w.first_x=low_word(w.first_x,(uint16_t)(w.first_x&0x202));if(!(uint16_t)w.first_x)goto finish;}
+ word(h,w.workspaces+0x26,GAME_REF(ControlRecord, w.workspaces)->f26&0xfdffu);
 finish:((void)0);
 }
 

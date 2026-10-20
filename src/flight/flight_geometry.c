@@ -136,17 +136,17 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { word(h,0xc4599eu,30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u08.cell_z);
-    P(scene,FG_SCENE,indexed(0xc29720u,w.primary)); P(scene,FG_SCENE,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.l0); load_words(&w,w.scene,0x1e,-1,h); P(scene,FG_SCENE,w.scene+8);
+    P(scene,FG_SCENE,indexed(0xc29720u,w.primary)); P(scene,FG_SCENE,GAME_REF(ControlRecord, w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); P(scene,FG_SCENE,w.scene+8);
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
     if(!outside) { CW(w.rate_y,w.z); outside=(int16_t)w.rate_y>(int16_t)w.z; }
     if(!outside) { CB(CONTROL_RECORD(w.root)->f7A,5); if(CONTROL_RECORD(w.root)->f7A!=5) goto finished; }
-    W(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w0); P(scene,FG_SCENE,w.scene+2);
+    W(primary,FG_PRIMARY,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
     { int32_t count=(int16_t)w.primary-1; SW(primary,FG_PRIMARY,1); if(count<0) goto finished; }
     do {
-        P(scene,FG_SCENE,w.scene+4); W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w0); P(scene,FG_SCENE,w.scene+2);
-        W(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w0); P(scene,FG_SCENE,w.scene+4);
+        P(scene,FG_SCENE,w.scene+4); W(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+2);
+        W(x,FG_X,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); P(scene,FG_SCENE,w.scene+4);
         P(table,FG_TABLE,0xc295e0u); P(table,FG_TABLE,indexed(w.table,GAME_REF(Shape_b0_w0_l0, indexed(w.table,w.x))->u00.s00.u00.w0));
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
@@ -182,7 +182,7 @@ void test_candidate_faces_complete(GeometryState w,gaddr frame,const GeometryHoo
         W(rate_x,FG_RATE_X,w.rate_z); W(rate_z,FG_RATE_Z,w.rate_y); W(rate_y,FG_RATE_Y,w.primary);
         load_words(&w,w.face,0x1c,-1,h); SWAP(rate_z,FG_RATE_Z); W(rate_z,FG_RATE_Z,GAME_REF(TestCandidateFacesCompleteFrame, (frame) - 90u)->l5A);
         ASW(x,FG_X,w.rate_z); ASL(y,FG_Y,w.rate_z); ASW(z,FG_Z,w.rate_z); SWAP(rate_z,FG_RATE_Z);
-        AW(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wC); AL(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10); AW(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wE);
+        AW(x,FG_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); AL(y,FG_Y,((uint32_t)GAME_REF(ControlRecord, w.scene)->height)); AW(z,FG_Z,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction));
         SW(x,FG_X,w.geometry); SL(y,FG_Y,CONTROL_ADDR(w.record)); SW(z,FG_Z,GAME_REF(TestCandidateFacesCompleteFrame, (frame) - 90u)->l42);
         NEGW(x,FG_X); NEGW(y,FG_Y); NEGW(z,FG_Z); MUL(rate_x,FG_RATE_X,w.x); MUL(rate_y,FG_RATE_Y,w.y); MUL(rate_z,FG_RATE_Z,w.z);
         AL(rate_z,FG_RATE_Z,w.rate_x); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,FG_RATE_Z,w.rate_y);
@@ -210,7 +210,7 @@ static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h)
 }
 static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,const GeometryHooks *h) {
     W(detail,FG_DETAIL,GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u)->l5A); ASW(z,FG_Z,w.detail); ASW(rate_x,FG_RATE_X,w.detail);
-    AW(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wC); AW(rate_x,FG_RATE_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wE);
+    AW(z,FG_Z,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); AW(rate_x,FG_RATE_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction));
     SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u)->l42); return w;
 }
 static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
@@ -291,16 +291,16 @@ relative_point:
     AND_L(x,FG_X,0x3fffff); AND_L(z,FG_Z,0x3fffff); ASL(x,FG_X,8); ASL(y,FG_Y,8); ASL(z,FG_Z,8);
     W(rate_z,FG_RATE_Z,((uint16_t)native_game_image.page.c4.vars.view_record)); CW(w.rate_z,native_game_image.page.c4.vars.script_record);
     if((uint16_t)w.rate_z==native_game_image.page.c4.vars.script_record) {
-        P(scene,FG_SCENE,indexed(0xc46184u,w.rate_z)); B(rate_x,FG_RATE_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); AND_W(rate_x,FG_RATE_X,15);
+        P(scene,FG_SCENE,indexed(0xc46184u,w.rate_z)); B(rate_x,FG_RATE_X,GAME_REF(ControlRecord, w.scene)->detail_shift); AND_W(rate_x,FG_RATE_X,15);
 P(scene,FG_SCENE,w.scene+(GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l44>0?182:164));
-        W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w0); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(x,FG_X,w.rate_z);
-        W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w2); ASW(rate_z,FG_RATE_Z,w.rate_x); EL(rate_z,FG_RATE_Z); AL(y,FG_Y,w.rate_z);
-        W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->w4); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(z,FG_Z,w.rate_z);
+        W(rate_z,FG_RATE_Z,GAME_REF(ControlRecord, w.scene)->u00.s00.u00.head); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(x,FG_X,w.rate_z);
+        W(rate_z,FG_RATE_Z,GAME_REF(ControlRecord, w.scene)->u00.s00.u02.f02w); ASW(rate_z,FG_RATE_Z,w.rate_x); EL(rate_z,FG_RATE_Z); AL(y,FG_Y,w.rate_z);
+        W(rate_z,FG_RATE_Z,GAME_REF(ControlRecord, w.scene)->u04.s04.u04.f04w); ASW(rate_z,FG_RATE_Z,w.rate_x); AW(z,FG_Z,w.rate_z);
     }
     P(geometry,FG_GEOMETRY,sign_word(w.x)); PR(FG_RECORD,w.y); word(h,frame-66,(uint16_t)w.z); P(scene,FG_SCENE,indexed(w.root,w.primary));
-    CB(GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62,32); P(table,FG_TABLE,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62==32?0xc39168u:0xc39e48u);
+    CB(GAME_REF(ControlRecord, w.scene)->f62,32); P(table,FG_TABLE,GAME_REF(ControlRecord, w.scene)->f62==32?0xc39168u:0xc39e48u);
     P(face,FG_FACE,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.l0); P(table,FG_TABLE,w.table+4); W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); AW(rate_z,FG_RATE_Z,164);
-    B(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); AND_W(x,FG_X,15); word(h,frame-90,(uint16_t)w.x);
+    B(x,FG_X,GAME_REF(ControlRecord, w.scene)->detail_shift); AND_W(x,FG_X,15); word(h,frame-90,(uint16_t)w.x);
     W(z,FG_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+2,w.rate_z))->u00.s00.u00.w0); ASW(z,FG_Z,w.x); CW(w.y,w.z); if((int16_t)w.y>=(int16_t)w.z) goto edge_polygons;
 lower_faces:
     ((void)0); if(((int16_t)GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w0)<0) goto advance_scan;
@@ -322,12 +322,12 @@ edge:
     SW(rate_x,FG_RATE_X,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); SW(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->w4); NEGW(rate_z,FG_RATE_Z);
     old=w.rate_x; w.rate_x=w.rate_z; w.rate_z=old;
     W(x,FG_X,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); W(z,FG_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->w4); W(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l5A); ASW(x,FG_X,w.primary); ASW(z,FG_Z,w.primary);
-    AW(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wC); AW(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wE); SW(x,FG_X,w.geometry); SW(z,FG_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l42); NEGW(x,FG_X); NEGW(z,FG_Z);
+    AW(x,FG_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); AW(z,FG_Z,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction)); SW(x,FG_X,w.geometry); SW(z,FG_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l42); NEGW(x,FG_X); NEGW(z,FG_Z);
     MUL(rate_x,FG_RATE_X,w.x); MUL(rate_z,FG_RATE_Z,w.z); signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_x); AL(rate_z,FG_RATE_Z,w.rate_x);
     if(signed_sum>=0) goto rejected_edge;
     if(!test_word(h,frame-48)) goto edge;
-    CB(GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62,32);
-    word(h,frame-70,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62==32?488:428); word(h,frame-72,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62==32?494:434); word(h,frame-74,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62==32?500:440);
+    CB(GAME_REF(ControlRecord, w.scene)->f62,32);
+    word(h,frame-70,GAME_REF(ControlRecord, w.scene)->f62==32?488:428); word(h,frame-72,GAME_REF(ControlRecord, w.scene)->f62==32?494:434); word(h,frame-74,GAME_REF(ControlRecord, w.scene)->f62==32?500:440);
     P(table,FG_TABLE,indexed(0xc46184u,native_game_image.page.c4.vars.script_record)); if(!test_word(h,frame-68)) goto detail_height;
     W(x,FG_X,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.s00.w2); AND_W(x,FG_X,128); if(!(uint16_t)w.x) goto clear_edge_acceptance;
     W(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l46); W(detail,FG_DETAIL,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l4A); w=candidate_edge_line(w,h);
@@ -352,7 +352,7 @@ clear_edge_acceptance:
     and_word(h,w.table+2,0xbfff);
 detail_height:
     if(!test_word(h,frame-68)) or_byte(h,w.table+4,64); else or_byte(h,w.table+4,128);
-    word(h,w.table+78,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l34); L(y,FG_Y,GAME_REF(Shape_w0_l0_w2_l10, w.table)->l10); CB(GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62,32); P(table,FG_TABLE,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62==32?0xc391e4u:0xc39e68u);
+    word(h,w.table+78,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l34); L(y,FG_Y,GAME_REF(Shape_w0_l0_w2_l10, w.table)->l10); CB(GAME_REF(ControlRecord, w.scene)->f62,32); P(table,FG_TABLE,GAME_REF(ControlRecord, w.scene)->f62==32?0xc391e4u:0xc39e68u);
     P(face,FG_FACE,GAME_REF(Shape_w0_l0_w2_l10, w.table)->u00.l0); P(table,FG_TABLE,w.table+4); W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w2); AW(rate_z,FG_RATE_Z,164);
     W(z,FG_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+2,w.rate_z))->u00.s00.u00.w0); W(rate_z,FG_RATE_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l5A); ASW(z,FG_Z,w.rate_z); EL(z,FG_Z); CL(w.y,w.z);
     if((int32_t)w.y<(int32_t)w.z) goto detail_faces;
@@ -370,20 +370,20 @@ polygons_finished:
     P(table,FG_TABLE,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.script_record); B(x,FG_X,GAME_REF(Shape_b0_w0_l0, indexed(w.table+4,w.primary))->u00.s00.u00.b0); AND_B(x,FG_X,64);
     if((uint8_t)w.x) longword(h,indexed(w.table+66,w.primary),0); goto next_pass;
 select_level:
-    P(scene,FG_SCENE,indexed(0xc46184u,native_game_image.page.c4.vars.script_record)); CL(GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10,0x7fff); if(((int32_t)GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10)>0x7fff) goto zero;
+    P(scene,FG_SCENE,indexed(0xc46184u,native_game_image.page.c4.vars.script_record)); CL(((uint32_t)GAME_REF(ControlRecord, w.scene)->height),0x7fff); if(((int32_t)((uint32_t)GAME_REF(ControlRecord, w.scene)->height))>0x7fff) goto zero;
     B(primary,FG_PRIMARY,native_game_image.page.c4.vars.emitted_count); EW(primary,FG_PRIMARY); word(h,frame-6,(uint16_t)w.primary); longword(h,frame-10,0); L(rate_x,FG_RATE_X,0xffffffffu); P(face,FG_FACE,native_game_image.page.c4.vars.last_placement);
 level:
     word(h,frame-2,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); P(face,FG_FACE,w.face-24); add_word(h,frame-8,1); if(bit(h,frame-1,4) || bit(h,frame-1,6)) goto next_level;
     CW(w.rate_x,10); if((int16_t)w.rate_x>=10) goto next_level;
     AW(rate_x,FG_RATE_X,1); P(root,FG_ROOT,0xc4d790u); PR(FG_RECORD,0xc4d7bcu); W(primary,FG_PRIMARY,w.rate_x); ALW(primary,FG_PRIMARY,2); L(detail,FG_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.primary))->u00.l0); if((int32_t)w.detail<0) goto next_level;
     P(root,FG_ROOT,w.detail); ALW(primary,FG_PRIMARY,6); PR(FG_RECORD,indexed(CONTROL_ADDR(w.record),w.primary)); PR(FG_RECORD,CONTROL_ADDR(w.record)+2);
-    L(primary,FG_PRIMARY,0); B(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7); SB(primary,FG_PRIMARY,w.record->u00.s00.u00.s00.f00b); PR(FG_RECORD,CONTROL_ADDR(w.record)+1); B(x,FG_X,w.primary); if((int8_t)w.x<0) NEGB(x,FG_X);
+    L(primary,FG_PRIMARY,0); B(primary,FG_PRIMARY,GAME_REF(ControlRecord, w.scene)->u04.s04.u06.s06.u06.s06.f07); SB(primary,FG_PRIMARY,w.record->u00.s00.u00.s00.f00b); PR(FG_RECORD,CONTROL_ADDR(w.record)+1); B(x,FG_X,w.primary); if((int8_t)w.x<0) NEGB(x,FG_X);
     CB(w.x,1); if((int8_t)w.x>1) goto next_level;
-    B(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b9); SB(detail,FG_DETAIL,w.record->u00.s00.u00.s00.f00b); PR(FG_RECORD,CONTROL_ADDR(w.record)+1); B(x,FG_X,w.detail); if((int8_t)w.x<0) NEGB(x,FG_X);
+    B(detail,FG_DETAIL,GAME_REF(ControlRecord, w.scene)->u04.s04.u06.s06.u08.s08.f09); SB(detail,FG_DETAIL,w.record->u00.s00.u00.s00.f00b); PR(FG_RECORD,CONTROL_ADDR(w.record)+1); B(x,FG_X,w.detail); if((int8_t)w.x<0) NEGB(x,FG_X);
     CB(w.x,1); if((int8_t)w.x>1) goto next_level;
     EW(primary,FG_PRIMARY); SWAP(primary,FG_PRIMARY); ASL(primary,FG_PRIMARY,2); EW(detail,FG_DETAIL); SWAP(detail,FG_DETAIL); ASL(detail,FG_DETAIL,2);
-    longword(h,frame-56,w.primary); longword(h,frame-60,w.detail); W(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wC); EL(primary,FG_PRIMARY); AL(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l38);
-    L(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10); W(x,FG_X,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wE); EL(x,FG_X); AL(x,FG_X,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l3C);
+    longword(h,frame-56,w.primary); longword(h,frame-60,w.detail); W(primary,FG_PRIMARY,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); EL(primary,FG_PRIMARY); AL(primary,FG_PRIMARY,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l38);
+    L(detail,FG_DETAIL,((uint32_t)GAME_REF(ControlRecord, w.scene)->height)); W(x,FG_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction)); EL(x,FG_X); AL(x,FG_X,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l3C);
     CW(w.detail,w.record->u00.s00.u00.head); if((int16_t)w.detail>((int16_t)w.record->u00.s00.u00.head)) goto next_level;
     W(rate_y,FG_RATE_Y,w.record->u00.s00.u02.f02w); EL(rate_y,FG_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary<=(int32_t)w.rate_y) goto next_level;
     W(rate_y,FG_RATE_Y,w.record->u04.s04.u04.f04w); EL(rate_y,FG_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary>=(int32_t)w.rate_y) goto next_level;
@@ -404,16 +404,16 @@ chain_next:
     L(y,FG_Y,w.record->u0A.f0Al); if((int32_t)w.y<0) goto next_level;
     PR(FG_RECORD,w.y); P(root,FG_ROOT,CONTROL_RECORD(w.root)->u0A.f0Al); goto chain;
 level_planes:
-    W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->u00.s00.w2); AND_W(rate_y,FG_RATE_Y,2); if(!(uint16_t)w.rate_y) goto zero;
+    W(rate_y,FG_RATE_Y,GAME_REF(ControlRecord, w.scene)->u00.s00.u02.f02w); AND_W(rate_y,FG_RATE_Y,2); if(!(uint16_t)w.rate_y) goto zero;
     SWAP(rate_x,FG_RATE_X); P(geometry,FG_GEOMETRY,w.root); P(table,FG_TABLE,CONTROL_ADDR(w.record)); P(root,FG_ROOT,w.geometry+14); PR(FG_RECORD,w.table+14);
-    word(h,frame-30,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,FG_ROOT,w.root+2); B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA4); AND_W(y,FG_Y,15); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(primary,FG_PRIMARY,w.rate_y);
+    word(h,frame-30,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,FG_ROOT,w.root+2); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA4); AND_W(y,FG_Y,15); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(primary,FG_PRIMARY,w.rate_y);
     W(z,FG_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA6); ASW(z,FG_Z,w.y); AW(detail,FG_DETAIL,w.z); W(rate_y,FG_RATE_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA8); ASW(rate_y,FG_RATE_Y,w.y); EL(rate_y,FG_RATE_Y); AL(x,FG_X,w.rate_y); EL(detail,FG_DETAIL);
-    B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto plane_run;
+    B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->f62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto plane_run;
     word(h,frame-76,8); load_longs(&w,w.scene+62,0x38,h); ASL(y,FG_Y,3); ASL(z,FG_Z,3); ASL(rate_x,FG_RATE_X,3); NEGL(y,FG_Y); NEGL(z,FG_Z); NEGL(rate_x,FG_RATE_X); store_values(w,frame-88,0x38,1,h);
     NEGL(y,FG_Y); NEGL(z,FG_Z); NEGL(rate_x,FG_RATE_X); ASL(y,FG_Y,5); ASL(z,FG_Z,5); ASL(rate_x,FG_RATE_X,5); SL(primary,FG_PRIMARY,w.y); SL(detail,FG_DETAIL,w.z); SL(x,FG_X,w.rate_x);
 plane_run:
     w=candidate_plane_run(w,frame,h); if(w.child_equal) goto plane_outside;
-    B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto collision;
+    B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->f62); AND_B(y,FG_Y,240); CB(w.y,0); if((uint8_t)w.y) goto collision;
     load_longs(&w,w.scene+62,0x1c,h); SL(x,FG_X,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l58); SL(y,FG_Y,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l54); SL(z,FG_Z,GAME_REF(UpdateCandidateRecordCompleteFrame, (frame) - 90u)->l50);
     P(face,FG_FACE,w.face+24); W(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.s00.w0); P(face,FG_FACE,w.face+2); PR(FG_RECORD,GAME_REF(Shape_w0_l0_w2_w4, w.face)->u00.l0); P(face,FG_FACE,w.face+14);
 if(w.rate_z&16) goto settle_position;
@@ -427,7 +427,7 @@ if(w.rate_z&64) goto settle_position;
 settle_position:
     sub_long(h,w.scene+20,w.x); sub_long(h,w.scene+24,w.y); sub_long(h,w.scene+28,w.z); goto collision;
 plane_outside:
-    B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(y,FG_Y,240); CB(w.y,16); if((uint8_t)w.y==16) goto special_points;
+    B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->f62); AND_B(y,FG_Y,240); CB(w.y,16); if((uint8_t)w.y==16) goto special_points;
     CB(w.y,0); if((uint8_t)w.y) goto terminal_height;
     remaining=sub_word(h,frame-76,1); if(remaining<0) goto terminal_height;
     load_longs(&w,w.scene+62,0x38,h); ASL(y,FG_Y,3); ASL(z,FG_Z,3); ASL(rate_x,FG_RATE_X,3); add_long(h,frame-88,w.y); add_long(h,frame-84,w.z); add_long(h,frame-80,w.rate_x);
@@ -454,15 +454,15 @@ clear_side_flags:
 contact:
     L(primary,FG_PRIMARY,64); return;
 terminal:
-    L(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10); L(x,FG_X,w.detail); B(primary,FG_PRIMARY,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7B); if((int8_t)w.primary<0) goto final_height;
-    B(rate_z,FG_RATE_Z,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b62); AND_B(rate_z,FG_RATE_Z,240); CB(w.rate_z,16); if((uint8_t)w.rate_z!=16) goto final_height;
+    L(detail,FG_DETAIL,((uint32_t)GAME_REF(ControlRecord, w.scene)->height)); L(x,FG_X,w.detail); B(primary,FG_PRIMARY,GAME_REF(ControlRecord, w.scene)->f7B); if((int8_t)w.primary<0) goto final_height;
+    B(rate_z,FG_RATE_Z,GAME_REF(ControlRecord, w.scene)->f62); AND_B(rate_z,FG_RATE_Z,240); CB(w.rate_z,16); if((uint8_t)w.rate_z!=16) goto final_height;
     AND_W(primary,FG_PRIMARY,15); if((uint16_t)w.primary) goto final_height;
-    W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA6); B(y,FG_Y,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->b7D); AND_W(y,FG_Y,15); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL);
+    W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wA6); B(y,FG_Y,GAME_REF(ControlRecord, w.scene)->detail_shift); AND_W(y,FG_Y,15); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL);
     signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
     W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wAC); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); signed_sum=native_add_sign32((int32_t)w.detail,(int32_t)w.x); AL(detail,FG_DETAIL,w.x); if(signed_sum<0) goto ground;
     W(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->wB2); ASW(detail,FG_DETAIL,w.y); EL(detail,FG_DETAIL); AL(detail,FG_DETAIL,w.x); goto final_height;
 terminal_height:
-    L(detail,FG_DETAIL,GAME_REF(Shape_w0_l0_w2_and_14_more_066012, w.scene)->l10);
+    L(detail,FG_DETAIL,((uint32_t)GAME_REF(ControlRecord, w.scene)->height));
 final_height:
     ((void)0); if((int32_t)w.detail<0) goto ground;
 zero:

@@ -105,7 +105,7 @@ void render_face_side(RenderParentState w,const RenderParentHooks *h) {
   W(base,RDP_BASE,w.stride);W(control,RDP_CONTROL,w.value);MUL(value,RDP_VALUE,w.source);MUL(stride,RDP_STRIDE,w.offset);SL(value,RDP_VALUE,w.stride);ARL(value,RDP_VALUE,8);
   MUL(control,RDP_CONTROL,w.secondary);MUL(base,RDP_BASE,w.size);SL(base,RDP_BASE,w.control);ARL(base,RDP_BASE,8);
   MUL(offset,RDP_OFFSET,w.secondary);MUL(size,RDP_SIZE,w.source);SL(offset,RDP_OFFSET,w.size);ARL(offset,RDP_OFFSET,8);
-  MUP(value,RDP_VALUE,registers,RDP_REGISTERS);MUP(base,RDP_BASE,registers,RDP_REGISTERS);MUL(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w0);
+  MUP(value,RDP_VALUE,registers,RDP_REGISTERS);MUP(base,RDP_BASE,registers,RDP_REGISTERS);MUL(offset,RDP_OFFSET,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->z_fraction));
   AL(offset,RDP_OFFSET,w.value);sum=(int64_t)(int32_t)w.offset+(int32_t)w.base;AL(offset,RDP_OFFSET,w.base);
   if(sum<0)W(offset,RDP_OFFSET,0);else L(offset,RDP_OFFSET,1);return;
  }
@@ -130,12 +130,12 @@ void render_face_side(RenderParentState w,const RenderParentHooks *h) {
 
 /* C3019C: rescale every marker vertex, then consume all three children. */
 void render_marker_polygon(RenderParentState w,const RenderParentHooks *h) {
- P(registers,RDP_REGISTERS,0xc4b432);P(screen,RDP_SCREEN,0xc4b390);W(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w0);P(registers,RDP_REGISTERS,w.registers+2);
+ P(registers,RDP_REGISTERS,0xc4b432);P(screen,RDP_SCREEN,0xc4b390);W(offset,RDP_OFFSET,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->z_fraction));P(registers,RDP_REGISTERS,w.registers+2);
  if((int16_t)w.offset<=0)return;
  word(h,w.screen,(uint16_t)w.offset);P(screen,RDP_SCREEN,w.screen+2);SW(offset,RDP_OFFSET,1);
  for(;;) {
-  W(value,RDP_VALUE,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w0);P(registers,RDP_REGISTERS,w.registers+2);w.value=(uint16_t)w.value*24u;ARL(value,RDP_VALUE,8);AW(value,RDP_VALUE,193);AW(value,RDP_VALUE,((uint16_t)native_game_image.page.c4.vars.span_origin_y));word(h,w.screen,(uint16_t)w.value);P(screen,RDP_SCREEN,w.screen+2);
-  W(value,RDP_VALUE,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w0);P(registers,RDP_REGISTERS,w.registers+2);w.value=(uint16_t)w.value*31u;ARL(value,RDP_VALUE,8);AW(value,RDP_VALUE,162);AW(value,RDP_VALUE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));word(h,w.screen,(uint16_t)w.value);P(screen,RDP_SCREEN,w.screen+2);
+  W(value,RDP_VALUE,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->z_fraction));P(registers,RDP_REGISTERS,w.registers+2);w.value=(uint16_t)w.value*24u;ARL(value,RDP_VALUE,8);AW(value,RDP_VALUE,193);AW(value,RDP_VALUE,((uint16_t)native_game_image.page.c4.vars.span_origin_y));word(h,w.screen,(uint16_t)w.value);P(screen,RDP_SCREEN,w.screen+2);
+  W(value,RDP_VALUE,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->z_fraction));P(registers,RDP_REGISTERS,w.registers+2);w.value=(uint16_t)w.value*31u;ARL(value,RDP_VALUE,8);AW(value,RDP_VALUE,162);AW(value,RDP_VALUE,((uint16_t)native_game_image.page.c4.vars.redraw_state_word));word(h,w.screen,(uint16_t)w.value);P(screen,RDP_SCREEN,w.screen+2);
   w.offset=low_word(w.offset,(uint16_t)(w.offset-1));if((uint16_t)w.offset==0xffffu)break;
  }
  w=consume(h,RDP_MARKER_CLASSIFY);if(!w.zero)return;
@@ -173,7 +173,7 @@ void render_block_face(RenderParentState w,const RenderParentHooks *h) {
  AW(value,RDP_VALUE,w.stride);AW(base,RDP_BASE,w.size);AW(control,RDP_CONTROL,w.offset);
  word(h,w.registers,(uint16_t)w.value);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.base);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.control);P(registers,RDP_REGISTERS,w.registers+2);
  SW(value,RDP_VALUE,w.table);SW(base,RDP_BASE,w.screen);SW(control,RDP_CONTROL,w.modulo);store_words(h,w.registers,7);
- W(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wnE);ANDW(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wn8);ANDW(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wn2);ANDW(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w4);
+ W(offset,RDP_OFFSET,GAME_REF(ControlRecord, (w.registers) - 14u)->u00.s00.u00.head);ANDW(offset,RDP_OFFSET,GAME_REF(ControlRecord, (w.registers) - 14u)->u04.s04.u06.s06.u06.cell_x);ANDW(offset,RDP_OFFSET,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->u0A.s0A.x_fraction));ANDW(offset,RDP_OFFSET,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w4);
  if((int16_t)w.offset<0) {w=restore_longs(w,h,0x2600);L(value,RDP_VALUE,0);}else {w=consume(h,RDP_BLOCK_FACE);w=restore_longs(w,h,0x2600);}
 }
 
@@ -361,7 +361,7 @@ void render_side_triangle(RenderParentState w,const RenderParentHooks *h) {
  if(!first_path) {word(h,w.registers,(uint16_t)w.value);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.base);P(registers,RDP_REGISTERS,w.registers+2);word(h,w.registers,(uint16_t)w.control);P(registers,RDP_REGISTERS,w.registers+2);}
  P(stream,RDP_STREAM,(gaddr)(int32_t)(int16_t)w.control);w=load_words(w,h,w.descriptor+6,0x00fc);SW(stride,RDP_STRIDE,w.control);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);W(control,RDP_CONTROL,w.stream);AW(value,RDP_VALUE,w.stride);AW(base,RDP_BASE,w.size);AW(control,RDP_CONTROL,w.offset);
  if(!first_path) {SW(value,RDP_VALUE,w.table);SW(base,RDP_BASE,w.screen);SW(control,RDP_CONTROL,w.modulo);}
- store_words(h,w.registers,7);ANDW(control,RDP_CONTROL,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wn8);ANDW(control,RDP_CONTROL,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wn2);
+ store_words(h,w.registers,7);ANDW(control,RDP_CONTROL,GAME_REF(ControlRecord, (w.registers) - 14u)->u04.s04.u06.s06.u06.cell_x);ANDW(control,RDP_CONTROL,((uint16_t)GAME_REF(ControlRecord, (w.registers) - 14u)->u0A.s0A.x_fraction));
  if((int16_t)w.control<0) {w=restore_longs(w,h,0x2600);L(value,RDP_VALUE,0);return;}
  w=consume(h,first_path?RDP_SIDE_FIRST_FACE:RDP_SIDE_SECOND_FACE);w=restore_longs(w,h,0x2600);
 }
@@ -382,7 +382,7 @@ void render_square_faces(RenderParentState w,const RenderParentHooks *h) {
   store_words(h,w.registers,0x003f);SW(value,RDP_VALUE,w.secondary);SW(base,RDP_BASE,w.source);SW(control,RDP_CONTROL,w.stride);SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);P(screen,RDP_SCREEN,w.screen-(gaddr)(int32_t)(int16_t)w.stride);
   w=load_words(w,h,w.descriptor,0x0038);AW(secondary,RDP_SECONDARY,w.size);AW(source,RDP_SOURCE,w.offset);AW(stride,RDP_STRIDE,w.screen);store_words(h,w.registers+12,0x0038);AW(secondary,RDP_SECONDARY,w.value);AW(source,RDP_SOURCE,w.base);AW(stride,RDP_STRIDE,w.control);store_words(h,w.registers+18,0x0038);
   w=consume(h,RDP_SQUARE_FIRST_FACE);square_status(w,h);word(h,0xc45954,GAME_REF(RenderSquareFacesFrame, (w.frame) - 126u)->l5E);TB(native_game_image.page.c4.vars.attitude_latch);if(!native_game_image.page.c4.vars.attitude_latch)goto done;
-  P(registers,RDP_REGISTERS,0xc4bf94);P(descriptor,RDP_DESCRIPTOR,0xc48390);longword(h,w.registers+12,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->l12);word(h,w.registers+16,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w16);w=load_words(w,h,w.descriptor,0x10ff);
+  P(registers,RDP_REGISTERS,0xc4bf94);P(descriptor,RDP_DESCRIPTOR,0xc48390);longword(h,w.registers+12,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->l12);word(h,w.registers+16,GAME_REF(ControlRecord, (w.registers) - 14u)->f24);w=load_words(w,h,w.descriptor,0x10ff);
   SW(size,RDP_SIZE,w.secondary);SW(offset,RDP_OFFSET,w.source);P(screen,RDP_SCREEN,w.screen-(gaddr)(int32_t)(int16_t)w.stride);W(secondary,RDP_SECONDARY,w.value);W(source,RDP_SOURCE,w.base);W(stride,RDP_STRIDE,w.control);
   AW(value,RDP_VALUE,w.size);AW(base,RDP_BASE,w.offset);AW(control,RDP_CONTROL,w.screen);store_words(h,w.registers+6,7);SW(value,RDP_VALUE,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wC);SW(base,RDP_BASE,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->wE);SW(control,RDP_CONTROL,GAME_REF(Shape_wnE_wn8_wn2_and_9_more_84d2a3, (w.registers) - 14u)->w10);SW(secondary,RDP_SECONDARY,w.value);SW(source,RDP_SOURCE,w.base);SW(stride,RDP_STRIDE,w.control);store_words(h,w.registers+18,0x0038);
  } else {
