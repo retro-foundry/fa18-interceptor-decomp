@@ -25,7 +25,7 @@ static int is_wait(enum InputDisplayChild child) {
 }
 static int await_child(void *context,enum InputDisplayChild child) {
     NativeFrontend *game=context;
-    if(!is_wait(child) || game->simulation_time.rate) return 1;
+    if(!is_wait(child) || game->simulation_time.rate || game->flight_cadence.external) return 1; /* lockstep: the original's iteration has already waited */
     if(!game->display_wait_pending) {
         game->display_wait_tick=game->ticks;
         game->display_wait_pending=1;

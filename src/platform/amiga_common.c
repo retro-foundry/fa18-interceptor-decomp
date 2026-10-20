@@ -12,14 +12,15 @@
 #include <proto/intuition.h>
 #include <proto/timer.h>
 #include <string.h>
+#include "game/game_image.h"
 struct Device *TimerBase;
 
 /* Lockstep with an outside driver (tools/amiberry/amiberry_peer.py): the game's clock is virtual, one 50 Hz tick per
  * count in <dir>/step, and every tick is acknowledged in <dir>/ack once the loop has done its work for it and is
  * waiting again, so the driver can look at the screen of exactly that tick. Real time does not enter the simulation. */
 static struct {
-    int on;char step[96],ack[96];
-    uint32_t frequency,now,seen,acked,grants,stage;
+    int on;char step[96],ack[96],mem[96];
+    uint32_t frequency,now,seen,acked,grants,stage,dump_offset,dump_length;
 } lockstep;
 void native_amiga_clock_lockstep(const char *directory,uint32_t frequency) {
     memset(&lockstep,0,sizeof lockstep);
@@ -27,6 +28,7 @@ void native_amiga_clock_lockstep(const char *directory,uint32_t frequency) {
         size_t length=strlen(directory);if(length>sizeof lockstep.step-8) length=sizeof lockstep.step-8;
         memcpy(lockstep.step,directory,length);memcpy(lockstep.step+length,"/step",6);
         memcpy(lockstep.ack,directory,length);memcpy(lockstep.ack+length,"/ack",5);
+        memcpy(lockstep.mem,directory,length);memcpy(lockstep.mem+length,"/mem",5);
     }
     lockstep.frequency=frequency;lockstep.on=1;lockstep.acked=0xffffffffu;
 }
@@ -37,16 +39,16 @@ static uint32_t lockstep_counter(uint32_t steps) {
     return (uint32_t)(((uint64_t)steps*lockstep.frequency)/50u)+16u;
 }
 /* dos.library directly: the main loop runs under the gameplay allocation lock, and C stdio allocates. */
-static int lockstep_read(const char *path,uint32_t *value,uint32_t *grants,uint32_t *stage) {
-    char text[48];BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);LONG got,i=0;uint32_t number[3]={0,0,0};unsigned field;
+static int lockstep_read(const char *path,uint32_t *value,uint32_t *grants,uint32_t *stage,uint32_t *offset,uint32_t *length) {
+    char text[80];BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);LONG got,i=0;uint32_t number[5]={0,0,0,0,0};unsigned field;
     if(!file) return 0;
     got=Read(file,text,sizeof text-1);Close(file);
     if(got<=0) return 0;
-    for(field=0;field<3;++field) {
+    for(field=0;field<5;++field) {
         while(i<got && text[i]==' ') ++i;
         while(i<got && text[i]>='0' && text[i]<='9') number[field]=number[field]*10+(uint32_t)(text[i++]-'0');
     }
-    *value=number[0];*grants=number[1];*stage=number[2];return 1;
+    *value=number[0];*grants=number[1];*stage=number[2];*offset=number[3];*length=number[4];return 1;
 }
 static const char *lockstep_screen="rtg";
 void native_amiga_clock_lockstep_screen(const char *name) {lockstep_screen=name;}
@@ -60,12 +62,19 @@ static void lockstep_write(const char *path,uint32_t value) {
     BPTR file=Open((CONST_STRPTR)path,MODE_NEWFILE);
     if(file) {Write(file,text,length);Close(file);}
 }
+/* The range of the game image the driver asked for with this step (decimal offset and length after the stage),
+ * written to <dir>/mem before the acknowledgement so the driver can compare memory with the original's. */
+static void lockstep_dump(void) {
+    if(!lockstep.dump_length || lockstep.dump_offset>0x80000u || lockstep.dump_length>0x80000u-lockstep.dump_offset) return;
+    BPTR file=Open((CONST_STRPTR)lockstep.mem,MODE_NEWFILE);
+    if(file) {Write(file,(APTR)((uint8_t *)&native_game_image+lockstep.dump_offset),(LONG)lockstep.dump_length);Close(file);}
+}
 static uint32_t lockstep_wait(NativeAmigaClock *c,uint32_t signals) {
     for(;;) {
-        uint32_t steps,grants,stage;
-        if(lockstep.acked!=lockstep.seen) {lockstep_write(lockstep.ack,lockstep.seen);lockstep.acked=lockstep.seen;}
-        if(lockstep_read(lockstep.step,&steps,&grants,&stage) && steps!=lockstep.seen) {
-            lockstep.seen=steps;lockstep.grants=grants;lockstep.stage=stage;lockstep.now=lockstep_counter(steps);return 0;
+        uint32_t steps,grants,stage,offset,length;
+        if(lockstep.acked!=lockstep.seen) {lockstep_dump();lockstep_write(lockstep.ack,lockstep.seen);lockstep.acked=lockstep.seen;}
+        if(lockstep_read(lockstep.step,&steps,&grants,&stage,&offset,&length) && steps!=lockstep.seen) {
+            lockstep.dump_offset=offset;lockstep.dump_length=length;lockstep.seen=steps;lockstep.grants=grants;lockstep.stage=stage;lockstep.now=lockstep_counter(steps);return 0;
         }
         const uint32_t timer_signal=1UL<<c->port->mp_SigBit;
         SetSignal(0,timer_signal);

@@ -494,7 +494,6 @@ static int intro_family(enum NativeScreen screen);
 static int scene_stage_paced(const NativeFrontend *game);
 /* Lockstep: the stages that run inside one long update of the original (the flight itself, in the same screens, is
  * driven by the original's iterations like the rest). */
-static int lockstep_intro(const NativeFrontend *game) {return intro_family(game->screen) && scene_stage_paced(game);}
 /* Lockstep: whether this build is already past the stage the original is in. The intro stages (mode intro, scene
  * setup, briefing) are paced by measurements of another run of the original and get ahead of it; in lockstep this build
  * waits (on any screen) while the original is in a stage this build has left, so it starts the flight with it. */
@@ -529,10 +528,10 @@ static void update(NativeFrontend *game) {
         /* Fixed presentation budgets the complete source update, including
          * input, recorder, AI and weapons. PAL audio/viewport and suspended
          * timer/display owners above still run at their original rate. */
-        /* Lockstep grants cover the screens where one iteration of the original is one update here; the intro stages (mode
-         * intro, scene setup, briefing) run inside one long update of the original and keep their measured pacing. */
+        /* Lockstep grants every update on every screen: one iteration of the original is one update here, whatever
+         * stage it runs, so the stages need no measured pacing. */
         if(game->flight_cadence.external && lockstep_ahead(game)) return;
-        if(!native_simulation_time_active() && !(game->flight_cadence.external && lockstep_intro(game)) &&
+        if(!native_simulation_time_active() &&
            !native_flight_cadence_due(&game->flight_cadence,game->ticks,
                                     native_flight_enabled(game) && native_game_image.page.c4.vars.post_input_aux)) return;
         ++game->update_iterations;
@@ -744,7 +743,7 @@ static void run_updates(NativeFrontend *game) {
                intro_family(game->screen)?intro_updates(game):1u;
     /* Lockstep: the original's own iterations, as many as it made since the last tick. */
     const int credits_cleared=game->screen==NATIVE_CREDITS && game->credits_exit>CREDITS_CLEAR_TICKS;
-    if(game->flight_cadence.external && !credits_cleared && !lockstep_intro(game)) n=game->flight_cadence.granted-game->flight_cadence.consumed;
+    if(game->flight_cadence.external && !credits_cleared) n=game->flight_cadence.granted-game->flight_cadence.consumed;
     const enum NativeScreen screen=game->screen;
     if(screen==NATIVE_CREDITS && !n && (credits_cleared || !game->flight_cadence.external)) native_display_read_pixels(game); /* show the cleared text */
     /* The menu is wiped as soon as the key is read, but the countdown's message shows only
@@ -757,7 +756,7 @@ static void run_updates(NativeFrontend *game) {
     for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)) ||
                (intro_family(screen) && intro_family(game->screen)));--n) {
         native_frontend_update(game);
-        if(intro_family(game->screen)) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
+        if(intro_family(game->screen) && !game->flight_cadence.external) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }
     /* Iterations the original made that this screen has no update for (the title) are not banked. */
     if(game->flight_cadence.external) game->flight_cadence.consumed=game->flight_cadence.granted;

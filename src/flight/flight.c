@@ -432,7 +432,8 @@ static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
 }
 static int finish_frame_clock(NativeFrontend *game) {
     const MainTimerHooks hooks={.consume=timer_child};
-    if(!poll_main_loop_timers(&hooks) && !native_simulation_time_active()) { ++game->timer_yields; return 0; }
+    /* Lockstep: the original already waited out this iteration's timers; the grant is the proof. */
+    if(!poll_main_loop_timers(&hooks) && !native_simulation_time_active() && !game->flight_cadence.external) { ++game->timer_yields; return 0; }
     const uint16_t saved_tick=game->flight_saved_tick;
     if(native_simulation_source_due() && (saved_tick&7)==7) sample_main_loop_readout(&hooks);
     /* C53F9C releases graphics sprite zero. This runner never allocates
