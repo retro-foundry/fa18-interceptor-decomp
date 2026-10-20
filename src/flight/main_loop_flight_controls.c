@@ -52,9 +52,10 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
  gaddr pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold,base; unsigned i,scale,filtered=0;
     index=native_game_image.page.c4.vars.u59B4.stream_mode; base=0xc46184u+((uint32_t)(int32_t)(int16_t)index<<9);
 
-    GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l24 = index; native_game_image.page.c1.vars.current_record = base; GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l28 = base;
+    AdvanceMainLoopFlightControlsFrame *frame_ref = GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u);
+    frame_ref->l24 = index; native_game_image.page.c1.vars.current_record = base; frame_ref->l28 = base;
     native_game_image.page.c4.vars.view_rotate_0a = ((uint16_t)CONTROL_RECORD(base)->f96); native_game_image.page.c4.vars.view_rotate_0a = ((uint16_t)CONTROL_RECORD(base)->f96); native_game_image.page.c4.vars.view_rotate_0c = ((uint16_t)CONTROL_RECORD(base)->f9C); native_game_image.page.c4.vars.view_rotate_0e = ((uint16_t)CONTROL_RECORD(base)->fA2);
-    GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l22 = (uint16_t)(0u-CONTROL_RECORD(base)->f6E); GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C = base+2; GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30 = base+4; GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l34 = base+32;
+    frame_ref->l22 = (uint16_t)(0u-CONTROL_RECORD(base)->f6E); frame_ref->l2C = base+2; frame_ref->l30 = base+4; frame_ref->l34 = base+32;
     w.record= CONTROL_RECORD(base);
     w.value=(uint32_t)(int32_t)(int16_t)(0u-CONTROL_RECORD(base)->f6E);
     w.z=(uint32_t)(int32_t)CONTROL_RECORD(base)->f96;
@@ -62,7 +63,7 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
     w.depth=(uint32_t)(int32_t)CONTROL_RECORD(base)->fA2;
     consume_input(h,FC_NORMALISE_CONTROL,w);
     word(h,frame-2,native_game_image.page.c4.vars.normalized[0]); word(h,frame-4,native_game_image.page.c4.vars.normalized[1]); word(h,frame-6,native_game_image.page.c4.vars.normalized[2]);
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer);
+    pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer);
     if(!bit(h,v,7)) {
         record=lookup(h,native_game_image.page.c1.vars.current_record); n=value_long(h,record+62); n=shift_right(n,2);
         m=CONTROL_RECORD(record)->f46; m=shift_right(m,2);
@@ -72,12 +73,12 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
             m=CONTROL_RECORD(record)->f46; m=shift_right(m,6);
             word(h,frame-8,(uint16_t)n); word(h,frame-12,(uint16_t)m);
         }
-        v=value_word(h,frame-2); m=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l08; 
+        v=value_word(h,frame-2); m=frame_ref->l08; 
         w.value=sign_word(v);w.speed=sign_word(m);
         if(quarter_attenuator(w.value,w.speed)) filtered|=1;
         w=consume_input(h,FC_ATTENUATE_X,w);
-        m=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l06; 
-        n=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l0C; 
+        m=frame_ref->l06; 
+        n=frame_ref->l0C; 
         word(h,frame-2,(uint16_t)w.value);
         w.value=sign_word((uint16_t)m);w.speed=sign_word((uint16_t)n);
         if(quarter_attenuator(w.value,w.speed)) filtered|=4;
@@ -85,7 +86,7 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
     }
     record=lookup(h,native_game_image.page.c1.vars.current_record); n=value_long(h,record+66); n=shift_right(n,2); word(h,frame-10,(uint16_t)n);
     if(test_byte(h,0xc457a0u) && !test_word(h,frame-36)) { word(h,frame-10,(uint16_t)((int16_t)n>>4)); }
-    v=value_word(h,frame-4); m=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l0A; 
+    v=value_word(h,frame-4); m=frame_ref->l0A; 
     w.value=sign_word(v);w.speed=sign_word(m);
     if(quarter_attenuator(w.value,w.speed)) filtered|=2;
     w=consume_input(h,FC_ATTENUATE_Y,w); code=native_game_image.page.c4.vars.command_status_byte_05; word(h,frame-4,(uint16_t)w.value);
@@ -93,8 +94,8 @@ void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h) {
     scale=2;
 publish_motion:
     n=sign_word(value_word(h,frame-2)); n<<=scale;
-    m=sign_word(GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l04); m<<=scale;
-    threshold=sign_word(GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l06); threshold<<=scale;
+    m=sign_word(frame_ref->l04); m<<=scale;
+    threshold=sign_word(frame_ref->l06); threshold<<=scale;
     longword(h,frame-28,scale==2?0x6000:0x60000); longword(h,frame-16,n); longword(h,frame-20,m); longword(h,frame-24,threshold);
     if(scale==2 && test_byte(h,0xc457a0u) && !test_word(h,frame-36)) { scale=6; goto publish_motion; }
     for(i=0;i<3;++i) {
@@ -115,7 +116,7 @@ publish_motion:
         if(code==3) { n=value_long(h,frame-28); subtract_long(h,frame-20,n); }
         else { code=value_byte(h,0xc4579fu); if(code==1) { n=value_long(h,frame-28); add_long(h,frame-20,n); } }
     }
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); status=value_byte(h,pointer); status&=0xc0;
+    pointer=lookup(h,frame_ref->l30); status=value_byte(h,pointer); status&=0xc0;
     if(status) {
         record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+124); code&=0x70;
         if(code) { threshold=750; record=lookup(h,native_game_image.page.c1.vars.current_record); }
@@ -133,45 +134,45 @@ n+=threshold; longword(h,frame-32,n);
         }
     }
     record=lookup(h,native_game_image.page.c1.vars.current_record); n=value_long(h,record+24);
-    n+=(uint32_t)native_simulation_delta(record+24,(int32_t)(0u-GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l14));
-    record=lookup(h,native_game_image.page.c1.vars.current_record); longword(h,record+24,n); threshold=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l20; 
+    n+=(uint32_t)native_simulation_delta(record+24,(int32_t)(0u-frame_ref->l14));
+    record=lookup(h,native_game_image.page.c1.vars.current_record); longword(h,record+24,n); threshold=frame_ref->l20; 
     if((int32_t)n>(int32_t)threshold) goto airborne;
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l34); code=value_byte(h,pointer); byte(h,pointer,code&0xfb);
+    pointer=lookup(h,frame_ref->l34); code=value_byte(h,pointer); byte(h,pointer,code&0xfb);
     record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+98); code&=0xf0;
     if(code) { record=lookup(h,native_game_image.page.c1.vars.current_record); longword(h,record+24,threshold); }
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer); code&=0xc0;
+    pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer); code&=0xc0;
     if(!code) {
-        pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer);
+        pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer);
         if(bit(h,v,7)) { record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+76); v&=7; if(v) goto grounded; }
-        consume_input(h,FC_PROBE_CONTROL,w); pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer);
+        consume_input(h,FC_PROBE_CONTROL,w); pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer);
         if(bit(h,code,1)) {
             record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+124); byte(h,frame-54,code); 
             if(!(code&0x70)) {
                 code=value_byte(h,frame-54); record=lookup(h,native_game_image.page.c1.vars.current_record); byte(h,record+124,code|0x80);
-                if(!test_word(h,frame-36)) { pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l34); code=value_byte(h,pointer); byte(h,pointer,code|1); }
+                if(!test_word(h,frame-36)) { pointer=lookup(h,frame_ref->l34); code=value_byte(h,pointer); byte(h,pointer,code|1); }
             }
         }
     }
 grounded:
-    if(test_word(h,frame-36)) { pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); word(h,pointer,v|0x80); goto check_ground_speed; }
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l28); v=value_word(h,pointer); if(bit(h,v,9)) goto advance_contact_timer;
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); if(bit(h,v,7)) goto continuing_contact;
+    if(test_word(h,frame-36)) { pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); word(h,pointer,v|0x80); goto check_ground_speed; }
+    pointer=lookup(h,frame_ref->l28); v=value_word(h,pointer); if(bit(h,v,9)) goto advance_contact_timer;
+    pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); if(bit(h,v,7)) goto continuing_contact;
 word(h,pointer,v|0x80); record=lookup(h,native_game_image.page.c1.vars.current_record); word(h,record+38,0);
     consume_input(h,FC_SAMPLE_TOUCHDOWN,w); longword(h,0xc4590cu,native_game_image.page.c4.vars.readout_sample); byte(h,0xc4579fu,0); byte(h,0xc457c0u,1);
-    v=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l04;
+    v=frame_ref->l04;
     if((int16_t)v>=0x240) {
         code=value_byte(h,0xc4589au); if(code) goto clear_inherited_height;
-        pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l28); v=value_word(h,pointer); word(h,pointer,v|0x200);
+        pointer=lookup(h,frame_ref->l28); v=value_word(h,pointer); word(h,pointer,v|0x200);
         record=lookup(h,native_game_image.page.c1.vars.mode_table); v=value_word(h,record+70); ++v;
         record=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,record+70,v); byte(h,0xc457c5u,1); byte(h,0xc45798u,4); goto clear_inherited_height;
     }
     if(!test_word(h,0xc461f2u)) goto clear_inherited_height;
-    word(h,0xc461f0u,native_game_image.page.c4.vars.player_stick_09); byte(h,0xc458b0u,0xfe); pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer);
+    word(h,0xc461f0u,native_game_image.page.c4.vars.player_stick_09); byte(h,0xc458b0u,0xfe); pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer);
     if(!bit(h,code,1)) { record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+124); code&=0x70; if(!code) goto touchdown_tone; }
     record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+110);
-    if((int16_t)v>=0x3c0) { pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); word(h,pointer,v|0x1000); word(h,0xc4fdd2u,native_game_image.page.c4.vars.script_record); }
+    if((int16_t)v>=0x3c0) { pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); word(h,pointer,v|0x1000); word(h,0xc4fdd2u,native_game_image.page.c4.vars.script_record); }
 touchdown_tone:
-    v=GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l04; consume_input(h,(int16_t)v>0x180?FC_TOUCHDOWN_FAST_TONE:FC_TOUCHDOWN_SLOW_TONE,w); goto clear_inherited_height;
+    v=frame_ref->l04; consume_input(h,(int16_t)v>0x180?FC_TOUCHDOWN_FAST_TONE:FC_TOUCHDOWN_SLOW_TONE,w); goto clear_inherited_height;
 continuing_contact:
     v=value_word(h,0xc461f2u);
     if(v) {
@@ -182,16 +183,16 @@ continuing_contact:
     if(!bit(h,v,1)) {
 byte(h,0xc457c0u,4); v=value_word(h,0xc458cau);
         if(bit(h,v,8)) {
-word(h,0xc458cau,v&0xfeff); pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer);
+word(h,0xc458cau,v&0xfeff); pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer);
             if(bit(h,code,2)) consume_input(h,FC_RESET_CONTROL,w);
-            else { pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); v&=0xc000; if(v==0xc000) consume_input(h,FC_RESET_CONTROL,w); }
+            else { pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); v&=0xc000; if(v==0xc000) consume_input(h,FC_RESET_CONTROL,w); }
         }
         v=value_word(h,0xc458d2u); word(h,0xc458d2u,v|2);
     }
     n=((uint32_t)native_game_image.page.c4.vars.matrix_side_metric); if(n) goto clear_inherited_height;
     v=value_word(h,0xc458ceu); word(h,0xc458ceu,v|0x4000); goto clear_inherited_height;
 advance_contact_timer:
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l28); v=value_word(h,pointer); if(bit(h,v,9)) goto clear_inherited_height;
+    pointer=lookup(h,frame_ref->l28); v=value_word(h,pointer); if(bit(h,v,9)) goto clear_inherited_height;
     v=value_word(h,0xc458ceu); if(!bit(h,v,14)) goto clear_inherited_height;
     n=value_long(h,0xc461f6u); n+=400; longword(h,0xc461f6u,n);
     if((int32_t)n<0x61a80000) { v=value_word(h,0xc458d0u); if(!bit(h,v,4)) { word(h,0xc458d0u,v|16); } }
@@ -203,24 +204,24 @@ clear_inherited_height:
     longword(h,0xc461c6u,0);
 check_ground_speed:
     record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+110); if((int16_t)v>=0x3c0) return;
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); word(h,pointer,v&0xefff); return;
+    pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); word(h,pointer,v&0xefff); return;
 airborne:
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer);
+    pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer);
     if(!bit(h,v,7)) {
         n=value_long(h,0xc456fau); record=lookup(h,native_game_image.page.c1.vars.current_record); m=((uint32_t)CONTROL_RECORD(record)->position_y); 
         if((int32_t)m>(int32_t)n) { record=lookup(h,native_game_image.page.c1.vars.current_record); longword(h,record+24,n); } return;
     }
-word(h,pointer,v&0xff7f); pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer);
+word(h,pointer,v&0xff7f); pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer);
     if(bit(h,code,3)) { byte(h,pointer,code&0xf7); byte(h,0xc457c0u,4); }
     if(!test_word(h,frame-36)) {
         consume_input(h,FC_SAMPLE_TAKEOFF,w); n=value_long(h,0xc4590cu); m=native_game_image.page.c4.vars.readout_sample; m-=n;
         longword(h,0xc4590cu,m); add_long(h,0xc45910u,m); longword(h,0xc4590cu,0);
         record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+33); record=lookup(h,native_game_image.page.c1.vars.current_record); byte(h,record+33,code|1);
-        pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l2C); v=value_word(h,pointer); word(h,pointer,v&0xefff);
+        pointer=lookup(h,frame_ref->l2C); v=value_word(h,pointer); word(h,pointer,v&0xefff);
         v=value_word(h,0xc458d2u); word(h,0xc458d2u,v&0xfffd);
         v=value_word(h,0xc458cau); word(h,0xc458cau,v|0x100);
     } else consume_input(h,FC_REQUEST_CONTROL,w);
-    pointer=lookup(h,GAME_REF(AdvanceMainLoopFlightControlsFrame, (frame) - 52u)->l30); code=value_byte(h,pointer); byte(h,pointer,code&0xfd);
+    pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer); byte(h,pointer,code&0xfd);
 }
 void begin_main_loop_mission_reset(const FlightHooks *h) {
     FlightWorking w; uint8_t attempts; unsigned slot,i;
@@ -239,8 +240,9 @@ w=consume(h,FC_RESET_MESSAGE); (void)w;
 void normalise_main_loop_control_vector(gaddr frame,const FlightHooks *h) {
     FlightWorking w={0}; uint32_t factor,length,quotient; uint16_t sign; unsigned shift;
 
-    w.value=GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->u0A.f08l; w.z=GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->f0C; w.rate=GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->f10; w.depth=GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->f14;
-    sign=GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->u0A.f08w; word(h,frame-2,sign);
+    NormaliseMainLoopControlVectorFrame *frame_ref = GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u);
+    w.value=frame_ref->u0A.f08l; w.z=frame_ref->f0C; w.rate=frame_ref->f10; w.depth=frame_ref->f14;
+    sign=frame_ref->u0A.f08w; word(h,frame-2,sign);
     if(!(uint16_t)w.value) goto zero_vector;
     if((int16_t)w.value<0) { w.value=narrow_word(w.value,(uint16_t)(0u-w.value)); }
 if((int16_t)w.z<0) ((void)0);
@@ -269,7 +271,7 @@ factor<<=8;
     w.rate=shift_right((uint32_t)((int32_t)(int16_t)w.rate*(int32_t)(int16_t)quotient),shift);
     w.depth=shift_right((uint32_t)((int32_t)(int16_t)w.depth*(int32_t)(int16_t)quotient),shift);
 
-    if(((int16_t)GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u)->l02)<0) { w.z=narrow_word(w.z,(uint16_t)(0u-w.z)); w.rate=narrow_word(w.rate,(uint16_t)(0u-w.rate)); w.depth=narrow_word(w.depth,(uint16_t)(0u-w.depth)); }
+    if(((int16_t)frame_ref->l02)<0) { w.z=narrow_word(w.z,(uint16_t)(0u-w.z)); w.rate=narrow_word(w.rate,(uint16_t)(0u-w.rate)); w.depth=narrow_word(w.depth,(uint16_t)(0u-w.depth)); }
     goto publish;
 zero_vector:
     w.z=narrow_word(w.z,0); w.rate=narrow_word(w.rate,0); w.depth=narrow_word(w.depth,0);
