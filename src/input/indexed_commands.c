@@ -93,11 +93,12 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
     table=native_game_image.page.c1.vars.mode_table;
-    entry=((uint16_t)GAME_REF(Shape_w0_b6, table)->w0);
+    Shape_w0_b6 *table_ref = GAME_REF(Shape_w0_b6, table);
+    entry=((uint16_t)table_ref->w0);
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
         byte(h,INDEXED_MODE_REQUEST,1);
-        level=GAME_REF(Shape_w0_b6, table)->b6;
+        level=table_ref->b6;
 ++level;
         index=(int16_t)(((uint16_t)index&0xff00u)|level);
         if(compare_byte(h,level,3)<0 || compare_byte(h,level,8)>0) index=select_constant(h,3);
