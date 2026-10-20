@@ -12,6 +12,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static int16_t record_offset(uint16_t index) {
     return (int16_t)(uint16_t)(index << 9);
@@ -153,7 +154,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
 
         pointers = SCENE_POINTERS + (gaddr)(20u * index);
         for (i = 0; i < 5; i++) wr_u32(GAME_ADDR(Shape_l0_l4, pointers, l0) + (gaddr)(4 * i), rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table) + (gaddr)(int32_t)template_offset + (gaddr)(4 * i)));
-        descriptor = GAME_REF(Shape_l0_l4, pointers)->l4;
+        descriptor = ((uint32_t)stream_long((pointers) + 4u));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;

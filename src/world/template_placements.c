@@ -13,6 +13,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum {
     CONTROL_DELTAS = 0xC1D764,   /* also passed on as an address */
@@ -252,8 +253,8 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
     gaddr end = cell + CELL_BYTES;
     *ordinal = 0;
     native_game_image.page.c4.vars.list_end = end;
-    while ((int32_t)cell < (int32_t)end && GAME_REF(Shape_b0_w0, cell)->u00.b0 != 0xFF) {
-        uint16_t header = GAME_REF(Shape_b0_w0, cell)->u00.w0, index = header & 255u, descriptor_index = index;
+    while ((int32_t)cell < (int32_t)end && ((uint8_t)stream_byte(cell)) != 0xFF) {
+        uint16_t header = ((uint16_t)stream_word(cell)), index = header & 255u, descriptor_index = index;
         uint8_t flags = (uint8_t)(header >> 8);
         ModelDescriptor *descriptor;
         uint16_t payload_x = 0, payload_z = 0;
@@ -265,16 +266,16 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
         if (index & 0x80u) fatal_error(0x26);
         PlacementEntry *output_ref = GAME_REF(PlacementEntry, *output);
         output_ref->head = (uint16_t)((index << 8) | flags);
-        if (flags & 0x40u) descriptor_index = GAME_REF(Shape_b0_w0_l0_w2, at_word(WORKSPACE_RECORDS, index * 32))->u00.s00.w2;
+        if (flags & 0x40u) descriptor_index = ((uint16_t)stream_word((at_word(WORKSPACE_RECORDS, index * 32)) + 2u));
         descriptor = GAME_PTR(ModelDescriptor, at_word(SCENE_POINTERS, word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2)));
         output_ref->u02.descriptor = GAME_ADDR_OF(descriptor);
-        if (!(flags & 0x50u)) { payload_x = GAME_REF(Shape_b0_w0, cell)->u00.w0; cell += 2; }
+        if (!(flags & 0x50u)) { payload_x = ((uint16_t)stream_word(cell)); cell += 2; }
         if (!native_game_image.page.c4.vars.cell_checks) payload_x = (uint16_t)(payload_x << 2);
         x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words.at, native_game_image.page.c4.vars.condition_byte_a * 4) * 4);
         x = long_add(long_add(x, translation[0]), origin[0]);
         native_game_image.page.c4.vars.work_x = x;
         native_game_image.page.c4.vars.work_y = 0;
-        if (!(flags & 0x50u)) { (void)descriptor->data; payload_z = GAME_REF(Shape_b0_w0, cell)->u00.w0; cell += 2; }
+        if (!(flags & 0x50u)) { (void)descriptor->data; payload_z = ((uint16_t)stream_word(cell)); cell += 2; }
         if (!native_game_image.page.c4.vars.cell_checks) payload_z = (uint16_t)(payload_z << 2);
         z = long_sub(payload_z, (int32_t)table_word(native_game_image.grid_adjust_words.at, word_add(native_game_image.page.c4.vars.condition_byte_a * 4, 2)) * 4);
         z = long_add(long_add(z, translation[1]), origin[1]);
@@ -449,7 +450,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
                 if (index >= 0) index = rd_s16(GAME_ADDR(Shape_w0, flags, w0) + ((index & 0x4000u) ? 2u : 4u));
                 publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_WORD, .word=index});
                 if (index != -1) {
-                    int16_t offset = GAME_REF(Shape_b0_w0_l0_w2, at_word(flags, index & 0x0FFFu))->u00.s00.u00.w0;
+                    int16_t offset = ((int16_t)stream_word(at_word(flags, index & 0x0FFFu)));
                     publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_OFFSET, .word=offset});
                     if (offset >= 0) packet = GAME_REF(uint8_t, at_word(flags, offset));
                 }

@@ -8,6 +8,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 static void initialized(const FlightActionHooks *h,gaddr record) {
     if(h && h->initialized) h->initialized(h->context,record);
 }
@@ -99,9 +100,9 @@ choose_stream:
 read_stream:
     L(primary,FA_PRIMARY,rd_u32(GAME_ADDR(Shape_b0_l0_l4, w.stream, l4) + (uint32_t)(int32_t)(int16_t)w.primary)); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
-    P(stream,FA_STREAM,w.primary); P(stream,FA_STREAM,GAME_REF(Shape_b0_l0_l4, w.stream)->u00.l0); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
+    P(stream,FA_STREAM,w.primary); P(stream,FA_STREAM,((uint32_t)stream_long(w.stream))); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     Shape_w0_l0_l4_l8_lC_l10 *coefficients_ref = GAME_REF(Shape_w0_l0_l4_l8_lC_l10, w.coefficients);
-    P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)coefficients_ref->u00.w0); B(primary,FA_PRIMARY,GAME_REF(Shape_b0_l0_l4, w.stream)->u00.b0); if((int8_t)w.primary<0) goto stream_end;
+    P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)coefficients_ref->u00.w0); B(primary,FA_PRIMARY,((uint8_t)stream_byte(w.stream))); if((int8_t)w.primary<0) goto stream_end;
     bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->controls = (uint8_t)w.primary); increment_word(h,w.coefficients); CWORD(((uint16_t)coefficients_ref->u00.w0),0x1fd);
     if(coefficients_ref->u00.w0<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); bit_change(h,CONTROL_ADDR(w.record)+2,0,0); return;
 negative_stream:

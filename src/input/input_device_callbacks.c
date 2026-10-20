@@ -6,6 +6,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #define COUNTER_X 0xc1ac06u
 #define COUNTER_Y 0xc1ac08u
 #define INPUT_X 0xc45776u
@@ -35,9 +36,9 @@ static gaddr address(const InputDeviceHooks *h,unsigned reg,gaddr a) { return a;
 static void compare_word(const InputDeviceHooks *h,uint16_t dst,uint16_t src) { }
 static void compare_byte(const InputDeviceHooks *h,uint8_t dst,uint8_t src) { }
 static void add_local(const InputDeviceHooks *h,gaddr a,uint32_t amount,unsigned width,int subtract) {
-    uint32_t v=width==2?GAME_REF(Shape_w0_l0, a)->u00.w0:GAME_REF(Shape_w0_l0, a)->u00.l0;
+    uint32_t v=width==2?((uint16_t)stream_word(a)):((uint32_t)stream_long(a));
 
-    v=subtract?v-amount:v+amount; if(width==2) GAME_REF(Shape_w0_l0, a)->u00.w0 = (uint16_t)v; else GAME_REF(Shape_w0_l0, a)->u00.l0 = v;
+    v=subtract?v-amount:v+amount; if(width==2) stream_store_word(a, (uint16_t)((uint16_t)v)); else stream_store_long(a, (uint32_t)(v));
 }
 static void read_counters(gaddr frame,const InputDeviceHooks *h,gaddr raw_local,int deltas,uint16_t raw) {
     uint16_t x,y,old;
