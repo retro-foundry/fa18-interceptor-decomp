@@ -77,6 +77,7 @@
             cp build-web/native/fa18.wasm $out/
             cp build-web/native/fa18-pcm-worklet.js $out/
             cp build-web/native/retro-foundry.png $out/
+            cp build-web/native/gamepad-controls.svg $out/
           '';
         };
         default = self.packages.${pkgs.system}.native;
