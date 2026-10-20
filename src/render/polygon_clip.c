@@ -288,8 +288,9 @@ static int project(const ClipOutput *out) {
         divs_w((int32_t)p.y * 0x5A, p.z, &q, &r);
         y = (int16_t)(q + 0x5A);
         if (y < 0) y = 0; else if (y >= 0xB4) y = 0xB3;
-        GAME_REF(Shape_w0_w2, dst)->w0 = (int16_t)(0x13F - x);
-        GAME_REF(Shape_w0_w2, dst)->w2 = (int16_t)(0xB3 - y);
+        Shape_w0_w2 *dst_ref = GAME_REF(Shape_w0_w2, dst);
+        dst_ref->w0 = (int16_t)(0x13F - x);
+        dst_ref->w2 = (int16_t)(0xB3 - y);
         dst += 4;
     }
     return 1;
