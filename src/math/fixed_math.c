@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "render/render_layouts.h"
 #include "game/stream.h"
 
 /* sin(i / 10 degrees) for i = 0..900, 2.14 fixed point. */
@@ -618,18 +619,18 @@ int condition_table_matches(gaddr table) {
 
 /* The component and bound $C1FC42 compares; 1 when bound < component. */
 static int bound_less(uint16_t selector, int16_t offset) {
-    Shape_w0_b6 *r = GAME_REF(Shape_w0_b6, native_game_image.page.c4.vars.bound_record);
-    int shift = r->b6 & 15;
+    ModelBound *r = GAME_REF(ModelBound, native_game_image.page.c4.vars.bound_record);
+    int shift = r->f06 & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:
-        return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(rd_s16(GAME_ADDR(Shape_w0_b6, GAME_ADDR_OF(r), w0) + (gaddr)(int32_t)offset + 0x0C) >> shift);
+        return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0C) >> shift);
     case 2: {
-        int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, GAME_ADDR_OF(r), w0) + (gaddr)(int32_t)offset + 0x0A) >> shift) +
+        int16_t c = (int16_t)((rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0A) >> shift) +
                               (int16_t)(native_game_image.page.c4.vars.bound_offset_x[0] << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.u00.s00.x < c;
     }
     default: {
-        int16_t c = (int16_t)((rd_s16(GAME_ADDR(Shape_w0_b6, GAME_ADDR_OF(r), w0) + (gaddr)(int32_t)offset + 0x0E) >> shift) +
+        int16_t c = (int16_t)((rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0E) >> shift) +
                               (int16_t)(((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.z < c;
     }
