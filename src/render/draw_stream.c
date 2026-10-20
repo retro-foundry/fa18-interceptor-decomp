@@ -108,17 +108,19 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 static __attribute__((noinline)) Vertex slow_get(gaddr a) {
+    const Point3 *p = GAME_REF(Point3, a);
     Vertex v;
-    v.x = GAME_REF(Point3, a)->u00.s00.x;
-    v.y = GAME_REF(Point3, a)->u00.s00.y;
-    v.z = GAME_REF(Point3, a)->z;
+    v.x = p->u00.s00.x;
+    v.y = p->u00.s00.y;
+    v.z = p->z;
     return v;
 }
 
 static __attribute__((noinline)) void slow_put(gaddr a, Vertex v) {
-    GAME_REF(Point3, a)->u00.s00.x = v.x;
-    GAME_REF(Point3, a)->u00.s00.y = v.y;
-    GAME_REF(Point3, a)->z = v.z;
+    Point3 *p = GAME_REF(Point3, a);
+    p->u00.s00.x = v.x;
+    p->u00.s00.y = v.y;
+    p->z = v.z;
 }
 
 extern uint8_t *native_storage_source;
