@@ -9,6 +9,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static int32_t distance_component(int32_t position, int32_t relative) {
     int32_t difference = (int32_t)((uint32_t)position - (uint32_t)relative);
@@ -301,12 +302,12 @@ static int16_t point_z(gaddr candidate, int offset) { return rd_s16(GAME_ADDR(Co
 
 static int16_t relative_point_x(const CandidateProbe *probe, int16_t x) {
     return (int16_t)((int16_t)((x >> probe->shift) +
-                      GAME_REF(Shape_wC_wE, probe->candidate_record)->wC) - probe->eye_x);
+                      ((int16_t)stream_word((probe->candidate_record) + 12u))) - probe->eye_x);
 }
 
 static int16_t relative_point_z(const CandidateProbe *probe, int16_t z) {
     return (int16_t)((int16_t)((z >> probe->shift) +
-                      GAME_REF(Shape_wC_wE, probe->candidate_record)->wE) - probe->eye_z);
+                      ((int16_t)stream_word((probe->candidate_record) + 14u))) - probe->eye_z);
 }
 
 static int edge_side_negative(const CandidateProbe *probe,

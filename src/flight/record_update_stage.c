@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static gaddr record_at(unsigned slot) { return CONTROL_RECORDS+slot*512u; }
 static void observe(const RecordUpdateHooks *hooks, enum RecordUpdatePhase phase,
@@ -21,7 +22,7 @@ static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot,unsigned c
     observe(hooks,RECORD_UPDATE_SLOT,slot,slot*512u,0,record_at(slot),record_at(companion));
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
-    uint8_t header=GAME_REF(Shape_b1_w2, record_at(slot))->b1;
+    uint8_t header=((uint8_t)stream_byte((record_at(slot)) + 1u));
     observe(hooks,RECORD_UPDATE_ACTIVE_BIT,slot,header,0,record_at(slot),0);
     return (header&0x40u)!=0;
 }

@@ -9,6 +9,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32_t z) {
     return (int16_t)y <= bounds->f00 &&
@@ -55,10 +56,10 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((int32_t)volume < 0) goto next_level;
         work->register_a0 = volume;
         bounds = 0xC4D7BCu + (gaddr)(0x100 * index) + 2;
-        delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - GAME_REF(Shape_b0_lA, bounds)->b0);
+        delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - ((uint8_t)stream_byte(bounds)));
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;
-        delta_z = (int8_t)(selected->u04.s04.u06.s06.u08.s08.f09 - GAME_REF(Shape_b0_lA, bounds)->b0);
+        delta_z = (int8_t)(selected->u04.s04.u06.s06.u08.s08.f09 - ((uint8_t)stream_byte(bounds)));
         bounds += 1;
         if (delta_z > 1 || delta_z < -1) goto next_level;
 
@@ -89,10 +90,10 @@ void select_candidate_level(CandidateLevelWork *work) {
                               CANDIDATE_LEVEL_PLANES : CANDIDATE_LEVEL_STOP_ZERO;
                 return;
             }
-            next = GAME_REF(Shape_b0_lA, bounds)->lA;
+            next = ((uint32_t)stream_long((bounds) + 10u));
             if ((int32_t)next < 0) break;
             bounds = next;
-            volume = GAME_REF(Shape_lA, volume)->lA;
+            volume = ((uint32_t)stream_long((volume) + 10u));
             work->register_a0 = volume;
         }
 next_level:
@@ -145,7 +146,7 @@ static int any_plane_nonnegative(CandidateLevelWork *work,
                                   const int32_t xyz[3]) {
     gaddr normals = work->volume_stream + 0x10;
     gaddr bounds = work->bounds_stream + 0xE;
-    int16_t remaining = GAME_REF(Shape_wE, work->volume_stream)->wE;
+    int16_t remaining = ((int16_t)stream_word((work->volume_stream) + 14u));
     for (;;) {
         if (plane_is_nonnegative(work, &normals, &bounds,
                                  xyz[0], xyz[1], xyz[2]))

@@ -52,7 +52,7 @@ for m in re.finditer(r'typedef struct GAME_PACKED (Shape_\w+) \{\n(.*?)\n\} \1;'
     for l in body.split('\n'):
         mm=re.match(r'\s*(u?int(?:8|16|32)_t) (\w+); /\* ([+-][0-9A-F]+) \*/',l)
         if not mm:
-            if l.strip(): ok=False
+            if l.strip() and not re.match(r'\s*uint8_t unknown_\w+\[\d+\];',l): ok=False
             continue
         t_,n,off=mm[1],mm[2],mm[3]
         mem[n]=(t_,int(off,16) if off[0]=='+' else -int(off[1:],16))

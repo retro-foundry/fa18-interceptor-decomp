@@ -160,7 +160,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        parameters = geometry(VIEW_PARAMETER_TABLE, GAME_REF(Shape_wn4_w0_w2_w4_w8, (stream) - 4u)->wn4);
+        parameters = geometry(VIEW_PARAMETER_TABLE, ((uint16_t)stream_word((stream) - 4u)));
         create_record(record, type, index, kind, source_word, flags, GAME_PTR(ViewParams, parameters), incoming_status);
         status = 0;
         previous_status = 0;
@@ -242,12 +242,12 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
     for (;;) {
-        int accepted = first || (int8_t)(GAME_REF(Shape_w0_w8, stream)->w8 & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
+        int accepted = first || (int8_t)(((uint16_t)stream_word((stream) + 8u)) & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
         if (hooks && hooks->scan) hooks->scan(stream, accepted, first, hooks->context);
         else if (accepted) (void)initialize_scene_record(CONTROL_RECORD(stream));
         first = 0;
         stream += 10;
-        if (((int16_t)GAME_REF(Shape_w0_w8, stream)->w0) < 0) break;
+        if (((int16_t)((uint16_t)stream_word(stream))) < 0) break;
     }
     if (hooks && hooks->finished) hooks->finished(stream, hooks->context);
 }

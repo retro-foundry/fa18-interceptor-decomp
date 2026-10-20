@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #define GAMEPORT_REQUEST 0xc1abceu
 #define GAMEPORT_PORT 0xc1abecu
 #define GAMEPORT_BUFFER 0xc1abe8u
@@ -33,7 +34,7 @@ static void add_descriptor_offset(const InputDisplayHooks *h,gaddr descriptor,ui
     uint32_t old=descriptor_ref->l0; descriptor_ref->l0 = old+amount;
 }
 static void remap_text_offset(const InputDisplayHooks *h,gaddr source,gaddr destination,uint32_t amount) {
-    uint32_t offset=GAME_REF(Shape_l4, source)->l4; full(h,0,offset);
+    uint32_t offset=((uint32_t)stream_long((source) + 4u)); full(h,0,offset);
     offset&=0x7fffffffu;
     offset-=amount;
     offset|=0x80000000u; longword(h,destination+4,offset);

@@ -4,6 +4,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static void observe(const MenuTransitionHooks *h,enum MenuTransitionPhase phase,
                     uint32_t value,uint32_t extra,gaddr address) {
@@ -196,7 +197,7 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         result=field(h,(enum MenuTransitionCall)(MENU_FIELD_FIRST+i),result.value,
                      fields[i].text,fields[i].offset,fields[i].width);
     }
-    result.value=GAME_REF(Shape_w0_l8_w46_w48, result.record)->l8; observe(h,MENU_LONG_D0,result.value,0,0);
+    result.value=((uint32_t)stream_long((result.record) + 8u)); observe(h,MENU_LONG_D0,result.value,0,0);
     observe(h,MENU_DIVIDE,3600,0,0); packed=divide_word(result.value,3600);
     observe(h,MENU_SAVE_TIME,packed,0,0); result.value=(uint32_t)(int32_t)(int16_t)packed;
     observe(h,MENU_EXTEND_TIME,result.value,0,0);
@@ -207,10 +208,10 @@ void format_menu_summary(const MenuTransitionHooks *h) {
     observe(h,MENU_DIVIDE,60,0,0); result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
     observe(h,MENU_EXTEND_TIME,result.value,0,0);
     result=field(h,MENU_FIELD_MINUTES,result.value,0xc3f655u,0x21,2);
-    result.value=(result.value&0xffff0000u)|GAME_REF(Shape_w0_l8_w46_w48, result.record)->w46;
+    result.value=(result.value&0xffff0000u)|((uint16_t)stream_word((result.record) + 70u));
     observe(h,MENU_WORD_D0,result.value,0,0);
     result=field(h,MENU_FIELD_NINTH,result.value,0xc3f67fu,0x17,4);
-    result.value=(result.value&0xffff0000u)|GAME_REF(Shape_w0_l8_w46_w48, result.record)->w48;
+    result.value=(result.value&0xffff0000u)|((uint16_t)stream_word((result.record) + 72u));
     observe(h,MENU_WORD_D0,result.value,0,0);
     field(h,MENU_FIELD_LAST,result.value,0xc3f69du,0x17,4);
 }

@@ -12,6 +12,7 @@
 #ifdef FA18_NATIVE
 #include "audio/mixer.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 #define FIXED_UNIT 0x10000
@@ -253,8 +254,8 @@ void play_noise(int32_t volume) {
         return;
     }
     if (!sound_voice(SOUND_NOISE_HIGH)) return;
-    GAME_REF(Shape_l8, sound_voice(SOUND_NOISE_LOW))->l8 = (uint32_t)(random_bits(6) + 0x168) << 16;
-    GAME_REF(Shape_l8, sound_voice(SOUND_NOISE_HIGH))->l8 = (uint32_t)(random_bits(6) + 0x168) << 16;
+    stream_store_long((sound_voice(SOUND_NOISE_LOW)) + 8u, (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16));
+    stream_store_long((sound_voice(SOUND_NOISE_HIGH)) + 8u, (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16));
     play_sound(SOUND_NOISE_LOW, 0, volume);
     play_sound(SOUND_NOISE_HIGH, 1, volume);
 }

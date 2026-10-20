@@ -1,5 +1,6 @@
 #include "audio/mixer.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #include "game/globals.h"
 #include "game/game_vars.h"
 #include "game/shapes.h"
@@ -65,7 +66,7 @@ void native_audio_request_channel(int channel) {
 }
 
 static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
-    const gaddr voice=audio->observe?GAME_LONG(GAME_REF(Shape_l4, native_game_image.page.c4.vars.voice_table[channel])->l4):0;
+    const gaddr voice=audio->observe?GAME_LONG(((uint32_t)stream_long((native_game_image.page.c4.vars.voice_table[channel]) + 4u))):0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
     audio->channels[channel]=sample.output;

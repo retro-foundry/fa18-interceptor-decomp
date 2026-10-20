@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #define MODE_FILE_READ_RESULT 0xc1ab78u
 static uint32_t consume(const PostflightFileHooks *h,enum PostflightFileChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
@@ -41,7 +42,7 @@ buffer+=3; buffer&=0xfffffffcu;
         compare_long(h,tag,0x42414400u);
         if(tag==0x42414400u) { status=2;local_long(frame,-8,2,h); }
         else {
-            buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=GAME_REF(Shape_l8, buffer)->l8; compare_long(h,result,0x50);
+            buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=((uint32_t)stream_long((buffer) + 8u)); compare_long(h,result,0x50);
             if(result==0x50) { status=3;local_long(frame,-8,3,h); }
             else {status=0;local_long(frame,-8,0,h);}
         }
