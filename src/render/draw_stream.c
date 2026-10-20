@@ -879,8 +879,8 @@ int draw_offset_run(gaddr *stream) {
 }
 
 int draw_split_square(gaddr *stream) {
-    Shape_w0_l0_w2_w4 *stream_ref = GAME_REF(Shape_w0_l0_w2_w4, *stream);
-uint32_t colours = (uint32_t)stream_ref->u00.s00.w0 << 16 | stream_ref->u00.s00.w2;
+    const gaddr stream_ref_addr = *stream;
+uint32_t colours = (uint32_t)((uint16_t)stream_word(stream_ref_addr)) << 16 | ((uint16_t)stream_word((stream_ref_addr) + 2u));
     Vertex corner = get(WORKSPACES + 6);
     int16_t shift = native_game_image.page.c4.vars.bound_shift, dx, dz, a, b;
     int32_t sx, sz;
@@ -989,9 +989,9 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
 }
 
 int draw_square_faces(gaddr *stream) {
-    Shape_w0_l0_w2_w4 *stream_ref = GAME_REF(Shape_w0_l0_w2_w4, *stream);
-uint32_t colours = (uint32_t)stream_ref->u00.s00.w0 << 16 | stream_ref->u00.s00.w2;
-    uint16_t colour, second = stream_ref->w4;
+    const gaddr stream_ref_addr = *stream;
+uint32_t colours = (uint32_t)((uint16_t)stream_word(stream_ref_addr)) << 16 | ((uint16_t)stream_word((stream_ref_addr) + 2u));
+    uint16_t colour, second = ((uint16_t)stream_word((stream_ref_addr) + 4u));
     Vertex v0 = get(WORKSPACES), v1 = get(WORKSPACES + 6), v2 = get(WORKSPACES + 12), v3 = get(WORKSPACES + 18);
     Vertex d = minus(v0, v1), e = minus(v2, v1), p;
     gaddr in = CLIP_INPUT + 4;
