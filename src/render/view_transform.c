@@ -146,11 +146,12 @@ void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
         int16_t pz = (int16_t)((GAME_REF(Point3, in)->u00.s00.y >> shift) + (int16_t)z);
         Matrix3 *m = GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX);
         in += 4;
-        GAME_REF(Point3, out)->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +
+        Point3 *out_ref = GAME_REF(Point3, out);
+        out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +
                               GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l78);
-        GAME_REF(Point3, out)->u00.s00.y = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m10) + (uint32_t)((int32_t)pz * m->m12)) >> 8) +
+        out_ref->u00.s00.y = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m10) + (uint32_t)((int32_t)pz * m->m12)) >> 8) +
                                   GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l76);
-        GAME_REF(Point3, out)->z = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m20) + (uint32_t)((int32_t)pz * m->m22)) >> 8) +
+        out_ref->z = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m20) + (uint32_t)((int32_t)pz * m->m22)) >> 8) +
                                   GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l74);
         out += 6;
     } while (--count > 0);
