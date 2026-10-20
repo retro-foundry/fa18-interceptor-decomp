@@ -490,7 +490,7 @@ scan_descriptor:
     word(h,0xc459b8u,(uint16_t)w.x); W(x,DY_X,scan->u0A.s0A.x_fraction); L(y,DY_Y,scan->height); W(z,DY_Z,scan->z_fraction);
     }
     P(root,DY_ROOT,entry->u02.descriptor); P(root,DY_ROOT,CONTROL_RECORD(w.root)->u04.f04l); W(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->u00.s00.u00.head); if((int16_t)w.rate_z>=0) W(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->u04.s04.u04.f04w);
-    AND_W(rate_z,DY_RATE_Z,0x3fff); B(rate_z,DY_RATE_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.root+7,w.rate_z))->u00.s00.u00.b0); byte(h,frame-4,(uint8_t)w.rate_z); AND_B(rate_z,DY_RATE_Z,16);
+    AND_W(rate_z,DY_RATE_Z,0x3fff); B(rate_z,DY_RATE_Z,stream_byte(indexed(w.root+7,w.rate_z))); byte(h,frame-4,(uint8_t)w.rate_z); AND_B(rate_z,DY_RATE_Z,16);
     if((uint8_t)w.rate_z) W(rate_z,DY_RATE_Z,0x800); else W(rate_z,DY_RATE_Z,native_game_image.page.c4.vars.gauge_shown_02); EL(rate_z,DY_RATE_Z);
     load_longs(&w,w.scene,0x43,h); ASL(primary,DY_PRIMARY,8); difference=(int16_t)w.x-(int16_t)w.primary; SW(x,DY_X,w.primary); if(difference<0) NEGW(x,DY_X);
     CW(w.x,w.rate_z); if((int16_t)w.x>=(int16_t)w.rate_z) goto next_descriptor;
@@ -669,7 +669,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         W(y,DY_Y,w.detail); P(root,DY_ROOT,0xc22188u); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); W(z,DY_Z,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.z); P(root,DY_ROOT,indexed(w.root,w.y));
         load_longs(&w,CONTROL_ADDR(w.record),0x7c,h); store_values(w,w.root,0x7c,1,h); PR(DY_RECORD,CONTROL_RECORD(w.root)->u04.f04l); W(x,DY_X,w.record->u00.s00.u00.head);
         if((int16_t)w.x>=0) { AND_W(x,DY_X,0x4000); W(x,DY_X,rd_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(w.record), u00.s00.u00.head) + ((uint16_t)w.x?2:4))); }
-        AND_W(x,DY_X,0xfff); B(z,DY_Z,GAME_REF(Shape_b0_w0_l0, indexed(CONTROL_ADDR(w.record)+6,w.x))->u00.s00.u00.b0); AND_B(z,DY_Z,15);
+        AND_W(x,DY_X,0xfff); B(z,DY_Z,stream_byte(indexed(CONTROL_ADDR(w.record)+6,w.x))); AND_B(z,DY_Z,15);
         P(root,DY_ROOT,0xc46184u); W(y,DY_Y,w.detail); ALW(y,DY_Y,8); AW(y,DY_Y,w.y); P(root,DY_ROOT,indexed(w.root,w.y));
         B(y,DY_Y,native_game_image.page.c4.vars.scene_dispatch_admitted); CB(w.y,native_game_image.page.c4.vars.scene_dispatch_created); if((int8_t)w.y<=((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) goto skipped;
         CB(CONTROL_RECORD(w.root)->f62,21); if(CONTROL_RECORD(w.root)->f62==21 && test_word(h,w.root+6)) goto skipped;
@@ -736,7 +736,7 @@ next:;
 static DynamicsState autopilot_table_term(DynamicsState w,gaddr table,int term,
                                           const DynamicsHooks *h) {
     P(root,DY_ROOT,table); L(y,DY_Y,term);
-    W(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.y))->u00.s00.u00.w0); return w;
+    W(y,DY_Y,stream_word(indexed(w.root,w.y))); return w;
 }
 static void autopilot_limits(AutopilotFrame *f,const DynamicsHooks *h) {
     const int offsets[]={-4,-8,-12,-20,-16,-24,-28,-32};

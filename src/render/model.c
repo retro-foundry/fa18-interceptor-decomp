@@ -35,6 +35,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 /* C1F000's remaining hull rotations have no callbacks after the first
@@ -570,7 +571,7 @@ static int control(gaddr parameters,gaddr frame) {
         native_storage_store16(frame_bytes-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
         if(code&0x2000) {
             gaddr commands;
-            if(code&0x1000) {commands=GAME_REF(Shape_w0_l0, stream)->u00.l0;stream+=4;}
+            if(code&0x1000) {commands=stream_long(stream);stream+=4;}
             else commands=parameters+(code&0xfff);
             drawn|=sequence(commands,frame);
             /* C1F7FA tests this before the single-stream completion gate.
@@ -579,7 +580,7 @@ static int control(gaddr parameters,gaddr frame) {
             break;
         }
         gaddr list;
-        if(code&0x1000) {list=GAME_REF(Shape_w0_l0, stream)->u00.l0;stream+=4;}
+        if(code&0x1000) {list=stream_long(stream);stream+=4;}
         else list=parameters+(code&0xfff);
         for(;;) {
             uint16_t entry=(uint16_t)word(&list); gaddr commands;

@@ -10,6 +10,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; }
 static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
@@ -147,21 +148,21 @@ store_byte(h,frame-32,0); load_position(&w,w.scene,h);
     code=CONTROL_RECORD(w.scene)->f62;
     w=component_table(w,code==32?0xc39168u:0xc39e48u,h);
     B(x,MH_X,CONTROL_RECORD(w.scene)->detail_shift); ANDW(x,MH_X,15); store_word(h,frame-90,(uint16_t)w.x);
-    W(z,MH_Z,GAME_REF(Shape_w0_l0, indexed(w.scene+2,w.nz))->u00.w0); ASW(z,MH_Z,w.x); CW(w.y,w.z);
+    W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); ASW(z,MH_Z,w.x); CW(w.y,w.z);
     if((int16_t)w.y<(int16_t)w.z) {
         for(;;) {
-            uint16_t marker=GAME_REF(Shape_w0_l0, w.table)->u00.w0; if((int16_t)marker<0) break;
+            uint16_t marker=stream_word(w.table); if((int16_t)marker<0) break;
             w=component_faces(w,frame,h,0);
             if(!w.child_equal) { hit=1; break; }
         }
     } else {
         code=CONTROL_RECORD(w.scene)->f62;
         w=component_table(w,code==32?0xc391e4u:0xc39e68u,h);
-        W(z,MH_Z,GAME_REF(Shape_w0_l0, indexed(w.scene+2,w.nz))->u00.w0); EL(z,MH_Z); CL(w.z,w.record);
+        W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
         if((int32_t)w.z<(int32_t)w.record) {
-            P(table,MH_TABLE,w.table+18); P(face,MH_FACE,GAME_REF(Shape_w0_l0, w.table)->u00.l0); P(table,MH_TABLE,w.table+4);
+            P(table,MH_TABLE,w.table+18); P(face,MH_FACE,stream_long(w.table)); P(table,MH_TABLE,w.table+4);
             W(nz,MH_NZ,((uint16_t)GAME_REF(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164);
-            W(z,MH_Z,GAME_REF(Shape_w0_l0, indexed(w.scene+2,w.nz))->u00.w0); EL(z,MH_Z); CL(w.z,w.record);
+            W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
             if((int32_t)w.z<(int32_t)w.record) goto done;
         }
         w=component_faces(w,frame,h,1); hit=!w.child_equal;
@@ -184,7 +185,7 @@ store_byte(h,frame-32,0); load_position(&w,w.scene,h);
     old=w.x; SW(x,MH_X,w.value); if((int16_t)old<(int16_t)w.value) L(x,MH_X,0);
     store_word(h,frame-62,(uint16_t)w.x);
     B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); ANDW(value,MH_VALUE,15); EW(value,MH_VALUE); AW(value,MH_VALUE,w.value); AW(value,MH_VALUE,w.value);
-    P(scene,MH_SCENE,GAME_REF(Shape_w0_l0, indexed(w.scene,w.value))->u00.l0);
+    P(scene,MH_SCENE,stream_long(indexed(w.scene,w.value)));
     for(;;) {
         gaddr a=w.scene; load_normal(&w,a,h); P(scene,MH_SCENE,a+6);
         old=w.x; w.x&=~0x8000u;

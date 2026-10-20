@@ -146,8 +146,8 @@ static GeometryState candidate_cube(GeometryState w,uint32_t bound,const Geometr
     CL(w.rate_z,bound); w.child_equal=(int32_t)w.rate_z<=(int32_t)bound; return w;
 }
 static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h) {
-    W(rate_y,FG_RATE_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.scene,w.primary))->u00.s00.u00.w0); W(rate_z,FG_RATE_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+4,w.primary))->u00.s00.u00.w0);
-    SW(rate_y,FG_RATE_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.scene,w.detail))->u00.s00.u00.w0); SW(rate_z,FG_RATE_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.scene+4,w.detail))->u00.s00.u00.w0); NEGW(rate_z,FG_RATE_Z);
+    W(rate_y,FG_RATE_Y,stream_word(indexed(w.scene,w.primary))); W(rate_z,FG_RATE_Z,stream_word(indexed(w.scene+4,w.primary)));
+    SW(rate_y,FG_RATE_Y,stream_word(indexed(w.scene,w.detail))); SW(rate_z,FG_RATE_Z,stream_word(indexed(w.scene+4,w.detail))); NEGW(rate_z,FG_RATE_Z);
     W(x,FG_X,w.rate_y); W(y,FG_Y,w.rate_z); return w;
 }
 static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,const GeometryHooks *h) {
