@@ -42,15 +42,13 @@ static void set_record_bit(ControlRecord *record, unsigned bit, int enabled) {
 
 /* $C2B0A8-$C2B230: fixed-point segment/ray crossing. Keep the source's
  * adaptive DIVS scaling, endpoint exclusion and strict bound comparisons. */
-static RegionSegmentProbe probe_segment(ControlRecord *record, gaddr vertex, gaddr next, uint32_t point_y) {
+static RegionSegmentProbe probe_segment(ControlRecord *record, Shape_w0_w2 *vertex, Shape_w0_w2 *next, uint32_t point_y) {
     RegionSegmentProbe probe = {REGION_SEGMENT_NORMALIZED, 0, 0, 0, 0, 0, 0};
     uint32_t point_x = record->u14.position_x & 0x00ffffffu;
-    Shape_w0_w2 *vertex_ref = GAME_REF(Shape_w0_w2, vertex);
-    uint32_t start_x = (uint32_t)(int32_t)vertex_ref->w0 << 12;
-    uint32_t start_y = (uint32_t)(int32_t)vertex_ref->w2 << 12;
-    Shape_w0_w2 *next_ref = GAME_REF(Shape_w0_w2, next);
-    uint32_t end_x = (uint32_t)(int32_t)next_ref->w0 << 12;
-    uint32_t end_y = (uint32_t)(int32_t)next_ref->w2 << 12;
+    uint32_t start_x = (uint32_t)(int32_t)vertex->w0 << 12;
+    uint32_t start_y = (uint32_t)(int32_t)vertex->w2 << 12;
+    uint32_t end_x = (uint32_t)(int32_t)next->w0 << 12;
+    uint32_t end_y = (uint32_t)(int32_t)next->w2 << 12;
     uint32_t delta_x = end_x - start_x, delta_y = end_y - start_y;
     uint32_t x_operand = arithmetic_right(delta_x, 8), y_operand;
     uint32_t offset, intersection_y;
@@ -169,7 +167,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
         first = cursor;
         if (hooks && hooks->group) hooks->group(hooks->context, first, crossings);
         while (count > 0) {
-            RegionSegmentProbe segment = probe_segment(record, cursor, count > 1 ? cursor + 4 : first, y & 0x00ffffffu);
+            RegionSegmentProbe segment = probe_segment(record, GAME_REF(Shape_w0_w2, cursor), GAME_REF(Shape_w0_w2, count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
             cursor += 4;
             if (hooks && hooks->segment) hooks->segment(hooks->context, &segment);
             crossings = (uint16_t)(crossings + segment.crossed);
