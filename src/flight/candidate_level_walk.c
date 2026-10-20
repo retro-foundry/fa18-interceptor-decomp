@@ -196,8 +196,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     }
     for (i = 0; i < 3; i++) {
         gaddr address = selected + 0x14 + (gaddr)(4 * i);
-        Shape_l0 *address_ref = GAME_REF(Shape_l0, address);
-        address_ref->l0 = address_ref->l0 - (uint32_t)response[i];
+        stream_store_long(address, (uint32_t)(((uint32_t)stream_long(address)) - (uint32_t)response[i]));
     }
 }
 
