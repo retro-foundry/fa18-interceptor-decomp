@@ -39,6 +39,7 @@ set(FA18_CORE_SOURCES
     cockpit/stores.c
     cockpit/hud_stores.c
     input/input.c
+    input/analog_flight.c
     input/pending_input.c
     input/input_events.c
     input/command_dispatch.c

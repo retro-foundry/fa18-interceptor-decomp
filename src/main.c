@@ -17,6 +17,7 @@
 #include "diagnostics/frame_delta.h"
 #include "diagnostics/audio_trace.h"
 #include "platform/host_input.h"
+#include "platform/sdl_gamepad.h"
 #include "platform/window.h"
 #include "platform/pixel_scale.h"
 #include "platform/pcm_output.h"
@@ -42,6 +43,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
 typedef struct { unsigned frame; char kind; int a,b,c,d; } HostEvent;
 typedef struct { uint64_t origin,frequency; } HostClock;
 static uint64_t host_microseconds(void *context) {
@@ -200,6 +202,9 @@ int main(int argc,char **argv) {
     size_t presentation_bytes=0,widescreen_bytes=0;
     unsigned aspect_n=0,aspect_d=0,view_width=320,texture_width=320;int aspect_auto=0,aspect_screen=0;
     unsigned pixel_x=1,pixel_y=1,physical_height=256;int extended_view=0;
+    NativeSdlGamepad controller={0};NativeGamepadConfig controller_config;
+    native_gamepad_defaults(&controller_config);
+    const char *controller_config_path=NULL;int disable_gamepad=0,input_debug=0;
 #ifdef __EMSCRIPTEN__
     /* The shell already fits and letterboxes the canvas. Fill its backing
      * pixels so source-width rounding cannot introduce a second border. */
@@ -223,7 +228,10 @@ int main(int argc,char **argv) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9,48:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--no-gamepad")) disable_gamepad=1;
+        else if(!strcmp(argv[i],"--input-debug")) input_debug=1;
+        else if(i+1<argc && !strcmp(argv[i],"--gamepad-config")) controller_config_path=argv[++i];
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--gamepad-config PATH] [--no-gamepad] [--input-debug] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--interpolation on|off (default on)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect screen|auto|original|amiga|W:H (amiga: 320x256 at 4:3; window default screen; 16:10,16:9,21:9,43:18,64:27,32:10,32:9,48:9)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -413,6 +421,19 @@ int main(int argc,char **argv) {
         const int read_error=ferror(file),close_error=fclose(file);
         if(read_error || close_error) {fputs("Cannot finish reading replay\n",stderr);goto done;}
     }
+    char default_controller_config[4096];
+    if(!controller_config_path) {
+        const int length=snprintf(default_controller_config,sizeof default_controller_config,"%s/gamepad.cfg",save_dir);
+        if(length<0 || length>=(int)sizeof default_controller_config) {fputs("Controller config path exceeds capacity\n",stderr);goto done;}
+        FILE *probe=fopen(default_controller_config,"r");
+        if(probe) {fclose(probe);controller_config_path=default_controller_config;}
+        else if(errno!=ENOENT) {fprintf(stderr,"Cannot inspect controller config: %s\n",strerror(errno));goto done;}
+    }
+    if(controller_config_path && !native_gamepad_config(&controller_config,controller_config_path,error,sizeof error)) {
+        fprintf(stderr,"%s\n",error);goto done;
+    }
+    if(disable_gamepad || recorded_input_only) controller_config.enabled=0;
+    if(input_debug) controller_config.debug=1;
     if(!game || !native_frontend_open(game,adf,save_dir,error,sizeof error)) { fprintf(stderr,"%s\n",game?error:"Allocation failed"); goto done; }
     if(atmosphere>=0) game->fog_enabled=atmosphere;
     if(extended_view) {
@@ -448,6 +469,7 @@ int main(int argc,char **argv) {
     }
     if(!headless) {
         SDL_SetMainReady(); if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS)) goto sdl_error;
+        if(native_sdl_gamepad_open(&controller,&controller_config)) goto sdl_error;
         window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",(int)view_width*3,(int)physical_height*3,
             /* Not resizable: tiling compositors float fixed-size windows. */
             (hidden?SDL_WINDOW_HIDDEN:0)
@@ -525,6 +547,7 @@ int main(int argc,char **argv) {
         if(!SDL_UpdateTexture(texture,NULL,startup_pixels,(int)texture_width*sizeof *pixels) ||
            native_window_prepare_renderer(renderer,texture) ||
            !native_pixel_scale_open(&pixel_scale,renderer,texture,(int)texture_width,256)) goto sdl_error;
+        if(native_sdl_gamepad_overlay(&controller,renderer,game) || !SDL_FlushRenderer(renderer)) goto sdl_error;
         startup_memory=amiga_sdl_memory_stats();
     }
     host_clock=(HostClock){SDL_GetPerformanceCounter(),frequency};
@@ -575,6 +598,7 @@ int main(int argc,char **argv) {
 #endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {
+                if(!recorded_input_only) native_sdl_gamepad_event(&controller,game,&event);
                 if(event.type==SDL_EVENT_WINDOW_DISPLAY_CHANGED && event.window.windowID==SDL_GetWindowID(window)) {
                     display=SDL_GetDisplayForWindow(window);
                     if(!display) goto sdl_error;
@@ -583,6 +607,7 @@ int main(int argc,char **argv) {
                 if(handled<0) goto sdl_error;
                 if(!handled && !native_host_event(game,&event,recorded_input_only)) running=0;
             }
+            if(native_sdl_gamepad_poll(&controller,game,SDL_GetTicks())) goto sdl_error;
         }
         if(timing) times[1]=SDL_GetPerformanceCounter();
         if(fixed_timing) {
@@ -667,6 +692,7 @@ int main(int argc,char **argv) {
             if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),logical_presentation) ||
                !SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
                !native_pixel_scale_draw(&pixel_scale,texture,(int)view_width)) goto sdl_error;
+            if(native_sdl_gamepad_overlay(&controller,renderer,game)) goto sdl_error;
             SDL_RenderPresent(renderer);presented=1;
             if(timing) times[6]=SDL_GetPerformanceCounter();
             if(auto_render_hz) {
@@ -763,6 +789,7 @@ done:
     native_browser_stop();
 #endif
     amiga_runtime_memory_lock(0);
+    native_sdl_gamepad_close(&controller,NULL);
     native_clock_set_source(NULL,NULL);
     if(amiga_runtime_memory_violations()) result=1;
     free(presentation);

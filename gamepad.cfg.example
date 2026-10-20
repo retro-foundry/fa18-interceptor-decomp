@@ -1,0 +1,35 @@
+# Copy to <save-dir>/gamepad.cfg, or pass --gamepad-config <path>.
+gamepad_enabled=true
+deadzone=0.15
+camera_deadzone=0.65
+camera_release=0.35
+pitch_curve=1.6
+roll_curve=1.4
+rudder_curve=1.0
+invert_pitch=false
+debug_overlay=false
+
+# Unmapped USB flight sticks: SDL axes/buttons are numbered from zero.
+stick_roll_axis=0
+stick_pitch_axis=1
+stick_rudder_axis=2
+stick_look_x_axis=-1
+stick_look_y_axis=-1
+stick_hat_camera=true
+# Optional throttle slider; -1 disables it. Negative endpoint is full thrust.
+stick_throttle_axis=-1
+stick_throttle_invert=true
+stick_button_fire=0
+stick_button_flare=1
+stick_button_target=2
+stick_button_weapon=3
+stick_button_throttle_down=4
+stick_button_throttle_up=5
+stick_button_view=6
+stick_button_pause=7
+stick_button_gear=8
+stick_button_hook=9
+stick_button_radar=10
+stick_button_brake=11
+stick_button_chaff=12
+stick_button_ecm=13

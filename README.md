@@ -83,6 +83,13 @@ includes the reproducible regression commands and the qualified keyboard routes.
 The [missile timestep checks](docs/missile-retiming.md) separately compare
 uncorrected missile physics against the calibrated original model.
 
+## Gamepads and flight sticks
+
+Xbox-compatible gamepads and USB flight sticks are detected automatically.
+See [controller controls and configuration](docs/controllers.md) for analog
+flight, the View modifier, button mappings and the optional input overlay.
+Use `--no-gamepad` to disable controller input.
+
 ## Amiga RTG and AGA builds
 
 See [README-AMIGA.md](README-AMIGA.md) for requirements, preparing a supported

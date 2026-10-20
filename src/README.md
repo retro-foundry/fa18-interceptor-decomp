@@ -25,6 +25,13 @@ ticks the game and presents the result. That frontend enters `menu/menu.c` or
 `render/model.c` and `cockpit/hud.c`. Audio enters `audio/mixer.c` through the
 frontend and the existing `audio/sound.c` sequence routines.
 
+`platform/sdl_gamepad.c` samples mapped gamepads and USB flight sticks.
+`input/gamepad.c` shapes axes and resolves action edges, repeats and View
+combinations; `input/actions.c` merges keyboard and controller button ownership.
+`input/analog_flight.c` supplies Q15 demand at C1B27E's response ramp while
+retaining the original response tables and aircraft dynamics. See
+[controller policy](../docs/controllers.md).
+
 `platform/window.c` handles F12/F11 desktop-fullscreen shortcuts before game
 input, using SDL3 borderless desktop fullscreen (no exclusive mode) and preserving display resolution.
 It reserves SDL resize-event entries and reusable render commands at startup.

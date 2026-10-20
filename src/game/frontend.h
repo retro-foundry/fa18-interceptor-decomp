@@ -9,6 +9,7 @@
 #include "platform/host_compat.h"
 #include "flight/cadence.h"
 #include "flight/simulation_time.h"
+#include "input/analog_flight.h"
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
@@ -76,11 +77,14 @@ struct NativeFrontend {
     unsigned display_wait_tick,displayed_page,display_publications,display_yields;
     unsigned postflight_callbacks,postflight_resets;
     uint8_t input_keys[256];
+    uint8_t input_modifiers[256],input_dispatch_modifier;
     unsigned input_read,input_count,input_passes,input_events;
     /* Completed domain return for the next first pending command. Drawing
      * paths without reconstructed return contracts leave UNKNOWN. */
     NativeInputReturn completed_input_return;
     uint16_t mouse_buttons,joystick_directions;
+    NativeAnalogFlight analog_flight;
+    uint64_t keyboard_actions,controller_actions;
     uint8_t mouse_x_counter,mouse_y_counter;
     int input_server_installed;
     unsigned update_iterations;

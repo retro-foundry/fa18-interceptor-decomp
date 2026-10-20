@@ -1,0 +1,108 @@
+#include "input/gamepad.h"
+#include "flight/flight.h"
+#include "game/globals.h"
+#include <math.h>
+#include <string.h>
+static const GameAction normal[PAD_BUTTON_COUNT]={
+    ACTION_FIRE,ACTION_FLARE,ACTION_TARGET_NEXT,ACTION_WEAPON_NEXT,ACTION_THROTTLE_DOWN,ACTION_THROTTLE_UP,
+    ACTION_NONE,ACTION_PAUSE,ACTION_GEAR_TOGGLE,ACTION_HOOK_TOGGLE,ACTION_RADAR_RANGE,ACTION_BRAKE_TOGGLE,
+    ACTION_CHAFF,ACTION_ECM_TOGGLE
+};
+static const GameAction modified[PAD_BUTTON_COUNT]={
+    ACTION_VIEW_EXTERNAL,ACTION_RESCUE_POD,ACTION_HUD_TOGGLE,ACTION_THROTTLE_MAX,ACTION_THROTTLE_MIN,ACTION_AFTERBURNER,
+    ACTION_NONE,ACTION_NONE,ACTION_NONE,ACTION_EJECT,ACTION_ZOOM_IN,ACTION_ZOOM_OUT,ACTION_NONE,ACTION_NONE
+};
+static float clamp(float value) {return fmaxf(-1,fminf(1,value));}
+static float shape(float value,float curve) {return copysignf(powf(fabsf(value),curve),value);}
+void native_gamepad_update(NativeGamepad *pad,const NativeGamepadConfig *c,
+                           const PhysicalGamepadState *physical,uint64_t now) {
+    pad->held=pad->pulses=0;pad->raw=*physical;
+    if(!c->enabled || !physical->connected) {memset(pad,0,sizeof *pad);return;}
+    const uint32_t buttons=physical->buttons,changed=buttons^pad->previous,pressed=changed&buttons;
+    const int modifier=(buttons&PAD_BIT(PAD_VIEW))!=0;
+    if(pressed&PAD_BIT(PAD_VIEW)) {
+        pad->modifier_used=0;
+        /* A held normal action must be released, not reinterpreted as eject
+         * or another combination when View is pressed afterwards. */
+        pad->blocked|=buttons&~PAD_BIT(PAD_VIEW);
+    }
+    if((changed&PAD_BIT(PAD_VIEW)) && !modifier)
+        pad->blocked|=buttons;
+    pad->blocked&=buttons;
+    float x=clamp(physical->left_x),y=clamp(physical->left_y),length=sqrtf(x*x+y*y);
+    if(length<=c->deadzone) x=y=0;
+    else {float gain=fminf(1,(length-c->deadzone)/(1-c->deadzone))/length;x*=gain;y*=gain;}
+    pad->dead_x=x;pad->dead_y=y;
+    pad->roll=shape(x,c->roll_curve);
+    pad->pitch=shape(c->invert_pitch?y:-y,c->pitch_curve);
+    pad->rudder=shape(clamp(physical->right_trigger-physical->left_trigger),c->rudder_curve);
+    pad->flight.active=(x || y)?(1u<<NATIVE_AXIS_PITCH)|(1u<<NATIVE_AXIS_ROLL):0;
+    if(pad->rudder) pad->flight.active|=1u<<NATIVE_AXIS_RUDDER;
+    pad->flight.demand[NATIVE_AXIS_PITCH]=(int16_t)lroundf(pad->pitch*32767);
+    pad->flight.demand[NATIVE_AXIS_ROLL]=(int16_t)lroundf(pad->roll*32767);
+    pad->flight.demand[NATIVE_AXIS_RUDDER]=(int16_t)lroundf(pad->rudder*32767);
+    for(unsigned b=0;b<PAD_BUTTON_COUNT;++b) {
+        const uint32_t bit=PAD_BIT(b);
+        if(!(buttons&bit)) {pad->repeat_at[b]=0;continue;}
+        if(pad->blocked&bit) continue;
+        const GameAction a=modifier?modified[b]:normal[b];
+        if(a==ACTION_NONE) continue;
+        if(modifier) pad->modifier_used=1;
+        if(a==ACTION_FIRE) pad->held|=ACTION_BIT(a);
+        else if(pressed&bit) {
+            pad->pulses|=ACTION_BIT(a);pad->repeat_at[b]=now+350;
+        } else if((a==ACTION_THROTTLE_UP || a==ACTION_THROTTLE_DOWN || a==ACTION_ZOOM_IN || a==ACTION_ZOOM_OUT) &&
+                  pad->repeat_at[b] && now>=pad->repeat_at[b]) {
+            pad->pulses|=ACTION_BIT(a);
+            /* At most one repeat after a stall; the next deadline retains
+             * wall-clock phase without replaying a burst of missed presses. */
+            pad->repeat_at[b]+=((now-pad->repeat_at[b])/100+1)*100;
+        }
+    }
+    if((changed&PAD_BIT(PAD_VIEW)) && !modifier && !pad->modifier_used) pad->pulses|=ACTION_BIT(ACTION_MAP);
+    const float rx=clamp(physical->right_x),ry=clamp(physical->right_y);
+    const float camera=fmaxf(fabsf(rx),fabsf(ry));
+    if(camera<c->camera_release) pad->camera_latched=0;
+    else if(camera>=c->camera_deadzone && !pad->camera_latched) {
+        const GameAction a=fabsf(rx)>fabsf(ry)?(rx<0?ACTION_VIEW_LEFT:ACTION_VIEW_RIGHT):
+            (ry<0?ACTION_VIEW_FORWARD:ACTION_VIEW_REAR);
+        pad->pulses|=ACTION_BIT(a);pad->camera_latched=1;
+        if(modifier) pad->modifier_used=1;
+    }
+    pad->previous=buttons;
+}
+void native_gamepad_apply(NativeGamepad *pad,NativeFrontend *game) {
+    game->analog_flight=pad->flight;
+    uint64_t commands=pad->pulses;
+    native_storage_bind(&game->storage);
+    const int piloting=native_flight_enabled(game) && rd_u8(POST_INPUT_AUX) && !rd_u8(RECORDER_MODE);
+    if(piloting!=pad->piloting) {pad->piloting=piloting;pad->throttle_valid=0;}
+    if(pad->raw.has_throttle && piloting) {
+        const int position=(int)lroundf(fmaxf(0,fminf(1,pad->raw.throttle))*120);
+        if(!pad->throttle_valid || position!=pad->throttle_position) {
+            pad->throttle_valid=1;pad->throttle_position=position;pad->afterburner=pad->normal_max=0;
+            if(native_flight_enabled(game) && !rd_u8(RECORDER_MODE) && !rd_u8(ORIGIN_GATE_A))
+                wr_u8(FUNCTION_KEY_LEVEL,(uint8_t)(position?position:255));
+        }
+    } else pad->throttle_valid=0;
+    const GameAction throttle[]={ACTION_THROTTLE_UP,ACTION_THROTTLE_DOWN,ACTION_THROTTLE_MAX,ACTION_THROTTLE_MIN,ACTION_AFTERBURNER};
+    for(unsigned i=0;i<sizeof throttle/sizeof *throttle;++i) if(commands&ACTION_BIT(throttle[i])) {
+        pad->afterburner=throttle[i]==ACTION_AFTERBURNER;
+        pad->normal_max=throttle[i]==ACTION_THROTTLE_MAX && (rd_u8(CONTROL_RECORDS+3)&8);
+        if(pad->normal_max) native_actions_throttle(game,ACTION_THROTTLE_DOWN);
+        else native_actions_throttle(game,throttle[i]);
+        commands&=~ACTION_BIT(throttle[i]);
+    }
+    native_storage_bind(&game->storage);
+    if(pad->normal_max) {
+        if(!pad->raw.connected || !native_flight_enabled(game) || rd_u8(RECORDER_MODE)) pad->normal_max=0;
+        else if(!(rd_u8(CONTROL_RECORDS+3)&8)) {
+            native_actions_throttle(game,ACTION_THROTTLE_MAX);pad->normal_max=0;
+        }
+    }
+    if(pad->afterburner) {
+        if(!pad->raw.connected || !native_flight_enabled(game) || rd_u8(RECORDER_MODE) || (rd_u8(CONTROL_RECORDS+3)&8)) pad->afterburner=0;
+        else native_actions_throttle(game,ACTION_AFTERBURNER);
+    }
+    native_actions_controller(game,pad->held,commands);
+}

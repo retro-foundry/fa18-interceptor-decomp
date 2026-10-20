@@ -50,6 +50,8 @@
     canvas { border: 0; display: block; min-width: 0; min-height: 0;
       max-height: 100%; max-width: 100%; object-fit: contain; }
     canvas:focus { outline: none; }
+    details { margin-top: 1rem; text-align: left; font-size: .875rem; color: #aeb9c9; }
+    summary { cursor: pointer; }
   </style>
 </head>
 <body>
@@ -65,6 +67,13 @@
     <input id="files" type="file" accept=".adf,application/octet-stream" hidden>
     <small>The disk stays in memory for this tab and is never uploaded. Pilot saves persist in this browser.</small>
     <small>Esc returns to the game menu. F11 or Alt+Enter toggles fullscreen.</small>
+    <details>
+      <summary>Gamepad and flight-stick controls</summary>
+      <p>Press a controller button to let the browser detect it. In flight, use the left stick to fly, triggers for rudder, LB/RB for throttle, and the right stick to look.</p>
+      <p>A fires, X selects a target, Y selects a weapon, B drops a flare. D-pad: up radar, down brake, left chaff, right ECM. L3 lowers gear; R3 lowers the hook. Menu pauses; tap View for the map.</p>
+      <p>Hold View first, then A for external view, X for HUD, Y for maximum thrust, RB for afterburner, LB for idle, up/down for zoom, B for rescue pod, or R3 to eject.</p>
+      <p>USB sticks use axes 0/1 for flight, axis 2 for rudder, the hat to look, and buttons 0/2/3/1 for fire/target/weapon/flare.</p>
+    </details>
   </main>
   <div id="game-viewport" hidden>
     <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>

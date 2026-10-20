@@ -5,6 +5,7 @@
 #include "game/memory.h"
 #include "input/player_input.h"
 #include "flight/simulation_time.h"
+#include "input/analog_flight.h"
 
 enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
 
@@ -148,7 +149,11 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
     for(unsigned i=0;i<3;++i) {
         const gaddr at=player+0x28+i;const uint8_t old=rd_u8(at);
-        const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
+        int8_t response;
+        if(player!=CONTROL_RECORDS || mode!=0 || rd_u16(CHOSEN_RECORD) ||
+           !native_analog_flight_response(i,(int8_t)old,(int)steps[i],(int)limits[i],&response))
+            response=ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
+        const uint8_t target=(uint8_t)response;
         wr_u8(at,target);
     }
 }
