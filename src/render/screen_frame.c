@@ -1,5 +1,6 @@
 /* View frame coordinate lists. */
 #include "render/screen_frame.h"
+#include "game/game_image.h"
 
 #include "game/globals.h"
 #include "game/shapes.h"
@@ -16,8 +17,8 @@ cursor_ref->w0 = x;
 }
 
 void append_mirrored_points(gaddr *cursor, int16_t first, int16_t second) {
-    gaddr a = frame_point(first);
-    gaddr b = frame_point(second);
-    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_REF(Shape_w0_w2, a)->w0), (int16_t)(VIEW_BOTTOM - GAME_REF(Shape_w0_w2, a)->w2));
-    append_point(cursor, (int16_t)(VIEW_RIGHT - GAME_REF(Shape_w0_w2, b)->w0), (int16_t)(VIEW_BOTTOM - GAME_REF(Shape_w0_w2, b)->w2));
+    Shape_w0_w2 *a = GAME_REF(Shape_w0_w2, frame_point(first));
+    Shape_w0_w2 *b = GAME_REF(Shape_w0_w2, frame_point(second));
+    append_point(cursor, (int16_t)(VIEW_RIGHT - a->w0), (int16_t)(VIEW_BOTTOM - a->w2));
+    append_point(cursor, (int16_t)(VIEW_RIGHT - b->w0), (int16_t)(VIEW_BOTTOM - b->w2));
 }
