@@ -30,8 +30,8 @@ static DynamicsState collision_child(void *context,enum DynamicsChild child,Dyna
     (void)context;
     MotionState motion={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z,
                        w.root,CONTROL_ADDR(w.record),w.geometry,w.scene,w.table,w.face,w.child_equal};
-    if(child==DY_COMPONENT_COLLISION) motion=test_component_motion(motion,COLLISION_FRAME,NULL);
-    else if(child==DY_FACE_COLLISION) motion=test_face_motion(motion,COLLISION_FRAME,NULL);
+    if(child==DY_COMPONENT_COLLISION) motion=test_component_motion(motion,NULL);
+    else if(child==DY_FACE_COLLISION) motion=test_face_motion(motion,NULL);
     else {fprintf(stderr,"native control collision child unavailable: %u\n",(unsigned)child);abort();}
     return (DynamicsState){motion.value,motion.selector,motion.x,motion.y,motion.z,motion.nx,motion.ny,motion.nz,
                           motion.root,CONTROL_RECORD(motion.record),motion.point_x,motion.scene,motion.table,motion.face,motion.child_equal};

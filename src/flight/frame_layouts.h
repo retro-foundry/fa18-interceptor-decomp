@@ -57,18 +57,6 @@ GAME_FIELD_AT(SceneReferenceDistanceFrame, l1A, l1A, 0x00);
 GAME_FIELD_AT(SceneReferenceDistanceFrame, l16, u04.l16, 0x04);
 GAME_FIELD_AT(SceneReferenceDistanceFrame, l14, u04.s04.l14, 0x06);
 
-/* The stack frame component_faces works in (flight/flight_motion_helpers.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED ComponentFacesFrame {
-    int16_t l5A; /* +00 */
-    uint8_t unknown_02[22];
-    int16_t l42; /* +18 */
-} ComponentFacesFrame;
-GAME_RECORD_SIZE(ComponentFacesFrame, 0x1A);
-/* The base address points 0x5A bytes into ComponentFacesFrame: locals lie below it. */
-GAME_FIELD_AT(ComponentFacesFrame, l5A, l5A, 0x00);
-GAME_FIELD_AT(ComponentFacesFrame, l42, l42, 0x18);
-
 /* The stack frame project_scene_motion works in
  * (flight/flight_motion_helpers.c): arguments above the frame base, locals
  * below it. */
@@ -78,16 +66,6 @@ typedef struct GAME_PACKED ProjectSceneMotionFrame {
 } ProjectSceneMotionFrame;
 GAME_RECORD_SIZE(ProjectSceneMotionFrame, 0x0C);
 GAME_FIELD_AT(ProjectSceneMotionFrame, f08, f08, 0x08);
-
-/* The stack frame test_face_motion works in
- * (flight/flight_motion_helpers.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED TestFaceMotionFrame {
-    uint16_t l3E; /* +00 */
-} TestFaceMotionFrame;
-GAME_RECORD_SIZE(TestFaceMotionFrame, 0x02);
-/* The base address points 0x3E bytes into TestFaceMotionFrame: locals lie below it. */
-GAME_FIELD_AT(TestFaceMotionFrame, l3E, l3E, 0x00);
 
 /* The stack frame normalise_flight_record_direction works in
  * (flight/flight_record_actions.c): arguments above the frame base, locals
