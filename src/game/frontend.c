@@ -356,6 +356,7 @@ static void callsign_raw(NativeFrontend *game,unsigned event) {
 #define MENU_START_TICKS 35 /* from the finished enlistment text to the menu's first iteration */
 #define CREDITS_CLEAR_TICKS 11 /* ticks from the key that leaves the credits to their text being cleared */
 #define ENLISTMENT_START_TICKS 39 /* ... and to enlistment starting (its first glyph) */
+#define SPLASH_AUTO_TICKS 755 /* ticks the title is shown before the original starts fading it out on its own */
 #define SPLASH_FADE_TICKS 138 /* the credits start this many ticks after the title's fade begins (the original's first glyph shows at 135) */
 /* The title palette `level` colour steps darker: every 4-bit channel loses `level`, to zero. */
 static void fade_splash(NativeFrontend *game) {
@@ -476,6 +477,9 @@ int native_frontend_pal_tick(NativeFrontend *game) {
             native_frontend_enlist(game);
         }
     }
+    /* The original leaves the title by itself once its loading is done (the fade starts at a fixed time after the
+     * title is drawn: 755 ticks in the lockstep, emulator frame 2475 against 1720); a key only gets there sooner. */
+    if(game->screen==NATIVE_SPLASH && !game->splash_fade && game->screen_ticks>=SPLASH_AUTO_TICKS) native_frontend_key(game,' ');
     if(game->screen==NATIVE_SPLASH && game->splash_fade) {
         ++game->splash_fade; fade_splash(game);
         if(game->splash_fade>SPLASH_FADE_TICKS) { game->splash_fade=0; select_screen(game,NATIVE_CREDITS,15,0); } /* C0F812/C11446: credits message 15 */
