@@ -277,17 +277,17 @@ void draw_polygon(void) {
 #define MARK_POLYGON 0xC4B432u /* word count, then (x, y) word pairs at 1/256 scale */
 
 int scale_mark_polygon(void) {
-    gaddr from = MARK_POLYGON;
+    uint8_t *from = GAME_REF(uint8_t, MARK_POLYGON);
     gaddr to = POLY_VERTICES;
-    int16_t count = GAME_REF(Shape_w0_w2, from)->w0;
+    int16_t count = ((Shape_w0_w2 *)from)->w0;
 
     from += 2;
     if (count <= 0) return 0;
     GAME_REF(Shape_w0_w2, to)->w0 = (uint16_t)count;
     for (to += 2; count-- > 0; from += 4, to += 4) {
         Shape_w0_w2 *to_ref = GAME_REF(Shape_w0_w2, to);
-    to_ref->w0 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
-        to_ref->w2 = (uint16_t)((int16_t)((((uint16_t)GAME_REF(Shape_w0_w2, from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
+    to_ref->w0 = (uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
+        to_ref->w2 = (uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
     }
     return 1;
 }
