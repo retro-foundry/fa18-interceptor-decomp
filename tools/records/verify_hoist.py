@@ -29,6 +29,7 @@ def undo_cursors(text):
         end = text.find('\n}\n', m.end())
         end = len(text) if end < 0 else end
         rest = re.sub(r'\(\((\w+) \*\)%s(\+\+)?\)' % re.escape(nm), lambda r: f'GAME_REF({r[1]}, {nm}{r[2] or ""})', text[m.end():end])
+        rest = re.sub(r'\(\((\w+) \*\)\(%s ([+-]) (\d+)\)\)' % re.escape(nm), lambda r: f'GAME_PTR({r[1]}, {nm} {r[2]} {r[3]})', rest)
         rest = rest.replace(f'GAME_ADDR_OF({nm})', nm)
         text = text[:m.start()] + f'{m[1]}gaddr {nm} = {m[3]};' + rest + text[end:]
         pos = m.start() + 1

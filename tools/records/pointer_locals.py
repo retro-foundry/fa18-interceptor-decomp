@@ -30,9 +30,12 @@ def classify(body, nm, start):
     'adv' an advance, 'read' any other plain read; None when one is not understood."""
     ref_re = re.compile(r'GAME_REF\(\s*(\w+)\s*,\s*%s(\+\+)?\s*\)' % re.escape(nm))
     adv_re = re.compile(r'%s\s*(?:\+=|-=|\+\+|--)' % re.escape(nm))
+    off_re = re.compile(r'GAME_PTR\(\s*(\w+)\s*,\s*%s\s*([+-])\s*(\d+)u?\s*\)' % re.escape(nm))
     out, spans = [], []
     for r in ref_re.finditer(body, start):
         out.append(('ref', r.start(), r.end(), r)); spans.append((r.start(), r.end()))
+    for r in off_re.finditer(body, start):
+        out.append(('refoff', r.start(), r.end(), r)); spans.append((r.start(), r.end()))
     for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[start:]):
         s = x.start() + start
         if any(a <= s < b for a, b in spans):
@@ -145,6 +148,8 @@ def apply(text):
             for k, s0, e0, x in uses:
                 if k == 'ref':
                     edits.append((s0, e0, f'(({x[1]} *){var}{x[2] or ""})'))
+                elif k == 'refoff':
+                    edits.append((s0, e0, f'(({x[1]} *)({var} {x[2]} {x[3]}))'))
                 elif k == 'adv':
                     if var != nm:
                         edits.append((s0, e0, var))
