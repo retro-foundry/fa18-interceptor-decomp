@@ -77,12 +77,11 @@ static int16_t asr_word(int16_t v, int shift) {
 }
 
 void decay_toward_zero(gaddr value, int16_t shift) {
-    GameWord *value_ref = GAME_REF(GameWord, value);
-    int16_t v = ((int16_t)(*value_ref));
-    if (v < -15) (*value_ref) = (int16_t)(v + asr_word((int16_t)-v, shift));
-    else if (v > 15) (*value_ref) = (int16_t)(v - asr_word(v, shift));
-    else if (v < 0) (*value_ref) = (int16_t)(v + 1);
-    else (*value_ref) = (int16_t)(v - 1);
+    int16_t v = ((int16_t)stream_word(value));
+    if (v < -15) stream_store_word(value, (uint16_t)(int16_t)(v + asr_word((int16_t)-v, shift)));
+    else if (v > 15) stream_store_word(value, (uint16_t)(int16_t)(v - asr_word(v, shift)));
+    else if (v < 0) stream_store_word(value, (uint16_t)(int16_t)(v + 1));
+    else stream_store_word(value, (uint16_t)(int16_t)(v - 1));
 }
 
 int16_t five_eighths(int16_t x) { return (int16_t)((x >> 1) + (x >> 3)); }
@@ -97,13 +96,12 @@ int32_t random_bit(void) {
 }
 
 void decay_outside_limit(gaddr value, int16_t limit, int16_t shift) {
-    GameWord *value_ref = GAME_REF(GameWord, value);
-    int32_t v = ((int16_t)(*value_ref)), lim = limit;
+    int32_t v = ((int16_t)stream_word(value)), lim = limit;
     if (v > lim || v < -lim) {
         int16_t w = (int16_t)v;
-        (*value_ref) = (int16_t)(w - asr_word(w, shift));
+        stream_store_word(value, (uint16_t)(int16_t)(w - asr_word(w, shift)));
     } else {
-        (*value_ref) = 0;
+        stream_store_word(value, 0);
     }
 }
 
