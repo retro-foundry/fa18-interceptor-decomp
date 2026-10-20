@@ -3,6 +3,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static void observe(const CommandSelectionHooks *h, enum CommandSelectionPhase phase,
                     uint32_t value, uint32_t limit) {
@@ -219,10 +220,9 @@ static int consume_word(CommandRequest *request, const CommandSelectionHooks *h,
     observe(h,COMMAND_TEST_WORD,value,0);
     if(!value) return 0;
     for(i=0;i<count;++i) {
-        Shape_b0 *address = GAME_REF(Shape_b0, word+i/8);
-        Shape_b0 *address_ref = address;
-        uint8_t old=address_ref->b0,mask=(uint8_t)(1u<<(i%8));
-        address_ref->b0 = (uint8_t)(old&~mask);
+        const gaddr address = word+i/8;
+        uint8_t old=stream_byte(address),mask=(uint8_t)(1u<<(i%8));
+        stream_store_byte(address, (uint8_t)(old&~mask));
         observe(h,COMMAND_CLEAR_WORD_BIT,old,i%8);
         if(old&mask) { request->action=actions[i]; return 1; }
     }
