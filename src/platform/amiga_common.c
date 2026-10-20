@@ -7,11 +7,77 @@
 #include <devices/timer.h>
 #include <dos/dos.h>
 #include <intuition/intuitionbase.h>
+#include <proto/dos.h>
 #include <proto/exec.h>
 #include <proto/intuition.h>
 #include <proto/timer.h>
 #include <string.h>
 struct Device *TimerBase;
+
+/* Lockstep with an outside driver (tools/amiberry/amiberry_peer.py): the game's clock is virtual, one 50 Hz tick per
+ * count in <dir>/step, and every tick is acknowledged in <dir>/ack once the loop has done its work for it and is
+ * waiting again, so the driver can look at the screen of exactly that tick. Real time does not enter the simulation. */
+static struct {
+    int on;char step[96],ack[96];
+    uint32_t frequency,now,seen,acked,grants,stage;
+} lockstep;
+void native_amiga_clock_lockstep(const char *directory,uint32_t frequency) {
+    memset(&lockstep,0,sizeof lockstep);
+    {
+        size_t length=strlen(directory);if(length>sizeof lockstep.step-8) length=sizeof lockstep.step-8;
+        memcpy(lockstep.step,directory,length);memcpy(lockstep.step+length,"/step",6);
+        memcpy(lockstep.ack,directory,length);memcpy(lockstep.ack+length,"/ack",5);
+    }
+    lockstep.frequency=frequency;lockstep.on=1;lockstep.acked=0xffffffffu;
+}
+uint32_t native_amiga_clock_lockstep_grants(void) {return lockstep.grants;}
+uint32_t native_amiga_clock_lockstep_stage(void) {return lockstep.stage;}
+static uint32_t lockstep_counter(uint32_t steps) {
+    /* a few ticks past the exact tick, so every deadline the pacers derived for it has been reached */
+    return (uint32_t)(((uint64_t)steps*lockstep.frequency)/50u)+16u;
+}
+/* dos.library directly: the main loop runs under the gameplay allocation lock, and C stdio allocates. */
+static int lockstep_read(const char *path,uint32_t *value,uint32_t *grants,uint32_t *stage) {
+    char text[48];BPTR file=Open((CONST_STRPTR)path,MODE_OLDFILE);LONG got,i=0;uint32_t number[3]={0,0,0};unsigned field;
+    if(!file) return 0;
+    got=Read(file,text,sizeof text-1);Close(file);
+    if(got<=0) return 0;
+    for(field=0;field<3;++field) {
+        while(i<got && text[i]==' ') ++i;
+        while(i<got && text[i]>='0' && text[i]<='9') number[field]=number[field]*10+(uint32_t)(text[i++]-'0');
+    }
+    *value=number[0];*grants=number[1];*stage=number[2];return 1;
+}
+static const char *lockstep_screen="rtg";
+void native_amiga_clock_lockstep_screen(const char *name) {lockstep_screen=name;}
+static void lockstep_write(const char *path,uint32_t value) {
+    char text[48];unsigned length=0,digits=0;uint32_t rest=value;char reverse[11];
+    do {reverse[digits++]=(char)('0'+rest%10);rest/=10;} while(rest);
+    while(digits) text[length++]=reverse[--digits];
+    text[length++]=' ';
+    for(const char *c=lockstep_screen;*c && length<sizeof text-2;++c) text[length++]=*c;
+    text[length++]='\n';
+    BPTR file=Open((CONST_STRPTR)path,MODE_NEWFILE);
+    if(file) {Write(file,text,length);Close(file);}
+}
+static uint32_t lockstep_wait(NativeAmigaClock *c,uint32_t signals) {
+    for(;;) {
+        uint32_t steps,grants,stage;
+        if(lockstep.acked!=lockstep.seen) {lockstep_write(lockstep.ack,lockstep.seen);lockstep.acked=lockstep.seen;}
+        if(lockstep_read(lockstep.step,&steps,&grants,&stage) && steps!=lockstep.seen) {
+            lockstep.seen=steps;lockstep.grants=grants;lockstep.stage=stage;lockstep.now=lockstep_counter(steps);return 0;
+        }
+        const uint32_t timer_signal=1UL<<c->port->mp_SigBit;
+        SetSignal(0,timer_signal);
+        c->request->tr_node.io_Command=TR_ADDREQUEST;
+        c->request->tr_time.tv_secs=0;c->request->tr_time.tv_micro=c->frequency/100u;
+        SendIO((struct IORequest *)c->request);
+        const uint32_t received=Wait(timer_signal|signals|SIGBREAKF_CTRL_C);
+        if(!CheckIO((struct IORequest *)c->request)) AbortIO((struct IORequest *)c->request);
+        WaitIO((struct IORequest *)c->request);
+        if(received&(signals|SIGBREAKF_CTRL_C)) return received&(signals|SIGBREAKF_CTRL_C);
+    }
+}
 int native_amiga_video_events(NativeAmigaVideo *v,NativeFrontend *game) {
     struct IntuiMessage *message;int running=1;
     while((message=(struct IntuiMessage *)GetMsg(v->window->UserPort))) {
@@ -42,10 +108,12 @@ int native_amiga_clock_open(NativeAmigaClock *c) {
     return c->frequency!=0;
 }
 NativeCounter native_amiga_clock_now(void) {
+    if(lockstep.on) return lockstep.now;
     struct EClockVal stamp;ReadEClock(&stamp);
     return stamp.ev_lo;
 }
 uint32_t native_amiga_clock_wait(NativeAmigaClock *c,uint32_t ticks,uint32_t signals) {
+    if(lockstep.on) return lockstep_wait(c,signals);
     if(!ticks) return 0;
     const uint32_t timer_signal=1UL<<c->port->mp_SigBit;
     /* WaitIO reaps the previous reply, but a completed request can leave its
@@ -82,6 +150,7 @@ static void alarm_reap(NativeAmigaAlarm *a) {
     WaitIO((struct IORequest *)a->request);a->armed=0;
 }
 void native_amiga_alarm_arm(NativeAmigaAlarm *a,NativeCounter deadline) {
+    if(lockstep.on)return; /* the virtual clock owns every deadline */
     struct EClockVal stamp;alarm_reap(a);ReadEClock(&stamp);
     /* Signed low-word deadlines are bounded to less than half a wrap, as in
      * the main pacer. Overdue audio debt stays immediately ready. */
@@ -93,6 +162,7 @@ void native_amiga_alarm_arm(NativeAmigaAlarm *a,NativeCounter deadline) {
     SendIO((struct IORequest *)a->request);a->armed=1;
 }
 int native_amiga_alarm_ready(NativeAmigaAlarm *a) {
+    if(lockstep.on)return 1;
     if(!a->armed)return 1;
     if(!CheckIO((struct IORequest *)a->request))return 0;
     WaitIO((struct IORequest *)a->request);a->armed=0;return 1;

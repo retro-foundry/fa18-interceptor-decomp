@@ -131,6 +131,7 @@ static void audio_service(void *context) {
 static int game_main(int argc,char **argv) {
     const char *adf="PROGDIR:fa18.adf",*saves="PROGDIR:saves",*log=NATIVE_AMIGA_LOG,*data=NULL;
     unsigned render_hz=0,frames=0;
+    const char *lockstep=NULL;
     int demo=0,headless=0,sound=1,result=20;
     app.console=argc!=0;
     for(int i=1;i<argc;++i) {
@@ -141,7 +142,8 @@ static int game_main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--fps-profile")) app.profile=AMIGA_PROFILE_FPS;
         else if(!strcmp(argv[i],"--help")) {
             puts("FA18-" NATIVE_AMIGA_LABEL " [--demo] [--adf FILE] [--save-dir DIR] [--render-hz 1..60] [--no-audio] [--profile|--fps-profile] [--frames N] [--headless --frames N] [--log FILE] [--data-out FILE]\n320x200 indexed Amiga display, original artwork at 1:1. Graphics Options enables fog. Ctrl-C exits. Original Shift-Esc/menu controls are preserved.");return 0;
-        } else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
+        } else if(i+1<argc && !strcmp(argv[i],"--lockstep")) {lockstep=argv[++i];sound=0;}
+        else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) saves=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--log")) log=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--data-out")) data=argv[++i];
@@ -185,12 +187,16 @@ static int game_main(int argc,char **argv) {
         native_chunky_changed(app.chunky,title_page);
         if(!native_amiga_video_open(&app.video,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(!native_amiga_clock_open(&app.clock)) {log_message("Cannot open timer.device UNIT_ECLOCK\n");return 20;}
+        if(lockstep) {native_amiga_clock_lockstep(lockstep,app.clock.frequency);app.video.service_hz=50;render_hz=50;}
         if(!native_amiga_alarm_open(&app.audio_alarm)) {log_message("Cannot open timer.device audio alarm\n");return 20;}
         if(sound && !native_amiga_audio_open(&app.audio,error,sizeof error)) {log_message("%s\n",error);return 20;}
         if(sound) {app.game->audio.observe=native_amiga_audio_event;app.game->audio.observe_context=&app.audio;}
     }
     app.game->flight_cadence.enabled=!headless;
-    if(!headless) native_simulation_time_init(&app.game->simulation_time,
+    /* Lockstep runs the original's unscaled update, once per grant from the driver (when the original completes a
+     * frame), not the time-scaled flight of the shipping build. */
+    if(lockstep) app.game->flight_cadence.external=1;
+    if(!headless && !lockstep) native_simulation_time_init(&app.game->simulation_time,
         NATIVE_AMIGA_SIMULATION_HZ(app.video.service_hz));
     if(!headless) app.game->demo_corrections=&app.demo_corrections;
     native_clock_set_source(NULL,NULL);
@@ -249,6 +255,7 @@ static int game_main(int argc,char **argv) {
             continue;
         }
         running=native_amiga_video_events(&app.video,app.game);
+        if(lockstep) {app.game->lockstep_stage=native_amiga_clock_lockstep_stage();app.game->flight_cadence.granted=native_amiga_clock_lockstep_grants();native_amiga_clock_lockstep_screen(native_frontend_screen(app.game));}
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;
         audio_service(NULL);

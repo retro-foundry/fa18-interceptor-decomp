@@ -69,6 +69,14 @@ int native_amiga_video_present(NativeAmigaVideo *video,const uint8_t *indices,co
 void native_amiga_video_close(NativeAmigaVideo *video);
 int native_amiga_clock_open(NativeAmigaClock *clock);
 NativeCounter native_amiga_clock_now(void);
+/* Replace the EClock by a virtual one that an outside driver steps (see amiga_common.c). */
+void native_amiga_clock_lockstep(const char *directory,uint32_t frequency);
+/* Flight updates the driver has granted so far (the second number of <dir>/step). */
+uint32_t native_amiga_clock_lockstep_grants(void);
+/* The stage routine the original is in (the third number of <dir>/step). */
+uint32_t native_amiga_clock_lockstep_stage(void);
+/* The name of the screen the game is on, reported to the driver with every acknowledgement. */
+void native_amiga_clock_lockstep_screen(const char *name);
 /* Relative EClock ticks; returns consumed input/break signals from Wait(). */
 uint32_t native_amiga_clock_wait(NativeAmigaClock *clock,uint32_t ticks,uint32_t wake_signals);
 void native_amiga_clock_close(NativeAmigaClock *clock);

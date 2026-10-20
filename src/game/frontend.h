@@ -47,6 +47,8 @@ struct NativeFrontend {
     uint32_t stage_seen; /* STAGE_CALLBACK as of the last update batch, and the tick it was first seen on */
     unsigned stage_since;
     unsigned intro_linger; /* tick the intro countdown reached zero on (0: not yet) */
+    /* lockstep: the stage routine the original is in, and the ones this build has been through (newest first) */
+    uint32_t lockstep_stage,lockstep_seen,lockstep_history[8];
     unsigned splash_fade; /* 1 + ticks since a key started the title's fade-out (0: not fading). */
     NativeMenuSetup menu_setup;
     unsigned graphics_menu_chars;
