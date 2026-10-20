@@ -29,6 +29,7 @@ from retype import idents, matching, split_args, functions  # noqa: E402
 # Files whose accesses go through local macros the rewrite cannot see.
 EXCLUDE = {'render/draw_stream.c'}
 CONV = 'GAME_PTR'      # --ref: GAME_REF, which keeps the original's behaviour for address 0 and adds no null test
+CONTROL = False       # --control: ControlRecord handles too
 LOCALS_ONLY = False   # --locals-only: leave parameters (and so every call) alone
 SHAPES = False   # --shapes: placeholder Shape_* types count as handle types too
 
@@ -46,7 +47,7 @@ def pick_type(body, nm, allowed):
     if len(ts) != 1:
         return None
     t = ts.pop()
-    if (t.startswith('Shape_') and not SHAPES) or t in ('ControlRecord', 'GameWord') or (allowed and t not in allowed):
+    if (t.startswith('Shape_') and not SHAPES) or t in (() if CONTROL else ('ControlRecord',)) + ('GameWord',) or (allowed and t not in allowed):
         return None
     return t
 
@@ -205,6 +206,8 @@ def main(root, allowed, only_files=None, list_only=False):
 if __name__ == '__main__':
     args = sys.argv[2:]
     only, lst = None, False
+    if '--control' in args:
+        args.remove('--control'); CONTROL = True
     if '--ref' in args:
         args.remove('--ref'); CONV = 'GAME_REF'
     if '--locals-only' in args:
