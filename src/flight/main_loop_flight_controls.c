@@ -176,7 +176,7 @@ continuing_contact:
     v=value_word(h,0xc461f2u);
     if(v) {
         v=value_word(h,0xc458d2u); if(!bit(h,v,1)) goto clear_inherited_height;
-        byte(h,0xc457c0u,3); memory_bit(h, GAME_REF(Shape_b0, 0xc45b56u), 1, FC_MEMORY_BIT_SET); word(h,0xc458d2u,v&0xfffd); goto clear_inherited_height;
+        byte(h,0xc457c0u,3); memory_bit(h, ((Shape_b0 *)GAME_IMAGE_AT(0xc45b56u)), 1, FC_MEMORY_BIT_SET); word(h,0xc458d2u,v&0xfffd); goto clear_inherited_height;
     }
     v=value_word(h,0xc458d2u);
     if(!bit(h,v,1)) {
