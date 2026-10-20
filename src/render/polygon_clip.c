@@ -274,9 +274,9 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
     gaddr src = CLIP_OUTPUT;
-    gaddr dst = POLY_VERTICES;
+    uint8_t *dst = GAME_REF(uint8_t, POLY_VERTICES);
     int i;
-    GAME_REF(Shape_w0_w2, dst)->w0 = out->count;
+    ((Shape_w0_w2 *)dst)->w0 = out->count;
     dst += 2;
     for (i = 0; i < out->count; i++, src += 6) {
         ClipPoint p = get(GAME_PTR(Point3, src));
@@ -288,7 +288,7 @@ static int project(const ClipOutput *out) {
         divs_w((int32_t)p.y * 0x5A, p.z, &q, &r);
         y = (int16_t)(q + 0x5A);
         if (y < 0) y = 0; else if (y >= 0xB4) y = 0xB3;
-        Shape_w0_w2 *dst_ref = GAME_REF(Shape_w0_w2, dst);
+        Shape_w0_w2 *dst_ref = ((Shape_w0_w2 *)dst);
         dst_ref->w0 = (int16_t)(0x13F - x);
         dst_ref->w2 = (int16_t)(0xB3 - y);
         dst += 4;
