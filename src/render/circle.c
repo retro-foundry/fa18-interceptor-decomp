@@ -56,9 +56,8 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     }
     table = native_game_image.page.c4.vars.circle_spans_ptr;
     if (radius == 1) {
-        Shape_w0_l2 *table_ref = GAME_REF(Shape_w0_l2, table);
-    table_ref->w0 = 1;
-        table_ref->l2 = 0xFFFF0001u;
+    stream_store_word(table, (uint16_t)(1));
+        stream_store_long((table) + 2u, (uint32_t)(0xFFFF0001u));
     } else {
         if (radius > 127) radius = 127;
         circle_spans(table, radius);
