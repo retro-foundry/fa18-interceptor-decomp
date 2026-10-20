@@ -5,6 +5,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 /* A vertex: three coordinate words, wrapping as the 68000 word arithmetic
  * does. */
@@ -174,8 +175,7 @@ void derive_workspace_midpoint_extensions(void) {
     put(w,0x42,sub(sub(p,displacement),displacement));
 }
 gaddr derive_edge_vertices(gaddr stream) {
-    Shape_w0_w2_w4 *stream_ref = GAME_REF(Shape_w0_w2_w4, stream);
-    int16_t a = stream_ref->w0, b = stream_ref->w2, w = stream_ref->w4;
+    int16_t a = ((int16_t)stream_word(stream)), b = ((int16_t)stream_word((stream) + 2u)), w = ((int16_t)stream_word((stream) + 4u));
     gaddr bank = WORKSPACES;
     gaddr target = WORKSPACES + (gaddr)(int32_t)w;
     Vertex edge = sub(get(bank + (gaddr)(int32_t)b, 0), get(bank + (gaddr)(int32_t)a, 0));
