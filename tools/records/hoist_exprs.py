@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from retype import functions  # noqa: E402
-from hoist_refs import depths, enclosing_block, KEYWORDS, param_names  # noqa: E402
+from hoist_refs import depths, enclosing_block, jump_hazard, KEYWORDS, param_names  # noqa: E402
 from retype_typed import modified  # noqa: E402
 
 PURE = re.compile(r'[\w\s.*()+\-<>&|^~!]*')
@@ -141,6 +141,8 @@ def plan_function(body, params):
             if first and first[1] in KEYWORDS:
                 continue
             if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
+                continue
+            if jump_hazard(body, s, c):
                 continue
             if any(a < end and s < b for a, b in claimed):
                 continue                  # overlaps another hoist's span; a later run takes it

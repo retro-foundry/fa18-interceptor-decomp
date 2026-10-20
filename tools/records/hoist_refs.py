@@ -49,6 +49,15 @@ def depths(body):
     return out
 
 
+def jump_hazard(body, s, c):
+    """True when a goto before offset s targets a label between s and c (the end of the block the new
+    declaration lives in): the jump would skip the declaration and leave the pointer unset."""
+    before = set(re.findall(r'\bgoto\s+(\w+)', body[:s]))
+    if not before:
+        return False
+    return any(m[1] in before for m in re.finditer(r'(?m)^[ \t]*(\w+):(?!:)', body[s:c]))
+
+
 def param_names(params):
     names = []
     for prm in params:
@@ -122,6 +131,8 @@ def hoist(body, params):
             if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', ''):
                 continue
             if prefix.count('(') != prefix.count(')'):
+                continue
+            if jump_hazard(body, s, c):
                 continue
             var = f'{nm}_ref' if len(uses) == 1 else f'{nm}_{T.lower()}'
             if re.search(r'\b%s\b' % var, body) or any(s < b and a < c for a, b in taken for _ in [0] if a < s < b):

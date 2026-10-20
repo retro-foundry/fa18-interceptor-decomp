@@ -19,7 +19,7 @@ import sys
 
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from retype import functions  # noqa: E402
-from hoist_refs import depths, param_names, KEYWORDS  # noqa: E402
+from hoist_refs import depths, enclosing_block, jump_hazard, param_names, KEYWORDS  # noqa: E402
 
 NESTED = False      # --nested: also locals declared inside a block (the address is a valid table value)
 MAX_READS = 2       # a plain read becomes GAME_ADDR_OF(x), so keep them few
@@ -106,6 +106,8 @@ def plan_function(body, params):
         first = min(r.start() for r in refs)
         if (dep[first] != dep[m.start()] and not NESTED) or (dep[first] != 0 and not NESTED) or re.search(r'\breturn\b', body[m.end():first]):
             continue
+        if jump_hazard(body, m.end(), enclosing_block(body, dep, m.start())[1]):
+            continue
         out.append(('local', m, nm, uses, None))
     # parameters not touched before the first dereference
     for nm, prm in zip(param_names(params), params):
@@ -122,6 +124,8 @@ def plan_function(body, params):
             continue
         s = statement_start(body, dep, first)
         if s is None:
+            continue
+        if jump_hazard(body, s, len(body)):
             continue
         out.append(('param', None, nm, uses, s))
     return out
