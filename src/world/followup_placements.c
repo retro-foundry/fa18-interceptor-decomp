@@ -11,6 +11,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum {
     OFFSET=0xC459AA, SELECTED_LIST=0xC4E98A, ALTERNATE_LIST=0xC4F6CA,
@@ -43,9 +44,9 @@ static void distance(const FollowupPlacementHooks *h, gaddr cached) {
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
-    const Shape_w0_l0_l4_l8_lC *descriptor_ref = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor);
-    e.routine=descriptor_ref->u00.l0; e.parameters=descriptor_ref->l4;
-    native_game_image.page.c4.vars.control_stream = descriptor_ref->l8; native_game_image.page.c4.vars.aux = descriptor_ref->lC;
+    const gaddr descriptor_ref_addr = e.descriptor;
+    e.routine=((uint32_t)stream_long(descriptor_ref_addr)); e.parameters=((uint32_t)stream_long((descriptor_ref_addr) + 4u));
+    native_game_image.page.c4.vars.control_stream = ((uint32_t)stream_long((descriptor_ref_addr) + 8u)); native_game_image.page.c4.vars.aux = ((uint32_t)stream_long((descriptor_ref_addr) + 12u));
 
     return h->consume(h->context,&e);
 }
@@ -107,9 +108,9 @@ static void alternate_records(const FollowupPlacementHooks *h) {
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
         e.descriptor=((PlacementEntry *)record)->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
-        Shape_w0_l0_l4_l8_lC *alternate_ref = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor);
-        if (alternate_ref->u00.w0<0 ||
-            (alternate_ref->u00.l0==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
+        const gaddr alternate_ref_addr = e.descriptor;
+        if (((int16_t)stream_word(alternate_ref_addr))<0 ||
+            (((uint32_t)stream_long(alternate_ref_addr))==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=rd_s16(GAME_ADDR(PlacementEntry, CONTROL_ADDR(record), x) + 2*i);
         native_game_image.page.c4.vars.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
