@@ -7,7 +7,7 @@ set -u
 here=$(cd "$(dirname "$0")" && pwd)
 rev=${1:?usage: run_all.sh BASE_REV [ITERATIONS] [SEED]}; n=${2:-3000}; seed=${3:-1}
 bad=0
-for h in template stage order faces; do
+for h in template stage order faces circle; do
     printf '%-9s ' "$h"
     r=$rev; [ "$h" = faces ] && [ "${FACES_REV:-}" ] && r=$FACES_REV
     EQUIV_OLD_REV=$r "$here/run_$h.sh" "$n" "$seed" 2>&1 | tail -1 | tee /dev/stderr | grep -q ' 0 DIFFER' || bad=1
