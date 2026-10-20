@@ -451,7 +451,8 @@ DynamicsState collide_scene_motion(DynamicsState w,const DynamicsHooks *h) {
     gaddr frame; int32_t difference,signed_sum; uint32_t saved_scan; int component;
     L(primary,DY_PRIMARY,0); B(detail,DY_DETAIL,native_game_image.page.c4.vars.pair_override_01); OR_B(detail,DY_DETAIL,native_game_image.page.c4.vars.post_input_event); if((uint8_t)w.detail) return w;
 if(!h || !h->frame) abort(); frame=h->frame(h->context);
-    L(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->f08); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCENE,0xc45c72u); P(scene,DY_SCENE,indexed(w.scene,w.primary));
+    CollideSceneMotionFrame *frame_ref = GAME_REF(CollideSceneMotionFrame, (frame) - 60u);
+L(primary,DY_PRIMARY,frame_ref->f08); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCENE,0xc45c72u); P(scene,DY_SCENE,indexed(w.scene,w.primary));
     load_longs(&w,w.scene+12,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); store_values(w,0xc46178u,7,0,h);
     word(h,frame-18,native_game_image.page.c4.vars.var_C46180); load_words(&w,0xc46172u,7,-1,h); store_values(w,frame-16,7,0,h); word(h,0xc459b8u,0);
     P(root,DY_ROOT,0xc46184u); word(h,frame-26,((uint16_t)CONTROL_RECORD(w.root)->u0A.s0A.x_fraction)); longword(h,frame-22,((uint32_t)CONTROL_RECORD(w.root)->height)); word(h,frame-20,((uint16_t)CONTROL_RECORD(w.root)->z_fraction));
@@ -459,8 +460,8 @@ if(!h || !h->frame) abort(); frame=h->frame(h->context);
 scan_descriptor:
     word(h,frame-2,GAME_REF(Shape_w0_l1A, w.face)->w0); P(face,DY_FACE,w.face-24); add_word(h,frame-8,1); if(bit(h,frame-1,6)) goto next_descriptor;
     if(!bit(h,frame-1,4)) goto map_descriptor;
-    CW(GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l0A,6); if(((int16_t)GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l0A)>=6) goto next_descriptor; add_word(h,frame-10,1);
-    B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l02); EW(primary,DY_PRIMARY); CW(w.primary,GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b); if((uint16_t)w.primary==GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b) goto next_descriptor;
+    CW(frame_ref->l0A,6); if(((int16_t)frame_ref->l0A)>=6) goto next_descriptor; add_word(h,frame-10,1);
+    B(primary,DY_PRIMARY,frame_ref->l02); EW(primary,DY_PRIMARY); CW(w.primary,GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b); if((uint16_t)w.primary==GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b) goto next_descriptor;
     W(x,DY_X,w.primary); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); P(root,DY_ROOT,0xc46184u);
     W(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root+6,w.primary))->u00.s00.u00.w0); CW(w.detail,GAME_REF(ControlRecord, w.scene)->u30.s30.view_c); if((uint16_t)w.detail!=GAME_REF(ControlRecord, w.scene)->u30.s30.view_c) goto next_descriptor;
     W(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root+8,w.primary))->u00.s00.u00.w0); CW(w.detail,GAME_REF(ControlRecord, w.scene)->u30.s30.view_d); if((uint16_t)w.detail!=GAME_REF(ControlRecord, w.scene)->u30.s30.view_d) goto next_descriptor;
@@ -486,15 +487,15 @@ map_descriptor:
     EW(primary,DY_PRIMARY); SWAP(primary,DY_PRIMARY); ASL(primary,DY_PRIMARY,2); EW(detail,DY_DETAIL); SWAP(detail,DY_DETAIL); ASL(detail,DY_DETAIL,2);
     longword(h,frame-56,w.primary); longword(h,frame-60,w.detail); load_longs(&w,w.scene,7,h); ASL(detail,DY_DETAIL,8); CL(w.detail,0x7fff); if((int32_t)w.detail>0x7fff) goto next_descriptor;
     CW(w.detail,w.record->u00.s00.u00.head); if((int16_t)w.detail>((int16_t)w.record->u00.s00.u00.head)) goto next_descriptor;
-    ASL(primary,DY_PRIMARY,8); AL(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l38); W(rate_y,DY_RATE_Y,w.record->u00.s00.u02.f02w); EL(rate_y,DY_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary<=(int32_t)w.rate_y) goto next_descriptor;
+    ASL(primary,DY_PRIMARY,8); AL(primary,DY_PRIMARY,frame_ref->l38); W(rate_y,DY_RATE_Y,w.record->u00.s00.u02.f02w); EL(rate_y,DY_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary<=(int32_t)w.rate_y) goto next_descriptor;
     W(rate_y,DY_RATE_Y,w.record->u04.s04.u04.f04w); EL(rate_y,DY_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary>=(int32_t)w.rate_y) goto next_descriptor;
-    ASL(x,DY_X,8); AL(x,DY_X,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l3C); W(rate_y,DY_RATE_Y,w.record->u04.s04.u06.s06.u06.cell_x); EL(rate_y,DY_RATE_Y); CL(w.x,w.rate_y); if((int32_t)w.x<=(int32_t)w.rate_y) goto next_descriptor;
+    ASL(x,DY_X,8); AL(x,DY_X,frame_ref->l3C); W(rate_y,DY_RATE_Y,w.record->u04.s04.u06.s06.u06.cell_x); EL(rate_y,DY_RATE_Y); CL(w.x,w.rate_y); if((int32_t)w.x<=(int32_t)w.rate_y) goto next_descriptor;
     W(rate_y,DY_RATE_Y,w.record->u04.s04.u06.s06.u08.cell_z); EL(rate_y,DY_RATE_Y); CL(w.x,w.rate_y); if((int32_t)w.x<(int32_t)w.rate_y) goto map_chain;
 next_descriptor:
-    W(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l06); CW(w.primary,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l08); if((int16_t)w.primary<=((int16_t)GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l08)) goto fallback_motion;
-    CW(w.rate_x,10); if((int16_t)w.rate_x>=10) goto fallback_motion; CW(GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l0A,6); if(((int16_t)GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l0A)<6) goto scan_descriptor;
+    W(primary,DY_PRIMARY,frame_ref->l06); CW(w.primary,frame_ref->l08); if((int16_t)w.primary<=((int16_t)frame_ref->l08)) goto fallback_motion;
+    CW(w.rate_x,10); if((int16_t)w.rate_x>=10) goto fallback_motion; CW(frame_ref->l0A,6); if(((int16_t)frame_ref->l0A)<6) goto scan_descriptor;
 fallback_motion:
-    L(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->f08); CW(w.primary,20); if((int16_t)w.primary<20) goto ordinary_velocity;
+    L(primary,DY_PRIMARY,frame_ref->f08); CW(w.primary,20); if((int16_t)w.primary<20) goto ordinary_velocity;
     W(rate_z,DY_RATE_Z,native_game_image.page.c4.vars.gauge_shown_02); EL(rate_z,DY_RATE_Z); w=scene_reference_distance(w,frame,h); if(!w.child_equal) goto ordinary_velocity;
     L(rate_x,DY_RATE_X,8);
 approach:
@@ -530,14 +531,14 @@ collision_candidate:
     W(rate_x,DY_RATE_X,7);
 component_retry:
     load_longs(&w,w.scene+24,7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
-    B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l02); EW(primary,DY_PRIMARY); word(h,0xc459b8u,(uint16_t)w.primary);
-    saved_scan=w.rate_x; L(rate_z,DY_RATE_Z,0); B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l04); AND_B(primary,DY_PRIMARY,16); component=(uint8_t)w.primary!=0;
+    B(primary,DY_PRIMARY,frame_ref->l02); EW(primary,DY_PRIMARY); word(h,0xc459b8u,(uint16_t)w.primary);
+    saved_scan=w.rate_x; L(rate_z,DY_RATE_Z,0); B(primary,DY_PRIMARY,frame_ref->l04); AND_B(primary,DY_PRIMARY,16); component=(uint8_t)w.primary!=0;
     w=consume(h,component?DY_COMPONENT_COLLISION:DY_FACE_COLLISION,w); w.rate_x=saved_scan; w=restored(h,w);
 if((uint16_t)w.rate_z) goto component_hit;
     if(decrement(&w.rate_x,DY_RATE_X,h)) goto component_retry;
     load_longs(&w,w.scene+12,7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+4,w.detail); subtract_scene_motion(h,w.scene+8,w.x); goto next_descriptor;
 component_hit:
-    B(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l04); AND_B(primary,DY_PRIMARY,16); if((uint8_t)w.primary) goto hit;
+    B(primary,DY_PRIMARY,frame_ref->l04); AND_B(primary,DY_PRIMARY,16); if((uint8_t)w.primary) goto hit;
     PR(DY_RECORD,native_game_image.page.c1.vars.mode_table); add_word(h,CONTROL_ADDR(w.record)+60,1); W(primary,DY_PRIMARY,native_game_image.page.c4.vars.script_record_02); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); W(rate_z,DY_RATE_Z,w.primary); SWAP(rate_z,DY_RATE_Z);
     PR(DY_RECORD,0xc46184u); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),w.primary)); B(rate_z,DY_RATE_Z,w.record->f3C); B(primary,DY_PRIMARY,w.rate_z); AND_B(rate_z,DY_RATE_Z,15); AB(rate_z,DY_RATE_Z,1); CB(w.rate_z,3);
     if((int8_t)w.rate_z<3) { AND_B(primary,DY_PRIMARY,240); OR_B(primary,DY_PRIMARY,w.rate_z); byte(h,CONTROL_ADDR(w.record)+60,(uint8_t)w.primary); goto hit; }
@@ -549,7 +550,7 @@ convex_mesh:
 mesh_retry:
     load_longs(&w,w.scene+24,7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     P(root,DY_ROOT,w.geometry+14); PR(DY_RECORD,w.table+14); word(h,frame-30,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,DY_ROOT,w.root+2);
-    load_longs(&w,w.scene,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); AL(primary,DY_PRIMARY,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l38); AL(x,DY_X,GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l3C);
+    load_longs(&w,w.scene,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); AL(primary,DY_PRIMARY,frame_ref->l38); AL(x,DY_X,frame_ref->l3C);
 plane:
     P(root,DY_ROOT,w.root+6); L(y,DY_Y,w.primary); L(z,DY_Z,w.detail); L(rate_x,DY_RATE_X,w.x);
     W(rate_y,DY_RATE_Y,w.record->u00.s00.u00.head); PR(DY_RECORD,CONTROL_ADDR(w.record)+2); EL(rate_y,DY_RATE_Y); SL(y,DY_Y,w.rate_y);
@@ -557,8 +558,8 @@ plane:
     load_words(&w,w.root,0xc0,-1,h); P(root,DY_ROOT,w.root+4); MUL(rate_y,DY_RATE_Y,w.y); MUL(rate_z,DY_RATE_Z,w.z); AL(rate_z,DY_RATE_Z,w.rate_y);
     W(rate_y,DY_RATE_Y,CONTROL_RECORD(w.root)->u00.s00.u00.head); P(root,DY_ROOT,w.root+2); MUL(rate_y,DY_RATE_Y,w.rate_x);
     signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,DY_RATE_Z,w.rate_y);
-    if(signed_sum<0) { difference=sub_word(h,frame-30,1); if(difference>0 && GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l1E) goto plane; goto hit; }
-    difference=sub_word(h,frame-28,1); if(difference>0 && GAME_REF(CollideSceneMotionFrame, (frame) - 60u)->l1C) goto mesh_retry;
+    if(signed_sum<0) { difference=sub_word(h,frame-30,1); if(difference>0 && frame_ref->l1E) goto plane; goto hit; }
+    difference=sub_word(h,frame-28,1); if(difference>0 && frame_ref->l1C) goto mesh_retry;
     PR(DY_RECORD,w.table); L(y,DY_Y,w.record->u0A.f0Al); if((int32_t)w.y<=0) goto miss;
     P(root,DY_ROOT,w.geometry); load_longs(&w,w.scene,7,h); load_longs(&w,w.scene+12,0x70,h); SL(primary,DY_PRIMARY,w.z); SL(detail,DY_DETAIL,w.rate_x); SL(x,DY_X,w.rate_y);
     store_values(w,w.scene,7,1,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); goto follow_chain;
