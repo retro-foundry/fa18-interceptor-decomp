@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 # a declaration on a line of its own, or following another statement on the line
-DECL = re.compile(r'(?:^([ \t]*)|(?<=[;{}])())(\w+) \*(\w+_(?:ref|\w+)) = GAME_REF\(\3, (\w+)\);\n[ \t]*', re.M)
+DECL = re.compile(r'(?:^([ \t]*)|(?<=[;{}])())(\w+) \*(\w+_(?:ref|\w+)) = GAME_REF\(\3, ([^;\n]+?)\);\n[ \t]*', re.M)
 
 
 CURSOR = re.compile(r'^([ \t]*)uint8_t \*(\w+) = GAME_REF\(uint8_t, ([^;]*)\);', re.M)

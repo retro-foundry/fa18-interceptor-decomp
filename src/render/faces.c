@@ -36,8 +36,9 @@ int draw_indexed_face(gaddr *face) {
 }
 
 int draw_outlined_face(gaddr *face) {
-    int16_t count = GAME_REF(Shape_w0_w2, *face)->w0;
-    gaddr v = WORKSPACES + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, *face)->w2;
+    Shape_w0_w2 *face_ref = GAME_REF(Shape_w0_w2, *face);
+int16_t count = face_ref->w0;
+    gaddr v = WORKSPACES + (gaddr)(int32_t)face_ref->w2;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */

@@ -268,9 +268,10 @@ byte(h,MESSAGE_STATE_C,0); byte(h,0xc457c3,0);
     b=address(h,1,native_game_image.page.c1.vars.mode_table); b=address(h,1,b+30); word(h,frame-2,0);
     longword(h,frame-6,a); longword(h,frame-10,b);
     for(;;) {
-        count=GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l02; compare(h,count,24,2); if((int16_t)count>=24) break;
-        a=address(h,0,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l0A); c=read_byte(h,a); if(!c) break;
-        a=address(h,0,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l0A); b=address(h,1,GAME_REF(PreparePostflightRetryFrame, (frame) - 10u)->l06); byte(h,b,GAME_BYTE(a));
+        PreparePostflightRetryFrame *frame_ref = GAME_REF(PreparePostflightRetryFrame, (frame) - 10u);
+    count=frame_ref->l02; compare(h,count,24,2); if((int16_t)count>=24) break;
+        a=address(h,0,frame_ref->l0A); c=read_byte(h,a); if(!c) break;
+        a=address(h,0,frame_ref->l0A); b=address(h,1,frame_ref->l06); byte(h,b,GAME_BYTE(a));
         add_local(h,frame-10,1,4); add_local(h,frame-6,1,4); add_local(h,frame-2,1,2);
     }
     callback(h,0xc116b0,1);

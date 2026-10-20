@@ -144,7 +144,8 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
     setup.shift = input >= -128 ? 3 : 0;
     table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
-    setup.count = GAME_REF(Shape_w0_w2, table)->w0; setup.bounds_limit = GAME_REF(Shape_w0_w2, table)->w2;
+    Shape_w0_w2 *table_ref = GAME_REF(Shape_w0_w2, table);
+    setup.count = table_ref->w0; setup.bounds_limit = table_ref->w2;
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
@@ -205,8 +206,9 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                     }
 #endif
                     if (point.accepted) {
-                        GAME_REF(Shape_w0_w2, output)->w0 = (uint16_t)point.screen_x;
-                        GAME_REF(Shape_w0_w2, output)->w2 = (uint16_t)point.screen_y;
+                        Shape_w0_w2 *output_ref = GAME_REF(Shape_w0_w2, output);
+                    output_ref->w0 = (uint16_t)point.screen_x;
+                        output_ref->w2 = (uint16_t)point.screen_y;
                     }
                     if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                     if (!point.accepted) break;

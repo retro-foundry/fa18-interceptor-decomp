@@ -574,10 +574,11 @@ int condition_table_scan(gaddr table, int *last_byte) {
     if (!p) return 0;
     value = -native_game_image.page.c4.vars.projection_y;
     for (;;) {
-        int16_t mode = GAME_REF(Shape_b0_w0_l2, p)->u00.w0;
+        Shape_b0_w0_l2 *p_ref = GAME_REF(Shape_b0_w0_l2, p);
+    int16_t mode = p_ref->u00.w0;
         int32_t threshold;
         if (mode < 0) return 0;
-        threshold = GAME_REF(Shape_b0_w0_l2, p)->l2;
+        threshold = p_ref->l2;
         p += 6;
         if (mode == 0 ? value > threshold : value < threshold) return 0;
         want = (int8_t)((uint8_t)native_game_image.page.c4.vars.condition_byte_a);

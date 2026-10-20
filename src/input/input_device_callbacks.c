@@ -131,8 +131,9 @@ longword(h,frame-16,src);
         if(mode!=target) goto fade;
         longword(h,frame-20,native_game_image.page.c4.vars.long_table); word(h,frame-2,0);
         for(;;) {
-            v=GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l02; compare_word(h,v,16); if((int16_t)v>=16) break;
-            src=address(h,0,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l10); dst=address(h,1,GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u)->l14); word(h,dst,GAME_WORD(src));
+            AdvanceViewportPaletteFrame *frame_ref = GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u);
+        v=frame_ref->l02; compare_word(h,v,16); if((int16_t)v>=16) break;
+            src=address(h,0,frame_ref->l10); dst=address(h,1,frame_ref->l14); word(h,dst,GAME_WORD(src));
             add_local(h,frame-16,2,4,0); add_local(h,frame-20,2,4,0); add_local(h,frame-2,1,2,0);
         }
         byte(h,TABLE_CLEAR_MODE,3);

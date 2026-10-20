@@ -227,10 +227,11 @@ void play_engine(int32_t period, int32_t volume) {
     low = sound_voice(SOUND_ENGINE_LOW);
     high = sound_voice(SOUND_ENGINE_HIGH);
     GAME_REF(Voice, high)->volume_slide = 0;
-    GAME_REF(Voice, low)->volume_slide = 0;
+    Voice *low_ref = GAME_REF(Voice, low);
+    low_ref->volume_slide = 0;
     GAME_REF(Voice, high)->period_slide = 0;
-    GAME_REF(Voice, low)->period_slide = 0;
-    GAME_REF(Voice, low)->period = (uint32_t)period << 16;
+    low_ref->period_slide = 0;
+    low_ref->period = (uint32_t)period << 16;
     GAME_REF(Voice, high)->period = (uint32_t)(period + 2) << 16;
     play_sound(SOUND_ENGINE_LOW, 0, volume);
     play_sound(SOUND_ENGINE_HIGH, 1, volume);
@@ -243,14 +244,15 @@ void slide_engine(int32_t period, int32_t volume, int32_t ticks) {
     high = native_game_image.page.c4.vars.voice_slots[1];
     low = native_game_image.page.c4.vars.voice_slots[0];
     step = long_divide((int32_t)((uint32_t)period << 16) - ((int32_t)GAME_REF(Voice, low)->period), ticks, &remainder);
-    GAME_REF(Voice, high)->period_slide = step;
+    Voice *high_ref = GAME_REF(Voice, high);
+    high_ref->period_slide = step;
     GAME_REF(Voice, low)->period_slide = step;
-    GAME_REF(Voice, high)->period_ticks = ticks;
+    high_ref->period_ticks = ticks;
     GAME_REF(Voice, low)->period_ticks = ticks;
     step = long_divide((int32_t)((uint32_t)volume << 16) - ((int32_t)GAME_REF(Voice, low)->volume), ticks, &remainder);
-    GAME_REF(Voice, high)->volume_slide = step;
+    high_ref->volume_slide = step;
     GAME_REF(Voice, low)->volume_slide = step;
-    GAME_REF(Voice, high)->volume_ticks = ticks;
+    high_ref->volume_ticks = ticks;
     GAME_REF(Voice, low)->volume_ticks = ticks;
 }
 
@@ -310,10 +312,11 @@ void play_main_engine(int32_t period, int32_t volume) {
     high = sound_voice(1);
     low = sound_voice(0);
     GAME_REF(Voice, high)->volume_slide = 0;
-    GAME_REF(Voice, low)->volume_slide = 0;
+    Voice *low_ref = GAME_REF(Voice, low);
+    low_ref->volume_slide = 0;
     GAME_REF(Voice, high)->period_slide = 0;
-    GAME_REF(Voice, low)->period_slide = 0;
-    GAME_REF(Voice, low)->period = (uint32_t)period << 16;
+    low_ref->period_slide = 0;
+    low_ref->period = (uint32_t)period << 16;
     GAME_REF(Voice, high)->period = (uint32_t)(period + 2) << 16;
     play_sound(0, 0, volume);
     play_sound(1, 1, volume);

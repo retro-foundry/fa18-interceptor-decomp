@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Hoist repeated GAME_REF(T, EXPR) for any side-effect-free EXPR.
+
+    hoist_exprs.py DIR [--files REL.c,...] [--list]
+
+Within one block, uses of the same GAME_REF(T, EXPR) between the first use and the last
+share one pointer, `T *v = GAME_REF(T, EXPR);`, declared before the statement that holds
+the first. Conditions, all checked on the text:
+  - EXPR has no assignment, ++, --, nested GAME_REF or call (CONTROL_ADDR and GAME_ADDR_OF
+    are the only calls allowed);
+  - in the span from the first use to the last, every variable EXPR mentions appears only
+    inside GAME_REF(_, EXPR) uses, so nothing the address is computed from can change;
+  - the first use is in a statement that runs unconditionally in its block (see
+    hoist_refs.py), so the address is converted where the original first converted it.
+Same-address pointers then replace the repeated conversions."""
+import pathlib
+import re
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).parent))
+from retype import functions  # noqa: E402
+from hoist_refs import depths, enclosing_block, KEYWORDS, param_names  # noqa: E402
+
+PURE = re.compile(r'[\w\s.*()+\-<>&|^~!]*')
+CALLS_OK = {'CONTROL_ADDR', 'GAME_ADDR_OF'}
+
+
+def close(t, k):
+    d = 1
+    while d:
+        c = t[k]
+        d += (c == '(') - (c == ')')
+        k += 1
+    return k
+
+
+def refs(body):
+    out, i = [], 0
+    while True:
+        j = body.find('GAME_REF(', i)
+        if j < 0:
+            return out
+        k = close(body, j + 9)
+        inner = body[j + 9:k - 1]
+        m = re.match(r'\s*(\w+)\s*,\s*(.*)$', inner, re.S)
+        if m:
+            out.append((j, k, m[1], m[2].strip()))
+        i = j + 9
+
+
+def variables(expr):
+    names = set()
+    for m in re.finditer(r'(?<![\w.>])([A-Za-z_]\w*)(\s*\()?', expr):
+        if m[2]:
+            if m[1] not in CALLS_OK:
+                return None
+        elif not m[1].isupper() and not m[1].startswith('0x'):
+            names.add(m[1])
+    return names
+
+
+def own_variables(body, params):
+    """Names that are parameters or declared in the function, and never have their address taken."""
+    names = {n for n in param_names(params) if n}
+    for m in re.finditer(r'(?<![\w.>])(?:[A-Za-z_]\w*[ \t]+)+\**[ \t]*([A-Za-z_]\w*)[ \t]*(?:=(?!=)|;|,|\[)', body):
+        names.add(m[1])
+    return {n for n in names if not re.search(r'&\s*%s\b' % re.escape(n), body)}
+
+
+def plan_function(body, params):
+    dep = depths(body)
+    own = own_variables(body, params)
+    allrefs = refs(body)
+    groups = {}
+    for j, k, T, expr in allrefs:
+        if 'GAME_REF' in expr or '++' in expr or '--' in expr or re.search(r'[^=!<>]=[^=]', expr) or not PURE.fullmatch(expr):
+            continue
+        groups.setdefault((T, expr), []).append((j, k))
+    plan, claimed = [], []
+    for (T, expr), uses in groups.items():
+        if len(uses) < 2:
+            continue
+        names = variables(expr)
+        if names is None or not names or not names <= own:
+            continue            # a global or a variable another call could change
+        p = uses[0][0]
+        o, c = enclosing_block(body, dep, p)
+        inside = [u for u in uses if u[0] < c]
+        if len(inside) < 2:
+            continue
+        end = inside[-1][1]
+        # every variable of EXPR appears in the span only inside GAME_REF(_, EXPR)
+        spans = [(j, k) for j, k, _, e in allrefs if e == expr and p <= j < end]
+        bad = False
+        for nm in names:
+            for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[p:end]):
+                a = x.start() + p
+                if not any(s <= a < e for s, e in spans):
+                    bad = True
+                    break
+            if bad:
+                break
+        if bad:
+            continue
+        s = p
+        while s > o + 1 and body[s - 1] not in ';{}':
+            s -= 1
+        if s > 0 and body[s - 1] == '{':
+            before = body[:s - 1].rstrip()
+            if not (before.endswith(')') or before.endswith('else') or before.endswith('do')):
+                continue
+        prefix = body[s:p]
+        first = re.match(r'\s*(\w+)', prefix)
+        if first and first[1] in KEYWORDS:
+            continue
+        if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
+            continue
+        if any(a < end and s < b for a, b in claimed):
+            continue                  # overlaps another hoist's span; a later run takes it
+        base = sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+        var = f'{base}_ref'
+        if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
+            var = f'{base}_{T.lower()}'
+            if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
+                continue
+        claimed.append((s, end))
+        plan.append((s, T, expr, var, inside))
+    return plan
+
+
+def apply(text):
+    out, last, count = [], 0, 0
+    for name, static, params, body, start, end, m0 in functions(text):
+        if body is None or not body.startswith('\n') or not text[end:end + 2].startswith('}\n'):
+            continue
+        plan = plan_function(body, params)
+        if not plan:
+            continue
+        edits = []
+        for s, T, expr, var, uses in plan:
+            for j, k in uses:
+                edits.append((j, k, var))
+            ls = body.rfind('\n', 0, s) + 1
+            ind = re.match(r'[ \t]*', body[ls:])[0]
+            ins = s
+            while ins < len(body):
+                if body[ins] in ' \t\n':
+                    ins += 1
+                elif body.startswith('/*', ins):
+                    ins = body.index('*/', ins) + 2
+                elif body.startswith('//', ins):
+                    ins = body.index('\n', ins)
+                else:
+                    break
+            edits.append((ins, ins, f'{T} *{var} = GAME_REF({T}, {expr});\n{ind}'))
+            count += 1
+        new = body
+        for a, b, rep in sorted(edits, key=lambda e: (e[0], e[1]), reverse=True):
+            new = new[:a] + rep + new[b:]
+        out.append(text[last:m0.end()])
+        out.append(new)
+        last = end
+    out.append(text[last:])
+    return ''.join(out), count
+
+
+def main(root, only, list_only):
+    total = 0
+    for path in sorted(pathlib.Path(root).rglob('*.c')):
+        rel = path.relative_to(root).as_posix()
+        if only is not None and rel not in only:
+            continue
+        text = path.read_text()
+        new, n = apply(text)
+        if n:
+            total += n
+            print(rel, n)
+            if not list_only:
+                path.write_text(new)
+    print(total, 'hoisted')
+
+
+if __name__ == '__main__':
+    a = sys.argv[2:]
+    only, lst = None, False
+    if '--list' in a:
+        a.remove('--list'); lst = True
+    if '--files' in a:
+        i = a.index('--files'); only = set(a[i + 1].split(',')); del a[i:i + 2]
+    main(sys.argv[1], only, lst)

@@ -9,8 +9,9 @@ static gaddr frame_point(int16_t index) {
 }
 
 void append_point(gaddr *cursor, int16_t x, int16_t y) {
-    GAME_REF(Shape_w0_w2, *cursor)->w0 = x;
-    GAME_REF(Shape_w0_w2, *cursor)->w2 = y;
+    Shape_w0_w2 *cursor_ref = GAME_REF(Shape_w0_w2, *cursor);
+cursor_ref->w0 = x;
+    cursor_ref->w2 = y;
     *cursor += 4;
 }
 

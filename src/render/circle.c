@@ -22,10 +22,12 @@ static void circle_spans(gaddr table, int16_t radius) {
 
     GAME_WORD(table) = (uint16_t)radius;
     while (y < x) {
-        GAME_REF(Shape_w0_w2, near)->w0 = (uint16_t)-y;
-        GAME_REF(Shape_w0_w2, near)->w2 = (uint16_t)y;
-        GAME_REF(Shape_w0_w2, far)->w0 = (uint16_t)-x;
-        GAME_REF(Shape_w0_w2, far)->w2 = (uint16_t)x;
+        Shape_w0_w2 *near_ref = GAME_REF(Shape_w0_w2, near);
+    near_ref->w0 = (uint16_t)-y;
+        near_ref->w2 = (uint16_t)y;
+        Shape_w0_w2 *far_ref = GAME_REF(Shape_w0_w2, far);
+        far_ref->w0 = (uint16_t)-x;
+        far_ref->w2 = (uint16_t)x;
         if (error < 0) {
             error = (int16_t)(error + 4 * y + 6);
         } else {
@@ -53,8 +55,9 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     }
     table = native_game_image.page.c4.vars.circle_spans_ptr;
     if (radius == 1) {
-        GAME_REF(Shape_w0_l2, table)->w0 = 1;
-        GAME_REF(Shape_w0_l2, table)->l2 = 0xFFFF0001u;
+        Shape_w0_l2 *table_ref = GAME_REF(Shape_w0_l2, table);
+    table_ref->w0 = 1;
+        table_ref->l2 = 0xFFFF0001u;
     } else {
         if (radius > 127) radius = 127;
         circle_spans(table, radius);

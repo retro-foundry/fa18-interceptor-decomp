@@ -882,7 +882,8 @@ void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
     gaddr span=table+2;
     const int left=(int)(active->width-320)/2;
     for(;;) {
-        int first=x+left+GAME_REF(Shape_w0_w2, span)->w0,last=x+left+GAME_REF(Shape_w0_w2, span)->w2;
+        Shape_w0_w2 *span_ref = GAME_REF(Shape_w0_w2, span);
+    int first=x+left+span_ref->w0,last=x+left+span_ref->w2;
         if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
         for(int col=first;col<=last;++col) pixel(active,native_canvas_pixels(active),col,row+NATIVE_VERTICAL_EXTRA,colours);
         ++row;

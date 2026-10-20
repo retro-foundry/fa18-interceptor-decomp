@@ -217,26 +217,27 @@ int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks) {
         runtime.original.selector.coordinate.selector_component[i] =
             ((int32_t)native_game_image.page.c4.vars.selector_origin[i]);
     }
-    runtime.original.selector.metric = GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l28;
+    RunMapPacketPassFrame *frame_ref = GAME_REF(RunMapPacketPassFrame, (frame) - 68u);
+    runtime.original.selector.metric = frame_ref->l28;
     runtime.original.selector.metric_selector = ((int8_t)native_game_image.page.c4.vars.view_octant);
     runtime.original.selector.table_selector = native_game_image.page.c4.vars.condition_byte_a;
     runtime.original.selector.resolve_low_filter_row =
         fa18_resolve_map_packet_low_filter_row;
     runtime.original.selector.context = &runtime.data;
 
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l3E = wide ? 1 : 0;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l44 = 0;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l34 = wide ? 0xC42E6Cu : 0xC42CA8u;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l40 = wide ? 8 : 12;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l30 = wide ? 31 : 7;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l2E = wide ? 31 : 7;
+    frame_ref->l3E = wide ? 1 : 0;
+    frame_ref->l44 = 0;
+    frame_ref->l34 = wide ? 0xC42E6Cu : 0xC42CA8u;
+    frame_ref->l40 = wide ? 8 : 12;
+    frame_ref->l30 = wide ? 31 : 7;
+    frame_ref->l2E = wide ? 31 : 7;
     if (fa18_select_map_packet_pass(&runtime.original.selector,
                                      &runtime.pass) != 0)
         return -1;
     if (hooks->begin) hooks->begin(hooks->context, runtime.component, &runtime.pass);
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l02 = runtime.pass.coordinate.origin_component;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l2C = runtime.pass.coordinate.row_min;
-    GAME_REF(RunMapPacketPassFrame, (frame) - 68u)->l2A = runtime.pass.coordinate.column_min;
+    frame_ref->l02 = runtime.pass.coordinate.origin_component;
+    frame_ref->l2C = runtime.pass.coordinate.row_min;
+    frame_ref->l2A = runtime.pass.coordinate.column_min;
     if (wide && runtime.pass.control_stream_address == 0xC2ACA8u)
         native_game_image.page.c4.vars.condition_met_b_01 = 1;
     if (fa18_resolve_map_packet_control_stream(&runtime.data,

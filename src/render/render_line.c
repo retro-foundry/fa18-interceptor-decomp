@@ -278,8 +278,9 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
         sy = (int16_t)(divs_quotient((int32_t)e.y * 0x5A, e.z) + 0x5A);
         if (sy < 0) sy = 0; else if (sy >= 0xB4) sy = 0xB3;
-        GAME_REF(Shape_w0_w2, out)->w0 = (int16_t)(0x13F - sx);
-        GAME_REF(Shape_w0_w2, out)->w2 = (int16_t)(0xB3 - sy);
+        Shape_w0_w2 *out_ref = GAME_REF(Shape_w0_w2, out);
+        out_ref->w0 = (int16_t)(0x13F - sx);
+        out_ref->w2 = (int16_t)(0xB3 - sy);
         result.kind=SEGMENT_DRAW_SCREEN_Y;result.y=(int16_t)(0xB3-sy);
         out += 4;
         if (!pass) {

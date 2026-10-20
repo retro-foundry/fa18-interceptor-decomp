@@ -66,16 +66,17 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
 }
 int draw_interpolated_segments(gaddr *stream,gaddr frame) {
     const gaddr points=0xc4ad90u;
-    GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l7E = 0;
+    DrawInterpolatedSegmentsFrame *frame_ref = GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u);
+    frame_ref->l7E = 0;
     const int16_t divisions=next_word(stream);
-    GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30 = divisions;
+    frame_ref->l30 = divisions;
     for(unsigned lane=0;lane<2;++lane) {
         gaddr first=vertex_at(next_word(stream)),last=vertex_at(next_word(stream));
         interpolate_segment_lane(first,last,points+12*lane,divisions);
     }
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
     gaddr point=points;
-    GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30 = (uint16_t)(GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30-1);
+    frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
     do {
         for(unsigned k=0;k<6;++k) {
             const int32_t value=rd_s32(GAME_ADDR(Shape_l0, point, l0) + 4*k);
@@ -83,23 +84,24 @@ int draw_interpolated_segments(gaddr *stream,gaddr frame) {
             wr_s16(GAME_ADDR(SegmentPoints, SEGMENT_POINTS, u00.s00.x0) + 2*k, (int16_t)((value>>4)+((uint32_t)value>>3&1u)));
         }
         point+=24;
-        GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l7E = (uint16_t)(GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l7E|draw_clipped_segment());
-        GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30 = (uint16_t)(GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30-1);
-    } while(((int16_t)GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l30)>0);
-    return GAME_REF(DrawInterpolatedSegmentsFrame, (frame) - 126u)->l7E;
+        frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());
+        frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
+    } while(((int16_t)frame_ref->l30)>0);
+    return frame_ref->l7E;
 }
 
 int draw_stream_circles(gaddr *stream,gaddr frame) {
-    GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l7E = 0; GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l6E = 0;
-    while(!GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l6E) {
+    DrawStreamCirclesFrame *frame_ref = GAME_REF(DrawStreamCirclesFrame, (frame) - 126u);
+frame_ref->l7E = 0; frame_ref->l6E = 0;
+    while(!frame_ref->l6E) {
         gaddr point=vertex_at(next_word(stream));
         native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
         uint16_t radius=(uint16_t)next_word(stream);
-        if(radius&0x8000u) { GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l6E = 1; radius&=0x7fffu; }
-        draw_scaled_view_circle(point,GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l08,(int16_t)radius);
-        GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l7E = (uint16_t)(GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l7E|(native_game_image.projected_pair.value.u00.f00l!=0xffffffffu));
+        if(radius&0x8000u) { frame_ref->l6E = 1; radius&=0x7fffu; }
+        draw_scaled_view_circle(point,frame_ref->l08,(int16_t)radius);
+        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.value.u00.f00l!=0xffffffffu));
     }
-    return GAME_REF(DrawStreamCirclesFrame, (frame) - 126u)->l7E;
+    return frame_ref->l7E;
 }
 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
@@ -216,8 +218,9 @@ static int selected_segment(gaddr *stream, int clipped) {
     uint16_t depth0, depth1;
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFFFFFu;
     first = vertex_at(next_word(stream));
-    native_game_image.segment_points.value.u00.f00l = GAME_REF(Point3, first)->u00.f00l;
-    depth0 = ((uint16_t)GAME_REF(Point3, first)->z);
+    Point3 *first_ref = GAME_REF(Point3, first);
+    native_game_image.segment_points.value.u00.f00l = first_ref->u00.f00l;
+    depth0 = ((uint16_t)first_ref->z);
     native_game_image.segment_points.value.z0 = depth0;
     second = vertex_at(next_word(stream));
     native_game_image.segment_points.value.u06.x1 = GAME_REF(Point3, second)->u00.f00l;
@@ -860,7 +863,8 @@ int draw_offset_run(gaddr *stream) {
 }
 
 int draw_split_square(gaddr *stream) {
-    uint32_t colours = (uint32_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0 << 16 | GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w2;
+    Shape_w0_l0_w2_w4 *stream_ref = GAME_REF(Shape_w0_l0_w2_w4, *stream);
+uint32_t colours = (uint32_t)stream_ref->u00.s00.w0 << 16 | stream_ref->u00.s00.w2;
     Vertex corner = get(WORKSPACES + 6);
     int16_t shift = native_game_image.page.c4.vars.bound_shift, dx, dz, a, b;
     int32_t sx, sz;
@@ -965,8 +969,9 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
 }
 
 int draw_square_faces(gaddr *stream) {
-    uint32_t colours = (uint32_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0 << 16 | GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w2;
-    uint16_t colour, second = GAME_REF(Shape_w0_l0_w2_w4, *stream)->w4;
+    Shape_w0_l0_w2_w4 *stream_ref = GAME_REF(Shape_w0_l0_w2_w4, *stream);
+uint32_t colours = (uint32_t)stream_ref->u00.s00.w0 << 16 | stream_ref->u00.s00.w2;
+    uint16_t colour, second = stream_ref->w4;
     Vertex v0 = get(WORKSPACES), v1 = get(WORKSPACES + 6), v2 = get(WORKSPACES + 12), v3 = get(WORKSPACES + 18);
     Vertex d = minus(v0, v1), e = minus(v2, v1), p;
     gaddr in = CLIP_INPUT + 4;

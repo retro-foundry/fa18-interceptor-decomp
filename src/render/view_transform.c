@@ -70,7 +70,8 @@ void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int1
     const int16_t *base = offset + 3;
     int count_bits = shift & 63;
     do {
-        int16_t x = GAME_REF(GroundPoint, src)->x, z = GAME_REF(GroundPoint, src)->z, row;
+        GroundPoint *src_ref = GAME_REF(GroundPoint, src);
+    int16_t x = src_ref->x, z = src_ref->z, row;
         src += 4;
         x = (int16_t)((count_bits >= 16 ? (x < 0 ? -1 : 0) : x >> count_bits) + ox);
         z = (int16_t)((count_bits >= 16 ? (z < 0 ? -1 : 0) : z >> count_bits) + oz);

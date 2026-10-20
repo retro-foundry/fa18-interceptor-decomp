@@ -46,7 +46,8 @@ void consume_selected_fire_request(ControlRecord *destination, ControlRecord *se
         destination->f62 = 1;
         pointer_source = SCENE_POINTER_TABLE + 0x14u;
         if (CONTROL_ADDR(selected) == CONTROL_RECORDS) {
-            GAME_REF(Shape_w3E_w42, mode)->w3E = (uint16_t)(GAME_REF(Shape_w3E_w42, mode)->w3E + 1);
+            Shape_w3E_w42 *mode_ref = GAME_REF(Shape_w3E_w42, mode);
+        mode_ref->w3E = (uint16_t)(mode_ref->w3E + 1);
             native_game_image.page.c4.vars.mode_table_changed = 1;
         }
         selector = (uint8_t)((remaining & 15u) - 1u);

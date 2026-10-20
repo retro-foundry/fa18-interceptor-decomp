@@ -108,7 +108,8 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
         terms = TERMS_A; c.selector = native_game_image.page.c4.vars.condition_byte_a;
     }
-    c.column_term = GAME_REF(Shape_w0_w2, terms)->w0; c.row_term = GAME_REF(Shape_w0_w2, terms)->w2;
+    Shape_w0_w2 *terms_ref = GAME_REF(Shape_w0_w2, terms);
+    c.column_term = terms_ref->w0; c.row_term = terms_ref->w2;
     mapped = table_byte(native_game_image.selector_map.at, c.selector);
     c.row_helpers = table_at(native_game_image.row_helpers.at, mapped * 8);
     c.group_helpers = table_at(native_game_image.group_helpers.at, mapped * 16);
@@ -260,10 +261,11 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
         cell += 2; ++*ordinal;
         native_game_image.page.c4.vars.u59B4.stream_mode = index; native_game_image.page.c4.vars.item_flags = flags;
         if (index & 0x80u) fatal_error(0x26);
-        GAME_REF(PlacementEntry, *output)->head = (uint16_t)((index << 8) | flags);
+        PlacementEntry *output_ref = GAME_REF(PlacementEntry, *output);
+        output_ref->head = (uint16_t)((index << 8) | flags);
         if (flags & 0x40u) descriptor_index = GAME_REF(Shape_b0_w0_l0_w2, at_word(WORKSPACE_RECORDS, index * 32))->u00.s00.w2;
         descriptor = GAME_PTR(ModelDescriptor, at_word(SCENE_POINTERS, word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2)));
-        GAME_REF(PlacementEntry, *output)->u02.descriptor = GAME_ADDR_OF(descriptor);
+        output_ref->u02.descriptor = GAME_ADDR_OF(descriptor);
         if (!(flags & 0x50u)) { payload_x = GAME_REF(Shape_b0_w0, cell)->u00.w0; cell += 2; }
         if (!native_game_image.page.c4.vars.cell_checks) payload_x = (uint16_t)(payload_x << 2);
         x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words.at, native_game_image.page.c4.vars.condition_byte_a * 4) * 4);
@@ -276,18 +278,18 @@ static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], i
         z = long_add(long_add(z, translation[1]), origin[1]);
         native_game_image.page.c4.vars.work_z = z;
         shift = placement_shift(c, flags, index, x, z);
-        GAME_REF(PlacementEntry, *output)->flags = GAME_REF(PlacementEntry, *output)->flags | (uint8_t)shift;
-        GAME_REF(PlacementEntry, *output)->x = (int16_t)long_asr(x, shift);
-        GAME_REF(PlacementEntry, *output)->y = word_asr(((int16_t)native_game_image.page.c4.vars.work_y), shift);
-        GAME_REF(PlacementEntry, *output)->z = (int16_t)long_asr(z, shift);
+        output_ref->flags = output_ref->flags | (uint8_t)shift;
+        output_ref->x = (int16_t)long_asr(x, shift);
+        output_ref->y = word_asr(((int16_t)native_game_image.page.c4.vars.work_y), shift);
+        output_ref->z = (int16_t)long_asr(z, shift);
         native_game_image.page.c4.vars.emitted_count = native_game_image.page.c4.vars.emitted_count + 1;
         tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.page.c4.vars.u59B4.s59B4.stream_mode_01 << 24)
                             : ((uint32_t)*ordinal << 20) | native_game_image.page.c4.vars.u59BC.cell_packet;
-        GAME_REF(PlacementEntry, *output)->u0C.extra = tail;
-        GAME_REF(PlacementEntry, *output)->distance = 0; GAME_REF(PlacementEntry, *output)->f12 = *cycle;
+        output_ref->u0C.extra = tail;
+        output_ref->distance = 0; output_ref->f12 = *cycle;
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
-        GAME_REF(PlacementEntry, *output)->f13 = 0; GAME_REF(PlacementEntry, *output)->l14 = 0;
+        output_ref->f13 = 0; output_ref->l14 = 0;
         native_game_image.page.c4.vars.u59BC.cell_packet_word = (uint16_t)(tail >> 16);
         native_game_image.page.c4.vars.cache_count = native_game_image.page.c4.vars.cache_count + 1;
         *output += PLACEMENT_BYTES;

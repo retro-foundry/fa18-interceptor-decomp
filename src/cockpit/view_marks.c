@@ -68,8 +68,9 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         int8_t dx, dy;
         int16_t x, y;
         if (forward) {
-            dx = (int8_t)GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u)->b0;
-            dy = (int8_t)GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u)->b1;
+            Shape_bn2_bn1_b0_b1 *r_ref = GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u);
+        dx = (int8_t)r_ref->b0;
+            dy = (int8_t)r_ref->b1;
             r->at += 2;
             if (dy < 0) return 1;
         } else {
@@ -110,8 +111,9 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     int8_t dx, dy;
 
     for (;;) { /* upper right */
-        dx = (int8_t)GAME_REF(Shape_b0_b1, at)->b0;
-        dy = (int8_t)GAME_REF(Shape_b0_b1, at)->b1;
+        Shape_b0_b1 *at_ref = GAME_REF(Shape_b0_b1, at);
+    dx = (int8_t)at_ref->b0;
+        dy = (int8_t)at_ref->b1;
         at += 2;
         if (dy < 0) break;
         dy = (int8_t)-dy;
@@ -167,7 +169,8 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
     if (x < 10 || x > 0x136) return;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     for (;; shape += 2) {
-        int8_t dx = (int8_t)GAME_REF(Shape_b0_b1, shape)->b0, dy = (int8_t)GAME_REF(Shape_b0_b1, shape)->b1;
+        Shape_b0_b1 *shape_ref = GAME_REF(Shape_b0_b1, shape);
+    int8_t dx = (int8_t)shape_ref->b0, dy = (int8_t)shape_ref->b1;
         if (!dx && !dy) break;
         plot_pixel((int16_t)(x + dx), (int16_t)(y + dy));
     }

@@ -33,8 +33,9 @@ static void prepare_candidates(gaddr matrix) {
 }
 
 static void output_pair(gaddr *at, int16_t x, int16_t y) {
-    GAME_REF(Shape_w0_w2, *at)->w0 = x;
-    GAME_REF(Shape_w0_w2, *at)->w2 = y;
+    Shape_w0_w2 *at_ref = GAME_REF(Shape_w0_w2, *at);
+at_ref->w0 = x;
+    at_ref->w2 = y;
     *at += 4;
 }
 

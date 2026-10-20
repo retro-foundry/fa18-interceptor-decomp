@@ -101,8 +101,9 @@ TextDrawResult draw_small_text(const SmallText *text) {
     int i;
 
     for (i = 0; i < text->count; i++, layout += 4) {
-        int16_t at = GAME_REF(Shape_w0_w2, layout)->w0;
-        uint16_t mode = ((uint16_t)GAME_REF(Shape_w0_w2, layout)->w2);
+        Shape_w0_w2 *layout_ref = GAME_REF(Shape_w0_w2, layout);
+    int16_t at = layout_ref->w0;
+        uint16_t mode = ((uint16_t)layout_ref->w2);
         uint8_t ch = GAME_BYTE(chars++);
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
