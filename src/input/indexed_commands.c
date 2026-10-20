@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #define INDEXED_MODE_REQUEST 0xc45792u
 #define INDEXED_ENABLE_SELECTION 0xc45849u
@@ -93,12 +94,12 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
     table=native_game_image.page.c1.vars.mode_table;
-    Shape_w0_b6 *table_ref = GAME_REF(Shape_w0_b6, table);
-    entry=((uint16_t)table_ref->w0);
+    const gaddr table_ref_addr = table;
+    entry=((uint16_t)((int16_t)stream_word(table_ref_addr)));
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
         byte(h,INDEXED_MODE_REQUEST,1);
-        level=table_ref->b6;
+        level=((uint8_t)stream_byte((table_ref_addr) + 6u));
 ++level;
         index=(int16_t)(((uint16_t)index&0xff00u)|level);
         if(compare_byte(h,level,3)<0 || compare_byte(h,level,8)>0) index=select_constant(h,3);
