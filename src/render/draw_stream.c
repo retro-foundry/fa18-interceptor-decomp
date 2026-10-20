@@ -186,8 +186,7 @@ int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
     DrawTestedSegmentPairsFrame *frame_ref2 = GAME_REF(DrawTestedSegmentPairsFrame, (frame) - 52u);
     for(unsigned point=0;point<3;++point)
         put(CLIP_INPUT+4+6*point,get(vertex_at(next_word(stream))));
-    DrawTestedSegmentPairsFrame *frame_ref = frame_ref2;
-        frame_ref->l32 = (uint16_t)(frame_ref->l32+1);
+        frame_ref2->l32 = (uint16_t)(frame_ref2->l32+1);
     const uint16_t kind=(uint16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.l0;
     *stream+=4;
     int16_t eye[3];
@@ -1315,15 +1314,14 @@ int draw_indexed_face_list(gaddr *stream, gaddr frame) {
 
     *stream += 4;
     native_game_image.clip_input.value.u00.s00.shift = 0;
-    DrawIndexedFaceListFrame *frame_ref = frame_ref3;
-    frame_ref->l7E = 0;
+    frame_ref3->l7E = 0;
     for (;;) {
         int16_t at = next_word(stream);
         gaddr face;
         uint16_t kind, colour;
         int tested;
 
-        if (at < 0) return (int16_t)frame_ref->l7E;
+        if (at < 0) return (int16_t)frame_ref3->l7E;
         face = base + (gaddr)(int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
