@@ -443,7 +443,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
             .value=entry->u0C.extra});
         if (!(header & 0x50u)) {
             gaddr flags = descriptor->data;
-            uint8_t *packet = GAME_REF(uint8_t, 0);
+            uint8_t *packet = NULL;   /* no packet: GAME_ADDR_OF gives 0 */
             publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_FLAGS, .value=flags});
             if ((int32_t)flags > 0) {
                 int16_t index = ((int16_t)GAME_WORD(flags));
