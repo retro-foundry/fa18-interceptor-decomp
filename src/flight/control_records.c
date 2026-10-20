@@ -809,12 +809,12 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
 
     if (((int16_t)GAME_WORD(cell)) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
         gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
-        gaddr stream = rd_u32(GAME_ADDR(Shape_l0, entries, l0) + (gaddr)(int32_t)(int16_t)(4 * find_sorted_word(cell, column)));
+        uint8_t *stream = GAME_REF(uint8_t, rd_u32(GAME_ADDR(Shape_l0, entries, l0) + (gaddr)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))));
         uint8_t previous = 0xFF;
         int left = 0;
 
         for (;;) {
-            uint8_t header = GAME_REF(Shape_b0_l0, stream++)->u00.b0, level, flags;
+            uint8_t header = ((Shape_b0_l0 *)stream++)->u00.b0, level, flags;
 
             if (header == 0xFF) break;
             level = (uint8_t)(header & 0x0F);
@@ -827,7 +827,7 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
             }
             if (--left < 0) fatal_error(0x38);
             if (cursor >= native_game_image.page.c4.vars.list_end) break;
-            flags = GAME_REF(Shape_b0_l0, stream++)->u00.b0;
+            flags = ((Shape_b0_l0 *)stream++)->u00.b0;
             GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x80);
             GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x7F);
             if (flags & 0x80) {
@@ -838,7 +838,7 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
                 GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)((first & 0xFF00) | pair->second);
                 cursor += 2;
             } else {
-                GAME_REF(Shape_b0_w0_l0, cursor)->u00.l0 = GAME_REF(Shape_b0_l0, stream)->u00.l0;
+                GAME_REF(Shape_b0_w0_l0, cursor)->u00.l0 = ((Shape_b0_l0 *)stream)->u00.l0;
                 stream += 4;
                 cursor += 4;
             }
