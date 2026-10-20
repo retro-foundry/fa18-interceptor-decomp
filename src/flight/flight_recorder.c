@@ -65,8 +65,9 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         int ended;
         native_game_image.page.c4.vars.player_stick = GAME_BYTE(bytes++);
         native_game_image.page.c4.vars.playback_bytes = bytes;
-        native_game_image.page.c4.vars.record_word_a = ((uint16_t)GAME_REF(Shape_w0_w2, words)->w0);
-        if (mode != 1) native_game_image.page.c4.vars.record_word_b = ((uint16_t)GAME_REF(Shape_w0_w2, words)->w2);
+        Shape_w0_w2 *words_ref = GAME_REF(Shape_w0_w2, words);
+        native_game_image.page.c4.vars.record_word_a = ((uint16_t)words_ref->w0);
+        if (mode != 1) native_game_image.page.c4.vars.record_word_b = ((uint16_t)words_ref->w2);
         words += 4;
         word_end = native_game_image.page.c4.vars.recorder_words + native_game_image.page.c4.vars.recorder_size * 4;
         if ((int32_t)word_end <= (int32_t)words) words = native_game_image.page.c4.vars.recorder_words;
