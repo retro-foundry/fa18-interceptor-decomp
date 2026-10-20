@@ -107,8 +107,9 @@ static void alternate_records(const FollowupPlacementHooks *h) {
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
         e.descriptor=((PlacementEntry *)record)->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
-        if (GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->u00.w0<0 ||
-            (GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->u00.l0==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
+        Shape_w0_l0_l4_l8_lC *alternate_ref = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor);
+        if (alternate_ref->u00.w0<0 ||
+            (alternate_ref->u00.l0==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=rd_s16(GAME_ADDR(PlacementEntry, CONTROL_ADDR(record), x) + 2*i);
         native_game_image.page.c4.vars.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
