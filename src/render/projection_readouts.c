@@ -64,9 +64,10 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
     /* Nonnegative modes select the original size-dependent block/pair/pixel. */
     if((int16_t)w.mode>=0) {
         gaddr frame; if(!h || !h->frame) abort(); frame=h->frame(h->context);
-        CW(w.value,GAME_REF(FinishPointProjectionFrame, (frame) - 40u)->l28); if((int16_t)w.value>=((int16_t)GAME_REF(FinishPointProjectionFrame, (frame) - 40u)->l28)) { w=consume(h,PR_BLOCK); goto drawn; }
-        W(value,PR_VALUE,80); ASW(value,PR_VALUE,w.mode); CW(w.value,GAME_REF(FinishPointProjectionFrame, (frame) - 40u)->l28);
-        if((int16_t)w.value>=((int16_t)GAME_REF(FinishPointProjectionFrame, (frame) - 40u)->l28)) w=consume(h,PR_PAIR); else w=consume(h,PR_PIXEL);
+        FinishPointProjectionFrame *frame_ref = GAME_REF(FinishPointProjectionFrame, (frame) - 40u);
+        CW(w.value,frame_ref->l28); if((int16_t)w.value>=((int16_t)frame_ref->l28)) { w=consume(h,PR_BLOCK); goto drawn; }
+        W(value,PR_VALUE,80); ASW(value,PR_VALUE,w.mode); CW(w.value,frame_ref->l28);
+        if((int16_t)w.value>=((int16_t)frame_ref->l28)) w=consume(h,PR_PAIR); else w=consume(h,PR_PIXEL);
         goto drawn;
     }
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_PIXEL); goto drawn; }
