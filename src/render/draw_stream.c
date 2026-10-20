@@ -184,7 +184,8 @@ static Vertex edge_after(gaddr a) { return minus(get(a + 6), get(a)); }
 int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
     for(unsigned point=0;point<3;++point)
         put(CLIP_INPUT+4+6*point,get(vertex_at(next_word(stream))));
-    GAME_REF(DrawTestedSegmentPairsFrame, (frame) - 52u)->l32 = (uint16_t)(GAME_REF(DrawTestedSegmentPairsFrame, (frame) - 52u)->l32+1);
+    DrawTestedSegmentPairsFrame *frame_ref = GAME_REF(DrawTestedSegmentPairsFrame, (frame) - 52u);
+        frame_ref->l32 = (uint16_t)(frame_ref->l32+1);
     const uint16_t kind=(uint16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.l0;
     *stream+=4;
     int16_t eye[3];
@@ -1297,19 +1298,21 @@ int draw_indexed_face_list(gaddr *stream, gaddr frame) {
 
     *stream += 4;
     native_game_image.clip_input.value.u00.s00.shift = 0;
-    GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u)->l7E = 0;
+    DrawIndexedFaceListFrame *frame_ref = GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u);
+    frame_ref->l7E = 0;
     for (;;) {
         int16_t at = next_word(stream);
         gaddr face;
         uint16_t kind, colour;
         int tested;
 
-        if (at < 0) return (int16_t)GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u)->l7E;
+        if (at < 0) return (int16_t)frame_ref->l7E;
         face = base + (gaddr)(int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
         if (!face_colour(kind, &face, stream, frame, &colour, &tested)) continue;
         native_game_image.page.c4.vars.u5954.current_colour = colour;
-        GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u)->l7E = (uint16_t)(GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u)->l7E | (uint16_t)clip_and_draw_polygon());
+        DrawIndexedFaceListFrame *frame_ref2 = GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u);
+        frame_ref2->l7E = (uint16_t)(frame_ref2->l7E | (uint16_t)clip_and_draw_polygon());
     }
 }
