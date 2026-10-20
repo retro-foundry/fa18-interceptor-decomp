@@ -482,10 +482,10 @@ static int file_bank(gaddr base, int stride, uint8_t kind, int16_t column, int16
             }
         }
         r->u00.s00.u00.s00.flags = (uint8_t)(r->u00.s00.u00.s00.flags & ~0x10);
-        Shape_b0_b1_b2 *cursor_ref = GAME_REF(Shape_b0_b1_b2, s->cursor);
-        cursor_ref->b0 = kind;
-        cursor_ref->b1 = (uint8_t)s->index;
-        cursor_ref->b2 = 0xFF;
+        const gaddr cursor_ref_addr = s->cursor;
+        stream_store_byte(cursor_ref_addr, (uint8_t)(kind));
+        stream_store_byte((cursor_ref_addr) + 1u, (uint8_t)((uint8_t)s->index));
+        stream_store_byte((cursor_ref_addr) + 2u, (uint8_t)(0xFF));
         s->cursor += 2;
     }
     return 1;
