@@ -1210,24 +1210,25 @@ uint16_t test_stream_face_accumulation(gaddr *stream,gaddr frame) {
  * -1 when every vertex is behind, else 0 with the count stored. */
 static int build_face_vertices(gaddr *face) {
     gaddr in = CLIP_INPUT + 4;
+    const Point3 *vertices = (const Point3 *)(&native_game_image.clip_input.value + 1);   /* the same bytes as `in` */
     int16_t count = 3, behind, offset;
 
     put(in, get(vertex_at(next_word(face))));
-    behind = GAME_REF(Point3, in)->z;
+    behind = vertices[0].z;
     in += 6;
     put(in, get(vertex_at(next_word(face))));
-    behind &= GAME_REF(Point3, in)->z;
+    behind &= vertices[1].z;
     in += 6;
     for (;;) {
         offset = next_word(face);
         if (offset < 0) break;
         put(in, get(vertex_at(offset)));
-        behind &= GAME_REF(Point3, in)->z;
+        behind &= vertices[count - 1].z;
         in += 6;
         count++;
     }
     put(in, get(vertex_at((int16_t)(offset & 0x7FFF))));
-    behind &= GAME_REF(Point3, in)->z;
+    behind &= vertices[count - 1].z;
     if (behind < 0) return -1;
     native_game_image.clip_input.value.u00.s00.count = (uint16_t)count;
     return 0;
