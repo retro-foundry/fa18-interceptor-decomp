@@ -196,10 +196,12 @@ store_byte(h,frame-32,0); load_position(&w,w.scene,h);
             load_vector(&w,indexed(w.root,w.z),h);
             SW(nx,MH_NX,GAME_REF(Shape_w0_l0, indexed(w.root,w.y))->u00.w0); SW(ny,MH_NY,GAME_REF(Shape_w0_l0, indexed(w.root+2,w.y))->u00.w0); SW(nz,MH_NZ,GAME_REF(Shape_w0_l0, indexed(w.root+4,w.y))->u00.w0);
         } else {
+            /* load_normal and load_vector only write the x/y/z and nx/ny/nz registers, so w.face holds still */
+            const Point3 *face=GAME_REF(Point3,w.face);
             W(value,MH_VALUE,w.z); load_normal(&w,indexed(w.root,w.y),h);
-            SW(x,MH_X,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w0)); SW(y,MH_Y,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); SW(z,MH_Z,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w4));
+            SW(x,MH_X,((uint16_t)face->u00.s00.x)); SW(y,MH_Y,((uint16_t)face->u00.s00.y)); SW(z,MH_Z,((uint16_t)face->z));
             load_vector(&w,indexed(w.root,w.value),h);
-            SW(nx,MH_NX,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w0)); SW(ny,MH_NY,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w2)); SW(nz,MH_NZ,((uint16_t)GAME_REF(Shape_w0_w2_w4, w.face)->w4));
+            SW(nx,MH_NX,((uint16_t)face->u00.s00.x)); SW(ny,MH_NY,((uint16_t)face->u00.s00.y)); SW(nz,MH_NZ,((uint16_t)face->z));
             W(value,MH_VALUE,w.z); W(selector,MH_SELECTOR,w.nz);
             MUL(nz,MH_NZ,w.y); MUL(z,MH_Z,w.ny); SL(nz,MH_NZ,w.z); LSL(nz,MH_NZ,4);
             MUL(value,MH_VALUE,w.nx); MUL(selector,MH_SELECTOR,w.x); SL(value,MH_VALUE,w.selector); LSL(value,MH_VALUE,4);
