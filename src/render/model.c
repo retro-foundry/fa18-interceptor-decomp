@@ -702,11 +702,11 @@ static int aircraft_descriptor(gaddr parameters,gaddr frame) {
                 unsigned mode=native_game_image.page.c4.vars.attitude_band;
                 if(!mode || (mode<3 && shift_long(native_game_image.page.c4.vars.projection_y,native_game_image.page.c4.vars.bound_shift)<-0x20)) {
                     gaddr stream=native_game_image.page.c4.vars.control_stream;
-                    Shape_w0_w2 *stream_ref = GAME_REF(Shape_w0_w2, stream);
-                    int16_t selection=stream_ref->w0;
+                    const gaddr stream_ref_addr = stream;
+                    int16_t selection=((int16_t)stream_word(stream_ref_addr));
                     if(selection<0) {if(selection==-1) return 0;stream+=4;}
                     else if(selection&0x4000) stream+=6;
-                    else {int16_t offset=stream_ref->w2;if(offset<0) return 0;stream+=(gaddr)(int32_t)offset;}
+                    else {int16_t offset=((int16_t)stream_word((stream_ref_addr) + 2u));if(offset<0) return 0;stream+=(gaddr)(int32_t)offset;}
                     native_game_image.page.c4.vars.control_stream = stream;
                 }
             }
