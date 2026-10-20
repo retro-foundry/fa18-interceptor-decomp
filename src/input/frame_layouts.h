@@ -136,14 +136,4 @@ GAME_FIELD_AT(SetInputDeviceBoundsFrame, f0E, f0E, 0x0E);
 GAME_FIELD_AT(SetInputDeviceBoundsFrame, f12, f12, 0x12);
 GAME_FIELD_AT(SetInputDeviceBoundsFrame, f16, f16, 0x16);
 
-/* The stack frame load_setup_text_resources works in
- * (input/input_display_setup.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED LoadSetupTextResourcesFrame {
-    uint16_t l02; /* +00 */
-} LoadSetupTextResourcesFrame;
-GAME_RECORD_SIZE(LoadSetupTextResourcesFrame, 0x02);
-/* The base address points 0x2 bytes into LoadSetupTextResourcesFrame: locals lie below it. */
-GAME_FIELD_AT(LoadSetupTextResourcesFrame, l02, l02, 0x00);
-
 #endif

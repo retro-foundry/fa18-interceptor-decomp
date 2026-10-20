@@ -13,7 +13,7 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-enum { DISPLAY_FRAME=0x30c0,PLANE_BYTES=40*256 };
+enum { PLANE_BYTES=40*256 };
 static int is_wait(enum InputDisplayChild child) {
     switch(child) {
     case IDS_WAIT_PUBLICATION: case IDS_WAIT_ACTIVITY:
@@ -42,7 +42,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
     switch(child) {
     case IDS_LOAD_VIEW:
         if(game->chunky && native_simulation_time_active() && !game->simulation_draw) return 0;
-        game->displayed_page=((uint16_t)stream_word((DISPLAY_FRAME) - 2u));
+        game->displayed_page=game->display.page;
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;
@@ -69,7 +69,7 @@ void native_display_finish_frame(NativeFrontend *game) {
 }
 int native_display_resume(NativeFrontend *game) {
     const InputDisplayHooks hooks={consume,game};
-    if(!advance_outer_display(DISPLAY_FRAME,&hooks,&game->display,await_child)) {
+    if(!advance_outer_display(&hooks,&game->display,await_child)) {
         ++game->display_yields;
         return 0;
     }

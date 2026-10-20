@@ -37,14 +37,15 @@ static void remap_text_offset(const InputDisplayHooks *h,gaddr source,gaddr dest
     offset-=amount;
     offset|=0x80000000u; longword(h,destination+4,offset);
 }
-void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
+void load_setup_text_resources(const InputDisplayHooks *h) {
     gaddr a;
     gaddr b; uint32_t result;
-    word(h,frame-2,0); result=consume(h,IDS_LOAD_TEXT_2);
-    if(test_long(h,result)) word(h,frame-2,1);
-    else { result=consume(h,IDS_LOAD_TEXT_2_ALTERNATE); if(test_long(h,result)) word(h,frame-2,1); }
+    uint16_t loaded=0;   /* the original's two-byte local (C1787A) */
+    result=consume(h,IDS_LOAD_TEXT_2);
+    if(test_long(h,result)) loaded=1;
+    else { result=consume(h,IDS_LOAD_TEXT_2_ALTERNATE); if(test_long(h,result)) loaded=1; }
 
-    if(GAME_REF(LoadSetupTextResourcesFrame, (frame) - 2u)->l02) {
+    if(loaded) {
         result=consume(h,IDS_DUPLICATE_TEXT_2);
         if(test_long(h,result)) {
             full(h,0,0xffffffffu); a=address(h,0,native_game_image.page.c0.vars.sound_voices[2]); longword(h,a+16,0xffffffffu);
@@ -92,14 +93,14 @@ void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h) {
         }
     }
 }
-static void publish_outer_pair(gaddr frame,const InputDisplayHooks *h) {
+static void publish_outer_pair(OuterDisplayState *state,const InputDisplayHooks *h) {
     uint16_t index=word_d0(h,DRAW_PAGE); uint32_t offset; gaddr a;
-    word(h,frame-2,index); 
+    state->page=index;   /* the page the display child publishes (the original kept it in a frame word) */
     offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,0xc1821c,GAME_LONG(a));
-    index=word_d0(h,frame-2); 
+    index=state->page;
     offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,0xc18232,GAME_LONG(a));
 }
-int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
+int advance_outer_display(const InputDisplayHooks *h,
     OuterDisplayState *state,int (*await_child)(void *,enum InputDisplayChild)) {
     uint8_t count; uint16_t page,status;
     /* Each continuation boundary follows a complete source child. Nothing
@@ -111,7 +112,7 @@ int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
     for(;;) switch(state->phase) {
     case OUTER_WAIT_PUBLICATION: SERVICE(IDS_WAIT_PUBLICATION,OUTER_PUBLISH); break;
     case OUTER_PUBLISH:
-        publish_outer_pair(frame,h); consume(h,IDS_LOAD_VIEW);
+        publish_outer_pair(state,h); consume(h,IDS_LOAD_VIEW);
         state->phase=OUTER_TEST_ACTIVITY; break;
     case OUTER_TEST_ACTIVITY:
         state->phase=test_byte(h,ACTIVITY_COUNT)?OUTER_WAIT_ACTIVITY:OUTER_TEST_CLEAR; break;

@@ -27,7 +27,7 @@ typedef struct {
     int32_t (*consume)(void *context,enum InputDisplayChild child);
     void *context;
 } InputDisplayHooks;
-void load_setup_text_resources(gaddr frame,const InputDisplayHooks *h);
+void load_setup_text_resources(const InputDisplayHooks *h);
 /* C1612C continuation. A zero-initialized state starts a new publication.
  * await_child returns zero while a service is pending; consume runs exactly
  * once after it completes. NULL retains the blocking reference contract. */
@@ -39,8 +39,8 @@ enum OuterDisplayPhase {
     OUTER_DECREMENT_ACTIVITY, OUTER_TEST_CLEAR, OUTER_CLEAR_WAIT,
     OUTER_CLEAR_PALETTE, OUTER_SWAP_PAGE, OUTER_COMPLETE
 };
-typedef struct { enum OuterDisplayPhase phase; } OuterDisplayState;
-int advance_outer_display(gaddr frame,const InputDisplayHooks *h,
+typedef struct { enum OuterDisplayPhase phase; uint16_t page; /* the page published, read by the display child */ } OuterDisplayState;
+int advance_outer_display(const InputDisplayHooks *h,
     OuterDisplayState *state,
     int (*await_child)(void *context,enum InputDisplayChild child));
 #endif
