@@ -34,8 +34,9 @@ static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     gaddr record=allocate(assets,64),samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
     native_game_image.page.c0.vars.sound_voices[slot] = record;
-    GAME_REF(Voice, record)->sample = samples;GAME_REF(Voice, record)->length = (uint32_t)bytes;
-    GAME_REF(Voice, record)->period = 0x1660000;GAME_REF(Voice, record)->volume = 0x3f0000;GAME_REF(Voice, record)->repetitions = 1;
+    Voice *record_ref = GAME_REF(Voice, record);
+    record_ref->sample = samples;record_ref->length = (uint32_t)bytes;
+    record_ref->period = 0x1660000;record_ref->volume = 0x3f0000;record_ref->repetitions = 1;
     return 1;
 }
 static int load(void *context,const char *path,unsigned slot) {

@@ -179,10 +179,11 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     linked = GAME_PTR(ModelDescriptor, level->linked);
     if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
         gaddr data = linked->data;
-        int16_t word = GAME_REF(Shape_w0_w2_w4_b7, data)->w0;
+        Shape_w0_w2_w4_b7 *data_ref = GAME_REF(Shape_w0_w2_w4_b7, data);
+        int16_t word = data_ref->w0;
         int16_t offset;
         if (word < 0) offset = word;
-        else offset = (word & 0x4000u) ? GAME_REF(Shape_w0_w2_w4_b7, data)->w2 : GAME_REF(Shape_w0_w2_w4_b7, data)->w4;
+        else offset = (word & 0x4000u) ? data_ref->w2 : data_ref->w4;
         if (offset != -1 &&
             (rd_u8(GAME_ADDR(Shape_w0_w2_w4_b7, data, b7) + (gaddr)(uint16_t)(offset & 0x0FFF)) & 0x10u)) {
             for (i = 0; i < 3; i++)
@@ -192,7 +193,8 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     }
     for (i = 0; i < 3; i++) {
         gaddr address = selected + 0x14 + (gaddr)(4 * i);
-        GAME_REF(Shape_l0, address)->l0 = GAME_REF(Shape_l0, address)->l0 - (uint32_t)response[i];
+        Shape_l0 *address_ref = GAME_REF(Shape_l0, address);
+        address_ref->l0 = address_ref->l0 - (uint32_t)response[i];
     }
 }
 

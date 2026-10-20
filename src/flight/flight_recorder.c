@@ -150,8 +150,9 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
     if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
     for(unsigned i=0;i<3;++i) {
-        const gaddr at=player+0x28+i;const uint8_t old=GAME_REF(Shape_b0, at)->b0;
+        const gaddr at=player+0x28+i;Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+        const uint8_t old=at_ref->b0;
         const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
-        GAME_REF(Shape_b0, at)->b0 = target;
+        at_ref->b0 = target;
     }
 }

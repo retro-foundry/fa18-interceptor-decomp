@@ -221,8 +221,9 @@ static int consume_word(CommandRequest *request,const CommandSelectionHooks *h,
     if(!value) return 0;
     for(i=0;i<count;++i) {
         gaddr address=word+i/8;
-        uint8_t old=GAME_REF(Shape_b0, address)->b0,mask=(uint8_t)(1u<<(i%8));
-        GAME_REF(Shape_b0, address)->b0 = (uint8_t)(old&~mask);
+        Shape_b0 *address_ref = GAME_REF(Shape_b0, address);
+        uint8_t old=address_ref->b0,mask=(uint8_t)(1u<<(i%8));
+        address_ref->b0 = (uint8_t)(old&~mask);
         observe(h,COMMAND_CLEAR_WORD_BIT,old,i%8);
         if(old&mask) { request->action=actions[i]; return 1; }
     }

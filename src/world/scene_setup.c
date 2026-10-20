@@ -37,9 +37,10 @@ static void take_scene_pointers(uint8_t input) {
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
     gaddr scene = native_game_image.page.c2.vars.scene_pointers[1];
-    int16_t word = GAME_REF(Shape_w0_w2_w4_b6, scene)->w0, at;
+    Shape_w0_w2_w4_b6 *scene_ref = GAME_REF(Shape_w0_w2_w4_b6, scene);
+    int16_t word = scene_ref->w0, at;
 
-    if (word >= 0) word = (word & 0x4000) ? GAME_REF(Shape_w0_w2_w4_b6, scene)->w2 : GAME_REF(Shape_w0_w2_w4_b6, scene)->w4;
+    if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
     CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)(rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, scene, b6) + (gaddr)(int32_t)at) & 0x0F);
 }

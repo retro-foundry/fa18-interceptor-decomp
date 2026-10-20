@@ -67,7 +67,8 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     uint32_t event=request->raw_event;
     FlightCommandResult result;
     request_bit(h,PENDING_COMMAND_WORD_A+1,flare?1:2);
-    old=GAME_REF(Shape_b0, count)->b0; value=(uint8_t)(old-1); GAME_REF(Shape_b0, count)->b0 = value;
+    Shape_b0 *count_ref = GAME_REF(Shape_b0, count);
+    old=count_ref->b0; value=(uint8_t)(old-1); count_ref->b0 = value;
     const int deployed=(int8_t)old>1;
     observe(h,FLIGHT_COUNTER_DECREMENT,old,0,count);
     /* BLE follows the subtraction flags, including overflow for $80-1;

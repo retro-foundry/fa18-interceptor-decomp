@@ -41,7 +41,8 @@ void clear_render_buffers(void) {
 void blit_mask_between_planes(void) {
     gaddr table = native_game_image.page.c4.vars.page_plane_table;
     uint32_t offset = native_game_image.page.c4.vars.poly_plane_offset;
-    uint32_t plane0 = GAME_REF(Shape_l0_l4, table)->l0 + offset, plane1 = GAME_REF(Shape_l0_l4, table)->l4 + offset;
+    Shape_l0_l4 *table_ref = GAME_REF(Shape_l0_l4, table);
+    uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
 
 #ifdef FA18_NATIVE
     native_raster_copy_masked(native_game_image.page.c4.vars.poly_mask_source,plane0,plane1,native_game_image.page.c4.vars.poly_blit_size);

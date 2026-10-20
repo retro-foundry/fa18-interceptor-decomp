@@ -57,36 +57,77 @@ def param_names(params):
     return names
 
 
+def enclosing_block(body, dep, p):
+    """(open, close) offsets of the innermost block holding offset p, or (-1, len)."""
+    d = dep[p]
+    o = p
+    while o >= 0 and not (body[o] == '{' and dep[o] == d - 1):
+        o -= 1
+    if d == 0:
+        return -1, len(body)
+    c = p
+    while c < len(body) and not (body[c] == '}' and dep[c] == d - 1):
+        c += 1
+    return o, c
+
+
+def stable_names(body, params):
+    """Parameters never modified, and locals whose only assignment is their declaration:
+    name -> offset after which the value is final (0 for a parameter)."""
+    out = {}
+    for nm in param_names(params):
+        if nm and not modified(body, nm):
+            out[nm] = 0
+    for m in re.finditer(r'(?:^|[;{}\n])[ \t]*(?:const\s+)?(?:u?int(?:8|16|32)_t|gaddr|int|unsigned)\s+(\w+)\s*=[^=;]', body):
+        nm = m[1]
+        if nm in out or modified(body, nm):
+            continue
+        if len(re.findall(r'(?<![\w.>])%s\s*=(?!=)' % re.escape(nm), body)) != 1:
+            continue
+        if len(re.findall(r'(?:u?int(?:8|16|32)_t|gaddr|int|unsigned)\s+%s\b' % re.escape(nm), body)) != 1:
+            continue
+        out[nm] = body.find(';', m.end())
+    return out
+
+
 def hoist(body, params):
     dep = depths(body)
     done = []
-    for nm in param_names(params):
-        if not nm or modified(body, nm):
-            continue
+    taken = []          # spans already rewritten, so two hoists never overlap
+    for nm, final in stable_names(body, params).items():
         uses = {}
         for m in re.finditer(r'GAME_REF\(\s*(\w+)\s*,\s*%s\s*\)' % re.escape(nm), body):
             uses.setdefault(m[1], []).append(m)
         for T, ms in uses.items():
-            if len(ms) < 2:
-                continue
             p = ms[0].start()
-            if dep[p] != 0:
+            if p < final:
+                continue
+            o, c = enclosing_block(body, dep, p)
+            if final and not (o < final < c or o == -1):
+                continue        # declared in another block
+            inside = [m for m in ms if m.start() < c]
+            if len(inside) < 2:
                 continue
             s = p
-            while s > 0 and body[s - 1] not in ';{}':
+            while s > o + 1 and body[s - 1] not in ';{}':
                 s -= 1
+            if s > 0 and body[s - 1] == '{':
+                before = body[:s - 1].rstrip()
+                if not (before.endswith(')') or before.endswith('else') or before.endswith('do')):
+                    continue        # an initializer list, not a block
             prefix = body[s:p]
             first = re.match(r'\s*(\w+)', prefix)
             if first and first[1] in KEYWORDS:
                 continue
             if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', ''):
                 continue
-            if prefix.count('(') != prefix.count(')') and re.search(r'\b(?:if|while|for|switch)\s*\($', prefix.rstrip()[:prefix.rstrip().rfind('(') + 1] if '(' in prefix else ''):
+            if prefix.count('(') != prefix.count(')'):
                 continue
             var = f'{nm}_ref' if len(uses) == 1 else f'{nm}_{T.lower()}'
-            if re.search(r'\b%s\b' % var, body):
+            if re.search(r'\b%s\b' % var, body) or any(s < b and a < c for a, b in taken for _ in [0] if a < s < b):
                 continue
-            done.append((s, nm, T, var, ms))
+            done.append((s, nm, T, var, inside))
+            taken.append((s, c))
     return done
 
 
@@ -107,7 +148,8 @@ def apply(text):
             ins = s
             while ins < len(new) and new[ins] in ' \t\n':
                 ins += 1
-            ind = new[new.rfind('\n', 0, ins) + 1:ins]
+            ls = new.rfind('\n', 0, ins) + 1
+            ind = re.match(r'[ \t]*', new[ls:])[0]
             new = new[:ins] + decl + '\n' + ind + new[ins:]
             count += 1
         out.append(text[last:m.end()])

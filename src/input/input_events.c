@@ -64,10 +64,11 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
     if (!result) ((void)0);
     else {
         gaddr descriptor=native_game_image.page.c1.vars.keyboard_input_descriptor;
-        uint16_t code=GAME_REF(Shape_w6, descriptor)->w6;
+        Shape_w6 *descriptor_ref = GAME_REF(Shape_w6, descriptor);
+        uint16_t code=descriptor_ref->w6;
         key=(uint8_t)code;
 
-        GAME_REF(Shape_w6, descriptor)->w6 = 0;
+        descriptor_ref->w6 = 0;
 
         argument(h, KEYBOARD_RELEASE_HANDLE);
 

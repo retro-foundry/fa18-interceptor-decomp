@@ -143,7 +143,8 @@ void flag_all_records(void) {
     }
     for (i = 0; i < 16; i++) {
         gaddr w = WORKSPACE_RECORDS + (gaddr)(i * WORKSPACE_RECORD_BYTES) + 1;
-        GAME_REF(Shape_b0, w)->b0 = (uint8_t)(GAME_REF(Shape_b0, w)->b0 | 0x10);
+        Shape_b0 *w_ref = GAME_REF(Shape_b0, w);
+        w_ref->b0 = (uint8_t)(w_ref->b0 | 0x10);
     }
 }
 

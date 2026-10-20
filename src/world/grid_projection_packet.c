@@ -169,8 +169,9 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         int16_t absolute_x, absolute_y;
         gaddr cursor = setup.records;
         record.next_record = cursor + 6;
-        record.source_x = GAME_REF(Shape_w0_w2_w4, cursor)->w0; record.source_y = GAME_REF(Shape_w0_w2_w4, cursor)->w2;
-        record.source_kind = GAME_REF(Shape_w0_w2_w4, cursor)->w4; record.kind = record.source_kind;
+        Shape_w0_w2_w4 *cursor_ref = GAME_REF(Shape_w0_w2_w4, cursor);
+        record.source_x = cursor_ref->w0; record.source_y = cursor_ref->w2;
+        record.source_kind = cursor_ref->w4; record.kind = record.source_kind;
         GRID_FRAME_W16(-0x18, record.kind);
         record.x = add_word(record.source_x, setup.component_x);
         record.y = add_word(record.source_y, setup.component_y);

@@ -321,7 +321,8 @@ void scan_postflight_variant_records(void) {
     }
     for (;;) {
         gaddr entry = LIST_BUFFER + offset;
-        uint32_t combined = GAME_REF(Shape_l0_l4_l8_wC, entry)->l0 | GAME_REF(Shape_l0_l4_l8_wC, entry)->l4 | GAME_REF(Shape_l0_l4_l8_wC, entry)->l8;
+        Shape_l0_l4_l8_wC *entry_ref = GAME_REF(Shape_l0_l4_l8_wC, entry);
+        uint32_t combined = entry_ref->l0 | entry_ref->l4 | entry_ref->l8;
         uint16_t word, record_offset;
         ControlRecord *record;
         uint8_t category;
@@ -330,7 +331,7 @@ void scan_postflight_variant_records(void) {
             native_game_image.page.c4.vars.selected_record = 0xFFFFu;
             return;
         }
-        word = GAME_REF(Shape_l0_l4_l8_wC, entry)->wC;
+        word = entry_ref->wC;
         if ((word & 0x30u) != 0x30u) goto next;
         record_offset = (uint16_t)((word & 0xFF00u) << 1);
         record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)record_offset);

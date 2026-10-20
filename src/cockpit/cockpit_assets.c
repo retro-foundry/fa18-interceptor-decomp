@@ -46,8 +46,9 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
      * four-plane pixels once so opaque redraws can use bulk copies. */
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
-    GAME_REF(Shape_l0, slot)->l0 = object;GAME_REF(Shape_w0_w2_b5_l8, object)->w0 = (uint16_t)row_bytes;
-    GAME_REF(Shape_w0_w2_b5_l8, object)->w2 = (uint16_t)image.height;GAME_REF(Shape_w0_w2_b5_l8, object)->b5 = (uint8_t)image.planes;
+    GAME_REF(Shape_l0, slot)->l0 = object;Shape_w0_w2_b5_l8 *object_ref = GAME_REF(Shape_w0_w2_b5_l8, object);
+    object_ref->w0 = (uint16_t)row_bytes;
+    object_ref->w2 = (uint16_t)image.height;object_ref->b5 = (uint8_t)image.planes;
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         gaddr plane=reserve(cursor,plane_bytes);wr_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p, plane);

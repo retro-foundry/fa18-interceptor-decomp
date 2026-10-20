@@ -1124,11 +1124,12 @@ int draw_record_shadow(gaddr *stream, gaddr frame) {
     native_game_image.clip_input.value.u00.s00.shift = 0;
     for (;;) {
         gaddr face = *stream;
-        int16_t count = GAME_REF(Shape_w0_w2_w4_w6_w8, face)->w0;
+        Shape_w0_w2_w4_w6_w8 *face_ref = GAME_REF(Shape_w0_w2_w4_w6_w8, face);
+        int16_t count = face_ref->w0;
         int visible = 1;
-        if (GAME_REF(Shape_w0_w2_w4_w6_w8, face)->w2 == 0) {
+        if (face_ref->w2 == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
-            int16_t a = GAME_REF(Shape_w0_w2_w4_w6_w8, face)->w4, b = GAME_REF(Shape_w0_w2_w4_w6_w8, face)->w6, c = GAME_REF(Shape_w0_w2_w4_w6_w8, face)->w8;
+            int16_t a = face_ref->w4, b = face_ref->w6, c = face_ref->w8;
             int16_t x0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)a), z0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)a);
             int16_t dxb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)b) - x0), dxc = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)c) - x0);
             int16_t dzb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)b) - z0);
