@@ -182,7 +182,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
     native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
         Shape_b0_b1_b2 *offset = GAME_REF(Shape_b0_b1_b2, k.offsets + (gaddr)(3 * part));
-        Shape_w0_w2_w4 *points;
+        Point3 *points;
         int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)offset->b0 * scale) >> shift));
         int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)offset->b1 * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)offset->b2 * scale) >> shift));
@@ -191,13 +191,13 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int visible = 1;
 
         native_game_image.page.c4.vars.u5954.current_colour = kind ? rd_u8(GAME_ADDR(Shape_b0, k.colours, b0) + (gaddr)part) : 13;
-        points = GAME_REF(Shape_w0_w2_w4, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_lists) + (gaddr)set));
+        points = GAME_REF(Point3, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_lists) + (gaddr)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {
-                dx = points->w0;
-                dy = points->w2;
-                dz = points->w4;
+                dx = points->u00.s00.x;
+                dy = points->u00.s00.y;
+                dz = points->z;
                 ++points;
             }
             if (!shape_point((int16_t)(dx + px), (int16_t)(dy + py), (int16_t)(dz + pz), shift, &sx, &sy)) {

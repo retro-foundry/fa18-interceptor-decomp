@@ -170,9 +170,9 @@ void project_corner_edges(void) {
         probe.p[0] = (int16_t)(rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from)) + 1);
         probe.p[1] = (int16_t)(rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from) + 2) + 1);
         probe.p[2] = rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from) + 4);
-        q[0] = GAME_REF(Shape_w0_w2_w4, probe.q)->w0;
-        q[1] = GAME_REF(Shape_w0_w2_w4, probe.q)->w2;
-        q[2] = GAME_REF(Shape_w0_w2_w4, probe.q)->w4;
+        q[0] = GAME_REF(Point3, probe.q)->u00.s00.x;
+        q[1] = GAME_REF(Point3, probe.q)->u00.s00.y;
+        q[2] = GAME_REF(Point3, probe.q)->z;
         end = clip_edge_end(probe.p, q, enters_rounded, &probe, &plane);
         if (end == CLIP_END_POINT && probe.p[2] >= 0) {
             if (i & 1) skip = 1; /* in view: the next corner needs nothing */
