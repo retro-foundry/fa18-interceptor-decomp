@@ -31,7 +31,6 @@
 #include "render/widescreen.h"
 #include "render/chunky.h"
 #include "game/records.h"
-#include "world/frame_layouts.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
@@ -106,7 +105,6 @@ static int tile_background(int wide,void *context) {
 static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
     SceneDraw *draw=context;
     NativeFrontend *game=draw->game;
-    const gaddr frame=0x4000; /* Host scratch, separate from text and recorder. */
     const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
     const ScenePlacementHooks placements={native_scene_placement,game,visibility};
@@ -145,17 +143,17 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         ++game->scene_frames; break;
     }
     case UPDATE_MAP: {
-        FA18MapPacketDepthStageResult depth=prepare_map_packet_depth(frame);
+        FA18MapPacketDepthStageResult depth=prepare_map_packet_depth();
         const int shared=draw->terrain_only || draw->canvas;
         const MapPacketHooks hooks={.context=shared?(void *)draw:(void *)game,
             .draw_polygon=shared?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
             native_game_image.page.c4.vars.u5954.current_colour = 6;
-            if(run_map_packet_pass(frame,wide,&hooks)) {
+            if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
                         wide,game->ticks,CONTROL_RECORD(CONTROL_RECORDS)->position_y,
-                        GAME_REF(SceneChildFrame, (frame) - 40u)->l28,((int8_t)native_game_image.page.c4.vars.view_octant),native_game_image.page.c4.vars.condition_byte_a); abort();
+                        depth.metric,((int8_t)native_game_image.page.c4.vars.view_octant),native_game_image.page.c4.vars.condition_byte_a); abort();
             }
         }
         break;

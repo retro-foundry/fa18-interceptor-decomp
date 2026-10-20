@@ -12,12 +12,11 @@
 #include "world/map_packet_original_pass.h"
 #include "game/records.h"
 #include "game/shapes.h"
-#include "world/frame_layouts.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
 
-FA18MapPacketDepthStageResult prepare_map_packet_depth(gaddr frame) {
+FA18MapPacketDepthStageResult prepare_map_packet_depth(void) {
     FA18ProjectionPacket packet = {0, 0, 0, native_game_image.page.c4.vars.projection_y};
     FA18MapPacketDepthStageInput input = {
         &packet, native_game_image.page.c4.vars.update_map_override, native_game_image.page.c4.vars.zoom_flags, native_game_image.page.c4.vars.zoom_scale
@@ -28,12 +27,11 @@ FA18MapPacketDepthStageResult prepare_map_packet_depth(gaddr frame) {
     if (fa18_prepare_map_packet_depth_stage(&input, &result) != 0) abort();
     for (i = 0; i < 4; ++i)
         wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, u56E6.s56E6.u56E6.line_style_word) + 2u * i, result.renderer_words[i]);
-    GAME_REF(PrepareMapPacketDepthFrame, (frame) - 40u)->l28 = result.metric;
     return result;
 }
 
 typedef struct {
-    gaddr frame;
+    int32_t metric;   /* the projection-depth metric the parent frame carried at -$28 */
     gaddr component;
     FA18MapPacketStaticData data;
     FA18MapPacketOriginalPassInput original;
@@ -76,8 +74,6 @@ static int display_packet(void *context,
 static void publish_origin(void *context, const int16_t origin[3]) {
     MapPacketRuntime *runtime = context;
     unsigned i;
-    for (i = 0; i < 3; ++i)
-        wr_s16(GAME_ADDR(PublishOriginFrame, (runtime->frame) - 8u, l08) + (gaddr)(2 * i), origin[i]);
     runtime->origin_x = origin[0];
 }
 
@@ -135,19 +131,14 @@ static int runtime_record(void *context, uint8_t encoded,
     if (runtime->hooks->control)
         runtime->hooks->control(runtime->hooks->context, mode, pair);
 
-    RuntimeRecordFrame *frame_ref = GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u);
     record->gate = (FA18MapDetailGateInput){
         0, runtime->pass.directory.layout == FA18_MAP_PACKET_DIRECTORY_WIDE,
-        native_game_image.page.c4.vars.pause_a, native_game_image.page.c4.vars.condition_met_b, frame_ref->l28
+        native_game_image.page.c4.vars.pause_a, native_game_image.page.c4.vars.condition_met_b, runtime->metric
     };
     if (fa18_select_map_detail_gate((int8_t)encoded, &record->gate,
                                     &gate, &route) != 0 ||
         route != FA18_MAP_DETAIL_GATE_READY)
         return -1;
-    frame_ref->l44 = gate.frame_flag;
-    frame_ref->l22 = gate.visibility_flag;
-    frame_ref->l20 = gate.coordinate_shift;
-    frame_ref->l24 = gate.detail_byte;
     if (runtime->hooks->detail)
         runtime->hooks->detail(runtime->hooks->context,
                               gate.detail_byte, gate.visibility_flag);
@@ -166,7 +157,7 @@ static int runtime_record(void *context, uint8_t encoded,
     record->packet_stage.selector.packet_origin = ((int32_t)component->y);
     record->packet_stage.selector.origin_adjusted =
         runtime->pass.directory.layout == FA18_MAP_PACKET_DIRECTORY_WIDE;
-    record->packet_stage.selector.detail_metric = GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l28;
+    record->packet_stage.selector.detail_metric = runtime->metric;
     for (i = 0; i < 3; ++i) {
         record->packet_stage.selector.origin_matrix[i] =
             rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m01) + (gaddr)(6 * i));
@@ -192,7 +183,7 @@ static int runtime_record(void *context, uint8_t encoded,
     return 0;
 }
 
-int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks) {
+int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
     MapPacketRuntime runtime = {0};
     FA18MapPacketControlWalkerInput walker;
     FA18MapPacketControlWalkerRoute route;
@@ -203,7 +194,7 @@ int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks) {
     unsigned i;
 
     if (!hooks || !hooks->draw_polygon) return -1;
-    runtime.frame = frame;
+    runtime.metric = metric;
     runtime.hooks = hooks;
     runtime.component = native_game_image.page.c4.vars.context_select ? 0xC45C3Eu :
         0xC46184u + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x14u;
@@ -219,27 +210,17 @@ int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks) {
         runtime.original.selector.coordinate.selector_component[i] =
             ((int32_t)native_game_image.page.c4.vars.selector_origin[i]);
     }
-    RunMapPacketPassFrame *frame_ref = GAME_REF(RunMapPacketPassFrame, (frame) - 68u);
-    runtime.original.selector.metric = frame_ref->l28;
+    runtime.original.selector.metric = metric;
     runtime.original.selector.metric_selector = ((int8_t)native_game_image.page.c4.vars.view_octant);
     runtime.original.selector.table_selector = native_game_image.page.c4.vars.condition_byte_a;
     runtime.original.selector.resolve_low_filter_row =
         fa18_resolve_map_packet_low_filter_row;
     runtime.original.selector.context = &runtime.data;
 
-    frame_ref->l3E = wide ? 1 : 0;
-    frame_ref->l44 = 0;
-    frame_ref->l34 = wide ? 0xC42E6Cu : 0xC42CA8u;
-    frame_ref->l40 = wide ? 8 : 12;
-    frame_ref->l30 = wide ? 31 : 7;
-    frame_ref->l2E = wide ? 31 : 7;
     if (fa18_select_map_packet_pass(&runtime.original.selector,
                                      &runtime.pass) != 0)
         return -1;
     if (hooks->begin) hooks->begin(hooks->context, runtime.component, &runtime.pass);
-    frame_ref->l02 = runtime.pass.coordinate.origin_component;
-    frame_ref->l2C = runtime.pass.coordinate.row_min;
-    frame_ref->l2A = runtime.pass.coordinate.column_min;
     if (wide && runtime.pass.control_stream_address == 0xC2ACA8u)
         native_game_image.page.c4.vars.condition_met_b_01 = 1;
     if (fa18_resolve_map_packet_control_stream(&runtime.data,

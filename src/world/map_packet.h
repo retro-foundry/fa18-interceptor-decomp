@@ -24,12 +24,12 @@ typedef struct {
     void (*end)(void *context, gaddr next_control, int terminated);
 } MapPacketHooks;
 
-/* One normal ($C2AB5A) or wide ($C2AB34) map packet pass. The parent owns
- * the A6 frame and the projection-depth metric at frame -$28. */
-int run_map_packet_pass(gaddr frame, int wide, const MapPacketHooks *hooks);
+/* One normal ($C2AB5A) or wide ($C2AB34) map packet pass. `metric` is the projection-depth metric
+ * the parent carried in its frame at -$28 (prepare_map_packet_depth's result). */
+int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks);
 
-/* $C2AA9C: publish renderer defaults and the source-selected depth metric
- * into the caller's frame before the normal/wide pass sequence. */
-FA18MapPacketDepthStageResult prepare_map_packet_depth(gaddr frame);
+/* $C2AA9C: publish the renderer defaults and return the source-selected depth metric and the
+ * normal/wide pass selection. */
+FA18MapPacketDepthStageResult prepare_map_packet_depth(void);
 
 #endif
