@@ -589,21 +589,23 @@ int condition_table_scan(gaddr table, int *last_byte) {
         /* (byte, byte list) pairs, each list ended by a negative byte. A
          * matched first byte switches the comparison to CONDITION_BYTE_B
          * for the rest of the entry, as the original leaves it. */
+        const uint8_t *list = GAME_REF(uint8_t, p);
         for (;;) {
-            int8_t b = (int8_t)GAME_REF(Shape_b0_w0_l2, p++)->u00.b0;
+            int8_t b = (int8_t)*list++;
             if (b < 0) break;
             if (b == want) {
                 want = (int8_t)native_game_image.page.c4.vars.view_octant;
                 *last_byte = (uint8_t)want;
                 for (;;) {
-                    int8_t c = (int8_t)GAME_REF(Shape_b0_w0_l2, p++)->u00.b0;
+                    int8_t c = (int8_t)*list++;
                     if (c < 0) break;
                     if (c == want) return 1;
                 }
             } else {
-                while ((int8_t)GAME_REF(Shape_b0_w0_l2, p++)->u00.b0 >= 0) {}
+                while ((int8_t)*list++ >= 0) {}
             }
         }
+        p = GAME_ADDR_OF(list);
         if (p & 1) p++;
     }
 }
