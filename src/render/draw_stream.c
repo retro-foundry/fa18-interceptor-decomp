@@ -226,8 +226,9 @@ static int selected_segment(gaddr *stream, int clipped) {
     depth0 = ((uint16_t)first_ref->z);
     native_game_image.segment_points.value.z0 = depth0;
     second = vertex_at(next_word(stream));
-    native_game_image.segment_points.value.u06.x1 = GAME_REF(Point3, second)->u00.f00l;
-    depth1 = ((uint16_t)GAME_REF(Point3, second)->z);
+    Point3 *second_ref = GAME_REF(Point3, second);
+    native_game_image.segment_points.value.u06.x1 = second_ref->u00.f00l;
+    depth1 = ((uint16_t)second_ref->z);
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)next_word(stream);
     if ((int16_t)(depth0 & depth1) < 0) return 0;
     native_game_image.segment_points.value.z1 = depth1;
@@ -264,9 +265,10 @@ int draw_segment_pairs(gaddr *stream) {
         va = vertex_at(a);
         vb = vertex_at(b);
         put(SEGMENT_POINTS, get(va));
-        native_game_image.segment_points.value.u06.x1 = GAME_REF(Point3, vb)->u00.f00l;
-        if ((int16_t)(((uint16_t)GAME_REF(Point3, va)->z) & ((uint16_t)GAME_REF(Point3, vb)->z)) < 0) continue; /* both behind */
-        native_game_image.segment_points.value.z1 = ((uint16_t)GAME_REF(Point3, vb)->z);
+        Point3 *vb_ref = GAME_REF(Point3, vb);
+        native_game_image.segment_points.value.u06.x1 = vb_ref->u00.f00l;
+        if ((int16_t)(((uint16_t)GAME_REF(Point3, va)->z) & ((uint16_t)vb_ref->z)) < 0) continue; /* both behind */
+        native_game_image.segment_points.value.z1 = ((uint16_t)vb_ref->z);
         drawn |= draw_clipped_segment();
     }
     return drawn;
