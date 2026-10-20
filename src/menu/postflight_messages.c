@@ -25,10 +25,10 @@ static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
     if(lea) address(h,0,a);
     longword(h,STAGE_CALLBACK,a);
 }
-static void add_local(const PostflightMessageHooks *h,gaddr a,uint32_t amount,unsigned width) {
-    uint32_t v=width==2?GAME_REF(Shape_w0_l0, a)->u00.w0:GAME_REF(Shape_w0_l0, a)->u00.l0;
+static void add_local(const PostflightMessageHooks *h, Shape_w0_l0 *a, uint32_t amount, unsigned width) {
+    uint32_t v=width==2?a->u00.w0:a->u00.l0;
 
-    if(width==2) GAME_REF(Shape_w0_l0, a)->u00.w0 = (uint16_t)(v+amount); else GAME_REF(Shape_w0_l0, a)->u00.l0 = v+amount;
+    if(width==2) a->u00.w0 = (uint16_t)(v+amount); else a->u00.l0 = v+amount;
 }
 static int expired(const PostflightMessageHooks *h) {
     uint16_t v=read_word(h,POST_INPUT_COUNTDOWN); return (int16_t)v<0;
@@ -45,7 +45,7 @@ static void compare(const PostflightMessageHooks *h,uint32_t v,uint32_t limit,un
 
 }
 static void append(const PostflightMessageHooks *h,gaddr local,uint16_t code) {
-    gaddr cursor=address(h,0,GAME_LONG(local)); word(h,cursor,code); add_local(h,local,2,4);
+    gaddr cursor=address(h,0,GAME_LONG(local)); word(h,cursor,code); add_local(h, GAME_REF(Shape_w0_l0, local), 2, 4);
 }
 void raise_postflight_message_event(const PostflightMessageHooks *h) {
     if(!expired(h)) return;
