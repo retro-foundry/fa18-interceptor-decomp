@@ -7,6 +7,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 /* Copy the vertex at `v` to `*dst`; returns its z. */
 static uint16_t copy_vertex(Point3 **dst, const Point3 *v) {
@@ -36,9 +37,9 @@ int draw_indexed_face(gaddr *face) {
 }
 
 int draw_outlined_face(gaddr *face) {
-    Shape_w0_w2 *face_ref = GAME_REF(Shape_w0_w2, *face);
-int16_t count = face_ref->w0;
-    gaddr v = WORKSPACES + (gaddr)(int32_t)face_ref->w2;
+    const gaddr face_ref_addr = *face;
+int16_t count = ((int16_t)stream_word(face_ref_addr));
+    gaddr v = WORKSPACES + (gaddr)(int32_t)((int16_t)stream_word((face_ref_addr) + 2u));
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */
@@ -69,15 +70,15 @@ void split_edge(EdgePoints *edge) {
 }
 
 int draw_coloured_face(gaddr *face) {
-    Shape_w0_w2 *head = GAME_REF(Shape_w0_w2, *face);   /* count, colour */
-    int16_t count = head->w0;
+    const gaddr head_addr = *face;
+    int16_t count = ((int16_t)stream_word(head_addr));
     gaddr v = WORKSPACES;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)head->w2);
+    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)((int16_t)stream_word((head_addr) + 2u)));
     *face += 4;
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
