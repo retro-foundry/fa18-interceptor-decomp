@@ -431,7 +431,8 @@ static DynamicsState damp_scene_velocity(DynamicsState w,gaddr address,uint32_t 
     ASL(y,DY_Y,w.z); SL(primary,DY_PRIMARY,w.y); L(y,DY_Y,w.x); ASL(y,DY_Y,w.z); SL(x,DY_X,w.y); return w;
 }
 static DynamicsState step_scene_velocity(DynamicsState w,gaddr address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
-    const uint32_t old[3]={GAME_REF(Shape_l0_l4_l8, address)->l0,GAME_REF(Shape_l0_l4_l8, address)->l4,GAME_REF(Shape_l0_l4_l8, address)->l8};
+    const Point3L *velocity=GAME_REF(Point3L,address);
+    const uint32_t old[3]={(uint32_t)velocity->x,(uint32_t)velocity->y,velocity->z};
     w=damp_scene_velocity(w,address,gravity,duplicate_x,h);
     w.primary=native_simulation_long(address,old[0],w.primary);
     w.detail=native_simulation_long(address+4,old[1],w.detail);
