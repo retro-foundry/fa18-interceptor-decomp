@@ -148,9 +148,10 @@ static GeometryState candidate_edge_line(GeometryState w,const GeometryHooks *h)
     W(x,FG_X,w.rate_y); W(y,FG_Y,w.rate_z); return w;
 }
 static GeometryState candidate_relative_edge_point(GeometryState w,gaddr frame,const GeometryHooks *h) {
-    W(detail,FG_DETAIL,GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u)->l5A); ASW(z,FG_Z,w.detail); ASW(rate_x,FG_RATE_X,w.detail);
+    CandidateRelativeEdgePointFrame *frame_ref = GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u);
+    W(detail,FG_DETAIL,frame_ref->l5A); ASW(z,FG_Z,w.detail); ASW(rate_x,FG_RATE_X,w.detail);
     AW(z,FG_Z,((uint16_t)GAME_REF(ControlRecord, w.scene)->u0A.s0A.x_fraction)); AW(rate_x,FG_RATE_X,((uint16_t)GAME_REF(ControlRecord, w.scene)->z_fraction));
-    SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,GAME_REF(CandidateRelativeEdgePointFrame, (frame) - 90u)->l42); return w;
+    SW(z,FG_Z,w.geometry); SW(rate_x,FG_RATE_X,frame_ref->l42); return w;
 }
 static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
     int32_t sum;
@@ -169,11 +170,12 @@ static GeometryState candidate_plane_run(GeometryState w,gaddr frame,const Geome
     }
 }
 static GeometryState candidate_special_point(GeometryState w,gaddr frame,gaddr offset,const GeometryHooks *h) {
+    CandidateSpecialPointFrame *frame_ref = GAME_REF(CandidateSpecialPointFrame, (frame) - 60u);
     P(root,FG_ROOT,w.geometry+14); PR(FG_RECORD,w.table+14); word(h,frame-30,GAME_WORD(w.root)); P(root,FG_ROOT,w.root+2);
     B(y,FG_Y,CONTROL_RECORD(w.scene)->detail_shift); AND_W(y,FG_Y,15);
     W(primary,FG_PRIMARY,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset)); W(detail,FG_DETAIL,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset + 2)); W(x,FG_X,rd_u16(GAME_ADDR(ControlRecord, w.scene, u00.s00.u00.head) + offset + 4));
     ASW(primary,FG_PRIMARY,w.y); ASW(detail,FG_DETAIL,w.y); ASW(x,FG_X,w.y); EL(detail,FG_DETAIL);
     AW(primary,FG_PRIMARY,((uint16_t)CONTROL_RECORD(w.scene)->u0A.s0A.x_fraction)); AL(detail,FG_DETAIL,((uint32_t)CONTROL_RECORD(w.scene)->height)); AW(x,FG_X,((uint16_t)CONTROL_RECORD(w.scene)->z_fraction));
-    EL(primary,FG_PRIMARY); EL(x,FG_X); AL(primary,FG_PRIMARY,GAME_REF(CandidateSpecialPointFrame, (frame) - 60u)->l38); AL(x,FG_X,GAME_REF(CandidateSpecialPointFrame, (frame) - 60u)->l3C); return candidate_plane_run(w,frame,h);
+    EL(primary,FG_PRIMARY); EL(x,FG_X); AL(primary,FG_PRIMARY,frame_ref->l38); AL(x,FG_X,frame_ref->l3C); return candidate_plane_run(w,frame,h);
 }
 
