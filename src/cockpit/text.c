@@ -193,6 +193,6 @@ void print_bcd_in_view(gaddr end, int digits, int keep_zeros, Text *text) {
     /* C32AEE-C32AFE tests the first digit even when the decremented width
      * is negative. A one-digit zero stock is blank, as well as leading zeros
      * in wider fields. The small-text formatter has a separate contract. */
-    if (!keep_zeros && digits == 1) { Shape_bn1 *last_ref = GAME_REF(Shape_bn1, (end) - 1u); if (last_ref->bn1 == '0') last_ref->bn1 = ' '; }
+    if (!keep_zeros && digits == 1) { if (((uint8_t)stream_byte((end) - 1u)) == '0') stream_store_byte((end) - 1u, (uint8_t)(' ')); }
     draw_text_in_view(text);
 }
