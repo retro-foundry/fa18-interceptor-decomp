@@ -5,45 +5,6 @@
 
 #include "game/record.h"
 
-/* The stack frame queue_cursor works in (menu/menu_context_finish.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED QueueCursorFrame {
-    uint32_t l04; /* +00 */
-} QueueCursorFrame;
-GAME_RECORD_SIZE(QueueCursorFrame, 0x04);
-/* The base address points 0x4 bytes into QueueCursorFrame: locals lie below it. */
-GAME_FIELD_AT(QueueCursorFrame, l04, l04, 0x00);
-
-/* The stack frame queue_menu_context_command works in
- * (menu/menu_context_finish.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED QueueMenuContextCommandFrame {
-    uint8_t l05; /* +00 */
-    uint32_t l04; /* +01 */
-} QueueMenuContextCommandFrame;
-GAME_RECORD_SIZE(QueueMenuContextCommandFrame, 0x05);
-/* The base address points 0x5 bytes into QueueMenuContextCommandFrame: locals lie below it. */
-GAME_FIELD_AT(QueueMenuContextCommandFrame, l05, l05, 0x00);
-GAME_FIELD_AT(QueueMenuContextCommandFrame, l04, l04, 0x01);
-
-/* The stack frame queue_word works in (menu/menu_context_finish.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED QueueWordFrame {
-    uint32_t l04; /* +00 */
-} QueueWordFrame;
-GAME_RECORD_SIZE(QueueWordFrame, 0x04);
-/* The base address points 0x4 bytes into QueueWordFrame: locals lie below it. */
-GAME_FIELD_AT(QueueWordFrame, l04, l04, 0x00);
-
-/* The stack frame update_menu_context works in (menu/menu_context_finish.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED UpdateMenuContextFrame {
-    uint8_t l01; /* +00 */
-} UpdateMenuContextFrame;
-GAME_RECORD_SIZE(UpdateMenuContextFrame, 0x01);
-/* The base address points 0x1 bytes into UpdateMenuContextFrame: locals lie below it. */
-GAME_FIELD_AT(UpdateMenuContextFrame, l01, l01, 0x00);
-
 /* The stack frame check_volume works in (menu/postflight_file_callers.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED CheckVolumeFrame {

@@ -66,10 +66,10 @@ int native_setup_stage(NativeFrontend *game,gaddr routine) {
     case 0xc10ae6: restart_menu_smoothing(&hooks); return NATIVE_SETUP_INPUT_PRESERVED;
     case 0xc10b1e: reset_menu_smoothing_view(&hooks); return 1;
     case 0xc10c08: begin_menu_context(&hooks); return NATIVE_SETUP_INPUT_PRESERVED;
-    case 0xc10c68: queue_menu_context_command(0,&hooks); return 1;
+    case 0xc10c68: queue_menu_context_command(&hooks); return 1;
     case 0xc10cfe: finish_menu_context_message(&hooks); return 1;
     case 0xc10d8a: expire_menu_context(&hooks); return 1;
-    case 0xc10dae: update_menu_context(0,&hooks); return 1;
+    case 0xc10dae: update_menu_context(&hooks); return 1;
     /* C11A26-C11A4E uses D0/D1/A0 only and calls no children. Its viewport
      * gate and message publication preserve the preceding domain output. */
     case 0xc11a26: queue_menu_viewport_message(&hooks); return NATIVE_SETUP_INPUT_PRESERVED;
