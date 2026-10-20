@@ -100,9 +100,10 @@ void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
     gaddr in = GAME_ADDR_OF(bound) + 0xA + (gaddr)(int32_t)first;
     gaddr out;
     uint8_t mode = bound->f07;
-    int down = (8 - GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l06) & 63, shift = GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l08 & 63;
-    int32_t x = GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l20 + ((int32_t)native_game_image.page.c4.vars.shadow_offset_x);
-    int32_t y = GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l1C, z = GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l18 + native_game_image.page.c4.vars.shadow_offset_z;
+    TransformBoundPointsFrame *frame_ref = GAME_REF(TransformBoundPointsFrame, (frame) - 127u);
+    int down = (8 - frame_ref->l06) & 63, shift = frame_ref->l08 & 63;
+    int32_t x = frame_ref->l20 + ((int32_t)native_game_image.page.c4.vars.shadow_offset_x);
+    int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.page.c4.vars.shadow_offset_z;
 
     if (mode & 1) {
         y += native_game_image.page.c4.vars.shadow_offset_y;
@@ -114,8 +115,8 @@ void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
             int16_t px = (int16_t)(GAME_REF(Point3, in)->u00.s00.x >> shift), py = (int16_t)(GAME_REF(Point3, in)->u00.s00.y >> shift);
             int16_t pz = (int16_t)(GAME_REF(Point3, in)->z >> shift);
             in += 6;
-            if (GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l7F & 1) {
-                view_transform(GAME_PTR(Point3, in - 6), GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l08, out);
+            if (frame_ref->l7F & 1) {
+                view_transform(GAME_PTR(Point3, in - 6), frame_ref->l08, out);
             } else {
                 rotate_store(VIEW_ANGLE_MATRIX, (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX), px, py, pz) + (int16_t)x), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 6), px, py, pz) + (int16_t)y), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 12), px, py, pz) + (int16_t)z), GAME_PTR(Point3, out));
             }
@@ -126,7 +127,7 @@ void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
     x >>= down;
     y >>= down;
     z >>= down;
-    GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l12 = (uint16_t)y;
+    frame_ref->l12 = (uint16_t)y;
     if (!(mode & 2)) {
         out = WORKSPACES + (gaddr)(int32_t)first;
         do {
@@ -148,11 +149,11 @@ void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
         in += 4;
         Point3 *out_ref = GAME_REF(Point3, out);
         out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +
-                              GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l78);
+                              frame_ref->l78);
         out_ref->u00.s00.y = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m10) + (uint32_t)((int32_t)pz * m->m12)) >> 8) +
-                                  GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l76);
+                                  frame_ref->l76);
         out_ref->z = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m20) + (uint32_t)((int32_t)pz * m->m22)) >> 8) +
-                                  GAME_REF(TransformBoundPointsFrame, (frame) - 127u)->l74);
+                                  frame_ref->l74);
         out += 6;
     } while (--count > 0);
 }
