@@ -413,11 +413,12 @@ complete:
 static DynamicsState scene_reference_distance(DynamicsState w,gaddr frame,const DynamicsHooks *h) {
     int32_t difference;
     load_longs(&w,w.scene,0x43,h); ASL(primary,DY_PRIMARY,8);
-    difference=(int16_t)w.primary-((int16_t)GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->l1A); SW(primary,DY_PRIMARY,GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->l1A); if(difference<0) NEGW(primary,DY_PRIMARY);
+    SceneReferenceDistanceFrame *frame_ref = GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u);
+    difference=(int16_t)w.primary-((int16_t)frame_ref->l1A); SW(primary,DY_PRIMARY,frame_ref->l1A); if(difference<0) NEGW(primary,DY_PRIMARY);
     CW(w.primary,w.rate_z); if((int16_t)w.primary>=(int16_t)w.rate_z) { w.child_equal=0; return w; }
-    ASL(detail,DY_DETAIL,8); difference=native_sub_sign32((int32_t)w.detail,((int32_t)GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->u04.l16)); SL(detail,DY_DETAIL,GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->u04.l16); if(difference<0) NEGL(detail,DY_DETAIL);
+    ASL(detail,DY_DETAIL,8); difference=native_sub_sign32((int32_t)w.detail,((int32_t)frame_ref->u04.l16)); SL(detail,DY_DETAIL,frame_ref->u04.l16); if(difference<0) NEGL(detail,DY_DETAIL);
     CL(w.detail,w.rate_z); if((int32_t)w.detail>=(int32_t)w.rate_z) { w.child_equal=0; return w; }
-    ASL(rate_y,DY_RATE_Y,8); difference=(int16_t)w.rate_y-((int16_t)GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->u04.s04.l14); SW(rate_y,DY_RATE_Y,GAME_REF(SceneReferenceDistanceFrame, (frame) - 26u)->u04.s04.l14); if(difference<0) NEGW(rate_y,DY_RATE_Y);
+    ASL(rate_y,DY_RATE_Y,8); difference=(int16_t)w.rate_y-((int16_t)frame_ref->u04.s04.l14); SW(rate_y,DY_RATE_Y,frame_ref->u04.s04.l14); if(difference<0) NEGW(rate_y,DY_RATE_Y);
     CW(w.rate_y,w.rate_z); w.child_equal=(int16_t)w.rate_y<(int16_t)w.rate_z; return w;
 }
 static DynamicsState damp_scene_velocity(DynamicsState w,gaddr address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
