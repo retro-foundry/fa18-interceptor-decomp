@@ -123,7 +123,7 @@ word(h,frame-4,0xfff8); record=lookup(h,native_game_image.page.c1.vars.selected_
         }
     }
 
-    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(GAME_REF(Point3, 0xc46216u+6*i), frame_ref->l02, ((int16_t)frame_ref->l04), frame_ref->l06, 6);
+    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(&native_game_image.page.c4.vars.control_matrix[i], frame_ref->l02, ((int16_t)frame_ref->l04), frame_ref->l06, 6);
     record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+48,native_game_image.page.c4.vars.button_command_flags_04); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+50,native_game_image.page.c4.vars.button_command_flags_06);
     v=primary_long(h,0xc46198u); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[0]; 
@@ -142,7 +142,7 @@ if(mode==2) add_word(h,frame-4,5);
             else { if(!mode) add_word(h,frame-4,3); } }
     }
 
-    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(GAME_REF(Point3, 0xc46216u+6*i), 0, ((int16_t)frame_ref->l04), frame_ref->l06, 4);
+    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(&native_game_image.page.c4.vars.control_matrix[i], 0, ((int16_t)frame_ref->l04), frame_ref->l06, 4);
     word(h,0xc459b8u,0); prepare_index(h,frame); consume(h,RA_INITIALISE_DIRECTION);
 }
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h) {

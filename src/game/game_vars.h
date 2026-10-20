@@ -5,6 +5,7 @@
  * touches (docs from globals.h) and is read and written through GAME_REF(Vars_xx, Vars_xx_base). */
 
 #include "game/record.h"
+#include "game/records.h"
 
 /* Game variables in the 64 KB page at $000000, one field per address the code reads or writes. */
 #define Vars_00_base 0x000000u
@@ -954,7 +955,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_61FA[6];
     uint8_t command_block_flags; /* +6200 */
     uint8_t control_request; /* +6201 */
-    uint8_t unknown_6202[386];
+    uint8_t unknown_6202[20];
+    Point3 control_matrix[3]; /* +6216: three rows of control coefficients ($C46216) */
+    uint8_t unknown_6228[348];
     uint32_t control_request_183; /* +6384 */
     uint8_t unknown_6388[1534];
     union GAME_PACKED {
@@ -1413,6 +1416,7 @@ GAME_FIELD_AT(Vars_C4, matrix_row_scales_02, matrix_row_scales_02, 0x5A40);
 GAME_FIELD_AT(Vars_C4, zoom_scale, zoom_scale, 0x5A42);
 GAME_FIELD_AT(Vars_C4, normalized, normalized, 0x5A4C);
 GAME_FIELD_AT(Vars_C4, control_vector, control_vector, 0x5A52);
+GAME_FIELD_AT(Vars_C4, control_matrix, control_matrix, 0x6216);
 GAME_FIELD_AT(Vars_C4, control_vector_0c, control_vector_0c, 0x5A5E);
 GAME_FIELD_AT(Vars_C4, tracked_view, tracked_view, 0x5A60);
 GAME_FIELD_AT(Vars_C4, position_bias, u5A66.position_bias, 0x5A66);
@@ -1523,6 +1527,7 @@ GAME_FIELD_AT(Vars_C4, player_stick_09, player_stick_09, 0x61F2);
 GAME_FIELD_AT(Vars_C4, matrix_side_metric, matrix_side_metric, 0x61F6);
 GAME_FIELD_AT(Vars_C4, command_block_flags, command_block_flags, 0x6200);
 GAME_FIELD_AT(Vars_C4, control_request, control_request, 0x6201);
+GAME_FIELD_AT(Vars_C4, control_matrix, control_matrix, 0x6216);
 GAME_FIELD_AT(Vars_C4, control_request_183, control_request_183, 0x6384);
 GAME_FIELD_AT(Vars_C4, secondary_request_flags, u6986.secondary_request_flags, 0x6986);
 GAME_FIELD_AT(Vars_C4, secondary_request_flags_byte, u6986.secondary_request_flags_byte, 0x6986);
