@@ -20,6 +20,7 @@ import sys
 sys.path.insert(0, str(pathlib.Path(__file__).parent))
 from retype import functions  # noqa: E402
 from hoist_refs import depths, enclosing_block, KEYWORDS, param_names  # noqa: E402
+from retype_typed import modified  # noqa: E402
 
 PURE = re.compile(r'[\w\s.*()+\-<>&|^~!]*')
 PATH = r'(?<![\w.>])\w+(?:(?:\.|->)\w+)+'
@@ -71,6 +72,7 @@ def own_variables(body, params):
 def plan_function(body, params):
     dep = depths(body)
     own = own_variables(body, params)
+    stable = {n for n in param_names(params) if n and n in own and not modified(body, n)}   # parameters never assigned
     allrefs = refs(body)
     groups = {}
     for j, k, T, expr in allrefs:
@@ -101,6 +103,8 @@ def plan_function(body, params):
             if any(re.search(c, span_text) for c in cond):
                 return False
         for nm in bare:
+            if nm in stable:
+                continue            # an unassigned parameter holds the same value everywhere
             for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), span_text):
                 a0 = x.start() + p
                 if not any(s <= a0 < e for s, e in spans):
