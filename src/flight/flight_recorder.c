@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
 
@@ -22,7 +23,7 @@ void record_flight_input(void) {
     if (mode != RECORDING && mode != PLAYING) return;
     if (native_game_image.page.c4.vars.post_input_event) return;
     if (mode == PLAYING) {
-        GAME_REF(Shape_w2, native_game_image.page.c4.vars.playback_words)->w2 = native_game_image.page.c4.vars.record_word_b;
+        stream_store_word((native_game_image.page.c4.vars.playback_words) + 2u, (uint16_t)(native_game_image.page.c4.vars.record_word_b));
         return;
     }
     cursor = native_game_image.page.c4.vars.recorder_cursor;

@@ -224,7 +224,7 @@ void advance_postflight_variant_record(PostflightVariantWork *work, int marked) 
     int i;
     work->record_word = (uint16_t)((work->record_word & ~0x20u) |
                                     (marked ? 0x20u : 0u));
-    GAME_REF(Shape_lnC_w0, (work->vector_stream) - 12u)->w0 = work->record_word;
+    stream_store_word(((work->vector_stream) - 12u) + 12u, (uint16_t)(work->record_word));
     work->vector_stream += 16;
     work->records_seen = (uint16_t)(work->records_seen + 1u);
     for (i = 0; i < 3; ++i)

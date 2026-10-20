@@ -853,7 +853,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
 int32_t native_scene_placement(void *context,const ScenePlacementCall *call) {
     /* Only an actual model caller materialises the retained value in its
      * ordinary native scratch frame. Startup updates publish host state. */
-    GAME_REF(Shape_wn7C, (NATIVE_SCENE_MODEL_FRAME) - 124u)->wn7C = native_model_retained_result();
+    stream_store_word((NATIVE_SCENE_MODEL_FRAME) - 124u, (uint16_t)(native_model_retained_result()));
     const int32_t result=scene_placement(context,call);
     native_model_retain_result(((uint16_t)stream_word((NATIVE_SCENE_MODEL_FRAME) - 124u)));
     return result;

@@ -12,6 +12,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 enum { KEY_DESCRIPTOR=0x3140 };
 void native_input_enqueue(NativeFrontend *game,int key,int down) {
@@ -35,7 +36,7 @@ static uint32_t event_child(void *context,enum InputEventChild child) {
     case INPUT_KEYBOARD_READ:
         if(!game->input_count) return 0;
         native_game_image.page.c1.vars.keyboard_input_descriptor = KEY_DESCRIPTOR;
-        GAME_REF(Shape_w6, KEY_DESCRIPTOR)->w6 = game->input_keys[game->input_read];
+        stream_store_word((KEY_DESCRIPTOR) + 6u, (uint16_t)(game->input_keys[game->input_read]));
         game->input_read=(game->input_read+1)%sizeof game->input_keys;
         --game->input_count;++game->input_events;
         return 1;

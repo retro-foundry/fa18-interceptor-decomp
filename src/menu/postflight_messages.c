@@ -7,6 +7,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 static int32_t consume(const PostflightMessageHooks *h,enum PostflightMessageChild child) {
     if(h && h->consume) return h->consume(h->context,child);
     abort(); /* These children require the platform's actual service boundary. */
@@ -174,5 +175,5 @@ static void record_result(gaddr frame,const PostflightMessageHooks *h) {
 }
 void record_postflight_result(const PostflightMessageHooks *h) { record_result(0,h); }
 void refresh_postflight_grade(void) {
-    GAME_REF(Shape_w2, native_game_image.page.c1.vars.mode_table)->w2 = (int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit;
+    stream_store_word((native_game_image.page.c1.vars.mode_table) + 2u, (uint16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit));
 }

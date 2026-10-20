@@ -49,10 +49,10 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
     const RecordActionHooks hooks={action_child,context};
     switch(child) {
     case RA_INITIALISE_DIRECTION:
-        GAME_REF(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u)->l8 = (uint32_t)(int32_t)index;
+        stream_store_long(((AIM_FRAME) - 20u) + 28u, (uint32_t)((uint32_t)(int32_t)index));
         aim_control_record_action(AIM_FRAME,&hooks);break;
     case RA_TRANSFORM_DIRECTION:
-        GAME_REF(Shape_l8_lC, DIRECTION_FRAME)->l8 = (uint32_t)(int32_t)((int16_t)stream_word(((AIM_FRAME) - 20u) + 18u));
+        stream_store_long((DIRECTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)((int16_t)stream_word(((AIM_FRAME) - 20u) + 18u))));
         for(unsigned i=0;i<3;++i)
             wr_u32(GAME_ADDR(Shape_l8_lC, DIRECTION_FRAME, lC) + 4*i, (uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_wn14_wn2_l8, (AIM_FRAME) - 20u, wn14) + -(2*i)));
         publish_control_record_direction(DIRECTION_FRAME,&hooks);break;
@@ -62,12 +62,12 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
         normalise_flight_record_direction(GAME_PTR(NormaliseFlightRecordDirectionFrame, NORMAL_FRAME), &direction);break;
     }
     case RA_CHECK_RECORD: {
-        GAME_REF(Shape_l8, COLLISION_FRAME)->l8 = (uint32_t)(int32_t)index;
+        stream_store_long((COLLISION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
         const DynamicsHooks collision={.frame=collision_frame,.context=context,.consume_values=collision_child};
         return collide_scene_motion((DynamicsState){0},&collision).primary;
     }
     case RA_CHECK_GROUND:
-        GAME_REF(Shape_l8, COLLISION_FRAME)->l8 = (uint32_t)(int32_t)index;
+        stream_store_long((COLLISION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
         project_scene_motion((MotionState){0}, GAME_PTR(ProjectSceneMotionFrame, COLLISION_FRAME), NULL);return 0;
     case RA_DRAW_SPECIAL: draw_control_record(index,CONTROL_RECORD_PAIRS);break;
     case RA_DRAW_TRACKED: draw_control_record(index,CONTROL_RECORD_LAYERS);break;
@@ -96,7 +96,7 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
     }
     case MC_BEGIN_RECORD: case MC_ADVANCE_RECORD: {
         const int16_t index=((int16_t)stream_word((CONTROL_FRAME) - 16u));
-        GAME_REF(Shape_l8_lC, ACTION_FRAME)->l8 = (uint32_t)(int32_t)index;
+        stream_store_long((ACTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
         const RecordActionHooks actions={action_child,(void *)&index};
         if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);
         else advance_control_record_action(ACTION_FRAME,&actions);

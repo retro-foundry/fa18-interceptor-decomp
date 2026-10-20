@@ -34,6 +34,22 @@ for path in files:
         arg=s[m.end():j-1]
         fm=re.match(r'->(\w+)',s[j:])
         sp=shapes.get(m[1])
+        am=re.match(r'\s*=(?!=)',s[j+fm.end():]) if (sp and fm and fm[1] in sp) else None
+        if am:
+            k=j+fm.end()+am.end(); d=0; e=k
+            while True:
+                c=s[e]
+                if c in '([{': d+=1
+                elif c in ')]}': d-=1
+                elif c==';' and d==0: break
+                e+=1
+            expr=s[k:e].strip()
+            t_,off=sp[fm[1]]
+            a=arg if off==0 else '(%s) %s %du'%(arg,'+' if off>0 else '-',abs(off))
+            fnw={'int8_t':'stream_store_byte','uint8_t':'stream_store_byte','int16_t':'stream_store_word','uint16_t':'stream_store_word','int32_t':'stream_store_long','uint32_t':'stream_store_long'}[t_]
+            un={'int8_t':'uint8_t','int16_t':'uint16_t','int32_t':'uint32_t'}.get(t_,t_)
+            out.append(s[i:m.start()]+'%s(%s, (%s)(%s))'%(fnw,a,un,expr)); i=e; n+=1
+            continue
         if sp and fm and fm[1] in sp and not re.match(r'\s*([-+|&^*/]?=[^=]|\+\+|--)',s[j+fm.end():]) and not re.match(r'\s*(\[|\.)',s[j+fm.end():]):
             t,off=sp[fm[1]]
             a=arg if off==0 else '(%s) %s %du'%(arg,'+' if off>0 else '-',abs(off))

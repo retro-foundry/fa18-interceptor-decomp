@@ -16,4 +16,8 @@ static inline int16_t view_parameter_word(int16_t byte_offset) {
     return *(const GameWord *)((const uint8_t *)native_game_image.page.c2.vars.view_parameter_table + byte_offset);
 }
 
+static inline __attribute__((always_inline)) void stream_store_byte(gaddr at, uint8_t value) { GAME_REF(Shape_b0_w0_l0, at)->u00.s00.u00.b0 = value; }
+static inline __attribute__((always_inline)) void stream_store_word(gaddr at, uint16_t value) { GAME_REF(Shape_w0_l0, at)->u00.w0 = value; }
+static inline __attribute__((always_inline)) void stream_store_long(gaddr at, uint32_t value) { GAME_REF(Shape_w0_l0, at)->u00.l0 = value; }
+
 #endif
