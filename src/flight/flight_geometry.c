@@ -27,9 +27,8 @@ static void longword(const GeometryHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) =
 static int test_byte(const GeometryHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static int test_word(const GeometryHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static int bit(const GeometryHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); b&=7; return (v&(1u<<b))!=0; }
-static int change_bit(const GeometryHooks *h,gaddr a,unsigned b,int set) {
-    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
-    uint8_t old=a_ref->b0; b&=7; a_ref->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
+static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) {
+    uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
 static void and_byte(const GeometryHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)&mask); }
