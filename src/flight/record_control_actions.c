@@ -48,6 +48,7 @@ static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved
     (void)frame;
 }
 void advance_control_record_action(gaddr frame,const RecordActionHooks *h) {
+    AdvanceControlRecordActionFrame *frame_ref = GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u);
     gaddr flags;
     gaddr record;
     gaddr height;
@@ -62,35 +63,35 @@ void advance_control_record_action(gaddr frame,const RecordActionHooks *h) {
     if(!bit(h,value,1)) {
         prepare_index(h,frame); result=consume(h,RA_CHECK_RECORD);
         if(result) {
-            flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); value&=0xfff7;
+            flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); value&=0xfff7;
 word(h,flags,value|0x12); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,2); goto draw_record;
         }
-        height=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l0E); result=GAME_LONG(height);
+        height=lookup(h,frame_ref->l0E); result=GAME_LONG(height);
         if((int32_t)result<0) {
-            flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); value&=0xffe7;
+            flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); value&=0xffe7;
 word(h,flags,value|2); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,2);
             record=lookup(h,native_game_image.page.c1.vars.selected_control); result=primary_long(h,record+16); result=shifted(result,8);
             word(h,0xc45ad0u,(uint16_t)result); if(!(uint16_t)result) goto draw_record;
             prepare_index(h,frame); result=consume(h,RA_CHECK_GROUND); if(!result) goto draw_record;
-            flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); word(h,flags,value|0x80); goto draw_record;
+            flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); word(h,flags,value|0x80); goto draw_record;
         }
         wrap_control_axis(h,frame,frame-10,48); wrap_control_axis(h,frame,frame-18,50);
     } else {
-        flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags);
+        flags=lookup(h,frame_ref->l04); value=primary_word(h,flags);
         if(bit(h,value,8)) for(i=0;i<3;++i) {
             result=primary_long(h,0xc461c2u+4*i); result=shifted(result,2);
-            x=lookup(h,((i==0) ? GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l0A : ((i==1) ? GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l0E : GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l12)));
+            x=lookup(h,((i==0) ? frame_ref->l0A : ((i==1) ? frame_ref->l0E : frame_ref->l12)));
             add_long(h,x,(uint32_t)native_simulation_delta(x,(int32_t)result));
         }
     }
 draw_record:
-    flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); value&=0x1002;
+    flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); value&=0x1002;
     if(value) { prepare_index(h,frame); consume(h,RA_DRAW_SPECIAL); return; }
-    flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags);
+    flags=lookup(h,frame_ref->l04); value=primary_word(h,flags);
     if(bit(h,value,13)) { prepare_index(h,frame); consume(h,RA_DRAW_TRACKED); return; }
     prepare_index(h,frame); consume(h,RA_DRAW_STANDARD); word(h,frame-6,native_game_image.page.c4.vars.view_depth); return;
 expire_record:
-    flags=lookup(h,GAME_REF(AdvanceControlRecordActionFrame, (frame) - 18u)->l04); value=primary_word(h,flags); word(h,flags,value&0xfffe);
+    flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); word(h,flags,value&0xfffe);
     for(i=0;i<2;++i) {
         result=extend(h,primary_word(h,frame+10)); ++result;
         value=native_game_image.page.c4.vars.mission_flags_b[i]; 
@@ -104,6 +105,7 @@ static uint32_t position_component(gaddr coefficients,int16_t x,int16_t y,int16_
     v+=(uint32_t)((int32_t)coefficients_ref->w2*y); v+=(uint32_t)((int32_t)coefficients_ref->w4*z); return shifted(v,shift);
 }
 void initialise_control_record_action(gaddr frame,const RecordActionHooks *h) {
+    InitialiseControlRecordActionFrame *frame_ref = GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u);
     gaddr flags;
     gaddr record; uint16_t value; uint32_t v,mode; unsigned i;
     native_simulation_time_reset(native_game_image.page.c1.vars.selected_control,64);
@@ -111,7 +113,7 @@ void initialise_control_record_action(gaddr frame,const RecordActionHooks *h) {
     if(bit(h,value,12)) {
 word(h,frame-4,0xfff8); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,30); word(h,frame-6,0); word(h,frame-2,0);
     } else {
-        flags=lookup(h,GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l0A); value=primary_word(h,flags);
+        flags=lookup(h,frame_ref->l0A); value=primary_word(h,flags);
         if(bit(h,value,13)) {
             word(h,frame-2,0); word(h,frame-4,0xfff8); word(h,frame-6,0xffc8); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,60);
         } else {
@@ -122,7 +124,7 @@ word(h,frame-4,0xfff8); record=lookup(h,native_game_image.page.c1.vars.selected_
         }
     }
 
-    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(0xc46216u+6*i,GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l02,((int16_t)GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l04),GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l06,6);
+    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(0xc46216u+6*i,frame_ref->l02,((int16_t)frame_ref->l04),frame_ref->l06,6);
     record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+48,native_game_image.page.c4.vars.button_command_flags_04); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+50,native_game_image.page.c4.vars.button_command_flags_06);
     v=primary_long(h,0xc46198u); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[0]; 
@@ -132,16 +134,16 @@ word(h,frame-4,0xfff8); record=lookup(h,native_game_image.page.c1.vars.selected_
     v=primary_long(h,0xc461a0u); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[2]; 
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+8,mode+v);
-    flags=lookup(h,GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l0A); value=primary_word(h,flags); value&=0x3000;
+    flags=lookup(h,frame_ref->l0A); value=primary_word(h,flags); value&=0x3000;
     if(value) { word(h,frame-4,0xffc0); word(h,frame-6,0); }
     else {
         word(h,frame-4,64); word(h,frame-6,1024); mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
 if(mode==2) add_word(h,frame-4,5);
-        else { if(mode==1) { uint16_t old=GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l04; GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l04 = (uint16_t)(old-3); }
+        else { if(mode==1) { uint16_t old=frame_ref->l04; frame_ref->l04 = (uint16_t)(old-3); }
             else { if(!mode) add_word(h,frame-4,3); } }
     }
 
-    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(0xc46216u+6*i,0,((int16_t)GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l04),GAME_REF(InitialiseControlRecordActionFrame, (frame) - 10u)->l06,4);
+    for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(0xc46216u+6*i,0,((int16_t)frame_ref->l04),frame_ref->l06,4);
     word(h,0xc459b8u,0); prepare_index(h,frame); consume(h,RA_INITIALISE_DIRECTION);
 }
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h) {
