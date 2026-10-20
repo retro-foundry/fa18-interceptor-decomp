@@ -120,11 +120,12 @@ local->cursor=GAME_ADDR_OF(cursor)+2;
     }
 }
 void queue_menu_context_command(gaddr frame,const MenuContextHooks *h) {
+    QueueMenuContextCommandFrame *frame_ref = GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u);
     QueueLocals local={frame,MESSAGE_QUEUE,0}; uint8_t mode,flags; int32_t result;
     if(!expired(h)) return;
     mode=read_byte(h,MODE_SELECT); byte(h,POST_INPUT_AUX,0);
-    if(frame) GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u)->l04 = local.cursor;
-    local.mode=mode; if(frame) GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u)->l05 = mode;
+    if(frame) frame_ref->l04 = local.cursor;
+    local.mode=mode; if(frame) frame_ref->l05 = mode;
 
     if((int8_t)mode>=3) {
 
@@ -133,7 +134,7 @@ void queue_menu_context_command(gaddr frame,const MenuContextHooks *h) {
             if(result>=0) queue_word(&local,h,0x58,1);
         }
     }
-    mode=frame?GAME_REF(QueueMenuContextCommandFrame, (frame) - 5u)->l05:local.mode;
+    mode=frame?frame_ref->l05:local.mode;
     if(mode==2) byte(h,MESSAGE_STATE_C,0xff);
     else {
         flags=read_byte(h,CONTROL_RECORDS+4);
@@ -193,9 +194,10 @@ longword(h,MENU_TIME_REQUEST+10,0);
     longword(h,READOUT_SAMPLE+4,native_game_image.page.c1.vars.menu_time_request_24);
 }
 void update_menu_context(gaddr frame,const MenuContextHooks *h) {
+    UpdateMenuContextFrame *frame_ref = GAME_REF(UpdateMenuContextFrame, (frame) - 1u);
     uint8_t phase=native_game_image.page.c4.vars.player_phase,value,selected; uint16_t status,offset;
     uint8_t saved=phase;
-    if(frame) GAME_REF(UpdateMenuContextFrame, (frame) - 1u)->l01 = phase;
+    if(frame) frame_ref->l01 = phase;
     status=read_word(h,CONTROL_RECORDS);
     if(status&0x200) {
         value=read_byte(h,COMMAND_BLOCK_FLAGS); value&=15;
@@ -224,7 +226,7 @@ byte(h,0xc457c5,1);
         word(h,POST_INPUT_COUNTDOWN,2); byte(h,VIEWPORT_TARGET,10); consume(h,MC_STAGE_TIME);
         longword(h,MENU_TIME_PENDING,native_game_image.page.c4.vars.readout_sample); longword(h,STAGE_CALLBACK,0xc11a26); return;
     }
-    phase=frame?GAME_REF(UpdateMenuContextFrame, (frame) - 1u)->l01:saved; 
+    phase=frame?frame_ref->l01:saved; 
     if((int8_t)phase<=-1) {
 
         if((int8_t)phase>=-4 && test_byte(h,MESSAGE_STATE_B) && test_byte(h,MESSAGE_STATE_C)) {
@@ -254,7 +256,7 @@ byte(h,VIEW_SIDE,value); return;
     if(value==0xff) {
         byte(h,SEQUENCE_PHASE,0); byte(h,MESSAGE_STATE_C,0xff); longword(h,STAGE_CALLBACK,0xc118fc); return;
     }
-    phase=frame?GAME_REF(UpdateMenuContextFrame, (frame) - 1u)->l01:saved;
+    phase=frame?frame_ref->l01:saved;
     if(phase==0xf0) { longword(h,STAGE_CALLBACK,0xc118fc); return; }
 
     if(phase==0xef) { longword(h,STAGE_CALLBACK,0xc11958); return; }
