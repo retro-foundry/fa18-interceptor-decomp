@@ -156,11 +156,9 @@ static FlightWorking root_control_child(void *context, enum FlightChild child, F
          * Its low word overlaps the later C1EE14 model's retained -$7C.
          * Zero scale bypasses that child and preserves the preceding output. */
         if((uint16_t)w.value) native_model_retain_result((uint16_t)(CONTROL_ADDR(w.record)+2));
-        RootControlChildFrame *const frame = GAME_PTR(RootControlChildFrame, 0x4700);
-        frame->f08 = w.value;frame->f0C = w.z;
-        frame->f10 = w.rate;frame->f14 = w.depth;
+        const NormaliseVectorArgs args={w.value,w.z,w.rate,w.depth};
         const FlightHooks hooks={.consume_values=root_control_child};
-        normalise_main_loop_control_vector(GAME_ADDR_OF(frame),&hooks);break;
+        normalise_main_loop_control_vector(&args,&hooks);break;
     }
     case FC_NORMALISE_LENGTH: {
         int16_t x=(int16_t)w.z,y=(int16_t)w.rate,z=(int16_t)w.depth;

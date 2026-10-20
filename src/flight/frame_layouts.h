@@ -242,29 +242,6 @@ GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l08, l08, 0x2C);
 GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l06, l06, 0x2E);
 GAME_FIELD_AT(AdvanceMainLoopFlightControlsFrame, l04, l04, 0x30);
 
-/* The stack frame normalise_main_loop_control_vector works in
- * (flight/main_loop_flight_controls.c): arguments above the frame base,
- * locals below it. */
-typedef struct GAME_PACKED NormaliseMainLoopControlVectorFrame {
-    uint16_t l02; /* +00 */
-    uint8_t unknown_02[8];
-    union GAME_PACKED {
-        uint32_t f08l;
-        uint16_t f08w;
-    } u0A; /* +0A */
-    uint32_t f0C; /* +0E */
-    uint32_t f10; /* +12 */
-    uint32_t f14; /* +16 */
-} NormaliseMainLoopControlVectorFrame;
-GAME_RECORD_SIZE(NormaliseMainLoopControlVectorFrame, 0x1A);
-/* The base address points 0x2 bytes into NormaliseMainLoopControlVectorFrame: locals lie below it. */
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, l02, l02, 0x00);
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, f08l, u0A.f08l, 0x0A);
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, f08w, u0A.f08w, 0x0A);
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, f0C, f0C, 0x0E);
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, f10, f10, 0x12);
-GAME_FIELD_AT(NormaliseMainLoopControlVectorFrame, f14, f14, 0x16);
-
 /* The stack frame advance_control_record_action works in
  * (flight/record_control_actions.c): arguments above the frame base, locals
  * below it. */
@@ -347,20 +324,5 @@ typedef struct GAME_PACKED StartControlRecordAlertFrame {
 GAME_RECORD_SIZE(StartControlRecordAlertFrame, 0x10);
 GAME_FIELD_AT(StartControlRecordAlertFrame, f08, f08, 0x08);
 GAME_FIELD_AT(StartControlRecordAlertFrame, f0C, f0C, 0x0C);
-
-/* The stack frame root_control_child works in (flight/records.c): arguments
- * above the frame base, locals below it. */
-typedef struct GAME_PACKED RootControlChildFrame {
-    uint8_t unknown_00[8];
-    uint32_t f08; /* +08 */
-    uint32_t f0C; /* +0C */
-    uint32_t f10; /* +10 */
-    uint32_t f14; /* +14 */
-} RootControlChildFrame;
-GAME_RECORD_SIZE(RootControlChildFrame, 0x18);
-GAME_FIELD_AT(RootControlChildFrame, f08, f08, 0x08);
-GAME_FIELD_AT(RootControlChildFrame, f0C, f0C, 0x0C);
-GAME_FIELD_AT(RootControlChildFrame, f10, f10, 0x10);
-GAME_FIELD_AT(RootControlChildFrame, f14, f14, 0x14);
 
 #endif

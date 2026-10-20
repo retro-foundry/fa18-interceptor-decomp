@@ -54,5 +54,8 @@ typedef struct {
 } FlightHooks;
 void advance_main_loop_flight_controls(gaddr frame,const FlightHooks *h);
 FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks *h);
-void normalise_main_loop_control_vector(gaddr frame,const FlightHooks *h);
+/* The arguments the original received in its frame: a scale whose high word is the sign (as the
+ * Amiga reads the long) and three components. */
+typedef struct { uint32_t value, z, rate, depth; } NormaliseVectorArgs;
+void normalise_main_loop_control_vector(const NormaliseVectorArgs *args,const FlightHooks *h);
 #endif

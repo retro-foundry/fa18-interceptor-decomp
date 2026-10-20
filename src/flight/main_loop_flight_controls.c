@@ -231,12 +231,11 @@ word(h,pointer,v&0xff7f); pointer=lookup(h,frame_ref->l30); code=value_byte(h,po
     } else consume_input(h,FC_REQUEST_CONTROL,w);
     pointer=lookup(h,frame_ref->l30); code=value_byte(h,pointer); byte(h,pointer,code&0xfd);
 }
-void normalise_main_loop_control_vector(gaddr frame,const FlightHooks *h) {
+void normalise_main_loop_control_vector(const NormaliseVectorArgs *args,const FlightHooks *h) {
     FlightWorking w={0}; uint32_t factor,length,quotient; uint16_t sign; unsigned shift;
 
-    NormaliseMainLoopControlVectorFrame *frame_ref = GAME_REF(NormaliseMainLoopControlVectorFrame, (frame) - 2u);
-    w.value=frame_ref->u0A.f08l; w.z=frame_ref->f0C; w.rate=frame_ref->f10; w.depth=frame_ref->f14;
-    sign=frame_ref->u0A.f08w; word(h,frame-2,sign);
+    w.value=args->value; w.z=args->z; w.rate=args->rate; w.depth=args->depth;
+    sign=(uint16_t)(args->value>>16);   /* the first word of the long (big-endian) */
     if(!(uint16_t)w.value) goto zero_vector;
     if((int16_t)w.value<0) { w.value=narrow_word(w.value,(uint16_t)(0u-w.value)); }
 if((int16_t)w.z<0) ((void)0);
@@ -265,7 +264,7 @@ factor<<=8;
     w.rate=shift_right((uint32_t)((int32_t)(int16_t)w.rate*(int32_t)(int16_t)quotient),shift);
     w.depth=shift_right((uint32_t)((int32_t)(int16_t)w.depth*(int32_t)(int16_t)quotient),shift);
 
-    if(((int16_t)frame_ref->l02)<0) { w.z=narrow_word(w.z,(uint16_t)(0u-w.z)); w.rate=narrow_word(w.rate,(uint16_t)(0u-w.rate)); w.depth=narrow_word(w.depth,(uint16_t)(0u-w.depth)); }
+    if(((int16_t)sign)<0) { w.z=narrow_word(w.z,(uint16_t)(0u-w.z)); w.rate=narrow_word(w.rate,(uint16_t)(0u-w.rate)); w.depth=narrow_word(w.depth,(uint16_t)(0u-w.depth)); }
     goto publish;
 zero_vector:
     w.z=narrow_word(w.z,0); w.rate=narrow_word(w.rate,0); w.depth=narrow_word(w.depth,0);
