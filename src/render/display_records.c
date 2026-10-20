@@ -25,8 +25,7 @@ static void prepare_candidates(gaddr matrix) {
     for (i = 0; i < 4; ++i) {
         Shape_w0_w2 *input = (((Shape_w0_w2 *)(GAME_IMAGE_AT(DISPLAY_CANDIDATE_INPUTS) + ((i * 4)))));
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
-        Shape_w0_w2 *input_ref = input;
-        int16_t x = input_ref->w0, z = input_ref->w2;
+        int16_t x = input->w0, z = input->w2;
         for (row = 0; row < 3; ++row)
             wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6))));
     }

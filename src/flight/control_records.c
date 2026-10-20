@@ -134,8 +134,7 @@ void flag_all_records(void) {
     }
     for (i = 0; i < 16; i++) {
         Shape_b0 *w = (((Shape_b0 *)(GAME_IMAGE_AT(WORKSPACE_RECORDS) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
-        Shape_b0 *w_ref = w;
-        w_ref->b0 = (uint8_t)(w_ref->b0 | 0x10);
+        w->b0 = (uint8_t)(w->b0 | 0x10);
     }
 }
 
