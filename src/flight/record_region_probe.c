@@ -191,9 +191,10 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
 
 static int polygon_contains_record(ControlRecord *record, gaddr polygon, const RegionShapePosition *position, const RecordRegionProbeHooks *hooks) {
     unsigned edge;
+    Shape_w0_w2 *vertices = GAME_REF(Shape_w0_w2, polygon);
     for (edge = 0; edge < 4; ++edge) {
-        Shape_w0_w2 *start = GAME_REF(Shape_w0_w2, polygon + 4u * edge);
-        Shape_w0_w2 *next = GAME_REF(Shape_w0_w2, polygon + 4u * ((edge + 1u) & 3u));
+        Shape_w0_w2 *start = &vertices[edge];
+        Shape_w0_w2 *next = &vertices[(edge + 1u) & 3u];
         uint16_t dx = (uint16_t)(((uint16_t)next->w0) - ((uint16_t)start->w0));
         uint16_t negative_dy = (uint16_t)(((uint16_t)start->w2) - ((uint16_t)next->w2));
         RegionShapeEdge result;
