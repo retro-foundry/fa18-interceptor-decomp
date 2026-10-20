@@ -137,6 +137,7 @@ int main(int argc, char **argv) {
         Out a = run(0, which, w, img, low);
         if (which == 3) { uint16_t before, after; memcpy(&before, low + 0x4A00 - 10, 2); memcpy(&after, equiv_low + 0x4A00 - 10, 2); if (after != before) ++reached; if (equiv_low[0x4A00 - 4] != 0xEE) ++past; } int ca = clamped;
         Out b = run(1, which, w, img, low);
+        if (clamped && !ca) { if (++dif < 4) printf("#%u (fn %d) new code makes an out-of-range access the old code does not\n", it, which); continue; }   /* a hoisted reference the old code never evaluated */
         if (ca) { ++skp; continue; }
         if (a.hooks) ++hooked;
         if (!same(&a, &b)) { if (++dif < 4) printf("#%u (fn %d) differs: image %d low %d hooks %d regs primary %x/%x x %x/%x y %x/%x z %x/%x rate_z %x/%x\n", it, which, a.image == b.image, a.low == b.low, a.hooks == b.hooks, a.w.primary, b.w.primary, a.w.x, b.w.x, a.w.y, b.w.y, a.w.z, b.w.z, a.w.rate_z, b.w.rate_z); }
