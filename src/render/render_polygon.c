@@ -108,9 +108,8 @@ static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
  * each axis, and every later point only moves the side it passes (the
  * third point moves the minimum when below it, else the maximum). */
 static void polygon_bounds(gaddr v, int count, int16_t *minx, int16_t *miny, int16_t *maxx, int16_t *maxy) {
-    Shape_w0_w2_w4_w6_w8_wA *v_ref = GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v);
-    int16_t x0 = ((int16_t)v_ref->w0), y0 = ((int16_t)v_ref->w2), x1 = ((int16_t)v_ref->w4), y1 = ((int16_t)v_ref->w6);
-    int16_t x2 = ((int16_t)v_ref->w8), y2 = ((int16_t)v_ref->wA);
+    int16_t x0 = ((int16_t)((uint16_t)stream_word(v))), y0 = ((int16_t)((uint16_t)stream_word((v) + 2u))), x1 = ((int16_t)((uint16_t)stream_word((v) + 4u))), y1 = ((int16_t)((uint16_t)stream_word((v) + 6u)));
+    int16_t x2 = ((int16_t)((uint16_t)stream_word((v) + 8u))), y2 = ((int16_t)((uint16_t)stream_word((v) + 10u)));
     int i;
     if (x1 < x0) { int16_t t = x0; x0 = x1; x1 = t; }
     if (x2 < x0) x0 = x2; else if (x2 > x1) x1 = x2;
@@ -181,8 +180,7 @@ fill:
             i++;
             native_game_image.page.c4.vars.poly_edges_left = (int16_t)(native_game_image.page.c4.vars.poly_edges_left - 1);
         } while (native_game_image.page.c4.vars.poly_edges_left > 0);
-        Shape_w0_w2 *v_ref = GAME_REF(Shape_w0_w2, v);
-        draw_polygon_edge(rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i)), rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i + 2)), v_ref->w0, v_ref->w2, last);
+        draw_polygon_edge(rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i)), rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i + 2)), ((int16_t)stream_word(v)), ((int16_t)stream_word((v) + 2u)), last);
         }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
@@ -287,9 +285,8 @@ int scale_mark_polygon(void) {
     if (count <= 0) return 0;
     stream_store_word(to, (uint16_t)((uint16_t)count));
     for (to += 2; count-- > 0; from += 4, to += 4) {
-        Shape_w0_w2 *to_ref = GAME_REF(Shape_w0_w2, to);
-    to_ref->w0 = (uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
-        to_ref->w2 = (uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
+    stream_store_word(to, (uint16_t)((uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y)));
+        stream_store_word((to) + 2u, (uint16_t)((uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word)));
     }
     return 1;
 }
