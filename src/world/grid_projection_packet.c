@@ -193,9 +193,10 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 gaddr pairs = GRID_FRAME_R32(record.kind);
                 gaddr output = POLY_VERTICES + 2;
                 for (i = 0; i < 3; ++i) {
-                    GridProjectionPoint point = transform_point(&setup,
-                        add_word(GAME_REF(Shape_w0_w2, pairs)->w0, record.shifted_x),
-                        add_word(GAME_REF(Shape_w0_w2, pairs)->w2, record.shifted_y),1);
+                    Shape_w0_w2 *pairs_ref = GAME_REF(Shape_w0_w2, pairs);
+                GridProjectionPoint point = transform_point(&setup,
+                        add_word(pairs_ref->w0, record.shifted_x),
+                        add_word(pairs_ref->w2, record.shifted_y),1);
                     pairs += 4; point.next_pair = pairs; point.output = output;
                     point.triangle = 1;
 #ifdef FA18_NATIVE
