@@ -19,11 +19,10 @@ static int16_t record_offset(uint16_t index) {
 }
 
 static uint8_t template_kind(gaddr descriptor) {
-    Shape_w0_w2_w4_b6 *descriptor_ref = GAME_REF(Shape_w0_w2_w4_b6, descriptor);
-    int16_t selector = descriptor_ref->w0;
+    int16_t selector = ((int16_t)stream_word(descriptor));
     uint16_t offset;
 
-    if (selector >= 0) selector = (selector & 0x4000) ? descriptor_ref->w2 : descriptor_ref->w4;
+    if (selector >= 0) selector = (selector & 0x4000) ? ((int16_t)stream_word((descriptor) + 2u)) : ((int16_t)stream_word((descriptor) + 4u));
     offset = (uint16_t)selector & 0x0FFFu;
     return rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, descriptor, b6) + offset) & 15u;
 }

@@ -57,8 +57,7 @@ static int test_byte(const DynamicsHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); r
 static int test_word(const DynamicsHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static int bit(const DynamicsHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); b&=7; return (v&(1u<<b))!=0; }
 static int change_bit(const DynamicsHooks *h,gaddr a,unsigned b,int set) {
-    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
-    uint8_t old=a_ref->b0; b&=7; a_ref->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
+    uint8_t old=((uint8_t)stream_byte(a)); b&=7; stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b))));
 return (old&(1u<<b))!=0;
 }
 static void and_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)&mask); }
@@ -71,13 +70,11 @@ static void add_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=G
 static void add_long(const DynamicsHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_LONG(a); GAME_LONG(a) = old+v; }
 static int32_t sub_word(const DynamicsHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const DynamicsHooks *h,gaddr a,uint32_t v) {
-    Shape_l0 *a_ref = GAME_REF(Shape_l0, a);
-    uint32_t old=a_ref->l0;a_ref->l0 = old-v;
+    uint32_t old=((uint32_t)stream_long(a));stream_store_long(a, (uint32_t)(old-v));
 
 }
 static void undo_record_motion(const DynamicsHooks *h,gaddr a,uint32_t v) {
-    Shape_l0 *a_ref = GAME_REF(Shape_l0, a);
-    uint32_t old=a_ref->l0;a_ref->l0 = old-(uint32_t)native_simulation_applied(a,(int32_t)v);
+    uint32_t old=((uint32_t)stream_long(a));stream_store_long(a, (uint32_t)(old-(uint32_t)native_simulation_applied(a,(int32_t)v)));
 
 }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)

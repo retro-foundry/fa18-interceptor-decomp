@@ -9,6 +9,7 @@
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 static int16_t add_word(int16_t left, int16_t right) {
@@ -145,8 +146,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
     setup.shift = input >= -128 ? 3 : 0;
     table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
-    Shape_w0_w2 *table_ref = GAME_REF(Shape_w0_w2, table);
-    setup.count = table_ref->w0; setup.bounds_limit = table_ref->w2;
+    setup.count = ((int16_t)stream_word(table)); setup.bounds_limit = ((int16_t)stream_word((table) + 2u));
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
@@ -171,9 +171,8 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         int16_t absolute_x, absolute_y;
         gaddr cursor = setup.records;
         record.next_record = cursor + 6;
-        Shape_w0_w2_w4 *cursor_ref = GAME_REF(Shape_w0_w2_w4, cursor);
-        record.source_x = cursor_ref->w0; record.source_y = cursor_ref->w2;
-        record.source_kind = cursor_ref->w4; record.kind = record.source_kind;
+        record.source_x = ((int16_t)stream_word(cursor)); record.source_y = ((int16_t)stream_word((cursor) + 2u));
+        record.source_kind = ((int16_t)stream_word((cursor) + 4u)); record.kind = record.source_kind;
         GRID_FRAME_W16(-0x18, record.kind);
         record.x = add_word(record.source_x, setup.component_x);
         record.y = add_word(record.source_y, setup.component_y);

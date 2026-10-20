@@ -7,6 +7,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 void draw_view_marker(void) {
     int16_t x = (int16_t)(0xA0 + native_game_image.page.c4.vars.span_origin_y), y;
@@ -170,8 +171,7 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
     if (x < 10 || x > 0x136) return;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     for (;; shape += 2) {
-        Shape_b0_b1 *shape_ref = GAME_REF(Shape_b0_b1, shape);
-    int8_t dx = (int8_t)shape_ref->b0, dy = (int8_t)shape_ref->b1;
+    int8_t dx = (int8_t)((uint8_t)stream_byte(shape)), dy = (int8_t)((uint8_t)stream_byte((shape) + 1u));
         if (!dx && !dy) break;
         plot_pixel((int16_t)(x + dx), (int16_t)(y + dy));
     }

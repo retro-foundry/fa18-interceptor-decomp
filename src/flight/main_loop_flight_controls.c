@@ -9,6 +9,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 /* A route row (10 bytes): the view pair the rows are matched on, then a spare word; the row after the match holds the heading words. */
 typedef struct GAME_PACKED {
@@ -565,8 +566,7 @@ publish_status_row:
     B(speed,FC_SPEED_BYTE,native_game_image.page.c4.vars.scene_dispatch_limit); w.speed=narrow_word(w.speed,(uint16_t)(int16_t)(int8_t)w.speed); 
     if((int16_t)w.speed>3) L(speed,FC_SPEED_LONG,3); AW(speed,FC_SPEED_ADD_WORD,w.speed); AW(speed,FC_SPEED_ADD_WORD,w.speed);
     p=w.route+(uint32_t)(int32_t)(int16_t)w.speed;
-    Shape_w0_w2 *p_ref = GAME_REF(Shape_w0_w2, p);
-    (w.record->f4C = ((uint16_t)p_ref->w0)); W(value,FC_VALUE_WORD,((uint16_t)p_ref->w2));
+    (w.record->f4C = ((uint16_t)((int16_t)stream_word(p)))); W(value,FC_VALUE_WORD,((uint16_t)((int16_t)stream_word((p) + 2u))));
 
     if(w.record->u04.s04.u04.s04.kind==8 && ((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) { memory_bit(h, &w.record->u00.s00.u00.s00.flags, 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
     (w.record->u04.s04.u04.s04.kind = (uint8_t)w.value); goto finish_pending;
