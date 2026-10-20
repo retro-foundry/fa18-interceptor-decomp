@@ -762,7 +762,8 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 void check_zone_exit(void) {
     int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode), x, y, left, right, top, bottom, exits;
     uint16_t offset = (uint16_t)(index << 9);
-    gaddr record, area;
+    gaddr record;
+    ZoneEntry *area;
     int8_t zone;
 
     if (!offset) return;
@@ -775,19 +776,19 @@ void check_zone_exit(void) {
         fault_hook();
         return;
     }
-    area = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)(4 * zone));
+    area = GAME_REF(ZoneEntry, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)(4 * zone)));
     x = ((int16_t)CONTROL_RECORD(record)->u04.s04.u06.s06.u06.cell_x);
     y = ((int16_t)CONTROL_RECORD(record)->u04.s04.u06.s06.u08.cell_z);
-    left = GAME_REF(ZoneEntry, area)->f00;
-    right = GAME_REF(ZoneEntry, area)->f02;
-    top = ((int16_t)GAME_REF(ZoneEntry, area)->f04);
-    bottom = GAME_REF(ZoneEntry, area)->f06;
+    left = area->f00;
+    right = area->f02;
+    top = ((int16_t)area->f04);
+    bottom = area->f06;
     if (x >= left && x <= right && y >= top && y <= bottom) return;
-    exits = GAME_REF(ZoneEntry, area)->f08;
-    for (area += 10; exits-- > 0; area += 10) {
+    exits = area->f08;
+    for (++area; exits-- > 0; ++area) {
         ViewParams *view;
-        if ((((int16_t)GAME_REF(ZoneEntry, area)->f04) & 0x7F) != index) continue;
-        view = GAME_PTR(ViewParams, ZONE_VIEWS + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, area)->f06));
+        if ((((int16_t)area->f04) & 0x7F) != index) continue;
+        view = GAME_PTR(ViewParams, ZONE_VIEWS + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)area->f06));
         if (CONTROL_RECORD(record)->f7A == 3 || CONTROL_RECORD(record)->f7A == 4) CONTROL_RECORD(record)->f7A = 5;
         CONTROL_RECORD(record)->u00.s00.u00.head = (uint16_t)(CONTROL_RECORD(record)->u00.s00.u00.head & 0xFFFE);
         set_record_view(CONTROL_RECORD(record), view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
@@ -856,27 +857,27 @@ static int32_t swapped_word(int16_t v) {
 }
 
 void refresh_record_view_from_table(ControlRecord *record) {
-    gaddr entry;
+    ViewParams *entry;
     uint16_t flags;
 
     if (native_game_image.page.c4.vars.post_input_event || record->u04.s04.u04.s04.kind != 8 ||
         (record->u00.s00.u02.s02.f02b & 1u) || record->f4A > 0x480)
         return;
 
-    entry = VIEW_PARAMETER_TABLE +
-            (gaddr)(int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A];
-    while (GAME_REF(ViewParams, entry)->u00.pair_ab != record->u2C.view_pair_ab ||
-           GAME_REF(ViewParams, entry)->u04.pair_cd != record->u30.view_pair_cd) {
-        entry += 10;
-        if (GAME_REF(ViewParams, entry)->u00.s00.a < 0) {
+    entry = GAME_REF(ViewParams, VIEW_PARAMETER_TABLE +
+            (gaddr)(int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]);
+    while (entry->u00.pair_ab != record->u2C.view_pair_ab ||
+           entry->u04.pair_cd != record->u30.view_pair_cd) {
+        ++entry;
+        if (entry->u00.s00.a < 0) {
             native_game_image.page.c4.vars.error_code = 0x35;
             fault_hook();
             return;
         }
     }
 
-    if (((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.a) >= 0) {
-        set_record_view(record, ((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.a), ((int16_t)(GAME_REF(ViewParams, entry))[1].u00.s00.b), ((int16_t)(GAME_REF(ViewParams, entry))[1].u04.s04.c), ((int16_t)(GAME_REF(ViewParams, entry))[1].u04.s04.d), (uint32_t)(int32_t)((int16_t)(GAME_REF(ViewParams, entry))[1].e));
+    if (((int16_t)entry[1].u00.s00.a) >= 0) {
+        set_record_view(record, ((int16_t)entry[1].u00.s00.a), ((int16_t)entry[1].u00.s00.b), ((int16_t)entry[1].u04.s04.c), ((int16_t)entry[1].u04.s04.d), (uint32_t)(int32_t)((int16_t)entry[1].e));
         record->f4A = 0x7FFF;
         return;
     }
@@ -917,22 +918,22 @@ ease_angle:
 }
 
 void resolve_record_zone_view(ControlRecord *record) {
-    gaddr list;
+    ZoneEntry *list;
     uint8_t zone;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x10u)) goto done;
-    list = native_game_image.page.c4.vars.post_input_record_list;
+    list = GAME_REF(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
     for (;;) {
-        while (GAME_REF(ZoneEntry, list)->f00 >= 0) {
-            if ((GAME_REF(ZoneEntry, list)->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
+        while (list->f00 >= 0) {
+            if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
                 ViewParams *view = GAME_PTR(ViewParams, VIEW_PARAMETER_TABLE +
-                             (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)GAME_REF(ZoneEntry, list)->f06));
+                             (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)list->f06));
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
                 goto done;
             }
-            list += 10;
+            ++list;
         }
         zone = record->zone;
         if ((int8_t)zone <= 0) {
@@ -940,7 +941,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)((zone - 1u) * 4u)) + 10;
+        list = GAME_REF(ZoneEntry, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)((zone - 1u) * 4u))) + 1;
     }
 done:
     native_game_image.page.c4.vars.fire_record_pending = 0;
