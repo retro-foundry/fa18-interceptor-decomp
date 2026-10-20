@@ -3,7 +3,7 @@
 
     retype_typed.py DIR [--files REL.c,...] [--list] [TYPE...]
 
---shapes also retypes handles used as one of the generated Shape_* placeholders. --files limits the functions retyped to those defined in the named files (relative to DIR;
+--locals-only skips parameters. --shapes also retypes handles used as one of the generated Shape_* placeholders. --files limits the functions retyped to those defined in the named files (relative to DIR;
 their callers anywhere are still updated); --list prints the candidates per file and changes
 nothing. The word-stream type GameWord is never used as a handle type.
 
@@ -28,6 +28,7 @@ from retype import idents, matching, split_args, functions  # noqa: E402
 
 # Files whose accesses go through local macros the rewrite cannot see.
 EXCLUDE = {'render/draw_stream.c'}
+LOCALS_ONLY = False   # --locals-only: leave parameters (and so every call) alone
 SHAPES = False   # --shapes: placeholder Shape_* types count as handle types too
 
 
@@ -107,7 +108,7 @@ def main(root, allowed, only_files=None, list_only=False):
                 continue
             for i, prm in enumerate(params):
                 mm = re.fullmatch(r'gaddr\s+(\w+)', prm)
-                if mm and not modified(body, mm[1]):
+                if mm and not LOCALS_ONLY and not modified(body, mm[1]):
                     T = pick_type(body, mm[1], allowed)
                     if T:
                         plan.setdefault((str(path) if static else None, name), {})[i] = T
@@ -203,6 +204,8 @@ def main(root, allowed, only_files=None, list_only=False):
 if __name__ == '__main__':
     args = sys.argv[2:]
     only, lst = None, False
+    if '--locals-only' in args:
+        args.remove('--locals-only'); LOCALS_ONLY = True
     if '--shapes' in args:
         args.remove('--shapes'); SHAPES = True
     if '--list' in args:

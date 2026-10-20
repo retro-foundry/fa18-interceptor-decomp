@@ -19,12 +19,14 @@ norm() { m68k-amigaos-objdump -dr --no-show-raw-insn "$1" | sed -E "/file format
 # the same with registers masked and the instructions sorted: it survives register allocation and
 # instruction order changes, so what differs is a different set of operations, widths, offsets or calls
 shape() { sed -E 's/\<[ad][0-7]\>|\<sp\>/R/g; s/\<fp[0-7]\>/R/g' "$1" | sort; }
-same=0; shaped=0; differ=0
+same=0; shaped=0; differ=0; grew=0
 for f in "$@"; do
   [ -f "$tree/$f" ] || { echo "new     $f"; continue; }
   n=$(echo "$f" | tr / _)
   (cd "$tree" && m68k-amigaos-gcc $flags -Isrc -include src/platform/runtime_memory.h -c "$f" -o "$work/$n.old.o") 2>/dev/null || { echo "oldfail $f"; continue; }
   m68k-amigaos-gcc $flags -Isrc -include src/platform/runtime_memory.h -c "$f" -o "$work/$n.new.o" 2>/dev/null || { echo "NEWFAIL $f"; differ=$((differ+1)); continue; }
+  a=$(m68k-amigaos-size "$work/$n.old.o" | tail -1 | cut -f1); c=$(m68k-amigaos-size "$work/$n.new.o" | tail -1 | cut -f1)
+  [ "$c" -gt "$a" ] && { grew=$((grew+1)); echo "GREW    $f ($a -> $c bytes of code)"; }
   norm "$work/$n.old.o" > "$work/$n.old.s"; norm "$work/$n.new.o" > "$work/$n.new.s"
   d=$(diff "$work/$n.old.s" "$work/$n.new.s" | grep -c '^[<>]')
   if [ "$d" -eq 0 ]; then same=$((same+1)); echo "same    $f"
@@ -33,5 +35,6 @@ for f in "$@"; do
     if [ "$s" -eq 0 ]; then shaped=$((shaped+1)); echo "shape   $f ($d lines, same operations)"; else differ=$((differ+1)); echo "differ  $f ($d lines, $s differ by operation)"; fi
   fi
 done
-echo "$same identical, $shaped same operations, $differ differ"
+echo "$same identical, $shaped same operations, $differ differ, $grew grew"
+[ "$grew" -eq 0 ]
 [ -n "${OBJDIFF_WORK:-}" ] || git worktree remove --force "$tree" 2>/dev/null
