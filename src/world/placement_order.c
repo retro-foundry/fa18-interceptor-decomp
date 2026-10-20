@@ -156,17 +156,18 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
         for (;;) {
             int16_t offset = ((int16_t)GAME_WORD(edges)), next;
             int closing = offset < 0;
-            gaddr vertex, other;
+            Point3 *vertex;
+            Point3 *other;
             int32_t nx, nz, px, pz;
             int16_t x, z;
             edges += 2;
             next = closing ? first : (int16_t)(GAME_WORD(edges) & 0x0FFFu);
-            vertex = offset_word(CONTROL_ADDR(record), add16(offset & 0x0FFFu, 0xA4));
-            other = offset_word(CONTROL_ADDR(record), add16(next, 0xA4));
-            nx = asr32((int32_t)sub16(GAME_REF(Point3, other)->z, GAME_REF(Point3, vertex)->z) * -256, 6);
-            nz = asr32(neg32((int32_t)sub16(GAME_REF(Point3, other)->u00.s00.x, GAME_REF(Point3, vertex)->u00.s00.x) * -256), 6);
-            x = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words.value.u00.s00.x));
-            z = neg16(add16(add16(asr16(GAME_REF(Point3, vertex)->z, shift), record->z_fraction), native_game_image.projection_words.value.z));
+            vertex = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(offset & 0x0FFFu, 0xA4)));
+            other = GAME_PTR(Point3, offset_word(CONTROL_ADDR(record), add16(next, 0xA4)));
+            nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
+            nz = asr32(neg32((int32_t)sub16(other->u00.s00.x, vertex->u00.s00.x) * -256), 6);
+            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words.value.u00.s00.x));
+            z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words.value.z));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
 
@@ -218,7 +219,9 @@ static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metad
 static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry, int16_t column, int16_t row, OrderPoint view, const PlacementOrderObserver *observer) {
     uint16_t head = entry->head;
     OrderPoint candidate;
-    gaddr descriptor, faces, record;
+    ModelDescriptor *descriptor;
+    gaddr faces;
+    gaddr record;
     uint16_t header;
     if (head & 0x50u) {
         int32_t height;
@@ -231,8 +234,8 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         /* These special paths retain only the adjusted words. */
         candidate.x = add16(candidate.x, cell_step(sub16(CONTROL_RECORD(record)->u04.s04.u06.s06.u06.cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(CONTROL_RECORD(record)->u04.s04.u06.s06.u08.cell_z & 255u, row)));
-        descriptor = reference_entry->u02.descriptor;
-        faces = GAME_REF(ModelDescriptor, descriptor)->faces;
+        descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
+        faces = descriptor->faces;
         height = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.u02.l2;
         if ((head & 0x40u) || (CONTROL_RECORD(record)->u04.s04.u04.s04.state & 0xC0u)) {
 
@@ -245,8 +248,8 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
             if (!(head & 0x40u)) { native_game_image.page.c4.vars.error_code = 0x22; fault_hook(); return FRONT; }
         }
     } else candidate = position(entry, column, row, 1, observer);
-    descriptor = reference_entry->u02.descriptor;
-    faces = GAME_REF(ModelDescriptor, descriptor)->faces;
+    descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
+    faces = descriptor->faces;
     header = GAME_REF(Shape_w0_l0_l2_l4, faces)->u00.s00.w0; faces += 2;
     if ((int16_t)header >= 0) {
         int32_t out[3];

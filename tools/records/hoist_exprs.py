@@ -91,28 +91,31 @@ def plan_function(body, params):
         end = inside[-1][1]
         spans = [(j, k) for j, k, _, e in allrefs if e == expr and p <= j < end]
         bad = False
-        path = re.fullmatch(r'(\w+)((?:\.\w+)+)', expr)
-        if path:
+        span_text = body[p:end]
+        paths = sorted(set(re.findall(r'(?<![\w.>])\w+(?:\.\w+)+', expr)))
+        bare = set(names) - {x.split('.')[0] for x in paths}
+        for path in paths:
             # a field of a local struct: only a store to that field, a store to the whole struct,
             # or taking its address can change it; reads of the other fields are harmless
-            root = path[1]
-            cond = (r'(?<![\w.>])%s\s*(?:=(?!=)|[-+*/&|^]=|<<=|>>=|\+\+|--)' % re.escape(expr),
-                    r'(?:\+\+|--)\s*%s\b' % re.escape(expr),
+            root = path.split('.')[0]
+            field = path.split('.')[-1]
+            cond = (r'(?<![\w.>])%s\s*(?:=(?!=)|[-+*/&|^]=|<<=|>>=|\+\+|--)' % re.escape(path),
+                    r'(?:\+\+|--)\s*%s\b' % re.escape(path),
                     r'(?<![\w.>])%s\s*=(?!=)' % re.escape(root),
-                    r'&\s*%s\b' % re.escape(root))
-            bad = any(re.search(c, body[p:end]) for c in cond)
-            # the transliterated routines store through macros that name the field bare: L(scene, ...)
-            field = path[2].split('.')[-1]
-            bad = bad or re.search(r'(?<![\w.>])%s\b' % re.escape(field), body[p:end])
-        else:
-            for nm in names:
-                for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), body[p:end]):
-                    a = x.start() + p
-                    if not any(s <= a < e for s, e in spans):
-                        bad = True
-                        break
-                if bad:
+                    r'&\s*%s\b' % re.escape(root),
+                    # the transliterated routines store through macros that name the field bare: L(scene, ...)
+                    r'(?<![\w.>])%s\b' % re.escape(field))
+            if any(re.search(c, span_text) for c in cond):
+                bad = True
+                break
+        for nm in bare:
+            for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), span_text):
+                a0 = x.start() + p
+                if not any(s <= a0 < e for s, e in spans):
+                    bad = True
                     break
+            if bad:
+                break
         if bad:
             continue
         s = p
@@ -130,7 +133,9 @@ def plan_function(body, params):
             continue
         if any(a < end and s < b for a, b in claimed):
             continue                  # overlaps another hoist's span; a later run takes it
-        base = expr.split('.')[-1] if '.' in expr and re.fullmatch(r'\w+(\.\w+)+', expr) else sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+        base = re.findall(r'\w+', expr)[-1] if re.fullmatch(r'\w+(\.\w+)+', expr) else sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+        if re.fullmatch(r'\d+', base) or base.endswith('u'):
+            base = sorted(names, key=lambda n: (n[0].isupper(), n))[0]
         var = f'{base}_ref'
         if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
             var = f'{base}_{T.lower()}'

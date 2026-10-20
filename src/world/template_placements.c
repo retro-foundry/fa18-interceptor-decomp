@@ -194,24 +194,24 @@ static int32_t magnitude_add(int32_t value, int32_t adjustment, unsigned shift) 
 }
 
 static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_t index, int32_t x, int32_t z) {
-    gaddr components = GRID_ADJUST_WORDS;
+    SharedRecordHead *components = GAME_PTR(SharedRecordHead, GRID_ADJUST_WORDS);
     int32_t y, x_magnitude, z_magnitude;
     int16_t maximum, other;
     uint16_t shift_index;
     if (flags & 0x10u) {
-        components = (flags & 0x40u) ? at_word(WORKSPACE_RECORDS, index * 32)
-                                           : at_word(CONTROL_RECORDS, index * 512);
+        components = GAME_PTR(SharedRecordHead, (flags & 0x40u) ? at_word(WORKSPACE_RECORDS, index * 32)
+                                           : at_word(CONTROL_RECORDS, index * 512));
         if (!(flags & 0x40u) && !native_game_image.page.c4.vars.retain_context)
-            GAME_REF(SharedRecordHead, components)->flags = GAME_REF(SharedRecordHead, components)->flags & ~4u;
-        x = long_add(x, GAME_REF(SharedRecordHead, components)->x_fraction & 0x0FFFu);
+            components->flags = components->flags & ~4u;
+        x = long_add(x, components->x_fraction & 0x0FFFu);
     }
     x_magnitude = magnitude_add(x, native_game_image.projection_words.value.u00.s00.x, 12);
     maximum = (int16_t)x_magnitude;
-    if (flags & 0x50u) z = long_add(z, GAME_REF(SharedRecordHead, components)->z_fraction & 0x0FFFu);
+    if (flags & 0x50u) z = long_add(z, components->z_fraction & 0x0FFFu);
     z_magnitude = magnitude_add(z, native_game_image.projection_words.value.z, 12);
     other = (int16_t)z_magnitude;
     if (other > maximum) maximum = other;
-    if (flags & 0x50u) y = magnitude_add(GAME_REF(SharedRecordHead, components)->height, native_game_image.page.c4.vars.projection_y, 11);
+    if (flags & 0x50u) y = magnitude_add(components->height, native_game_image.page.c4.vars.projection_y, 11);
     else y = long_asr(long_negate(native_game_image.page.c4.vars.projection_y), 11);
     if ((int16_t)y > maximum) maximum = (int16_t)y;
     shift_index = (uint16_t)maximum >> 1;

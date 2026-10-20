@@ -83,6 +83,14 @@ def fix_body(body, decls):
     return body
 
 
+SPLIT = re.compile(r'^([ \t]*)((?:const\s+)?)gaddr\s+(\w+(?:\s*,\s*\w+)+)\s*;', re.M)
+
+
+def split_multi(body):
+    """`gaddr a, b;` -> one declaration per name, so each can be retyped on its own."""
+    return SPLIT.sub(lambda m: '\n'.join(f'{m[1]}{m[2]}gaddr {n.strip()};' for n in m[3].split(',')), body)
+
+
 def main(root, allowed, only_files=None, list_only=False):
     files = [p for p in sorted(pathlib.Path(root).rglob('*'))
              if p.suffix in ('.c', '.h') and p.relative_to(root).as_posix() not in EXCLUDE]
@@ -104,6 +112,7 @@ def main(root, allowed, only_files=None, list_only=False):
                     if T:
                         plan.setdefault((str(path) if static else None, name), {})[i] = T
             names, multi = set(), set()
+            body = split_multi(body)
             for mm in re.finditer(r'^[ \t]*(?:const\s+)?gaddr\s+([^;]*);', body, re.M):
                 declarators = split_args(mm[1])
                 for d in declarators:
@@ -136,6 +145,8 @@ def main(root, allowed, only_files=None, list_only=False):
             ls = locals_plan.get((str(path), name), {}) if body is not None else {}
             if not ps and not ls:
                 continue
+            if body is not None and ls:
+                body = split_multi(body)
             new, decls = list(params), dict(ls)
             for i, T in (ps or {}).items():
                 mm = re.fullmatch(r'gaddr\s+(\w+)', params[i]) if i < len(params) else None

@@ -222,38 +222,38 @@ static gaddr sound_voice(int sound) {
 }
 
 void play_engine(int32_t period, int32_t volume) {
-    gaddr low, high;
+    Voice *low;
+    Voice *high;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x02) || !sound_voice(SOUND_ENGINE_HIGH)) return;
-    low = sound_voice(SOUND_ENGINE_LOW);
-    high = sound_voice(SOUND_ENGINE_HIGH);
-    GAME_REF(Voice, high)->volume_slide = 0;
-    Voice *low_ref = GAME_REF(Voice, low);
-    low_ref->volume_slide = 0;
-    GAME_REF(Voice, high)->period_slide = 0;
-    low_ref->period_slide = 0;
-    low_ref->period = (uint32_t)period << 16;
-    GAME_REF(Voice, high)->period = (uint32_t)(period + 2) << 16;
+    low = GAME_PTR(Voice, sound_voice(SOUND_ENGINE_LOW));
+    high = GAME_PTR(Voice, sound_voice(SOUND_ENGINE_HIGH));
+    high->volume_slide = 0;
+    low->volume_slide = 0;
+    high->period_slide = 0;
+    low->period_slide = 0;
+    low->period = (uint32_t)period << 16;
+    high->period = (uint32_t)(period + 2) << 16;
     play_sound(SOUND_ENGINE_LOW, 0, volume);
     play_sound(SOUND_ENGINE_HIGH, 1, volume);
 }
 
 void slide_engine(int32_t period, int32_t volume, int32_t ticks) {
-    gaddr high, low;
+    Voice *high;
+    Voice *low;
     int32_t remainder, step;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x02) || !native_game_image.page.c4.vars.voice_slots[1]) return;
-    high = native_game_image.page.c4.vars.voice_slots[1];
-    low = native_game_image.page.c4.vars.voice_slots[0];
-    step = long_divide((int32_t)((uint32_t)period << 16) - ((int32_t)GAME_REF(Voice, low)->period), ticks, &remainder);
-    Voice *high_ref = GAME_REF(Voice, high);
-    high_ref->period_slide = step;
-    GAME_REF(Voice, low)->period_slide = step;
-    high_ref->period_ticks = ticks;
-    GAME_REF(Voice, low)->period_ticks = ticks;
-    step = long_divide((int32_t)((uint32_t)volume << 16) - ((int32_t)GAME_REF(Voice, low)->volume), ticks, &remainder);
-    high_ref->volume_slide = step;
-    GAME_REF(Voice, low)->volume_slide = step;
-    high_ref->volume_ticks = ticks;
-    GAME_REF(Voice, low)->volume_ticks = ticks;
+    high = GAME_PTR(Voice, native_game_image.page.c4.vars.voice_slots[1]);
+    low = GAME_PTR(Voice, native_game_image.page.c4.vars.voice_slots[0]);
+    step = long_divide((int32_t)((uint32_t)period << 16) - ((int32_t)low->period), ticks, &remainder);
+    high->period_slide = step;
+    low->period_slide = step;
+    high->period_ticks = ticks;
+    low->period_ticks = ticks;
+    step = long_divide((int32_t)((uint32_t)volume << 16) - ((int32_t)low->volume), ticks, &remainder);
+    high->volume_slide = step;
+    low->volume_slide = step;
+    high->volume_ticks = ticks;
+    low->volume_ticks = ticks;
 }
 
 void play_noise(int32_t volume) {
@@ -303,21 +303,21 @@ void play_scripted_sound(int32_t volume) {
 }
 
 void play_main_engine(int32_t period, int32_t volume) {
-    gaddr low, high;
+    Voice *low;
+    Voice *high;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x01)) {
         play_engine(period, volume >> 2);
         return;
     }
     if (!sound_voice(1)) return;
-    high = sound_voice(1);
-    low = sound_voice(0);
-    GAME_REF(Voice, high)->volume_slide = 0;
-    Voice *low_ref = GAME_REF(Voice, low);
-    low_ref->volume_slide = 0;
-    GAME_REF(Voice, high)->period_slide = 0;
-    low_ref->period_slide = 0;
-    low_ref->period = (uint32_t)period << 16;
-    GAME_REF(Voice, high)->period = (uint32_t)(period + 2) << 16;
+    high = GAME_PTR(Voice, sound_voice(1));
+    low = GAME_PTR(Voice, sound_voice(0));
+    high->volume_slide = 0;
+    low->volume_slide = 0;
+    high->period_slide = 0;
+    low->period_slide = 0;
+    low->period = (uint32_t)period << 16;
+    high->period = (uint32_t)(period + 2) << 16;
     play_sound(0, 0, volume);
     play_sound(1, 1, volume);
 }
