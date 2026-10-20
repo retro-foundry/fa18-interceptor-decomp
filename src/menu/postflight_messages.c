@@ -154,6 +154,7 @@ void prepare_postflight_result(const PostflightMessageHooks *h) {
     ResultMessageLocals locals={0}; prepare_result_messages(&locals,h);
 }
 static void record_result(gaddr frame,const PostflightMessageHooks *h) {
+    RecordResultFrame *frame_ref = GAME_REF(RecordResultFrame, (frame) - 4u);
     int32_t mode=signed_mode(h,1); gaddr a;
  gaddr b;
  gaddr entry; uint16_t count; uint8_t attempts;
@@ -162,12 +163,12 @@ static void record_result(gaddr frame,const PostflightMessageHooks *h) {
     if(frame) longword(h,frame-4,a); else ((void)0);
     consume(h,PM_REFRESH_OUTCOME);
     a=address(h,0,native_game_image.page.c1.vars.mode_table); byte(h,a+6,native_game_image.page.c4.vars.mode_select);
-    a=address(h,0,frame?GAME_REF(RecordResultFrame, (frame) - 4u)->l04:entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
+    a=address(h,0,frame?frame_ref->l04:entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
     a=address(h,0,native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
     attempts=read_byte(h,SCENE_DISPATCH_LIMIT); attempts++;
     byte(h,SCENE_DISPATCH_LIMIT,attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) byte(h,SCENE_DISPATCH_LIMIT,3);
-    a=address(h,0,frame?GAME_REF(RecordResultFrame, (frame) - 4u)->l04:entry); attempts=read_byte(h,a); attempts++;
+    a=address(h,0,frame?frame_ref->l04:entry); attempts=read_byte(h,a); attempts++;
     byte(h,a,attempts); compare(h,attempts,3,1); if(attempts>3) byte(h,a,3);
     byte(h,SCENE_DISPATCH_LIMIT_PREVIOUS,native_game_image.page.c4.vars.scene_dispatch_limit);
 }
