@@ -74,8 +74,9 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
             r->at += 2;
             if (dy < 0) return 1;
         } else {
-            dy = (int8_t)GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u)->bn1;
-            dx = (int8_t)GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u)->bn2;
+            Shape_bn2_bn1_b0_b1 *r_ref2 = GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u);
+        dy = (int8_t)r_ref2->bn1;
+            dx = (int8_t)r_ref2->bn2;
             r->at -= 2;
             if (dx < 0) return 1;
         }
