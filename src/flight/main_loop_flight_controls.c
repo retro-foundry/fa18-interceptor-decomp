@@ -9,6 +9,14 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+
+/* A route row (10 bytes): the view pair the rows are matched on, then a spare word; the row after the match holds the heading words. */
+typedef struct GAME_PACKED {
+    union GAME_PACKED { uint32_t pair_ab; struct GAME_PACKED { int16_t head; int16_t speed; } s0; } u0;   /* +00 */
+    union GAME_PACKED { uint32_t pair_cd; struct GAME_PACKED { int16_t turn; int16_t x; } s4; } u4;      /* +04 */
+    int16_t y;   /* +08 */
+} RouteRow;
+GAME_RECORD_SIZE(RouteRow, 10);
 static FlightWorking consume(const FlightHooks *h,enum FlightChild child) {
     if(h && h->consume) return h->consume(h->context,child);
     abort();
@@ -361,16 +369,18 @@ if(w.record->f4A>0x480) goto select_record_reference;
     L(value,FC_VALUE_LONG,0); B(value,FC_VALUE_BYTE,w.record->f3A); AW(value,FC_VALUE_ADD_WORD,w.value);
     w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0_w2_and_9_more_f09e51, w.route, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.value);
     for(;;) {
-        L(value,FC_VALUE_LONG,GAME_REF(ControlRecord, w.route)->u00.f00l);
-        if(w.value==w.record->u2C.view_pair_ab) { L(value,FC_VALUE_LONG,GAME_REF(ControlRecord, w.route)->u04.f04l); if(w.value==w.record->u30.view_pair_cd) break; }
-        w.route+=10; value=GAME_REF(ControlRecord, w.route)->u00.s00.u00.head;
+        const RouteRow *row=GAME_REF(RouteRow, w.route);
+        L(value,FC_VALUE_LONG,row->u0.pair_ab);
+        if(w.value==w.record->u2C.view_pair_ab) { L(value,FC_VALUE_LONG,row->u4.pair_cd); if(w.value==w.record->u30.view_pair_cd) break; }
+        w.route+=10; value=row[1].u0.s0.head;
         if((int16_t)value<0) { word(h,0xc4599eu,0x35); w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
-    value=GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->wA;
+    const RouteRow *found=GAME_REF(RouteRow, w.route);   /* the row after it holds the heading words */
+    value=found[1].u0.s0.head;
     if((int16_t)value<0) { if(!(memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
 if(w.record->f62==21) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x200); }
     else {
-w.value=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->wA); w.speed=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->u0A.s0A.x_fraction)); w.turn=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->z_fraction)); w.x=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w10); w.y=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w12);
+w.value=sign_word(found[1].u0.s0.head); w.speed=sign_word(((uint16_t)found[1].u0.s0.speed)); w.turn=sign_word(((uint16_t)found[1].u4.s4.turn)); w.x=sign_word(found[1].u4.s4.x); w.y=sign_word(found[1].y);
         w.record->u2C.s2C.view_a = (uint16_t)w.value; w.record->u2C.s2C.view_b = (uint16_t)w.speed; w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x;
         w.y=sign_word(w.y); (w.record->view_e = w.y); (w.record->f4A = 0x7fff);
     }

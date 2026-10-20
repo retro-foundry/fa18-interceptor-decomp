@@ -64,13 +64,13 @@ static uint8_t baseline[0x80000];
 static sigjmp_buf crash_jump;
 static void on_crash(int sig) { (void)sig; siglongjmp(crash_jump, 1); }
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
-typedef struct { FlightWorking w; uint64_t image, low, hooks; } Out;
+typedef struct { FlightWorking w; uint64_t image, low, hooks; int clamped; } Out;
 static Out run(int side, FlightWorking w, const uint8_t *img, const uint8_t *low) {
     memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
     FlightHooks hk; memset(&hk, 0, sizeof hk); hk.consume_values = hook_consume;
     Out o; memset(&o, 0, sizeof o);
     o.w = side ? advance_main_loop_flight_record(w, &hk) : old_advance_main_loop_flight_record(w, &hk);
-    o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls;
+    o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls; o.clamped = clamped;
     return o;
 }
 static int same(const Out *a, const Out *b) {
@@ -99,6 +99,14 @@ int main(int argc, char **argv) {
             uint32_t link = 0xC46184u + (rnd() % 16) * 512u; if (rnd() % 3) memcpy(rec + 4, &link, 4);   /* else the union holds state flags and kind */
             else { static const uint8_t kinds5[] = {8, 0, 0, 1, 1, 6}; rec[5] = kinds5[rnd() % 6]; if (rnd() % 2) rec[2] &= 0xfe; }
         }
+        {   /* the route rows: every offset word names the row area at +0x100, whose first row matches the view pair the records carry */
+            uint8_t *tab = img + (0xC295E0u - 0xC00000u); uint16_t off = 0x100; uint32_t k1 = 0x11223344u, k2 = 0x55667788u;
+            for (unsigned i = 0; i < 0xC0; i += 2) memcpy(tab + i, &off, 2);
+            memcpy(tab + 0x100, &k1, 4); memcpy(tab + 0x104, &k2, 4);
+            for (unsigned i = 1; i < 4; ++i) for (unsigned j = 0; j < 10; j += 2) { uint16_t v = (uint16_t)(rnd() % 6 ? rnd() & 0x7fff : rnd()); memcpy(tab + 0x100 + 10 * i + j, &v, 2); }
+            for (unsigned r = 0; r < 16; ++r) { uint8_t *rec = img + (0xC46184u - 0xC00000u) + r * 512; rec[0x3A] &= 0x3f;
+                if (rnd() % 2) { memcpy(rec + 0x2C, &k1, 4); memcpy(rec + 0x30, &k2, 4); } }
+        }
         { uint8_t *mf = img + offsetof(union GameImage, page.c4.vars.mission_flags_b); mf[0] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); mf[1] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); }   /* selected-control target */
         {   /* the zone lists the routine walks: 10-byte entries (head word, ..., word at +4 holding the mode) ended by a negative head */
             uint8_t mode = (uint8_t)(rnd() % 8);
@@ -113,7 +121,7 @@ int main(int argc, char **argv) {
             }
         }
         FlightWorking w; memset(&w, 0, sizeof w);
-        for (uint32_t *p = &w.value; p <= &w.depth; ++p) *p = rnd() & 0x3fff;
+        for (uint32_t *p = &w.value; p <= &w.depth; ++p) *p = rnd() % 4 == 0 ? 0xFFFFFF00u | (rnd() & 0xff) : rnd() & 0x3fff;   /* some sign-extended negatives: stale registers the routine never dereferences */
         w.record = GAME_REF(ControlRecord, 0xC46184u + (rnd() % 16) * 512u);
         w.auxiliary = 0xC46184u + (rnd() % 16) * 512u; w.viewer = 0xC46184u + (rnd() % 16) * 512u; w.route = 0xC22188u + (rnd() % 8) * 20u; w.current = w.auxiliary;
         signal(SIGSEGV, on_crash);
@@ -121,7 +129,9 @@ int main(int argc, char **argv) {
         if (setjmp(escape)) { ++skp; continue; }   /* a runaway loop: too many accesses (the data is not a real state) */
         Out a = run(0, w, img, low);
         Out b = run(1, w, img, low);
-        if (clamped) { ++skp; continue; }
+        /* an address the game would abort on ("native data range invalid"): fatal when only the new code reaches it, e.g. a hoisted reference the old code never evaluated */
+        if (b.clamped && !a.clamped) { if (++dif < 4) printf("#%u new code makes an out-of-range access the old code does not\n", it); continue; }
+        if (clamped || a.clamped) { ++skp; continue; }
         if (a.hooks) ++hooked;
         if (!same(&a, &b)) { if (++dif < 4) printf("#%u differs: image %d low %d hooks %d value %x/%x speed %x/%x\n", it, a.image == b.image, a.low == b.low, a.hooks == b.hooks, a.w.value, b.w.value, a.w.speed, b.w.speed); }
     }

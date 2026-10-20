@@ -23,6 +23,7 @@ void native_storage_bind(NativeStorage *storage) {
     native_storage_screen_first=owner?owner->first_component:0;
     native_storage_screen_end=owner?owner->end_components:0;
 }
+const void *native_data_site;
 uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t bytes) {
     uint32_t offset=address;
     uint8_t *base=NULL;
@@ -31,7 +32,7 @@ uint8_t *native_storage_span(NativeStorage *storage,uint32_t address,size_t byte
         else if(address>=0xc00000u && address<0xc80000u) { base=storage->source; offset-=0xc00000u; }
     }
     if(!base || bytes>0x80000u-offset) {
-        fprintf(stderr,"native data range invalid: %08X + %zu\n",address,bytes); abort();
+        fprintf(stderr,"native data range invalid: %08X + %zu (from %p, native_storage_span at %p)\n",address,bytes,native_data_site,(void *)native_storage_span); abort();
     }
     return base+offset;
 }
