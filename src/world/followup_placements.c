@@ -43,8 +43,9 @@ static void distance(const FollowupPlacementHooks *h, gaddr cached) {
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
-    e.routine=GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->u00.l0; e.parameters=GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->l4;
-    native_game_image.page.c4.vars.control_stream = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->l8; native_game_image.page.c4.vars.aux = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor)->lC;
+    const Shape_w0_l0_l4_l8_lC *descriptor_ref = GAME_REF(Shape_w0_l0_l4_l8_lC, e.descriptor);
+    e.routine=descriptor_ref->u00.l0; e.parameters=descriptor_ref->l4;
+    native_game_image.page.c4.vars.control_stream = descriptor_ref->l8; native_game_image.page.c4.vars.aux = descriptor_ref->lC;
 
     return h->consume(h->context,&e);
 }

@@ -536,7 +536,7 @@ static void update(NativeFrontend *game) {
             }
             game->enlist_done = 0; native_frontend_start_menu(game);
         }
-        GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4 = (uint16_t)(GAME_REF(Shape_w4_b1E, PLAYER_LOG)->w4+1);
+        { Shape_w4_b1E *log_ref = GAME_REF(Shape_w4_b1E, PLAYER_LOG); log_ref->w4 = (uint16_t)(log_ref->w4+1); }
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
     native_menu_tick(game);

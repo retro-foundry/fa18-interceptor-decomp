@@ -51,7 +51,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             }
         } else {
             if(!active(h,slot)) return 1;
-            if(slot>=14) GAME_REF(Shape_b1_w2, record_at(slot))->b1 = (uint8_t)(GAME_REF(Shape_b1_w2, record_at(slot))->b1|4u);
+            if(slot>=14) { Shape_b1_w2 *slot_ref = GAME_REF(Shape_b1_w2, record_at(slot)); slot_ref->b1 = (uint8_t)(slot_ref->b1|4u); }
             native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot; native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
             observe(h,RECORD_UPDATE_SLOT,slot,slot*512u,1,record_at(slot),0);
             if(slot==4) {
@@ -111,7 +111,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
     for(slot=0;slot<15;++slot)
-        GAME_REF(Shape_b1_w2, record_at(slot))->w2 = (uint16_t)(GAME_REF(Shape_b1_w2, record_at(slot))->w2&0xfffeu);
+        { Shape_b1_w2 *slot_ref = GAME_REF(Shape_b1_w2, record_at(slot)); slot_ref->w2 = (uint16_t)(slot_ref->w2&0xfffeu); }
     gate=native_game_image.page.c4.vars.post_input_event; first=native_game_image.page.c4.vars.command_flare_timer; second=native_game_image.page.c4.vars.command_chaff_timer;
     if(!gate) {
         if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(0xc4584fu,-1));
