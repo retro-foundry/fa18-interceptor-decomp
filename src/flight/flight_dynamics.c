@@ -41,6 +41,11 @@ static int16_t turn_rate_at(gaddr root,uint32_t offset) {
     const int16_t *table=&native_game_image.page.c2.vars.turn_rate_tables[0][0]+(root-0xc2cc2au)/2;
     return table[(int16_t)offset/2];
 }
+/* An entry of the action table, by the signed byte offset the source computes (it has no bounds clamp). */
+static uint32_t action_target_at(gaddr root,uint32_t offset) {
+    const uint32_t *table=native_game_image.page.c2.vars.action_table+(root-0xc2baf8u)/4;
+    return table[(int16_t)offset/4];
+}
 static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
@@ -806,7 +811,7 @@ if(((int16_t)w.record->f4C)>0) goto action_index;
 action_index: {
         uint8_t action=(uint8_t)w.primary;
         SW(primary,DY_PRIMARY,1); EW(primary,DY_PRIMARY); AW(primary,DY_PRIMARY,w.primary); AW(primary,DY_PRIMARY,w.primary);
-        P(root,DY_ROOT,0xc2baf8u); P(root,DY_ROOT,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.primary))->u00.l0);
+        P(root,DY_ROOT,0xc2baf8u); P(root,DY_ROOT,action_target_at(w.root,w.primary));
         /* The source has no bounds clamp. Unknown or modified targets retain
          * its exact signed-byte index and original transfer at the boundary. */
         if(!action || action>40 || w.root!=action_targets[action-1]) {
