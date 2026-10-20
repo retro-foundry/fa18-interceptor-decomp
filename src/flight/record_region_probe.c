@@ -214,7 +214,7 @@ static int polygon_contains_record(ControlRecord *record, gaddr polygon, const R
 static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint16_t offset = 0;
     for (;;) {
-        Shape_w0_w2 *entry = GAME_REF(Shape_w0_w2, 0xc42a96u + (gaddr)(int32_t)(int16_t)offset);
+        Shape_w0_w2 *entry = (((Shape_w0_w2 *)(GAME_IMAGE_AT(0xc42a96u) + ((int32_t)(int16_t)offset))));
         int16_t fields[5];
         RegionShapePosition position;
         uint32_t magnitude;

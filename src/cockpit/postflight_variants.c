@@ -321,7 +321,7 @@ void scan_postflight_variant_records(void) {
         }
     }
     for (;;) {
-        Shape_l0_l4_l8_wC *entry = GAME_REF(Shape_l0_l4_l8_wC, LIST_BUFFER + offset);
+        Shape_l0_l4_l8_wC *entry = (((Shape_l0_l4_l8_wC *)(GAME_IMAGE_AT(LIST_BUFFER) + (offset))));
         Shape_l0_l4_l8_wC *entry_ref = entry;
         uint32_t combined = entry_ref->l0 | entry_ref->l4 | entry_ref->l8;
         uint16_t word, record_offset;

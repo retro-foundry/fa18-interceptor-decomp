@@ -95,7 +95,7 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
         c.cache = CACHE_APPEND; c.context = CONTEXT_APPEND;
         c.templates = TEMPLATE_SELECTOR_Z; c.gates = TEMPLATE_GATES_Z;
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
-        terms = GAME_REF(Shape_w0_w2, TERMS_B); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
+        terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_B)); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
     } else {
         c.root = native_game_image.root_normal.at;
         if (!native_game_image.page.c4.vars.refresh_alternate && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) > -0xA000) {
@@ -109,7 +109,7 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
             c.cache = CACHE_A; c.context = CONTEXT_A;
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
-        terms = GAME_REF(Shape_w0_w2, TERMS_A); c.selector = native_game_image.page.c4.vars.condition_byte_a;
+        terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_A)); c.selector = native_game_image.page.c4.vars.condition_byte_a;
     }
     c.column_term = terms->w0; c.row_term = terms->w2;
     mapped = table_byte(native_game_image.selector_map.at, c.selector);

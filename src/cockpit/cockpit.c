@@ -35,7 +35,7 @@ void step_cockpit_slide(void) {
         native_game_image.page.c4.vars.redraw_keep_state = 0;
         return;
     }
-    entry = GAME_REF(Shape_l0_l4, SLIDE_TABLE + (gaddr)(int32_t)(int16_t)((animation - 1) * 8));
+    entry = (((Shape_l0_l4 *)(GAME_IMAGE_AT(SLIDE_TABLE) + ((int32_t)(int16_t)((animation - 1) * 8)))));
     if ((int8_t)GAME_BYTE(entry->l0) > (int8_t)native_game_image.page.c4.vars.mission_flags_b[3]) {
         int16_t rows;
         if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x400)) {

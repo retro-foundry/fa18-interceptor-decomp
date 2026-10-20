@@ -142,7 +142,7 @@ void flag_all_records(void) {
         r->u00.s00.u00.s00.f00b = (uint8_t)(r->u00.s00.u00.s00.f00b | 0x10);
     }
     for (i = 0; i < 16; i++) {
-        Shape_b0 *w = GAME_REF(Shape_b0, WORKSPACE_RECORDS + (gaddr)(i * WORKSPACE_RECORD_BYTES) + 1);
+        Shape_b0 *w = (((Shape_b0 *)(GAME_IMAGE_AT(WORKSPACE_RECORDS) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
         Shape_b0 *w_ref = w;
         w_ref->b0 = (uint8_t)(w_ref->b0 | 0x10);
     }
@@ -866,8 +866,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
         (record->u00.s00.u02.s02.f02b & 1u) || record->f4A > 0x480)
         return;
 
-    entry = GAME_REF(ViewParams, VIEW_PARAMETER_TABLE +
-            (gaddr)(int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]);
+    entry = (((ViewParams *)(GAME_IMAGE_AT(VIEW_PARAMETER_TABLE) + ((int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]))));
     while (entry->u00.pair_ab != record->u2C.view_pair_ab ||
            entry->u04.pair_cd != record->u30.view_pair_cd) {
         ++entry;

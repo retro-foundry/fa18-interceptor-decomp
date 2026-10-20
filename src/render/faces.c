@@ -84,7 +84,7 @@ int draw_coloured_face(gaddr *face) {
 }
 
 void split_record_and_stream_edges(gaddr *stream) {
-    split_edge(GAME_REF(EdgePoints, CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xA4)));
-    split_edge(GAME_REF(EdgePoints, WORKSPACES + (gaddr)(int32_t)((int16_t)GAME_WORD(*stream))));
+    split_edge((((EdgePoints *)(GAME_IMAGE_AT(CONTROL_RECORDS) + ((int32_t)(int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xA4))))));
+    split_edge((((EdgePoints *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)((int16_t)GAME_WORD(*stream)))))));
     *stream += 2;
 }

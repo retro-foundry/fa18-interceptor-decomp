@@ -180,7 +180,7 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
     for (;;) {
         int8_t index = (int8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if (index >= 0) {
-            Shape_w0_l0_w4 *slot = GAME_REF(Shape_w0_l0_w4, SORT_LISTS + (gaddr)(6 * index));
+            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(GAME_IMAGE_AT(SORT_LISTS) + ((6 * index)))));
             int16_t count;
             if (((int16_t)slot->u00.w0) < 0) return;
             count = ((int16_t)slot->w4);

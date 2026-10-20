@@ -22,7 +22,7 @@ static void prepare_candidates(gaddr matrix) {
     int16_t y = (int16_t)(native_game_image.page.c4.vars.u5A66.position_bias_word >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
-        Shape_w0_w2 *input = GAME_REF(Shape_w0_w2, DISPLAY_CANDIDATE_INPUTS + (gaddr)(i * 4));
+        Shape_w0_w2 *input = (((Shape_w0_w2 *)(GAME_IMAGE_AT(DISPLAY_CANDIDATE_INPUTS) + ((i * 4)))));
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
         Shape_w0_w2 *input_ref = input;
         int16_t x = input_ref->w0, z = input_ref->w2;

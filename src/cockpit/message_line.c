@@ -119,7 +119,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
         native_game_image.page.c4.vars.info_redraws = 2;
     }
     page = native_game_image.page.c4.vars.info_page;
-    if (!(page & 0x8000)) return count_down(GAME_REF(Shape_b0, INFO_REDRAWS)) >= 0;
+    if (!(page & 0x8000)) return count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_REDRAWS))) >= 0;
     page &= 0x7FFF;
     native_game_image.page.c4.vars.info_page = page;
     copy_string(MESSAGE_LINE, TEXT_BLANK);
@@ -185,7 +185,7 @@ TextDrawResult draw_message_line(void) {
     int16_t selected = native_game_image.page.c4.vars.selected_record;
     TextDrawResult format={0};
 
-    if (selected >= 0 && !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x81) && count_down(GAME_REF(Shape_b0, INFO_DELAY)) < 0) {
+    if (selected >= 0 && !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_DELAY))) < 0) {
         native_game_image.page.c4.vars.info_delay = 0xFF;
         if (!info_line(selected,&format)) return (TextDrawResult){0};
     } else if (!message_text()) {

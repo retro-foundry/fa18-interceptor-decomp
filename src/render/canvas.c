@@ -600,7 +600,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
     }
 #endif
     for(unsigned i=0;i<count;++i) {
-        Shape_w0_w2_w4 *const at = GAME_REF(Shape_w0_w2_w4, CLIP_INPUT+4+6*i);
+        Shape_w0_w2_w4 *const at = (((Shape_w0_w2_w4 *)(GAME_IMAGE_AT(CLIP_INPUT) + (4+6*i))));
         s->input[i].x=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w0<<shift);
         s->input[i].y=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w2<<shift);
         s->input[i].z=shift>=32?0:(int16_t)((uint32_t)(int32_t)at->w4<<shift);
