@@ -205,23 +205,6 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);
 
-/* The stack frame advance_control_record_action works in
- * (flight/record_control_actions.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED AdvanceControlRecordActionFrame {
-    uint32_t l12; /* +00 */
-    uint32_t l0E; /* +04 */
-    uint32_t l0A; /* +08 */
-    uint8_t unknown_0C[2];
-    uint32_t l04; /* +0E */
-} AdvanceControlRecordActionFrame;
-GAME_RECORD_SIZE(AdvanceControlRecordActionFrame, 0x12);
-/* The base address points 0x12 bytes into AdvanceControlRecordActionFrame: locals lie below it. */
-GAME_FIELD_AT(AdvanceControlRecordActionFrame, l12, l12, 0x00);
-GAME_FIELD_AT(AdvanceControlRecordActionFrame, l0E, l0E, 0x04);
-GAME_FIELD_AT(AdvanceControlRecordActionFrame, l0A, l0A, 0x08);
-GAME_FIELD_AT(AdvanceControlRecordActionFrame, l04, l04, 0x0E);
-
 /* The stack frame aim_control_record_action works in
  * (flight/record_control_actions.c): arguments above the frame base, locals
  * below it. */
@@ -249,22 +232,6 @@ GAME_RECORD_SIZE(AttenuateControlRecordOffsetFrame, 0x14);
 /* The base address points 0x4 bytes into AttenuateControlRecordOffsetFrame: locals lie below it. */
 GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, l04, l04, 0x00);
 GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, f0E, f0E, 0x12);
-
-/* The stack frame initialise_control_record_action works in
- * (flight/record_control_actions.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED InitialiseControlRecordActionFrame {
-    uint32_t l0A; /* +00 */
-    int16_t l06; /* +04 */
-    uint16_t l04; /* +06 */
-    int16_t l02; /* +08 */
-} InitialiseControlRecordActionFrame;
-GAME_RECORD_SIZE(InitialiseControlRecordActionFrame, 0x0A);
-/* The base address points 0xA bytes into InitialiseControlRecordActionFrame: locals lie below it. */
-GAME_FIELD_AT(InitialiseControlRecordActionFrame, l0A, l0A, 0x00);
-GAME_FIELD_AT(InitialiseControlRecordActionFrame, l06, l06, 0x04);
-GAME_FIELD_AT(InitialiseControlRecordActionFrame, l04, l04, 0x06);
-GAME_FIELD_AT(InitialiseControlRecordActionFrame, l02, l02, 0x08);
 
 /* The stack frame publish_control_record_direction works in
  * (flight/record_control_actions.c): arguments above the frame base, locals

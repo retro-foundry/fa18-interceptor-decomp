@@ -89,10 +89,9 @@ static MessageWorking control_record_child(void *context,enum MainControlChild c
     (void)context;
     if(child!=MC_BEGIN_RECORD && child!=MC_ADVANCE_RECORD) return control_child_dispatch(child);
     const int16_t index=(int16_t)work.offset;
-    stream_store_long((ACTION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
     const RecordActionHooks actions={action_child,(void *)&index};
-    if(child==MC_BEGIN_RECORD) initialise_control_record_action(ACTION_FRAME,&actions);
-    else advance_control_record_action(ACTION_FRAME,&actions);
+    if(child==MC_BEGIN_RECORD) initialise_control_record_action(&actions);
+    else advance_control_record_action(index,&actions);
     return (MessageWorking){0};
 }
 static MessageWorking control_child(void *context,enum MainControlChild child) {

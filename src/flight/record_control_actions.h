@@ -22,8 +22,9 @@ typedef struct {
     uint32_t (*consume)(void *context,enum RecordActionChild child);
     void *context;
 } RecordActionHooks;
-void advance_control_record_action(gaddr frame,const RecordActionHooks *h);
-void initialise_control_record_action(gaddr frame,const RecordActionHooks *h);
+/* `index` is the control record the caller advances (the word the original read from its frame). */
+void advance_control_record_action(int16_t index,const RecordActionHooks *h);
+void initialise_control_record_action(const RecordActionHooks *h);
 void aim_control_record_action(gaddr frame,const RecordActionHooks *h);
 void publish_control_record_direction(gaddr frame,const RecordActionHooks *h);
 void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h);
