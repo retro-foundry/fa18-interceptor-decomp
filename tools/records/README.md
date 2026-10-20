@@ -22,7 +22,7 @@ or confirm that the checked-in files still match.
 |---|---|
 | `src/game/records.h`, `src/world/placement_records.h`, `src/flight/record_layouts.h`, `src/render/render_layouts.h`, `src/audio/audio_records.h` | records named by hand in `rules/types.json` |
 | `src/game/game_vars.h` | fixed-address game variables, one struct per 64 KB page of RAM; names and comments come from `globals.h` |
-| `src/game/shapes.h` | placeholder shapes (`Shape_w0_w2`: words at +0 and +2) for pointers whose record is not understood yet |
+| `src/game/shapes.h` | placeholder shapes (`Shape_w0_w2`: words at +0 and +2) for pointers whose record is not understood yet; the ones nothing uses any more were removed |
 | `src/*/frame_layouts.h`, `tools/native/frame_layouts.h` | one struct per routine for its 68000 stack frame |
 
 `src/game/record.h` is written by hand. Each generated struct has a literal
@@ -67,6 +67,39 @@ the conversion would be lost.
 builds the pre-conversion game and this tree's, runs both headless on several
 demo scenarios, and compares the RAM dump, last frame, audio, status JSON and
 flight trace byte for byte.
+
+## After the conversion: reducing GAME_REF and checking it
+
+The tree was converted with the generators above; the later work (fewer `GAME_REF` calls,
+typed locals) used these, all of which run on the converted tree:
+
+- `objdiff.sh BASE_REV FILE...` compiles each file at BASE_REV and now with the game's flags and
+  reports `same`, `differ` (instructions changed) or `GREW`. Run it inside `nix develop .#local`
+  (outside it there is no m68k compiler and it prints `oldfail`). A hoisted pointer usually
+  changes the instruction stream but should not grow it.
+- `verify_hoist.py REV [FILE...]` undoes the `T *v = GAME_REF(T, p);` hoists in both versions and
+  checks the sources are then equal. It does not recognise declarations that were reformatted.
+- `hoist_refs.py`, `hoist_exprs.py`, `pointer_locals.py` introduce those hoists and byte cursors;
+  `retype_typed.py`/`retype_greedy.sh`/`greedy_apply.sh` retype address handles and keep a file only
+  if its code does not grow.
+- `shape_reads.py` rewrites read-only `GAME_REF(Shape_X, a)->member` as
+  `((type)stream_word|long|byte(a + offset))` (`src/game/stream.h`), `shape_refs.py` does the same
+  for a hoisted `Shape_X *v = GAME_REF(Shape_X, a);` and its uses. Offsets and types come from
+  `shapes.h`. Both cost code (one range check per access instead of one per pointer), so check each
+  file with `objdiff.sh` and keep the files where the growth is acceptable.
+- `prune_dead.py LINK_LOG` removes functions the linker's `--gc-sections` dropped and nothing else
+  mentions; build the log with a `-ffunction-sections -Wl,--gc-sections -Wl,--print-gc-sections`
+  variant of `scripts/build_amiga_gcc.sh` and check the collected executable is byte-identical.
+- `tools/equiv/run_all.sh BASE_REV` runs the host differential harnesses (old from git against new,
+  random inputs on the real game image) and reports a difference when only the new code makes an
+  out-of-range access. Add a deliberate mutation when you write one, to prove it can fail.
+  `tools/equiv/turn_rate_check.c` compares the typed table reads with the old ones exhaustively.
+
+`GAME_REF` and `GAME_PTR` check their address when the pointer is created, not when it is used.
+Hoisting one above an `if`, `goto` or early return that used to skip the access can make the game
+abort with "native data range invalid" on an address the old code never touched (a frame
+reference for `frame - 5` with frame 0 did exactly that). Create the pointer where it is first used,
+or as `cond ? GAME_REF(...) : NULL`.
 
 ## Things to know
 
