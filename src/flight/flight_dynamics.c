@@ -462,12 +462,16 @@ scan_descriptor:
     word(h,frame-2,GAME_REF(Shape_w0_l1A, w.face)->w0); P(face,DY_FACE,w.face-24); add_word(h,frame-8,1); if(bit(h,frame-1,6)) goto next_descriptor;
     if(!bit(h,frame-1,4)) goto map_descriptor;
     CW(frame_ref->l0A,6); if(((int16_t)frame_ref->l0A)>=6) goto next_descriptor; add_word(h,frame-10,1);
-    B(primary,DY_PRIMARY,frame_ref->l02); EW(primary,DY_PRIMARY); CW(w.primary,GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b); if((uint16_t)w.primary==GAME_REF(ControlRecord, w.scene)->u2C.s2C.view_b) goto next_descriptor;
+    {   /* the scene record and the record the descriptor's index names */
+    const ControlRecord *scene=GAME_REF(ControlRecord,w.scene);
+    B(primary,DY_PRIMARY,frame_ref->l02); EW(primary,DY_PRIMARY); CW(w.primary,scene->u2C.s2C.view_b); if((uint16_t)w.primary==scene->u2C.s2C.view_b) goto next_descriptor;
     W(x,DY_X,w.primary); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); P(root,DY_ROOT,0xc46184u);
-    W(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root+6,w.primary))->u00.s00.u00.w0); CW(w.detail,GAME_REF(ControlRecord, w.scene)->u30.s30.view_c); if((uint16_t)w.detail!=GAME_REF(ControlRecord, w.scene)->u30.s30.view_c) goto next_descriptor;
-    W(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root+8,w.primary))->u00.s00.u00.w0); CW(w.detail,GAME_REF(ControlRecord, w.scene)->u30.s30.view_d); if((uint16_t)w.detail!=GAME_REF(ControlRecord, w.scene)->u30.s30.view_d) goto next_descriptor;
-    PR(DY_RECORD,0xc46184u); W(detail,DY_DETAIL,GAME_REF(Shape_b0_w0_l0, indexed(w.root,w.primary))->u00.s00.u00.w0); AND_W(detail,DY_DETAIL,64); if(!(uint16_t)w.detail) goto next_descriptor;
-    word(h,0xc459b8u,(uint16_t)w.x); W(x,DY_X,GAME_REF(Shape_b0_w0_l0, indexed(w.root+12,w.primary))->u00.s00.u00.w0); L(y,DY_Y,GAME_REF(Shape_b0_w0_l0, indexed(w.root+16,w.primary))->u00.l0); W(z,DY_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.root+14,w.primary))->u00.s00.u00.w0);
+    const ControlRecord *scan=GAME_REF(ControlRecord,indexed(w.root,w.primary));
+    W(detail,DY_DETAIL,scan->u04.s04.u06.s06.u06.cell_x); CW(w.detail,scene->u30.s30.view_c); if((uint16_t)w.detail!=scene->u30.s30.view_c) goto next_descriptor;
+    W(detail,DY_DETAIL,scan->u04.s04.u06.s06.u08.cell_z); CW(w.detail,scene->u30.s30.view_d); if((uint16_t)w.detail!=scene->u30.s30.view_d) goto next_descriptor;
+    PR(DY_RECORD,0xc46184u); W(detail,DY_DETAIL,scan->u00.s00.u00.head); AND_W(detail,DY_DETAIL,64); if(!(uint16_t)w.detail) goto next_descriptor;
+    word(h,0xc459b8u,(uint16_t)w.x); W(x,DY_X,scan->u0A.s0A.x_fraction); L(y,DY_Y,scan->height); W(z,DY_Z,scan->z_fraction);
+    }
     P(root,DY_ROOT,GAME_REF(Shape_w0_l1A, w.face)->l1A); P(root,DY_ROOT,CONTROL_RECORD(w.root)->u04.f04l); W(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->u00.s00.u00.head); if((int16_t)w.rate_z>=0) W(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->u04.s04.u04.f04w);
     AND_W(rate_z,DY_RATE_Z,0x3fff); B(rate_z,DY_RATE_Z,GAME_REF(Shape_b0_w0_l0, indexed(w.root+7,w.rate_z))->u00.s00.u00.b0); byte(h,frame-4,(uint8_t)w.rate_z); AND_B(rate_z,DY_RATE_Z,16);
     if((uint8_t)w.rate_z) W(rate_z,DY_RATE_Z,0x800); else W(rate_z,DY_RATE_Z,native_game_image.page.c4.vars.gauge_shown_02); EL(rate_z,DY_RATE_Z);
