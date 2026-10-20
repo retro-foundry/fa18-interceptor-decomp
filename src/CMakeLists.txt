@@ -202,6 +202,7 @@ target_link_libraries(fa18_native PRIVATE fa18_native_runtime)
 if(EMSCRIPTEN)
     configure_file(../web/retro-foundry.png retro-foundry.png COPYONLY)
     configure_file(../web/fa18-pcm-worklet.js fa18-pcm-worklet.js COPYONLY)
+    configure_file(../web/gamepad-controls.svg gamepad-controls.svg COPYONLY)
     target_sources(fa18_native_runtime PRIVATE platform/browser_pcm.c)
     target_sources(fa18_native PRIVATE platform/browser.c)
     target_link_options(fa18_native PRIVATE

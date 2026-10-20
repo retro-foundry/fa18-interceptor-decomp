@@ -52,6 +52,8 @@
     canvas:focus { outline: none; }
     details { margin-top: 1rem; text-align: left; font-size: .875rem; color: #aeb9c9; }
     summary { cursor: pointer; }
+    .controller-diagram { display: block; width: 100%; height: auto; margin-top: 1rem; border-radius: 8px; }
+    .diagram-link { color: #d7e6ff; display: inline-block; margin-top: .75rem; }
   </style>
 </head>
 <body>
@@ -68,10 +70,13 @@
     <small>The disk stays in memory for this tab and is never uploaded. Pilot saves persist in this browser.</small>
     <small>Esc returns to the game menu. F11 or Alt+Enter toggles fullscreen.</small>
     <details>
-      <summary>Gamepad and flight-stick controls</summary>
-      <p>Press a controller button to let the browser detect it. In flight, use the left stick to fly, triggers for rudder, LB/RB for throttle, and the right stick to look.</p>
-      <p>A fires, X selects a target, Y selects a weapon, B drops a flare. D-pad: up radar, down brake, left chaff, right ECM. L3 lowers gear; R3 lowers the hook. Menu pauses; tap View for the map.</p>
-      <p>Hold View first, then A for external view, X for HUD, Y for maximum thrust, RB for afterburner, LB for idle, up/down for zoom, B for rescue pod, or R3 to eject.</p>
+      <summary>Controller diagram and flight-stick controls</summary>
+      <a href="gamepad-controls.svg" target="_blank" rel="noopener">
+        <img class="controller-diagram" src="gamepad-controls.svg" width="1600" height="1200"
+          alt="Xbox-style gamepad diagram showing flight controls and View-button combinations">
+      </a>
+      <a class="diagram-link" href="gamepad-controls.svg" target="_blank" rel="noopener">Open full-size controller diagram</a>
+      <p>Press a controller button to let the browser detect it.</p>
       <p>USB sticks use axes 0/1 for flight, axis 2 for rudder, the hat to look, and buttons 0/2/3/1 for fire/target/weapon/flare.</p>
     </details>
   </main>

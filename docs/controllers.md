@@ -8,6 +8,9 @@ controller button before exposing it to the Gamepad API.
 
 Xbox-compatible gamepads use this flight profile:
 
+[Open the controller diagram](../web/gamepad-controls.svg). The browser launcher
+includes it in the expandable controls guide, with a link to the full-size SVG.
+
 | Control | Action |
 | --- | --- |
 | Left stick | Analog roll/pitch; push forward to lower the nose |
