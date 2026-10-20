@@ -1,6 +1,5 @@
 #ifndef FA18_INPUT_DEVICE_CALLBACKS_H
 #define FA18_INPUT_DEVICE_CALLBACKS_H
-#include "input/frame_layouts.h"
 #include "game/memory.h"
 enum InputDeviceChild {
     IDC_PALETTE_FIRST, IDC_PALETTE_SECOND, IDC_PALETTE_STABLE, IDC_FADE,
@@ -21,13 +20,23 @@ typedef struct {
     int32_t (*consume)(void *context,enum InputDeviceChild child);
     void *context;
 } InputDeviceHooks;
+/* The locals of the original C1718E callback frame, which the hosts kept in a fixed scratch region. */
+typedef struct {
+    uint16_t colour;           /* the palette copy's colour index */
+    uint16_t x, y;             /* the sampled counters */
+    int16_t dx, dy;            /* their changes, wrapped to -128..127 */
+    uint32_t palette_source;   /* the view palette the children present, advanced by the copy */
+    uint32_t palette_dest;
+    uint16_t view_index;       /* the draw page's opposite, indexing the saved view pair */
+} InputDeviceState;
+typedef struct { int16_t min_x, min_y, max_x, max_y; } InputDeviceBounds;
 /* Host acquisition of C17196's packed X/Y byte counters, without MMIO. */
-void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw);
+void advance_input_device_callback_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw);
 /* Palette/countdown tail shared by the source input callback and host video
  * tick. The caller supplies palette presentation and audio-fade children. */
-void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h);
+void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h);
 void install_input_device_callback(const InputDeviceHooks *h);
 void remove_input_device_callback(const InputDeviceHooks *h);
-void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h);
-void initialise_input_device_counters_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw);
+void set_input_device_bounds(const InputDeviceBounds *bounds, const InputDeviceHooks *h);
+void initialise_input_device_counters_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw);
 #endif

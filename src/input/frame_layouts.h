@@ -76,37 +76,6 @@ GAME_FIELD_AT(UpdateControlRecordReadoutsFrame, l06, l06, 0x0B);
 GAME_FIELD_AT(UpdateControlRecordReadoutsFrame, l04, l04, 0x0D);
 GAME_FIELD_AT(UpdateControlRecordReadoutsFrame, l02, l02, 0x0F);
 
-/* The stack frame advance_sampled_callback works in
- * (input/input_device_callbacks.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED AdvanceSampledCallbackFrame {
-    uint16_t l0C; /* +00 */
-    uint16_t l0A; /* +02 */
-    uint16_t l08; /* +04 */
-    uint16_t l06; /* +06 */
-} AdvanceSampledCallbackFrame;
-GAME_RECORD_SIZE(AdvanceSampledCallbackFrame, 0x08);
-/* The base address points 0xC bytes into AdvanceSampledCallbackFrame: locals lie below it. */
-GAME_FIELD_AT(AdvanceSampledCallbackFrame, l0C, l0C, 0x00);
-GAME_FIELD_AT(AdvanceSampledCallbackFrame, l0A, l0A, 0x02);
-GAME_FIELD_AT(AdvanceSampledCallbackFrame, l08, l08, 0x04);
-GAME_FIELD_AT(AdvanceSampledCallbackFrame, l06, l06, 0x06);
-
-/* The stack frame advance_viewport_palette works in
- * (input/input_device_callbacks.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED AdvanceViewportPaletteFrame {
-    uint32_t l14; /* +00 */
-    uint32_t l10; /* +04 */
-    uint8_t unknown_08[10];
-    uint16_t l02; /* +12 */
-} AdvanceViewportPaletteFrame;
-GAME_RECORD_SIZE(AdvanceViewportPaletteFrame, 0x14);
-/* The base address points 0x14 bytes into AdvanceViewportPaletteFrame: locals lie below it. */
-GAME_FIELD_AT(AdvanceViewportPaletteFrame, l14, l14, 0x00);
-GAME_FIELD_AT(AdvanceViewportPaletteFrame, l10, l10, 0x04);
-GAME_FIELD_AT(AdvanceViewportPaletteFrame, l02, l02, 0x12);
-
 /* The stack frame prepare_input_device_port works in
  * (input/input_device_callbacks.c): arguments above the frame base, locals
  * below it. */
@@ -116,24 +85,5 @@ typedef struct GAME_PACKED PrepareInputDevicePortFrame {
 } PrepareInputDevicePortFrame;
 GAME_RECORD_SIZE(PrepareInputDevicePortFrame, 0x0C);
 GAME_FIELD_AT(PrepareInputDevicePortFrame, f08, f08, 0x08);
-
-/* The stack frame set_input_device_bounds works in
- * (input/input_device_callbacks.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED SetInputDeviceBoundsFrame {
-    uint8_t unknown_00[10];
-    uint16_t f0A; /* +0A */
-    uint8_t unknown_0C[2];
-    uint16_t f0E; /* +0E */
-    uint8_t unknown_10[2];
-    uint16_t f12; /* +12 */
-    uint8_t unknown_14[2];
-    uint16_t f16; /* +16 */
-} SetInputDeviceBoundsFrame;
-GAME_RECORD_SIZE(SetInputDeviceBoundsFrame, 0x18);
-GAME_FIELD_AT(SetInputDeviceBoundsFrame, f0A, f0A, 0x0A);
-GAME_FIELD_AT(SetInputDeviceBoundsFrame, f0E, f0E, 0x0E);
-GAME_FIELD_AT(SetInputDeviceBoundsFrame, f12, f12, 0x12);
-GAME_FIELD_AT(SetInputDeviceBoundsFrame, f16, f16, 0x16);
 
 #endif

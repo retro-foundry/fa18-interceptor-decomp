@@ -9,7 +9,8 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-enum { PALETTE_FRAME=0x3080 };
+/* The callback's locals (the original kept them in a fixed scratch frame). */
+static InputDeviceState viewport_input;
 static int32_t palette_child(void *context,enum InputDeviceChild child) {
     NativeFrontend *game=context;gaddr source;
     switch(child) {
@@ -20,7 +21,7 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     case IDC_ADD_SERVER: game->input_server_installed=1;return 0;
     case IDC_REMOVE_SERVER: game->input_server_installed=0;return 0;
     case IDC_PALETTE_FIRST: case IDC_PALETTE_SECOND:
-        source=((uint32_t)stream_long((PALETTE_FRAME) - 16u));break;
+        source=viewport_input.palette_source;break;
     case IDC_PALETTE_STABLE: source=native_game_image.page.c4.vars.long_table;break;
     case IDC_FADE: fade_master_volume();return 0;
     default: fprintf(stderr,"native viewport child unavailable: %u\n",(unsigned)child);abort();
@@ -42,10 +43,9 @@ void native_viewport_initialize(NativeFrontend *game) {
     const InputDeviceHooks hooks={palette_child,game};
     /* C0F51A-C0F534 supplies -960..960 on both axes to C17104. The
      * executable's initial 0..319/199 bounds are for the preceding UI. */
-    stream_store_word(((PALETTE_FRAME) - 16u) + 26u, (uint16_t)(-960));stream_store_word(((PALETTE_FRAME) - 16u) + 30u, (uint16_t)(-960));
-    stream_store_word(((PALETTE_FRAME) - 16u) + 34u, (uint16_t)(960));stream_store_word(((PALETTE_FRAME) - 16u) + 38u, (uint16_t)(960));
-    set_input_device_bounds(GAME_PTR(SetInputDeviceBoundsFrame, PALETTE_FRAME), &hooks);
-    initialise_input_device_counters_sample(PALETTE_FRAME,&hooks,
+    const InputDeviceBounds bounds={-960,-960,960,960};
+    set_input_device_bounds(&bounds, &hooks);
+    initialise_input_device_counters_sample(&viewport_input,&hooks,
         (uint16_t)(game->mouse_y_counter<<8|game->mouse_x_counter));
 }
 void native_viewport_tick(NativeFrontend *game) {
@@ -53,6 +53,6 @@ void native_viewport_tick(NativeFrontend *game) {
         fputs("Native input PAL callback has not been installed\n",stderr);abort();
     }
     const InputDeviceHooks hooks={palette_child,game};
-    advance_input_device_callback_sample(PALETTE_FRAME,&hooks,
+    advance_input_device_callback_sample(&viewport_input,&hooks,
         (uint16_t)(game->mouse_y_counter<<8|game->mouse_x_counter));
 }

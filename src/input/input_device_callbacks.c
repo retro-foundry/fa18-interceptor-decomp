@@ -35,29 +35,26 @@ static uint16_t read_word(const InputDeviceHooks *h,gaddr a,unsigned reg) {
 static gaddr address(const InputDeviceHooks *h,unsigned reg,gaddr a) { return a; }
 static void compare_word(const InputDeviceHooks *h,uint16_t dst,uint16_t src) { }
 static void compare_byte(const InputDeviceHooks *h,uint8_t dst,uint8_t src) { }
-static void add_local(const InputDeviceHooks *h,gaddr a,uint32_t amount,unsigned width,int subtract) {
-    uint32_t v=width==2?((uint16_t)stream_word(a)):((uint32_t)stream_long(a));
-
-    v=subtract?v-amount:v+amount; if(width==2) stream_store_word(a, (uint16_t)((uint16_t)v)); else stream_store_long(a, (uint32_t)(v));
-}
-static void read_counters(gaddr frame,const InputDeviceHooks *h,gaddr raw_local,int deltas,uint16_t raw) {
+/* The sampled counters: the two bytes of `raw` become the X and Y counts; with deltas (the PAL
+ * callback) their changes since the last call are wrapped to -128..127 into state->dx/dy. */
+static void read_counters(InputDeviceState *state,const InputDeviceHooks *h,int deltas,uint16_t raw) {
     uint16_t x,y,old;
-    word(h,raw_local,raw); x=raw&255;
-    y=read_word(h,raw_local,1); y=(uint16_t)((int16_t)y>>8);
+    x=raw&255;
+    y=(uint16_t)((int16_t)raw>>8);
 y&=255;
     if(!deltas) { word(h,COUNTER_X,x); word(h,COUNTER_Y,y); return; }
-    word(h,frame-6,x); old=native_game_image.page.c1.vars.counter_x; x=(uint16_t)(x-old);
-    word(h,frame-8,y); old=native_game_image.page.c1.vars.counter_y; y=(uint16_t)(y-old);
-    word(h,frame-10,x); word(h,frame-12,y);
+    state->x=x; old=native_game_image.page.c1.vars.counter_x; x=(uint16_t)(x-old);
+    state->y=y; old=native_game_image.page.c1.vars.counter_y; y=(uint16_t)(y-old);
+    state->dx=(int16_t)x; state->dy=(int16_t)y;
     compare_word(h,x,0xff80);
-    if((int16_t)x<-128) add_local(h,frame-10,256,2,0);
+    if((int16_t)x<-128) state->dx=(int16_t)(state->dx+256);
     else {
-        x=read_word(h,frame-10,0); compare_word(h,x,127); if((int16_t)x>127) add_local(h,frame-10,256,2,1);
+        x=(uint16_t)state->dx; compare_word(h,x,127); if((int16_t)x>127) state->dx=(int16_t)(state->dx-256);
     }
-    y=read_word(h,frame-12,0); compare_word(h,y,0xff80);
-    if((int16_t)y<-128) add_local(h,frame-12,256,2,0);
+    y=(uint16_t)state->dy; compare_word(h,y,0xff80);
+    if((int16_t)y<-128) state->dy=(int16_t)(state->dy+256);
     else {
-        y=read_word(h,frame-12,0); compare_word(h,y,127); if((int16_t)y>127) add_local(h,frame-12,256,2,1);
+        y=(uint16_t)state->dy; compare_word(h,y,127); if((int16_t)y>127) state->dy=(int16_t)(state->dy-256);
     }
 }
 static void clamp_axis(const InputDeviceHooks *h,gaddr a,gaddr minimum,gaddr maximum) {
@@ -70,44 +67,42 @@ static void clamp_axis(const InputDeviceHooks *h,gaddr a,gaddr minimum,gaddr max
     if((int16_t)upper>=(int16_t)current) selected=read_word(h,a,1);
 word(h,a,selected);
 }
-static void restore_view_pair(gaddr frame,const InputDeviceHooks *h,int first) {
+static void restore_view_pair(InputDeviceState *state,const InputDeviceHooks *h,int first) {
     uint16_t index,page; uint32_t offset; gaddr a;
     if(first) {
         page=read_word(h,DRAW_PAGE,0); 
-        index=(uint16_t)(1-page); word(h,frame-22,index);
+        index=(uint16_t)(1-page); state->view_index=index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     } else {
-        index=read_word(h,frame-22,0);
+        index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     }
     a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,SAVED_VIEW,GAME_LONG(a));
-    index=read_word(h,frame-22,0);
+    index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,SAVED_PALETTE,GAME_LONG(a));
 }
-static void advance_sampled_callback(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
-    AdvanceSampledCallbackFrame *frame_ref = GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u);
+static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     uint8_t ready; uint16_t v,delta;
-    read_counters(frame,h,frame-4,1,raw);
+    read_counters(state,h,1,raw);
     ready=read_byte(h,PLAYER_READY,0);
     if(!ready) {
-        v=frame_ref->l0C;
-        if((int16_t)v<0) { v=read_word(h,frame-12,0); word(h,frame-12,(uint16_t)((int16_t)v>>1)); }
+        v=(uint16_t)state->dy;
+        if((int16_t)v<0) { v=(uint16_t)state->dy; state->dy=(int16_t)((int16_t)v>>1); }
     }
-    v=read_word(h,INPUT_X,0); delta=frame_ref->l0A; word(h,INPUT_X,(uint16_t)(v+delta));
-    v=read_word(h,INPUT_Y,1); delta=frame_ref->l0C; word(h,INPUT_Y,(uint16_t)(v-delta));
+    v=read_word(h,INPUT_X,0); delta=(uint16_t)state->dx; word(h,INPUT_X,(uint16_t)(v+delta));
+    v=read_word(h,INPUT_Y,1); delta=(uint16_t)state->dy; word(h,INPUT_Y,(uint16_t)(v-delta));
     clamp_axis(h,INPUT_X,MIN_X,MAX_X); clamp_axis(h,INPUT_Y,MIN_Y,MAX_Y);
-    word(h,COUNTER_X,frame_ref->l06); word(h,COUNTER_Y,frame_ref->l08);
+    word(h,COUNTER_X,state->x); word(h,COUNTER_Y,state->y);
     v=read_word(h,INPUT_TICKS,0); word(h,INPUT_TICKS,(uint16_t)(v+1));
-    advance_viewport_palette(frame,h);
+    advance_viewport_palette(state,h);
 }
-void advance_input_device_callback_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
+void advance_input_device_callback_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     /* The host supplies the two byte counters. All delta/wrap/clamp and PAL
      * bookkeeping remains the same C1718E owner as the hardware caller. */
-    ((void)0);
-    advance_sampled_callback(frame,h,raw);
+    advance_sampled_callback(state,h,raw);
 }
-void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h) {
+void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h) {
     uint8_t mode,target,count; uint16_t v; int32_t signed_mode; gaddr src;
  gaddr dst; uint32_t offset;
     mode=read_byte(h,VIEWPORT_MODE,0); target=read_byte(h,VIEWPORT_TARGET,1); compare_byte(h,mode,target);
@@ -120,17 +115,16 @@ void advance_viewport_palette(gaddr frame,const InputDeviceHooks *h) {
         src=address(h,0,0xc08510); signed_mode=(int8_t)read_byte(h,VIEWPORT_MODE,0);
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=address(h,0,src+offset);
-longword(h,frame-16,src);
-        consume(h,IDC_PALETTE_FIRST); restore_view_pair(frame,h,1);
-        consume(h,IDC_PALETTE_SECOND); restore_view_pair(frame,h,0);
+state->palette_source=src;
+        consume(h,IDC_PALETTE_FIRST); restore_view_pair(state,h,1);
+        consume(h,IDC_PALETTE_SECOND); restore_view_pair(state,h,0);
         mode=read_byte(h,VIEWPORT_MODE,0); target=read_byte(h,VIEWPORT_TARGET,1); compare_byte(h,mode,target);
         if(mode!=target) goto fade;
-        longword(h,frame-20,native_game_image.page.c4.vars.long_table); word(h,frame-2,0);
+        state->palette_dest=native_game_image.page.c4.vars.long_table; state->colour=0;
         for(;;) {
-            AdvanceViewportPaletteFrame *frame_ref = GAME_REF(AdvanceViewportPaletteFrame, (frame) - 20u);
-        v=frame_ref->l02; compare_word(h,v,16); if((int16_t)v>=16) break;
-            src=address(h,0,frame_ref->l10); dst=address(h,1,frame_ref->l14); word(h,dst,GAME_WORD(src));
-            add_local(h,frame-16,2,4,0); add_local(h,frame-20,2,4,0); add_local(h,frame-2,1,2,0);
+        v=state->colour; compare_word(h,v,16); if((int16_t)v>=16) break;
+            src=address(h,0,state->palette_source); dst=address(h,1,state->palette_dest); word(h,dst,GAME_WORD(src));
+            state->palette_source+=2; state->palette_dest+=2; state->colour=(uint16_t)(state->colour+1);
         }
         byte(h,TABLE_CLEAR_MODE,3);
     } else {
@@ -144,11 +138,10 @@ void install_input_device_callback(const InputDeviceHooks *h) {
     address(h,0,0xc1718e); longword(h,0xc1ac02,0xc1718e); consume(h,IDC_ADD_SERVER);
 }
 void remove_input_device_callback(const InputDeviceHooks *h) { consume(h,IDC_REMOVE_SERVER); }
-void set_input_device_bounds(SetInputDeviceBoundsFrame *frame, const InputDeviceHooks *h) {
-    word(h,MIN_X,frame->f0A); word(h,MIN_Y,frame->f0E);
-    word(h,MAX_X,frame->f12); word(h,MAX_Y,frame->f16);
+void set_input_device_bounds(const InputDeviceBounds *bounds, const InputDeviceHooks *h) {
+    word(h,MIN_X,(uint16_t)bounds->min_x); word(h,MIN_Y,(uint16_t)bounds->min_y);
+    word(h,MAX_X,(uint16_t)bounds->max_x); word(h,MAX_Y,(uint16_t)bounds->max_y);
 }
-void initialise_input_device_counters_sample(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
-
-    read_counters(frame,h,frame-2,0,raw); consume(h,IDC_START_SERVER);
+void initialise_input_device_counters_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
+    read_counters(state,h,0,raw); consume(h,IDC_START_SERVER);
 }
