@@ -16,7 +16,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { ACTION_FRAME=0x4600,COLLISION_FRAME=0x4a00 };
+enum { ACTION_FRAME=0x4600 };
 static uint32_t action_child(void *context,enum RecordActionChild child);
 #ifndef FA18_AMIGA
 static void (*effects_observer)(void *,int);
@@ -25,7 +25,6 @@ void native_control_effects_observer(void (*observe)(void *,int),void *context) 
     effects_observer=observe;effects_context=context;
 }
 #endif
-static gaddr collision_frame(void *context) {(void)context;return COLLISION_FRAME;}
 static DynamicsState collision_child(void *context,enum DynamicsChild child,DynamicsState w) {
     (void)context;
     MotionState motion={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z,
@@ -42,13 +41,14 @@ static uint32_t action_child(void *context,enum RecordActionChild child) {
     switch(child) {
     case RA_INITIALISE_DIRECTION: aim_control_record_action(&hooks);break;
     case RA_CHECK_RECORD: {
-        stream_store_long((COLLISION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
-        const DynamicsHooks collision={.frame=collision_frame,.context=context,.consume_values=collision_child};
-        return collide_scene_motion((DynamicsState){0},&collision).primary;
+        const DynamicsHooks collision={.context=context,.consume_values=collision_child};
+        return collide_scene_motion((DynamicsState){0},(int32_t)index,&collision).primary;
     }
-    case RA_CHECK_GROUND:
-        stream_store_long((COLLISION_FRAME) + 8u, (uint32_t)((uint32_t)(int32_t)index));
-        project_scene_motion((MotionState){0}, GAME_PTR(ProjectSceneMotionFrame, COLLISION_FRAME), NULL);return 0;
+    case RA_CHECK_GROUND: {
+        ProjectSceneMotionFrame ground={{0}};
+        ground.f08=(uint32_t)(int32_t)index;
+        project_scene_motion((MotionState){0}, &ground, NULL);return 0;
+    }
     case RA_DRAW_SPECIAL: draw_control_record(index,CONTROL_RECORD_PAIRS);break;
     case RA_DRAW_TRACKED: draw_control_record(index,CONTROL_RECORD_LAYERS);break;
     case RA_DRAW_STANDARD: draw_control_record(index,CONTROL_RECORD_POINT);break;

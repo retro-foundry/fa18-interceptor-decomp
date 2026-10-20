@@ -53,7 +53,9 @@ static DynamicsState hook_restored(void *ctx) { (void)ctx; DynamicsState w; mems
 DynamicsState old_dispatch_region_records(DynamicsState w, const DynamicsHooks *h);
 DynamicsState old_spawn_region_records(DynamicsState w, const DynamicsHooks *h);
 void old_update_scene_regions(DynamicsState w, const DynamicsHooks *h);
-DynamicsState old_collide_scene_motion(DynamicsState w, const DynamicsHooks *h);
+/* the previous revision's hooks: a gaddr (*frame)(void *) sits second */
+typedef struct { void *consume; gaddr (*frame)(void *); void *restored; void *context; void *consume_values; } OldDynamicsHooks;
+DynamicsState old_collide_scene_motion(DynamicsState w, const OldDynamicsHooks *h);
 static gaddr hook_frame(void *ctx) { (void)ctx; return 0x4A00; }
 static uint8_t baseline[0x80000];
 static sigjmp_buf crash_jump;
@@ -62,12 +64,17 @@ static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 14695981039346656
 typedef struct { DynamicsState w; uint64_t image, low, hooks; } Out;
 static Out run(int side, int which, DynamicsState w, const uint8_t *img, const uint8_t *low) {
     memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
-    DynamicsHooks hk = {0}; hk.consume_values = hook_consume; hk.restored = which == 3 ? NULL : hook_restored; hk.frame = hook_frame;
+    DynamicsHooks hk = {0}; hk.consume_values = hook_consume; hk.restored = which == 3 ? NULL : hook_restored;
     Out o; memset(&o, 0, sizeof o);
     if (which == 0) o.w = side ? dispatch_region_records(w, &hk) : old_dispatch_region_records(w, &hk);
     else if (which == 1) o.w = side ? spawn_region_records(w, &hk) : old_spawn_region_records(w, &hk);
     else if (which == 2) { if (side) update_scene_regions(w, &hk); else old_update_scene_regions(w, &hk); o.w = w; }
-    else o.w = side ? collide_scene_motion(w, &hk) : old_collide_scene_motion(w, &hk);
+    else {
+        OldDynamicsHooks old_hk = {hk.consume, hook_frame, hk.restored, hk.context, hk.consume_values};
+        int32_t index; memcpy(&index, low + 0x4A00 + 8, 4);   /* the old routine read the record index from its frame */
+        o.w = side ? collide_scene_motion(w, index, &hk) : old_collide_scene_motion(w, &old_hk);
+        if (which == 3) memset(equiv_low + 0x4A00 - 80, 0, 96);   /* the old frame: the only difference in low memory */
+    }
     o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls;
     return o;
 }
@@ -113,12 +120,12 @@ int main(int argc, char **argv) {
         if (which == 3) {   /* collide_scene_motion: a frame in low memory (named fields lie below frame, f08 above), a workspace
                              * scene record, and a list of placement entries whose first word is copied into frame-2 */
             for (unsigned k = 0; k < 96; ++k) low[0x4A00 - 80 + k] = (uint8_t)rnd();
-            { uint32_t f08 = rnd() % 8; memcpy(low + 0x4A00 + 8, &f08, 4); }
+            { uint32_t f08 = rnd() % 3 ? rnd() % 8 : rnd() % 40; memcpy(low + 0x4A00 + 8, &f08, 4); }   /* 20 and over takes the reference-distance arm */
             img[offsetof(union GameImage, page.c4.vars.pair_override_01)] = 0; img[offsetof(union GameImage, page.c4.vars.post_input_event)] = rnd() % 16 == 0;
             uint8_t idx = rnd() % 4;
             for (unsigned k = 0; k < 16; ++k) {
                 uint8_t *e = low + 0x20000 + 24 * k;
-                e[0] = idx; e[1] = rnd() % 8 ? 0x10 : (uint8_t)rnd();   /* record index; flag byte (bit 4 set, bit 6 clear: the plane-scan arm) */
+                e[0] = idx; e[1] = rnd() % 3 ? 0x10 : rnd() % 2 ? 0x00 : (uint8_t)rnd();   /* record index; flag byte (bit 4 set, bit 6 clear: the plane-scan arm) */
                 uint32_t rec = 0xC22188u + (rnd() % 8) * 20u; memcpy(e + 26, &rec, 4);   /* a 20-byte template entry */
             }
             memcpy(img + offsetof(union GameImage, page.c4.vars.last_placement), &(uint32_t){0x20000u + (rnd() % 8) * 24u + 96u}, 4);
@@ -129,6 +136,16 @@ int main(int argc, char **argv) {
                 memcpy(img + (scan - 0xC00000u) + 6, &cx, 2); memcpy(img + (scan - 0xC00000u) + 8, &cz, 2); memcpy(img + (scan - 0xC00000u), &head, 2);
                 uint16_t vb = (uint16_t)(idx + 1), vc = rnd() % 5 ? cx : (uint16_t)(cx + 1), vd = rnd() % 5 ? cz : (uint16_t)(cz + 1);
                 memcpy(img + (scene - 0xC00000u) + 0x2E, &vb, 2); memcpy(img + (scene - 0xC00000u) + 0x30, &vc, 2); memcpy(img + (scene - 0xC00000u) + 0x32, &vd, 2);
+            }
+            {   /* the map-descriptor arm: records at 0xC4D7BC + 256*n, small values so its bound tests can pass; the pointers name 0xC4E000 */
+                for (unsigned k = 0; k < 0xC00; k += 2) { uint16_t v = (uint16_t)(rnd() % 4 ? (int)(rnd() % 7) - 3 : (int)(rnd() % 200)); memcpy(img + (0xC4D7BCu - 0xC00000u) + k, &v, 2); }
+                { uint32_t f08; memcpy(&f08, low + 0x4A00 + 8, 4); memset(img + (0xC45C72u - 0xC00000u) + f08 * 64u, 0, 36); }   /* the scene's positions: the origin, so the bound tests can pass */
+                uint16_t vc_now, vd_now; { uint32_t f08; memcpy(&f08, low + 0x4A00 + 8, 4); memcpy(&vc_now, img + (0xC45C72u - 0xC00000u) + f08 * 64u + 0x30, 2); memcpy(&vd_now, img + (0xC45C72u - 0xC00000u) + f08 * 64u + 0x32, 2); }
+                { uint16_t cx, cz; memcpy(&cx, img + (0xC46184u - 0xC00000u) + idx * 512u + 6, 2); memcpy(&cz, img + (0xC46184u - 0xC00000u) + idx * 512u + 8, 2);
+                  for (unsigned k = 0; k < 12; ++k) { uint8_t *r = img + (0xC4D7BCu - 0xC00000u) + 256 * k; r[2] = (uint8_t)vc_now; r[3] = (uint8_t)vd_now;
+                    if (rnd() % 4) { int16_t f[5] = {(int16_t)(rnd() % 5), (int16_t)-(20 + rnd() % 30), (int16_t)(20 + rnd() % 30), (int16_t)-(20 + rnd() % 30), (int16_t)(20 + rnd() % 30)}; for (unsigned q = 4; q < 64; q += 10) memcpy(r + q, f, 10); } }   /* head, then the box that holds the origin */ }
+                for (unsigned k = 0; k < 11; ++k) { uint32_t ptr = (rnd() % 8) * 0x40u; memcpy(img + (0xC4D790u - 0xC00000u) + 4 * k, &ptr, 4); }
+                for (unsigned k = 0; k < 0x400; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? rnd() % 4 : rnd() % 200); memcpy(img + (0xC4E000u - 0xC00000u) + k, &v, 2); }
             }
             for (unsigned r = 0; r < 8; ++r) { uint32_t link = 0xC46184u + (rnd() % 8) * 512u; memcpy(img + (0xC22188u - 0xC00000u) + r * 20 + 4, &link, 4); }   /* a template entry's long at +4 names a record */
             low[0x4A00 - 4] = 0xEE;   /* a sentinel the routine overwrites once it is past the record scan */
