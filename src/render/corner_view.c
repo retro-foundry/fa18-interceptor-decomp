@@ -83,12 +83,22 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
 }
 
 /* Shared record-position construction at C2CCBA and C2CDA6. */
+/* $C2CCD0: a record's position as the three words the corner view rotates. Each of x and z is the cell
+ * offset from the grid origin as a 2.14 fraction (the low word only, sign-extended) plus the record's
+ * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
- W(x,CV_X,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_c);SW(x,CV_X,native_game_image.page.c4.vars.grid_origin_x);ASL(x,CV_X,8);ASL(x,CV_X,6);EXT(x,CV_X);
- W(z,CV_Z,GAME_REF(ControlRecord, w.workspaces)->u30.s30.view_d);SW(z,CV_Z,native_game_image.page.c4.vars.grid_origin_z);ASL(z,CV_Z,8);ASL(z,CV_Z,6);EXT(z,CV_Z);
- L(y,CV_Y,GAME_REF(ControlRecord, w.workspaces)->u00.f00l);ASR(y,CV_Y,8);AW(x,CV_X,w.y);AW(x,CV_X,native_game_image.page.c4.vars.projection_words);
- L(y,CV_Y,GAME_REF(Shape_l0_l4_l8_and_4_more_af48e0, w.workspaces)->l8);ASR(y,CV_Y,8);AW(z,CV_Z,w.y);AW(z,CV_Z,native_game_image.page.c4.vars.projection_words_04);
- L(y,CV_Y,GAME_REF(ControlRecord, w.workspaces)->u04.f04l);AL(y,CV_Y,native_game_image.page.c4.vars.u5A66.position_bias);ASR(y,CV_Y,8);return w;
+ const ControlRecord *r=GAME_REF(ControlRecord,w.workspaces);
+ const uint16_t projection_x=native_game_image.page.c4.vars.projection_words,projection_z=native_game_image.page.c4.vars.projection_words_04;
+ const int32_t bias=(int32_t)native_game_image.page.c4.vars.u5A66.position_bias,height=(int32_t)r->u04.f04l;
+ int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)GAME_LONG(w.workspaces+8)>>8;
+ uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
+ uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_d-native_game_image.page.c4.vars.grid_origin_z)<<14);
+ (void)h;
+ w.x=(x&0xffff0000u)|(uint16_t)(x+(uint16_t)fraction_x+projection_x);
+ w.z=(z&0xffff0000u)|(uint16_t)(z+(uint16_t)fraction_z+projection_z);
+ w.less=native_add_sign32(height,bias)<0;
+ w.y=(uint32_t)((int32_t)((uint32_t)height+(uint32_t)bias)>>8);
+ return w;
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  CornerViewState w={0};w.workspaces=0xc45c72u+(gaddr)(int32_t)(int16_t)((uint16_t)index<<6);
