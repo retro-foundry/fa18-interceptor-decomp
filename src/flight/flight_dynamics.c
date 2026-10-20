@@ -626,15 +626,21 @@ DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) { L(rate_z,DY_RATE_Z,0xffffffffu); return w; } }
     return dispatch_region_records(w,h);
 }
+/* One region of a scene's list (10 bytes): the template record to copy and the words that route it. The
+ * routine reads them at fixed offsets from the entry while its cursor walks the same ten bytes. */
+typedef struct GAME_PACKED { uint16_t f0, f1, f2, f3, f4; } RegionEntry;
+GAME_RECORD_SIZE(RegionEntry, 10);
+
 DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
     gaddr saved_root;
     gaddr saved_geometry; uint32_t saved_count;
     do {
-        PR(DY_RECORD,0xc22048u); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),GAME_REF(Shape_w0_w4, w.geometry)->w0)); P(geometry,DY_GEOMETRY,w.geometry+2);
-        SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2);
-        W(y,DY_Y,((uint16_t)GAME_REF(Shape_w0_w4, w.geometry)->w4)); AND_W(y,DY_Y,0xf00);
+        const RegionEntry *e=GAME_REF(RegionEntry,w.geometry);
+        PR(DY_RECORD,0xc22048u); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),e->f0)); P(geometry,DY_GEOMETRY,w.geometry+2);
+        SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,e->f1); P(geometry,DY_GEOMETRY,w.geometry+2);
+        W(y,DY_Y,(e->f4)); AND_W(y,DY_Y,0xf00);
         if((uint16_t)w.y) { LSW(y,DY_Y,8); CB(w.y,native_game_image.page.c4.vars.mode_select); if((uint8_t)w.y!=native_game_image.page.c4.vars.mode_select) goto skipped; }
-        W(y,DY_Y,GAME_REF(Shape_w0_w4, w.geometry)->w0); AND_W(y,DY_Y,127); W(detail,DY_DETAIL,w.y); P(table,DY_TABLE,0xc46184u); ALW(y,DY_Y,8); AW(y,DY_Y,w.y); P(table,DY_TABLE,indexed(w.table,w.y));
+        W(y,DY_Y,e->f2); AND_W(y,DY_Y,127); W(detail,DY_DETAIL,w.y); P(table,DY_TABLE,0xc46184u); ALW(y,DY_Y,8); AW(y,DY_Y,w.y); P(table,DY_TABLE,indexed(w.table,w.y));
         if(bit(h,w.table+1,6)) goto skipped;
         W(y,DY_Y,w.detail); P(root,DY_ROOT,0xc22188u); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); W(z,DY_Z,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.z); P(root,DY_ROOT,indexed(w.root,w.y));
         load_longs(&w,CONTROL_ADDR(w.record),0x7c,h); store_values(w,w.root,0x7c,1,h); PR(DY_RECORD,CONTROL_RECORD(w.root)->u04.f04l); W(x,DY_X,w.record->u00.s00.u00.head);
@@ -648,9 +654,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         do { longword(h,CONTROL_ADDR(w.record),0); PR(DY_RECORD,CONTROL_ADDR(w.record)+4); } while(decrement(&w.y,DY_Y,h));
         B(x,DY_X,CONTROL_RECORD(w.root)->detail_shift); AND_B(x,DY_X,240); OR_B(x,DY_X,w.z); byte(h,w.root+125,(uint8_t)w.x);
         byte(h,w.root+98,(uint8_t)w.primary); SWAP(primary,DY_PRIMARY); byte(h,w.root+94,(uint8_t)w.detail);
-        W(detail,DY_DETAIL,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2); W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); byte(h,w.root+58,(uint8_t)w.x);
-        W(x,DY_X,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2); w=geometry_table(w,w.x,h);
-        W(x,DY_X,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2); W(y,DY_Y,w.x); AND_W(x,DY_X,0x8000);
+        W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2); W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); byte(h,w.root+58,(uint8_t)w.x);
+        W(x,DY_X,e->f3); P(geometry,DY_GEOMETRY,w.geometry+2); w=geometry_table(w,w.x,h);
+        W(x,DY_X,e->f4); P(geometry,DY_GEOMETRY,w.geometry+2); W(y,DY_Y,w.x); AND_W(x,DY_X,0x8000);
         if((uint16_t)w.x) change_bit(h,w.root+1,3,1);
         else { change_bit(h,w.root+1,3,0); B(x,DY_X,CONTROL_RECORD(w.root)->f62); AND_B(x,DY_X,240); CB(w.x,16); if((uint8_t)w.x==16) add_byte(h,0xc458a9u,1); }
         W(x,DY_X,w.y); AND_W(y,DY_Y,0x4000); if((uint16_t)w.y) byte(h,w.root+5,8);
