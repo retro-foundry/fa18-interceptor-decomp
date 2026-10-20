@@ -13,7 +13,7 @@ ns={}; exec(compile(head,'shape_reads_head','exec'),ns)
 shapes=ns['shapes']; fn=ns['fn']
 STORE={'int8_t':'stream_store_byte','uint8_t':'stream_store_byte','int16_t':'stream_store_word','uint16_t':'stream_store_word','int32_t':'stream_store_long','uint32_t':'stream_store_long'}
 UN={'int8_t':'uint8_t','int16_t':'uint16_t','int32_t':'uint32_t'}
-DECL=re.compile(r'^([ \t]*)(?:const )?(Shape_\w+) \*(?:const )?(\w+) = GAME_REF\(\2, ([^;\n]+?)\);[ \t]*(?:/\*[^\n]*\*/)?\n',re.M)
+DECL=re.compile(r'(?:^([ \t]*)|(?<=[{;] ))(?:const )?(Shape_\w+) \*(?:const )?(\w+) = GAME_REF\(\2, ([^;\n]+?)\);[ \t]*(?:/\*[^\n]*\*/)?[ \t]*(\n)?',re.M)
 def addr(arg,off):
     return arg if off==0 else '(%s) %s %du'%(arg,'+' if off>0 else '-',abs(off))
 total=0
@@ -42,7 +42,8 @@ for path in (sys.argv[1:] or glob.glob('src/**/*.c',recursive=True)):
         for u in uses:
             tail=body[u.end():]
             fm=re.match(r'->([\w.]+)',tail)
-            if u.start()<i or not fm or fm[1] not in sp: ok=False; break
+            if u.start()<i: continue   # inside a store expression already converted
+            if not fm or fm[1] not in sp: ok=False; break
             t,off=sp[fm[1]]; a=addr(arg_use,off); k=u.end()+fm.end()
             am=re.match(r'\s*=(?!=)',body[k:])
             if am:
@@ -54,13 +55,20 @@ for path in (sys.argv[1:] or glob.glob('src/**/*.c',recursive=True)):
                     elif c==';' and d==0: break
                     e+=1
                 expr=body[k+am.end():e].strip()
+                def rd(mm):
+                    mt=sp.get(mm[1])
+                    if not mt: raise KeyError
+                    ty,of=mt; return '((%s)%s(%s))'%(ty,fn[ty],addr(arg_use,of))
+                try: expr=re.sub(r'\b%s->([\w.]+)'%var,rd,expr)
+                except KeyError: ok=False; break
                 out.append(body[i:u.start()]+'%s(%s, (%s)(%s))'%(STORE[t],a,UN.get(t,t),expr)); i=e
             elif re.match(r'\s*(?:[-+|&^*/]=|\+\+|--|\[|\.)',body[k:]): ok=False; break
             else:
                 out.append(body[i:u.start()]+'((%s)%s(%s))'%(t,fn[t],a)); i=k
         if not ok or not uses: continue
         out.append(body[i:])
-        decl='' if not capture else '%sconst gaddr %s = %s;\n'%(m[1],capture,arg)
+        if re.search(r'\b%s\b'%var,''.join(out)): continue
+        decl='' if not capture else '%sconst gaddr %s = %s;%s'%(m[1] or '',capture,arg,'\n' if m[5] else ' ')
         s=s[:m.start()]+decl+''.join(out)+s[end:]; n+=1; pos=m.start()
     if n:
         if '"game/stream.h"' not in s:
