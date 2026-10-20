@@ -287,16 +287,16 @@ if((uint8_t)w.value==0x30) goto autonomous_motion;
 if((uint8_t)w.value==0x20) goto keep_record;
     value=w.record->f4C; w.record->f4C = (uint16_t)(value+native_simulation_delta(CONTROL_ADDR(w.record)+76,-1));
     if(!byte_bit(h,CONTROL_ADDR(w.record),4) || !test_byte(h,0xc4578eu)) goto keep_record;
-    if(byte_bit(h,CONTROL_ADDR(w.record)+32,1)) {
-        longword(h,CONTROL_ADDR(w.record)+52,0); word(h,CONTROL_ADDR(w.record)+44,w.record->u04.s04.u06.s06.u06.cell_x); word(h,CONTROL_ADDR(w.record)+46,w.record->u04.s04.u06.s06.u08.cell_z); word(h,CONTROL_ADDR(w.record)+48,((uint16_t)w.record->u0A.s0A.x_fraction)); word(h,CONTROL_ADDR(w.record)+50,((uint16_t)w.record->z_fraction));
+    if(((w.record->status & (1u << 1)) != 0)) {
+        (w.record->view_e = 0); (w.record->u2C.s2C.view_a = w.record->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = w.record->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)w.record->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)w.record->z_fraction));
         W(value,FC_VALUE_WORD,w.record->f6C);
         /* C23A7E damaged-aircraft slew: scale the constant rate before its
          * endpoint clamp. Scaling a clamped increment creates a false decay. */
         if((int16_t)w.value<=0x1200) { AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+108,0x90)); if((int16_t)w.value>0x1200) W(value,FC_VALUE_WORD,0x1200); }
         else { SW(value,FC_VALUE_SUB_WORD,(uint16_t)-native_simulation_delta(CONTROL_ADDR(w.record)+108,-0x90)); if((int16_t)w.value<0x1200) W(value,FC_VALUE_WORD,0x1200); }
-        word(h,CONTROL_ADDR(w.record)+108,(uint16_t)w.value); word(h,CONTROL_ADDR(w.record)+110,(uint16_t)w.value); word(h,CONTROL_ADDR(w.record)+2,w.record->u00.s00.u02.f02w&0xdff7); goto keep_record;
+        (w.record->f6C = (uint16_t)w.value); (w.record->f6E = (uint16_t)w.value); (w.record->u00.s00.u02.f02w = w.record->u00.s00.u02.f02w&0xdff7); goto keep_record;
     }
-    if(byte_bit(h,CONTROL_ADDR(w.record)+2,0)) goto route_motion;
+    if(((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) goto route_motion;
     value=w.record->u2C.s2C.view_a; if((int16_t)value<0) goto route_motion;
     w=consume_input(h,FC_CLASSIFY_RECORD,w); W(turn,FC_TURN_WORD,w.record->f6C);
     if(w.record->view_link==255) {
@@ -311,14 +311,14 @@ if(w.record->f62!=20) goto default_heading;
     if((uint8_t)w.speed!=255) {
         w.speed=narrow_word(w.speed,w.speed&0x7f); w.speed=narrow_word(w.speed,(uint16_t)(w.speed<<8));
         AW(speed,FC_SPEED_ADD_WORD,w.speed); w.auxiliary+=(uint32_t)(int32_t)(int16_t)w.speed;
-        if(!byte_bit(h,CONTROL_ADDR(w.record)+1,6)) { byte(h,CONTROL_ADDR(w.record)+56,0x80); w.auxiliary=0xc46184u; }
+        if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) { (w.record->view_link = 0x80); w.auxiliary=0xc46184u; }
     }
     W(speed,FC_SPEED_WORD,CONTROL_RECORD(w.auxiliary)->f6C); W(value,FC_VALUE_WORD,w.speed);
-    if(byte_bit(h,CONTROL_ADDR(w.record)+4,5)) {
+    if(((w.record->u04.s04.u04.s04.state & (1u << 5)) != 0)) {
 if(w.record->f4A<=0x240) goto double_heading;
 if(w.record->f4A>=0x600) goto reduce_heading; goto minimum_heading;
     }
-    if(!byte_bit(h,CONTROL_ADDR(w.record)+2,0)) {
+    if(!((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) {
         B(x,FC_X_BYTE,w.record->u04.s04.u04.s04.kind); if((uint8_t)w.x) { if((uint8_t)w.x!=1) {
 if(w.record->f4A<=0x360) goto minimum_heading;
 if((uint8_t)w.x==6) goto double_heading; goto reduce_heading;
@@ -332,7 +332,7 @@ double_heading:
     AW(speed,FC_SPEED_ADD_WORD,w.speed); if((int16_t)w.speed<=0x1bc0) goto minimum_heading;
 default_heading:
     ((void)0); if(w.record->f62==21) { W(speed,FC_SPEED_WORD,0x1ec0); goto minimum_heading; }
-    if(byte_bit(h,CONTROL_ADDR(w.record)+1,3)) W(speed,FC_SPEED_WORD,0x15c0); else W(speed,FC_SPEED_WORD,0x1d40); goto minimum_heading;
+    if(((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) W(speed,FC_SPEED_WORD,0x15c0); else W(speed,FC_SPEED_WORD,0x1d40); goto minimum_heading;
 check_reduced_heading:
     ((void)0); if(w.record->f4A>0x300) goto minimum_heading;
 reduce_heading:
@@ -348,15 +348,15 @@ if((int16_t)w.value>=(int16_t)w.x) { AW(turn,FC_TURN_ADD_WORD,w.y); W(speed,FC_S
 if((int16_t)w.speed==(int16_t)w.record->f6C) goto unchanged_heading;
     L(turn,FC_TURN_LONG,(int16_t)w.speed<(int16_t)w.record->f6C?2:1); goto publish_heading;
 no_heading:
-    byte(h,CONTROL_ADDR(w.record)+43,0);
+    (w.record->f2B = 0);
 unchanged_heading:
     L(turn,FC_TURN_LONG,0);
 publish_heading:
-    B(value,FC_VALUE_BYTE,w.record->controls); w.value=narrow_byte(w.value,w.value&0xfc); w.value=narrow_byte(w.value,w.value|w.turn); byte(h,CONTROL_ADDR(w.record)+101,(uint8_t)w.value);
+    B(value,FC_VALUE_BYTE,w.record->controls); w.value=narrow_byte(w.value,w.value&0xfc); w.value=narrow_byte(w.value,w.value|w.turn); (w.record->controls = (uint8_t)w.value);
 route_motion:
     if(test_byte(h,0xc457aeu)) goto keep_record;
 if(w.record->u04.s04.u04.s04.kind!=8) goto select_record_reference;
-    if(byte_bit(h,CONTROL_ADDR(w.record)+2,0)) goto select_record_reference;
+    if(((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) goto select_record_reference;
 if(w.record->f4A>0x480) goto select_record_reference;
     L(value,FC_VALUE_LONG,0); B(value,FC_VALUE_BYTE,w.record->f3A); AW(value,FC_VALUE_ADD_WORD,w.value);
     w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0_w2_and_9_more_f09e51, w.route, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.value);
@@ -372,7 +372,7 @@ if(w.record->f62==21) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0
     else {
 w.value=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->wA); w.speed=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->u0A.s0A.x_fraction)); w.turn=sign_word(((uint16_t)GAME_REF(ControlRecord, w.route)->z_fraction)); w.x=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w10); w.y=sign_word(GAME_REF(Shape_w0_l0_w2_and_9_more_f09e51, w.route)->w12);
         w.record->u2C.s2C.view_a = (uint16_t)w.value; w.record->u2C.s2C.view_b = (uint16_t)w.speed; w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x;
-        w.y=sign_word(w.y); longword(h,CONTROL_ADDR(w.record)+52,w.y); word(h,CONTROL_ADDR(w.record)+74,0x7fff);
+        w.y=sign_word(w.y); (w.record->view_e = w.y); (w.record->f4A = 0x7fff);
     }
 select_record_reference:
     ((void)0); if(w.record->u04.s04.u04.s04.kind==8) goto finish_view_status;
@@ -389,7 +389,7 @@ autonomous_motion:
     w.value=((uint32_t)w.record->f3E); w.speed=w.record->f42; w.turn=w.record->f46;
     if(byte_bit(h,CONTROL_ADDR(w.record),7)) {
         W(x,FC_X_WORD,w.record->f4C);
-        if((int16_t)w.x>0) { if((int16_t)w.x<5) { value=w.record->f4C; w.record->f4C = (uint16_t)(value+native_simulation_delta(CONTROL_ADDR(w.record)+76,-1)); } else word(h,CONTROL_ADDR(w.record)+76,4); }
+        if((int16_t)w.x>0) { if((int16_t)w.x<5) { value=w.record->f4C; w.record->f4C = (uint16_t)(value+native_simulation_delta(CONTROL_ADDR(w.record)+76,-1)); } else (w.record->f4C = 4); }
         value=w.record->f4C;
         if((int16_t)value<=0) {
 
@@ -401,8 +401,8 @@ if((int32_t)w.value<0xc0) { w.value+=12; }
         else { --w.turn; } goto publish_autonomous_motion;
     }
     W(x,FC_X_WORD,w.record->f4C);
-    if((int16_t)w.x<0) { add_word(h,CONTROL_ADDR(w.record)+76,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+76,1)); L(rate,FC_RATE_LONG,6); goto check_motion_reset; }
-    add_word(h,CONTROL_ADDR(w.record)+76,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+76,1)); L(rate,FC_RATE_LONG,2); if(((int16_t)w.record->f4C)<3) goto decelerate_motion;
+    if((int16_t)w.x<0) { (w.record->f4C += (uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+76,1)); L(rate,FC_RATE_LONG,6); goto check_motion_reset; }
+    (w.record->f4C += (uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+76,1)); L(rate,FC_RATE_LONG,2); if(((int16_t)w.record->f4C)<3) goto decelerate_motion;
     L(rate,FC_RATE_LONG,3); if(w.record->f62!=48) goto decelerate_motion;
     W(y,FC_Y_WORD,native_game_image.page.c4.vars.control_records);
     if(!bit(h,w.y,6)) goto reset_motion;
@@ -446,9 +446,9 @@ if((int32_t)w.turn<0) { w.turn=0u-w.turn; }
 
     if((int32_t)w.speed>(int32_t)w.value) { L(value,FC_VALUE_LONG,(int32_t)w.turn>(int32_t)w.speed?w.turn:w.speed); }
     else { if((int32_t)w.turn>(int32_t)w.value) L(value,FC_VALUE_LONG,w.turn); }
-    w.value=shift_right(w.value,2); word(h,CONTROL_ADDR(w.record)+110,(uint16_t)w.value); goto keep_record;
+    w.value=shift_right(w.value,2); (w.record->f6E = (uint16_t)w.value); goto keep_record;
 unclassified_record:
-    if(!byte_bit(h,CONTROL_ADDR(w.record)+1,6)) return w;
+    if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) return w;
     B(speed,FC_SPEED_BYTE,native_game_image.page.c4.vars.context_aux); w.speed=narrow_byte(w.speed,w.speed|native_game_image.page.c4.vars.post_input_event);
     if(!(uint8_t)w.speed) {
         value=w.record->f4C;const int32_t delta=native_simulation_delta(CONTROL_ADDR(w.record)+76,-1);
@@ -462,30 +462,30 @@ if((int16_t)w.speed<12) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head
 selected_reference_heading:
     W(speed,FC_SPEED_WORD,0x4200);
 approach_heading:
-    longword(h,CONTROL_ADDR(w.record)+52,0); W(value,FC_VALUE_WORD,w.record->f6C);
+    (w.record->view_e = 0); W(value,FC_VALUE_WORD,w.record->f6C);
     /* C23A7E's unclassified-record missile slew: per-source-update rates,
      * not assignments. Scale before the target clamps, as for aircraft. */
     if((int16_t)w.value<=(int16_t)w.speed) { AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+108,0x240)); if((int16_t)w.value>(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
     else { SW(value,FC_VALUE_SUB_WORD,(uint16_t)-native_simulation_delta(CONTROL_ADDR(w.record)+108,-0x240)); if((int16_t)w.value<(int16_t)w.speed) W(value,FC_VALUE_WORD,w.speed); }
-    word(h,CONTROL_ADDR(w.record)+108,(uint16_t)w.value); word(h,CONTROL_ADDR(w.record)+110,(uint16_t)w.value); goto keep_record;
+    (w.record->f6C = (uint16_t)w.value); (w.record->f6E = (uint16_t)w.value); goto keep_record;
 accelerate_heading:
     W(value,FC_VALUE_WORD,w.record->f6C); AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+108,0x1e0)); if((int16_t)w.value>0x4200) W(value,FC_VALUE_WORD,0x4200);
-    word(h,CONTROL_ADDR(w.record)+108,(uint16_t)w.value); word(h,CONTROL_ADDR(w.record)+110,(uint16_t)w.value);
-    if(!byte_bit(h,CONTROL_ADDR(w.record)+1,1)) goto track_target;
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!byte_bit(h,CONTROL_ADDR(w.record)+1,3)) goto track_target; goto select_reference_target;
+    (w.record->f6C = (uint16_t)w.value); (w.record->f6E = (uint16_t)w.value);
+    if(!((w.record->u00.s00.u00.s00.flags & (1u << 1)) != 0)) goto track_target;
+    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto track_target; goto select_reference_target;
 clear_reference_flag:
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!byte_bit(h,CONTROL_ADDR(w.record)+1,3)) goto keep_record;
+    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto keep_record;
 select_reference_target:
     W(value,FC_VALUE_WORD,((uint16_t)native_game_image.page.c4.vars.selected_record)); if((uint16_t)w.value==0xffff) goto selected_reference_heading;
 if((uint16_t)w.value==native_game_image.page.c4.vars.script_record) goto selected_reference_heading;
     w.auxiliary=0xc46184u; w.auxiliary+=(uint32_t)(int32_t)(int16_t)w.value;
-    word(h,CONTROL_ADDR(w.record)+44,CONTROL_RECORD(w.auxiliary)->u04.s04.u06.s06.u06.cell_x); word(h,CONTROL_ADDR(w.record)+46,CONTROL_RECORD(w.auxiliary)->u04.s04.u06.s06.u08.cell_z);
+    (w.record->u2C.s2C.view_a = CONTROL_RECORD(w.auxiliary)->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = CONTROL_RECORD(w.auxiliary)->u04.s04.u06.s06.u08.cell_z);
     w.turn=sign_word(((uint16_t)CONTROL_RECORD(w.auxiliary)->u0A.s0A.x_fraction)); w.x=sign_word(((uint16_t)CONTROL_RECORD(w.auxiliary)->z_fraction)); L(y,FC_Y_LONG,((uint32_t)CONTROL_RECORD(w.auxiliary)->height));
-    w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x; longword(h,CONTROL_ADDR(w.record)+52,w.y);
+    w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x; (w.record->view_e = w.y);
     w.value=narrow_word(w.value,(uint16_t)w.value>>8); w.value=narrow_word(w.value,(uint16_t)w.value>>1);
-    w.value=narrow_byte(w.value,w.value|0x80); byte(h,CONTROL_ADDR(w.record)+56,(uint8_t)w.value); goto keep_record;
+    w.value=narrow_byte(w.value,w.value|0x80); (w.record->view_link = (uint8_t)w.value); goto keep_record;
 check_reference:
-    ((void)0); if(w.record->f7A==5) byte(h,CONTROL_ADDR(w.record)+122,3);
+    ((void)0); if(w.record->f7A==5) (w.record->f7A = 3);
     if(!byte_bit(h,w.viewer+1,6)) goto resolve_zone;
     word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); L(value,FC_VALUE_LONG,0xc46184u); if(w.value==w.viewer) goto prepare_view_projection;
 select_nearest_reference:
@@ -500,12 +500,12 @@ if((int32_t)w.x>(int32_t)w.rate) goto prepare_view_projection;
     negative=native_sub_sign32((int32_t)w.y,(int32_t)w.speed)<0; w.y-=w.speed; if(negative) { w.y=0u-w.y; }
 if((int32_t)w.y>(int32_t)w.rate) goto prepare_view_projection;
     negative=native_sub_sign32((int32_t)w.z,(int32_t)w.turn)<0; w.z-=w.turn; if(negative) { w.z=0u-w.z; }
-if((int32_t)w.z>(int32_t)w.rate) goto prepare_view_projection; byte(h,CONTROL_ADDR(w.record)+56,0x80);
+if((int32_t)w.z>(int32_t)w.rate) goto prepare_view_projection; (w.record->view_link = 0x80);
 prepare_view_projection:
     W(value,FC_VALUE_WORD,w.record->u00.s00.u02.f02w); w.value=narrow_word(w.value,w.value&1);
     if((uint16_t)w.value) {
-        if(byte_bit(h,CONTROL_ADDR(w.record)+100,8)) { W(y,FC_Y_WORD,byte_bit(h,CONTROL_ADDR(w.record)+100,1)?0x60:0xffa0); L(x,FC_X_LONG,0); W(z,FC_Z_WORD,0xffd0); }
-        else { W(x,FC_X_WORD,byte_bit(h,CONTROL_ADDR(w.record)+100,1)?0xa8:0xffa0); L(y,FC_Y_LONG,0); W(z,FC_Z_WORD,0xffd0); }
+        if(byte_bit(h,CONTROL_ADDR(w.record)+100,8)) { W(y,FC_Y_WORD,((w.record->f64 & (1u << 1)) != 0)?0x60:0xffa0); L(x,FC_X_LONG,0); W(z,FC_Z_WORD,0xffd0); }
+        else { W(x,FC_X_WORD,((w.record->f64 & (1u << 1)) != 0)?0xa8:0xffa0); L(y,FC_Y_LONG,0); W(z,FC_Z_WORD,0xffd0); }
     } else {
         W(x,FC_X_WORD,native_game_image.page.c4.vars.u58DA.stream_skip); w.x=narrow_word(w.x,w.x&255);
         if(!(uint16_t)w.x) {
@@ -524,9 +524,9 @@ default_projection:
     w.value=swap_words(w.value); w.turn=swap_words(w.turn);
     w.value=narrow_word(w.value,(uint16_t)((int16_t)w.value>>6)); w.turn=narrow_word(w.turn,(uint16_t)((int16_t)w.turn>>6));
     w.record->u2C.s2C.view_a = (uint16_t)w.value; w.record->u2C.s2C.view_b = (uint16_t)w.turn; w.record->u30.s30.view_c = (uint16_t)w.x; w.record->u30.s30.view_d = (uint16_t)w.y;
-    w.speed=shift_right(w.speed,8); longword(h,CONTROL_ADDR(w.record)+52,w.speed);
+    w.speed=shift_right(w.speed,8); (w.record->view_e = w.speed);
 finish_view_status:
-    if(byte_bit(h,CONTROL_ADDR(w.record)+32,1)) goto finish_pending;
+    if(((w.record->status & (1u << 1)) != 0)) goto finish_pending;
     w=consume_input(h,FC_SIGHT_RECORD,w); B(value,FC_VALUE_BYTE,w.record->u04.s04.u04.s04.kind);
     if(!(uint8_t)w.value) goto select_status_row;
 if((uint8_t)w.value==1) goto select_status_row;
@@ -534,7 +534,7 @@ if((uint8_t)w.value==6) goto finish_pending;
 
     if((uint8_t)w.value==8) { if(native_game_image.page.c4.vars.mode_select!=5 || !test_byte(h,0xc457b7u)) goto finish_pending; }
 select_status_row:
-    if(!byte_bit(h,CONTROL_ADDR(w.record)+4,5)) goto finish_pending;
+    if(!((w.record->u04.s04.u04.s04.state & (1u << 5)) != 0)) goto finish_pending;
     w.route=0xc2bb98u; W(value,FC_VALUE_WORD,native_game_image.page.c4.vars.command_word); L(turn,FC_TURN_LONG,0);
 
     if(((int16_t)((uint16_t)GAME_REF(ControlRecord, w.viewer)->f4A))>0x300) { w.route+=96; 
@@ -552,10 +552,10 @@ if((uint16_t)w.value!=native_game_image.page.c4.vars.script_record || !test_byte
 publish_status_row:
     B(speed,FC_SPEED_BYTE,native_game_image.page.c4.vars.scene_dispatch_limit); w.speed=narrow_word(w.speed,(uint16_t)(int16_t)(int8_t)w.speed); 
     if((int16_t)w.speed>3) L(speed,FC_SPEED_LONG,3); AW(speed,FC_SPEED_ADD_WORD,w.speed); AW(speed,FC_SPEED_ADD_WORD,w.speed);
-    p=w.route+(uint32_t)(int32_t)(int16_t)w.speed; word(h,CONTROL_ADDR(w.record)+76,((uint16_t)GAME_REF(Shape_w0_w2, p)->w0)); W(value,FC_VALUE_WORD,((uint16_t)GAME_REF(Shape_w0_w2, p)->w2));
+    p=w.route+(uint32_t)(int32_t)(int16_t)w.speed; (w.record->f4C = ((uint16_t)GAME_REF(Shape_w0_w2, p)->w0)); W(value,FC_VALUE_WORD,((uint16_t)GAME_REF(Shape_w0_w2, p)->w2));
 
-    if(w.record->u04.s04.u04.s04.kind==8 && byte_bit(h,CONTROL_ADDR(w.record)+1,3)) { memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
-    byte(h,CONTROL_ADDR(w.record)+5,(uint8_t)w.value); goto finish_pending;
+    if(w.record->u04.s04.u04.s04.kind==8 && ((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) { memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
+    (w.record->u04.s04.u04.s04.kind = (uint8_t)w.value); goto finish_pending;
 resolve_zone:
     if(!byte_bit(h,CONTROL_ADDR(w.record),4)) goto keep_record;
     w.viewer=native_game_image.page.c4.vars.post_input_record_list;
@@ -573,7 +573,7 @@ resolve_zone:
 publish_zone:
     W(turn,FC_TURN_WORD,GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0_w2_and_9_more_f09e51, w.route, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.turn);
     w.turn=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u00.head); w.x=sign_word(GAME_REF(ControlRecord, w.route)->u00.s00.u02.f02w); w.y=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u04.f04w); w.z=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u06.cell_x); w.rate=sign_word(GAME_REF(ControlRecord, w.route)->u04.s04.u06.s06.u08.cell_z); w.route+=10;
-    word(h,CONTROL_ADDR(w.record)+44,(uint16_t)w.turn); word(h,CONTROL_ADDR(w.record)+46,(uint16_t)w.x); word(h,CONTROL_ADDR(w.record)+48,(uint16_t)w.y); word(h,CONTROL_ADDR(w.record)+50,(uint16_t)w.z); longword(h,CONTROL_ADDR(w.record)+52,w.rate); byte(h,CONTROL_ADDR(w.record)+56,255); memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
+    (w.record->u2C.s2C.view_a = (uint16_t)w.turn); (w.record->u2C.s2C.view_b = (uint16_t)w.x); (w.record->u30.s30.view_c = (uint16_t)w.y); (w.record->u30.s30.view_d = (uint16_t)w.z); (w.record->view_e = w.rate); (w.record->view_link = 255); memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
 track_target:
     word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f);
     w.value=narrow_word(w.value,(uint16_t)(w.value<<8)); AW(value,FC_VALUE_ADD_WORD,w.value);
@@ -581,18 +581,18 @@ track_target:
 B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.mission_flags_b[0] : native_game_image.page.c4.vars.mission_flags_b[1])); if((uint8_t)w.speed) goto selected_control_target;
     }
     w.viewer=0xc46184u; w.viewer+=(uint32_t)(int32_t)(int16_t)w.value;
-    if(!byte_bit(h,CONTROL_ADDR(w.record)+1,6)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 7, FC_MEMORY_BIT_CLEAR);
-    word(h,CONTROL_ADDR(w.record)+44,GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); word(h,CONTROL_ADDR(w.record)+46,GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u08.cell_z); word(h,CONTROL_ADDR(w.record)+48,((uint16_t)GAME_REF(ControlRecord, w.viewer)->u0A.s0A.x_fraction)); word(h,CONTROL_ADDR(w.record)+50,((uint16_t)GAME_REF(ControlRecord, w.viewer)->z_fraction)); longword(h,CONTROL_ADDR(w.record)+52,((uint32_t)GAME_REF(ControlRecord, w.viewer)->height)); goto keep_record;
+    if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+1), 7, FC_MEMORY_BIT_CLEAR);
+    (w.record->u2C.s2C.view_a = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = GAME_REF(ControlRecord, w.viewer)->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)GAME_REF(ControlRecord, w.viewer)->z_fraction)); (w.record->view_e = ((uint32_t)GAME_REF(ControlRecord, w.viewer)->height)); goto keep_record;
 selected_control_target:
     w.viewer=0xc45c72u; w.speed=narrow_byte(w.speed,(uint8_t)(w.speed-1));
     w.speed=narrow_word(w.speed,(uint16_t)(int16_t)(int8_t)w.speed); w.speed=narrow_word(w.speed,(uint16_t)(w.speed<<6)); w.viewer+=(uint32_t)(int32_t)(int16_t)w.speed;
-    L(x,FC_X_LONG,0); L(z,FC_Z_LONG,0); W(x,FC_X_WORD,GAME_REF(ControlRecord, w.viewer)->u30.s30.view_c); W(z,FC_Z_WORD,GAME_REF(ControlRecord, w.viewer)->u30.s30.view_d); word(h,CONTROL_ADDR(w.record)+44,(uint16_t)w.x); word(h,CONTROL_ADDR(w.record)+46,(uint16_t)w.z);
+    L(x,FC_X_LONG,0); L(z,FC_Z_LONG,0); W(x,FC_X_WORD,GAME_REF(ControlRecord, w.viewer)->u30.s30.view_c); W(z,FC_Z_WORD,GAME_REF(ControlRecord, w.viewer)->u30.s30.view_d); (w.record->u2C.s2C.view_a = (uint16_t)w.x); (w.record->u2C.s2C.view_b = (uint16_t)w.z);
     w.x=narrow_word(w.x,(uint16_t)(w.x<<6)); w.z=narrow_word(w.z,(uint16_t)(w.z<<6));
     w.x=swap_words(w.x); w.z=swap_words(w.z);
     w.value=GAME_REF(ControlRecord, w.viewer)->u00.f00l; w.speed=GAME_REF(ControlRecord, w.viewer)->u04.f04l; w.turn=GAME_REF(Shape_w0_l0_w4_and_14_more_c88487, w.viewer)->u08.l8;
     w.x+=w.value; w.z+=w.turn; L(y,FC_Y_LONG,w.speed);
     w.value=shift_right(w.value,8); w.speed=shift_right(w.speed,8); w.turn=shift_right(w.turn,8);
-    word(h,CONTROL_ADDR(w.record)+48,(uint16_t)w.value); word(h,CONTROL_ADDR(w.record)+50,(uint16_t)w.turn); longword(h,CONTROL_ADDR(w.record)+52,w.speed); W(value,FC_VALUE_WORD,0x4800);
+    (w.record->u30.s30.view_c = (uint16_t)w.value); (w.record->u30.s30.view_d = (uint16_t)w.turn); (w.record->view_e = w.speed); W(value,FC_VALUE_WORD,0x4800);
     negative=native_sub_sign32((int32_t)w.x,((int32_t)w.record->u14.position_x))<0; operand=w.record->u14.position_x; w.x-=operand; if(negative) { w.x=0u-w.x; }
 if((int32_t)w.x>(int32_t)w.value) goto distant_control_target;
     negative=native_sub_sign32((int32_t)w.y,w.record->position_y)<0; operand=((uint32_t)w.record->position_y); w.y-=operand; if(negative) { w.y=0u-w.y; }
@@ -601,7 +601,7 @@ if((int32_t)w.y>(int32_t)w.value) goto distant_control_target;
 if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
     memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+3), 0, FC_MEMORY_BIT_SET); goto keep_record;
 distant_control_target:
-    if(byte_bit(h,CONTROL_ADDR(w.record)+3,0)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+32), 5, FC_MEMORY_BIT_SET); goto keep_record;
+    if(((w.record->u00.s00.u02.s02.f03 & (1u << 0)) != 0)) memory_bit(h, GAME_REF(Shape_b0, CONTROL_ADDR(w.record)+32), 5, FC_MEMORY_BIT_SET); goto keep_record;
 clear_record:
     word(h,CONTROL_ADDR(w.record),0); byte(h,0xc45858u,12); L(value,FC_VALUE_LONG,0); goto done;
 finish_pending:
