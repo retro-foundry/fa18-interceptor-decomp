@@ -156,12 +156,13 @@ static int runtime_record(void *context, uint8_t encoded,
     record->fields.visibility_context=&runtime->data;
     record->fields.zoom_endpoint = native_game_image.page.c4.vars.zoom_flags;
     record->fields.zoom_scale = ((int16_t)native_game_image.page.c4.vars.zoom_scale);
-    record->fields.coordinate_x = (int32_t)(0u - (GAME_REF(Shape_l0_l4_l8, runtime->component)->l0 & mask));
-    record->fields.coordinate_y = (int32_t)(0u - (GAME_REF(Shape_l0_l4_l8, runtime->component)->l8 & mask));
+    const Point3L *component = GAME_REF(Point3L, runtime->component);
+    record->fields.coordinate_x = (int32_t)(0u - ((uint32_t)component->x & mask));
+    record->fields.coordinate_y = (int32_t)(0u - (component->z & mask));
     record->fields.offset_x = (int32_t)((uint32_t)(uint8_t)pair[0] << 24);
     record->fields.offset_y = (int32_t)((uint32_t)(uint8_t)pair[1] << 24);
 
-    record->packet_stage.selector.packet_origin = ((int32_t)GAME_REF(Shape_l0_l4_l8, runtime->component)->l4);
+    record->packet_stage.selector.packet_origin = ((int32_t)component->y);
     record->packet_stage.selector.origin_adjusted =
         runtime->pass.directory.layout == FA18_MAP_PACKET_DIRECTORY_WIDE;
     record->packet_stage.selector.detail_metric = GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l28;

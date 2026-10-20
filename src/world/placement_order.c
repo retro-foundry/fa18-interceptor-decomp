@@ -133,8 +133,8 @@ static unsigned plane_relation(gaddr planes, uint16_t last_plane,
                                 gaddr face_cursor, const PlacementOrderObserver *observer) {
     uint32_t i;
     for (i = 0; i <= last_plane; ++i, planes += 12) {
-        int16_t normal[3] = {GAME_REF(PlacementPlane, planes)->normal_x, GAME_REF(PlacementPlane, planes)->normal_y, GAME_REF(PlacementPlane, planes)->normal_z};
         PlacementPlane *planes_ref = GAME_REF(PlacementPlane, planes);
+        int16_t normal[3] = {planes_ref->normal_x, planes_ref->normal_y, planes_ref->normal_z};
         int16_t x = add16(planes_ref->x, reference.x);
         int16_t z = add16(planes_ref->z, reference.z);
         /* $C1E81C uses the candidate height directly on the plane route. */

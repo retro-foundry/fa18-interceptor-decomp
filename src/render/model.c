@@ -340,8 +340,9 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
             if(first && !(*(frame_bytes-0x7f)&1) && native_game_image.page.c4.vars.selected_record>=0 && ((uint16_t)native_game_image.page.c4.vars.selected_record)==native_game_image.page.c4.vars.script_record) {
-                ReadoutState point={.x=(uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, output)->w0,.y=(uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, output)->w2,
-                    .value=(uint32_t)(int32_t)GAME_REF(Shape_w0_w2_w4, output)->w4};
+                const Point3 *output_ref=GAME_REF(Point3, output);
+                ReadoutState point={.x=(uint32_t)(int32_t)output_ref->u00.s00.x,.y=(uint32_t)(int32_t)output_ref->u00.s00.y,
+                    .value=(uint32_t)(int32_t)output_ref->z};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
                 point=project_and_plot_point_result(point,-5,&hooks); /* C1F1D0 uses returned D0/D1, including rejection. */
                 native_game_image.target_mark.value.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.page.c4.vars.span_origin_y));
