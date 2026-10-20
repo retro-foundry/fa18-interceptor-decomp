@@ -15,6 +15,7 @@
 #ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 int project_view_point(int16_t x, int16_t y, int16_t depth) {
@@ -115,10 +116,9 @@ void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
 }
 
 void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
-    Shape_w0_w2_w4 *stream_ref = GAME_REF(Shape_w0_w2_w4, stream);
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)stream_ref->w0;
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)stream_ref->w2);
-    draw_scaled_view_circle(point, shift, stream_ref->w4);
+    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)((int16_t)stream_word(stream));
+    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)((int16_t)stream_word((stream) + 2u)));
+    draw_scaled_view_circle(point, shift, ((int16_t)stream_word((stream) + 4u)));
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each
