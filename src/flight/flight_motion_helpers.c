@@ -194,7 +194,8 @@ store_byte(h,frame-32,0); load_position(&w,w.scene,h);
         P(face,MH_FACE,indexed(w.root,w.x));
         if(!(old&0x4000u)) {
             load_vector(&w,indexed(w.root,w.z),h);
-            SW(nx,MH_NX,GAME_REF(Shape_w0_l0, indexed(w.root,w.y))->u00.w0); SW(ny,MH_NY,GAME_REF(Shape_w0_l0, indexed(w.root+2,w.y))->u00.w0); SW(nz,MH_NZ,GAME_REF(Shape_w0_l0, indexed(w.root+4,w.y))->u00.w0);
+            const Point3 *normal=GAME_REF(Point3,indexed(w.root,w.y));
+            SW(nx,MH_NX,normal->u00.s00.x); SW(ny,MH_NY,normal->u00.s00.y); SW(nz,MH_NZ,normal->z);
         } else {
             /* load_normal and load_vector only write the x/y/z and nx/ny/nz registers, so w.face holds still */
             const Point3 *face=GAME_REF(Point3,w.face);
