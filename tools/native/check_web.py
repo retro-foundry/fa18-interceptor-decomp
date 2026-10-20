@@ -277,7 +277,8 @@ def main():
                     (1440, 960, 422, 320, 180), (1600, 1200, 376, 640, 360),
                     (2520, 1080, 658, 800, 600), (3840, 1080, 1002, 480, 800),
                     (3440, 1440, 672, 800, 600), (1280, 1024, 352, 640, 360),
-                    (1080, 1920, 352, 800, 600), (5760, 1080, 1126, 800, 600)]:
+                    (1080, 1920, 352, 800, 600), (5760, 1080, 1502, 800, 600),
+                    (6480, 1080, 1502, 800, 600)]:
                 context = browser.new_context(viewport={'width': tab_width, 'height': tab_height},
                                               screen={'width': width, 'height': height}, device_scale_factor=2)
                 page = context.new_page()
@@ -291,6 +292,22 @@ def main():
                 page.locator('#start').click()
                 watch_buffer()
                 check_display()
+                if (width, height) == (5760, 1080):
+                    # A triple-1080p desktop must fill its viewport without bars.
+                    page.set_viewport_size({'width': width, 'height': height})
+                    check_display()
+                    rect = page.locator('#canvas').bounding_box()
+                    assert rect == {'x': 0, 'y': 0, 'width': width, 'height': height}, rect
+                    drawing = display_checks[-1]['drawing']
+                    assert drawing['viewport'] == [0, 0, *drawing['size']], drawing
+                    page.keyboard.press('F11')
+                    page.wait_for_function('!!document.fullscreenElement')
+                    check_display()
+                    assert page.locator('#canvas').bounding_box() == rect
+                    drawing = display_checks[-1]['drawing']
+                    assert drawing['viewport'] == [0, 0, *drawing['size']], drawing
+                    page.keyboard.press('F11')
+                    page.wait_for_function('!document.fullscreenElement')
                 page.set_viewport_size({'width': 320, 'height': 180})
                 check_display()
                 session = context.new_cdp_session(page)

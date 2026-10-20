@@ -8,7 +8,7 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-RATIOS = ('16:10', '16:9', '21:9', '43:18', '64:27', '32:10', '32:9')
+RATIOS = ('16:10', '16:9', '21:9', '43:18', '64:27', '32:10', '32:9', '48:9')
 
 
 def main():
@@ -18,8 +18,7 @@ def main():
     env = dict(os.environ, SDL_VIDEODRIVER='dummy', SDL_AUDIODRIVER='dummy')
     with tempfile.TemporaryDirectory(prefix='widescreen-', dir=ROOT / 'build') as directory:
         work = Path(directory)
-        events = [(1800, 32, 2), (3000, 50, 2), (4100, 13, 2), (5000, 50, 2),
-                  (5400, 49, 2), (6100, 13, 2), (6250, ord('='), 1750),
+        events = [(6250, ord('='), 1750),
                   (6450, ord('p'), 2), (6550, ord('p'), 2),
                   (6700, 0x4000005a, 2), (6800, 0x40000060, 2)]
         rows = sorted((t, key, down) for tick, key, hold in events
@@ -28,7 +27,7 @@ def main():
         replay.write_text('E9K_INPUT_V1\n' + ''.join(f'F {t} K {key} 0 0 {down}\n' for t, key, down in rows))
 
         def run(name, ratio, rate=30, window=False):
-            command = [str(args.runner.resolve()), '--save-dir', str(work / name),
+            command = [str(args.runner.resolve()), '--demo', '--save-dir', str(work / name),
                        '--frames', '12' if window else '7000', '--timing', 'fixed',
                        '--render-hz', str(rate), '--clock', 'pal',
                        '--memory-report', str(work / f'{name}.memory.json'),
@@ -71,7 +70,7 @@ def main():
             centre = b''.join(result[3][(y * expected + left) * 3:(y * expected + left + 320) * 3]
                               for y in range(256))
             assert centre == base_centre, ratio
-        for ratio in ('16:9', '32:9'):
+        for ratio in ('16:9', '32:9', '48:9'):
             assert run('fast-' + ratio.replace(':', '-'), ratio, 144)[:2] == baseline[:2]
         # Dummy display desktop is 1024:768. Default must select the screen,
         # independently of the initial window or its old 320:256 surface.
@@ -80,7 +79,7 @@ def main():
         assert default[2:] == screen[2:] and default[2] == 376
         for ratio in ('auto', 'original', *RATIOS):
             run('window-' + ratio.replace(':', '-'), ratio, 144, True)
-        for invalid in ('16:0', '9:16', '5:1', '16:9junk', 'screen', 'auto'):
+        for invalid in ('16:0', '9:16', '49:9', '6:1', '16:9junk', 'screen', 'auto'):
             result = subprocess.run([str(args.runner.resolve()), '--headless', '--frames', '1', '--aspect', invalid],
                                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=10)
             assert result.returncode != 0, invalid

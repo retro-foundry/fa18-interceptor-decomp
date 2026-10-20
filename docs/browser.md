@@ -11,8 +11,10 @@ limit; browser execution alone does not establish new whole-game parity.
 
 - `web/shell.html` owns the launcher, ADF drop/chooser, localStorage and canvas
   fitting. At launch `screen.width:screen.height` selects the game view within
-  the renderer's existing 5:4..4:1 interval. The tab's visible viewport controls
-  final physical display dimensions and letterboxing. Raw disks are required.
+  the renderer's 5:4..48:9 interval. The tab's visible viewport controls
+  final physical display dimensions and letterboxing. SDL fills that fitted
+  canvas, avoiding a second one-pixel border from source-width rounding.
+  Raw disks are required.
 - `platform/browser.c` reports source aspect to the shell and updates SDL's
   final physical display surface at the existing `requestAnimationFrame`
   boundary. It also exposes the original native media validator and suspends

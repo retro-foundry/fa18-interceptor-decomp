@@ -254,7 +254,7 @@ when displayed pixel dimensions are integral. This preserves sharp pixel
 interiors while fitting non-square source pixels to modern displays.
 
 At launch the browser game selects its widescreen view from screen aspect,
-within the renderer's supported 5:4 to 4:1 interval. That source view and the
+within the renderer's supported 5:4 to 48:9 interval. That source view and the
 original pixel aspect stay fixed for the session. Resizing, zooming and
 fullscreen fit the canvas into the visible tab with centred letterboxing and
 render the final image at physical display resolution, including high DPI.
@@ -345,7 +345,7 @@ build/native/fa18_native.exe --simulation-hz 60 --aspect amiga
 ```
 
 The defaults remain 60 Hz simulation with interpolation and monitor-aspect output.
-Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
+Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10, 32:9 and 48:9 ratios are supported.
 The game retains its original 320x200 bitmaps and Amiga drawing routines;
 the expanded view is composed separately by the host renderer.
 All widescreen output and SDL texture capacity are reserved at startup.

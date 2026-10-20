@@ -123,7 +123,7 @@ static void check_transitions(NativeFrontend *game,NativeFrontend *before,Native
 
 static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
     NativePresentation *p,NativeWidescreen *wide,int vertical) {
-    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{48,9}};
     native_frontend_start_demo(game);
     unsigned checked=0;
     unsigned px,py;assert(native_cockpit_pixel_aspect(&px,&py));
@@ -161,7 +161,7 @@ static void check_wide_artifacts(NativeFrontend *game,NativeFrontend *before,
         }
     }
     amiga_runtime_memory_lock(0);
-    assert(checked==40);
+    assert(checked==5*(sizeof ratios/sizeof *ratios));
     printf("%s banked demo: %u consecutive-frame/aspect checks; sky stable, live state/clock/audio unchanged, zero heap violations\n",vertical?"Full-height":"Widescreen",checked);
 }
 
@@ -201,7 +201,7 @@ static void cockpit_start_flight(NativeFrontend *game) {
 
 static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
     NativePresentation *p,NativeWidescreen *wide,int demo,int vertical) {
-    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{48,9}};
     unsigned views[12]={0},first_tick[12]={0},checked=0,asset_pixels=0,last=0;
     unsigned last_view=255,samples=0;
     uint8_t composed_hud[320*200];
@@ -493,8 +493,8 @@ int main(int argc,char **argv) {
             pose_changed+=(uint32_t)x!=render_x;
             uint8_t pixels[320*256];memcpy(pixels,image->indices,sizeof pixels);
             if(test_wide && tick%50==0) {
-                static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1}};
-                const unsigned *ratio=ratios[wide_seen%8];
+                static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{48,9}};
+                const unsigned *ratio=ratios[wide_seen%(sizeof ratios/sizeof *ratios)];
                 const unsigned width=test_canvas?native_extended_width(ratio[0],ratio[1],pixel_x,pixel_y):
                     native_widescreen_width(ratio[0],ratio[1]);
                 if(test_canvas) native_extended_draw(wide,p,game,image,p->current_us+span/4,width);

@@ -8,8 +8,8 @@
 #include <string.h>
 #include <limits.h>
 static NativeAtmosphere a;
-static uint8_t pixels[1154*256+2],reference[1154*256+2],fog[1154*256+2];
-static uint8_t planar[8][146*256+2];
+static uint8_t pixels[(ATM_MAX_WIDTH+2)*256+2],reference[(ATM_MAX_WIDTH+2)*256+2],fog[(ATM_MAX_WIDTH+2)*256+2];
+static uint8_t planar[8][((ATM_MAX_WIDTH+15)/16)*2*256+2];
 static void camera_rays(void) {
     static NativeAtmosphere probe;probe.enabled=1;
     uint16_t original[32]={0};uint32_t random=0x47352a87;unsigned checked=0;
@@ -18,7 +18,7 @@ static void camera_rays(void) {
         for(unsigned i=0;i<9;++i) {
             random=random*1664525u+1013904223u;matrix[i]=(int16_t)((int)(random%1024)-512);
         }
-        const unsigned width=sample%3==0?17:sample%3==1?320:1152,height=256;
+        const unsigned width=sample%3==0?17:sample%3==1?320:ATM_MAX_WIDTH,height=256;
         const int cx=sample%4==0?-1000:sample%4==1?(int)width+1000:(int)width/2;
         const int cy=sample%5==0?-1000:sample%5==1?(int)height+1000:(int)height/2;
         if(!native_atmosphere_view(&probe,width,height,width,cx,cy,matrix,0,original)) continue;
@@ -207,7 +207,7 @@ int main(void) {
     }
     /* Restore the real rays before the guarded raster/C2P cases. */
     a.width=0;
-    static const unsigned widths[]={320,321,500,658,1002,1152};
+    static const unsigned widths[]={320,321,500,658,1002,1152,1502,ATM_MAX_WIDTH};
     for(unsigned w=0;w<sizeof widths/sizeof widths[0];++w) for(unsigned h=200;h<=256;h+=56) {
         const unsigned width=widths[w],stride=width+2;
         memset(pixels,0xa5,sizeof pixels);memset(reference,0xa5,sizeof reference);memset(fog,0xa5,sizeof fog);

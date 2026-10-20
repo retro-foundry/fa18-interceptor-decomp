@@ -146,9 +146,9 @@
       const height = Math.floor(window.screen.height);
       if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1)
         throw new Error('this browser did not report valid screen dimensions');
-      // Match the renderer's existing 5:4..4:1 supported aspect interval.
+      // Match the renderer's 5:4..48:9 supported aspect interval.
       if (width * 4 < height * 5) return [5, 4];
-      if (width > height * 4) return [4, 1];
+      if (width * 9 > height * 48) return [48, 9];
       return [width, height];
     }
     async function importFiles(fileList) {

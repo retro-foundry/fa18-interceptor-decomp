@@ -83,6 +83,11 @@ int main(void) {
     assert(native_extended_width(16,9,10,11)==500);
     assert(native_extended_width(32,9,10,11)==1002);
     assert(native_extended_width(4,1,10,11)==1126);
+    assert(native_extended_width(48,9,10,11)==1502);
+    assert(native_extended_width(5760,1080,10,11)==1502);
+    assert(native_extended_width(6,1,10,11)==1502);
+    assert(native_widescreen_width(48,9)==1366);
+    assert(!native_widescreen_width(49,9));
     assert(!native_extended_width(16,9,0,11));
     banked_background();
     for(int y=-90;y<=90;y+=90) for(int x=-320;x<=320;x+=320) {
@@ -109,10 +114,12 @@ int main(void) {
             assert(rd_s16(PROJECTED_PAIR+2)==68);
         }
     }
-    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{5,4}};
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{5,4},{48,9}};
     for(unsigned pass=0;pass<3;++pass) for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
-        const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);assert(width>=320 && width<=1024);
-        SDL_SetWindowSize(window,(int)width*2,512);
+        const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);assert(width>=320 && width<=NATIVE_WIDE_MAX_WIDTH);
+        /* Preserve the requested physical ratio: the rounded 48:9 raster is
+         * slightly wider than the accepted upper bound with square pixels. */
+        SDL_SetWindowSize(window,(int)ratios[i][0]*32,(int)ratios[i][1]*32);
         int actual_w,actual_h;assert(SDL_GetRenderOutputSize(renderer,&actual_w,&actual_h));
         assert(native_widescreen_width((unsigned)actual_w,(unsigned)actual_h)==width);
         native_widescreen_draw(wide,NULL,game,game,0,width);

@@ -11,8 +11,8 @@ without command-line configuration.
 
 `--aspect auto` follows the renderer output dimensions instead. An explicit
 `--aspect W:H` pins the selected ratio. Supported typical ratios include 16:10,
-16:9, 21:9, 43:18 (3440:1440), 64:27 (2560:1080), 32:10 and 32:9. Other ratios
-between the original 5:4 PAL surface and 4:1 are accepted. `--aspect original`
+16:9, 21:9, 43:18 (3440:1440), 64:27 (2560:1080), 32:10, 32:9 and 48:9. Other ratios
+between the original 5:4 PAL surface and 48:9 are accepted. `--aspect original`
 retains the original 320x256 output. Headless diagnostics default to original;
 screen/auto require an actual window.
 
@@ -23,10 +23,11 @@ the composed texture. This changes pixel shape, without stretching the original
 image to stand in for newly visible scenery.
 
 Width is the nearest even integer to `256 * W/H * 11/10`. For example,
-16:9 uses 500x256, 32:9 uses 1002x256 and 4:1 uses 1126x256 source pixels.
+16:9 uses 500x256, 32:9 uses 1002x256, 4:1 uses 1126x256 and 48:9
+uses 1502x256 source pixels (5760x1080 triple-1080p displays).
 SDL's logical size is `width * 10` by `256 * 11`; the physical ratio agrees
 with the selected screen within source-pixel rounding. Width has a 320-pixel
-minimum. Screens/windows wider than 4:1 use the reserved 4:1 maximum.
+minimum. Screens/windows wider than 48:9 use the reserved 48:9 maximum.
 `--aspect original` retains the previous square-pixel 320x256 diagnostic surface.
 
 ## Original owners and added view
@@ -173,12 +174,12 @@ live storage/audio bindings and the retained model word afterward. Renderer
 state changes, scene/control side effects and audio requests stay in the work
 copy. No additional physics, input, PAL callback or PCM tick runs for an extra image.
 
-Widescreen reserves a single `NativeWidescreen` buffer up front: 1152x256 output
-indices, a separate 1152x256 immutable terrain base, 1152x256 ARGB conversion
+Widescreen reserves a single `NativeWidescreen` buffer up front: 1536x256 output
+indices, a separate 1536x256 immutable terrain base, 1536x256 ARGB conversion
 pixels, a palette, four 320x200 HUD operation buffers and bounded polygon
 scratch derived from the original `POLY_VERTICES` workspace. Near clipping
 reserves up to two vertices per original edge. No per-primitive or per-frame
-heap allocation occurs. The maximum 1152x256 SDL
+heap allocation occurs. The maximum 1536x256 SDL
 texture is also created and warmed before the guard. Changing ratio, resizing
 or moving displays changes the active rectangle and logical size, reusing that
 capacity. The SDL fixed arena and project heap/file guards remain enabled.
@@ -986,3 +987,44 @@ while the partially typed vector message remains. The rebuilt Chrome WASM image
 matches the desktop render at all 6,042 checked sky pixels during that same
 message, with no page errors or gameplay heap violations. Ignored evidence is
 under `build/message-fog-*`.
+
+
+## 48:9 triple-1080p displays (2026-10-20)
+
+The desktop/browser aspect interval now reaches 48:9 (16:3). A combined
+5760x1080 display selects this automatically; explicit native diagnostics can
+use `--aspect 48:9`. `native_extended_width` produces 1502x256 from the original
+10:11 BMHD pixel aspect. Host canvas, texture and atmosphere capacities share
+1536 columns, all reserved at startup. Amiga atmosphere capacity remains
+1152 columns and compact video retains its original 320x200 canvas.
+The existing `native_extended_draw`, canonical world projection and original
+cockpit/HUD owners provide the added view; game state and original assets keep
+their existing owners.
+
+The shell accepts the same upper ratio. Its canvas already fits the visible
+viewport, so the browser's SDL logical presentation fills that canvas rather
+than letterboxing it again. This removes the one-device-pixel internal border
+caused by rounding the source width. Narrow/portrait tabs still fit the selected
+screen view. Ratios above 48:9 retain the existing upper-limit clamp policy.
+
+Focused Release validation passed atmosphere boundary/raster checks through
+1536 columns, widescreen geometry/resizing, vertical cockpit and recorded-demo
+cockpit, and 45 banked-frame/aspect compositions. The widescreen parity check
+now starts in the existing recorded demo instead of relying on obsolete menu
+keystroke timing. It passed complete RAM, original pixels, PCM and counters
+through 7000 PAL ticks at every typical ratio including 48:9, plus 144 Hz
+16:9/32:9/48:9 runs and hidden SDL screen/auto modes. Gameplay heap violations
+and arena failures remained zero. No full suite was run.
+
+The real Chromium browser check passed ADF validation, saves, audio, zoom,
+resizing, fullscreen and every existing display case. Independent checks served
+the deployment folder's index at 5760x1080 with device scale factors 1 and 2,
+with fog enabled. All four window/fullscreen cases uploaded 1502x256 scenes;
+the CSS rectangle and GPU viewport filled every pixel with no page errors.
+The fullscreen screenshot was inspected. Reports and screenshot are retained
+under ignored `build/web-48-9-final-check` and `build/web-48-9-deployed-check`.
+
+The older generic `fa18_native_canvas` fixture was also attempted: its live
+Free Flight pose stayed stationary and its `pose_changed > 0` assertion failed.
+That menu-driven fixture is outside this presentation change; the passing
+recorded-demo parity and dedicated cockpit/geometry checks qualify this work.

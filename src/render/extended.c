@@ -7,7 +7,9 @@
 
 unsigned native_extended_width(unsigned n,unsigned d,unsigned px,unsigned py) {
     if(!n || !d || !px || !py) return 0;
-    if((uint64_t)n>4u*(uint64_t)d) {n=4;d=1;}
+    if((uint64_t)n*NATIVE_WIDE_MAX_ASPECT_D>(uint64_t)d*NATIVE_WIDE_MAX_ASPECT_N) {
+        n=NATIVE_WIDE_MAX_ASPECT_N;d=NATIVE_WIDE_MAX_ASPECT_D;
+    }
     const uint64_t denominator=(uint64_t)d*px;
     const uint64_t width=(((uint64_t)NATIVE_WIDE_HEIGHT*n*py+denominator)/(2*denominator))*2;
     if(width>NATIVE_WIDE_MAX_WIDTH) return 0;
