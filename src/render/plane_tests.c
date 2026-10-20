@@ -9,6 +9,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 #define POINTS 0xA4 /* a record's point table */
 
@@ -54,11 +55,11 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
 
 int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     for (;;) {
-        int32_t face = ((int32_t)GAME_REF(Shape_w0_l0, *stream)->u00.l0);
+        int32_t face = ((int32_t)stream_long(*stream));
         *stream += 4;
         if (face < 0) break;
         if (!face_behind(GAME_PTR(IndexedFace, (gaddr)face), record, shift, eye_x, eye_y, eye_z)) {
-            while (((int32_t)GAME_REF(Shape_w0_l0, *stream)->u00.l0) >= 0) *stream += 4;
+            while (((int32_t)stream_long(*stream)) >= 0) *stream += 4;
             *stream += 2;
             return 0;
         }
@@ -142,7 +143,7 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
 }
 
 int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
-    gaddr edge = native_game_image.page.c4.vars.bound_record + 0xA + (gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0_l0, *stream)->u00.w0);
+    gaddr edge = native_game_image.page.c4.vars.bound_record + 0xA + (gaddr)(int32_t)((int16_t)stream_word(*stream));
     *stream += 2;
     if (native_game_image.page.c4.vars.projection_y <= -0x140 || native_game_image.page.c4.vars.attitude_near) return 0;
     return edge_alignment(edge, eye_x, eye_z, range);

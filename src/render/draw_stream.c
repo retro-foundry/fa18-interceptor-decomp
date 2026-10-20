@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 typedef struct { int16_t x, y, z; } Vertex;
 
@@ -36,7 +37,7 @@ static int reject_square_origin(Vertex corner) {
 }
 
 static int16_t next_word(gaddr *stream) {
-    int16_t w = ((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0);
+    int16_t w = ((int16_t)stream_word(*stream));
     *stream += 2;
     return w;
 }
@@ -187,7 +188,7 @@ int draw_tested_segment_pairs(gaddr *stream,gaddr frame) {
     for(unsigned point=0;point<3;++point)
         put(CLIP_INPUT+4+6*point,get(vertex_at(next_word(stream))));
         frame_ref2->l32 = (uint16_t)(frame_ref2->l32+1);
-    const uint16_t kind=(uint16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.l0;
+    const uint16_t kind=(uint16_t)stream_long(*stream);
     *stream+=4;
     int16_t eye[3];
     for(unsigned axis=0;axis<3;++axis) eye[axis]=rd_s16(GAME_ADDR(DrawTestedSegmentPairsFrame, (frame) - 52u, l26) + 2*axis);
@@ -304,7 +305,7 @@ int draw_offset_segments(gaddr *stream) {
     shift = edge_after(vertex_at(base));
     while (!last) {
         int16_t a = next_word(stream), b;
-        if (((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0) < 0) last = 1;
+        if (((int16_t)stream_word(*stream)) < 0) last = 1;
         b = (int16_t)(next_word(stream) & 0x7FFF);
         put(SEGMENT_POINTS, minus(get(vertex_at(a)), shift));
         put(SEGMENT_POINTS + 6, minus(get(vertex_at(b)), shift));
@@ -560,14 +561,14 @@ int draw_segment_lattice(gaddr *stream) {
 
 void offset_block_copies(gaddr *stream) {
     gaddr base = vertex_at(next_word(stream));
-    gaddr ref = vertex_at(((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0));
+    gaddr ref = vertex_at(((int16_t)stream_word(*stream)));
     int k, i;
     *stream += 2;
     for (k = 0; k < 3; k++) {
         Vertex d = minus(get(ref + (gaddr)(6 * k)), get(base));
         for (i = 1; i <= 5; i++) put(base + 0xB4 + (gaddr)(0x1E * k) + (gaddr)(6 * (i - 1)), plus(get(base + (gaddr)(6 * i)), d));
     }
-    *stream += 2 + (gaddr)(int32_t)((int16_t)GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.s00.w0);
+    *stream += 2 + (gaddr)(int32_t)((int16_t)stream_word(*stream));
 }
 
 void extend_block_scaled(gaddr *stream) {
@@ -1316,7 +1317,7 @@ int draw_tested_parallelogram(gaddr *stream, gaddr frame) {
 
 int draw_indexed_face_list(gaddr *stream, gaddr frame) {
     DrawIndexedFaceListFrame *frame_ref3 = GAME_REF(DrawIndexedFaceListFrame, (frame) - 126u);
-    gaddr base = GAME_REF(Shape_w0_l0_w2_w4, *stream)->u00.l0;
+    gaddr base = stream_long(*stream);
 
     *stream += 4;
     native_game_image.clip_input.value.u00.s00.shift = 0;
