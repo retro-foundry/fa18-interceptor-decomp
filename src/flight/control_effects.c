@@ -89,8 +89,7 @@ static MessageWorking control_child(void *context,enum MainControlChild child) {
     case MC_RESET_FACE_STATE: reset_line_style();break;
     case MC_CONTROL_TONE: case MC_CONTROL_FALLBACK_TONE: start_sound_6(28,48);break;
     case MC_CONTROL_ALERT_FIRST: case MC_CONTROL_ALERT_SECOND: {
-        Shape_l8_lC *action_ref = GAME_REF(Shape_l8_lC, ACTION_FRAME);
-        action_ref->l8 = 6;action_ref->lC = child==MC_CONTROL_ALERT_FIRST?30:22;
+        stream_store_long((ACTION_FRAME) + 8u, (uint32_t)(6));stream_store_long((ACTION_FRAME) + 12u, (uint32_t)(child==MC_CONTROL_ALERT_FIRST?30:22));
         const RecordActionHooks alert={alert_child,NULL};
         start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
     }

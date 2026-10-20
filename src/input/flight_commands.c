@@ -6,6 +6,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static void observe(const FlightCommandHooks *h, enum FlightCommandPhase phase,
                     uint32_t value, uint32_t limit, gaddr address) {
@@ -22,9 +23,8 @@ static void store_word(const FlightCommandHooks *h,gaddr address,uint16_t value)
     GAME_WORD(address) = value; observe(h,FLIGHT_WORD_STORE,value,0,address);
 }
 static uint8_t request_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
-    Shape_b0 *address_ref = GAME_REF(Shape_b0, address);
-    uint8_t old=address_ref->b0;
-    address_ref->b0 = (uint8_t)(old|(1u<<bit));
+    uint8_t old=((uint8_t)stream_byte(address));
+    stream_store_byte(address, (uint8_t)((uint8_t)(old|(1u<<bit))));
     observe(h,FLIGHT_REQUEST_BIT,old,bit,address); return old;
 }
 static int test_bit(const FlightCommandHooks *h,gaddr address,unsigned bit) {
@@ -67,8 +67,7 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     uint32_t event=request->raw_event;
     FlightCommandResult result;
     request_bit(h,PENDING_COMMAND_WORD_A+1,flare?1:2);
-    Shape_b0 *count_ref = GAME_REF(Shape_b0, count);
-    old=count_ref->b0; value=(uint8_t)(old-1); count_ref->b0 = value;
+    old=((uint8_t)stream_byte(count)); value=(uint8_t)(old-1); stream_store_byte(count, (uint8_t)(value));
     const int deployed=(int8_t)old>1;
     observe(h,FLIGHT_COUNTER_DECREMENT,old,0,count);
     /* BLE follows the subtraction flags, including overflow for $80-1;

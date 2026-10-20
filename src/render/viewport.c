@@ -42,9 +42,8 @@ void native_viewport_initialize(NativeFrontend *game) {
     const InputDeviceHooks hooks={palette_child,game};
     /* C0F51A-C0F534 supplies -960..960 on both axes to C17104. The
      * executable's initial 0..319/199 bounds are for the preceding UI. */
-    Shape_ln10_wA_wE_w12_w16 *bounds_ref = GAME_REF(Shape_ln10_wA_wE_w12_w16, (PALETTE_FRAME) - 16u);
-    bounds_ref->wA = -960;bounds_ref->wE = -960;
-    bounds_ref->w12 = 960;bounds_ref->w16 = 960;
+    stream_store_word(((PALETTE_FRAME) - 16u) + 26u, (uint16_t)(-960));stream_store_word(((PALETTE_FRAME) - 16u) + 30u, (uint16_t)(-960));
+    stream_store_word(((PALETTE_FRAME) - 16u) + 34u, (uint16_t)(960));stream_store_word(((PALETTE_FRAME) - 16u) + 38u, (uint16_t)(960));
     set_input_device_bounds(GAME_PTR(SetInputDeviceBoundsFrame, PALETTE_FRAME), &hooks);
     initialise_input_device_counters_sample(PALETTE_FRAME,&hooks,
         (uint16_t)(game->mouse_y_counter<<8|game->mouse_x_counter));

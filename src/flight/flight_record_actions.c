@@ -31,8 +31,7 @@ static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_LONG(
 static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
-    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
-    uint8_t old=a_ref->b0; a_ref->b0 = set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit));
+    uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit))));
 return old;
 }
 static int byte_bit(const FlightActionHooks *h,gaddr a,unsigned bit) { uint8_t v=GAME_BYTE(a); return (v&(1u<<bit))!=0; }
