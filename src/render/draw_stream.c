@@ -366,7 +366,8 @@ int draw_parallelogram_face_near(gaddr *stream) {
     put(in + 12, p2);
     put(in + 18, p3);
     /* The original's offsets run past the corners (from the fourth). */
-    if ((int16_t)(p3.z & GAME_REF(Shape_w1C_w22_w28, in)->w1C & GAME_REF(Shape_w1C_w22_w28, in)->w22 & GAME_REF(Shape_w1C_w22_w28, in)->w28) < 0) return 0;
+    Shape_w1C_w22_w28 *in_ref = GAME_REF(Shape_w1C_w22_w28, in);
+    if ((int16_t)(p3.z & in_ref->w1C & in_ref->w22 & in_ref->w28) < 0) return 0;
     return clip_and_draw_polygon();
 }
 
