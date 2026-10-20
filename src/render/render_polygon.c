@@ -180,7 +180,8 @@ fill:
             i++;
             native_game_image.page.c4.vars.poly_edges_left = (int16_t)(native_game_image.page.c4.vars.poly_edges_left - 1);
         } while (native_game_image.page.c4.vars.poly_edges_left > 0);
-        draw_polygon_edge(rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i)), rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i + 2)), GAME_REF(Shape_w0_w2, v)->w0, GAME_REF(Shape_w0_w2, v)->w2, last);
+        Shape_w0_w2 *v_ref = GAME_REF(Shape_w0_w2, v);
+        draw_polygon_edge(rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i)), rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i + 2)), v_ref->w0, v_ref->w2, last);
         }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
