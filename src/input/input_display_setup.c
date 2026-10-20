@@ -26,12 +26,10 @@ static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=GAME_WO
 static int test_long(const InputDisplayHooks *h,uint32_t v) { return v!=0; }
 static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {
-    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
-    uint8_t v=a_ref->b0; a_ref->b0 = (uint8_t)(v|(1u<<bit));
+    uint8_t v=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)((uint8_t)(v|(1u<<bit))));
 }
 static void add_descriptor_offset(const InputDisplayHooks *h,gaddr descriptor,uint32_t amount) {
-    Shape_l0 *descriptor_ref = GAME_REF(Shape_l0, descriptor);
-    uint32_t old=descriptor_ref->l0; descriptor_ref->l0 = old+amount;
+    uint32_t old=((uint32_t)stream_long(descriptor)); stream_store_long(descriptor, (uint32_t)(old+amount));
 }
 static void remap_text_offset(const InputDisplayHooks *h,gaddr source,gaddr destination,uint32_t amount) {
     uint32_t offset=((uint32_t)stream_long((source) + 4u)); full(h,0,offset);
