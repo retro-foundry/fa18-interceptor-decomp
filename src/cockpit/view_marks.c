@@ -69,15 +69,15 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         int8_t dx, dy;
         int16_t x, y;
         if (forward) {
-            Shape_bn2_bn1_b0_b1 *r_ref = GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u);
-        dx = (int8_t)r_ref->b0;
-            dy = (int8_t)r_ref->b1;
+            const gaddr r_ref_addr = (r->at) - 2u;
+        dx = (int8_t)((uint8_t)stream_byte((r_ref_addr) + 2u));
+            dy = (int8_t)((uint8_t)stream_byte((r_ref_addr) + 3u));
             r->at += 2;
             if (dy < 0) return 1;
         } else {
-            Shape_bn2_bn1_b0_b1 *r_ref2 = GAME_REF(Shape_bn2_bn1_b0_b1, (r->at) - 2u);
-        dy = (int8_t)r_ref2->bn1;
-            dx = (int8_t)r_ref2->bn2;
+            const gaddr r_ref2_addr = (r->at) - 2u;
+        dy = (int8_t)((uint8_t)stream_byte((r_ref2_addr) + 1u));
+            dx = (int8_t)((uint8_t)stream_byte(r_ref2_addr));
             r->at -= 2;
             if (dx < 0) return 1;
         }
