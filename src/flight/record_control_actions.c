@@ -8,6 +8,7 @@
 #include "game/game_vars.h"
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "game/stream.h"
 #define SELECTED_CONTROL 0xc18214u
 #define CONTROL_VECTOR 0xc45a52u
 static uint32_t consume(const RecordActionHooks *h,enum RecordActionChild c) {
@@ -27,22 +28,22 @@ static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v
 static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v+n; }
 static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v-n; }
 static void prepare_index(const RecordActionHooks *h,gaddr frame) { extend(h,primary_word(h,frame+10)); }
-static void wrap_control_axis(const RecordActionHooks *h, gaddr frame, Shape_l0 *saved, unsigned cell_offset) {
-    gaddr a=lookup(h,saved->l0);
+static void wrap_control_axis(const RecordActionHooks *h, gaddr frame, gaddr saved, unsigned cell_offset) {
+    gaddr a=lookup(h,stream_long(saved));
     gaddr record; uint32_t position=GAME_LONG(a); uint16_t cell;
 
     if((int32_t)position<0) {
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); --cell;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+cell_offset,cell);
         if((int16_t)cell<0) word(h,record+cell_offset,127);
-        a=lookup(h,saved->l0); add_long(h,a,0x400000);
+        a=lookup(h,stream_long(saved)); add_long(h,a,0x400000);
     } else {
-        a=lookup(h,saved->l0);
+        a=lookup(h,stream_long(saved));
         if((int32_t)GAME_LONG(a)<0x400000) return;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); ++cell;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+cell_offset,cell);
         if((int16_t)cell>127) word(h,record+cell_offset,0);
-        a=lookup(h,saved->l0); subtract_long(h,a,0x400000);
+        a=lookup(h,stream_long(saved)); subtract_long(h,a,0x400000);
     }
     (void)frame;
 }
@@ -74,7 +75,7 @@ word(h,flags,value|2); record=lookup(h,native_game_image.page.c1.vars.selected_c
             prepare_index(h,frame); result=consume(h,RA_CHECK_GROUND); if(!result) goto draw_record;
             flags=lookup(h,frame_ref->l04); value=primary_word(h,flags); word(h,flags,value|0x80); goto draw_record;
         }
-        wrap_control_axis(h, frame, GAME_REF(Shape_l0, frame-10), 48); wrap_control_axis(h, frame, GAME_REF(Shape_l0, frame-18), 50);
+        wrap_control_axis(h, frame, frame-10, 48); wrap_control_axis(h, frame, frame-18, 50);
     } else {
         flags=lookup(h,frame_ref->l04); value=primary_word(h,flags);
         if(bit(h,value,8)) for(i=0;i<3;++i) {
