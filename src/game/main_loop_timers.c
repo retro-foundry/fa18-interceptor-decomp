@@ -59,14 +59,13 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
         }
     }
 }
-static uint32_t elapsed(const MainTimerHooks *h,uint32_t seconds,gaddr fraction) {
+static uint32_t elapsed(const MainTimerHooks *h, uint32_t seconds, Shape_l0 *fraction) {
     uint32_t delta=seconds; int32_t quotient; uint32_t remainder;
     delta-=native_game_image.page.c4.vars.readout_sample; observe(h,MT_SAMPLE_SUBTRACT,native_game_image.page.c4.vars.readout_sample,0);
     delta=0u-delta; observe(h,MT_SAMPLE_NEGATE,0,0);
     delta=(uint16_t)delta*1000u; observe(h,MT_SAMPLE_MULTIPLY,1000,0);
     remainder=native_game_image.page.c4.vars.u5AF6.sample_fraction; observe(h,MT_FRACTION_LOAD,remainder,0);
-    Shape_l0 *fraction_ref = GAME_REF(Shape_l0, fraction);
-    remainder-=fraction_ref->l0; observe(h,MT_FRACTION_SUBTRACT,fraction_ref->l0,0);
+    remainder-=fraction->l0; observe(h,MT_FRACTION_SUBTRACT,fraction->l0,0);
     quotient=(int32_t)remainder/1000; observe(h,MT_FRACTION_DIVIDE,1000,0);
     /* DIVS overflow preserves the dividend before EXT.L of its low word. */
     if(quotient>=-32768 && quotient<=32767) remainder=(uint16_t)quotient;
@@ -82,7 +81,7 @@ void begin_main_loop_timers(const MainTimerHooks *h) {
             native_game_image.page.c4.vars.message_state = (uint16_t)(flags&0xfebf); observe(h,MT_WORD_STORE,flags&0xfebf,0);
             longword(h,ELAPSED_TOTAL,0); longword(h,NOTIFIED_TOTAL,0); return;
         }
-        delta=elapsed(h,previous,PREVIOUS_FRACTION);
+        delta=elapsed(h, previous, GAME_REF(Shape_l0, PREVIOUS_FRACTION));
         old=native_game_image.page.c4.vars.elapsed_total; native_game_image.page.c4.vars.elapsed_total = old+delta; observe(h,MT_TOTAL_ADD,old,delta);
         partial=native_game_image.page.c4.vars.partial_total; native_game_image.page.c4.vars.partial_total = (uint16_t)(partial+delta); observe(h,MT_PARTIAL_ADD,partial,delta);
         partial=native_game_image.page.c4.vars.partial_total; observe(h,MT_PARTIAL_COMPARE,partial,125);
@@ -125,7 +124,7 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta; uint16_t divisor,partial; uint8_t index;
     consume(h,MT_SAMPLE_POLL); previous=native_game_image.page.c4.vars.readout_source_valid; observe(h,MT_ACCUMULATOR_LOAD,previous,0);
     if((int32_t)previous<0) return 1;
-    delta=elapsed(h,previous,POLL_FRACTION); longword(h,ELAPSED_SAMPLE,delta); observe(h,MT_POLL_COMPARE,delta,32767);
+    delta=elapsed(h, previous, GAME_REF(Shape_l0, POLL_FRACTION)); longword(h,ELAPSED_SAMPLE,delta); observe(h,MT_POLL_COMPARE,delta,32767);
     if((int32_t)delta>32767) return 1;
     divisor=native_game_image.page.c4.vars.u58DA.stream_skip; observe(h,MT_DIVISOR_LOAD,divisor,2); observe(h,MT_DIVISOR_MASK,7,0);
     divisor=(uint16_t)((divisor&7)+1); observe(h,MT_DIVISOR_INCREMENT,1,0); observe(h,MT_POLL_DIVIDE,divisor,0);
