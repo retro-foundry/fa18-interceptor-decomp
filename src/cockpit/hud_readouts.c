@@ -39,6 +39,8 @@ static gaddr viewed_record(void) {
     return CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
 }
 
+static ControlRecord *viewed(void) { return CONTROL_RECORD(viewed_record()); }
+
 static void show(int32_t value) {
     native_game_image.page.c4.vars.display_value = (uint32_t)value;
     pack_display_value();
@@ -85,7 +87,7 @@ TextDrawResult draw_scale_readout(void) {
 
     if ((int8_t)native_game_image.page.c4.vars.scale_redraws <= 0) return (TextDrawResult){0};
     native_game_image.page.c4.vars.scale_redraws = (uint8_t)(native_game_image.page.c4.vars.scale_redraws - 1);
-    mode = GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->b63 & 15;
+    mode = viewed()->f63 & 15;
     show(mode == 9 ? 2 : mode == 0xB ? 10 : 40);
     return small_readout(3, TEXT_LINE, TEXT_LINE + 3, 3, 0, LAYOUT_THREE, 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
 }
@@ -145,7 +147,7 @@ TextDrawResult draw_altitude_readout(void) {
         altitude = native_game_image.page.c4.vars.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
     } else {
-        altitude = (int32_t)((uint32_t)(GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->l18 >> 10) * 5);
+        altitude = (int32_t)((uint32_t)(viewed()->position_y >> 10) * 5);
     }
     if (context && !context_allows()) return (TextDrawResult){0};
     if (cached && ((int32_t)native_game_image.page.c4.vars.altitude_shown) < 0) {
@@ -165,7 +167,7 @@ TextDrawResult draw_altitude_readout(void) {
 }
 
 void draw_record_72_readout(void) {
-    int16_t value = (int16_t)(GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->l72 >> 8);
+    int16_t value = (int16_t)((int32_t)viewed()->f72 >> 8);
 
     value = display_value_to_draw(GAUGE_SOURCE, value);
     if (value < 0) return;
@@ -174,7 +176,7 @@ void draw_record_72_readout(void) {
 }
 
 void draw_record_2b_readout(void) {
-    int16_t value = (int16_t)((int8_t)GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->b2B << 8);
+    int16_t value = (int16_t)((int8_t)viewed()->f2B << 8);
 
     if (value < 0) value = (int16_t)-value;
     value = display_value_to_draw(BYTE_2B_SHOWN, divu_word(value, 0x133));
@@ -198,12 +200,12 @@ static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout
 }
 
 void draw_grid_z_readout(void) {
-    int32_t z = (int32_t)(GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->l1C - 0x10000000u) >> 8;
+    int32_t z = (int32_t)(viewed()->position_z - 0x10000000u) >> 8;
     grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), GRID_Z_SHOWN, GRID_Z_REDRAWS, LAYOUT_GRID_Z, 0x1C44);
 }
 
 void draw_grid_x_readout(void) {
-    int32_t x = (int32_t)(GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->l14 - 0x0F000000u) >> 8;
+    int32_t x = (int32_t)(viewed()->u14.position_x - 0x0F000000u) >> 8;
     grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), GRID_X_SHOWN, GRID_X_REDRAWS, LAYOUT_GRID_X, 0x1D84);
 }
 
@@ -273,7 +275,7 @@ void draw_load_readout(void) {
 }
 
 void draw_shoot_cue(void) {
-    int gun = (GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->b63 & 0xF0) == 0x10;
+    int gun = (viewed()->f63 & 0xF0) == 0x10;
     Text line = text_line(6, gun ? TEXT_SHOOT : TEXT_IN_RANGE, LAYOUT_EIGHT, 0x1440, 0x18);
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
@@ -284,7 +286,7 @@ TextDrawResult draw_heading_readout(void) {
     int16_t degrees;
 
     if (!native_game_image.page.c4.vars.context_select || !context_allows()) return (TextDrawResult){0};
-    degrees = divu_word((int32_t)GAME_REF(Shape_l14_l18_l1C_and_4_more_a92fcb, viewed_record())->w68 >> 3, 10);
+    degrees = divu_word((int32_t)(int16_t)viewed()->u66.s66.f68 >> 3, 10);
     native_game_image.page.c4.vars.compass_degrees = (uint16_t)degrees;
     show(degrees);
     put(TEXT_LINE, "HDG");
