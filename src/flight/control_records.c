@@ -503,9 +503,10 @@ static int file_bank(gaddr base, int stride, uint8_t kind, int16_t column, int16
             }
         }
         r->u00.s00.u00.s00.flags = (uint8_t)(r->u00.s00.u00.s00.flags & ~0x10);
-        GAME_REF(Shape_b0_b1_b2, s->cursor)->b0 = kind;
-        GAME_REF(Shape_b0_b1_b2, s->cursor)->b1 = (uint8_t)s->index;
-        GAME_REF(Shape_b0_b1_b2, s->cursor)->b2 = 0xFF;
+        Shape_b0_b1_b2 *cursor_ref = GAME_REF(Shape_b0_b1_b2, s->cursor);
+        cursor_ref->b0 = kind;
+        cursor_ref->b1 = (uint8_t)s->index;
+        cursor_ref->b2 = 0xFF;
         s->cursor += 2;
     }
     return 1;
