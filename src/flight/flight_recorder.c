@@ -16,7 +16,6 @@ enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
 void record_flight_input(void) {
     uint8_t mode;
     gaddr cursor;
-    Shape_w0_w2 *words;
 
     if (!native_simulation_source_due() || !native_game_image.page.c4.vars.schedule_blocked || !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) return;
     mode = native_game_image.page.c4.vars.recorder_mode;
@@ -36,10 +35,10 @@ void record_flight_input(void) {
     }
     GAME_BYTE(cursor) = native_game_image.page.c4.vars.player_stick;
     native_game_image.page.c4.vars.recorder_cursor = cursor + 1;
-    words = GAME_REF(Shape_w0_w2, native_game_image.page.c4.vars.recorder_word_cursor);
-    words->w0 = native_game_image.page.c4.vars.record_word_a;
-    words->w2 = native_game_image.page.c4.vars.record_word_b;
-    native_game_image.page.c4.vars.recorder_word_cursor = GAME_ADDR_OF(words) + 4;
+    const gaddr word_at = native_game_image.page.c4.vars.recorder_word_cursor;
+    stream_store_word(word_at, (uint16_t)(native_game_image.page.c4.vars.record_word_a));
+    stream_store_word(word_at + 2u, (uint16_t)(native_game_image.page.c4.vars.record_word_b));
+    native_game_image.page.c4.vars.recorder_word_cursor = word_at + 4;
     native_game_image.page.c4.vars.record_word_a = 0;
     native_game_image.page.c4.vars.record_word_b = 0;
 }
@@ -153,9 +152,9 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
     if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
     for(unsigned i=0;i<3;++i) {
-        Shape_b0 *const at = GAME_REF(Shape_b0, player+0x28+i);Shape_b0 *at_ref = at;
-        const uint8_t old=at_ref->b0;
+        const gaddr at = player+0x28+i;
+        const uint8_t old=stream_byte(at);
         const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
-        at_ref->b0 = target;
+        stream_store_byte(at, target);
     }
 }
