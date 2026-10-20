@@ -39,8 +39,9 @@ static void circle_spans(gaddr table, int16_t radius) {
         y++;
     }
     if (y == x) {
-        GAME_REF(Shape_w0_w2, near)->w0 = (uint16_t)-y;
-        GAME_REF(Shape_w0_w2, near)->w2 = (uint16_t)y;
+        Shape_w0_w2 *near_ref2 = GAME_REF(Shape_w0_w2, near);
+    near_ref2->w0 = (uint16_t)-y;
+        near_ref2->w2 = (uint16_t)y;
     }
 }
 
