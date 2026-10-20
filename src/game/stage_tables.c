@@ -9,6 +9,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 void tick_timer(gaddr timer) {
     if (((int8_t)GAME_BYTE(timer)) >= 0) GAME_BYTE(timer) = (uint8_t)(GAME_BYTE(timer) - 1);
@@ -29,27 +30,27 @@ void sort_by_depth(int16_t count) {
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         gaddr key = DEPTH_KEYS;
-        Shape_w0_w2C *best_key;
+        gaddr best_key;
         /* First unused key. */
         while ((best = ((int16_t)GAME_WORD(key))) < 0) {
             key += 2;
             if (--left < 0) return;
         }
-        best_key = GAME_REF(Shape_w0_w2C, key);
+        best_key = key;
         key += 2;
         if (--left < 0) {
             /* It was the last key: output it, without advancing the list. */
-            GAME_WORD(out) = best_key->w2C;
+            GAME_WORD(out) = ((uint16_t)stream_word(best_key + 44u));
             return;
         }
         for (; left >= 0; left--, key += 2) {
             if (best < ((int16_t)GAME_WORD(key))) {
-                best_key = GAME_REF(Shape_w0_w2C, key);
+                best_key = key;
                 best = ((int16_t)GAME_WORD(key));
             }
         }
-        best_key->w0 = 0xFFFF;
-        GAME_WORD(out) = best_key->w2C;
+        stream_store_word(best_key, (uint16_t)(0xFFFF));
+        GAME_WORD(out) = ((uint16_t)stream_word(best_key + 44u));
         out += 2;
     }
 }
