@@ -178,14 +178,13 @@ void update_compass(void) {
 
 void nudge_outside_dead_zone(ControlRecord *record, gaddr value) {
     int16_t step = (int16_t)(((int16_t)record->f6C) >> 7);
-    GameWord *value_ref = GAME_REF(GameWord, value);
-    int16_t v = ((int16_t)(*value_ref));
+    int16_t v = ((int16_t)stream_word(value));
     if (v >= 0) {
         if (v < 0x500) step = 0;
-        (*value_ref) = (int16_t)(v + step);
+        stream_store_word(value, (uint16_t)(int16_t)(v + step));
     } else {
         if (v > -0x500) step = 0;
-        (*value_ref) = (int16_t)(v - step);
+        stream_store_word(value, (uint16_t)(int16_t)(v - step));
     }
 }
 
@@ -240,23 +239,21 @@ void prepare_player_record(void) {
 }
 
 static void ease_field(ControlRecord *record, gaddr field, int16_t target, int shift) {
-    GameWord *field_ref = GAME_REF(GameWord, field);
-    int16_t v = ((int16_t)(*field_ref));
-    (*field_ref) = (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift));
+    int16_t v = ((int16_t)stream_word(field));
+    stream_store_word(field, (uint16_t)(int16_t)(v - (int16_t)((int16_t)(v - target) >> shift)));
     nudge_outside_dead_zone(record, field);
-    (*field_ref) = field==CONTROL_ADDR(record)+0x5a?native_simulation_control_response(field,(uint16_t)v,(*field_ref),(unsigned)shift):
-        native_simulation_word(field,(uint16_t)v,(*field_ref));
+    stream_store_word(field, (uint16_t)(field==CONTROL_ADDR(record)+0x5a?native_simulation_control_response(field,(uint16_t)v,(uint16_t)stream_word(field),(unsigned)shift):
+        native_simulation_word(field,(uint16_t)v,(uint16_t)stream_word(field))));
 }
 
 static void decay_control_response(gaddr record,gaddr field,int16_t shift) {
-    GameWord *field_ref = GAME_REF(GameWord, field);
-    const uint16_t before=(*field_ref);
+    const uint16_t before=(uint16_t)stream_word(field);
     decay_toward_zero(field,shift);
     const int16_t v=(int16_t)before;
     if(field==record+0x5a && (v>15 || v<-15))
-        (*field_ref) = native_simulation_control_response(field,before,(*field_ref),(unsigned)shift);
+        stream_store_word(field, (uint16_t)native_simulation_control_response(field,before,(uint16_t)stream_word(field),(unsigned)shift));
     else {
-        (*field_ref) = native_simulation_word(field,before,(*field_ref));
+        stream_store_word(field, (uint16_t)native_simulation_word(field,before,(uint16_t)stream_word(field)));
         if(field==record+0x5a) native_simulation_response_clear(field);
     }
 }
