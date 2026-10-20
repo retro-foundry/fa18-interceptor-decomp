@@ -80,9 +80,10 @@ selected=read_word(h,0xc45654); compare(h,selected,0x4de8,4);
         dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); old=GAME_BYTE(dst);
 byte(h,dst,old|0x34); longword(h,frame-8,selected);
     }
-    selected=GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l08;
+    CopyPostflightTextFrame *frame_ref = GAME_REF(CopyPostflightTextFrame, (frame) - 14u);
+    selected=frame_ref->l08;
     if(selected) {
-        dst=address(h,0,GAME_REF(CopyPostflightTextFrame, (frame) - 14u)->l0E); address(h,0,dst+1);
+        dst=address(h,0,frame_ref->l0E); address(h,0,dst+1);
         consume(h,PM_FORMAT_TEXT); callback(h,0xc113e4,0);
     } else consume(h,PM_DELAY_TEXT);
 }
