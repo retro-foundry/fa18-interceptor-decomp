@@ -85,17 +85,18 @@ offset=(uint32_t)(int32_t)(int16_t)index<<2;
     a=address(h,0,offset); a=address(h,0,a+0xc182c2); longword(h,SAVED_PALETTE,GAME_LONG(a));
 }
 static void advance_sampled_callback(gaddr frame,const InputDeviceHooks *h,uint16_t raw) {
+    AdvanceSampledCallbackFrame *frame_ref = GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u);
     uint8_t ready; uint16_t v,delta;
     read_counters(frame,h,frame-4,1,raw);
     ready=read_byte(h,PLAYER_READY,0);
     if(!ready) {
-        v=GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u)->l0C;
+        v=frame_ref->l0C;
         if((int16_t)v<0) { v=read_word(h,frame-12,0); word(h,frame-12,(uint16_t)((int16_t)v>>1)); }
     }
-    v=read_word(h,INPUT_X,0); delta=GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u)->l0A; word(h,INPUT_X,(uint16_t)(v+delta));
-    v=read_word(h,INPUT_Y,1); delta=GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u)->l0C; word(h,INPUT_Y,(uint16_t)(v-delta));
+    v=read_word(h,INPUT_X,0); delta=frame_ref->l0A; word(h,INPUT_X,(uint16_t)(v+delta));
+    v=read_word(h,INPUT_Y,1); delta=frame_ref->l0C; word(h,INPUT_Y,(uint16_t)(v-delta));
     clamp_axis(h,INPUT_X,MIN_X,MAX_X); clamp_axis(h,INPUT_Y,MIN_Y,MAX_Y);
-    word(h,COUNTER_X,GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u)->l06); word(h,COUNTER_Y,GAME_REF(AdvanceSampledCallbackFrame, (frame) - 12u)->l08);
+    word(h,COUNTER_X,frame_ref->l06); word(h,COUNTER_Y,frame_ref->l08);
     v=read_word(h,INPUT_TICKS,0); word(h,INPUT_TICKS,(uint16_t)(v+1));
     advance_viewport_palette(frame,h);
 }
