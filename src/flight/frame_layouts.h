@@ -57,102 +57,6 @@ GAME_FIELD_AT(SceneReferenceDistanceFrame, l1A, l1A, 0x00);
 GAME_FIELD_AT(SceneReferenceDistanceFrame, l16, u04.l16, 0x04);
 GAME_FIELD_AT(SceneReferenceDistanceFrame, l14, u04.s04.l14, 0x06);
 
-/* The stack frame candidate_plane_run works in (flight/flight_geometry.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED CandidatePlaneRunFrame {
-    uint16_t l1E; /* +00 */
-} CandidatePlaneRunFrame;
-GAME_RECORD_SIZE(CandidatePlaneRunFrame, 0x02);
-/* The base address points 0x1E bytes into CandidatePlaneRunFrame: locals lie below it. */
-GAME_FIELD_AT(CandidatePlaneRunFrame, l1E, l1E, 0x00);
-
-/* The stack frame candidate_relative_edge_point works in
- * (flight/flight_geometry.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED CandidateRelativeEdgePointFrame {
-    uint16_t l5A; /* +00 */
-    uint8_t unknown_02[22];
-    uint16_t l42; /* +18 */
-} CandidateRelativeEdgePointFrame;
-GAME_RECORD_SIZE(CandidateRelativeEdgePointFrame, 0x1A);
-/* The base address points 0x5A bytes into CandidateRelativeEdgePointFrame: locals lie below it. */
-GAME_FIELD_AT(CandidateRelativeEdgePointFrame, l5A, l5A, 0x00);
-GAME_FIELD_AT(CandidateRelativeEdgePointFrame, l42, l42, 0x18);
-
-/* The stack frame candidate_special_point works in
- * (flight/flight_geometry.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED CandidateSpecialPointFrame {
-    uint32_t l3C; /* +00 */
-    uint32_t l38; /* +04 */
-} CandidateSpecialPointFrame;
-GAME_RECORD_SIZE(CandidateSpecialPointFrame, 0x08);
-/* The base address points 0x3C bytes into CandidateSpecialPointFrame: locals lie below it. */
-GAME_FIELD_AT(CandidateSpecialPointFrame, l3C, l3C, 0x00);
-GAME_FIELD_AT(CandidateSpecialPointFrame, l38, l38, 0x04);
-
-/* The stack frame test_candidate_faces_complete works in
- * (flight/flight_geometry.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED TestCandidateFacesCompleteFrame {
-    uint16_t l5A; /* +00 */
-    uint8_t unknown_02[22];
-    uint16_t l42; /* +18 */
-} TestCandidateFacesCompleteFrame;
-GAME_RECORD_SIZE(TestCandidateFacesCompleteFrame, 0x1A);
-/* The base address points 0x5A bytes into TestCandidateFacesCompleteFrame: locals lie below it. */
-GAME_FIELD_AT(TestCandidateFacesCompleteFrame, l5A, l5A, 0x00);
-GAME_FIELD_AT(TestCandidateFacesCompleteFrame, l42, l42, 0x18);
-
-/* The stack frame update_candidate_record_complete works in
- * (flight/flight_geometry.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED UpdateCandidateRecordCompleteFrame {
-    uint16_t l5A; /* +00 */
-    uint32_t l58; /* +02 */
-    uint32_t l54; /* +06 */
-    uint32_t l50; /* +0A */
-    uint8_t unknown_0E[2];
-    uint16_t l4A; /* +10 */
-    uint16_t l48; /* +12 */
-    uint16_t l46; /* +14 */
-    int16_t l44; /* +16 */
-    uint16_t l42; /* +18 */
-    uint16_t l40; /* +1A */
-    uint8_t unknown_1C[2];
-    uint32_t l3C; /* +1E */
-    uint32_t l38; /* +22 */
-    uint16_t l34; /* +26 */
-    uint16_t l32; /* +28 */
-    uint8_t unknown_2A[14];
-    uint8_t l22; /* +38 */
-    uint8_t unknown_39[7];
-    uint8_t l1A; /* +40 */
-    uint8_t unknown_41[17];
-    uint16_t l08; /* +52 */
-    uint16_t l06; /* +54 */
-} UpdateCandidateRecordCompleteFrame;
-GAME_RECORD_SIZE(UpdateCandidateRecordCompleteFrame, 0x56);
-/* The base address points 0x5A bytes into UpdateCandidateRecordCompleteFrame: locals lie below it. */
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l5A, l5A, 0x00);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l58, l58, 0x02);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l54, l54, 0x06);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l50, l50, 0x0A);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l4A, l4A, 0x10);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l48, l48, 0x12);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l46, l46, 0x14);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l44, l44, 0x16);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l42, l42, 0x18);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l40, l40, 0x1A);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l3C, l3C, 0x1E);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l38, l38, 0x22);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l34, l34, 0x26);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l32, l32, 0x28);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l22, l22, 0x38);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l1A, l1A, 0x40);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l08, l08, 0x52);
-GAME_FIELD_AT(UpdateCandidateRecordCompleteFrame, l06, l06, 0x54);
-
 /* The stack frame component_faces works in (flight/flight_motion_helpers.c):
  * arguments above the frame base, locals below it. */
 typedef struct GAME_PACKED ComponentFacesFrame {
@@ -204,19 +108,6 @@ GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f08w, u08.f08w, 0x08);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f0C, f0C, 0x0C);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f10, f10, 0x10);
 GAME_FIELD_AT(NormaliseFlightRecordDirectionFrame, f14, f14, 0x14);
-
-/* The stack frame attenuate_control_record_offset works in
- * (flight/record_control_actions.c): arguments above the frame base, locals
- * below it. */
-typedef struct GAME_PACKED AttenuateControlRecordOffsetFrame {
-    uint16_t l04; /* +00 */
-    uint8_t unknown_02[16];
-    uint16_t f0E; /* +12 */
-} AttenuateControlRecordOffsetFrame;
-GAME_RECORD_SIZE(AttenuateControlRecordOffsetFrame, 0x14);
-/* The base address points 0x4 bytes into AttenuateControlRecordOffsetFrame: locals lie below it. */
-GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, l04, l04, 0x00);
-GAME_FIELD_AT(AttenuateControlRecordOffsetFrame, f0E, f0E, 0x12);
 
 /* The stack frame start_control_record_alert works in
  * (flight/record_control_actions.c): arguments above the frame base, locals

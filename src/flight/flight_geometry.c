@@ -134,20 +134,3 @@ finished:
     f->work=w; f->phase=ZONE_COMPLETE; return 1;
 }
 
-static GeometryState candidate_plane_dot(GeometryState w,const GeometryHooks *h) {
-    int32_t sum;
-    P(root,FG_ROOT,w.root+6); L(y,FG_Y,w.primary); L(z,FG_Z,w.detail); L(rate_x,FG_RATE_X,w.x);
-    W(rate_y,FG_RATE_Y,GAME_WORD(CONTROL_ADDR(w.record))); PR(FG_RECORD,CONTROL_ADDR(w.record)+2); EL(rate_y,FG_RATE_Y); SL(y,FG_Y,w.rate_y);
-    SW(z,FG_Z,GAME_WORD(CONTROL_ADDR(w.record))); PR(FG_RECORD,CONTROL_ADDR(w.record)+2); W(rate_y,FG_RATE_Y,GAME_WORD(CONTROL_ADDR(w.record))); PR(FG_RECORD,CONTROL_ADDR(w.record)+2); EL(rate_y,FG_RATE_Y); SL(rate_x,FG_RATE_X,w.rate_y);
-    load_words(&w,w.root,0xc0,-1,h); P(root,FG_ROOT,w.root+4); MUL(rate_y,FG_RATE_Y,w.y); MUL(rate_z,FG_RATE_Z,w.z); AL(rate_z,FG_RATE_Z,w.rate_y);
-    W(rate_y,FG_RATE_Y,GAME_WORD(w.root)); P(root,FG_ROOT,w.root+2); MUL(rate_y,FG_RATE_Y,w.rate_x);
-    sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,FG_RATE_Z,w.rate_y); w.child_equal=sum>=0; return w;
-}
-static GeometryState candidate_plane_run(GeometryState w,gaddr frame,const GeometryHooks *h) {
-    for(;;) {
-        int32_t remaining;
-        w=candidate_plane_dot(w,h); if(w.child_equal) return w;
-        remaining=sub_word(h,frame-30,1); if(remaining<=0 || !GAME_REF(CandidatePlaneRunFrame, (frame) - 30u)->l1E) return w;
-    }
-}
-
