@@ -22,6 +22,15 @@ GAME_FIELD_AT(Point3, x, u00.s00.x, 0x00);
 GAME_FIELD_AT(Point3, y, u00.s00.y, 0x02);
 GAME_FIELD_AT(Point3, z, z, 0x04);
 
+/* A signed 16-bit (x, y) pair: the vertices of a flat polygon. */
+typedef struct GAME_PACKED Point2 {
+    int16_t x; /* +00 */
+    int16_t y; /* +02 */
+} Point2;
+GAME_RECORD_SIZE(Point2, 0x04);
+GAME_FIELD_AT(Point2, x, x, 0x00);
+GAME_FIELD_AT(Point2, y, y, 0x02);
+
 /* A control record (CONTROL_RECORD_BYTES). The 32-byte workspace records
  * share its prefix up to +$10 (cell, fraction and height fields), which is
  * why one layout serves both there. Fields without a documented use keep
