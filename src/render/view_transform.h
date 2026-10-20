@@ -38,6 +38,6 @@ void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int1
  * VIEW_ANGLE_MATRIX (or view_transform while -$7F(A6) bit 0 is set);
  * otherwise straight through VIEW_ANGLE_MATRIX, or for flat (x, z) points
  * (bit 1) moved after it by -$78(A6)... */
-void transform_bound_points(int16_t count, int16_t first, gaddr frame);
+void transform_bound_points(int16_t count, int16_t first, uint8_t *frame);
 
 #endif

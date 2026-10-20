@@ -416,10 +416,10 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
             index==4?native_game_image.page.c4.vars.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
-    case 0x00c: return draw_tested_face(stream,GAME_PTR(uint8_t,frame));
-    case 0x010: return draw_record_shadow(stream,GAME_PTR(uint8_t,frame));
-    case 0x014: return draw_tested_segment_pairs(stream,GAME_PTR(uint8_t,frame)); /* C20656. */
-    case 0x018: return draw_interpolated_segments(stream,GAME_PTR(uint8_t,frame)); /* C206E4. */
+    case 0x00c: return draw_tested_face(stream,frame_bytes);
+    case 0x010: return draw_record_shadow(stream,frame_bytes);
+    case 0x014: return draw_tested_segment_pairs(stream,frame_bytes); /* C20656. */
+    case 0x018: return draw_interpolated_segments(stream,frame_bytes); /* C206E4. */
     case 0x01c: return draw_side_face(stream);
     case 0x020: return draw_side_triangle(stream);
     case 0x024: return draw_parallelogram_face_near(stream);
@@ -479,7 +479,7 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
     case 0x0d0: *stream=derive_edge_vertices(*stream); return 0;
     case 0x0d4: offset_block_copies(stream); return 0;
     case 0x0d8: *stream=skip_for_low_class(*stream); return 0;
-    case 0x0dc: return draw_indexed_face_list(stream,GAME_PTR(uint8_t,frame));
+    case 0x0dc: return draw_indexed_face_list(stream,frame_bytes);
     case 0x0e0: derive_shown_reflected_vertices(); return 0;
     case 0x0e4: return draw_face_grid_plain(stream);
     case 0x0ec: case 0x0f0: case 0x0f4: *stream=derive_shown_vertices(*stream); return 0;
@@ -493,11 +493,11 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
     case 0x100: derive_shown_midpoint_vertices(); return 0;
     case 0x104: derive_shown_translated_vertices(); return 0;
     case 0x108: *stream=skip_for_type_3_to_6(*stream); return 0;
-    case 0x10c: return test_stream_face_accumulation(stream,GAME_PTR(uint8_t,frame));
+    case 0x10c: return test_stream_face_accumulation(stream,frame_bytes);
     case 0x110: *stream=skip_stream_records(*stream); return 0;
-    case 0x114: return draw_tested_parallelogram(stream,GAME_PTR(uint8_t,frame));
+    case 0x114: return draw_tested_parallelogram(stream,frame_bytes);
     case 0x118: *stream=select_workspace_script_block(*stream); return 0;
-    case 0x11c: return draw_stream_circles(stream,GAME_PTR(uint8_t,frame));
+    case 0x11c: return draw_stream_circles(stream,frame_bytes);
     case 0x120:
         /* C1FEE4: skip 18-byte entries using the source clock's low nibble.
          * The initial DBRA tests before advancing, so zero skips nothing. */
@@ -527,7 +527,7 @@ static int sequence(gaddr stream,gaddr frame) {
             }
             int16_t count=word(&stream);
             if(count>0) {
-                int16_t first=word(&stream); transform_bound_points(count,first,frame);
+                int16_t first=word(&stream); transform_bound_points(count,first,frame_bytes);
             }
             code=word(&stream);
         } else if(code==-1) missing("source invalid-command trap",stream-2);

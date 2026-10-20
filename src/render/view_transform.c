@@ -95,12 +95,12 @@ static void rotate_store(gaddr matrix, int16_t x, int16_t y, int16_t z, Point3 *
     out->z = row_dot(GAME_PTR(MatrixRow, matrix + 12), x, y, z);
 }
 
-void transform_bound_points(int16_t count, int16_t first, gaddr frame) {
+void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     ModelBound *bound = GAME_REF(ModelBound, native_game_image.page.c4.vars.bound_record);
     uint8_t *in = GAME_REF(uint8_t, GAME_ADDR_OF(bound) + 0xA + (gaddr)(int32_t)first);
     gaddr out;
     uint8_t mode = bound->f07;
-    TransformBoundPointsFrame *frame_ref = GAME_REF(TransformBoundPointsFrame, (frame) - 127u);
+    TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
     int down = (8 - frame_ref->l06) & 63, shift = frame_ref->l08 & 63;
     int32_t x = frame_ref->l20 + ((int32_t)native_game_image.page.c4.vars.shadow_offset_x);
     int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.page.c4.vars.shadow_offset_z;
