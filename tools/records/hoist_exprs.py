@@ -159,18 +159,46 @@ def plan_function(body, params):
     return plan
 
 
+def entry_plan(body, params):
+    """Hoists to the top of the function for stack-frame parameters. A frame address is valid whenever the
+    function runs, so the single conversion at entry cannot fault where the original would not, and no
+    jump can skip it. Applies to GAME_REF(T, EXPR) where EXPR is built only from one unassigned parameter
+    whose name contains 'frame' and numbers (frame, (frame) - 52u)."""
+    stable = {n for n in param_names(params) if n and 'frame' in n and not modified(body, n) and not re.search(r'&\s*%s\b' % re.escape(n), body)}
+    groups = {}
+    for j, k, T, expr in refs(body):
+        names = variables(expr)
+        if names and len(names) == 1 and names <= stable and not re.search(r'[^\w\s()+\-]', expr):
+            groups.setdefault((T, expr), []).append((j, k))
+    plan, taken = [], set()
+    for (T, expr), uses in groups.items():
+        if len(uses) < 2:
+            continue
+        base = sorted(variables(expr))[0]
+        var = f'{base}_ref'
+        n = 1
+        while re.search(r'\b%s\b' % var, body) or var in taken:
+            n += 1
+            var = f'{base}_ref{n}'
+        taken.add(var)
+        plan.append((0, T, expr, var, uses))
+    return plan
+
+
 def apply(text):
     out, last, count = [], 0, 0
     for name, static, params, body, start, end, m0 in functions(text):
         if body is None or not body.startswith('\n') or not text[end:end + 2].startswith('}\n'):
             continue
-        plan = plan_function(body, params)
+        plan = entry_plan(body, params) if ENTRY else plan_function(body, params)
         if not plan:
             continue
         edits = []
         for s, T, expr, var, uses in plan:
             for j, k in uses:
                 edits.append((j, k, var))
+            if ENTRY:
+                s = len(body) - len(body.lstrip())
             ls = body.rfind('\n', 0, s) + 1
             ind = re.match(r'[ \t]*', body[ls:])[0]
             ins = s
@@ -195,6 +223,9 @@ def apply(text):
     return ''.join(out), count
 
 
+ENTRY = False        # --entry: hoist stack-frame parameter views to the top of the function
+
+
 def main(root, only, list_only):
     total = 0
     for path in sorted(pathlib.Path(root).rglob('*.c')):
@@ -214,6 +245,8 @@ def main(root, only, list_only):
 if __name__ == '__main__':
     a = sys.argv[2:]
     only, lst = None, False
+    if '--entry' in a:
+        a.remove('--entry'); ENTRY = True
     if '--list' in a:
         a.remove('--list'); lst = True
     if '--files' in a:
