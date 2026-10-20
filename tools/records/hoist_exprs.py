@@ -22,6 +22,7 @@ from retype import functions  # noqa: E402
 from hoist_refs import depths, enclosing_block, KEYWORDS, param_names  # noqa: E402
 
 PURE = re.compile(r'[\w\s.*()+\-<>&|^~!]*')
+PATH = r'(?<![\w.>])\w+(?:(?:\.|->)\w+)+'
 CALLS_OK = {'CONTROL_ADDR', 'GAME_ADDR_OF'}
 
 
@@ -77,28 +78,20 @@ def plan_function(body, params):
             continue
         groups.setdefault((T, expr), []).append((j, k))
     plan, claimed = [], []
-    for (T, expr), uses in groups.items():
-        if len(uses) < 2:
-            continue
-        names = variables(expr)
-        if names is None or not names or not names <= own:
-            continue            # a global or a variable another call could change
-        p = uses[0][0]
-        o, c = enclosing_block(body, dep, p)
-        inside = [u for u in uses if u[0] < c]
-        if len(inside) < 2:
-            continue
-        end = inside[-1][1]
-        spans = [(j, k) for j, k, _, e in allrefs if e == expr and p <= j < end]
-        bad = False
+
+    def clean(expr, names, p, end):
+        """True when nothing EXPR is built from can change between offset p and end."""
         span_text = body[p:end]
-        paths = sorted(set(re.findall(r'(?<![\w.>])\w+(?:\.\w+)+', expr)))
-        bare = set(names) - {x.split('.')[0] for x in paths}
+        spans = [(j, k) for j, k, _, e in allrefs if e == expr and p <= j < end]
+        paths = sorted(set(re.findall(PATH, expr)))
+        bare = set(names) - {re.split(r'\.|->', x)[0] for x in paths}
         for path in paths:
             # a field of a local struct: only a store to that field, a store to the whole struct,
             # or taking its address can change it; reads of the other fields are harmless
-            root = path.split('.')[0]
-            field = path.split('.')[-1]
+            root = re.split(r'\.|->', path)[0]
+            field = re.split(r'\.|->', path)[-1]
+            if '->' in path and set(re.findall(r'\b(\w+)\s*\(', span_text)) - CALLS_OK - {'GAME_REF', 'GAME_PTR', 'CONTROL_RECORD', 'sizeof'}:
+                return False        # a call could store through another pointer to the same struct
             cond = (r'(?<![\w.>])%s\s*(?:=(?!=)|[-+*/&|^]=|<<=|>>=|\+\+|--)' % re.escape(path),
                     r'(?:\+\+|--)\s*%s\b' % re.escape(path),
                     r'(?<![\w.>])%s\s*=(?!=)' % re.escape(root),
@@ -106,43 +99,57 @@ def plan_function(body, params):
                     # the transliterated routines store through macros that name the field bare: L(scene, ...)
                     r'(?<![\w.>])%s\b' % re.escape(field))
             if any(re.search(c, span_text) for c in cond):
-                bad = True
-                break
+                return False
         for nm in bare:
             for x in re.finditer(r'(?<![\w.>])%s\b' % re.escape(nm), span_text):
                 a0 = x.start() + p
                 if not any(s <= a0 < e for s, e in spans):
-                    bad = True
-                    break
-            if bad:
-                break
-        if bad:
+                    return False
+        return True
+
+    for (T, expr), uses in groups.items():
+        if len(uses) < 2:
             continue
-        s = p
-        while s > o + 1 and body[s - 1] not in ';{}':
-            s -= 1
-        if s > 0 and body[s - 1] == '{':
-            before = body[:s - 1].rstrip()
-            if not (before.endswith(')') or before.endswith('else') or before.endswith('do')):
+        names = variables(expr)
+        if names is None or not names or not names <= own:
+            continue            # a global or a variable another call could change
+        i = 0
+        while i < len(uses):
+            p = uses[i][0]
+            o, c = enclosing_block(body, dep, p)
+            j = i
+            while j + 1 < len(uses) and uses[j + 1][0] < c and clean(expr, names, p, uses[j + 1][1]):
+                j += 1
+            run = uses[i:j + 1]
+            i = j + 1
+            if len(run) < 2:
                 continue
-        prefix = body[s:p]
-        first = re.match(r'\s*(\w+)', prefix)
-        if first and first[1] in KEYWORDS:
-            continue
-        if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
-            continue
-        if any(a < end and s < b for a, b in claimed):
-            continue                  # overlaps another hoist's span; a later run takes it
-        base = re.findall(r'\w+', expr)[-1] if re.fullmatch(r'\w+(\.\w+)+', expr) else sorted(names, key=lambda n: (n[0].isupper(), n))[0]
-        if re.fullmatch(r'\d+', base) or base.endswith('u'):
-            base = sorted(names, key=lambda n: (n[0].isupper(), n))[0]
-        var = f'{base}_ref'
-        if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
-            var = f'{base}_{T.lower()}'
-            if re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
+            end = run[-1][1]
+            s = p
+            while s > o + 1 and body[s - 1] not in ';{}':
+                s -= 1
+            if s > 0 and body[s - 1] == '{':
+                before = body[:s - 1].rstrip()
+                if not (before.endswith(')') or before.endswith('else') or before.endswith('do')):
+                    continue
+            prefix = body[s:p]
+            first = re.match(r'\s*(\w+)', prefix)
+            if first and first[1] in KEYWORDS:
                 continue
-        claimed.append((s, end))
-        plan.append((s, T, expr, var, inside))
+            if '&&' in prefix or '||' in prefix or '?' in prefix or ':' in prefix.replace('::', '') or prefix.count('(') != prefix.count(')'):
+                continue
+            if any(a < end and s < b for a, b in claimed):
+                continue                  # overlaps another hoist's span; a later run takes it
+            base = re.findall(r'\w+', expr)[-1] if re.fullmatch(r'\w+((?:\.|->)\w+)+', expr) else sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+            if re.fullmatch(r'\d+', base) or base.endswith('u'):
+                base = sorted(names, key=lambda n: (n[0].isupper(), n))[0]
+            var = f'{base}_ref'
+            n = 1
+            while re.search(r'\b%s\b' % var, body) or any(v == var for *_, v, _ in plan):
+                n += 1
+                var = f'{base}_ref{n}'
+            claimed.append((s, end))
+            plan.append((s, T, expr, var, run))
     return plan
 
 
