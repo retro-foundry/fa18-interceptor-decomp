@@ -433,12 +433,13 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
     placement = output - PLACEMENT_BYTES;
     native_game_image.page.c4.vars.last_placement = placement; native_game_image.page.c4.vars.reverse_count = 0;
     for (;;) {
-        uint16_t header = GAME_REF(PlacementEntry, placement)->head;
-        ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, GAME_REF(PlacementEntry, placement)->u02.descriptor);
+        const PlacementEntry *entry = GAME_REF(PlacementEntry, placement);
+        uint16_t header = entry->head;
+        ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_RECORD,
             .cell=placement, .word=(int16_t)header, .table=GAME_ADDR_OF(descriptor),
-            .x=GAME_REF(PlacementEntry, placement)->x, .y=GAME_REF(PlacementEntry, placement)->y, .z=GAME_REF(PlacementEntry, placement)->z,
-            .value=GAME_REF(PlacementEntry, placement)->u0C.extra});
+            .x=entry->x, .y=entry->y, .z=entry->z,
+            .value=entry->u0C.extra});
         if (!(header & 0x50u)) {
             gaddr flags = descriptor->data;
             uint8_t *packet = GAME_REF(uint8_t, 0);
@@ -454,14 +455,14 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
                 }
             }
             if (GAME_ADDR_OF(packet)) {
-                int16_t x = word_lsl(((uint16_t)GAME_REF(PlacementEntry, placement)->x), header & 15u) & 0x3FFF;
-                int16_t z = word_lsl(((uint16_t)GAME_REF(PlacementEntry, placement)->z), header & 15u) & 0x3FFF;
+                int16_t x = word_lsl(((uint16_t)entry->x), header & 15u) & 0x3FFF;
+                int16_t z = word_lsl(((uint16_t)entry->z), header & 15u) & 0x3FFF;
                 native_game_image.descriptor_pointers.at[accepted] = GAME_ADDR_OF(packet);
                 publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_BEGIN,
                     .cursor=GAME_ADDR_OF(packet), .count=accepted, .word=(int16_t)header});
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, GAME_REF(uint8_t, at_word(DESCRIPTOR_PACKETS, accepted * 256)), GAME_REF(PlacementEntry, placement)->u0C.extra, x, z);
+                copy_descriptor_packet(c, packet, GAME_REF(uint8_t, at_word(DESCRIPTOR_PACKETS, accepted * 256)), entry->u0C.extra, x, z);
             } else {
                 native_game_image.descriptor_pointers.at[accepted] = 0xFFFFFFFFu;
                 publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_PACKET_MISSING, .count=accepted});
