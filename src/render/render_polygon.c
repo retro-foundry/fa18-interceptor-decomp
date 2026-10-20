@@ -20,6 +20,7 @@
 #include "render/canvas.h"
 #include "render/chunky.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 #endif
 
 /* Mask (A) combined with the page plane (B) into the plane (D). */
@@ -284,7 +285,7 @@ int scale_mark_polygon(void) {
 
     from += 2;
     if (count <= 0) return 0;
-    GAME_REF(Shape_w0_w2, to)->w0 = (uint16_t)count;
+    stream_store_word(to, (uint16_t)((uint16_t)count));
     for (to += 2; count-- > 0; from += 4, to += 4) {
         Shape_w0_w2 *to_ref = GAME_REF(Shape_w0_w2, to);
     to_ref->w0 = (uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);

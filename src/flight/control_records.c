@@ -732,21 +732,21 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
             if (--left < 0) fatal_error(0x38);
             if (cursor >= native_game_image.page.c4.vars.list_end) break;
             flags = ((Shape_b0_l0 *)stream++)->u00.b0;
-            GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x80);
-            GAME_REF(Shape_b0_w0_l0, cursor++)->u00.s00.u00.b0 = (uint8_t)(flags & 0x7F);
+            stream_store_byte(cursor++, (uint8_t)((uint8_t)(flags & 0x80)));
+            stream_store_byte(cursor++, (uint8_t)((uint8_t)(flags & 0x7F)));
             if (flags & 0x80) {
                 TemplatePair *pair = GAME_PTR(TemplatePair, TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F)));
                 int16_t first = (int16_t)(int8_t)pair->first;
-                GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)first;
+                stream_store_word(cursor, (uint16_t)((uint16_t)first));
                 cursor += 2;
-                GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.w0 = (uint16_t)((first & 0xFF00) | pair->second);
+                stream_store_word(cursor, (uint16_t)((uint16_t)((first & 0xFF00) | pair->second)));
                 cursor += 2;
             } else {
-                GAME_REF(Shape_b0_w0_l0, cursor)->u00.l0 = ((Shape_b0_l0 *)stream)->u00.l0;
+                stream_store_long(cursor, (uint32_t)(((Shape_b0_l0 *)stream)->u00.l0));
                 stream += 4;
                 cursor += 4;
             }
-            GAME_REF(Shape_b0_w0_l0, cursor)->u00.s00.u00.b0 = 0xFF;
+            stream_store_byte(cursor, (uint8_t)(0xFF));
         }
         cursor = collect_records_in_cell(column, row, (int8_t)previous, cursor);
     }
