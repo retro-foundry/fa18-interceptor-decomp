@@ -568,6 +568,11 @@ hit:
 miss:
     L(primary,DY_PRIMARY,0); return w;
 }
+/* One region of a scene's list (10 bytes): the template record to copy and the words that route it. The
+ * routine reads them at fixed offsets from the entry while its cursor walks the same ten bytes. */
+typedef struct GAME_PACKED { uint16_t f0, f1, f2, f3, f4; } RegionEntry;
+GAME_RECORD_SIZE(RegionEntry, 10);
+
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     int occupied; uint8_t code;
     if(test_byte(h,0xc45790u)) return;
@@ -588,9 +593,10 @@ outside:
         change_bit(h,0xc4579du,w.rate_z,0); W(primary,DY_PRIMARY,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2);
         { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) goto next_region; }
         do {
+            const RegionEntry *e=GAME_REF(RegionEntry,w.geometry);
             P(root,DY_ROOT,0xc46184u); P(geometry,DY_GEOMETRY,w.geometry+4);
-            W(detail,DY_DETAIL,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+2);
-            W(x,DY_X,GAME_REF(Shape_w0_w4, w.geometry)->w0); P(geometry,DY_GEOMETRY,w.geometry+4);
+            W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2);
+            W(x,DY_X,e->f3); P(geometry,DY_GEOMETRY,w.geometry+4);
             w=geometry_table(w,w.x,h); load_words(&w,w.table,0x3c,4,h);
             W(rate_y,DY_RATE_Y,w.detail); AND_W(detail,DY_DETAIL,127); ALW(detail,DY_DETAIL,8); AW(detail,DY_DETAIL,w.detail); P(root,DY_ROOT,indexed(w.root,w.detail));
             B(detail,DY_DETAIL,CONTROL_RECORD(w.root)->view_link);
@@ -626,11 +632,6 @@ DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) { L(rate_z,DY_RATE_Z,0xffffffffu); return w; } }
     return dispatch_region_records(w,h);
 }
-/* One region of a scene's list (10 bytes): the template record to copy and the words that route it. The
- * routine reads them at fixed offsets from the entry while its cursor walks the same ten bytes. */
-typedef struct GAME_PACKED { uint16_t f0, f1, f2, f3, f4; } RegionEntry;
-GAME_RECORD_SIZE(RegionEntry, 10);
-
 DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
     gaddr saved_root;
     gaddr saved_geometry; uint32_t saved_count;

@@ -52,6 +52,7 @@ static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsS
 static DynamicsState hook_restored(void *ctx) { (void)ctx; DynamicsState w; memset(&w, 0, sizeof w); ++hook_calls; hook_hash = hook_hash * 31 + 7; return w; }
 DynamicsState old_dispatch_region_records(DynamicsState w, const DynamicsHooks *h);
 DynamicsState old_spawn_region_records(DynamicsState w, const DynamicsHooks *h);
+void old_update_scene_regions(DynamicsState w, const DynamicsHooks *h);
 static uint8_t baseline[0x80000];
 static sigjmp_buf crash_jump;
 static void on_crash(int sig) { (void)sig; siglongjmp(crash_jump, 1); }   /* a wild pointer from impossible random data: the run is skipped */
@@ -62,7 +63,8 @@ static Out run(int side, int which, DynamicsState w, const uint8_t *img, const u
     DynamicsHooks hk = {0}; hk.consume_values = hook_consume; hk.restored = hook_restored;
     Out o; memset(&o, 0, sizeof o);
     if (which == 0) o.w = side ? dispatch_region_records(w, &hk) : old_dispatch_region_records(w, &hk);
-    else o.w = side ? spawn_region_records(w, &hk) : old_spawn_region_records(w, &hk);
+    else if (which == 1) o.w = side ? spawn_region_records(w, &hk) : old_spawn_region_records(w, &hk);
+    else { if (side) update_scene_regions(w, &hk); else old_update_scene_regions(w, &hk); o.w = w; }
     o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls;
     return o;
 }
@@ -81,7 +83,7 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < 0x4000; ++i) img[0x40000 + rnd() % 0x10000] = (uint8_t)rnd();
         for (size_t i = 0; i < sizeof low; i += 4) *(uint32_t *)(low + i) = rnd() & 0xfffe;
         for (uint32_t a = 0xC18000u; a < 0xC2C000u; a += 4) { uint32_t link = 0xC46184u + (rnd() % 16) * 512u; memcpy(img + (a - 0xC00000u), &link, 4); }   /* every long there is a valid record address */
-        int which = (int)(rnd() & 1);
+        int which = (int)(rnd() % 3);
         DynamicsState w; memset(&w, 0, sizeof w);
         for (uint32_t *p = &w.primary; p <= &w.rate_z; ++p) *p = rnd() & 0x3fff;   /* small, so computed offsets stay inside the image */
         w.primary = (w.primary & 0xffff0000u) | (rnd() % 4);                       /* a short region list */
@@ -93,6 +95,17 @@ int main(int argc, char **argv) {
         if (which == 0) w.geometry = 0x30000u + (rnd() % 0x100) * 2;                // dispatch starts at the entries
         signal(SIGSEGV, on_crash);
         if (sigsetjmp(crash_jump, 1)) { ++skp; continue; }
+        if (which == 2) {   /* a scene's region table: long pointers to region definitions, ended by a negative head word */
+            img[0xC45790u - 0xC00000u] = rnd() % 8 == 0;                    /* the early-out byte */
+            unsigned regions = rnd() % 5;
+            for (unsigned r = 0; r < 8; ++r) {
+                uint32_t ptr = r < regions ? 0x30000u + r * 0x100u : 0x80000000u;
+                memcpy(img + (0xC29720u - 0xC00000u) + 4 * r, &ptr, 4);
+                if (r < regions) { uint8_t *def = low + ptr; int16_t box[4] = {(int16_t)(rnd() % 200) - 100, (int16_t)(rnd() % 200), (int16_t)(rnd() % 200) - 100, (int16_t)(rnd() % 200)};
+                    memcpy(def, box, 8); uint16_t n = (uint16_t)(rnd() % 3 + 1); memcpy(def + 8, &n, 2); } }
+            for (unsigned k = 0; k < 6; ++k) { int16_t pos = (int16_t)(rnd() % 160) - 40; memcpy(img + (0xC4618Au - 0xC00000u) + 2 * k, &pos, 2); }
+            w.scene = 0xC29720u; w.primary &= 0xffff0000u; w.rate_z = 0;
+        }
         Out a = run(0, which, w, img, low); int ca = clamped;
         Out b = run(1, which, w, img, low);
         if (ca) { ++skp; continue; }
