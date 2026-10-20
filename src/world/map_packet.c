@@ -135,18 +135,19 @@ static int runtime_record(void *context, uint8_t encoded,
     if (runtime->hooks->control)
         runtime->hooks->control(runtime->hooks->context, mode, pair);
 
+    RuntimeRecordFrame *frame_ref = GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u);
     record->gate = (FA18MapDetailGateInput){
         0, runtime->pass.directory.layout == FA18_MAP_PACKET_DIRECTORY_WIDE,
-        native_game_image.page.c4.vars.pause_a, native_game_image.page.c4.vars.condition_met_b, GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l28
+        native_game_image.page.c4.vars.pause_a, native_game_image.page.c4.vars.condition_met_b, frame_ref->l28
     };
     if (fa18_select_map_detail_gate((int8_t)encoded, &record->gate,
                                     &gate, &route) != 0 ||
         route != FA18_MAP_DETAIL_GATE_READY)
         return -1;
-    GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l44 = gate.frame_flag;
-    GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l22 = gate.visibility_flag;
-    GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l20 = gate.coordinate_shift;
-    GAME_REF(RuntimeRecordFrame, (runtime->frame) - 68u)->l24 = gate.detail_byte;
+    frame_ref->l44 = gate.frame_flag;
+    frame_ref->l22 = gate.visibility_flag;
+    frame_ref->l20 = gate.coordinate_shift;
+    frame_ref->l24 = gate.detail_byte;
     if (runtime->hooks->detail)
         runtime->hooks->detail(runtime->hooks->context,
                               gate.detail_byte, gate.visibility_flag);
