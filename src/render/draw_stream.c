@@ -852,7 +852,10 @@ int draw_block_face(gaddr *stream) {
     p = minus(p, side);
     put(in + 18, p);
     /* Every corner behind the eye: nothing. */
-    if ((int16_t)(GAME_REF(Shape_w4_wA_w10_w16, in)->w4 & GAME_REF(Shape_w4_wA_w10_w16, in)->wA & GAME_REF(Shape_w4_wA_w10_w16, in)->w10 & GAME_REF(Shape_w4_wA_w10_w16, in)->w16) < 0) return 0;
+    {   /* the four corners are consecutive 6-byte points; their z words are the +4, +10, +16 and +22 reads */
+        const Point3 *corner = GAME_REF(Point3, in);
+        if ((int16_t)(corner[0].z & corner[1].z & corner[2].z & corner[3].z) < 0) return 0;
+    }
     return clip_and_draw_polygon();
 }
 
@@ -960,7 +963,10 @@ int draw_side_triangle(gaddr *stream) {
         p = minus(plus(p, minus(q2, q1)), minus(q1, q0));
     }
     put(in + 12, p);
-    if ((int16_t)(GAME_REF(Shape_w4_wA_w10, in)->w4 & GAME_REF(Shape_w4_wA_w10, in)->wA & GAME_REF(Shape_w4_wA_w10, in)->w10) < 0) return 0;
+    {
+        const Point3 *corner = GAME_REF(Point3, in);
+        if ((int16_t)(corner[0].z & corner[1].z & corner[2].z) < 0) return 0;
+    }
     return clip_and_draw_polygon();
 }
 
@@ -1206,21 +1212,21 @@ static int build_face_vertices(gaddr *face) {
     int16_t count = 3, behind, offset;
 
     put(in, get(vertex_at(next_word(face))));
-    behind = GAME_REF(Shape_w4, in)->w4;
+    behind = GAME_REF(Point3, in)->z;
     in += 6;
     put(in, get(vertex_at(next_word(face))));
-    behind &= GAME_REF(Shape_w4, in)->w4;
+    behind &= GAME_REF(Point3, in)->z;
     in += 6;
     for (;;) {
         offset = next_word(face);
         if (offset < 0) break;
         put(in, get(vertex_at(offset)));
-        behind &= GAME_REF(Shape_w4, in)->w4;
+        behind &= GAME_REF(Point3, in)->z;
         in += 6;
         count++;
     }
     put(in, get(vertex_at((int16_t)(offset & 0x7FFF))));
-    behind &= GAME_REF(Shape_w4, in)->w4;
+    behind &= GAME_REF(Point3, in)->z;
     if (behind < 0) return -1;
     native_game_image.clip_input.value.u00.s00.count = (uint16_t)count;
     return 0;
