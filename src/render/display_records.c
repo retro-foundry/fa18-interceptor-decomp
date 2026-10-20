@@ -10,6 +10,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/stream.h"
 
 static int16_t rounded_product(int16_t x, int16_t y, int16_t z, MatrixRow *row) {
     uint32_t sum = (uint32_t)((int32_t)x * row->x);
@@ -33,9 +34,9 @@ static void prepare_candidates(gaddr matrix) {
 }
 
 static void output_pair(gaddr *at, int16_t x, int16_t y) {
-    Shape_w0_w2 *at_ref = GAME_REF(Shape_w0_w2, *at);
-at_ref->w0 = x;
-    at_ref->w2 = y;
+    const gaddr at_ref_addr = *at;
+stream_store_word(at_ref_addr, (uint16_t)(x));
+    stream_store_word((at_ref_addr) + 2u, (uint16_t)(y));
     *at += 4;
 }
 
