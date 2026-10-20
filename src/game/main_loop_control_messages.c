@@ -76,7 +76,8 @@ void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
     gaddr player; uint8_t packed,remaining,mode; uint16_t index,value;
 byte(h,frame-3,0); byte(h,frame-1,0); byte(h,frame-2,0);
     consume(h,MC_RESET_FACE_STATE); longword(h,frame-8,CONTROL_REQUEST); longword(h,frame-12,CONTROL_COOLDOWN);
-    cooldown=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l0C); remaining=primary_byte(h,cooldown);
+    AdvanceMainLoopControlRecordsFrame *frame_ref = GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u);
+    cooldown=lookup(h,frame_ref->l0C); remaining=primary_byte(h,cooldown);
     if(native_simulation_source_due()) byte(h,cooldown,(uint8_t)(remaining-1));
     word(h,frame-16,0);
     for(;;) {
@@ -95,22 +96,22 @@ consider_request:
         /* C1518C admits one burst round per source quantum. Motion and
          * collision still run every fine step; ammunition is not a rate. */
         if(!native_simulation_source_due()) goto update_record;
-        flags=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l14); value=primary_word(h,flags); if(bit(h,value,0)) goto update_record;
+        flags=lookup(h,frame_ref->l14); value=primary_word(h,flags); if(bit(h,value,0)) goto update_record;
         if(test_byte(h,frame-3)) goto wait_for_cooldown;
-        request=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l08); packed=primary_byte(h,request); packed&=0xf0;
+        request=lookup(h,frame_ref->l08); packed=primary_byte(h,request); packed&=0xf0;
         if(!packed) goto wait_for_cooldown;
         value=primary_word(h,CONTROL_BUDGET); if((int16_t)value<1) goto wait_for_cooldown;
         add_byte(h,frame-3,1); packed=primary_byte(h,request); byte(h,frame-22,packed);
 remaining=(uint8_t)((packed&0xf0)-0x10);
-        packed=GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l16; 
+        packed=frame_ref->l16; 
         byte(h,request,(uint8_t)((packed&0x0f)|remaining)); add_byte(h,frame-1,1); add_byte(h,frame-2,1);
         player=lookup(h,native_game_image.page.c1.vars.mode_table); value=GAME_REF(Shape_w3A, player)->w3A; 
         player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); byte(h,0xc457c5u,1);
-        flags=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l14); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0); byte(h,frame-13,remaining);
+        flags=lookup(h,frame_ref->l14); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0); byte(h,frame-13,remaining);
         if(test_byte(h,0xc4588bu)) {
             packed=primary_byte(h,0xc457adu); if(!packed) consume(h,MC_CONTROL_TONE);
             mode=primary_byte(h,0xc4588bu);
-            flags=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l14); value=primary_word(h,flags);
+            flags=lookup(h,frame_ref->l14); value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             index=primary_word(h,frame-16); 
             byte(h,mode==1?0xc4588du:0xc4588cu,(uint8_t)(index+1)); byte(h,0xc4588bu,0);
@@ -123,19 +124,19 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             }
             value=primary_word(h,CONTROL_BUDGET); word(h,CONTROL_BUDGET,(uint16_t)(value-3));
             if((int16_t)(value-3)<0) word(h,CONTROL_BUDGET,0);
-            byte(h,0xc45843u,3); cooldown=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l0C); byte(h,cooldown,20);
+            byte(h,0xc45843u,3); cooldown=lookup(h,frame_ref->l0C); byte(h,cooldown,20);
         }
         index=primary_word(h,frame-16); consume(h,MC_BEGIN_RECORD); goto update_record;
 wait_for_cooldown:
-        cooldown=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l0C); packed=primary_byte(h,cooldown);
+        cooldown=lookup(h,frame_ref->l0C); packed=primary_byte(h,cooldown);
         if((int8_t)packed>0) add_byte(h,frame-1,1);
 update_record:
-        flags=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l14); value=primary_word(h,flags);
+        flags=lookup(h,frame_ref->l14); value=primary_word(h,flags);
         if(bit(h,value,0)) { index=primary_word(h,frame-16); consume(h,MC_ADVANCE_RECORD); }
         add_word(h,frame-16,2);
     }
     if(native_simulation_source_due() && !test_byte(h,frame-1)) {
-        cooldown=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l0C); byte(h,cooldown,0); request=lookup(h,GAME_REF(AdvanceMainLoopControlRecordsFrame, (frame) - 22u)->l08); packed=primary_byte(h,request);
+        cooldown=lookup(h,frame_ref->l0C); byte(h,cooldown,0); request=lookup(h,frame_ref->l08); packed=primary_byte(h,request);
 byte(h,request,(uint8_t)((packed&0x0f)|0x50));
     }
 }
