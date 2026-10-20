@@ -601,10 +601,10 @@ static int control(gaddr parameters,gaddr frame) {
     }
     return (int16_t)drawn;
 }
-static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
+static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     int16_t range=scaled_range(); gaddr stream=native_game_image.page.c4.vars.control_stream;
- gaddr bound;
+ ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
     native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters);
@@ -630,19 +630,19 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
-    bound=parameters+(code&0xfff); native_game_image.page.c4.vars.bound_record = bound;native_game_image.page.c4.vars.control_stream = stream;
-    frame_bytes[-0x88]=(uint8_t)GAME_REF(ModelBound, bound)->f00;
+    bound = GAME_REF(ModelBound, parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = stream;
+    frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(rd_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + 4*k),bound_shift);
         native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
         native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
     }
-    int low=GAME_REF(ModelBound, bound)->f06&15,high=GAME_REF(ModelBound, bound)->f06>>4,extra=0,difference=low;
-    if(shift_word(GAME_REF(ModelBound, bound)->f04,bound_shift)<native_game_image.page.c4.vars.magnitude) {extra=low;difference=0;}
-    else if(shift_word(GAME_REF(ModelBound, bound)->f02,bound_shift)<native_game_image.page.c4.vars.magnitude) {extra=high;difference=low-high;}
+    int low=bound->f06&15,high=bound->f06>>4,extra=0,difference=low;
+    if(shift_word(bound->f04,bound_shift)<native_game_image.page.c4.vars.magnitude) {extra=low;difference=0;}
+    else if(shift_word(bound->f02,bound_shift)<native_game_image.page.c4.vars.magnitude) {extra=high;difference=low-high;}
     native_storage_store16(frame_bytes-4,(int16_t)low);native_storage_store16(frame_bytes-6,(int16_t)difference);
     native_storage_store16(frame_bytes-8,(int16_t)(extra+bound_shift));
-    uint8_t flags=GAME_REF(ModelBound, bound)->f07;frame_bytes[-0x64]=flags;
+    uint8_t flags=bound->f07;frame_bytes[-0x64]=flags;
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         NativeAtmosphere *a=&canvas->atmosphere;
@@ -656,15 +656,15 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
     }
     if(native_game_image.page.c4.vars.projection_y>-0x140 && !native_game_image.page.c4.vars.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.page.c4.vars.distance_gate)<=0 || !(native_game_image.page.c4.vars.visit_clock&3)) &&
-       edge_alignment(bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
+       edge_alignment(GAME_ADDR_OF(bound)+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
     native_game_image.page.c4.vars.clip_input = 0;
     if(flags&1) {
-        int vertices=record_vertices(GAME_PTR(ModelBound, bound), frame);
+        int vertices=record_vertices(bound, frame);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
         return control(parameters,frame);
     }
-    int flat=!!(flags&2),count=GAME_REF(ModelBound, bound)->hull_count;
-    gaddr input=bound+10;
+    int flat=!!(flags&2),count=bound->hull_count;
+    gaddr input=GAME_ADDR_OF(bound)+10;
     gaddr output=WORKSPACES;
     if(flat) {
         if(native_game_image.page.c4.vars.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
@@ -676,7 +676,7 @@ static int draw_model(gaddr parameters,gaddr frame,uint16_t camera_flags) {
         transform_vertex(input,output,frame,flat);input+=flat?4:6;output+=6;
         if(output==WORKSPACES+6 && reject_first && !first_visible(GAME_PTR(Point3, WORKSPACES))) return 0;
     } while(--count>0);
-    if(flat && (flags&4) && GAME_REF(ModelBound, bound)->hull_count>1) flat_extensions(&input,&output,frame);
+    if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame);
     if(!flat && (flags&8)) {
         int16_t origin[3];
         for(int k=0;k<3;++k) {
