@@ -28,20 +28,21 @@ static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v
 static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v-n; }
 static void prepare_index(const RecordActionHooks *h,gaddr frame) { extend(h,primary_word(h,frame+10)); }
 static void wrap_control_axis(const RecordActionHooks *h,gaddr frame,gaddr saved,unsigned cell_offset) {
-    gaddr a=lookup(h,GAME_REF(Shape_l0, saved)->l0),record; uint32_t position=GAME_REF(Shape_l0, a)->l0; uint16_t cell;
+    Shape_l0 *saved_ref = GAME_REF(Shape_l0, saved);
+    gaddr a=lookup(h,saved_ref->l0),record; uint32_t position=GAME_REF(Shape_l0, a)->l0; uint16_t cell;
 
     if((int32_t)position<0) {
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); --cell;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+cell_offset,cell);
         if((int16_t)cell<0) word(h,record+cell_offset,127);
-        a=lookup(h,GAME_REF(Shape_l0, saved)->l0); add_long(h,a,0x400000);
+        a=lookup(h,saved_ref->l0); add_long(h,a,0x400000);
     } else {
-        a=lookup(h,GAME_REF(Shape_l0, saved)->l0);
+        a=lookup(h,saved_ref->l0);
         if((int32_t)GAME_REF(Shape_l0, a)->l0<0x400000) return;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); cell=primary_word(h,record+cell_offset); ++cell;
         record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+cell_offset,cell);
         if((int16_t)cell>127) word(h,record+cell_offset,0);
-        a=lookup(h,GAME_REF(Shape_l0, saved)->l0); subtract_long(h,a,0x400000);
+        a=lookup(h,saved_ref->l0); subtract_long(h,a,0x400000);
     }
     (void)frame;
 }
@@ -93,8 +94,9 @@ expire_record:
     }
 }
 static uint32_t position_component(gaddr coefficients,int16_t x,int16_t y,int16_t z,unsigned shift) {
-    uint32_t v=(uint32_t)((int32_t)GAME_REF(Shape_w0_w2_w4, coefficients)->w0*x);
-    v+=(uint32_t)((int32_t)GAME_REF(Shape_w0_w2_w4, coefficients)->w2*y); v+=(uint32_t)((int32_t)GAME_REF(Shape_w0_w2_w4, coefficients)->w4*z); return shifted(v,shift);
+    Shape_w0_w2_w4 *coefficients_ref = GAME_REF(Shape_w0_w2_w4, coefficients);
+    uint32_t v=(uint32_t)((int32_t)coefficients_ref->w0*x);
+    v+=(uint32_t)((int32_t)coefficients_ref->w2*y); v+=(uint32_t)((int32_t)coefficients_ref->w4*z); return shifted(v,shift);
 }
 void initialise_control_record_action(gaddr frame,const RecordActionHooks *h) {
     gaddr flags,record; uint16_t value; uint32_t v,mode; unsigned i;

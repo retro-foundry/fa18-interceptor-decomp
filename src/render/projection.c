@@ -75,8 +75,9 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
 }
 
 void draw_display_stream_point(uint32_t stream, int16_t mode, int16_t size, int16_t radius) {
-    Point3 *point = GAME_PTR(Point3, DISPLAY_VERTEX_BASE + (gaddr)(int32_t)GAME_REF(Shape_w0_w2, stream)->w0);
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2, stream)->w2);
+    Shape_w0_w2 *stream_ref = GAME_REF(Shape_w0_w2, stream);
+    Point3 *point = GAME_PTR(Point3, DISPLAY_VERTEX_BASE + (gaddr)(int32_t)stream_ref->w0);
+    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)stream_ref->w2);
     project_view_point_mode(point->u00.s00.x, point->u00.s00.y,
                             point->z, mode, size, radius);
 }
@@ -103,9 +104,10 @@ static int16_t shift_word(int16_t value, int16_t count) {
 }
 
 void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
-    int16_t x = shift_word(GAME_REF(Point3, point)->u00.s00.x, shift);
-    int16_t y = shift_word(GAME_REF(Point3, point)->u00.s00.y, shift);
-    int16_t z = shift_word(GAME_REF(Point3, point)->z, shift);
+    Point3 *point_ref = GAME_REF(Point3, point);
+    int16_t x = shift_word(point_ref->u00.s00.x, shift);
+    int16_t y = shift_word(point_ref->u00.s00.y, shift);
+    int16_t z = shift_word(point_ref->z, shift);
     int16_t ax = x < 0 ? (int16_t)-x : x;
     int16_t ay = y < 0 ? (int16_t)-y : y;
     int16_t az = z < 0 ? (int16_t)-z : z;
@@ -121,9 +123,10 @@ void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
 }
 
 void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)GAME_REF(Shape_w0_w2_w4, stream)->w0;
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)GAME_REF(Shape_w0_w2_w4, stream)->w2);
-    draw_scaled_view_circle(point, shift, GAME_REF(Shape_w0_w2_w4, stream)->w4);
+    Shape_w0_w2_w4 *stream_ref = GAME_REF(Shape_w0_w2_w4, stream);
+    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)stream_ref->w0;
+    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)stream_ref->w2);
+    draw_scaled_view_circle(point, shift, stream_ref->w4);
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each

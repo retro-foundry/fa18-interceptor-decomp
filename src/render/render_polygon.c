@@ -107,8 +107,9 @@ static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
  * each axis, and every later point only moves the side it passes (the
  * third point moves the minimum when below it, else the maximum). */
 static void polygon_bounds(gaddr v, int count, int16_t *minx, int16_t *miny, int16_t *maxx, int16_t *maxy) {
-    int16_t x0 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->w0), y0 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->w2), x1 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->w4), y1 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->w6);
-    int16_t x2 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->w8), y2 = ((int16_t)GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v)->wA);
+    Shape_w0_w2_w4_w6_w8_wA *v_ref = GAME_REF(Shape_w0_w2_w4_w6_w8_wA, v);
+    int16_t x0 = ((int16_t)v_ref->w0), y0 = ((int16_t)v_ref->w2), x1 = ((int16_t)v_ref->w4), y1 = ((int16_t)v_ref->w6);
+    int16_t x2 = ((int16_t)v_ref->w8), y2 = ((int16_t)v_ref->wA);
     int i;
     if (x1 < x0) { int16_t t = x0; x0 = x1; x1 = t; }
     if (x2 < x0) x0 = x2; else if (x2 > x1) x1 = x2;

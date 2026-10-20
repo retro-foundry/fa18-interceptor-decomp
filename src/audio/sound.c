@@ -31,8 +31,9 @@ VoiceOutput voice_output_levels(Voice *voice) {
 
 static void publish_voice_registers(void *context, gaddr channel, VoiceOutput output) {
     (void)context;
-    GAME_REF(Shape_w6_w8, channel)->w6 = output.period;
-    GAME_REF(Shape_w6_w8, channel)->w8 = output.volume;
+    Shape_w6_w8 *channel_ref = GAME_REF(Shape_w6_w8, channel);
+    channel_ref->w6 = output.period;
+    channel_ref->w8 = output.volume;
 }
 
 void set_voice_output(gaddr channel, gaddr voice) {

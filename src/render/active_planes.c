@@ -13,9 +13,10 @@
 
 #ifndef FA18_NATIVE
 static void normalize_busy_count(gaddr count) {
-    int16_t first = GAME_REF(Shape_w0_l0_w2, count)->u00.s00.w0, second = GAME_REF(Shape_w0_l0_w2, count)->u00.s00.w2;
+    Shape_w0_l0_w2 *count_ref = GAME_REF(Shape_w0_l0_w2, count);
+    int16_t first = count_ref->u00.s00.w0, second = count_ref->u00.s00.w2;
     /* CLR.W/SWAP/MOVE.W clears the high word after the signed comparison. */
-    GAME_REF(Shape_w0_l0_w2, count)->u00.l0 = (uint16_t)(first > second ? first : second);
+    count_ref->u00.l0 = (uint16_t)(first > second ? first : second);
 }
 
 #endif

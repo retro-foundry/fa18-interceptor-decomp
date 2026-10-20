@@ -22,17 +22,21 @@ static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_REF(Shape
 /* C26322/C26C72 project points onto a collision plane. Corrections are
  * geometric offsets, not rates to multiply by the timestep. */
 static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
-    uint32_t old=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = old+v;
+    Shape_l0 *a_ref = GAME_REF(Shape_l0, a);
+    uint32_t old=a_ref->l0; a_ref->l0 = old+v;
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
-    w->x=GAME_REF(Shape_l0_l4_l8, a)->l0; w->y=GAME_REF(Shape_l0_l4_l8, a)->l4; w->z=GAME_REF(Shape_l0_l4_l8, a)->l8;
+    Shape_l0_l4_l8 *a_ref = GAME_REF(Shape_l0_l4_l8, a);
+    w->x=a_ref->l0; w->y=a_ref->l4; w->z=a_ref->l8;
 }
 static void load_normal(MotionState *w,gaddr a,const MotionHooks *h) {
-    w->x=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w0)); w->y=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w2)); w->z=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w4));
+    Shape_w0_w2_w4 *a_ref = GAME_REF(Shape_w0_w2_w4, a);
+    w->x=sign_word(((uint16_t)a_ref->w0)); w->y=sign_word(((uint16_t)a_ref->w2)); w->z=sign_word(((uint16_t)a_ref->w4));
 
 }
 static void load_vector(MotionState *w,gaddr a,const MotionHooks *h) {
-    w->nx=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w0)); w->ny=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w2)); w->nz=sign_word(((uint16_t)GAME_REF(Shape_w0_w2_w4, a)->w4));
+    Shape_w0_w2_w4 *a_ref = GAME_REF(Shape_w0_w2_w4, a);
+    w->nx=sign_word(((uint16_t)a_ref->w0)); w->ny=sign_word(((uint16_t)a_ref->w2)); w->nz=sign_word(((uint16_t)a_ref->w4));
 
 }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)

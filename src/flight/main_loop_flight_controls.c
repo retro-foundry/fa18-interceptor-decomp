@@ -33,8 +33,9 @@ static int test_byte(const FlightHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0
 static int test_word(const FlightHooks *h,gaddr a) { uint16_t v=(*GAME_REF(GameWord, a)); return v!=0; }
 static int bit(const FlightHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 static uint8_t memory_bit(const FlightHooks *h,gaddr a,unsigned index,enum FlightPhase phase) {
-    uint8_t old=GAME_REF(Shape_b0, a)->b0,v=phase==FC_MEMORY_BIT_SET?(uint8_t)(old|(1u<<index)):phase==FC_MEMORY_BIT_CLEAR?(uint8_t)(old&~(1u<<index)):(uint8_t)(old^(1u<<index));
-    GAME_REF(Shape_b0, a)->b0 = v; return old;
+    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
+    uint8_t old=a_ref->b0,v=phase==FC_MEMORY_BIT_SET?(uint8_t)(old|(1u<<index)):phase==FC_MEMORY_BIT_CLEAR?(uint8_t)(old&~(1u<<index)):(uint8_t)(old^(1u<<index));
+    a_ref->b0 = v; return old;
 }
 static void add_word(const FlightHooks *h,gaddr a,uint16_t n) { uint16_t v=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(v+n); }
 static void add_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_REF(Shape_l0, a)->l0; GAME_REF(Shape_l0, a)->l0 = v+n; }

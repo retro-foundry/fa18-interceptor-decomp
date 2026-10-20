@@ -15,7 +15,7 @@ work=${OBJDIFF_WORK:-$(mktemp -d)}; mkdir -p "$work"; tree=$work/base
 [ $# -gt 0 ] || set -- $(git diff --name-only "$base" -- 'src/*.c')
 EMBED=""; [ -f build/amiga-gcc-obj/game_image_init.c ] && EMBED="-DFA18_EMBEDDED_IMAGE"
 flags="$EMBED -fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -I$SDK"
-norm() { m68k-amigaos-objdump -dr --no-show-raw-insn "$1" | tail -n +2 | sed -E 's/^ *[0-9a-f]+:[ \t]*//; s/0x[0-9a-f]+ <([^>+]*)(\+0x[0-9a-f]+)?>/<\1>/; s/^[0-9a-f]+ </</; /^$/d'; }
+norm() { m68k-amigaos-objdump -dr --no-show-raw-insn "$1" | sed -E "/file format/d" | sed -E 's/^ *[0-9a-f]+:[ \t]*//; s/0x[0-9a-f]+ <([^>+]*)(\+0x[0-9a-f]+)?>/<\1>/; s/^[0-9a-f]+ </</; /^$/d'; }
 same=0; differ=0
 for f in "$@"; do
   [ -f "$tree/$f" ] || { echo "new     $f"; continue; }

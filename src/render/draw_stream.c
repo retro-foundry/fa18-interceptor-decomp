@@ -142,16 +142,18 @@ static inline __attribute__((always_inline)) void put(gaddr a,Vertex v) {
 #else
 static Vertex get(gaddr a) {
     Vertex v;
-    v.x = GAME_REF(Point3, a)->u00.s00.x;
-    v.y = GAME_REF(Point3, a)->u00.s00.y;
-    v.z = GAME_REF(Point3, a)->z;
+    Point3 *a_ref = GAME_REF(Point3, a);
+    v.x = a_ref->u00.s00.x;
+    v.y = a_ref->u00.s00.y;
+    v.z = a_ref->z;
     return v;
 }
 
 static void put(gaddr a, Vertex v) {
-    GAME_REF(Point3, a)->u00.s00.x = v.x;
-    GAME_REF(Point3, a)->u00.s00.y = v.y;
-    GAME_REF(Point3, a)->z = v.z;
+    Point3 *a_ref = GAME_REF(Point3, a);
+    a_ref->u00.s00.x = v.x;
+    a_ref->u00.s00.y = v.y;
+    a_ref->z = v.z;
 }
 #endif
 

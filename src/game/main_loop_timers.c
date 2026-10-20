@@ -65,7 +65,8 @@ static uint32_t elapsed(const MainTimerHooks *h,uint32_t seconds,gaddr fraction)
     delta=0u-delta; observe(h,MT_SAMPLE_NEGATE,0,0);
     delta=(uint16_t)delta*1000u; observe(h,MT_SAMPLE_MULTIPLY,1000,0);
     remainder=native_game_image.page.c4.vars.u5AF6.sample_fraction; observe(h,MT_FRACTION_LOAD,remainder,0);
-    remainder-=GAME_REF(Shape_l0, fraction)->l0; observe(h,MT_FRACTION_SUBTRACT,GAME_REF(Shape_l0, fraction)->l0,0);
+    Shape_l0 *fraction_ref = GAME_REF(Shape_l0, fraction);
+    remainder-=fraction_ref->l0; observe(h,MT_FRACTION_SUBTRACT,fraction_ref->l0,0);
     quotient=(int32_t)remainder/1000; observe(h,MT_FRACTION_DIVIDE,1000,0);
     /* DIVS overflow preserves the dividend before EXT.L of its low word. */
     if(quotient>=-32768 && quotient<=32767) remainder=(uint16_t)quotient;

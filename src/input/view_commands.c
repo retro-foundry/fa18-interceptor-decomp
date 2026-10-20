@@ -22,7 +22,8 @@ static void word(const ViewCommandHooks *h,gaddr address,uint16_t value) {
     (*GAME_REF(GameWord, address)) = value;
 }
 static void request(const ViewCommandHooks *h,gaddr address,unsigned bit) {
-    uint8_t old=GAME_REF(Shape_b0, address)->b0; GAME_REF(Shape_b0, address)->b0 = old|(1u<<bit);
+    Shape_b0 *address_ref = GAME_REF(Shape_b0, address);
+    uint8_t old=address_ref->b0; address_ref->b0 = old|(1u<<bit);
 
 }
 static int compare(const ViewCommandHooks *h,uint8_t value,uint8_t limit) {

@@ -55,10 +55,12 @@ static int bit(const HudHistoryStreamHooks *h,gaddr a,unsigned b) { uint8_t v=GA
 #define CL(v,n) ((void)0)
 #define TL(v) ((void)0)
 static int memory_decrement(const HudHistoryStreamHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
+    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+    uint8_t v=at_ref->b0; at_ref->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
 static void memory_increment(const HudHistoryStreamHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);
+    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+    uint8_t v=at_ref->b0;at_ref->b0 = (uint8_t)(v+1);
 }
 static HudHistoryStreamState load_words(HudHistoryStreamState w,const HudHistoryStreamHooks *h,gaddr at,uint16_t mask) {
     (void)w;return restored(h);

@@ -4,6 +4,7 @@
 #include "game/shapes.h"
 
 gaddr count_interrupt(gaddr data) {
-    GAME_REF(Shape_w20, data)->w20 = (uint16_t)(GAME_REF(Shape_w20, data)->w20 + 1);
+    Shape_w20 *data_ref = GAME_REF(Shape_w20, data);
+    data_ref->w20 = (uint16_t)(data_ref->w20 + 1);
     return data;
 }

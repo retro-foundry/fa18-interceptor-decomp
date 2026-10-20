@@ -52,10 +52,12 @@ static int bit(const RenderLeafHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_REF
 #define CL(v,n) ((void)0)
 #define TL(v) ((void)0)
 static int memory_decrement(const RenderLeafHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0; GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
+    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+    uint8_t v=at_ref->b0; at_ref->b0 = (uint8_t)(v-1); return (int8_t)v-1>=0;
 }
 static void memory_increment(const RenderLeafHooks *h,gaddr at) {
-    uint8_t v=GAME_REF(Shape_b0, at)->b0;GAME_REF(Shape_b0, at)->b0 = (uint8_t)(v+1);
+    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+    uint8_t v=at_ref->b0;at_ref->b0 = (uint8_t)(v+1);
 }
 static RenderLeafState load_words(RenderLeafState w,const RenderLeafHooks *h,gaddr at,uint16_t mask) {
     (void)w;return restored(h);
@@ -66,7 +68,8 @@ static RenderLeafState load_longs(RenderLeafState w,const RenderLeafHooks *h,gad
 static void store_words(const RenderLeafHooks *h,gaddr at,uint16_t mask) { }
 static void store_longs(const RenderLeafHooks *h,gaddr at,uint16_t mask) { }
 static int decrement_word(const RenderLeafHooks *h,gaddr at) {
- uint16_t old=(*GAME_REF(GameWord, at));(*GAME_REF(GameWord, at)) = (uint16_t)(old-1);return (int16_t)old-1;
+ GameWord *at_ref = GAME_REF(GameWord, at);
+ uint16_t old=(*at_ref);(*at_ref) = (uint16_t)(old-1);return (int16_t)old-1;
 }
 #define ALL(f,id,n) do { unsigned n_=(unsigned)(n)&63u; w.f=n_<32?w.f<<n_:0;} while(0)
 static RenderLeafState save_longs(RenderLeafState w,const RenderLeafHooks *h,uint16_t mask) { return restored(h); }

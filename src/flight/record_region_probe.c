@@ -45,10 +45,12 @@ static void set_record_bit(ControlRecord *record, unsigned bit, int enabled) {
 static RegionSegmentProbe probe_segment(ControlRecord *record, gaddr vertex, gaddr next, uint32_t point_y) {
     RegionSegmentProbe probe = {REGION_SEGMENT_NORMALIZED, 0, 0, 0, 0, 0, 0};
     uint32_t point_x = record->u14.position_x & 0x00ffffffu;
-    uint32_t start_x = (uint32_t)(int32_t)GAME_REF(Shape_w0_w2, vertex)->w0 << 12;
-    uint32_t start_y = (uint32_t)(int32_t)GAME_REF(Shape_w0_w2, vertex)->w2 << 12;
-    uint32_t end_x = (uint32_t)(int32_t)GAME_REF(Shape_w0_w2, next)->w0 << 12;
-    uint32_t end_y = (uint32_t)(int32_t)GAME_REF(Shape_w0_w2, next)->w2 << 12;
+    Shape_w0_w2 *vertex_ref = GAME_REF(Shape_w0_w2, vertex);
+    uint32_t start_x = (uint32_t)(int32_t)vertex_ref->w0 << 12;
+    uint32_t start_y = (uint32_t)(int32_t)vertex_ref->w2 << 12;
+    Shape_w0_w2 *next_ref = GAME_REF(Shape_w0_w2, next);
+    uint32_t end_x = (uint32_t)(int32_t)next_ref->w0 << 12;
+    uint32_t end_y = (uint32_t)(int32_t)next_ref->w2 << 12;
     uint32_t delta_x = end_x - start_x, delta_y = end_y - start_y;
     uint32_t x_operand = arithmetic_right(delta_x, 8), y_operand;
     uint32_t offset, intersection_y;

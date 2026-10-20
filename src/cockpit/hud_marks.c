@@ -232,7 +232,8 @@ void draw_target_box(void) {
 #define RELEASED 0x0200u /* WARNING_CAUSES: it has come off it */
 
 static void set_bits(gaddr at, uint32_t bits, uint32_t clear) {
-    GAME_REF(Shape_l0, at)->l0 = (GAME_REF(Shape_l0, at)->l0 & ~clear) | bits;
+    Shape_l0 *at_ref = GAME_REF(Shape_l0, at);
+    at_ref->l0 = (at_ref->l0 & ~clear) | bits;
 }
 
 /* $C33DA4. */

@@ -42,8 +42,9 @@ static void set_kind(uint8_t kind) {
 }
 
 static int8_t count_down(gaddr at) {
-    int8_t left = (int8_t)(GAME_REF(Shape_b0, at)->b0 - 1);
-    GAME_REF(Shape_b0, at)->b0 = (uint8_t)left;
+    Shape_b0 *at_ref = GAME_REF(Shape_b0, at);
+    int8_t left = (int8_t)(at_ref->b0 - 1);
+    at_ref->b0 = (uint8_t)left;
     return left;
 }
 

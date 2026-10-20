@@ -25,7 +25,8 @@ static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=(*GAME_
 static int test_long(const InputDisplayHooks *h,uint32_t v) { return v!=0; }
 static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
 static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {
-    uint8_t v=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(v|(1u<<bit));
+    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
+    uint8_t v=a_ref->b0; a_ref->b0 = (uint8_t)(v|(1u<<bit));
 }
 void open_gameport_device(gaddr frame,const InputDisplayHooks *h) {
     uint32_t result; gaddr request;
@@ -65,7 +66,8 @@ void configure_gameport_events(gaddr frame,const InputDisplayHooks *h) {
     consume(h,IDS_SEND_TRIGGER);
 }
 static void add_descriptor_offset(const InputDisplayHooks *h,gaddr descriptor,uint32_t amount) {
-    uint32_t old=GAME_REF(Shape_l0, descriptor)->l0; GAME_REF(Shape_l0, descriptor)->l0 = old+amount;
+    Shape_l0 *descriptor_ref = GAME_REF(Shape_l0, descriptor);
+    uint32_t old=descriptor_ref->l0; descriptor_ref->l0 = old+amount;
 }
 static void remap_text_offset(const InputDisplayHooks *h,gaddr source,gaddr destination,uint32_t amount) {
     uint32_t offset=GAME_REF(Shape_l4, source)->l4; full(h,0,offset);

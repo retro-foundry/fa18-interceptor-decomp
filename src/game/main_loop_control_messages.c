@@ -52,16 +52,20 @@ static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=(*G
 static gaddr lookup(const MainControlHooks *h,gaddr a) { return a; }
 static int test_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v!=0; }
 static void add_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old+amount);
+    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
+    uint8_t old=a_ref->b0; a_ref->b0 = (uint8_t)(old+amount);
 }
 static uint8_t subtract_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint8_t old=GAME_REF(Shape_b0, a)->b0; GAME_REF(Shape_b0, a)->b0 = (uint8_t)(old-amount); return old;
+    Shape_b0 *a_ref = GAME_REF(Shape_b0, a);
+    uint8_t old=a_ref->b0; a_ref->b0 = (uint8_t)(old-amount); return old;
 }
 static void add_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old+amount);
+    GameWord *a_ref = GAME_REF(GameWord, a);
+    uint16_t old=(*a_ref); (*a_ref) = (uint16_t)(old+amount);
 }
 static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint16_t old=(*GAME_REF(GameWord, a)); (*GAME_REF(GameWord, a)) = (uint16_t)(old-amount); return old;
+    GameWord *a_ref = GAME_REF(GameWord, a);
+    uint16_t old=(*a_ref); (*a_ref) = (uint16_t)(old-amount); return old;
 }
 static int bit(const MainControlHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 void advance_main_loop_control_records(gaddr frame,const MainControlHooks *h) {
@@ -132,10 +136,12 @@ byte(h,request,(uint8_t)((packed&0x0f)|0x50));
     }
 }
 static MessageWorking load_cursor(const MainControlHooks *h,MessageWorking w,gaddr a) {
-    w.positions=GAME_REF(Shape_l0_l4_l8, a)->l0; w.text=GAME_REF(Shape_l0_l4_l8, a)->l4; w.origin=GAME_REF(Shape_l0_l4_l8, a)->l8; return w;
+    Shape_l0_l4_l8 *a_ref = GAME_REF(Shape_l0_l4_l8, a);
+    w.positions=a_ref->l0; w.text=a_ref->l4; w.origin=a_ref->l8; return w;
 }
 static void store_cursor(const MainControlHooks *h,MessageWorking w,gaddr a) {
-    GAME_REF(Shape_l0_l4_l8, a)->l0 = w.positions; GAME_REF(Shape_l0_l4_l8, a)->l4 = w.text; GAME_REF(Shape_l0_l4_l8, a)->l8 = w.origin;
+    Shape_l0_l4_l8 *a_ref = GAME_REF(Shape_l0_l4_l8, a);
+    a_ref->l0 = w.positions; a_ref->l4 = w.text; a_ref->l8 = w.origin;
 }
 static uint8_t secondary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_REF(Shape_b0, a)->b0; return v; }
 static void set_lookup(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->lookup=lookup(h,a); }
