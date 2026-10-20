@@ -860,7 +860,7 @@ int draw_block_face(gaddr *stream) {
     put(in + 18, p);
     /* Every corner behind the eye: nothing. */
     {   /* the four corners are consecutive 6-byte points; their z words are the +4, +10, +16 and +22 reads */
-        const Point3 *corner = GAME_REF(Point3, in);
+        const Point3 *corner = (const Point3 *)GAME_IMAGE_AT(CLIP_INPUT + 4);
         if ((int16_t)(corner[0].z & corner[1].z & corner[2].z & corner[3].z) < 0) return 0;
     }
     return clip_and_draw_polygon();
@@ -971,7 +971,7 @@ int draw_side_triangle(gaddr *stream) {
     }
     put(in + 12, p);
     {
-        const Point3 *corner = GAME_REF(Point3, in);
+        const Point3 *corner = (const Point3 *)GAME_IMAGE_AT(CLIP_INPUT + 4);
         if ((int16_t)(corner[0].z & corner[1].z & corner[2].z) < 0) return 0;
     }
     return clip_and_draw_polygon();

@@ -63,7 +63,8 @@ typedef uint8_t *OldFrame;
 #define OLD_FRAME_ARG(f) (f)
 typedef gaddr OldFrame;
 #endif
-#define NFN 11
+#define NFN 13
+int old_draw_block_face(gaddr *); int old_draw_side_triangle(gaddr *);
 int old_draw_selected_segment(gaddr *); int old_draw_selected_segment_clipped(gaddr *); int old_draw_segment_pairs(gaddr *);
 typedef int (*Fn)(gaddr *, gaddr);
 int old_draw_interpolated_segments(gaddr *, OldFrame); int old_draw_tested_segment_pairs(gaddr *, OldFrame); int old_draw_record_shadow(gaddr *, OldFrame);
@@ -86,7 +87,9 @@ static int call(int side, int which, gaddr *stream, gaddr frame) {
     case 7: return side ? draw_indexed_face_list(stream, FRAME_ARG(frame)) : old_draw_indexed_face_list(stream, OLD_FRAME_ARG(frame));
     case 8: return side ? draw_selected_segment(stream) : old_draw_selected_segment(stream);
     case 9: return side ? draw_selected_segment_clipped(stream) : old_draw_selected_segment_clipped(stream);
-    default: return side ? draw_segment_pairs(stream) : old_draw_segment_pairs(stream);
+    case 10: return side ? draw_segment_pairs(stream) : old_draw_segment_pairs(stream);
+    case 11: return side ? draw_block_face(stream) : old_draw_block_face(stream);
+    default: return side ? draw_side_triangle(stream) : old_draw_side_triangle(stream);
     }
 }
 typedef struct { uint64_t image, low, calls; int ret; gaddr cursor; int clamped; } Outcome;
