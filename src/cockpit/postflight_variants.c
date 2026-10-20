@@ -211,9 +211,9 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     work->submit_y = screen_y;
     work->submitted_point = 1;
     work->submit_pair = pair;
-    Shape_w0_w2 *work_ref = GAME_REF(Shape_w0_w2, work->table);
-    work_ref->w0 = (uint16_t)screen_x | (pair ? 0x8000u : 0u);
-    work_ref->w2 = (uint16_t)screen_y;
+    const gaddr work_ref_addr = work->table;
+    stream_store_word(work_ref_addr, (uint16_t)((uint16_t)screen_x | (pair ? 0x8000u : 0u)));
+    stream_store_word((work_ref_addr) + 2u, (uint16_t)((uint16_t)screen_y));
     work->table += 4;
     if (pair) plot_pixel_pair(screen_x, screen_y);
     else plot_pixel(screen_x, screen_y);
