@@ -181,11 +181,11 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
 
     native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
-        Shape_b0_b1_b2 *offset = GAME_REF(Shape_b0_b1_b2, k.offsets + (gaddr)(3 * part));
+        const gaddr offset_addr = k.offsets + (gaddr)(3 * part);
         Point3 *points;
-        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)offset->b0 * scale) >> shift));
-        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)offset->b1 * scale) >> shift));
-        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)offset->b2 * scale) >> shift));
+        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte(offset_addr)) * scale) >> shift));
+        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte((offset_addr) + 1u)) * scale) >> shift));
+        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte((offset_addr) + 2u)) * scale) >> shift));
         uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
         Shape_w0_w2 *out = (((Shape_w0_w2 *)(GAME_IMAGE_AT(POLY_VERTICES) + (2))));
         int visible = 1;
