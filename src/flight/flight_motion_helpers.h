@@ -6,6 +6,10 @@
  * The three normal components also carry incoming velocity in projection. */
 enum MotionValue { MH_VALUE,MH_SELECTOR,MH_X,MH_Y,MH_Z,MH_NX,MH_NY,MH_NZ,
     MH_ROOT,MH_RECORD,MH_POINT_X,MH_SCENE,MH_TABLE,MH_FACE };
+/* The 68k register file of the original routines, as the routines use it: the first eight are D0-D7 and
+ * the six game addresses A0-A5. A-registers are reloaded with numbers as often as with addresses (the face
+ * tests keep a reference point in point_x/record/table), so they stay plain 32-bit game addresses; memory
+ * is reached through typed pointers made from them at the point of use. */
 typedef struct {
     uint32_t value,selector,x,y,z,nx,ny,nz;
     gaddr root,record,point_x,scene,table,face;
