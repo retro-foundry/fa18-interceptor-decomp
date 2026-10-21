@@ -15,27 +15,15 @@ static int32_t consume(const MenuContextHooks *h,enum MenuContextChild child) {
     if(child==MC_EXPIRY_TONE) { play_tone_2(); return 0; }
     abort();
 }
-static void byte(const MenuContextHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
-}
-static void word(const MenuContextHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
-}
-static void longword(const MenuContextHooks *h,gaddr address,uint32_t value) {
-    GAME_LONG(address) = value;
-}
-static uint8_t read_byte(const MenuContextHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
-}
-static uint16_t read_word(const MenuContextHooks *h,gaddr address) {
-    uint16_t value=GAME_WORD(address); return value;
-}
+static void byte(const MenuContextHooks *h,uint8_t *address,uint8_t value) { *address = value; }
+static void word(const MenuContextHooks *h,uint16_t *address,uint16_t value) { *address = value; }
+static void longword(const MenuContextHooks *h,uint32_t *address,uint32_t value) { *address = value; }
+static uint8_t read_byte(const MenuContextHooks *h,const uint8_t *address) { return *address; }
+static uint16_t read_word(const MenuContextHooks *h,const uint16_t *address) { return *address; }
 static uint8_t subtract(const MenuContextHooks *h,uint8_t value,uint8_t amount) {
 return (uint8_t)(value-amount);
 }
-static int test_byte(const MenuContextHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value!=0;
-}
+static int test_byte(const MenuContextHooks *h,const uint8_t *address) { return *address!=0; }
 static int expired(const MenuContextHooks *h) {
     uint16_t value=((uint16_t)native_game_image.page.c4.vars.post_input_countdown);
 return (int16_t)value<0;
@@ -43,7 +31,7 @@ return (int16_t)value<0;
 static void callback(const MenuContextHooks *h,gaddr entry) {
     native_game_image.page.c1.vars.stage_callback = entry;
 }
-static uint16_t mask_word(const MenuContextHooks *h,gaddr address,uint16_t mask,int set) {
+static uint16_t mask_word(const MenuContextHooks *h,uint16_t *address,uint16_t mask,int set) {
     uint16_t value=read_word(h,address);
 
     value=set?(uint16_t)(value|mask):(uint16_t)(value&mask);
@@ -129,7 +117,7 @@ void queue_menu_context_command(const MenuContextHooks *h) {
     mode=local.mode;
     if(mode==2) native_game_image.page.c4.vars.message_state_c = (uint8_t)(0xff);
     else {
-        flags=read_byte(h,CONTROL_RECORDS+4);
+        flags=read_byte(h,(uint8_t *)player_record()+4);
         queue_word(&local,h,(flags&8)?0x5a:0x59,1);
     }
     queue_word(&local,h,0,0); callback(h,0xc10cfe);
@@ -138,8 +126,8 @@ void finish_menu_context_message(const MenuContextHooks *h) {
     uint8_t state=((uint8_t)native_game_image.page.c4.vars.message_state_c);
     if((int8_t)state>=0) return;
 native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1);
-    mask_word(h,COCKPIT_FLAGS,0x40,1); mask_word(h,MESSAGE_STATE,0x100,1);
-    mask_word(h,UPDATE_DISPLAY_FLAGS,2,1);
+    mask_word(h,&native_game_image.page.c4.vars.u58CC.cockpit_flags,0x40,1); mask_word(h,&native_game_image.page.c4.vars.message_state,0x100,1);
+    mask_word(h,&native_game_image.page.c4.vars.update_display_flags,2,1);
     if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.mode_select),2)) native_game_image.page.c4.vars.text_always = (uint8_t)(1);
     consume(h,MC_MESSAGE_TIME); native_game_image.page.c4.vars.menu_time_saved = (uint32_t)(((uint32_t)native_game_image.page.c4.vars.readout_sample));
     native_game_image.page.c4.vars.menu_time_optional = (uint32_t)(native_game_image.page.c4.vars.readout_sample);
@@ -179,11 +167,11 @@ consume(h,MC_POSITION_TRANSFORM);
     for(i=0;i<3;++i) native_game_image.page.c4.vars.origin_candidate_triple[i] = result[i];
 }
 void read_menu_time_sample(const MenuContextHooks *h) {
-    byte(h,MENU_TIME_REQUEST+8,5); byte(h,MENU_TIME_REQUEST+9,0);
-longword(h,MENU_TIME_REQUEST+10,0);
-    longword(h,MENU_TIME_REQUEST+14,0); word(h,MENU_TIME_REQUEST+28,10);
+    byte(h,GAME_PTR(uint8_t,MENU_TIME_REQUEST+8),5); byte(h,GAME_PTR(uint8_t,MENU_TIME_REQUEST+9),0);
+longword(h,GAME_PTR(uint32_t,MENU_TIME_REQUEST+10),0);
+    longword(h,GAME_PTR(uint32_t,MENU_TIME_REQUEST+14),0); word(h,GAME_PTR(uint16_t,MENU_TIME_REQUEST+28),10);
     consume(h,MC_TIMER_REQUEST); native_game_image.page.c4.vars.readout_sample = (uint32_t)(native_game_image.page.c1.vars.menu_time_request_20);
-    longword(h,READOUT_SAMPLE+4,native_game_image.page.c1.vars.menu_time_request_24);
+    longword(h,(uint32_t *)&native_game_image.page.c4.vars.u5AF6.sample_fraction,native_game_image.page.c1.vars.menu_time_request_24);
 }
 void update_menu_context(const MenuContextHooks *h) {
     uint8_t phase=native_game_image.page.c4.vars.player_phase,value,selected; uint16_t status,offset;
@@ -193,14 +181,14 @@ void update_menu_context(const MenuContextHooks *h) {
         value=((uint8_t)native_game_image.page.c4.vars.command_block_flags); value&=15;
 
         if(!value) {
-            if(test_byte(h,MENU_CONTEXT_FLAG)) {
-                gaddr table=native_game_image.page.c1.vars.mode_table;
-                offset=((uint16_t)stream_word((table) + 16u));
+            if(test_byte(h,&native_game_image.page.c4.vars.menu_context_flag)) {
+                uint8_t *table=game_image_ptr(native_game_image.page.c1.vars.mode_table);
+                offset=*(uint16_t *)(table + 16);
 offset=(uint16_t)(offset+1);
-                table=native_game_image.page.c1.vars.mode_table; word(h,table+0x10,offset);
+                word(h,(uint16_t *)(table+0x10),offset);
 native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
-                mask_word(h,STATUS_CA,0xfeff,0); mask_word(h,COCKPIT_FLAGS,0xffbf,0);
-                mask_word(h,CONTROL_RECORDS,0xfdff,0);
+                mask_word(h,&native_game_image.page.c4.vars.status_ca,0xfeff,0); mask_word(h,&native_game_image.page.c4.vars.u58CC.cockpit_flags,0xffbf,0);
+                mask_word(h,(uint16_t *)player_record(),0xfdff,0);
                 selected=((uint8_t)native_game_image.page.c4.vars.context_select);
                 if(!selected) {
                     native_game_image.page.c4.vars.player_flags_b = (uint8_t)(1); player_record()->f42 = (uint32_t)(0); native_game_image.page.c4.vars.player_flags_a = (uint8_t)(0x28);
@@ -208,7 +196,7 @@ native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
                 }
                 native_game_image.page.c1.vars.stage_callback = (uint32_t)(0xc11788); return;
             }
-            mask_word(h,CONTROL_RECORDS,0xfdff,0); consume(h,MC_STAGE_COMMAND); return;
+            mask_word(h,(uint16_t *)player_record(),0xfdff,0); consume(h,MC_STAGE_COMMAND); return;
         }
     }
     value=((uint8_t)native_game_image.page.c4.vars.post_input_event);
@@ -232,7 +220,7 @@ native_game_image.page.c4.vars.context_gate = (uint8_t)(0); native_game_image.pa
             native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); native_game_image.page.c4.vars.post_input_event = (uint8_t)(0);
             offset=native_game_image.page.c4.vars.target_record; if(!offset) return;
 native_game_image.page.c4.vars.target_record = (uint16_t)(0); native_game_image.page.c4.vars.view_record = (int16_t)(0);
-            selected=read_byte(h,MENU_CONTEXT_SAVED_SELECT); native_game_image.page.c4.vars.context_select = (uint8_t)(selected);
+            selected=read_byte(h,GAME_PTR(uint8_t,MENU_CONTEXT_SAVED_SELECT)); native_game_image.page.c4.vars.context_select = (uint8_t)(selected);
 
             if(selected) { native_game_image.page.c4.vars.span_origin = (uint16_t)(0x32); native_game_image.page.c4.vars.line_last_row = (uint16_t)(0xa7); }
             else { native_game_image.page.c4.vars.span_origin = (uint16_t)(0); native_game_image.page.c4.vars.line_last_row = (uint16_t)(0x90); }
