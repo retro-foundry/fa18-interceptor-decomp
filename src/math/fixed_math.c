@@ -589,7 +589,7 @@ int condition_table_scan(gaddr table, int *last_byte) {
         /* (byte, byte list) pairs, each list ended by a negative byte. A
          * matched first byte switches the comparison to CONDITION_BYTE_B
          * for the rest of the entry, as the original leaves it. */
-        const uint8_t *list = GAME_REF(uint8_t, p);
+        const uint8_t *list = GAME_PTR(uint8_t, p);
         for (;;) {
             int8_t b = (int8_t)*list++;
             if (b < 0) break;
@@ -617,7 +617,7 @@ int condition_table_matches(gaddr table) {
 
 /* The component and bound $C1FC42 compares; 1 when bound < component. */
 static int bound_less(uint16_t selector, int16_t offset) {
-    ModelBound *r = GAME_REF(ModelBound, native_game_image.page.c4.vars.bound_record);
+    ModelBound *r = GAME_PTR(ModelBound, native_game_image.page.c4.vars.bound_record);
     int shift = r->f06 & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:

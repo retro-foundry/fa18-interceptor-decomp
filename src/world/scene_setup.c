@@ -37,7 +37,7 @@ static void take_scene_pointers(uint8_t input) {
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    uint8_t *scene = GAME_REF(uint8_t, native_game_image.page.c2.vars.scene_pointers[1]);
+    uint8_t *scene = GAME_PTR(uint8_t, native_game_image.page.c2.vars.scene_pointers[1]);
     Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
     int16_t word = scene_ref->w0, at;
 

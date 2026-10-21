@@ -23,20 +23,20 @@ static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) =
 /* C26322/C26C72 project points onto a collision plane. Corrections are
  * geometric offsets, not rates to multiply by the timestep. */
 static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
-    Point3L *a_ref = GAME_REF(Point3L, a);
+    Point3L *a_ref = GAME_PTR(Point3L, a);
     uint32_t old=a_ref->x; a_ref->x = old+v;
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
-    Point3L *a_ref = GAME_REF(Point3L, a);
+    Point3L *a_ref = GAME_PTR(Point3L, a);
     w->x=a_ref->x; w->y=a_ref->y; w->z=a_ref->z;
 }
 static void load_normal(MotionState *w,gaddr a,const MotionHooks *h) {
-    Point3 *a_ref = GAME_REF(Point3, a);
+    Point3 *a_ref = GAME_PTR(Point3, a);
     w->x=sign_word(((uint16_t)a_ref->u00.s00.x)); w->y=sign_word(((uint16_t)a_ref->u00.s00.y)); w->z=sign_word(((uint16_t)a_ref->z));
 
 }
 static void load_vector(MotionState *w,gaddr a,const MotionHooks *h) {
-    Point3 *a_ref = GAME_REF(Point3, a);
+    Point3 *a_ref = GAME_PTR(Point3, a);
     w->nx=sign_word(((uint16_t)a_ref->u00.s00.x)); w->ny=sign_word(((uint16_t)a_ref->u00.s00.y)); w->nz=sign_word(((uint16_t)a_ref->z));
 
 }
@@ -127,7 +127,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
 }
 static MotionState component_table(MotionState w,gaddr address,const MotionHooks *h) {
     P(table,MH_TABLE,address); P(face,MH_FACE,GAME_LONG(w.table)); P(table,MH_TABLE,w.table+4);
-    W(nz,MH_NZ,((uint16_t)GAME_REF(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164); return w;
+    W(nz,MH_NZ,((uint16_t)GAME_PTR(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164); return w;
 }
 /* The detail shift and the eye height the original kept in its frame (-90 and -66). */
 static MotionState component_faces(MotionState w,int16_t shift,int16_t eye_z,const MotionHooks *h,int upper) {
@@ -161,7 +161,7 @@ load_position(&w,w.scene,h);
         W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
         if((int32_t)w.z<(int32_t)w.record) {
             P(table,MH_TABLE,w.table+18); P(face,MH_FACE,stream_long(w.table)); P(table,MH_TABLE,w.table+4);
-            W(nz,MH_NZ,((uint16_t)GAME_REF(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164);
+            W(nz,MH_NZ,((uint16_t)GAME_PTR(Point3, w.face)->u00.s00.y)); AW(nz,MH_NZ,164);
             W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
             if((int32_t)w.z<(int32_t)w.record) goto done;
         }
@@ -195,11 +195,11 @@ load_position(&w,w.scene,h);
         P(face,MH_FACE,indexed(w.root,w.x));
         if(!(old&0x4000u)) {
             load_vector(&w,indexed(w.root,w.z),h);
-            const Point3 *normal=GAME_REF(Point3,indexed(w.root,w.y));
+            const Point3 *normal=GAME_PTR(Point3,indexed(w.root,w.y));
             SW(nx,MH_NX,normal->u00.s00.x); SW(ny,MH_NY,normal->u00.s00.y); SW(nz,MH_NZ,normal->z);
         } else {
             /* load_normal and load_vector only write the x/y/z and nx/ny/nz registers, so w.face holds still */
-            const Point3 *face=GAME_REF(Point3,w.face);
+            const Point3 *face=GAME_PTR(Point3,w.face);
             W(value,MH_VALUE,w.z); load_normal(&w,indexed(w.root,w.y),h);
             SW(x,MH_X,((uint16_t)face->u00.s00.x)); SW(y,MH_Y,((uint16_t)face->u00.s00.y)); SW(z,MH_Z,((uint16_t)face->z));
             load_vector(&w,indexed(w.root,w.value),h);

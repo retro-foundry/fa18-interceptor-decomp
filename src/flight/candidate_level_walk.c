@@ -109,7 +109,7 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
     int16_t dy;
     gaddr n = *normals + 6;
     gaddr b = *bounds;
-    const Point3 *normal = GAME_REF(Point3, n), *bound = GAME_REF(Point3, b);
+    const Point3 *normal = GAME_PTR(Point3, n), *bound = GAME_PTR(Point3, b);
     dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->u00.s00.x);
     dy = (int16_t)(y - bound->u00.s00.y);
     dz = (int32_t)((uint32_t)z - (uint32_t)(int32_t)bound->z);

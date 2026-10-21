@@ -24,7 +24,7 @@ static Point3 *start_input(int16_t count) {
 }
 
 int draw_indexed_face(gaddr *face) {
-    GameWord *words = GAME_REF(GameWord, *face);   /* count, `reads` vertex offsets, colour */
+    GameWord *words = GAME_PTR(GameWord, *face);   /* count, `reads` vertex offsets, colour */
     int16_t count = words[0], i, reads = count < 3 ? 3 : count;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;

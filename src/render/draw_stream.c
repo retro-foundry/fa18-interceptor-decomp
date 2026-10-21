@@ -119,7 +119,7 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 static __attribute__((noinline)) Vertex slow_get(gaddr a) {
-    const Point3 *p = GAME_REF(Point3, a);
+    const Point3 *p = GAME_PTR(Point3, a);
     Vertex v;
     v.x = p->u00.s00.x;
     v.y = p->u00.s00.y;
@@ -128,7 +128,7 @@ static __attribute__((noinline)) Vertex slow_get(gaddr a) {
 }
 
 static __attribute__((noinline)) void slow_put(gaddr a, Vertex v) {
-    Point3 *p = GAME_REF(Point3, a);
+    Point3 *p = GAME_PTR(Point3, a);
     p->u00.s00.x = v.x;
     p->u00.s00.y = v.y;
     p->z = v.z;
@@ -159,7 +159,7 @@ static inline __attribute__((always_inline)) void put(gaddr a,Vertex v) {
 #else
 static Vertex get(gaddr a) {
     Vertex v;
-    Point3 *a_ref = GAME_REF(Point3, a);
+    Point3 *a_ref = GAME_PTR(Point3, a);
     v.x = a_ref->u00.s00.x;
     v.y = a_ref->u00.s00.y;
     v.z = a_ref->z;
@@ -167,7 +167,7 @@ static Vertex get(gaddr a) {
 }
 
 static void put(gaddr a, Vertex v) {
-    Point3 *a_ref = GAME_REF(Point3, a);
+    Point3 *a_ref = GAME_PTR(Point3, a);
     a_ref->u00.s00.x = v.x;
     a_ref->u00.s00.y = v.y;
     a_ref->z = v.z;
@@ -609,7 +609,7 @@ int draw_side_face(gaddr *stream) {
     gaddr bound = native_game_image.page.c4.vars.bound_record;
     gaddr in = CLIP_INPUT + 4;
     gaddr v;
-    int16_t a, b, first, second, shift = (int16_t)(GAME_REF(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
+    int16_t a, b, first, second, shift = (int16_t)(GAME_PTR(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
     int16_t ax, az, ex, ez;
     int side, flagged, first_path;
     Vertex p0;
@@ -925,7 +925,7 @@ uint32_t colours = (uint32_t)((uint16_t)stream_word(stream_ref_addr)) << 16 | ((
  * front of it (the BGE after ADD.L takes the true sign). */
 static int eye_side(int16_t a, int16_t b) {
     gaddr bound = native_game_image.page.c4.vars.bound_record;
-    int16_t shift = (int16_t)(GAME_REF(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
+    int16_t shift = (int16_t)(GAME_PTR(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
     int16_t ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)a))), az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)a)));
     int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)b))));
     int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)b))));

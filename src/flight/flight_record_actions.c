@@ -203,7 +203,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     }
     EW(primary,FA_PRIMARY); AW(primary,FA_PRIMARY,w.primary); W(selector,FA_SELECTOR,w.primary); AW(selector,FA_SELECTOR,w.selector); AW(primary,FA_PRIMARY,w.selector);
     last=w.coefficients+(uint32_t)(int32_t)(int16_t)w.primary;
-    Point3 *last_ref = GAME_REF(Point3, last);
+    Point3 *last_ref = GAME_PTR(Point3, last);
     w.x=extended_word(((uint16_t)last_ref->u00.s00.x)); w.y=extended_word(((uint16_t)last_ref->u00.s00.y)); w.z=extended_word(((uint16_t)last_ref->z));
     /* MOVEM.W sign-extends all coefficients and leaves CCR unchanged. */
     ((void)0);

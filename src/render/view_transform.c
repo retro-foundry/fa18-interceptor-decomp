@@ -36,7 +36,7 @@ void grid_relative_position(PlacementEntry *record, int shift, int32_t out[3]) {
 }
 
 void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag) {
-    uint8_t *p = GAME_REF(uint8_t, native_game_image.page.c4.vars.list_write);
+    uint8_t *p = GAME_PTR(uint8_t, native_game_image.page.c4.vars.list_write);
     int count = shift & 63;
     int32_t a, b;
     a = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.value.m00) + (uint32_t)((int32_t)y * native_game_image.list_matrix.value.m01) + (uint32_t)((int32_t)z * native_game_image.list_matrix.value.m02)) >> 8;
@@ -70,7 +70,7 @@ void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int1
     const int16_t *base = offset + 3;
     int count_bits = shift & 63;
     do {
-        GroundPoint *src_ref = GAME_REF(GroundPoint, src);
+        GroundPoint *src_ref = GAME_PTR(GroundPoint, src);
     int16_t x = src_ref->x, z = src_ref->z, row;
         src += 4;
         x = (int16_t)((count_bits >= 16 ? (x < 0 ? -1 : 0) : x >> count_bits) + ox);
@@ -96,8 +96,8 @@ static void rotate_store(gaddr matrix, int16_t x, int16_t y, int16_t z, Point3 *
 }
 
 void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
-    ModelBound *bound = GAME_REF(ModelBound, native_game_image.page.c4.vars.bound_record);
-    uint8_t *in = GAME_REF(uint8_t, GAME_ADDR_OF(bound) + 0xA + (gaddr)(int32_t)first);
+    ModelBound *bound = GAME_PTR(ModelBound, native_game_image.page.c4.vars.bound_record);
+    uint8_t *in = GAME_PTR(uint8_t, GAME_ADDR_OF(bound) + 0xA + (gaddr)(int32_t)first);
     gaddr out;
     uint8_t mode = bound->f07;
     TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
@@ -147,7 +147,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
         int16_t pz = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)z);
         Matrix3 *m = GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX);
         in += 4;
-        Point3 *out_ref = GAME_REF(Point3, out);
+        Point3 *out_ref = GAME_PTR(Point3, out);
         out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +
                               frame_ref->l78);
         out_ref->u00.s00.y = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m10) + (uint32_t)((int32_t)pz * m->m12)) >> 8) +

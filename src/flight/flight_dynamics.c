@@ -441,7 +441,7 @@ static DynamicsState damp_scene_velocity(DynamicsState w,gaddr address,uint32_t 
     ASL(y,DY_Y,w.z); SL(primary,DY_PRIMARY,w.y); L(y,DY_Y,w.x); ASL(y,DY_Y,w.z); SL(x,DY_X,w.y); return w;
 }
 static DynamicsState step_scene_velocity(DynamicsState w,gaddr address,uint32_t gravity,int duplicate_x,const DynamicsHooks *h) {
-    const Point3L *velocity=GAME_REF(Point3L,address);
+    const Point3L *velocity=GAME_PTR(Point3L,address);
     const uint32_t old[3]={(uint32_t)velocity->x,(uint32_t)velocity->y,velocity->z};
     w=damp_scene_velocity(w,address,gravity,duplicate_x,h);
     w.primary=native_simulation_long(address,old[0],w.primary);
@@ -475,7 +475,7 @@ L(primary,DY_PRIMARY,(uint32_t)index); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCE
     P(root,DY_ROOT,0xc46184u); FRAME_WORD(-26)=((uint16_t)CONTROL_RECORD(w.root)->u0A.s0A.x_fraction); FRAME_LONG(-22)=((uint32_t)CONTROL_RECORD(w.root)->height); FRAME_WORD(-20)=((uint16_t)CONTROL_RECORD(w.root)->z_fraction);
     B(primary,DY_PRIMARY,native_game_image.page.c4.vars.emitted_count); EW(primary,DY_PRIMARY); FRAME_WORD(-6)=(uint16_t)w.primary; FRAME_LONG(-10)=0; L(rate_x,DY_RATE_X,0xffffffffu); P(face,DY_FACE,native_game_image.page.c4.vars.last_placement);
 scan_descriptor:
-    entry=GAME_REF(PlacementEntry,w.face);   /* the descriptor's placement: head word, descriptor pointer */
+    entry=GAME_PTR(PlacementEntry,w.face);   /* the descriptor's placement: head word, descriptor pointer */
     FRAME_WORD(-2)=entry->head; P(face,DY_FACE,w.face-24); FRAME_WORD(-8)=(uint16_t)(FRAME_WORD(-8)+1); if(FRAME_BYTE(-1)&(1u<<6)) goto next_descriptor;
     if(!(FRAME_BYTE(-1)&(1u<<4))) goto map_descriptor;
     CW(frame_ref->l0A,6); if(((int16_t)frame_ref->l0A)>=6) goto next_descriptor; FRAME_WORD(-10)=(uint16_t)(FRAME_WORD(-10)+1);
@@ -615,7 +615,7 @@ outside:
         change_bit(h,0xc4579du,w.rate_z,0); W(primary,DY_PRIMARY,((uint16_t)stream_word(w.geometry))); P(geometry,DY_GEOMETRY,w.geometry+2);
         { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) goto next_region; }
         do {
-            const RegionEntry *e=GAME_REF(RegionEntry,w.geometry);
+            const RegionEntry *e=GAME_PTR(RegionEntry,w.geometry);
             P(root,DY_ROOT,0xc46184u); P(geometry,DY_GEOMETRY,w.geometry+4);
             W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2);
             W(x,DY_X,e->f3); P(geometry,DY_GEOMETRY,w.geometry+4);
@@ -658,7 +658,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
     gaddr saved_root;
     gaddr saved_geometry; uint32_t saved_count;
     do {
-        const RegionEntry *e=GAME_REF(RegionEntry,w.geometry);
+        const RegionEntry *e=GAME_PTR(RegionEntry,w.geometry);
         PR(DY_RECORD,0xc22048u); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),e->f0)); P(geometry,DY_GEOMETRY,w.geometry+2);
         SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,e->f1); P(geometry,DY_GEOMETRY,w.geometry+2);
         W(y,DY_Y,(e->f4)); AND_W(y,DY_Y,0xf00);

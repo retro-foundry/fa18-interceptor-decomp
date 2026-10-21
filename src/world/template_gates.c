@@ -38,7 +38,7 @@ void build_template_bit_gates(void) {
             for (i = 0; i <= n; ++i) {
                 uint16_t bit = ((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w2, list)->w2 + ((int32_t)(2 * i))));
                 int16_t word_offset = (int16_t)bit >> 5;
-                uint8_t *at = GAME_REF(uint8_t, gates[axis] + (gaddr)(16 * row + 4 * word_offset));
+                uint8_t *at = GAME_PTR(uint8_t, gates[axis] + (gaddr)(16 * row + 4 * word_offset));
                 Shape_l0 *at_ref = ((Shape_l0 *)at);
                 at_ref->l0 = at_ref->l0 | (1u << (bit & 31u));
             }

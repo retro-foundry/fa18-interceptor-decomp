@@ -341,7 +341,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
             if(first && !(*(frame_bytes-0x7f)&1) && native_game_image.page.c4.vars.selected_record>=0 && ((uint16_t)native_game_image.page.c4.vars.selected_record)==native_game_image.page.c4.vars.script_record) {
-                const Point3 *output_ref=GAME_REF(Point3, output);
+                const Point3 *output_ref=GAME_PTR(Point3, output);
                 ReadoutState point={.x=(uint32_t)(int32_t)output_ref->u00.s00.x,.y=(uint32_t)(int32_t)output_ref->u00.s00.y,
                     .value=(uint32_t)(int32_t)output_ref->z};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
@@ -632,7 +632,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
-    bound = GAME_REF(ModelBound, parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = stream;
+    bound = GAME_PTR(ModelBound, parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = stream;
     frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(native_game_image.target_point.value.l[k],bound_shift);

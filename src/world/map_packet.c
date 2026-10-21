@@ -148,7 +148,7 @@ static int runtime_record(void *context, uint8_t encoded,
     record->fields.visibility_context=&runtime->data;
     record->fields.zoom_endpoint = native_game_image.page.c4.vars.zoom_flags;
     record->fields.zoom_scale = ((int16_t)native_game_image.page.c4.vars.zoom_scale);
-    const Point3L *component = GAME_REF(Point3L, runtime->component);
+    const Point3L *component = GAME_PTR(Point3L, runtime->component);
     record->fields.coordinate_x = (int32_t)(0u - ((uint32_t)component->x & mask));
     record->fields.coordinate_y = (int32_t)(0u - (component->z & mask));
     record->fields.offset_x = (int32_t)((uint32_t)(uint8_t)pair[0] << 24);

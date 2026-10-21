@@ -175,7 +175,7 @@ fill:
         {
         i = 0;
         do {
-            uint8_t *p = GAME_REF(uint8_t, v + (gaddr)(4 * i));
+            uint8_t *p = GAME_PTR(uint8_t, v + (gaddr)(4 * i));
             draw_polygon_edge(((Shape_w0_w2_w4_w6 *)p)->w0, ((Shape_w0_w2_w4_w6 *)p)->w2, ((Shape_w0_w2_w4_w6 *)p)->w4, ((Shape_w0_w2_w4_w6 *)p)->w6, last);
             i++;
             native_game_image.page.c4.vars.poly_edges_left = (int16_t)(native_game_image.page.c4.vars.poly_edges_left - 1);

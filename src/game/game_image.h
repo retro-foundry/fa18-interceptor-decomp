@@ -4,8 +4,8 @@
 /* The 512 KB source image ($C00000-$C7FFFF) as one object in BSS, laid out by
  * 64 KB page. Each page that has a game_vars.h struct is a union of it with the
  * raw bytes, so `native_game_image.page.c4.vars.view_mode` names the same bytes
- * as GAME_REF(Vars_C4, Vars_C4_base)->view_mode. The object's address is fixed
- * at link time, which lets GAME_REF fold constant addresses to absolute ones. */
+ * as GAME_PTR(Vars_C4, Vars_C4_base)->view_mode. The object's address is fixed
+ * at link time, which lets GAME_PTR fold constant addresses to absolute ones. */
 
 #include "game/game_vars.h"
 #include "game/globals.h"
@@ -31,9 +31,9 @@ typedef uint32_t GameLong __attribute__((aligned(1)));
 
 /* A byte, word or long at a computed game address (a stream, a table entry, a field of a record
  * whose layout is not named yet). */
-#define GAME_BYTE(a) (GAME_REF(Shape_b0, a)->b0)
-#define GAME_WORD(a) (*GAME_REF(GameWord, a))
-#define GAME_LONG(a) (GAME_REF(Shape_l0, a)->l0)
+#define GAME_BYTE(a) (GAME_IMAGE_REF(Shape_b0, a)->b0)
+#define GAME_WORD(a) (*GAME_IMAGE_REF(GameWord, a))
+#define GAME_LONG(a) (GAME_IMAGE_REF(Shape_l0, a)->l0)
 
 /* Row types of the template selection tables (world/template_placements.c). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
@@ -116,12 +116,12 @@ static inline gaddr game_control_addr(const ControlRecord *record) {
 #define CONTROL_ADDR(record) game_control_addr(record)
 
 /* Any record by its game address, and back. Like the control-record pair, game
- * address 0 and a null pointer stand for each other. GAME_REF has no null case. */
+ * address 0 and a null pointer stand for each other. GAME_IMAGE_REF (the eager form behind GAME_PTR) has no null case. */
 static inline void *game_ptr_checked(gaddr address) {
     return address ? (void *)native_data_scalar(address, 1) : (void *)0;
 }
 #define GAME_PTR(T, address) \
-    ((T *)(__builtin_constant_p(address) ? (void *)GAME_REF(T, address) : game_ptr_checked(GAME_ARG(address))))
+    ((T *)(__builtin_constant_p(address) ? (void *)GAME_IMAGE_REF(T, address) : game_ptr_checked(GAME_ARG(address))))
 static inline gaddr game_addr_of(const void *pointer) {
     const uint8_t *bytes = (const uint8_t *)pointer;
     if (!bytes) return 0;

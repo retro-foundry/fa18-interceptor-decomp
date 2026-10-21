@@ -706,7 +706,7 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
 
     if (((int16_t)GAME_WORD(cell)) >= 0 && ((*(GameLong *)(GAME_PTR(uint8_t, bitmap) + ((int32_t)(int32_t)word))) >> (column & 0x1F)) & 1) {
         gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
-        uint8_t *stream = GAME_REF(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
+        uint8_t *stream = GAME_PTR(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
         uint8_t previous = 0xFF;
         int left = 0;
 
@@ -822,7 +822,7 @@ void resolve_record_zone_view(ControlRecord *record) {
     uint8_t zone;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x10u)) goto done;
-    list = GAME_REF(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
+    list = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
     for (;;) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
@@ -841,7 +841,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = GAME_REF(ZoneEntry, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas + (int32_t)((zone - 1u) * 4u)))) + 1;
+        list = GAME_PTR(ZoneEntry, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas + (int32_t)((zone - 1u) * 4u)))) + 1;
     }
 done:
     native_game_image.page.c4.vars.fire_record_pending = 0;

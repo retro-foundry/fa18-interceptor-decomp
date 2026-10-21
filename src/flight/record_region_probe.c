@@ -167,7 +167,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
         first = cursor;
         if (hooks && hooks->group) hooks->group(hooks->context, first, crossings);
         while (count > 0) {
-            RegionSegmentProbe segment = probe_segment(record, GAME_REF(Point2, cursor), GAME_REF(Point2, count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
+            RegionSegmentProbe segment = probe_segment(record, GAME_PTR(Point2, cursor), GAME_PTR(Point2, count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
             cursor += 4;
             if (hooks && hooks->segment) hooks->segment(hooks->context, &segment);
             crossings = (uint16_t)(crossings + segment.crossed);
@@ -191,7 +191,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
 
 static int polygon_contains_record(ControlRecord *record, gaddr polygon, const RegionShapePosition *position, const RecordRegionProbeHooks *hooks) {
     unsigned edge;
-    Point2 *vertices = GAME_REF(Point2, polygon);
+    Point2 *vertices = GAME_PTR(Point2, polygon);
     for (edge = 0; edge < 4; ++edge) {
         Point2 *start = &vertices[edge];
         Point2 *next = &vertices[(edge + 1u) & 3u];

@@ -97,7 +97,7 @@ static int16_t shift_word(int16_t value, int16_t count) {
 }
 
 void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
-    Point3 *point_ref = GAME_REF(Point3, point);
+    Point3 *point_ref = GAME_PTR(Point3, point);
     int16_t x = shift_word(point_ref->u00.s00.x, shift);
     int16_t y = shift_word(point_ref->u00.s00.y, shift);
     int16_t z = shift_word(point_ref->z, shift);
@@ -191,7 +191,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int visible = 1;
 
         native_game_image.page.c4.vars.u5954.current_colour = kind ? GAME_PTR(ByteTable, k.colours)->b[part] : 13;
-        points = GAME_REF(Point3, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.shape_point_lists + (int32_t)set)));
+        points = GAME_PTR(Point3, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.shape_point_lists + (int32_t)set)));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {

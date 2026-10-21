@@ -5,12 +5,12 @@
  *
  * Game memory is the original big-endian 68000 image. Each record layout is a
  * packed struct (in the *_records.h and *_layouts.h headers) that documents every
- * field's width, signedness and offset, and GAME_REF overlays it on the image at
+ * field's width, signedness and offset, and GAME_IMAGE_REF overlays it on the image at
  * a game address, so a field is read and written as an ordinary member:
  *
- *     uint16_t h = GAME_REF(PlacementEntry, entry)->head;
- *     GAME_REF(PlacementEntry, entry)->head = h | 1;
- *     GAME_REF(Vars_C4, Vars_C4_base)->view_mode = 2;   // a fixed-address game variable
+ *     uint16_t h = GAME_IMAGE_REF(PlacementEntry, entry)->head;
+ *     GAME_IMAGE_REF(PlacementEntry, entry)->head = h | 1;
+ *     GAME_IMAGE_REF(Vars_C4, Vars_C4_base)->view_mode = 2;   // a fixed-address game variable
  *
  * The image is big-endian and the members are read as stored, so this is right
  * only on big-endian targets (the Amiga). There is no range guard either.
@@ -44,7 +44,7 @@
  * mixes a pointer and an integer, which the compiler refuses), instead of
  * casting it into a bogus address. */
 #define GAME_ARG(base) (1 ? (base) : (gaddr)1)
-#define GAME_REF(T, base) \
+#define GAME_IMAGE_REF(T, base) \
     ((T *)(__builtin_constant_p((uint32_t)GAME_ARG(base)) && (uint32_t)GAME_ARG(base) - 0xC00000u < 0x80000u \
         ? NATIVE_GAME_IMAGE_BYTES + ((uint32_t)GAME_ARG(base) - 0xC00000u) \
         : native_data_scalar((gaddr)GAME_ARG(base), 1)))

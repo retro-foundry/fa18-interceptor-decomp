@@ -373,13 +373,13 @@ if(w.record->f4A>0x480) goto select_record_reference;
     L(value,FC_VALUE_LONG,0); B(value,FC_VALUE_BYTE,w.record->f3A); AW(value,FC_VALUE_ADD_WORD,w.value);
     w.route=0xc295e0u; w.route+=(uint32_t)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, w.route) + ((uint32_t)(int32_t)(int16_t)w.value)));
     for(;;) {
-        const RouteRow *row=GAME_REF(RouteRow, w.route);
+        const RouteRow *row=GAME_PTR(RouteRow, w.route);
         L(value,FC_VALUE_LONG,row->u0.pair_ab);
         if(w.value==w.record->u2C.view_pair_ab) { L(value,FC_VALUE_LONG,row->u4.pair_cd); if(w.value==w.record->u30.view_pair_cd) break; }
         w.route+=10; value=row[1].u0.s0.head;
         if((int16_t)value<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(0x35); w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
-    const RouteRow *found=GAME_REF(RouteRow, w.route);   /* the row after it holds the heading words */
+    const RouteRow *found=GAME_PTR(RouteRow, w.route);   /* the row after it holds the heading words */
     value=found[1].u0.s0.head;
     if((int16_t)value<0) { if(!(memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
 if(w.record->f62==21) w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x200); }

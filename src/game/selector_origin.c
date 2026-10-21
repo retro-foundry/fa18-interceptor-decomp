@@ -254,7 +254,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
 }
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    const ZoneEntry *list = GAME_REF(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *list = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
     gaddr base=CONTROL_RECORDS;
     uint16_t selected=0;
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,1); publish_word(h,ORIGIN_SELECTED_OFFSET,0); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,7);

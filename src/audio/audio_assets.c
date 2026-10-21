@@ -35,7 +35,7 @@ static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     gaddr samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
     native_game_image.page.c0.vars.sound_voices[slot] = record;
-    Voice *record_ref = GAME_REF(Voice, record);
+    Voice *record_ref = GAME_PTR(Voice, record);
     record_ref->sample = samples;record_ref->length = (uint32_t)bytes;
     record_ref->period = 0x1660000;record_ref->volume = 0x3f0000;record_ref->repetitions = 1;
     return 1;
@@ -61,7 +61,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
         (*(GameLong *)((uint8_t *)&GAME_PTR(Voice, GAME_ADDR_OF(record))->sample + (fields[i])) = ((*(GameLong *)((uint8_t *)&GAME_PTR(Voice, original)->sample + (fields[i])))));
-    record->length = GAME_REF(Voice, original)->length|0x80000000u;return 1;
+    record->length = GAME_PTR(Voice, original)->length|0x80000000u;return 1;
 }
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage

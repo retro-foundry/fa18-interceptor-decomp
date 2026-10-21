@@ -170,7 +170,7 @@ void project_corner_edges(void) {
         probe.p[0] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from))) + 1);
         probe.p[1] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 2)) + 1);
         probe.p[2] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 4));
-        Point3 *q_ref = GAME_REF(Point3, probe.q);
+        Point3 *q_ref = GAME_PTR(Point3, probe.q);
         q[0] = q_ref->u00.s00.x;
         q[1] = q_ref->u00.s00.y;
         q[2] = q_ref->z;

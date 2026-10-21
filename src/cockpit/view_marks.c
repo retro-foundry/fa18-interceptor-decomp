@@ -109,7 +109,7 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
 
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
     int16_t shift = native_game_image.page.c4.vars.span_origin_y, px, py;
-    uint8_t *at = GAME_REF(uint8_t, outline);
+    uint8_t *at = GAME_PTR(uint8_t, outline);
     int8_t dx, dy;
 
     for (;;) { /* upper right */
