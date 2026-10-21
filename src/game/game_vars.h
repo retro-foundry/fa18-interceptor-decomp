@@ -628,7 +628,7 @@ typedef struct GAME_PACKED Vars_C4 {
         } s58CC;
     } u58CC; /* +58CC */
     uint16_t message_state; /* +58CE: word: bit 13 timing started, bit 5 flash in its second phase */
-    uint8_t unknown_58D0[2];
+    uint16_t render_flags_58D0; /* +58D0: word: bit 4 set while the matrix side metric is below its limit */
     uint16_t update_display_flags; /* +58D2 */
     uint8_t unknown_58D4[2];
     uint16_t posted_flags; /* +58D6: word: bit 5 a message was posted with its own time */
@@ -1343,6 +1343,7 @@ GAME_FIELD_AT(Vars_C4, cockpit_flags, u58CC.cockpit_flags, 0x58CC);
 GAME_FIELD_AT(Vars_C4, cockpit_flags_byte, u58CC.s58CC.cockpit_flags_byte, 0x58CC);
 GAME_FIELD_AT(Vars_C4, schedule_status, u58CC.s58CC.schedule_status, 0x58CD);
 GAME_FIELD_AT(Vars_C4, message_state, message_state, 0x58CE);
+GAME_FIELD_AT(Vars_C4, render_flags_58D0, render_flags_58D0, 0x58D0);
 GAME_FIELD_AT(Vars_C4, update_display_flags, update_display_flags, 0x58D2);
 GAME_FIELD_AT(Vars_C4, posted_flags, posted_flags, 0x58D6);
 GAME_FIELD_AT(Vars_C4, redraw_state_word, redraw_state_word, 0x58D8);
