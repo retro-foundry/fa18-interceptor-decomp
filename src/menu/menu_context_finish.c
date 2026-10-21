@@ -30,9 +30,6 @@ static uint8_t read_byte(const MenuContextHooks *h,gaddr address) {
 static uint16_t read_word(const MenuContextHooks *h,gaddr address) {
     uint16_t value=GAME_WORD(address); return value;
 }
-static uint32_t read_long(const MenuContextHooks *h,gaddr address) {
-    uint32_t value=GAME_LONG(address); return value;
-}
 static uint8_t subtract(const MenuContextHooks *h,uint8_t value,uint8_t amount) {
 return (uint8_t)(value-amount);
 }

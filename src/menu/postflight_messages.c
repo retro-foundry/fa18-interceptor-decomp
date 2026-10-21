@@ -20,7 +20,6 @@ static uint16_t read_word(const PostflightMessageHooks *h,gaddr a) {
 }
 static void byte(const PostflightMessageHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const PostflightMessageHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void longword(const PostflightMessageHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static gaddr address(const PostflightMessageHooks *h,unsigned reg,gaddr a) { return a; }
 static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
     if(lea) address(h,0,a);
@@ -44,9 +43,6 @@ static int32_t signed_mode(const PostflightMessageHooks *h,int full) {
 }
 static void compare(const PostflightMessageHooks *h,uint32_t v,uint32_t limit,unsigned width) {
 
-}
-static void append(const PostflightMessageHooks *h, Shape_w0_l0 *local, uint16_t code) {
-    gaddr cursor=address(h,0,GAME_LONG(GAME_ADDR_OF(local))); word(h,cursor,code); add_local(h, local, 2, 4);
 }
 void raise_postflight_message_event(const PostflightMessageHooks *h) {
     if(!expired(h)) return;

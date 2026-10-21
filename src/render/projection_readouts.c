@@ -16,10 +16,7 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void word(const ReadoutHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void byte(const ReadoutHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
-static void add_word(const ReadoutHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(old+v); }
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)

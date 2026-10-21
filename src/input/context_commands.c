@@ -11,9 +11,6 @@
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
 #define CONTEXT_POSITION_PRESETS 0xc42a54u
 
-static uint8_t test(const ContextCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
-}
 static void byte(const ContextCommandHooks *h,gaddr address,uint8_t value) {
     GAME_BYTE(address) = value;
 }

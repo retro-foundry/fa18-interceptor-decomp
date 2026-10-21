@@ -29,12 +29,10 @@ static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = 
 static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
-static int test_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit))));
 return old;
 }
-static int byte_bit(const FlightActionHooks *h,gaddr a,unsigned bit) { uint8_t v=GAME_BYTE(a); return (v&(1u<<bit))!=0; }
 static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+1); }
 static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
     uint32_t last=0; unsigned i;

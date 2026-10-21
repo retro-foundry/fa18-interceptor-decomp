@@ -22,7 +22,6 @@ static void longword(const InputDisplayHooks *h,gaddr a,uint32_t v) { GAME_LONG(
 static void full(const InputDisplayHooks *h,unsigned reg,uint32_t v) { }
 static gaddr address(const InputDisplayHooks *h,unsigned reg,gaddr a) { return a; }
 static uint8_t byte_d0(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
-static uint16_t word_d0(const InputDisplayHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v; }
 static int test_long(const InputDisplayHooks *h,uint32_t v) { return v!=0; }
 static int test_byte(const InputDisplayHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static void set_bit(const InputDisplayHooks *h,gaddr a,unsigned bit) {

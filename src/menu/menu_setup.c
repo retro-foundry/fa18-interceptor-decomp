@@ -12,9 +12,6 @@ static void consume(const MenuSetupHooks *h,enum MenuSetupCall call,uint32_t val
     if(!h->consume) abort();
     h->consume(h->context,call,value);
 }
-static void byte(const MenuSetupHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value; observe(h,MENU_SETUP_BYTE_STORE,value,address);
-}
 static void word(const MenuSetupHooks *h,gaddr address,uint16_t value) {
     GAME_WORD(address) = value; observe(h,MENU_SETUP_WORD_STORE,value,address);
 }

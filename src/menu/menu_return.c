@@ -14,14 +14,8 @@ static void consume(const MenuReturnHooks *h,enum MenuReturnChild child) {
 static void reset(const MenuReturnHooks *h,enum MenuReturnChild child) {
     if(h) consume(h,child); else reset_message_sequence();
 }
-static void byte(const MenuReturnHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
-}
 static void word(const MenuReturnHooks *h,gaddr address,uint16_t value) {
     GAME_WORD(address) = value;
-}
-static uint8_t read_byte(const MenuReturnHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
 }
 static uint8_t subtract(const MenuReturnHooks *h,uint8_t value,uint8_t amount) {
 return (uint8_t)(value-amount);

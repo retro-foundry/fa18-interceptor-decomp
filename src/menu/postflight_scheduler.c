@@ -12,9 +12,6 @@ static PostflightScheduleResult consume(const PostflightScheduleHooks *h,
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,record);
 }
-static uint8_t test_byte(const PostflightScheduleHooks *h,gaddr a) {
-    uint8_t v=GAME_BYTE(a); return v;
-}
 static uint16_t test_word(const PostflightScheduleHooks *h,gaddr a) {
     uint16_t v=GAME_WORD(a); return v;
 }

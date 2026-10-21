@@ -57,9 +57,6 @@ static void add_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
 static uint8_t subtract_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)((uint8_t)(old-amount))); return old;
 }
-static void add_word(const MainControlHooks *h,gaddr a,unsigned amount) {
-    uint16_t old=(uint16_t)stream_word(a); stream_store_word(a, (uint16_t)(old+amount));
-}
 static uint16_t subtract_word(const MainControlHooks *h,gaddr a,unsigned amount) {
     uint16_t old=(uint16_t)stream_word(a); stream_store_word(a, (uint16_t)(old-amount)); return old;
 }

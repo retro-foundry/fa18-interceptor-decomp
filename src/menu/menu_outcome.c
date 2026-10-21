@@ -13,9 +13,6 @@ static void consume(const MenuOutcomeHooks *h,enum MenuOutcomeChild child,uint32
     if(!h || !h->consume) abort();
     h->consume(h->context,child,value);
 }
-static void byte(const MenuOutcomeHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
-}
 static void word(const MenuOutcomeHooks *h,gaddr address,uint16_t value) {
     GAME_WORD(address) = value;
 }

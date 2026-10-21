@@ -23,9 +23,6 @@ static uint32_t arithmetic_right(uint32_t value,unsigned shift) {
 static uint32_t left(uint32_t value,unsigned shift) {
     shift&=63u; return shift<32 ? value<<shift : 0;
 }
-static int byte_test(const SelectorOriginHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
-}
 static int byte_compare(const SelectorOriginHooks *h,gaddr address,int8_t limit) {
     int8_t value=((int8_t)GAME_BYTE(address));
 

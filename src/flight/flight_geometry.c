@@ -24,24 +24,11 @@ static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int1
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
 static void byte(const GeometryHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const GeometryHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void longword(const GeometryHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
-static int test_byte(const GeometryHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
-static int test_word(const GeometryHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
-static int bit(const GeometryHooks *h,gaddr a,unsigned b) { uint8_t v=GAME_BYTE(a); b&=7; return (v&(1u<<b))!=0; }
 static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) {
     uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
-static void and_byte(const GeometryHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)&mask); }
 static void and_word(const GeometryHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)&mask); }
-static void or_byte(const GeometryHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)|mask); }
-static void or_word(const GeometryHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)|mask); }
-static void or_long(const GeometryHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_LONG(a)|mask); }
-static void add_byte(const GeometryHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old+v); }
-static void add_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(old+v); }
-static void add_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_LONG(a); GAME_LONG(a) = old+v; }
-static int32_t sub_word(const GeometryHooks *h,gaddr a,uint16_t v) { uint16_t old=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
-static void sub_long(const GeometryHooks *h,gaddr a,uint32_t v) { uint32_t old=GAME_LONG(a); GAME_LONG(a) = old-v; }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)

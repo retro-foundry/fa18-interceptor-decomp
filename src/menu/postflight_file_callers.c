@@ -13,10 +13,7 @@ static uint32_t consume(const PostflightFileHooks *h,enum PostflightFileChild ch
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
 }
-static void byte(const PostflightFileHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const PostflightFileHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void longword(const PostflightFileHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
-static uint8_t read_byte(const PostflightFileHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
 static uint32_t read_long(const PostflightFileHooks *h,gaddr a) { uint32_t v=GAME_LONG(a); return v; }
 static gaddr address(const PostflightFileHooks *h,gaddr a) { return a; }
 static void compare_long(const PostflightFileHooks *h,uint32_t v,uint32_t limit) { }

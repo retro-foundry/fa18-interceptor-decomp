@@ -61,7 +61,6 @@ static int change_bit(const DynamicsHooks *h,gaddr a,unsigned b,int set) {
     uint8_t old=((uint8_t)stream_byte(a)); b&=7; stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b))));
 return (old&(1u<<b))!=0;
 }
-static void and_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)&mask); }
 static void and_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)&mask); }
 static void or_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)|mask); }
 static void or_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)|mask); }

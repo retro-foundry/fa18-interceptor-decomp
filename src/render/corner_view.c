@@ -29,7 +29,6 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define CW(src,dst) ((void)0)
 #define TW(v) ((void)0)
 static void word(const CornerViewHooks *h,gaddr a,uint16_t v) {GAME_WORD(a) = v;}
-static void longword(const CornerViewHooks *h,gaddr a,uint32_t v) {GAME_LONG(a) = v;}
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
 static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,gaddr at,uint16_t mask) {(void)w;return restored(h);}
@@ -47,7 +46,6 @@ static void multiply(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h
 #define ASR(f,id,n) do {unsigned n_=(n)&63u;w.f=n_<32?(uint32_t)((int32_t)w.f>>n_):((int32_t)w.f<0?0xffffffffu:0);}while(0)
 #define EXT(f,id) do {w.f=(uint32_t)(int32_t)S(w.f);}while(0)
 #define NL(f,id) do {w.f=0u-w.f;}while(0)
-static void byte(const CornerViewHooks *h,gaddr at,uint8_t v) {GAME_BYTE(at) = v;}
 static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {
  if(h && h->restored){return restored(h);}
  uint32_t *values[]={&w.first_x,&w.first_y,&w.depth,&w.x,&w.y,&w.z,&w.scratch,&w.selector};

@@ -38,18 +38,12 @@ static uint32_t value_long(const FlightHooks *h,gaddr a) { uint32_t v=GAME_LONG(
 static void byte(const FlightHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const FlightHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const FlightHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
-static int test_byte(const FlightHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
-static int test_word(const FlightHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v!=0; }
 static int bit(const FlightHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 static uint8_t memory_bit(const FlightHooks *h, uint8_t *a, unsigned index, enum FlightPhase phase) {
     uint8_t old=*a,v=phase==FC_MEMORY_BIT_SET?(uint8_t)(old|(1u<<index)):phase==FC_MEMORY_BIT_CLEAR?(uint8_t)(old&~(1u<<index)):(uint8_t)(old^(1u<<index));
     *a = v; return old;
 }
-static void add_word(const FlightHooks *h,gaddr a,uint16_t n) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+n); }
 static void add_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v+n; }
-static void subtract_long(const FlightHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v-n; }
-static void and_byte(const FlightHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)&mask); }
-static void or_byte(const FlightHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)|mask); }
 static int quarter_attenuator(uint32_t value,uint32_t speed) {
     const int16_t sum=(int16_t)((uint16_t)value+(uint16_t)speed);
     const int16_t size=sum<0?(int16_t)-sum:sum;

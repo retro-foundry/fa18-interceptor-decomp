@@ -12,9 +12,6 @@
 #define VIEW_REFRESH_REQUEST 0xc45891u
 #define VIEW_SPAN_OFFSETS 0xc1bad4u
 
-static uint8_t test(const ViewCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
-}
 static void byte(const ViewCommandHooks *h,gaddr address,uint8_t value) {
     GAME_BYTE(address) = value;
 }

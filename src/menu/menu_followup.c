@@ -12,9 +12,6 @@ static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,value,address);
 }
-static void byte(const MenuFollowupHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
-}
 static void word(const MenuFollowupHooks *h,gaddr address,uint16_t value) {
     GAME_WORD(address) = value;
 }

@@ -28,7 +28,6 @@ static void byte(const RecordActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = 
 static int bit(const RecordActionHooks *h,uint32_t v,unsigned index) { return (v&(1u<<index))!=0; }
 static uint32_t extend(const RecordActionHooks *h,uint16_t v) { uint32_t x=(uint32_t)(int32_t)(int16_t)v; return x; }
 static uint32_t shifted(uint32_t v,unsigned n) { return (uint32_t)((int32_t)v>>n); }
-static void add_word(const RecordActionHooks *h,gaddr a,uint16_t n) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+n); }
 static void add_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v+n; }
 static void subtract_long(const RecordActionHooks *h,gaddr a,uint32_t n) { uint32_t v=GAME_LONG(a); GAME_LONG(a) = v-n; }
 static void wrap_control_axis(const RecordActionHooks *h, gaddr saved, unsigned cell_offset) {
