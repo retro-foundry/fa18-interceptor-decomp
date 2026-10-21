@@ -203,7 +203,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     eye_z = (int16_t)(((uint32_t)relative_z & 0x3FFFFFu) >> 8);
     if (other_offset == selected_offset) {
         ControlRecord *selected = control_record_at((int32_t)other_offset);
-        Point3 *point = GAME_PTR(Point3, CONTROL_ADDR(selected) + (pass ? 0xB6u : 0xA4u));
+        Point3 *point = (Point3 *)((uint8_t *)selected + (pass ? 0xB6u : 0xA4u));
         int offset_shift = selected->detail_shift & 0x0F;
         eye_x = (int16_t)(eye_x + (point->u00.s00.x >> offset_shift));
         eye_y = (int32_t)((uint32_t)eye_y +
@@ -244,8 +244,8 @@ int scan_candidate_lower_faces(CandidateProbe *probe) {
 
 int candidate_horizontal_edge_negative(const CandidateProbe *probe, int16_t point_a_offset, int16_t point_b_offset) {
     ControlRecord *candidate = probe->candidate_record;
-    Point3 *a = GAME_PTR(Point3, CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_a_offset + 0xA4));
-    Point3 *b = GAME_PTR(Point3, CONTROL_ADDR(candidate) + (gaddr)(int32_t)(int16_t)(point_b_offset + 0xA4));
+    Point3 *a = (Point3 *)((uint8_t *)candidate + (int32_t)(int16_t)(point_a_offset + 0xA4));
+    Point3 *b = (Point3 *)((uint8_t *)candidate + (int32_t)(int16_t)(point_b_offset + 0xA4));
     int16_t ax = a->u00.s00.x, az = a->z;
     int16_t bx = b->u00.s00.x, bz = b->z;
     int16_t dx = (int16_t)(bx - ax);

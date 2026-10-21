@@ -34,7 +34,7 @@ return old;
 static void increment_word(const FlightActionHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); GAME_WORD(a) = (uint16_t)(v+1); }
 static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
     uint32_t last=0; unsigned i;
-    for(i=0;i<41;++i) { last=GAME_PTR(LongTable, w->source)->l[i]; (*(GameLong *)(GAME_PTR(uint8_t, CONTROL_ADDR(w->record)) + (4*i)) = (last)); }
+    for(i=0;i<41;++i) { last=GAME_PTR(LongTable, w->source)->l[i]; (*(GameLong *)(((uint8_t *)w->record) + (4*i)) = (last)); }
     w->coefficients=w->source+164; w->copy=CONTROL_ADDR(w->record)+164; w->primary=0xffff;
 
 }
