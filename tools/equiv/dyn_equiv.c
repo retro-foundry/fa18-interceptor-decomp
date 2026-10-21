@@ -39,7 +39,7 @@ static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a
 static uint32_t hash_state(const DynamicsState *w, enum DynamicsChild c) {
     uint32_t h = (uint32_t)c;
     const uint32_t *r = &w->primary; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
-    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, GAME_ADDR_OF(w->scene)); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
+    h = mixu(h, GAME_ADDR_OF(w->root)); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, GAME_ADDR_OF(w->scene)); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
     return h;
 }
 static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsState w) {
@@ -98,7 +98,7 @@ int main(int argc, char **argv) {
         DynamicsState w; memset(&w, 0, sizeof w);
         for (uint32_t *p = &w.primary; p <= &w.rate_z; ++p) *p = rnd() & 0x3fff;   /* small, so computed offsets stay inside the image */
         w.primary = (w.primary & 0xffff0000u) | (rnd() % 4);                       /* a short region list */
-        w.root = 0xC22188u; w.table = 0xC295E0u + (rnd() % 64) * 2;
+        w.root = GAME_PTR(uint8_t, 0xC22188u); w.table = 0xC295E0u + (rnd() % 64) * 2;
         uint32_t scene_at = 0xC45C72u + (rnd() % 8) * 64;                              /* a workspace record */
         w.scene = GAME_PTR(uint8_t, scene_at);
         { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (scene_at - 0xC00000u), &list, 4); w.geometry = list + 8; }

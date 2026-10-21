@@ -9,7 +9,7 @@ enum GeometryValue { FG_PRIMARY,FG_DETAIL,FG_X,FG_Y,FG_Z,FG_RATE_X,FG_RATE_Y,FG_
     FG_ROOT,FG_RECORD,FG_GEOMETRY,FG_SCENE,FG_TABLE,FG_FACE };
 typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
-    gaddr root;
+    uint8_t *root;
     ControlRecord *record;
     gaddr geometry;
     uint8_t *scene;

@@ -30,6 +30,7 @@ return (old&(1u<<b))!=0;
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define PT(f,id,v) do { w.f=game_image_ptr((gaddr)(v)); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
 #define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
@@ -85,22 +86,22 @@ static void store_values(GeometryState w,gaddr a,uint16_t mask,int wide,const Ge
 int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     GeometryState w=f->work;
     if(f->phase==ZONE_AFTER_FAULT || f->phase==ZONE_COMPLETE) goto finished;
-    if(f->phase==ZONE_AFTER_PLACE) { CONTROL_RECORD(w.root)->view_link = (uint8_t)(255); goto finished; }
+    if(f->phase==ZONE_AFTER_PLACE) { ((ControlRecord *)w.root)->view_link = (uint8_t)(255); goto finished; }
     int outside;
-    P(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
+    PT(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
     if(!(uint16_t)w.primary) goto finished;
-    P(root,FG_ROOT,indexed(w.root,w.primary)); B(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
-    if((uint8_t)w.rate_x!=16) goto finished; CB(CONTROL_RECORD(w.root)->u04.s04.u04.s04.kind,8); if(CONTROL_RECORD(w.root)->u04.s04.u04.s04.kind==8) goto finished;
-    B(primary,FG_PRIMARY,CONTROL_RECORD(w.root)->zone); if((int8_t)w.primary<0) goto finished;
+    PT(root,FG_ROOT,indexed(GAME_ADDR_OF(w.root),w.primary)); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
+    if((uint8_t)w.rate_x!=16) goto finished; CB(((ControlRecord *)w.root)->u04.s04.u04.s04.kind,8); if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
+    B(primary,FG_PRIMARY,((ControlRecord *)w.root)->zone); if((int8_t)w.primary<0) goto finished;
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
-    W(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u08.cell_z);
+    W(rate_x,FG_RATE_X,((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z);
     PS(scene,FG_SCENE,indexed(0xc29720u,w.primary)); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,GAME_ADDR_OF(w.scene),0x1e,-1,h); w.scene+=8;
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
     if(!outside) { CW(w.rate_y,w.z); outside=(int16_t)w.rate_y>(int16_t)w.z; }
-    if(!outside) { CB(CONTROL_RECORD(w.root)->f7A,5); if(CONTROL_RECORD(w.root)->f7A!=5) goto finished; }
+    if(!outside) { CB(((ControlRecord *)w.root)->f7A,5); if(((ControlRecord *)w.root)->f7A!=5) goto finished; }
     W(primary,FG_PRIMARY,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
     { int32_t count=(int16_t)w.primary-1; SW(primary,FG_PRIMARY,1); if(count<0) goto finished; }
     do {
@@ -110,10 +111,10 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;
-        CB(CONTROL_RECORD(w.root)->f7A,3);
-        if(CONTROL_RECORD(w.root)->f7A==3) CONTROL_RECORD(w.root)->f7A = (uint8_t)(5);
-        else { CB(CONTROL_RECORD(w.root)->f7A,4); if(CONTROL_RECORD(w.root)->f7A==4) CONTROL_RECORD(w.root)->f7A = (uint8_t)(5); }
-        CONTROL_RECORD(w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
+        CB(((ControlRecord *)w.root)->f7A,3);
+        if(((ControlRecord *)w.root)->f7A==3) ((ControlRecord *)w.root)->f7A = (uint8_t)(5);
+        else { CB(((ControlRecord *)w.root)->f7A,4); if(((ControlRecord *)w.root)->f7A==4) ((ControlRecord *)w.root)->f7A = (uint8_t)(5); }
+        ((ControlRecord *)w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
     } while(decrement(&w.primary,FG_PRIMARY,h));
 finished:
     f->work=w; f->phase=ZONE_COMPLETE; return 1;

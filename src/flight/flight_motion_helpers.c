@@ -43,6 +43,7 @@ static void load_vector(MotionState *w,gaddr a,const MotionHooks *h) {
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define PT(f,id,v) do { w.f=game_image_ptr((gaddr)(v)); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PF(f,id,v) do { w.f=GAME_PTR(Point3,(v)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
@@ -111,7 +112,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
         if(!(flags&64)) {
             uint32_t values[8]; unsigned i;
             for(i=0;i<8;++i) values[i]=GAME_PTR(LongTable, w.record)->l[i];
-            w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=values[6]; w.face=GAME_PTR(Point3,values[7]);
+            w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=game_image_ptr(values[6]); w.face=GAME_PTR(Point3,values[7]);
 
             for(i=0;i<8;++i) (*(GameLong *)(GAME_PTR(uint8_t, w.table) + (4*i)) = (values[i]));
             store_word(h,GAME_PTR(uint16_t,w.table),64); store_word(h,GAME_PTR(uint16_t,w.table+4),127);
@@ -181,13 +182,13 @@ MotionState test_face_motion(MotionState w,const MotionHooks *h) {
 load_position(&w,GAME_ADDR_OF(w.scene),h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     P(point_x,MH_POINT_X,sign_word(w.x)); P(record,MH_RECORD,w.y); P(table,MH_TABLE,sign_word(w.z));
-    P(root,MH_ROOT,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); P(root,MH_ROOT,indexed(w.root,w.value));
-    PS(scene,MH_SCENE,0xc38b34u); B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); if((int8_t)w.value<0) goto done;
-    B(x,MH_X,CONTROL_RECORD(w.root)->detail_shift); ANDW(x,MH_X,15);
+    PT(root,MH_ROOT,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); PT(root,MH_ROOT,indexed(GAME_ADDR_OF(w.root),w.value));
+    PS(scene,MH_SCENE,0xc38b34u); B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); if((int8_t)w.value<0) goto done;
+    B(x,MH_X,((ControlRecord *)w.root)->detail_shift); ANDW(x,MH_X,15);
     w.value=low_byte(w.value,(uint8_t)w.value>>4); ANDW(value,MH_VALUE,15);
     old=w.x; SW(x,MH_X,w.value); if((int16_t)old<(int16_t)w.value) L(x,MH_X,0);
     shift=(uint16_t)w.x;
-    B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); ANDW(value,MH_VALUE,15); EW(value,MH_VALUE); AW(value,MH_VALUE,w.value); AW(value,MH_VALUE,w.value);
+    B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); ANDW(value,MH_VALUE,15); EW(value,MH_VALUE); AW(value,MH_VALUE,w.value); AW(value,MH_VALUE,w.value);
     PS(scene,MH_SCENE,stream_long(GAME_ADDR_OF(w.scene)+sign_word(w.value)));
     for(;;) {
         uint8_t *a=w.scene; load_normal(&w,GAME_ADDR_OF(a),h); w.scene=a+6;
@@ -195,17 +196,17 @@ load_position(&w,GAME_ADDR_OF(w.scene),h);
         if(old&0x8000u) { hit=1; break; }
         W(value,MH_VALUE,164); AW(x,MH_X,w.value); AW(y,MH_Y,w.value); AW(z,MH_Z,w.value);
         old=w.x; w.x&=~0x4000u;
-        PF(face,MH_FACE,indexed(w.root,w.x));
+        PF(face,MH_FACE,indexed(GAME_ADDR_OF(w.root),w.x));
         if(!(old&0x4000u)) {
-            load_vector(&w,indexed(w.root,w.z),h);
-            const Point3 *normal=GAME_PTR(Point3,indexed(w.root,w.y));
+            load_vector(&w,indexed(GAME_ADDR_OF(w.root),w.z),h);
+            const Point3 *normal=GAME_PTR(Point3,indexed(GAME_ADDR_OF(w.root),w.y));
             SW(nx,MH_NX,normal->u00.s00.x); SW(ny,MH_NY,normal->u00.s00.y); SW(nz,MH_NZ,normal->z);
         } else {
             /* load_normal and load_vector only write the x/y/z and nx/ny/nz registers, so w.face holds still */
             const Point3 *face=w.face;
-            W(value,MH_VALUE,w.z); load_normal(&w,indexed(w.root,w.y),h);
+            W(value,MH_VALUE,w.z); load_normal(&w,indexed(GAME_ADDR_OF(w.root),w.y),h);
             SW(x,MH_X,((uint16_t)face->u00.s00.x)); SW(y,MH_Y,((uint16_t)face->u00.s00.y)); SW(z,MH_Z,((uint16_t)face->z));
-            load_vector(&w,indexed(w.root,w.value),h);
+            load_vector(&w,indexed(GAME_ADDR_OF(w.root),w.value),h);
             SW(nx,MH_NX,((uint16_t)face->u00.s00.x)); SW(ny,MH_NY,((uint16_t)face->u00.s00.y)); SW(nz,MH_NZ,((uint16_t)face->z));
             W(value,MH_VALUE,w.z); W(selector,MH_SELECTOR,w.nz);
             MUL(nz,MH_NZ,w.y); MUL(z,MH_Z,w.ny); SL(nz,MH_NZ,w.z); LSL(nz,MH_NZ,4);
@@ -215,7 +216,7 @@ load_position(&w,GAME_ADDR_OF(w.scene),h);
         }
         load_normal(&w,GAME_ADDR_OF(w.face),h); W(value,MH_VALUE,shift);
         ASW(x,MH_X,w.value); ASW(y,MH_Y,w.value); ASW(z,MH_Z,w.value); EL(y,MH_Y);
-        AW(x,MH_X,((uint16_t)CONTROL_RECORD(w.root)->u0A.s0A.x_fraction)); AL(y,MH_Y,((uint32_t)CONTROL_RECORD(w.root)->height)); AW(z,MH_Z,((uint16_t)CONTROL_RECORD(w.root)->z_fraction));
+        AW(x,MH_X,((uint16_t)((ControlRecord *)w.root)->u0A.s0A.x_fraction)); AL(y,MH_Y,((uint32_t)((ControlRecord *)w.root)->height)); AW(z,MH_Z,((uint16_t)((ControlRecord *)w.root)->z_fraction));
         SW(x,MH_X,w.point_x); SL(y,MH_Y,w.record); SW(z,MH_Z,w.table); NEG(x,MH_X); NEG(y,MH_Y); NEG(z,MH_Z);
         MUL(nx,MH_NX,w.x); MUL(ny,MH_NY,w.y); MUL(nz,MH_NZ,w.z); AL(nz,MH_NZ,w.nx);
         /* BGE consumes N xor V from the last signed ADD, including overflow. */

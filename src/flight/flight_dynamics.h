@@ -12,7 +12,7 @@ enum DynamicsValue { DY_PRIMARY,DY_DETAIL,DY_X,DY_Y,DY_Z,DY_RATE_X,DY_RATE_Y,DY_
     DY_ROOT,DY_RECORD,DY_GEOMETRY,DY_SCENE,DY_TABLE,DY_FACE };
 typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
-    gaddr root;
+    uint8_t *root;
     ControlRecord *record;
     gaddr geometry;
     uint8_t *scene;
@@ -58,7 +58,8 @@ enum RecordDynamicsPhase {
 };
 typedef struct {
     DynamicsState work,saved;
-    gaddr saved_record,saved_root;
+    gaddr saved_record;
+    uint8_t *saved_root;
     enum RecordDynamicsPhase phase;
     enum DynamicsChild child;
 } RecordDynamicsFrame;

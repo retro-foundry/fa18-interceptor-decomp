@@ -138,7 +138,7 @@ static DynamicsState region_child(void *context,enum DynamicsChild child,Dynamic
         return spawn_region_records(work,&hooks);
     }
     if(child==DY_PLACE_RECORD || child==DY_REGION_RELEASE || child==DY_REGION_REPLACE) {
-        set_record_view(CONTROL_RECORD(work.root), (int16_t)work.x, (int16_t)work.y, (int16_t)work.z, (int16_t)work.rate_x, work.rate_y); /* C28F16 */
+        set_record_view((ControlRecord *)work.root, (int16_t)work.x, (int16_t)work.y, (int16_t)work.z, (int16_t)work.rate_x, work.rate_y); /* C28F16 */
         return work;
     }
     if(child==DY_ORIENT_RECORD) {
@@ -201,7 +201,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
             while(!update_dynamics_record_zone_exit(&zone,NULL)) {
                 if(zone.phase==ZONE_AFTER_PLACE) {
                     GeometryState *v=&zone.work;
-                    set_record_view(CONTROL_RECORD(v->root), (int16_t)v->x, (int16_t)v->y, (int16_t)v->z, (int16_t)v->rate_x, v->rate_y); /* C28F16 */
+                    set_record_view((ControlRecord *)v->root, (int16_t)v->x, (int16_t)v->y, (int16_t)v->z, (int16_t)v->rate_x, v->rate_y); /* C28F16 */
                 } else if(zone.phase==ZONE_AFTER_FAULT) fault_hook(); /* C06C02 */
                 else {
                     fprintf(stderr,"native record zone child unavailable: %u\n",(unsigned)zone.phase); abort();
@@ -239,7 +239,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
             IndexedRecordWork selected={0};update_dynamics_selected_record(&selected);
             w->primary=selected.record->f6E;
             w->detail=(w->detail&0xffff0000u)|selected.record->f6C;
-            w->root=CONTROL_ADDR(selected.record);break;
+            w->root=(uint8_t *)selected.record;break;
         }
         case DY_ROOT_FLIGHT: {
             const FlightHooks flight={.consume_values=root_control_child};
