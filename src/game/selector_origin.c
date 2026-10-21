@@ -23,16 +23,9 @@ static uint32_t arithmetic_right(uint32_t value,unsigned shift) {
 static uint32_t left(uint32_t value,unsigned shift) {
     shift&=63u; return shift<32 ? value<<shift : 0;
 }
-static int byte_compare(const SelectorOriginHooks *h,gaddr address,int8_t limit) {
-    int8_t value=((int8_t)GAME_BYTE(address));
+static int byte_compare(const SelectorOriginHooks *h,int8_t value,int8_t limit) {
 
     return value<limit ? -1 : value>limit;
-}
-static void publish_byte(const SelectorOriginHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
-}
-static void publish_word(const SelectorOriginHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
 }
 static int threshold(const SelectorOriginHooks *h,uint32_t magnitude,uint32_t limit,
                      unsigned shift) {
@@ -87,7 +80,7 @@ static void countdown(const SelectorOriginHooks *h) {
     if((int8_t)old>1) return;
     native_game_image.page.c4.vars.command_word = (uint16_t)(native_game_image.page.c4.vars.command_word|2u);
 
-    publish_byte(h,ORIGIN_DETAIL_MODE,0);
+    native_game_image.page.c4.vars.context_state = (uint8_t)(0);
 }
 static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
                    uint32_t magnitude,unsigned shift) {
@@ -142,26 +135,26 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     switch(mode) {
     case 0:
         shift=13; if(threshold(h,magnitude,0x1c00000u,shift)) break;
-        publish_byte(h,ORIGIN_THRESHOLD_FLAG,1); publish_byte(h,ORIGIN_GATE_MODE,0);
+        native_game_image.page.c4.vars.context_started = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(0);
         shift=11; if(threshold(h,magnitude,0xd00000u,shift)) break;
-        publish_byte(h,ORIGIN_ADJUSTMENT_MODE,1); route=BLEND; break;
+        native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(1); route=BLEND; break;
     case 1:
         shift=11; if(threshold(h,magnitude,0x200000u,shift)) break;
         shift=10; if(threshold(h,magnitude,0x60000u,shift)) break;
-        publish_byte(h,ORIGIN_ADJUSTMENT_MODE,2); route=BLEND; break;
+        native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(2); route=BLEND; break;
     case 2:
         shift=9; route=BLEND; if(threshold(h,magnitude,0x60000u,shift)) break;
         shift=7; if(threshold(h,magnitude,0x30000u,shift)) break;
-        publish_byte(h,ORIGIN_ADJUSTMENT_MODE,3); route=PRESET; break;
+        native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(3); route=PRESET; break;
     case 3:
         shift=7; route=PRESET; if(threshold(h,magnitude,0x60000u,shift)) break;
         shift=6; if(threshold(h,magnitude,0x60000u,shift)) break;
         shift=5; if(threshold(h,magnitude,0xd000u,shift)) break;
         shift=3; if(threshold(h,magnitude,0x8000u,shift)) break;
-        publish_byte(h,ORIGIN_ADJUSTMENT_MODE,4); route=SMALL; break;
+        native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(4); route=SMALL; break;
     case 4:
         shift=2; if(threshold(h,magnitude,0x2800u,shift)) break;
-        publish_byte(h,ORIGIN_ADJUSTMENT_MODE,5); route=ALTERNATE; break;
+        native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(5); route=ALTERNATE; break;
     case 5: shift=1; break;
     case 6: countdown(h); return;
     case 7:
@@ -175,12 +168,12 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
                 if((int32_t)magnitude>0x100000) { route=ADJUST; break; }
             }
         }
-        publish_byte(h,ORIGIN_DETAIL_MODE,3); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,8);
+        native_game_image.page.c4.vars.context_state = (uint8_t)(3); native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(8);
         store_triple(ORIGIN_CANDIDATE_TRIPLE,h->consume(h->context,ORIGIN_REGENERATE,0)); return;
     case 8:
         shift=14; if(threshold(h,magnitude,0x800000u,shift)) { route=ADJUST; break; }
         shift=12; if(threshold(h,magnitude,0x100000u,shift)) { route=ADJUST; break; }
-        publish_byte(h,ORIGIN_DETAIL_MODE,4); return;
+        native_game_image.page.c4.vars.context_state = (uint8_t)(4); return;
     default: abort();
     }
     if(route==BLEND) blend(h);
@@ -191,16 +184,16 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(route!=ADJUST) {
 
         if((int32_t)magnitude<=0x240) {
-            if(byte_compare(h,ORIGIN_DETAIL_MODE,6)<0) return;
-            publish_byte(h,ORIGIN_ADJUSTMENT_MODE,6); publish_byte(h,ORIGIN_DETAIL_COUNTER,5);
-            publish_byte(h,ORIGIN_THRESHOLD_FLAG,0); countdown(h); return;
+            if(byte_compare(h,native_game_image.page.c4.vars.context_state,6)<0) return;
+            native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(6); native_game_image.page.c4.vars.origin_detail_counter = (uint8_t)(5);
+            native_game_image.page.c4.vars.context_started = (uint8_t)(0); countdown(h); return;
         }
     }
     adjust(h,delta,magnitude,shift);
 }
 void publish_selector_origin(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    gaddr record;
+    ControlRecord *record;
     gaddr table;
     uint8_t type,index; int8_t enable;
     unsigned i;
@@ -208,17 +201,17 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     h->consume(h->context,ORIGIN_PREPARE,0);
     if(!((int)native_game_image.page.c4.vars.context_select) || !((int)native_game_image.page.c4.vars.context_smooth) || ((int)native_game_image.page.c4.vars.post_input_event)) return;
     if(((int)native_game_image.page.c4.vars.pause_a) && !((int)native_game_image.page.c4.vars.context_state)) {
-        record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
-        v=load_triple(SELECTOR_ORIGIN); v.component[0]=CONTROL_RECORD(record)->u14.position_x; v.component[2]=CONTROL_RECORD(record)->position_z;
+        record=control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+        v=load_triple(SELECTOR_ORIGIN); v.component[0]=record->u14.position_x; v.component[2]=record->position_z;
 
         store_triple(SELECTOR_ORIGIN,v); companion(h,v); return;
     }
-    if(byte_compare(h,ORIGIN_DETAIL_MODE,5)!=0 && byte_compare(h,ORIGIN_DETAIL_MODE,2)>=0) { adjustment_mode(h); return; }
-    record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
-    type=CONTROL_RECORD(record)->f62; index=native_game_image.page.c4.vars.view_side;
+    if(byte_compare(h,native_game_image.page.c4.vars.context_state,5)!=0 && byte_compare(h,native_game_image.page.c4.vars.context_state,2)>=0) { adjustment_mode(h); return; }
+    record=control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    type=record->f62; index=native_game_image.page.c4.vars.view_side;
     table=ORIGIN_MATRIX_CLASS_30;
     if((type&0xf0u)!=0x30u) {
-        int16_t angle=((int16_t)CONTROL_RECORD(record)->u66.s66.f68);
+        int16_t angle=((int16_t)record->u66.s66.f68);
         int16_t previous=((int16_t)native_game_image.page.c4.vars.origin_angle_history);
         int16_t change=(int16_t)((uint16_t)previous-(uint16_t)angle);
         if(previous<angle) change=(int16_t)(0u-(uint16_t)change);
@@ -246,7 +239,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     store_triple(ORIGIN_CANDIDATE_TRIPLE,v);
 
     {
-        int16_t floor=(int16_t)(((CONTROL_RECORD(record)->u04.s04.u04.s04.state&0xc0u)?CONTROL_RECORD(record)->f4E:0)+7u);
+        int16_t floor=(int16_t)(((record->u04.s04.u04.s04.state&0xc0u)?record->f4E:0)+7u);
         uint32_t minimum=(uint32_t)(int32_t)floor<<8;
         if((int32_t)v.component[1]<(int32_t)minimum) v.component[1]=minimum;
     }
@@ -255,35 +248,34 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
     const ZoneEntry *list = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
-    gaddr base=CONTROL_RECORDS;
     uint16_t selected=0;
-    publish_byte(h,ORIGIN_AUXILIARY_FLAG,1); publish_word(h,ORIGIN_SELECTED_OFFSET,0); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,7);
+    native_game_image.page.c4.vars.origin_auxiliary_flag = (uint8_t)(1); native_game_image.page.c4.vars.origin_selected_offset = (uint16_t)(0); native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(7);
 
     for(;;) {
-        uint16_t offset; gaddr record;
+        uint16_t offset; ControlRecord *record;
 
         if(list->f00<0) break;
         offset=(uint16_t)(list->f04<<9); ++list;
-        record=base+(gaddr)(int32_t)(int16_t)offset;
+        record=control_record_at((int32_t)(int16_t)offset);
 
-        if((CONTROL_RECORD(record)->f62&0xf0u)!=0x10u) continue;
+        if((record->f62&0xf0u)!=0x10u) continue;
 
-        if(!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags&0x40u)) continue;
+        if(!(record->u00.s00.u00.s00.flags&0x40u)) continue;
         selected=offset; native_game_image.page.c4.vars.origin_selected_offset = selected;
 
-        if(!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags&8u)) goto selected_record;
+        if(!(record->u00.s00.u00.s00.flags&8u)) goto selected_record;
     }
 
     if(!selected) {
-        publish_word(h,ORIGIN_FALLBACK_WORD,0x3e);
+        native_game_image.page.c4.vars.error_code = (uint16_t)(0x3e);
         h->consume(h->context,ORIGIN_FALLBACK,0);
         v=h->consume(h->context,ORIGIN_REGENERATE,0);
         store_triple(ORIGIN_CANDIDATE_TRIPLE,v); return;
     }
 selected_record:
-    publish_byte(h,ORIGIN_AUXILIARY_FLAG,0xff);
-    v.component[0]=(*(GameLong *)(GAME_PTR(uint8_t, base) + ((int32_t)(int16_t)selected + 0x14u)));
-    v.component[2]=(*(GameLong *)(GAME_PTR(uint8_t, base) + ((int32_t)(int16_t)selected + 0x1cu)));
+    native_game_image.page.c4.vars.origin_auxiliary_flag = (uint8_t)(0xff);
+    v.component[0]=(*(GameLong *)((uint8_t *)control_record_at(0) + ((int32_t)(int16_t)selected + 0x14u)));
+    v.component[2]=(*(GameLong *)((uint8_t *)control_record_at(0) + ((int32_t)(int16_t)selected + 0x1cu)));
     v.component[1]=native_game_image.page.c4.vars.selector_origin[1];
 
     v.component[1]-=arithmetic_right(v.component[1],2);

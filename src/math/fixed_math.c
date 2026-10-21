@@ -372,15 +372,15 @@ int flagged_slot_in_range(void) {
     int i;
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
         Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(GAME_IMAGE_AT(SLOT_TABLE) + ((SLOT_SIZE * i)))));
-        gaddr record;
+        ControlRecord *record;
         Observer *observer = ((Observer *)GAME_IMAGE_AT(OBSERVER));
         int16_t near, far;
         if (!(slot->b27 & 0x01)) continue;
         if (!(slot->b26 & 0x20) && !native_game_image.page.c4.vars.context_select) return 0;
-        record = CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(slot->w2E << 9);
-        near = (int16_t)magnitude3(distance_part(((int32_t)CONTROL_RECORD(record)->u14.position_x), observer->position_x),
-                                   distance_part(CONTROL_RECORD(record)->position_y, observer->position_y),
-                                   distance_part(((int32_t)CONTROL_RECORD(record)->position_z), observer->position_z));
+        record = control_record_at((int32_t)(int16_t)(slot->w2E << 9));
+        near = (int16_t)magnitude3(distance_part(((int32_t)record->u14.position_x), observer->position_x),
+                                   distance_part(record->position_y, observer->position_y),
+                                   distance_part(((int32_t)record->position_z), observer->position_z));
         far = (int16_t)magnitude3(
             distance_part(slot->l0 + (int32_t)((uint32_t)(int32_t)slot->w30 << 22), observer->position_x),
             distance_part(slot->l4, observer->position_y),
@@ -391,7 +391,7 @@ int flagged_slot_in_range(void) {
 }
 
 void update_target_point(void) {
-    gaddr record;
+    ControlRecord *record;
     Observer *observer = ((Observer *)GAME_IMAGE_AT(OBSERVER));
     int32_t d[3];
     int16_t length, beyond;
@@ -401,10 +401,10 @@ void update_target_point(void) {
         for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
         return;
     }
-    record = CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
-    d[0] = (((int32_t)CONTROL_RECORD(record)->u14.position_x) & 0x3FFFFF) + observer->offset_x;
-    d[1] = CONTROL_RECORD(record)->position_y + observer->offset_y;
-    d[2] = (((int32_t)CONTROL_RECORD(record)->position_z) & 0x3FFFFF) + observer->offset_z;
+    record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    d[0] = (((int32_t)record->u14.position_x) & 0x3FFFFF) + observer->offset_x;
+    d[1] = record->position_y + observer->offset_y;
+    d[2] = (((int32_t)record->position_z) & 0x3FFFFF) + observer->offset_z;
     for (i = 0; i < 3; i++) {
         negative[i] = d[i] < 0;
         if (negative[i]) d[i] = -d[i];
@@ -428,9 +428,9 @@ void update_target_point(void) {
             d[i] = ((int32_t)scaled >> 8) + (int32_t)((scaled >> 7) & 1); /* ASR.L, rounded */
             if (negative[i]) d[i] = -d[i];
         }
-        d[0] -= ((int32_t)CONTROL_RECORD(record)->u14.position_x) & 0x3FFFFF;
-        d[1] -= CONTROL_RECORD(record)->position_y;
-        d[2] -= ((int32_t)CONTROL_RECORD(record)->position_z) & 0x3FFFFF;
+        d[0] -= ((int32_t)record->u14.position_x) & 0x3FFFFF;
+        d[1] -= record->position_y;
+        d[2] -= ((int32_t)record->position_z) & 0x3FFFFF;
         for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
         return;
     }
@@ -621,14 +621,14 @@ static int bound_less(uint16_t selector, int16_t offset) {
     int shift = r->f06 & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:
-        return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0C) >> shift);
+        return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0C) >> shift);
     case 2: {
-        int16_t c = (int16_t)((rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0A) >> shift) +
+        int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0A) >> shift) +
                               (int16_t)(native_game_image.page.c4.vars.bound_offset_x[0] << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.u00.s00.x < c;
     }
     default: {
-        int16_t c = (int16_t)((rd_s16(GAME_ADDR_OF(r) + (gaddr)(int32_t)offset + 0x0E) >> shift) +
+        int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0E) >> shift) +
                               (int16_t)(((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
         return (int16_t)-native_game_image.projection_words.value.z < c;
     }
