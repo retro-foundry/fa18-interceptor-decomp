@@ -30,10 +30,6 @@
 #define RANGE_RING            0xC3494Cu
 #define RANGE_POINT           0xC34976u
 
-static gaddr viewed_record(void) {
-    return CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
-}
-
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
  * word.  The callers immediately EXT.L the result word. */
 static uint32_t divu_word(uint32_t dividend, uint16_t divisor) {
@@ -318,7 +314,7 @@ static void draw_heading_tape(ControlRecord *record) {
 }
 
 void draw_postflight_tape(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     int32_t altitude;
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
@@ -351,7 +347,7 @@ static int16_t matrix_dot(int16_t x, int16_t y, int16_t z, MatrixRow *matrix) {
 }
 
 void transform_postflight_record(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     int16_t x, y, z;
     int32_t current[3];
 
@@ -397,7 +393,7 @@ void draw_postflight_variant(void) {
     int16_t x, y;
 
     if (((int16_t)native_game_image.page.c4.vars.zoom_scale) != 0x80) return;
-    record = CONTROL_RECORD(viewed_record());
+    record = viewed_control_record();
     if ((record->f63 & 0xF0) != 0x10) {
         if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
         if (native_game_image.page.c4.vars.u593A.s593A.selection_marker_word <= 0) native_game_image.postflight_mark.value.u00.f00l = 0x009F005Bu;

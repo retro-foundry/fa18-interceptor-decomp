@@ -11,7 +11,6 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-#define ROOT CONTROL_RECORDS
 
 /* MOVEM.W sign-extends into the long, and SWAP then leaves that sign in
  * the low word. */
@@ -43,23 +42,23 @@ static void take_root_kind(void) {
 
     if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
-    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((Shape_w0_w2_w4_b6 *)(scene))->b6 + ((int32_t)at))) & 0x0F);
+    player_record()->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((Shape_w0_w2_w4_b6 *)(scene))->b6 + ((int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */
 static void clear_root_flags(void) {
-    CONTROL_RECORD(ROOT)->u00.s00.u00.head = (uint16_t)(CONTROL_RECORD(ROOT)->u00.s00.u00.head & 0xF9FF);
-    CONTROL_RECORD(ROOT)->u00.s00.u02.f02w = (uint16_t)(CONTROL_RECORD(ROOT)->u00.s00.u02.f02w & 0xDEFF);
-    CONTROL_RECORD(ROOT)->u00.s00.u02.f02w = (uint16_t)(CONTROL_RECORD(ROOT)->u00.s00.u02.f02w & 0x7FF7);
-    CONTROL_RECORD(ROOT)->u00.s00.u02.s02.f02b = (uint8_t)(CONTROL_RECORD(ROOT)->u00.s00.u02.s02.f02b & (uint8_t)~0x10u);
-    CONTROL_RECORD(ROOT)->u00.s00.u02.f02w = (uint16_t)(CONTROL_RECORD(ROOT)->u00.s00.u02.f02w | 0x80);
-    CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state = (uint8_t)(CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state & 0x3F);
-    CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state = (uint8_t)(CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state & (uint8_t)~0x02u);
-    CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state = (uint8_t)(CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state & 0xF7);
-    CONTROL_RECORD(ROOT)->status = (uint8_t)(CONTROL_RECORD(ROOT)->status & (uint8_t)~0x01u);
-    CONTROL_RECORD(ROOT)->status = (uint8_t)(CONTROL_RECORD(ROOT)->status & (uint8_t)~0x04u);
-    CONTROL_RECORD(ROOT)->status = (uint8_t)(CONTROL_RECORD(ROOT)->status & (uint8_t)~0x02u);
-    CONTROL_RECORD(ROOT)->f7C = 0;
+    player_record()->u00.s00.u00.head = (uint16_t)(player_record()->u00.s00.u00.head & 0xF9FF);
+    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w & 0xDEFF);
+    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w & 0x7FF7);
+    player_record()->u00.s00.u02.s02.f02b = (uint8_t)(player_record()->u00.s00.u02.s02.f02b & (uint8_t)~0x10u);
+    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w | 0x80);
+    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & 0x3F);
+    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & (uint8_t)~0x02u);
+    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & 0xF7);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x01u);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x04u);
+    player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x02u);
+    player_record()->f7C = 0;
 }
 
 /* The pose an entry whose first word is not negative gives: the first two
@@ -122,48 +121,48 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
         height = 0;
     }
     height &= 0x7FFFFFFF;
-    CONTROL_RECORD(ROOT)->height = (uint32_t)(height + 7);
-    CONTROL_RECORD(ROOT)->position_y = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
-    CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state = (uint8_t)(CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state | 0xC0);
-    CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state = (uint8_t)(CONTROL_RECORD(ROOT)->u04.s04.u04.s04.state | 0x08);
-    CONTROL_RECORD(ROOT)->fB8 = 0;
-    CONTROL_RECORD(ROOT)->u66.f66l = selected->u66.f66l;
-    CONTROL_RECORD(ROOT)->f6A = selected->f6A;
+    player_record()->height = (uint32_t)(height + 7);
+    player_record()->position_y = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
+    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state | 0xC0);
+    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state | 0x08);
+    player_record()->fB8 = 0;
+    player_record()->u66.f66l = selected->u66.f66l;
+    player_record()->f6A = selected->f6A;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
-    CONTROL_RECORD(ROOT)->u14.position_x = (uint32_t)out[0];
-    CONTROL_RECORD(ROOT)->position_z = (uint32_t)out[2];
-    CONTROL_RECORD(ROOT)->u0A.s0A.x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
-    CONTROL_RECORD(ROOT)->z_fraction = (int16_t)((out[2] & 0x3FFFFF) >> 8);
+    player_record()->u14.position_x = (uint32_t)out[0];
+    player_record()->position_z = (uint32_t)out[2];
+    player_record()->u0A.s0A.x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
+    player_record()->z_fraction = (int16_t)((out[2] & 0x3FFFFF) >> 8);
 
     x = out[0] & 0x1FFFFFFF;
     z = out[2] & 0x1FFFFFFF;
     across = (int16_t)((int16_t)(x >> 16) >> 4);
     along = (int16_t)((int16_t)(z >> 16) >> 4);
-    CONTROL_RECORD(ROOT)->u0A.s0A.f0Ab = quadrant(across, along);
+    player_record()->u0A.s0A.f0Ab = quadrant(across, along);
     across = (int16_t)(across >> 2);
     along = (int16_t)(along >> 2);
-    CONTROL_RECORD(ROOT)->u04.s04.u06.s06.u06.cell_x = across;
-    CONTROL_RECORD(ROOT)->u04.s04.u06.s06.u08.cell_z = along;
-    CONTROL_RECORD(ROOT)->u0A.s0A.f0B = quadrant(across, along);
+    player_record()->u04.s04.u06.s06.u06.cell_x = across;
+    player_record()->u04.s04.u06.s06.u08.cell_z = along;
+    player_record()->u0A.s0A.f0B = quadrant(across, along);
 
-    set_record_orientation(CONTROL_RECORD(ROOT), CONTROL_RECORD(ROOT)->u66.s66.f66w, CONTROL_RECORD(ROOT)->u66.s66.f68, CONTROL_RECORD(ROOT)->f6A);
+    set_record_orientation(player_record(), player_record()->u66.s66.f66w, player_record()->u66.s66.f68, player_record()->f6A);
 }
 
 void place_scene_root(void) {
-    gaddr record;
+    ControlRecord *record;
     uint8_t input;
 
     native_game_image.page.c4.vars.update_mask = 0xFF;
     prepare_player_record();
     reset_player_record();
     native_game_image.page.c4.vars.context_record = 0;
-    CONTROL_RECORD(ROOT)->f2B = 9;
+    player_record()->f2B = 9;
     native_game_image.page.c4.vars.input_ticks[2] = 9 << 3;
     native_game_image.page.c4.vars.control_accumulator_companion = 9 << 3;
     native_game_image.page.c4.vars.fire_state = 0xFE;
     input = native_game_image.page.c4.vars.postflight_failure_input;
-    CONTROL_RECORD(ROOT)->f62 = input;
+    player_record()->f62 = input;
     take_scene_pointers(input);
     take_root_kind();
     native_game_image.page.c4.vars.scene_root_ready = 0;
@@ -173,7 +172,7 @@ void place_scene_root(void) {
     native_game_image.page.c4.vars.bar_e_flag = 0;
     native_game_image.page.c4.vars.bar_redraws_e = 0;
 
-    record = ROOT;
+    record = player_record();
     for (;;) {
         gaddr entry = SCENE_POSE_TABLE
                     + (gaddr)(int32_t)(int16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_pose_entry << 4);
@@ -182,16 +181,16 @@ void place_scene_root(void) {
 
         for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
         if (v[0] >= 0) {
-            place_root_from_entry(CONTROL_RECORD(record), entry, v);
+            place_root_from_entry(record, entry, v);
             return;
         }
         index = (int16_t)(v[0] & 0x7FFF);
-        record += (gaddr)(int32_t)(int16_t)((int16_t)(index << 8) * 2);
-        if (!(CONTROL_RECORD(record)->u00.s00.u00.s00.flags & 0x40)) {
+        record = (ControlRecord *)((uint8_t *)record + (int32_t)(int16_t)((int16_t)(index << 8) * 2));
+        if (!(record->u00.s00.u00.s00.flags & 0x40)) {
             native_game_image.page.c4.vars.scene_pose_entry = 0;
             continue;
         }
-        place_root_from_record(CONTROL_RECORD(record), index);
+        place_root_from_record(record, index);
         return;
     }
 }

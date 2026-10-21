@@ -74,14 +74,14 @@ void update_view_octant(void) {
 
 /* The record a context view follows: the viewed record, else a flagged
  * kind-$30 context record, else the player. */
-static gaddr followed_record(void) {
+static ControlRecord *followed_record(void) {
     int16_t offset = native_game_image.page.c4.vars.view_record;
-    if (offset) return CONTROL_RECORDS + (gaddr)(int32_t)offset;
+    if (offset) return control_record_at((int32_t)offset);
     offset = ((int16_t)native_game_image.page.c4.vars.context_record);
     if ((control_record_at((int32_t)offset)->u00.s00.u00.s00.flags & 0x40)
         && control_record_at((int32_t)offset)->f62 == 0x30)
-        return CONTROL_RECORDS + (gaddr)(int32_t)offset;
-    return CONTROL_RECORDS;
+        return control_record_at((int32_t)offset);
+    return player_record();
 }
 
 static int32_t turn_limit(void) {
@@ -100,7 +100,7 @@ static int32_t relative(int32_t world, gaddr observer) {
 }
 
 static void follow_record(void) {
-    ControlRecord *record = CONTROL_RECORD(followed_record());
+    ControlRecord *record = followed_record();
     int16_t ahead = (record->f62 & 0xF0) == 0x30 ? -4 : native_game_image.page.c4.vars.context_state == 6 ? 5 : 1;
     int32_t world[3], limit, pan, rotate;
 

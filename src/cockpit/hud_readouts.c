@@ -35,11 +35,7 @@
 #define TEXT_IN_RANGE   0xC31E5Fu /* "IN RNG" */
 #define TEXT_SHOOT      0xC31E65u /* " SHOOT" */
 
-static gaddr viewed_record(void) {
-    return CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
-}
-
-static ControlRecord *viewed(void) { return CONTROL_RECORD(viewed_record()); }
+static ControlRecord *viewed(void) { return viewed_control_record(); }
 
 static void show(int32_t value) {
     native_game_image.page.c4.vars.display_value = (uint32_t)value;
@@ -118,7 +114,7 @@ TextDrawResult draw_zoom_readout(void) {
 }
 
 TextDrawResult draw_speed_readout(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     uint8_t *chars = native_game_image.page.c4.vars.text_line + 5;
     int16_t speed = 0;
 
@@ -210,7 +206,7 @@ void draw_grid_x_readout(void) {
 }
 
 void draw_weapon_readout(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     uint8_t kind = record->f63 & 0xF0, stores = record->f5F;
     Text line;
 
@@ -241,7 +237,7 @@ void draw_signed_readout(int16_t value) {
 }
 
 void draw_load_readout(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     gaddr layout;
     gaddr rows;
     int16_t load, trim = ((int16_t)native_game_image.page.c4.vars.load_trim), x_origin;
@@ -299,7 +295,7 @@ void draw_three_digits(gaddr layout, gaddr rows) {
 }
 
 void draw_weapon_status(void) {
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     uint8_t kind = record->f63 & 0xF0, stores = record->f5F;
     SmallText top = small_text_line(3, native_game_image.page.c4.vars.text_line, LAYOUT_STATUS, 0x1CC6, 6, 4, SMALL_DRAW, 1);
     SmallText bottom = small_text_line(3, native_game_image.page.c4.vars.text_line, LAYOUT_STATUS, 0x1B86, 6, 4, SMALL_DRAW, 1);
@@ -333,7 +329,7 @@ static void light_colour(int on, uint16_t colour) {
 
 void draw_threat_lights(void) {
     uint8_t events = native_game_image.page.c4.vars.threat_events;
-    ControlRecord *record = CONTROL_RECORD(viewed_record());
+    ControlRecord *record = viewed_control_record();
     int16_t x = (int16_t)(0x125 + native_game_image.page.c4.vars.span_origin_y), y = (int16_t)(0x9C + native_game_image.page.c4.vars.redraw_state_word);
 
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;

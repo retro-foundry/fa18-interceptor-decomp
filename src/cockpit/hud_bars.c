@@ -22,10 +22,6 @@
 
 #define ROW_BYTES 40
 
-static ControlRecord *viewed_record(void) {
-    return control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
-}
-
 static gaddr plane_address(int16_t plane) {
     return (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane)));
 }
@@ -86,7 +82,7 @@ static int is_on_screen(int32_t x, int16_t last) {
 
 BarDrawResult draw_indicator_bars(void) {
     BarDrawResult result={0},bar;
-    ControlRecord *record = viewed_record();
+    ControlRecord *record = viewed_control_record();
 
     if (counts_down(&native_game_image.page.c4.vars.bar_redraws_a)) {
         int32_t x = (int32_t)0xF1 + native_game_image.page.c4.vars.span_origin_y;
@@ -125,7 +121,7 @@ last:
 #define MODE_MASKS      0xC30D22u /* long[4] */
 
 BarDrawResult draw_mode_bar(void) {
-    ControlRecord *record = viewed_record();
+    ControlRecord *record = viewed_control_record();
 
     BarDrawResult result=fill_bar_result((int8_t)native_game_image.page.c4.vars.bar_redraws_f > 0 && (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
              2, 0x202, 0x25, 0x3F, 0xFFFE);
