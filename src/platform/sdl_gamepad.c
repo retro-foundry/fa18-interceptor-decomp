@@ -8,10 +8,32 @@ static void close_device(NativeSdlGamepad *h) {
     else if(h->stick) SDL_CloseJoystick(h->stick);
     h->gamepad=NULL;h->stick=NULL;h->id=0;h->name[0]=0;
 }
+static bool prepare_mapping(SDL_JoystickID id) {
+#ifdef __EMSCRIPTEN__
+    /* SDL's Emscripten database only ships a generic Xbox layout. Windows
+     * raw SN30 Pro USB reports use b7 for RB, not Menu. Match the unmapped
+     * Windows subtype from SDL_sysjoystick.c; browser-standard reports have
+     * bit 7 set and must keep their already-normalized Xbox mapping.
+     * Bindings: SDL_gamepad_db.h, Windows SN30 Pro USB firmware v2.00. */
+    const SDL_GUID guid=SDL_GetJoystickGUIDForID(id);
+    if(guid.data[15]==5 && SDL_GetJoystickVendorForID(id)==0x2dc8 &&
+       SDL_GetJoystickProductForID(id)==0x6001) {
+        return SDL_SetGamepadMapping(id,
+            "*,8BitDo SN30 Pro,a:b1,b:b0,x:b4,y:b3,back:b10,start:b11,guide:b12,"
+            "leftshoulder:b6,rightshoulder:b7,leftstick:b13,rightstick:b14,"
+            "lefttrigger:b8,righttrigger:b9,leftx:a0,lefty:a1,rightx:a2,righty:a3,"
+            "dpup:h0.1,dpdown:h0.4,dpleft:h0.8,dpright:h0.2,");
+    }
+#else
+    (void)id;
+#endif
+    return true;
+}
 static int select_device(NativeSdlGamepad *h) {
     int count=0;SDL_JoystickID *ids=SDL_GetJoysticks(&count);
     if(!ids) return -1;
     for(int i=0;i<count;++i) {
+        if(!prepare_mapping(ids[i])) {SDL_free(ids);return -1;}
         if(SDL_IsGamepad(ids[i])) {
             h->gamepad=SDL_OpenGamepad(ids[i]);
             if(!h->gamepad) {SDL_free(ids);return -1;}
@@ -30,7 +52,15 @@ static int select_device(NativeSdlGamepad *h) {
         }
     }
     SDL_free(ids);h->rescan=0;
-    if(h->id) snprintf(h->name,sizeof h->name,"%s",SDL_GetJoystickName(h->stick));
+    if(h->id) {
+        snprintf(h->name,sizeof h->name,"%s",SDL_GetJoystickName(h->stick));
+        if(h->config.debug) {
+            char guid[33];SDL_GUIDToString(SDL_GetJoystickGUID(h->stick),guid,sizeof guid);
+            char *mapping=h->gamepad?SDL_GetGamepadMapping(h->gamepad):NULL;
+            printf("Controller: %s; GUID %s; mapping %s\n",h->name,guid,mapping?mapping:"raw joystick");
+            SDL_free(mapping);
+        }
+    }
     return 0;
 }
 int native_sdl_gamepad_open(NativeSdlGamepad *h,const NativeGamepadConfig *config) {

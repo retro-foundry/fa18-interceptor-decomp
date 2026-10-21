@@ -21,9 +21,13 @@ static SDL_JoystickID device(int gamepad) {
 }
 int main(void) {
     assert(amiga_sdl_memory_install());SDL_SetMainReady();
+    /* Attached physical controllers must not become the test's primary.
+     * The virtual descriptors above leave VID/PID at zero. */
+    assert(SDL_SetHint(SDL_HINT_GAMECONTROLLER_IGNORE_DEVICES_EXCEPT,"0x0000/0x0000"));
     assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_GAMEPAD));
     NativeFrontend *g=calloc(1,sizeof *g);assert(g);g->screen=NATIVE_SCENE_SETUP;
     native_storage_bind(&g->storage);wr_u32(STAGE_CALLBACK,0xc10dae);
+    wr_u8(MODE_SELECT,1);wr_u8(CONTROL_RECORDS+0x2b,60);
     NativeGamepadConfig c;native_gamepad_defaults(&c);NativeSdlGamepad host;
     SDL_JoystickID first=device(1);assert(native_sdl_gamepad_open(&host,&c)==0);
     assert(host.id==first && host.gamepad);
@@ -39,6 +43,20 @@ int main(void) {
     assert(g->controller_actions&ACTION_BIT(ACTION_FIRE));
     native_actions_keyboard(g,' ',1);
     assert(!native_sdl_gamepad_poll(&host,g,1));
+    assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_SOUTH,false));
+    assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,true));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,2));
+    assert(host.input.raw.buttons==PAD_BIT(PAD_RB));
+    assert(host.input.pulses==ACTION_BIT(ACTION_THROTTLE_UP));
+    assert(rd_u8(FUNCTION_KEY_LEVEL)==72);
+    assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_RIGHT_SHOULDER,false));
+    assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_START,true));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,3));
+    assert(host.input.raw.buttons==PAD_BIT(PAD_START));
+    assert(host.input.pulses==ACTION_BIT(ACTION_PAUSE));
+    assert(g->input_count>=2 && g->input_keys[g->input_count-2]==0x19);
+    assert(SDL_SetJoystickVirtualButton(inject,SDL_GAMEPAD_BUTTON_START,false));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,4));
     amiga_runtime_memory_lock(0);
     SDL_JoystickID second=device(0);events(&host,g);assert(!native_sdl_gamepad_poll(&host,g,2));assert(host.id==first);
     SDL_CloseJoystick(inject);assert(SDL_DetachVirtualJoystick(first));events(&host,g);
@@ -65,6 +83,6 @@ int main(void) {
     assert(!native_sdl_gamepad_poll(&host,g,7));assert(host.id==third);
     assert(!amiga_runtime_memory_violations() && !amiga_sdl_memory_stats().failures);
     native_sdl_gamepad_close(&host,g);assert(SDL_DetachVirtualJoystick(third));SDL_Quit();free(g);
-    puts("SDL virtual gamepad/stick: startup, axes, hats, fire, hot plug, stable primary, disconnect neutralization, keyboard coexistence, focus loss and reconnect pass; zero project heap violations");
+    puts("SDL virtual gamepad/stick: startup, axes, hats, fire, RB throttle/Menu pause, hot plug, stable primary, disconnect neutralization, keyboard coexistence, focus loss and reconnect pass; zero project heap violations");
     return 0;
 }

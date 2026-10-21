@@ -6,7 +6,13 @@ keeps the current primary; disconnecting publishes neutral input before selectin
 another. Keyboard and mouse remain available. Browsers may require pressing a
 controller button before exposing it to the Gamepad API.
 
-Xbox-compatible gamepads use this flight profile:
+Xbox-compatible gamepads use the flight profile below.
+
+Windows browsers also recognize the raw USB 8BitDo SN30 Pro layout
+(VID/PID `2dc8:6001`). Its RB is raw button 7 and its Menu/Start is button 11.
+The browser adapter installs the SDL Windows USB mapping for this device;
+browser-standard reports retain their normalized mapping. This corrects the
+generic browser profile incorrectly interpreting this controller's RB as Pause.
 
 [Open the controller diagram](../web/gamepad-controls.svg). The browser launcher
 includes it in the expandable controls guide, with a link to the full-size SVG.
@@ -108,6 +114,18 @@ backend: startup, analog axes, hats, fire, a stable primary among two devices,
 hot-plug, disconnect neutralization, keyboard coexistence, focus loss and
 reconnection. Source ramps and ordinary polling incur no project heap
 allocation. Hot-plugging uses SDL's existing fixed arena.
+
+`check_web_gamepad_buttons.py` enters actual Free Flight in Chromium for raw
+SN30 Pro and browser-standard reports. Each layout separately checks that RB
+increases source thrust without pausing, and Menu sets the original pause
+byte without increasing thrust. Native SDL virtual-device checks also cover
+RB versus Menu. Synthetic tests isolate physical controller connection events
+so attached hardware cannot silently replace a test device. `--input-debug`
+additionally logs the selected SDL GUID and mapping to the developer console.
+On 2026-10-21 all four browser button cases, the existing browser hot-plug/axis
+check and both focused native controller checks passed. The raw RB case
+reproduced the reported pause before the mapping fix. Reports are retained
+under `build/web-gamepad-buttons-*` and `build/rb-*`.
 
 On 2026-10-20 the Release build passed these checks, fixed stepping and focused
 Free Flight location/camera regressions. The previous executable and the new

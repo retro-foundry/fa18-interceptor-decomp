@@ -40,6 +40,10 @@ def main():
                     buttons: Array.from({length: 17}, () => ({value: 0, pressed: false, touched: false}))};
                 Object.defineProperty(testPad, 'timestamp', {get: () => performance.now()});
                 Object.defineProperty(navigator, 'getGamepads', {value: () => testPad.connected ? [testPad] : []});
+                for (const type of ['gamepadconnected', 'gamepaddisconnected'])
+                    window.addEventListener(type, e => {
+                        if (e.gamepad !== testPad) e.stopImmediatePropagation();
+                    }, true);
                 window.connectTestPad = connected => {
                     testPad.connected = connected;
                     const e = new Event(connected ? 'gamepadconnected' : 'gamepaddisconnected');
