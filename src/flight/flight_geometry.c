@@ -66,7 +66,7 @@ static void load_words(GeometryState *w,gaddr a,uint16_t mask,int advance,const 
     unsigned i; gaddr next=a;
     for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_WORD(next)); next+=2; }
 
-    if(advance==2) w->geometry=next; else if(advance==4) w->table=next;
+    if(advance==2) w->geometry=game_image_ptr(next); else if(advance==4) w->table=game_image_ptr(next);
     if(advance>=0) ((void)0);
 }
 static void load_longs(GeometryState *w,gaddr a,uint16_t mask,const GeometryHooks *h) {
@@ -107,8 +107,8 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     do {
         w.scene+=4; W(detail,FG_DETAIL,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
         W(x,FG_X,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=4;
-        P(table,FG_TABLE,0xc295e0u); P(table,FG_TABLE,indexed(w.table,view_parameter_word((int16_t)w.x)));
-        load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
+        PT(table,FG_TABLE,0xc295e0u); PT(table,FG_TABLE,indexed(GAME_ADDR_OF(w.table),view_parameter_word((int16_t)w.x)));
+        load_words(&w,GAME_ADDR_OF(w.table),0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;
         CB(((ControlRecord *)w.root)->f7A,3);
