@@ -107,7 +107,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     P(root,FG_ROOT,indexed(w.root,w.primary)); B(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
     if((uint8_t)w.rate_x!=16) goto finished; CB(CONTROL_RECORD(w.root)->u04.s04.u04.s04.kind,8); if(CONTROL_RECORD(w.root)->u04.s04.u04.s04.kind==8) goto finished;
     B(primary,FG_PRIMARY,CONTROL_RECORD(w.root)->zone); if((int8_t)w.primary<0) goto finished;
-    { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { word(h,0xc4599eu,30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
+    { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,CONTROL_RECORD(w.root)->u04.s04.u06.s06.u08.cell_z);
     P(scene,FG_SCENE,indexed(0xc29720u,w.primary)); P(scene,FG_SCENE,CONTROL_RECORD(w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); P(scene,FG_SCENE,w.scene+8);

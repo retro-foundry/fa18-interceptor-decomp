@@ -110,8 +110,8 @@ void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h)
         count=read_byte(h,VIEWPORT_COUNTDOWN,2); count=(uint8_t)(count-1);
         byte(h,VIEWPORT_COUNTDOWN,count); if((int8_t)count>=0) goto fade;
         compare_byte(h,mode,target);
-        if((int8_t)mode>(int8_t)target) { byte(h,VIEWPORT_MODE,(uint8_t)(mode-1)); byte(h,VIEWPORT_COUNTDOWN,1); }
-        else { mode=read_byte(h,VIEWPORT_MODE,0); byte(h,VIEWPORT_MODE,(uint8_t)(mode+1)); byte(h,VIEWPORT_COUNTDOWN,2); }
+        if((int8_t)mode>(int8_t)target) { native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode-1)); byte(h,VIEWPORT_COUNTDOWN,1); }
+        else { mode=read_byte(h,VIEWPORT_MODE,0); native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode+1)); byte(h,VIEWPORT_COUNTDOWN,2); }
         src=address(h,0,0xc08510); signed_mode=(int8_t)read_byte(h,VIEWPORT_MODE,0);
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=address(h,0,src+offset);
@@ -126,7 +126,7 @@ state->palette_source=src;
             src=address(h,0,state->palette_source); dst=address(h,1,state->palette_dest); word(h,dst,GAME_WORD(src));
             state->palette_source+=2; state->palette_dest+=2; state->colour=(uint16_t)(state->colour+1);
         }
-        byte(h,TABLE_CLEAR_MODE,3);
+        native_game_image.page.c4.vars.table_clear_mode = (uint8_t)(3);
     } else {
         count=native_game_image.page.c4.vars.table_clear_mode; if(count) consume(h,IDC_PALETTE_STABLE);
     }

@@ -42,7 +42,7 @@ static uint16_t mask(const PostflightCompletionHooks *h,gaddr address,uint16_t v
 static void reset_message_flags(const PostflightCompletionHooks *h,gaddr next) {
     uint16_t v=read_word(h,COCKPIT_FLAGS);
     v=mask(h,COCKPIT_FLAGS,v,0xffbf,0); mask(h,COCKPIT_FLAGS,v,0x9fff,0);
-    word(h,POST_INPUT_COUNTDOWN,0x64); callback(h,next,1);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0x64); callback(h,next,1);
 }
 void advance_postflight_completion(const PostflightCompletionHooks *h) {
     uint8_t selected=read_byte(h,CONTEXT_SELECT),v; uint16_t flags;
@@ -54,36 +54,36 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
     if(selected) { flags=read_word(h,CONTROL_RECORDS); if(flags&0x400) return; }
     flags=read_word(h,COCKPIT_FLAGS); flags=mask(h,COCKPIT_FLAGS,flags,0x9fff,0);
     mask(h,COCKPIT_FLAGS,flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
-    byte(h,VIEWPORT_TARGET,15); byte(h,PLAYER_FLAGS_E,0);
+    native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.player_flags_e = (uint8_t)(0);
     flags=read_word(h,PLAYER_STATUS_D4); mask(h,PLAYER_STATUS_D4,flags,0xfbff,0);
     v=read_byte(h,POSTFLIGHT_RESET_REMAINING); v=(uint8_t)(v-1);
-    byte(h,POSTFLIGHT_RESET_REMAINING,v);
+    native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(v);
     if((int8_t)v>0) callback(h,0xc11830,1);
     else {
-        consume(h,PFC_CLEAR_RENDER); word(h,POST_INPUT_COUNTDOWN,5); byte(h,POST_INPUT_AUX,0);
+        consume(h,PFC_CLEAR_RENDER); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(5); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
         callback(h,0xc118a0,1);
     }
 }
 void restart_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags; uint8_t selected;
-byte(h,PLAYER_FLAGS_B,0);
+native_game_image.page.c4.vars.player_flags_b = (uint8_t)(0);
     flags=read_word(h,CONTROL_RECORDS+2); mask(h,CONTROL_RECORDS+2,flags,2,1);
     selected=read_byte(h,CONTEXT_SELECT);
     if(!selected) consume(h,PFC_VIEW_ZERO);
-    consume(h,PFC_RESTART_SCENE); word(h,POST_INPUT_COUNTDOWN,5); callback(h,0xc11872,1);
+    consume(h,PFC_RESTART_SCENE); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(5); callback(h,0xc11872,1);
 }
 void expire_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags;
     if(!expired(h)) return;
     flags=read_word(h,COCKPIT_FLAGS); mask(h,COCKPIT_FLAGS,flags,0x40,1);
-    byte(h,FIRE_STATE,0xfe); callback(h,STAGE_AFTER_EXPIRY,0);
+    native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); callback(h,STAGE_AFTER_EXPIRY,0);
 }
 void queue_postflight_failure(const PostflightCompletionHooks *h) {
     uint8_t input;
     if(!expired(h)) return;
     consume(h,PFC_LOAD_TABLE); input=read_byte(h,POSTFLIGHT_FAILURE_INPUT);
 word(h,MESSAGE_QUEUE,input==0x10?0x62:0x63);
-    byte(h,SEQUENCE_FLAG,0); callback(h,0xc118e6,1);
+    native_game_image.page.c4.vars.sequence_flag = (uint8_t)(0); callback(h,0xc118e6,1);
 }
 void end_postflight_message(const PostflightCompletionHooks *h) {
     if(message_finished(h)) callback(h,0xc0f920,0);
@@ -93,41 +93,41 @@ void follow_postflight_message(const PostflightCompletionHooks *h) {
 }
 void clear_postflight_phase(const PostflightCompletionHooks *h) {
     if(!expired(h)) return;
-byte(h,SEQUENCE_PHASE,0); byte(h,PLAYER_PHASE,0); callback(h,0xc0f920,0);
+native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0); native_game_image.page.c4.vars.player_phase = (uint8_t)(0); callback(h,0xc0f920,0);
 }
 void follow_postflight_message_or_phase(const PostflightCompletionHooks *h) {
     uint8_t phase;
     if(message_finished(h)) { reset_message_flags(h,0xc119d4); return; }
     phase=read_byte(h,SEQUENCE_PHASE);
     if(phase==0xff) {
-byte(h,SEQUENCE_PHASE,0); byte(h,SEQUENCE_FLAG,0); callback(h,0xc0f920,0); return;
+native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0); native_game_image.page.c4.vars.sequence_flag = (uint8_t)(0); callback(h,0xc0f920,0); return;
     }
     phase=read_byte(h,SEQUENCE_PHASE);
     if((uint8_t)(phase-1)) return;
-    word(h,POST_INPUT_COUNTDOWN,0xffff); callback(h,0xc119d4,1);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,0xc119d4,1);
 }
 void restart_postflight_after_countdown(const PostflightCompletionHooks *h) {
     uint8_t requested;
     if(!expired(h)) return;
-byte(h,SEQUENCE_PHASE,0); byte(h,PLAYER_PHASE,0);
+native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0); native_game_image.page.c4.vars.player_phase = (uint8_t)(0);
     requested=native_game_image.page.c4.vars.context_request;
-    if(requested) byte(h,SEQUENCE_FLAG,1);
-    byte(h,POST_INPUT_EVENT,1); word(h,POST_INPUT_COUNTDOWN,3);
-byte(h,POST_INPUT_AUX,0); byte(h,VIEWPORT_TARGET,0); callback(h,0xc0f946,0);
+    if(requested) native_game_image.page.c4.vars.sequence_flag = (uint8_t)(1);
+    native_game_image.page.c4.vars.post_input_event = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3);
+native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); native_game_image.page.c4.vars.viewport_target = (uint8_t)(0); callback(h,0xc0f946,0);
 }
 void queue_postflight_end(const PostflightCompletionHooks *h) {
     if(!expired(h)) return;
-byte(h,POST_INPUT_AUX,0); word(h,MESSAGE_QUEUE,14);
-    byte(h,MESSAGE_STATE_C,0); callback(h,0xc118fc,0);
+native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); word(h,MESSAGE_QUEUE,14);
+    native_game_image.page.c4.vars.message_state_c = (uint8_t)(0); callback(h,0xc118fc,0);
 }
 void await_postflight_viewport(const PostflightCompletionHooks *h) {
     uint8_t mode,target;
     if(!expired(h)) return;
     mode=read_byte(h,VIEWPORT_MODE); target=native_game_image.page.c4.vars.viewport_target;
 if(mode!=target) return;
-    word(h,POST_INPUT_COUNTDOWN,2); callback(h,0xc0f974,1);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(2); callback(h,0xc0f974,1);
 }
 void mark_postflight_viewport_ready(const PostflightCompletionHooks *h) {
     if(!expired(h)) return;
-    byte(h,POST_INPUT_AUX,1); callback(h,0xc0f992,1);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); callback(h,0xc0f992,1);
 }

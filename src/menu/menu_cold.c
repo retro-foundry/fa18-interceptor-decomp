@@ -18,11 +18,11 @@ static void callback(const MenuColdHooks *h,gaddr value,int lea) {
 
 void leave_menu_after_countdown(const MenuColdHooks *h,int set_context) {
     uint16_t countdown;
-    if(set_context) byte(h,CONTEXT_GATE,1);
+    if(set_context) native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
     countdown=native_game_image.page.c4.vars.post_input_countdown;
     if((int16_t)countdown<0) {
 
-        byte(h,POST_INPUT_AUX,0); byte(h,VIEWPORT_TARGET,15); byte(h,VIEWPORT_MODE,0);
+        native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.viewport_mode = (uint8_t)(0);
         callback(h,set_context?0xc10418:0xc1029e,1);
     }
 }

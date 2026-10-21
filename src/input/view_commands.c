@@ -34,13 +34,13 @@ return (int8_t)value-(int8_t)limit;
 }
 ViewActionOutput set_context_view_detail_result(unsigned value,const ViewCommandHooks *h) {
 
-    byte(h,ORIGIN_DETAIL_INDEX,(uint8_t)value); byte(h,UPDATE_MASK,0xff);
-    if(!test(h,FIRE_STATE)) byte(h,FIRE_STATE,0xff);
+    native_game_image.page.c4.vars.view_side = (uint8_t)((uint8_t)value); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
+    if(!test(h,FIRE_STATE)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
     return (ViewActionOutput){.kind=VIEW_ACTION_DETAIL,.detail=(uint8_t)value};
 }
 static void origin_level(const ViewCommandHooks *h,uint8_t value) {
-    byte(h,ORIGIN_ENABLE,value); byte(h,UPDATE_MASK,0xff);
-    if(!test(h,FIRE_STATE)) byte(h,FIRE_STATE,0xff);
+    native_game_image.page.c4.vars.context_select = (uint8_t)(value); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
+    if(!test(h,FIRE_STATE)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
 }
 static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
     uint8_t old=native_game_image.page.c4.vars.context_select,value;
@@ -60,7 +60,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
         }
         native_game_image.page.c4.vars.selector_origin[1] = middle;
 
-        byte(h,UPDATE_MASK,0xff);
+        native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
     }
     if(increase) {
@@ -83,7 +83,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     int16_t span;
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
-    word(h,TARGET_MARK,0xffff); byte(h,UPDATE_MASK,0xff);
+    word(h,TARGET_MARK,0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
     byte(h,VIEW_MODE_COMPANION,0); byte(h,VIEW_REFRESH_REQUEST,0xff);
     record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
 
@@ -100,7 +100,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
             }
 
             if(row==native_game_image.page.c4.vars.line_last_row) {
-                word(h,SPAN_ORIGIN,0x32); word(h,SPAN_ORIGIN_Y,0x320);
+                native_game_image.page.c4.vars.span_origin = (uint16_t)(0x32); native_game_image.page.c4.vars.span_origin_y = (int16_t)(0x320);
                 return (ViewCommandExecution){event,{.kind=VIEW_ACTION_MODE,.mode=value}};
             }
         }
@@ -109,9 +109,9 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     value=native_game_image.page.c4.vars.view_mode;
     span=native_game_image.page.c1.vars.view_span_offsets[(int8_t)value];
 
-    word(h,SPAN_ORIGIN,(uint16_t)span);
+    native_game_image.page.c4.vars.span_origin = (uint16_t)((uint16_t)span);
 
-    word(h,SPAN_ORIGIN_Y,(uint16_t)((uint16_t)span<<4));
+    native_game_image.page.c4.vars.span_origin_y = (int16_t)((uint16_t)((uint16_t)span<<4));
     return finish_view_redraw_result(event,h);
 }
 uint32_t finish_view_redraw(uint32_t event,const ViewCommandHooks *h) {
@@ -126,12 +126,12 @@ ViewCommandExecution finish_view_redraw_result(uint32_t event,const ViewCommandH
     else if(compare(h,value,9)<=0) goto extended_row;
     else if(compare(h,value,12)>=0) goto extended_row;
     else row=0x90;
-    word(h,LINE_LAST_ROW,row);
+    native_game_image.page.c4.vars.line_last_row = (uint16_t)(row);
     return (ViewCommandExecution){event,{.kind=VIEW_ACTION_MODE,.mode=value}};
 extended_row:
     if(compare(h,value,4)<=0 || compare(h,value,8)>=0) row=0xa7;
     else row=0xb3;
-    word(h,LINE_LAST_ROW,row);
+    native_game_image.page.c4.vars.line_last_row = (uint16_t)(row);
     return (ViewCommandExecution){event,{.kind=VIEW_ACTION_MODE,.mode=value}};
 }
 uint32_t select_zero_view_mode(uint32_t event,const ViewCommandHooks *h) {
@@ -139,7 +139,7 @@ uint32_t select_zero_view_mode(uint32_t event,const ViewCommandHooks *h) {
 }
 ViewCommandExecution select_zero_view_mode_result(uint32_t event,const ViewCommandHooks *h) {
 byte(h,VIEW_MODE_AUXILIARY,0);
-    byte(h,VIEW_MODE,0); byte(h,REDRAW_FIRST,3); return finish_mode(event,h);
+    native_game_image.page.c4.vars.view_mode = (uint8_t)(0); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3); return finish_mode(event,h);
 }
 
 int is_view_command(enum CommandAction action) {
@@ -224,11 +224,11 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         if(r->origin_mode) { output=set_context_view_detail_result(r->action==COMMAND_VIEW_TWELVE?7:5,h); break; }
         mode=r->action==COMMAND_VIEW_TWELVE?12:13;
 byte(h,VIEW_MODE_AUXILIARY,0);
-        byte(h,UPDATE_MASK,0xff); goto store_mode;
+        native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); goto store_mode;
     set_mode:
         byte(h,VIEW_MODE_AUXILIARY,0);
     store_mode:
-        byte(h,VIEW_MODE,(uint8_t)mode); byte(h,REDRAW_FIRST,3);
+        native_game_image.page.c4.vars.view_mode = (uint8_t)((uint8_t)mode); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3);
         return finish_mode(event,h);
     case COMMAND_FIRE_REQUEST:
         request(h, PENDING_B1, 6); byte(h,VIEW_REFRESH_REQUEST,5); break;
@@ -252,11 +252,11 @@ byte(h,VIEW_MODE_AUXILIARY,0);
 native_game_image.page.c4.vars.zoom_scale = (uint16_t)(scale<<1);
         }
     zoom_refresh:
-        byte(h,0xc4583du,3); byte(h,VIEW_REFRESH_REQUEST,0xff);
+        native_game_image.page.c4.vars.display_update = (uint8_t)(3); byte(h,VIEW_REFRESH_REQUEST,0xff);
         value=native_game_image.page.c4.vars.zoom_flags;
         value&=0x7f;
         output=(ViewActionOutput){.kind=VIEW_ACTION_ZOOM_FLAGS,.zoom_flags=value};
-        if(!value) byte(h,UPDATE_MASK,0xff);
+        if(!value) native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
         scale=native_game_image.page.c4.vars.zoom_scale;
         old=native_game_image.page.c4.vars.zoom_flags;
         native_game_image.page.c4.vars.zoom_flags = scale==0x80?old|0x80:old&0x7f;

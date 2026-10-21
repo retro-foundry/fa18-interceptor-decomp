@@ -38,17 +38,17 @@ static void countdown_outputs(void *context,enum MenuSetupPhase phase,uint32_t v
 }
 void select_delayed_menu_message(const MenuOutcomeHooks *h) {
     uint8_t sequence,key,enabled; uint16_t mode;
-byte(h,POST_INPUT_EVENT,0); latch(h);
+native_game_image.page.c4.vars.post_input_event = (uint8_t)(0); latch(h);
     sequence=native_game_image.page.c4.vars.sequence_flag;
     if(!sequence) {
         key=native_game_image.page.c4.vars.key_taken;
         if(key) {
-            byte(h,POST_INPUT_AUX,1); consume(h,MO_DELAYED_RESET,0);
-            word(h,POST_INPUT_COUNTDOWN,0xffff); callback(h,0xc105f4); return;
+            native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MO_DELAYED_RESET,0);
+            native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,0xc105f4); return;
         }
     }
     if(!expired(h)) return;
-    byte(h,POST_INPUT_AUX,0);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
     mode=(uint16_t)(int16_t)(int8_t)native_game_image.page.c4.vars.mode_select;
 
     if(mode>=3) {
@@ -64,8 +64,8 @@ byte(h,POST_INPUT_EVENT,0); latch(h);
 }
 void pause_menu_after_countdown(const MenuOutcomeHooks *h) {
     if(!expired(h)) return;
-byte(h,PAUSE_A,1); byte(h,MENU_TRANSITION_FLAG,1);
-    word(h,POST_INPUT_COUNTDOWN,1); consume(h,MO_PAUSE_SCENE,0); callback(h,0xc10626);
+native_game_image.page.c4.vars.pause_a = (uint8_t)(1); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(1); consume(h,MO_PAUSE_SCENE,0); callback(h,0xc10626);
 }
 void finish_menu_outcome(const MenuOutcomeHooks *h) {
     uint16_t mode; uint8_t request;
@@ -83,7 +83,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 table=native_game_image.page.c1.vars.mode_table; count=((uint16_t)stream_word((table) + 54u));
 
                 table=native_game_image.page.c1.vars.mode_table;
-                word(h,table+0x36,(uint16_t)(count+1u)); byte(h,MODE_TABLE_CHANGED,1); return;
+                word(h,table+0x36,(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
             }
         }
         /* Read and search the original keys in reverse, as the source does.
@@ -105,11 +105,11 @@ if(key!=mode) continue;
     }
     request=native_game_image.page.c4.vars.context_request;
     if((int8_t)request>=0) return;
-    byte(h,CONTEXT_REQUEST,0); byte(h,POST_INPUT_AUX,1); consume(h,MO_OUTCOME_RESET,0);
-    word(h,POST_INPUT_COUNTDOWN,3);
+    native_game_image.page.c4.vars.context_request = (uint8_t)(0); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MO_OUTCOME_RESET,0);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3);
     request=native_game_image.page.c4.vars.attempts_left;
 request=(uint8_t)(request-1u);
-    byte(h,ATTEMPTS_LEFT,request);
+    native_game_image.page.c4.vars.attempts_left = (uint8_t)(request);
     callback(h,(int8_t)request<0?0xc108da:ROUTINE_MODE_FOUR);
 }
 void leave_delayed_menu_message(const MenuOutcomeHooks *h) {
@@ -118,22 +118,22 @@ void leave_delayed_menu_message(const MenuOutcomeHooks *h) {
     if((int8_t)state>=0) {
         key=native_game_image.page.c4.vars.key_taken; if(!key) return;
     }
-    latch(h); byte(h,POST_INPUT_AUX,1); consume(h,MO_MESSAGE_RESET,0);
-    word(h,POST_INPUT_COUNTDOWN,0xffff); byte(h,REDRAW_FIRST,3); callback(h,0xc105f4);
+    latch(h); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MO_MESSAGE_RESET,0);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3); callback(h,0xc105f4);
 }
 void start_menu_context_after_countdown(const MenuOutcomeHooks *h) {
     if(!expired(h)) return;
-    byte(h,CONTEXT_STATE,2); byte(h,CONTEXT_SMOOTH,1); callback(h,0xc1064c);
+    native_game_image.page.c4.vars.context_state = (uint8_t)(2); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); callback(h,0xc1064c);
 }
 void start_menu_outcome(const MenuOutcomeHooks *h) {
     uint8_t request=native_game_image.page.c4.vars.context_request,selected;
 if(!request) return;
     selected=native_game_image.page.c4.vars.context_select;
-    if(selected) byte(h,CONTEXT_GATE,2);
+    if(selected) native_game_image.page.c4.vars.context_gate = (uint8_t)(2);
     if(h) consume(h,MO_COUNTDOWN_RESET,0); else reset_message_sequence();
-    word(h,POST_INPUT_COUNTDOWN,3); callback(h,ROUTINE_OUTCOME);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3); callback(h,ROUTINE_OUTCOME);
 }
 void queue_menu_attempts_exhausted(const MenuOutcomeHooks *h) {
     if(!expired(h)) return;
-    byte(h,POST_INPUT_AUX,0); word(h,MESSAGE_QUEUE,0x43); callback(h,0xc108fe);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); word(h,MESSAGE_QUEUE,0x43); callback(h,0xc108fe);
 }

@@ -133,14 +133,14 @@ int advance_outer_display(const InputDisplayHooks *h,
     case OUTER_TEST_CLEAR:
         state->phase=OUTER_SWAP_PAGE;
         if(!test_byte(h,TABLE_CLEAR_MODE)) break;
-        count=byte_d0(h,TABLE_CLEAR_MODE); byte(h,TABLE_CLEAR_MODE,(uint8_t)(count-1));
+        count=byte_d0(h,TABLE_CLEAR_MODE); native_game_image.page.c4.vars.table_clear_mode = (uint8_t)((uint8_t)(count-1));
         status=word_d0(h,0xc458d2);
         if(!(status&0x100)) state->phase=OUTER_CLEAR_WAIT;
         break;
     case OUTER_CLEAR_WAIT: SERVICE(IDS_WAIT_CLEAR_PALETTE,OUTER_CLEAR_PALETTE); break;
     case OUTER_CLEAR_PALETTE: SERVICE(IDS_LOAD_CLEAR_PALETTE,OUTER_SWAP_PAGE); break;
     case OUTER_SWAP_PAGE:
-        page=word_d0(h,DRAW_PAGE); full(h,1,1); word(h,DRAW_PAGE,(uint16_t)(1-page));
+        page=word_d0(h,DRAW_PAGE); full(h,1,1); native_game_image.page.c4.vars.draw_page = (uint16_t)((uint16_t)(1-page));
         state->phase=OUTER_COMPLETE; break;
     case OUTER_COMPLETE: return 1;
     default: abort();

@@ -32,13 +32,13 @@ static int16_t copy_record_angle(const ContextCommandHooks *h) {
     int16_t offset;
 
     offset=native_game_image.page.c4.vars.view_record;
-    word(h,ORIGIN_ANGLE_HISTORY,CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u66.s66.f68);
-    word(h,ORIGIN_STATUS_WORD,native_game_image.page.c4.vars.command_word|2);
+    native_game_image.page.c4.vars.origin_angle_history = (uint16_t)(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u66.s66.f68);
+    native_game_image.page.c4.vars.command_word = (uint16_t)(native_game_image.page.c4.vars.command_word|2);
     byte(h,CONTEXT_VIEW_REQUEST,0xff);
     return offset;
 }
 static int16_t start_record_context(const ContextCommandHooks *h) {
-    byte(h,ORIGIN_THRESHOLD_FLAG,1); byte(h,ORIGIN_GATE_MODE,0); return copy_record_angle(h);
+    native_game_image.page.c4.vars.context_started = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(0); return copy_record_angle(h);
 }
 static uint32_t swapped_scaled_word(int16_t word) {
     uint32_t value=(uint32_t)(int32_t)word;
@@ -50,7 +50,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     ContextActionOutput output;
     int16_t offset,pose,v[6];
     unsigned i;
-    request(h,2); byte(h,TRACK_STARTED,0xff);
+    request(h,2); native_game_image.page.c4.vars.track_started = (uint8_t)(0xff);
 
     offset=(int16_t)((int16_t)((int8_t)native_game_image.page.c4.vars.scene_pose_entry)*16);
 
@@ -87,10 +87,10 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
 
     }
     result=h->consume(h->context,CONTEXT_COMMAND_SET_OBSERVER,&input);
-    byte(h,ORIGIN_GATE_B,0);
+    native_game_image.page.c4.vars.context_smooth = (uint8_t)(0);
     if(!test(h,ORIGIN_ENABLE)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
         .view_record=start_record_context(h)};
-    else byte(h,TRACK_STARTED,0);
+    else native_game_image.page.c4.vars.track_started = (uint8_t)(0);
     return (ContextCommandExecution){result.event,output};
 }
 static uint32_t release_voices(const CommandRequest *r,const ContextCommandHooks *h,
@@ -113,13 +113,13 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
     ContextActionOutput output={.kind=CONTEXT_ACTION_PRESERVE};
     if(!h || !h->consume || !is_context_command(r->action)) abort();
     switch(r->action) {
-    case COMMAND_CONTEXT_SPECIAL: byte(h,KEY_TAKEN,2); /* fall through */
+    case COMMAND_CONTEXT_SPECIAL: native_game_image.page.c4.vars.key_taken = (uint8_t)(2); /* fall through */
     case COMMAND_CONTEXT_REFRESH:
         ((void)0);
         if(r->modifier) return calculate_context(h);
         request(h,1);
-        if(!r->origin_mode) byte(h,ORIGIN_DETAIL_INDEX,4);
-        byte(h,ORIGIN_GATE_B,1);
+        if(!r->origin_mode) native_game_image.page.c4.vars.view_side = (uint8_t)(4);
+        native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
     case COMMAND_CONTEXT_CALCULATION: return calculate_context(h);
     case COMMAND_MAP:
@@ -129,7 +129,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
             middle=native_game_image.page.c4.vars.selector_origin[1];
 
             long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
-            byte(h,ORIGIN_GATE_B,1);
+            native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
@@ -145,12 +145,12 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         long_value(h,ORIGIN_SMOOTHED_DELTA,0);
         long_value(h,ORIGIN_AUXILIARY_DELTA,0);
         long_value(h,ORIGIN_AUXILIARY_DELTA+4,0);
-        word(h,VIEW_PAN,0x1c20); word(h,VIEW_ROTATE,0);
-        byte(h,ORIGIN_THRESHOLD_FLAG,0); byte(h,ORIGIN_GATE_B,1); byte(h,ORIGIN_GATE_MODE,1);
+        native_game_image.page.c4.vars.view_pan = (uint16_t)(0x1c20); native_game_image.page.c4.vars.view_rotate = (uint16_t)(0);
+        native_game_image.page.c4.vars.context_started = (uint8_t)(0); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(1);
         if(!test(h,ORIGIN_ENABLE)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
             .view_record=copy_record_angle(h)};
         else {
-            word(h,LINE_LAST_ROW,0xb3);
+            native_game_image.page.c4.vars.line_last_row = (uint16_t)(0xb3);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_MAP_ORIGIN_X,
                 .map_origin_x=(int32_t)(0u-(0x10c00000u&0x3fffffu))};
         }
@@ -158,8 +158,8 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
     case COMMAND_CONTEXT_REQUEST:
         if((int8_t)test(h,ORIGIN_DETAIL_MODE)<0) break;
         if(test(h,ORIGIN_GATE_A)) {
-            byte(h,FIRE_STATE,0xfe);
-            byte(h,ORIGIN_GATE_A,test(h,ORIGIN_GATE_A)?0:1); break;
+            native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
+            native_game_image.page.c4.vars.post_input_event = (uint8_t)(test(h,ORIGIN_GATE_A)?0:1); break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
         if(!test(h,RECORDER_MODE)) {
@@ -172,7 +172,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
                 }
             }
         }
-        byte(h,ORIGIN_GATE_A,0xff); break;
+        native_game_image.page.c4.vars.post_input_event = (uint8_t)(0xff); break;
     default: abort();
     }
     return (ContextCommandExecution){event,output};

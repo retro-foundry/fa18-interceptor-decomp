@@ -76,7 +76,7 @@ word(h,flags,value|0x12); record=lookup(h,native_game_image.page.c1.vars.selecte
             flags=lookup(h,flag_word); value=primary_word(h,flags); value&=0xffe7;
 word(h,flags,value|2); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,2);
             record=lookup(h,native_game_image.page.c1.vars.selected_control); result=primary_long(h,record+16); result=shifted(result,8);
-            word(h,0xc45ad0u,(uint16_t)result); if(!(uint16_t)result) goto draw_record;
+            native_game_image.page.c4.vars.divide_denominator = (int16_t)((uint16_t)result); if(!(uint16_t)result) goto draw_record;
             result=consume(h,RA_CHECK_GROUND); if(!result) goto draw_record;
             flags=lookup(h,flag_word); value=primary_word(h,flags); word(h,flags,value|0x80); goto draw_record;
         }
@@ -149,7 +149,7 @@ if(mode==2) w4=(uint16_t)(w4+5);
     }
 
     for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(&native_game_image.page.c4.vars.control_matrix[i], 0, ((int16_t)w4), w6, 4);
-    word(h,0xc459b8u,0); consume(h,RA_INITIALISE_DIRECTION);
+    native_game_image.page.c4.vars.script_record_02 = (uint16_t)(0); consume(h,RA_INITIALISE_DIRECTION);
 }
 /* The direction handed from the aim step to the publish step (the original's frame words, sign-extended). */
 typedef struct {

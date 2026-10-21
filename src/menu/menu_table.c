@@ -28,7 +28,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
             if(changed) {
                 value=native_game_image.page.c4.vars.menu_table_status;
                 if(!value) {
-                    consume(h,MENU_COLD_LOAD); byte(h,COMMAND_EVENT_COUNTER,0xff);
+                    consume(h,MENU_COLD_LOAD); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff);
                     value=((uint16_t)((int16_t)stream_word((native_game_image.page.c1.vars.mode_table) + 4u)));
 
 
@@ -43,12 +43,12 @@ void consume_menu_table_action(const MenuColdHooks *h) {
                 native_game_image.page.c4.vars.u574A.s574A.message_queue_word = 0x57;
             }
         }
-        byte(h,MENU_TABLE_ACTION,0);
+        native_game_image.page.c4.vars.menu_table_action = (uint8_t)(0);
     } else {
         action=native_game_image.page.c4.vars.sequence_phase;
         if(action) callback(h,0xc0fbe0,1);
     }
-    byte(h,MODE_SELECT,0);
+    native_game_image.page.c4.vars.mode_select = (uint8_t)(0);
 }
 
 void clear_menu_mode_table(const MenuColdHooks *h) {
@@ -59,5 +59,5 @@ void clear_menu_mode_table(const MenuColdHooks *h) {
         GAME_WORD(cursor) = 0; cursor+=2;
 
     }
-byte(h,MODE_TABLE_CHANGED,1);
+native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
 }

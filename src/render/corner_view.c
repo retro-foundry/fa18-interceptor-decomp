@@ -65,7 +65,7 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  MUL(x,CV_X,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
  MUL(y,CV_Y,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
  MUL(z,CV_Z,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
- AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);word(h,0xc45ab6,(uint16_t)w.z);
+ AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);native_game_image.page.c4.vars.view_depth = (uint16_t)((uint16_t)w.z);
  return w;
 }
 

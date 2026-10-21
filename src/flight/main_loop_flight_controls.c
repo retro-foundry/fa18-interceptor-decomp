@@ -176,47 +176,47 @@ grounded:
     pointer=lookup(h,f.p40); v=value_word(h,pointer); if(bit(h,v,9)) goto advance_contact_timer;
     pointer=lookup(h,f.p44); v=value_word(h,pointer); if(bit(h,v,7)) goto continuing_contact;
 word(h,pointer,v|0x80); record=lookup(h,native_game_image.page.c1.vars.current_record); word(h,record+38,0);
-    consume_input(h,FC_SAMPLE_TOUCHDOWN,w); longword(h,0xc4590cu,native_game_image.page.c4.vars.readout_sample); byte(h,0xc4579fu,0); byte(h,0xc457c0u,1);
+    consume_input(h,FC_SAMPLE_TOUCHDOWN,w); native_game_image.page.c4.vars.menu_time_optional = (uint32_t)(native_game_image.page.c4.vars.readout_sample); native_game_image.page.c4.vars.command_status_byte_05 = (uint8_t)(0); native_game_image.page.c4.vars.redraw_keep_state = (uint8_t)(1);
     v=f.w4;
     if((int16_t)v>=0x240) {
         code=value_byte(h,0xc4589au); if(code) goto clear_inherited_height;
         pointer=lookup(h,f.p40); v=value_word(h,pointer); word(h,pointer,v|0x200);
         record=lookup(h,native_game_image.page.c1.vars.mode_table); v=value_word(h,record+70); ++v;
-        record=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,record+70,v); byte(h,0xc457c5u,1); byte(h,0xc45798u,4); goto clear_inherited_height;
+        record=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,record+70,v); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(4); goto clear_inherited_height;
     }
     if(!test_word(h,0xc461f2u)) goto clear_inherited_height;
-    word(h,0xc461f0u,native_game_image.page.c4.vars.player_stick_09); byte(h,0xc458b0u,0xfe); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
+    word(h,0xc461f0u,native_game_image.page.c4.vars.player_stick_09); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
     if(!bit(h,code,1)) { record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+124); code&=0x70; if(!code) goto touchdown_tone; }
     record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+110);
-    if((int16_t)v>=0x3c0) { pointer=lookup(h,f.p44); v=value_word(h,pointer); word(h,pointer,v|0x1000); word(h,0xc4fdd2u,native_game_image.page.c4.vars.script_record); }
+    if((int16_t)v>=0x3c0) { pointer=lookup(h,f.p44); v=value_word(h,pointer); word(h,pointer,v|0x1000); native_game_image.page.c4.vars.history_record = (uint16_t)(native_game_image.page.c4.vars.script_record); }
 touchdown_tone:
     v=f.w4; consume_input(h,(int16_t)v>0x180?FC_TOUCHDOWN_FAST_TONE:FC_TOUCHDOWN_SLOW_TONE,w); goto clear_inherited_height;
 continuing_contact:
     v=value_word(h,0xc461f2u);
     if(v) {
         v=value_word(h,0xc458d2u); if(!bit(h,v,1)) goto clear_inherited_height;
-        byte(h,0xc457c0u,3); memory_bit(h, GAME_IMAGE_AT(0xc45b56u), 1, FC_MEMORY_BIT_SET); word(h,0xc458d2u,v&0xfffd); goto clear_inherited_height;
+        native_game_image.page.c4.vars.redraw_keep_state = (uint8_t)(3); memory_bit(h, GAME_IMAGE_AT(0xc45b56u), 1, FC_MEMORY_BIT_SET); native_game_image.page.c4.vars.update_display_flags = (uint16_t)(v&0xfffd); goto clear_inherited_height;
     }
     v=value_word(h,0xc458d2u);
     if(!bit(h,v,1)) {
-byte(h,0xc457c0u,4); v=value_word(h,0xc458cau);
+native_game_image.page.c4.vars.redraw_keep_state = (uint8_t)(4); v=value_word(h,0xc458cau);
         if(bit(h,v,8)) {
-word(h,0xc458cau,v&0xfeff); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
+native_game_image.page.c4.vars.status_ca = (uint16_t)(v&0xfeff); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
             if(bit(h,code,2)) consume_input(h,FC_RESET_CONTROL,w);
             else { pointer=lookup(h,f.p44); v=value_word(h,pointer); v&=0xc000; if(v==0xc000) consume_input(h,FC_RESET_CONTROL,w); }
         }
-        v=value_word(h,0xc458d2u); word(h,0xc458d2u,v|2);
+        v=value_word(h,0xc458d2u); native_game_image.page.c4.vars.update_display_flags = (uint16_t)(v|2);
     }
     n=((uint32_t)native_game_image.page.c4.vars.matrix_side_metric); if(n) goto clear_inherited_height;
-    v=value_word(h,0xc458ceu); word(h,0xc458ceu,v|0x4000); goto clear_inherited_height;
+    v=value_word(h,0xc458ceu); native_game_image.page.c4.vars.message_state = (uint16_t)(v|0x4000); goto clear_inherited_height;
 advance_contact_timer:
     pointer=lookup(h,f.p40); v=value_word(h,pointer); if(bit(h,v,9)) goto clear_inherited_height;
     v=value_word(h,0xc458ceu); if(!bit(h,v,14)) goto clear_inherited_height;
-    n=value_long(h,0xc461f6u); n+=400; longword(h,0xc461f6u,n);
+    n=value_long(h,0xc461f6u); n+=400; native_game_image.page.c4.vars.matrix_side_metric = (int32_t)(n);
     if((int32_t)n<0x61a80000) { v=value_word(h,0xc458d0u); if(!bit(h,v,4)) { word(h,0xc458d0u,v|16); } }
     else {
-        v=value_word(h,0xc458ceu); word(h,0xc458ceu,v&0xbfff);
-        v=value_word(h,0xc458d0u); word(h,0xc458d0u,v&0xffef); longword(h,0xc461f6u,0x61a80000);
+        v=value_word(h,0xc458ceu); native_game_image.page.c4.vars.message_state = (uint16_t)(v&0xbfff);
+        v=value_word(h,0xc458d0u); word(h,0xc458d0u,v&0xffef); native_game_image.page.c4.vars.matrix_side_metric = (int32_t)(0x61a80000);
     }
 clear_inherited_height:
     longword(h,0xc461c6u,0);
@@ -230,14 +230,14 @@ airborne:
         if((int32_t)m>(int32_t)n) { record=lookup(h,native_game_image.page.c1.vars.current_record); longword(h,record+24,n); } return;
     }
 word(h,pointer,v&0xff7f); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
-    if(bit(h,code,3)) { byte(h,pointer,code&0xf7); byte(h,0xc457c0u,4); }
+    if(bit(h,code,3)) { byte(h,pointer,code&0xf7); native_game_image.page.c4.vars.redraw_keep_state = (uint8_t)(4); }
     if(!f.w36) {
         consume_input(h,FC_SAMPLE_TAKEOFF,w); n=value_long(h,0xc4590cu); m=native_game_image.page.c4.vars.readout_sample; m-=n;
-        longword(h,0xc4590cu,m); add_long(h,0xc45910u,m); longword(h,0xc4590cu,0);
+        native_game_image.page.c4.vars.menu_time_optional = (uint32_t)(m); add_long(h,0xc45910u,m); native_game_image.page.c4.vars.menu_time_optional = (uint32_t)(0);
         record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+33); record=lookup(h,native_game_image.page.c1.vars.current_record); byte(h,record+33,code|1);
         pointer=lookup(h,f.p44); v=value_word(h,pointer); word(h,pointer,v&0xefff);
-        v=value_word(h,0xc458d2u); word(h,0xc458d2u,v&0xfffd);
-        v=value_word(h,0xc458cau); word(h,0xc458cau,v|0x100);
+        v=value_word(h,0xc458d2u); native_game_image.page.c4.vars.update_display_flags = (uint16_t)(v&0xfffd);
+        v=value_word(h,0xc458cau); native_game_image.page.c4.vars.status_ca = (uint16_t)(v|0x100);
     } else consume_input(h,FC_REQUEST_CONTROL,w);
     pointer=lookup(h,f.p48); code=value_byte(h,pointer); byte(h,pointer,code&0xfd);
 }
@@ -383,7 +383,7 @@ if(w.record->f4A>0x480) goto select_record_reference;
         L(value,FC_VALUE_LONG,row->u0.pair_ab);
         if(w.value==w.record->u2C.view_pair_ab) { L(value,FC_VALUE_LONG,row->u4.pair_cd); if(w.value==w.record->u30.view_pair_cd) break; }
         w.route+=10; value=row[1].u0.s0.head;
-        if((int16_t)value<0) { word(h,0xc4599eu,0x35); w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
+        if((int16_t)value<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(0x35); w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
     const RouteRow *found=GAME_REF(RouteRow, w.route);   /* the row after it holds the heading words */
     value=found[1].u0.s0.head;
@@ -413,7 +413,7 @@ autonomous_motion:
         value=w.record->f4C;
         if((int16_t)value<=0) {
 
-            if(w.record->f62==48 && !test_byte(h,0xc4582au)) { if(w.record->f62==48) { byte(h,0xc4582au,2); byte(h,0xc4582cu,4); } }
+            if(w.record->f62==48 && !test_byte(h,0xc4582au)) { if(w.record->f62==48) { native_game_image.page.c4.vars.sequence_phase = (uint8_t)(2); native_game_image.page.c4.vars.sequence_step = (int8_t)(4); } }
         }
 if((int32_t)w.value<0xc0) { w.value+=12; }
         L(speed,FC_SPEED_LONG,0);
@@ -436,7 +436,7 @@ reset_motion:
     saved_value=w.value; saved_speed=w.speed; saved_turn=w.turn;
     if(test_byte(h,0xc457b5u)) {
         W(speed,FC_SPEED_WORD,native_game_image.page.c4.vars.u59B4.stream_mode);
-        if((int16_t)w.speed!=(int16_t)native_game_image.page.c4.vars.target_record) { w=consume_input(h,FC_REFRESH_VIEW,w); byte(h,0xc457d9u,0); w=consume_input(h,FC_REFRESH_SCENE,w); }
+        if((int16_t)w.speed!=(int16_t)native_game_image.page.c4.vars.target_record) { w=consume_input(h,FC_REFRESH_VIEW,w); native_game_image.page.c4.vars.context_readouts = (uint8_t)(0); w=consume_input(h,FC_REFRESH_SCENE,w); }
     }
     w.value=saved_value; w.speed=saved_speed; w.turn=saved_turn;
 decelerate_motion:
@@ -534,7 +534,7 @@ prepare_view_projection:
 
             if((int16_t)w.y<=(int16_t)w.x) { B(y,FC_Y_BYTE,viewer_record->f2A); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
 if((int8_t)w.y<=(int8_t)w.x) goto default_projection; }
-            W(y,FC_Y_WORD,viewer_record->u14.s14.f16); w.y=narrow_word(w.y,w.y&4); byte(h,0xc4578au,(uint8_t)w.y);
+            W(y,FC_Y_WORD,viewer_record->u14.s14.f16); w.y=narrow_word(w.y,w.y&4); native_game_image.page.c4.vars.record_view_flag = (uint8_t)((uint8_t)w.y);
         }
 default_projection:
         test_byte(h,0xc4578au); L(x,FC_X_LONG,0); L(y,FC_Y_LONG,0); W(z,FC_Z_WORD,0xffdc);
@@ -570,7 +570,7 @@ select_status_row:
     if(!code) { w.value=narrow_word(w.value,w.value&8); goto publish_status_row; }
     W(value,FC_VALUE_WORD,((uint16_t)native_game_image.page.c4.vars.selected_record)); if((int16_t)w.value<0) goto publish_status_row;
 if((uint16_t)w.value!=native_game_image.page.c4.vars.script_record || !test_byte(h,0xc457b7u)) goto publish_status_row;
-    byte(h,0xc457b7u,0); w.route+=16;
+    native_game_image.page.c4.vars.fire_record_pending = (uint8_t)(0); w.route+=16;
 publish_status_row:
     B(speed,FC_SPEED_BYTE,native_game_image.page.c4.vars.scene_dispatch_limit); w.speed=narrow_word(w.speed,(uint16_t)(int16_t)(int8_t)w.speed); 
     if((int16_t)w.speed>3) L(speed,FC_SPEED_LONG,3); AW(speed,FC_SPEED_ADD_WORD,w.speed); AW(speed,FC_SPEED_ADD_WORD,w.speed);
@@ -589,7 +589,7 @@ resolve_zone:
             W(value,FC_VALUE_WORD,zone_ref->u04.s04.u04.f04w); w.value=narrow_word(w.value,w.value&255); if((uint16_t)w.value==native_game_image.page.c4.vars.u59B4.stream_mode) goto publish_zone;
             w.viewer+=10;
         }
-        B(value,FC_VALUE_BYTE,w.record->zone); if((int8_t)w.value<=0) { word(h,0xc4599eu,0x34); w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }
+        B(value,FC_VALUE_BYTE,w.record->zone); if((int8_t)w.value<=0) { native_game_image.page.c4.vars.error_code = (uint16_t)(0x34); w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }
         w.viewer=0xc29720u; w.value=narrow_byte(w.value,(uint8_t)(w.value-1));
         w.value=narrow_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); w.value=narrow_word(w.value,(uint16_t)(w.value<<2));
         w.viewer=rd_u32(GAME_ADDR(Shape_w0_l0_w4_and_14_more_c88487, w.viewer, u00.l0) + (uint32_t)(int32_t)(int16_t)w.value); w.viewer+=10;
@@ -630,9 +630,9 @@ if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
 distant_control_target:
     if(((w.record->u00.s00.u02.s02.f03 & (1u << 0)) != 0)) memory_bit(h, &w.record->status, 5, FC_MEMORY_BIT_SET); goto keep_record;
 clear_record:
-    word(h,CONTROL_ADDR(w.record),0); byte(h,0xc45858u,12); L(value,FC_VALUE_LONG,0); goto done;
+    word(h,CONTROL_ADDR(w.record),0); native_game_image.page.c4.vars.update_mask = (uint8_t)(12); L(value,FC_VALUE_LONG,0); goto done;
 finish_pending:
-    byte(h,0xc457b7u,0);
+    native_game_image.page.c4.vars.fire_record_pending = (uint8_t)(0);
 keep_record:
     L(value,FC_VALUE_LONG,1);
 done:

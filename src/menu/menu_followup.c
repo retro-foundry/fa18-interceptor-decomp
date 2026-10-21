@@ -25,10 +25,10 @@ void poll_menu_viewport(const MenuFollowupHooks *h,int alternate) {
     uint8_t mode=native_game_image.page.c4.vars.viewport_mode,target=native_game_image.page.c4.vars.viewport_target;
 
     if(mode!=target) return;
-byte(h,POST_INPUT_AUX,1); byte(h,UPDATE_MASK,0xff);
-    if(alternate) { byte(h,PAUSE_A,1); byte(h,MENU_TRANSITION_FLAG,1); }
-    else byte(h,CONTEXT_GATE,1);
-    word(h,POST_INPUT_COUNTDOWN,alternate?9:5);
+native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
+    if(alternate) { native_game_image.page.c4.vars.pause_a = (uint8_t)(1); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1); }
+    else native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
+    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(alternate?9:5);
     callback(h,alternate?0xc10458:0xc10678);
 }
 void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
@@ -38,14 +38,14 @@ void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
     if(!sequence) {
         key=native_game_image.page.c4.vars.key_taken;
         if(key) {
-            byte(h,POST_INPUT_AUX,1); consume(h,MF_RESET,0,0);
-            word(h,POST_INPUT_COUNTDOWN,0xffff); callback(h,0xc105f4); return;
+            native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MF_RESET,0,0);
+            native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,0xc105f4); return;
         }
     }
     { uint16_t countdown=native_game_image.page.c4.vars.post_input_countdown;
 
       if((int16_t)countdown<0) {
-          byte(h,MENU_TRANSITION_FLAG,0); word(h,POST_INPUT_COUNTDOWN,1); callback(h,0xc104c2);
+          native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(0); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(1); callback(h,0xc104c2);
       }
     }
 }
@@ -55,10 +55,10 @@ void advance_menu_mode_messages(const MenuFollowupHooks *h) {
     gaddr cursor=MESSAGE_QUEUE;
 
     if((int16_t)countdown>=0) return;
-    byte(h,POST_INPUT_AUX,0); sequence=native_game_image.page.c4.vars.sequence_flag;
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); sequence=native_game_image.page.c4.vars.sequence_flag;
     if(sequence) {
-        byte(h,CONTEXT_REQUEST,1); byte(h,CONTEXT_GATE,2);
-        word(h,POST_INPUT_COUNTDOWN,3); callback(h,ROUTINE_OUTCOME); return;
+        native_game_image.page.c4.vars.context_request = (uint8_t)(1); native_game_image.page.c4.vars.context_gate = (uint8_t)(2);
+        native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3); callback(h,ROUTINE_OUTCOME); return;
     }
     mode=(uint16_t)(int16_t)(int8_t)native_game_image.page.c4.vars.mode_select;
 
@@ -74,7 +74,7 @@ void advance_menu_mode_messages(const MenuFollowupHooks *h) {
             }
         }
     }
-    byte(h,MODE_MESSAGES_OFF,0);
+    native_game_image.page.c4.vars.mode_messages_off = (uint8_t)(0);
     generate_countercode(); /* the message 71 text holds the challenge */
     word(h,cursor,0x47);
     cursor+=2;
@@ -86,9 +86,9 @@ void write_menu_mode_file(const MenuFollowupHooks *h) {
     uint32_t handle,written;
 
     if(status) return;
-    consume(h,MF_FILE_RELEASE,0,0); byte(h,MODE_TABLE_CHANGED,0);
+    consume(h,MF_FILE_RELEASE,0,0); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(0);
     status=(uint16_t)consume(h,MF_FILE_CHECK,0,0);
-    word(h,MENU_TABLE_STATUS,status);
+    native_game_image.page.c4.vars.menu_table_status = (uint16_t)(status);
     if(status) { consume(h,MF_FILE_OWN,0,0); return; }
     consume(h,MF_FILE_YIELD_BEFORE_OPEN,0,0);
     ready=native_game_image.page.c0.vars.menu_file_ready;
@@ -98,7 +98,7 @@ void write_menu_mode_file(const MenuFollowupHooks *h) {
     ((void)0);
     consume(h,MF_FILE_YIELD_AFTER_OPEN,0,0);
     if((int32_t)handle<=0) {
-        word(h,MENU_FILE_READY,0); return;
+        native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(0); return;
     }
     written=consume(h,MF_FILE_WRITE,handle,native_game_image.page.c1.vars.mode_table);
 

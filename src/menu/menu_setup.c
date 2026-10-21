@@ -25,7 +25,7 @@ void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     static const uint16_t codes[]={6,100,101,102,103,104,105,106,107,108,109};
     gaddr cursor=MESSAGE_QUEUE;
     unsigned i;
-    longword(h,MESSAGE_TIMER,0x1e0);
+    native_game_image.page.c4.vars.message_timer = (uint32_t)(0x1e0);
     for(i=0;i<sizeof codes/sizeof codes[0];++i) {
         GAME_WORD(cursor) = codes[i]; observe(h,MENU_SETUP_QUEUE_WORD,codes[i],cursor);
         cursor+=2; observe(h,MENU_SETUP_QUEUE_NEXT,cursor,0);
@@ -36,18 +36,18 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
     gaddr cursor=MESSAGE_QUEUE;
     uint8_t flags;
     observe(h,MENU_SETUP_CURSOR,cursor,0);
-    longword(h,MASTER_VOLUME_TARGET,0x1f0000);
+    native_game_image.page.c4.vars.master_volume_target = (uint32_t)(0x1f0000);
     flags=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags; observe(h,MENU_SETUP_BIT_TEST,flags,7);
     if(flags&0x80u) {
         flags=native_game_image.page.c4.vars.volume_fading; observe(h,MENU_SETUP_BYTE_D0,flags,0);
         if(!flags) longword(h,MASTER_VOLUME,0x1f0000);
     }
-    consume(h,MENU_SETUP_SOUND,15); byte(h,VOLUME_FADING,1);
+    consume(h,MENU_SETUP_SOUND,15); native_game_image.page.c4.vars.volume_fading = (uint8_t)(1);
     consume(h,MENU_SETUP_CLEAR,0); consume(h,MENU_SETUP_RESET,0);
     consume(h,MENU_SETUP_DELAY,0xc000);
 }
 void finish_top_level_menu(const MenuSetupHooks *h) {
-    byte(h,CONTEXT_GATE,0);
+    native_game_image.page.c4.vars.context_gate = (uint8_t)(0);
     consume(h,MENU_SETUP_SCRIPT,0xc08490); queue_top_level_menu_messages(h);
     native_game_image.page.c1.vars.stage_callback = 0xc0fcb4; observe(h,MENU_SETUP_CALLBACK,0xc0fcb4,0);
 }
@@ -64,10 +64,10 @@ void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
         if(!(value&4u)) { consume(h,MENU_SOUND_FREE_OTHER,0); return; }
         consume(h,MENU_SOUND_ARGUMENT_FIRST,volume); consume(h,MENU_SOUND_ARGUMENT_SECOND,volume);
     }
-    byte(h,VOLUME_FADING,2);
+    native_game_image.page.c4.vars.volume_fading = (uint8_t)(2);
 }
 void begin_menu_countdown(const MenuSetupHooks *h) {
-    byte(h,POST_INPUT_AUX,1); word(h,POST_INPUT_COUNTDOWN,3);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3);
     native_game_image.page.c1.vars.stage_callback = 0xc0fb70; observe(h,MENU_SETUP_TAIL_CALLBACK,0xc0fb70,0);
 }
 uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
@@ -75,14 +75,14 @@ uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
     observe(h,MENU_SETUP_COCKPIT_READ,flags,0);
     observe(h,MENU_SETUP_BIT_TEST,flags,8);
     if(!(flags&0x100u)) return code;
-    observe(h,MENU_SETUP_MESSAGE_READ,code,0); word(h,MESSAGE_CODE,code);
+    observe(h,MENU_SETUP_MESSAGE_READ,code,0); native_game_image.page.c4.vars.message_code = (uint16_t)(code);
     flags|=1; observe(h,MENU_SETUP_COCKPIT_HELD,flags,0); word(h,COCKPIT_FLAGS,flags);
     code&=0xff00u; observe(h,MENU_SETUP_MESSAGE_MASK,code,0);
     observe(h,MENU_SETUP_MESSAGE_COMPARE,code,0x4000);
     if(code!=0x4000) observe(h,MENU_SETUP_MESSAGE_COMPARE,code,0x4800);
     if(code==0x4000 || code==0x4800) {
         state=native_game_image.page.c4.vars.message_state&0xdfffu;
-        observe(h,MENU_SETUP_MESSAGE_STATE,state,0); word(h,MESSAGE_STATE,state);
+        observe(h,MENU_SETUP_MESSAGE_STATE,state,0); native_game_image.page.c4.vars.message_state = (uint16_t)(state);
     }
     return code;
 }

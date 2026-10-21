@@ -94,7 +94,7 @@ ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,cons
     W(shift,PR_SHIFT,w.x); NEGW(shift,PR_SHIFT); CW(w.shift,w.value); if((int16_t)w.shift>=(int16_t)w.value) goto rejected;
     W(shift,PR_SHIFT,w.y); NEGW(shift,PR_SHIFT); CW(w.shift,w.value); if((int16_t)w.shift>=(int16_t)w.value) goto rejected;
 
-    if((int16_t)w.value<=0) { word(h,0xc4599eu,27); w=consume(h,PR_FAULT); L(x,PR_X,0); return w; }
+    if((int16_t)w.value<=0) { native_game_image.page.c4.vars.error_code = (uint16_t)(27); w=consume(h,PR_FAULT); L(x,PR_X,0); return w; }
     MUL(x,PR_X,160); divide(&w.x,(int16_t)w.value,PR_X,h); sum=(int16_t)w.x+160; AW(x,PR_X,160);
     if(sum<0) { W(x,PR_X,0); return scale_projected_y(w,h); }
     return finish_projected_x_result(w,h);

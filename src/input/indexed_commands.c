@@ -67,11 +67,11 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(test(h,COMMAND_ENABLE_GATE)) {
         if(compare(h,index,0)<0 || compare(h,index,1)>0) return selection_result(event,index);
         index=select_byte(h,index,index==1?0x10:0x11);
-        byte(h,INDEXED_ENABLE_SELECTION,(uint8_t)index); byte(h,COMMAND_ENABLE_GATE,0); return selection_result(event,index);
+        byte(h,INDEXED_ENABLE_SELECTION,(uint8_t)index); native_game_image.page.c4.vars.command_enable_gate = (uint8_t)(0); return selection_result(event,index);
     }
     if(!test(h,COMMAND_MODE_GATE)) {
         if(compare(h,index,0)<0 || compare(h,index,8)>0) return selection_result(event,index);
-        index=add_index(h,index,1); byte(h,COMMAND_MODE_GATE,(uint8_t)index); return selection_result(event,index);
+        index=add_index(h,index,1); native_game_image.page.c4.vars.command_mode_gate = (uint8_t)((uint8_t)index); return selection_result(event,index);
     }
     if(test(h,MODE_SELECT)) goto select_pose;
     if(compare_byte(h,(uint8_t)index,0)<0) return selection_result(event,index);
@@ -117,7 +117,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
 
     if(!test(h,table+(gaddr)(int32_t)index-1)) return selection_result(event,index);
 store_mode:
-    byte(h,MODE_SELECT,(uint8_t)index); return selection_result(h->mode_changed(h->context),index);
+    native_game_image.page.c4.vars.mode_select = (uint8_t)((uint8_t)index); return selection_result(h->mode_changed(h->context),index);
 
 select_pose:
     value=native_game_image.page.c4.vars.u58CC.s58CC.cockpit_flags_byte;
@@ -144,10 +144,10 @@ select_pose:
         if((int16_t)offset<=(int16_t)entry) break;
 
     }
-    byte(h,SCENE_POSE_ENTRY,(uint8_t)index);
+    native_game_image.page.c4.vars.scene_pose_entry = (uint8_t)((uint8_t)index);
     if((int8_t)test(h,ORIGIN_DETAIL_MODE)<0 || test(h,0xc458adu)) return selection_result(event,index);
 
-    byte(h,ORIGIN_GATE_B,test(h,ORIGIN_GATE_B)?0:1); return selection_result(event,index);
+    native_game_image.page.c4.vars.context_smooth = (uint8_t)(test(h,ORIGIN_GATE_B)?0:1); return selection_result(event,index);
 
 throttle_level:
     value=native_game_image.page.c4.vars.recorder_mode;
@@ -168,11 +168,11 @@ throttle_level:
         value=test(h,FUNCTION_KEY_LEVEL);
         if(!value) {
             if(!compare_byte(h,CONTROL_RECORD(CONTROL_RECORDS)->f2B,0x0c)) {
-                byte(h,FUNCTION_KEY_LEVEL,0xff); return selection_result(event,index);
+                native_game_image.page.c4.vars.function_key_level = (uint8_t)(0xff); return selection_result(event,index);
             }
         }
         if(!compare_byte(h,native_game_image.page.c4.vars.function_key_level,0x0c)) {
-            byte(h,FUNCTION_KEY_LEVEL,0xff); return selection_result(event,index);
+            native_game_image.page.c4.vars.function_key_level = (uint8_t)(0xff); return selection_result(event,index);
         }
     }
     level=(uint8_t)index;
@@ -184,7 +184,7 @@ level=(uint8_t)(level+level);
     if(compare_byte(h,level,0x78)>=0) {
 ++level;
     }
-    byte(h,FUNCTION_KEY_LEVEL,level);
+    native_game_image.page.c4.vars.function_key_level = (uint8_t)(level);
     if(!test(h,PLAYER_READY)) return (IndexedCommandExecution){event,
         {.kind=INDEXED_ACTION_THROTTLE_LEVEL,.throttle_level=level}};
     index=(int8_t)level;
@@ -192,7 +192,7 @@ index=(int16_t)((uint16_t)index<<3);
 
     if(index>0x3c0) { index=0x3c0; }
     word(h,CONTROL_ACCUMULATOR_Y,(uint16_t)index);
-    word(h,CONTROL_ACCUMULATOR_COMPANION,(uint16_t)index);
+    native_game_image.page.c4.vars.control_accumulator_companion = (uint16_t)((uint16_t)index);
     return (IndexedCommandExecution){event,{.kind=INDEXED_ACTION_THROTTLE_ACCUMULATOR,
         .throttle_accumulator=index}};
 }

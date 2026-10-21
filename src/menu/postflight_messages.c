@@ -24,7 +24,7 @@ static void longword(const PostflightMessageHooks *h,gaddr a,uint32_t v) { GAME_
 static gaddr address(const PostflightMessageHooks *h,unsigned reg,gaddr a) { return a; }
 static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
     if(lea) address(h,0,a);
-    longword(h,STAGE_CALLBACK,a);
+    native_game_image.page.c1.vars.stage_callback = (uint32_t)(a);
 }
 static void add_local(const PostflightMessageHooks *h, Shape_w0_l0 *a, uint32_t amount, unsigned width) {
     uint32_t v=width==2?a->u00.w0:a->u00.l0;
@@ -50,8 +50,8 @@ static void append(const PostflightMessageHooks *h, Shape_w0_l0 *local, uint16_t
 }
 void raise_postflight_message_event(const PostflightMessageHooks *h) {
     if(!expired(h)) return;
-byte(h,POST_INPUT_EVENT,1); word(h,POST_INPUT_COUNTDOWN,2);
-    callback(h,0xc110a4,1); byte(h,CONTEXT_GATE,1);
+native_game_image.page.c4.vars.post_input_event = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(2);
+    callback(h,0xc110a4,1); native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
 }
 /* The queue cursor and the mode: plain locals (the original kept them in the caller's frame,
  * which no entry point passes any more). */
@@ -73,7 +73,7 @@ static void result_append(ResultMessageLocals *locals,const PostflightMessageHoo
 static void prepare_result_messages(ResultMessageLocals *locals,const PostflightMessageHooks *h) {
     uint16_t mode,phase_word; uint8_t phase; int32_t selected; gaddr cursor;
     if(!expired(h)) return;
-    mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,MESSAGE_QUEUE,h); byte(h,POST_INPUT_AUX,0);
+    mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,MESSAGE_QUEUE,h); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
     callback(h,0xc10dae,1); locals->mode=mode;
 consume(h,PM_RESET_SEQUENCE);
     phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xff,1);
@@ -92,10 +92,10 @@ consume(h,PM_RESET_SEQUENCE);
                 cursor=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,cursor,1); consume(h,PM_LOAD_MODE);
                 cursor=address(h,0,result_cursor(locals)); word(h,cursor,0x4a); cursor=address(h,0,cursor+2);
                 word(h,cursor,0x8053); cursor=address(h,0,cursor+2);
-                byte(h,SEQUENCE_FLAG,1); byte(h,PLAYER_PHASE,0xef); result_store_cursor(locals,cursor,h);
+                native_game_image.page.c4.vars.sequence_flag = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xef); result_store_cursor(locals,cursor,h);
             } else {
                 compare(h,(uint32_t)selected,125,4);
-                if(selected==125) { result_append(locals,h,0x48); byte(h,PLAYER_PHASE,0xf0); }
+                if(selected==125) { result_append(locals,h,0x48); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); }
                 else result_append(locals,h,0x41);
             }
         }
@@ -110,12 +110,12 @@ consume(h,PM_RESET_SEQUENCE);
                 case 0:
                     phase_word=read_word(h,0xc458da);
                     result_append(locals,h,(phase_word&1)?0x24:0x25); break;
-                case 1: result_append(locals,h,0x2c); byte(h,PLAYER_PHASE,0xf0); break;
+                case 1: result_append(locals,h,0x2c); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); break;
                 case 2: result_append(locals,h,0x33); break;
                 case 3:
                     cursor=address(h,0,result_cursor(locals)); word(h,cursor,0x39); cursor=address(h,0,cursor+2);
                     phase_word=read_word(h,0xc458da); result_store_cursor(locals,cursor,h);
-                    if(phase_word&1) { word(h,cursor,0x803a); result_advance(locals,h); byte(h,PLAYER_PHASE,0xf0); }
+                    if(phase_word&1) { word(h,cursor,0x803a); result_advance(locals,h); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); }
                     else result_append(locals,h,0x805c);
                     break;
                 }
@@ -130,7 +130,7 @@ consume(h,PM_RESET_SEQUENCE);
             phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xfd,1);
             if(phase==0xfd) {
                 selected=signed_mode(h,1); compare(h,(uint32_t)selected,4,4);
-                if(selected==4) { result_append(locals,h,0x4c); byte(h,PLAYER_PHASE,0xf0); }
+                if(selected==4) { result_append(locals,h,0x4c); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); }
             }
         }
     }
@@ -157,10 +157,10 @@ static void record_result(const PostflightMessageHooks *h) {
     a=address(h,0,native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
     attempts=read_byte(h,SCENE_DISPATCH_LIMIT); attempts++;
-    byte(h,SCENE_DISPATCH_LIMIT,attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) byte(h,SCENE_DISPATCH_LIMIT,3);
+    native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(3);
     a=address(h,0,entry); attempts=read_byte(h,a); attempts++;
     byte(h,a,attempts); compare(h,attempts,3,1); if(attempts>3) byte(h,a,3);
-    byte(h,SCENE_DISPATCH_LIMIT_PREVIOUS,native_game_image.page.c4.vars.scene_dispatch_limit);
+    native_game_image.page.c4.vars.scene_dispatch_limit_previous = (uint8_t)(native_game_image.page.c4.vars.scene_dispatch_limit);
 }
 void record_postflight_result(const PostflightMessageHooks *h) { record_result(h); }
 void refresh_postflight_grade(void) {

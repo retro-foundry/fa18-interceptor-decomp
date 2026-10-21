@@ -110,7 +110,7 @@ remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=saved_request; 
         byte(h,request,(uint8_t)((packed&0x0f)|remaining)); activity=(uint8_t)(activity+1);
         player=lookup(h,native_game_image.page.c1.vars.mode_table); value=((uint16_t)stream_word((player) + 58u)); 
-        player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); byte(h,0xc457c5u,1);
+        player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
         flags=lookup(h,flag_word); word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0);
         if(test_byte(h,0xc4588bu)) {
             packed=primary_byte(h,0xc457adu); if(!packed) consume(h,MC_CONTROL_TONE);
@@ -118,7 +118,7 @@ remaining=(uint8_t)((packed&0xf0)-0x10);
             flags=lookup(h,flag_word); value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             index=loop_index; 
-            byte(h,mode==1?0xc4588du:0xc4588cu,(uint8_t)(index+1)); byte(h,0xc4588bu,0);
+            byte(h,mode==1?0xc4588du:0xc4588cu,(uint8_t)(index+1)); native_game_image.page.c4.vars.mission_flags_a = (uint8_t)(0);
         } else {
             packed=primary_byte(h,0xc457adu);
             if(!packed) {
@@ -128,7 +128,7 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             }
             value=primary_word(h,CONTROL_BUDGET); word(h,CONTROL_BUDGET,(uint16_t)(value-3));
             if((int16_t)(value-3)<0) word(h,CONTROL_BUDGET,0);
-            byte(h,0xc45843u,3); cooldown=lookup(h,cooldown_pointer); byte(h,cooldown,20);
+            native_game_image.page.c4.vars.stores_redraws = (uint8_t)(3); cooldown=lookup(h,cooldown_pointer); byte(h,cooldown,20);
         }
         index=loop_index; consume_record(h,MC_BEGIN_RECORD,index); goto update_record;
 wait_for_cooldown:
@@ -169,7 +169,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     set_lookup(h,&w,MESSAGE_SELECTORS); w.control=secondary_byte(h,MESSAGE_CURSOR);
 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
-if(!(uint8_t)w.control) word(h,0xc45772u,selector);
+if(!(uint8_t)w.control) native_game_image.page.c4.vars.message_queue_28 = (uint16_t)(selector);
     if(test_byte(h,MESSAGE_ACTIVE)) goto active_sequence;
     byte(h,MESSAGE_BUFFER_SIZE,0); set_positions(h,&w,0xc41066u); set_lookup(h,&w,0xc3ed0au);
 
@@ -191,7 +191,7 @@ set_origin(h,&w,(uint32_t)(int32_t)(int16_t)value);
     mode=native_game_image.page.c4.vars.message_state_c;
     if((int8_t)mode<2) { byte(h,MESSAGE_MODE,0); byte(h,MESSAGE_READY,1); byte(h,MESSAGE_SEGMENT_DELAY,1); }
     else {
-        byte(h,MESSAGE_EVENT_COUNT,0); byte(h,MESSAGE_EVENT_CURSOR,0); byte(h,0xc457f7u,0);
+        byte(h,MESSAGE_EVENT_COUNT,0); byte(h,MESSAGE_EVENT_CURSOR,0); native_game_image.page.c4.vars.key_write = (uint8_t)(0);
 
         for(i=0;i<10;++i) { native_game_image.page.c4.vars.key_raw[i] = 0; native_game_image.page.c4.vars.key_translated[i] = 0; }
 w.character=0; assigned=1; byte(h,MESSAGE_READY,0);
@@ -220,7 +220,7 @@ if((int8_t)cursor>=10) { cursor=0; }
 finish_sequence:
     mode=native_game_image.page.c4.vars.message_state_c;
     if(mode==3) { w=consume_message(h,MC_ACCEPT_TYPED_CODE,w); byte(h,MESSAGE_MODE,(uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); return message_result(w,assigned); }
-    byte(h,MESSAGE_MODE,(uint8_t)(mode&0xfd)); w=consume_message(h,MC_FINISH_SEQUENCE,w); byte(h,0xc457d5u,0xff); return message_result(w,assigned);
+    byte(h,MESSAGE_MODE,(uint8_t)(mode&0xfd)); w=consume_message(h,MC_FINISH_SEQUENCE,w); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff); return message_result(w,assigned);
 advance_ready:
     flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) return message_result(w,assigned);
     subtract_byte(h,MESSAGE_READY,1); goto restore_live;

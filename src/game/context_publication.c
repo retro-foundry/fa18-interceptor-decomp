@@ -27,23 +27,23 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
     ContextPublicationResult child;
     ControlRecord *record;
     uint8_t type;
-    byte(h,UPDATE_MASK,0xff); word(h,SELECTION_MARKER,0xffff); byte(h,FIRE_STATE,0xfe);
-    word(h,TARGET_RECORD,(uint16_t)index);
+    native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); word(h,SELECTION_MARKER,0xffff); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
+    native_game_image.page.c4.vars.target_record = (uint16_t)((uint16_t)index);
 
-    word(h,VIEW_RECORD,(uint16_t)((uint16_t)index<<9));
+    native_game_image.page.c4.vars.view_record = (int16_t)((uint16_t)((uint16_t)index<<9));
     child=consume(h,CONTEXT_PUBLISH_ZOOM); event=child.event;
     if(test(h,CONTEXT_SELECT)) {
-        byte(h,CONTEXT_SELECT,native_game_image.page.c4.vars.context_publish_return_mode); byte(h,REDRAW_FIRST,3);
+        native_game_image.page.c4.vars.context_select = (uint8_t)(native_game_image.page.c4.vars.context_publish_return_mode); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3);
     } else {
 
         record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)child.record_offset);
-        word(h,ORIGIN_ANGLE_HISTORY,record->u66.s66.f68);
+        native_game_image.page.c4.vars.origin_angle_history = (uint16_t)(record->u66.s66.f68);
         type=record->f62;
         type&=0xf0;
 
         if(type!=0x30) event=select_zero_view_mode(event,h->view);
         else {
-            word(h,SPAN_ORIGIN,0x32); word(h,SPAN_ORIGIN_Y,0x320);
+            native_game_image.page.c4.vars.span_origin = (uint16_t)(0x32); native_game_image.page.c4.vars.span_origin_y = (int16_t)(0x320);
             native_game_image.page.c4.vars.view_mode = 0;
             event=consume(h,CONTEXT_PUBLISH_VIEW).event;
             /* The called C1BA86 already published once. The source still
@@ -72,7 +72,7 @@ void clear_matching_record_selection(const ContextPublicationHooks *h) {
     if(selected!=chosen) return;
 
     consume(h,CONTEXT_PUBLISH_SELECTION_TONE);
-    word(h,SELECTED_RECORD,0xffff);
+    native_game_image.page.c4.vars.selected_record = (int16_t)(0xffff);
     causes=native_game_image.page.c4.vars.u5B50.warning_causes&0xffffbdffu;
     native_game_image.page.c4.vars.u5B50.warning_causes = causes;
 }

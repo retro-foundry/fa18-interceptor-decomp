@@ -20,7 +20,7 @@ static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_WORD(a
 static void longword(const HudStreamHooks *h,gaddr address,uint32_t v) { GAME_LONG(address) = v; }
 
 static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStreamHooks *h) {
-    EL(primary,HS_PRIMARY); longword(h,0xc45b1eu,w.primary);
+    EL(primary,HS_PRIMARY); native_game_image.page.c4.vars.display_value = (uint32_t)(w.primary);
     w=consume(h,(enum StreamChild)(HS_BCD_FIRST+2*field),w);
     L(primary,HS_PRIMARY,3); P(pointers,HS_POINTERS,0xc31a4cu); P(stream,HS_STREAM,0xc457fbu);
     P(registers,HS_REGISTERS,w.stream+4); P(screen,HS_SCREEN,120+4*field); P(planes,HS_PLANES,4*field);
