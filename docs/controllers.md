@@ -16,6 +16,9 @@ generic browser profile incorrectly interpreting this controller's RB as Pause.
 
 [Open the controller diagram](../web/gamepad-controls.svg). The browser launcher
 includes it in the expandable controls guide, with a link to the full-size SVG.
+The top view separates the rear triggers from the front shoulder bumpers,
+including 8BitDo L/R and L2/R2 names. The front view identifies Select/View
+and Start/Menu with short, visible leaders to the two centre buttons.
 
 | Control | Action |
 | --- | --- |
