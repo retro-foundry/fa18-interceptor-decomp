@@ -143,7 +143,7 @@ native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1);
     if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.mode_select),2)) native_game_image.page.c4.vars.text_always = (uint8_t)(1);
     consume(h,MC_MESSAGE_TIME); native_game_image.page.c4.vars.menu_time_saved = (uint32_t)(((uint32_t)native_game_image.page.c4.vars.readout_sample));
     native_game_image.page.c4.vars.menu_time_optional = (uint32_t)(native_game_image.page.c4.vars.readout_sample);
-    word(h,STREAM_SKIP,0); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3); callback(h,0xc10d8a);
+    native_game_image.page.c4.vars.u58DA.stream_skip = (uint16_t)(0); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3); callback(h,0xc10d8a);
 }
 void expire_menu_context(const MenuContextHooks *h) {
     if(!expired(h)) return;

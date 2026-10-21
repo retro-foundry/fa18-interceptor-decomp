@@ -27,7 +27,7 @@ static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStr
 }
 void draw_stream_numeric_fields(HudStreamState w,const HudStreamHooks *h) {
     unsigned field;
-    word(h,0xc45954u,9); W(primary,HS_PRIMARY,native_game_image.page.c4.vars.readout_value); w=numeric_field(w,0,h);
+    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)(9); W(primary,HS_PRIMARY,native_game_image.page.c4.vars.readout_value); w=numeric_field(w,0,h);
 if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
     for(field=1;field<3;++field) {
         W(primary,HS_PRIMARY,native_game_image.page.c4.vars.input_ticks[field]);

@@ -171,7 +171,7 @@ int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
     default: abort();
     }
     L(primary,DY_PRIMARY,0);
-    if(test_word(h,0xc459b4u)) {
+    if((native_game_image.page.c4.vars.u59B4.stream_mode != 0)) {
         OR_B(primary,DY_PRIMARY,native_game_image.page.c4.vars.context_aux);
         if((uint8_t)w.primary) {
             if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) goto complete;
@@ -182,7 +182,7 @@ resume_cell: ((void)0); w.record= CONTROL_RECORD(saved_record); w.root=saved_roo
         }
     }
     OR_B(primary,DY_PRIMARY,native_game_image.page.c4.vars.post_input_event); if((uint8_t)w.primary) goto complete;
-    if(test_word(h,0xc459b4u)) {
+    if((native_game_image.page.c4.vars.u59B4.stream_mode != 0)) {
         W(primary,DY_PRIMARY,native_game_image.page.c4.vars.u58DA.stream_skip); AND_W(primary,DY_PRIMARY,31); CW(w.primary,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.primary==native_game_image.page.c4.vars.u59B4.stream_mode) { DYNAMICS_WAIT(DY_SELECTED_RECORD,DYNAMICS_AFTER_ZONE); }
 resume_zone:;
@@ -194,7 +194,7 @@ resume_zone:;
         w.record->u00.s00.u00.head &= (uint16_t)(0xfbff); B(x,DY_X,w.record->f62); CB(w.x,21); if((uint8_t)w.x==21) goto expire;
         AND_B(x,DY_X,240); CB(w.x,0); if(!(uint8_t)w.x) goto expire;
         CB(w.x,16); if((uint8_t)w.x==16 && !((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0) && !((w.record->u00.s00.u02.s02.f03 & (1u << 7)) != 0)) add_byte(h,0xc458abu,1);
-        if(test_word(h,0xc459b4u) && !((w.record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) && !(w.record->u00.s00.u00.s00.f00b & (1u << 7))) goto clear_expiry;
+        if((native_game_image.page.c4.vars.u59B4.stream_mode != 0) && !((w.record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) && !(w.record->u00.s00.u00.s00.f00b & (1u << 7))) goto clear_expiry;
 expire:
         w.record->u00.s00.u00.head &= (uint16_t)(0xffbf); (w.record->f4C = 20); w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 6); w.record->u00.s00.u00.head &= (uint16_t)(0xdfff); goto record_timer;
 clear_expiry:
@@ -205,11 +205,11 @@ clear_expiry:
 control_gates:
     if(((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0) && !(w.record->u04.s04.u04.s04.kind != 0)) { w.record->u00.s00.u02.s02.f03 |= (uint8_t)(1u << 4); goto record_controls; }
     W(primary,DY_PRIMARY,native_game_image.page.c4.vars.u58CC.cockpit_flags); AND_W(primary,DY_PRIMARY,64); if(!(uint16_t)w.primary) goto matrix;
-    if(test_word(h,0xc459b4u)) { DYNAMICS_WAIT(DY_RECORD_ACTION,DYNAMICS_AFTER_ACTION); }
+    if((native_game_image.page.c4.vars.u59B4.stream_mode != 0)) { DYNAMICS_WAIT(DY_RECORD_ACTION,DYNAMICS_AFTER_ACTION); }
 resume_action:
 record_controls:
     DYNAMICS_WAIT(DY_RECORD_CONTROLS,DYNAMICS_AFTER_CONTROLS);
-resume_controls: if(test_word(h,0xc459b4u)) goto record_warning;
+resume_controls: if((native_game_image.page.c4.vars.u59B4.stream_mode != 0)) goto record_warning;
     L(primary,DY_PRIMARY,w.record->f42);
     if((int32_t)w.primary<0) {
         NEGL(primary,DY_PRIMARY); if(((w.record->status & (1u << 1)) != 0)) goto action_warning;
@@ -256,7 +256,7 @@ matrix:
 resume_matrix:
         ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
     }
-    if(!test_word(h,0xc459b4u)) goto root_flight;
+    if(!(native_game_image.page.c4.vars.u59B4.stream_mode != 0)) goto root_flight;
     W(rate_x,DY_RATE_X,((uint16_t)w.record->f96)); W(rate_y,DY_RATE_Y,((uint16_t)w.record->f9C)); W(rate_z,DY_RATE_Z,((uint16_t)w.record->fA2)); ASW(rate_x,DY_RATE_X,2); ASW(rate_y,DY_RATE_Y,2); ASW(rate_z,DY_RATE_Z,2);
     W(primary,DY_PRIMARY,w.record->u00.s00.u00.head); AND_W(primary,DY_PRIMARY,256); if((uint16_t)w.primary) { w.record->u00.s00.u00.head &= (uint16_t)(0xfeff); goto zero_rates; }
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48); if((uint8_t)w.primary!=48) goto root_flight;
@@ -403,7 +403,7 @@ motion_slot:
     DYNAMICS_WAIT(DY_MOTION_SLOT,DYNAMICS_AFTER_SLOT);
 resume_slot:
 mark_expiry:
-    w.record->u00.s00.u00.head |= (uint16_t)(0x400); (w.record->f4C = 15); w.record->u00.s00.u00.s00.f00b |= (uint8_t)(1u << 1); if(test_word(h,0xc459b4u)) w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 1); goto record_timer;
+    w.record->u00.s00.u00.head |= (uint16_t)(0x400); (w.record->f4C = 15); w.record->u00.s00.u00.s00.f00b |= (uint8_t)(1u << 1); if((native_game_image.page.c4.vars.u59B4.stream_mode != 0)) w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 1); goto record_timer;
 no_collision:
     if(((w.record->status & (1u << 1)) != 0) && ((w.record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) && !(w.record->u00.s00.u00.s00.f00b & (1u << 2))) { w.record->u00.s00.u00.head &= (uint16_t)(0xefff); goto mark_expiry; }
     B(x,DY_X,w.record->f62); AND_B(x,DY_X,240); CB(w.x,48); if((uint8_t)w.x==48) goto record_timer;

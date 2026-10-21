@@ -104,13 +104,13 @@ consume(h,PM_RESET_SEQUENCE);
 
                 switch(selected) {
                 case 0:
-                    phase_word=read_word(h,0xc458da);
+                    phase_word=((uint16_t)native_game_image.page.c4.vars.u58DA.stream_skip);
                     result_append(locals,h,(phase_word&1)?0x24:0x25); break;
                 case 1: result_append(locals,h,0x2c); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); break;
                 case 2: result_append(locals,h,0x33); break;
                 case 3:
                     cursor=address(h,0,result_cursor(locals)); word(h,cursor,0x39); cursor=address(h,0,cursor+2);
-                    phase_word=read_word(h,0xc458da); result_store_cursor(locals,cursor,h);
+                    phase_word=((uint16_t)native_game_image.page.c4.vars.u58DA.stream_skip); result_store_cursor(locals,cursor,h);
                     if(phase_word&1) { word(h,cursor,0x803a); result_advance(locals,h); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); }
                     else result_append(locals,h,0x805c);
                     break;

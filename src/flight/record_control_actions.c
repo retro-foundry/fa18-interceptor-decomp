@@ -130,7 +130,7 @@ w4=0xfff8; record=lookup(h,native_game_image.page.c1.vars.selected_control); wor
 
     for(i=0;i<3;++i) native_game_image.page.c4.vars.control_vector[i] = position_component(&native_game_image.page.c4.vars.control_matrix[i], w2, ((int16_t)w4), w6, 6);
     record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+48,native_game_image.page.c4.vars.button_command_flags_04); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+50,native_game_image.page.c4.vars.button_command_flags_06);
-    v=primary_long(h,0xc46198u); v&=0x3fffff;
+    v=((uint32_t)native_game_image.page.c4.vars.u6198.origin_root_preset); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[0]; 
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record,mode+v);
     v=primary_long(h,CONTROL_VECTOR+4); v+=native_game_image.page.c4.vars.origin_root_preset_04;
@@ -141,7 +141,7 @@ w4=0xfff8; record=lookup(h,native_game_image.page.c1.vars.selected_control); wor
     flags=lookup(h,flag_pointer); value=primary_word(h,flags); value&=0x3000;
     if(value) { w4=0xffc0; w6=0; }
     else {
-        w4=64; w6=1024; mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
+        w4=64; w6=1024; mode=extend(h,((uint16_t)native_game_image.page.c4.vars.u58DA.stream_skip)); mode&=3;
 if(mode==2) w4=(uint16_t)(w4+5);
         else { if(mode==1) { w4=(uint16_t)(w4-3); }
             else { if(!mode) w4=(uint16_t)(w4+3); } }
@@ -183,7 +183,7 @@ record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,rec
 void aim_control_record_action(const RecordActionHooks *h) {
     uint32_t mode,v; uint16_t heading,value,w2,w4; gaddr a;
  gaddr flags; unsigned i; AimDirection aim;
-    mode=extend(h,primary_word(h,0xc458dau)); mode&=3;
+    mode=extend(h,((uint16_t)native_game_image.page.c4.vars.u58DA.stream_skip)); mode&=3;
 
     if(mode==2) w4=0;
     else { if(mode==1) w4=16;

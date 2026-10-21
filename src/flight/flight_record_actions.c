@@ -258,8 +258,8 @@ static void try_record_action(FlightActionState w,const FlightActionHooks *h,int
         /* C2374C's selected-fire prefix jumps over the C2377E gates. */
         byte(h,SPACE_COMMAND_LATCH,0);native_game_image.page.c4.vars.fire_record_pending = (uint8_t)(1);
         if(native_game_image.page.c4.vars.u5B50.warning_causes&0x4000u) {
-            longword(h,WARNING_CAUSES,native_game_image.page.c4.vars.u5B50.warning_causes&0xffffbfffu);
-            longword(h,EVENT_BITS,native_game_image.page.c4.vars.u5B54.event_bits|8u);
+            native_game_image.page.c4.vars.u5B50.warning_causes = (uint32_t)(native_game_image.page.c4.vars.u5B50.warning_causes&0xffffbfffu);
+            native_game_image.page.c4.vars.u5B54.event_bits = (uint32_t)(native_game_image.page.c4.vars.u5B54.event_bits|8u);
         }
         goto source_stores;
     }
