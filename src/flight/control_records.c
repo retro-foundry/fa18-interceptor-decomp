@@ -659,10 +659,10 @@ static int true_sum_negative(int32_t a, int32_t b, int32_t c) {
     return native_add_sign32(first,c) < 0;
 }
 
-static int32_t column_dot(gaddr record, const int16_t v[3]) {
+static int32_t column_dot(const ControlRecord *record, const int16_t v[3]) {
     int k;
     uint32_t sum = 0;
-    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)CONTROL_RECORD(record)->matrix[2 + 3 * k] * v[k]);
+    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)record->matrix[2 + 3 * k] * v[k]);
     return (int32_t)sum;
 }
 
@@ -680,10 +680,10 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             n[k] = native_game_image.normalized.value.w[k];
             axis[k] = target->matrix[2 + 3 * k];
         }
-        facing = column_dot(CONTROL_ADDR(viewer), n);
+        facing = column_dot(viewer, n);
         if (true_sum_negative((int32_t)viewer->fA2 * n[2], (int32_t)viewer->f96 * n[0],
                               (int32_t)viewer->f9C * n[1]) && facing <= -0x2C0000) {
-            along = column_dot(CONTROL_ADDR(viewer), axis);
+            along = column_dot(viewer, axis);
             if (!true_sum_negative((int32_t)viewer->fA2 * axis[2], (int32_t)viewer->f96 * axis[0],
                                    (int32_t)viewer->f9C * axis[1]) && along >= 0xD000000) {
                 target->u04.s04.u04.s04.state = (uint8_t)(target->u04.s04.u04.s04.state | 0x20);

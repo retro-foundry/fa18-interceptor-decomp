@@ -24,7 +24,7 @@ int update_candidate_record(CandidateUpdateWork *work,
         scan_offset = work->scan.candidate_offset;
         if (work->scan.route == CANDIDATE_SCAN_DONE) {
             select_candidate_level(&work->level);
-            work->reference_record = work->level.selected; /* C27504/C2750A */
+            work->reference_record = GAME_ADDR_OF(work->level.selected); /* C27504/C2750A */
             work->path = CANDIDATE_UPDATE_TERMINAL;
             if (work->level.route == CANDIDATE_LEVEL_STOP_ZERO) return 0;
             if (work->level.route == CANDIDATE_LEVEL_TERMINAL)

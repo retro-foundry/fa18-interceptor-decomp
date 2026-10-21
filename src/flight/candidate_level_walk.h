@@ -2,6 +2,7 @@
 #define FA18_GAME_CANDIDATE_LEVEL_WALK_H
 
 #include "game/memory.h"
+#include "game/records.h"
 
 /* Source block $C27504-$C27666 inside $C26EBE. The plane walk follows. */
 typedef enum CandidateLevelRoute {
@@ -11,7 +12,7 @@ typedef enum CandidateLevelRoute {
 } CandidateLevelRoute;
 
 typedef struct CandidateLevelWork {
-    gaddr selected;
+    ControlRecord *selected;
     gaddr volume_stream;
     gaddr bounds_stream;
     gaddr level_cursor;

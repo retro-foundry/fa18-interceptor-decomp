@@ -16,17 +16,17 @@ static int32_t distance_component(int32_t position, int32_t relative) {
     return difference < 0 ? (int32_t)(0u - (uint32_t)difference) : difference;
 }
 
-static int inside_cube(gaddr candidate, int32_t x, int32_t y, int32_t z,
+static int inside_cube(const ControlRecord *candidate, int32_t x, int32_t y, int32_t z,
                        int32_t bound, int subtract_half_velocity) {
     int32_t position[3];
     int32_t relative[3] = {x, y, z};
     int i;
 
     for (i = 0; i < 3; i++) {
-        position[i] = CONTROL_RECORD(candidate)->position[i];
+        position[i] = candidate->position[i];
         if (subtract_half_velocity)
             position[i] = (int32_t)((uint32_t)position[i] -
-                                    (uint32_t)(CONTROL_RECORD(candidate)->velocity[i] >> 1));
+                                    (uint32_t)(candidate->velocity[i] >> 1));
         if (distance_component(position[i], relative[i]) > bound) return 0;
     }
     return 1;
@@ -89,7 +89,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
             work->near_bound_assigned = 1;
         }
 
-        if (!inside_cube(CONTROL_ADDR(candidate), relative_x, relative_y, relative_z,
+        if (!inside_cube(candidate, relative_x, relative_y, relative_z,
                          far_bound, 0)) continue;
         native_game_image.page.c4.vars.display_selection_flag_01 = 1;
         candidate->u00.s00.u02.f02w = second | 1u;
@@ -101,9 +101,9 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
             work->route = CANDIDATE_SCAN_CLASS_20;
             return;
         }
-        if (!inside_cube(CONTROL_ADDR(candidate), relative_x, relative_y, relative_z,
+        if (!inside_cube(candidate, relative_x, relative_y, relative_z,
                          near_bound, 0) &&
-            !inside_cube(CONTROL_ADDR(candidate), relative_x, relative_y, relative_z,
+            !inside_cube(candidate, relative_x, relative_y, relative_z,
                          near_bound, 1)) continue;
 
         if (first & 0x1000u) {
@@ -297,8 +297,8 @@ CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *se
     }
 }
 
-static int16_t point_x(gaddr candidate, int offset) { return (*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, candidate)->u00.s00.u00.head + ((int32_t)offset))); }
-static int16_t point_z(gaddr candidate, int offset) { return (*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, candidate)->u00.s00.u00.head + ((int32_t)offset + 4))); }
+static int16_t point_x(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset))); }
+static int16_t point_z(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 4))); }
 
 static int16_t relative_point_x(const CandidateProbe *probe, int16_t x) {
     return (int16_t)((int16_t)((x >> probe->shift) +
@@ -326,9 +326,9 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
     int accepted = 0;
 
     if (pass && (bits & 0x0080u)) {
-        int16_t px = point_x(CONTROL_ADDR(candidate), p), pz = point_z(CONTROL_ADDR(candidate), p);
-        int16_t mx = point_x(CONTROL_ADDR(candidate), m), mz = point_z(CONTROL_ADDR(candidate), m);
-        int16_t rx = point_x(CONTROL_ADDR(candidate), r), rz = point_z(CONTROL_ADDR(candidate), r);
+        int16_t px = point_x(candidate, p), pz = point_z(candidate, p);
+        int16_t mx = point_x(candidate, m), mz = point_z(candidate, m);
+        int16_t rx = point_x(candidate, r), rz = point_z(candidate, r);
         int16_t dx = (int16_t)(px - rx), dz = (int16_t)(rz - pz);
 
         if (!edge_side_negative(probe, dx, dz, rx, rz) &&

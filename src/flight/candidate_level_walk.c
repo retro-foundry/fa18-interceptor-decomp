@@ -24,7 +24,7 @@ void select_candidate_level(CandidateLevelWork *work) {
     int16_t iteration = 0;
     int16_t index = -1;
 
-    work->selected = CONTROL_ADDR(selected);
+    work->selected = selected;
     work->volume_stream = 0;
     work->bounds_stream = 0;
     work->level_cursor = level;
@@ -124,19 +124,19 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
     return (int32_t)((uint32_t)first + (uint32_t)third) >= 0;
 }
 
-static int16_t shift_point(gaddr selected, int offset, int shift) {
-    return (int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, selected)->u00.s00.u00.head + ((int32_t)offset))) >> shift);
+static int16_t shift_point(const ControlRecord *selected, int offset, int shift) {
+    return (int16_t)((*(GameWord *)((uint8_t *)&selected->u00.s00.u00.head + ((int32_t)offset))) >> shift);
 }
 
 static void point_for_planes(const CandidateLevelWork *work, int point_offset,
                              int32_t xyz[3]) {
-    int shift = CONTROL_RECORD(work->selected)->detail_shift & 0x0F;
-    xyz[0] = (int16_t)(CONTROL_RECORD(work->selected)->u0A.s0A.x_fraction +
+    int shift = work->selected->detail_shift & 0x0F;
+    xyz[0] = (int16_t)(work->selected->u0A.s0A.x_fraction +
                        shift_point(work->selected, point_offset, shift));
-    xyz[1] = (int32_t)((uint32_t)CONTROL_RECORD(work->selected)->height +
+    xyz[1] = (int32_t)((uint32_t)work->selected->height +
                        (uint32_t)(int32_t)shift_point(work->selected,
                                                         point_offset + 2, shift));
-    xyz[2] = (int16_t)(CONTROL_RECORD(work->selected)->z_fraction +
+    xyz[2] = (int16_t)(work->selected->z_fraction +
                        shift_point(work->selected, point_offset + 4, shift));
     xyz[0] = (int32_t)((uint32_t)xyz[0] + (uint32_t)work->x_adjustment);
     xyz[2] = (int32_t)((uint32_t)xyz[2] + (uint32_t)work->z_adjustment);
@@ -163,13 +163,13 @@ static int special_point_result(CandidateLevelWork *work) {
     point_for_planes(work, 0xB0, xyz);
     if (any_plane_nonnegative(work, xyz)) {
         work->terminal_from_planes = 1;
-        return candidate_terminal_result(CONTROL_RECORD(work->selected));
+        return candidate_terminal_result(work->selected);
     }
     return 0x20;
 }
 
 static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t accumulated[3]) {
-    gaddr selected = work->selected;
+    ControlRecord *selected = work->selected;
     int32_t response[3];
     uint16_t level_flags;
     LevelLink *level = GAME_PTR(LevelLink, work->level_cursor + 0x18);
@@ -177,7 +177,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     int i;
 
     for (i = 0; i < 3; i++)
-        response[i] = (int32_t)((uint32_t)CONTROL_RECORD(selected)->velocity[i] -
+        response[i] = (int32_t)((uint32_t)selected->velocity[i] -
                                 (uint32_t)accumulated[i]);
     level_flags = level->flags;
     linked = GAME_PTR(ModelDescriptor, level->linked);
@@ -191,17 +191,16 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
             ((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b7, data)->b7 + ((int32_t)(uint16_t)(offset & 0x0FFF)))) & 0x10u)) {
             for (i = 0; i < 3; i++)
                 response[i] = (int32_t)((uint32_t)response[i] +
-                               (uint32_t)(CONTROL_RECORD(selected)->velocity[i] >> 1));
+                               (uint32_t)(selected->velocity[i] >> 1));
         }
     }
     for (i = 0; i < 3; i++) {
-        gaddr address = selected + 0x14 + (gaddr)(4 * i);
-        stream_store_long(address, (uint32_t)(((uint32_t)stream_long(address)) - (uint32_t)response[i]));
+        selected->position[i] = (int32_t)((uint32_t)selected->position[i] - (uint32_t)response[i]);
     }
 }
 
 int walk_candidate_level_planes(CandidateLevelWork *work) {
-    ControlRecord *selected = CONTROL_RECORD(work->selected);
+    ControlRecord *selected = work->selected;
     int32_t xyz[3] = {work->x, (int16_t)work->y, work->z};
     int32_t accumulated[3] = {0, 0, 0};
     uint8_t kind = selected->f62 & 0xF0u;
@@ -210,7 +209,7 @@ int walk_candidate_level_planes(CandidateLevelWork *work) {
 
     for (i = 0; i < 3; i++)
         xyz[i] = (int32_t)((uint32_t)xyz[i] +
-                 (uint32_t)(int32_t)shift_point(CONTROL_ADDR(selected), 0xA4 + 2 * i,
+                 (uint32_t)(int32_t)shift_point(selected, 0xA4 + 2 * i,
                                              selected->detail_shift & 0x0F));
     xyz[1] = (int16_t)xyz[1];
     if (!kind) {
