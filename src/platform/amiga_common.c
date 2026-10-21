@@ -75,10 +75,15 @@ static void lockstep_dump(void) {
 uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;
 uint16_t native_lockstep_palette[32];int native_lockstep_palette_pending;int native_lockstep_hold;
 static void lockstep_inject(void) {
-    static char text[131072+64];
+    static char small[131072+64];
+    char *text=small;LONG capacity=(LONG)sizeof small-1;
     BPTR file=Open((CONST_STRPTR)lockstep.inject,MODE_OLDFILE);LONG got,i=0;
     if(!file) return;
-    got=Read(file,text,sizeof text-1);Close(file);
+    {   /* a whole-image transplant is over a megabyte of hex: take a buffer that size for this one read */
+        LONG size;Seek(file,0,OFFSET_END);size=Seek(file,0,OFFSET_BEGINNING);
+        if(size>capacity) {char *big=AllocVec((ULONG)size+64,MEMF_ANY);if(big) {text=big;capacity=size;}}
+    }
+    got=Read(file,text,capacity);Close(file);
     while(i<got) {
         uint32_t offset=0;
         while(i<got && text[i]!=' ' && text[i]!='\n') {
@@ -124,6 +129,7 @@ static void lockstep_inject(void) {
         while(i<got && text[i]!='\n') ++i;
         if(i<got) ++i;
     }
+    if(text!=small) FreeVec(text);
 }
 static uint32_t lockstep_wait(NativeAmigaClock *c,uint32_t signals) {
     for(;;) {
