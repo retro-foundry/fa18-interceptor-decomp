@@ -632,18 +632,18 @@ outside:
             if((int16_t)w.rate_y<0) {
                 AND_W(rate_y,DY_RATE_Y,0x7f00); if(!(uint16_t)w.rate_y) goto next_row;
                 ASW(rate_y,DY_RATE_Y,7); w=geometry_table(w,w.rate_y,h); load_words(&w,w.table,0x7c,4,h);
-                w=consume(h,DY_REGION_REPLACE,w); byte(h,w.root+56,255); and_word(h,w.root,0xfffe); byte(h,w.root+122,3); goto next_row;
+                w=consume(h,DY_REGION_REPLACE,w); CONTROL_RECORD(w.root)->view_link=(uint8_t)(255); CONTROL_RECORD(w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); CONTROL_RECORD(w.root)->f7A=(uint8_t)(3); goto next_row;
             }
             PR(DY_RECORD,0xc46184u); AND_W(rate_y,DY_RATE_Y,0xff00); W(rate_x,DY_RATE_X,w.rate_y); AW(rate_y,DY_RATE_Y,w.rate_y); PR(DY_RECORD,indexed(CONTROL_ADDR(w.record),w.rate_y));
             W(detail,DY_DETAIL,w.record->u00.s00.u00.head); AND_W(detail,DY_DETAIL,64); if(!(uint16_t)w.detail) goto release;
-            word(h,w.root+44,w.record->u04.s04.u06.s06.u06.cell_x); word(h,w.root+46,w.record->u04.s04.u06.s06.u08.cell_z); word(h,w.root+48,((uint16_t)w.record->u0A.s0A.x_fraction)); word(h,w.root+50,((uint16_t)w.record->z_fraction)); longword(h,w.root+52,((uint32_t)w.record->height));
-            and_word(h,w.root,0xfffe); LSW(rate_x,DY_RATE_X,8); OR_B(rate_x,DY_RATE_X,128); byte(h,w.root+56,(uint8_t)w.rate_x); byte(h,w.root+122,3); goto next_row;
+            CONTROL_RECORD(w.root)->u2C.s2C.view_a=(uint16_t)(w.record->u04.s04.u06.s06.u06.cell_x); CONTROL_RECORD(w.root)->u2C.s2C.view_b=(uint16_t)(w.record->u04.s04.u06.s06.u08.cell_z); CONTROL_RECORD(w.root)->u30.s30.view_c=(uint16_t)(((uint16_t)w.record->u0A.s0A.x_fraction)); CONTROL_RECORD(w.root)->u30.s30.view_d=(uint16_t)(((uint16_t)w.record->z_fraction)); CONTROL_RECORD(w.root)->view_e=(uint32_t)(((uint32_t)w.record->height));
+            CONTROL_RECORD(w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); LSW(rate_x,DY_RATE_X,8); OR_B(rate_x,DY_RATE_X,128); CONTROL_RECORD(w.root)->view_link=(uint8_t)((uint8_t)w.rate_x); CONTROL_RECORD(w.root)->f7A=(uint8_t)(3); goto next_row;
 release:
             code=CONTROL_RECORD(w.root)->f7A; CB(code,3); if(code!=3) { CB(code,4); if(code!=4) goto release_position; }
-            byte(h,w.root+122,5);
+            CONTROL_RECORD(w.root)->f7A=(uint8_t)(5);
 release_position:
             W(rate_y,DY_RATE_Y,GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2); EL(rate_y,DY_RATE_Y);
-            w=consume(h,DY_REGION_RELEASE,w); byte(h,w.root+56,128); and_word(h,w.root,0xfffe);
+            w=consume(h,DY_REGION_RELEASE,w); CONTROL_RECORD(w.root)->view_link=(uint8_t)(128); CONTROL_RECORD(w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe);
 next_row:;
         } while(decrement(&w.primary,DY_PRIMARY,h));
 next_region:
@@ -678,14 +678,14 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         if(bit(h,w.root+1,6)) goto skipped;
         P(root,DY_ROOT,w.table); L(y,DY_Y,40); PR(DY_RECORD,w.root);
         do { longword(h,CONTROL_ADDR(w.record),0); PR(DY_RECORD,CONTROL_ADDR(w.record)+4); } while(decrement(&w.y,DY_Y,h));
-        B(x,DY_X,CONTROL_RECORD(w.root)->detail_shift); AND_B(x,DY_X,240); OR_B(x,DY_X,w.z); byte(h,w.root+125,(uint8_t)w.x);
-        byte(h,w.root+98,(uint8_t)w.primary); SWAP(primary,DY_PRIMARY); byte(h,w.root+94,(uint8_t)w.detail);
-        W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2); W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); byte(h,w.root+58,(uint8_t)w.x);
+        B(x,DY_X,CONTROL_RECORD(w.root)->detail_shift); AND_B(x,DY_X,240); OR_B(x,DY_X,w.z); CONTROL_RECORD(w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
+        CONTROL_RECORD(w.root)->f62=(uint8_t)((uint8_t)w.primary); SWAP(primary,DY_PRIMARY); CONTROL_RECORD(w.root)->f5E=(uint8_t)((uint8_t)w.detail);
+        W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2); W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); CONTROL_RECORD(w.root)->f3A=(uint8_t)((uint8_t)w.x);
         W(x,DY_X,e->f3); P(geometry,DY_GEOMETRY,w.geometry+2); w=geometry_table(w,w.x,h);
         W(x,DY_X,e->f4); P(geometry,DY_GEOMETRY,w.geometry+2); W(y,DY_Y,w.x); AND_W(x,DY_X,0x8000);
         if((uint16_t)w.x) change_bit(h,w.root+1,3,1);
         else { change_bit(h,w.root+1,3,0); B(x,DY_X,CONTROL_RECORD(w.root)->f62); AND_B(x,DY_X,240); CB(w.x,16); if((uint8_t)w.x==16) add_byte(h,0xc458a9u,1); }
-        W(x,DY_X,w.y); AND_W(y,DY_Y,0x4000); if((uint16_t)w.y) byte(h,w.root+5,8);
+        W(x,DY_X,w.y); AND_W(y,DY_Y,0x4000); if((uint16_t)w.y) CONTROL_RECORD(w.root)->u04.s04.u04.s04.kind=(uint8_t)(8);
         SWAP(detail,DY_DETAIL); W(detail,DY_DETAIL,w.x); AND_W(x,DY_X,0x2000); if((uint16_t)w.x) change_bit(h,w.root+1,0,1);
         load_words(&w,w.table,0x7c,4,h); SWAP(primary,DY_PRIMARY); W(primary,DY_PRIMARY,w.detail); AND_W(detail,DY_DETAIL,0x1000);
         if((uint16_t)w.detail) {
@@ -700,27 +700,27 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
                 native_game_image.page.c4.vars.scene_dispatch_shift_z = (int16_t)((uint16_t)w.detail); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(y,DY_Y,w.detail);
             }
         }
-        SWAP(detail,DY_DETAIL); SWAP(primary,DY_PRIMARY); AB(rate_z,DY_RATE_Z,1); byte(h,w.root+93,(uint8_t)w.rate_z); byte(h,w.root+122,3);
-        B(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->f62); AND_B(rate_z,DY_RATE_Z,240); CB(w.rate_z,32); if((uint8_t)w.rate_z!=32) or_word(h,w.root,0x1080);
+        SWAP(detail,DY_DETAIL); SWAP(primary,DY_PRIMARY); AB(rate_z,DY_RATE_Z,1); CONTROL_RECORD(w.root)->zone=(uint8_t)((uint8_t)w.rate_z); CONTROL_RECORD(w.root)->f7A=(uint8_t)(3);
+        B(rate_z,DY_RATE_Z,CONTROL_RECORD(w.root)->f62); AND_B(rate_z,DY_RATE_Z,240); CB(w.rate_z,32); if((uint8_t)w.rate_z!=32) CONTROL_RECORD(w.root)->u00.s00.u00.head|=(uint16_t)(0x1080);
 
         if((int16_t)w.detail<0) {
             AND_W(detail,DY_DETAIL,0x7f00);
             if((uint16_t)w.detail) {
                 ASW(detail,DY_DETAIL,7); w=geometry_table(w,w.detail,h);
-                word(h,w.root+44,GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2); word(h,w.root+46,GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2);
-                word(h,w.root+48,GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2); word(h,w.root+50,GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2);
-                W(detail,DY_DETAIL,GAME_WORD(w.table)); EL(detail,DY_DETAIL); longword(h,w.root+52,w.detail);
+                CONTROL_RECORD(w.root)->u2C.s2C.view_a=(uint16_t)(GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2); CONTROL_RECORD(w.root)->u2C.s2C.view_b=(uint16_t)(GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2);
+                CONTROL_RECORD(w.root)->u30.s30.view_c=(uint16_t)(GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2); CONTROL_RECORD(w.root)->u30.s30.view_d=(uint16_t)(GAME_WORD(w.table)); P(table,DY_TABLE,w.table+2);
+                W(detail,DY_DETAIL,GAME_WORD(w.table)); EL(detail,DY_DETAIL); CONTROL_RECORD(w.root)->view_e=(uint32_t)(w.detail);
             }
             B(detail,DY_DETAIL,255);
         } else { w=consume(h,DY_PLACE_RECORD,w); LSW(detail,DY_DETAIL,8); OR_B(detail,DY_DETAIL,128); }
-        byte(h,w.root+56,(uint8_t)w.detail); word(h,w.root+6,(uint16_t)w.x); word(h,w.root+8,(uint16_t)w.y); word(h,w.root+12,(uint16_t)w.z); word(h,w.root+14,(uint16_t)w.rate_x); longword(h,w.root+16,w.rate_y);
+        CONTROL_RECORD(w.root)->view_link=(uint8_t)((uint8_t)w.detail); CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x=(uint16_t)((uint16_t)w.x); CONTROL_RECORD(w.root)->u04.s04.u06.s06.u08.cell_z=(uint16_t)((uint16_t)w.y); CONTROL_RECORD(w.root)->u0A.s0A.x_fraction=(uint16_t)((uint16_t)w.z); CONTROL_RECORD(w.root)->z_fraction=(uint16_t)((uint16_t)w.rate_x); CONTROL_RECORD(w.root)->height=(uint32_t)(w.rate_y);
         EL(z,DY_Z); EL(rate_x,DY_RATE_X); ALL(z,DY_Z,8); ALL(rate_y,DY_RATE_Y,8); ALL(rate_x,DY_RATE_X,8);
 
-        if(w.rate_y) { change_bit(h,w.root+124,7,1); or_byte(h,w.root+124,96); word(h,w.root+108,0x2000); word(h,w.root+110,0x2000); }
-        or_word(h,w.root,0x140); and_word(h,w.root,0x7fff); byte(h,w.root+95,68); word(h,w.root+96,500); longword(h,w.root+114,0x61a800);
-        byte(h,w.root+99,61); byte(h,w.root+113,255); byte(h,w.root+100,6); byte(h,w.root+100,16);
+        if(w.rate_y) { change_bit(h,w.root+124,7,1); CONTROL_RECORD(w.root)->f7C|=(uint8_t)(96); CONTROL_RECORD(w.root)->f6C=(uint16_t)(0x2000); CONTROL_RECORD(w.root)->f6E=(uint16_t)(0x2000); }
+        CONTROL_RECORD(w.root)->u00.s00.u00.head|=(uint16_t)(0x140); CONTROL_RECORD(w.root)->u00.s00.u00.head&=(uint16_t)(0x7fff); CONTROL_RECORD(w.root)->f5F=(uint8_t)(68); CONTROL_RECORD(w.root)->f60=(uint16_t)(500); CONTROL_RECORD(w.root)->f72=(uint32_t)(0x61a800);
+        CONTROL_RECORD(w.root)->f63=(uint8_t)(61); CONTROL_RECORD(w.root)->f71=(uint8_t)(255); CONTROL_RECORD(w.root)->f64=(uint8_t)(6); CONTROL_RECORD(w.root)->f64=(uint8_t)(16);
         EL(x,DY_X); EL(y,DY_Y); SWAP(x,DY_X); SWAP(y,DY_Y); ALL(x,DY_X,6); ALL(y,DY_Y,6); AL(x,DY_X,w.z); AL(y,DY_Y,w.rate_x);
-        longword(h,w.root+20,w.x); longword(h,w.root+24,w.rate_y); longword(h,w.root+28,w.y);
+        CONTROL_RECORD(w.root)->u14.position_x=(uint32_t)(w.x); CONTROL_RECORD(w.root)->position_y=(uint32_t)(w.rate_y); CONTROL_RECORD(w.root)->position_z=(uint32_t)(w.y);
         L(z,DY_Z,0); L(rate_x,DY_RATE_X,0); L(rate_y,DY_RATE_Y,0); PR(DY_RECORD,w.root);
         saved_count=w.primary; saved_root=w.root; saved_geometry=w.geometry;
         w=consume(h,DY_ORIENT_RECORD,w); w.primary=saved_count; w.root=saved_root; w.geometry=saved_geometry; w=restored(h,w);
