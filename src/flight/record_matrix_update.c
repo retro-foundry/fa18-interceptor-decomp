@@ -141,16 +141,17 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     return 2;
 }
 
-static void smooth_record_velocity(gaddr record, uint32_t d[8]) {
+static void smooth_record_velocity(ControlRecord *record, uint32_t d[8]) {
     int i;
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
-        const gaddr at=record+0x56+(gaddr)lane;const uint16_t before=GAME_WORD(at);
+        uint16_t *field=(uint16_t *)&record->u56.s56.f56w+i;   /* the three velocity words +56, +58, +5A */
+        const gaddr at=GAME_ADDR_OF(field);const uint16_t before=*field;
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
         d[lane] = halve_sum_word(d[lane], d[5 + i]);
         uint16_t motion;
-        GAME_WORD(at) = native_simulation_rotation_response(at,before,(uint16_t)d[lane],&motion);
+        *field = native_simulation_rotation_response(at,before,(uint16_t)d[lane],&motion);
         d[lane]=low_word(d[lane],motion);
     }
 }
@@ -167,13 +168,13 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_AFTER, d);
         }
         for(i=0;i<3;i++) {
-            const gaddr at=CONTROL_ADDR(record)+0x56+2*i;
-            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(at,GAME_WORD(at)):GAME_WORD(at));
+            const uint16_t *field=(const uint16_t *)&record->u56.s56.f56w+i;
+            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(GAME_ADDR_OF(field),*field):*field);
         }
         return;
     }
 
-    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], ((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->u50.s50.pending + ((int32_t)(2 * i)))));
+    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], ((uint16_t)*(GameWord *)((uint8_t *)&record->u50.s50.pending + ((int32_t)(2 * i)))));
     if (record->status & 0x20) d[3] = 10;
     else {
         int8_t selector = ((int8_t)record->view_link);
@@ -202,7 +203,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
 divide:
     for (i = 0; i < 3; i++) d[2 * i] = native_divs_small_word((int16_t)d[2 * i], (uint16_t)d[3]);
 smoothing:
-    smooth_record_velocity(CONTROL_ADDR(record), d);
+    smooth_record_velocity(record, d);
 }
 
 void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, RecordMatrixSideHook side_hook, void *context) {
@@ -215,7 +216,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
 
     run->used_matrix_side = run->used_depth = 0;
     if (path == 2) load_record_velocity(record, d, side_hook, context, run);
-    else if (path == 1) smooth_record_velocity(CONTROL_ADDR(record), d);
+    else if (path == 1) smooth_record_velocity(record, d);
 
     if (path != 0) {
         d[7] = low_byte(d[7], native_game_image.page.c4.vars.post_input_event_01);
@@ -246,16 +247,16 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
         /* Extracting the quantized matrix is not an angular velocity. Remove
          * its identity round-trip error before integrating a source rotation. */
         for(unsigned at=0;at<9;++at)
-            (*(GameLong *)((uint8_t *)&GAME_PTR(Matrix3L, MATRIX_TRANSFORM_PRODUCT)->m00 + (4*at)) = ((uint32_t)((int32_t)(*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->f80 + (2*at)))*16384)));
+            (*(GameLong *)((uint8_t *)&GAME_PTR(Matrix3L, MATRIX_TRANSFORM_PRODUCT)->m00 + (4*at)) = ((uint32_t)((int32_t)(*(GameWord *)((uint8_t *)&record->f80 + (2*at)))*16384)));
         extract_transform_angles(baseline,NULL);
     }
-    run->last_term = build_transform_product(CONTROL_ADDR(record) + 0x80, (uint16_t)d[0],
+    run->last_term = build_transform_product(&record->orientation, (uint16_t)d[0],
                                               (uint16_t)d[2], (uint16_t)d[4]);
     extract_transform_angles(run->transformed_angles, &run->transform);
     for (i = 0; i < 3; i++) {
         int angle=run->transformed_angles[i];
         if(native_simulation_time_active()) {
-            angle+=((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->u66.s66.f66w + (2*i)))-baseline[i];
+            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->u66.s66.f66w + (2*i)))-baseline[i];
             if(angle<0) angle+=28800;
             if(angle>=28800) angle-=28800;
         }
@@ -352,15 +353,15 @@ static int16_t abs_word(int16_t value) {
 
 static void add_response_to_velocity(ControlRecord *record) {
     uint8_t old = record->u00.s00.u02.s02.f03;
-    gaddr velocity;
+    int16_t *velocity;
     int16_t delta;
 
     record->u00.s00.u02.s02.f03 = (uint8_t)(old | 0x04u);
     if (!(old & 0x04u) && !record->f28) return;
-    velocity = CONTROL_ADDR(record) + ((old & 0x04u) ? 0x58 : 0x56);
+    velocity = (old & 0x04u) ? &record->u56.s56.f58 : (int16_t *)&record->u56.s56.f56w;
     delta = native_game_image.page.c3.vars.matrix_side_zero_targets_0c;
-    if (((int16_t)GAME_WORD(velocity)) < 0) delta = (int16_t)-delta;
-    GAME_WORD(velocity) = (uint16_t)(GAME_WORD(velocity) + native_simulation_delta(velocity,delta));
+    if (*velocity < 0) delta = (int16_t)-delta;
+    *velocity = (int16_t)(*velocity + native_simulation_delta(GAME_ADDR_OF(velocity),delta));
 }
 
 static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_first) {
@@ -435,8 +436,8 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
-        const gaddr at=CONTROL_ADDR(record)+0x66+2*i;
-        angles[i]=native_simulation_angle(at,GAME_WORD(at),angles[i]);
+        const uint16_t *angle=(const uint16_t *)&record->u66.s66.f66w+i;   /* the three orientation words +66, +68, +6A */
+        angles[i]=native_simulation_angle(GAME_ADDR_OF(angle),*angle,angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);
     return 1;

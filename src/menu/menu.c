@@ -56,7 +56,7 @@ static ContextCommandResult context_child(void *context,enum ContextCommandChild
     (void)context;
     if(which==CONTEXT_COMMAND_LOCAL_TO_WORLD) {
         ContextCommandResult result={0};
-        local_to_world(CONTROL_ADDR(input->record),CONTROL_ADDR(input->record)+RECORD_INVERSE,
+        local_to_world(input->record,&input->record->inverse,
             input->local[0],input->local[1],input->local[2],result.position);
         result.event=(uint32_t)result.position[0];return result;
     }

@@ -667,7 +667,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         if(bit(h,w.table+1,6)) goto skipped;
         W(y,DY_Y,w.detail); P(root,DY_ROOT,0xc22188u); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); W(z,DY_Z,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.z); P(root,DY_ROOT,indexed(w.root,w.y));
         load_longs(&w,CONTROL_ADDR(w.record),0x7c,h); store_values(w,w.root,0x7c,1,h); PR(DY_RECORD,CONTROL_RECORD(w.root)->u04.f04l); W(x,DY_X,w.record->u00.s00.u00.head);
-        if((int16_t)w.x>=0) { AND_W(x,DY_X,0x4000); W(x,DY_X,((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(w.record))->u00.s00.u00.head + (((uint16_t)w.x?2:4))))); }
+        if((int16_t)w.x>=0) { AND_W(x,DY_X,0x4000); W(x,DY_X,((uint16_t)*(GameWord *)((uint8_t *)&w.record->u00.s00.u00.head + (((uint16_t)w.x?2:4))))); }
         AND_W(x,DY_X,0xfff); B(z,DY_Z,stream_byte(indexed(CONTROL_ADDR(w.record)+6,w.x))); AND_B(z,DY_Z,15);
         P(root,DY_ROOT,0xc46184u); W(y,DY_Y,w.detail); ALW(y,DY_Y,8); AW(y,DY_Y,w.y); P(root,DY_ROOT,indexed(w.root,w.y));
         B(y,DY_Y,native_game_image.page.c4.vars.scene_dispatch_admitted); CB(w.y,native_game_image.page.c4.vars.scene_dispatch_created); if((int8_t)w.y<=((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) goto skipped;

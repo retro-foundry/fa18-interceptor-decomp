@@ -72,6 +72,7 @@ union GameImage {
     GAME_OBJECT(segment_points, SegmentPoints, SEGMENT_POINTS);
     GAME_OBJECT(target_point, Point3L, TARGET_POINT);
     GAME_OBJECT(list_matrix, Matrix3, LIST_MATRIX);
+    GAME_OBJECT(view_matrix, Matrix3, VIEW_MATRIX);
     GAME_TABLE(selector_map, uint8_t, 0xC41170u);          /* template selector -> helper row */
     GAME_TABLE(row_helpers, RowHelperRow, 0xC41180u);
     GAME_TABLE(cursor_map, uint8_t, 0xC411A0u);

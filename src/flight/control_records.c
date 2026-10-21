@@ -964,7 +964,7 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
         work->local[2] = -0x24;
     }
 
-    local_to_world(CONTROL_ADDR(viewer), CONTROL_ADDR(viewer) + RECORD_INVERSE,
+    local_to_world(viewer, &viewer->inverse,
                    work->local[0], work->local[1], work->local[2], work->world);
     record->u2C.s2C.view_a = (uint16_t)((int16_t)(work->world[0] >> 16) >> 6);
     record->u2C.s2C.view_b = (uint16_t)((int16_t)(work->world[2] >> 16) >> 6);

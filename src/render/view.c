@@ -104,7 +104,7 @@ static void follow_record(void) {
     int16_t ahead = (record->f62 & 0xF0) == 0x30 ? -4 : native_game_image.page.c4.vars.context_state == 6 ? 5 : 1;
     int32_t world[3], limit, pan, rotate;
 
-    local_to_world(CONTROL_ADDR(record), CONTROL_ADDR(record) + RECORD_INVERSE, 0, 0, ahead, world);
+    local_to_world(record, &record->inverse, 0, 0, ahead, world);
     limit = turn_limit();
     if (native_game_image.page.c4.vars.post_input_event) return;
     if (!native_game_image.page.c4.vars.context_smooth) limit = -1;
@@ -120,7 +120,7 @@ int32_t view_pose_depth_factor(void) {
     int k;
     int32_t factor;
     two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX));
-    factor = scale_matrix_rows(VIEW_ANGLE_MATRIX, MATRIX_ROW_SCALES);
+    factor = scale_matrix_rows(&native_game_image.view_angle_matrix.value, GAME_PTR(WordTable, MATRIX_ROW_SCALES)->w);
     y_rotation_matrix8(((int16_t)native_game_image.page.c4.vars.view_rotate), &native_game_image.list_matrix.value);
     for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = (*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_RECORDS)->u66.s66.f66w + ((int32_t)(2 * k))));
     return factor;

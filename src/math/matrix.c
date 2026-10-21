@@ -106,22 +106,22 @@ void two_angle_matrix(uint16_t a, uint16_t b, Matrix3 *out) {
     out->m22 = mul8(cb, ca);
 }
 
-int32_t scale_matrix_rows(gaddr matrix, gaddr scales) {
+int32_t scale_matrix_rows(Matrix3 *matrix, const int16_t scales[3]) {
     int row, col;
     int32_t final_first = 0;
     for (row = 0; row < 3; row++) {
-        int16_t scale = GAME_PTR(WordTable, scales)->w[row];
+        int16_t scale = scales[row];
         for (col = 0; col < 3; col++) {
-            gaddr cell = matrix + (gaddr)(6 * row + 2 * col);
-            int32_t scaled = ((int32_t)((int16_t)GAME_WORD(cell)) * scale) >> 8;
-            GAME_WORD(cell) = (int16_t)scaled;
+            int16_t *cell = &matrix->m[row][col];
+            int32_t scaled = ((int32_t)*cell * scale) >> 8;
+            *cell = (int16_t)scaled;
             if (row == 2 && col == 0) final_first = scaled;
         }
     }
     return final_first;
 }
 
-uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t c) {
+uint32_t build_transform_product(const Matrix3 *source, uint16_t a, uint16_t b, uint16_t c) {
     int row, col, k;
     uint32_t last_term = 0;
     uint16_t angles[3] = {a, b, c};
@@ -132,7 +132,7 @@ uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t 
         for (col = 0; col < 3; ++col) {
             uint32_t sum = 0;
             for (k = 0; k < 3; ++k) {
-                int32_t term = (int32_t)(*(GameWord *)(GAME_PTR(uint8_t, source) + ((int32_t)(6 * k + 2 * col)))) *
+                int32_t term = (int32_t)source->m[k][col] *
                                (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
@@ -399,28 +399,28 @@ static uint16_t negated_angle(uint16_t angle) {
     return angle ? (uint16_t)(FULL_TURN - angle) : 0;
 }
 
-void inverse_orientation_matrix(gaddr record, uint16_t x, uint16_t y, uint16_t z) {
-    alternate_rotation_matrix(negated_angle(x), negated_angle(y), negated_angle(z), GAME_PTR(Matrix3, record + 0x92));
+void inverse_orientation_matrix(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z) {
+    alternate_rotation_matrix(negated_angle(x), negated_angle(y), negated_angle(z), &record->inverse);
 }
 
 void set_record_orientation(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z) {
     record->u66.s66.f66w = x;
     record->u66.s66.f68 = y;
     record->f6A = z;
-    rotation_matrix(x, y, z, GAME_PTR(Matrix3, CONTROL_ADDR(record) + 0x80));
-    inverse_orientation_matrix(CONTROL_ADDR(record), x, y, z);
+    rotation_matrix(x, y, z, &record->orientation);
+    inverse_orientation_matrix(record, x, y, z);
 }
 
-void local_to_world(gaddr record, gaddr matrix, int16_t x, int16_t y, int16_t z, int32_t out[3]) {
+void local_to_world(const ControlRecord *record, const Matrix3 *matrix, int16_t x, int16_t y, int16_t z, int32_t out[3]) {
     int row;
     for (row = 0; row < 3; row++) {
-        MatrixRow *m = GAME_PTR(MatrixRow, matrix + (gaddr)(6 * row));
+        const MatrixRow *m = (const MatrixRow *)matrix->m[row];
         /* Original ADD.L wraps before ASR.L; three signed products can
          * overflow even though each MULS.W product fits in a long. */
         uint32_t sum = (uint32_t)((int32_t)x * m->x) +
                        (uint32_t)((int32_t)y * m->y) +
                        (uint32_t)((int32_t)z * m->z);
         out[row] = (int32_t)((uint32_t)((int32_t)sum >> 4) +
-                   (*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l14, record)->l14 + ((int32_t)(4 * row)))));
+                   (uint32_t)record->position[row]);
     }
 }

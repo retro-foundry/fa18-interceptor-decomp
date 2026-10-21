@@ -104,7 +104,7 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         w.primary=action_view(w.primary,(int16_t)w.selector);break;
     case FA_ACTION_ROTATION: {
         int16_t angles[3];MatrixTransformAngleState state;
-        build_transform_product(w.coefficients,(uint16_t)w.primary,(uint16_t)w.detail,(uint16_t)w.y);
+        build_transform_product(GAME_PTR(Matrix3,w.coefficients),(uint16_t)w.primary,(uint16_t)w.detail,(uint16_t)w.y);
         extract_transform_angles(angles,&state);
         w.y=(uint32_t)(int32_t)angles[0];w.z=(uint32_t)(int32_t)angles[1];
         w.product_a=(uint32_t)(int32_t)angles[2];break;
@@ -246,7 +246,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
             advance_main_loop_flight_controls(&flight);break;
         }
         case DY_CELL_MATRIX:
-            inverse_orientation_matrix(CONTROL_ADDR(record),(uint16_t)w->rate_x,(uint16_t)w->rate_y,(uint16_t)w->rate_z);
+            inverse_orientation_matrix(record,(uint16_t)w->rate_x,(uint16_t)w->rate_y,(uint16_t)w->rate_z);
             break;
         case DY_RECORD_MATRIX: {
             const RecordMatrixInput input={record,{w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z}};
@@ -391,7 +391,7 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
     case FC_CLASSIFY_RECORD: classify_record_range(w.record);break; /* C24568 */
     case FC_PROJECT_VIEW: {
         int32_t point[3];
-        local_to_world(w.viewer,w.viewer+RECORD_INVERSE,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);
+        local_to_world(CONTROL_RECORD(w.viewer),&CONTROL_RECORD(w.viewer)->inverse,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);
         w.value=(uint32_t)point[0];w.speed=(uint32_t)point[1];w.turn=(uint32_t)point[2];break;
     }
     case FC_SIGHT_RECORD: update_in_sight(w.record, CONTROL_RECORD(w.viewer));break; /* C2436A */
@@ -457,10 +457,10 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
         return (SelectorOriginTriple){{state.x,state.y,state.z}};
     }
     if(child==ORIGIN_MATRIX_A || child==ORIGIN_MATRIX_B) {
-        gaddr record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+        ControlRecord *record=control_record_at(native_game_image.page.c4.vars.view_record);
         if(child==ORIGIN_MATRIX_A) update_view_matrix();
         int32_t out[3];
-        local_to_world(record,child==ORIGIN_MATRIX_A?VIEW_MATRIX:record+RECORD_INVERSE,
+        local_to_world(record,child==ORIGIN_MATRIX_A?&native_game_image.view_matrix.value:&record->inverse,
             (int16_t)input->component[0],(int16_t)input->component[1],(int16_t)input->component[2],out);
         return (SelectorOriginTriple){{(uint32_t)out[0],(uint32_t)out[1],(uint32_t)out[2]}};
     }

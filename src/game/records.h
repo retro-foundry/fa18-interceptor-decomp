@@ -36,6 +36,35 @@ GAME_RECORD_SIZE(Point2, 0x04);
 GAME_FIELD_AT(Point2, x, x, 0x00);
 GAME_FIELD_AT(Point2, y, y, 0x02);
 
+/* A 3x3 word rotation matrix, row by row, 8 fraction bits (CAMERA_MATRIX,
+ * VIEW_ANGLE_MATRIX). */
+typedef struct GAME_PACKED Matrix3 {
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int16_t m00; /* +00 */
+            int16_t m01; /* +02 */
+            int16_t m02; /* +04 */
+            int16_t m10; /* +06 */
+            int16_t m11; /* +08 */
+            int16_t m12; /* +0A */
+            int16_t m20; /* +0C */
+            int16_t m21; /* +0E */
+            int16_t m22; /* +10 */
+        };
+        int16_t m[3][3]; /* the same words by row and column */
+    };
+} Matrix3;
+GAME_RECORD_SIZE(Matrix3, 0x12);
+GAME_FIELD_AT(Matrix3, m00, m00, 0x00);
+GAME_FIELD_AT(Matrix3, m01, m01, 0x02);
+GAME_FIELD_AT(Matrix3, m02, m02, 0x04);
+GAME_FIELD_AT(Matrix3, m10, m10, 0x06);
+GAME_FIELD_AT(Matrix3, m11, m11, 0x08);
+GAME_FIELD_AT(Matrix3, m12, m12, 0x0A);
+GAME_FIELD_AT(Matrix3, m20, m20, 0x0C);
+GAME_FIELD_AT(Matrix3, m21, m21, 0x0E);
+GAME_FIELD_AT(Matrix3, m22, m22, 0x10);
+
 /* A control record (CONTROL_RECORD_BYTES). The 32-byte workspace records
  * share its prefix up to +$10 (cell, fraction and height fields), which is
  * why one layout serves both there. Fields without a documented use keep
@@ -201,8 +230,13 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f7C; /* +7C */
     uint8_t detail_shift; /* +7D */
     int16_t f7E; /* +7E */
-    int16_t f80; /* +80 */
-    uint8_t unknown_82[16];
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int16_t f80; /* +80 */
+            uint8_t unknown_82[16];
+        };
+        Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
+    };
     union GAME_PACKED {
         struct GAME_PACKED {
             int16_t f92; /* +92 */
@@ -216,6 +250,7 @@ typedef struct GAME_PACKED ControlRecord {
             int16_t fA2; /* +A2 */
         };
         int16_t matrix[9]; /* the nine words, row by row */
+        Matrix3 inverse; /* +92: the inverse orientation matrix */
     };
     uint16_t fA4; /* +A4 */
     uint16_t fA6; /* +A6 */
@@ -377,34 +412,6 @@ typedef struct GAME_PACKED PlaneTable {
 } PlaneTable;
 GAME_RECORD_SIZE(PlaneTable, 0x10);
 
-/* A 3x3 word rotation matrix, row by row, 8 fraction bits (CAMERA_MATRIX,
- * VIEW_ANGLE_MATRIX). */
-typedef struct GAME_PACKED Matrix3 {
-    union GAME_PACKED {
-        struct GAME_PACKED {
-            int16_t m00; /* +00 */
-            int16_t m01; /* +02 */
-            int16_t m02; /* +04 */
-            int16_t m10; /* +06 */
-            int16_t m11; /* +08 */
-            int16_t m12; /* +0A */
-            int16_t m20; /* +0C */
-            int16_t m21; /* +0E */
-            int16_t m22; /* +10 */
-        };
-        int16_t m[3][3]; /* the same words by row and column */
-    };
-} Matrix3;
-GAME_RECORD_SIZE(Matrix3, 0x12);
-GAME_FIELD_AT(Matrix3, m00, m00, 0x00);
-GAME_FIELD_AT(Matrix3, m01, m01, 0x02);
-GAME_FIELD_AT(Matrix3, m02, m02, 0x04);
-GAME_FIELD_AT(Matrix3, m10, m10, 0x06);
-GAME_FIELD_AT(Matrix3, m11, m11, 0x08);
-GAME_FIELD_AT(Matrix3, m12, m12, 0x0A);
-GAME_FIELD_AT(Matrix3, m20, m20, 0x0C);
-GAME_FIELD_AT(Matrix3, m21, m21, 0x0E);
-GAME_FIELD_AT(Matrix3, m22, m22, 0x10);
 
 /* The header of the polygon clipper's input: a shift and a vertex count; the
  * vertices (Point3) follow. */

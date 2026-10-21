@@ -81,8 +81,8 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     if (generate) {
         int16_t result[3];
         rotation_matrix8(tuple[0], tuple[1], tuple[2], GAME_PTR(Matrix3, CAMERA_MATRIX));
-        scale_matrix_rows(CAMERA_MATRIX, MATRIX_ROW_SCALES);
-        build_transform_product(CONTROL_ADDR(record) + 0x80, tuple[0], tuple[1], tuple[2]);
+        scale_matrix_rows(GAME_PTR(Matrix3, CAMERA_MATRIX), GAME_PTR(WordTable, MATRIX_ROW_SCALES)->w);
+        build_transform_product(&record->orientation, tuple[0], tuple[1], tuple[2]);
         extract_transform_angles(result, 0);
         if (hooks && hooks->after_transform) hooks->after_transform(hooks->context);
         native_game_image.page.c4.vars.u5A88.attitude_a = result[0];
@@ -91,5 +91,5 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     }
     rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A8C.s5A8C.heading_angle_02, native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold, GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
-    scale_matrix_rows(VIEW_ANGLE_MATRIX, MATRIX_ROW_SCALES);
+    scale_matrix_rows(&native_game_image.view_angle_matrix.value, GAME_PTR(WordTable, MATRIX_ROW_SCALES)->w);
 }

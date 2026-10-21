@@ -130,7 +130,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     CONTROL_RECORD(ROOT)->u66.f66l = selected->u66.f66l;
     CONTROL_RECORD(ROOT)->f6A = selected->f6A;
 
-    local_to_world(CONTROL_ADDR(selected), CONTROL_ADDR(selected) + RECORD_INVERSE, 0x0B, 0, 0x68, out);
+    local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
     CONTROL_RECORD(ROOT)->u14.position_x = (uint32_t)out[0];
     CONTROL_RECORD(ROOT)->position_z = (uint32_t)out[2];
     CONTROL_RECORD(ROOT)->u0A.s0A.x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);

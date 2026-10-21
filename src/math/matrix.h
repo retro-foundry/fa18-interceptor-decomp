@@ -27,7 +27,7 @@ void rotation_matrix(uint16_t a, uint16_t b, uint16_t c, Matrix3 *out);
 /* First arithmetic block of $C2DEE0: guard its three signed angle words,
  * build the rotation at $C45B90, and write nine full signed sums at $C45BA2.
  * The caller's matrix is nine signed words in row-major order. */
-uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t c);
+uint32_t build_transform_product(const Matrix3 *source, uint16_t a, uint16_t b, uint16_t c);
 
 /* Second arithmetic block of $C2DEE0: convert the nine-long product
  * workspace to its three returned angle words (before the final shift). */
@@ -60,7 +60,7 @@ void two_angle_matrix(uint16_t a, uint16_t b, Matrix3 *out);
  * 8 fraction bits ($C2E5AC). Return the full first coefficient of the final
  * scaled row ($C2E5EA), before its word store. Context depth sorting retains
  * the upper half of this arithmetic output. */
-int32_t scale_matrix_rows(gaddr matrix, gaddr scales);
+int32_t scale_matrix_rows(Matrix3 *matrix, const int16_t scales[3]);
 
 /* $C2DD4E: adjust a record's matrix inputs and its +$22/+24/+54 working
  * words.  `d3`, `d5`, `d6`, and `d7` are the original's live register values
@@ -70,7 +70,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
 /* The matrix that undoes a record's orientation ($C2D970): the alternate
  * composition of the three angles negated (a full turn, $7080, less each
  * nonzero angle), written at record + $92. */
-void inverse_orientation_matrix(gaddr record, uint16_t x, uint16_t y, uint16_t z);
+void inverse_orientation_matrix(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z);
 
 /* Give a record its orientation ($C2D954): the three angle words at +$66,
  * the rotation at +$80 and its inverse at +$92. */
@@ -79,6 +79,6 @@ void set_record_orientation(ControlRecord *record, uint16_t x, uint16_t y, uint1
 /* A record-relative point in world coordinates ($C091E0, $C091CE,
  * $C091A8): `matrix` (2.14) times (x, y, z), shifted down by 4, plus the
  * record's position. */
-void local_to_world(gaddr record, gaddr matrix, int16_t x, int16_t y, int16_t z, int32_t out[3]);
+void local_to_world(const ControlRecord *record, const Matrix3 *matrix, int16_t x, int16_t y, int16_t z, int32_t out[3]);
 
 #endif

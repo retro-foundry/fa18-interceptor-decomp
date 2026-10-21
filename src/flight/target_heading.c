@@ -41,7 +41,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
 
     if(h && h->world) h->world(h->context,record,point);
     else {
-        int32_t native_point[3]; local_to_world(record,record+RECORD_INVERSE,0,0,0x1f4,native_point);
+        int32_t native_point[3]; local_to_world(CONTROL_RECORD(record),&CONTROL_RECORD(record)->inverse,0,0,0x1f4,native_point);
         for(i=0;i<3;++i) point[i]=(uint32_t)native_point[i];
     }
     player_x=CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x; player_z=CONTROL_RECORD(CONTROL_RECORDS)->position_z;
