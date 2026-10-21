@@ -128,7 +128,7 @@ TextDrawResult draw_speed_readout(void) {
         put(chars + 4, "KTS");
         return small_readout_twice(7, chars, chars + 4, 7, 0, LAYOUT_SPEED_C, 0x1CD2, 0x12);
     }
-    speed = display_value_to_draw(SPEED_SHOWN, speed);
+    speed = display_value_to_draw(&native_game_image.page.c4.vars.speed_shown, speed);
     if (speed < 0) return (TextDrawResult){0};
     show(divu_word(speed, 12));
     return small_readout(4, chars, chars + 4, 4, 0, LAYOUT_SPEED, 0x1A0E, 0x1E, 4, SMALL_DRAW, 1);
@@ -165,7 +165,7 @@ TextDrawResult draw_altitude_readout(void) {
 void draw_record_72_readout(void) {
     int16_t value = (int16_t)((int32_t)viewed()->f72 >> 8);
 
-    value = display_value_to_draw(GAUGE_SOURCE, value);
+    value = display_value_to_draw(&native_game_image.page.c4.vars.gauge_source, value);
     if (value < 0) return;
     show(value);
     small_readout(5, native_game_image.page.c4.vars.text_line + 1, native_game_image.page.c4.vars.text_line + 6, 5, 0, LAYOUT_FIVE, 0x1CA4, 0xC, 0, SMALL_INVERSE, 1);
@@ -175,7 +175,7 @@ void draw_record_2b_readout(void) {
     int16_t value = (int16_t)((int8_t)viewed()->f2B << 8);
 
     if (value < 0) value = (int16_t)-value;
-    value = display_value_to_draw(BYTE_2B_SHOWN, divu_word(value, 0x133));
+    value = display_value_to_draw(&native_game_image.page.c4.vars.byte_2b_shown, divu_word(value, 0x133));
     if (value < 0) return;
     show(value);
     small_readout(3, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 3, 3, 0, LAYOUT_THREE, 0x1B76, 0x1E, 4, SMALL_DRAW, 1);

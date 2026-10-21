@@ -11,8 +11,8 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-void tick_timer(gaddr timer) {
-    if (((int8_t)GAME_BYTE(timer)) >= 0) GAME_BYTE(timer) = (uint8_t)(GAME_BYTE(timer) - 1);
+void tick_timer(uint8_t *timer) {
+    if (((int8_t)*timer) >= 0) *timer = (uint8_t)(*timer - 1);
 }
 
 void clear_long_table(void) {
@@ -65,21 +65,21 @@ StreamPtr skip_stream_records(StreamPtr stream) {
     return stream + n * 0x34;
 }
 
-int16_t display_value_to_draw(gaddr cache, int16_t value) {
+int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     int16_t cached;
     if ((int8_t)((uint8_t)native_game_image.page.c4.vars.gauge_refresh) > 0) {
-        GAME_WORD(cache) = (uint16_t)(value | 0x8000);
+        *cache = (uint16_t)(value | 0x8000);
         return value;
     }
-    cached = ((int16_t)GAME_WORD(cache));
+    cached = ((int16_t)*cache);
     if (cached >= 0) {
         if (cached == value || (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 1)) return -1;
         if (!native_game_image.page.c4.vars.post_input_event) {
-            GAME_WORD(cache) = (uint16_t)(value | 0x8000);
+            *cache = (uint16_t)(value | 0x8000);
             return value;
         }
     }
-    GAME_WORD(cache) = (uint16_t)(GAME_WORD(cache) & 0x7FFF);
+    *cache = (uint16_t)(*cache & 0x7FFF);
     return (int16_t)(cached & 0x7FFF);
 }
 

@@ -36,7 +36,7 @@ typedef struct PostInputFollowupHooks {
 void finish_post_input_followup(const PostInputFollowupHooks *hooks);
 
 /* Count a byte timer down to zero; negative timers are stopped. */
-void tick_timer(gaddr timer);
+void tick_timer(uint8_t *timer);
 
 /* Clear the 16-long table at LONG_TABLE. */
 void clear_long_table(void);
@@ -74,7 +74,7 @@ StreamPtr skip_stream_records(StreamPtr stream);
 
 /* A display value cached in *cache (bit 15 = drawn). Returns the value to
  * draw, or -1 when nothing needs drawing. */
-int16_t display_value_to_draw(gaddr cache, int16_t value);
+int16_t display_value_to_draw(uint16_t *cache, int16_t value);
 
 /* Index of `key` in a sorted word table (count word, then entries), or -1
  * (after raising error $1C) when it is absent. */

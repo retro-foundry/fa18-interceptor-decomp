@@ -649,7 +649,10 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t matrix_side_response; /* +58F0: word: $C1342C changes negative to 2 */
     uint8_t unknown_58F2[4];
     uint16_t gauge_source; /* +58F6: word: bits 10-14 are the gauge bar's level */
-    uint8_t unknown_58F8[8];
+    uint16_t speed_shown; /* +58F8: word: the speed readout's cache (bit 15 drawn) */
+    uint8_t unknown_58FA[2];
+    uint16_t byte_2b_shown; /* +58FC: word: the record +$2B readout's cache */
+    uint8_t unknown_58FE[2];
     uint32_t altitude_shown; /* +5900: long: the altitude readout's cache (bit 31 drawn) */
     uint32_t menu_time_pending; /* +5904: long: saved sample, then elapsed delta in C11A50 */
     uint32_t menu_time_total; /* +5908: long: accumulated by C11A50 */
@@ -1357,6 +1360,8 @@ GAME_FIELD_AT(Vars_C4, readout_maximum, readout_maximum, 0x58E0);
 GAME_FIELD_AT(Vars_C4, clip_errors, clip_errors, 0x58EC);
 GAME_FIELD_AT(Vars_C4, matrix_side_response, matrix_side_response, 0x58F0);
 GAME_FIELD_AT(Vars_C4, gauge_source, gauge_source, 0x58F6);
+GAME_FIELD_AT(Vars_C4, speed_shown, speed_shown, 0x58F8);
+GAME_FIELD_AT(Vars_C4, byte_2b_shown, byte_2b_shown, 0x58FC);
 GAME_FIELD_AT(Vars_C4, altitude_shown, altitude_shown, 0x5900);
 GAME_FIELD_AT(Vars_C4, menu_time_pending, menu_time_pending, 0x5904);
 GAME_FIELD_AT(Vars_C4, menu_time_total, menu_time_total, 0x5908);
