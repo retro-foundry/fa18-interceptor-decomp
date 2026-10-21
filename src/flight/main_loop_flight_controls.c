@@ -179,7 +179,7 @@ word(h,pointer,v|0x80); record=lookup(h,native_game_image.page.c1.vars.current_r
         record=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,record+70,v); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(4); goto clear_inherited_height;
     }
     if(!(native_game_image.page.c4.vars.player_stick_09 != 0)) goto clear_inherited_height;
-    word(h,0xc461f0u,native_game_image.page.c4.vars.player_stick_09); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
+    CONTROL_RECORD(CONTROL_RECORDS)->f6C = (uint16_t)(native_game_image.page.c4.vars.player_stick_09); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); pointer=lookup(h,f.p48); code=value_byte(h,pointer);
     if(!bit(h,code,1)) { record=lookup(h,native_game_image.page.c1.vars.current_record); code=value_byte(h,record+124); code&=0x70; if(!code) goto touchdown_tone; }
     record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+110);
     if((int16_t)v>=0x3c0) { pointer=lookup(h,f.p44); v=value_word(h,pointer); word(h,pointer,v|0x1000); native_game_image.page.c4.vars.history_record = (uint16_t)(native_game_image.page.c4.vars.script_record); }
@@ -213,7 +213,7 @@ advance_contact_timer:
         v=value_word(h,0xc458d0u); word(h,0xc458d0u,v&0xffef); native_game_image.page.c4.vars.matrix_side_metric = (int32_t)(0x61a80000);
     }
 clear_inherited_height:
-    longword(h,0xc461c6u,0);
+    CONTROL_RECORD(CONTROL_RECORDS)->f42 = (uint32_t)(0);
 check_ground_speed:
     record=lookup(h,native_game_image.page.c1.vars.current_record); v=value_word(h,record+110); if((int16_t)v>=0x3c0) return;
     pointer=lookup(h,f.p44); v=value_word(h,pointer); word(h,pointer,v&0xefff); return;

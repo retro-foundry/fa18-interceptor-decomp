@@ -99,7 +99,7 @@ consider_request:
         if(burst) goto wait_for_cooldown;
         request=lookup(h,request_pointer); packed=primary_byte(h,request); packed&=0xf0;
         if(!packed) goto wait_for_cooldown;
-        value=primary_word(h,CONTROL_BUDGET); if((int16_t)value<1) goto wait_for_cooldown;
+        value=((uint16_t)CONTROL_RECORD(CONTROL_RECORDS)->f60); if((int16_t)value<1) goto wait_for_cooldown;
         burst=(uint8_t)(burst+1); packed=primary_byte(h,request); saved_request=packed;
 remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=saved_request; 
@@ -121,8 +121,8 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
                     if((native_game_image.page.c4.vars.context_select != 0)) consume(h,MC_CONTROL_ALERT_FIRST); else consume(h,MC_CONTROL_ALERT_SECOND);
                 } else consume(h,MC_CONTROL_FALLBACK_TONE);
             }
-            value=primary_word(h,CONTROL_BUDGET); word(h,CONTROL_BUDGET,(uint16_t)(value-3));
-            if((int16_t)(value-3)<0) word(h,CONTROL_BUDGET,0);
+            value=((uint16_t)CONTROL_RECORD(CONTROL_RECORDS)->f60); CONTROL_RECORD(CONTROL_RECORDS)->f60 = (uint16_t)((uint16_t)(value-3));
+            if((int16_t)(value-3)<0) CONTROL_RECORD(CONTROL_RECORDS)->f60 = (uint16_t)(0);
             native_game_image.page.c4.vars.stores_redraws = (uint8_t)(3); cooldown=lookup(h,cooldown_pointer); byte(h,cooldown,20);
         }
         index=loop_index; consume_record(h,MC_BEGIN_RECORD,index); goto update_record;

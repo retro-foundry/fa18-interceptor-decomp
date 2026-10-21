@@ -191,7 +191,7 @@ level=(uint8_t)(level+level);
 index=(int16_t)((uint16_t)index<<3);
 
     if(index>0x3c0) { index=0x3c0; }
-    word(h,CONTROL_ACCUMULATOR_Y,(uint16_t)index);
+    native_game_image.page.c4.vars.input_ticks[2] = (uint16_t)((uint16_t)index);
     native_game_image.page.c4.vars.control_accumulator_companion = (uint16_t)((uint16_t)index);
     return (IndexedCommandExecution){event,{.kind=INDEXED_ACTION_THROTTLE_ACCUMULATOR,
         .throttle_accumulator=index}};

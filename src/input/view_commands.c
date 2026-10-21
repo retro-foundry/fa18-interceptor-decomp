@@ -81,7 +81,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
     word(h,TARGET_MARK,0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
-    native_game_image.page.c4.vars.view_mode_companion = (uint8_t)(0); byte(h,VIEW_REFRESH_REQUEST,0xff);
+    native_game_image.page.c4.vars.view_mode_companion = (uint8_t)(0); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff);
     record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
 
     type=record->f62;
@@ -165,13 +165,13 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         value=native_game_image.page.c4.vars.context_select;
         output=(ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=value};
         if(value) { request(h, PENDING_B1, 4); output=set_context_view_detail_result(8,h); }
-        else { request(h, PENDING_B0, 3); byte(h,VIEW_REFRESH_REQUEST,0xff); }
+        else { request(h, PENDING_B0, 3); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff); }
         break;
     case COMMAND_CONTEXT_VIEW_ALTERNATE:
         value=native_game_image.page.c4.vars.context_select;
         output=(ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=value};
         if(value) { request(h, PENDING_B1, 4); output=set_context_view_detail_result(8,h); }
-        else { request(h, PENDING_B0, 3); byte(h,VIEW_REFRESH_REQUEST,0xff); }
+        else { request(h, PENDING_B0, 3); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff); }
         break;
     case COMMAND_CONTEXT_VIEW_INCREMENT:
         request(h, PENDING_B1, 7); output=origin_range(h,1); break;
@@ -228,7 +228,7 @@ native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
         native_game_image.page.c4.vars.view_mode = (uint8_t)((uint8_t)mode); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3);
         return finish_mode(event,h);
     case COMMAND_FIRE_REQUEST:
-        request(h, PENDING_B1, 6); byte(h,VIEW_REFRESH_REQUEST,5); break;
+        request(h, PENDING_B1, 6); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(5); break;
     case COMMAND_ZOOM_OUT:
         ((void)0);
 
@@ -249,7 +249,7 @@ native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
 native_game_image.page.c4.vars.zoom_scale = (uint16_t)(scale<<1);
         }
     zoom_refresh:
-        native_game_image.page.c4.vars.display_update = (uint8_t)(3); byte(h,VIEW_REFRESH_REQUEST,0xff);
+        native_game_image.page.c4.vars.display_update = (uint8_t)(3); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff);
         value=native_game_image.page.c4.vars.zoom_flags;
         value&=0x7f;
         output=(ViewActionOutput){.kind=VIEW_ACTION_ZOOM_FLAGS,.zoom_flags=value};

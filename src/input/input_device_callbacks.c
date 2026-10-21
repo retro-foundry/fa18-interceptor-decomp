@@ -90,11 +90,11 @@ static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHo
         v=(uint16_t)state->dy;
         if((int16_t)v<0) { v=(uint16_t)state->dy; state->dy=(int16_t)((int16_t)v>>1); }
     }
-    v=read_word(h,INPUT_X,0); delta=(uint16_t)state->dx; word(h,INPUT_X,(uint16_t)(v+delta));
-    v=read_word(h,INPUT_Y,1); delta=(uint16_t)state->dy; word(h,INPUT_Y,(uint16_t)(v-delta));
+    v=read_word(h,INPUT_X,0); delta=(uint16_t)state->dx; native_game_image.page.c4.vars.input_ticks[1] = (uint16_t)((uint16_t)(v+delta));
+    v=read_word(h,INPUT_Y,1); delta=(uint16_t)state->dy; native_game_image.page.c4.vars.input_ticks[2] = (uint16_t)((uint16_t)(v-delta));
     clamp_axis(h,INPUT_X,MIN_X,MAX_X); clamp_axis(h,INPUT_Y,MIN_Y,MAX_Y);
     native_game_image.page.c1.vars.counter_x = (uint16_t)(state->x); native_game_image.page.c1.vars.counter_y = (uint16_t)(state->y);
-    v=read_word(h,INPUT_TICKS,0); word(h,INPUT_TICKS,(uint16_t)(v+1));
+    v=read_word(h,INPUT_TICKS,0); native_game_image.page.c4.vars.input_ticks[0] = (uint16_t)((uint16_t)(v+1));
     advance_viewport_palette(state,h);
 }
 void advance_input_device_callback_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {

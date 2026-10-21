@@ -203,7 +203,7 @@ native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
                 mask_word(h,CONTROL_RECORDS,0xfdff,0);
                 selected=((uint8_t)native_game_image.page.c4.vars.context_select);
                 if(!selected) {
-                    native_game_image.page.c4.vars.player_flags_b = (uint8_t)(1); longword(h,0xc461c6,0); native_game_image.page.c4.vars.player_flags_a = (uint8_t)(0x28);
+                    native_game_image.page.c4.vars.player_flags_b = (uint8_t)(1); CONTROL_RECORD(CONTROL_RECORDS)->f42 = (uint32_t)(0); native_game_image.page.c4.vars.player_flags_a = (uint8_t)(0x28);
                     consume(h,MC_STAGE_SETUP); consume(h,MC_STAGE_SOUND);
                 }
                 native_game_image.page.c1.vars.stage_callback = (uint32_t)(0xc11788); return;
