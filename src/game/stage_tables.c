@@ -23,35 +23,34 @@ void clear_long_table(void) {
 }
 
 void sort_by_depth(int16_t count) {
-    gaddr out = DEPTH_ORDER;
+    int16_t *keys = (int16_t *)&native_game_image.page.c4.vars.depth_keys;   /* 22 keys, then their values */
+    int16_t *out = native_game_image.page.c4.vars.depth_order;
     int i;
 
     for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source) + (gaddr)i);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
-        gaddr key = DEPTH_KEYS;
-        gaddr best_key;
+        int16_t *key = keys, *best_key;
         /* First unused key. */
-        while ((best = ((int16_t)GAME_WORD(key))) < 0) {
-            key += 2;
+        while ((best = *key) < 0) {
+            key++;
             if (--left < 0) return;
         }
         best_key = key;
-        key += 2;
+        key++;
         if (--left < 0) {
             /* It was the last key: output it, without advancing the list. */
-            GAME_WORD(out) = ((uint16_t)stream_word(best_key + 44u));
+            *out = best_key[22];
             return;
         }
-        for (; left >= 0; left--, key += 2) {
-            if (best < ((int16_t)GAME_WORD(key))) {
+        for (; left >= 0; left--, key++) {
+            if (best < *key) {
                 best_key = key;
-                best = ((int16_t)GAME_WORD(key));
+                best = *key;
             }
         }
-        stream_store_word(best_key, (uint16_t)(0xFFFF));
-        GAME_WORD(out) = ((uint16_t)stream_word(best_key + 44u));
-        out += 2;
+        *best_key = (int16_t)0xFFFF;
+        *out++ = best_key[22];
     }
 }
 
