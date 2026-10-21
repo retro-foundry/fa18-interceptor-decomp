@@ -68,7 +68,7 @@ void queue_menu_smoothing_message(const MenuContextHooks *h) {
 native_game_image.page.c4.vars.context_smooth = (uint8_t)(0);
     if(!expired(h)) return;
 native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
-    word(h,MESSAGE_QUEUE,0x4b); native_game_image.page.c4.vars.message_state_b = (uint8_t)(0); callback(h,0xc10ae6);
+    native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x4b); native_game_image.page.c4.vars.message_state_b = (uint8_t)(0); callback(h,0xc10ae6);
 }
 void restart_menu_smoothing(const MenuContextHooks *h) {
     uint8_t gate=((uint8_t)native_game_image.page.c4.vars.command_enable_gate);
@@ -108,13 +108,13 @@ void begin_menu_context(const MenuContextHooks *h) {
 }
 /* The queue cursor and the mode are plain locals (the original kept them in the caller's frame,
  * which setup.c never supplied). */
-typedef struct { gaddr cursor; uint8_t mode; } QueueLocals;
+typedef struct { uint16_t *cursor; uint8_t mode; } QueueLocals;
 static void queue_word(QueueLocals *local,const MenuContextHooks *h,uint16_t code,int advance) {
-    stream_store_word(local->cursor, code);
-    if(advance) local->cursor+=2;
+    *local->cursor = code;
+    if(advance) ++local->cursor;
 }
 void queue_menu_context_command(const MenuContextHooks *h) {
-    QueueLocals local={MESSAGE_QUEUE,0}; uint8_t mode,flags; int32_t result;
+    QueueLocals local={native_game_image.page.c4.vars.u574A.words,0}; uint8_t mode,flags; int32_t result;
     if(!expired(h)) return;
     mode=((uint8_t)native_game_image.page.c4.vars.mode_select); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
     local.mode=mode;
@@ -153,7 +153,7 @@ void queue_menu_viewport_message(const MenuContextHooks *h) {
     uint8_t mode,target;
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=native_game_image.page.c4.vars.viewport_mode; target=native_game_image.page.c4.vars.viewport_target;
 if(mode!=target) return;
-    word(h,MESSAGE_QUEUE,0x26); callback(h,0xc11a50);
+    native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x26); callback(h,0xc11a50);
 }
 void finish_menu_viewport_message(const MenuContextHooks *h) {
     uint8_t event=((uint8_t)native_game_image.page.c4.vars.post_input_event); uint32_t previous,sample,delta,total;

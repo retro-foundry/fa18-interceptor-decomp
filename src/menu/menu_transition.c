@@ -32,19 +32,19 @@ static void longword(const MenuTransitionHooks *h,gaddr address,uint32_t value) 
 static void callback(const MenuTransitionHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value; observe(h,MENU_CALLBACK,value,0,STAGE_CALLBACK);
 }
-static void queue(const MenuTransitionHooks *h,gaddr *cursor,uint16_t value,int advance) {
-    GAME_WORD(*cursor) = value; observe(h,MENU_QUEUE_WORD,value,0,*cursor);
-    if(advance) { *cursor+=2; observe(h,MENU_QUEUE_ADVANCE,*cursor,0,0); }
+static void queue(const MenuTransitionHooks *h,uint16_t **cursor,uint16_t value,int advance) {
+    **cursor = value; observe(h,MENU_QUEUE_WORD,value,0,GAME_ADDR_OF(*cursor));
+    if(advance) { ++*cursor; observe(h,MENU_QUEUE_ADVANCE,GAME_ADDR_OF(*cursor),0,0); }
 }
 void follow_top_level_menu(const MenuTransitionHooks *h) {
     uint8_t mode=native_game_image.page.c4.vars.mode_select,current;
-    gaddr cursor=MESSAGE_QUEUE;
+    uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
     uint16_t code=0;
-    observe(h,MENU_FOLLOW_LOCALS,mode,0,cursor);
+    observe(h,MENU_FOLLOW_LOCALS,mode,0,GAME_ADDR_OF(cursor));
     if(test(h,SEQUENCE_PHASE)) {
         native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
-        observe(h,MENU_PHASE_SUBTRACT,native_game_image.page.c4.vars.message_queue_28,0,0);
-        if(native_game_image.page.c4.vars.message_queue_28==6) return;
+        observe(h,MENU_PHASE_SUBTRACT,native_game_image.page.c4.vars.u574A.words[20],0,0);
+        if(native_game_image.page.c4.vars.u574A.words[20]==6) return;
         consume(h,MENU_PHASE_RESET,0); callback(h,0xc0fbe0u); return;
     }
     current=byte_d0(h,MODE_SELECT);

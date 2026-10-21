@@ -11,11 +11,11 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 }
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
-    gaddr cursor=MESSAGE_QUEUE;
+    uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
     gaddr code_cursor=MENU_AVAILABLE_CODES;
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
-    GAME_WORD(cursor) = 0x40; cursor+=2;
+    *cursor++ = 0x40;
 
     for(mode=3;mode<9;++mode) {
         uint8_t enabled;
@@ -24,14 +24,13 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
 
         if(enabled) {
             uint16_t code=GAME_WORD(code_cursor);
-            GAME_WORD(cursor) = code;
-            code_cursor+=2; cursor+=2;
+            *cursor++ = code;
+            code_cursor+=2;
         }
 
     }
 
-    GAME_WORD(cursor) = 0x806e;
-    cursor+=2;
-    GAME_WORD(cursor) = 0;
+    *cursor++ = 0x806e;
+    *cursor = 0;
     native_game_image.page.c1.vars.stage_callback = 0xc0fcb4;
 }

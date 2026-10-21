@@ -49,7 +49,7 @@ void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
 void advance_menu_mode_messages(const MenuFollowupHooks *h) {
     uint16_t countdown=native_game_image.page.c4.vars.post_input_countdown,mode;
     uint8_t sequence,off;
-    gaddr cursor=MESSAGE_QUEUE;
+    uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
 
     if((int16_t)countdown>=0) return;
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); sequence=native_game_image.page.c4.vars.sequence_flag;
@@ -66,16 +66,14 @@ void advance_menu_mode_messages(const MenuFollowupHooks *h) {
 
             if(mode<=8) {
 
-                word(h,cursor,mode==3?0x5f:0x60);
-                cursor+=2;
+                *cursor++=mode==3?0x5f:0x60;
             }
         }
     }
     native_game_image.page.c4.vars.mode_messages_off = (uint8_t)(0);
     generate_countercode(); /* the message 71 text holds the challenge */
-    word(h,cursor,0x47);
-    cursor+=2;
-    word(h,cursor,0);
+    *cursor++=0x47;
+    *cursor=0;
     callback(h,ROUTINE_QUEUE_MESSAGE_FOUR);
 }
 void write_menu_mode_file(const MenuFollowupHooks *h) {

@@ -164,7 +164,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     set_lookup(h,&w,MESSAGE_SELECTORS); w.control=((uint8_t)native_game_image.page.c4.vars.message_state_a);
 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
-if(!(uint8_t)w.control) native_game_image.page.c4.vars.message_queue_28 = (uint16_t)(selector);
+if(!(uint8_t)w.control) native_game_image.page.c4.vars.u574A.words[20] = (uint16_t)(selector);
     if((native_game_image.page.c4.vars.message_state_b != 0)) goto active_sequence;
     native_game_image.page.c4.vars.key_translated_write = (uint8_t)(0); set_positions(h,&w,0xc41066u); set_lookup(h,&w,0xc3ed0au);
 

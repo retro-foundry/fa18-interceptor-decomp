@@ -51,7 +51,7 @@ native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.
 void choose_menu_exit_after_countdown(const MenuReturnHooks *h) {
     if(!expired(h)) return;
     if(!((uint8_t)native_game_image.page.c4.vars.sequence_flag)) {
-        native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); word(h,MESSAGE_QUEUE,0x49); callback(h,ROUTINE_LEAVE_ON_KEY);
+        native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x49); callback(h,ROUTINE_LEAVE_ON_KEY);
     } else {
         native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); reset(h,MR_CHOOSE_RESET); callback(h,ROUTINE_AFTER_POST_INPUT);
     }
@@ -87,16 +87,16 @@ void complete_menu_return_after_countdown(const MenuReturnHooks *h) {
     if((int8_t)mode>1) native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
     mode=((uint8_t)native_game_image.page.c4.vars.mode_select);
 
-    if(mode==1) { word(h,MESSAGE_QUEUE,7); native_game_image.page.c4.vars.context_state = (uint8_t)(5); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1); }
+    if(mode==1) { native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(7); native_game_image.page.c4.vars.context_state = (uint8_t)(5); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1); }
 native_game_image.page.c4.vars.context_gate = (uint8_t)(0); native_game_image.page.c4.vars.message_state_b = (uint8_t)(0); callback(h,0xc10a24);
 }
 void select_menu_return_message(const MenuReturnHooks *h) {
-    uint8_t key=native_game_image.page.c4.vars.key_taken,mode; gaddr cursor=MESSAGE_QUEUE;
+    uint8_t key=native_game_image.page.c4.vars.key_taken,mode; uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
 
     if(key) { consume(h,MR_SELECT_KEY); return; }
     if(!expired(h)) return;
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=subtract(h,((uint8_t)native_game_image.page.c4.vars.mode_select),2);
-    word(h,cursor,mode?10:9);
+    *cursor=mode?10:9;
 
     if(mode) native_game_image.page.c4.vars.context_gate = (uint8_t)(0);
     callback(h,0xc10362);

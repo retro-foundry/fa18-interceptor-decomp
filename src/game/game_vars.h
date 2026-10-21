@@ -392,9 +392,8 @@ typedef struct GAME_PACKED Vars_C4 {
             uint16_t message_queue_word; /* +574A: words: queued message codes */
             uint16_t message_queue_02;
         } s574A;
+        uint16_t words[21]; /* the whole queue, +574A..+5773: message codes, 0 ends it */
     } u574A; /* +574A */
-    uint8_t unknown_574E[36];
-    uint16_t message_queue_28; /* +5772 */
     uint16_t input_ticks[3]; /* +5774 */
     uint8_t unknown_577A[2];
     uint16_t control_accumulator_companion; /* +577C: word: cleared by $C1B602 */
@@ -1130,7 +1129,7 @@ GAME_FIELD_AT(Vars_C4, message_delay, message_delay, 0x5744);
 GAME_FIELD_AT(Vars_C4, message_queue, u574A.message_queue, 0x574A);
 GAME_FIELD_AT(Vars_C4, message_queue_word, u574A.s574A.message_queue_word, 0x574A);
 GAME_FIELD_AT(Vars_C4, message_queue_02, u574A.s574A.message_queue_02, 0x574C);
-GAME_FIELD_AT(Vars_C4, message_queue_28, message_queue_28, 0x5772);
+GAME_FIELD_AT(Vars_C4, message_queue_28, u574A.words[20], 0x5772);
 GAME_FIELD_AT(Vars_C4, input_ticks, input_ticks, 0x5774);
 GAME_FIELD_AT(Vars_C4, control_accumulator_companion, control_accumulator_companion, 0x577C);
 GAME_FIELD_AT(Vars_C4, input_state_word, input_state_word, 0x577E);

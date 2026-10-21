@@ -20,17 +20,17 @@ static void longword(const MenuSetupHooks *h,gaddr address,uint32_t value) {
 }
 void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     static const uint16_t codes[]={6,100,101,102,103,104,105,106,107,108,109};
-    gaddr cursor=MESSAGE_QUEUE;
+    uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
     unsigned i;
     native_game_image.page.c4.vars.message_timer = (uint32_t)(0x1e0);
     for(i=0;i<sizeof codes/sizeof codes[0];++i) {
-        GAME_WORD(cursor) = codes[i]; observe(h,MENU_SETUP_QUEUE_WORD,codes[i],cursor);
-        cursor+=2; observe(h,MENU_SETUP_QUEUE_NEXT,cursor,0);
+        *cursor = codes[i]; observe(h,MENU_SETUP_QUEUE_WORD,codes[i],GAME_ADDR_OF(cursor));
+        cursor++; observe(h,MENU_SETUP_QUEUE_NEXT,GAME_ADDR_OF(cursor),0);
     }
-    GAME_WORD(cursor) = 0; observe(h,MENU_SETUP_QUEUE_WORD,0,cursor);
+    *cursor = 0; observe(h,MENU_SETUP_QUEUE_WORD,0,GAME_ADDR_OF(cursor));
 }
 void begin_top_level_menu(const MenuSetupHooks *h) {
-    gaddr cursor=MESSAGE_QUEUE;
+    gaddr cursor=GAME_ADDR_OF(native_game_image.page.c4.vars.u574A.words);
     uint8_t flags;
     observe(h,MENU_SETUP_CURSOR,cursor,0);
     native_game_image.page.c4.vars.master_volume_target = (uint32_t)(0x1f0000);
