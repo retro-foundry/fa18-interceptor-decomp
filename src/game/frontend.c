@@ -282,7 +282,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
     for(unsigned i=0;i<4;++i) wr_u32(GAME_ADDR(Shape_l0, PLANE_TABLE, l0) + 4*i, PLANE_FIRST+(3-i)*PLANE_BYTES);
     for(unsigned page=0;page<2;++page) for(unsigned i=0;i<4;++i)
-        wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*i, (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES);
+        native_game_image.page.c4.vars.plane_table[page][i] = (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES;
     /* C2FD08 clears source work buffers of 2000 longs. Bank B's fifth
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */

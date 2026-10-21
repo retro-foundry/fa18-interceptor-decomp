@@ -45,7 +45,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
         native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
     }
     for (i = 0; i < 3; ++i)
-        wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4 * i, (uint32_t)(int32_t)point[i] << 8);
+        native_game_image.page.c4.vars.shadow_offset[i] = (int32_t)((uint32_t)(int32_t)point[i] << 8);
 
     /* C1ED3C goes straight to descriptor dispatch, bypassing both the cached
      * distance refresh and negative distance/countdown skip gate. */

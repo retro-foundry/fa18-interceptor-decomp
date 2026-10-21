@@ -319,8 +319,16 @@ typedef struct GAME_PACKED Vars_C4 {
     uint32_t context_map_middle_cache; /* +5664 */
     uint32_t master_volume_target; /* +5668: long: level the master volume fades toward ($C24FE8) */
     uint16_t draw_page; /* +566C: word: nonzero when page 1 is the draw page */
-    uint32_t page0_plane_table; /* +566E: long[4] per page, page 1 follows */
-    uint8_t unknown_5672[68];
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            uint32_t page0_plane_table; /* +566E: long[4] per page, page 1 follows */
+            uint8_t unknown_5672[68];
+        };
+        struct GAME_PACKED {
+            uint32_t plane_table[2][4]; /* +566E: the four plane pointers of each page */
+            uint32_t pointer_table[2][5]; /* +568E: each page's five-entry table ($C2F558) */
+        };
+    };
     uint32_t page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
     uint32_t page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
     uint32_t render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
@@ -867,9 +875,14 @@ typedef struct GAME_PACKED Vars_C4 {
     } u5B22; /* +5B22 */
     uint32_t postflight_bcd_tick; /* +5B26: long: postflight tape's BCD tick scratch */
     int16_t bound_offset_x[3]; /* +5B2A: word */
-    uint32_t shadow_offset_x; /* +5B30: long: added (scaled) to a shadow's x */
-    int32_t shadow_offset_y; /* +5B34: long */
-    int32_t shadow_offset_z; /* +5B38: long: added (scaled) to a shadow's z */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            uint32_t shadow_offset_x; /* +5B30: long: added (scaled) to a shadow's x */
+            int32_t shadow_offset_y; /* +5B34: long */
+            int32_t shadow_offset_z; /* +5B38: long: added (scaled) to a shadow's z */
+        };
+        int32_t shadow_offset[3]; /* the same three longs by axis */
+    };
     int32_t position_level; /* +5B3C: long: (+$18 + POSITION_BIAS) >> shift */
     int16_t magnitude; /* +5B40: word: the last magnitude3 result */
     uint16_t player_limit; /* +5B42: word: reset to $7FFF */

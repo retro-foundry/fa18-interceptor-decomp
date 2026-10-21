@@ -122,7 +122,7 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
         if(!mask[offset]) continue;
         uint8_t changed=0;
         for(unsigned plane=0;plane<4;++plane) {
-            const gaddr at=rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + 16*page + 4*plane)+offset;
+            const gaddr at=native_game_image.page.c4.vars.plane_table[page][plane]+offset;
             const uint8_t *before=native_storage_span(&p->current->storage,at,1);
             changed|=*before^GAME_BYTE(at);
         }

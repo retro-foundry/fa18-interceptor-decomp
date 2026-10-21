@@ -88,7 +88,7 @@ if (index <= 0) return;
         e.prior_result=e.value; /* C1CDD0; distance leaves this value intact. */
         e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position_y,e.shift);
         e.point[2]=shifted(raw_z,e.shift);
-        for (i=0;i<3;++i) wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*i, e.point[i]);
+        for (i=0;i<3;++i) native_game_image.page.c4.vars.shadow_offset[i] = e.point[i];
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
@@ -123,7 +123,7 @@ if (header==0xffffu) return;
             for(i=0;i<3;++i) native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
             for(i=0;i<3;++i) e.point[i]=(int32_t)((uint32_t)e.point[i]<<8);
         }
-        for(i=0;i<3;++i) wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*i, e.point[i]);
+        for(i=0;i<3;++i) native_game_image.page.c4.vars.shadow_offset[i] = e.point[i];
         if (e.transformed) for(i=0;i<3;++i) {
             e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
         }

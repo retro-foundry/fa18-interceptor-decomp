@@ -198,7 +198,7 @@ static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
     const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
     int16_t point[3]; int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
-        int32_t origin=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*k));
+        int32_t origin=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
         point[k]=(int16_t)shift_long(origin,down);
     }
     point[0]=(int16_t)(point[0]+shift_word((int16_t)native_storage_load16(input_words),shift));
@@ -302,7 +302,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
     int16_t origin[3];int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
         int32_t offset=k==1?native_game_image.page.c4.vars.position_level:
-            (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*k));
+            (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
         origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
     for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6);
@@ -682,7 +682,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     if(!flat && (flags&8)) {
         int16_t origin[3];
         for(int k=0;k<3;++k) {
-            int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, shadow_offset_x) + 4*k));
+            int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
             origin[k]=(int16_t)shift_long(displacement,8-difference);
         }
         transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));

@@ -71,7 +71,7 @@ uint32_t clear_page_plane_tops(void) {
     int page, plane, i;
     for (page = 0; page < 2; page++)
         for (plane = 0; plane < 4; plane++) {
-            gaddr p = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, page0_plane_table) + (gaddr)(16 * page + 4 * plane));
+            gaddr p = native_game_image.page.c4.vars.plane_table[page][plane];
             for (i = 0; i < 10; i++) wr_u32(GAME_ADDR(Shape_l0, p, l0) + (gaddr)(4 * i), pattern);
         }
     return pattern;
