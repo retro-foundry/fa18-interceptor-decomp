@@ -6,7 +6,7 @@ typedef struct {
     SDL_Gamepad *gamepad;
     SDL_Joystick *stick;
     SDL_JoystickID id;
-    int rescan,focused,enabled;
+    int rescan,focused,enabled,browser_flight;
     NativeGamepadConfig config;
     NativeGamepad input;
     char name[160];

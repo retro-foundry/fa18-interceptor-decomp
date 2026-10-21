@@ -77,14 +77,21 @@ void native_gamepad_apply(NativeGamepad *pad,NativeFrontend *game) {
     native_storage_bind(&game->storage);
     const int piloting=native_flight_enabled(game) && rd_u8(POST_INPUT_AUX) && !rd_u8(RECORDER_MODE);
     if(piloting!=pad->piloting) {pad->piloting=piloting;pad->throttle_valid=0;}
-    if(pad->raw.has_throttle && piloting) {
+    /* Do not consume a lever movement while the original pause gate blocks the
+     * request. On resume, reissue the actual lever position through C1B35A. */
+    if(pad->raw.has_throttle && piloting && !rd_u8(ORIGIN_GATE_A)) {
         const int position=(int)lroundf(fmaxf(0,fminf(1,pad->raw.throttle))*120);
-        if(!pad->throttle_valid || position!=pad->throttle_position) {
-            pad->throttle_valid=1;pad->throttle_position=position;pad->afterburner=pad->normal_max=0;
-            if(native_flight_enabled(game) && !rd_u8(RECORDER_MODE) && !rd_u8(ORIGIN_GATE_A))
-                wr_u8(FUNCTION_KEY_LEVEL,(uint8_t)(position?position:255));
+        const int difference=position-pad->throttle_position;
+        /* Suppress a single source-count of lever jitter, without losing
+         * either endpoint. Stationary hardware must not cancel a shortcut. */
+        if(!pad->throttle_valid || difference>=2 || difference<=-2 ||
+           (difference && (position==0 || position==120))) {
+            pad->throttle_valid=1;pad->throttle_position=position;pad->afterburner=0;
+            pad->normal_max=position==120 && (rd_u8(CONTROL_RECORDS+3)&8);
+            if(pad->normal_max) native_actions_throttle(game,ACTION_THROTTLE_DOWN);
+            else wr_u8(FUNCTION_KEY_LEVEL,(uint8_t)(position?position:255));
         }
-    } else pad->throttle_valid=0;
+    } else if(!pad->raw.has_throttle || !piloting) pad->throttle_valid=0;
     const GameAction throttle[]={ACTION_THROTTLE_UP,ACTION_THROTTLE_DOWN,ACTION_THROTTLE_MAX,ACTION_THROTTLE_MIN,ACTION_AFTERBURNER};
     for(unsigned i=0;i<sizeof throttle/sizeof *throttle;++i) if(commands&ACTION_BIT(throttle[i])) {
         pad->afterburner=throttle[i]==ACTION_AFTERBURNER;

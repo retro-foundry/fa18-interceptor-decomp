@@ -3,6 +3,9 @@
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
+#ifdef __EMSCRIPTEN__
+#include "platform/browser_flightstick.h"
+#endif
 static void close_device(NativeSdlGamepad *h) {
     if(h->gamepad) SDL_CloseGamepad(h->gamepad);
     else if(h->stick) SDL_CloseJoystick(h->stick);
@@ -68,6 +71,10 @@ int native_sdl_gamepad_open(NativeSdlGamepad *h,const NativeGamepadConfig *confi
     if(!config->enabled) return 0;
     if(!SDL_InitSubSystem(SDL_INIT_GAMEPAD)) return -1;
     h->enabled=1;h->rescan=1;
+#ifdef __EMSCRIPTEN__
+    h->browser_flight=native_browser_flightstick_configured();
+    if(h->browser_flight) return 0;
+#endif
     return select_device(h);
 }
 void native_sdl_gamepad_event(NativeSdlGamepad *h,NativeFrontend *game,const SDL_Event *event) {
@@ -83,8 +90,22 @@ static float signed_axis(Sint16 value) {return value<0?value/32768.0f:value/3276
 static float stick_axis(NativeSdlGamepad *h,int axis) {
     return axis>=0 && axis<SDL_GetNumJoystickAxes(h->stick)?signed_axis(SDL_GetJoystickAxis(h->stick,axis)):0;
 }
+static float rudder_deadzone(float value,float deadzone) {
+    return fabsf(value)<=deadzone?0:copysignf((fabsf(value)-deadzone)/(1-deadzone),value);
+}
 int native_sdl_gamepad_poll(NativeSdlGamepad *h,NativeFrontend *game,uint64_t now) {
     PhysicalGamepadState raw={0};
+#ifdef __EMSCRIPTEN__
+    if(h->browser_flight) {
+        if(h->focused) {
+            native_browser_flightstick_read(&raw,h->name,sizeof h->name);
+            const float rudder=rudder_deadzone(raw.right_trigger-raw.left_trigger,h->config.deadzone);
+            raw.left_trigger=fmaxf(0,-rudder);raw.right_trigger=fmaxf(0,rudder);
+        }
+        native_gamepad_update(&h->input,&h->config,&raw,now);
+        native_gamepad_apply(&h->input,game);return 0;
+    }
+#endif
     if(h->enabled && h->stick && !SDL_JoystickConnected(h->stick)) {
         close_device(h);h->rescan=1;
         /* Publish a neutral interval before another primary can take over. */
@@ -111,8 +132,7 @@ int native_sdl_gamepad_poll(NativeSdlGamepad *h,NativeFrontend *game,uint64_t no
             float rudder=stick_axis(h,h->config.stick_rudder_axis);
             /* A centred twist axis may jitter. Retain original keyboard
              * rudder ownership inside the configured stick deadzone. */
-            rudder=fabsf(rudder)<=h->config.deadzone?0:
-                copysignf((fabsf(rudder)-h->config.deadzone)/(1-h->config.deadzone),rudder);
+            rudder=rudder_deadzone(rudder,h->config.deadzone);
             raw.left_trigger=fmaxf(0,-rudder);raw.right_trigger=fmaxf(0,rudder);
             if(h->config.stick_throttle_axis>=0 && h->config.stick_throttle_axis<SDL_GetNumJoystickAxes(h->stick)) {
                 const float throttle=stick_axis(h,h->config.stick_throttle_axis);
@@ -153,7 +173,7 @@ int native_sdl_gamepad_overlay(const NativeSdlGamepad *h,SDL_Renderer *renderer,
         "Controller: %.80s\nLX %+.3f LY %+.3f RX %+.3f RY %+.3f LT %.3f RT %.3f\n"
         "Deadzone X %+.3f Y %+.3f\nPitch %+.3f Roll %+.3f Rudder %+.3f\n"
         "Demand Q15: pitch %d roll %d rudder %d\nResponse: pitch %d/20 roll %d/60 rudder %d/20\nView modifier: %s\n",
-        h->id?h->name:"disconnected",p->raw.left_x,p->raw.left_y,p->raw.right_x,p->raw.right_y,
+        p->raw.connected?h->name:"disconnected",p->raw.left_x,p->raw.left_y,p->raw.right_x,p->raw.right_y,
         p->raw.left_trigger,p->raw.right_trigger,p->dead_x,p->dead_y,p->pitch,p->roll,p->rudder,
         p->flight.demand[0],p->flight.demand[2],p->flight.demand[1],
         (int8_t)response[0],(int8_t)response[2],(int8_t)response[1],p->previous&PAD_BIT(PAD_VIEW)?"ON":"OFF");

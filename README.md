@@ -89,6 +89,9 @@ Xbox-compatible gamepads and USB flight sticks are detected automatically.
 See [controller controls and configuration](docs/controllers.md) for analog
 flight, the View modifier, button mappings and the optional input overlay.
 Use `--no-gamepad` to disable controller input.
+The browser launcher also includes flight-stick/HOTAS setup with learned axes,
+analog throttle, independent USB throttle selection, saved device layouts and
+[stick](web/flightstick-controls.svg) / [HOTAS](web/hotas-controls.svg) diagrams.
 
 ## Amiga RTG and AGA builds
 

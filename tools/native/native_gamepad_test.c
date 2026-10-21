@@ -166,6 +166,50 @@ static void throttle(NativeFrontend *g) {
     }
     assert(!rd_u8(CONTROL_RECORDS+0x2b) && !(rd_u8(CONTROL_RECORDS+3)&8));
 }
+static void throttle_slider(NativeFrontend *g) {
+    NativeGamepad p={0};p.raw.connected=p.raw.has_throttle=1;p.raw.throttle=.5f;
+    native_storage_bind(&g->storage);wr_u8(POST_INPUT_AUX,1);wr_u8(ORIGIN_GATE_A,0);
+    native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==60);
+    /* One-count slider noise cannot cancel an afterburner shortcut. */
+    p.pulses=ACTION_BIT(ACTION_AFTERBURNER);native_gamepad_apply(&p,g);p.pulses=0;
+    p.raw.throttle=61.0f/120;native_gamepad_apply(&p,g);
+    assert(p.afterburner && rd_u8(FUNCTION_KEY_LEVEL)==121 && p.throttle_position==60);
+    p.raw.throttle=.75f;native_gamepad_apply(&p,g);
+    assert(!p.afterburner && rd_u8(FUNCTION_KEY_LEVEL)==90);
+    wr_u8(ORIGIN_GATE_A,0xff);p.raw.throttle=.25f;
+    native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==90 && p.throttle_position==90);
+    wr_u8(ORIGIN_GATE_A,0);native_gamepad_apply(&p,g);assert(rd_u8(FUNCTION_KEY_LEVEL)==30);
+    p.raw.throttle=1;
+    for(unsigned i=0;i<150;++i) {
+        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        IndexedRecordWork work;prepare_indexed_record_context(&work);
+    }
+    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && !(rd_u8(CONTROL_RECORDS+3)&8));
+    p.pulses=ACTION_BIT(ACTION_AFTERBURNER);
+    for(unsigned i=0;i<150;++i) {
+        native_gamepad_apply(&p,g);p.pulses=0;update_flight_input(CONTROL_RECORDS,0);
+        IndexedRecordWork work;prepare_indexed_record_context(&work);
+    }
+    assert(rd_u8(CONTROL_RECORDS+3)&8);
+    wr_u8(ORIGIN_GATE_A,0xff);native_gamepad_apply(&p,g);
+    wr_u8(ORIGIN_GATE_A,0);native_gamepad_apply(&p,g);
+    assert((rd_u8(CONTROL_RECORDS+3)&8) && !p.normal_max);
+    /* Establish a previous lever position below maximum, then moving to
+     * maximum must explicitly select normal thrust rather than stay burning. */
+    p.throttle_position=90;
+    for(unsigned i=0;i<30;++i) {
+        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        IndexedRecordWork work;prepare_indexed_record_context(&work);
+    }
+    assert(rd_u8(CONTROL_RECORDS+0x2b)==120 && !(rd_u8(CONTROL_RECORDS+3)&8));
+    p.raw.throttle=0;
+    for(unsigned i=0;i<150;++i) {
+        native_gamepad_apply(&p,g);update_flight_input(CONTROL_RECORDS,0);
+        IndexedRecordWork work;prepare_indexed_record_context(&work);
+    }
+    assert(!rd_u8(CONTROL_RECORDS+0x2b));
+    p.raw.connected=p.raw.has_throttle=0;native_gamepad_apply(&p,g);assert(!p.throttle_valid);
+}
 int main(int argc,char **argv) {
     assert(argc==3);buttons();axes();
     NativeFrontend *g=calloc(1,sizeof *g);assert(g);char error[256];
@@ -178,7 +222,7 @@ int main(int argc,char **argv) {
     assert(config.invert_pitch && config.stick_buttons[PAD_A]==4 && config.stick_throttle_axis==3);
     config_file=fopen(config_path,"w");assert(config_file);fputs("deadzone=NaN\n",config_file);fclose(config_file);
     assert(!native_gamepad_config(&config,config_path,error,sizeof error));assert(!remove(config_path));
-    amiga_runtime_memory_lock(1);original_authority(g);adapter(g);throttle(g);
+    amiga_runtime_memory_lock(1);original_authority(g);adapter(g);throttle(g);throttle_slider(g);
     assert(!amiga_runtime_memory_violations());amiga_runtime_memory_lock(0);
     native_frontend_close(g);free(g);
     puts("Analog authority: C1B27E matches all six full-deflection digital ramps at every source tick; intermediate demand, inversion, trigger cancellation, edge actions, modifier safety, repeat deadlines, camera hysteresis, keyboard OR and throttle requests pass; zero heap violations");

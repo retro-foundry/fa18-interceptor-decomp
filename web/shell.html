@@ -54,6 +54,15 @@
     summary { cursor: pointer; }
     .controller-diagram { display: block; width: 100%; height: auto; margin-top: 1rem; border-radius: 8px; }
     .diagram-link { color: #d7e6ff; display: inline-block; margin-top: .75rem; }
+    #flight-controls label { display: block; margin: .75rem 0; }
+    #flight-controls select { display: block; width: 100%; margin-top: .3rem; padding: .5rem;
+      background: #192435; color: #e9eef7; border: 1px solid #63728a; border-radius: 4px; font: inherit; }
+    #flight-controls a { color: #d7e6ff; }
+    #flight-controls button { font-size: .8rem; padding: .4rem .6rem; margin: .25rem; }
+    .flight-binding { display: grid; grid-template-columns: minmax(0,1fr) auto auto;
+      align-items: center; gap: .25rem; border-top: 1px solid #26364b; padding: .4rem 0; }
+    .flight-binding small { margin: .2rem 0; font-size: .7rem; overflow-wrap: anywhere; }
+    #flight-status { color: #ffcf8d; }
   </style>
 </head>
 <body>
@@ -70,14 +79,20 @@
     <small>The disk stays in memory for this tab and is never uploaded. Pilot saves persist in this browser.</small>
     <small>Esc returns to the game menu. F11 or Alt+Enter toggles fullscreen.</small>
     <details>
-      <summary>Controller diagram and flight-stick controls</summary>
+      <summary>Controller diagrams and flight-stick controls</summary>
       <a href="gamepad-controls.svg?v=2" target="_blank" rel="noopener">
         <img class="controller-diagram" src="gamepad-controls.svg?v=2" width="1600" height="1400"
           alt="Gamepad top and front views showing separate triggers and bumpers, Select/View for map and combinations, and Start/Menu for pause">
       </a>
       <a class="diagram-link" href="gamepad-controls.svg?v=2" target="_blank" rel="noopener">Open full-size controller diagram</a>
+      <p><a class="diagram-link" href="flightstick-controls.svg" target="_blank" rel="noopener">Flight stick + throttle diagram</a>
+        · <a class="diagram-link" href="hotas-controls.svg" target="_blank" rel="noopener">HOTAS diagram</a></p>
       <p>Press a controller button to let the browser detect it.</p>
-      <p>USB sticks use axes 0/1 for flight, axis 2 for rudder, the hat to look, and buttons 0/2/3/1 for fire/target/weapon/flare.</p>
+      <p>For a flight stick or HOTAS, use the setup below to assign its analog throttle and controls.</p>
+    </details>
+    <details id="flight-setup">
+      <summary>Set up flight stick / HOTAS</summary>
+      <div id="flight-controls"></div>
     </details>
   </main>
   <div id="game-viewport" hidden>
@@ -95,6 +110,7 @@
       <svg class="icon icon-patreon" viewBox="0 0 1080 1080" aria-hidden="true"><path d="M1033.05 324.45c-.19-137.9-107.59-250.92-233.6-291.7-156.48-50.64-362.86-43.3-512.28 27.2C106.07 145.41 49.18 332.61 47.06 519.31c-1.74 153.5 13.58 557.79 241.62 560.67 169.44 2.15 194.67-216.18 273.07-321.33 55.78-74.81 127.6-95.94 216.01-117.82 151.95-37.61 255.51-157.53 255.29-316.38z"/></svg>
     </a>
   </nav>
+  <script src="flight-controls.js?v=1"></script>
   <script>
     const launcher = document.getElementById('launcher');
     const status = document.getElementById('status');
@@ -102,6 +118,7 @@
     const startButton = document.getElementById('start');
     const gameViewport = document.getElementById('game-viewport');
     const canvas = document.getElementById('canvas');
+    const flightControls = new Fa18FlightControls.FlightControls(document.getElementById('flight-controls'));
     let displayAspect = null;
     const saveStorageKey = 'fa18-interceptor:pilot-config';
     const graphicsStorageKey = 'fa18-interceptor:graphics';
@@ -196,6 +213,10 @@
     }
     function startGame() {
       if (!diskReady || launching) return;
+      // Validate learned controls before allocating the audio device or
+      // hiding the launcher, so an incomplete setup remains editable.
+      try { Module.fa18FlightInput = flightControls.begin(); }
+      catch (error) { setStatus(error.message, true); return; }
       try {
         // Create the device context in the click gesture. Native startup
         // then loads the AudioWorklet before entering the game loop.

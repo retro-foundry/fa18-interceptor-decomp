@@ -1,5 +1,93 @@
 # Gamepads and USB flight sticks
 
+## Browser flight sticks and HOTAS
+
+Open **Set up flight stick / HOTAS** in the launcher. The device-family choices
+cover Logitech Extreme 3D Pro, X52/Pro and X56; Thrustmaster T.16000M/TWCS and
+T.Flight HOTAS X/4/One/Neo; VKB Gladiator NXT/EVO with optional STECS; Winwing /
+WinCtrl Ursa Minor and Orion; and Turtle Beach VelocityOne Flightstick/Flightdeck.
+Other browser-visible USB sticks/throttles can use the same setup. These are
+device-family setup slots, not claims that every firmware variant shares a
+factory axis order or has been physically tested.
+
+There is no universal browser flight-stick mapping. SDL likewise makes no
+promise about which physical control a joystick axis represents. The setup
+learns the controls exposed by the user's driver instead of guessing model
+axis numbers. Use the hardware's PC/USB mode and manufacturer calibration.
+Then:
+
+1. Choose the stick and throttle devices. The throttle can be part of the stick
+   or a separate USB device, including a different manufacturer.
+2. Centre the stick, choose **Learn** for roll/pitch/rudder, and follow the
+   displayed sweep direction. Finish after moving through both endpoints.
+   Rudder is optional and can come from a twist grip or a pedal device selected
+   in **Stick device** while learning that axis. Each binding keeps its own
+   device identity, so this does not replace previously learned roll/pitch.
+3. For throttle, start at idle, choose **Learn**, sweep to full and back, then
+   finish. Its learned endpoints and direction map to idle through maximum
+   normal thrust. Afterburner remains a separate command.
+4. Choose **Use numbered button preset**, or learn individual actions from the
+   selected button device. Learn the four cardinal hat directions for cockpit
+   look. Drivers can expose hats as buttons or an encoded axis; both work.
+
+The [stick diagram](../web/flightstick-controls.svg) and
+[HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles
+and the numbered preset. They are generic layout drawings, not exact drawings
+of every product. Custom assignments are listed beside each action in setup.
+Button 1 is fire, 2 flare, 3 target, 4 weapon, 5/6 throttle down/up, 7 map/modifier,
+8 pause/resume, 9 gear, 10 hook, 11 radar, 12 brake, 13 chaff and 14 ECM.
+Only buttons present on the selected device are assigned by the preset.
+VelocityOne uses individual button learning instead: its lever end-stops also
+report as buttons, so the generic preset is disabled for that family.
+The modifier combinations match the gamepad profile below. Button learning
+reassigns a duplicate binding rather than firing two unrelated actions.
+
+Assignments are saved per device family in this browser. Device identity and
+an index hint survive ordinary disconnect/reconnect and changed browser indices.
+If multiple identical devices make a binding ambiguous, it stays neutral until
+the intended device is learned explicitly. Disconnecting the main stick clears
+all flight input; disconnecting only the throttle removes throttle ownership
+while the stick and keyboard continue to work. Focus loss also releases input.
+Everything is configured in the launcher; no setup text is drawn over flight.
+
+The browser transport in `platform/browser_flightstick.c` supplies the same
+`PhysicalGamepadState` contract as SDL. The shared input layer still owns
+deadzone/curves, Q15 demand, hold/edge/modifier safety and the original
+C1B27E/C1B35A/C13D84 consumers. The lever suppresses one source-count of noise
+on the original 0..120 scale, with exact endpoints. Moving it during pause is
+applied on resume. Selecting normal maximum while afterburning first takes
+the original throttle-down path to release the burner. No thrust, aerodynamic,
+flight-response or simulation constants are changed.
+
+Qualification: `check_web_flightstick.py` learns deliberately unusual axes and
+buttons above 14 from synthetic stick and separate throttle devices. It covers
+axis endpoints/direction, POV encoding, cross-device modifier chords, device
+removal, reordered reconnection, ambiguous identical devices, saved family
+slots, mobile layout, and incomplete-setup validation. Its full/idle/resume
+cases enter actual WASM Free Flight and check source thrust/pause RAM plus
+allocation reports. Native controller tests cover the source slider ramps,
+pause/resume, jitter, afterburner/normal maximum and idle. This does not claim
+hands-on qualification of the listed physical devices.
+On 2026-10-21 the focused native tests, browser setup checks, all three WASM
+Free Flight cases and the existing gamepad/RB regressions passed. Source thrust
+ended at 120 (full), 0 (idle) and 60 (changed while paused, then resumed), with
+zero project heap violations and SDL allocation failures in the flight cases.
+
+Sources for layout/setup decisions:
+
+- [SDL joystick-axis contract](https://wiki.libsdl.org/SDL3/SDL_GetJoystickAxis).
+- [Thrustmaster T.Flight HOTAS X manual](https://ts.thrustmaster.com/faqs/eng/thr_eng_00124.pdf)
+  and [T.16000M/TWCS](https://www.thrustmaster.com/en-gb/products/t-16000m-fcs-hotas/).
+- [Logitech Extreme 3D Pro](https://www.logitechg.com/en-us/shop/p/extreme-3d-pro-joystick)
+  and [X56](https://www.logitechg.com/en-gb/shop/p/x56-space-flight-vr-simulator-controller.945-000059).
+- [VKB Gladiator initialization/calibration](https://www.youtube.com/watch?v=HRC5uPpFPzk),
+  [Winwing device families](https://pay.winwingsim.com/view/), and
+  [VelocityOne PC mode](https://support.turtlebeach.com/s/article/VelocityOne-Flightstick-PC-Setup?co=en_EU&language=en_US).
+  The [VelocityOne controls guide](https://cdn.turtlebeach.com/device/qig/velocityone--flightstick/velocityone--flightstick_367-0148-v1.pdf)
+  documents the lever detent buttons.
+
+## SDL gamepads and desktop stick configuration
+
 Desktop and browser builds detect SDL gamepads and unmapped USB flight sticks.
 The first supported connected controller is primary. Connecting another device
 keeps the current primary; disconnecting publishes neutral input before selecting
