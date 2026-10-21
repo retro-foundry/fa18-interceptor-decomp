@@ -672,7 +672,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
         if(native_game_image.page.c4.vars.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
         int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.page.c4.vars.shadow_offset_y));
         int16_t height=(int16_t)shift_long(y,8-difference);
-        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 6*row + 2))>>8));
+        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.value.m[row][1])>>8));
     }
     do {
         transform_vertex(input,output,frame,flat);input+=flat?4:6;output+=6;
@@ -740,7 +740,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
         (int16_t)shift_long(native_game_image.target_point.value.y>>8,shift),shift_word(((int16_t)native_game_image.page.c4.vars.projection_words_04),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     native_game_image.page.c4.vars.clip_input = 0;
-    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 6*row + 2))>>8));
+    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.value.m[row][1])>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */

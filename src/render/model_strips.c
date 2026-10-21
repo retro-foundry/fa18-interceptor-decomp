@@ -20,7 +20,7 @@ static void transform_point(gaddr *input,gaddr target,const int16_t origin[3],in
     for(int row=0;row<3;++row) {
         uint32_t sum=0;
         for(int k=0;k<3;++k)
-            sum+=(uint32_t)((int32_t)point[k]*rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 6*row + 2*k));
+            sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix.value.m[row][k]);
         wr_u32(GAME_ADDR(Shape_l0, target, l0) + 4*row, sum);
     }
 }

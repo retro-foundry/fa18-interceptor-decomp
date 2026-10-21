@@ -40,7 +40,7 @@ static void background_span(uint8_t *pixels,unsigned count,unsigned colour) {
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     NativeAtmosphereValue m[9],n[3];
-    for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + 2*i);
+    for(unsigned i=0;i<9;++i) m[i]=native_game_image.view_angle_matrix.value.m[i/3][i%3];
 #ifdef FA18_AMIGA
     int16_t small[9];for(unsigned i=0;i<9;++i) small[i]=(int16_t)m[i];
     native_view_normal32(small,n);

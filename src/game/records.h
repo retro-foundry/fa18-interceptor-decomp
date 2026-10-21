@@ -336,15 +336,20 @@ GAME_FIELD_AT(MatrixRow, z, z, 0x04);
 /* A 3x3 word rotation matrix, row by row, 8 fraction bits (CAMERA_MATRIX,
  * VIEW_ANGLE_MATRIX). */
 typedef struct GAME_PACKED Matrix3 {
-    int16_t m00; /* +00 */
-    int16_t m01; /* +02 */
-    int16_t m02; /* +04 */
-    int16_t m10; /* +06 */
-    int16_t m11; /* +08 */
-    int16_t m12; /* +0A */
-    int16_t m20; /* +0C */
-    int16_t m21; /* +0E */
-    int16_t m22; /* +10 */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int16_t m00; /* +00 */
+            int16_t m01; /* +02 */
+            int16_t m02; /* +04 */
+            int16_t m10; /* +06 */
+            int16_t m11; /* +08 */
+            int16_t m12; /* +0A */
+            int16_t m20; /* +0C */
+            int16_t m21; /* +0E */
+            int16_t m22; /* +10 */
+        };
+        int16_t m[3][3]; /* the same words by row and column */
+    };
 } Matrix3;
 GAME_RECORD_SIZE(Matrix3, 0x12);
 GAME_FIELD_AT(Matrix3, m00, m00, 0x00);

@@ -159,7 +159,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     GRID_FRAME_W32(-0xc, pair_table); GRID_FRAME_W32(-0x10, pair_table + 24);
     GRID_FRAME_W32(-0x14, pair_table + 48);
     for (i = 0; i < 3; ++i) {
-        setup.base_products[i] = right_eight(signed_product(rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m01) + 6u * i), setup.scaled_input));
+        setup.base_products[i] = right_eight(signed_product(native_game_image.view_angle_matrix.value.m[i][1], setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];
         GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }

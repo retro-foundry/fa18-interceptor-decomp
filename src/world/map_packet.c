@@ -160,13 +160,13 @@ static int runtime_record(void *context, uint8_t encoded,
     record->packet_stage.selector.detail_metric = runtime->metric;
     for (i = 0; i < 3; ++i) {
         record->packet_stage.selector.origin_matrix[i] =
-            rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m01) + (gaddr)(6 * i));
+            native_game_image.view_angle_matrix.value.m[i][1];
         record->packet_stage.transform.matrix.value[3 * i] =
-            rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + (gaddr)(6 * i));
+            native_game_image.view_angle_matrix.value.m[i][0];
         record->packet_stage.transform.matrix.value[3 * i + 1] =
-            rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m01) + (gaddr)(6 * i));
+            native_game_image.view_angle_matrix.value.m[i][1];
         record->packet_stage.transform.matrix.value[3 * i + 2] =
-            rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m02) + (gaddr)(6 * i));
+            native_game_image.view_angle_matrix.value.m[i][2];
     }
     record->packet_stage.selector.resolve_stream =
         fa18_resolve_map_packet_static_packet;

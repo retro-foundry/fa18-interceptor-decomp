@@ -59,7 +59,7 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
     for (row = 0; row < 3; row++) {
         uint32_t sum = 0;
         for (k = 0; k < 3; k++)
-            sum += (uint32_t)((int32_t)rd_s16(GAME_ADDR(Matrix3, VIEW_ANGLE_MATRIX, m00) + (gaddr)(6 * row + 2 * k)) * v[k]);
+            sum += (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m[row][k] * v[k]);
         out[row] = (int32_t)sum >> 8;
     }
     native_game_image.page.c4.vars.view_depth = (int16_t)out[2];
