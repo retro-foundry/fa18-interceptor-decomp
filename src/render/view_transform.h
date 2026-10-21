@@ -9,7 +9,7 @@
 
 #include "game/memory.h"
 
-void view_transform(Point3 *in, int16_t shift, gaddr out);
+void view_transform(Point3 *in, int16_t shift, int16_t *out);
 
 /* A record's position relative to the grid origin ($C1EBE0): its +$06,
  * +$08, +$0A words shifted up by `shift` (0-15), x and z less the grid

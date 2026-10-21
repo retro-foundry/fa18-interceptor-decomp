@@ -9,7 +9,7 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-void view_transform(Point3 *in, int16_t shift, gaddr out) {
+void view_transform(Point3 *in, int16_t shift, int16_t *out) {
     int count = shift & 63;
     int16_t v[3];
     int row;
@@ -19,9 +19,9 @@ void view_transform(Point3 *in, int16_t shift, gaddr out) {
     v[2] = (int16_t)(in->z - 0xA3);
     for (row = 0; row < 3; row++) v[row] = (int16_t)(count > 15 ? (v[row] < 0 ? -1 : 0) : v[row] >> count);
     for (row = 0; row < 3; row++) {
-        MatrixRow *m = GAME_PTR(MatrixRow, CAMERA_MATRIX + (gaddr)(6 * row));
+        const MatrixRow *m = (const MatrixRow *)native_game_image.camera_matrix.value.m[row];
         int32_t sum = (int32_t)v[2] * m->z + (int32_t)v[1] * m->y + (int32_t)v[0] * m->x;
-        GAME_PTR(WordTable, out)->w[row] = (int16_t)(sum >> 8);
+        out[row] = (int16_t)(sum >> 8);
     }
 }
 
@@ -116,7 +116,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
             in += 6;
             if (frame_ref->l7F & 1) {
-                view_transform(((Point3 *)(in - 6)), frame_ref->l08, out);
+                view_transform(((Point3 *)(in - 6)), frame_ref->l08, GAME_PTR(int16_t, out));
             } else {
                 rotate_store(VIEW_ANGLE_MATRIX, (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX), px, py, pz) + (int16_t)x), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 6), px, py, pz) + (int16_t)y), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 12), px, py, pz) + (int16_t)z), GAME_PTR(Point3, out));
             }

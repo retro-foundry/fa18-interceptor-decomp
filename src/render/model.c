@@ -334,7 +334,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
-                view_transform(GAME_PTR(Point3, input-6), (int16_t)shift, output);
+                view_transform(GAME_PTR(Point3, input-6), (int16_t)shift, GAME_PTR(int16_t, output));
             } else {
                 for(int k=0;k<3;++k) point[k]=(int16_t)(shift_word(local[k],shift)+origin[k]);
                 uint8_t *output_words=native_storage_view(output,6);

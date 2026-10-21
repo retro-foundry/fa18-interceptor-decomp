@@ -179,20 +179,20 @@ int initialize_scene_record(const ZoneEntry *stream) {
 }
 
 static void initialize_special_scene_record(void) {
-    gaddr source = CONTROL_RECORDS;
+    ControlRecord *source = control_record_at(0);
     ControlRecord *record = control_record_at((int32_t)(0x800u));
-    gaddr viewed = CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+    ControlRecord *viewed = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     int32_t point[3];
     uint16_t x, z;
     int i;
 
     native_game_image.page.c4.vars.u59B4.stream_mode = 4;
     native_game_image.page.c4.vars.script_record = 0x800;
-    memcpy(record, GAME_PTR(ControlRecord, source), 64 * 4);
+    memcpy(record, source, 64 * 4);
     for (i = 0; i < 5; ++i)
         native_game_image.page.c2.vars.scene_pointers_50[i] = (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table_3c + (int32_t)(4 * i)));
     update_view_matrix();
-    local_to_world(CONTROL_RECORD(viewed), &native_game_image.view_matrix.value, 0, 0, 0x48, point);
+    local_to_world(viewed, &native_game_image.view_matrix.value, 0, 0, 0x48, point);
     record->f62 = 0x10;
     for (i = 0; i < 3; ++i) record->position[i] = point[i];
     x = (uint16_t)((uint16_t)((uint32_t)point[0] >> 16) >> 6);
