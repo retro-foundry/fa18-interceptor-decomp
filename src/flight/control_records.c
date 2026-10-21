@@ -333,7 +333,7 @@ void record_position_history(void) {
     slot = HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12);
     copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
     while (copies--)
-        for (i = 0; i < 12; i += 4, slot += 4) GAME_LONG(slot) = rd_u32(GAME_ADDR(ControlRecord, record, u14.position_x) + (gaddr)i);
+        for (i = 0; i < 3; i++, slot += 4) GAME_PTR(LongTable, slot)->l[0] = CONTROL_RECORD(record)->position[i];
     native_game_image.page.c4.vars.history_next = (uint8_t)(native_game_image.page.c4.vars.history_next + 1);
     if ((int8_t)native_game_image.page.c4.vars.history_next > 5) native_game_image.page.c4.vars.history_next = 0;
     if ((int8_t)native_game_image.page.c4.vars.history_count < 6) native_game_image.page.c4.vars.history_count = (uint8_t)(native_game_image.page.c4.vars.history_count + 1);
@@ -360,9 +360,11 @@ static gaddr collect_in(gaddr base, int stride, uint8_t kind, int16_t column, in
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->u04.s04.u06.s06.u06.cell_x) == column && ((int16_t)r->u04.s04.u06.s06.u08.cell_z) == row &&
             (int8_t)r->u0A.s0A.f0Ab == level) {
             r->u00.s00.u00.s00.flags = (uint8_t)(flags & ~0x10);
-            GAME_BYTE(events++) = kind;
-            GAME_BYTE(events++) = (uint8_t)i;
-            GAME_BYTE(events) = 0xFF;
+            ByteTable *list = GAME_PTR(ByteTable, events);
+            list->b[0] = kind;
+            list->b[1] = (uint8_t)i;
+            list->b[2] = 0xFF;
+            events += 2;
         }
     }
     return events;
@@ -479,10 +481,10 @@ static int file_bank(gaddr base, int stride, uint8_t kind, int16_t column, int16
             }
         }
         r->u00.s00.u00.s00.flags = (uint8_t)(r->u00.s00.u00.s00.flags & ~0x10);
-        const gaddr cursor_ref_addr = s->cursor;
-        stream_store_byte(cursor_ref_addr, (uint8_t)(kind));
-        stream_store_byte((cursor_ref_addr) + 1u, (uint8_t)((uint8_t)s->index));
-        stream_store_byte((cursor_ref_addr) + 2u, (uint8_t)(0xFF));
+        ByteTable *list = GAME_PTR(ByteTable, s->cursor);
+        list->b[0] = kind;
+        list->b[1] = (uint8_t)s->index;
+        list->b[2] = 0xFF;
         s->cursor += 2;
     }
     return 1;
@@ -723,21 +725,25 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
             if (--left < 0) fatal_error(0x38);
             if (cursor >= native_game_image.page.c4.vars.list_end) break;
             flags = ((Shape_b0_l0 *)stream++)->u00.b0;
-            stream_store_byte(cursor++, (uint8_t)((uint8_t)(flags & 0x80)));
-            stream_store_byte(cursor++, (uint8_t)((uint8_t)(flags & 0x7F)));
+            {
+                ByteTable *out = GAME_PTR(ByteTable, cursor);
+                out->b[0] = (uint8_t)(flags & 0x80);
+                out->b[1] = (uint8_t)(flags & 0x7F);
+                cursor += 2;
+            }
             if (flags & 0x80) {
                 TemplatePair *pair = GAME_PTR(TemplatePair, TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F)));
                 int16_t first = (int16_t)(int8_t)pair->first;
-                stream_store_word(cursor, (uint16_t)((uint16_t)first));
+                GAME_PTR(WordTable, cursor)->w[0] = (int16_t)first;
                 cursor += 2;
-                stream_store_word(cursor, (uint16_t)((uint16_t)((first & 0xFF00) | pair->second)));
+                GAME_PTR(WordTable, cursor)->w[0] = (int16_t)((first & 0xFF00) | pair->second);
                 cursor += 2;
             } else {
-                stream_store_long(cursor, (uint32_t)(((Shape_b0_l0 *)stream)->u00.l0));
+                GAME_PTR(LongTable, cursor)->l[0] = ((Shape_b0_l0 *)stream)->u00.l0;
                 stream += 4;
                 cursor += 4;
             }
-            stream_store_byte(cursor, (uint8_t)(0xFF));
+            GAME_PTR(ByteTable, cursor)->b[0] = 0xFF;
         }
         cursor = collect_records_in_cell(column, row, (int8_t)previous, cursor);
     }
