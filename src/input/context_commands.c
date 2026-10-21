@@ -29,7 +29,7 @@ static int16_t copy_record_angle(const ContextCommandHooks *h) {
     int16_t offset;
 
     offset=native_game_image.page.c4.vars.view_record;
-    native_game_image.page.c4.vars.origin_angle_history = (uint16_t)(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u66.s66.f68);
+    native_game_image.page.c4.vars.origin_angle_history = (uint16_t)(control_record_at((int32_t)offset)->u66.s66.f68);
     native_game_image.page.c4.vars.command_word = (uint16_t)(native_game_image.page.c4.vars.command_word|2);
     native_game_image.page.c4.vars.context_publish_return_mode = (uint8_t)(0xff);
     return offset;
@@ -51,12 +51,12 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
 
     offset=(int16_t)((int16_t)((int8_t)native_game_image.page.c4.vars.scene_pose_entry)*16);
 
-    pose=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table + (int32_t)(int32_t)offset));
+    pose=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table + (int32_t)offset));
 
     if(pose<0) {
         uint8_t kind;
         uint16_t displacement=(uint16_t)(((uint16_t)pose&0x7fffu)*512u);
-        input.record= CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)displacement);
+        input.record= control_record_at((int32_t)(int16_t)displacement);
 
         kind=input.record->f62;
         input.local[0]=kind==0x20?-36:0;
@@ -73,10 +73,10 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
         for(i=0;i<6;++i) v[i]=GAME_PTR(WordTable, preset)->w[i];
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
         input.position[0]=(int32_t)(swapped_scaled_word(v[0])+
-            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)(int32_t)pair_offset))<<8)+
+            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)pair_offset))<<8)+
             ((uint32_t)(int32_t)v[4]<<8));
         input.position[2]=(int32_t)(swapped_scaled_word(v[1])+
-            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)(int32_t)pair_offset + 2))<<8)+
+            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)pair_offset + 2))<<8)+
             ((uint32_t)(int32_t)v[5]<<8));
         input.position[1]=(int32_t)((uint32_t)(int32_t)v[3]<<8);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_PRESET_X_DISPLACEMENT,

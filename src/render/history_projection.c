@@ -24,7 +24,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
     work->active = 0;
     work->previous_radius = -1;
     if (native_game_image.page.c4.vars.script_record != native_game_image.page.c4.vars.history_record) return 0;
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     work->record = record;
     work->direction = -1;
     work->remaining = ((int8_t)record->f3D);

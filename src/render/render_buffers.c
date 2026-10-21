@@ -88,7 +88,7 @@ static void lane_source(uint16_t size, uint32_t *c_pointer, int16_t *c_modulo) {
 }
 
 void blit_lane(int16_t plane_offset, int pattern) {
-    uint32_t plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)(int32_t)plane_offset))) + native_game_image.page.c4.vars.poly_plane_offset;
+    uint32_t plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane_offset))) + native_game_image.page.c4.vars.poly_plane_offset;
     uint16_t size = native_game_image.page.c4.vars.poly_blit_size;
     uint32_t c;
     int16_t modulo;

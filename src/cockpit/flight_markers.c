@@ -237,7 +237,7 @@ SceneLabelResult draw_scene_position_labels(void) {
     /* The labels are measured from the map origin, or from the viewed record's
      * position. The longs are read for each row: they can overlap the row counter. */
     const ControlRecord *view = V.context_select ? 0 :
-        CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)V.view_record);
+        control_record_at((int32_t)(int16_t)V.view_record);
     const Matrix3 *m = &native_game_image.view_angle_matrix.value;
     const GameWord *entry = (const GameWord *)GAME_IMAGE_AT(SCENE_POSE_TABLE);   /* 16-byte pose entries */
     V.hud_line_index = 0;
@@ -265,7 +265,7 @@ SceneLabelResult draw_scene_position_labels(void) {
             if ((uint16_t)offset == 0xffff) return result;
             entry += 3;
             const uint16_t index = (uint16_t)(((uint16_t)offset & 0x7fff) << 9);
-            const ControlRecord *named = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)index);
+            const ControlRecord *named = control_record_at((int32_t)(int16_t)index);
             if (!(named->u00.s00.u00.s00.flags & 0x40)) { ++V.hud_line_index; continue; }
             offset = named->u14.position_x;
             screen_y = named->position_z;

@@ -201,7 +201,7 @@ static void interpolate_records(const NativePresentation *p,uint32_t alpha) {
     /* C1C63E visits sixteen 512-byte records. Never interpolate slot reuse,
      * destruction/type changes, or a displacement beyond both endpoint rates. */
     for(unsigned slot=0;slot<16;++slot) {
-        ControlRecord *const r = CONTROL_RECORD(CONTROL_RECORDS+512u*slot);
+        ControlRecord *const r = control_record_at((int32_t)(512u*slot));
         if((p->spawn_mask&(1u<<slot)) || !(word(a,CONTROL_ADDR(r))&word(b,CONTROL_ADDR(r))&0x40u) ||
             ((word(a,CONTROL_ADDR(r))^word(b,CONTROL_ADDR(r)))&0x80c0u) || !same_byte(a,b,CONTROL_ADDR(r)+0x62)) continue;
         int jump=0;

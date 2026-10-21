@@ -36,7 +36,7 @@ void dispatch_matrix_route(void (*view_route)(void), void (*record_route)(void))
 }
 
 void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     uint16_t tuple[3] = {0, 0, 0};
     int8_t mode = ((int8_t)native_game_image.page.c4.vars.view_mode);
     uint8_t record_class = record->f62 & 0xF0u;

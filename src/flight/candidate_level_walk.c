@@ -18,7 +18,7 @@ static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32
 }
 
 void select_candidate_level(CandidateLevelWork *work) {
-    ControlRecord *selected = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     gaddr level = native_game_image.page.c4.vars.last_placement;
     int16_t count = ((int8_t)native_game_image.page.c4.vars.emitted_count);
     int16_t iteration = 0;

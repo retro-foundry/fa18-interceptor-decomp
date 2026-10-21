@@ -170,7 +170,7 @@ static uint32_t transform_ratio(int32_t numerator, int16_t *divisor) {
 }
 
 static int16_t transform_table_angle(int16_t index) {
-    return (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_angle_table_fine + (int32_t)(int32_t)index));
+    return (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_angle_table_fine + (int32_t)index));
 }
 
 static int16_t transform_axis_angle(int32_t main, int32_t companion,
@@ -242,14 +242,14 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
     }
     index = (int16_t)((uint16_t)index << 1);
     if (index >= 0) {
-        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)index)));
+        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)index)));
         angle = value;
     } else {
-        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)(int16_t) - index)));
+        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int16_t) - index)));
         angle = (int16_t)(0xE10 - value);
     }
     divisor = (int16_t)((uint16_t)(0x384 - value) << 1);
-    divisor = (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.sine_table + (int32_t)(int32_t)divisor));
+    divisor = (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.sine_table + (int32_t)divisor));
     if (divisor < 0x8F) {
         angle = index < 0 ? 0xA82 : 0x38E;
         divisor = (int16_t)0xFEE2;

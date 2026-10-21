@@ -591,10 +591,10 @@ int draw_side_face(StreamPtr *stream) {
     b = next_word(stream);
     flagged = b < 0;
     b &= 0x7FFF;
-    ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)a)));
-    az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)a)));
-    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)b))));
-    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)b))));
+    ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)a)));
+    az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)a)));
+    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)b))));
+    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)b))));
     /* Which side of the edge a..b the eye is on. */
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -897,9 +897,9 @@ int draw_split_square(StreamPtr *stream) {
 static int eye_side(int16_t a, int16_t b) {
     gaddr bound = native_game_image.page.c4.vars.bound_record;
     int16_t shift = (int16_t)(GAME_PTR(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
-    int16_t ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)a))), az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)a)));
-    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)b))));
-    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)b))));
+    int16_t ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)a)));
+    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)b))));
+    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)b))));
 
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -1058,9 +1058,9 @@ static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height)
 /* A hull vertex at `offset` in the record's list, placed at the shadow. */
 static Vertex shadow_vertex(const uint8_t *hull, int16_t offset, uint8_t *frame) {
     int16_t shift = frame_w(frame, F_VERTEX_SHIFT);
-    int16_t x = (int16_t)((int16_t)((*(GameWord *)(hull + ((int32_t)(int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
+    int16_t x = (int16_t)((int16_t)((*(GameWord *)(hull + ((int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
     int16_t y = frame_w(frame, F_ORIGIN + 2);
-    int16_t z = (int16_t)((int16_t)((*(GameWord *)((hull + 4) + ((int32_t)(int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
+    int16_t z = (int16_t)((int16_t)((*(GameWord *)((hull + 4) + ((int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
     uint8_t *m = GAME_IMAGE_AT(VIEW_ANGLE_MATRIX);
     v.x = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m00 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m01 * y) +
@@ -1074,7 +1074,7 @@ static Vertex shadow_vertex(const uint8_t *hull, int16_t offset, uint8_t *frame)
 
 int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
     DrawRecordShadowFrame *frame_ref = ((DrawRecordShadowFrame *)((frame) - 148));
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     uint8_t *hull = (uint8_t *)record + 0xA4;
     int32_t height, top, scaled_y;
     int16_t shift, extra;
@@ -1117,10 +1117,10 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
         if (face_words[1] == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
             int16_t a = face_words[2], b = face_words[3], c = face_words[4];
-            int16_t x0 = (*(GameWord *)(hull + ((int32_t)(int32_t)a))), z0 = (*(GameWord *)((hull + 4) + ((int32_t)(int32_t)a)));
-            int16_t dxb = (int16_t)((*(GameWord *)(hull + ((int32_t)(int32_t)b))) - x0), dxc = (int16_t)((*(GameWord *)(hull + ((int32_t)(int32_t)c))) - x0);
-            int16_t dzb = (int16_t)((*(GameWord *)((hull + 4) + ((int32_t)(int32_t)b))) - z0);
-            int16_t dzc = (int16_t)((*(GameWord *)((hull + 4) + ((int32_t)(int32_t)c))) - z0);
+            int16_t x0 = (*(GameWord *)(hull + ((int32_t)a))), z0 = (*(GameWord *)((hull + 4) + ((int32_t)a)));
+            int16_t dxb = (int16_t)((*(GameWord *)(hull + ((int32_t)b))) - x0), dxc = (int16_t)((*(GameWord *)(hull + ((int32_t)c))) - x0);
+            int16_t dzb = (int16_t)((*(GameWord *)((hull + 4) + ((int32_t)b))) - z0);
+            int16_t dzc = (int16_t)((*(GameWord *)((hull + 4) + ((int32_t)c))) - z0);
             visible = (int32_t)((uint32_t)((int32_t)dxc * dzb) - (uint32_t)((int32_t)dxb * dzc)) >> 8 >= 0;
         }
         if (visible) {

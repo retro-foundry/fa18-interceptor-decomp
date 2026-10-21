@@ -124,7 +124,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
     native_game_image.page.c4.vars.info_page = page;
     copy_string(MESSAGE_LINE, TEXT_BLANK);
     {
-        ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)selected);
+        ControlRecord *record = control_record_at((int32_t)selected);
         write_type(record);
         *format=write_page(record, page);
     }

@@ -8,7 +8,7 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static ControlRecord *script_record(void) { return CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record)); }
+static ControlRecord *script_record(void) { return control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record))); }
 
 StreamPtr skip_for_type_3_to_6(StreamPtr script) {
     int8_t type = (int8_t)(script_record()->f7C & 0x0F);
@@ -22,7 +22,7 @@ StreamPtr skip_counted_entries(StreamPtr script) {
 
 StreamPtr select_workspace_script_block(StreamPtr script) {
     int16_t index=(int16_t)(native_game_image.page.c4.vars.u59B4.stream_mode*32u);
-    int16_t value=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word + (int32_t)(int32_t)index + 4));
+    int16_t value=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word + (int32_t)index + 4));
     if(value<0) return script;
     script+=2u+0x86u*(((unsigned)value&7u)/2u);
     if(value<12) script+=0x26u+(int32_t)(int16_t)(((11-value)>>1)*8);
@@ -43,5 +43,5 @@ StreamPtr skip_to_type_block(StreamPtr script) {
 
 int viewed_record_flagged(void) {
     if (native_game_image.page.c4.vars.context_select) return 0;
-    return (CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record)->u04.s04.u04.s04.state & 0x40) != 0;
+    return (control_record_at((int32_t)native_game_image.page.c4.vars.view_record)->u04.s04.u04.s04.state & 0x40) != 0;
 }

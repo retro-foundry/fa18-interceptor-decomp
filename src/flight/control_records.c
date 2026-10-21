@@ -22,7 +22,7 @@
 
 ControlRecord *control_record(uint16_t selector) {
     /* The original adds the doubled high-byte index as a signed word. */
-    return CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((selector & 0xFF00) * 2));
+    return control_record_at((int32_t)((int32_t)(int16_t)((selector & 0xFF00) * 2)));
 }
 
 ControlRecord *workspace_record(uint16_t selector) {
@@ -40,7 +40,7 @@ void release_lost_selection(void) {
     ControlRecord *record;
 
     if (selected < 0) return;
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)selected);
+    record = control_record_at((int32_t)selected);
     if ((record->u00.s00.u00.s00.flags & 0x40) && !(record->status & 0x02)) return;
     native_game_image.page.c4.vars.selected_record = 0xFFFF;
     native_game_image.page.c4.vars.selection_active = 0;
@@ -130,7 +130,7 @@ void set_record_view(ControlRecord *record, int16_t a, int16_t b, int16_t c, int
 void flag_all_records(void) {
     int i;
     for (i = 0; i < 16; i++) {
-        ControlRecord *r = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(i * CONTROL_RECORD_BYTES) + REC_FLAGS);
+        ControlRecord *r = control_record_at((int32_t)(i * CONTROL_RECORD_BYTES) + REC_FLAGS);
         r->u00.s00.u00.s00.f00b = (uint8_t)(r->u00.s00.u00.s00.f00b | 0x10);
     }
     for (i = 0; i < 16; i++) {
@@ -156,13 +156,13 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
 #define FULL_TURN 28800
 
 void update_view_matrix(void) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     int16_t heading = ((int16_t)record->u66.s66.f68);
     y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, GAME_PTR(Matrix3, VIEW_MATRIX));
 }
 
 void update_compass(void) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     uint32_t tenths = (uint32_t)((int32_t)((int16_t)record->u66.s66.f68) >> 3);
     uint16_t degrees = (uint16_t)tenths;
     int16_t tape;
@@ -202,7 +202,7 @@ void reset_mission_objects(void) {
     native_game_image.page.c4.vars.mission_flags_b[0] = 0;
     native_game_image.page.c4.vars.mission_counter = 0;
     for (record = 1; record <= 3; record++)
-        memset(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(record * CONTROL_RECORD_BYTES)), 0, 41 * 4);
+        memset(control_record_at((int32_t)(record * CONTROL_RECORD_BYTES)), 0, 41 * 4);
 }
 
 void begin_mission_reset(void) {
@@ -285,7 +285,7 @@ int paired_record_ready(ControlRecord *record) {
     if (!(record->u00.s00.u00.s00.flags & 0x40)) return 0;
     partner = (int8_t)record->view_link;
     if (partner < 0) {
-        ControlRecord *other = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((partner & 0x7F) << 9));
+        ControlRecord *other = control_record_at((int32_t)((int32_t)(int16_t)((partner & 0x7F) << 9)));
         if (!(other->u00.s00.u00.s00.flags & 0x40)) return 0;
         if (other->status & 0x02) return 0;
         if (other->u00.s00.u00.s00.flags & 0x01) return 0;
@@ -399,7 +399,7 @@ static int16_t table_by_magnitude(gaddr table, int16_t v) {
 }
 
 void update_record_76_78(void) {
-    ControlRecord *r = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    ControlRecord *r = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     int16_t limit, angle, cosine_term, current, step, next;
 
     if (!native_game_image.page.c4.vars.record_updates_on) {
@@ -525,7 +525,7 @@ static void clear_matrix_side_status(void) {
 
 void update_matrix_side_record(void) {
     int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(index * CONTROL_RECORD_BYTES));
+    ControlRecord *record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     uint16_t *header = &record->u00.s00.u02.f02w;
     gaddr table;
     int16_t x, y, z, target;
@@ -704,12 +704,12 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 #define LEVEL_LIST_STRIDE 96
 
 void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap, gaddr lists, gaddr cursor, FilingState *state) {
-    gaddr cell = templates + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, templates) + ((int32_t)(int32_t)(int16_t)(2 * row))));
+    gaddr cell = templates + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, templates) + ((int32_t)(int16_t)(2 * row))));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)GAME_WORD(cell)) >= 0 && ((*(GameLong *)(GAME_PTR(uint8_t, bitmap) + ((int32_t)(int32_t)word))) >> (column & 0x1F)) & 1) {
+    if (((int16_t)GAME_WORD(cell)) >= 0 && ((*(GameLong *)(GAME_PTR(uint8_t, bitmap) + ((int32_t)word))) >> (column & 0x1F)) & 1) {
         gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
-        uint8_t *stream = GAME_PTR(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
+        uint8_t *stream = GAME_PTR(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
         uint8_t previous = 0xFF;
         int left = 0;
 
@@ -798,7 +798,7 @@ void update_linked_record_view(ControlRecord *record) {
     if (record->u00.s00.u00.s00.flags & 0x08u) {
         if (selected == -1 || selected == ((int16_t)native_game_image.page.c4.vars.script_record)) goto ease_angle;
         {
-            ControlRecord *source = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)selected);
+            ControlRecord *source = control_record_at((int32_t)selected);
             set_record_view(record, ((int16_t)source->u04.s04.u06.s06.u06.cell_x), ((int16_t)source->u04.s04.u06.s06.u08.cell_z), source->u0A.s0A.x_fraction, source->z_fraction, ((uint32_t)source->height));
             record->view_link = (uint8_t)(((uint16_t)selected >> 9) | 0x80u);
         }
@@ -830,7 +830,7 @@ void resolve_record_zone_view(ControlRecord *record) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
                 ViewParams *view = GAME_PTR(ViewParams, VIEW_PARAMETER_TABLE +
-                             (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int32_t)list->f06)));
+                             (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)list->f06)));
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
@@ -1026,7 +1026,7 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
 
         if (!at) return;
         entry = VIEW_PARAMETER_TABLE
-              + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int32_t)(int16_t)(at >> 7)));
+              + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int16_t)(at >> 7)));
         for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);
         record->view_link = 0xFF;
@@ -1034,7 +1034,7 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
         z = (int32_t)((uint32_t)swapped_word(v[1]) << 6) + (int32_t)((uint32_t)(int32_t)v[3] << 8);
     } else {
         uint16_t index = (uint16_t)(select & 0xFF00);
-        ControlRecord *other = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)(index * 2));
+        ControlRecord *other = control_record_at((int32_t)(int16_t)(index * 2));
 
         if (!(other->u00.s00.u00.head & 0x40)) return;
         set_record_view(record, ((int16_t)other->u04.s04.u06.s06.u06.cell_x), ((int16_t)other->u04.s04.u06.s06.u08.cell_z), other->u0A.s0A.x_fraction, other->z_fraction, ((uint32_t)other->height));

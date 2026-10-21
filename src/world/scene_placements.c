@@ -97,7 +97,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
         gaddr base = selected_list();
         int16_t offset = ((int16_t)native_game_image.page.c4.vars.hud_line_index);
         if ((int16_t)result <= 0) result = -1;
-        (*(GameWord *)(GAME_PTR(uint8_t, base) + ((int32_t)(int32_t)offset + 20)) = (int16_t)((int16_t)result));
+        (*(GameWord *)(GAME_PTR(uint8_t, base) + ((int32_t)offset + 20)) = (int16_t)((int16_t)result));
 
     }
 }
@@ -111,7 +111,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     negated = (int32_t)(0u - ((uint32_t)native_game_image.page.c4.vars.projection_y));
     if (negated > 0x7fff) comparison = 0x7ffe;
     else comparison = (int16_t)((uint16_t)(int16_t)
-        ((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->depth_table + ((int32_t)(int32_t)((int16_t)negated >> 7)))) << 8);
+        ((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->depth_table + ((int32_t)((int16_t)negated >> 7)))) << 8);
     native_game_image.page.c4.vars.comparison = comparison;
 
     for (;;) {

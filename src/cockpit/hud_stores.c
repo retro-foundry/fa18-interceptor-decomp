@@ -47,7 +47,7 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
 
     if (((int8_t)native_game_image.page.c4.vars.stores_redraws) <= 0) return;
     native_game_image.page.c4.vars.stores_redraws = (uint8_t)(native_game_image.page.c4.vars.stores_redraws - 1);
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     if (!(record->f62 & 0xF0)) return;
 
     native_game_image.page.c4.vars.u56E6.line_style = 0x000FFFFFu;

@@ -25,7 +25,7 @@ static int16_t asr_word(int16_t v, int count) {
 }
 
 static int16_t word_at(gaddr record, int16_t offset, int k) {
-    return (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)(int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
+    return (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
 }
 
 /* n . e for one face: < 0 when the face is behind. */

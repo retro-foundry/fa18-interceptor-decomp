@@ -7,7 +7,7 @@
 #include "game/game_image.h"
 
 void native_hud_draw_stores(void) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     int16_t centre=(int16_t)(0x44+native_game_image.page.c4.vars.span_origin_y);
     /* Source view offsets are multiples of 16, so the centre pixel's mask
      * supplies nonzero count bits ($0800). C30A00's explicit selection bit

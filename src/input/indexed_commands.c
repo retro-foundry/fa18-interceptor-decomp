@@ -133,7 +133,7 @@ select_pose:
     offset=(uint16_t)((int16_t)(int8_t)index*16);
 
     for(entry=0;;entry=(uint16_t)(entry+16)) {
-        int16_t pose=(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)(int16_t)entry)));
+        int16_t pose=(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int16_t)entry)));
 
         if(pose<0) {
 

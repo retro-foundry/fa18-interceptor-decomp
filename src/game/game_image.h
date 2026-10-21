@@ -109,6 +109,10 @@ static inline gaddr game_control_addr(const ControlRecord *record) {
     return record ? (gaddr)((const uint8_t *)record - (const uint8_t *)native_game_image.records.control) + CONTROL_RECORDS
                   : 0;
 }
+/* The control record `byte_offset` bytes (a multiple of the 0x200 record size, signed as the 68000 added it) into the table. */
+static inline ControlRecord *control_record_at(int32_t byte_offset) {
+    return (ControlRecord *)((uint8_t *)native_game_image.records.control + byte_offset);
+}
 #define CONTROL_RECORD(handle) game_control_record(GAME_ARG(handle))
 #define CONTROL_ADDR(record) game_control_addr(record)
 

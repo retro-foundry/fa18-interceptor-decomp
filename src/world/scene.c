@@ -43,7 +43,7 @@ static uint32_t project(int resolved) {
     else dispatch_matrix_route(NULL,NULL);
     seed_projection();
     if (!context) {
-        ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+        ControlRecord *const record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
         factor = record->position_z & 0x3fffffu; /* C1C5F0/C1C5F4. */
     }
     update_view_octant();

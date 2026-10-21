@@ -98,7 +98,7 @@ SmallText small_text_line(int count, gaddr chars, gaddr layout, gaddr rows, int1
 
 TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
-    gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)(int32_t)text->plane_offset)));
+    gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
     gaddr layout = text->layout;
     gaddr chars = text->chars;

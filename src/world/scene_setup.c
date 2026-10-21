@@ -21,7 +21,7 @@ static int32_t swapped_word(int16_t v) {
 
 /* One of the two bytes GRID_ADJUST_BYTES holds for a grid square. */
 static int16_t grid_adjust(int16_t square, int second) {
-    return (int16_t)(int8_t)(*(uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_bytes + (int32_t)(int32_t)(int16_t)(2 * square) + (int32_t)second));
+    return (int16_t)(int8_t)(*(uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_bytes + (int32_t)(int16_t)(2 * square) + (int32_t)second));
 }
 
 /* The scene pointers for the chosen input: the first is always the same
@@ -43,7 +43,7 @@ static void take_root_kind(void) {
 
     if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
-    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene))->b6 + ((int32_t)(int32_t)at))) & 0x0F);
+    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene))->b6 + ((int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */
@@ -114,7 +114,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)stream_long(((*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C2, Vars_C2_base)->scene_pointers[4] + ((int32_t)(int32_t)(int16_t)(index * 20))))) + 2u)), out[3], x, z;
+    int32_t height = ((int32_t)stream_long(((*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C2, Vars_C2_base)->scene_pointers[4] + ((int32_t)(int16_t)(index * 20))))) + 2u)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

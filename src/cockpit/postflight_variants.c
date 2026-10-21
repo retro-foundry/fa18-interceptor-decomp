@@ -107,7 +107,7 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     if (!(work->record_word & 0x10u)) return 0;
 
     offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
-    work->record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset);
+    work->record = control_record_at((int32_t)(int16_t)offset);
     flags = work->record->u00.s00.u00.s00.f00b;
     work->record_flags_before_select = flags;
     if (offset == ((uint16_t)native_game_image.page.c4.vars.view_record) || !(work->record->u00.s00.u00.s00.flags & 0x40u) ||
@@ -176,12 +176,12 @@ finish:
 }
 
 int submit_postflight_variant_record(PostflightVariantWork *work) {
-    ControlRecord *viewed = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *viewed = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     uint16_t viewed_shift = viewed->f63 & 15u;
     int32_t x = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_x, viewed_shift));
     int32_t y = (int32_t)(0u - (uint32_t)shifted_with_carry(work->source_z, viewed_shift));
     uint16_t offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
-    ControlRecord *selected = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)offset);
+    ControlRecord *selected = control_record_at((int32_t)(int16_t)offset);
     uint8_t category;
     int pair;
     int16_t screen_x, screen_y;
@@ -331,7 +331,7 @@ void scan_postflight_variant_records(void) {
         word = entry->wC;
         if ((word & 0x30u) != 0x30u) goto next;
         record_offset = (uint16_t)((word & 0xFF00u) << 1);
-        record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)record_offset);
+        record = control_record_at((int32_t)(int16_t)record_offset);
         category = record->f62 & 0xF0u;
         if (category == 0 || category == 0x20u || category == 0x30u ||
             (record->status & 2u)) goto next;

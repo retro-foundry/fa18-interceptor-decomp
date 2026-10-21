@@ -57,7 +57,7 @@ void sort_by_depth(int16_t count) {
 int16_t mode_offset(void) {
     int8_t mode = (int8_t)native_game_image.page.c4.vars.mode_select;
     if (mode == 0x7E || mode == 0x7F) return 0;
-    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)(int32_t)mode))) * 2);
+    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)mode))) * 2);
 }
 
 StreamPtr skip_stream_records(StreamPtr stream) {
@@ -93,7 +93,7 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
-        entry = (*(GameWord *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(mid * 2))));
+        entry = (*(GameWord *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int16_t)(mid * 2))));
         if (key == entry) return mid;
         if (key < entry) high = (int16_t)(mid - 1);
         else low = (int16_t)(mid + 1);
@@ -102,7 +102,7 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
 
 StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
     int16_t skip = *(const GameWord *)stream;
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     stream += 2;
     if (record->u00.s00.u02.f02w & 0x08) stream += skip;
     return stream;
@@ -136,7 +136,7 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
     z = entry->z;
     native_game_image.page.c4.vars.position_valid = 0;
     if (flags & 0x10) {
-        ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((flags & 0xFF00) * 2));
+        ControlRecord *record = control_record_at((int32_t)((int32_t)(int16_t)((flags & 0xFF00) * 2)));
         int s = flags & 15;
         x = (int16_t)(x + ((record->u0A.s0A.x_fraction & 0xFFF) >> s));
         z = (int16_t)(z + ((record->z_fraction & 0xFFF) >> s));

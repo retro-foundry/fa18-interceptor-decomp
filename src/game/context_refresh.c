@@ -47,7 +47,7 @@ void refresh_context_packet(const ContextRefreshHooks *hooks) {
             z=native_game_image.page.c4.vars.selector_origin[2]&0x1fffffffu;
             x=(x<<16)|(x>>16); z=(z<<16)|(z>>16); shift=8;
         } else {
-            record=CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+            record=control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
             x=record->u04.s04.u06.s06.u06.cell_x; z=record->u04.s04.u06.s06.u08.cell_z; shift=2;
         }
 

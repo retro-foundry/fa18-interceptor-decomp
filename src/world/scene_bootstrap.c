@@ -44,7 +44,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     /* Source clears 41 longs per 512-byte control slot, then every long
      * of sixteen 32-byte workspace records. Preserve the control padding. */
     for(slot=0;slot<16;++slot)
-        memset(CONTROL_RECORD(CONTROL_RECORDS + slot*512u), 0, 41 * 4);
+        memset(control_record_at((int32_t)(slot*512u)), 0, 41 * 4);
     for(slot=0;slot<16;++slot)
         for(i=0;i<8;++i) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records + slot*32u + i*4u)) = 0;
 

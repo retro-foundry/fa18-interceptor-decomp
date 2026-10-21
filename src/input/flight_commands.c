@@ -128,7 +128,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
     case COMMAND_RADAR_RANGE:
         event=h->consume(h->context,FLIGHT_RADAR_RANGE).event;
         request_bit(h,PENDING_COMMAND_WORD_A,6);
-        record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+        record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
         observe(h,FLIGHT_RADAR_RECORD,0,0,CONTROL_ADDR(record));
         value=record->f63; observe(h,FLIGHT_RADAR_READ,value,0,0);
         value&=0x0f; observe(h,FLIGHT_RADAR_MASK,value,0,0);

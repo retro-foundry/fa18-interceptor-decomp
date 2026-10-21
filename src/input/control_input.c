@@ -27,7 +27,7 @@ ViewKeyResult queue_view_key_result(uint8_t raw) {
 SelectionCleanupResult drop_lost_selection_result(void) {
     ControlRecord *record;
     if (!native_game_image.page.c4.vars.target_record) return (SelectionCleanupResult){0};
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9));
+    record = control_record_at((int32_t)((int32_t)((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9)));
     if (record->u00.s00.u00.head & 0x40) return (SelectionCleanupResult){0};
     native_game_image.page.c4.vars.target_record = 0;
     native_game_image.page.c4.vars.view_record = 0;

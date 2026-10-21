@@ -81,7 +81,7 @@ static void refresh_native_context_sort(int sort_all,const uint32_t *projection_
         context.has_template_translation=1;
         context.retain_template_save=1;
     } else if(!native_game_image.page.c4.vars.context_select) {
-        ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+        ControlRecord *const record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
         context.sort.planar_factor=record->position_z&0x3fffffu;
         context.sort.has_factor=1;
     }

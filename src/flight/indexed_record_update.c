@@ -101,7 +101,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     int16_t step = 0;
     uint8_t controls;
 
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(index * CONTROL_RECORD_BYTES));
+    record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     work->record = record;
     work->index = index;
     work->neg_word_6c = (int16_t)-((int16_t)record->f6C);

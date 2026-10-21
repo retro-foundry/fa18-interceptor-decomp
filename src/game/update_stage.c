@@ -47,7 +47,7 @@ int advance_record_update_stage(RecordUpdateStageFrame *f,const UpdateStageHooks
 after_records:
     requests=f->result.requests;
     if(!native_game_image.page.c4.vars.context_select) {
-        ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+        ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
         uint16_t x,z;
 
         classify_stage_rate(hooks, record);

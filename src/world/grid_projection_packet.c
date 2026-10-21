@@ -98,16 +98,16 @@ static inline __attribute__((always_inline)) uint8_t *grid_frame_bytes(gaddr fra
 }
 static inline __attribute__((always_inline)) void grid_frame_store16(gaddr frame,uint8_t *bytes,int offset,uint16_t value) {
     if(bytes)native_storage_store16(bytes+0x22+offset,value);
-    else (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)offset)) = (int16_t)(value));
+    else (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)) = (int16_t)(value));
 }
 static inline __attribute__((always_inline)) void grid_frame_store32(gaddr frame,uint8_t *bytes,int offset,uint32_t value) {
     if(bytes)native_storage_store32(bytes+0x22+offset,value);
-    else (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)offset)) = (value));
+    else (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)) = (value));
 }
 static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr frame,const uint8_t *bytes,int offset) {
     /* A malformed kind can address outside the normal three pair pointers. */
     if(bytes && offset>=-0x22 && offset<=-4)return native_storage_load32(bytes+0x22+offset);
-    return (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)offset)));
+    return (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)));
 }
 #define GRID_FRAME_BEGIN() uint8_t *frame_bytes=grid_frame_bytes(frame)
 #define GRID_FRAME_REFRESH() (frame_bytes=grid_frame_bytes(frame))
@@ -117,9 +117,9 @@ static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr fr
 #else
 #define GRID_FRAME_BEGIN() ((void)0)
 #define GRID_FRAME_REFRESH() ((void)0)
-#define GRID_FRAME_W16(off,value) (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)(off))) = (int16_t)((uint16_t)(value)))
-#define GRID_FRAME_W32(off,value) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)(off))) = ((uint32_t)(value)))
-#define GRID_FRAME_R32(off) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(int32_t)(off))))
+#define GRID_FRAME_W16(off,value) (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))) = (int16_t)((uint16_t)(value)))
+#define GRID_FRAME_W32(off,value) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))) = ((uint32_t)(value)))
+#define GRID_FRAME_R32(off) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))))
 #endif
 
 void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) {

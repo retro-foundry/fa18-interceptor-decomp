@@ -60,7 +60,7 @@ static void selected_records(const FollowupPlacementHooks *h) {
         unsigned i;
 if (index <= 0) return;
         native_game_image.page.c4.vars.u59B4.stream_mode = index; native_game_image.page.c4.vars.script_record = (uint16_t)(index*512u);
-        e.record= CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(index*512u));
+        e.record= control_record_at((int32_t)(int16_t)(index*512u));
         raw_x=add32((int32_t)((uint32_t)(uint16_t)(e.record->u04.s04.u06.s06.u06.cell_x-native_game_image.page.c4.vars.grid_origin_x)<<22),
                     (int32_t)(e.record->u14.position_x&0x3fffffu));
         raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->u04.s04.u06.s06.u08.cell_z-native_game_image.page.c4.vars.grid_origin_z)<<22),
@@ -157,7 +157,7 @@ if (header==0xffffu) return;
         }
         e.value=dispatch(h,e);
         if ((int16_t)e.value<=0) e.value=-1;
-        e.index=native_game_image.page.c4.vars.hud_line_index; (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list + (int32_t)(int32_t)(int16_t)e.index + 20)) = (int16_t)e.value;
+        e.index=native_game_image.page.c4.vars.hud_line_index; (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list + (int32_t)(int16_t)e.index + 20)) = (int16_t)e.value;
         e.phase=FOLLOWUP_RESULT;
 advance:
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+24);
@@ -176,7 +176,7 @@ static void relative_points(const FollowupPlacementHooks *h) {
     native_game_image.page.c4.vars.hud_line_index = 0; e.phase=FOLLOWUP_RELATIVE_BEGIN;
     for(offset=0;offset<0x2000u;offset+=0x200u) {
         int32_t maximum; unsigned shift=0,i;
-        ControlRecord *other = CONTROL_RECORD(CONTROL_RECORDS+offset);
+        ControlRecord *other = control_record_at((int32_t)(offset));
         gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=((uint16_t)native_game_image.page.c4.vars.view_record);
         if (offset==((uint16_t)native_game_image.page.c4.vars.view_record) || !(other->u00.s00.u00.s00.flags&0x40u)) goto next;

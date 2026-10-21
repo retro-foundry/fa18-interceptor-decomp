@@ -66,7 +66,7 @@ void reset_list(void) {
 }
 
 void start_view_mode_zero(uint8_t raw_key) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     native_game_image.page.c4.vars.view_mode_auxiliary = 0;
     native_game_image.page.c4.vars.view_mode = 0;
     native_game_image.page.c4.vars.redraw_first = 3;
@@ -92,7 +92,7 @@ void update_view_controls(void) {
 
     if (!native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.mission_flags_b[5])
         start_view_mode_zero(0);
-    record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)((int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9));
+    record = control_record_at((int32_t)((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.target_record) << 9)));
     type = record->f62 & 0xF0;
     command = native_game_image.page.c4.vars.command_word;
     if (command & 2) {

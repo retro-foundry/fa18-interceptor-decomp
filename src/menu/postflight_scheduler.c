@@ -85,7 +85,7 @@ static void prepare_index(const PostflightScheduleHooks *h,enum PostflightSchedu
     consume(h,child,0);
 }
 static void record_mode(const PostflightScheduleHooks *h,uint16_t event,int seven) {
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+0x800u);
+    ControlRecord *record = control_record_at((int32_t)(0x800u));
     uint16_t value;
     uint8_t remaining;
     if(!start_or_continue(h,event)) return;
@@ -125,8 +125,8 @@ static void generic_mode(const PostflightScheduleHooks *h,uint16_t event) {
     store_byte(h,PLAYER_PHASE,0xff); phase_three(h,event);
 }
 static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
-    ControlRecord *first = CONTROL_RECORD(CONTROL_RECORDS+0x800);
-    ControlRecord *second = CONTROL_RECORD(CONTROL_RECORDS+0xc00);
+    ControlRecord *first = control_record_at((int32_t)(0x800));
+    ControlRecord *second = control_record_at((int32_t)(0xc00));
     uint32_t position[3],reference[3],limit,delta;
     unsigned i;
     uint16_t gate;
@@ -186,7 +186,7 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     if(!start_or_continue(h,event)) return;
     offset=native_game_image.page.c4.vars.mission_counter;
     if(!offset) return;
-    record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)offset);
+    record = control_record_at((int32_t)(int16_t)offset);
 
     if(!bit(h,CONTROL_ADDR(record),7) || (int16_t)test_word(h,CONTROL_ADDR(record)+0x4c)>0) return;
     x=((uint32_t)native_game_image.records.control[11].u14.position_x); z=((uint32_t)native_game_image.records.control[11].position_z);

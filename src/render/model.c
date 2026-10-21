@@ -280,7 +280,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
      * then shift and place the visible subset through the view matrix. The
      * source consumes one extra cached point when the visible subset is full. */
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
     if(!(record->u00.s00.u00.head&0x40)) return 0;
     record->f7B = *(frame_bytes-0x88);
     if(record->u00.s00.u00.head&0x400) {
@@ -562,7 +562,7 @@ static int control(gaddr parameters,gaddr frame) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + (int32_t)(int32_t)offsets[i] + 2*k));
+                        native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + (int32_t)offsets[i] + 2*k));
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
@@ -598,7 +598,7 @@ static int control(gaddr parameters,gaddr frame) {
         if(code&0x4000) break;
     }
     if(!(native_game_image.page.c4.vars.header_byte&0x40) && (native_game_image.page.c4.vars.header_byte&0x10)) {
-        ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+        ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         if((record->u00.s00.u00.head&0x400) && ((int16_t)record->f4C)>=0 && ((int16_t)record->f4C)<16)
             record_finish(record, frame, ((int16_t)record->f4C));
         else {HistoryProjectionWork history={0};draw_history_projection(&history);}
@@ -804,7 +804,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     if(call->routine==0xc22b1a) {
         /* C22B1A selects the action record's model by its source lifetime;
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
-        ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+        ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
         const gaddr stream=lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
             lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u;
@@ -814,7 +814,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     if(call->routine==0xc22bba) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
          * choose the original disk-backed stream before C22AFE/C1ED4C. */
-        ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+        ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
         gaddr stream;
         if(lifetime>0) {
@@ -825,7 +825,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         return aircraft_descriptor(0xc3c986u,NATIVE_SCENE_MODEL_FRAME);
     }
     if(call->routine==0xc22ac0) {
-        ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+        ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         uint16_t flags=record->u00.s00.u00.head;
         if(flags&0x40) {
             if(flags&0x200) {

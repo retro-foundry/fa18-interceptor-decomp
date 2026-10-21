@@ -404,7 +404,7 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
 static int record_child(void *context,enum RecordUpdateChild child,unsigned slot) {
     native_cooperative_poll();
     RecordLoop *loop=context;
-    ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS+512u*slot);
+    ControlRecord *record = control_record_at((int32_t)(512u*slot));
     const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
     FlightActionState work={0}; work.record= record; work.source=loop->companion;
     switch(child) {
