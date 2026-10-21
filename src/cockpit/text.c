@@ -82,7 +82,7 @@ void format_hex(gaddr p, uint32_t value, int8_t width) {
     }
 }
 
-SmallText small_text_line(int count, gaddr chars, gaddr layout, gaddr rows, int16_t x_origin, int16_t plane,
+SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin, int16_t plane,
                           uint16_t mode, int in_view) {
     SmallText text;
     text.count = count;
@@ -101,13 +101,13 @@ TextDrawResult draw_small_text(const SmallText *text) {
     gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
     gaddr layout = text->layout;
-    gaddr chars = text->chars;
+    const uint8_t *chars = text->chars;
     int i;
 
     for (i = 0; i < text->count; i++, layout += 4) {
     int16_t at = ((int16_t)stream_word(layout));
         uint16_t mode = ((uint16_t)((int16_t)stream_word((layout) + 2u)));
-        uint8_t ch = GAME_PTR(ByteTable, chars)->b[0];
+        uint8_t ch = chars[0];
         chars++;
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
@@ -132,9 +132,9 @@ TextDrawResult draw_small_text(const SmallText *text) {
     return result;
 }
 
-void format_digits(gaddr end, int count, int hex, int keep_zeros) {
+void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
     uint32_t bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
-    uint8_t *text = GAME_PTR(uint8_t, end);
+    uint8_t *text = end;
     int i;
     for (i = 0; i < count; i++) {
         int digit = (int)(bcd & 15) + '0';
@@ -146,7 +146,7 @@ void format_digits(gaddr end, int count, int hex, int keep_zeros) {
     for (i = 0; i < count - 1 && *text == '0'; i++) *text++ = ' ';
 }
 
-Text text_line(int count, gaddr chars, gaddr layout, gaddr rows, int16_t x_origin) {
+Text text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin) {
     Text text;
     text.count = count;
     text.layout = layout;
@@ -167,7 +167,7 @@ TextDrawResult draw_text(const Text *text) {
     for (i = 0; i < text->count; i++) {
         int16_t at = (*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i))));
         uint16_t mode = ((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i) + 2)));
-        uint8_t ch = GAME_PTR(ByteTable, text->chars)->b[i];
+        uint8_t ch = text->chars[i];
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
         gaddr offset;
@@ -191,11 +191,11 @@ void draw_text_in_view(Text *text) {
     draw_text(text);
 }
 
-void print_bcd_in_view(gaddr end, int digits, int keep_zeros, Text *text) {
+void print_bcd_in_view(uint8_t *end, int digits, int keep_zeros, Text *text) {
     format_digits(end, digits, 0, keep_zeros);
     /* C32AEE-C32AFE tests the first digit even when the decremented width
      * is negative. A one-digit zero stock is blank, as well as leading zeros
      * in wider fields. The small-text formatter has a separate contract. */
-    if (!keep_zeros && digits == 1) { if (((uint8_t)stream_byte((end) - 1u)) == '0') stream_store_byte((end) - 1u, (uint8_t)(' ')); }
+    if (!keep_zeros && digits == 1) { if (end[-1] == '0') end[-1] = ' '; }
     draw_text_in_view(text);
 }

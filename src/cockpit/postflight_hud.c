@@ -97,8 +97,8 @@ static void adjust_tape_bcd(int add) {
 }
 
 static void draw_bcd_in_view(gaddr layout, gaddr rows, int16_t origin, int digits, int keep_zeros) {
-    Text line = text_line(digits, TEXT_LINE, layout, rows, origin);
-    print_bcd_in_view(TEXT_LINE + (gaddr)digits, digits, keep_zeros, &line);
+    Text line = text_line(digits, native_game_image.page.c4.vars.text_line, layout, rows, origin);
+    print_bcd_in_view(native_game_image.page.c4.vars.text_line + digits, digits, keep_zeros, &line);
 }
 
 static void draw_altitude_tick(gaddr rows) {
@@ -232,7 +232,7 @@ static void draw_speed_tape(ControlRecord *record) {
         pack_display_value();
         draw_bcd_in_view(LAYOUT_SPEED_VALUE, 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, SPEED_LABEL, LAYOUT_SPEED_LABEL, 0xE44u, 0xC);
+            Text label = text_line(2, GAME_PTR(uint8_t, SPEED_LABEL), LAYOUT_SPEED_LABEL, 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
@@ -333,7 +333,7 @@ void draw_postflight_tape(void) {
         pack_display_value();
         draw_bcd_in_view(LAYOUT_ALTITUDE_VALUE, 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, ALTITUDE_LABEL, LAYOUT_ALTITUDE_LABEL, 0xE52u, 0x1A);
+            Text label = text_line(2, GAME_PTR(uint8_t, ALTITUDE_LABEL), LAYOUT_ALTITUDE_LABEL, 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {
