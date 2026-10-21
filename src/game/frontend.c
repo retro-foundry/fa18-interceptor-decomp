@@ -734,6 +734,7 @@ static unsigned intro_updates(NativeFrontend *game) {
     }
     return 1;
 }
+uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;
 static void run_updates(NativeFrontend *game) {
     /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and
      * the text is cleared by +8): once the text is cleared the credits message must not go on typing it. */
@@ -755,6 +756,12 @@ static void run_updates(NativeFrontend *game) {
      * menu's rate; any other screen change ends the tick's iterations. */
     for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)) ||
                (intro_family(screen) && intro_family(game->screen)));--n) {
+        /* Lockstep: the original shows an update's picture after the next iteration has run, so the picture on
+         * show is the one as it stood before the update that is about to run. */
+        if(game->flight_cadence.external && game->chunky) {
+            memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
+            native_lockstep_shown_valid=1;
+        }
         native_frontend_update(game);
         if(intro_family(game->screen) && !game->flight_cadence.external) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }
@@ -771,6 +778,8 @@ void native_frontend_tick(NativeFrontend *game) {
 void native_frontend_service(NativeFrontend *game,int pal_due,int simulation_due,NativeCounter microseconds) {
     game->simulation_us=microseconds;
     native_storage_bind(&game->storage);
+    /* Lockstep: the original's iterations of a frame run before the vblank that ends it. */
+    if(game->flight_cadence.external && pal_due) {run_updates(game);native_frontend_pal_tick(game);return;}
     const int ready=!pal_due || native_frontend_pal_tick(game);
     if(!ready && game->menu_setup.pending) native_display_read_pixels(game);
     const int flight=game->simulation_time.rate && native_flight_enabled(game) && native_game_image.page.c4.vars.post_input_aux && !scene_stage_paced(game);

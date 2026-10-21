@@ -82,6 +82,7 @@ typedef struct {
     struct NativeWidescreen *terrain;
     int terrain_only,canvas,x,y;
 } SceneDraw;
+extern int native_exact_raster;
 static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     SceneDraw *draw=context;
     (void)end;(void)origin;
@@ -105,7 +106,7 @@ static int tile_background(int wide,void *context) {
 static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
     SceneDraw *draw=context;
     NativeFrontend *game=draw->game;
-    const enum PlacementVisibility visibility=draw->canvas && (!game->chunky || !game->presentation)?
+    const enum PlacementVisibility visibility=(draw->canvas || native_exact_raster) && (!game->chunky || !game->presentation)?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
     const ScenePlacementHooks placements={native_scene_placement,game,visibility};
     const FollowupPlacementHooks followups={followup,game,visibility};
@@ -127,16 +128,16 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
         return submit_update_display_buffers(&hooks);
     }
     case UPDATE_DISPLAY_PLANES: {
-        if(game->chunky) {
+        if(game->chunky && draw->terrain) {
             unsigned rows=(unsigned)native_game_image.page.c4.vars.line_last_row+1;
             if(rows>200) rows=200;
             draw->terrain->raster_height=game->chunky->presented && !game->chunky->live?200:rows;
         }
         const ActivePlaneHooks planes={.select_record=tile_background};
         NativeChunky *chunky=native_chunky_current();
-        if(chunky) ++chunky->semantic_only;
+        if(chunky && draw->canvas) ++chunky->semantic_only;
         submit_active_planes(draw->off_axis?&planes:NULL);
-        if(chunky) --chunky->semantic_only;
+        if(chunky && draw->canvas) --chunky->semantic_only;
         if(draw->canvas && !draw->terrain_only && game->chunky &&
            draw->terrain==game->chunky->canvas)native_material_begin(draw->terrain);
         if(draw->terrain_only || draw->canvas) native_terrain_background(draw->terrain);
@@ -198,12 +199,16 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     }
     return result;
 }
+int native_exact_raster;
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
     if(game->chunky) {
         game->chunky->presented=game->presentation==NULL;
-        native_chunky_world_target(game);draw.terrain=game->chunky->canvas;draw.canvas=1;
-        if(game->chunky->presented) draw.off_axis=1;
+        native_chunky_world_target(game);
+        /* Lockstep draws the world as the original does (its blitter operations replayed into the chunky pages),
+         * not by the canvas, whose terrain samples half pixels. */
+        if(!native_exact_raster) {draw.terrain=game->chunky->canvas;draw.canvas=1;}
+        if(game->chunky->presented && !native_exact_raster) draw.off_axis=1;
     }
     const UpdateSequenceHooks hooks={scene_child,&draw};
     const int result=run_game_scene_sequence(&hooks);

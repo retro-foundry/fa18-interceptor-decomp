@@ -195,7 +195,9 @@ static int game_main(int argc,char **argv) {
     app.game->flight_cadence.enabled=!headless;
     /* Lockstep runs the original's unscaled update, once per grant from the driver (when the original completes a
      * frame), not the time-scaled flight of the shipping build. */
-    if(lockstep) app.game->flight_cadence.external=1;
+    if(lockstep) {char path[160];snprintf(path,sizeof path,"%s/stderr.txt",lockstep);freopen(path,"w",stderr);setvbuf(stderr,NULL,_IONBF,0);}
+    extern int native_exact_raster;
+    if(lockstep) {app.game->flight_cadence.external=1;native_exact_raster=1;}
     if(!headless && !lockstep) native_simulation_time_init(&app.game->simulation_time,
         NATIVE_AMIGA_SIMULATION_HZ(app.video.service_hz));
     if(!headless) app.game->demo_corrections=&app.demo_corrections;
@@ -319,6 +321,10 @@ static int game_main(int argc,char **argv) {
             const uint32_t revision=app.chunky->revision[page];
             const int changed=transferred_page!=page || transferred_revision!=revision || transferred_fog!=fog;
             const uint8_t *indices=changed?app.chunky->pages[page]:NULL;
+            /* Lockstep: the picture on show is the one before the last update (frontend.c): the original puts an update's
+             * picture on its screen after the next iteration has run. */
+            extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid;
+            if(lockstep && native_lockstep_shown_valid) indices=native_lockstep_shown;
             uint32_t original[256]={0};
             const uint32_t *colours=app.canvas->atmosphere.palette;
             if(!fog) {

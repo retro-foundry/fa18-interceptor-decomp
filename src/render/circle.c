@@ -1,5 +1,6 @@
 /* Filled circle's symmetric span table and four-plane blit ($C2F1C0). */
 #include "render/circle.h"
+#include "render/chunky.h"
 
 #include "game/globals.h"
 #ifndef FA18_NATIVE
@@ -145,6 +146,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
                 uint16_t mask=0xffff;
                 if(!i) mask&=first;
                 if(i+1==words) mask&=last;
+                if(native_chunky_span(target+2*i,mask,(colour&(1u<<plane))?0xffffu:0u,2)) continue;
                 uint16_t value=rd_u16(GAME_ADDR(Shape_w0, target, w0) + 2*i);
                 wr_u16(GAME_ADDR(Shape_w0, target, w0) + 2*i, (colour&(1u<<plane))?(uint16_t)(value|mask):(uint16_t)(value&~mask));
             }
