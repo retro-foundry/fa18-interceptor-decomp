@@ -18,7 +18,7 @@ static uint8_t decimal_sum(uint8_t source,uint8_t value,unsigned *carry) {
     return (uint8_t)sum;
 }
 int refresh_menu_heading(const MenuHeadingHooks *h) {
-    uint8_t *item = GAME_REF(uint8_t, native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *item = GAME_REF(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
     gaddr record=0;
     gaddr text=POST_INPUT_HEADING_TEXT;
     gaddr digit_address=DISPLAY_VALUE_BCD+2;
@@ -28,9 +28,8 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     unsigned carry=0,i;
 
     for(;;) {
-        uint16_t state=((uint16_t)((ZoneEntry *)item)->f00);
-        if((int16_t)state<0) { return -1; }
-        index=((ZoneEntry *)item)->f04; item+=10;
+        if(item->f00<0) { return -1; }
+        index=item->f04; ++item;
         record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(uint16_t)(index<<9);
         type=CONTROL_RECORD(record)->f62; 
         if(type==0x15) continue;

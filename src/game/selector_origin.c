@@ -2,6 +2,7 @@
 #include "game/globals.h"
 #include "flight/simulation_time.h"
 #include "game/records.h"
+#include "flight/record_layouts.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
@@ -256,7 +257,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
 }
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    uint8_t *list = GAME_REF(uint8_t, native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *list = GAME_REF(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
     gaddr base=CONTROL_RECORDS;
     uint16_t selected=0;
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,1); publish_word(h,ORIGIN_SELECTED_OFFSET,0); publish_byte(h,ORIGIN_ADJUSTMENT_MODE,7);
@@ -264,8 +265,8 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
     for(;;) {
         uint16_t offset; gaddr record;
 
-        if(((int16_t)((Shape_w0_w4 *)list)->w0)<0) break;
-        offset=(uint16_t)(((uint16_t)((Shape_w0_w4 *)list)->w4)<<9); list+=10;
+        if(list->f00<0) break;
+        offset=(uint16_t)(list->f04<<9); ++list;
         record=base+(gaddr)(int32_t)(int16_t)offset;
 
         if((CONTROL_RECORD(record)->f62&0xf0u)!=0x10u) continue;
