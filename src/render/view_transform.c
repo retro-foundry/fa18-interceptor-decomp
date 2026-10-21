@@ -145,7 +145,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     do {
         int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
         int16_t pz = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)z);
-        Matrix3 *m = GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX);
+        Matrix3 *m = (&native_game_image.view_angle_matrix.value);
         in += 4;
         Point3 *out_ref = GAME_PTR(Point3, out);
         out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +

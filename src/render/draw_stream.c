@@ -96,7 +96,7 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
         for(unsigned k=0;k<6;++k) {
             const int32_t value=(int32_t)GAME_PTR(LongTable, point)->l[k];
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
-            (*(GameWord *)((uint8_t *)&GAME_PTR(SegmentPoints, SEGMENT_POINTS)->u00.s00.x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
+            (*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
         }
         point+=24;
         frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());

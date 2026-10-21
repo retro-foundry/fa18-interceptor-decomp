@@ -73,6 +73,9 @@ union GameImage {
     GAME_OBJECT(target_point, Point3L, TARGET_POINT);
     GAME_OBJECT(list_matrix, Matrix3, LIST_MATRIX);
     GAME_OBJECT(view_matrix, Matrix3, VIEW_MATRIX);
+    GAME_OBJECT(matrix_transform_rotation, Matrix3, MATRIX_TRANSFORM_ROTATION);
+    GAME_OBJECT(camera_matrix, Matrix3, CAMERA_MATRIX);
+    GAME_OBJECT(display_candidate_matrix_wide, Matrix3, DISPLAY_CANDIDATE_MATRIX_WIDE);
     GAME_TABLE(selector_map, uint8_t, 0xC41170u);          /* template selector -> helper row */
     GAME_TABLE(row_helpers, RowHelperRow, 0xC41180u);
     GAME_TABLE(cursor_map, uint8_t, 0xC411A0u);

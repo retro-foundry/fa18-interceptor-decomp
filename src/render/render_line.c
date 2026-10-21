@@ -199,7 +199,7 @@ static int project_point(Point3 *p, int16_t *x, int16_t *y) {
 int draw_projected_segment(void) {
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&GAME_PTR(SegmentPoints, SEGMENT_POINTS)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
         return native_canvas_segment(points,0);
     }
 #endif
@@ -240,7 +240,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
 #ifdef FA18_NATIVE
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&GAME_PTR(SegmentPoints, SEGMENT_POINTS)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
         native_canvas_bind(NULL);
@@ -267,7 +267,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         qv[0] = q.x; qv[1] = q.y; qv[2] = q.z;
         switch (clip_edge_end(pv, qv, enters, pv, &plane)) {
         case CLIP_END_POINT: e = p; break;
-        case CLIP_END_CROSSING: e = segment_point(GAME_PTR(Point3, CLIP_POINT)); break;
+        case CLIP_END_CROSSING: e = segment_point((&native_game_image.clip_point.value)); break;
         default: return result;
         }
         result.y=e.y; /* C2F03A loads the accepted crossing, when selected. */

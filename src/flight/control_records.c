@@ -158,7 +158,7 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
 void update_view_matrix(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     int16_t heading = ((int16_t)record->u66.s66.f68);
-    y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, GAME_PTR(Matrix3, VIEW_MATRIX));
+    y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, (&native_game_image.view_matrix.value));
 }
 
 void update_compass(void) {

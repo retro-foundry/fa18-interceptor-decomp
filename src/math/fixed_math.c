@@ -528,7 +528,7 @@ void seed_projection(void) {
 
     if (native_game_image.page.c4.vars.context_select) {
         update_target_point();
-        for (i = 0; i < 3; i++) native_game_image.projection_origin.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Observer, OBSERVER)->position_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) native_game_image.projection_origin.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
         for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.value.l[i];
     } else {
         ControlRecord *r = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
