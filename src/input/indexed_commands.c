@@ -67,7 +67,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(((uint8_t)native_game_image.page.c4.vars.command_enable_gate)) {
         if(compare(h,index,0)<0 || compare(h,index,1)>0) return selection_result(event,index);
         index=select_byte(h,index,index==1?0x10:0x11);
-        byte(h,INDEXED_ENABLE_SELECTION,(uint8_t)index); native_game_image.page.c4.vars.command_enable_gate = (uint8_t)(0); return selection_result(event,index);
+        native_game_image.page.c4.vars.postflight_failure_input = (uint8_t)((uint8_t)index); native_game_image.page.c4.vars.command_enable_gate = (uint8_t)(0); return selection_result(event,index);
     }
     if(!((uint8_t)native_game_image.page.c4.vars.command_mode_gate)) {
         if(compare(h,index,0)<0 || compare(h,index,8)>0) return selection_result(event,index);
@@ -78,14 +78,14 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
 
     if(!(uint8_t)index) {
         uint32_t playback;
-        byte(h,INDEXED_MODE_REQUEST,1);
+        native_game_image.page.c4.vars.menu_table_action = (uint8_t)(1);
         playback=native_game_image.page.c4.vars.playback_bytes;
         if(!playback) return selection_result(event,index);
         index=select_constant(h,0x7f); goto store_mode;
     }
     if(!compare_byte(h,(uint8_t)index,1)) {
 
-        if(r->modifier) byte(h,INDEXED_MODE_REQUEST,2);
+        if(r->modifier) native_game_image.page.c4.vars.menu_table_action = (uint8_t)(2);
         goto store_mode;
     }
     if(!compare_byte(h,(uint8_t)index,2)) goto store_mode;
@@ -98,7 +98,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     entry=((uint16_t)((int16_t)stream_word(table_ref_addr)));
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
-        byte(h,INDEXED_MODE_REQUEST,1);
+        native_game_image.page.c4.vars.menu_table_action = (uint8_t)(1);
         level=((uint8_t)stream_byte((table_ref_addr) + 6u));
 ++level;
         index=(int16_t)(((uint16_t)index&0xff00u)|level);

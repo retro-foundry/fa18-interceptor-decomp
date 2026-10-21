@@ -81,7 +81,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
     word(h,TARGET_MARK,0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
-    byte(h,VIEW_MODE_COMPANION,0); byte(h,VIEW_REFRESH_REQUEST,0xff);
+    native_game_image.page.c4.vars.view_mode_companion = (uint8_t)(0); byte(h,VIEW_REFRESH_REQUEST,0xff);
     record = CONTROL_RECORD(CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
 
     type=record->f62;
@@ -135,7 +135,7 @@ uint32_t select_zero_view_mode(uint32_t event,const ViewCommandHooks *h) {
     return select_zero_view_mode_result(event,h).event;
 }
 ViewCommandExecution select_zero_view_mode_result(uint32_t event,const ViewCommandHooks *h) {
-byte(h,VIEW_MODE_AUXILIARY,0);
+native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
     native_game_image.page.c4.vars.view_mode = (uint8_t)(0); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3); return finish_mode(event,h);
 }
 
@@ -200,7 +200,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         request(h, PENDING_B0, 6);
 
         if(r->origin_mode) { output=set_context_view_detail_result(2,h); break; }
-        byte(h,VIEW_MODE_AUXILIARY,0);
+        native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
         old=native_game_image.page.c4.vars.view_mode; value=(uint8_t)(old+1); native_game_image.page.c4.vars.view_mode = value;
 
         if(compare(h,value,11)<=0) return finish_mode(event,h);
@@ -209,7 +209,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         request(h, PENDING_B1, 2);
 
         if(r->origin_mode) { output=set_context_view_detail_result(6,h); break; }
-        byte(h,VIEW_MODE_AUXILIARY,0);
+        native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
         old=native_game_image.page.c4.vars.view_mode; value=(uint8_t)(old-1); native_game_image.page.c4.vars.view_mode = value;
 
         if((int8_t)old<1) { mode=11; goto store_mode; }
@@ -220,10 +220,10 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
 
         if(r->origin_mode) { output=set_context_view_detail_result(r->action==COMMAND_VIEW_TWELVE?7:5,h); break; }
         mode=r->action==COMMAND_VIEW_TWELVE?12:13;
-byte(h,VIEW_MODE_AUXILIARY,0);
+native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
         native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); goto store_mode;
     set_mode:
-        byte(h,VIEW_MODE_AUXILIARY,0);
+        native_game_image.page.c4.vars.view_mode_auxiliary = (uint8_t)(0);
     store_mode:
         native_game_image.page.c4.vars.view_mode = (uint8_t)((uint8_t)mode); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3);
         return finish_mode(event,h);

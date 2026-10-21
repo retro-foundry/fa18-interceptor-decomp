@@ -84,7 +84,7 @@ void advance_main_loop_control_records(const MainControlHooks *h) {
     for(;;) {
         index=loop_index; if((int16_t)index>=20) break;
 
-        record=lookup(h,(uint32_t)(int32_t)(int16_t)index<<6); record=lookup(h,record+CONTROL_RECORDS); longword(h,CONTROL_SELECTED_RECORD,record);
+        record=lookup(h,(uint32_t)(int32_t)(int16_t)index<<6); record=lookup(h,record+CONTROL_RECORDS); native_game_image.page.c1.vars.selected_control = (uint32_t)(record);
         if(native_simulation_source_due() && !(native_game_image.page.c4.vars.pair_override_01 != 0) && !(native_game_image.page.c4.vars.post_input_event != 0)) {
             value=primary_word(h,record+40);
             record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,(uint16_t)(value-1));
@@ -154,7 +154,7 @@ static void set_text(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->t
 static void set_origin(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->origin=a; }
 static void set_glyph(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->glyph=a; }
 static void refresh_colour(const MainControlHooks *h,MessageWorking *w) {
-    w->colour=(w->control&0xf0u)>>4; word(h,MESSAGE_COLOUR,(uint16_t)w->colour);
+    w->colour=(w->control&0xf0u)>>4; native_game_image.page.c4.vars.message_colour = (uint16_t)((uint16_t)w->colour);
 }
 static MessageSequenceResult message_result(MessageWorking w,int assigned) {
     return (MessageSequenceResult){(uint8_t)w.character,assigned};
@@ -163,12 +163,12 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     int assigned=0;
     uint16_t selector,value,relative; uint8_t mode,event,cursor,flags,previous; unsigned i;
     if((native_game_image.page.c4.vars.message_state_d != 0)) return message_result(w,assigned);
-    set_lookup(h,&w,MESSAGE_SELECTORS); w.control=secondary_byte(h,MESSAGE_CURSOR);
+    set_lookup(h,&w,MESSAGE_SELECTORS); w.control=((uint8_t)native_game_image.page.c4.vars.message_state_a);
 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
 if(!(uint8_t)w.control) native_game_image.page.c4.vars.message_queue_28 = (uint16_t)(selector);
-    if(test_byte(h,MESSAGE_ACTIVE)) goto active_sequence;
-    byte(h,MESSAGE_BUFFER_SIZE,0); set_positions(h,&w,0xc41066u); set_lookup(h,&w,0xc3ed0au);
+    if((native_game_image.page.c4.vars.message_state_b != 0)) goto active_sequence;
+    native_game_image.page.c4.vars.key_translated_write = (uint8_t)(0); set_positions(h,&w,0xc41066u); set_lookup(h,&w,0xc3ed0au);
 
     if((int16_t)selector<0) { set_origin(h,&w,native_game_image.page.c4.vars.message_live_cursor_08); set_origin(h,&w,w.origin+440); }
     value=(int16_t)selector<0?(selector&0x3fff):selector;
@@ -184,16 +184,16 @@ value=(uint16_t)(value*5);
 value=(uint16_t)(value+(int16_t)(int8_t)w.control);
 set_origin(h,&w,(uint32_t)(int32_t)(int16_t)value);
     }
-    word(h,MESSAGE_DELAY,0); word(h,MESSAGE_WAIT,0); word(h,MESSAGE_REPEAT,0);
+    native_game_image.page.c4.vars.message_delay = (uint16_t)(0); word(h,MESSAGE_WAIT,0); word(h,MESSAGE_REPEAT,0);
     mode=native_game_image.page.c4.vars.message_state_c;
-    if((int8_t)mode<2) { byte(h,MESSAGE_MODE,0); byte(h,MESSAGE_READY,1); byte(h,MESSAGE_SEGMENT_DELAY,1); }
+    if((int8_t)mode<2) { native_game_image.page.c4.vars.message_state_c = (uint8_t)(0); native_game_image.page.c4.vars.message_ready = (uint8_t)(1); byte(h,MESSAGE_SEGMENT_DELAY,1); }
     else {
-        byte(h,MESSAGE_EVENT_COUNT,0); byte(h,MESSAGE_EVENT_CURSOR,0); native_game_image.page.c4.vars.key_write = (uint8_t)(0);
+        native_game_image.page.c4.vars.key_count = (uint8_t)(0); native_game_image.page.c4.vars.message_event_cursor = (uint8_t)(0); native_game_image.page.c4.vars.key_write = (uint8_t)(0);
 
         for(i=0;i<10;++i) { native_game_image.page.c4.vars.key_raw[i] = 0; native_game_image.page.c4.vars.key_translated[i] = 0; }
-w.character=0; assigned=1; byte(h,MESSAGE_READY,0);
+w.character=0; assigned=1; native_game_image.page.c4.vars.message_ready = (uint8_t)(0);
     }
-    byte(h,MESSAGE_ACTIVE,1); byte(h,MESSAGE_FLAGS,GAME_BYTE(w.text)); set_text(h,&w,w.text+1);
+    native_game_image.page.c4.vars.message_state_b = (uint8_t)(1); byte(h,MESSAGE_FLAGS,GAME_BYTE(w.text)); set_text(h,&w,w.text+1);
     w.control=secondary_byte(h,w.text); set_text(h,&w,w.text+1); refresh_colour(h,&w);
     if(bit(h,selector,14)) { byte(h,MESSAGE_PACE,2); goto emit_character; }
 w.control&=15; byte(h,MESSAGE_PACE,(uint8_t)w.control); store_cursor(h,w,MESSAGE_RESTART_CURSOR); goto emit_character;
@@ -213,17 +213,17 @@ if(event==0x44) goto finish_sequence;
     subtract_byte(h,MESSAGE_READY,1); subtract_byte(h,MESSAGE_EVENT_COUNT,1);
     byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0); cursor=(uint8_t)(cursor+1);
 if((int8_t)cursor>=10) { cursor=0; }
-    byte(h,MESSAGE_EVENT_CURSOR,cursor); goto restore_live;
+    native_game_image.page.c4.vars.message_event_cursor = (uint8_t)(cursor); goto restore_live;
 finish_sequence:
     mode=native_game_image.page.c4.vars.message_state_c;
-    if(mode==3) { w=consume_message(h,MC_ACCEPT_TYPED_CODE,w); byte(h,MESSAGE_MODE,(uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); return message_result(w,assigned); }
-    byte(h,MESSAGE_MODE,(uint8_t)(mode&0xfd)); w=consume_message(h,MC_FINISH_SEQUENCE,w); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff); return message_result(w,assigned);
+    if(mode==3) { w=consume_message(h,MC_ACCEPT_TYPED_CODE,w); native_game_image.page.c4.vars.message_state_c = (uint8_t)((uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); return message_result(w,assigned); }
+    native_game_image.page.c4.vars.message_state_c = (uint8_t)((uint8_t)(mode&0xfd)); w=consume_message(h,MC_FINISH_SEQUENCE,w); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff); return message_result(w,assigned);
 advance_ready:
     flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) return message_result(w,assigned);
     subtract_byte(h,MESSAGE_READY,1); goto restore_live;
 reset_repeat:
     w.control=secondary_byte(h,MESSAGE_PACE); word(h,MESSAGE_REPEAT,(uint16_t)(int16_t)(int8_t)w.control);
-    byte(h,MESSAGE_READY,1); if((uint8_t)w.character!=0x41) goto restore_live;
+    native_game_image.page.c4.vars.message_ready = (uint8_t)(1); if((uint8_t)w.character!=0x41) goto restore_live;
     flags=native_game_image.page.c4.vars.key_translated_write; if((int8_t)flags<=0) goto restore_live;
     subtract_byte(h,MESSAGE_BUFFER_SIZE,1); add_byte(h,MESSAGE_BUFFER_SPACE,1);
     set_lookup(h,&w,native_game_image.page.c1.vars.mode_table); set_lookup(h,&w,w.lookup+30); cursor=native_game_image.page.c4.vars.key_translated_write;
@@ -274,7 +274,7 @@ w.character=(uint16_t)(w.character-32);
                 goto draw_character;
             }
         }
-        if(test_byte(h,MESSAGE_READY)) {
+        if((native_game_image.page.c4.vars.message_ready != 0)) {
             w.control=((uint8_t)native_game_image.page.c4.vars.volume_fading);
             if(!w.control) { w=consume_message(h,MC_SEQUENCE_TONE,w); }
             else { if((uint8_t)(w.control-1)==0) { w=consume_message(h,MC_SEQUENCE_TONE,w); } }
@@ -293,10 +293,10 @@ draw_character:
 publish_live:
     store_cursor(h,w,MESSAGE_LIVE_CURSOR); return message_result(w,assigned);
 next_selector:
-    set_lookup(h,&w,MESSAGE_SELECTORS); cursor=primary_byte(h,MESSAGE_CURSOR);
+    set_lookup(h,&w,MESSAGE_SELECTORS); cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
     value=rd_u16(GAME_ADDR(Shape_b0_w2, w.lookup, w2) + (uint32_t)(int32_t)(int8_t)cursor);
     if(value) { add_byte(h,MESSAGE_CURSOR,2); goto reset_active; }
-    byte(h,MESSAGE_MODE,1); word(h,MESSAGE_DELAY,50); byte(h,MESSAGE_CURSOR,0); longword(h,MESSAGE_SELECTORS,0); return message_result(w,assigned);
+    native_game_image.page.c4.vars.message_state_c = (uint8_t)(1); native_game_image.page.c4.vars.message_delay = (uint16_t)(50); native_game_image.page.c4.vars.message_state_a = (uint8_t)(0); longword(h,MESSAGE_SELECTORS,0); return message_result(w,assigned);
 next_segment:
     if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) {
         previous=subtract_byte(h,MESSAGE_SEGMENT_DELAY,1);
@@ -310,14 +310,14 @@ consume_message(h,MC_SEQUENCE_RESTART_TONE,w); return message_result(w,assigned)
 word(h,MESSAGE_WAIT,(uint16_t)((int16_t)(int8_t)value*4)); flags=GAME_BYTE(w.text); byte(h,MESSAGE_FLAGS,flags);
     if((int8_t)flags>=0) { set_text(h,&w,w.text+1); byte(h,MESSAGE_SEGMENT_DELAY,1); w.control=secondary_byte(h,w.text); set_text(h,&w,w.text+1); refresh_colour(h,&w); }
     word(h,MESSAGE_REPEAT,0xffff); set_origin(h,&w,w.origin+native_game_image.page.c4.vars.message_timer); w.control&=15;
-    set_lookup(h,&w,MESSAGE_SELECTORS); cursor=primary_byte(h,MESSAGE_CURSOR);
+    set_lookup(h,&w,MESSAGE_SELECTORS); cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor);
     if(bit(h,selector,14)) byte(h,MESSAGE_PACE,2); else byte(h,MESSAGE_PACE,(uint8_t)w.control);
     set_positions(h,&w,0xc41066u); store_cursor(h,w,MESSAGE_RESTART_CURSOR); goto publish_live;
 count_delay:
-    longword(h,MESSAGE_RESTART_STRIDE,440); value=native_game_image.page.c4.vars.message_delay;
-    if((int16_t)value>0) { value=subtract_word(h,MESSAGE_DELAY,1); if((int16_t)value<=1) byte(h,MESSAGE_MODE,(uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); }
+    native_game_image.page.c4.vars.message_timer = (uint32_t)(440); value=native_game_image.page.c4.vars.message_delay;
+    if((int16_t)value>0) { value=subtract_word(h,MESSAGE_DELAY,1); if((int16_t)value<=1) native_game_image.page.c4.vars.message_state_c = (uint8_t)((uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); }
 reset_active:
-    byte(h,MESSAGE_ACTIVE,0);
+    native_game_image.page.c4.vars.message_state_b = (uint8_t)(0);
     return message_result(w,assigned);
 }

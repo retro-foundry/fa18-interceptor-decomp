@@ -114,11 +114,11 @@ int advance_outer_display(const InputDisplayHooks *h,
         publish_outer_pair(state,h); consume(h,IDS_LOAD_VIEW);
         state->phase=OUTER_TEST_ACTIVITY; break;
     case OUTER_TEST_ACTIVITY:
-        state->phase=test_byte(h,ACTIVITY_COUNT)?OUTER_WAIT_ACTIVITY:OUTER_TEST_CLEAR; break;
+        state->phase=(native_game_image.page.c4.vars.player_flags_a != 0)?OUTER_WAIT_ACTIVITY:OUTER_TEST_CLEAR; break;
     case OUTER_WAIT_ACTIVITY: SERVICE(IDS_WAIT_ACTIVITY,OUTER_WAIT_BLIT); break;
     case OUTER_WAIT_BLIT: SERVICE(IDS_WAIT_BLIT,OUTER_TEST_COUNT); break;
     case OUTER_TEST_COUNT:
-        count=byte_d0(h,ACTIVITY_COUNT);
+        count=((uint8_t)native_game_image.page.c4.vars.player_flags_a);
         state->phase=(int8_t)count>0?OUTER_STATIC_PALETTE:OUTER_SWAP_PAGE; break;
     case OUTER_STATIC_PALETTE: SERVICE(IDS_LOAD_STATIC_PALETTE,OUTER_STATIC_FIRST); break;
     case OUTER_STATIC_FIRST: SERVICE(IDS_WAIT_STATIC_FIRST,OUTER_STATIC_SECOND); break;
@@ -127,7 +127,7 @@ int advance_outer_display(const InputDisplayHooks *h,
     case OUTER_DYNAMIC_FIRST: SERVICE(IDS_WAIT_DYNAMIC_FIRST,OUTER_DYNAMIC_SECOND); break;
     case OUTER_DYNAMIC_SECOND: SERVICE(IDS_WAIT_DYNAMIC_SECOND,OUTER_DECREMENT_ACTIVITY); break;
     case OUTER_DECREMENT_ACTIVITY:
-            count=byte_d0(h,ACTIVITY_COUNT); byte(h,ACTIVITY_COUNT,(uint8_t)(count-1));
+            count=((uint8_t)native_game_image.page.c4.vars.player_flags_a); native_game_image.page.c4.vars.player_flags_a = (uint8_t)((uint8_t)(count-1));
         state->phase=OUTER_TEST_COUNT; break;
     case OUTER_TEST_CLEAR:
         state->phase=OUTER_SWAP_PAGE;

@@ -31,7 +31,7 @@ static int16_t copy_record_angle(const ContextCommandHooks *h) {
     offset=native_game_image.page.c4.vars.view_record;
     native_game_image.page.c4.vars.origin_angle_history = (uint16_t)(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u66.s66.f68);
     native_game_image.page.c4.vars.command_word = (uint16_t)(native_game_image.page.c4.vars.command_word|2);
-    byte(h,CONTEXT_VIEW_REQUEST,0xff);
+    native_game_image.page.c4.vars.context_publish_return_mode = (uint8_t)(0xff);
     return offset;
 }
 static int16_t start_record_context(const ContextCommandHooks *h) {

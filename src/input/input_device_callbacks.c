@@ -42,7 +42,7 @@ static void read_counters(InputDeviceState *state,const InputDeviceHooks *h,int 
     x=raw&255;
     y=(uint16_t)((int16_t)raw>>8);
 y&=255;
-    if(!deltas) { word(h,COUNTER_X,x); word(h,COUNTER_Y,y); return; }
+    if(!deltas) { native_game_image.page.c1.vars.counter_x = (uint16_t)(x); native_game_image.page.c1.vars.counter_y = (uint16_t)(y); return; }
     state->x=x; old=native_game_image.page.c1.vars.counter_x; x=(uint16_t)(x-old);
     state->y=y; old=native_game_image.page.c1.vars.counter_y; y=(uint16_t)(y-old);
     state->dx=(int16_t)x; state->dy=(int16_t)y;
@@ -93,7 +93,7 @@ static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHo
     v=read_word(h,INPUT_X,0); delta=(uint16_t)state->dx; word(h,INPUT_X,(uint16_t)(v+delta));
     v=read_word(h,INPUT_Y,1); delta=(uint16_t)state->dy; word(h,INPUT_Y,(uint16_t)(v-delta));
     clamp_axis(h,INPUT_X,MIN_X,MAX_X); clamp_axis(h,INPUT_Y,MIN_Y,MAX_Y);
-    word(h,COUNTER_X,state->x); word(h,COUNTER_Y,state->y);
+    native_game_image.page.c1.vars.counter_x = (uint16_t)(state->x); native_game_image.page.c1.vars.counter_y = (uint16_t)(state->y);
     v=read_word(h,INPUT_TICKS,0); word(h,INPUT_TICKS,(uint16_t)(v+1));
     advance_viewport_palette(state,h);
 }
