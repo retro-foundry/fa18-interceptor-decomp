@@ -4,10 +4,10 @@
 
 #ifndef FA18_AMIGA
 unsigned native_widescreen_width(unsigned n,unsigned d) {
-    if(!n || !d || (uint64_t)n*256<(uint64_t)d*320 ||
-        (uint64_t)n*NATIVE_WIDE_MAX_ASPECT_D>(uint64_t)d*NATIVE_WIDE_MAX_ASPECT_N) return 0;
+    if(!n || !d || (uint64_t)n*256<(uint64_t)d*320) return 0;
     /* Even width keeps the original centre exactly on the same pixel pair. */
-    return (unsigned)(((uint64_t)256*n+d)/(2u*(uint64_t)d))*2;
+    const uint64_t width=(((uint64_t)256*n+d)/(2u*(uint64_t)d))*2;
+    return width<=NATIVE_WIDE_MAX_WIDTH?(unsigned)width:0;
 }
 #endif
 void native_widescreen_shift_view(int offset) {

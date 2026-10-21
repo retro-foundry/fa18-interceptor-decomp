@@ -144,12 +144,13 @@ int native_atmosphere_view(NativeAtmosphere *a,unsigned width,unsigned height,un
     if(a->width!=width || a->height!=height || a->cx!=cx || a->cy!=cy ||
        memcmp(a->inverse_q16,inverse,sizeof inverse)) {
         memcpy(a->inverse_q16,inverse,sizeof inverse);
-        /* Cancel the common 256 before division. Normal view centres and the
-         * checked +/-16 Q16 inverse keep these products within int32_t.
+        /* Cancel the common 256 before division. The checked +/-16 Q16
+         * inverse permits int32 products only within 2047 columns of centre.
          * For rows, trunc((trunc(A*256/90)+B*256)/65536) ==
          * trunc((A+90*B)/23040): a nonzero final remainder is at least
          * 1/23040, greater than the inner rounding error 1/65536. */
-        const int narrow_x=cx>=0 && cx<=(int)width,narrow_y=cy>=0 && cy<=(int)height;
+        const int narrow_x=cx>=0 && cx<=(int)width && cx<=2047 && (int)width-cx<=2047;
+        const int narrow_y=cy>=0 && cy<=(int)height;
         for(unsigned x=0;x<width;++x) for(unsigned k=0;k<3;++k) {
             const int distance=cx-(int)x;
             a->column_ray[x][k]=narrow_x?((int32_t)inverse[3*k]*distance)/40960:

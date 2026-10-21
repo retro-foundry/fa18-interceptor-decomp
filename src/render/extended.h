@@ -5,6 +5,10 @@ enum { NATIVE_BITMAP_HEIGHT=200,NATIVE_VERTICAL_EXTRA=NATIVE_WIDE_HEIGHT-NATIVE_
 /* Physical aspect includes the original BMHD pixel width:height. Capacity
  * covers all supported ratios; neither resizing nor changing views allocates. */
 unsigned native_extended_width(unsigned n,unsigned d,unsigned pixel_x,unsigned pixel_y);
+/* Exact display ratio, independent of even raster-width rounding. Narrow
+ * screens retain the minimum original image width and are letterboxed. */
+int native_extended_logical_size(unsigned n,unsigned d,unsigned pixel_x,unsigned pixel_y,
+    int *width,int *height);
 /* After game assets load, before locking gameplay allocations. */
 void native_extended_prepare(NativeWidescreen *wide);
 void native_extended_draw(NativeWidescreen *wide,NativePresentation *p,

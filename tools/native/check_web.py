@@ -115,7 +115,7 @@ def main():
                             x: v ? v.offsetLeft : 0, y: v ? v.offsetTop : 0,
                             density: devicePixelRatio * (v ? v.scale : 1)};
                 }""")
-                aspect = page.evaluate('[Module.fa18AspectWidth, Module.fa18AspectHeight]')
+                aspect = page.evaluate('displayAspect')
                 scale = min(viewport['width'] / aspect[0], viewport['height'] / aspect[1])
                 fitted = [aspect[0] * scale, aspect[1] * scale]
                 available = [viewport['width'], viewport['height']]
@@ -278,7 +278,11 @@ def main():
                     (2520, 1080, 658, 800, 600), (3840, 1080, 1002, 480, 800),
                     (3440, 1440, 672, 800, 600), (1280, 1024, 352, 640, 360),
                     (1080, 1920, 352, 800, 600), (5760, 1080, 1502, 800, 600),
-                    (6480, 1080, 1502, 800, 600)]:
+                    (6480, 1080, 1690, 800, 600),
+                    (5880, 1080, 1534, 800, 600),
+                    (7680, 1080, 2002, 800, 600),
+                    (6016, 1080, 1568, 800, 600),
+                    (10800, 1080, 2816, 800, 600)]:
                 context = browser.new_context(viewport={'width': tab_width, 'height': tab_height},
                                               screen={'width': width, 'height': height}, device_scale_factor=2)
                 page = context.new_page()
@@ -292,8 +296,9 @@ def main():
                 page.locator('#start').click()
                 watch_buffer()
                 check_display()
-                if (width, height) == (5760, 1080):
-                    # A triple-1080p desktop must fill its viewport without bars.
+                if width in (5760, 5880, 6480, 7680, 6016):
+                    # Matching arbitrary/combined desktops must fill every
+                    # physical pixel, including ratios beyond the old cap.
                     page.set_viewport_size({'width': width, 'height': height})
                     check_display()
                     rect = page.locator('#canvas').bounding_box()

@@ -10,7 +10,6 @@ enum { NATIVE_WIDE_MAX_WIDTH=320,NATIVE_WIDE_HEIGHT=200 };
 #else
 enum { NATIVE_WIDE_MAX_WIDTH=ATM_MAX_WIDTH,NATIVE_WIDE_HEIGHT=256 };
 #endif
-enum { NATIVE_WIDE_MAX_ASPECT_N=16,NATIVE_WIDE_MAX_ASPECT_D=3 }; /* 48:9 */
 /* Startup-owned output, including conversion scratch. Resizing never allocates. */
 typedef struct NativeWidescreen {
     uint8_t indices[NATIVE_WIDE_MAX_WIDTH*NATIVE_WIDE_HEIGHT];
@@ -35,7 +34,7 @@ static inline uint8_t *native_canvas_pixels(NativeWidescreen *w) {return w->targ
 static inline uint8_t *native_canvas_materials(NativeWidescreen *w) {return w->target_materials?w->target_materials:w->terrain;}
 static inline unsigned native_canvas_height(const NativeWidescreen *w) {return w->raster_height?w->raster_height:NATIVE_WIDE_HEIGHT;}
 uint32_t native_widescreen_rgb(const NativeWidescreen *wide,uint8_t index);
-/* Ratios from original 320:256 through 48:9; zero reports unsupported input. */
+/* Any ratio at least 5:4 that fits the host raster; zero reports invalid input. */
 unsigned native_widescreen_width(unsigned numerator,unsigned denominator);
 int native_widescreen_ratio(const char *text,unsigned *numerator,unsigned *denominator);
 /* Multiples of 320 only; caller must bind isolated presentation storage. */

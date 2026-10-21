@@ -12,7 +12,9 @@ without command-line configuration.
 `--aspect auto` follows the renderer output dimensions instead. An explicit
 `--aspect W:H` pins the selected ratio. Supported typical ratios include 16:10,
 16:9, 21:9, 43:18 (3440:1440), 64:27 (2560:1080), 32:10, 32:9 and 48:9. Other ratios
-between the original 5:4 PAL surface and 48:9 are accepted. `--aspect original`
+at least as wide as the original 5:4 PAL surface are accepted, including ratios
+beyond 48:9 such as 6:1 and 64:9. No preset whitelist or upper ratio clamp is used.
+`--aspect original`
 retains the original 320x256 output. Headless diagnostics default to original;
 screen/auto require an actual window.
 
@@ -25,9 +27,14 @@ image to stand in for newly visible scenery.
 Width is the nearest even integer to `256 * W/H * 11/10`. For example,
 16:9 uses 500x256, 32:9 uses 1002x256, 4:1 uses 1126x256 and 48:9
 uses 1502x256 source pixels (5760x1080 triple-1080p displays).
-SDL's logical size is `width * 10` by `256 * 11`; the physical ratio agrees
-with the selected screen within source-pixel rounding. Width has a 320-pixel
-minimum. Screens/windows wider than 48:9 use the reserved 48:9 maximum.
+The exact requested physical ratio controls SDL logical presentation and the
+browser canvas. Even source-width rounding therefore does not produce thin
+fullscreen bars. Width has a 320-pixel minimum. Narrow/portrait displays retain
+that minimum image and fit it without cropping. For example, 6:1 uses 1690x256,
+64:9 uses 2002x256, and a 6016x1080 display uses 1568x256.
+The host reserves 16,384 source columns (about 58:1 with the original pixels);
+renderer texture/storage limits can be lower. Unsupported capacity fails with
+an explicit error instead of substituting a narrower view or stretching one.
 `--aspect original` retains the previous square-pixel 320x256 diagnostic surface.
 
 ## Original owners and added view
@@ -174,15 +181,19 @@ live storage/audio bindings and the retained model word afterward. Renderer
 state changes, scene/control side effects and audio requests stay in the work
 copy. No additional physics, input, PAL callback or PCM tick runs for an extra image.
 
-Widescreen reserves a single `NativeWidescreen` buffer up front: 1536x256 output
-indices, a separate 1536x256 immutable terrain base, 1536x256 ARGB conversion
+Widescreen reserves a single `NativeWidescreen` buffer up front: 16384x256 output
+indices, a separate 16384x256 immutable terrain base, 16384x256 ARGB conversion
 pixels, a palette, four 320x200 HUD operation buffers and bounded polygon
 scratch derived from the original `POLY_VERTICES` workspace. Near clipping
 reserves up to two vertices per original edge. No per-primitive or per-frame
-heap allocation occurs. The maximum 1536x256 SDL
-texture is also created and warmed before the guard. Changing ratio, resizing
-or moving displays changes the active rectangle and logical size, reusing that
-capacity. The SDL fixed arena and project heap/file guards remain enabled.
+heap allocation occurs. The SDL texture and resampler are also created and
+warmed before the guard. Explicit/browser ratios reserve at least their selected
+width or 1536 columns; native monitor mode reserves all connected desktop widths.
+Native `--aspect auto` reserves 16384 columns on GPU renderers or 8192 for the
+software renderer's fixed arena. Changing ratio, resizing or moving between the
+reserved displays reuses that capacity. A display-mode change beyond reserved
+texture width reports an error requesting a restart on that display.
+The SDL fixed arena and project heap/file guards remain enabled.
 `--memory-report` records snapshot and widescreen storage separately.
 
 Full-height views use one shared world submission at every supported width,
@@ -1028,3 +1039,39 @@ The older generic `fa18_native_canvas` fixture was also attempted: its live
 Free Flight pose stayed stationary and its `pose_changed > 0` assertion failed.
 That menu-driven fixture is outside this presentation change; the passing
 recorded-demo parity and dedicated cockpit/geometry checks qualify this work.
+
+## Arbitrary widescreen ratios (2026-10-21)
+
+The previous 48:9 clamp is removed from `native_extended_width`, ratio parsing
+and the browser shell. Ratios are validated against source-raster and renderer
+capacity. The browser fits the exact selected monitor ratio; desktop SDL uses
+`native_extended_logical_size` independently of even raster-width rounding.
+Normal browser/explicit ratios retain the existing 1536-column minimum texture
+reservation, growing at startup for wider views. The host atmosphere uses wide
+integer column-ray products when a view exceeds the safe 32-bit range. Amiga
+capacities and arithmetic remain unchanged.
+Initial desktop windows fit within the current desktop before SDL allocates
+their display surfaces, including when an explicit view needs fractional scaling.
+
+The existing `native_extended_draw`, canonical world, original cockpit/HUD and
+BMHD pixel-aspect owners remain responsible for the image. No original gameplay
+routine, physics or asset was changed. Native checks cover atmosphere rays and
+bounded writes through 16384 columns, exact logical ratios and repeated geometry
+resizing through 10:1, and the vertical cockpit/recorded-demo fixtures.
+
+Chromium passed 90 display checks including source texture uploads, small and
+portrait tabs, zoom, high DPI, fullscreen, audio, saves and allocation guards.
+Matching 5760x1080, 5880x1080, 6480x1080, 7680x1080 and 6016x1080 desktops at
+device scale 2 filled the CSS rectangle and GPU viewport exactly, with no bars.
+Separate fog-enabled runs passed combined displays through 10800x1080 (10:1)
+and a 50:1 source view in a small tab; gameplay heap violations and SDL failures
+were zero. Reports and the inspected fullscreen image are retained under ignored
+`build/web-arbitrary-aspect*`.
+
+The focused 7000-PAL-tick parity cases cover 13 typical/arbitrary ratios through
+10:1. Full live RAM, original bitmap, PCM, counters and centre pixels match the
+original-aspect reference. The check also retains 144 Hz and hidden SDL modes.
+All 16 hidden SDL modes/ratios passed again on the final desktop build after
+the initial-window fix; results are in `build/arbitrary-aspect-window-final`.
+No full suite was run. The launcher links the separately published
+`gamepad-controls.svg` explicitly alongside the stick and HOTAS diagrams.

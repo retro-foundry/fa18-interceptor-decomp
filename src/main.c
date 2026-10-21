@@ -59,6 +59,16 @@ static uint64_t service_microseconds(const FA18FixedStep *fixed,unsigned denomin
     return (fixed->steps/fixed->rate)*1000000u*denominator+
            (fixed->steps%fixed->rate)*1000000u*denominator/fixed->rate;
 }
+static void fit_initial_window(const SDL_DisplayMode *mode,unsigned width,unsigned height,int *w,int *h) {
+    double scale=3.0;
+    const double horizontal=(double)mode->w*0.75/width;
+    const double vertical=(double)mode->h*0.75/height;
+    if(horizontal<scale) scale=horizontal;
+    if(vertical<scale) scale=vertical;
+    *w=(int)(width*scale);*h=(int)(height*scale);
+    if(*w<1) *w=1;
+    if(*h<1) *h=1;
+}
 typedef struct {
     NativeFrameCapture *capture;
     NativeReplay *replay;
@@ -336,7 +346,7 @@ int main(int argc,char **argv) {
     aspect_auto=!strcmp(aspect,"auto");
     aspect_screen=!strcmp(aspect,"screen");
     if(extended_view && !aspect_auto && !aspect_screen && !native_widescreen_ratio(aspect,&aspect_n,&aspect_d)) {
-        fputs("Aspect must be amiga, original, screen, auto, or W:H between 5:4 and 48:9\n",stderr);goto done;
+        fputs("Aspect must be amiga, original, screen, auto, or W:H at least 5:4 within host raster capacity\n",stderr);goto done;
     }
     if((aspect_auto || aspect_screen) && headless) {fputs("Headless aspect requires an explicit W:H ratio\n",stderr);goto done;}
     if(extended_view) texture_width=NATIVE_WIDE_MAX_WIDTH;
@@ -438,13 +448,15 @@ int main(int argc,char **argv) {
     if(atmosphere>=0) game->fog_enabled=atmosphere;
     if(extended_view) {
         native_extended_prepare(wide);
-        if(!native_cockpit_pixel_aspect(&pixel_x,&pixel_y) ||
-           !native_extended_width(NATIVE_WIDE_MAX_ASPECT_N,NATIVE_WIDE_MAX_ASPECT_D,pixel_x,pixel_y)) {
-            fputs("Original cockpit BMHD pixel aspect exceeds reserved display capacity\n",stderr);goto done;
+        if(!native_cockpit_pixel_aspect(&pixel_x,&pixel_y)) {
+            fputs("Original cockpit BMHD pixel aspect is unavailable\n",stderr);goto done;
         }
         physical_height=(NATIVE_WIDE_HEIGHT*pixel_y+pixel_x-1)/pixel_x;
         if(aspect_n) view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
-        if(aspect_auto) view_width=native_extended_width(16,9,pixel_x,pixel_y);
+        if(aspect_auto) {aspect_n=16;aspect_d=9;view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);}
+        if(!aspect_screen && !view_width) {
+            fprintf(stderr,"Aspect %u:%u exceeds the %u-column host raster capacity\n",aspect_n,aspect_d,NATIVE_WIDE_MAX_WIDTH);goto done;
+        }
     }
     if(!native_pcm_filter_begin(&game->audio.output_filter,audio_rate)) {
         fputs("Cannot configure native A500 PCM output filter\n",stderr);goto done;
@@ -470,7 +482,15 @@ int main(int argc,char **argv) {
     if(!headless) {
         SDL_SetMainReady(); if(!SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS)) goto sdl_error;
         if(native_sdl_gamepad_open(&controller,&controller_config)) goto sdl_error;
-        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",(int)view_width*3,(int)physical_height*3,
+        int initial_w=(int)view_width*3,initial_h=(int)physical_height*3;
+#ifndef __EMSCRIPTEN__
+        /* Explicit ultrawide views can be wider than the current desktop.
+         * Fit the initial window before SDL allocates its display surface. */
+        const SDL_DisplayMode *initial_mode=SDL_GetDesktopDisplayMode(SDL_GetPrimaryDisplay());
+        if(!initial_mode) goto sdl_error;
+        fit_initial_window(initial_mode,view_width,physical_height,&initial_w,&initial_h);
+#endif
+        window=SDL_CreateWindow("F/A-18 Interceptor - native intro/menu",initial_w,initial_h,
             /* Not resizable: tiling compositors float fixed-size windows. */
             (hidden?SDL_WINDOW_HIDDEN:0)
 #ifndef __EMSCRIPTEN__
@@ -483,10 +503,11 @@ int main(int argc,char **argv) {
             display=SDL_GetDisplayForWindow(window);
             const SDL_DisplayMode *mode=display?SDL_GetDesktopDisplayMode(display):NULL;
             if(!mode) goto sdl_error;
-            view_width=native_extended_width((unsigned)mode->w,(unsigned)mode->h,pixel_x,pixel_y);
-            int scale=3;
-            while(scale>1 && ((int)view_width*scale>mode->w*3/4 || (int)physical_height*scale>mode->h*3/4)) --scale;
-            SDL_SetWindowSize(window,(int)view_width*scale,(int)physical_height*scale);
+            aspect_n=(unsigned)mode->w;aspect_d=(unsigned)mode->h;
+            view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
+            if(!view_width) {fputs("Display aspect exceeds host raster capacity\n",stderr);goto done;}
+            fit_initial_window(mode,view_width,physical_height,&initial_w,&initial_h);
+            if(!SDL_SetWindowSize(window,initial_w,initial_h)) goto sdl_error;
             SDL_SetWindowPosition(window,SDL_WINDOWPOS_CENTERED_DISPLAY(display),SDL_WINDOWPOS_CENTERED_DISPLAY(display));
         }
         renderer=SDL_CreateRenderer(window,NULL); if(!renderer) goto sdl_error;
@@ -499,6 +520,24 @@ int main(int argc,char **argv) {
         if(!display) display=SDL_GetDisplayForWindow(window);
         if(auto_render_hz && !monitor_render_rate(display,&render_hz)) goto sdl_error;
         if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),logical_presentation)) goto sdl_error;
+        if(extended_view) {
+            /* Reserve the connected monitors before the gameplay heap lock.
+             * Keep the normal supersampler footprint on ordinary displays. */
+            texture_width=view_width>1536?view_width:1536;
+            if(aspect_screen) {
+                int count=0;SDL_DisplayID *displays=SDL_GetDisplays(&count);
+                if(!displays) goto sdl_error;
+                for(int i=0;i<count;++i) {
+                    const SDL_DisplayMode *mode=SDL_GetDesktopDisplayMode(displays[i]);
+                    const unsigned width=mode?native_extended_width((unsigned)mode->w,(unsigned)mode->h,pixel_x,pixel_y):0;
+                    if(width>texture_width) texture_width=width;
+                }
+                SDL_free(displays);
+            } else if(aspect_auto) {
+                /* The software renderer's target chain shares a 32 MiB arena. */
+                texture_width=!strcmp(renderer_name,"software")?8192:NATIVE_WIDE_MAX_WIDTH;
+            }
+        }
         texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,(int)texture_width,256); if(!texture) goto sdl_error;
     }
     if(fixed_timing || wide) {
@@ -668,12 +707,18 @@ int main(int argc,char **argv) {
             if(aspect_auto) {
                 int output_w,output_h;
                 if(!SDL_GetRenderOutputSize(renderer,&output_w,&output_h)) goto sdl_error;
-                const unsigned resized=output_w>0 && output_h>0?native_extended_width((unsigned)output_w,(unsigned)output_h,pixel_x,pixel_y):0;
-                if(resized) view_width=resized;
+                if(output_w>0 && output_h>0) {
+                    aspect_n=(unsigned)output_w;aspect_d=(unsigned)output_h;
+                    view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
+                }
             } else if(aspect_screen) {
                 const SDL_DisplayMode *mode=display?SDL_GetDesktopDisplayMode(display):NULL;
                 if(!mode) goto sdl_error;
-                view_width=native_extended_width((unsigned)mode->w,(unsigned)mode->h,pixel_x,pixel_y);
+                aspect_n=(unsigned)mode->w;aspect_d=(unsigned)mode->h;
+                view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
+            }
+            if(extended_view && (!view_width || (!headless && view_width>texture_width))) {
+                fprintf(stderr,"Aspect %u:%u exceeds reserved raster/texture capacity; restart on this display\n",aspect_n,aspect_d);goto done;
             }
             if(extended_view) native_extended_draw(wide,presentation,game,image,simulation_us,view_width);
             else native_widescreen_draw(wide,presentation,game,image,simulation_us,view_width);
@@ -689,7 +734,9 @@ int main(int argc,char **argv) {
             }
             if(timing) times[5]=SDL_GetPerformanceCounter();
             const SDL_Rect source={0,0,(int)view_width,256};
-            if(!SDL_SetRenderLogicalPresentation(renderer,(int)(view_width*pixel_x),(int)(256*pixel_y),logical_presentation) ||
+            int logical_w=(int)(view_width*pixel_x),logical_h=(int)(256*pixel_y);
+            if(extended_view && !native_extended_logical_size(aspect_n,aspect_d,pixel_x,pixel_y,&logical_w,&logical_h)) goto sdl_error;
+            if(!SDL_SetRenderLogicalPresentation(renderer,logical_w,logical_h,logical_presentation) ||
                !SDL_UpdateTexture(texture,&source,output,(int)view_width*sizeof *pixels) ||
                !native_pixel_scale_draw(&pixel_scale,texture,(int)view_width)) goto sdl_error;
             if(native_sdl_gamepad_overlay(&controller,renderer,game)) goto sdl_error;

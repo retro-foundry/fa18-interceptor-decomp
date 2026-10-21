@@ -1,5 +1,6 @@
 """Qualify aspect changes independently of live game state and PCM."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import json
 import os
@@ -8,7 +9,8 @@ import subprocess
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
-RATIOS = ('16:10', '16:9', '21:9', '43:18', '64:27', '32:10', '32:9', '48:9')
+RATIOS = ('16:10', '16:9', '21:9', '43:18', '64:27', '32:10', '32:9', '48:9',
+          '49:9', '6:1', '64:9', '6016:1080', '10:1')
 
 
 def main():
@@ -60,7 +62,7 @@ def main():
         base_centre = b''.join(extended_base[3][(y * extended_base[2] + base_left) * 3:
                                                 (y * extended_base[2] + base_left + 320) * 3]
                                for y in range(256))
-        for ratio in RATIOS:
+        def check_ratio(ratio):
             result = run(ratio.replace(':', '-'), ratio)
             assert result[:2] == baseline[:2], ratio
             n, d = map(int, ratio.split(':'))
@@ -70,8 +72,17 @@ def main():
             centre = b''.join(result[3][(y * expected + left) * 3:(y * expected + left + 320) * 3]
                               for y in range(256))
             assert centre == base_centre, ratio
-        for ratio in ('16:9', '32:9', '48:9'):
-            assert run('fast-' + ratio.replace(':', '-'), ratio, 144)[:2] == baseline[:2]
+            return ratio
+
+        # Each subprocess owns its save/output files. Expanded ratio coverage
+        # can run concurrently without changing its original-state assertions.
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            for ratio in pool.map(check_ratio, RATIOS):
+                print(f'{ratio}: RAM, original pixels, PCM, counters and centre match', flush=True)
+            fast = ('16:9', '32:9', '48:9')
+            results = pool.map(lambda ratio: run('fast-' + ratio.replace(':', '-'), ratio, 144), fast)
+            for ratio,result in zip(fast,results):
+                assert result[:2] == baseline[:2], ratio
         # Dummy display desktop is 1024:768. Default must select the screen,
         # independently of the initial window or its old 320:256 surface.
         default = run('default-screen', None, window=True)
@@ -79,7 +90,7 @@ def main():
         assert default[2:] == screen[2:] and default[2] == 376
         for ratio in ('auto', 'original', *RATIOS):
             run('window-' + ratio.replace(':', '-'), ratio, 144, True)
-        for invalid in ('16:0', '9:16', '49:9', '6:1', '16:9junk', 'screen', 'auto'):
+        for invalid in ('16:0', '9:16', '100:1', '999999:1', '16:9junk', 'screen', 'auto'):
             result = subprocess.run([str(args.runner.resolve()), '--headless', '--frames', '1', '--aspect', invalid],
                                     cwd=ROOT, env=env, capture_output=True, text=True, timeout=10)
             assert result.returncode != 0, invalid

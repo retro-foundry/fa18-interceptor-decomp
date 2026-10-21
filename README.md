@@ -88,6 +88,7 @@ uncorrected missile physics against the calibrated original model.
 Xbox-compatible gamepads and USB flight sticks are detected automatically.
 See [controller controls and configuration](docs/controllers.md) for analog
 flight, the View modifier, button mappings and the optional input overlay.
+The [gamepad SVG diagram](web/gamepad-controls.svg) is also linked from the browser launcher.
 Use `--no-gamepad` to disable controller input.
 The browser launcher also includes flight-stick/HOTAS setup with learned axes,
 analog throttle, independent USB throttle selection, saved device layouts and
@@ -264,7 +265,7 @@ when displayed pixel dimensions are integral. This preserves sharp pixel
 interiors while fitting non-square source pixels to modern displays.
 
 At launch the browser game selects its widescreen view from screen aspect,
-within the renderer's supported 5:4 to 48:9 interval. That source view and the
+including arbitrary ratios beyond 48:9. That source view and the
 original pixel aspect stay fixed for the session. Resizing, zooming and
 fullscreen fit the canvas into the visible tab with centred letterboxing and
 render the final image at physical display resolution, including high DPI.
@@ -355,7 +356,11 @@ build/native/fa18_native.exe --simulation-hz 60 --aspect amiga
 ```
 
 The defaults remain 60 Hz simulation with interpolation and monitor-aspect output.
-Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10, 32:9 and 48:9 ratios are supported.
+Arbitrary widescreen ratios are supported, including 16:10, 16:9, 21:9,
+43:18, 64:27, 32:10, 32:9, 48:9, 6:1 and 64:9. The exact monitor ratio controls
+presentation; even source-pixel rounding does not add fullscreen bars.
+Raster/texture capacity errors are reported explicitly; ratios are never
+silently clamped. See [display limits](docs/widescreen.md).
 The game retains its original 320x200 bitmaps and Amiga drawing routines;
 the expanded view is composed separately by the host renderer.
 All widescreen output and SDL texture capacity are reserved at startup.

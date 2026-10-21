@@ -75,8 +75,11 @@ int main(void) {
     SDL_SetMainReady();assert(SDL_Init(SDL_INIT_VIDEO|SDL_INIT_EVENTS));
     SDL_Window *window=SDL_CreateWindow("widescreen allocation check",960,768,SDL_WINDOW_HIDDEN|SDL_WINDOW_RESIZABLE);assert(window);
     SDL_Renderer *renderer=SDL_CreateRenderer(window,SDL_SOFTWARE_RENDERER);assert(renderer);
-    SDL_Texture *texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,NATIVE_WIDE_MAX_WIDTH,256);assert(texture);
-    assert(SDL_UpdateTexture(texture,NULL,wide->pixels,NATIVE_WIDE_MAX_WIDTH*4));
+    /* Exercise the tested ratios without reserving a 16K software texture;
+     * the host's full raster capacity is checked separately below. */
+    const unsigned texture_width=4096;
+    SDL_Texture *texture=SDL_CreateTexture(renderer,SDL_PIXELFORMAT_ARGB8888,SDL_TEXTUREACCESS_STREAMING,texture_width,256);assert(texture);
+    assert(SDL_UpdateTexture(texture,NULL,wide->pixels,texture_width*4));
     assert(SDL_RenderTexture(renderer,texture,NULL,NULL));assert(SDL_FlushRenderer(renderer));SDL_PollEvent(NULL);
     amiga_runtime_memory_lock(1);
     bounded_decode(game);
@@ -85,9 +88,15 @@ int main(void) {
     assert(native_extended_width(4,1,10,11)==1126);
     assert(native_extended_width(48,9,10,11)==1502);
     assert(native_extended_width(5760,1080,10,11)==1502);
-    assert(native_extended_width(6,1,10,11)==1502);
+    assert(native_extended_width(6,1,10,11)==1690);
+    assert(native_extended_width(49,9,10,11)==1534);
+    assert(native_extended_width(64,9,10,11)==2002);
+    assert(native_extended_width(10,1,10,11)==2816);
+    assert(native_extended_width(50,1,10,11)==14080);
+    assert(!native_extended_width(100,1,10,11));
     assert(native_widescreen_width(48,9)==1366);
-    assert(!native_widescreen_width(49,9));
+    assert(native_widescreen_width(49,9)==1394);
+    unsigned n,d;assert(native_widescreen_ratio("6016:1080",&n,&d) && n==6016 && d==1080);
     assert(!native_extended_width(16,9,0,11));
     banked_background();
     for(int y=-90;y<=90;y+=90) for(int x=-320;x<=320;x+=320) {
@@ -114,14 +123,14 @@ int main(void) {
             assert(rd_s16(PROJECTED_PAIR+2)==68);
         }
     }
-    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{5,4},{48,9}};
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{5,4},{48,9},{49,9},{6,1},{64,9},{6016,1080},{10,1}};
     for(unsigned pass=0;pass<3;++pass) for(unsigned i=0;i<sizeof ratios/sizeof *ratios;++i) {
         const unsigned width=native_widescreen_width(ratios[i][0],ratios[i][1]);assert(width>=320 && width<=NATIVE_WIDE_MAX_WIDTH);
-        /* Preserve the requested physical ratio: the rounded 48:9 raster is
-         * slightly wider than the accepted upper bound with square pixels. */
-        SDL_SetWindowSize(window,(int)ratios[i][0]*32,(int)ratios[i][1]*32);
+        /* Small physical windows keep this software-renderer check within
+         * its fixed arena, even at very wide ratios. */
+        SDL_SetWindowSize(window,(int)((ratios[i][0]*144+ratios[i][1]-1)/ratios[i][1]),144);
         int actual_w,actual_h;assert(SDL_GetRenderOutputSize(renderer,&actual_w,&actual_h));
-        assert(native_widescreen_width((unsigned)actual_w,(unsigned)actual_h)==width);
+        assert(abs((int)native_widescreen_width((unsigned)actual_w,(unsigned)actual_h)-(int)width)<=2);
         native_widescreen_draw(wide,NULL,game,game,0,width);
         assert(!wide->tiles);
         const SDL_Rect source={0,0,(int)width,256};
@@ -134,12 +143,20 @@ int main(void) {
         /* The host changes pixel shape without altering the source raster.
          * Check the actual SDL viewport, with the bitmap using the full height. */
         const unsigned full_width=native_extended_width(ratios[i][0],ratios[i][1],10,11);
-        SDL_SetWindowSize(window,(int)full_width*2,256*11/5);
-        assert(SDL_SetRenderLogicalPresentation(renderer,(int)full_width*10,256*11,SDL_LOGICAL_PRESENTATION_LETTERBOX));
+        int expected_w,expected_h;
+        assert(native_extended_logical_size(ratios[i][0],ratios[i][1],10,11,&expected_w,&expected_h));
+        /* At least 5:4, all requested ratios exceed the minimum physical image.
+         * Matching physical output must have no internal rounding border. */
+        assert((uint64_t)expected_w*ratios[i][1]==(uint64_t)expected_h*ratios[i][0]);
+        const int physical_w=(int)((ratios[i][0]*270+ratios[i][1]-1)/ratios[i][1]);
+        SDL_SetWindowSize(window,physical_w,270);
+        assert(SDL_SetRenderLogicalPresentation(renderer,expected_w,expected_h,SDL_LOGICAL_PRESENTATION_LETTERBOX));
         int logical_w,logical_h;SDL_GetRenderLogicalPresentation(renderer,&logical_w,&logical_h,NULL);
-        assert(logical_w==(int)full_width*10 && logical_h==256*11);
+        assert(logical_w==expected_w && logical_h==expected_h);
         SDL_FRect presented;assert(SDL_GetRenderLogicalPresentationRect(renderer,&presented));
-        assert(abs((int)(presented.h+0.5f)-256*11/5)<=1);
+        assert(presented.x<1 && presented.y<1);
+        assert(abs((int)(presented.h+0.5f)-270)<=1);
+        assert(abs((int)(presented.w+0.5f)-physical_w)<=1);
         const SDL_Rect full={0,0,(int)full_width,256};
         const SDL_FRect full_f={0,0,(float)full_width,256};
         assert(SDL_UpdateTexture(texture,&full,wide->pixels,(int)full_width*4));

@@ -20,7 +20,8 @@ enum {
 #ifdef FA18_AMIGA
     ATM_MAX_WIDTH=1152,
 #else
-    ATM_MAX_WIDTH=1536,
+    /* Host raster capacity, independent of monitor aspect presets. */
+    ATM_MAX_WIDTH=16384,
 #endif
     ATM_MAX_HEIGHT=256
 };

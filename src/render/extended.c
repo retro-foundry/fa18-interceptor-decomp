@@ -7,13 +7,19 @@
 
 unsigned native_extended_width(unsigned n,unsigned d,unsigned px,unsigned py) {
     if(!n || !d || !px || !py) return 0;
-    if((uint64_t)n*NATIVE_WIDE_MAX_ASPECT_D>(uint64_t)d*NATIVE_WIDE_MAX_ASPECT_N) {
-        n=NATIVE_WIDE_MAX_ASPECT_N;d=NATIVE_WIDE_MAX_ASPECT_D;
-    }
     const uint64_t denominator=(uint64_t)d*px;
     const uint64_t width=(((uint64_t)NATIVE_WIDE_HEIGHT*n*py+denominator)/(2*denominator))*2;
     if(width>NATIVE_WIDE_MAX_WIDTH) return 0;
     return width<320?320:(unsigned)width;
+}
+int native_extended_logical_size(unsigned n,unsigned d,unsigned px,unsigned py,int *w,int *h) {
+    if(!native_extended_width(n,d,px,py)) return 0;
+    if((uint64_t)NATIVE_WIDE_HEIGHT*n*py<(uint64_t)320*d*px) {
+        n=320*px;d=NATIVE_WIDE_HEIGHT*py;
+    }
+    unsigned a=n,b=d;
+    while(b) {const unsigned remainder=a%b;a=b;b=remainder;}
+    *w=(int)(n/a);*h=(int)(d/a);return 1;
 }
 static int16_t word(const NativeFrontend *g,gaddr at) {
     const uint8_t *v=g->storage.source+at-0xc00000u;

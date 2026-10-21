@@ -84,7 +84,7 @@
         <img class="controller-diagram" src="gamepad-controls.svg?v=2" width="1600" height="1400"
           alt="Gamepad top and front views showing separate triggers and bumpers, Select/View for map and combinations, and Start/Menu for pause">
       </a>
-      <a class="diagram-link" href="gamepad-controls.svg?v=2" target="_blank" rel="noopener">Open full-size controller diagram</a>
+      <a class="diagram-link" href="gamepad-controls.svg?v=2" target="_blank" rel="noopener">Open full-size gamepad diagram (SVG)</a>
       <p><a class="diagram-link" href="flightstick-controls.svg" target="_blank" rel="noopener">Flight stick + throttle diagram</a>
         · <a class="diagram-link" href="hotas-controls.svg" target="_blank" rel="noopener">HOTAS diagram</a></p>
       <p>Press a controller button to let the browser detect it.</p>
@@ -154,8 +154,9 @@
       gameViewport.style.top = `${visible ? visible.offsetTop : 0}px`;
       gameViewport.style.right = `${Math.max(0, window.innerWidth - viewportWidth - (visible ? visible.offsetLeft : 0))}px`;
       gameViewport.style.bottom = `${Math.max(0, window.innerHeight - viewportHeight - (visible ? visible.offsetTop : 0))}px`;
-      const selected = Module.fa18AspectWidth && Module.fa18AspectHeight ?
-        [Module.fa18AspectWidth, Module.fa18AspectHeight] : displayAspect;
+      // Use the exact requested monitor ratio. The even source-pixel width
+      // can differ by one pixel; that rounding must not create display bars.
+      const selected = displayAspect;
       const scale = Math.min(viewportWidth / selected[0], viewportHeight / selected[1]);
       // Resample once in the game renderer, at the actual display resolution.
       // Browser zoom magnifies CSS pixels in addition to devicePixelRatio.
@@ -177,9 +178,9 @@
       const height = Math.floor(window.screen.height);
       if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1)
         throw new Error('this browser did not report valid screen dimensions');
-      // Match the renderer's 5:4..48:9 supported aspect interval.
+      // Preserve arbitrary widescreen ratios; the native renderer checks its
+      // pixel capacity instead of silently substituting a narrower view.
       if (width * 4 < height * 5) return [5, 4];
-      if (width * 9 > height * 48) return [48, 9];
       return [width, height];
     }
     async function importFiles(fileList) {

@@ -400,7 +400,7 @@ int main(int argc,char **argv) {
     assert(!test_wide || wide);
     assert(native_widescreen_width(16,9)==456);
     assert(native_widescreen_width(32,9)==910);
-    assert(!native_widescreen_width(0,9) && !native_widescreen_width(10,1));
+    assert(!native_widescreen_width(0,9) && !native_widescreen_width(100,1));
     unsigned n=0,d=0;assert(native_widescreen_ratio("43:18",&n,&d) && n==43 && d==18);
     assert(!native_widescreen_ratio("16:0",&n,&d) && !native_widescreen_ratio("16:9x",&n,&d));
     char error[256];assert(native_frontend_open(game,argv[1],argv[2],error,sizeof error));
