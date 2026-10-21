@@ -14,7 +14,9 @@ typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
     gaddr root;
     ControlRecord *record;
-    gaddr geometry, scene, table;
+    gaddr geometry;
+    uint8_t *scene;
+    gaddr table;
     PlacementEntry *face;
     int child_equal;
 } DynamicsState;

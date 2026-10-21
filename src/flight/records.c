@@ -186,7 +186,7 @@ static FlightWorking root_control_child(void *context, enum FlightChild child, F
 static gaddr dynamics(ControlRecord *record, gaddr reference) {
     RecordDynamicsFrame frame={0};
     frame.work.record= record;
-    frame.work.scene=reference;
+    frame.work.scene=GAME_PTR(uint8_t,reference);
     const DynamicsHooks hooks={0};
     while(!advance_record_dynamics(&frame,&hooks)) {
         DynamicsState *w=&frame.work;
@@ -254,13 +254,13 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
             update_dynamics_record_matrix(&input,&result,NULL,NULL);
             /* C2DEE0's extraction cursor remains the next record's incoming
              * sight reference, including a grounded root's crash continuation. */
-            if(!result.class30) w->scene=result.run.transform.next_product;
+            if(!result.class30) w->scene=GAME_PTR(uint8_t,result.run.transform.next_product);
             break;
         }
         case DY_MOTION_CANDIDATE: {
-            CandidateUpdateWork candidate={.reference_record=w->scene};
+            CandidateUpdateWork candidate={.reference_record=GAME_ADDR_OF(w->scene)};
             w->primary=(uint32_t)update_candidate_record(&candidate,(int32_t)w->x,(int32_t)w->y,(int32_t)w->z);
-            w->scene=candidate.reference_record;
+            w->scene=GAME_PTR(uint8_t,candidate.reference_record);
             w->child_equal=w->primary==0; break;
         }
         case DY_RECORD_TIMER: {
@@ -286,7 +286,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
         observe_flight_child(CONTROL_ADDR(record),frame.child,1,w);
 #endif
     }
-    return frame.work.scene;
+    return GAME_ADDR_OF(frame.work.scene);
 }
 typedef struct { uint32_t event; } RecordView;
 static uint32_t record_view_child(void *context,enum ViewCommandChild child) {

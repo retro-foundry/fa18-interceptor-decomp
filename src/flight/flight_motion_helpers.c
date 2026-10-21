@@ -43,6 +43,7 @@ static void load_vector(MotionState *w,gaddr a,const MotionHooks *h) {
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
+#define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PF(f,id,v) do { w.f=GAME_PTR(Point3,(v)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
@@ -90,14 +91,14 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     return w;
 }
 void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
-    L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); P(scene,MH_SCENE,0xc45c72u); P(scene,MH_SCENE,indexed(w.scene,w.value));
-    const gaddr scene_ref_addr = w.scene;
+    L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); PS(scene,MH_SCENE,0xc45c72u); w.scene+=(int32_t)sign_word(w.value);
+    const gaddr scene_ref_addr = GAME_ADDR_OF(w.scene);
     w.value=((uint32_t)stream_long((scene_ref_addr) + 12u)); w.selector=((uint32_t)stream_long((scene_ref_addr) + 16u)); w.x=((uint32_t)stream_long((scene_ref_addr) + 20u));
 ASL(selector,MH_SELECTOR,8);
     if(w.selector) {
         L(y,MH_Y,((uint32_t)stream_long((scene_ref_addr) + 4u))); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
         w=divide_projection(w,2,h);
-        add_projection(h,GAME_PTR(uint32_t,w.scene),w.value); store_long(h,GAME_PTR(uint32_t,w.scene+4),0); add_projection(h,GAME_PTR(uint32_t,w.scene+8),w.x);
+        add_projection(h,((uint32_t *)w.scene),w.value); store_long(h,((uint32_t *)(w.scene+4)),0); add_projection(h,((uint32_t *)(w.scene+8)),w.x);
         ASL(value,MH_VALUE,8); ASL(x,MH_X,8);
     }
     L(value,MH_VALUE,0);
@@ -135,22 +136,22 @@ static MotionState component_faces(MotionState w,int16_t shift,int16_t eye_z,con
     /* C27456: consume the actual pointer stream and original plane-side
      * predicate. Only its result and stream cursor are live on return here. */
     StreamPtr faces=GAME_PTR(uint8_t,w.table);
-    w.nz=(uint32_t)faces_all_behind(&faces, CONTROL_RECORD(w.scene), shift, (int16_t)w.point_x, (int32_t)w.record, eye_z);
+    w.nz=(uint32_t)faces_all_behind(&faces, ((ControlRecord *)w.scene), shift, (int16_t)w.point_x, (int32_t)w.record, eye_z);
     w.table=GAME_ADDR_OF(faces);
     w.child_equal=w.nz==0;return w;
 }
 MotionState test_component_motion(MotionState w,const MotionHooks *h) {
     uint8_t code; int hit=0; uint16_t shift,eye_z;
-    const gaddr saved_scene=w.scene;
+    uint8_t *const saved_scene=w.scene;
     Point3 *const saved_face=w.face;
-load_position(&w,w.scene,h);
+load_position(&w,GAME_ADDR_OF(w.scene),h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     P(point_x,MH_POINT_X,sign_word(w.x)); P(record,MH_RECORD,w.y); eye_z=(uint16_t)w.z;
-    P(scene,MH_SCENE,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); P(scene,MH_SCENE,indexed(w.scene,w.value));
-    code=CONTROL_RECORD(w.scene)->f62;
+    PS(scene,MH_SCENE,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.scene+=(int32_t)sign_word(w.value);
+    code=((ControlRecord *)w.scene)->f62;
     w=component_table(w,code==32?0xc39168u:0xc39e48u,h);
-    B(x,MH_X,CONTROL_RECORD(w.scene)->detail_shift); ANDW(x,MH_X,15); shift=(uint16_t)w.x;
-    W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); ASW(z,MH_Z,w.x); CW(w.y,w.z);
+    B(x,MH_X,((ControlRecord *)w.scene)->detail_shift); ANDW(x,MH_X,15); shift=(uint16_t)w.x;
+    W(z,MH_Z,stream_word(indexed(GAME_ADDR_OF(w.scene)+2,w.nz))); ASW(z,MH_Z,w.x); CW(w.y,w.z);
     if((int16_t)w.y<(int16_t)w.z) {
         for(;;) {
             uint16_t marker=stream_word(w.table); if((int16_t)marker<0) break;
@@ -158,13 +159,13 @@ load_position(&w,w.scene,h);
             if(!w.child_equal) { hit=1; break; }
         }
     } else {
-        code=CONTROL_RECORD(w.scene)->f62;
+        code=((ControlRecord *)w.scene)->f62;
         w=component_table(w,code==32?0xc391e4u:0xc39e68u,h);
-        W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
+        W(z,MH_Z,stream_word(indexed(GAME_ADDR_OF(w.scene)+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
         if((int32_t)w.z<(int32_t)w.record) {
             P(table,MH_TABLE,w.table+18); PF(face,MH_FACE,stream_long(w.table)); P(table,MH_TABLE,w.table+4);
             W(nz,MH_NZ,((uint16_t)w.face->u00.s00.y)); AW(nz,MH_NZ,164);
-            W(z,MH_Z,stream_word(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
+            W(z,MH_Z,stream_word(indexed(GAME_ADDR_OF(w.scene)+2,w.nz))); EL(z,MH_Z); CL(w.z,w.record);
             if((int32_t)w.z<(int32_t)w.record) goto done;
         }
         w=component_faces(w,(int16_t)shift,(int16_t)eye_z,h,1); hit=!w.child_equal;
@@ -175,21 +176,21 @@ done:
 }
 MotionState test_face_motion(MotionState w,const MotionHooks *h) {
     uint32_t old; int hit=0; int32_t signed_sum; uint16_t shift;
-    const gaddr saved_scene=w.scene;
+    uint8_t *const saved_scene=w.scene;
     Point3 *const saved_face=w.face;
-load_position(&w,w.scene,h);
+load_position(&w,GAME_ADDR_OF(w.scene),h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     P(point_x,MH_POINT_X,sign_word(w.x)); P(record,MH_RECORD,w.y); P(table,MH_TABLE,sign_word(w.z));
     P(root,MH_ROOT,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); P(root,MH_ROOT,indexed(w.root,w.value));
-    P(scene,MH_SCENE,0xc38b34u); B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); if((int8_t)w.value<0) goto done;
+    PS(scene,MH_SCENE,0xc38b34u); B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); if((int8_t)w.value<0) goto done;
     B(x,MH_X,CONTROL_RECORD(w.root)->detail_shift); ANDW(x,MH_X,15);
     w.value=low_byte(w.value,(uint8_t)w.value>>4); ANDW(value,MH_VALUE,15);
     old=w.x; SW(x,MH_X,w.value); if((int16_t)old<(int16_t)w.value) L(x,MH_X,0);
     shift=(uint16_t)w.x;
     B(value,MH_VALUE,CONTROL_RECORD(w.root)->f7B); ANDW(value,MH_VALUE,15); EW(value,MH_VALUE); AW(value,MH_VALUE,w.value); AW(value,MH_VALUE,w.value);
-    P(scene,MH_SCENE,stream_long(indexed(w.scene,w.value)));
+    PS(scene,MH_SCENE,stream_long(GAME_ADDR_OF(w.scene)+sign_word(w.value)));
     for(;;) {
-        gaddr a=w.scene; load_normal(&w,a,h); P(scene,MH_SCENE,a+6);
+        uint8_t *a=w.scene; load_normal(&w,GAME_ADDR_OF(a),h); w.scene=a+6;
         old=w.x; w.x&=~0x8000u;
         if(old&0x8000u) { hit=1; break; }
         W(value,MH_VALUE,164); AW(x,MH_X,w.value); AW(y,MH_Y,w.value); AW(z,MH_Z,w.value);

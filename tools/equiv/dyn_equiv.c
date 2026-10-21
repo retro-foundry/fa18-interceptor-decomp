@@ -39,7 +39,7 @@ static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a
 static uint32_t hash_state(const DynamicsState *w, enum DynamicsChild c) {
     uint32_t h = (uint32_t)c;
     const uint32_t *r = &w->primary; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
-    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, w->scene); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
+    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, GAME_ADDR_OF(w->scene)); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
     return h;
 }
 static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsState w) {
@@ -99,8 +99,9 @@ int main(int argc, char **argv) {
         for (uint32_t *p = &w.primary; p <= &w.rate_z; ++p) *p = rnd() & 0x3fff;   /* small, so computed offsets stay inside the image */
         w.primary = (w.primary & 0xffff0000u) | (rnd() % 4);                       /* a short region list */
         w.root = 0xC22188u; w.table = 0xC295E0u + (rnd() % 64) * 2;
-        w.scene = 0xC45C72u + (rnd() % 8) * 64;                                    /* a workspace record */
-        { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (w.scene - 0xC00000u), &list, 4); w.geometry = list + 8; w.scene = w.scene; }
+        uint32_t scene_at = 0xC45C72u + (rnd() % 8) * 64;                              /* a workspace record */
+        w.scene = GAME_PTR(uint8_t, scene_at);
+        { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (scene_at - 0xC00000u), &list, 4); w.geometry = list + 8; }
         { uint16_t n = (uint16_t)(rnd() % 4 + 1); memcpy(low + 0x30008, &n, 2); }
         { uint32_t reg = 0xC45C72u + (rnd() % 16) * 64; w.record = GAME_REF(ControlRecord, reg); }
         if (which == 0) w.geometry = 0x30000u + (rnd() % 0x100) * 2;                // dispatch starts at the entries
@@ -115,7 +116,7 @@ int main(int argc, char **argv) {
                 if (r < regions) { uint8_t *def = low + ptr; int16_t box[4] = {(int16_t)(rnd() % 200) - 100, (int16_t)(rnd() % 200), (int16_t)(rnd() % 200) - 100, (int16_t)(rnd() % 200)};
                     memcpy(def, box, 8); uint16_t n = (uint16_t)(rnd() % 3 + 1); memcpy(def + 8, &n, 2); } }
             for (unsigned k = 0; k < 6; ++k) { int16_t pos = (int16_t)(rnd() % 160) - 40; memcpy(img + (0xC4618Au - 0xC00000u) + 2 * k, &pos, 2); }
-            w.scene = 0xC29720u; w.primary &= 0xffff0000u; w.rate_z = 0;
+            w.scene = GAME_PTR(uint8_t, 0xC29720u); w.primary &= 0xffff0000u; w.rate_z = 0;
         }
         if (which == 3) {   /* collide_scene_motion: a frame in low memory (named fields lie below frame, f08 above), a workspace
                              * scene record, and a list of placement entries whose first word is copied into frame-2 */
