@@ -17,14 +17,13 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void store_byte(const MotionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
-static void store_word(const MotionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void store_long(const MotionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void store_byte(const MotionHooks *h,uint8_t *a,uint8_t v) { *a = v; }
+static void store_word(const MotionHooks *h,uint16_t *a,uint16_t v) { *a = v; }
+static void store_long(const MotionHooks *h,uint32_t *a,uint32_t v) { *a = v; }
 /* C26322/C26C72 project points onto a collision plane. Corrections are
  * geometric offsets, not rates to multiply by the timestep. */
-static void add_projection(const MotionHooks *h,gaddr a,uint32_t v) {
-    Point3L *a_ref = GAME_PTR(Point3L, a);
-    uint32_t old=a_ref->x; a_ref->x = old+v;
+static void add_projection(const MotionHooks *h,uint32_t *a,uint32_t v) {
+    *a += v;
 }
 static void load_position(MotionState *w,gaddr a,const MotionHooks *h) {
     Point3L *a_ref = GAME_PTR(Point3L, a);
@@ -86,7 +85,7 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     if(!w.selector) return w;
     L(y,MH_Y,((uint32_t)CONTROL_RECORD(w.record)->position_y)); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
     w=divide_projection(w,0,h);
-    add_projection(h,w.record+20,w.value); store_long(h,w.record+24,0); add_projection(h,w.record+28,w.x);
+    add_projection(h,GAME_PTR(uint32_t,w.record+20),w.value); store_long(h,GAME_PTR(uint32_t,w.record+24),0); add_projection(h,GAME_PTR(uint32_t,w.record+28),w.x);
     return w;
 }
 void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
@@ -97,7 +96,7 @@ ASL(selector,MH_SELECTOR,8);
     if(w.selector) {
         L(y,MH_Y,((uint32_t)stream_long((scene_ref_addr) + 4u))); ASL(y,MH_Y,8); NEG(y,MH_Y); ALL(value,MH_VALUE,4); ALL(x,MH_X,4);
         w=divide_projection(w,2,h);
-        add_projection(h,w.scene,w.value); store_long(h,w.scene+4,0); add_projection(h,w.scene+8,w.x);
+        add_projection(h,GAME_PTR(uint32_t,w.scene),w.value); store_long(h,GAME_PTR(uint32_t,w.scene+4),0); add_projection(h,GAME_PTR(uint32_t,w.scene+8),w.x);
         ASL(value,MH_VALUE,8); ASL(x,MH_X,8);
     }
     L(value,MH_VALUE,0);
@@ -113,13 +112,13 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
             w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=values[6]; w.face=values[7];
 
             for(i=0;i<8;++i) (*(GameLong *)(GAME_PTR(uint8_t, w.table) + (4*i)) = (values[i]));
-            store_word(h,w.table,64); store_word(h,w.table+4,127);
+            store_word(h,GAME_PTR(uint16_t,w.table),64); store_word(h,GAME_PTR(uint16_t,w.table+4),127);
 
             if(!(uint16_t)w.selector) {
                 L(selector,MH_SELECTOR,18);
                 if(w.value&1) L(selector,MH_SELECTOR,19);
             }
-            store_word(h,w.table+2,(uint16_t)w.selector); store_byte(h,0xc45858u,255); return;
+            store_word(h,GAME_PTR(uint16_t,w.table+2),(uint16_t)w.selector); store_byte(h,&native_game_image.page.c4.vars.update_mask,255); return;
         }
         P(table,MH_TABLE,w.table+32); w.value=low_word(w.value,(uint16_t)(w.value-1));
 
