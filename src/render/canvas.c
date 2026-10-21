@@ -622,7 +622,7 @@ static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVA
         /* CLIP_INPUT's optional common left shift is raster precision, not
          * physical displacement. Use the original model-space scale here. */
         for(unsigned i=0;i<count;++i) for(unsigned k=0;k<3;++k)
-            sum[k]+=rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i + 2*k);
+            sum[k]+=native_game_image.clip_input.value.vertex[i].w[k];
         native_atmosphere_primitive(&w->atmosphere,(int32_t)(sum[0]/count),
             (int32_t)(sum[1]/count),(int32_t)(sum[2]/count));
     }

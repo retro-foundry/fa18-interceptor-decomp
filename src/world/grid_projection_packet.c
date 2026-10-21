@@ -201,9 +201,9 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
 #ifdef FA18_NATIVE
                     if(native_canvas_current()) {
                         native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = 3;
-                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i, point.horizontal_component);
-                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 4 + 6*i, (int16_t)point.vertical);
-                        wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, (int16_t)point.depth);
+                        native_game_image.clip_input.value.vertex[i].u00.s00.x = point.horizontal_component;
+                        native_game_image.clip_input.value.vertex[i].u00.s00.y = (int16_t)point.vertical;
+                        native_game_image.clip_input.value.vertex[i].z = (int16_t)point.depth;
                     }
 #endif
                     if (point.accepted) {

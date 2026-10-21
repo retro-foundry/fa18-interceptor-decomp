@@ -382,6 +382,7 @@ typedef struct GAME_PACKED ClipInput {
             uint16_t count;
         } s00;
     } u00; /* +00 */
+    Point3 vertex[]; /* +04: the polygon's vertices follow the header */
 } ClipInput;
 GAME_RECORD_SIZE(ClipInput, 0x04);
 GAME_FIELD_AT(ClipInput, f00l, u00.f00l, 0x00);

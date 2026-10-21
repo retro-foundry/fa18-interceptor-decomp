@@ -102,9 +102,9 @@ static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, con
     }
     shift = (kind >> 7) & 7;
     for (k = 0; k < 3; k++) {
-        p[k] = rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + (gaddr)(2 * k));
-        u[k] = (int16_t)((int16_t)(rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.count) + 8 + (gaddr)(2 * k)) - p[k]) << shift);
-        v[k] = (int16_t)((int16_t)(rd_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 16 + (gaddr)(2 * k)) - p[k]) << shift);
+        p[k] = native_game_image.clip_input.value.vertex[0].w[k];
+        u[k] = (int16_t)((int16_t)(native_game_image.clip_input.value.vertex[1].w[k] - p[k]) << shift);
+        v[k] = (int16_t)((int16_t)(native_game_image.clip_input.value.vertex[2].w[k] - p[k]) << shift);
     }
     n[0] = (int16_t)((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(v[1] * u[2])) >> 8);
     n[1] = (int16_t)((int32_t)((uint32_t)(v[0] * u[2]) - (uint32_t)(u[0] * v[2])) >> 8);

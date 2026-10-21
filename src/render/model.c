@@ -390,7 +390,7 @@ static int ground_face(gaddr *stream, unsigned variant) {
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
         Point3 *point = GAME_PTR(Point3, variant==0x60?WORKSPACES+(gaddr)(int32_t)word(stream):input+6*i);
-        wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, point->u00.f00l);wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)point->z));
+        native_game_image.clip_input.value.vertex[i].u00.f00l = point->u00.f00l;native_game_image.clip_input.value.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
     if(variant!=0x68) native_game_image.page.c4.vars.u5954.current_colour = word(stream);
@@ -464,8 +464,8 @@ static int command(uint16_t code, gaddr *stream, gaddr frame) {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
             Point3 *point = GAME_PTR(Point3, WORKSPACES+(gaddr)(int32_t)word(stream));
-            wr_u32(GAME_ADDR(ClipInput, CLIP_INPUT, u00.f00l) + 4 + 6*i, point->u00.f00l);
-            wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 8 + 6*i, ((uint16_t)point->z));
+            native_game_image.clip_input.value.vertex[i].u00.f00l = point->u00.f00l;
+            native_game_image.clip_input.value.vertex[i].z = point->z;
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
@@ -560,7 +560,7 @@ static int control(gaddr parameters,gaddr frame) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        wr_u16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + 6*i + 2*k, rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, u8390.display_vertex_base) + (gaddr)(int32_t)offsets[i] + 2*k));
+                        native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, u8390.display_vertex_base) + (gaddr)(int32_t)offsets[i] + 2*k);
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }

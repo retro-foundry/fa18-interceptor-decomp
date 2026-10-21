@@ -66,7 +66,7 @@ static int display_packet(void *context,
     native_game_image.clip_input.value.u00.s00.count = count;
     for (i = 0; i < count; ++i)
         for (k = 0; k < 3; ++k)
-            wr_s16(GAME_ADDR(ClipInput, CLIP_INPUT, u00.s00.shift) + 4 + (gaddr)(6 * i + 2 * k), records[i].value[k]);
+            native_game_image.clip_input.value.vertex[i].w[k] = records[i].value[k];
     return runtime->hooks->draw_polygon(runtime->hooks->context,
         CLIP_INPUT + 4 + 6u * count, runtime->origin_x);
 }
