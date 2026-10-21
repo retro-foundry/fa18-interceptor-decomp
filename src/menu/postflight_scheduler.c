@@ -279,7 +279,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,gaddr recor
           int16_t words[5];
 
           table+=(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, table, w0) + 2u*value);
-          for(i=0;i<5;++i) words[i]=rd_s16(GAME_ADDR(Shape_w0, table, w0) + 2*i);
+          for(i=0;i<5;++i) words[i]=GAME_PTR(WordTable, table)->w[i];
 
           for(i=0;i<4;++i) store_word(h,record+0x2c+2*i,(uint16_t)words[i]);
           CONTROL_RECORD(record)->view_e = (uint32_t)(int32_t)words[4];

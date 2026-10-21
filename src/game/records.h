@@ -343,6 +343,11 @@ GAME_FIELD_AT(MatrixRow, x, x, 0x00);
 GAME_FIELD_AT(MatrixRow, y, y, 0x02);
 GAME_FIELD_AT(MatrixRow, z, z, 0x04);
 
+/* A table of signed words, by index. */
+typedef struct GAME_PACKED WordTable {
+    int16_t w[];
+} WordTable;
+
 /* The four bitplane pointers of one page (page_plane_table's entries), most significant plane first. */
 typedef struct GAME_PACKED PlaneTable {
     uint32_t plane[4];

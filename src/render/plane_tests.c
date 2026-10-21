@@ -138,7 +138,7 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
     table = native_game_image.page.c4.vars.projection_y > -0x80 ? ALIGNMENT_NEAR : ALIGNMENT_FAR;
     index = (int16_t)(range >> 4);
     if (index > 10) index = 11;
-    return abs_dot(along, toward) < rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)(int16_t)(2 * index)) ? -1 : 0;
+    return abs_dot(along, toward) < GAME_PTR(WordTable, table)->w[(int16_t)index] ? -1 : 0;
 }
 
 int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {

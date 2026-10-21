@@ -389,7 +389,7 @@ static int16_t sine8(int16_t index) { return (int16_t)(native_game_image.page.c3
 static int16_t table_by_magnitude(gaddr table, int16_t v) {
     int16_t i = (int16_t)((int16_t)(v < 0 ? -v : v) >> 7);
     if (i > 30) i = 30;
-    return rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)(int16_t)(i * 2));
+    return GAME_PTR(WordTable, table)->w[i];
 }
 
 void update_record_76_78(void) {
@@ -509,7 +509,7 @@ int16_t ease_record_58(ControlRecord *r, int16_t target) {
 }
 
 static int16_t matrix_side_target(gaddr table, int16_t lane) {
-    int16_t target = rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(2 * (lane < 0 ? -lane : lane)));
+    int16_t target = GAME_PTR(WordTable, table)->w[lane < 0 ? -lane : lane];
     return lane < 0 ? (int16_t)-target : target;
 }
 
