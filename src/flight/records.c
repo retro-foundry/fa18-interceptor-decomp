@@ -104,7 +104,7 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         w.primary=action_view(w.primary,(int16_t)w.selector);break;
     case FA_ACTION_ROTATION: {
         int16_t angles[3];MatrixTransformAngleState state;
-        build_transform_product(GAME_PTR(Matrix3,w.coefficients),(uint16_t)w.primary,(uint16_t)w.detail,(uint16_t)w.y);
+        build_transform_product((Matrix3 *)w.coefficients,(uint16_t)w.primary,(uint16_t)w.detail,(uint16_t)w.y);
         extract_transform_angles(angles,&state);
         w.y=(uint32_t)(int32_t)angles[0];w.z=(uint32_t)(int32_t)angles[1];
         w.product_a=(uint32_t)(int32_t)angles[2];break;
@@ -406,7 +406,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     RecordLoop *loop=context;
     ControlRecord *record = control_record_at((int32_t)(512u*slot));
     const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
-    FlightActionState work={0}; work.record= record; work.source=loop->companion;
+    FlightActionState work={0}; work.record= record; work.source=CONTROL_RECORD(loop->companion);
     switch(child) {
     case RECORD_UPDATE_PERIODIC: {
         const DynamicsHooks regions={.consume_values=region_child,.context=loop->presentation};

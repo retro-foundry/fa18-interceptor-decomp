@@ -9,9 +9,10 @@ enum FlightActionValue { FA_PRIMARY,FA_SELECTOR,FA_DETAIL,FA_X,FA_Y,FA_Z,FA_PROD
     FA_STATS,FA_RECORD,FA_SOURCE,FA_STREAM,FA_COEFFICIENTS,FA_COPY };
 typedef struct {
     uint32_t primary,selector,detail,x,y,z,product_a,product_b;
-    gaddr stats;
+    uint8_t *stats;
     ControlRecord *record;
-    gaddr source, stream, coefficients, copy;
+    ControlRecord *source;
+    uint8_t *stream, *coefficients, *copy;
 } FlightActionState;
 enum FlightActionChild {
     FA_RELEASE_ACTION,FA_ACTION_SOUND,FA_MANOEUVRE_ACTION,FA_SOUND_MESSAGE,
