@@ -305,7 +305,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
             (int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
         origin[k]=(int16_t)shift_long(offset,down);native_storage_store16(frame_bytes-0x14+2*k,origin[k]);
     }
-    for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f92) + 2*i)>>6);
+    for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(record->matrix[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
     if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
     gaddr input=GAME_ADDR_OF(bound)+10;

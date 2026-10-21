@@ -656,7 +656,7 @@ static int true_sum_negative(int32_t a, int32_t b, int32_t c) {
 static int32_t column_dot(gaddr record, const int16_t v[3]) {
     int k;
     uint32_t sum = 0;
-    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)rd_s16(GAME_ADDR(ControlRecord, record, f96) + (gaddr)(6 * k)) * v[k]);
+    for (k = 0; k < 3; k++) sum += (uint32_t)((int32_t)CONTROL_RECORD(record)->matrix[2 + 3 * k] * v[k]);
     return (int32_t)sum;
 }
 
@@ -668,11 +668,11 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
     if ((target->f39 & 0xF0) != 0x10) return;
     if (viewer->f4A <= 0x3000) {
         for (k = 0; k < 3; k++)
-            d[k] = (int32_t)(rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(viewer), u14.position_x) + (gaddr)(4 * k)) - rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(target), u14.position_x) + (gaddr)(4 * k))) >> 8;
+            d[k] = (int32_t)((uint32_t)viewer->position[k] - (uint32_t)target->position[k]) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
             n[k] = native_game_image.normalized.value.w[k];
-            axis[k] = rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(target), f96) + (gaddr)(6 * k));
+            axis[k] = target->matrix[2 + 3 * k];
         }
         facing = column_dot(CONTROL_ADDR(viewer), n);
         if (true_sum_negative((int32_t)viewer->fA2 * n[2], (int32_t)viewer->f96 * n[0],
@@ -913,8 +913,8 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
     else if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit) >= 2) limit = 0x240000;
     else limit = 0x180000;
     for (i = 0; i < 3; ++i) {
-        uint32_t difference = rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + (gaddr)(4 * i)) -
-                              rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u14.position_x) + (gaddr)(4 * i));
+        uint32_t difference = (uint32_t)CONTROL_RECORD(CONTROL_RECORDS)->position[i] -
+                              (uint32_t)record->position[i];
         if ((int32_t)difference < 0) difference = 0u - difference;
         if (i == 1 && d4_state) *d4_state = difference;
         if ((int32_t)difference > limit) return 1;

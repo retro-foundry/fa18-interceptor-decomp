@@ -177,7 +177,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     int i;
 
     for (i = 0; i < 3; i++)
-        response[i] = (int32_t)((uint32_t)rd_s32(GAME_ADDR(ControlRecord, selected, f3E) + (gaddr)(4 * i)) -
+        response[i] = (int32_t)((uint32_t)CONTROL_RECORD(selected)->velocity[i] -
                                 (uint32_t)accumulated[i]);
     level_flags = level->flags;
     linked = GAME_PTR(ModelDescriptor, level->linked);
@@ -191,7 +191,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
             (rd_u8(GAME_ADDR(Shape_w0_w2_w4_b7, data, b7) + (gaddr)(uint16_t)(offset & 0x0FFF)) & 0x10u)) {
             for (i = 0; i < 3; i++)
                 response[i] = (int32_t)((uint32_t)response[i] +
-                               (uint32_t)(rd_s32(GAME_ADDR(ControlRecord, selected, f3E) + (gaddr)(4 * i)) >> 1));
+                               (uint32_t)(CONTROL_RECORD(selected)->velocity[i] >> 1));
         }
     }
     for (i = 0; i < 3; i++) {
@@ -215,7 +215,7 @@ int walk_candidate_level_planes(CandidateLevelWork *work) {
     xyz[1] = (int16_t)xyz[1];
     if (!kind) {
         for (i = 0; i < 3; i++) {
-            int32_t velocity = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(selected), f3E) + (gaddr)(4 * i));
+            int32_t velocity = selected->velocity[i];
             accumulated[i] = (int32_t)(0u - (uint32_t)(velocity >> 3));
             xyz[i] = (int32_t)((uint32_t)xyz[i] - (uint32_t)(velocity >> 8));
         }
@@ -229,7 +229,7 @@ int walk_candidate_level_planes(CandidateLevelWork *work) {
         if (kind) return selected->height < 0 ? 0x10 : 0;
         if (--remaining_steps < 0) return selected->height < 0 ? 0x10 : 0;
         for (i = 0; i < 3; i++) {
-            int32_t velocity = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(selected), f3E) + (gaddr)(4 * i));
+            int32_t velocity = selected->velocity[i];
             accumulated[i] = (int32_t)((uint32_t)accumulated[i] +
                                        (uint32_t)(velocity >> 3));
             xyz[i] = (int32_t)((uint32_t)xyz[i] + (uint32_t)(velocity >> 8));

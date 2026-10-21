@@ -540,7 +540,7 @@ void seed_projection(void) {
             MatrixRow *m = GAME_PTR(MatrixRow, CONTROL_ADDR(r) + 0x92 + (gaddr)(6 * i));
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
-            native_game_image.projection_origin.value.l[i] = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u14.position_x) + (gaddr)(4 * i)) + d[i];
+            native_game_image.projection_origin.value.l[i] = r->position[i] + d[i];
         }
         d[0] = -(d[0] + (((int32_t)r->u14.position_x) & 0x3FFFFF));
         d[1] = -(d[1] + r->position_y);

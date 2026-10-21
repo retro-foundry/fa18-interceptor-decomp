@@ -102,14 +102,19 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t z_fraction; /* +0E */
     int32_t height; /* +10 */
     union GAME_PACKED {
-        uint32_t position_x;
         struct GAME_PACKED {
-            uint8_t unknown_14[2];
-            uint16_t f16;
-        } s14;
-    } u14; /* +14 */
-    int32_t position_y; /* +18 */
-    uint32_t position_z; /* +1C */
+            union GAME_PACKED {
+                uint32_t position_x;
+                struct GAME_PACKED {
+                    uint8_t unknown_14[2];
+                    uint16_t f16;
+                } s14;
+            } u14; /* +14 */
+            int32_t position_y; /* +18 */
+            uint32_t position_z; /* +1C */
+        };
+        int32_t position[3]; /* x, y, z by axis */
+    };
     uint8_t status; /* +20 */
     uint8_t f21; /* +21 */
     int16_t f22; /* +22 */
@@ -140,9 +145,14 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t unknown_3B[1];
     uint8_t f3C; /* +3C */
     uint8_t f3D; /* +3D */
-    int32_t f3E; /* +3E */
-    uint32_t f42; /* +42 */
-    uint32_t f46; /* +46 */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int32_t f3E; /* +3E */
+            uint32_t f42; /* +42 */
+            uint32_t f46; /* +46 */
+        };
+        int32_t velocity[3]; /* the three longs by axis */
+    };
     int16_t f4A; /* +4A */
     uint16_t f4C; /* +4C */
     uint16_t f4E; /* +4E */
@@ -193,15 +203,20 @@ typedef struct GAME_PACKED ControlRecord {
     int16_t f7E; /* +7E */
     int16_t f80; /* +80 */
     uint8_t unknown_82[16];
-    int16_t f92; /* +92 */
-    uint16_t f94; /* +94 */
-    int16_t f96; /* +96 */
-    int16_t f98; /* +98 */
-    uint16_t f9A; /* +9A */
-    int16_t f9C; /* +9C */
-    uint16_t f9E; /* +9E */
-    uint16_t fA0; /* +A0 */
-    int16_t fA2; /* +A2 */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int16_t f92; /* +92 */
+            uint16_t f94; /* +94 */
+            int16_t f96; /* +96 */
+            int16_t f98; /* +98 */
+            uint16_t f9A; /* +9A */
+            int16_t f9C; /* +9C */
+            uint16_t f9E; /* +9E */
+            uint16_t fA0; /* +A0 */
+            int16_t fA2; /* +A2 */
+        };
+        int16_t matrix[9]; /* the nine words, row by row */
+    };
     uint16_t fA4; /* +A4 */
     uint16_t fA6; /* +A6 */
     uint16_t fA8; /* +A8 */

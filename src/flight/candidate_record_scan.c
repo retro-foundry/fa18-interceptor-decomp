@@ -23,10 +23,10 @@ static int inside_cube(gaddr candidate, int32_t x, int32_t y, int32_t z,
     int i;
 
     for (i = 0; i < 3; i++) {
-        position[i] = rd_s32(GAME_ADDR(ControlRecord, candidate, u14.position_x) + (gaddr)(4 * i));
+        position[i] = CONTROL_RECORD(candidate)->position[i];
         if (subtract_half_velocity)
             position[i] = (int32_t)((uint32_t)position[i] -
-                                    (uint32_t)(rd_s32(GAME_ADDR(ControlRecord, candidate, f3E) + (gaddr)(4 * i)) >> 1));
+                                    (uint32_t)(CONTROL_RECORD(candidate)->velocity[i] >> 1));
         if (distance_component(position[i], relative[i]) > bound) return 0;
     }
     return 1;

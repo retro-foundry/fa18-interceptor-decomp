@@ -123,7 +123,7 @@ publish_motion:
          * Grounded X/Z and the small-value source branches bypass it. */
         if((CONTROL_RECORD(record)->f62&0xf0)==0 && (filtered&(1u<<i)) && native_simulation_time_active()) {
             int32_t motion;
-            n=(uint32_t)native_simulation_velocity_response(record+62+4*i,rd_s32(GAME_ADDR(ControlRecord, record, f3E) + 4*i),(int32_t)n,&motion);
+            n=(uint32_t)native_simulation_velocity_response(record+62+4*i,CONTROL_RECORD(record)->velocity[i],(int32_t)n,&motion);
             f.lane[i]=0u-(uint32_t)motion;
         }
         longword(h,record+62+4*i,n);

@@ -145,9 +145,9 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
         if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) outcome(h,0xfe,0);
         return;
     }
-    for(i=0;i<3;++i) position[i]=rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(first), u14.position_x) + 4*i);
+    for(i=0;i<3;++i) position[i]=first->position[i];
 
-    for(i=0;i<3;++i) reference[i]=rd_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u14.position_x) + 4*i);
+    for(i=0;i<3;++i) reference[i]=CONTROL_RECORD(CONTROL_RECORDS)->position[i];
 
     if(compare_byte(h,native_game_image.page.c4.vars.scene_dispatch_limit,3)>=0) limit=0x18000;
     else if(compare_byte(h,native_game_image.page.c4.vars.scene_dispatch_limit,2)>=0) limit=0x24000;

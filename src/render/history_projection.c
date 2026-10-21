@@ -35,8 +35,8 @@ int begin_history_projection(HistoryProjectionWork *work) {
         work->remaining = (int8_t)((uint8_t)work->remaining - 1u);
 
     for (i = 0; i < 3; ++i) {
-        velocity[i] = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f3E) + (gaddr)(4 * i));
-        relative[i] = (int32_t)(rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u14.position_x) + (gaddr)(4 * i)) -
+        velocity[i] = record->velocity[i];
+        relative[i] = (int32_t)(record->position[i] -
                                 (uint32_t)native_game_image.projection_origin.value.l[i]);
         relative[i] >>= 8;
         if (((int16_t)record->f6E) >= 0x100) velocity[i] >>= 8;

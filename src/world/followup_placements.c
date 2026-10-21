@@ -180,7 +180,7 @@ static void relative_points(const FollowupPlacementHooks *h) {
         gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=((uint16_t)native_game_image.page.c4.vars.view_record);
         if (offset==((uint16_t)native_game_image.page.c4.vars.view_record) || !(other->u00.s00.u00.s00.flags&0x40u)) goto next;
-        for(i=0;i<3;++i) { e.point[i]=sub32(rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(other), u14.position_x) + 4*i),rd_s32(GAME_ADDR(Shape_l14, selected, l14) + 4*i)); e.terms[i]=absolute(e.point[i]); }
+        for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],rd_s32(GAME_ADDR(Shape_l14, selected, l14) + 4*i)); e.terms[i]=absolute(e.point[i]); }
         maximum=e.terms[0]; if(e.terms[1]>=maximum) maximum=e.terms[1];
         if(e.terms[2]>maximum) maximum=e.terms[2];
         while(maximum>0x7fffff) { shift+=2; maximum >>= 2; }
