@@ -589,7 +589,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t display_selection_flag_01; /* +589F */
     uint8_t viewport_mode; /* +58A0: byte: current viewport mode */
     uint8_t viewport_target; /* +58A1: byte: mode being changed to */
-    uint8_t unknown_58A2[2];
+    uint8_t unknown_58A2[1];
+    uint8_t viewport_countdown; /* +58A3: byte: passes before the viewport palette steps */
     uint8_t table_clear_mode; /* +58A4: byte: set to 2 by clear_long_table */
     uint8_t origin_detail_counter; /* +58A5 */
     uint8_t mode_select; /* +58A6: byte: $7E/$7F have no table entry */
@@ -1316,6 +1317,7 @@ GAME_FIELD_AT(Vars_C4, display_selection_flag, display_selection_flag, 0x589E);
 GAME_FIELD_AT(Vars_C4, display_selection_flag_01, display_selection_flag_01, 0x589F);
 GAME_FIELD_AT(Vars_C4, viewport_mode, viewport_mode, 0x58A0);
 GAME_FIELD_AT(Vars_C4, viewport_target, viewport_target, 0x58A1);
+GAME_FIELD_AT(Vars_C4, viewport_countdown, viewport_countdown, 0x58A3);
 GAME_FIELD_AT(Vars_C4, table_clear_mode, table_clear_mode, 0x58A4);
 GAME_FIELD_AT(Vars_C4, origin_detail_counter, origin_detail_counter, 0x58A5);
 GAME_FIELD_AT(Vars_C4, mode_select, mode_select, 0x58A6);
