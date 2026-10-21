@@ -8,7 +8,10 @@ enum MainControlChild {
     MC_GLYPH_FIRST,MC_GLYPH_SECOND,MC_GLYPH_THIRD,MC_GLYPH_FOURTH
 };
 /* Values reloaded from real child outputs. Cursors and glyph inputs remain
- * meaningful domain values; full register halves and CCR stay in the adapter. */
+ * meaningful domain values; full register halves and CCR stay in the adapter.
+ * The six address fields are game addresses on purpose: the sequence stores them in game RAM (the restart and
+ * live cursors, three longs each) and hands them to the glyph children as numbers (origin and glyph are also
+ * added to as offsets), so they stay gaddr rather than host pointers. */
 typedef struct {
     gaddr lookup,positions,text,glyph,origin,planes;
     uint32_t control,character,offset,style,colour;
