@@ -22,21 +22,21 @@ GAME_RECORD_SIZE(EdgePoints, 0x2A);
 
 /* Word count, `count` vertex offsets, word colour ($C09952). At least
  * three offsets are read. */
-int draw_indexed_face(gaddr *face);
+int draw_indexed_face(StreamPtr *face);
 
 /* Word count, one offset to `count` consecutive vertices, drawn in colour 7
  * with a colour-3 line on planes 0-1 ($C099F6). It copies one vertex past
  * the count, whose z also counts toward "behind". */
-int draw_outlined_face(gaddr *face);
+int draw_outlined_face(StreamPtr *face);
 
 /* Word count, then the first `count` vertices of the table (at least four),
  * then a word colour ($C099AA). */
-int draw_coloured_face(gaddr *face);
+int draw_coloured_face(StreamPtr *face);
 
 /* split_edge on the chosen record's points (CHOSEN_RECORD past its $A4
  * table), then on the workspace points the next stream offset names
  * ($C21C2E). */
-void split_record_and_stream_edges(gaddr *stream);
+void split_record_and_stream_edges(StreamPtr *stream);
 
 /* From the edge's two points, the midpoint to
  * +$1E and the quarter point to +$24 ($C21C4C). */

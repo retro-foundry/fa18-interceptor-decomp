@@ -70,7 +70,7 @@ void reset_message_sequence(void);
 int16_t mode_offset(void);
 
 /* Skip the stream records selected by STREAM_SKIP (52 bytes each). */
-gaddr skip_stream_records(gaddr stream);
+StreamPtr skip_stream_records(StreamPtr stream);
 
 /* A display value cached in *cache (bit 15 = drawn). Returns the value to
  * draw, or -1 when nothing needs drawing. */
@@ -83,9 +83,9 @@ int16_t find_sorted_word(gaddr table, int16_t key);
 /* Stream operation $C21940: a word operand, and a skip over that many bytes
  * when the shown record's flags (+2) have bit 3 set. Returns the stream
  * position after it. */
-gaddr skip_if_shown_record_flag(gaddr stream);
+StreamPtr skip_if_shown_record_flag(StreamPtr stream);
 
 /* Past one more word of a face stream in STREAM_MODE $57 ($C1FED4). */
-gaddr skip_word_for_mode_57(gaddr stream);
+StreamPtr skip_word_for_mode_57(StreamPtr stream);
 
 #endif

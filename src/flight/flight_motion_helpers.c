@@ -134,7 +134,9 @@ static MotionState component_faces(MotionState w,int16_t shift,int16_t eye_z,con
     if(h && h->consume_face) return h->consume_face(h->context,upper);
     /* C27456: consume the actual pointer stream and original plane-side
      * predicate. Only its result and stream cursor are live on return here. */
-    w.nz=(uint32_t)faces_all_behind(&w.table, CONTROL_RECORD(w.scene), shift, (int16_t)w.point_x, (int32_t)w.record, eye_z);
+    StreamPtr faces=GAME_PTR(uint8_t,w.table);
+    w.nz=(uint32_t)faces_all_behind(&faces, CONTROL_RECORD(w.scene), shift, (int16_t)w.point_x, (int32_t)w.record, eye_z);
+    w.table=GAME_ADDR_OF(faces);
     w.child_equal=w.nz==0;return w;
 }
 MotionState test_component_motion(MotionState w,const MotionHooks *h) {

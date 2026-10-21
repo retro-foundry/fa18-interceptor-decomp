@@ -15,7 +15,7 @@
  * word +$E), a face is behind when n . e < 0. Returns 1 when every face is
  * behind, 0 at the first that is not; `*stream` is left 2 bytes into the
  * ending long either way ($C27456). */
-int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z);
+int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z);
 
 /* Whether a face turns toward the eye ($C1FB8C). With `kind` bits 12-13
  * set the face carries its own point and normal (six words at `points`
@@ -24,17 +24,17 @@ int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_
  * normal. Otherwise the normal is the cross product of the first three
  * clipper input vertices (shifted up by `kind` bits 7-9, the products down
  * by 8) dotted with the first vertex. 1 when the dot is not negative. */
-int face_toward_eye(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]);
+int face_toward_eye(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]);
 
 /* Either test, as the face dispatch picks it ($C1FB82): with `kind` bits
  * 10-11 set, component_beyond_bound on the word before `*faces` masked to
  * 14 bits; otherwise face_toward_eye. */
-int face_test_passes(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]);
+int face_test_passes(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]);
 /* The model command owner also accumulates the first normal-component
  * product (or the component offset) returned by C1FB82. Keep it separate
  * from the predicate: a passing face can have a negative low word. */
 typedef struct { int passes; int32_t accumulation; } FaceTestResult;
-FaceTestResult face_test_result(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]);
+FaceTestResult face_test_result(uint16_t kind,gaddr points,StreamPtr *faces,const int16_t eye[3]);
 
 /* The stored-normal test on its own ($C1FB9C): `point` shifted by
  * BOUND_SHIFT and offset by BOUND_OFFSET_X/Z, less `eye`, dotted with
@@ -50,6 +50,6 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range);
 /* The edge at the next stream offset in BOUND_RECORD's points; 0 without
  * testing when PROJECTION_Y is -$140 or less or ATTITUDE_NEAR is set
  * ($C2082A). */
-int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t range);
+int edge_alignment_test(StreamPtr *stream, int16_t eye_x, int16_t eye_z, int16_t range);
 
 #endif

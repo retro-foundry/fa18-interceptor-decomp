@@ -2,6 +2,7 @@
 #define FA18_GAME_PROJECTION_H
 
 #include <stdint.h>
+#include "game/memory.h"
 
 /* Project a signed view-space point to the reflected screen pair
  * ($C2EC90); return whether it was accepted. */
@@ -19,7 +20,7 @@ void draw_fixed_matrix_mark(void);
 /* Shift one view-space triplet, size its circle by the triplet's magnitude,
  * and project it ($C0CFFA). */
 void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius);
-void draw_scaled_stream_circle(uint32_t stream, int16_t shift);
+void draw_scaled_stream_circle(StreamPtr stream, int16_t shift);
 
 /* A small shape at view-space (x, y, z) ($C2D16C): each of its parts
  * placed from byte offsets times `scale`, its points shifted down by

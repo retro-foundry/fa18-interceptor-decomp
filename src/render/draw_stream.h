@@ -11,17 +11,17 @@
 
 /* Two workspace offsets and a colour, followed by one projected segment.
  * Both selected triples are copied to SEGMENT_POINTS ($C1FF9C). */
-int draw_selected_segment(gaddr *stream);
+int draw_selected_segment(StreamPtr *stream);
 /* C1FFB4: unconditionally use the clipped route for the selected pair. */
-int draw_selected_segment_clipped(gaddr *stream);
+int draw_selected_segment_clipped(StreamPtr *stream);
 /* The same selected pair when the view is below -$C0, using the clipped
  * segment route; otherwise consume the three stream words ($C1FFA4). */
-int draw_selected_segment_near(gaddr *stream);
+int draw_selected_segment_near(StreamPtr *stream);
 
 /* C206E4: division count, two endpoint pairs, then colour. Interpolate each
  * pair in sixteenths and draw the count-1 clipped segments between them.
  * The caller's -$30 countdown and -$7E result belong to this command. */
-int draw_interpolated_segments(gaddr *stream,uint8_t *frame);
+int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame);
 
 /* C20656: three face offsets, packed bound-component offset/kind, optional
  * stored-normal offset, colour/count, then count vertex pairs. Count the
@@ -29,112 +29,112 @@ int draw_interpolated_segments(gaddr *stream,uint8_t *frame);
  * zero. An accepted clipped line replaces the following pairs' base with
  * its signed blitter stride (C2FB4C). Return 1 even when no pair draws,
  * preserving frame-$7E. */
-int draw_tested_segment_pairs(gaddr *stream,uint8_t *frame);
+int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame);
 
 /* Colour, then vertex offset pairs, the second offset of the last pair
  * with bit 15 set: a segment for each pair not wholly behind the eye.
  * LINE_STYLE is cleared to "none given" ($C212B0). */
-int draw_segment_pairs(gaddr *stream);
+int draw_segment_pairs(StreamPtr *stream);
 /* The same only while PROJECTION_Y is below -$C0; otherwise the commands
  * are skipped to the first negative word ($C2129C). */
-int draw_segment_pairs_near(gaddr *stream);
+int draw_segment_pairs_near(StreamPtr *stream);
 
 /* A word (count in bits 8-15, colour in bits 0-5), then a vertex offset:
  * `count` segments between consecutive vertex pairs from there ($C211DC). */
-int draw_segment_run(gaddr *stream);
+int draw_segment_run(StreamPtr *stream);
 
 /* Colour, a base vertex offset, then offset pairs (bit 15 of the pair
  * after the last marks it): each pair's segment moved back by the base
  * vertex's edge (the next vertex less it) ($C2131C). */
-int draw_offset_segments(gaddr *stream);
+int draw_offset_segments(StreamPtr *stream);
 
 /* Colour, then a vertex offset: the parallelogram of that vertex, the next
  * and the one after, completed by a fourth corner, as a face, drawn with
  * line planes 8, colour 8 ($C20E4E) or planes 2, colour 0, complement 2
  * ($C20E40). */
-int draw_parallelogram_face(gaddr *stream);
-int draw_parallelogram_face_2(gaddr *stream);
+int draw_parallelogram_face(StreamPtr *stream);
+int draw_parallelogram_face_2(StreamPtr *stream);
 
 /* The same parallelogram without a line style, and only once PROJECTION_Y
  * is -$80 or more; its "all behind" test reads three words past the
  * fourth corner instead of the corners' depths ($C21490). */
-int draw_parallelogram_face_near(gaddr *stream);
+int draw_parallelogram_face_near(StreamPtr *stream);
 
 /* Colour, then four offsets a, b, c, d: the face b, c, d and d less the
  * edge from a to the vertex after it ($C2139E). */
-int draw_offset_face(gaddr *stream);
+int draw_offset_face(StreamPtr *stream);
 
 /* Colour, then offsets a, b, c: the face a, a less b's edge, c less b's
  * edge, c ($C21412). */
-int draw_mixed_face(gaddr *stream);
+int draw_mixed_face(StreamPtr *stream);
 
 /* From a vertex offset: points 4-7 of the block there, from points 0-3:
  * p2 and p3 moved by p0 - p1, and p3 moved by p2 - p1 and by both
  * ($C20F10). */
-void extend_parallelograms(gaddr *stream);
+void extend_parallelograms(StreamPtr *stream);
 
 /* From a vertex offset and a shift: points 8 and 9 (p3 less the p2-p3 edge
  * scaled by the shift, then less the p1-p2 edge), then as
  * extend_parallelograms ($C20EC4). */
-void extend_parallelograms_scaled(gaddr *stream);
+void extend_parallelograms_scaled(StreamPtr *stream);
 
 /* C20FC4: block offset; points 6-9 are points 2-5 moved by p0-p1,
  * point 10 is p5+(p2-p1), and point 11 adds p0-p1 to point 10.
  * C20F78 first consumes a shift and derives points 12-13 from p2-p4,
  * then performs the same six-point extension. */
-void extend_six_point_block(gaddr *stream);
-void extend_six_point_block_scaled(gaddr *stream);
+void extend_six_point_block(StreamPtr *stream);
+void extend_six_point_block_scaled(StreamPtr *stream);
 
 /* Colour, a vertex offset, a row count, then each row's column count: a
  * grid of segments. With q the block's third vertex, u and v its first two
  * less q: row r's segments run from q_r + c*u/2 to that plus v, q_r
  * stepping one vertex a row ($C20D68). */
-int draw_segment_grid(gaddr *stream);
+int draw_segment_grid(StreamPtr *stream);
 
 /* Colour, a vertex offset, a count: that many segments along u (stepping by
  * v/2) from q, then as many back from the far corner (q - v/2 + u)
  * ($C20904). */
-int draw_segment_lattice(gaddr *stream);
+int draw_segment_lattice(StreamPtr *stream);
 
 /* A block offset, then a reference offset: three copies of the block's
  * points 1-5 moved by (reference vertex k - block point 0), to points
  * 30-44; then skip the stream by the next word ($C21A20). */
-void offset_block_copies(gaddr *stream);
+void offset_block_copies(StreamPtr *stream);
 
 /* A vertex offset and a shift: points 9-17 of the block from its points 1-8
  * (a scaled edge, and moves along the edges of points 4-8) ($C217EA). */
-void extend_block_scaled(gaddr *stream);
+void extend_block_scaled(StreamPtr *stream);
 
 /* Colour, two offsets a, b into BOUND_RECORD's points (+$A/+$E: x, z; b's
  * bit 15 flips the choice), then a vertex offset and a block offset: a
  * triangle from that vertex and the block, facing one way or the other by
  * which side of the edge a..b the eye is on ($C2159E). The clipper input's
  * shift word is left as it was. */
-int draw_side_face(gaddr *stream);
+int draw_side_face(StreamPtr *stream);
 
 /* Colour 12, line planes 8, colour 8: quads of four vertex offsets until a
  * negative offset, each unless wholly behind ($C21060). */
-int draw_quad_list(gaddr *stream);
+int draw_quad_list(StreamPtr *stream);
 
 /* A block offset and a count: quads q, q + a, q + a + b, q + b for q
  * stepping from the block's point 3, a = 3/2 (p1 - p3) + (p0 - p3) and
  * b = p2 - p3; line planes 2, colour 0, complement 2 ($C210E6). */
-int draw_quad_strip(gaddr *stream);
+int draw_quad_strip(StreamPtr *stream);
 
 /* A block offset, a row count, then each row's column count: a grid of
  * faces. With q stepping from the block's point 3 a row, u, v, w its points
  * 0, 1, 2 less point 3, the face at column c spans q + c*v/2 by u and w.
  * Colour $D, line planes 2, complement 2 ($C20C38), or the colour from the
  * stream and no line style ($C20C22). */
-int draw_face_grid(gaddr *stream);
-int draw_face_grid_plain(gaddr *stream);
+int draw_face_grid(StreamPtr *stream);
+int draw_face_grid_plain(StreamPtr *stream);
 
 /* A block offset and a count: faces along v (half steps) between points 2
  * and 3 of the block, across u; then as many back from the far edge (drawn,
  * not counted in the result). Colour $D, line planes 2, complement 2
  * ($C20A52), or the colour from the stream, no line style ($C20A40). */
-int draw_face_lattice(gaddr *stream);
-int draw_face_lattice_plain(gaddr *stream);
+int draw_face_lattice(StreamPtr *stream);
+int draw_face_lattice_plain(StreamPtr *stream);
 
 /* A caller may replay the original registers around each clipper call while
  * this lattice still has that face's clip output and blit state. */
@@ -143,34 +143,34 @@ typedef struct LatticeFaceHooks {
     void (*after)(int back, int drawn, void *context);
     void *context;
 } LatticeFaceHooks;
-int draw_face_lattice_with_hooks(gaddr *stream, const LatticeFaceHooks *hooks);
-int draw_face_lattice_plain_with_hooks(gaddr *stream, const LatticeFaceHooks *hooks);
+int draw_face_lattice_with_hooks(StreamPtr *stream, const LatticeFaceHooks *hooks);
+int draw_face_lattice_plain_with_hooks(StreamPtr *stream, const LatticeFaceHooks *hooks);
 
 /* A face of a workspace block ($C21500): colour word, block offset. Its
  * fourth vertex and the edges from the first to the second and the second
  * to the third make a parallelogram, clipped and drawn unless the view is
  * more than $80 below (PROJECTION_Y) or every corner is behind. */
-int draw_block_face(gaddr *stream);
+int draw_block_face(StreamPtr *stream);
 
 /* A word (count in bits 8-15, colour in bits 0-5), a base vertex offset,
  * then a vertex offset: `count` segments between consecutive vertex pairs
  * from there (at least one), each moved back by the base vertex's edge
  * ($C2122A). */
-int draw_offset_run(gaddr *stream);
+int draw_offset_run(StreamPtr *stream);
 
 /* The ground square in the first workspaces ($C20592), split by the
  * diagonal the eye sees across: a long of two colours, the first when the
  * eye's x offset from the square's corner is the larger. -1 when the second
  * workspace point is outside the original view; extended canvas drawing
  * clips the emitted faces instead of rejecting the command from one point. */
-int draw_split_square(gaddr *stream);
+int draw_split_square(StreamPtr *stream);
 
 /* A triangle beside the bound record's edge ($C2168A): colour, a vertex
  * whose edge moves the first corner back, the edge's two bound points (bit
  * 15 of the second flags the other side), the first corner's vertex, then a
  * block whose fourth vertex and edges give the other two corners, by the
  * side of the edge the eye is on. Nothing when all three are behind. */
-int draw_side_triangle(gaddr *stream);
+int draw_side_triangle(StreamPtr *stream);
 
 /* 1 when the eye's x and z offsets from the ground square's corner have
  * the same sign; `colour` is the second word of `colours` when the z offset
@@ -182,7 +182,7 @@ int square_diagonal(uint32_t colours, uint16_t *colour);
  * quad drawn while ATTITUDE_LATCH is set. -1 when the second workspace
  * point is outside the original view; extended canvas drawing clips the
  * emitted faces instead. */
-int draw_square_faces(gaddr *stream);
+int draw_square_faces(StreamPtr *stream);
 
 /* The shadow of the record at SCRIPT_RECORD ($C201A6), in colour 0: its
  * hull (record +$A4) placed at the shadow point, each face (count, one-sided
@@ -190,11 +190,11 @@ int draw_square_faces(gaddr *stream);
  * face's height word is below the record's +$10. It works in its caller's
  * frame at `frame` (the placed point and scales). Returns 1, or -1 when the
  * record is far below. */
-int draw_record_shadow(gaddr *stream, uint8_t *frame);
+int draw_record_shadow(StreamPtr *stream, uint8_t *frame);
 
 /* C1FF0A's result word accumulated by the model owner, separate from its
  * face predicate and the predicate-controlled stream skip. */
-uint16_t test_stream_face_accumulation(gaddr *stream,uint8_t *frame);
+uint16_t test_stream_face_accumulation(StreamPtr *stream,uint8_t *frame);
 
 /* A face of at least three vertex offsets, the last flagged by bit 15,
  * then its kind word ($C2005C). The face is drawn in the kind's colour;
@@ -203,21 +203,21 @@ uint16_t test_stream_face_accumulation(gaddr *stream,uint8_t *frame);
  * the kind has no bit 14 (which is skipped when the test fails). The
  * frame counts the tests at -$32 and the failures at -$34. Nothing is
  * drawn when every vertex is behind. -1 when nothing was drawn. */
-int draw_tested_face(gaddr *stream, uint8_t *frame);
+int draw_tested_face(StreamPtr *stream, uint8_t *frame);
 
 /* Three vertex offsets ($C20002): the parallelogram p0, p1, p2 and the
  * fourth corner p2 - (p1 - p0), then the kind word as for
  * draw_tested_face. Nothing when all four corners are behind. */
-int draw_tested_parallelogram(gaddr *stream, uint8_t *frame);
+int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame);
 /* C0CFB6: workspace offset, colour and radius triples until the radius
  * word has bit 15. Scale/project each circle as C0CFFA does, accumulating
  * acceptance at frame-$7E and the final-entry flag at frame-$6E. */
-int draw_stream_circles(gaddr *stream, uint8_t *frame);
+int draw_stream_circles(StreamPtr *stream, uint8_t *frame);
 
 /* A base pointer, then offsets from it to such faces until a negative one
  * ($C20100), each drawn the same way except that the test reads and
  * advances the stream, not the face. The results are ORed at -$7E in the
  * frame, which is also the result. */
-int draw_indexed_face_list(gaddr *stream, uint8_t *frame);
+int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame);
 
 #endif

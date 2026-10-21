@@ -15,5 +15,6 @@ objcopy --prefix-symbols=old_ "$work/old0.o" "$work/old1.o"
 nm -u "$work/old0.o" | awk '{print "old_"$2" "$2}' | sort -u > "$work/undef.txt"
 objcopy --redefine-syms="$work/undef.txt" "$work/old1.o" "$work/old.o"
 $cc -c "$root/src/render/faces.c" -o "$work/new.o"
-$cc "$here/faces_equiv.c" "$work/old.o" "$work/new.o" -o "$work/faces_equiv"
+sp=; grep -q StreamPtr "$root/src/render/faces.h" && sp=-DNEW_STREAM_PTR
+$cc $sp "$here/faces_equiv.c" "$work/old.o" "$work/new.o" -o "$work/faces_equiv"
 "$work/faces_equiv" "$@"

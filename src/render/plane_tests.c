@@ -53,13 +53,13 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
     return native_add_sign32(sum,(int32_t)(n[1] * e[1])) < 0;
 }
 
-int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
+int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     for (;;) {
-        int32_t face = ((int32_t)stream_long(*stream));
+        int32_t face = *(const GameLong *)*stream;
         *stream += 4;
         if (face < 0) break;
         if (!face_behind(GAME_PTR(IndexedFace, (gaddr)face), record, shift, eye_x, eye_y, eye_z)) {
-            while (((int32_t)stream_long(*stream)) >= 0) *stream += 4;
+            while ((int32_t)*(const GameLong *)*stream >= 0) *stream += 4;
             *stream += 2;
             return 0;
         }
@@ -87,12 +87,12 @@ int point_toward_eye(const int16_t point[3], const int16_t normal[3], const int1
     return point_result(point,normal,eye).passes;
 }
 
-static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
+static FaceTestResult face_result(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
     int16_t q[3], n[3], u[3], v[3], p[3];
     int k, shift;
 
     if (kind & 0x3000) {
-        gaddr face = points + (gaddr)(int32_t)stream_word((*faces) - 4u);
+        gaddr face = points + (gaddr)(int32_t)*(const GameWord *)(*faces - 4);
         *faces += 2;
         for (k = 0; k < 3; k++) {
             q[k] = (*(GameWord *)(GAME_PTR(uint8_t, face) + ((int32_t)(2 * k))));
@@ -111,7 +111,7 @@ static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, con
     n[2] = (int16_t)((int32_t)((uint32_t)(u[0] * v[1]) - (uint32_t)(u[1] * v[0])) >> 8);
     return (FaceTestResult){sum_not_negative(n[2] * p[2], n[0] * p[0], n[1] * p[1]),n[0]*p[0]};
 }
-int face_toward_eye(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]) {
+int face_toward_eye(uint16_t kind,gaddr points,StreamPtr *faces,const int16_t eye[3]) {
     return face_result(kind,points,faces,eye).passes;
 }
 
@@ -141,8 +141,8 @@ int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range) {
     return abs_dot(along, toward) < GAME_PTR(WordTable, table)->w[(int16_t)index] ? -1 : 0;
 }
 
-int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
-    gaddr edge = native_game_image.page.c4.vars.bound_record + 0xA + (gaddr)(int32_t)((int16_t)stream_word(*stream));
+int edge_alignment_test(StreamPtr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
+    gaddr edge = native_game_image.page.c4.vars.bound_record + 0xA + (gaddr)(int32_t)*(const GameWord *)*stream;
     *stream += 2;
     if (native_game_image.page.c4.vars.projection_y <= -0x140 || native_game_image.page.c4.vars.attitude_near) return 0;
     return edge_alignment(edge, eye_x, eye_z, range);
@@ -150,13 +150,13 @@ int edge_alignment_test(gaddr *stream, int16_t eye_x, int16_t eye_z, int16_t ran
 
 /* $C1FB82: face kind bits 10-11 pick the bound-component test, on the
  * face's word before last as the offset; otherwise the face test itself. */
-int face_test_passes(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
-    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(stream_word((*faces) - 8u) & 0x3FFF));
+int face_test_passes(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
+    if (kind & 0x0C00) return component_beyond_bound(kind, (int16_t)(*(const GameWord *)(*faces - 8) & 0x3FFF));
     return face_toward_eye(kind, points, faces, eye);
 }
-FaceTestResult face_test_result(uint16_t kind,gaddr points,gaddr *faces,const int16_t eye[3]) {
+FaceTestResult face_test_result(uint16_t kind,gaddr points,StreamPtr *faces,const int16_t eye[3]) {
     if(kind&0x0c00) {
-        int16_t offset=(int16_t)(stream_word((*faces) - 8u)&0x3fff);
+        int16_t offset=(int16_t)(*(const GameWord *)(*faces - 8)&0x3fff);
         return (FaceTestResult){component_beyond_bound(kind,offset),offset};
     }
     return face_result(kind,points,faces,eye);

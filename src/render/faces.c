@@ -23,23 +23,23 @@ static Point3 *start_input(int16_t count) {
     return (Point3 *)(&native_game_image.clip_input.value + 1);
 }
 
-int draw_indexed_face(gaddr *face) {
-    GameWord *words = GAME_PTR(GameWord, *face);   /* count, `reads` vertex offsets, colour */
+int draw_indexed_face(StreamPtr *face) {
+    const GameWord *words = (const GameWord *)*face;   /* count, `reads` vertex offsets, colour */
     int16_t count = words[0], i, reads = count < 3 ? 3 : count;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
 
     for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, GAME_PTR(Point3, WORKSPACES + (gaddr)(int32_t)(int16_t)words[1 + i]));
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1 + reads];
-    *face += 2 * (gaddr)(2 + reads);
+    *face += 2 * (2 + reads);
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
 }
 
-int draw_outlined_face(gaddr *face) {
-    const gaddr face_ref_addr = *face;
-int16_t count = ((int16_t)stream_word(face_ref_addr));
-    gaddr v = WORKSPACES + (gaddr)(int32_t)((int16_t)stream_word((face_ref_addr) + 2u));
+int draw_outlined_face(StreamPtr *face) {
+    const GameWord *head = (const GameWord *)*face;
+    int16_t count = head[0];
+    gaddr v = WORKSPACES + (gaddr)(int32_t)head[1];
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */
@@ -69,23 +69,23 @@ void split_edge(EdgePoints *edge) {
         edge->quarter[k] = (int16_t)(p[k] + (int16_t)(d[k] >> 1));
 }
 
-int draw_coloured_face(gaddr *face) {
-    const gaddr head_addr = *face;
-    int16_t count = ((int16_t)stream_word(head_addr));
+int draw_coloured_face(StreamPtr *face) {
+    const GameWord *head = (const GameWord *)*face;
+    int16_t count = head[0];
     gaddr v = WORKSPACES;
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)((int16_t)stream_word((head_addr) + 2u)));
+    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)head[1];
     *face += 4;
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
 }
 
-void split_record_and_stream_edges(gaddr *stream) {
+void split_record_and_stream_edges(StreamPtr *stream) {
     split_edge((((EdgePoints *)(GAME_IMAGE_AT(CONTROL_RECORDS) + ((int32_t)(int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xA4))))));
-    split_edge((((EdgePoints *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)((int16_t)GAME_WORD(*stream)))))));
+    split_edge((((EdgePoints *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)*(const GameWord *)*stream)))));
     *stream += 2;
 }

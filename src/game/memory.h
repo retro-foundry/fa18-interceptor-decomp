@@ -31,6 +31,7 @@
 #endif
 
 typedef uint32_t gaddr; /* an address in game memory */
+typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
 
 static inline uint8_t rd_u8(gaddr a) { return GAME_READ8(a); }
 static inline int8_t rd_s8(gaddr a) { return (int8_t)GAME_READ8(a); }

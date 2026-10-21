@@ -21,6 +21,12 @@ __attribute__((section("gimg"), aligned(4096))) char guard_after[0x100000];
 __attribute__((constructor)) static void protect_guards(void) { mprotect(guard_before, sizeof guard_before, PROT_NONE); mprotect(guard_after, sizeof guard_after, PROT_NONE); }
 uint8_t equiv_low[0x80000];
 uint8_t *native_storage_buffers = equiv_low;
+/* the new commands keep their position as a pointer into the image or low memory */
+static gaddr harness_addr(const uint8_t *p) {
+    const uint8_t *img = (const uint8_t *)&native_game_image;
+    return p >= img && p < img + 0x80000 ? 0xC00000u + (gaddr)(p - img) : (gaddr)(p - equiv_low);
+}
+static int stub_side;   /* 1 while the new code runs: the face-test stubs then get a StreamPtr *, else a gaddr * */
 static uint64_t rng_state = 88172645463325252ull;
 static uint32_t rnd(void) { rng_state ^= rng_state << 13; rng_state ^= rng_state >> 7; rng_state ^= rng_state << 17; return (uint32_t)(rng_state >> 11); }
 static int clamped; static unsigned accesses; static jmp_buf escape; static sigjmp_buf crash_jump;
@@ -49,11 +55,18 @@ int draw_clipped_segment(void) { note(3, 0, 0); return (int)(answer() & 1); }
 SegmentDrawResult draw_clipped_segment_result(void) { note(4, 0, 0); SegmentDrawResult r; memset(&r, 0, sizeof r); return r; }
 void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) { int32_t a[] = {(int32_t)point, shift, radius}; note(5, a, 3); }
 struct NativeWidescreen *native_canvas_current(void) { return NULL; }
-int face_test_passes(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
-    int32_t a[] = {kind, (int32_t)points, (int32_t)*faces, eye[0], eye[1], eye[2]}; note(6, a, 6); *faces += 2 * (answer() % 3); return (int)(answer() & 1);
+#ifdef NEW_STREAM_PTR
+#define STUB_CURSOR(f) (stub_side ? harness_addr(*(f)) : *(gaddr *)(f))
+#define STUB_ADVANCE(f, n) do { if (stub_side) *(f) += (n); else *(gaddr *)(f) += (n); } while (0)
+#else
+#define STUB_CURSOR(f) (*(gaddr *)(f))
+#define STUB_ADVANCE(f, n) (*(gaddr *)(f) += (n))
+#endif
+int face_test_passes(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
+    int32_t a[] = {kind, (int32_t)points, (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(6, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3)); return (int)(answer() & 1);
 }
-FaceTestResult face_test_result(uint16_t kind, gaddr points, gaddr *faces, const int16_t eye[3]) {
-    int32_t a[] = {kind, (int32_t)points, (int32_t)*faces, eye[0], eye[1], eye[2]}; note(7, a, 6); *faces += 2 * (answer() % 3);
+FaceTestResult face_test_result(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
+    int32_t a[] = {kind, (int32_t)points, (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(7, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3));
     FaceTestResult r; r.passes = (int)(answer() & 1); r.accumulation = (int32_t)(answer() >> 3); return r;
 }
 #ifdef OLD_FRAME_POINTER
@@ -75,21 +88,29 @@ int old_draw_stream_circles(gaddr *, OldFrame); int old_draw_indexed_face_list(g
 #else
 #define FRAME_ARG(f) (f)
 #endif
+#ifdef NEW_STREAM_PTR
+#define NEWCALL(e) ({ StreamPtr sp_ = (StreamPtr)native_data_scalar(*stream, 1); int r_ = (int)(e); *stream = harness_addr(sp_); r_; })
+#define SPARG (&sp_)
+#else
+#define NEWCALL(e) (e)
+#define SPARG stream
+#endif
 static int call(int side, int which, gaddr *stream, gaddr frame) {
+    stub_side = side;
     switch (which) {
-    case 0: return side ? draw_interpolated_segments(stream, FRAME_ARG(frame)) : old_draw_interpolated_segments(stream, OLD_FRAME_ARG(frame));
-    case 1: return side ? draw_tested_segment_pairs(stream, FRAME_ARG(frame)) : old_draw_tested_segment_pairs(stream, OLD_FRAME_ARG(frame));
-    case 2: return side ? draw_record_shadow(stream, FRAME_ARG(frame)) : old_draw_record_shadow(stream, OLD_FRAME_ARG(frame));
-    case 3: return side ? test_stream_face_accumulation(stream, FRAME_ARG(frame)) : old_test_stream_face_accumulation(stream, OLD_FRAME_ARG(frame));
-    case 4: return side ? draw_tested_face(stream, FRAME_ARG(frame)) : old_draw_tested_face(stream, OLD_FRAME_ARG(frame));
-    case 5: return side ? draw_tested_parallelogram(stream, FRAME_ARG(frame)) : old_draw_tested_parallelogram(stream, OLD_FRAME_ARG(frame));
-    case 6: return side ? draw_stream_circles(stream, FRAME_ARG(frame)) : old_draw_stream_circles(stream, OLD_FRAME_ARG(frame));
-    case 7: return side ? draw_indexed_face_list(stream, FRAME_ARG(frame)) : old_draw_indexed_face_list(stream, OLD_FRAME_ARG(frame));
-    case 8: return side ? draw_selected_segment(stream) : old_draw_selected_segment(stream);
-    case 9: return side ? draw_selected_segment_clipped(stream) : old_draw_selected_segment_clipped(stream);
-    case 10: return side ? draw_segment_pairs(stream) : old_draw_segment_pairs(stream);
-    case 11: return side ? draw_block_face(stream) : old_draw_block_face(stream);
-    default: return side ? draw_side_triangle(stream) : old_draw_side_triangle(stream);
+    case 0: return side ? NEWCALL(draw_interpolated_segments(SPARG, FRAME_ARG(frame))) : old_draw_interpolated_segments(stream, OLD_FRAME_ARG(frame));
+    case 1: return side ? NEWCALL(draw_tested_segment_pairs(SPARG, FRAME_ARG(frame))) : old_draw_tested_segment_pairs(stream, OLD_FRAME_ARG(frame));
+    case 2: return side ? NEWCALL(draw_record_shadow(SPARG, FRAME_ARG(frame))) : old_draw_record_shadow(stream, OLD_FRAME_ARG(frame));
+    case 3: return side ? NEWCALL(test_stream_face_accumulation(SPARG, FRAME_ARG(frame))) : old_test_stream_face_accumulation(stream, OLD_FRAME_ARG(frame));
+    case 4: return side ? NEWCALL(draw_tested_face(SPARG, FRAME_ARG(frame))) : old_draw_tested_face(stream, OLD_FRAME_ARG(frame));
+    case 5: return side ? NEWCALL(draw_tested_parallelogram(SPARG, FRAME_ARG(frame))) : old_draw_tested_parallelogram(stream, OLD_FRAME_ARG(frame));
+    case 6: return side ? NEWCALL(draw_stream_circles(SPARG, FRAME_ARG(frame))) : old_draw_stream_circles(stream, OLD_FRAME_ARG(frame));
+    case 7: return side ? NEWCALL(draw_indexed_face_list(SPARG, FRAME_ARG(frame))) : old_draw_indexed_face_list(stream, OLD_FRAME_ARG(frame));
+    case 8: return side ? NEWCALL(draw_selected_segment(SPARG)) : old_draw_selected_segment(stream);
+    case 9: return side ? NEWCALL(draw_selected_segment_clipped(SPARG)) : old_draw_selected_segment_clipped(stream);
+    case 10: return side ? NEWCALL(draw_segment_pairs(SPARG)) : old_draw_segment_pairs(stream);
+    case 11: return side ? NEWCALL(draw_block_face(SPARG)) : old_draw_block_face(stream);
+    default: return side ? NEWCALL(draw_side_triangle(SPARG)) : old_draw_side_triangle(stream);
     }
 }
 typedef struct { uint64_t image, low, calls; int ret; gaddr cursor; int clamped; } Outcome;

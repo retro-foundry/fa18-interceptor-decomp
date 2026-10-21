@@ -230,15 +230,15 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
 }
 
 int scan_candidate_lower_faces(CandidateProbe *probe) {
-    gaddr stream = probe->face_list;
-    while (*GAME_PTR(GameWord, stream) >= 0) {
-        probe->last_face_input = stream;
+    StreamPtr stream = GAME_PTR(uint8_t, probe->face_list);
+    while (*(const GameWord *)stream >= 0) {
+        probe->last_face_input = GAME_ADDR_OF(stream);
         if (faces_all_behind(&stream, CONTROL_RECORD(probe->candidate_record), probe->shift, probe->eye_x, probe->eye_y, probe->eye_z)) {
-            probe->face_list = stream;
+            probe->face_list = GAME_ADDR_OF(stream);
             return 0x20;
         }
     }
-    probe->face_list = stream;
+    probe->face_list = GAME_ADDR_OF(stream);
     return 0;
 }
 
@@ -381,8 +381,9 @@ int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) 
     }
     {
         probe->last_face_input = list;
-        int behind = faces_all_behind(&list, candidate, probe->shift, probe->eye_x, probe->eye_y, probe->eye_z);
-        probe->face_list = list;
+        StreamPtr faces = GAME_PTR(uint8_t, list);
+        int behind = faces_all_behind(&faces, candidate, probe->shift, probe->eye_x, probe->eye_y, probe->eye_z);
+        probe->face_list = GAME_ADDR_OF(faces);
         return behind ? 0x20 : 0;
     }
 }

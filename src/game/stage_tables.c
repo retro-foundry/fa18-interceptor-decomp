@@ -60,9 +60,9 @@ int16_t mode_offset(void) {
     return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)(int32_t)mode))) * 2);
 }
 
-gaddr skip_stream_records(gaddr stream) {
+StreamPtr skip_stream_records(StreamPtr stream) {
     int n = native_game_image.page.c4.vars.u58DA.stream_skip & 15;
-    return stream + (gaddr)(n * 0x34);
+    return stream + n * 0x34;
 }
 
 int16_t display_value_to_draw(gaddr cache, int16_t value) {
@@ -100,15 +100,15 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
     }
 }
 
-gaddr skip_if_shown_record_flag(gaddr stream) {
-    int16_t skip = ((int16_t)GAME_WORD(stream));
+StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
+    int16_t skip = *(const GameWord *)stream;
     ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     stream += 2;
-    if (record->u00.s00.u02.f02w & 0x08) stream += (gaddr)(int32_t)skip;
+    if (record->u00.s00.u02.f02w & 0x08) stream += skip;
     return stream;
 }
 
-gaddr skip_word_for_mode_57(gaddr stream) {
+StreamPtr skip_word_for_mode_57(StreamPtr stream) {
     return native_game_image.page.c4.vars.u59B4.stream_mode == 0x57 ? stream + 2 : stream;
 }
 

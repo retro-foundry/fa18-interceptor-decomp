@@ -33,14 +33,25 @@ int clip_and_draw_polygon(void) {
 int old_draw_indexed_face(gaddr *); int old_draw_outlined_face(gaddr *); int old_draw_coloured_face(gaddr *);
 void old_split_edge(EdgePoints *); void old_split_record_and_stream_edges(gaddr *);
 typedef struct { int ret; gaddr face; uint64_t image, low, calls; } Outcome;
+#ifdef NEW_STREAM_PTR
+static gaddr harness_addr(const uint8_t *p) {
+    const uint8_t *img = (const uint8_t *)&native_game_image;
+    return p >= img && p < img + 0x80000 ? 0xC00000u + (gaddr)(p - img) : (gaddr)(p - equiv_low);
+}
+#define NEWCALL(e) ({ StreamPtr sp_ = (StreamPtr)native_data_scalar(face, 1); int r_ = (int)(e); face = harness_addr(sp_); r_; })
+#define SPARG (&sp_)
+#else
+#define NEWCALL(e) (e)
+#define SPARG (&face)
+#endif
 static Outcome run(int side, int which, gaddr start, gaddr edge) {
     Outcome o = {0}; gaddr face = start; calls = 14695981039346656037ull;
     switch (which) {
-    case 0: o.ret = side ? draw_indexed_face(&face) : old_draw_indexed_face(&face); break;
-    case 1: o.ret = side ? draw_outlined_face(&face) : old_draw_outlined_face(&face); break;
-    case 2: o.ret = side ? draw_coloured_face(&face) : old_draw_coloured_face(&face); break;
+    case 0: o.ret = side ? NEWCALL(draw_indexed_face(SPARG)) : old_draw_indexed_face(&face); break;
+    case 1: o.ret = side ? NEWCALL(draw_outlined_face(SPARG)) : old_draw_outlined_face(&face); break;
+    case 2: o.ret = side ? NEWCALL(draw_coloured_face(SPARG)) : old_draw_coloured_face(&face); break;
     case 3: if (side) split_edge(GAME_REF(EdgePoints, edge)); else old_split_edge(GAME_REF(EdgePoints, edge)); break;
-    default: if (side) split_record_and_stream_edges(&face); else old_split_record_and_stream_edges(&face); break;
+    default: if (side) NEWCALL((split_record_and_stream_edges(SPARG), 0)); else old_split_record_and_stream_edges(&face); break;
     }
     o.face = face; o.calls = calls;
     o.image = fnv((uint8_t *)&native_game_image, sizeof native_game_image, 14695981039346656037ull);

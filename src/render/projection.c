@@ -115,10 +115,11 @@ void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
     project_view_point_mode(x, y, z, -4, 0, shown);
 }
 
-void draw_scaled_stream_circle(uint32_t stream, int16_t shift) {
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)((int16_t)stream_word(stream));
-    native_game_image.page.c4.vars.u5954.current_colour = ((uint16_t)((int16_t)stream_word((stream) + 2u)));
-    draw_scaled_view_circle(point, shift, ((int16_t)stream_word((stream) + 4u)));
+void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
+    const GameWord *words = (const GameWord *)stream;
+    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)words[0];
+    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1];
+    draw_scaled_view_circle(point, shift, words[2]);
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each

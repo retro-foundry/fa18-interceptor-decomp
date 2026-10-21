@@ -42,12 +42,18 @@ static void note(uint32_t id, const int32_t *args, int n) {
 }
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
 static uint64_t call_hash2;
-int faces_all_behind(gaddr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
+static gaddr harness_addr(const uint8_t *p) {
+    const uint8_t *img = (const uint8_t *)&native_game_image;
+    return p >= img && p < img + 0x80000 ? 0xC00000u + (gaddr)(p - img) : (gaddr)(p - equiv_low);
+}
+int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     /* answered from its arguments, so both versions must pass the same shift and eye */
-    uint64_t k = 1469598103934665603ull; uint32_t in[5] = {*stream, (uint32_t)shift & 0xffff, (uint32_t)eye_x & 0xffff, (uint32_t)eye_y, (uint32_t)eye_z & 0xffff};
+    uint64_t k = 1469598103934665603ull; /* the old code keeps a gaddr here, the new one a pointer */
+    uint32_t cursor = side_now ? harness_addr(*stream) : *(gaddr *)stream;
+    uint32_t in[5] = {cursor, (uint32_t)shift & 0xffff, (uint32_t)eye_x & 0xffff, (uint32_t)eye_y, (uint32_t)eye_z & 0xffff};
     for (int i = 0; i < 5; ++i) k = (k ^ in[i]) * 1099511628211ull;
     call_hash2 = (call_hash2 ^ k) * 1099511628211ull;
-    *stream += 2 * (1 + (k >> 20) % 3);
+    if (side_now) *stream += 2 * (1 + (k >> 20) % 3); else *(gaddr *)stream += 2 * (1 + (k >> 20) % 3);
     return (int)((k >> 33) % 3 == 0);
 }
 void old_dummy(void);
