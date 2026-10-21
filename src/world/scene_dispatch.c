@@ -1,4 +1,5 @@
 /* The scene template stream and its control-record creation ($C28B34). */
+#include <string.h>
 #include "world/scene_dispatch.h"
 
 #include "game/globals.h"
@@ -57,7 +58,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     int32_t height = parameters->e;
     int i;
 
-    for (i = 0; i < 41; i++) wr_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u00.f00l) + (gaddr)(4 * i), 0);
+    memset(record, 0, 41 * 4);
     record->detail_shift = kind;
     record->f62 = type;
     record->f5E = index;
@@ -96,7 +97,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
             ViewParams *at = GAME_PTR(ViewParams, geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7)));
-            for (i = 0; i < 4; i++) wr_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u2C.s2C.view_a) + (gaddr)(2 * i), rd_u16(GAME_ADDR(ViewParams, GAME_ADDR_OF(at), u00.s00.a) + (gaddr)(2 * i)));
+            memcpy(&record->u2C.s2C.view_a, &at->u00.s00.a, 4 * 2);
             record->view_e = at->e;
         }
         record->view_link = 0xFF;
@@ -187,13 +188,13 @@ static void initialize_special_scene_record(void) {
 
     native_game_image.page.c4.vars.u59B4.stream_mode = 4;
     native_game_image.page.c4.vars.script_record = 0x800;
-    for (i = 0; i < 64; ++i) wr_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u00.f00l) + (gaddr)(4 * i), rd_u32(GAME_ADDR(Shape_l0, source, l0) + (gaddr)(4 * i)));
+    memcpy(record, GAME_PTR(ControlRecord, source), 64 * 4);
     for (i = 0; i < 5; ++i)
         native_game_image.page.c2.vars.scene_pointers_50[i] = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table_3c) + (gaddr)(4 * i));
     update_view_matrix();
     local_to_world(viewed, VIEW_MATRIX, 0, 0, 0x48, point);
     record->f62 = 0x10;
-    for (i = 0; i < 3; ++i) wr_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u14.position_x) + (gaddr)(4 * i), point[i]);
+    for (i = 0; i < 3; ++i) record->position[i] = point[i];
     x = (uint16_t)((uint16_t)((uint32_t)point[0] >> 16) >> 6);
     z = (uint16_t)((uint16_t)((uint32_t)point[2] >> 16) >> 6);
     record->u04.s04.u06.s06.u06.cell_x = x;

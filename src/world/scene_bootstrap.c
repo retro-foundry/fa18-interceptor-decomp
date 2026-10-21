@@ -1,4 +1,5 @@
 /* C08F26-C090C0, C0F920-C0F944, C0F992-C0FA02. */
+#include <string.h>
 #include "world/scene_bootstrap.h"
 #include "game/globals.h"
 #include "game/records.h"
@@ -43,7 +44,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     /* Source clears 41 longs per 512-byte control slot, then every long
      * of sixteen 32-byte workspace records. Preserve the control padding. */
     for(slot=0;slot<16;++slot)
-        for(i=0;i<41;++i) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + slot*512u + i*4u, 0);
+        memset(CONTROL_RECORD(CONTROL_RECORDS + slot*512u), 0, 41 * 4);
     for(slot=0;slot<16;++slot)
         for(i=0;i<8;++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, u8184.workspace_records) + slot*32u + i*4u, 0);
 

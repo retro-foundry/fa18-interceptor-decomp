@@ -1,3 +1,4 @@
+#include <string.h>
 #include "math/integer.h"
 /* Control records. */
 #include "flight/control_records.h"
@@ -201,7 +202,7 @@ void reset_mission_objects(void) {
     native_game_image.page.c4.vars.mission_flags_b[0] = 0;
     native_game_image.page.c4.vars.mission_counter = 0;
     for (record = 1; record <= 3; record++)
-        for (i = 0; i < 41; i++) wr_u32(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.f00l) + (gaddr)(record * CONTROL_RECORD_BYTES + 4 * i), 0);
+        memset(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(record * CONTROL_RECORD_BYTES)), 0, 41 * 4);
 }
 
 void begin_mission_reset(void) {
