@@ -2,6 +2,7 @@
 #define FA18_FLIGHT_GEOMETRY_H
 #include "game/records.h"
 #include "game/memory.h"
+#include "world/placement_records.h"
 /* Working values retain original byte/word halves during mixed-width record,
  * scene and geometry operations. Consumers return all changed working values. */
 enum GeometryValue { FG_PRIMARY,FG_DETAIL,FG_X,FG_Y,FG_Z,FG_RATE_X,FG_RATE_Y,FG_RATE_Z,
@@ -10,7 +11,8 @@ typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
     gaddr root;
     ControlRecord *record;
-    gaddr geometry, scene, table, face;
+    gaddr geometry, scene, table;
+    PlacementEntry *face;
     int child_equal;
 } GeometryState;
 enum GeometryChild { FG_ZONE_FAULT,FG_ZONE_PLACE,FG_LOWER_FACES,FG_DETAIL_FACES };

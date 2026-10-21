@@ -2,6 +2,7 @@
  * All frame storage below is native scratch, separate from game records. */
 #include "game/game_image.h"
 #include "game/stream.h"
+#include "world/placement_records.h"
 #include "flight/control_effects.h"
 #include "game/main_loop_control_messages.h"
 #include "flight/record_control_actions.h"
@@ -28,12 +29,12 @@ void native_control_effects_observer(void (*observe)(void *,int),void *context) 
 static DynamicsState collision_child(void *context,enum DynamicsChild child,DynamicsState w) {
     (void)context;
     MotionState motion={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z,
-                       w.root,CONTROL_ADDR(w.record),w.geometry,w.scene,w.table,w.face,w.child_equal};
+                       w.root,CONTROL_ADDR(w.record),w.geometry,w.scene,w.table,(Point3 *)w.face,w.child_equal};
     if(child==DY_COMPONENT_COLLISION) motion=test_component_motion(motion,NULL);
     else if(child==DY_FACE_COLLISION) motion=test_face_motion(motion,NULL);
     else {fprintf(stderr,"native control collision child unavailable: %u\n",(unsigned)child);abort();}
     return (DynamicsState){motion.value,motion.selector,motion.x,motion.y,motion.z,motion.nx,motion.ny,motion.nz,
-                          motion.root,CONTROL_RECORD(motion.record),motion.point_x,motion.scene,motion.table,motion.face,motion.child_equal};
+                          motion.root,CONTROL_RECORD(motion.record),motion.point_x,motion.scene,motion.table,(PlacementEntry *)motion.face,motion.child_equal};
 }
 static uint32_t action_child(void *context,enum RecordActionChild child) {
     const int16_t index=*(const int16_t *)context;

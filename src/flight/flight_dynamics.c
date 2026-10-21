@@ -467,10 +467,10 @@ L(primary,DY_PRIMARY,(uint32_t)index); ALW(primary,DY_PRIMARY,6); P(scene,DY_SCE
     load_longs(&w,GAME_PTR(uint8_t,w.scene+12),7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); store_values(w,GAME_PTR(uint8_t,0xc46178u),7,0,h);
     load_words(&w,GAME_PTR(uint8_t,0xc46172u),7,-1,h); native_game_image.page.c4.vars.script_record_02 = (uint16_t)(0);
     P(root,DY_ROOT,0xc46184u); FRAME_WORD(-26)=((uint16_t)CONTROL_RECORD(w.root)->u0A.s0A.x_fraction); FRAME_LONG(-22)=((uint32_t)CONTROL_RECORD(w.root)->height); FRAME_WORD(-20)=((uint16_t)CONTROL_RECORD(w.root)->z_fraction);
-    B(primary,DY_PRIMARY,native_game_image.page.c4.vars.emitted_count); EW(primary,DY_PRIMARY); FRAME_WORD(-6)=(uint16_t)w.primary; FRAME_LONG(-10)=0; L(rate_x,DY_RATE_X,0xffffffffu); P(face,DY_FACE,native_game_image.page.c4.vars.last_placement);
+    B(primary,DY_PRIMARY,native_game_image.page.c4.vars.emitted_count); EW(primary,DY_PRIMARY); FRAME_WORD(-6)=(uint16_t)w.primary; FRAME_LONG(-10)=0; L(rate_x,DY_RATE_X,0xffffffffu); w.face=GAME_PTR(PlacementEntry,native_game_image.page.c4.vars.last_placement);
 scan_descriptor:
-    entry=GAME_PTR(PlacementEntry,w.face);   /* the descriptor's placement: head word, descriptor pointer */
-    FRAME_WORD(-2)=entry->head; P(face,DY_FACE,w.face-24); FRAME_WORD(-8)=(uint16_t)(FRAME_WORD(-8)+1); if(FRAME_BYTE(-1)&(1u<<6)) goto next_descriptor;
+    entry=w.face;   /* the descriptor's placement: head word, descriptor pointer */
+    FRAME_WORD(-2)=entry->head; w.face=(PlacementEntry *)((uint8_t *)w.face-24); FRAME_WORD(-8)=(uint16_t)(FRAME_WORD(-8)+1); if(FRAME_BYTE(-1)&(1u<<6)) goto next_descriptor;
     if(!(FRAME_BYTE(-1)&(1u<<4))) goto map_descriptor;
     CW(frame_ref->l0A,6); if(((int16_t)frame_ref->l0A)>=6) goto next_descriptor; FRAME_WORD(-10)=(uint16_t)(FRAME_WORD(-10)+1);
     {   /* the record the descriptor's index names */

@@ -2,6 +2,7 @@
 #define FA18_FLIGHT_DYNAMICS_H
 #include "game/records.h"
 #include "game/memory.h"
+#include "world/placement_records.h"
 #include "flight/record_matrix_update.h"
 #include "flight/indexed_record_update.h"
 #include "flight/flight_geometry.h"
@@ -13,7 +14,8 @@ typedef struct {
     uint32_t primary,detail,x,y,z,rate_x,rate_y,rate_z;
     gaddr root;
     ControlRecord *record;
-    gaddr geometry, scene, table, face;
+    gaddr geometry, scene, table;
+    PlacementEntry *face;
     int child_equal;
 } DynamicsState;
 enum DynamicsChild {

@@ -39,7 +39,7 @@ static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a
 static uint32_t hash_state(const DynamicsState *w, enum DynamicsChild c) {
     uint32_t h = (uint32_t)c;
     const uint32_t *r = &w->primary; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
-    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, w->scene); h = mixu(h, w->table); h = mixu(h, w->face);
+    h = mixu(h, w->root); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, w->scene); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
     return h;
 }
 static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsState w) {

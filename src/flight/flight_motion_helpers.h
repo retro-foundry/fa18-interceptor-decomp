@@ -12,7 +12,8 @@ enum MotionValue { MH_VALUE,MH_SELECTOR,MH_X,MH_Y,MH_Z,MH_NX,MH_NY,MH_NZ,
  * is reached through typed pointers made from them at the point of use. */
 typedef struct {
     uint32_t value,selector,x,y,z,nx,ny,nz;
-    gaddr root,record,point_x,scene,table,face;
+    gaddr root,record,point_x,scene,table;
+    Point3 *face;
     int child_equal;
 } MotionState;
 enum MotionPhase {
