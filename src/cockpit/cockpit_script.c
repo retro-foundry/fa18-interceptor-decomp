@@ -43,5 +43,5 @@ gaddr skip_to_type_block(gaddr script) {
 
 int viewed_record_flagged(void) {
     if (native_game_image.page.c4.vars.context_select) return 0;
-    return (rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x04) & 0x40) != 0;
+    return (CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record)->u04.s04.u04.s04.state & 0x40) != 0;
 }

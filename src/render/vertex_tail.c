@@ -185,7 +185,7 @@ gaddr derive_edge_vertices(gaddr stream) {
     edge = half(edge);
     put(target, 0x18, add(get(target, 0x06), edge));
     put(target, 0x1E, add(get(target, 0x0C), edge));
-    steps = (int8_t)(rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record) + 0x7C) & 0x7F) >> 4;
+    steps = (int8_t)(CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.script_record))->f7C & 0x7F) >> 4;
     return stream + 6 + (gaddr)(14 * steps);
 }
 static Vertex quarter(Vertex a) {

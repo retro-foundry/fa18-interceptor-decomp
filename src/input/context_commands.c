@@ -32,7 +32,7 @@ static int16_t copy_record_angle(const ContextCommandHooks *h) {
     int16_t offset;
 
     offset=native_game_image.page.c4.vars.view_record;
-    word(h,ORIGIN_ANGLE_HISTORY,rd_u16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.head) + (gaddr)(int32_t)offset + 0x68));
+    word(h,ORIGIN_ANGLE_HISTORY,CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u66.s66.f68);
     word(h,ORIGIN_STATUS_WORD,native_game_image.page.c4.vars.command_word|2);
     byte(h,CONTEXT_VIEW_REQUEST,0xff);
     return offset;

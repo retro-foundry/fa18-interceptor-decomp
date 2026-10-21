@@ -77,7 +77,7 @@ void draw_hud_marks(void) {
     native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
     dash(0x8D, 0x5A, 5);
     dash(0xAD, 0x5A, 5);
-    type = rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x62);
+    type = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record)->f62;
     if (type != 0x10 && type != 0x11 && type != 0x12) return;
     for (i = 0; i < HUD_FRAME_LINES; i++) {
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(4 * i);
@@ -141,7 +141,7 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 }
 
 static void step_seeker(int16_t tx, int16_t ty) {
-    uint8_t kind = rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record + 0x63) & 0xF0;
+    uint8_t kind = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record)->f63 & 0xF0;
     int16_t sx = native_game_image.seeker_mark.value.u00.s00.x, sy = native_game_image.seeker_mark.value.u00.s00.y;
     int fast = (native_game_image.page.c4.vars.u5B50.warning_causes & 0x4000) != 0;
 

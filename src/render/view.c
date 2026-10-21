@@ -78,8 +78,8 @@ static gaddr followed_record(void) {
     int16_t offset = native_game_image.page.c4.vars.view_record;
     if (offset) return CONTROL_RECORDS + (gaddr)(int32_t)offset;
     offset = ((int16_t)native_game_image.page.c4.vars.context_record);
-    if ((rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)offset + 1) & 0x40)
-        && rd_u8(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u00.s00.u00.s00.f00b) + (gaddr)(int32_t)offset + 0x62) == 0x30)
+    if ((CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->u00.s00.u00.s00.flags & 0x40)
+        && CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)offset)->f62 == 0x30)
         return CONTROL_RECORDS + (gaddr)(int32_t)offset;
     return CONTROL_RECORDS;
 }
