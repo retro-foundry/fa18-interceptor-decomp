@@ -391,10 +391,10 @@ static FlightWorking flight_child(void *context,enum FlightChild child,FlightWor
     case FC_CLASSIFY_RECORD: classify_record_range(w.record);break; /* C24568 */
     case FC_PROJECT_VIEW: {
         int32_t point[3];
-        local_to_world(CONTROL_RECORD(w.viewer),&CONTROL_RECORD(w.viewer)->inverse,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);
+        local_to_world(((ControlRecord *)w.viewer),&((ControlRecord *)w.viewer)->inverse,(int16_t)w.x,(int16_t)w.y,(int16_t)w.z,point);
         w.value=(uint32_t)point[0];w.speed=(uint32_t)point[1];w.turn=(uint32_t)point[2];break;
     }
-    case FC_SIGHT_RECORD: update_in_sight(w.record, CONTROL_RECORD(w.viewer));break; /* C2436A */
+    case FC_SIGHT_RECORD: update_in_sight(w.record, ((ControlRecord *)w.viewer));break; /* C2436A */
     case FC_ROUTE_FAULT: case FC_ZONE_FAULT: fault_hook();break;
     default: fprintf(stderr,"native record dispatch child unavailable: %u\n",(unsigned)child);abort();
     }
@@ -429,13 +429,13 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     /* C231A2 reads A2, the aircraft owning this inactive paired missile. */
     case RECORD_UPDATE_PAIRED_READY: return paired_record_ready(CONTROL_RECORD(loop->companion));
     case RECORD_UPDATE_DISPATCH: {
-        FlightWorking flight={0}; flight.record= record; flight.auxiliary=loop->companion;
+        FlightWorking flight={0}; flight.record= record; flight.auxiliary=game_image_ptr(loop->companion);
         /* C241A6's sight tail can retain the caller's viewer when the
          * selected-reference heading arm bypasses view projection. */
-        flight.viewer=loop->viewer;
+        flight.viewer=game_image_ptr(loop->viewer);
         const FlightHooks hooks={.consume_values=flight_child};
         flight=advance_main_loop_flight_record(flight,&hooks);
-        loop->viewer=flight.viewer;
+        loop->viewer=GAME_ADDR_OF(flight.viewer);
         return flight.value!=0;
     }
     case RECORD_UPDATE_FINISH: {

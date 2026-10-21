@@ -6,9 +6,9 @@
  * source values matter when byte and word operations share the same value. */
 typedef struct {
     uint32_t value,speed,turn,x,y,z,rate,depth;
-    gaddr current;
+    uint8_t *current;
     ControlRecord *record;
-    gaddr auxiliary, viewer, route;
+    uint8_t *auxiliary, *viewer, *route;
     int zero;
 } FlightWorking;
 enum FlightChild {

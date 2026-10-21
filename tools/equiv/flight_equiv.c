@@ -48,19 +48,33 @@ uint32_t native_simulation_long(uint32_t address, uint32_t old, uint32_t target)
 int32_t native_simulation_velocity_response(uint32_t address, int32_t a, int32_t b, unsigned c);
 static uint64_t hook_hash; static unsigned hook_calls;
 static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a << 6) + (a >> 2))) * 2654435761u; }
+/* The previous revision kept the current/auxiliary/viewer/route registers as plain 32-bit addresses (same size in this 32-bit build). */
+typedef struct { uint32_t v[8]; uint32_t current; ControlRecord *record; uint32_t auxiliary, viewer, route; int zero; } OldWork;
+_Static_assert(sizeof(OldWork) == sizeof(FlightWorking), "layouts differ");
+static OldWork to_old(FlightWorking w) {
+    OldWork o; memcpy(o.v, &w.value, sizeof o.v); o.current = GAME_ADDR_OF(w.current); o.record = w.record;
+    o.auxiliary = GAME_ADDR_OF(w.auxiliary); o.viewer = GAME_ADDR_OF(w.viewer); o.route = GAME_ADDR_OF(w.route); o.zero = w.zero; return o;
+}
+static FlightWorking from_old(OldWork o) {
+    FlightWorking w; memset(&w, 0, sizeof w); memcpy(&w.value, o.v, sizeof o.v); w.current = game_image_ptr(o.current); w.record = o.record;
+    w.auxiliary = game_image_ptr(o.auxiliary); w.viewer = game_image_ptr(o.viewer); w.route = game_image_ptr(o.route); w.zero = o.zero; return w;
+}
+static int side_old;
 static uint32_t hash_state(const FlightWorking *w, enum FlightChild c) {
     uint32_t h = (uint32_t)c;
     const uint32_t *r = &w->value; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
-    h = mixu(h, w->current); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->auxiliary); h = mixu(h, w->viewer); h = mixu(h, w->route);
+    h = mixu(h, GAME_ADDR_OF(w->current)); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, GAME_ADDR_OF(w->auxiliary)); h = mixu(h, GAME_ADDR_OF(w->viewer)); h = mixu(h, GAME_ADDR_OF(w->route));
     return h;
 }
 static FlightWorking hook_consume(void *ctx, enum FlightChild child, FlightWorking w) {
-    (void)ctx; uint32_t h = hash_state(&w, child); hook_hash = hook_hash * 1099511628211ull ^ h; ++hook_calls;
+    (void)ctx; OldWork raw; if (side_old) { memcpy(&raw, &w, sizeof raw); w = from_old(raw); }
+    uint32_t h = hash_state(&w, child); hook_hash = hook_hash * 1099511628211ull ^ h; ++hook_calls;
     uint32_t *r = &w.value; for (int i = 0; i < 8; ++i) if ((h >> i) & 1) r[i] = mixu(r[i], h + i) & 0x7fff;
     w.zero = (int)(h & 1);
+    if (side_old) { raw = to_old(w); memcpy(&w, &raw, sizeof raw); }
     return w;
 }
-FlightWorking old_advance_main_loop_flight_record(FlightWorking w, const FlightHooks *h);
+OldWork old_advance_main_loop_flight_record(OldWork w, const FlightHooks *h);
 static uint8_t baseline[0x80000];
 static sigjmp_buf crash_jump;
 static void on_crash(int sig) { (void)sig; siglongjmp(crash_jump, 1); }
@@ -70,12 +84,12 @@ static Out run(int side, FlightWorking w, const uint8_t *img, const uint8_t *low
     memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); flight_stub_reset(); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
     FlightHooks hk; memset(&hk, 0, sizeof hk); hk.consume_values = hook_consume;
     Out o; memset(&o, 0, sizeof o);
-    o.w = side ? advance_main_loop_flight_record(w, &hk) : old_advance_main_loop_flight_record(w, &hk);
+    side_old = !side; o.w = side ? advance_main_loop_flight_record(w, &hk) : from_old(old_advance_main_loop_flight_record(to_old(w), &hk));
     o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls; o.clamped = clamped;
     return o;
 }
 static int same(const Out *a, const Out *b) {
-    FlightWorking x = a->w, y = b->w; gaddr ra = x.record ? GAME_ADDR_OF(x.record) : 0, rb = y.record ? GAME_ADDR_OF(y.record) : 0; x.record = y.record = NULL;
+    OldWork x = to_old(a->w), y = to_old(b->w); gaddr ra = x.record ? GAME_ADDR_OF(x.record) : 0, rb = y.record ? GAME_ADDR_OF(y.record) : 0; x.record = y.record = NULL;
     return ra == rb && memcmp(&x, &y, sizeof x) == 0 && a->image == b->image && a->low == b->low && a->hooks == b->hooks;
 }
 int main(int argc, char **argv) {
@@ -124,7 +138,7 @@ int main(int argc, char **argv) {
         FlightWorking w; memset(&w, 0, sizeof w);
         for (uint32_t *p = &w.value; p <= &w.depth; ++p) *p = rnd() % 4 == 0 ? 0xFFFFFF00u | (rnd() & 0xff) : rnd() & 0x3fff;   /* some sign-extended negatives: stale registers the routine never dereferences */
         w.record = GAME_REF(ControlRecord, 0xC46184u + (rnd() % 16) * 512u);
-        w.auxiliary = 0xC46184u + (rnd() % 16) * 512u; w.viewer = 0xC46184u + (rnd() % 16) * 512u; w.route = 0xC22188u + (rnd() % 8) * 20u; w.current = w.auxiliary;
+        w.auxiliary = game_image_ptr(0xC46184u + (rnd() % 16) * 512u); w.viewer = game_image_ptr(0xC46184u + (rnd() % 16) * 512u); w.route = game_image_ptr(0xC22188u + (rnd() % 8) * 20u); w.current = w.auxiliary;
         signal(SIGSEGV, on_crash);
         if (sigsetjmp(crash_jump, 1)) { ++skp; continue; }
         if (setjmp(escape)) { ++skp; continue; }   /* a runaway loop: too many accesses (the data is not a real state) */
