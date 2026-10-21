@@ -186,13 +186,13 @@ void draw_record_2b_readout(void) {
 }
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
-static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout, gaddr rows) {
-    if (value == ((int16_t)GAME_WORD(shown))) {
-        if ((int8_t)GAME_BYTE(redraws) <= 0) return;
-        GAME_BYTE(redraws) = (uint8_t)(GAME_BYTE(redraws) - 1);
+static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, gaddr layout, gaddr rows) {
+    if (value == ((int16_t)*shown)) {
+        if ((int8_t)*redraws <= 0) return;
+        *redraws = (uint8_t)(*redraws - 1);
     } else {
-        GAME_WORD(shown) = (uint16_t)value;
-        GAME_BYTE(redraws) = 2;
+        *shown = (uint16_t)value;
+        *redraws = 2;
     }
     if (!native_game_image.page.c4.vars.fixed_readouts) show(value);
     small_readout(4, TEXT_LINE, TEXT_LINE + 4, 4, 0, layout, rows, 0x24, 4, SMALL_INVERSE, 1);
@@ -201,12 +201,12 @@ static void grid_readout(int16_t value, gaddr shown, gaddr redraws, gaddr layout
 
 void draw_grid_z_readout(void) {
     int32_t z = (int32_t)(viewed()->position_z - 0x10000000u) >> 8;
-    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), GRID_Z_SHOWN, GRID_Z_REDRAWS, LAYOUT_GRID_Z, 0x1C44);
+    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), &native_game_image.page.c4.vars.grid_z_shown, &native_game_image.page.c4.vars.grid_z_redraws, LAYOUT_GRID_Z, 0x1C44);
 }
 
 void draw_grid_x_readout(void) {
     int32_t x = (int32_t)(viewed()->u14.position_x - 0x0F000000u) >> 8;
-    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), GRID_X_SHOWN, GRID_X_REDRAWS, LAYOUT_GRID_X, 0x1D84);
+    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.page.c4.vars.grid_x_shown, &native_game_image.page.c4.vars.grid_x_redraws, LAYOUT_GRID_X, 0x1D84);
 }
 
 void draw_weapon_readout(void) {

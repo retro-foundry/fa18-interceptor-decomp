@@ -505,7 +505,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t redraw_first; /* +5836 */
     int8_t gauge_refresh; /* +5837: byte: positive redraws the gauge bar */
     uint8_t postflight_prefix_gate; /* +5838 */
-    uint8_t unknown_5839[2];
+    uint8_t grid_z_redraws; /* +5839: byte: passes left to redraw the grid row readout */
+    uint8_t grid_x_redraws; /* +583A: byte: passes left to redraw the grid column readout */
     uint8_t scale_redraws; /* +583B: byte: passes left to redraw the scale readout */
     uint8_t info_redraws; /* +583C: byte: passes left to redraw the message line */
     uint8_t display_update; /* +583D: byte: display update request */
@@ -698,7 +699,8 @@ typedef struct GAME_PACKED Vars_C4 {
     } u5956; /* +5956 */
     uint16_t projected_pair; /* +5958: two words: reflected screen position, or -1 */
     uint16_t projected_pair_02; /* +595A */
-    uint8_t unknown_595C[4];
+    uint16_t grid_z_shown; /* +595C: word: the grid row readout's value */
+    uint16_t grid_x_shown; /* +595E: word: the grid column readout's value */
     uint32_t poly_mask_end; /* +5960: long: last word of the mask buffer (descending blits) */
     uint32_t poly_mask_source; /* +5964: long: mask word the compositing blit starts from */
     uint32_t poly_plane_offset; /* +5968: long: byte offset of the same word within a plane */
@@ -1231,6 +1233,10 @@ GAME_FIELD_AT(Vars_C4, postflight_prefix_gate, postflight_prefix_gate, 0x5838);
 GAME_FIELD_AT(Vars_C4, scale_redraws, scale_redraws, 0x583B);
 GAME_FIELD_AT(Vars_C4, info_redraws, info_redraws, 0x583C);
 GAME_FIELD_AT(Vars_C4, display_update, display_update, 0x583D);
+GAME_FIELD_AT(Vars_C4, grid_z_redraws, grid_z_redraws, 0x5839);
+GAME_FIELD_AT(Vars_C4, grid_x_redraws, grid_x_redraws, 0x583A);
+GAME_FIELD_AT(Vars_C4, grid_z_shown, grid_z_shown, 0x595C);
+GAME_FIELD_AT(Vars_C4, grid_x_shown, grid_x_shown, 0x595E);
 GAME_FIELD_AT(Vars_C4, bar_redraws_a, bar_redraws_a, 0x583E);
 GAME_FIELD_AT(Vars_C4, bar_redraws_b, bar_redraws_b, 0x583F);
 GAME_FIELD_AT(Vars_C4, bar_redraws_c, bar_redraws_c, 0x5840);

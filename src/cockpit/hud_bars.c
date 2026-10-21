@@ -31,9 +31,9 @@ static gaddr plane_address(int16_t plane) {
 }
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */
-static int counts_down(gaddr redraws) {
-    if ((int8_t)GAME_BYTE(redraws) <= 0) return 0;
-    GAME_BYTE(redraws) = (uint8_t)(GAME_BYTE(redraws) - 1);
+static int counts_down(uint8_t *redraws) {
+    if ((int8_t)*redraws <= 0) return 0;
+    *redraws = (uint8_t)(*redraws - 1);
     return 1;
 }
 
@@ -88,7 +88,7 @@ BarDrawResult draw_indicator_bars(void) {
     BarDrawResult result={0},bar;
     ControlRecord *record = CONTROL_RECORD(viewed_record());
 
-    if (counts_down(BAR_REDRAWS_A)) {
+    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_a)) {
         int32_t x = (int32_t)0xF1 + native_game_image.page.c4.vars.span_origin_y;
         if (is_on_screen(x, 0x137)) {
             int16_t y = (int16_t)(0xB4 + native_game_image.page.c4.vars.redraw_state_word);
@@ -97,19 +97,19 @@ BarDrawResult draw_indicator_bars(void) {
             result=last_line(result,draw_line_to_row_result((int16_t)x, y, (int16_t)(x + 9), y, 0xC7));
         }
     }
-    if (counts_down(BAR_REDRAWS_B)) {
+    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_b)) {
         bar=fill_bar_result(record->u00.s00.u00.head & 0x800 ? BAR_SET : BAR_CLEAR, 0xC, 0x1A68, 0, 3, 0x1C3, 0x23, 0x7F, 0x8000);
         result=last_bar(result,bar);
         if (bar.kind==BAR_DRAW_NONE)
             goto last;
     }
-    if (counts_down(BAR_REDRAWS_C)) {
+    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_c)) {
         bar=fill_bar_result(native_game_image.page.c4.vars.player_flags_g ? BAR_SET : BAR_CLEAR, 0xC, 0x1A14, 0x12, 2, 0x1C2, 0x25, 0xFFF, 0xFC00);
         result=last_bar(result,bar);
         if (bar.kind==BAR_DRAW_DESTINATION) return result;
     }
 last:
-    if (counts_down(BAR_REDRAWS_E)) {
+    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_e)) {
         int set = native_game_image.page.c4.vars.bar_e_flag && (native_game_image.page.c4.vars.bar_redraws_e & 1); /* flashing */
         result=last_bar(result,fill_bar_result(set ? BAR_SET : BAR_CLEAR, 0xC, 0x1888, 0, 2, 0x202, 0x25, 0x7F, 0xFFFF));
     }
@@ -129,7 +129,7 @@ BarDrawResult draw_mode_bar(void) {
 
     BarDrawResult result=fill_bar_result((int8_t)native_game_image.page.c4.vars.bar_redraws_f > 0 && (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
              2, 0x202, 0x25, 0x3F, 0xFFFE);
-    if (!counts_down(BAR_REDRAWS_D)) return result;
+    if (!counts_down(&native_game_image.page.c4.vars.bar_redraws_d)) return result;
     {
         int index = (int8_t)(record->f7C & 0x7F) >> 5;
         uint32_t mask = native_game_image.page.c3.vars.mode_masks[index];
@@ -307,7 +307,7 @@ static void panel_frame(int fill_sides) {
     int32_t cursor;
     int k;
 
-    if (!counts_down(REDRAW_FIRST)) return;
+    if (!counts_down(&native_game_image.page.c4.vars.redraw_first)) return;
     {
         int16_t position = 0, height = (int16_t)(0x37 - (lift > 0 ? lift : 0)), shown_right, cut;
         uint32_t skip;
