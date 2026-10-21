@@ -7,8 +7,6 @@
 
 #include "game/memory.h"
 
-void derive_vertex_tail(gaddr workspace);
-
 /* Stream operation $C0D334: the vertex tails of the shown record's
  * workspace (record + $A4) and of the workspace at WORKSPACES plus the
  * stream's operand word, then that workspace's +$294 = the midpoint of

@@ -53,7 +53,11 @@ int clip_and_draw_polygon(void) { note(1, 0, 0); return (int)(answer() & 1); }
 int draw_projected_segment(void) { note(2, 0, 0); return (int)(answer() & 1); }
 int draw_clipped_segment(void) { note(3, 0, 0); return (int)(answer() & 1); }
 SegmentDrawResult draw_clipped_segment_result(void) { note(4, 0, 0); SegmentDrawResult r; memset(&r, 0, sizeof r); return r; }
-void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) { int32_t a[] = {(int32_t)point, shift, radius}; note(5, a, 3); }
+void draw_scaled_view_circle(const Point3 *point, int16_t shift, int16_t radius) {
+    /* the old code passes a game address in this slot, the new one a pointer */
+    uint32_t at = stub_side ? harness_addr((const uint8_t *)point) : (uint32_t)(uintptr_t)point;
+    int32_t a[] = {(int32_t)at, shift, radius}; note(5, a, 3);
+}
 struct NativeWidescreen *native_canvas_current(void) { return NULL; }
 #ifdef NEW_STREAM_PTR
 #define STUB_CURSOR(f) (stub_side ? harness_addr(*(f)) : *(gaddr *)(f))

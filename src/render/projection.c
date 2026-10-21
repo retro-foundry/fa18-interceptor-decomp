@@ -96,8 +96,7 @@ static int16_t shift_word(int16_t value, int16_t count) {
     return bits >= 16 ? 0 : (int16_t)((uint16_t)value << bits);
 }
 
-void draw_scaled_view_circle(uint32_t point, int16_t shift, int16_t radius) {
-    Point3 *point_ref = GAME_PTR(Point3, point);
+void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t radius) {
     int16_t x = shift_word(point_ref->u00.s00.x, shift);
     int16_t y = shift_word(point_ref->u00.s00.y, shift);
     int16_t z = shift_word(point_ref->z, shift);
@@ -119,7 +118,7 @@ void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     const GameWord *words = (const GameWord *)stream;
     gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)words[0];
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1];
-    draw_scaled_view_circle(point, shift, words[2]);
+    draw_scaled_view_circle(GAME_PTR(Point3, point), shift, words[2]);
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each

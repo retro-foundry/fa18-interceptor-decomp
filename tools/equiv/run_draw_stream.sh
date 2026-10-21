@@ -7,7 +7,7 @@ rev=${EQUIV_OLD_REV:-HEAD}
 work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' EXIT; mkdir -p "$work"
 git -C "$root" show "$rev:src/render/draw_stream.c" > "$work/old_draw_stream.c"
 mkdir -p "$work/oldinc/render"   # the old headers (prototypes, frame layouts) of the revision under test
-for hh in draw_stream.h frame_layouts.h plane_tests.h; do git -C "$root" show "$rev:src/render/$hh" > "$work/oldinc/render/$hh"; done
+for hh in draw_stream.h frame_layouts.h plane_tests.h projection.h; do git -C "$root" show "$rev:src/render/$hh" > "$work/oldinc/render/$hh"; done
 flags="-m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE"
 # the commands take either a gaddr or a uint8_t * frame; the harness follows each revision's header
 newdef=; grep -q StreamPtr "$root/src/render/draw_stream.h" && newdef="$newdef -DNEW_STREAM_PTR"; grep -q 'uint8_t \*frame' "$root/src/render/draw_stream.h" && newdef="$newdef -DFRAME_POINTER"
