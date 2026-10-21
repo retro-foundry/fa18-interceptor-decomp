@@ -734,7 +734,7 @@ static unsigned intro_updates(NativeFrontend *game) {
     }
     return 1;
 }
-uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;
+uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;extern int native_lockstep_hold;
 static void run_updates(NativeFrontend *game) {
     /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and
      * the text is cleared by +8): once the text is cleared the credits message must not go on typing it. */
@@ -758,7 +758,7 @@ static void run_updates(NativeFrontend *game) {
                (intro_family(screen) && intro_family(game->screen)));--n) {
         /* Lockstep: the original shows an update's picture after the next iteration has run, so the picture on
          * show is the one as it stood before the update that is about to run. */
-        if(game->flight_cadence.external && game->chunky) {
+        if(game->flight_cadence.external && game->chunky && !native_lockstep_hold) {
             memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
             native_lockstep_shown_valid=1;
         }
