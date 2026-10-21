@@ -203,7 +203,7 @@ int native_exact_raster;
 int native_scene_draw(NativeFrontend *game,int off_axis) {
     SceneDraw draw={.game=game,.off_axis=off_axis};
     if(game->chunky) {
-        game->chunky->presented=game->presentation==NULL;
+        game->chunky->presented=game->presentation==NULL && !native_exact_raster;
         native_chunky_world_target(game);
         /* Lockstep draws the world as the original does (its blitter operations replayed into the chunky pages),
          * not by the canvas, whose terrain samples half pixels. */

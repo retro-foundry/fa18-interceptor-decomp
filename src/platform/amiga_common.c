@@ -19,7 +19,7 @@ struct Device *TimerBase;
  * count in <dir>/step, and every tick is acknowledged in <dir>/ack once the loop has done its work for it and is
  * waiting again, so the driver can look at the screen of exactly that tick. Real time does not enter the simulation. */
 static struct {
-    int on;char step[96],ack[96],mem[96];
+    int on;char step[96],ack[96],mem[96],inject[96];
     uint32_t frequency,now,seen,acked,grants,stage,dump_offset,dump_length;
 } lockstep;
 void native_amiga_clock_lockstep(const char *directory,uint32_t frequency) {
@@ -29,6 +29,7 @@ void native_amiga_clock_lockstep(const char *directory,uint32_t frequency) {
         memcpy(lockstep.step,directory,length);memcpy(lockstep.step+length,"/step",6);
         memcpy(lockstep.ack,directory,length);memcpy(lockstep.ack+length,"/ack",5);
         memcpy(lockstep.mem,directory,length);memcpy(lockstep.mem+length,"/mem",5);
+        memcpy(lockstep.inject,directory,length);memcpy(lockstep.inject+length,"/inject",8);
     }
     lockstep.frequency=frequency;lockstep.on=1;lockstep.acked=0xffffffffu;
 }
@@ -69,12 +70,35 @@ static void lockstep_dump(void) {
     BPTR file=Open((CONST_STRPTR)lockstep.mem,MODE_NEWFILE);
     if(file) {Write(file,(APTR)((uint8_t *)&native_game_image+lockstep.dump_offset),(LONG)lockstep.dump_length);Close(file);}
 }
+/* Bytes of the original's memory the driver sends with a step ("OFFSET HEXBYTES" lines, offsets from $C00000): state
+ * that follows its real timing, which the virtual clock cannot reproduce. */
+static void lockstep_inject(void) {
+    static char text[4096];
+    BPTR file=Open((CONST_STRPTR)lockstep.inject,MODE_OLDFILE);LONG got,i=0;
+    if(!file) return;
+    got=Read(file,text,sizeof text-1);Close(file);
+    while(i<got) {
+        uint32_t offset=0;
+        while(i<got && text[i]!=' ' && text[i]!='\n') {
+            const char c=text[i++];offset=offset*16+(uint32_t)(c<='9'?c-'0':(c|32)-'a'+10);
+        }
+        if(i<got && text[i]==' ') ++i;
+        while(i+1<got && text[i]!='\n') {
+            const char a=text[i],b=text[i+1];
+            const unsigned value=(unsigned)((a<='9'?a-'0':(a|32)-'a'+10)*16+(b<='9'?b-'0':(b|32)-'a'+10));
+            if(offset<0x80000u) ((uint8_t *)&native_game_image)[offset++]=(uint8_t)value;
+            i+=2;
+        }
+        while(i<got && text[i]!='\n') ++i;
+        if(i<got) ++i;
+    }
+}
 static uint32_t lockstep_wait(NativeAmigaClock *c,uint32_t signals) {
     for(;;) {
         uint32_t steps,grants,stage,offset,length;
         if(lockstep.acked!=lockstep.seen) {lockstep_dump();lockstep_write(lockstep.ack,lockstep.seen);lockstep.acked=lockstep.seen;}
         if(lockstep_read(lockstep.step,&steps,&grants,&stage,&offset,&length) && steps!=lockstep.seen) {
-            lockstep.dump_offset=offset;lockstep.dump_length=length;lockstep.seen=steps;lockstep.grants=grants;lockstep.stage=stage;lockstep.now=lockstep_counter(steps);return 0;
+            lockstep_inject();lockstep.dump_offset=offset;lockstep.dump_length=length;lockstep.seen=steps;lockstep.grants=grants;lockstep.stage=stage;lockstep.now=lockstep_counter(steps);return 0;
         }
         const uint32_t timer_signal=1UL<<c->port->mp_SigBit;
         SetSignal(0,timer_signal);

@@ -450,7 +450,8 @@ void native_chunky_publish(NativeFrontend *g) {
 }
 void native_chunky_world_target(NativeFrontend *g) {
     NativeChunky *o=g->chunky;NativeWidescreen *w=o->canvas;
-    o->presented=g->presentation==NULL;
+    extern int native_exact_raster;
+    o->presented=g->presentation==NULL && !native_exact_raster;
     w->width=320;w->target_indices=o->pages[native_game_image.page.c4.vars.draw_page];w->target_materials=o->materials[native_game_image.page.c4.vars.draw_page];
     /* The canvas raster writes these arrays directly, outside span()/bitmap(). */
     w->raster_suppressed=o->semantic_only ||
@@ -467,7 +468,9 @@ static int copy_bitmap_pixels(uint8_t *display,uint8_t *material,const uint8_t *
     return changed;
 }
 int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride) {
+    extern int native_exact_raster;
     unsigned page,component,offset,source_stride,source_offset,source_bytes;
+    if(native_exact_raster) return 0; /* lockstep replays the original's panel blits */
     const uint8_t *pixels;
     if(!resolve(destination,&page,&component,&offset) || component!=8 ||
        !native_cockpit_indexed_image(sources,&pixels,&source_stride,&source_offset,&source_bytes) ||
