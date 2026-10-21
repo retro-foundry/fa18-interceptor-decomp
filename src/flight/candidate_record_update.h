@@ -20,7 +20,7 @@ typedef struct CandidateUpdateWork {
     int result;
     int pass;
     int had_probe;
-    gaddr final_geometry_a4;
+    const void *final_geometry_a4;
     /* C27142/C27504 leave the last candidate/selected reference in A3.
      * The following record's sight tail consumes it. Early paths retain
      * the caller's incoming reference. */

@@ -398,7 +398,7 @@ void update_target_point(void) {
     int negative[3], i;
 
     if (!native_game_image.page.c4.vars.target_enabled) {
-        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Observer, GAME_ADDR_OF(observer))->offset_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
         return;
     }
     record = CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
@@ -434,7 +434,7 @@ void update_target_point(void) {
         for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
         return;
     }
-    for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i] + ((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Observer, GAME_ADDR_OF(observer))->offset_x + ((int32_t)(4 * i))));
+    for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i] + ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
 }
 
 /* |record's cell coordinate - the other's, as 16.16 / 4 + fine offset|. */

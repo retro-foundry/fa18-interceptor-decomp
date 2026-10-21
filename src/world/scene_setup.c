@@ -43,7 +43,7 @@ static void take_root_kind(void) {
 
     if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
-    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene))->b6 + ((int32_t)at))) & 0x0F);
+    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&((Shape_w0_w2_w4_b6 *)(scene))->b6 + ((int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */

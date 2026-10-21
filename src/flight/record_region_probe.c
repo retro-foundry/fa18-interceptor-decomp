@@ -222,7 +222,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         int16_t selector;
         gaddr polygon;
         unsigned i;
-        for (i = 0; i < 5; ++i) fields[i] = (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w2, GAME_ADDR_OF(entry))->w2 + (2u * i)));
+        for (i = 0; i < 5; ++i) fields[i] = (*(GameWord *)((uint8_t *)&((Shape_w0_w2 *)(entry))->w2 + (2u * i)));
         if (hooks && hooks->shape) hooks->shape(hooks->context, offset, fields);
         if (fields[0] == -1) {
             set_record_bit(record, 2, 0);

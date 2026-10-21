@@ -43,7 +43,7 @@ int update_candidate_record(CandidateUpdateWork *work,
             work->reference_record = GAME_ADDR_OF(work->probe.candidate_record); /* C27142 */
             if (work->probe.below_first_height) {
                 int face_result = scan_candidate_lower_faces(&work->probe);
-                work->final_geometry_a4 = GAME_ADDR_OF(work->probe.face_list);
+                work->final_geometry_a4 = work->probe.face_list;
                 if (face_result) {
                     work->path = CANDIDATE_UPDATE_FACE;
                     return work->result = 0x20;
@@ -54,14 +54,14 @@ int update_candidate_record(CandidateUpdateWork *work,
                 settle_candidate_edge_detail(&work->probe, work->scan.selected_record, work->pass);
                 {
                     int face_result = scan_candidate_detail_faces(&work->probe, work->scan.selected_record);
-                    work->final_geometry_a4 = GAME_ADDR_OF(work->probe.face_list);
+                    work->final_geometry_a4 = work->probe.face_list;
                     if (face_result) {
                         work->path = CANDIDATE_UPDATE_FACE;
                         return work->result = 0x20;
                     }
                 }
             } else {
-                work->final_geometry_a4 = GAME_ADDR_OF(work->probe.edge_cursor);
+                work->final_geometry_a4 = work->probe.edge_cursor;
             }
             if (native_game_image.page.c4.vars.view_record != ((int16_t)native_game_image.page.c4.vars.script_record)) break;
         }

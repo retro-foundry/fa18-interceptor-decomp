@@ -41,7 +41,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     routine = descriptor->u00.f00l;
     if (routine == 0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
-        point[i] = (*(GameWord *)((uint8_t *)&GAME_PTR(PlacementEntry, GAME_ADDR_OF(record))->x + (2 * i)));
+        point[i] = (*(GameWord *)((uint8_t *)&((PlacementEntry *)(record))->x + (2 * i)));
         native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
     }
     for (i = 0; i < 3; ++i)
