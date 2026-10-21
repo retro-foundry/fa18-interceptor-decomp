@@ -79,6 +79,7 @@
             cp build-web/native/retro-foundry.png $out/
             cp build-web/native/gamepad-controls.svg $out/
             cp build-web/native/flight-controls.js $out/
+            cp build-web/native/controller-overlay.js $out/
             cp build-web/native/flightstick-controls.svg $out/
             cp build-web/native/hotas-controls.svg $out/
             cp build-web/native/flightstick-controls.png $out/

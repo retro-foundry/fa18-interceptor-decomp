@@ -634,6 +634,14 @@ int main(int argc,char **argv) {
             const double audio_time=native_browser_wait_frame();
             browser_now=host_clock.origin+(uint64_t)((audio_time-browser_audio_origin)*(double)frequency);
             if(native_browser_update_window(window)) goto sdl_error;
+            if(native_browser_take_input_reset()) {
+                SDL_ResetKeyboard();
+                SDL_FlushEvent(SDL_EVENT_KEY_DOWN);SDL_FlushEvent(SDL_EVENT_KEY_UP);
+                SDL_FlushEvents(SDL_EVENT_MOUSE_MOTION,SDL_EVENT_MOUSE_WHEEL);
+                native_actions_release_keyboard(game);
+                native_frontend_button(game,0,0);native_frontend_button(game,1,0);
+                native_sdl_gamepad_release(&controller,game);
+            }
 #endif
             SDL_Event event;
             while(SDL_PollEvent(&event)) {

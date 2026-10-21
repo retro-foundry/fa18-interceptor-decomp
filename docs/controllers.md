@@ -2,7 +2,10 @@
 
 ## Browser flight sticks and HOTAS
 
-Open **Set up flight stick / HOTAS** in the launcher. The device-family choices
+Click the **joystick button at the top right**, beside Discord, then use
+**Controller setup**. It is available before starting and during play, including
+fullscreen. **Control diagrams** contains the gamepad drawing and stick/HOTAS
+SVG and PNG links. The device-family choices
 cover Logitech Extreme 3D Pro, X52/Pro and X56; Thrustmaster T.16000M/TWCS and
 T.Flight HOTAS X/4/One/Neo; VKB Gladiator NXT/EVO with optional STECS; Winwing /
 WinCtrl Ursa Minor and Orion; and Turtle Beach VelocityOne Flightstick/Flightdeck.
@@ -38,6 +41,17 @@ Then:
    older setups. Zoom repeats while held; other direct actions trigger once
    per press. Analog throttle continues to work, and moving the lever selects
    its new position through the original thrust ramp.
+6. Choose **Apply** (or **Apply and resume** during play) to activate the setup.
+   Incomplete axes stay in the editor with a message explaining what to learn.
+   **Cancel**, the close button and Escape restore the settings from when the
+   editor opened, including the previously saved assignments.
+
+Opening the editor suspends simulation and audio together. Closing it resumes
+the game with no catch-up ticks; an existing in-game pause remains in effect.
+Keyboard/mouse events in the editor do not reach the game. Buttons or look hats
+held on resume must be released before they can activate a command. Analog
+flight axes and throttle resume at their current positions. Apply can switch
+between standard gamepad and learned flight controls without restarting.
 
 The [stick diagram](../web/flightstick-controls.svg) and
 [HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles
@@ -85,7 +99,10 @@ If multiple identical devices make a binding ambiguous, it stays neutral until
 the intended device is learned explicitly. Disconnecting the main stick clears
 all flight input; disconnecting only the throttle removes throttle ownership
 while the stick and keyboard continue to work. Focus loss also releases input.
-Everything is configured in the launcher; no setup text is drawn over flight.
+The active setup stays unchanged until Apply. Assignments persist in
+`localStorage` under `fa18-interceptor:flight-controls:v1`, for this browser and
+site origin; Cancel restores the previous stored value. The editor closes
+completely when play resumes.
 
 The browser transport in `platform/browser_flightstick.c` supplies the same
 `PhysicalGamepadState` contract as SDL. The shared input layer still owns
@@ -109,6 +126,13 @@ On 2026-10-21 the focused native tests, browser setup checks, all three WASM
 Free Flight cases and the existing gamepad/RB regressions passed. Source thrust
 ended at 120 (full), 0 (idle) and 60 (changed while paused, then resumed), with
 zero project heap violations and SDL allocation failures in the flight cases.
+
+`check_web_controller_overlay.py` checks mobile/fullscreen layout, frozen audio
+and rendering, keyboard isolation, Cancel rollback, invalid Apply, live adapter
+switching, hidden-tab overlap and rapid reopening. The `overlay`,
+`overlay-held` and `overlay-paused` Free Flight cases reassign a direct idle
+button during play and verify the original source thrust/pause state: a fresh
+press works, a held button waits for release, and a previous pause is preserved.
 
 Sources for layout/setup decisions:
 
@@ -139,8 +163,9 @@ The browser adapter installs the SDL Windows USB mapping for this device;
 browser-standard reports retain their normalized mapping. This corrects the
 generic browser profile incorrectly interpreting this controller's RB as Pause.
 
-[Open the controller diagram](../web/gamepad-controls.svg). The browser launcher
-includes it in the expandable controls guide, with a link to the full-size SVG.
+[Open the controller diagram](../web/gamepad-controls.svg). The browser's
+top-right joystick button opens the overlay; **Control diagrams** includes the
+drawing and a link to its full-size SVG.
 The top view separates the rear triggers from the front shoulder bumpers,
 including 8BitDo L/R and L2/R2 names. The front view identifies Select/View
 and Start/Menu with short, visible leaders to the two centre buttons.

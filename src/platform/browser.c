@@ -9,14 +9,14 @@ EM_ASYNC_JS(double,native_browser_wait_frame,(void),{
         state = {pause: false, revision: 0,
                  transition: Promise.resolve(), wake: null, error: null};
         state.changed = () => {
-            const hidden = document.hidden, revision = ++state.revision;
+            const hidden = document.hidden || Module['fa18ControlsOpen'], revision = ++state.revision;
             if (hidden) state.pause = true;
             // Serialize rapid tab switches: resume must finish after suspend.
             state.transition = state.transition.then(async () => {
                 if (revision !== state.revision) return;
                 if (hidden) await context.suspend();
                 else await context.resume();
-                if (revision === state.revision && !document.hidden && state.pause) {
+                if (revision === state.revision && !document.hidden && !Module['fa18ControlsOpen'] && state.pause) {
                     state.pause = false;
                     if (state.wake) state.wake();
                 }
@@ -27,11 +27,12 @@ EM_ASYNC_JS(double,native_browser_wait_frame,(void),{
         };
         Module['fa18Visibility'] = state;
         document.addEventListener('visibilitychange', state.changed);
-        if (document.hidden) state.changed();
+        document.addEventListener('fa18controlschange', state.changed);
+        if (document.hidden || Module['fa18ControlsOpen']) state.changed();
     }
     for (;;) {
         if (state.error) throw new Error('Cannot change browser suspension: ' + state.error.message);
-        if (document.hidden || state.pause) {
+        if (document.hidden || Module['fa18ControlsOpen'] || state.pause) {
             await new Promise(resolve => {state.wake = resolve;});
         } else {
             await new Promise(resolve => {
@@ -45,7 +46,7 @@ EM_ASYNC_JS(double,native_browser_wait_frame,(void),{
         state.wake = null;
         if (state.error) continue;
         // A browser may deliver one last animation callback after hiding.
-        if (!document.hidden && !state.pause) {
+        if (!document.hidden && !Module['fa18ControlsOpen'] && !state.pause) {
             // Use the suspendable device clock for browser elapsed time. In
             // particular, resume can refill the hardware ahead of wall time
             // over several callbacks, especially when resampling at 44.1 kHz.
@@ -60,7 +61,13 @@ EM_JS(double,native_browser_audio_time,(void),{
 });
 EM_JS(void,native_browser_stop,(void),{
     const state = Module['fa18Visibility'];
-    if (state) document.removeEventListener('visibilitychange', state.changed);
+    if (state) {
+        document.removeEventListener('visibilitychange', state.changed);
+        document.removeEventListener('fa18controlschange', state.changed);
+    }
+});
+EM_JS(int,native_browser_take_input_reset,(void),{
+    const reset=!!Module['fa18InputReset'];Module['fa18InputReset']=false;return reset;
 });
 EM_JS(void,browser_output_size,(int width,int height),{
     Module['fa18AspectWidth'] = width;

@@ -22,7 +22,7 @@ def main():
     output = ROOT / "build/web"
     output.mkdir(parents=True, exist_ok=True)
     for name in ("fa18.html", "fa18.js", "fa18.wasm", "fa18-pcm-worklet.js", "retro-foundry.png", "gamepad-controls.svg",
-                 "flight-controls.js", "flightstick-controls.svg", "hotas-controls.svg",
+                 "flight-controls.js", "controller-overlay.js", "flightstick-controls.svg", "hotas-controls.svg",
                  "flightstick-controls.png", "hotas-controls.png"):
         source = build / "native" / name
         if not source.is_file():

@@ -26,6 +26,13 @@ static int pulse(GameAction action,int pressed,uint64_t *deadline,uint64_t now) 
     return 0;
 }
 static float clamp(float value) {return fmaxf(-1,fminf(1,value));}
+void native_gamepad_release(NativeGamepad *pad,NativeFrontend *game) {
+    pad->held=pad->pulses=0;pad->previous=pad->blocked=pad->previous_direct=0;
+    memset(pad->repeat_at,0,sizeof pad->repeat_at);
+    memset(pad->direct_repeat_at,0,sizeof pad->direct_repeat_at);
+    pad->camera_latched=0;memset(&pad->flight,0,sizeof pad->flight);
+    game->analog_flight=pad->flight;native_actions_controller(game,0,0);
+}
 static float shape(float value,float curve) {return copysignf(powf(fabsf(value),curve),value);}
 void native_gamepad_update(NativeGamepad *pad,const NativeGamepadConfig *c,
                            const PhysicalGamepadState *physical,uint64_t now) {

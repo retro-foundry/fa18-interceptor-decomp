@@ -75,6 +75,20 @@ int main(void) {
     SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,6));
     assert(!(g->analog_flight.active&(1u<<NATIVE_AXIS_RUDDER)));
     assert(host.input.raw.has_throttle && host.input.raw.throttle>.24f && host.input.raw.throttle<.26f);
+    /* Opening an editor releases inputs, preserves lever history and blocks
+     * a held button/hat until it is physically released. */
+    assert(SDL_SetJoystickVirtualButton(inject,0,true));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,7));
+    host.input.throttle_valid=1;host.input.throttle_position=30;host.input.piloting=1;
+    native_sdl_gamepad_release(&host,g);
+    assert(!g->controller_actions && !g->analog_flight.active);
+    assert(host.input.throttle_valid && host.input.throttle_position==30);
+    assert(!native_sdl_gamepad_poll(&host,g,8));assert(!host.input.held && !host.input.pulses);
+    assert(SDL_SetJoystickVirtualButton(inject,0,false));assert(SDL_SetJoystickVirtualHat(inject,0,SDL_HAT_CENTERED));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,9));
+    assert(SDL_SetJoystickVirtualButton(inject,0,true));
+    SDL_UpdateJoysticks();assert(!native_sdl_gamepad_poll(&host,g,10));
+    assert(host.input.held==ACTION_BIT(ACTION_FIRE));
     SDL_Event lost={0};lost.type=SDL_EVENT_WINDOW_FOCUS_LOST;native_sdl_gamepad_event(&host,g,&lost);
     assert(!g->controller_actions && !g->keyboard_actions && !g->analog_flight.active);
     SDL_CloseJoystick(inject);assert(SDL_DetachVirtualJoystick(second));events(&host,g);

@@ -35,4 +35,6 @@ int native_gamepad_config(NativeGamepadConfig *config,const char *path,char *err
 void native_gamepad_update(NativeGamepad *pad,const NativeGamepadConfig *config,
                            const PhysicalGamepadState *physical,uint64_t now_ms);
 void native_gamepad_apply(NativeGamepad *pad,NativeFrontend *game);
+/* Release transient input while retaining lever/afterburner ownership. */
+void native_gamepad_release(NativeGamepad *pad,NativeFrontend *game);
 #endif

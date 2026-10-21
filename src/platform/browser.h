@@ -6,6 +6,7 @@
 double native_browser_wait_frame(void);
 double native_browser_audio_time(void);
 void native_browser_stop(void);
+int native_browser_take_input_reset(void);
 int native_browser_prepare_window(SDL_Window *window,int width,int height);
 int native_browser_update_window(SDL_Window *window);
 /* Flush completed original pilot-file writes to browser storage. */

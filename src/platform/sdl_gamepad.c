@@ -73,6 +73,7 @@ int native_sdl_gamepad_open(NativeSdlGamepad *h,const NativeGamepadConfig *confi
     h->enabled=1;h->rescan=1;
 #ifdef __EMSCRIPTEN__
     h->browser_flight=native_browser_flightstick_configured();
+    h->browser_revision=native_browser_flightstick_revision();
     if(h->browser_flight) return 0;
 #endif
     return select_device(h);
@@ -93,15 +94,39 @@ static float stick_axis(NativeSdlGamepad *h,int axis) {
 static float rudder_deadzone(float value,float deadzone) {
     return fabsf(value)<=deadzone?0:copysignf((fabsf(value)-deadzone)/(1-deadzone),value);
 }
+void native_sdl_gamepad_release(NativeSdlGamepad *h,NativeFrontend *game) {
+    native_gamepad_release(&h->input,game);h->capture_buttons=1;
+    h->blocked_buttons=h->blocked_direct=0;h->blocked_camera=0;
+}
+static void filter_resumed_buttons(NativeSdlGamepad *h,PhysicalGamepadState *raw) {
+    if(!raw->connected) return;
+    if(h->capture_buttons) {
+        h->blocked_buttons=raw->buttons;h->blocked_direct=raw->direct_buttons;
+        h->blocked_camera=raw->right_x!=0 || raw->right_y!=0;h->capture_buttons=0;
+    }
+    h->blocked_buttons&=raw->buttons;raw->buttons&=~h->blocked_buttons;
+    h->blocked_direct&=raw->direct_buttons;raw->direct_buttons&=~h->blocked_direct;
+    if(h->blocked_camera) {
+        if(fmaxf(fabsf(raw->right_x),fabsf(raw->right_y))<h->config.camera_release) h->blocked_camera=0;
+        raw->right_x=raw->right_y=0;
+    }
+}
 int native_sdl_gamepad_poll(NativeSdlGamepad *h,NativeFrontend *game,uint64_t now) {
     PhysicalGamepadState raw={0};
 #ifdef __EMSCRIPTEN__
+    const int configured=native_browser_flightstick_configured(),revision=native_browser_flightstick_revision();
+    if(configured!=h->browser_flight || revision!=h->browser_revision) {
+        native_sdl_gamepad_release(h,game);
+        if(configured!=h->browser_flight) {close_device(h);h->rescan=1;}
+        h->browser_flight=configured;h->browser_revision=revision;
+    }
     if(h->browser_flight) {
         if(h->focused) {
             native_browser_flightstick_read(&raw,h->name,sizeof h->name);
             const float rudder=rudder_deadzone(raw.right_trigger-raw.left_trigger,h->config.deadzone);
             raw.left_trigger=fmaxf(0,-rudder);raw.right_trigger=fmaxf(0,rudder);
         }
+        filter_resumed_buttons(h,&raw);
         native_gamepad_update(&h->input,&h->config,&raw,now);
         native_gamepad_apply(&h->input,game);return 0;
     }
@@ -157,6 +182,7 @@ int native_sdl_gamepad_poll(NativeSdlGamepad *h,NativeFrontend *game,uint64_t no
             }
         }
     }
+    filter_resumed_buttons(h,&raw);
     native_gamepad_update(&h->input,&h->config,&raw,now);native_gamepad_apply(&h->input,game);return 0;
 }
 void native_sdl_gamepad_close(NativeSdlGamepad *h,NativeFrontend *game) {

@@ -7,6 +7,9 @@
 EM_JS(int,native_browser_flightstick_configured,(void),{
     return !!Module['fa18FlightInput'];
 });
+EM_JS(int,native_browser_flightstick_revision,(void),{
+    return Module['fa18FlightRevision'] || 0;
+});
 EM_JS(unsigned,read_channels,(float *channels,char *name,unsigned capacity),{
     const input=Module['fa18FlightInput'];
     const state=input.sample();

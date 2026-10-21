@@ -40,7 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser', type=Path, required=True)
     parser.add_argument('--directory', type=Path, default=ROOT/'build/web')
-    parser.add_argument('--case', choices=('full', 'idle', 'resume', 'direct-idle', 'direct-burner', 'direct-max'), default='full')
+    parser.add_argument('--case', choices=('full', 'idle', 'resume', 'direct-idle', 'direct-burner', 'direct-max', 'overlay', 'overlay-held', 'overlay-paused'), default='full')
     parser.add_argument('--output', type=Path, default=ROOT/'build/web-flightstick')
     parser.add_argument('--setup-only', action='store_true')
     args = parser.parse_args()
@@ -81,7 +81,7 @@ def main():
             }""")
             page.goto(f'http://127.0.0.1:{server.server_port}/fa18.html')
             page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
-            page.locator('#flight-setup > summary').click()
+            page.locator('#controller-button').click()
             page.locator('#flight-family').select_option('x56')
             page.locator('#flight-stick').select_option('2')
             page.locator('#flight-throttle').select_option('5')
@@ -170,7 +170,7 @@ def main():
             page.evaluate("s=>localStorage.setItem('fa18-interceptor:flight-controls:v1',s)",json.dumps(legacy))
             page.reload()
             page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
-            page.locator('#flight-setup > summary').click()
+            page.locator('#controller-button').click()
             assert page.locator('#flight-family').input_value() == 'x56'
             for axis in ('roll','pitch','rudder','throttle'):
                 assert 'Not assigned' not in page.locator('#flight-value-axes-'+axis).inner_text()
@@ -178,7 +178,7 @@ def main():
             page.evaluate("s=>localStorage.setItem('fa18-interceptor:flight-controls:v1',s)",saved)
             page.reload()
             page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
-            page.locator('#flight-setup > summary').click()
+            page.locator('#controller-button').click()
 
             # Each current device-family choice has an independent saved
             # assignment set. Switching back restores the learned X56 setup.
@@ -190,8 +190,8 @@ def main():
             # allocated and no transition into the game viewport.
             page.locator('#files').set_input_files(str(ROOT/'local/media/fa18.adf'))
             page.wait_for_function("!document.getElementById('start').disabled")
-            page.locator('#start').click()
-            assert 'Learn the flight stick roll' in page.locator('#status').inner_text()
+            page.locator('#controller-apply').click()
+            assert 'Learn the flight stick roll' in page.locator('#controller-error').inner_text()
             assert page.evaluate('!Module.fa18AudioContext && !document.getElementById("launcher").hidden')
             page.locator('#flight-family').select_option('x56')
             assert page.evaluate('currentFlightSample()[8]') == 1
@@ -211,6 +211,8 @@ def main():
                 browser.close()
                 return
 
+            page.locator('#controller-apply').click()
+            assert not page.locator('#controller-dialog').is_visible()
             pilot = bytearray(78)
             pilot[5] = 1
             pilot[30:36] = b'PILOT\0'
@@ -240,7 +242,7 @@ def main():
             page.keyboard.press('1')
             # Opening flight messages gate one-shot commands. Lever tests can
             # wait on continuous ownership; direct presses need active flight.
-            page.wait_for_timeout(20000 if args.case.startswith('direct-') else 5000)
+            page.wait_for_timeout(20000 if args.case.startswith(('direct-', 'overlay')) else 5000)
             if args.case == 'idle':
                 frame(page, 'throttle.axes[3]=1')
             elif args.case.startswith('direct-'):
@@ -255,6 +257,28 @@ def main():
                 page.wait_for_function('bit=>directReads.some(r=>r.bits&bit)',arg=expected_bit,timeout=5000)
                 page.wait_for_timeout(200)
                 frame(page,f'{device}.buttons[{button}]={{pressed:false,value:0}}')
+            elif args.case.startswith('overlay'):
+                if args.case == 'overlay-paused':
+                    frame(page, 'stick.buttons[29]={pressed:true,value:1}')
+                    page.wait_for_timeout(200)
+                    frame(page, 'stick.buttons[29]={pressed:false,value:0}')
+                page.locator('#controller-button').click()
+                page.wait_for_function("Module.fa18AudioContext.state==='suspended'")
+                if not page.locator('#flight-direct').evaluate('e=>e.open'):
+                    page.locator('#flight-direct > summary').click()
+                learn_button(page, 4, 'stick', 55, 'direct')
+                frame(page, 'stick.buttons[55]={pressed:true,value:1}')
+                page.locator('#controller-apply').click()
+                page.wait_for_function("Module.fa18AudioContext.state==='running' && !Module.fa18Visibility.pause")
+                page.wait_for_timeout(350)
+                if args.case == 'overlay':
+                    frame(page, 'stick.buttons[55]={pressed:false,value:0}')
+                    page.wait_for_timeout(150)
+                    frame(page, 'stick.buttons[55]={pressed:true,value:1}')
+                    page.wait_for_timeout(200)
+                    frame(page, 'stick.buttons[55]={pressed:false,value:0}')
+                report['live_rebind'] = {'button': 56, 'held_on_resume': True,
+                                         'repressed': args.case == 'overlay'}
             elif args.case == 'resume':
                 frame(page, 'stick.buttons[29]={pressed:true,value:1}')
                 page.wait_for_timeout(200)
@@ -272,8 +296,9 @@ def main():
                           direct_reads=page.evaluate('directReads'))
             (args.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
             assert not errors and stats and stats[-1]['mode'] == 1 and stats[-1]['scene_selected'], report
-            assert pause == 0, report
-            assert abs(thrust-{'full':120, 'idle':0, 'resume':60,'direct-idle':0,'direct-burner':120,'direct-max':120}[args.case]) <= 8, report
+            assert bool(pause) == (args.case == 'overlay-paused'), report
+            assert abs(thrust-{'full':120, 'idle':0, 'resume':60,'direct-idle':0,'direct-burner':120,'direct-max':120,
+                               'overlay':0,'overlay-held':120,'overlay-paused':120}[args.case]) <= 8, report
             if args.case in ('direct-burner','direct-max'):
                 assert bool(source[0x46184+3]&8) == (args.case=='direct-burner'), report
             assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0, memory

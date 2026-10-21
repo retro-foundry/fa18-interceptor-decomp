@@ -88,13 +88,16 @@ uncorrected missile physics against the calibrated original model.
 Xbox-compatible gamepads and USB flight sticks are detected automatically.
 See [controller controls and configuration](docs/controllers.md) for analog
 flight, the View modifier, button mappings and the optional input overlay.
-The [gamepad SVG diagram](web/gamepad-controls.svg) is also linked from the browser launcher.
+The top-right joystick button opens controller setup and the
+[gamepad SVG diagram](web/gamepad-controls.svg), before starting or during play.
 Use `--no-gamepad` to disable controller input.
-The browser launcher also includes flight-stick/HOTAS setup with learned axes,
+The browser controller overlay includes flight-stick/HOTAS setup with learned axes,
 analog throttle, independent USB throttle selection, saved device layouts and
 [stick](web/flightstick-controls.svg) / [HOTAS](web/hotas-controls.svg) diagrams.
 Spare buttons and hat directions can activate all nine modifier functions
 directly through **Direct actions — no modifier** in the browser setup.
+The overlay pauses the game and audio, including in fullscreen. **Apply and
+resume** activates the new bindings; **Cancel** keeps the previous setup.
 
 ## Amiga RTG and AGA builds
 
