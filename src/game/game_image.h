@@ -141,7 +141,9 @@ static inline gaddr game_addr_of(const void *pointer) {
     return (gaddr)(bytes - native_storage_buffers);
 }
 #define GAME_ADDR_OF(pointer) game_addr_of(pointer)
-/* A pointer into the image for an address held in a register: no validity check, the register may be reloaded before use. */
-static inline uint8_t *game_image_ptr(gaddr address) { return NATIVE_GAME_IMAGE_BYTES + (address - 0xC00000u); }
+/* A pointer for an address held in a register (the inverse of game_addr_of): no validity check, the register may be reloaded before use. */
+static inline uint8_t *game_image_ptr(gaddr address) {
+    return (address - 0xC00000u) < 0x80000u ? NATIVE_GAME_IMAGE_BYTES + (address - 0xC00000u) : native_storage_buffers + address;
+}
 
 #endif

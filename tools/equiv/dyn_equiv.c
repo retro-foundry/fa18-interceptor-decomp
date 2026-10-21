@@ -36,26 +36,42 @@ static void note(uint32_t id, const int32_t *args, int n) {
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
 static uint64_t hook_hash; static unsigned hook_calls;
 static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a << 6) + (a >> 2))) * 2654435761u; }
+/* The previous revision kept every address slot as a plain 32-bit address; in this 32-bit build the two structs have the same size. */
+typedef struct { uint32_t v[8]; uint32_t root; ControlRecord *record; uint32_t geometry, scene, table, face; int child_equal; } OldState;
+_Static_assert(sizeof(OldState) == sizeof(DynamicsState), "layouts differ");
+static uint8_t *old_ptr(uint32_t a) { return game_image_ptr(a); }
+static OldState to_old(DynamicsState w) {
+    OldState o; memcpy(o.v, &w.primary, sizeof o.v);
+    o.root = GAME_ADDR_OF(w.root); o.record = w.record; o.geometry = GAME_ADDR_OF(w.geometry); o.scene = GAME_ADDR_OF(w.scene);
+    o.table = GAME_ADDR_OF(w.table); o.face = GAME_ADDR_OF(w.face); o.child_equal = w.child_equal; return o;
+}
+static DynamicsState from_old(OldState o) {
+    DynamicsState w; memset(&w, 0, sizeof w); memcpy(&w.primary, o.v, sizeof o.v);
+    w.root = old_ptr(o.root); w.record = o.record; w.geometry = old_ptr(o.geometry); w.scene = old_ptr(o.scene);
+    w.table = old_ptr(o.table); w.face = o.face ? (PlacementEntry *)old_ptr(o.face) : NULL; w.child_equal = o.child_equal; return w;
+}
+static int side_old;
 static uint32_t hash_state(const DynamicsState *w, enum DynamicsChild c) {
     uint32_t h = (uint32_t)c;
     const uint32_t *r = &w->primary; for (int i = 0; i < 8; ++i) h = mixu(h, r[i]);
-    h = mixu(h, GAME_ADDR_OF(w->root)); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, w->geometry); h = mixu(h, GAME_ADDR_OF(w->scene)); h = mixu(h, w->table); h = mixu(h, GAME_ADDR_OF(w->face));
+    h = mixu(h, GAME_ADDR_OF(w->root)); h = mixu(h, w->record ? GAME_ADDR_OF(w->record) : 0); h = mixu(h, GAME_ADDR_OF(w->geometry)); h = mixu(h, GAME_ADDR_OF(w->scene)); h = mixu(h, GAME_ADDR_OF(w->table)); h = mixu(h, GAME_ADDR_OF(w->face));
     return h;
 }
 static DynamicsState hook_consume(void *ctx, enum DynamicsChild child, DynamicsState w) {
-    (void)ctx; uint32_t h = hash_state(&w, child); hook_hash = hook_hash * 1099511628211ull ^ h; ++hook_calls;
+    (void)ctx; OldState raw; if (side_old) { memcpy(&raw, &w, sizeof raw); w = from_old(raw); } uint32_t h = hash_state(&w, child); hook_hash = hook_hash * 1099511628211ull ^ h; ++hook_calls;
     /* the child changes the working values, as the real children do; addresses it leaves alone */
     uint32_t *r = &w.primary; for (int i = 0; i < 8; ++i) if ((h >> i) & 1) r[i] = mixu(r[i], h + i);
     w.child_equal = (int)(h & 1);
+    if (side_old) { raw = to_old(w); memcpy(&w, &raw, sizeof raw); }
     return w;
 }
 static DynamicsState hook_restored(void *ctx) { (void)ctx; DynamicsState w; memset(&w, 0, sizeof w); ++hook_calls; hook_hash = hook_hash * 31 + 7; return w; }
-DynamicsState old_dispatch_region_records(DynamicsState w, const DynamicsHooks *h);
-DynamicsState old_spawn_region_records(DynamicsState w, const DynamicsHooks *h);
-void old_update_scene_regions(DynamicsState w, const DynamicsHooks *h);
+OldState old_dispatch_region_records(OldState w, const DynamicsHooks *h);
+OldState old_spawn_region_records(OldState w, const DynamicsHooks *h);
+void old_update_scene_regions(OldState w, const DynamicsHooks *h);
 /* the previous revision's hooks: a gaddr (*frame)(void *) sits second */
 typedef struct { void *consume; gaddr (*frame)(void *); void *restored; void *context; void *consume_values; } OldDynamicsHooks;
-DynamicsState old_collide_scene_motion(DynamicsState w, const OldDynamicsHooks *h);
+OldState old_collide_scene_motion(OldState w, int32_t index, const DynamicsHooks *h);
 static gaddr hook_frame(void *ctx) { (void)ctx; return 0x4A00; }
 static uint8_t baseline[0x80000];
 static sigjmp_buf crash_jump;
@@ -66,20 +82,19 @@ static Out run(int side, int which, DynamicsState w, const uint8_t *img, const u
     memcpy(&native_game_image, img, 0x80000); memcpy(equiv_low, low, 0x80000); clamped = 0; accesses = 0; hook_hash = 14695981039346656037ull; hook_calls = 0;
     DynamicsHooks hk = {0}; hk.consume_values = hook_consume; hk.restored = which == 3 ? NULL : hook_restored;
     Out o; memset(&o, 0, sizeof o);
-    if (which == 0) o.w = side ? dispatch_region_records(w, &hk) : old_dispatch_region_records(w, &hk);
-    else if (which == 1) o.w = side ? spawn_region_records(w, &hk) : old_spawn_region_records(w, &hk);
-    else if (which == 2) { if (side) update_scene_regions(w, &hk); else old_update_scene_regions(w, &hk); o.w = w; }
+    if (which == 0) { side_old = !side; o.w = side ? dispatch_region_records(w, &hk) : from_old(old_dispatch_region_records(to_old(w), &hk)); }
+    else if (which == 1) { side_old = !side; o.w = side ? spawn_region_records(w, &hk) : from_old(old_spawn_region_records(to_old(w), &hk)); }
+    else if (which == 2) { side_old = !side; if (side) update_scene_regions(w, &hk); else old_update_scene_regions(to_old(w), &hk); o.w = w; }
     else {
-        OldDynamicsHooks old_hk = {hk.consume, hook_frame, hk.restored, hk.context, hk.consume_values};
         int32_t index; memcpy(&index, low + 0x4A00 + 8, 4);   /* the old routine read the record index from its frame */
-        o.w = side ? collide_scene_motion(w, index, &hk) : old_collide_scene_motion(w, &old_hk);
+        side_old = !side; o.w = side ? collide_scene_motion(w, index, &hk) : from_old(old_collide_scene_motion(to_old(w), index, &hk));
         if (which == 3) memset(equiv_low + 0x4A00 - 80, 0, 96);   /* the old frame: the only difference in low memory */
     }
     o.image = fnv((uint8_t *)&native_game_image, 0x80000); o.low = fnv(equiv_low, 0x80000); o.hooks = hook_hash ^ hook_calls;
     return o;
 }
 static int same(const Out *a, const Out *b) {
-    DynamicsState x = a->w, y = b->w; gaddr ra = x.record ? GAME_ADDR_OF(x.record) : 0, rb = y.record ? GAME_ADDR_OF(y.record) : 0; x.record = y.record = NULL;
+    OldState x = to_old(a->w), y = to_old(b->w); gaddr ra = x.record ? GAME_ADDR_OF(x.record) : 0, rb = y.record ? GAME_ADDR_OF(y.record) : 0; x.record = y.record = NULL;   /* compared as addresses */
     return ra == rb && memcmp(&x, &y, sizeof x) == 0 && a->image == b->image && a->low == b->low && a->hooks == b->hooks;
 }
 int main(int argc, char **argv) {
@@ -98,13 +113,13 @@ int main(int argc, char **argv) {
         DynamicsState w; memset(&w, 0, sizeof w);
         for (uint32_t *p = &w.primary; p <= &w.rate_z; ++p) *p = rnd() & 0x3fff;   /* small, so computed offsets stay inside the image */
         w.primary = (w.primary & 0xffff0000u) | (rnd() % 4);                       /* a short region list */
-        w.root = GAME_PTR(uint8_t, 0xC22188u); w.table = 0xC295E0u + (rnd() % 64) * 2;
+        w.root = GAME_PTR(uint8_t, 0xC22188u); w.table = GAME_PTR(uint8_t, 0xC295E0u + (rnd() % 64) * 2);
         uint32_t scene_at = 0xC45C72u + (rnd() % 8) * 64;                              /* a workspace record */
         w.scene = GAME_PTR(uint8_t, scene_at);
-        { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (scene_at - 0xC00000u), &list, 4); w.geometry = list + 8; }
+        { uint32_t list = 0x30000u + (rnd() % 0x100) * 2; memcpy(img + (scene_at - 0xC00000u), &list, 4); w.geometry = GAME_PTR(uint8_t, list + 8); }
         { uint16_t n = (uint16_t)(rnd() % 4 + 1); memcpy(low + 0x30008, &n, 2); }
         { uint32_t reg = 0xC45C72u + (rnd() % 16) * 64; w.record = GAME_REF(ControlRecord, reg); }
-        if (which == 0) w.geometry = 0x30000u + (rnd() % 0x100) * 2;                // dispatch starts at the entries
+        if (which == 0) w.geometry = GAME_PTR(uint8_t, 0x30000u + (rnd() % 0x100) * 2);                // dispatch starts at the entries
         signal(SIGSEGV, on_crash);
         if (sigsetjmp(crash_jump, 1)) { ++skp; continue; }
         if (which == 2) {   /* a scene's region table: long pointers to region definitions, ended by a negative head word */
@@ -158,7 +173,7 @@ int main(int argc, char **argv) {
         if (clamped && !ca) { if (++dif < 4) printf("#%u (fn %d) new code makes an out-of-range access the old code does not\n", it, which); continue; }   /* a hoisted reference the old code never evaluated */
         if (ca) { ++skp; continue; }
         if (a.hooks) ++hooked;
-        if (!same(&a, &b)) { if (++dif < 4) printf("#%u (fn %d) differs: image %d low %d hooks %d regs primary %x/%x x %x/%x y %x/%x z %x/%x rate_z %x/%x\n", it, which, a.image == b.image, a.low == b.low, a.hooks == b.hooks, a.w.primary, b.w.primary, a.w.x, b.w.x, a.w.y, b.w.y, a.w.z, b.w.z, a.w.rate_z, b.w.rate_z); }
+        if (!same(&a, &b)) { if (dif < 3) { const uint8_t *pa = (const uint8_t *)&a.w, *pb = (const uint8_t *)&b.w; for (size_t q = 0; q < sizeof a.w; ++q) if (pa[q] != pb[q]) { printf("   byte %zu: %02x/%02x  (image %d low %d hooks %d)\n", q, pa[q], pb[q], a.image == b.image, a.low == b.low, a.hooks == b.hooks); break; } } if (dif < 3) printf("   slots root %x/%x geo %x/%x scene %x/%x table %x/%x face %x/%x rec %x/%x eq %d/%d\n", (unsigned)GAME_ADDR_OF(a.w.root), (unsigned)GAME_ADDR_OF(b.w.root), (unsigned)GAME_ADDR_OF(a.w.geometry), (unsigned)GAME_ADDR_OF(b.w.geometry), (unsigned)GAME_ADDR_OF(a.w.scene), (unsigned)GAME_ADDR_OF(b.w.scene), (unsigned)GAME_ADDR_OF(a.w.table), (unsigned)GAME_ADDR_OF(b.w.table), (unsigned)GAME_ADDR_OF(a.w.face), (unsigned)GAME_ADDR_OF(b.w.face), (unsigned)GAME_ADDR_OF(a.w.record), (unsigned)GAME_ADDR_OF(b.w.record), a.w.child_equal, b.w.child_equal); if (++dif < 4) printf("#%u (fn %d) differs: image %d low %d hooks %d regs primary %x/%x x %x/%x y %x/%x z %x/%x rate_z %x/%x\n", it, which, a.image == b.image, a.low == b.low, a.hooks == b.hooks, a.w.primary, b.w.primary, a.w.x, b.w.x, a.w.y, b.w.y, a.w.z, b.w.z, a.w.rate_z, b.w.rate_z); }
     }
     printf("%u iterations, %lu skipped (out of range), %lu called hooks, %lu DIFFER; collide_scene_motion reached its record scan in %lu, past it in %lu\n", iterations, skp, hooked, dif, reached, past);
     return dif != 0;
