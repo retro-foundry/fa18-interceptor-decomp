@@ -343,6 +343,12 @@ GAME_FIELD_AT(MatrixRow, x, x, 0x00);
 GAME_FIELD_AT(MatrixRow, y, y, 0x02);
 GAME_FIELD_AT(MatrixRow, z, z, 0x04);
 
+/* The four bitplane pointers of one page (page_plane_table's entries), most significant plane first. */
+typedef struct GAME_PACKED PlaneTable {
+    uint32_t plane[4];
+} PlaneTable;
+GAME_RECORD_SIZE(PlaneTable, 0x10);
+
 /* A 3x3 word rotation matrix, row by row, 8 fraction bits (CAMERA_MATRIX,
  * VIEW_ANGLE_MATRIX). */
 typedef struct GAME_PACKED Matrix3 {

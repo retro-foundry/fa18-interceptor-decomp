@@ -176,7 +176,7 @@ TextDrawResult draw_text(const Text *text) {
         if ((GAME_LONG(planes) + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(glyph, rd_u32(GAME_ADDR(Shape_l0, planes, l0) + (gaddr)(4 * k)) + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(glyph, GAME_PTR(PlaneTable, planes)->plane[k] + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;

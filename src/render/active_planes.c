@@ -23,7 +23,7 @@ static void normalize_busy_count(gaddr count) {
 
 static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size,
                          gaddr busy_count) {
-    uint32_t plane = rd_u32(GAME_ADDR(Shape_l0, table, l0) + (gaddr)(index * 4)) + 0x28u;
+    uint32_t plane = GAME_PTR(PlaneTable, table)->plane[index] + 0x28u;
 #ifdef FA18_NATIVE
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) return;

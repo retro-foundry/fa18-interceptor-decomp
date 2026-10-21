@@ -16,7 +16,7 @@ static void plane_words(int16_t x, int16_t y, gaddr word[4]) {
     gaddr table = native_game_image.page.c4.vars.page_plane_table;
     int16_t offset = (int16_t)((int16_t)((int16_t)(x & 0xFFF0) >> 3) + (int16_t)(y * ROW_BYTES));
     int k;
-    for (k = 0; k < 4; k++) word[k] = rd_u32(GAME_ADDR(Shape_l0, table, l0) + (gaddr)(4 * k)) + (gaddr)(int32_t)offset;
+    for (k = 0; k < 4; k++) word[k] = GAME_PTR(PlaneTable, table)->plane[k] + (gaddr)(int32_t)offset;
 }
 
 static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {

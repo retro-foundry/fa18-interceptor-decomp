@@ -97,7 +97,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
     gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
-        const gaddr address=rd_u32(GAME_ADDR(Shape_l0, table, l0) + 4*p);
+        const gaddr address=GAME_PTR(PlaneTable, table)->plane[p];
         planes[p]=region->width && region->height && region->y<200?
             native_storage_span(&game->storage,address,40*200):NULL;
     }

@@ -34,7 +34,7 @@ static const uint16_t composite_minterm[] = {
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
     gaddr planes = native_game_image.page.c4.vars.page_plane_table;
-    gaddr plane = rd_u32(GAME_ADDR(Shape_l0, planes, l0) + (gaddr)(int32_t)(int16_t)(plane_index * 4));
+    gaddr plane = GAME_PTR(PlaneTable, planes)->plane[(int16_t)plane_index];
     gaddr dest = plane + native_game_image.page.c4.vars.poly_plane_offset;
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
