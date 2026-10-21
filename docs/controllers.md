@@ -34,6 +34,8 @@ The [stick diagram](../web/flightstick-controls.svg) and
 [HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles
 and the numbered preset. They are generic layout drawings, not exact drawings
 of every product. Custom assignments are listed beside each action in setup.
+Bitmap exports are available as 3200x2900 PNGs:
+[stick + throttle](../web/flightstick-controls.png) and [HOTAS](../web/hotas-controls.png).
 Button 1 is fire, 2 flare, 3 target, 4 weapon, 5/6 throttle down/up, 7 map/modifier,
 8 pause/resume, 9 gear, 10 hook, 11 radar, 12 brake, 13 chaff and 14 ECM.
 Only buttons present on the selected device are assigned by the preset.

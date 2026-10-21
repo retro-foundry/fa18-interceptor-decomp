@@ -81,6 +81,8 @@
             cp build-web/native/flight-controls.js $out/
             cp build-web/native/flightstick-controls.svg $out/
             cp build-web/native/hotas-controls.svg $out/
+            cp build-web/native/flightstick-controls.png $out/
+            cp build-web/native/hotas-controls.png $out/
           '';
         };
         default = self.packages.${pkgs.system}.native;
