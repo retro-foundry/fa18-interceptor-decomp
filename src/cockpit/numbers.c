@@ -72,7 +72,7 @@ void format_date_line(void) {
     gaddr name = MONTH_NAMES + (gaddr)(9 * ((uint16_t)capped >> 5));
     int i;
 
-    for (i = 0; i < 9; i++) wr_u8(GAME_ADDR(Vars_C3, Vars_C3_base, date_line_14) + -((gaddr)i), rd_u8(GAME_ADDR(Shape_b0, name, b0) + (gaddr)i));
+    for (i = 0; i < 9; i++) wr_u8(GAME_ADDR(Vars_C3, Vars_C3_base, date_line_14) + -((gaddr)i), GAME_PTR(ByteTable, name)->b[i]);
     day = (int16_t)((days & 0x1F) + 1);
     if (day > 30) day = 30;
     print_number(DATE_LINE, 0x15, (uint32_t)(int32_t)day, 2);

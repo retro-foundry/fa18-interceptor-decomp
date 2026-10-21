@@ -168,7 +168,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
                 unsigned i;
 
                 for(i=0;i<4;++i) {
-                    wr_u8(GAME_ADDR(Shape_b0, cursor, b0) + i, 0xff);
+                    GAME_PTR(ByteTable, cursor)->b[i] = 0xff;
                 }
             }
         }

@@ -95,8 +95,8 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
-        for(unsigned p=0;p<4;++p) bits|=rd_u8(GAME_ADDR(Shape_b0, native_game_image.page.c1.vars.frame_planes[p], b0) + i);
-        wr_u8(GAME_ADDR(Shape_b0, mask, b0) + i, bits); /* C16B2A copies plane zero; C16B58 ORs the rest. */
+        for(unsigned p=0;p<4;++p) bits|=GAME_PTR(ByteTable, native_game_image.page.c1.vars.frame_planes[p])->b[i];
+        GAME_PTR(ByteTable, mask)->b[i] = bits; /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
     indexed_frame_mask=mask;
 }

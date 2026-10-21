@@ -56,7 +56,7 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
         if(ch<32 || ch>126) abort();
         const gaddr glyph=font+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, font, w0) + 2*(ch-32));
         for(int row=0;row<7;++row) {
-            const uint8_t bits=rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row);
+            const uint8_t bits=GAME_PTR(ByteTable, glyph)->b[row];
             for(int bit=0;bit<7;++bit)
                 if((bits&(0x80u>>bit)) && x+bit<320 && y+row<200)
                 {

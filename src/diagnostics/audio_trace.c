@@ -61,7 +61,7 @@ int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,uns
         if(!address) append(&row,"null}");
         else {
             append(&row,"\"");
-            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",rd_u8(GAME_ADDR(Shape_b0, address, b0) + byte));
+            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",GAME_PTR(ByteTable, address)->b[byte]);
             append(&row,"\"}");
         }
     }

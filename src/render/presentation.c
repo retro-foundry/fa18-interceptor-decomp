@@ -84,7 +84,7 @@ void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,ga
     /* The same bits are set/cleared in all four planes by C330FE. Track
      * their footprint once, retaining the original glyph/shift/row stride. */
     for(unsigned row=0;row<(450>>6);++row,offset+=40) {
-        const uint32_t bits=((uint32_t)rd_u8(GAME_ADDR(Shape_b0, glyph, b0) + row)<<24)>>shift;
+        const uint32_t bits=((uint32_t)GAME_PTR(ByteTable, glyph)->b[row]<<24)>>shift;
         for(unsigned byte=0;byte<4;++byte) if(offset+byte<40*200) {
             const uint8_t pixels=(uint8_t)(bits>>(24-8*byte));
             if(erase) mask[offset+byte]&=(uint8_t)~pixels;

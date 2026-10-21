@@ -162,7 +162,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;
     sort_by_depth(n);
-    for (i = 0; i < n * ENTRY_BYTES; i++) wr_u8(GAME_ADDR(Shape_b0, copy, b0) + (gaddr)i, rd_u8(GAME_ADDR(Shape_b0, list, b0) + (gaddr)i));
+    for (i = 0; i < n * ENTRY_BYTES; i++) GAME_PTR(ByteTable, copy)->b[i] = GAME_PTR(ByteTable, list)->b[i];
     for (i = 0; i < n; i++) {
         gaddr from = copy + (gaddr)(int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
         int k;

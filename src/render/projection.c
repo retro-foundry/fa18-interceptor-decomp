@@ -190,7 +190,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         Shape_w0_w2 *out = (((Shape_w0_w2 *)(GAME_IMAGE_AT(POLY_VERTICES) + (2))));
         int visible = 1;
 
-        native_game_image.page.c4.vars.u5954.current_colour = kind ? rd_u8(GAME_ADDR(Shape_b0, k.colours, b0) + (gaddr)part) : 13;
+        native_game_image.page.c4.vars.u5954.current_colour = kind ? GAME_PTR(ByteTable, k.colours)->b[part] : 13;
         points = GAME_REF(Point3, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, shape_point_lists) + (gaddr)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;

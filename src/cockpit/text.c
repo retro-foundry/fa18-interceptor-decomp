@@ -164,7 +164,7 @@ TextDrawResult draw_text(const Text *text) {
     for (i = 0; i < text->count; i++) {
         int16_t at = rd_s16(GAME_ADDR(Shape_w0_w2, text->layout, w0) + (gaddr)(4 * i));
         uint16_t mode = rd_u16(GAME_ADDR(Shape_w0_w2, text->layout, w0) + (gaddr)(4 * i) + 2);
-        uint8_t ch = rd_u8(GAME_ADDR(Shape_b0, text->chars, b0) + (gaddr)i);
+        uint8_t ch = GAME_PTR(ByteTable, text->chars)->b[i];
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
         gaddr offset;

@@ -24,7 +24,7 @@ static uint32_t close_save(AmigaHostCompat *host,uint32_t handle) {
 }
 static void filename(gaddr address,char path[256]) {
     for(unsigned i=0;i<256;++i) {
-        path[i]=(char)rd_u8(GAME_ADDR(Shape_b0, address, b0) + i);if(!path[i]) return;
+        path[i]=(char)GAME_PTR(ByteTable, address)->b[i];if(!path[i]) return;
     }
     fputs("native file name is unterminated\n",stderr);abort();
 }
