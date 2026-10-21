@@ -407,7 +407,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t context_aux; /* +5788: byte */
     uint8_t unknown_5789[1];
     uint8_t record_view_flag; /* +578A: byte: selected viewer +$16 bit 2 at $C24150 */
-    uint8_t unknown_578B[3];
+    uint8_t unknown_578B[1];
+    uint8_t menu_context_flag; /* +578C: byte tested by C10DAE's bit-nine route */
+    uint8_t unknown_578D[1];
     uint8_t menu_context_flag_02; /* +578E */
     uint8_t menu_context_flag_03; /* +578F */
     uint8_t schedule_blocked; /* +5790: byte: active recorder blocks dispatch */
@@ -1237,6 +1239,7 @@ GAME_FIELD_AT(Vars_C4, grid_z_redraws, grid_z_redraws, 0x5839);
 GAME_FIELD_AT(Vars_C4, grid_x_redraws, grid_x_redraws, 0x583A);
 GAME_FIELD_AT(Vars_C4, grid_z_shown, grid_z_shown, 0x595C);
 GAME_FIELD_AT(Vars_C4, grid_x_shown, grid_x_shown, 0x595E);
+GAME_FIELD_AT(Vars_C4, menu_context_flag, menu_context_flag, 0x578C);
 GAME_FIELD_AT(Vars_C4, bar_redraws_a, bar_redraws_a, 0x583E);
 GAME_FIELD_AT(Vars_C4, bar_redraws_b, bar_redraws_b, 0x583F);
 GAME_FIELD_AT(Vars_C4, bar_redraws_c, bar_redraws_c, 0x5840);
