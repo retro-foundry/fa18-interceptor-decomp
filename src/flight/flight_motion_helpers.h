@@ -13,11 +13,13 @@ enum MotionValue { MH_VALUE,MH_SELECTOR,MH_X,MH_Y,MH_Z,MH_NX,MH_NY,MH_NZ,
 typedef struct {
     uint32_t value,selector,x,y,z,nx,ny,nz;
     uint8_t *root;
-    gaddr record,point_x;
+    ControlRecord *record;
+    int32_t ref_x;   /* the face tests' reference point: the original kept it in A2, A1 and A4 (ref_x, ref_y, ref_z) */
     uint8_t *scene;
-    gaddr table;
+    uint8_t *table;
     Point3 *face;
     int child_equal;
+    int32_t ref_y,ref_z;
 } MotionState;
 enum MotionPhase {
     MH_BYTE,MH_WORD,MH_LONG,MH_POINTER,MH_ADD_WORD,MH_ADD_LONG,MH_SUB_WORD,MH_SUB_LONG,

@@ -268,7 +268,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
         }
         case DY_GROUND_PROJECTION: {
             MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                w->root,CONTROL_ADDR(w->record),GAME_ADDR_OF(w->geometry),w->scene,GAME_ADDR_OF(w->table),(Point3 *)w->face,w->child_equal};
+                                w->root,w->record,(int32_t)GAME_ADDR_OF(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
             motion=project_record_motion(motion,NULL);
             w->primary=motion.value; w->detail=motion.selector;
             w->x=motion.x; w->y=motion.y; w->z=motion.z;
@@ -277,7 +277,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
         case DY_REGION_PROBE: probe_record_regions(NULL); break;
         case DY_MOTION_SLOT: {
             const MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                      w->root,CONTROL_ADDR(w->record),GAME_ADDR_OF(w->geometry),w->scene,GAME_ADDR_OF(w->table),(Point3 *)w->face,w->child_equal};
+                                      w->root,w->record,(int32_t)GAME_ADDR_OF(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
             publish_motion_slot(motion,NULL); break;
         }
         default: fprintf(stderr,"native record dynamics child unavailable: %u\n",(unsigned)frame.child); abort();

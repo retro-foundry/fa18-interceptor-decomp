@@ -29,12 +29,12 @@ void native_control_effects_observer(void (*observe)(void *,int),void *context) 
 static DynamicsState collision_child(void *context,enum DynamicsChild child,DynamicsState w) {
     (void)context;
     MotionState motion={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z,
-                       w.root,CONTROL_ADDR(w.record),GAME_ADDR_OF(w.geometry),w.scene,GAME_ADDR_OF(w.table),(Point3 *)w.face,w.child_equal};
+                       w.root,w.record,(int32_t)GAME_ADDR_OF(w.geometry),w.scene,w.table,(Point3 *)w.face,w.child_equal};
     if(child==DY_COMPONENT_COLLISION) motion=test_component_motion(motion,NULL);
     else if(child==DY_FACE_COLLISION) motion=test_face_motion(motion,NULL);
     else {fprintf(stderr,"native control collision child unavailable: %u\n",(unsigned)child);abort();}
     return (DynamicsState){motion.value,motion.selector,motion.x,motion.y,motion.z,motion.nx,motion.ny,motion.nz,
-                          motion.root,CONTROL_RECORD(motion.record),game_image_ptr(motion.point_x),motion.scene,game_image_ptr(motion.table),(PlacementEntry *)motion.face,motion.child_equal};
+                          motion.root,motion.record,game_image_ptr((gaddr)motion.ref_x),motion.scene,motion.table,(PlacementEntry *)motion.face,motion.child_equal};
 }
 static uint32_t action_child(void *context,enum RecordActionChild child) {
     const int16_t index=*(const int16_t *)context;
