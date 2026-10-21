@@ -29,8 +29,9 @@ def learn_axis(page, role, device, axis, first, second, rest):
     assert 'Not assigned' not in page.locator('#flight-value-axes-'+role).inner_text()
 
 
-def learn_button(page, slot, device, button):
-    page.locator('#flight-learn-buttons-'+str(slot)).click()
+def learn_button(page, slot, device, button, group='buttons'):
+    page.locator('#flight-source').select_option(str(page.evaluate(device+'.index')))
+    page.locator('#flight-learn-'+group+'-'+str(slot)).click()
     frame(page, f'{device}.buttons[{button}]={{pressed:true,value:1}}')
     frame(page, f'{device}.buttons[{button}]={{pressed:false,value:0}}')
 
@@ -39,7 +40,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--browser', type=Path, required=True)
     parser.add_argument('--directory', type=Path, default=ROOT/'build/web')
-    parser.add_argument('--case', choices=('full', 'idle', 'resume'), default='full')
+    parser.add_argument('--case', choices=('full', 'idle', 'resume', 'direct-idle', 'direct-burner', 'direct-max'), default='full')
     parser.add_argument('--output', type=Path, default=ROOT/'build/web-flightstick')
     parser.add_argument('--setup-only', action='store_true')
     args = parser.parse_args()
@@ -66,7 +67,7 @@ def main():
                 window.stick=pad('Logitech X56 H.O.T.A.S. Stick (Vendor: 0738 Product: 2221)',2,Array(12).fill(0),64);
                 window.throttle=pad('Logitech X56 H.O.T.A.S. Throttle (Vendor: 0738 Product: a221)',5,Array(8).fill(0),48);
                 stick.axes[0]=stick.axes[1]=-1; // Unused axes must not steer.
-                stick.axes[9]=3.2857142857142856; // Unmapped neutral POV code.
+                stick.axes[8]=stick.axes[9]=3.2857142857142856; // Unmapped neutral POV codes.
                 throttle.axes[3]=1; // Reversed hardware: +1 idle, -1 full.
                 Object.defineProperty(navigator,'getGamepads',{value:()=>{
                     const pads=Array(8).fill(null);
@@ -89,7 +90,7 @@ def main():
             learn_axis(page, 'pitch', 'stick', 6, 1, -1, 0)
             learn_axis(page, 'rudder', 'stick', 7, -1, 1, 0)
             learn_axis(page, 'throttle', 'throttle', 3, -1, 1, 1)
-            page.locator('#flight-controls details > summary').click()
+            page.locator('#flight-buttons > summary').click()
             learn_button(page, 0, 'stick', 23)
             learn_button(page, 6, 'stick', 17)
             learn_button(page, 7, 'stick', 29)
@@ -121,6 +122,64 @@ def main():
             frame(page, 'stick.buttons[17]={pressed:false,value:0};throttle.buttons[31]={pressed:false,value:0}')
             assert page.evaluate("Fa18FlightControls.sample(JSON.parse(localStorage.getItem('fa18-interceptor:flight-controls:v1')),[{...stick,index:4},{...stick,index:6},throttle]).values") == [0]*10
 
+            page.locator('#flight-direct > summary').click()
+            direct_sample = "Fa18FlightControls.sample(JSON.parse(localStorage.getItem('fa18-interceptor:flight-controls:v1')))"
+            for slot in range(9):
+                device = 'stick' if slot % 2 == 0 else 'throttle'
+                learn_button(page, slot, device, 40+slot, 'direct')
+                frame(page, f'{device}.buttons[{40+slot}]={{pressed:true,value:1}}')
+                assert page.evaluate(direct_sample+'.direct') == 1 << slot
+                assert page.evaluate('currentFlightSample()[9]') == 0
+                frame(page, f'{device}.buttons[{40+slot}]={{pressed:false,value:0}}')
+            # A reassigned physical control must not trigger two actions.
+            learn_button(page, 1, 'stick', 23, 'direct')
+            assert page.locator('#flight-value-buttons-0').inner_text() == 'Not assigned'
+            learn_button(page, 0, 'stick', 23)
+            assert page.locator('#flight-value-direct-1').inner_text() == 'Not assigned'
+            page.locator('#flight-source').select_option('5')
+            learn_button(page, 1, 'throttle', 41, 'direct')
+            page.locator('#flight-source').select_option(str(page.evaluate('stick.index')))
+            # Extra encoded hat directions support direct actions as well.
+            for slot,value in [(5,-1),(6,-3/7)]:
+                page.locator('#flight-learn-direct-'+str(slot)).click()
+                frame(page,f'stick.axes[8]={value}')
+                assert page.evaluate(direct_sample+'.direct') == 1 << slot
+                frame(page,f'stick.axes[8]={neutral}')
+            frame(page,'stick.buttons[40]={pressed:true,value:1};throttle.buttons[43]={pressed:true,value:1}')
+            assert page.evaluate(direct_sample+'.direct') == (1<<0)|(1<<3)
+            frame(page,'throttle.connected=false')
+            assert page.evaluate(direct_sample+'.direct') == 1
+            frame(page,'stick.connected=false')
+            assert page.evaluate(direct_sample+'.direct') == 0
+            frame(page,'stick.connected=throttle.connected=true;stick.buttons[40]={pressed:false,value:0};throttle.buttons[43]={pressed:false,value:0}')
+            # Version-one saved setups without the new optional field survive.
+            assert page.evaluate("""() => {const s=JSON.parse(localStorage.getItem('fa18-interceptor:flight-controls:v1'));
+                delete s.direct; return Object.keys(Fa18FlightControls.validate(s).direct).length===0;}""")
+            saved = page.evaluate("localStorage.getItem('fa18-interceptor:flight-controls:v1')")
+            # Numbered presets preserve spare direct controls and remove only
+            # a physical control that the numbered preset reassigns.
+            page.locator('#flight-numbered').click()
+            assert len(page.evaluate("JSON.parse(localStorage.getItem('fa18-interceptor:flight-controls:v1')).direct")) == 9
+            learn_button(page, 1, 'stick', 5, 'direct')
+            page.locator('#flight-numbered').click()
+            assert page.locator('#flight-value-direct-1').inner_text() == 'Not assigned'
+            legacy = json.loads(saved)
+            legacy.pop('direct', None)
+            for preset in legacy.get('presets', {}).values():
+                preset.pop('direct', None)
+            page.evaluate("s=>localStorage.setItem('fa18-interceptor:flight-controls:v1',s)",json.dumps(legacy))
+            page.reload()
+            page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
+            page.locator('#flight-setup > summary').click()
+            assert page.locator('#flight-family').input_value() == 'x56'
+            for axis in ('roll','pitch','rudder','throttle'):
+                assert 'Not assigned' not in page.locator('#flight-value-axes-'+axis).inner_text()
+            assert page.locator('#flight-value-direct-0').text_content() == 'Not assigned', page.evaluate('flightControls.state')
+            page.evaluate("s=>localStorage.setItem('fa18-interceptor:flight-controls:v1',s)",saved)
+            page.reload()
+            page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
+            page.locator('#flight-setup > summary').click()
+
             # Each current device-family choice has an independent saved
             # assignment set. Switching back restores the learned X56 setup.
             families = page.evaluate("Fa18FlightControls.families.filter(f=>f[0]!=='gamepad').map(f=>f[0])")
@@ -136,12 +195,16 @@ def main():
             assert page.evaluate('!Module.fa18AudioContext && !document.getElementById("launcher").hidden')
             page.locator('#flight-family').select_option('x56')
             assert page.evaluate('currentFlightSample()[8]') == 1
+            assert len(page.evaluate("JSON.parse(localStorage.getItem('fa18-interceptor:flight-controls:v1')).direct")) == 9
             report['setup'] = {'families': families, 'learned_sample': sample,
-                               'independent_throttle': True, 'disconnect_and_reordered_reconnect': True}
+                               'independent_throttle': True, 'disconnect_and_reordered_reconnect': True,
+                               'direct_actions':9, 'direct_buttons_and_encoded_hat':True, 'legacy_setup_compatible':True}
             page.set_viewport_size({'width': 390, 'height': 844})
             assert page.locator('#flight-controls').evaluate('e=>e.getBoundingClientRect().width') < 390
             page.set_viewport_size({'width': 1280, 'height': 900})
             page.screenshot(path=str(args.output/'setup.png'))
+            page.locator('#flight-direct > summary').click()
+            page.locator('#flight-direct').screenshot(path=str(args.output/'direct-actions.png'))
             if args.setup_only:
                 assert not errors, errors
                 (args.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
@@ -159,6 +222,13 @@ def main():
             page.evaluate("throttle.axes[3]=-1;Module.arguments.push('--frames','3200','--data-out','/data/flight.bin','--memory-report','/data/flight-memory.json')")
             page.locator('#start').click()
             page.wait_for_timeout(300)
+            page.evaluate("""() => {
+                const sample=Module.fa18FlightInput.sample; window.directReads=[];
+                Module.fa18FlightInput.sample=()=>{const s=sample();
+                    if(!directReads.length || directReads[directReads.length-1].bits!==s.direct)
+                        directReads.push({bits:s.direct,at:Module.fa18AudioContext.currentTime});
+                    return s;};
+            }""")
             page.keyboard.press('Space')
             page.wait_for_timeout(3000)
             page.keyboard.press('Space')
@@ -168,9 +238,23 @@ def main():
             page.keyboard.press('2')
             page.wait_for_timeout(6500)
             page.keyboard.press('1')
-            page.wait_for_timeout(5000)
+            # Opening flight messages gate one-shot commands. Lever tests can
+            # wait on continuous ownership; direct presses need active flight.
+            page.wait_for_timeout(20000 if args.case.startswith('direct-') else 5000)
             if args.case == 'idle':
                 frame(page, 'throttle.axes[3]=1')
+            elif args.case.startswith('direct-'):
+                if args.case == 'direct-max':
+                    frame(page,'throttle.buttons[43]={pressed:true,value:1}')
+                    page.wait_for_timeout(1500)
+                    frame(page,'throttle.buttons[43]={pressed:false,value:0}')
+                device,button={'direct-idle':('stick',44),'direct-burner':('throttle',43),'direct-max':('stick',42)}[args.case]
+                frame(page,f'{device}.buttons[{button}]={{pressed:true,value:1}}')
+                report['pressed_sample']=page.evaluate(direct_sample)
+                expected_bit=1 << {'direct-idle':4,'direct-burner':3,'direct-max':2}[args.case]
+                page.wait_for_function('bit=>directReads.some(r=>r.bits&bit)',arg=expected_bit,timeout=5000)
+                page.wait_for_timeout(200)
+                frame(page,f'{device}.buttons[{button}]={{pressed:false,value:0}}')
             elif args.case == 'resume':
                 frame(page, 'stick.buttons[29]={pressed:true,value:1}')
                 page.wait_for_timeout(200)
@@ -184,11 +268,14 @@ def main():
             thrust, pause = source[0x46184+0x2b], source[0x457ae]
             stats = [json.loads(m) for m in messages if m.startswith('{') and '"frame_owner_exit":' in m]
             memory = json.loads(page.evaluate("Module.FS.readFile('/data/flight-memory.json',{encoding:'utf8'})"))
-            report.update(case=args.case, thrust=thrust, pause=pause, stats=stats, memory=memory, errors=errors)
+            report.update(case=args.case, thrust=thrust, pause=pause, stats=stats, memory=memory, errors=errors,
+                          direct_reads=page.evaluate('directReads'))
             (args.output/'report.json').write_text(json.dumps(report, indent=2)+'\n')
             assert not errors and stats and stats[-1]['mode'] == 1 and stats[-1]['scene_selected'], report
             assert pause == 0, report
-            assert abs(thrust-{'full':120, 'idle':0, 'resume':60}[args.case]) <= 8, report
+            assert abs(thrust-{'full':120, 'idle':0, 'resume':60,'direct-idle':0,'direct-burner':120,'direct-max':120}[args.case]) <= 8, report
+            if args.case in ('direct-burner','direct-max'):
+                assert bool(source[0x46184+3]&8) == (args.case=='direct-burner'), report
             assert memory['project_gameplay_heap_violations'] == memory['sdl_failures'] == 0, memory
             browser.close()
     except Exception:

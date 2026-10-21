@@ -29,6 +29,15 @@ Then:
 4. Choose **Use numbered button preset**, or learn individual actions from the
    selected button device. Learn the four cardinal hat directions for cockpit
    look. Drivers can expose hats as buttons or an encoded axis; both work.
+5. Open **Direct actions — no modifier** to assign spare buttons or hat
+   directions for external view, HUD, max normal thrust, afterburner, idle,
+   zoom in/out, rescue pod and eject. Choose either the stick or throttle in
+   **Device for learning buttons / hat**, then learn each desired action.
+   Each works with one press; button 7 is not required. These optional bindings
+   start unassigned and are saved alongside existing controls without resetting
+   older setups. Zoom repeats while held; other direct actions trigger once
+   per press. Analog throttle continues to work, and moving the lever selects
+   its new position through the original thrust ramp.
 
 The [stick diagram](../web/flightstick-controls.svg) and
 [HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles
@@ -43,6 +52,32 @@ VelocityOne uses individual button learning instead: its lever end-stops also
 report as buttons, so the generic preset is disabled for that family.
 The modifier combinations match the gamepad profile below. Button learning
 reassigns a duplicate binding rather than firing two unrelated actions.
+Direct actions also work while the modifier is held and do not produce an
+incidental map tap. The numbered preset assigns the original 14 functions;
+spare direct bindings remain available unless their physical control is reassigned.
+
+Direct bindings are transported separately from ordinary pad buttons, through
+`NativeDirectButton` and `PhysicalGamepadState.direct_buttons`; they never
+synthesize a modifier chord. The shared `native_gamepad_update` merges action
+edges and repeat deadlines, and `native_gamepad_apply` uses the existing
+`native_actions_controller` / C1B35A throttle owners. Simultaneous direct and
+modifier bindings for the same action produce one command. Reassigning a
+control also resolves its current device identity after browser indices change.
+
+Focused qualification (2026-10-21): native gamepad/SDL tests pass all nine
+direct action edges, held-toggle suppression, zoom repeats, overlapping chords,
+modifier/map safety and disconnect cleanup. Actual source throttle consumers
+pass idle, afterburner, normal maximum and resumed lever ownership. Chromium
+checks learning from either USB device, extra encoded hats, numbered-preset
+overlap, profile switching and reloads of older setups without direct bindings.
+Ordinary WASM Free Flight reaches thrust 0 for direct idle and 120 for both
+direct afterburner and normal maximum; the original burner flag is respectively
+on and off, pause stays clear, and heap violations/SDL failures remain zero.
+One-shot test presses occur after the opening flight sequence and initial lever
+ownership. Existing browser gamepad regression checks also pass. These are
+synthetic-device tests; physical hardware has not been newly qualified.
+Reports are retained under ignored `build/hotas-direct-*-final`,
+`build/direct-hotas-setup-final` and `build/direct-hotas-gamepad-regression`.
 
 Assignments are saved per device family in this browser. Device identity and
 an index hint survive ordinary disconnect/reconnect and changed browser indices.

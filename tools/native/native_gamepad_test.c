@@ -55,6 +55,38 @@ static void buttons(void) {
     raw.right_x=-.7f;native_gamepad_update(&p,&c,&raw,4);assert(p.pulses==ACTION_BIT(ACTION_VIEW_LEFT));
     raw.connected=0;native_gamepad_update(&p,&c,&raw,5);assert(!p.flight.active && !p.held && !p.previous);
 }
+static void direct_actions(void) {
+    NativeGamepadConfig c;native_gamepad_defaults(&c);
+    const GameAction actions[]={ACTION_VIEW_EXTERNAL,ACTION_HUD_TOGGLE,ACTION_THROTTLE_MAX,ACTION_AFTERBURNER,
+        ACTION_THROTTLE_MIN,ACTION_ZOOM_IN,ACTION_ZOOM_OUT,ACTION_RESCUE_POD,ACTION_EJECT};
+    for(unsigned b=0;b<DIRECT_BUTTON_COUNT;++b) for(unsigned modifier=0;modifier<2;++modifier) {
+        NativeGamepad p={0};PhysicalGamepadState raw={0};raw.connected=1;
+        raw.buttons=modifier?PAD_BIT(PAD_VIEW):0;native_gamepad_update(&p,&c,&raw,0);
+        raw.direct_buttons=PAD_BIT(b);native_gamepad_update(&p,&c,&raw,1);
+        assert(p.pulses==ACTION_BIT(actions[b]) && !p.held);
+        native_gamepad_update(&p,&c,&raw,350);assert(!p.pulses);
+        native_gamepad_update(&p,&c,&raw,351);
+        assert(p.pulses==((b==DIRECT_ZOOM_IN || b==DIRECT_ZOOM_OUT)?ACTION_BIT(actions[b]):0));
+        native_gamepad_update(&p,&c,&raw,1351);
+        assert(p.pulses==((b==DIRECT_ZOOM_IN || b==DIRECT_ZOOM_OUT)?ACTION_BIT(actions[b]):0));
+        native_gamepad_update(&p,&c,&raw,1352);assert(!p.pulses);
+        raw.buttons=raw.direct_buttons=0;native_gamepad_update(&p,&c,&raw,1353);
+        assert(!p.pulses && !p.previous_direct); /* No incidental map on View release. */
+        raw.direct_buttons=PAD_BIT(b);native_gamepad_update(&p,&c,&raw,1354);
+        assert(p.pulses==ACTION_BIT(actions[b]));
+        raw.connected=0;native_gamepad_update(&p,&c,&raw,1355);
+        assert(!p.pulses && !p.previous_direct && !p.direct_repeat_at[b]);
+    }
+    NativeGamepad p={0};PhysicalGamepadState raw={0};raw.connected=1;
+    raw.buttons=PAD_BIT(PAD_A);raw.direct_buttons=PAD_BIT(DIRECT_HUD)|PAD_BIT(DIRECT_AFTERBURNER);
+    native_gamepad_update(&p,&c,&raw,0);
+    assert(p.held==ACTION_BIT(ACTION_FIRE));
+    assert(p.pulses==(ACTION_BIT(ACTION_HUD_TOGGLE)|ACTION_BIT(ACTION_AFTERBURNER)));
+    raw.buttons|=PAD_BIT(PAD_VIEW);native_gamepad_update(&p,&c,&raw,1);assert(!p.pulses);
+    raw.direct_buttons=PAD_BIT(DIRECT_ZOOM_IN);raw.buttons|=PAD_BIT(PAD_UP);
+    native_gamepad_update(&p,&c,&raw,2);assert(p.pulses==ACTION_BIT(ACTION_ZOOM_IN));
+    c.enabled=0;native_gamepad_update(&p,&c,&raw,3);assert(!p.pulses && !p.previous_direct);
+}
 static void axes(void) {
     NativeGamepadConfig c;native_gamepad_defaults(&c);NativeGamepad p={0};
     PhysicalGamepadState r={0};r.connected=1;
@@ -210,8 +242,25 @@ static void throttle_slider(NativeFrontend *g) {
     assert(!rd_u8(CONTROL_RECORDS+0x2b));
     p.raw.connected=p.raw.has_throttle=0;native_gamepad_apply(&p,g);assert(!p.throttle_valid);
 }
+static void direct_throttle_source(NativeFrontend *g) {
+    NativeGamepad p={0};NativeGamepadConfig c;native_gamepad_defaults(&c);
+    PhysicalGamepadState r={0};r.connected=r.has_throttle=1;r.throttle=1;
+    native_storage_bind(&g->storage);wr_u8(POST_INPUT_AUX,1);wr_u8(ORIGIN_GATE_A,0);
+    const uint32_t bits[]={0,PAD_BIT(DIRECT_AFTERBURNER),PAD_BIT(DIRECT_MAX),PAD_BIT(DIRECT_IDLE),0};
+    const unsigned expected[]={120,120,120,0,60};
+    for(unsigned phase=0;phase<5;++phase) {
+        r.direct_buttons=bits[phase];if(phase==4) r.throttle=.5f;
+        for(unsigned tick=0;tick<200;++tick) {
+            native_gamepad_update(&p,&c,&r,(phase*200+tick)*20u);native_gamepad_apply(&p,g);
+            update_flight_input(CONTROL_RECORDS,0);
+            IndexedRecordWork work;prepare_indexed_record_context(&work);
+        }
+        assert(rd_u8(CONTROL_RECORDS+0x2b)==expected[phase]);
+        assert(!!(rd_u8(CONTROL_RECORDS+3)&8)==(phase==1));
+    }
+}
 int main(int argc,char **argv) {
-    assert(argc==3);buttons();axes();
+    assert(argc==3);buttons();direct_actions();axes();
     NativeFrontend *g=calloc(1,sizeof *g);assert(g);char error[256];
     assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));start_flight(g);
     char config_path[4096];snprintf(config_path,sizeof config_path,"%s/controller-test.cfg",argv[2]);
@@ -222,7 +271,7 @@ int main(int argc,char **argv) {
     assert(config.invert_pitch && config.stick_buttons[PAD_A]==4 && config.stick_throttle_axis==3);
     config_file=fopen(config_path,"w");assert(config_file);fputs("deadzone=NaN\n",config_file);fclose(config_file);
     assert(!native_gamepad_config(&config,config_path,error,sizeof error));assert(!remove(config_path));
-    amiga_runtime_memory_lock(1);original_authority(g);adapter(g);throttle(g);throttle_slider(g);
+    amiga_runtime_memory_lock(1);original_authority(g);adapter(g);throttle(g);throttle_slider(g);direct_throttle_source(g);
     assert(!amiga_runtime_memory_violations());amiga_runtime_memory_lock(0);
     native_frontend_close(g);free(g);
     puts("Analog authority: C1B27E matches all six full-deflection digital ramps at every source tick; intermediate demand, inversion, trigger cancellation, edge actions, modifier safety, repeat deadlines, camera hysteresis, keyboard OR and throttle requests pass; zero heap violations");

@@ -12,6 +12,19 @@ static const GameAction modified[PAD_BUTTON_COUNT]={
     ACTION_VIEW_EXTERNAL,ACTION_RESCUE_POD,ACTION_HUD_TOGGLE,ACTION_THROTTLE_MAX,ACTION_THROTTLE_MIN,ACTION_AFTERBURNER,
     ACTION_NONE,ACTION_NONE,ACTION_NONE,ACTION_EJECT,ACTION_ZOOM_IN,ACTION_ZOOM_OUT,ACTION_NONE,ACTION_NONE
 };
+static const GameAction direct[DIRECT_BUTTON_COUNT]={
+    ACTION_VIEW_EXTERNAL,ACTION_HUD_TOGGLE,ACTION_THROTTLE_MAX,ACTION_AFTERBURNER,
+    ACTION_THROTTLE_MIN,ACTION_ZOOM_IN,ACTION_ZOOM_OUT,ACTION_RESCUE_POD,ACTION_EJECT
+};
+static int pulse(GameAction action,int pressed,uint64_t *deadline,uint64_t now) {
+    if(pressed) {*deadline=now+350;return 1;}
+    if((action==ACTION_THROTTLE_UP || action==ACTION_THROTTLE_DOWN ||
+        action==ACTION_ZOOM_IN || action==ACTION_ZOOM_OUT) && *deadline && now>=*deadline) {
+        /* Preserve phase after a stall without replaying missed presses. */
+        *deadline+=((now-*deadline)/100+1)*100;return 1;
+    }
+    return 0;
+}
 static float clamp(float value) {return fmaxf(-1,fminf(1,value));}
 static float shape(float value,float curve) {return copysignf(powf(fabsf(value),curve),value);}
 void native_gamepad_update(NativeGamepad *pad,const NativeGamepadConfig *c,
@@ -49,16 +62,17 @@ void native_gamepad_update(NativeGamepad *pad,const NativeGamepadConfig *c,
         if(a==ACTION_NONE) continue;
         if(modifier) pad->modifier_used=1;
         if(a==ACTION_FIRE) pad->held|=ACTION_BIT(a);
-        else if(pressed&bit) {
-            pad->pulses|=ACTION_BIT(a);pad->repeat_at[b]=now+350;
-        } else if((a==ACTION_THROTTLE_UP || a==ACTION_THROTTLE_DOWN || a==ACTION_ZOOM_IN || a==ACTION_ZOOM_OUT) &&
-                  pad->repeat_at[b] && now>=pad->repeat_at[b]) {
-            pad->pulses|=ACTION_BIT(a);
-            /* At most one repeat after a stall; the next deadline retains
-             * wall-clock phase without replaying a burst of missed presses. */
-            pad->repeat_at[b]+=((now-pad->repeat_at[b])/100+1)*100;
-        }
+        else if(pulse(a,(pressed&bit)!=0,&pad->repeat_at[b],now)) pad->pulses|=ACTION_BIT(a);
     }
+    const uint32_t direct_pressed=physical->direct_buttons&~pad->previous_direct;
+    for(unsigned b=0;b<DIRECT_BUTTON_COUNT;++b) {
+        const uint32_t bit=PAD_BIT(b);
+        if(!(physical->direct_buttons&bit)) {pad->direct_repeat_at[b]=0;continue;}
+        if(modifier) pad->modifier_used=1;
+        if(pulse(direct[b],(direct_pressed&bit)!=0,&pad->direct_repeat_at[b],now))
+            pad->pulses|=ACTION_BIT(direct[b]);
+    }
+    pad->previous_direct=physical->direct_buttons;
     if((changed&PAD_BIT(PAD_VIEW)) && !modifier && !pad->modifier_used) pad->pulses|=ACTION_BIT(ACTION_MAP);
     const float rx=clamp(physical->right_x),ry=clamp(physical->right_y);
     const float camera=fmaxf(fabsf(rx),fabsf(ry));

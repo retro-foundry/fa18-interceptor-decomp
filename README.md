@@ -93,6 +93,8 @@ Use `--no-gamepad` to disable controller input.
 The browser launcher also includes flight-stick/HOTAS setup with learned axes,
 analog throttle, independent USB throttle selection, saved device layouts and
 [stick](web/flightstick-controls.svg) / [HOTAS](web/hotas-controls.svg) diagrams.
+Spare buttons and hat directions can activate all nine modifier functions
+directly through **Direct actions — no modifier** in the browser setup.
 
 ## Amiga RTG and AGA builds
 
