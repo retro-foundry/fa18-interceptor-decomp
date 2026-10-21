@@ -16,8 +16,6 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
-static void word(const HudStreamHooks *h,gaddr address,uint16_t v) { GAME_WORD(address) = v; }
-
 static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStreamHooks *h) {
     EL(primary,HS_PRIMARY); native_game_image.page.c4.vars.display_value = (uint32_t)(w.primary);
     w=consume(h,(enum StreamChild)(HS_BCD_FIRST+2*field),w);

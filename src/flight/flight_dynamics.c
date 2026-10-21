@@ -51,7 +51,6 @@ static uint32_t action_target_at(gaddr root,uint32_t offset) {
 }
 /* A packet pointer, by the signed byte offset (a multiple of four) the source computes; the root is $C4D790. */
 static uint32_t descriptor_pointer_at(uint32_t offset) { return native_game_image.descriptor_pointers.at[(int16_t)offset/4]; }
-static void byte(const DynamicsHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const DynamicsHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static void longword(const DynamicsHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static int test_byte(const DynamicsHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
@@ -61,8 +60,6 @@ static int change_bit(const DynamicsHooks *h,gaddr a,unsigned b,int set) {
     uint8_t old=((uint8_t)stream_byte(a)); b&=7; stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b))));
 return (old&(1u<<b))!=0;
 }
-static void and_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)&mask); }
-static void or_byte(const DynamicsHooks *h,gaddr a,uint8_t mask) { byte(h,a,GAME_BYTE(a)|mask); }
 static void or_word(const DynamicsHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)|mask); }
 static void or_long(const DynamicsHooks *h,gaddr a,uint32_t mask) { longword(h,a,GAME_LONG(a)|mask); }
 static void add_byte(const DynamicsHooks *h,gaddr a,uint8_t v) { uint8_t old=GAME_BYTE(a); GAME_BYTE(a) = (uint8_t)(old+v); }

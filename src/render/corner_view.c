@@ -28,7 +28,6 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define MUL(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=(uint32_t)((int32_t)S(w.f)*(int16_t)n_);}while(0)
 #define CW(src,dst) ((void)0)
 #define TW(v) ((void)0)
-static void word(const CornerViewHooks *h,gaddr a,uint16_t v) {GAME_WORD(a) = v;}
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
 static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,gaddr at,uint16_t mask) {(void)w;return restored(h);}

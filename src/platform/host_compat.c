@@ -4,7 +4,6 @@
 #include <stdlib.h>
 #include <string.h>
 #include "platform/file_io.h"
-static void word(uint8_t *p,uint16_t v) { p[0]=(uint8_t)(v>>8); p[1]=(uint8_t)v; }
 static uint32_t aligned(uint32_t n) { return (n+7u)&~7u; }
 static int add_free(AmigaHostCompat *c,AmigaHostRegion r) {
     if (!r.size) return 1;

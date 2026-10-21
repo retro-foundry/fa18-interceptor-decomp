@@ -46,11 +46,9 @@ static MessageWorking consume_message(const MainControlHooks *h,enum MainControl
 }
 static void byte(const MainControlHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const MainControlHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void longword(const MainControlHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static uint8_t primary_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v; }
 static uint16_t primary_word(const MainControlHooks *h,gaddr a) { uint16_t v=GAME_WORD(a); return v; }
 static gaddr lookup(const MainControlHooks *h,gaddr a) { return a; }
-static int test_byte(const MainControlHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static void add_byte(const MainControlHooks *h,gaddr a,unsigned amount) {
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)((uint8_t)(old+amount)));
 }

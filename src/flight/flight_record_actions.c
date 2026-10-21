@@ -27,7 +27,6 @@ static uint32_t asr(uint32_t v,unsigned count) { count&=63u; return (uint32_t)((
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
 static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static void longword(const FlightActionHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
 static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit))));
