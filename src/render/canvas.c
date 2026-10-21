@@ -4,6 +4,7 @@
 #define FA18_CANVAS_NATIVE_DIVIDE 1
 #endif
 #include "render/canvas.h"
+#include "render/circle.h"
 #include "render/canvas_span.h"
 #include "render/extended.h"
 #include "game/globals.h"
@@ -875,21 +876,20 @@ void native_canvas_plot(int16_t x,int16_t y,int pair,int rows) {
     native_material_sync();
     canvas_plot(active,native_canvas_pixels(active),x,y,pair,rows);
 }
-void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr table) {
+void native_canvas_circle(int16_t x,int16_t y,int radius,const CircleTable *table) {
     native_material_sync();
     uint8_t colours[16];
     for(unsigned i=0;i<16;++i) colours[i]=(uint8_t)(native_game_image.page.c4.vars.u5954.current_colour&15u);
     int row=y-radius+1,rising=radius-1,falling=radius;
-    gaddr span=table+2;
+    const CircleSpan *span=table->spans;
     const int left=(int)(active->width-320)/2;
     for(;;) {
-        const gaddr span_ref_addr = span;
-    int first=x+left+((int16_t)stream_word(span_ref_addr)),last=x+left+((int16_t)stream_word((span_ref_addr) + 2u));
+    int first=x+left+span->left,last=x+left+span->right;
         if(first<0) first=0;if(last>=(int)active->width) last=(int)active->width-1;
         for(int col=first;col<=last;++col) pixel(active,native_canvas_pixels(active),col,row+NATIVE_VERTICAL_EXTRA,colours);
         ++row;
-        if(rising>=0) {span+=4;if(--rising>=0) continue;}
-        span-=4;if(--falling<0) break;
+        if(rising>=0) {++span;if(--rising>=0) continue;}
+        --span;if(--falling<0) break;
     }
     ++active->points;
 }

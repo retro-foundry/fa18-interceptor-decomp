@@ -16,37 +16,37 @@
 #include "game/stream.h"
 #endif
 
-static void circle_spans(gaddr table, int16_t radius) {
+static void circle_spans(CircleTable *table, int16_t radius) {
     int16_t x = radius, y = 0;
     int16_t error = (int16_t)(3 - 2 * radius);
-    gaddr near = table + 2;
-    gaddr far = near + 4u * (gaddr)radius;      /* 4 bytes per span */
+    CircleSpan *near = table->spans;
+    CircleSpan *far = near + radius;
 
-    GAME_WORD(table) = (uint16_t)radius;
+    table->radius = radius;
     while (y < x) {
-        stream_store_word(near, (uint16_t)-y);
-        stream_store_word(near + 2u, (uint16_t)y);
-        stream_store_word(far, (uint16_t)-x);
-        stream_store_word(far + 2u, (uint16_t)x);
+        near->left = (int16_t)-y;
+        near->right = y;
+        far->left = (int16_t)-x;
+        far->right = x;
         if (error < 0) {
             error = (int16_t)(error + 4 * y + 6);
         } else {
             error = (int16_t)(error + 4 * (y - x) + 10);
             x--;
-            near += 4;
+            near++;
         }
-        far -= 4;
+        far--;
         y++;
     }
     if (y == x) {
-        stream_store_word(near, (uint16_t)-y);
-        stream_store_word(near + 2u, (uint16_t)y);
+        near->left = (int16_t)-y;
+        near->right = y;
     }
 }
 
 void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
-    gaddr table;
-    gaddr span;
+    CircleTable *table;
+    const CircleSpan *span;
     gaddr row_base;
     int16_t top, rising, falling, limit;
     uint16_t colour;
@@ -55,10 +55,11 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         plot_pixel_pair(x, y);
         return;
     }
-    table = native_game_image.page.c4.vars.circle_spans_ptr;
+    table = GAME_PTR(CircleTable, native_game_image.page.c4.vars.circle_spans_ptr);
     if (radius == 1) {
-    stream_store_word(table, (uint16_t)(1));
-        stream_store_long((table) + 2u, (uint32_t)(0xFFFF0001u));
+        table->radius = 1;
+        table->spans[0].left = -1;
+        table->spans[0].right = 1;
     } else {
         if (radius > 127) radius = 127;
         circle_spans(table, radius);
@@ -66,7 +67,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
 #ifdef FA18_NATIVE
     if(native_canvas_current()) {native_canvas_circle(x,y,radius,table);return;}
 #endif
-    span = table + 2;
+    span = table->spans;
     top = (int16_t)(y - (radius - 1));
     rising = (int16_t)(radius - 1);
     falling = radius;
@@ -77,7 +78,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
             falling = (int16_t)(falling + rising);
             if (falling <= 0) return;
         }
-        span += 4u * ((uint16_t)(-top) & 0x3FFFu);        /* the byte offset (-top * 4) wrapped at 16 bits */
+        span += (uint16_t)(-top) & 0x3FFFu;        /* the byte offset (-top * 4) wrapped at 16 bits */
         top = 1;
     }
     limit = ((int16_t)native_game_image.page.c4.vars.line_last_row);
@@ -96,8 +97,8 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     custom_write(BLTADAT, 0xFFFF);
 #endif
     for (;;) {
-        int16_t left = (int16_t)(((int16_t)stream_word(span)) + x);
-        int16_t right = (int16_t)(((int16_t)stream_word(span + 2u)) + x);
+        int16_t left = (int16_t)(span->left + x);
+        int16_t right = (int16_t)(span->right + x);
         int16_t count, remainder, extra;
         uint16_t first, last, size;
         gaddr dest;
@@ -154,11 +155,11 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
 #endif
         row_base += 40;
         if (rising >= 0) {
-            span += 4;
+            span++;
             rising--;
             if (rising >= 0) continue;
         }
-        span -= 4;
+        span--;
         falling--;
         if (falling < 0) break;
     }

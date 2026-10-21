@@ -36,5 +36,6 @@ int native_canvas_project(int16_t x,int16_t y,int16_t z,int cy,int16_t *sx,int16
 int native_canvas_segment(const int16_t points[6],int clip);
 int native_canvas_line(int32_t x0,int32_t y0,int32_t x1,int32_t y1);
 void native_canvas_plot(int16_t x,int16_t y,int pair,int rows);
-void native_canvas_circle(int16_t x,int16_t y,int radius,gaddr spans);
+struct CircleTable;
+void native_canvas_circle(int16_t x,int16_t y,int radius,const struct CircleTable *table);
 #endif
