@@ -22,13 +22,10 @@ static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
 static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void byte(const GeometryHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
-static void word(const GeometryHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) {
     uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
-static void and_word(const GeometryHooks *h,gaddr a,uint16_t mask) { word(h,a,GAME_WORD(a)&mask); }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
@@ -87,7 +84,7 @@ static void store_values(GeometryState w,gaddr a,uint16_t mask,int wide,const Ge
 int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     GeometryState w=f->work;
     if(f->phase==ZONE_AFTER_FAULT || f->phase==ZONE_COMPLETE) goto finished;
-    if(f->phase==ZONE_AFTER_PLACE) { byte(h,w.root+56,255); goto finished; }
+    if(f->phase==ZONE_AFTER_PLACE) { CONTROL_RECORD(w.root)->view_link = (uint8_t)(255); goto finished; }
     int outside;
     P(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
     if(!(uint16_t)w.primary) goto finished;
@@ -113,9 +110,9 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;
         CB(CONTROL_RECORD(w.root)->f7A,3);
-        if(CONTROL_RECORD(w.root)->f7A==3) byte(h,w.root+122,5);
-        else { CB(CONTROL_RECORD(w.root)->f7A,4); if(CONTROL_RECORD(w.root)->f7A==4) byte(h,w.root+122,5); }
-        and_word(h,w.root,0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
+        if(CONTROL_RECORD(w.root)->f7A==3) CONTROL_RECORD(w.root)->f7A = (uint8_t)(5);
+        else { CB(CONTROL_RECORD(w.root)->f7A,4); if(CONTROL_RECORD(w.root)->f7A==4) CONTROL_RECORD(w.root)->f7A = (uint8_t)(5); }
+        CONTROL_RECORD(w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
     } while(decrement(&w.primary,FG_PRIMARY,h));
 finished:
     f->work=w; f->phase=ZONE_COMPLETE; return 1;

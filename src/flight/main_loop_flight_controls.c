@@ -298,7 +298,7 @@ FlightWorking advance_main_loop_flight_record(FlightWorking w,const FlightHooks 
 if((uint8_t)w.value==0x30) goto autonomous_motion;
 if((uint8_t)w.value==0x20) goto keep_record;
     value=w.record->f4C; w.record->f4C = (uint16_t)(value+native_simulation_delta(CONTROL_ADDR(w.record)+76,-1));
-    if(!byte_bit(h,CONTROL_ADDR(w.record),4) || !(native_game_image.page.c4.vars.menu_context_flag_02 != 0)) goto keep_record;
+    if(!(w.record->u00.s00.u00.s00.f00b & (1u << 4)) || !(native_game_image.page.c4.vars.menu_context_flag_02 != 0)) goto keep_record;
     if(((w.record->status & (1u << 1)) != 0)) {
         (w.record->view_e = 0); (w.record->u2C.s2C.view_a = w.record->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = w.record->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)w.record->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)w.record->z_fraction));
         W(value,FC_VALUE_WORD,w.record->f6C);
@@ -382,7 +382,7 @@ if(w.record->f4A>0x480) goto select_record_reference;
     const RouteRow *found=GAME_REF(RouteRow, w.route);   /* the row after it holds the heading words */
     value=found[1].u0.s0.head;
     if((int16_t)value<0) { if(!(memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
-if(w.record->f62==21) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x200); }
+if(w.record->f62==21) w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x200); }
     else {
 w.value=sign_word(found[1].u0.s0.head); w.speed=sign_word(((uint16_t)found[1].u0.s0.speed)); w.turn=sign_word(((uint16_t)found[1].u4.s4.turn)); w.x=sign_word(found[1].u4.s4.x); w.y=sign_word(found[1].y);
         w.record->u2C.s2C.view_a = (uint16_t)w.value; w.record->u2C.s2C.view_b = (uint16_t)w.speed; w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x;
@@ -401,7 +401,7 @@ autonomous_motion:
     W(speed,FC_SPEED_WORD,w.record->u00.s00.u00.head); w.speed=narrow_word(w.speed,w.speed&0x400);
     if((uint16_t)w.speed) { word(h,w.auxiliary+2,CONTROL_RECORD(w.auxiliary)->u00.s00.u02.f02w|32); goto clear_record; }
     w.value=((uint32_t)w.record->f3E); w.speed=w.record->f42; w.turn=w.record->f46;
-    if(byte_bit(h,CONTROL_ADDR(w.record),7)) {
+    if((w.record->u00.s00.u00.s00.f00b & (1u << 7))) {
         W(x,FC_X_WORD,w.record->f4C);
         if((int16_t)w.x>0) { if((int16_t)w.x<5) { value=w.record->f4C; w.record->f4C = (uint16_t)(value+native_simulation_delta(CONTROL_ADDR(w.record)+76,-1)); } else (w.record->f4C = 4); }
         value=w.record->f4C;
@@ -471,7 +471,7 @@ unclassified_record:
     }
     W(speed,FC_SPEED_WORD,w.record->u00.s00.u00.head); w.speed=narrow_word(w.speed,w.speed&0x400);
     if(!(uint16_t)w.speed) { W(speed,FC_SPEED_WORD,w.record->f4C); if((int16_t)w.speed>=50) goto accelerate_heading;
-if((int16_t)w.speed<12) word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x400); }
+if((int16_t)w.speed<12) w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x400); }
     W(speed,FC_SPEED_WORD,0x3000); goto approach_heading;
 selected_reference_heading:
     W(speed,FC_SPEED_WORD,0x4200);
@@ -486,9 +486,9 @@ accelerate_heading:
     W(value,FC_VALUE_WORD,w.record->f6C); AW(value,FC_VALUE_ADD_WORD,(uint16_t)native_simulation_delta(CONTROL_ADDR(w.record)+108,0x1e0)); if((int16_t)w.value>0x4200) W(value,FC_VALUE_WORD,0x4200);
     (w.record->f6C = (uint16_t)w.value); (w.record->f6E = (uint16_t)w.value);
     if(!((w.record->u00.s00.u00.s00.flags & (1u << 1)) != 0)) goto track_target;
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto track_target; goto select_reference_target;
+    w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto track_target; goto select_reference_target;
 clear_reference_flag:
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto keep_record;
+    w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head&0xfffe); if(!((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto keep_record;
 select_reference_target:
     W(value,FC_VALUE_WORD,((uint16_t)native_game_image.page.c4.vars.selected_record)); if((uint16_t)w.value==0xffff) goto selected_reference_heading;
 if((uint16_t)w.value==native_game_image.page.c4.vars.script_record) goto selected_reference_heading;
@@ -501,7 +501,7 @@ if((uint16_t)w.value==native_game_image.page.c4.vars.script_record) goto selecte
 check_reference:
     ((void)0); if(w.record->f7A==5) (w.record->f7A = 3);
     if(!byte_bit(h,w.viewer+1,6)) goto resolve_zone;
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); L(value,FC_VALUE_LONG,0xc46184u); if(w.value==w.viewer) goto prepare_view_projection;
+    w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|1); L(value,FC_VALUE_LONG,0xc46184u); if(w.value==w.viewer) goto prepare_view_projection;
 select_nearest_reference:
     ((void)0); if(w.record->u04.s04.u04.s04.kind==8) goto prepare_view_projection;
     w.value=w.record->u14.position_x; w.speed=((uint32_t)w.record->position_y); w.turn=w.record->position_z;
@@ -518,7 +518,7 @@ if((int32_t)w.z>(int32_t)w.rate) goto prepare_view_projection; (w.record->view_l
 prepare_view_projection:
     W(value,FC_VALUE_WORD,w.record->u00.s00.u02.f02w); w.value=narrow_word(w.value,w.value&1);
     if((uint16_t)w.value) {
-        if(byte_bit(h,CONTROL_ADDR(w.record)+100,8)) { W(y,FC_Y_WORD,((w.record->f64 & (1u << 1)) != 0)?0x60:0xffa0); L(x,FC_X_LONG,0); W(z,FC_Z_WORD,0xffd0); }
+        if((w.record->f64 & (1u << 8))) { W(y,FC_Y_WORD,((w.record->f64 & (1u << 1)) != 0)?0x60:0xffa0); L(x,FC_X_LONG,0); W(z,FC_Z_WORD,0xffd0); }
         else { W(x,FC_X_WORD,((w.record->f64 & (1u << 1)) != 0)?0xa8:0xffa0); L(y,FC_Y_LONG,0); W(z,FC_Z_WORD,0xffd0); }
     } else {
         W(x,FC_X_WORD,native_game_image.page.c4.vars.u58DA.stream_skip); w.x=narrow_word(w.x,w.x&255);
@@ -574,7 +574,7 @@ publish_status_row:
     if(w.record->u04.s04.u04.s04.kind==8 && ((w.record->u00.s00.u00.s00.flags & (1u << 3)) != 0)) { memory_bit(h, &w.record->u00.s00.u00.s00.flags, 3, FC_MEMORY_BIT_CLEAR); code=native_game_image.page.c4.vars.scene_dispatch_created; native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(code+1); code=native_game_image.page.c4.vars.scene_dispatch_admitted; native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(code+1); }
     (w.record->u04.s04.u04.s04.kind = (uint8_t)w.value); goto finish_pending;
 resolve_zone:
-    if(!byte_bit(h,CONTROL_ADDR(w.record),4)) goto keep_record;
+    if(!(w.record->u00.s00.u00.s00.f00b & (1u << 4))) goto keep_record;
     w.viewer=native_game_image.page.c4.vars.post_input_record_list;
     for(;;) {
         for(;;) {
@@ -594,7 +594,7 @@ publish_zone:
     w.turn=sign_word(route_row->u00.s00.u00.head); w.x=sign_word(route_row->u00.s00.u02.f02w); w.y=sign_word(route_row->u04.s04.u04.f04w); w.z=sign_word(route_row->u04.s04.u06.s06.u06.cell_x); w.rate=sign_word(route_row->u04.s04.u06.s06.u08.cell_z); w.route+=10;
     (w.record->u2C.s2C.view_a = (uint16_t)w.turn); (w.record->u2C.s2C.view_b = (uint16_t)w.x); (w.record->u30.s30.view_c = (uint16_t)w.y); (w.record->u30.s30.view_d = (uint16_t)w.z); (w.record->view_e = w.rate); (w.record->view_link = 255); memory_bit(h, &w.record->u00.s00.u00.s00.flags, 0, FC_MEMORY_BIT_CLEAR); goto finish_pending;
 track_target:
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f);
+    w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|1); B(value,FC_VALUE_BYTE,w.record->view_link); w.value=narrow_word(w.value,w.value&0x7f);
     w.value=narrow_word(w.value,(uint16_t)(w.value<<8)); AW(value,FC_VALUE_ADD_WORD,w.value);
     if(!(uint16_t)w.value) {
 B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.page.c4.vars.mission_flags_b[0] : native_game_image.page.c4.vars.mission_flags_b[1])); if((uint8_t)w.speed) goto selected_control_target;
@@ -624,7 +624,7 @@ if((int32_t)w.z>(int32_t)w.value) goto distant_control_target;
 distant_control_target:
     if(((w.record->u00.s00.u02.s02.f03 & (1u << 0)) != 0)) memory_bit(h, &w.record->status, 5, FC_MEMORY_BIT_SET); goto keep_record;
 clear_record:
-    word(h,CONTROL_ADDR(w.record),0); native_game_image.page.c4.vars.update_mask = (uint8_t)(12); L(value,FC_VALUE_LONG,0); goto done;
+    w.record->u00.s00.u00.head = (uint16_t)(0); native_game_image.page.c4.vars.update_mask = (uint8_t)(12); L(value,FC_VALUE_LONG,0); goto done;
 finish_pending:
     native_game_image.page.c4.vars.fire_record_pending = (uint8_t)(0);
 keep_record:

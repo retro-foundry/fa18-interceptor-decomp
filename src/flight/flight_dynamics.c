@@ -674,7 +674,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         CB(CONTROL_RECORD(w.root)->f62,21); if(CONTROL_RECORD(w.root)->f62==21 && CONTROL_RECORD(w.root)->u04.s04.u06.s06.u06.cell_x!=0) goto skipped;
         if((CONTROL_RECORD(w.root)->u00.s00.u00.s00.flags&(1u<<6))) goto skipped;
         P(root,DY_ROOT,w.table); L(y,DY_Y,40); PR(DY_RECORD,w.root);
-        do { longword(h,CONTROL_ADDR(w.record),0); PR(DY_RECORD,CONTROL_ADDR(w.record)+4); } while(decrement(&w.y,DY_Y,h));
+        do { w.record->u00.f00l = (uint32_t)(0); PR(DY_RECORD,CONTROL_ADDR(w.record)+4); } while(decrement(&w.y,DY_Y,h));
         B(x,DY_X,CONTROL_RECORD(w.root)->detail_shift); AND_B(x,DY_X,240); OR_B(x,DY_X,w.z); CONTROL_RECORD(w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
         CONTROL_RECORD(w.root)->f62=(uint8_t)((uint8_t)w.primary); SWAP(primary,DY_PRIMARY); CONTROL_RECORD(w.root)->f5E=(uint8_t)((uint8_t)w.detail);
         W(detail,DY_DETAIL,e->f2); P(geometry,DY_GEOMETRY,w.geometry+2); W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); CONTROL_RECORD(w.root)->f3A=(uint8_t)((uint8_t)w.x);

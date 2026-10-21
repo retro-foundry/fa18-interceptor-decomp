@@ -26,7 +26,6 @@ static uint32_t extended_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v
 static uint32_t asr(uint32_t v,unsigned count) { count&=63u; return (uint32_t)((int32_t)v>>(count<32?count:31)); }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static void byte(const FlightActionHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; }
-static void word(const FlightActionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
 static int test_byte(const FlightActionHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); return v!=0; }
 static uint8_t bit_change(const FlightActionHooks *h,gaddr a,unsigned bit,int set) {
     uint8_t old=((uint8_t)stream_byte(a)); stream_store_byte(a, (uint8_t)(set?(uint8_t)(old|(1u<<bit)):(uint8_t)(old&~(1u<<bit))));
@@ -83,8 +82,8 @@ static void play_flight_record_stream(FlightActionState w,const FlightActionHook
     CBYTE(native_game_image.page.c4.vars.mode_select,2); if(native_game_image.page.c4.vars.mode_select!=2) goto choose_stream;
     if(!(native_game_image.page.c4.vars.text_always != 0)) return;
     old=bit_change(h,0xc46186u,3,0); if(!(old&8)) goto choose_stream;
-    saved_record = w.record; word(h,CONTROL_ADDR(w.record),0); w=consume_input(h,FA_RESET_STREAM_RECORD,w);
-w.record= saved_record; bit_change(h,CONTROL_ADDR(w.record)+2,0,1); (w.record->f2B = 0x60); w=consume_input(h,FA_BEGIN_STREAM,w);
+    saved_record = w.record; w.record->u00.s00.u00.head = (uint16_t)(0); w=consume_input(h,FA_RESET_STREAM_RECORD,w);
+w.record= saved_record; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); (w.record->f2B = 0x60); w=consume_input(h,FA_BEGIN_STREAM,w);
     P(stream,FA_STREAM,0xc2366au); B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3); goto read_stream;
 choose_stream:
     P(stream,FA_STREAM,0xc2366au); B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3);
@@ -99,10 +98,10 @@ read_command:
     P(stream,FA_STREAM,w.primary); P(stream,FA_STREAM,((uint32_t)stream_long(w.stream))); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     const gaddr coefficients_ref_addr = w.coefficients;
     P(stream,FA_STREAM,w.stream+(uint32_t)(int32_t)((int16_t)stream_word(coefficients_ref_addr))); B(primary,FA_PRIMARY,((uint8_t)stream_byte(w.stream))); if((int8_t)w.primary<0) goto stream_end;
-    bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->controls = (uint8_t)w.primary); increment_word(h,w.coefficients); CWORD(((uint16_t)((int16_t)stream_word(coefficients_ref_addr))),0x1fd);
-    if(((int16_t)stream_word(coefficients_ref_addr))<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); bit_change(h,CONTROL_ADDR(w.record)+2,0,0); return;
+    w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 3); (w.record->controls = (uint8_t)w.primary); increment_word(h,w.coefficients); CWORD(((uint16_t)((int16_t)stream_word(coefficients_ref_addr))),0x1fd);
+    if(((int16_t)stream_word(coefficients_ref_addr))<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); return;
 negative_stream:
-    if(!(native_game_image.page.c4.vars.menu_return_word != 0)) { bit_change(h,CONTROL_ADDR(w.record)+2,3,0); (w.record->u04.s04.u04.s04.kind = (uint8_t)w.primary); native_game_image.page.c4.vars.menu_return_word = (uint16_t)(1); return; }
+    if(!(native_game_image.page.c4.vars.menu_return_word != 0)) { w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 3); (w.record->u04.s04.u04.s04.kind = (uint8_t)w.primary); native_game_image.page.c4.vars.menu_return_word = (uint16_t)(1); return; }
     if((w.record->u04.s04.u04.s04.kind != 0)) return; (w.record->controls = w.record->controls&0xc3);
 stream_end:
     CBYTE(native_game_image.page.c4.vars.mode_select,2); if(native_game_image.page.c4.vars.mode_select==2) goto begin_next;
@@ -114,15 +113,15 @@ stream_end:
 begin_next:
     native_game_image.page.c4.vars.command_status_byte = (uint8_t)(0); CBYTE(native_game_image.page.c4.vars.player_phase_01,7);
     if(((int8_t)native_game_image.page.c4.vars.player_phase_01)>=7) {
-        saved_record = w.record; word(h,CONTROL_ADDR(w.record),0); w=consume_input(h,FA_RESET_NEXT_RECORD,w);
-w.record= saved_record; bit_change(h,CONTROL_ADDR(w.record)+2,0,1); (w.record->f2B = 0x60);
+        saved_record = w.record; w.record->u00.s00.u00.head = (uint16_t)(0); w=consume_input(h,FA_RESET_NEXT_RECORD,w);
+w.record= saved_record; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); (w.record->f2B = 0x60);
     }
     w=consume_input(h,FA_NEXT_STREAM,w); goto choose_stream;
 }
 void advance_flight_record_stream(FlightActionState w,const FlightActionHooks *h) {
     CBYTE(native_game_image.page.c4.vars.mode_select,125);
     if(native_game_image.page.c4.vars.mode_select==125 && !((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) {
-        (w.record->u04.s04.u04.s04.kind = 0); if(!(native_game_image.page.c4.vars.player_stick_09 != 0)) return; bit_change(h,CONTROL_ADDR(w.record)+2,0,1); native_game_image.page.c4.vars.menu_return_word = (uint16_t)(0);
+        (w.record->u04.s04.u04.s04.kind = 0); if(!(native_game_image.page.c4.vars.player_stick_09 != 0)) return; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); native_game_image.page.c4.vars.menu_return_word = (uint16_t)(0);
     }
     play_flight_record_stream(w,h);
 }
@@ -142,7 +141,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             native_game_image.page.c4.vars.player_phase_01 = (uint8_t)((uint8_t)w.primary); AB(primary,FA_PRIMARY,1); CBYTE(w.primary,7); if((int8_t)w.primary>7) B(primary,FA_PRIMARY,1);
             EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3); P(copy,FA_COPY,0xc23622u); W(primary,FA_PRIMARY,rd_u16(GAME_ADDR(Shape_w0_l0_w2_and_4_more_1cff93, w.copy, u00.s00.w0) + (uint32_t)(int32_t)(int16_t)w.primary)); w=consume_input(h,FA_CLONE_MESSAGE,w);
             native_game_image.page.c4.vars.command_status_byte = (uint8_t)(0xfe); saved_class=w.record->f63; B(selector,FA_SELECTOR,saved_class); copy_record(&w,h); (w.record->f63 = saved_class);
-            (w.record->f5E = 0); (w.record->f62 = 17); bit_change(h,CONTROL_ADDR(w.record)+2,0,0); (w.record->u04.s04.u04.s04.kind = 0); (w.record->controls = 0);
+            (w.record->f5E = 0); (w.record->f62 = 17); w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); (w.record->u04.s04.u04.s04.kind = 0); (w.record->controls = 0);
             L(x,FA_X,9); L(y,FA_Y,1); W(z,FA_Z,0xff9f); w=consume_input(h,FA_CLONE_PROJECTION,w);
             (w.record->u14.position_x = w.primary); (w.record->position_y = w.selector); (w.record->position_z = w.detail);
             L(x,FA_X,w.primary); L(y,FA_Y,w.detail); ASL(x,FA_X,8); ASL(y,FA_Y,8);
@@ -187,7 +186,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
 
     const gaddr copy_ref_addr = w.copy;
     stream_store_long(copy_ref_addr, (uint32_t)(w.detail)); stream_store_long((copy_ref_addr) + 4u, (uint32_t)(w.x)); stream_store_long((copy_ref_addr) + 8u, (uint32_t)(w.y)); stream_store_long((copy_ref_addr) + 12u, (uint32_t)(w.z)); stream_store_long((copy_ref_addr) + 16u, (uint32_t)(w.product_a));
-    (w.record->u56.s56.f56w = 0); (w.record->u56.s56.f58 = 0); (w.record->f5A = 0); (w.record->f64 = 0); bit_change(h,CONTROL_ADDR(w.record)+3,2,0);
+    (w.record->u56.s56.f56w = 0); (w.record->u56.s56.f58 = 0); (w.record->f5A = 0); (w.record->f64 = 0); w.record->u00.s00.u02.s02.f03 &= (uint8_t)~(1u << 2);
     B(selector,FA_SELECTOR,w.record->f62); w.selector=byte_half(w.selector,w.selector&0xf0); CBYTE(w.selector,48);
     if((uint8_t)w.selector==48) { P(coefficients,FA_COEFFICIENTS,0xc23a26u); L(primary,FA_PRIMARY,0); CBYTE(w.record->f62,48); if(w.record->f62!=48) L(primary,FA_PRIMARY,1); }
     else {
@@ -218,7 +217,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     last=((uint32_t)w.record->position_y); w.record->position_y = last+w.selector;
     last=w.record->position_z; w.record->position_z = last+w.detail;
     W(primary,FA_PRIMARY,150); CBYTE(w.record->f62,0); if(w.record->f62!=0) W(primary,FA_PRIMARY,200); (w.record->f4C = (uint16_t)w.primary); (w.record->f26 = 20);
-    word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x10c0); word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|0x100); word(h,CONTROL_ADDR(w.record),w.record->u00.s00.u00.head|2); (w.record->f76 = 0);
+    w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x10c0); w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x100); w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|2); (w.record->f76 = 0);
     W(primary,FA_PRIMARY,w.record->u00.s00.u02.f02w); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) (w.record->f42 = 0);
     (w.record->u00.s00.u02.f02w = w.record->u00.s00.u02.f02w&0xff7f); (w.record->u2C.s2C.view_a = 0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0x8c); (w.record->view_link = CONTROL_RECORD(w.source)->view_link);
     B(primary,FA_PRIMARY,w.record->f62); w.primary=byte_half(w.primary,w.primary&0xf0); CBYTE(w.primary,48);
@@ -241,7 +240,7 @@ void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHo
     gaddr saved_source;
     L(selector,FA_SELECTOR,CONTROL_ADDR(w.record)); w.selector-=0xc46184u; native_game_image.page.c4.vars.context_record = (uint16_t)((uint16_t)w.selector);
     if(!(native_game_image.page.c4.vars.context_select != 0)) { W(selector,FA_SELECTOR,native_game_image.page.c4.vars.u59B4.stream_mode); w=consume_input(h,FA_REFRESH_ACTION_VIEW,w); }
-    copy_record(&w,h); bit_change(h,CONTROL_ADDR(w.record),7,0); (w.record->f62 = 48); W(primary,FA_PRIMARY,0xe10); W(detail,FA_DETAIL,0x3840); W(y,FA_Y,0x3840); P(coefficients,FA_COEFFICIENTS,CONTROL_ADDR(w.record)+128);
+    copy_record(&w,h); w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 7); (w.record->f62 = 48); W(primary,FA_PRIMARY,0xe10); W(detail,FA_DETAIL,0x3840); W(y,FA_Y,0x3840); P(coefficients,FA_COEFFICIENTS,CONTROL_ADDR(w.record)+128);
     saved_record=CONTROL_ADDR(w.record); saved_source=w.source; w=consume_input(h,FA_ACTION_ROTATION,w);
     w.record->u66.s66.f66w = (uint16_t)w.y; w.record->u66.s66.f68 = (uint16_t)w.z; w.record->f6A = (uint16_t)w.product_a;
     w=consume_input(h,FA_ACTION_MATRIX,w); w.record= CONTROL_RECORD(saved_record); w.source=saved_source;
@@ -249,7 +248,7 @@ void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHo
 }
 void initialise_flight_record_release(FlightActionState w,const FlightActionHooks *h) {
     L(selector,FA_SELECTOR,CONTROL_ADDR(w.record)); w.selector-=0xc46184u; native_game_image.page.c4.vars.mission_counter = (uint16_t)((uint16_t)w.selector);
-    copy_record(&w,h); bit_change(h,CONTROL_ADDR(w.record),7,0); (w.record->f62 = 49); W(primary,FA_PRIMARY,220); apply_flight_record_action_motion(w,h);
+    copy_record(&w,h); w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 7); (w.record->f62 = 49); W(primary,FA_PRIMARY,220); apply_flight_record_action_motion(w,h);
 }
 static void try_record_action(FlightActionState w,const FlightActionHooks *h,int primary) {
     uint32_t mask; uint8_t kind;
@@ -278,7 +277,7 @@ source_stores:
     if(w.source==0xc46184u) { increment_word(h,w.stats+(kind==48?62:66)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); }
     apply_flight_record_action_motion(w,h); return;
 inactive:
-    bit_change(h,CONTROL_ADDR(w.record)+1,6,0);
+    w.record->u00.s00.u00.s00.flags &= (uint8_t)~(1u << 6);
 }
 void try_primary_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,1); }
 void try_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,0); }
