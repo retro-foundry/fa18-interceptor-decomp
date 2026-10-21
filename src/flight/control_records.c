@@ -79,7 +79,7 @@ RecordRateResult classify_record_rate(ControlRecord *record) {
 }
 
 void reset_player_record(void) {
-    ControlRecord *p = CONTROL_RECORD(CONTROL_RECORDS);
+    ControlRecord *p = player_record();
     p->f6C = 0;
     p->f6E = 0;
     p->f78 = 0;
@@ -190,9 +190,9 @@ void nudge_outside_dead_zone(ControlRecord *record, int16_t *value) {
 
 void reset_mission_objects(void) {
     int record, i;
-    CONTROL_RECORD(CONTROL_RECORDS)->f72 = 6400000;
-    CONTROL_RECORD(CONTROL_RECORDS)->f5F = 0x24;
-    CONTROL_RECORD(CONTROL_RECORDS)->f60 = 500;
+    player_record()->f72 = 6400000;
+    player_record()->f5F = 0x24;
+    player_record()->f60 = 500;
     native_game_image.page.c4.vars.stores_redraws = 3;
     native_game_image.page.c4.vars.weapon_redraws = 3;
     native_game_image.page.c4.vars.mission_level_a = 0x10;
@@ -216,7 +216,7 @@ void begin_mission_reset(void) {
 }
 
 void prepare_player_record(void) {
-    ControlRecord *p = CONTROL_RECORD(CONTROL_RECORDS);
+    ControlRecord *p = player_record();
     p->f21 = (uint8_t)(p->f21 & ~1);
     p->f63 = 0x0D;
     reset_mission_objects();
@@ -917,13 +917,13 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
     record->u00.s00.u00.head = record->u00.s00.u00.head | 1u;
     if (CONTROL_ADDR(viewer) == CONTROL_RECORDS || record->u04.s04.u04.s04.kind == 8) return 1;
 
-    if (d4_state) *d4_state = ((uint32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_y);
+    if (d4_state) *d4_state = ((uint32_t)player_record()->position_y);
 
     if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit) >= 3) limit = 0x300000;
     else if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit) >= 2) limit = 0x240000;
     else limit = 0x180000;
     for (i = 0; i < 3; ++i) {
-        uint32_t difference = (uint32_t)CONTROL_RECORD(CONTROL_RECORDS)->position[i] -
+        uint32_t difference = (uint32_t)player_record()->position[i] -
                               (uint32_t)record->position[i];
         if ((int32_t)difference < 0) difference = 0u - difference;
         if (i == 1 && d4_state) *d4_state = difference;

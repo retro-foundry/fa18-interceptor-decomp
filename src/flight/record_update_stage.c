@@ -122,9 +122,9 @@ after_periodic:
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
     native_game_image.page.c4.vars.u59B4.stream_mode = 0; native_game_image.page.c4.vars.script_record = 0;
-    gate=native_game_image.page.c4.vars.post_input_event; root_countdown=CONTROL_RECORD(CONTROL_RECORDS)->f4C;
-    if(!gate) CONTROL_RECORD(CONTROL_RECORDS)->f4C = (uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1));
-    root_header=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u00.head&0xfffdu; CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u00.head = root_header;
+    gate=native_game_image.page.c4.vars.post_input_event; root_countdown=player_record()->f4C;
+    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1));
+    root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
     observe(hooks,RECORD_UPDATE_ROOT,0,root_header,gate?0x10000u:root_countdown,CONTROL_RECORDS,record_at(4));
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;
 after_root_control:

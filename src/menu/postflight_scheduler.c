@@ -97,7 +97,7 @@ store_word(h,STREAM_MODE,4);
         if(seven) { if(((record->u00.s00.u00.s00.flags & (1u << 7)) != 0)) return; }
         else {
             if(!((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) || compare_word(h,record->f6C,0x320)>0 ||
-               bit(h,(uint8_t *)CONTROL_RECORD(CONTROL_RECORDS)+0x1001,6) || bit(h,(uint8_t *)CONTROL_RECORD(CONTROL_RECORDS)+0x1401,6)) return;
+               bit(h,(uint8_t *)player_record()+0x1001,6) || bit(h,(uint8_t *)player_record()+0x1401,6)) return;
         }
     }
     remaining=countdown(h,seven?2:5);
@@ -144,7 +144,7 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
     }
     for(i=0;i<3;++i) position[i]=first->position[i];
 
-    for(i=0;i<3;++i) reference[i]=CONTROL_RECORD(CONTROL_RECORDS)->position[i];
+    for(i=0;i<3;++i) reference[i]=player_record()->position[i];
 
     if(compare_byte(h,native_game_image.page.c4.vars.scene_dispatch_limit,3)>=0) limit=0x18000;
     else if(compare_byte(h,native_game_image.page.c4.vars.scene_dispatch_limit,2)>=0) limit=0x24000;
@@ -207,7 +207,7 @@ outside:
     if(compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) outcome(h,0xfe,0);
 }
 PostflightScheduleResult postflight_player_readiness(const PostflightScheduleHooks *h) {
-    ControlRecord *const record = CONTROL_RECORD(CONTROL_RECORDS);
+    ControlRecord *const record = player_record();
     uint8_t value;
 
     if(!bit(h,(uint8_t *)record+0x21,0) || !((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0)) goto not_ready;

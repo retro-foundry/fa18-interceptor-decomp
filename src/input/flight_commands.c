@@ -202,13 +202,13 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE_RELEASE).event;
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE).event;
         request_bit(h,PENDING_COMMAND_WORD_A+1,0); store_byte(h,BAR_REDRAWS_B,3);
-        store_word(h,CONTROL_RECORDS,CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u00.head^0x0800); break;
+        store_word(h,CONTROL_RECORDS,player_record()->u00.s00.u00.head^0x0800); break;
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
         request_bit(h,PENDING_COMMAND_WORD_A,1);
         if(compare_byte(h,CONTROL_RECORDS+0x62,0x11)) break;
         event=h->consume(h->context,FLIGHT_HOOK).event;
-        store_word(h,CONTROL_RECORDS+2,CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w^0x8000);
+        store_word(h,CONTROL_RECORDS+2,player_record()->u00.s00.u02.f02w^0x8000);
         old=native_game_image.page.c4.vars.script_count; native_game_image.page.c4.vars.script_count = old^0x80;
         observe(h,FLIGHT_TOGGLE_BIT,old,7,SCRIPT_COUNT);
         store_byte(h,BAR_REDRAWS_D,3);
@@ -231,7 +231,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_BLOCK,.weapon_block=value};
         if(value) break;
         request_bit(h,PENDING_COMMAND_WORD_A,4);
-        value=CONTROL_RECORD(CONTROL_RECORDS)->f63; observe(h,FLIGHT_WEAPON_READ,value,0,0);
+        value=player_record()->f63; observe(h,FLIGHT_WEAPON_READ,value,0,0);
         value&=0xf0; observe(h,FLIGHT_WEAPON_MASK,value,0,0);
         observe(h,FLIGHT_WEAPON_DECREMENT,value,0,0);
         /* C1BBE0/C1BBE4 uses SUBI's signed overflow flags. $80-$10 is
@@ -240,8 +240,8 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         value=(uint8_t)decreased;
         if(decreased<0) { value=0x30; observe(h,FLIGHT_WEAPON_WRAP,value,0,0); }
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_MODE,.weapon_mode=value};
-        store_byte(h,CONTROL_RECORDS+0x63,CONTROL_RECORD(CONTROL_RECORDS)->f63&0x0f);
-        store_byte(h,CONTROL_RECORDS+0x63,(uint8_t)(CONTROL_RECORD(CONTROL_RECORDS)->f63|value));
+        store_byte(h,CONTROL_RECORDS+0x63,player_record()->f63&0x0f);
+        store_byte(h,CONTROL_RECORDS+0x63,(uint8_t)(player_record()->f63|value));
         store_byte(h,COMMAND_WEAPON_MODE_REDRAWS,3); store_byte(h,WEAPON_REDRAWS,3);
         store_byte(h,SHOOT_CUE,0); break;
     enable_weapon:

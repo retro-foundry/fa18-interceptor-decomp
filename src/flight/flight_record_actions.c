@@ -81,7 +81,7 @@ static void play_flight_record_stream(FlightActionState w,const FlightActionHook
     if((native_game_image.page.c4.vars.post_input_event != 0) || !((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) return;
     CBYTE(native_game_image.page.c4.vars.mode_select,2); if(native_game_image.page.c4.vars.mode_select!=2) goto choose_stream;
     if(!(native_game_image.page.c4.vars.text_always != 0)) return;
-    old=bit_change(h,(uint8_t *)CONTROL_RECORD(CONTROL_RECORDS)+2,3,0); if(!(old&8)) goto choose_stream;
+    old=bit_change(h,(uint8_t *)player_record()+2,3,0); if(!(old&8)) goto choose_stream;
     saved_record = w.record; w.record->u00.s00.u00.head = (uint16_t)(0); w=consume_input(h,FA_RESET_STREAM_RECORD,w);
 w.record= saved_record; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); (w.record->f2B = 0x60); w=consume_input(h,FA_BEGIN_STREAM,w);
     P(stream,FA_STREAM,0xc2366au); B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3); goto read_stream;

@@ -246,7 +246,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         if ((head & 0x40u) || (record->u04.s04.u04.s04.state & 0xC0u)) {
 
             if (height < 0) {
-                ControlRecord *base = (head & 0x40u) ? CONTROL_RECORD(CONTROL_RECORDS) : control_record(reference_entry->head);
+                ControlRecord *base = (head & 0x40u) ? player_record() : control_record(reference_entry->head);
                 if (head & 0x40u) base = (ControlRecord *)((uint8_t *)base + ((reference_entry->head & 0xFF00u) >> 3));
                 height = add32((int32_t)((uint32_t)height & 0x7FFFFFFFu), base->height);
                 return neg32(native_game_image.page.c4.vars.projection_y) > height ? FRONT : BEHIND;

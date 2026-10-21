@@ -33,7 +33,7 @@ static int32_t child(void *context,enum MenuContextChild which) {
     case MC_POSITION_TRANSFORM: {
         /* C09194/C09196/C0919A supply (0,0,$E980) to C091E6. */
         int32_t position[3];
-        local_to_world(CONTROL_RECORD(CONTROL_RECORDS),&CONTROL_RECORD(CONTROL_RECORDS)->inverse,0,0,(int16_t)0xe980,position);
+        local_to_world(player_record(),&player_record()->inverse,0,0,(int16_t)0xe980,position);
         for(unsigned i=0;i<3;++i) setup->position[i]=(uint32_t)position[i];
         return 0;
     }

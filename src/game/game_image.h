@@ -117,6 +117,8 @@ static inline gaddr game_control_addr(const ControlRecord *record) {
 static inline ControlRecord *control_record_at(int32_t byte_offset) {
     return (ControlRecord *)((uint8_t *)native_game_image.records.control + byte_offset);
 }
+/* The player's own record, the first of the table. */
+static inline ControlRecord *player_record(void) { return native_game_image.records.control; }
 #define CONTROL_RECORD(handle) game_control_record(GAME_ARG(handle))
 #define CONTROL_ADDR(record) game_control_addr(record)
 

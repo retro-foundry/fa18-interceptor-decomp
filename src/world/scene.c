@@ -153,7 +153,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
             native_game_image.page.c4.vars.u5954.current_colour = 6;
             if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
-                        wide,game->ticks,CONTROL_RECORD(CONTROL_RECORDS)->position_y,
+                        wide,game->ticks,player_record()->position_y,
                         depth.metric,((int8_t)native_game_image.page.c4.vars.view_octant),native_game_image.page.c4.vars.condition_byte_a); abort();
             }
         }

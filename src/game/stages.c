@@ -153,7 +153,7 @@ void reset_throttle_input_state(void) {
 }
 
 uint8_t dispatch_space_command_effect(void) {
-    uint8_t command = (uint8_t)(CONTROL_RECORD(CONTROL_RECORDS)->f7C & 15);
+    uint8_t command = (uint8_t)(player_record()->f7C & 15);
     if (command) return command;
     if (native_game_image.page.c4.vars.mode_select == 0x7D) {
         if (((int8_t)native_game_image.page.c4.vars.command_status_byte) < 0)
