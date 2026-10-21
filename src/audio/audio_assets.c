@@ -60,7 +60,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
     native_game_image.page.c0.vars.sound_voices[destination] = GAME_ADDR_OF(record);
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
-        wr_u32(GAME_ADDR(Voice, GAME_ADDR_OF(record), sample) + fields[i], rd_u32(GAME_ADDR(Voice, original, sample) + fields[i]));
+        (*(GameLong *)((uint8_t *)&GAME_PTR(Voice, GAME_ADDR_OF(record))->sample + (fields[i])) = ((*(GameLong *)((uint8_t *)&GAME_PTR(Voice, original)->sample + (fields[i])))));
     record->length = GAME_REF(Voice, original)->length|0x80000000u;return 1;
 }
 static void release(void *context,unsigned slot) {

@@ -97,12 +97,12 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(field<3) {
                 const int32_t difference=(int32_t)((uint32_t)b->position[field]-(uint32_t)a->position[field]);
                 pose[field]=(int32_t)((uint32_t)a->position[field]+(uint32_t)fraction(difference,alpha));
-                delta[field]=(int32_t)((uint32_t)pose[field]-rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u00.f00l) + offsets[field]));
+                delta[field]=(int32_t)((uint32_t)pose[field]-(*(GameLong *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(r))->u00.f00l + (offsets[field]))));
             } else {
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);
                 if(pose[field]<0) pose[field]+=28800;if(pose[field]>=28800) pose[field]-=28800;
-                delta[field]=angle_difference(pose[field],rd_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u00.s00.u00.head) + offsets[field]));
+                delta[field]=angle_difference(pose[field],((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(r))->u00.s00.u00.head + (offsets[field]))));
             }
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;

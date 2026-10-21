@@ -25,7 +25,7 @@ static uint8_t template_kind(gaddr descriptor) {
 
     if (selector >= 0) selector = (selector & 0x4000) ? ((int16_t)stream_word((descriptor) + 2u)) : ((int16_t)stream_word((descriptor) + 4u));
     offset = (uint16_t)selector & 0x0FFFu;
-    return rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, descriptor, b6) + offset) & 15u;
+    return (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, descriptor)->b6 + (offset))) & 15u;
 }
 
 static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {

@@ -43,7 +43,7 @@ static void take_root_kind(void) {
 
     if (word >= 0) word = (word & 0x4000) ? scene_ref->w2 : scene_ref->w4;
     at = (int16_t)(word & 0xFFF);
-    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)(rd_u8(GAME_ADDR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene), b6) + (gaddr)(int32_t)at) & 0x0F);
+    CONTROL_RECORD(ROOT)->detail_shift = (uint8_t)((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, GAME_ADDR_OF(scene))->b6 + ((int32_t)(int32_t)at))) & 0x0F);
 }
 
 /* The flags the root starts a scene with. */
@@ -76,7 +76,7 @@ static void place_root_from_entry(ControlRecord *record, gaddr entry, const int1
     native_game_image.page.c4.vars.condition_key_a = v[0];
     native_game_image.page.c4.vars.condition_key_b = v[1];
     record->u0A.s0A.f0B = (uint8_t)square;
-    for (k = 0; k < 3; k++) tail[k] = rd_s16(GAME_ADDR(Shape_wA, entry, wA) + (gaddr)(2 * k));
+    for (k = 0; k < 3; k++) tail[k] = (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wA, entry)->wA + ((int32_t)(2 * k))));
 
     record->u04.s04.u06.s06.u06.cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
     native_game_image.page.c4.vars.grid_origin_x = ((int16_t)record->u04.s04.u06.s06.u06.cell_x);
@@ -114,7 +114,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)stream_long((rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointers[4]) + (gaddr)(int32_t)(int16_t)(index * 20))) + 2u)), out[3], x, z;
+    int32_t height = ((int32_t)stream_long(((*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C2, Vars_C2_base)->scene_pointers[4] + ((int32_t)(int32_t)(int16_t)(index * 20))))) + 2u)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

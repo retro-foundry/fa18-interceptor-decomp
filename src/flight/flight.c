@@ -297,8 +297,8 @@ static void grant_security_clearance(void) {
         fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
     }
     memcpy(native_storage_range(message+4u,sizeof text),text,sizeof text);
-    wr_u8(GAME_ADDR(Shape_b4_b5, message, b4) + sizeof text, 20); /* Existing message's segment hold. */
-    wr_u8(GAME_ADDR(Shape_b4_b5, message, b5) + sizeof text, 0xff); /* End without a typed-code field. */
+    (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b4_b5, message)->b4 + (sizeof text)) = (uint8_t)(20)); /* Existing message's segment hold. */
+    (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b4_b5, message)->b5 + (sizeof text)) = (uint8_t)(0xff)); /* End without a typed-code field. */
     native_game_image.page.c4.vars.context_request = 1;
 }
 static void stage(void *context,gaddr routine) {

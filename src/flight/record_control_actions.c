@@ -197,7 +197,7 @@ void aim_control_record_action(const RecordActionHooks *h) {
         else { value=w4; value+=198; w2=(uint16_t)(value+heading); } }
 a=native_game_image.page.c1.vars.selected_control;
     for(i=0;i<3;++i) {
-        v=(*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.u6198.origin_root_preset + 4*i)); if(i!=1) v&=0x3fffff; v+=native_game_image.page.c4.vars.control_vector[i]; v-=rd_u32(GAME_ADDR(ControlRecord, a, u00.f00l) + 4*i);
+        v=(*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.u6198.origin_root_preset + 4*i)); if(i!=1) v&=0x3fffff; v+=native_game_image.page.c4.vars.control_vector[i]; v-=(*(GameLong *)((uint8_t *)&GAME_PTR(ControlRecord, a)->u00.f00l + (4*i)));
         aim.vector[i]=(int32_t)(int16_t)(uint16_t)shifted(v,8);
     }
     aim.w2=(int32_t)(int16_t)w2;

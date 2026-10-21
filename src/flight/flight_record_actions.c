@@ -89,11 +89,11 @@ choose_stream:
     P(stream,FA_STREAM,0xc2366au); B(primary,FA_PRIMARY,native_game_image.page.c4.vars.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3);
     if((int16_t)w.primary>0) goto read_stream;
     CBYTE(native_game_image.page.c4.vars.mode_select,2); if(native_game_image.page.c4.vars.mode_select!=2) goto read_stream;
-    (w.record->f2B = 0x60); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); L(primary,FA_PRIMARY,rd_u32(GAME_ADDR(Shape_b0_l0_l4, w.stream, l4) + (uint32_t)(int32_t)(int16_t)w.primary));
+    (w.record->f2B = 0x60); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); L(primary,FA_PRIMARY,(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_b0_l0_l4, w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary))));
     if(!w.primary) return; if((int32_t)w.primary<0) goto stream_end;
     CWORD(native_game_image.page.c4.vars.menu_return_word,20); if(((int16_t)native_game_image.page.c4.vars.menu_return_word)>20) goto stream_end; goto read_command;
 read_stream:
-    L(primary,FA_PRIMARY,rd_u32(GAME_ADDR(Shape_b0_l0_l4, w.stream, l4) + (uint32_t)(int32_t)(int16_t)w.primary)); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
+    L(primary,FA_PRIMARY,(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_b0_l0_l4, w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary)))); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
     P(stream,FA_STREAM,w.primary); P(stream,FA_STREAM,((uint32_t)stream_long(w.stream))); P(stream,FA_STREAM,w.stream+2); P(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     const gaddr coefficients_ref_addr = w.coefficients;
@@ -172,7 +172,7 @@ void select_next_flight_record_stream(FlightActionState w,const FlightActionHook
     }
     native_game_image.page.c4.vars.update_mask = (uint8_t)(255); CBYTE(w.selector,4);
     if((uint8_t)w.selector==4) { CLONG(((uint32_t)w.record->position_y),0x100000); if(w.record->position_y<=0x100000) { W(primary,FA_PRIMARY,53); goto message; } }
-    P(copy,FA_COPY,0xc23622u); ALW(selector,FA_SELECTOR,3); W(primary,FA_PRIMARY,rd_u16(GAME_ADDR(Shape_w0_l0_w2_and_4_more_1cff93, w.copy, u00.s00.w2) + (uint32_t)(int32_t)(int16_t)w.selector));
+    P(copy,FA_COPY,0xc23622u); ALW(selector,FA_SELECTOR,3); W(primary,FA_PRIMARY,((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_l0_w2_and_4_more_1cff93, w.copy)->u00.s00.w2 + ((uint32_t)(int32_t)(int16_t)w.selector))));
 message:
     consume_input(h,FA_NEXT_MESSAGE,w);
 }
@@ -207,7 +207,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.x=extended_word(((uint16_t)last_ref->u00.s00.x)); w.y=extended_word(((uint16_t)last_ref->u00.s00.y)); w.z=extended_word(((uint16_t)last_ref->z));
     /* MOVEM.W sign-extends all coefficients and leaves CCR unchanged. */
     ((void)0);
-#define MULT(field,id,offset) do { uint16_t operand=rd_u16(GAME_ADDR(ControlRecord, w.source, u00.s00.u00.head) + (offset)); w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)operand); } while(0)
+#define MULT(field,id,offset) do { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, w.source)->u00.s00.u00.head + ((offset)))); w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)operand); } while(0)
 #define AL(field,id,v) do { uint32_t n_=(uint32_t)(v); w.field+=n_; } while(0)
     W(product_a,FA_PRODUCT_A,w.x); W(primary,FA_PRIMARY,w.y); W(product_b,FA_PRODUCT_B,w.z); MULT(product_a,FA_PRODUCT_A,146); MULT(primary,FA_PRIMARY,148); MULT(product_b,FA_PRODUCT_B,150); AL(primary,FA_PRIMARY,w.product_a); AL(primary,FA_PRIMARY,w.product_b);
     W(product_a,FA_PRODUCT_A,w.x); W(selector,FA_SELECTOR,w.y); W(product_b,FA_PRODUCT_B,w.z); MULT(product_a,FA_PRODUCT_A,152); MULT(selector,FA_SELECTOR,154); MULT(product_b,FA_PRODUCT_B,156); AL(selector,FA_SELECTOR,w.product_a); AL(selector,FA_SELECTOR,w.product_b);

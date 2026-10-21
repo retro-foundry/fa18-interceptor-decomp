@@ -94,7 +94,7 @@ int draw_interpolated_segments(gaddr *stream,uint8_t *frame) {
         for(unsigned k=0;k<6;++k) {
             const int32_t value=(int32_t)GAME_PTR(LongTable, point)->l[k];
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
-            wr_s16(GAME_ADDR(SegmentPoints, SEGMENT_POINTS, u00.s00.x0) + 2*k, (int16_t)((value>>4)+((uint32_t)value>>3&1u)));
+            (*(GameWord *)((uint8_t *)&GAME_PTR(SegmentPoints, SEGMENT_POINTS)->u00.s00.x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
         }
         point+=24;
         frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());
@@ -620,10 +620,10 @@ int draw_side_face(gaddr *stream) {
     b = next_word(stream);
     flagged = b < 0;
     b &= 0x7FFF;
-    ax = rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)a);
-    az = rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)a);
-    ex = (int16_t)(ax - rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)b));
-    ez = (int16_t)(az - rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)b));
+    ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)a)));
+    az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)a)));
+    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)b))));
+    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)b))));
     /* Which side of the edge a..b the eye is on. */
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -926,9 +926,9 @@ uint32_t colours = (uint32_t)((uint16_t)stream_word(stream_ref_addr)) << 16 | ((
 static int eye_side(int16_t a, int16_t b) {
     gaddr bound = native_game_image.page.c4.vars.bound_record;
     int16_t shift = (int16_t)(GAME_REF(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
-    int16_t ax = rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)a), az = rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)a);
-    int16_t ex = (int16_t)(ax - rd_s16(GAME_ADDR(ModelBound, bound, f0A) + (gaddr)(int32_t)b));
-    int16_t ez = (int16_t)(az - rd_s16(GAME_ADDR(ModelBound, bound, f0E) + (gaddr)(int32_t)b));
+    int16_t ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)a))), az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)a)));
+    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)(int32_t)b))));
+    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)(int32_t)b))));
 
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -1089,7 +1089,7 @@ static Vertex shadow_vertex(gaddr hull, int16_t offset, uint8_t *frame) {
     int16_t shift = frame_w(frame, F_VERTEX_SHIFT);
     int16_t x = (int16_t)((int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
     int16_t y = frame_w(frame, F_ORIGIN + 2);
-    int16_t z = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
+    int16_t z = (int16_t)((int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w4, hull)->w4 + ((int32_t)(int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
     uint8_t *m = GAME_IMAGE_AT(VIEW_ANGLE_MATRIX);
     v.x = (int16_t)((int32_t)((uint32_t)((int32_t)((Matrix3 *)m)->m00 * x) + (uint32_t)((int32_t)((Matrix3 *)m)->m01 * y) +
@@ -1145,10 +1145,10 @@ int draw_record_shadow(gaddr *stream, uint8_t *frame) {
         if (((int16_t)stream_word((face) + 2u)) == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
             int16_t a = ((int16_t)stream_word((face) + 4u)), b = ((int16_t)stream_word((face) + 6u)), c = ((int16_t)stream_word((face) + 8u));
-            int16_t x0 = (*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)a))), z0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)a);
+            int16_t x0 = (*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)a))), z0 = (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w4, hull)->w4 + ((int32_t)(int32_t)a)));
             int16_t dxb = (int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)b))) - x0), dxc = (int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)c))) - x0);
-            int16_t dzb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)b) - z0);
-            int16_t dzc = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)c) - z0);
+            int16_t dzb = (int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w4, hull)->w4 + ((int32_t)(int32_t)b))) - z0);
+            int16_t dzc = (int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w4, hull)->w4 + ((int32_t)(int32_t)c))) - z0);
             visible = (int32_t)((uint32_t)((int32_t)dxc * dzb) - (uint32_t)((int32_t)dxb * dzc)) >> 8 >= 0;
         }
         if (visible) {

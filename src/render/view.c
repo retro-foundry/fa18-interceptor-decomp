@@ -122,7 +122,7 @@ int32_t view_pose_depth_factor(void) {
     two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, GAME_PTR(Matrix3, VIEW_ANGLE_MATRIX));
     factor = scale_matrix_rows(VIEW_ANGLE_MATRIX, MATRIX_ROW_SCALES);
     y_rotation_matrix8(((int16_t)native_game_image.page.c4.vars.view_rotate), LIST_MATRIX);
-    for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = rd_s16(GAME_ADDR(ControlRecord, CONTROL_RECORDS, u66.s66.f66w) + (gaddr)(2 * k));
+    for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = (*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_RECORDS)->u66.s66.f66w + ((int32_t)(2 * k))));
     return factor;
 }
 

@@ -370,10 +370,10 @@ static void flat_extensions(gaddr *input,gaddr *output,gaddr frame) {
     for(;;) {
         int16_t count=word(input),edge[3];
         if(count<0) return;
-        for(int k=0;k<3;++k) edge[k]=(int16_t)(rd_s16(GAME_ADDR(Shape_wnC_wn6_w0_w6, (*output) - 12u, wn6) + 2*k)-rd_s16(GAME_ADDR(Shape_wnC_wn6_w0_w6, (*output) - 12u, wnC) + 2*k));
+        for(int k=0;k<3;++k) edge[k]=(int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wn6 + (2*k)))-(*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wnC + (2*k))));
         do {
             transform_vertex(*input,*output,frame,1); *input+=4;
-            for(int k=0;k<3;++k) wr_s16(GAME_ADDR(Shape_wnC_wn6_w0_w6, (*output) - 12u, w6) + 2*k, (int16_t)(rd_s16(GAME_ADDR(Shape_wnC_wn6_w0_w6, (*output) - 12u, w0) + 2*k)+edge[k]));
+            for(int k=0;k<3;++k) (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w6 + (2*k)) = (int16_t)((int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w0 + (2*k)))+edge[k])));
             *output+=12;
         } while(--count>0);
         if(word(input)<0) return;

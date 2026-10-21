@@ -41,7 +41,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     routine = descriptor->u00.f00l;
     if (routine == 0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
-        point[i] = rd_s16(GAME_ADDR(PlacementEntry, GAME_ADDR_OF(record), x) + 2 * i);
+        point[i] = (*(GameWord *)((uint8_t *)&GAME_PTR(PlacementEntry, GAME_ADDR_OF(record))->x + (2 * i)));
         native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
     }
     for (i = 0; i < 3; ++i)
@@ -111,7 +111,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     negated = (int32_t)(0u - ((uint32_t)native_game_image.page.c4.vars.projection_y));
     if (negated > 0x7fff) comparison = 0x7ffe;
     else comparison = (int16_t)((uint16_t)(int16_t)
-        rd_s8(GAME_ADDR(Vars_C4, Vars_C4_base, depth_table) + (gaddr)(int32_t)((int16_t)negated >> 7)) << 8);
+        ((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->depth_table + ((int32_t)(int32_t)((int16_t)negated >> 7)))) << 8);
     native_game_image.page.c4.vars.comparison = comparison;
 
     for (;;) {

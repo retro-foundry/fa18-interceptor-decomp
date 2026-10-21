@@ -52,7 +52,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
     stream_store_word(object + 2u, (uint16_t)image.height);stream_store_byte(object + 5u, (uint8_t)image.planes);
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
-        gaddr plane=reserve(cursor,plane_bytes);wr_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p, plane);
+        gaddr plane=reserve(cursor,plane_bytes);(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_w0_w2_b5_l8, object)->l8 + (4*p)) = (plane));
         if(p<4) indexed_sources[asset][3-p]=plane;
         uint8_t *pixels=native_storage_range(plane,plane_bytes);
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
@@ -87,9 +87,9 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        gaddr plane=rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.instrument_object, l8) + 4*p);
+        gaddr plane=(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l8, native_game_image.page.c1.vars.instrument_object)->l8 + (4*p)));
         native_game_image.page.c1.vars.instrument_planes[p] = plane;native_game_image.page.c1.vars.panel_subimages[p] = plane+0x2d0;
-        native_game_image.page.c1.vars.frame_planes[p] = rd_u32(GAME_ADDR(Shape_l8, native_game_image.page.c1.vars.frame_object, l8) + 4*p);
+        native_game_image.page.c1.vars.frame_planes[p] = (*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l8, native_game_image.page.c1.vars.frame_object)->l8 + (4*p)));
     }
     native_game_image.page.c1.vars.panel_workspace = workspace;native_game_image.page.c1.vars.panel_mask = mask;
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
@@ -118,7 +118,7 @@ static uint8_t panel_pixel(unsigned x,unsigned y) {
     uint8_t colour=0;
     const gaddr object=native_game_image.page.c1.vars.instrument_object;
     for(unsigned p=0;p<4;++p)
-        if((*(uint8_t *)(GAME_PTR(uint8_t, rd_u32(GAME_ADDR(Shape_w0_w2_b5_l8, object, l8) + 4*p)) + (y*40 + x/8)))&(0x80u>>(x&7)))
+        if((*(uint8_t *)(GAME_PTR(uint8_t, (*(GameLong *)((uint8_t *)&GAME_PTR(Shape_w0_w2_b5_l8, object)->l8 + (4*p)))) + (y*40 + x/8)))&(0x80u>>(x&7)))
             /* C30752's image table reverses inst5 planes before the physical
              * display plane mapping; the resulting index retains ILBM order. */
             colour|=(uint8_t)(1u<<p);

@@ -137,7 +137,7 @@ uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t 
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
             }
-            wr_u32(GAME_ADDR(Matrix3L, MATRIX_TRANSFORM_PRODUCT, m00) + (gaddr)(12 * row + 4 * col), sum);
+            (*(GameLong *)((uint8_t *)&GAME_PTR(Matrix3L, MATRIX_TRANSFORM_PRODUCT)->m00 + ((int32_t)(12 * row + 4 * col))) = (sum));
         }
     }
     return last_term;
@@ -421,6 +421,6 @@ void local_to_world(gaddr record, gaddr matrix, int16_t x, int16_t y, int16_t z,
                        (uint32_t)((int32_t)y * m->y) +
                        (uint32_t)((int32_t)z * m->z);
         out[row] = (int32_t)((uint32_t)((int32_t)sum >> 4) +
-                   rd_u32(GAME_ADDR(Shape_l14, record, l14) + (gaddr)(4 * row)));
+                   (*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l14, record)->l14 + ((int32_t)(4 * row)))));
     }
 }

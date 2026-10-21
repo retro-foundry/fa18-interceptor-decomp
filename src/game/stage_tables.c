@@ -27,7 +27,7 @@ void sort_by_depth(int16_t count) {
     int16_t *out = native_game_image.page.c4.vars.depth_order;
     int i;
 
-    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source) + (gaddr)i);
+    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = (*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->uE778.depth_keys_source + ((int32_t)i)));
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         int16_t *key = keys, *best_key;
@@ -57,7 +57,7 @@ void sort_by_depth(int16_t count) {
 int16_t mode_offset(void) {
     int8_t mode = (int8_t)native_game_image.page.c4.vars.mode_select;
     if (mode == 0x7E || mode == 0x7F) return 0;
-    return (int16_t)(rd_s8(GAME_ADDR(Shape_b12, native_game_image.page.c1.vars.mode_table, b12) + (gaddr)(int32_t)mode) * 2);
+    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)(int32_t)mode))) * 2);
 }
 
 gaddr skip_stream_records(gaddr stream) {

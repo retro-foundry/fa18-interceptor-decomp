@@ -111,7 +111,7 @@ if (header==0xffffu) return;
         const gaddr alternate_ref_addr = e.descriptor;
         if (((int16_t)stream_word(alternate_ref_addr))<0 ||
             (((uint32_t)stream_long(alternate_ref_addr))==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
-        for(i=0;i<3;++i) e.point[i]=rd_s16(GAME_ADDR(PlacementEntry, CONTROL_ADDR(record), x) + 2*i);
+        for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&GAME_PTR(PlacementEntry, CONTROL_ADDR(record))->x + (2*i)));
         native_game_image.page.c4.vars.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
         e.transformed=(header&0x50u)!=0;
@@ -180,7 +180,7 @@ static void relative_points(const FollowupPlacementHooks *h) {
         gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=((uint16_t)native_game_image.page.c4.vars.view_record);
         if (offset==((uint16_t)native_game_image.page.c4.vars.view_record) || !(other->u00.s00.u00.s00.flags&0x40u)) goto next;
-        for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],rd_s32(GAME_ADDR(Shape_l14, selected, l14) + 4*i)); e.terms[i]=absolute(e.point[i]); }
+        for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l14, selected)->l14 + (4*i)))); e.terms[i]=absolute(e.point[i]); }
         maximum=e.terms[0]; if(e.terms[1]>=maximum) maximum=e.terms[1];
         if(e.terms[2]>maximum) maximum=e.terms[2];
         while(maximum>0x7fffff) { shift+=2; maximum >>= 2; }

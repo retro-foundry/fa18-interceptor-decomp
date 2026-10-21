@@ -173,7 +173,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
         return;
     }
 
-    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], rd_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u50.s50.pending) + (gaddr)(2 * i)));
+    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], ((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->u50.s50.pending + ((int32_t)(2 * i)))));
     if (record->status & 0x20) d[3] = 10;
     else {
         int8_t selector = ((int8_t)record->view_link);
@@ -246,7 +246,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
         /* Extracting the quantized matrix is not an angular velocity. Remove
          * its identity round-trip error before integrating a source rotation. */
         for(unsigned at=0;at<9;++at)
-            wr_u32(GAME_ADDR(Matrix3L, MATRIX_TRANSFORM_PRODUCT, m00) + 4*at, (uint32_t)((int32_t)rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f80) + 2*at)*16384));
+            (*(GameLong *)((uint8_t *)&GAME_PTR(Matrix3L, MATRIX_TRANSFORM_PRODUCT)->m00 + (4*at)) = ((uint32_t)((int32_t)(*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->f80 + (2*at)))*16384)));
         extract_transform_angles(baseline,NULL);
     }
     run->last_term = build_transform_product(CONTROL_ADDR(record) + 0x80, (uint16_t)d[0],
@@ -255,7 +255,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
     for (i = 0; i < 3; i++) {
         int angle=run->transformed_angles[i];
         if(native_simulation_time_active()) {
-            angle+=rd_u16(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u66.s66.f66w) + 2*i)-baseline[i];
+            angle+=((uint16_t)*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_ADDR(record))->u66.s66.f66w + (2*i)))-baseline[i];
             if(angle<0) angle+=28800;
             if(angle>=28800) angle-=28800;
         }

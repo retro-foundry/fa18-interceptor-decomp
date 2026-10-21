@@ -21,10 +21,10 @@ void native_widescreen_shift_view_2d(int x,int y) {
     const gaddr matrices[]={VIEW_ANGLE_MATRIX,DISPLAY_CANDIDATE_MATRIX_WIDE,CAMERA_MATRIX};
     for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k) {
         (*(GameWord *)(GAME_PTR(uint8_t, matrices[m]) + (2*k)) = (int16_t)((int16_t)((*(GameWord *)(GAME_PTR(uint8_t, matrices[m]) + (2*k)))+
-            x/160*rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], wC) + 2*k))));
+            x/160*(*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w6_wC, matrices[m])->wC + (2*k))))));
         /* C2EC90/C246A0 mirror Y with a 90-pixel focal length. */
-        wr_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w6) + 2*k, (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], w6) + 2*k)+
-            y/90*rd_s16(GAME_ADDR(Shape_w0_w6_wC, matrices[m], wC) + 2*k)));
+        (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w6_wC, matrices[m])->w6 + (2*k)) = (int16_t)((int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w6_wC, matrices[m])->w6 + (2*k)))+
+            y/90*(*(GameWord *)((uint8_t *)&GAME_PTR(Shape_w0_w6_wC, matrices[m])->wC + (2*k))))));
     }
 }
 #ifndef FA18_AMIGA

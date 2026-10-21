@@ -173,8 +173,8 @@ void native_frontend_start_demo(NativeFrontend *game) {
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
     select_screen(game,NATIVE_ENLISTMENT,((uint16_t)stream_word((PLAYER_LOG) + 4u))?2:1,0);
-    if(((uint16_t)stream_word((PLAYER_LOG) + 4u))) for(unsigned i=0;i<24 && rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i);++i)
-        native_game_image.page.c3.vars.challenge_text_218[i] = rd_u8(GAME_ADDR(Shape_w4_b1E, PLAYER_LOG, b1E) + i);
+    if(((uint16_t)stream_word((PLAYER_LOG) + 4u))) for(unsigned i=0;i<24 && (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->b1E + (i)));++i)
+        native_game_image.page.c3.vars.challenge_text_218[i] = (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->b1E + (i)));
     game->name_finished=0;
     game->enlist_done = 0;
 }

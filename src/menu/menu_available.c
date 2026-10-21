@@ -20,7 +20,7 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
     for(mode=3;mode<9;++mode) {
         uint8_t enabled;
 
-        enabled=rd_u8(GAME_ADDR(Shape_b12, native_game_image.page.c1.vars.mode_table, b12) + mode);
+        enabled=(*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + (mode)));
 
         if(enabled) {
             uint16_t code=GAME_WORD(code_cursor);

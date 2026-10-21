@@ -100,7 +100,7 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
         uint32_t value = step->value;
         pc += 8;
         if (field < VOICE_DELAY) {
-            wr_u32(GAME_ADDR(Voice, GAME_ADDR_OF(voice), sample) + (gaddr)field, value);
+            (*(GameLong *)((uint8_t *)&GAME_PTR(Voice, GAME_ADDR_OF(voice))->sample + ((int32_t)field)) = (value));
             continue;
         }
         if (field == VOICE_DELAY) {

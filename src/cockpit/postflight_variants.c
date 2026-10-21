@@ -228,7 +228,7 @@ void advance_postflight_variant_record(PostflightVariantWork *work, int marked) 
     work->vector_stream += 16;
     work->records_seen = (uint16_t)(work->records_seen + 1u);
     for (i = 0; i < 3; ++i)
-        work->vector[i] = rd_s32(GAME_ADDR(Shape_lnC_w0, (work->vector_stream) - 12u, lnC) + (gaddr)(4 * i));
+        work->vector[i] = ((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Shape_lnC_w0, (work->vector_stream) - 12u)->lnC + ((int32_t)(4 * i))));
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
 }
 

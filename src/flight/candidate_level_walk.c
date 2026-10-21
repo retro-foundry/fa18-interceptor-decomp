@@ -125,7 +125,7 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
 }
 
 static int16_t shift_point(gaddr selected, int offset, int shift) {
-    return (int16_t)(rd_s16(GAME_ADDR(ControlRecord, selected, u00.s00.u00.head) + (gaddr)offset) >> shift);
+    return (int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, selected)->u00.s00.u00.head + ((int32_t)offset))) >> shift);
 }
 
 static void point_for_planes(const CandidateLevelWork *work, int point_offset,
@@ -188,7 +188,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
         if (word < 0) offset = word;
         else offset = (word & 0x4000u) ? ((int16_t)stream_word((data) + 2u)) : ((int16_t)stream_word((data) + 4u));
         if (offset != -1 &&
-            (rd_u8(GAME_ADDR(Shape_w0_w2_w4_b7, data, b7) + (gaddr)(uint16_t)(offset & 0x0FFF)) & 0x10u)) {
+            ((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b7, data)->b7 + ((int32_t)(uint16_t)(offset & 0x0FFF)))) & 0x10u)) {
             for (i = 0; i < 3; i++)
                 response[i] = (int32_t)((uint32_t)response[i] +
                                (uint32_t)(CONTROL_RECORD(selected)->velocity[i] >> 1));

@@ -52,7 +52,7 @@ native_game_image.page.c4.vars.post_input_event = (uint8_t)(0); latch(h);
 
         if(mode<=8) {
             word(h,MESSAGE_QUEUE,0x5b);
-            enabled=rd_u8(GAME_ADDR(Shape_b12, native_game_image.page.c1.vars.mode_table, b12) + mode);
+            enabled=(*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + (mode)));
 
             consume(h,enabled?MO_DELAYED_MESSAGE_ENABLED:MO_DELAYED_MESSAGE_DISABLED,mode);
         }
