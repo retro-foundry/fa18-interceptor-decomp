@@ -125,7 +125,7 @@ typedef enum RecordViewUpdateRoute {
 
 typedef struct RecordViewUpdateWork {
     ControlRecord *record;
-    gaddr viewer;
+    ControlRecord *viewer;
     uint32_t d4_state;
     uint16_t dispatch_d1;
     int dispatch_valid;

@@ -977,7 +977,7 @@ int update_record_view(ControlRecord *record, ControlRecord *incoming_viewer, ui
     uint8_t selector;
 
     work->record = record;
-    work->viewer = CONTROL_ADDR(incoming_viewer);
+    work->viewer = incoming_viewer;
     work->d4_state = incoming_d4;
     work->dispatch_valid = 0;
     work->route = RECORD_VIEW_UPDATE_EARLY;
@@ -1001,17 +1001,17 @@ int update_record_view(ControlRecord *record, ControlRecord *incoming_viewer, ui
     }
 
     selector = record->view_link;
-    work->viewer = CONTROL_RECORDS;
+    work->viewer = player_record();
     if (selector != 0xFFu)
-        work->viewer += (gaddr)((selector & 0x7Fu) << 9);
-    if (!prepare_record_viewer(record, CONTROL_RECORD(work->viewer), &work->d4_state)) {
+        work->viewer = control_record_at((int32_t)((selector & 0x7Fu) << 9));
+    if (!prepare_record_viewer(record, work->viewer, &work->d4_state)) {
         work->route = RECORD_VIEW_UPDATE_ZONE;
         resolve_record_zone_view(record);
         return 1;
     }
     work->route = RECORD_VIEW_UPDATE_PLACED;
-    place_record_view_point(record, CONTROL_RECORD(work->viewer), work->d4_state, &work->point);
-    finish_record_view_status(record, CONTROL_RECORD(work->viewer));
+    place_record_view_point(record, work->viewer, work->d4_state, &work->point);
+    finish_record_view_status(record, work->viewer);
     return 1;
 }
 

@@ -9,10 +9,10 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static gaddr record_at(unsigned slot) { return CONTROL_RECORDS+slot*512u; }
+static ControlRecord *record_at(unsigned slot) { return control_record_at((int32_t)(slot*512u)); }
 static void observe(const RecordUpdateHooks *hooks, enum RecordUpdatePhase phase,
                     unsigned slot, uint32_t value, uint32_t other,
-                    gaddr record, gaddr companion) {
+                    ControlRecord *record, ControlRecord *companion) {
     RecordUpdateEvent event={phase,slot,value,other,record,companion};
     if(hooks->observe) hooks->observe(hooks->context,&event);
 }
@@ -22,7 +22,7 @@ static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot,unsigned c
     observe(hooks,RECORD_UPDATE_SLOT,slot,slot*512u,0,record_at(slot),record_at(companion));
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
-    uint8_t header=((uint8_t)stream_byte((record_at(slot)) + 1u));
+    uint8_t header=((uint8_t *)record_at(slot))[1];
     observe(hooks,RECORD_UPDATE_ACTIVE_BIT,slot,header,0,record_at(slot),0);
     return (header&0x40u)!=0;
 }
@@ -52,7 +52,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             }
         } else {
             if(!active(h,slot)) return 1;
-            if(slot>=14) { const gaddr slot_ref_addr = record_at(slot); stream_store_byte((slot_ref_addr) + 1u, (uint8_t)((uint8_t)(((uint8_t)stream_byte((slot_ref_addr) + 1u))|4u))); }
+            if(slot>=14) { uint8_t *slot_ref = (uint8_t *)record_at(slot); slot_ref[1] = (uint8_t)(slot_ref[1]|4u); }
             native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot; native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
             observe(h,RECORD_UPDATE_SLOT,slot,slot*512u,1,record_at(slot),0);
             if(slot==4) {
@@ -112,7 +112,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
     for(slot=0;slot<15;++slot)
-        { const gaddr slot_ref_addr = record_at(slot); stream_store_word((slot_ref_addr) + 2u, (uint16_t)((uint16_t)(((uint16_t)stream_word((slot_ref_addr) + 2u))&0xfffeu))); }
+        { uint16_t *slot_ref = (uint16_t *)((uint8_t *)record_at(slot) + 2); *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
     gate=native_game_image.page.c4.vars.post_input_event; first=native_game_image.page.c4.vars.command_flare_timer; second=native_game_image.page.c4.vars.command_chaff_timer;
     if(!gate) {
         if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(0xc4584fu,-1));
@@ -125,7 +125,7 @@ after_release:
     gate=native_game_image.page.c4.vars.post_input_event; root_countdown=player_record()->f4C;
     if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1));
     root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
-    observe(hooks,RECORD_UPDATE_ROOT,0,root_header,gate?0x10000u:root_countdown,CONTROL_RECORDS,record_at(4));
+    observe(hooks,RECORD_UPDATE_ROOT,0,root_header,gate?0x10000u:root_countdown,player_record(),record_at(4));
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;
 after_root_control:
     f->child=RECORD_UPDATE_ROOT_VIEW; f->phase=CONTROL_RECORDS_AFTER_ROOT_VIEW; return 0;

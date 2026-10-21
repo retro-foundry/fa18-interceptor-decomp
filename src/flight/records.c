@@ -183,10 +183,10 @@ static FlightWorking root_control_child(void *context, enum FlightChild child, F
     }
     return w;
 }
-static gaddr dynamics(ControlRecord *record, gaddr reference) {
+static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) {
     RecordDynamicsFrame frame={0};
     frame.work.record= record;
-    frame.work.scene=GAME_PTR(uint8_t,reference);
+    frame.work.scene=(uint8_t *)reference;
     const DynamicsHooks hooks={0};
     while(!advance_record_dynamics(&frame,&hooks)) {
         DynamicsState *w=&frame.work;
@@ -286,7 +286,7 @@ static gaddr dynamics(ControlRecord *record, gaddr reference) {
         observe_flight_child(CONTROL_ADDR(record),frame.child,1,w);
 #endif
     }
-    return GAME_ADDR_OF(frame.work.scene);
+    return (ControlRecord *)frame.work.scene;
 }
 typedef struct { uint32_t event; } RecordView;
 static uint32_t record_view_child(void *context,enum ViewCommandChild child) {
@@ -377,13 +377,13 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
 }
-typedef struct { gaddr companion;
- gaddr viewer; NativePresentation *presentation; } RecordLoop;
+typedef struct { ControlRecord *companion;
+ ControlRecord *viewer; NativePresentation *presentation; } RecordLoop;
 static void record_event(void *context,const RecordUpdateEvent *event) {
     RecordLoop *loop=context;
     if(event->phase==RECORD_UPDATE_ROOT ||
        (event->phase==RECORD_UPDATE_SLOT && !event->other)) loop->companion=event->companion;
-    if(event->phase==RECORD_UPDATE_ROOT) loop->viewer=CONTROL_RECORDS;
+    if(event->phase==RECORD_UPDATE_ROOT) loop->viewer=player_record();
 }
 static FlightWorking flight_child(void *context,enum FlightChild child,FlightWorking w) {
     (void)context;
@@ -406,7 +406,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     RecordLoop *loop=context;
     ControlRecord *record = control_record_at((int32_t)(512u*slot));
     const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
-    FlightActionState work={0}; work.record= record; work.source=CONTROL_RECORD(loop->companion);
+    FlightActionState work={0}; work.record= record; work.source=loop->companion;
     switch(child) {
     case RECORD_UPDATE_PERIODIC: {
         const DynamicsHooks regions={.consume_values=region_child,.context=loop->presentation};
@@ -416,7 +416,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     case RECORD_UPDATE_ROOT_CONTROL: advance_flight_record_control(work,&actions); return 0;
     case RECORD_UPDATE_SECONDARY_CONTROL: advance_flight_record_stream(work,&actions); return 0;
     case RECORD_UPDATE_ROOT_VIEW: {
-        RecordViewUpdateWork view={0}; update_record_view(record, CONTROL_RECORD(loop->viewer), 0, &view);
+        RecordViewUpdateWork view={0}; update_record_view(record, loop->viewer, 0, &view);
         loop->viewer=view.viewer;return 1;
     }
     case RECORD_UPDATE_ROOT_MARKER: classify_selected_record_range(record); return 0;
@@ -427,15 +427,15 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     case RECORD_UPDATE_SECONDARY_READY: return select_flight_record_action(work,0,&actions);
     case RECORD_UPDATE_SECONDARY_PLACE: try_flight_record_action(work,&actions);return 0;
     /* C231A2 reads A2, the aircraft owning this inactive paired missile. */
-    case RECORD_UPDATE_PAIRED_READY: return paired_record_ready(CONTROL_RECORD(loop->companion));
+    case RECORD_UPDATE_PAIRED_READY: return paired_record_ready(loop->companion);
     case RECORD_UPDATE_DISPATCH: {
-        FlightWorking flight={0}; flight.record= record; flight.auxiliary=game_image_ptr(loop->companion);
+        FlightWorking flight={0}; flight.record= record; flight.auxiliary=(uint8_t *)loop->companion;
         /* C241A6's sight tail can retain the caller's viewer when the
          * selected-reference heading arm bypasses view projection. */
-        flight.viewer=game_image_ptr(loop->viewer);
+        flight.viewer=(uint8_t *)loop->viewer;
         const FlightHooks hooks={.consume_values=flight_child};
         flight=advance_main_loop_flight_record(flight,&hooks);
-        loop->viewer=GAME_ADDR_OF(flight.viewer);
+        loop->viewer=(ControlRecord *)flight.viewer;
         return flight.value!=0;
     }
     case RECORD_UPDATE_FINISH: {

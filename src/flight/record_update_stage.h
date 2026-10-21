@@ -20,8 +20,8 @@ typedef struct {
     enum RecordUpdatePhase phase;
     unsigned slot;
     uint32_t value, other;
-    gaddr companion;
-    gaddr record;
+    ControlRecord *companion;
+    ControlRecord *record;
 } RecordUpdateEvent;
 typedef struct {
     /* Ready/dispatch children return the original nonzero decision, whose
