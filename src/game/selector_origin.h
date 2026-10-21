@@ -45,5 +45,5 @@ typedef struct {
 
 void publish_selector_origin(const SelectorOriginHooks *hooks);
 void select_origin_control_record(const SelectorOriginHooks *hooks);
-void load_origin_candidate_preset(const SelectorOriginHooks *hooks, gaddr preset);
+void load_origin_candidate_preset(const SelectorOriginHooks *hooks, const SelectorOriginTriple *preset);
 #endif
