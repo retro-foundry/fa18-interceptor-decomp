@@ -398,7 +398,7 @@ void update_target_point(void) {
     int negative[3], i;
 
     if (!native_game_image.page.c4.vars.target_enabled) {
-        for (i = 0; i < 3; i++) wr_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + (gaddr)(4 * i), rd_s32(GAME_ADDR(Observer, GAME_ADDR_OF(observer), offset_x) + (gaddr)(4 * i)));
+        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = rd_s32(GAME_ADDR(Observer, GAME_ADDR_OF(observer), offset_x) + (gaddr)(4 * i));
         return;
     }
     record = CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
@@ -431,10 +431,10 @@ void update_target_point(void) {
         d[0] -= ((int32_t)CONTROL_RECORD(record)->u14.position_x) & 0x3FFFFF;
         d[1] -= CONTROL_RECORD(record)->position_y;
         d[2] -= ((int32_t)CONTROL_RECORD(record)->position_z) & 0x3FFFFF;
-        for (i = 0; i < 3; i++) wr_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + (gaddr)(4 * i), d[i]);
+        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
         return;
     }
-    for (i = 0; i < 3; i++) wr_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + (gaddr)(4 * i), d[i] + rd_s32(GAME_ADDR(Observer, GAME_ADDR_OF(observer), offset_x) + (gaddr)(4 * i)));
+    for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i] + rd_s32(GAME_ADDR(Observer, GAME_ADDR_OF(observer), offset_x) + (gaddr)(4 * i));
 }
 
 /* |record's cell coordinate - the other's, as 16.16 / 4 + fine offset|. */
@@ -528,8 +528,8 @@ void seed_projection(void) {
 
     if (native_game_image.page.c4.vars.context_select) {
         update_target_point();
-        for (i = 0; i < 3; i++) wr_s32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i), rd_s32(GAME_ADDR(Observer, OBSERVER, position_x) + (gaddr)(4 * i)));
-        for (i = 0; i < 3; i++) d[i] = rd_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + (gaddr)(4 * i));
+        for (i = 0; i < 3; i++) native_game_image.projection_origin.value.l[i] = rd_s32(GAME_ADDR(Observer, OBSERVER, position_x) + (gaddr)(4 * i));
+        for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.value.l[i];
     } else {
         ControlRecord *r = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)native_game_image.page.c4.vars.view_record);
         int16_t eye[3] = {0, 4, 18};
@@ -540,14 +540,14 @@ void seed_projection(void) {
             MatrixRow *m = GAME_PTR(MatrixRow, CONTROL_ADDR(r) + 0x92 + (gaddr)(6 * i));
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
-            wr_s32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i), rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u14.position_x) + (gaddr)(4 * i)) + d[i]);
+            native_game_image.projection_origin.value.l[i] = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(r), u14.position_x) + (gaddr)(4 * i)) + d[i];
         }
         d[0] = -(d[0] + (((int32_t)r->u14.position_x) & 0x3FFFFF));
         d[1] = -(d[1] + r->position_y);
         d[2] = -(d[2] + (((int32_t)r->position_z) & 0x3FFFFF));
-        for (i = 0; i < 3; i++) wr_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + (gaddr)(4 * i), d[i]);
+        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
     }
-    for (i = 0; i < 3; i++) wr_s16(GAME_ADDR(Point3, PROJECTION_WORDS, u00.s00.x) + (gaddr)(2 * i), (int16_t)(d[i] >> 8));
+    for (i = 0; i < 3; i++) native_game_image.projection_words.value.w[i] = (int16_t)(d[i] >> 8);
     native_game_image.page.c4.vars.projection_y = d[1] >> 8;
 }
 

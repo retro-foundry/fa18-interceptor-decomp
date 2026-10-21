@@ -671,7 +671,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             d[k] = (int32_t)(rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(viewer), u14.position_x) + (gaddr)(4 * k)) - rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(target), u14.position_x) + (gaddr)(4 * k))) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
-            n[k] = rd_s16(GAME_ADDR(Point3, NORMALIZED, u00.s00.x) + (gaddr)(2 * k));
+            n[k] = native_game_image.normalized.value.w[k];
             axis[k] = rd_s16(GAME_ADDR(ControlRecord, CONTROL_ADDR(target), f96) + (gaddr)(6 * k));
         }
         facing = column_dot(CONTROL_ADDR(viewer), n);

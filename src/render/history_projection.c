@@ -37,7 +37,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
     for (i = 0; i < 3; ++i) {
         velocity[i] = rd_s32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), f3E) + (gaddr)(4 * i));
         relative[i] = (int32_t)(rd_u32(GAME_ADDR(ControlRecord, CONTROL_ADDR(record), u14.position_x) + (gaddr)(4 * i)) -
-                                rd_u32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i)));
+                                (uint32_t)native_game_image.projection_origin.value.l[i]);
         relative[i] >>= 8;
         if (((int16_t)record->f6E) >= 0x100) velocity[i] >>= 8;
     }
@@ -64,7 +64,7 @@ void prepare_history_projection_point(HistoryProjectionWork *work) {
                          (gaddr)(int32_t)(int16_t)(work->slot_index * 12);
     for (i = 0; i < 3; ++i) {
         work->delta[i] = (int32_t)(rd_u32(GAME_ADDR(Shape_l0, work->slot_address, l0) + (gaddr)(4 * i)) -
-                                   rd_u32(GAME_ADDR(Point3L, PROJECTION_ORIGIN, x) + (gaddr)(4 * i)));
+                                   (uint32_t)native_game_image.projection_origin.value.l[i]);
         work->absolute[i] = neg_if_negative(work->delta[i]);
         if (work->absolute[i] > furthest) furthest = work->absolute[i];
     }

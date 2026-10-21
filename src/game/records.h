@@ -8,13 +8,18 @@
 /* A signed 16-bit point; vertex tables are arrays of these. */
 typedef struct GAME_PACKED Point3 {
     union GAME_PACKED {
-        uint32_t f00l;
         struct GAME_PACKED {
-            int16_t x;
-            int16_t y;
-        } s00;
-    } u00; /* +00 */
-    int16_t z; /* +04 */
+            union GAME_PACKED {
+                uint32_t f00l;
+                struct GAME_PACKED {
+                    int16_t x;
+                    int16_t y;
+                } s00;
+            } u00; /* +00 */
+            int16_t z; /* +04 */
+        };
+        int16_t w[3]; /* x, y, z by index */
+    };
 } Point3;
 GAME_RECORD_SIZE(Point3, 0x06);
 GAME_FIELD_AT(Point3, f00l, u00.f00l, 0x00);
@@ -313,9 +318,14 @@ GAME_FIELD_AT(ControlRecord, fB8, fB8, 0xB8);
 
 /* A signed 32-bit point (a long[3] block such as TARGET_POINT). */
 typedef struct GAME_PACKED Point3L {
-    int32_t x; /* +00 */
-    int32_t y; /* +04 */
-    uint32_t z; /* +08 */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int32_t x; /* +00 */
+            int32_t y; /* +04 */
+            uint32_t z; /* +08 */
+        };
+        int32_t l[3]; /* x, y, z by index */
+    };
 } Point3L;
 GAME_RECORD_SIZE(Point3L, 0x0C);
 GAME_FIELD_AT(Point3L, x, x, 0x00);

@@ -241,7 +241,7 @@ static void record_finish(ControlRecord *record, gaddr frame, int16_t timer) {
             if(kind==3) {
                 int32_t distance[3];int32_t maximum=0;
                 for(int k=0;k<3;++k) {
-                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)rd_s16(GAME_ADDR(Point3, PROJECTION_WORDS, u00.s00.x) + 2*k));
+                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)native_game_image.projection_words.value.w[k]);
                     if(distance[k]<0) distance[k]=(int32_t)(0u-(uint32_t)distance[k]);
                     if(distance[k]>maximum) maximum=distance[k];
                 }
@@ -635,7 +635,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     bound = GAME_REF(ModelBound, parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = stream;
     frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
-        int32_t origin=shift_long(rd_s32(GAME_ADDR(Point3L, TARGET_POINT, x) + 4*k),bound_shift);
+        int32_t origin=shift_long(native_game_image.target_point.value.l[k],bound_shift);
         native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
         native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
     }
