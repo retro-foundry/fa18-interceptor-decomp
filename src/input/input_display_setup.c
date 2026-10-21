@@ -94,7 +94,7 @@ void load_setup_text_resources(const InputDisplayHooks *h) {
     }
 }
 static void publish_outer_pair(OuterDisplayState *state,const InputDisplayHooks *h) {
-    uint16_t index=word_d0(h,DRAW_PAGE); uint32_t offset; gaddr a;
+    uint16_t index=((uint16_t)native_game_image.page.c4.vars.draw_page); uint32_t offset; gaddr a;
     state->page=index;   /* the page the display child publishes (the original kept it in a frame word) */
     offset=(uint32_t)(int32_t)(int16_t)index<<2; a=address(h,0,offset); a=address(h,0,a+0xc182ba); longword(h,0xc1821c,GAME_LONG(a));
     index=state->page;
@@ -132,15 +132,15 @@ int advance_outer_display(const InputDisplayHooks *h,
         state->phase=OUTER_TEST_COUNT; break;
     case OUTER_TEST_CLEAR:
         state->phase=OUTER_SWAP_PAGE;
-        if(!test_byte(h,TABLE_CLEAR_MODE)) break;
-        count=byte_d0(h,TABLE_CLEAR_MODE); native_game_image.page.c4.vars.table_clear_mode = (uint8_t)((uint8_t)(count-1));
-        status=word_d0(h,0xc458d2);
+        if(!(native_game_image.page.c4.vars.table_clear_mode != 0)) break;
+        count=((uint8_t)native_game_image.page.c4.vars.table_clear_mode); native_game_image.page.c4.vars.table_clear_mode = (uint8_t)((uint8_t)(count-1));
+        status=((uint16_t)native_game_image.page.c4.vars.update_display_flags);
         if(!(status&0x100)) state->phase=OUTER_CLEAR_WAIT;
         break;
     case OUTER_CLEAR_WAIT: SERVICE(IDS_WAIT_CLEAR_PALETTE,OUTER_CLEAR_PALETTE); break;
     case OUTER_CLEAR_PALETTE: SERVICE(IDS_LOAD_CLEAR_PALETTE,OUTER_SWAP_PAGE); break;
     case OUTER_SWAP_PAGE:
-        page=word_d0(h,DRAW_PAGE); full(h,1,1); native_game_image.page.c4.vars.draw_page = (uint16_t)((uint16_t)(1-page));
+        page=((uint16_t)native_game_image.page.c4.vars.draw_page); full(h,1,1); native_game_image.page.c4.vars.draw_page = (uint16_t)((uint16_t)(1-page));
         state->phase=OUTER_COMPLETE; break;
     case OUTER_COMPLETE: return 1;
     default: abort();

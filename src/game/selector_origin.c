@@ -168,7 +168,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     case 5: shift=1; break;
     case 6: countdown(h); return;
     case 7:
-        if((int8_t)byte_test(h,ORIGIN_AUXILIARY_FLAG)<=0) {
+        if((int8_t)((int)native_game_image.page.c4.vars.origin_auxiliary_flag)<=0) {
             shift=14; if(threshold(h,magnitude,0x800000u,shift)) { route=ADJUST; break; }
             shift=12;
 
@@ -209,8 +209,8 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     unsigned i;
     if(!h || !h->consume) abort();
     h->consume(h->context,ORIGIN_PREPARE,0);
-    if(!byte_test(h,ORIGIN_ENABLE) || !byte_test(h,ORIGIN_GATE_B) || byte_test(h,ORIGIN_GATE_A)) return;
-    if(byte_test(h,ORIGIN_GATE_MODE) && !byte_test(h,ORIGIN_DETAIL_MODE)) {
+    if(!((int)native_game_image.page.c4.vars.context_select) || !((int)native_game_image.page.c4.vars.context_smooth) || ((int)native_game_image.page.c4.vars.post_input_event)) return;
+    if(((int)native_game_image.page.c4.vars.pause_a) && !((int)native_game_image.page.c4.vars.context_state)) {
         record=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
         v=load_triple(SELECTOR_ORIGIN); v.component[0]=CONTROL_RECORD(record)->u14.position_x; v.component[2]=CONTROL_RECORD(record)->position_z;
 

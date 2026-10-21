@@ -57,23 +57,23 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(r->action==COMMAND_FUNCTION_LEVEL) {
 
         if((int16_t)event>0x59) goto throttle_level;
-        if(test(h,MODE_SELECT) && !test(h,KEY_STATE+1)) goto throttle_level;
+        if(((uint8_t)native_game_image.page.c4.vars.mode_select) && !test(h,KEY_STATE+1)) goto throttle_level;
         index=(int16_t)event;
         index=add_index(h,index,-0x50); index=add_index(h,index,10);
     } else if(r->action==COMMAND_LOW_INDEX) {
         index=(int16_t)event;
         index=add_index(h,index,-1);
     } else index=r->index;
-    if(test(h,COMMAND_ENABLE_GATE)) {
+    if(((uint8_t)native_game_image.page.c4.vars.command_enable_gate)) {
         if(compare(h,index,0)<0 || compare(h,index,1)>0) return selection_result(event,index);
         index=select_byte(h,index,index==1?0x10:0x11);
         byte(h,INDEXED_ENABLE_SELECTION,(uint8_t)index); native_game_image.page.c4.vars.command_enable_gate = (uint8_t)(0); return selection_result(event,index);
     }
-    if(!test(h,COMMAND_MODE_GATE)) {
+    if(!((uint8_t)native_game_image.page.c4.vars.command_mode_gate)) {
         if(compare(h,index,0)<0 || compare(h,index,8)>0) return selection_result(event,index);
         index=add_index(h,index,1); native_game_image.page.c4.vars.command_mode_gate = (uint8_t)((uint8_t)index); return selection_result(event,index);
     }
-    if(test(h,MODE_SELECT)) goto select_pose;
+    if(((uint8_t)native_game_image.page.c4.vars.mode_select)) goto select_pose;
     if(compare_byte(h,(uint8_t)index,0)<0) return selection_result(event,index);
 
     if(!(uint8_t)index) {
@@ -145,9 +145,9 @@ select_pose:
 
     }
     native_game_image.page.c4.vars.scene_pose_entry = (uint8_t)((uint8_t)index);
-    if((int8_t)test(h,ORIGIN_DETAIL_MODE)<0 || test(h,0xc458adu)) return selection_result(event,index);
+    if((int8_t)((uint8_t)native_game_image.page.c4.vars.context_state)<0 || ((uint8_t)native_game_image.page.c4.vars.context_gate)) return selection_result(event,index);
 
-    native_game_image.page.c4.vars.context_smooth = (uint8_t)(test(h,ORIGIN_GATE_B)?0:1); return selection_result(event,index);
+    native_game_image.page.c4.vars.context_smooth = (uint8_t)(((uint8_t)native_game_image.page.c4.vars.context_smooth)?0:1); return selection_result(event,index);
 
 throttle_level:
     value=native_game_image.page.c4.vars.recorder_mode;
@@ -161,11 +161,11 @@ throttle_level:
             .recorder_level_change=(int16_t)((uint16_t)index-(uint16_t)previous)}};
     }
 
-    if(value || test(h,ORIGIN_GATE_A)) return (IndexedCommandExecution){event,{.kind=INDEXED_ACTION_PRESERVE}};
+    if(value || ((uint8_t)native_game_image.page.c4.vars.post_input_event)) return (IndexedCommandExecution){event,{.kind=INDEXED_ACTION_PRESERVE}};
     index=(int16_t)event;
     index=add_index(h,index,-0x4f);
     if(!compare(h,index,1)) {
-        value=test(h,FUNCTION_KEY_LEVEL);
+        value=((uint8_t)native_game_image.page.c4.vars.function_key_level);
         if(!value) {
             if(!compare_byte(h,CONTROL_RECORD(CONTROL_RECORDS)->f2B,0x0c)) {
                 native_game_image.page.c4.vars.function_key_level = (uint8_t)(0xff); return selection_result(event,index);
@@ -185,7 +185,7 @@ level=(uint8_t)(level+level);
 ++level;
     }
     native_game_image.page.c4.vars.function_key_level = (uint8_t)(level);
-    if(!test(h,PLAYER_READY)) return (IndexedCommandExecution){event,
+    if(!((uint8_t)native_game_image.page.c4.vars.player_ready)) return (IndexedCommandExecution){event,
         {.kind=INDEXED_ACTION_THROTTLE_LEVEL,.throttle_level=level}};
     index=(int8_t)level;
 index=(int16_t)((uint16_t)index<<3);

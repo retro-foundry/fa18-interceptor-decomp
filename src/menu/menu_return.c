@@ -34,19 +34,19 @@ static int expired(const MenuReturnHooks *h) {
 return (int16_t)count<0;
 }
 void finish_menu_context_three(const MenuReturnHooks *h) {
-    if(subtract(h,read_byte(h,CONTEXT_STATE),3)) return;
+    if(subtract(h,((uint8_t)native_game_image.page.c4.vars.context_state),3)) return;
 native_game_image.page.c4.vars.context_smooth = (uint8_t)(0); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(0);
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(2); callback(h,ROUTINE_MODE_FOUR);
 }
 void follow_menu_return_message(const MenuReturnHooks *h) {
-    if(!subtract(h,read_byte(h,KEY_TAKEN),2)) { consume(h,MR_MESSAGE_CANCEL); return; }
-    if((int8_t)read_byte(h,MESSAGE_STATE_C)>=0) return;
+    if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.key_taken),2)) { consume(h,MR_MESSAGE_CANCEL); return; }
+    if((int8_t)((uint8_t)native_game_image.page.c4.vars.message_state_c)>=0) return;
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MR_MESSAGE_RESET); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1);
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3); callback(h,0xc10942);
 }
 void follow_menu_return_context(const MenuReturnHooks *h) {
-    if(!subtract(h,read_byte(h,KEY_TAKEN),2)) { consume(h,MR_CONTEXT_CANCEL); return; }
-    if(subtract(h,read_byte(h,CONTEXT_STATE),4)) return;
+    if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.key_taken),2)) { consume(h,MR_CONTEXT_CANCEL); return; }
+    if(subtract(h,((uint8_t)native_game_image.page.c4.vars.context_state),4)) return;
 native_game_image.page.c4.vars.context_smooth = (uint8_t)(0); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(0);
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(2); callback(h,0xc109ac);
 }
@@ -56,14 +56,14 @@ native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.
 }
 void choose_menu_exit_after_countdown(const MenuReturnHooks *h) {
     if(!expired(h)) return;
-    if(!read_byte(h,SEQUENCE_FLAG)) {
+    if(!((uint8_t)native_game_image.page.c4.vars.sequence_flag)) {
         native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); word(h,MESSAGE_QUEUE,0x49); callback(h,ROUTINE_LEAVE_ON_KEY);
     } else {
         native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); reset(h,MR_CHOOSE_RESET); callback(h,ROUTINE_AFTER_POST_INPUT);
     }
 }
 void leave_menu_on_key_or_message(const MenuReturnHooks *h) {
-    if((int8_t)read_byte(h,MESSAGE_STATE_C)>=0) {
+    if((int8_t)((uint8_t)native_game_image.page.c4.vars.message_state_c)>=0) {
         uint8_t key=native_game_image.page.c4.vars.key_taken; if(!key) return;
     }
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); reset(h,MR_LEAVE_RESET); callback(h,ROUTINE_AFTER_POST_INPUT);
@@ -81,17 +81,17 @@ if(mode!=target) return;
     native_game_image.page.c4.vars.context_gate = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(5); callback(h,ROUTINE_MODE_FOUR);
 }
 void start_menu_smoothing(const MenuReturnHooks *h) {
-    if(!subtract(h,read_byte(h,KEY_TAKEN),2)) { consume(h,MR_SMOOTH_CANCEL); return; }
+    if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.key_taken),2)) { consume(h,MR_SMOOTH_CANCEL); return; }
     if(!expired(h)) return;
     native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); callback(h,0xc10970);
 }
 void complete_menu_return_after_countdown(const MenuReturnHooks *h) {
     uint8_t mode;
-    if(!subtract(h,read_byte(h,KEY_TAKEN),2)) { consume(h,MR_END_CANCEL); return; }
+    if(!subtract(h,((uint8_t)native_game_image.page.c4.vars.key_taken),2)) { consume(h,MR_END_CANCEL); return; }
     if(!expired(h)) return;
-    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=read_byte(h,MODE_SELECT);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=((uint8_t)native_game_image.page.c4.vars.mode_select);
     if((int8_t)mode>1) native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
-    mode=read_byte(h,MODE_SELECT);
+    mode=((uint8_t)native_game_image.page.c4.vars.mode_select);
 
     if(mode==1) { word(h,MESSAGE_QUEUE,7); native_game_image.page.c4.vars.context_state = (uint8_t)(5); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1); }
 native_game_image.page.c4.vars.context_gate = (uint8_t)(0); native_game_image.page.c4.vars.message_state_b = (uint8_t)(0); callback(h,0xc10a24);
@@ -101,7 +101,7 @@ void select_menu_return_message(const MenuReturnHooks *h) {
 
     if(key) { consume(h,MR_SELECT_KEY); return; }
     if(!expired(h)) return;
-    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=subtract(h,read_byte(h,MODE_SELECT),2);
+    native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); mode=subtract(h,((uint8_t)native_game_image.page.c4.vars.mode_select),2);
     word(h,cursor,mode?10:9);
 
     if(mode) native_game_image.page.c4.vars.context_gate = (uint8_t)(0);
@@ -117,12 +117,12 @@ native_game_image.page.c4.vars.context_gate = (uint8_t)(0); native_game_image.pa
 }
 void leave_menu_return_on_key(const MenuReturnHooks *h) {
     uint8_t mode;
-    if((int8_t)read_byte(h,MESSAGE_STATE_C)>=0) {
+    if((int8_t)((uint8_t)native_game_image.page.c4.vars.message_state_c)>=0) {
         uint8_t key=native_game_image.page.c4.vars.key_taken; if(!key) return;
     }
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); consume(h,MR_SELECT_RESET);
 native_game_image.page.c4.vars.context_started = (uint8_t)(1); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
-    native_game_image.page.c4.vars.context_gate = (uint8_t)(0); mode=read_byte(h,MODE_SELECT);
+    native_game_image.page.c4.vars.context_gate = (uint8_t)(0); mode=((uint8_t)native_game_image.page.c4.vars.mode_select);
     if(mode==0x7d) { native_game_image.page.c4.vars.context_state = (uint8_t)(6); callback(h,ROUTINE_AFTER_POST_INPUT); }
     else {
         native_game_image.page.c4.vars.redraw_first = (uint8_t)(3); native_game_image.page.c4.vars.menu_return_word = (uint16_t)(0); native_game_image.page.c4.vars.context_aux = (uint8_t)(0);

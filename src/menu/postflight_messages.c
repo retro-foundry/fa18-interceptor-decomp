@@ -32,13 +32,13 @@ static void add_local(const PostflightMessageHooks *h, Shape_w0_l0 *a, uint32_t 
     if(width==2) a->u00.w0 = (uint16_t)(v+amount); else a->u00.l0 = v+amount;
 }
 static int expired(const PostflightMessageHooks *h) {
-    uint16_t v=read_word(h,POST_INPUT_COUNTDOWN); return (int16_t)v<0;
+    uint16_t v=((uint16_t)native_game_image.page.c4.vars.post_input_countdown); return (int16_t)v<0;
 }
 static int message_finished(const PostflightMessageHooks *h) {
-    uint8_t v=read_byte(h,MESSAGE_STATE_C); return (int8_t)v<0;
+    uint8_t v=((uint8_t)native_game_image.page.c4.vars.message_state_c); return (int8_t)v<0;
 }
 static int32_t signed_mode(const PostflightMessageHooks *h,int full) {
-    int16_t v=(int8_t)read_byte(h,MODE_SELECT);
+    int16_t v=(int8_t)((uint8_t)native_game_image.page.c4.vars.mode_select);
     if(full) ((void)0);
     return full?v:(uint16_t)v;
 }
@@ -76,7 +76,7 @@ static void prepare_result_messages(ResultMessageLocals *locals,const Postflight
     mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,MESSAGE_QUEUE,h); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
     callback(h,0xc10dae,1); locals->mode=mode;
 consume(h,PM_RESET_SEQUENCE);
-    phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xff,1);
+    phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xff,1);
     if(phase==0xff) {
         mode=result_mode(locals); compare(h,mode,3,2);
         if(mode>=3) { compare(h,mode,8,2); }
@@ -100,7 +100,7 @@ consume(h,PM_RESET_SEQUENCE);
             }
         }
     } else {
-        phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xfe,1);
+        phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xfe,1);
         if(phase==0xfe) {
             selected=signed_mode(h,1); selected=(int32_t)((uint32_t)selected-4u);
             if(selected>=0) compare(h,(uint32_t)selected,4,4);
@@ -120,21 +120,21 @@ consume(h,PM_RESET_SEQUENCE);
                     break;
                 }
             } else result_append(locals,h,0x42);
-            phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xf0,1);
+            phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xf0,1);
             if(phase!=0xf0) {
                 cursor=address(h,0,result_cursor(locals)); cursor=address(h,0,cursor+2);
                 word(h,cursor,0x8056); cursor=address(h,0,cursor+2);
                 word(h,cursor,0x8053); cursor=address(h,0,cursor+2); result_store_cursor(locals,cursor,h);
             }
         } else {
-            phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xfd,1);
+            phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xfd,1);
             if(phase==0xfd) {
                 selected=signed_mode(h,1); compare(h,(uint32_t)selected,4,4);
                 if(selected==4) { result_append(locals,h,0x4c); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xf0); }
             }
         }
     }
-    phase=read_byte(h,PLAYER_PHASE); compare(h,phase,0xfc,1);
+    phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xfc,1);
     if(phase==0xfc) {
         cursor=address(h,0,result_cursor(locals)); word(h,cursor,0x54); cursor=address(h,0,cursor+2);
         word(h,cursor,0x8053); cursor=address(h,0,cursor+2); result_store_cursor(locals,cursor,h);
@@ -156,7 +156,7 @@ static void record_result(const PostflightMessageHooks *h) {
     a=address(h,0,entry); b=address(h,1,native_game_image.page.c1.vars.mode_table); byte(h,b+7,GAME_BYTE(a));
     a=address(h,0,native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
     a=address(h,0,native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
-    attempts=read_byte(h,SCENE_DISPATCH_LIMIT); attempts++;
+    attempts=((uint8_t)native_game_image.page.c4.vars.scene_dispatch_limit); attempts++;
     native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(3);
     a=address(h,0,entry); attempts=read_byte(h,a); attempts++;
     byte(h,a,attempts); compare(h,attempts,3,1); if(attempts>3) byte(h,a,3);

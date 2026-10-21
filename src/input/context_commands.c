@@ -88,7 +88,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     }
     result=h->consume(h->context,CONTEXT_COMMAND_SET_OBSERVER,&input);
     native_game_image.page.c4.vars.context_smooth = (uint8_t)(0);
-    if(!test(h,ORIGIN_ENABLE)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
+    if(!((uint8_t)native_game_image.page.c4.vars.context_select)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
         .view_record=start_record_context(h)};
     else native_game_image.page.c4.vars.track_started = (uint8_t)(0);
     return (ContextCommandExecution){result.event,output};
@@ -123,9 +123,9 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
     case COMMAND_CONTEXT_CALCULATION: return calculate_context(h);
     case COMMAND_MAP:
-        if(test(h,ORIGIN_DETAIL_MODE)) break;
+        if(((uint8_t)native_game_image.page.c4.vars.context_state)) break;
         request(h,0);
-        if(test(h,ORIGIN_GATE_MODE)) {
+        if(((uint8_t)native_game_image.page.c4.vars.pause_a)) {
             middle=native_game_image.page.c4.vars.selector_origin[1];
 
             long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
@@ -147,7 +147,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         long_value(h,ORIGIN_AUXILIARY_DELTA+4,0);
         native_game_image.page.c4.vars.view_pan = (uint16_t)(0x1c20); native_game_image.page.c4.vars.view_rotate = (uint16_t)(0);
         native_game_image.page.c4.vars.context_started = (uint8_t)(0); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(1);
-        if(!test(h,ORIGIN_ENABLE)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
+        if(!((uint8_t)native_game_image.page.c4.vars.context_select)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,
             .view_record=copy_record_angle(h)};
         else {
             native_game_image.page.c4.vars.line_last_row = (uint16_t)(0xb3);
@@ -156,15 +156,15 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         }
         break;
     case COMMAND_CONTEXT_REQUEST:
-        if((int8_t)test(h,ORIGIN_DETAIL_MODE)<0) break;
-        if(test(h,ORIGIN_GATE_A)) {
+        if((int8_t)((uint8_t)native_game_image.page.c4.vars.context_state)<0) break;
+        if(((uint8_t)native_game_image.page.c4.vars.post_input_event)) {
             native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
-            native_game_image.page.c4.vars.post_input_event = (uint8_t)(test(h,ORIGIN_GATE_A)?0:1); break;
+            native_game_image.page.c4.vars.post_input_event = (uint8_t)(((uint8_t)native_game_image.page.c4.vars.post_input_event)?0:1); break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
-        if(!test(h,RECORDER_MODE)) {
+        if(!((uint8_t)native_game_image.page.c4.vars.recorder_mode)) {
             cursor=native_game_image.page.c4.vars.recorder_cursor;
-            if((int32_t)cursor>0 && test(h,RECORDER_ON)) {
+            if((int32_t)cursor>0 && ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) {
                 unsigned i;
 
                 for(i=0;i<4;++i) {

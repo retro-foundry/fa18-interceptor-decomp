@@ -32,7 +32,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
 
     native_game_image.page.c4.vars.view_record = (int16_t)((uint16_t)((uint16_t)index<<9));
     child=consume(h,CONTEXT_PUBLISH_ZOOM); event=child.event;
-    if(test(h,CONTEXT_SELECT)) {
+    if(((uint8_t)native_game_image.page.c4.vars.context_select)) {
         native_game_image.page.c4.vars.context_select = (uint8_t)(native_game_image.page.c4.vars.context_publish_return_mode); native_game_image.page.c4.vars.redraw_first = (uint8_t)(3);
     } else {
 

@@ -35,21 +35,21 @@ return (int8_t)value-(int8_t)limit;
 ViewActionOutput set_context_view_detail_result(unsigned value,const ViewCommandHooks *h) {
 
     native_game_image.page.c4.vars.view_side = (uint8_t)((uint8_t)value); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
-    if(!test(h,FIRE_STATE)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
+    if(!((uint8_t)native_game_image.page.c4.vars.fire_state)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
     return (ViewActionOutput){.kind=VIEW_ACTION_DETAIL,.detail=(uint8_t)value};
 }
 static void origin_level(const ViewCommandHooks *h,uint8_t value) {
     native_game_image.page.c4.vars.context_select = (uint8_t)(value); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
-    if(!test(h,FIRE_STATE)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
+    if(!((uint8_t)native_game_image.page.c4.vars.fire_state)) native_game_image.page.c4.vars.fire_state = (uint8_t)(0xff);
 }
 static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
     uint8_t old=native_game_image.page.c4.vars.context_select,value;
     uint32_t middle;
 
-    if(!old || test(h,ORIGIN_DETAIL_MODE))
+    if(!old || ((uint8_t)native_game_image.page.c4.vars.context_state))
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
     if(!increase) request(h, PENDING_B0, 3);
-    if(test(h,ORIGIN_GATE_MODE)) {
+    if(((uint8_t)native_game_image.page.c4.vars.pause_a)) {
         middle=native_game_image.page.c4.vars.selector_origin[1];
 
         middle=increase?middle+0x02000000u:middle-0x02000000u;
@@ -162,7 +162,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
     if(!h || !h->consume || !is_view_command(r->action)) abort();
     switch(r->action) {
     case COMMAND_CONTEXT_VIEW_DECREMENT:
-        value=test(h,ORIGIN_ENABLE);
+        value=((uint8_t)native_game_image.page.c4.vars.context_select);
         if(value) { output=origin_range(h,0); break; }
         /* The source then loads the same byte into its detail working value. */
         value=native_game_image.page.c4.vars.context_select;
@@ -186,7 +186,7 @@ ViewCommandExecution execute_view_command_result(const CommandRequest *r,const V
         request(h, PENDING_B1, 4); output=set_context_view_detail_result(8,h); break;
     case COMMAND_VIEW_TOGGLE:
         request(h, PENDING_B0, 5);
-        if(test(h,ORIGIN_ENABLE)) { output=set_context_view_detail_result(1,h); break; }
+        if(((uint8_t)native_game_image.page.c4.vars.context_select)) { output=set_context_view_detail_result(1,h); break; }
         goto mode_zero;
     case COMMAND_VIEW_ZERO:
         request(h, PENDING_B0, 4);
@@ -235,7 +235,7 @@ byte(h,VIEW_MODE_AUXILIARY,0);
     case COMMAND_ZOOM_OUT:
         ((void)0);
 
-        if(r->origin_mode && test(h,ORIGIN_GATE_B)) { output=origin_range(h,0); break; }
+        if(r->origin_mode && ((uint8_t)native_game_image.page.c4.vars.context_smooth)) { output=origin_range(h,0); break; }
         scale=native_game_image.page.c4.vars.zoom_scale;
         if((int16_t)scale>0x20) {
 
@@ -244,7 +244,7 @@ byte(h,VIEW_MODE_AUXILIARY,0);
         goto zoom_refresh;
     case COMMAND_ZOOM_IN:
         ((void)0);
-        if(r->origin_mode && test(h,ORIGIN_GATE_B)) {
+        if(r->origin_mode && ((uint8_t)native_game_image.page.c4.vars.context_smooth)) {
             request(h, PENDING_B1, 7); output=origin_range(h,1); break;
         }
         scale=native_game_image.page.c4.vars.zoom_scale;

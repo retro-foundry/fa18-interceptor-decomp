@@ -136,7 +136,7 @@ w4=0xfff8; record=lookup(h,native_game_image.page.c1.vars.selected_control); wor
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record,mode+v);
     v=primary_long(h,CONTROL_VECTOR+4); v+=native_game_image.page.c4.vars.origin_root_preset_04;
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+4,v);
-    v=primary_long(h,0xc461a0u); v&=0x3fffff;
+    v=((uint32_t)native_game_image.page.c4.vars.origin_root_preset_08); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[2]; 
     record=lookup(h,native_game_image.page.c1.vars.selected_control); longword(h,record+8,mode+v);
     flags=lookup(h,flag_pointer); value=primary_word(h,flags); value&=0x3000;
@@ -189,7 +189,7 @@ void aim_control_record_action(const RecordActionHooks *h) {
     if(mode==2) w4=0;
     else { if(mode==1) w4=16;
         else { w4=mode?0xfff0:0; } }
-    value=primary_word(h,0xc459b8u); a=0xc46184u+((uint32_t)(int32_t)(int16_t)value<<9);
+    value=((uint16_t)native_game_image.page.c4.vars.script_record_02); a=0xc46184u+((uint32_t)(int32_t)(int16_t)value<<9);
     heading=primary_word(h,a+108); heading=(uint16_t)(((int16_t)CONTROL_RECORD(a)->f6C)>>6);
     flags=lookup(h,native_game_image.page.c1.vars.selected_control); value=CONTROL_RECORD(flags)->f26;
     if(bit(h,value,12)) w2=13;
