@@ -27,8 +27,6 @@ enum {
 };
 
 static uint16_t *segment_points(void) { return (uint16_t *)&native_game_image.segment_points.value; }
-static uint8_t stream_byte(gaddr address) { return GAME_BYTE(address); }
-static uint16_t stream_word(gaddr address) { return GAME_WORD(address); }
 
 /* Three products summed in 32 bits, as the source's accumulations wrap, then
  * scaled down by the matrix's 8 fraction bits. */
@@ -55,13 +53,13 @@ static void output_depth(MarkerDrawOutput *out, int32_t depth) {
 
 /* Shared C2BAA8 tail: signed byte triples (dy, dx, run - 1) form horizontal
  * marker segments around (x, y); a first byte of $80 ends the stream. */
-static void draw_marker_stream(uint16_t x, uint16_t y, gaddr stream, MarkerDrawOutput *out) {
+static void draw_marker_stream(uint16_t x, uint16_t y, const uint8_t *stream, MarkerDrawOutput *out) {
     for (;;) {
-        const uint8_t first = stream_byte(stream++);
+        const uint8_t first = *stream++;
         if (first == 0x80) return;
         const int16_t dy = (int8_t)first;
-        const int16_t dx = (int8_t)stream_byte(stream++);
-        const int16_t run = (int8_t)(uint8_t)(stream_byte(stream++) - 1);
+        const int16_t dx = (int8_t)*stream++;
+        const int16_t run = (int8_t)(uint8_t)(*stream++ - 1);
         const uint16_t row = (uint16_t)(y + dy), start = (uint16_t)(x + dx);
         if ((int32_t)(int16_t)y + dy < 0 || (int16_t)row > 179) continue;
         if ((int32_t)(int16_t)x + dx < 0) continue;
@@ -80,7 +78,7 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.u5954.current_colour = 3;
     draw_marker_stream((uint16_t)native_game_image.projected_pair.value.u00.s00.x,
-                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, CLASS_TWENTY_STREAM, out);
+                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, GAME_IMAGE_AT(CLASS_TWENTY_STREAM), out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -149,7 +147,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
-    draw_marker_stream(x, y, MARKER_SHAPES + (gaddr)(int32_t)(int16_t)stream_word(MARKER_SHAPES + (gaddr)(int32_t)shape), out);
+    draw_marker_stream(x, y, GAME_IMAGE_AT(MARKER_SHAPES) + *(const GameWord *)(GAME_IMAGE_AT(MARKER_SHAPES) + (int32_t)shape), out);
 }
 
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {
@@ -241,7 +239,7 @@ SceneLabelResult draw_scene_position_labels(void) {
     const ControlRecord *view = V.context_select ? 0 :
         CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)V.view_record);
     const Matrix3 *m = &native_game_image.view_angle_matrix.value;
-    gaddr entry = SCENE_POSE_TABLE;                  /* 16-byte pose entries */
+    const GameWord *entry = (const GameWord *)GAME_IMAGE_AT(SCENE_POSE_TABLE);   /* 16-byte pose entries */
     V.hud_line_index = 0;
     for (;;) {
         int skip = 0;
@@ -250,22 +248,22 @@ SceneLabelResult draw_scene_position_labels(void) {
             else if (V.menu_transition_flag && !(V.postflight_prefix_tick & 1)) skip = 1;
         }
         if (skip) {
-            entry += 16;
-            if ((int16_t)stream_word(entry) < 0) return result;
+            entry += 8;
+            if (entry[0] < 0) return result;
             ++V.hud_line_index;
             continue;
         }
-        uint32_t offset = (uint32_t)(int32_t)(int16_t)stream_word(entry);
-        uint32_t screen_y = (uint32_t)(int32_t)(int16_t)stream_word(entry + 2);
-        uint32_t x = (uint32_t)(int32_t)(int16_t)stream_word(entry + 4);
-        uint32_t y = (uint32_t)(int32_t)(int16_t)stream_word(entry + 6);
-        uint32_t z = (uint32_t)(int32_t)(int16_t)stream_word(entry + 8);
+        uint32_t offset = (uint32_t)(int32_t)entry[0];
+        uint32_t screen_y = (uint32_t)(int32_t)entry[1];
+        uint32_t x = (uint32_t)(int32_t)entry[2];
+        uint32_t y = (uint32_t)(int32_t)entry[3];
+        uint32_t z = (uint32_t)(int32_t)entry[4];
         result = (SceneLabelResult){SCENE_LABEL_ROW_Z, (int32_t)z, {0}};
-        entry += 10;
+        entry += 5;
         if ((int16_t)offset < 0) {
             /* The entry names a control record by its index. */
             if ((uint16_t)offset == 0xffff) return result;
-            entry += 6;
+            entry += 3;
             const uint16_t index = (uint16_t)(((uint16_t)offset & 0x7fff) << 9);
             const ControlRecord *named = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)index);
             if (!(named->u00.s00.u00.s00.flags & 0x40)) { ++V.hud_line_index; continue; }
@@ -275,16 +273,16 @@ SceneLabelResult draw_scene_position_labels(void) {
             /* The entry holds a position in the stream's own units. */
             offset = ((offset << 16) | (offset >> 16)) << 8;
             screen_y = ((screen_y << 16) | (screen_y >> 16)) << 8;
-            const gaddr adjust = GRID_ADJUST_WORDS_BASE + (gaddr)(int32_t)(int16_t)(uint16_t)(x << 2);
-            uint32_t row_x = (uint32_t)(int32_t)(int16_t)stream_word(adjust);
-            uint32_t row_y = (uint32_t)(int32_t)(int16_t)stream_word(adjust + 2);
+            const GameWord *adjust = (const GameWord *)(GAME_IMAGE_AT(GRID_ADJUST_WORDS_BASE) + (int16_t)(uint16_t)(x << 2));
+            uint32_t row_x = (uint32_t)(int32_t)adjust[0];
+            uint32_t row_y = (uint32_t)(int32_t)adjust[1];
             row_x = (row_x << 8) << 2;
             row_y = (row_y << 8) << 2;
             offset += row_x;
             screen_y += row_y;
-            row_x = (uint32_t)(int32_t)(int16_t)stream_word(entry);
-            row_y = (uint32_t)(int32_t)(int16_t)stream_word(entry + 2);
-            entry += 6;
+            row_x = (uint32_t)(int32_t)entry[0];
+            row_y = (uint32_t)(int32_t)entry[1];
+            entry += 3;
             row_x <<= 4;
             row_y <<= 4;
             y = (y << 8) << 2;

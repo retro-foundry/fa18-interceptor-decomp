@@ -1012,8 +1012,8 @@ int update_record_view(ControlRecord *record, ControlRecord *incoming_viewer, ui
     return 1;
 }
 
-void aim_record_at_view(ControlRecord *record, ControlRecord *source) {
-    int16_t select = ((int16_t)source->u04.s04.u04.f04w);
+void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
+    int16_t select = (int16_t)source->f04;
     int32_t elevation = 0, azimuth = 0, x, z;
 
     if (select < 0) {

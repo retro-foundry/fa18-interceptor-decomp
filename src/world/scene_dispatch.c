@@ -127,17 +127,17 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     set_record_orientation(record, 0, 0, 0);
 }
 
-int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status) {
+int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previous_status) {
     uint32_t remaining = (uint32_t)count + 1u;
     int status = previous_status;
 
     while (remaining--) {
         int8_t incoming_status = previous_status;
-        const gaddr stream_ref_addr = (stream) - 4u;
-        int16_t template_offset = ((int16_t)stream_word((stream_ref_addr) + 4u));
-        uint8_t type = (uint8_t)((uint16_t)stream_word((stream_ref_addr) + 6u));
-        uint16_t source_word = ((uint16_t)stream_word((stream_ref_addr) + 8u));
-        uint16_t flags = ((uint16_t)stream_word((stream_ref_addr) + 12u));
+        const ZoneEntry *current = entry;
+        int16_t template_offset = current->f00;
+        uint8_t type = (uint8_t)current->f02;
+        uint16_t source_word = current->f04;
+        uint16_t flags = (uint16_t)current->f08;
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)record_offset(index));
         gaddr pointers;
@@ -146,7 +146,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         uint8_t kind;
         int i;
 
-        stream += 10;
+        ++entry;
         status = -1;
         previous_status = -1;
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.page.c4.vars.mode_select) continue;
@@ -160,7 +160,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        parameters = geometry(VIEW_PARAMETER_TABLE, ((uint16_t)stream_word((stream) - 4u)));
+        parameters = geometry(VIEW_PARAMETER_TABLE, (uint16_t)current->f06);
         create_record(record, type, index, kind, source_word, flags, GAME_PTR(ViewParams, parameters), incoming_status);
         status = 0;
         previous_status = 0;
@@ -168,10 +168,10 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
     return status;
 }
 
-int initialize_scene_record(ControlRecord *stream) {
-    int status = dispatch_scene_records(CONTROL_ADDR(stream), 0, -2);
+int initialize_scene_record(const ZoneEntry *stream) {
+    int status = dispatch_scene_records(stream, 0, -2);
     if (status >= 0) {
-        uint16_t index = ((uint16_t)((Shape_w4 *)stream)->w4) & 0x7Fu;
+        uint16_t index = stream->f04 & 0x7Fu;
         ControlRecord *record = CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)record_offset(index));
         aim_record_at_view(record, stream);
     }
@@ -213,6 +213,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     int16_t mode, variant, entry_offset, shift;
     gaddr block;
     gaddr stream;
+    const ZoneEntry *entry;
     int first = 1;
 
     format_date_line();
@@ -239,15 +240,16 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     shift = mode_offset();
     stream = block + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, block) + ((int32_t)(int32_t)shift)));
     native_game_image.page.c4.vars.post_input_record_list = stream;
+    entry = GAME_PTR(ZoneEntry, stream);
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
     for (;;) {
-        int accepted = first || (int8_t)(((uint16_t)stream_word((stream) + 8u)) & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
-        if (hooks && hooks->scan) hooks->scan(stream, accepted, first, hooks->context);
-        else if (accepted) (void)initialize_scene_record(CONTROL_RECORD(stream));
+        int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
+        if (hooks && hooks->scan) hooks->scan(GAME_ADDR_OF(entry), accepted, first, hooks->context);
+        else if (accepted) (void)initialize_scene_record(entry);
         first = 0;
-        stream += 10;
-        if (((int16_t)((uint16_t)stream_word(stream))) < 0) break;
+        ++entry;
+        if (entry->f00 < 0) break;
     }
-    if (hooks && hooks->finished) hooks->finished(stream, hooks->context);
+    if (hooks && hooks->finished) hooks->finished(GAME_ADDR_OF(entry), hooks->context);
 }
