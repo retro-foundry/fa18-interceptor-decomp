@@ -99,7 +99,7 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
                     native_game_image.page.c4.vars.key_raw[slot] = (uint8_t)incoming_d0;
                     native_game_image.page.c4.vars.key_write = (uint8_t)(slot + 1);
                     native_game_image.page.c4.vars.key_count = (uint8_t)(native_game_image.page.c4.vars.key_count + 1);
-                    native_game_image.page.c4.vars.key_translated[(int8_t)native_game_image.page.c4.vars.key_translated_write] = rd_u8(GAME_ADDR(Vars_C3, Vars_C3_base, key_table) + (uint8_t)incoming_d0);
+                    native_game_image.page.c4.vars.key_translated[(int8_t)native_game_image.page.c4.vars.key_translated_write] = (*(uint8_t *)((uint8_t *)&native_game_image.page.c3.vars.key_table + (uint8_t)incoming_d0));
                 }
             }
             native_game_image.page.c4.vars.key_state = 0;

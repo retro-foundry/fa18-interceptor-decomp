@@ -89,7 +89,7 @@ void queue_indexed_menu_message(uint32_t mode,uint32_t position,uint32_t row,con
     gaddr destination;
     observe(h,MENU_SETUP_SELECTOR_BASE,0,MENU_SELECTOR_RECORDS);
     observe(h,MENU_SETUP_SELECTOR_MODE,mode,0);
-    selected=MENU_SELECTOR_RECORDS+(gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C3, Vars_C3_base, menu_selector_directory) + (gaddr)(int32_t)(int16_t)index);
+    selected=MENU_SELECTOR_RECORDS+(gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int32_t)(int16_t)index));
     observe(h,MENU_SETUP_SELECTOR_ROW,row,selected);
     code=rd_u16(GAME_ADDR(Shape_w0, selected, w0) + (gaddr)(int32_t)(int16_t)((uint16_t)row*2u));
     observe(h,MENU_SETUP_SELECTOR_CODE,code,0);

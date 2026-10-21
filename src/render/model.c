@@ -560,7 +560,7 @@ static int control(gaddr parameters,gaddr frame) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, u8390.display_vertex_base) + (gaddr)(int32_t)offsets[i] + 2*k);
+                        native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + (int32_t)(int32_t)offsets[i] + 2*k));
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }

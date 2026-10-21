@@ -157,7 +157,7 @@ if (header==0xffffu) return;
         }
         e.value=dispatch(h,e);
         if ((int16_t)e.value<=0) e.value=-1;
-        e.index=native_game_image.page.c4.vars.hud_line_index; wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, alternate_list) + (gaddr)(int32_t)(int16_t)e.index + 20, (int16_t)e.value);
+        e.index=native_game_image.page.c4.vars.hud_line_index; (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list + (int32_t)(int32_t)(int16_t)e.index + 20)) = (int16_t)e.value;
         e.phase=FOLLOWUP_RESULT;
 advance:
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+24);

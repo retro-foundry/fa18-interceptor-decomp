@@ -83,7 +83,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     work->vector_stream = LIST_BUFFER + 12;
     work->records_seen = 1;
     for (i = 0; i < 3; ++i)
-        work->vector[i] = rd_s32(GAME_ADDR(Vars_C4, Vars_C4_base, uE2BC.list_buffer) + (gaddr)(4 * i));
+        work->vector[i] = (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer + (int32_t)(4 * i)));
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
     return 1;
 }
@@ -303,7 +303,7 @@ void scan_postflight_variant_records(void) {
 
     if (native_game_image.page.c4.vars.selected_record >= 0) {
         for (;;) {
-            uint16_t word = rd_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uE2BC.list_buffer_word) + offset + 12u);
+            uint16_t word = (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer_word + offset + 12u));
             uint16_t record_offset = (uint16_t)((word & 0xFF00u) << 1);
             if (record_offset == ((uint16_t)native_game_image.page.c4.vars.selected_record)) {
                 offset = (uint16_t)(offset + 16u);

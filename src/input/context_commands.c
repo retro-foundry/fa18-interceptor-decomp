@@ -51,7 +51,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
 
     offset=(int16_t)((int16_t)((int8_t)native_game_image.page.c4.vars.scene_pose_entry)*16);
 
-    pose=rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, scene_pose_table) + (gaddr)(int32_t)offset);
+    pose=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table + (int32_t)(int32_t)offset));
 
     if(pose<0) {
         uint8_t kind;
@@ -73,10 +73,10 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
         for(i=0;i<6;++i) v[i]=GAME_PTR(WordTable, preset)->w[i];
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
         input.position[0]=(int32_t)(swapped_scaled_word(v[0])+
-            ((uint32_t)(int32_t)rd_s16(GAME_ADDR(Vars_C1, Vars_C1_base, grid_adjust_words) + (gaddr)(int32_t)pair_offset)<<8)+
+            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)(int32_t)pair_offset))<<8)+
             ((uint32_t)(int32_t)v[4]<<8));
         input.position[2]=(int32_t)(swapped_scaled_word(v[1])+
-            ((uint32_t)(int32_t)rd_s16(GAME_ADDR(Vars_C1, Vars_C1_base, grid_adjust_words) + (gaddr)(int32_t)pair_offset + 2)<<8)+
+            ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)(int32_t)pair_offset + 2))<<8)+
             ((uint32_t)(int32_t)v[5]<<8));
         input.position[1]=(int32_t)((uint32_t)(int32_t)v[3]<<8);
         output=(ContextActionOutput){.kind=CONTEXT_ACTION_PRESET_X_DISPLACEMENT,

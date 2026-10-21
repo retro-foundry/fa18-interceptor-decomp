@@ -240,7 +240,7 @@ static void advance_context(const TemplateContext *c) {
         uint32_t offset = (uint32_t)depth << 2;
         if (native_game_image.page.c4.vars.attitude_latch) offset = (offset & 0xFFFF0000u) | (uint16_t)(offset + 2);
         before_threshold = offset;
-        threshold = rd_s16(GAME_ADDR(Vars_C1, Vars_C1_base, cache_thresholds) + offset);
+        threshold = (*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.cache_thresholds + offset));
     }
     if (threshold < ((int16_t)native_game_image.page.c4.vars.cache_count))
         GAME_WORD(c->context) = GAME_WORD(c->context) + PLACEMENT_BYTES;

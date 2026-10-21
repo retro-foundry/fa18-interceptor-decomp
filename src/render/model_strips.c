@@ -60,7 +60,7 @@ void transform_model_strips(gaddr input,gaddr output,const int16_t origin[3],int
                         output+=(gaddr)(int32_t)stride;
                     }
                 }
-                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, strip_points_0c) + 4*k);
+                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.strip_points_0c + 4*k));
                 store_point(output,STRIP_POINTS);
                 output+=(gaddr)(int32_t)stride;
                 segments=(int16_t)(segments-1);

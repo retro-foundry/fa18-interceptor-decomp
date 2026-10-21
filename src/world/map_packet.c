@@ -26,7 +26,7 @@ FA18MapPacketDepthStageResult prepare_map_packet_depth(void) {
     native_game_image.page.c4.vars.condition_met_b_01 = 0; native_game_image.clip_input.value.u00.s00.shift = 0;
     if (fa18_prepare_map_packet_depth_stage(&input, &result) != 0) abort();
     for (i = 0; i < 4; ++i)
-        wr_s16(GAME_ADDR(Vars_C4, Vars_C4_base, u56E6.s56E6.u56E6.line_style_word) + 2u * i, result.renderer_words[i]);
+        (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word + 2u * i)) = result.renderer_words[i];
     return result;
 }
 

@@ -153,7 +153,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
         pointers = SCENE_POINTERS + (gaddr)(20u * index);
-        for (i = 0; i < 5; i++) wr_u32(GAME_ADDR(Shape_l0_l4, pointers, l0) + (gaddr)(4 * i), rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table) + (gaddr)(int32_t)template_offset + (gaddr)(4 * i)));
+        for (i = 0; i < 5; i++) wr_u32(GAME_ADDR(Shape_l0_l4, pointers, l0) + (gaddr)(4 * i), (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)(int32_t)template_offset + (int32_t)(4 * i))));
         descriptor = ((uint32_t)stream_long((pointers) + 4u));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
@@ -190,7 +190,7 @@ static void initialize_special_scene_record(void) {
     native_game_image.page.c4.vars.script_record = 0x800;
     memcpy(record, GAME_PTR(ControlRecord, source), 64 * 4);
     for (i = 0; i < 5; ++i)
-        native_game_image.page.c2.vars.scene_pointers_50[i] = rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, scene_pointer_table_3c) + (gaddr)(4 * i));
+        native_game_image.page.c2.vars.scene_pointers_50[i] = (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table_3c + (int32_t)(4 * i)));
     update_view_matrix();
     local_to_world(viewed, VIEW_MATRIX, 0, 0, 0x48, point);
     record->f62 = 0x10;
@@ -234,8 +234,8 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
         native_game_image.page.c4.vars.scene_dispatch_variant = variant;
     }
     entry_offset = (int16_t)((mode - 1) * 12 + variant * 4);
-    block = SCENE_DISPATCH_TABLE + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, u97D2.scene_dispatch_table) + (gaddr)(int32_t)entry_offset);
-    native_game_image.page.c4.vars.scene_dispatch_admitted = rd_u8(GAME_ADDR(Vars_C2, Vars_C2_base, u97D2.scene_dispatch_table_byte) + (gaddr)(int32_t)entry_offset + 3);
+    block = SCENE_DISPATCH_TABLE + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)(int32_t)entry_offset));
+    native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)(int32_t)entry_offset + 3));
     shift = mode_offset();
     stream = block + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, block, w0) + (gaddr)(int32_t)shift);
     native_game_image.page.c4.vars.post_input_record_list = stream;

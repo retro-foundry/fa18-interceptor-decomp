@@ -29,7 +29,7 @@ static void prepare_candidates(gaddr matrix) {
         for (row = 0; row < 3; ++row)
             wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6))));
     }
-    for (i = 0; i < 4; ++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE854.crossing_counts) + (gaddr)(i * 4), 0);
+    for (i = 0; i < 4; ++i) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.uE854.crossing_counts + (int32_t)(i * 4))) = 0;
 }
 
 static void output_pair(gaddr *at, int16_t x, int16_t y) {
@@ -90,7 +90,7 @@ static int select_pairs(gaddr matrix) {
     int branch, i;
     gaddr at;
 
-    for (i = 0; i < 8; ++i) s[i] = rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uE854.crossing_counts_word) + (gaddr)(2 * i));
+    for (i = 0; i < 8; ++i) s[i] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE854.crossing_counts_word + (int32_t)(2 * i)));
     if (s[1]) {
         if (s[3]) { first = s[5]; second = s[7]; branch = 1; }
         else if (s[0]) { first = s[5]; second = s[4]; branch = 2; }

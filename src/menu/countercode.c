@@ -61,7 +61,7 @@ void generate_countercode(void) {
     const uint16_t answer=wheel_answer();
     native_game_image.page.c4.vars.message_buffer_space = (uint8_t)(native_game_image.page.c1.vars.wheel_length+3u);
     native_game_image.page.c4.vars.challenge[1] = native_game_image.page.c1.vars.u1C34.s1C34.wheel_b_01; /* the wheel may have changed the second nibble */
-    for(unsigned i=0;i<4;++i) native_game_image.page.c3.vars.challenge_text[i] = digit(rd_u8(GAME_ADDR(Vars_C4, Vars_C4_base, challenge) + i));
+    for(unsigned i=0;i<4;++i) native_game_image.page.c3.vars.challenge_text[i] = digit((*(uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.challenge + i)));
     uint8_t *out = GAME_IMAGE_AT(EXPECTED_CODE);
     for(int count=(int)native_game_image.page.c1.vars.wheel_length+2;count>=0;--count)
         ((Shape_b0 *)out++)->b0 = digit((uint8_t)((answer>>(3*count))&7u));

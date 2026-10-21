@@ -22,7 +22,7 @@ static void record_angles(ControlRecord *record, uint16_t tuple[3]) {
 static void publish_angles(const uint16_t tuple[3]) {
     int i;
     for (i = 0; i < 3; ++i)
-        wr_s32(GAME_ADDR(Vars_C4, Vars_C4_base, u5A88.attitude_a) + (gaddr)(4 * i), (int16_t)tuple[i]); /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
+        (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * i))) = (int16_t)tuple[i]; /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
 }
 
 void dispatch_matrix_route(void (*view_route)(void), void (*record_route)(void)) {

@@ -26,7 +26,7 @@ void sort_by_depth(int16_t count) {
     gaddr out = DEPTH_ORDER;
     int i;
 
-    for (i = 0; i < 0x2C; i += 4) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, depth_keys) + (gaddr)i, rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source) + (gaddr)i));
+    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = rd_u32(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source) + (gaddr)i);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         gaddr key = DEPTH_KEYS;
@@ -157,7 +157,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
     gaddr copy = WORKSPACES;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uE778.depth_keys_source_word) + (gaddr)(2 * i), (uint16_t)entry_key(GAME_PTR(PlacementEntry, list + (gaddr)(ENTRY_BYTES * i)), result));
+    for (i = 0; i < n; i++) (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source_word + (int32_t)(2 * i))) = (uint16_t)entry_key(GAME_PTR(PlacementEntry, list + (gaddr)(ENTRY_BYTES * i)), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;

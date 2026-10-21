@@ -22,7 +22,7 @@ gaddr skip_counted_entries(gaddr script) {
 
 gaddr select_workspace_script_block(gaddr script) {
     int16_t index=(int16_t)(native_game_image.page.c4.vars.u59B4.stream_mode*32u);
-    int16_t value=rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, u8184.workspace_records_word) + (gaddr)(int32_t)index + 4);
+    int16_t value=(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word + (int32_t)(int32_t)index + 4));
     if(value<0) return script;
     script+=2u+0x86u*(((unsigned)value&7u)/2u);
     if(value<12) script+=0x26u+(gaddr)(int32_t)(int16_t)(((11-value)>>1)*8);

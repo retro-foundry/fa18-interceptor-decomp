@@ -167,9 +167,9 @@ void project_corner_edges(void) {
             continue;
         }
         probe.q = CORNER_RECORDS + (gaddr)(16 * to);
-        probe.p[0] = (int16_t)(rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from)) + 1);
-        probe.p[1] = (int16_t)(rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from) + 2) + 1);
-        probe.p[2] = rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * from) + 4);
+        probe.p[0] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from))) + 1);
+        probe.p[1] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 2)) + 1);
+        probe.p[2] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 4));
         Point3 *q_ref = GAME_REF(Point3, probe.q);
         q[0] = q_ref->u00.s00.x;
         q[1] = q_ref->u00.s00.y;
@@ -181,7 +181,7 @@ void project_corner_edges(void) {
         }
         if (end != CLIP_END_CROSSING) {
             out->u00.l0 = 0;
-            wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.poly_vertices_word) + (gaddr)(16 * i) + 0xE, 0);
+            (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * i) + 0xE)) = 0;
             continue;
         }
         {

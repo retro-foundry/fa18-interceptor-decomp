@@ -827,7 +827,7 @@ void resolve_record_zone_view(ControlRecord *record) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
                 ViewParams *view = GAME_PTR(ViewParams, VIEW_PARAMETER_TABLE +
-                             (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)list->f06));
+                             (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int32_t)list->f06)));
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
@@ -841,7 +841,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = GAME_REF(ZoneEntry, rd_u32(GAME_ADDR(Vars_C2, Vars_C2_base, u9720.zone_areas) + (gaddr)((zone - 1u) * 4u))) + 1;
+        list = GAME_REF(ZoneEntry, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas + (int32_t)((zone - 1u) * 4u)))) + 1;
     }
 done:
     native_game_image.page.c4.vars.fire_record_pending = 0;
@@ -1023,7 +1023,7 @@ void aim_record_at_view(ControlRecord *record, ControlRecord *source) {
 
         if (!at) return;
         entry = VIEW_PARAMETER_TABLE
-              + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)(int16_t)(at >> 7));
+              + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int32_t)(int16_t)(at >> 7)));
         for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);
         record->view_link = 0xFF;

@@ -89,7 +89,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
         for(int index=24;;index-=8) {
             uint32_t key;
 if(index<0) return;
-            key=rd_u32(GAME_ADDR(Vars_C1, Vars_C1_base, menu_outcome_case_table) + (gaddr)index);
+            key=(*(uint32_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_outcome_case_table + (int32_t)index));
 if(key!=mode) continue;
             if(index==24) callback(h,0xc10970);
             else if(index) callback(h,0xc102d8);

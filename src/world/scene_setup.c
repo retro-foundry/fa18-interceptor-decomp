@@ -21,7 +21,7 @@ static int32_t swapped_word(int16_t v) {
 
 /* One of the two bytes GRID_ADJUST_BYTES holds for a grid square. */
 static int16_t grid_adjust(int16_t square, int second) {
-    return (int16_t)(int8_t)rd_u8(GAME_ADDR(Vars_C1, Vars_C1_base, grid_adjust_bytes) + (gaddr)(int32_t)(int16_t)(2 * square) + (gaddr)second);
+    return (int16_t)(int8_t)(*(uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_bytes + (int32_t)(int32_t)(int16_t)(2 * square) + (int32_t)second));
 }
 
 /* The scene pointers for the chosen input: the first is always the same

@@ -12,7 +12,7 @@
 int request_cockpit_redraw(void) {
     static const uint8_t displays[] = {0x1, 0x0, 0x3, 0x4, 0x8, 0x9, 0xA, 0xB, 0x5, 0x7, 0xD, 0xE, 0xF, 0x6};
     unsigned i;
-    for (i = 0; i < sizeof displays; i++) wr_u8(GAME_ADDR(Vars_C4, Vars_C4_base, redraw_first) + displays[i], REDRAW_PASSES);
+    for (i = 0; i < sizeof displays; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.redraw_first + displays[i])) = REDRAW_PASSES;
     if (!native_game_image.page.c4.vars.redraw_keep_state) {
         native_game_image.page.c4.vars.redraw_state_word = 0;
         native_game_image.page.c4.vars.redraw_state_long = 0;

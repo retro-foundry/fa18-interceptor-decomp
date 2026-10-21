@@ -115,8 +115,8 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
     w.x=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w0)+origin[0]);w.y=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w2)+origin[1]);
     w.z=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w4)+origin[2]);stream+=6;
     w=corner_rotate_view(w,NULL);
-    wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, segment_points) + 6*point, (uint16_t)w.scratch);
-    wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, segment_points_02) + 6*point, (uint16_t)w.depth);wr_u16(GAME_ADDR(Vars_C4, Vars_C4_base, segment_points_04) + 6*point, (uint16_t)w.z);
+    (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.segment_points + 6*point)) = (uint16_t)w.scratch;
+    (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.segment_points_02 + 6*point)) = (uint16_t)w.depth;(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.segment_points_04 + 6*point)) = (uint16_t)w.z;
    }
    draw_projected_segment();
   }

@@ -677,8 +677,8 @@ void native_canvas_polygon(void) {
     if(count>NATIVE_CANVAS_VERTICES) abort();
     const int left=(int)(active->width-320)/2;
     for(unsigned i=0;i<count;++i) {
-        active->scratch.screen[i].x=left+rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.uB392.sB392.poly_vertices_02_word) + 4*i);
-        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+rd_s16(GAME_ADDR(Vars_C4, Vars_C4_base, uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word) + 4*i);
+        active->scratch.screen[i].x=left+(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word + 4*i));
+        active->scratch.screen[i].y=NATIVE_VERTICAL_EXTRA+(*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word + 4*i));
     }
     ++active->polygons;
     fill(active,native_canvas_pixels(active),count,0 CANVAS_PREPARED_ARG(0) CANVAS_GEOMETRY_ARG(NULL));

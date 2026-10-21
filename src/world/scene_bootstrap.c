@@ -46,7 +46,7 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     for(slot=0;slot<16;++slot)
         memset(CONTROL_RECORD(CONTROL_RECORDS + slot*512u), 0, 41 * 4);
     for(slot=0;slot<16;++slot)
-        for(i=0;i<8;++i) wr_u32(GAME_ADDR(Vars_C4, Vars_C4_base, u8184.workspace_records) + slot*32u + i*4u, 0);
+        for(i=0;i<8;++i) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records + slot*32u + i*4u)) = 0;
 
     hooks->consume(hooks->context,BOOTSTRAP_PREPARE_PLAYER);
     native_game_image.page.c4.vars.gauge_shown_02 = 0x140; native_game_image.page.c4.vars.gauge_shown_04 = 0x140;
