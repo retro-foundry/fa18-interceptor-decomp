@@ -201,7 +201,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         gaddr sources[4],destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=GAME_LONG(rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4*k)))+skip;
+            sources[k]=GAME_LONG(GAME_PTR(LongTable, images)->l[k])+skip;
             destinations[k]=plane_address((int16_t)(4*k))+(gaddr)cursor;
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
@@ -212,7 +212,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
 #endif
     for (k = 0; k < 4; k++) {
         gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
-        uint32_t image = GAME_LONG(rd_u32(GAME_ADDR(Shape_l0, images, l0) + (gaddr)(4 * k))) + skip;
+        uint32_t image = GAME_LONG(GAME_PTR(LongTable, images)->l[k]) + skip;
 #ifdef FA18_NATIVE
         if(con0!=0x0fce) abort();
         native_raster_panel_image(mask,image,dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));

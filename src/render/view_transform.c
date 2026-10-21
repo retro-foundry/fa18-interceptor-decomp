@@ -21,7 +21,7 @@ void view_transform(Point3 *in, int16_t shift, gaddr out) {
     for (row = 0; row < 3; row++) {
         MatrixRow *m = GAME_PTR(MatrixRow, CAMERA_MATRIX + (gaddr)(6 * row));
         int32_t sum = (int32_t)v[2] * m->z + (int32_t)v[1] * m->y + (int32_t)v[0] * m->x;
-        wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(2 * row), (int16_t)(sum >> 8));
+        GAME_PTR(WordTable, out)->w[row] = (int16_t)(sum >> 8);
     }
 }
 

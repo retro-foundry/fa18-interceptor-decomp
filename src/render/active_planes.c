@@ -31,7 +31,7 @@ static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size
     if(!rows) rows=1024;
     for(unsigned i=0;i<rows*20u;++i)
         if(!native_chunky_span(plane+2*i,0xffff,control==0x03FA?0xffff:0,2))
-            wr_u16(GAME_ADDR(Shape_w0, plane, w0) + 2*i, control==0x03FA?0xffff:0);
+            GAME_PTR(WordTable, plane)->w[i] = control==0x03FA?0xffff:0;
     (void)busy_count; /* Hardware poll counters have no host event clock. */
 #else
     if (busy_count) {

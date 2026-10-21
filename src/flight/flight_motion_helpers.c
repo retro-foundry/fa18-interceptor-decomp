@@ -109,7 +109,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
         uint8_t flags=((uint8_t)stream_byte((w.table) + 1u));
         if(!(flags&64)) {
             uint32_t values[8]; unsigned i;
-            for(i=0;i<8;++i) values[i]=rd_u32(GAME_ADDR(Shape_l0, w.record, l0) + 4*i);
+            for(i=0;i<8;++i) values[i]=GAME_PTR(LongTable, w.record)->l[i];
             w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=values[6]; w.face=values[7];
 
             for(i=0;i<8;++i) wr_u32(GAME_ADDR(Shape_l0_b1, w.table, u00.l0) + 4*i, values[i]);

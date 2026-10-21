@@ -1018,7 +1018,7 @@ void aim_record_at_view(ControlRecord *record, ControlRecord *source) {
         if (!at) return;
         entry = VIEW_PARAMETER_TABLE
               + (gaddr)(int32_t)rd_s16(GAME_ADDR(Vars_C2, Vars_C2_base, view_parameter_table) + (gaddr)(int32_t)(int16_t)(at >> 7));
-        for (k = 0; k < 5; k++) v[k] = rd_s16(GAME_ADDR(Shape_w0, entry, w0) + (gaddr)(2 * k));
+        for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);
         record->view_link = 0xFF;
         x = (int32_t)((uint32_t)swapped_word(v[0]) << 6) + (int32_t)((uint32_t)(int32_t)v[2] << 8);

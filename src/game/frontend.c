@@ -186,7 +186,7 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
     if(which>=MC_GLYPH_FIRST && which<=MC_GLYPH_FOURTH) {
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
-        plot_glyph8(w.glyph,rd_u32(GAME_ADDR(Shape_l0, w.planes, l0) + 4*plane)+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
+        plot_glyph8(w.glyph,GAME_PTR(LongTable, w.planes)->l[plane]+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
 #ifndef FA18_AMIGA
         if(!plane && game->presentation && native_flight_enabled(game))
             native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,
@@ -280,7 +280,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     native_game_image.page.c1.vars.mode_table = PLAYER_LOG; native_game_image.page.c4.vars.page_plane_table = PLANE_TABLE;
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
-    for(unsigned i=0;i<4;++i) wr_u32(GAME_ADDR(Shape_l0, PLANE_TABLE, l0) + 4*i, PLANE_FIRST+(3-i)*PLANE_BYTES);
+    for(unsigned i=0;i<4;++i) GAME_PTR(LongTable, PLANE_TABLE)->l[i] = PLANE_FIRST+(3-i)*PLANE_BYTES;
     for(unsigned page=0;page<2;++page) for(unsigned i=0;i<4;++i)
         native_game_image.page.c4.vars.plane_table[page][i] = (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES;
     /* C2FD08 clears source work buffers of 2000 longs. Bank B's fifth

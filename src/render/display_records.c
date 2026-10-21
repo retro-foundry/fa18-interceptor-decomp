@@ -70,11 +70,11 @@ int prepare_full_display_selection(void) {
  * pitch alone cannot say which half-space their forward ray belongs to. */
 static void sky_normal(gaddr matrix,NativeAtmosphereValue normal[3]) {
 #ifdef FA18_AMIGA
-    int16_t m[9];for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Shape_w0, matrix, w0) + 2*i);
+    int16_t m[9];for(unsigned i=0;i<9;++i) m[i]=GAME_PTR(WordTable, matrix)->w[i];
     native_view_normal32(m,normal);
 #else
     int64_t m[9];
-    for(unsigned i=0;i<9;++i) m[i]=rd_s16(GAME_ADDR(Shape_w0, matrix, w0) + 2*i);
+    for(unsigned i=0;i<9;++i) m[i]=GAME_PTR(WordTable, matrix)->w[i];
     normal[0]=m[5]*m[6]-m[3]*m[8];
     normal[1]=m[0]*m[8]-m[2]*m[6];
     normal[2]=m[2]*m[3]-m[0]*m[5];

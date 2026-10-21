@@ -51,7 +51,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
         palette=native_game_image.page.c4.vars.long_table; break;
     default: abort();
     }
-    for(unsigned i=0;i<32;++i) game->palette[i]=rd_u16(GAME_ADDR(Shape_w0, palette, w0) + 2*i);
+    for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)GAME_PTR(WordTable, palette)->w[i];
     return 0;
 }
 void native_display_begin_frame(NativeFrontend *game) {

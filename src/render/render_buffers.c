@@ -18,7 +18,7 @@ static void clear_longs(gaddr buffer, int count) {
     memset(native_storage_range(buffer,(size_t)count*4),0,(size_t)count*4);
 #else
     int i;
-    for (i = 0; i < count; i++) wr_u32(GAME_ADDR(Shape_l0, buffer, l0) + (gaddr)(4 * i), 0);
+    for (i = 0; i < count; i++) GAME_PTR(LongTable, buffer)->l[i] = 0;
 #endif
 }
 
@@ -31,8 +31,8 @@ void clear_render_buffers(void) {
 #else
     for (i = 0; i < RENDER_BUFFER_LONGS; i++) {
         int b;
-        for (b = 0; b < 4; b++) wr_u32(GAME_ADDR(Shape_l0, native_game_image.page.c4.vars.render_buffers_a[b], l0) + (gaddr)(4 * i), 0);
-        if (used) wr_u32(GAME_ADDR(Shape_l0, native_game_image.page.c4.vars.render_buffers_a[4], l0) + (gaddr)(4 * i), 0);
+        for (b = 0; b < 4; b++) GAME_PTR(LongTable, native_game_image.page.c4.vars.render_buffers_a[b])->l[i] = 0;
+        if (used) GAME_PTR(LongTable, native_game_image.page.c4.vars.render_buffers_a[4])->l[i] = 0;
     }
 #endif
     for (i = 0; i < 5; i++) clear_longs(native_game_image.page.c4.vars.render_buffers_b[i], RENDER_BUFFER_LONGS);
@@ -72,7 +72,7 @@ uint32_t clear_page_plane_tops(void) {
     for (page = 0; page < 2; page++)
         for (plane = 0; plane < 4; plane++) {
             gaddr p = native_game_image.page.c4.vars.plane_table[page][plane];
-            for (i = 0; i < 10; i++) wr_u32(GAME_ADDR(Shape_l0, p, l0) + (gaddr)(4 * i), pattern);
+            for (i = 0; i < 10; i++) GAME_PTR(LongTable, p)->l[i] = pattern;
         }
     return pattern;
 }

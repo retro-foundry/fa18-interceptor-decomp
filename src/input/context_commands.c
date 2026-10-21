@@ -73,7 +73,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
     } else {
         gaddr preset=CONTEXT_POSITION_PRESETS+(gaddr)(int32_t)offset;
         int16_t pair_offset;
-        for(i=0;i<6;++i) v[i]=rd_s16(GAME_ADDR(Shape_w0, preset, w0) + 2*i);
+        for(i=0;i<6;++i) v[i]=GAME_PTR(WordTable, preset)->w[i];
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
         input.position[0]=(int32_t)(swapped_scaled_word(v[0])+
             ((uint32_t)(int32_t)rd_s16(GAME_ADDR(Vars_C1, Vars_C1_base, grid_adjust_words) + (gaddr)(int32_t)pair_offset)<<8)+

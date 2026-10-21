@@ -31,7 +31,7 @@ static void take_scene_pointers(uint8_t input) {
     int k;
 
     native_game_image.page.c2.vars.scene_pointers[0] = 0x00C1ED4Cu;
-    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = rd_u32(GAME_ADDR(Shape_l0, from, l0) + (gaddr)(4 * k));
+    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = GAME_PTR(LongTable, from)->l[k];
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
@@ -180,7 +180,7 @@ void place_scene_root(void) {
         int16_t v[5], index;
         int k;
 
-        for (k = 0; k < 5; k++) v[k] = rd_s16(GAME_ADDR(Shape_w0, entry, w0) + (gaddr)(2 * k));
+        for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
         if (v[0] >= 0) {
             place_root_from_entry(CONTROL_RECORD(record), entry, v);
             return;

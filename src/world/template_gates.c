@@ -21,7 +21,7 @@ void build_template_bit_gates(void) {
 
     for (axis = 0; axis < 3; ++axis) {
         for (row = 0; row < 128; ++row) {
-            int16_t relative = rd_s16(GAME_ADDR(Shape_w0, directory[axis], w0) + (gaddr)(2 * row));
+            int16_t relative = GAME_PTR(WordTable, directory[axis])->w[row];
             gaddr list;
             int16_t bytes;
             uint32_t n, i;

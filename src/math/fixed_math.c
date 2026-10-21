@@ -66,7 +66,7 @@ void y_rotation_matrix(int16_t angle, gaddr out) {
     words[0] = c; words[1] = 0; words[2] = s;
     words[3] = 0; words[4] = FIXED14_ONE; words[5] = 0;
     words[6] = (int16_t)-s; words[7] = 0; words[8] = c;
-    for (i = 0; i < 9; i++) wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(2 * i), words[i]);
+    for (i = 0; i < 9; i++) GAME_PTR(WordTable, out)->w[i] = words[i];
 }
 
 /* Arithmetic right shift of a word by 0-63 places, as ASR.W does. */
@@ -113,7 +113,7 @@ void y_rotation_matrix8(int16_t angle, gaddr out) {
     words[0] = (int16_t)(c >> 6); words[1] = 0; words[2] = (int16_t)(s >> 6);
     words[3] = 0; words[4] = 0x100; words[5] = 0;
     words[6] = (int16_t)-(s >> 6); words[7] = 0; words[8] = (int16_t)(c >> 6);
-    for (i = 0; i < 9; i++) wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(2 * i), words[i]);
+    for (i = 0; i < 9; i++) GAME_PTR(WordTable, out)->w[i] = words[i];
 }
 
 int32_t cell_step(int16_t cells) { return (int32_t)((uint32_t)(uint16_t)cells << 16) >> 2; }

@@ -63,8 +63,8 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
         fputs("model interpolation has a zero divisor\n",stderr);abort();
     }
     for(unsigned k=0;k<3;++k) {
-        position[k]=(int32_t)rd_s16(GAME_ADDR(Shape_w0, first, w0) + 2*k)*16;
-        int32_t delta=(int32_t)rd_s16(GAME_ADDR(Shape_w0, last, w0) + 2*k)*16-position[k];
+        position[k]=(int32_t)GAME_PTR(WordTable, first)->w[k]*16;
+        int32_t delta=(int32_t)GAME_PTR(WordTable, last)->w[k]*16-position[k];
         int32_t quotient=delta/divisions;
         step[k]=quotient<-32768 || quotient>32767?(int16_t)delta:(int16_t)quotient;
     }
@@ -72,7 +72,7 @@ static void interpolate_segment_lane(gaddr first,gaddr last,gaddr output,int16_t
     for(unsigned i=0;i<count;++i,output+=24) {
         for(unsigned k=0;k<3;++k) {
             position[k]=(int32_t)((uint32_t)position[k]+(uint32_t)step[k]);
-            wr_u32(GAME_ADDR(Shape_l0, output, l0) + 4*k, (uint32_t)position[k]);
+            GAME_PTR(LongTable, output)->l[k] = (uint32_t)position[k];
         }
     }
 }
@@ -92,7 +92,7 @@ int draw_interpolated_segments(gaddr *stream,uint8_t *frame) {
     frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
     do {
         for(unsigned k=0;k<6;++k) {
-            const int32_t value=rd_s32(GAME_ADDR(Shape_l0, point, l0) + 4*k);
+            const int32_t value=(int32_t)GAME_PTR(LongTable, point)->l[k];
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
             wr_s16(GAME_ADDR(SegmentPoints, SEGMENT_POINTS, u00.s00.x0) + 2*k, (int16_t)((value>>4)+((uint32_t)value>>3&1u)));
         }

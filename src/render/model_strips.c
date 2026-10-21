@@ -21,11 +21,11 @@ static void transform_point(gaddr *input,gaddr target,const int16_t origin[3],in
         uint32_t sum=0;
         for(int k=0;k<3;++k)
             sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix.value.m[row][k]);
-        wr_u32(GAME_ADDR(Shape_l0, target, l0) + 4*row, sum);
+        GAME_PTR(LongTable, target)->l[row] = sum;
     }
 }
 static void store_point(gaddr output,gaddr point) {
-    for(int k=0;k<3;++k) wr_s16(GAME_ADDR(Shape_w0, output, w0) + 2*k, (int16_t)(rd_s32(GAME_ADDR(Shape_l0, point, l0) + 4*k)>>8));
+    for(int k=0;k<3;++k) GAME_PTR(WordTable, output)->w[k] = (int16_t)((int32_t)GAME_PTR(LongTable, point)->l[k]>>8);
 }
 static int32_t divide_step(int32_t delta,int16_t divisions) {
     int32_t quotient=delta/divisions;
@@ -55,7 +55,7 @@ void transform_model_strips(gaddr input,gaddr output,const int16_t origin[3],int
                     for(int i=1;i<divisions;++i) {
                         for(int k=0;k<3;++k) {
                             position[k]=(int32_t)((uint32_t)position[k]+(uint32_t)step[k]);
-                            wr_s16(GAME_ADDR(Shape_w0, output, w0) + 2*k, (int16_t)(position[k]>>4));
+                            GAME_PTR(WordTable, output)->w[k] = (int16_t)(position[k]>>4);
                         }
                         output+=(gaddr)(int32_t)stride;
                     }

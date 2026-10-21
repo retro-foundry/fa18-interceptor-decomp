@@ -78,7 +78,7 @@ int view_plane_crossing(const int16_t far[3], int16_t qx, int16_t qy, int16_t qz
 int clip_to_view_plane(gaddr p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded) {
     int16_t far[3], out[3];
     int k, outside;
-    for (k = 0; k < 3; k++) far[k] = rd_s16(GAME_ADDR(Shape_w0, p, w0) + (gaddr)(2 * k));
+    for (k = 0; k < 3; k++) far[k] = GAME_PTR(WordTable, p)->w[k];
     outside = view_plane_crossing(far, qx, qy, qz, axis, side, rounded, out);
     if (outside < 0) return 1;
     for (k = 0; k < 3; k++) native_game_image.clip_point.value.w[k] = out[k];

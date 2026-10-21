@@ -10,11 +10,11 @@
 
 static SelectorOriginTriple load_triple(gaddr address) {
     SelectorOriginTriple v; unsigned i;
-    for(i=0;i<3;++i) v.component[i]=rd_u32(GAME_ADDR(Shape_l0, address, l0) + 4*i);
+    for(i=0;i<3;++i) v.component[i]=GAME_PTR(LongTable, address)->l[i];
     return v;
 }
 static void store_triple(gaddr address,SelectorOriginTriple v) {
-    unsigned i; for(i=0;i<3;++i) wr_u32(GAME_ADDR(Shape_l0, address, l0) + 4*i, v.component[i]);
+    unsigned i; for(i=0;i<3;++i) GAME_PTR(LongTable, address)->l[i] = v.component[i];
 }
 static uint32_t arithmetic_right(uint32_t value,unsigned shift) {
     shift&=63u;

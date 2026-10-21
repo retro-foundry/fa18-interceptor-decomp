@@ -28,7 +28,7 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     }
     /* C53EC0 loads sixteen RGB4 colours into each view. The host presents
      * one selected page, while the source owner retains its view-pair stores. */
-    for(unsigned i=0;i<16;++i) game->palette[i]=rd_u16(GAME_ADDR(Shape_w0, source, w0) + 2*i);
+    for(unsigned i=0;i<16;++i) game->palette[i]=(uint16_t)GAME_PTR(WordTable, source)->w[i];
     return 0;
 }
 void native_viewport_install_callback(NativeFrontend *game) {

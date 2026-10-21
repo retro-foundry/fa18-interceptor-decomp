@@ -363,6 +363,14 @@ typedef struct GAME_PACKED WordTable {
     int16_t w[];
 } WordTable;
 
+/* Tables of longs and of bytes, by index. */
+typedef struct GAME_PACKED LongTable {
+    uint32_t l[];
+} LongTable;
+typedef struct GAME_PACKED ByteTable {
+    uint8_t b[];
+} ByteTable;
+
 /* The four bitplane pointers of one page (page_plane_table's entries), most significant plane first. */
 typedef struct GAME_PACKED PlaneTable {
     uint32_t plane[4];

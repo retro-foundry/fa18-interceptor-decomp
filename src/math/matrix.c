@@ -110,7 +110,7 @@ int32_t scale_matrix_rows(gaddr matrix, gaddr scales) {
     int row, col;
     int32_t final_first = 0;
     for (row = 0; row < 3; row++) {
-        int16_t scale = rd_s16(GAME_ADDR(Shape_w0, scales, w0) + (gaddr)(2 * row));
+        int16_t scale = GAME_PTR(WordTable, scales)->w[row];
         for (col = 0; col < 3; col++) {
             gaddr cell = matrix + (gaddr)(6 * row + 2 * col);
             int32_t scaled = ((int32_t)((int16_t)GAME_WORD(cell)) * scale) >> 8;
