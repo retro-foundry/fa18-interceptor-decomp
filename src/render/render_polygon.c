@@ -107,16 +107,20 @@ static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
 /* The bounding box as the original scans it: the first two points order
  * each axis, and every later point only moves the side it passes (the
  * third point moves the minimum when below it, else the maximum). */
-static void polygon_bounds(gaddr v, int count, int16_t *minx, int16_t *miny, int16_t *maxx, int16_t *maxy) {
-    int16_t x0 = ((int16_t)((uint16_t)stream_word(v))), y0 = ((int16_t)((uint16_t)stream_word((v) + 2u))), x1 = ((int16_t)((uint16_t)stream_word((v) + 4u))), y1 = ((int16_t)((uint16_t)stream_word((v) + 6u)));
-    int16_t x2 = ((int16_t)((uint16_t)stream_word((v) + 8u))), y2 = ((int16_t)((uint16_t)stream_word((v) + 10u)));
+typedef struct GAME_PACKED PolyPoint { int16_t x, y; } PolyPoint;
+/* The vertex buffer at POLY_VERTICES: the count, then (x, y) word pairs. */
+typedef struct GAME_PACKED PolyVertices { int16_t count; PolyPoint points[1]; } PolyVertices;
+
+static void polygon_bounds(const PolyPoint *v, int count, int16_t *minx, int16_t *miny, int16_t *maxx, int16_t *maxy) {
+    int16_t x0 = v[0].x, y0 = v[0].y, x1 = v[1].x, y1 = v[1].y;
+    int16_t x2 = v[2].x, y2 = v[2].y;
     int i;
     if (x1 < x0) { int16_t t = x0; x0 = x1; x1 = t; }
     if (x2 < x0) x0 = x2; else if (x2 > x1) x1 = x2;
     if (y1 < y0) { int16_t t = y0; y0 = y1; y1 = t; }
     if (y2 < y0) y0 = y2; else if (y2 > y1) y1 = y2;
     for (i = 3; i < count; i++) {
-        int16_t x = (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i)))), y = (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i + 2))));
+        int16_t x = v[i].x, y = v[i].y;
         if (x <= x0) x0 = x; else if (x > x1) x1 = x;
         if (y <= y0) y0 = y; else if (y > y1) y1 = y;
     }
@@ -127,7 +131,7 @@ int prepare_polygon(void) { return prepare_polygon_to_row(((int16_t)native_game_
 
 int prepare_polygon_to_row(int16_t last) {
     int16_t minx, miny, maxx, maxy, height, width;
-    gaddr v = POLY_VERTICES + 2;
+    const PolyPoint *v = ((const PolyVertices *)GAME_IMAGE_AT(POLY_VERTICES))->points;
     int16_t count = ((int16_t)native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word), i;
 
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
@@ -175,12 +179,11 @@ fill:
         {
         i = 0;
         do {
-            uint8_t *p = GAME_PTR(uint8_t, v + (gaddr)(4 * i));
-            draw_polygon_edge(((Shape_w0_w2_w4_w6 *)p)->w0, ((Shape_w0_w2_w4_w6 *)p)->w2, ((Shape_w0_w2_w4_w6 *)p)->w4, ((Shape_w0_w2_w4_w6 *)p)->w6, last);
+            draw_polygon_edge(v[i].x, v[i].y, v[i + 1].x, v[i + 1].y, last);
             i++;
             native_game_image.page.c4.vars.poly_edges_left = (int16_t)(native_game_image.page.c4.vars.poly_edges_left - 1);
         } while (native_game_image.page.c4.vars.poly_edges_left > 0);
-        draw_polygon_edge((*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i)))), (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i + 2)))), ((int16_t)stream_word(v)), ((int16_t)stream_word((v) + 2u)), last);
+        draw_polygon_edge(v[i].x, v[i].y, v[0].x, v[0].y, last);
         }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
@@ -277,16 +280,16 @@ void draw_polygon(void) {
 #define MARK_POLYGON 0xC4B432u /* word count, then (x, y) word pairs at 1/256 scale */
 
 int scale_mark_polygon(void) {
-    uint8_t *from = GAME_IMAGE_AT(MARK_POLYGON);
-    gaddr to = POLY_VERTICES;
-    int16_t count = ((Shape_w0_w2 *)from)->w0;
+    const PolyVertices *from = (const PolyVertices *)GAME_IMAGE_AT(MARK_POLYGON);
+    PolyVertices *to = (PolyVertices *)GAME_IMAGE_AT(POLY_VERTICES);
+    int16_t count = from->count;
+    int i;
 
-    from += 2;
     if (count <= 0) return 0;
-    stream_store_word(to, (uint16_t)((uint16_t)count));
-    for (to += 2; count-- > 0; from += 4, to += 4) {
-    stream_store_word(to, (uint16_t)((uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w0) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y)));
-        stream_store_word((to) + 2u, (uint16_t)((uint16_t)((int16_t)((((uint16_t)((Shape_w0_w2 *)from)->w2) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word)));
+    to->count = count;
+    for (i = 0; i < count; ++i) {
+        to->points[i].x = (int16_t)((int16_t)((((uint16_t)from->points[i].x) * 0x18u) >> 8) + 0xC1 + native_game_image.page.c4.vars.span_origin_y);
+        to->points[i].y = (int16_t)((int16_t)((((uint16_t)from->points[i].y) * 0x1Fu) >> 8) + 0xA2 + native_game_image.page.c4.vars.redraw_state_word);
     }
     return 1;
 }
