@@ -72,8 +72,9 @@ static void lockstep_dump(void) {
 }
 /* Bytes of the original's memory the driver sends with a step ("OFFSET HEXBYTES" lines, offsets from $C00000): state
  * that follows its real timing, which the virtual clock cannot reproduce. */
+uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;
 static void lockstep_inject(void) {
-    static char text[4096];
+    static char text[131072+64];
     BPTR file=Open((CONST_STRPTR)lockstep.inject,MODE_OLDFILE);LONG got,i=0;
     if(!file) return;
     got=Read(file,text,sizeof text-1);Close(file);
@@ -83,6 +84,18 @@ static void lockstep_inject(void) {
             const char c=text[i++];offset=offset*16+(uint32_t)(c<='9'?c-'0':(c|32)-'a'+10);
         }
         if(i<got && text[i]==' ') ++i;
+        if(offset==0xfffffffu) {   /* the original's two bitmap pages, planar: 8 planes of 8000 bytes */
+            unsigned at=0;
+            while(i+1<got && text[i]!='\n' && at<sizeof native_lockstep_pages) {
+                const char a=text[i],b=text[i+1];
+                native_lockstep_pages[at++]=(uint8_t)((a<='9'?a-'0':(a|32)-'a'+10)*16+(b<='9'?b-'0':(b|32)-'a'+10));
+                i+=2;
+            }
+            native_lockstep_pages_pending=1;
+            while(i<got && text[i]!='\n') ++i;
+            if(i<got) ++i;
+            continue;
+        }
         while(i+1<got && text[i]!='\n') {
             const char a=text[i],b=text[i+1];
             const unsigned value=(unsigned)((a<='9'?a-'0':(a|32)-'a'+10)*16+(b<='9'?b-'0':(b|32)-'a'+10));

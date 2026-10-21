@@ -257,6 +257,21 @@ static int game_main(int argc,char **argv) {
             continue;
         }
         running=native_amiga_video_events(&app.video,app.game);
+        if(lockstep) {
+            extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
+            if(native_lockstep_pages_pending && app.chunky) {   /* the original's bitmap pages at the start of lockstep */
+                extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid;
+                native_lockstep_pages_pending=0;
+                for(unsigned page=0;page<2;++page) for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
+                    unsigned index=0;
+                    for(unsigned c=0;c<4;++c)
+                        if(native_lockstep_pages[(page*4+c)*8000u+y*40u+(x>>3)]&(0x80u>>(x&7))) index|=1u<<(3-c);
+                    app.chunky->pages[page][y*320u+x]=(uint8_t)index;app.chunky->materials[page][y*320u+x]=(uint8_t)index;
+                }
+                native_chunky_changed(app.chunky,0);native_chunky_changed(app.chunky,1);
+                memcpy(native_lockstep_shown,app.chunky->pages[app.game->displayed_page],320*200);native_lockstep_shown_valid=1;
+            }
+        }
         if(lockstep) {app.game->lockstep_stage=native_amiga_clock_lockstep_stage();app.game->flight_cadence.granted=native_amiga_clock_lockstep_grants();native_amiga_clock_lockstep_screen(native_frontend_screen(app.game));}
         if(SetSignal(0,SIGBREAKF_CTRL_C)&SIGBREAKF_CTRL_C) running=0;
         if(!running) break;

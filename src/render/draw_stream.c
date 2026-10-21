@@ -1226,9 +1226,12 @@ static int build_face_vertices(gaddr *face) {
  * colour that follows it when the face test passes. `face` reads the kind
  * and that colour, `stream` is what the test reads and advances; `tested`
  * is 1 when the test passed, -1 when it failed, 0 when it did not run. */
+/* `bias`: how far past the word the face test reads its point offset (at -4 from its stream position) the caller's
+ * stream stands: 0 for an indexed list, whose offset sits before the face index; 4 when `stream` is just after the kind
+ * word, where the offset is the next word ($C1FB8C reads it with (A2)+). */
 static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, uint8_t *frame,
-                       uint16_t *colour, int *tested) {
-    gaddr faces = *stream;
+                       uint16_t *colour, int *tested, unsigned bias) {
+    gaddr faces = *stream + bias;
     int16_t eye[3];
     int k;
 
@@ -1237,7 +1240,7 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, uint8_t *frame
     if ((int16_t)kind < 0) return 1;
     for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, l26) - 44 + 2 * k);
     *tested = face_test_passes(kind, ((FaceColourFrame *)((frame) - 44))->l2C, &faces, eye) ? 1 : -1;
-    *stream = faces;
+    *stream = faces - bias;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;
     *colour = (uint16_t)next_word(face);
@@ -1249,7 +1252,7 @@ static int face_colour(uint16_t kind, gaddr *face, gaddr *stream, uint8_t *frame
 static int tested_face_tail(gaddr *stream, uint8_t *frame) {
     TestedFaceTailFrame *frame_ref = ((TestedFaceTailFrame *)((frame) - 52));
     uint16_t kind = (uint16_t)next_word(stream), colour;
-    int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested);
+    int tested, draw = face_colour(kind, stream, stream, frame, &colour, &tested, 4);
 
     if (tested) frame_ref->l32 = (uint16_t)(frame_ref->l32 + 1);
     if (tested < 0) frame_ref->l34 = (uint16_t)(frame_ref->l34 + 1);
@@ -1301,7 +1304,7 @@ int draw_indexed_face_list(gaddr *stream, uint8_t *frame) {
         face = base + (gaddr)(int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
-        if (!face_colour(kind, &face, stream, frame, &colour, &tested)) continue;
+        if (!face_colour(kind, &face, stream, frame, &colour, &tested, 0)) continue;
         native_game_image.page.c4.vars.u5954.current_colour = colour;
         DrawIndexedFaceListFrame *frame_ref2 = frame_ref3;
         frame_ref2->l7E = (uint16_t)(frame_ref2->l7E | (uint16_t)clip_and_draw_polygon());
