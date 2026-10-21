@@ -20,10 +20,10 @@ enum {
 };
 
 /* The record whose index is the high byte of `selector`. */
-gaddr control_record(uint16_t selector);
+ControlRecord *control_record(uint16_t selector);
 
 /* $C1EBB0/$C1EC84: the high selector byte indexes 32-byte workspace records. */
-gaddr workspace_record(uint16_t selector);
+ControlRecord *workspace_record(uint16_t selector);
 
 /* Read a record's +$0C, +$10 and +$0E fields (the words sign-extended). */
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e);

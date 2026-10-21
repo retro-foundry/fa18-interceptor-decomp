@@ -20,13 +20,13 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-gaddr control_record(uint16_t selector) {
+ControlRecord *control_record(uint16_t selector) {
     /* The original adds the doubled high-byte index as a signed word. */
-    return CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((selector & 0xFF00) * 2);
+    return CONTROL_RECORD(CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((selector & 0xFF00) * 2));
 }
 
-gaddr workspace_record(uint16_t selector) {
-    return WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3);
+ControlRecord *workspace_record(uint16_t selector) {
+    return CONTROL_RECORD(WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3));
 }
 
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
@@ -146,7 +146,7 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
         *low = (int16_t)(pair & 0xFF);
         *high = (int16_t)(pair >> 8);
     } else {
-        ControlRecord *record = CONTROL_RECORD(control_record(head));
+        ControlRecord *record = control_record(head);
         *high = (int16_t)(record->u04.s04.u06.s06.u06.cell_x & 0xFF);
         *low = (int16_t)(record->u04.s04.u06.s06.u08.cell_z & 0xFF);
     }

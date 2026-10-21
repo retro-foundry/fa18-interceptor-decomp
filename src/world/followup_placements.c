@@ -28,8 +28,8 @@ static int32_t shifted(int32_t a, unsigned n) {
 }
 gaddr accumulate_selected_position(int workspace, uint16_t header, int32_t point[3]) {
     int16_t offset = (int16_t)(header & 0xff00u);
-    ControlRecord *record = CONTROL_RECORD(workspace ? WORKSPACE_RECORDS+(gaddr)(int32_t)(offset >> 3)
-                            : control_record(header));
+    ControlRecord *record = workspace ? CONTROL_RECORD(WORKSPACE_RECORDS+(gaddr)(int32_t)(offset >> 3))
+                            : control_record(header);
     accumulate_record_position(record, header & 15u, &point[0], &point[1], &point[2]);
     return CONTROL_ADDR(record);
 }

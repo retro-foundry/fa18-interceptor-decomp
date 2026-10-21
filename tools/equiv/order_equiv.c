@@ -34,8 +34,11 @@ static void note(uint32_t id, const int32_t *args, int n) {
     for (int i = 0; i < n; ++i) call_hash = (call_hash ^ (uint32_t)args[i]) * 1099511628211ull;
 }
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
-gaddr control_record(uint16_t selector) { return CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((selector & 0xFF00) * 2); }
-gaddr workspace_record(uint16_t selector) { return WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3); }
+/* the old code takes game addresses from these, the new code records (the run script renames the old references) */
+gaddr old_control_record(uint16_t selector) { return CONTROL_RECORDS + (gaddr)(int32_t)(int16_t)((selector & 0xFF00) * 2); }
+gaddr old_workspace_record(uint16_t selector) { return WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3); }
+ControlRecord *control_record(uint16_t selector) { return CONTROL_RECORD(old_control_record(selector)); }
+ControlRecord *workspace_record(uint16_t selector) { return CONTROL_RECORD(old_workspace_record(selector)); }
 void fault_hook(void) { note(3, NULL, 0); }
 int32_t cell_step(int16_t d) { int32_t a[] = {d}; note(4, a, 1); return (int32_t)(d & 3) * 0x100; }
 static uint32_t mix(const uint8_t *p, unsigned n) { uint32_t h = 2166136261u; while (n--) h = (h ^ *p++) * 16777619u; return h; }
