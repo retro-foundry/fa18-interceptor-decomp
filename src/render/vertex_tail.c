@@ -15,16 +15,16 @@ typedef struct {
 
 static Vertex get(gaddr w, int offset) {
     Vertex v;
-    v.x = rd_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset);
-    v.y = rd_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset + 2);
-    v.z = rd_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset + 4);
+    v.x = (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset)));
+    v.y = (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset + 2)));
+    v.z = (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset + 4)));
     return v;
 }
 
 static void put(gaddr w, int offset, Vertex v) {
-    wr_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset, v.x);
-    wr_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset + 2, v.y);
-    wr_s16(GAME_ADDR(Shape_w0, w, w0) + (gaddr)offset + 4, v.z);
+    (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset)) = (int16_t)(v.x));
+    (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset + 2)) = (int16_t)(v.y));
+    (*(GameWord *)(GAME_PTR(uint8_t, w) + ((int32_t)offset + 4)) = (int16_t)(v.z));
 }
 
 static Vertex add(Vertex a, Vertex b) {

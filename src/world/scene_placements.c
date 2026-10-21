@@ -97,7 +97,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
         gaddr base = selected_list();
         int16_t offset = ((int16_t)native_game_image.page.c4.vars.hud_line_index);
         if ((int16_t)result <= 0) result = -1;
-        wr_s16(GAME_ADDR(Shape_w0, base, w0) + (gaddr)(int32_t)offset + 20, (int16_t)result);
+        (*(GameWord *)(GAME_PTR(uint8_t, base) + ((int32_t)(int32_t)offset + 20)) = (int16_t)((int16_t)result));
 
     }
 }

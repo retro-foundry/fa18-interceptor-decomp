@@ -233,7 +233,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     enable=((int8_t)native_game_image.page.c4.vars.context_select);
     /* Six-byte rows and original byte/word wrap precede the signed lookup. */
     for(i=0;i<3;++i) {
-        uint16_t word=rd_u16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)(int16_t)((int8_t)index*6) + 2*i);
+        uint16_t word=((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)(int16_t)((int8_t)index*6) + 2*i)));
         if(enable>=0) {
             if(enable<=1) word=(uint16_t)(word+(uint16_t)((int16_t)word>>1));
             else { unsigned shift=(unsigned)(enable-1)&63u; word=shift<16 ? (uint16_t)(word<<shift) : 0; }
@@ -282,8 +282,8 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
     }
 selected_record:
     publish_byte(h,ORIGIN_AUXILIARY_FLAG,0xff);
-    v.component[0]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x14u);
-    v.component[2]=rd_u32(GAME_ADDR(Shape_l0, base, l0) + (gaddr)(int32_t)(int16_t)selected + 0x1cu);
+    v.component[0]=(*(GameLong *)(GAME_PTR(uint8_t, base) + ((int32_t)(int32_t)(int16_t)selected + 0x14u)));
+    v.component[2]=(*(GameLong *)(GAME_PTR(uint8_t, base) + ((int32_t)(int32_t)(int16_t)selected + 0x1cu)));
     v.component[1]=native_game_image.page.c4.vars.selector_origin[1];
 
     v.component[1]-=arithmetic_right(v.component[1],2);

@@ -564,7 +564,7 @@ static int control(gaddr parameters,gaddr frame) {
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
-            stream=parameters+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0_l0, stream, u00.w0) + (toward?2:0));
+            stream=parameters+(gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, stream) + ((toward?2:0))));
             continue;
         }
         if(code==0xffff) return 0;

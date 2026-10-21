@@ -98,7 +98,7 @@ SmallText small_text_line(int count, gaddr chars, gaddr layout, gaddr rows, int1
 
 TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
-    gaddr plane = rd_u32(GAME_ADDR(Shape_l0, native_game_image.page.c4.vars.page_plane_table, l0) + (gaddr)(int32_t)text->plane_offset);
+    gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)(int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
     gaddr layout = text->layout;
     gaddr chars = text->chars;
@@ -165,8 +165,8 @@ TextDrawResult draw_text(const Text *text) {
     int i, k;
 
     for (i = 0; i < text->count; i++) {
-        int16_t at = rd_s16(GAME_ADDR(Shape_w0_w2, text->layout, w0) + (gaddr)(4 * i));
-        uint16_t mode = rd_u16(GAME_ADDR(Shape_w0_w2, text->layout, w0) + (gaddr)(4 * i) + 2);
+        int16_t at = (*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i))));
+        uint16_t mode = ((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i) + 2)));
         uint8_t ch = GAME_PTR(ByteTable, text->chars)->b[i];
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);

@@ -447,7 +447,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
             publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_FLAGS, .value=flags});
             if ((int32_t)flags > 0) {
                 int16_t index = ((int16_t)GAME_WORD(flags));
-                if (index >= 0) index = rd_s16(GAME_ADDR(Shape_w0, flags, w0) + ((index & 0x4000u) ? 2u : 4u));
+                if (index >= 0) index = (*(GameWord *)(GAME_PTR(uint8_t, flags) + (((index & 0x4000u) ? 2u : 4u))));
                 publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_DESCRIPTOR_WORD, .word=index});
                 if (index != -1) {
                     int16_t offset = ((int16_t)stream_word(at_word(flags, index & 0x0FFFu)));

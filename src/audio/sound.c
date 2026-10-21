@@ -346,7 +346,7 @@ void play_status_tone_outside_context(void) {
 
 /* Add a slide to its value (each tick). */
 static void apply_slide(gaddr voice, int value, int slide) {
-    wr_u32(GAME_ADDR(Shape_l0, voice, l0) + (gaddr)value, rd_u32(GAME_ADDR(Shape_l0, voice, l0) + (gaddr)value) + rd_u32(GAME_ADDR(Shape_l0, voice, l0) + (gaddr)slide));
+    (*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)value)) = ((*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)value))) + (*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)slide)))));
 }
 
 void advance_voice_channels(VoiceOutputSink publish, void *context) {

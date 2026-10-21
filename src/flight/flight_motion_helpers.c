@@ -112,7 +112,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
             for(i=0;i<8;++i) values[i]=GAME_PTR(LongTable, w.record)->l[i];
             w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=values[6]; w.face=values[7];
 
-            for(i=0;i<8;++i) wr_u32(GAME_ADDR(Shape_l0_b1, w.table, u00.l0) + 4*i, values[i]);
+            for(i=0;i<8;++i) (*(GameLong *)(GAME_PTR(uint8_t, w.table) + (4*i)) = (values[i]));
             store_word(h,w.table,64); store_word(h,w.table+4,127);
 
             if(!(uint16_t)w.selector) {

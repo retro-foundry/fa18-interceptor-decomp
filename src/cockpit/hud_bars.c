@@ -27,7 +27,7 @@ static gaddr viewed_record(void) {
 }
 
 static gaddr plane_address(int16_t plane) {
-    return rd_u32(GAME_ADDR(Shape_l0_l4, native_game_image.page.c4.vars.page_plane_table, l0) + (gaddr)(int32_t)plane);
+    return (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)(int32_t)plane)));
 }
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */

@@ -1087,7 +1087,7 @@ static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height)
 /* A hull vertex at `offset` in the record's list, placed at the shadow. */
 static Vertex shadow_vertex(gaddr hull, int16_t offset, uint8_t *frame) {
     int16_t shift = frame_w(frame, F_VERTEX_SHIFT);
-    int16_t x = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
+    int16_t x = (int16_t)((int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)offset))) >> (shift & 63)) + frame_w(frame, F_ORIGIN));
     int16_t y = frame_w(frame, F_ORIGIN + 2);
     int16_t z = (int16_t)((int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)offset) >> (shift & 63)) + frame_w(frame, F_ORIGIN + 4));
     Vertex v;
@@ -1145,8 +1145,8 @@ int draw_record_shadow(gaddr *stream, uint8_t *frame) {
         if (((int16_t)stream_word((face) + 2u)) == 0) {
             /* One-sided: the turn of its first three corners, seen from above. */
             int16_t a = ((int16_t)stream_word((face) + 4u)), b = ((int16_t)stream_word((face) + 6u)), c = ((int16_t)stream_word((face) + 8u));
-            int16_t x0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)a), z0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)a);
-            int16_t dxb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)b) - x0), dxc = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w0) + (gaddr)(int32_t)c) - x0);
+            int16_t x0 = (*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)a))), z0 = rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)a);
+            int16_t dxb = (int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)b))) - x0), dxc = (int16_t)((*(GameWord *)(GAME_PTR(uint8_t, hull) + ((int32_t)(int32_t)c))) - x0);
             int16_t dzb = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)b) - z0);
             int16_t dzc = (int16_t)(rd_s16(GAME_ADDR(Shape_w0_w4, hull, w4) + (gaddr)(int32_t)c) - z0);
             visible = (int32_t)((uint32_t)((int32_t)dxc * dzb) - (uint32_t)((int32_t)dxb * dzc)) >> 8 >= 0;

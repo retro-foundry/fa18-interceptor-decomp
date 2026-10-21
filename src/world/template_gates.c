@@ -17,7 +17,7 @@ void build_template_bit_gates(void) {
 
     for (axis = 0; axis < 3; ++axis)
         for (row = 0; row < 2048; row += 4)
-            wr_u32(GAME_ADDR(Shape_l0, gates[axis], l0) + (gaddr)row, 0);
+            (*(GameLong *)(GAME_PTR(uint8_t, gates[axis]) + ((int32_t)row)) = (0));
 
     for (axis = 0; axis < 3; ++axis) {
         for (row = 0; row < 128; ++row) {

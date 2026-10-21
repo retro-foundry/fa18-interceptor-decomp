@@ -205,7 +205,7 @@ active_sequence:
 command_event:
     flags=native_game_image.page.c4.vars.message_buffer_space; if((int8_t)flags<0) goto finish_sequence;
     set_lookup(h,&w,MESSAGE_EVENTS); cursor=native_game_image.page.c4.vars.message_event_cursor; 
-    event=rd_u8(GAME_ADDR(Shape_b0_w2, w.lookup, b0) + (uint32_t)(int32_t)(int8_t)cursor); w.character=event; assigned=1; if(!event) return message_result(w,assigned);
+    event=(*(uint8_t *)(GAME_PTR(uint8_t, w.lookup) + ((uint32_t)(int32_t)(int8_t)cursor))); w.character=event; assigned=1; if(!event) return message_result(w,assigned);
 if(event==0x44) goto finish_sequence;
     flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) goto reset_repeat;
     subtract_byte(h,MESSAGE_READY,1); subtract_byte(h,MESSAGE_EVENT_COUNT,1);
@@ -237,7 +237,7 @@ emit_character:
     if((int8_t)mode>=2) {
 if(!(uint8_t)w.character) goto publish_live;
 w.character&=255; set_lookup(h,&w,0xc331ceu);
-        w.character=rd_u8(GAME_ADDR(Shape_b0_w2, w.lookup, b0) + w.character); assigned=1; if(!w.character) goto publish_live;
+        w.character=(*(uint8_t *)(GAME_PTR(uint8_t, w.lookup) + (w.character))); assigned=1; if(!w.character) goto publish_live;
 if((int8_t)w.character<32) goto prepare_character;
         flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) goto prepare_character;
 
@@ -280,7 +280,7 @@ w.character=(uint16_t)(w.character-32);
     }
 draw_character:
     ((void)0); value=(uint16_t)(w.character*2);
-    w.glyph+=(uint32_t)(int32_t)rd_s16(GAME_ADDR(Shape_w0, w.glyph, w0) + (uint32_t)(int32_t)(int16_t)value); w.character=w.glyph;
+    w.glyph+=(uint32_t)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, w.glyph) + ((uint32_t)(int32_t)(int16_t)value))); w.character=w.glyph;
     for(i=0;i<4;++i) {
         if(i==0) { bit(h,w.colour,3); }
         else { bit(h,w.colour,3-i); }

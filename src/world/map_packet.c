@@ -206,7 +206,7 @@ int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
     runtime.original.selector.coordinate.directory_selector_gate = native_game_image.page.c4.vars.context_select;
     for (i = 0; i < 3; ++i) {
         runtime.original.selector.coordinate.control_component[i] =
-            rd_s32(GAME_ADDR(Shape_l0_l4_l8, runtime.component, l0) + (gaddr)(4 * i));
+            ((int32_t)*(GameLong *)(GAME_PTR(uint8_t, runtime.component) + ((int32_t)(4 * i))));
         runtime.original.selector.coordinate.selector_component[i] =
             ((int32_t)native_game_image.page.c4.vars.selector_origin[i]);
     }

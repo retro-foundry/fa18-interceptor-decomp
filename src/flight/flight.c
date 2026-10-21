@@ -291,8 +291,8 @@ static void grant_security_clearance(void) {
      * original position/style and use the existing message sequencer. */
     static const char text[]="   SECURITY CLEARANCE GRANTED   ";
     const gaddr directory=0xc3ed0au;
-    const gaddr message=directory+(int32_t)rd_s16(GAME_ADDR(Shape_w0, directory, w0) + 2u*70u);
-    const gaddr next=directory+(int32_t)rd_s16(GAME_ADDR(Shape_w0, directory, w0) + 2u*71u);
+    const gaddr message=directory+(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, directory) + (2u*70u)));
+    const gaddr next=directory+(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, directory) + (2u*71u)));
     if(next<message+4u+sizeof text+2u) {
         fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
     }

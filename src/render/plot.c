@@ -34,7 +34,7 @@ static gaddr plot(int16_t x, int16_t y, gaddr masks, int rows) {
     int bit, row;
 
     if (y <= 0) return masks;
-    mask = rd_u16(GAME_ADDR(Shape_w0, masks, w0) + (gaddr)(2 * (x & 15)));
+    mask = ((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, masks) + ((int32_t)(2 * (x & 15)))));
     plane_words(x, y, word);
     if (((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour) >= 0) {
         uint8_t toggle = native_game_image.page.c4.vars.u56EA.s56EA.u56EA.s56EA.point_xor_planes;

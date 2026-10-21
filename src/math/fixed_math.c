@@ -440,9 +440,9 @@ void update_target_point(void) {
 /* |record's cell coordinate - the other's, as 16.16 / 4 + fine offset|. */
 static int32_t cell_distance(gaddr record, int cell, int fine, int16_t coarse, int16_t detail) {
     /* EXT.L, SUB.W, SWAP: the sign-extension word lands in the low half. */
-    uint32_t swapped = (uint32_t)(uint16_t)(coarse - rd_s16(GAME_ADDR(Shape_w0, record, w0) + (gaddr)cell)) << 16 | (coarse < 0 ? 0xFFFFu : 0);
+    uint32_t swapped = (uint32_t)(uint16_t)(coarse - (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)cell)))) << 16 | (coarse < 0 ? 0xFFFFu : 0);
     int32_t d = (int32_t)swapped >> 2;
-    d += (int16_t)(detail - rd_s16(GAME_ADDR(Shape_w0, record, w0) + (gaddr)fine));
+    d += (int16_t)(detail - (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)fine))));
     return d < 0 ? -d : d;
 }
 
@@ -564,7 +564,7 @@ static gaddr keyed_entry(gaddr list, gaddr base, int16_t key) {
     } while (value != key);
     while (((int16_t)GAME_WORD(p)) >= 0) p += 2;
     p += 2;
-    return base + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, p, w0) + (gaddr)(int32_t)index);
+    return base + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, p) + ((int32_t)(int32_t)index)));
 }
 
 int condition_table_scan(gaddr table, int *last_byte) {

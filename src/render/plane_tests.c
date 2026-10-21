@@ -25,7 +25,7 @@ static int16_t asr_word(int16_t v, int count) {
 }
 
 static int16_t word_at(gaddr record, int16_t offset, int k) {
-    return rd_s16(GAME_ADDR(Shape_w0, record, w0) + (gaddr)(int32_t)(int16_t)(offset + POINTS) + (gaddr)(2 * k));
+    return (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)(int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
 }
 
 /* n . e for one face: < 0 when the face is behind. */
@@ -95,7 +95,7 @@ static FaceTestResult face_result(uint16_t kind, gaddr points, gaddr *faces, con
         gaddr face = points + (gaddr)(int32_t)stream_word((*faces) - 4u);
         *faces += 2;
         for (k = 0; k < 3; k++) {
-            q[k] = rd_s16(GAME_ADDR(Shape_w0_w6, face, w0) + (gaddr)(2 * k));
+            q[k] = (*(GameWord *)(GAME_PTR(uint8_t, face) + ((int32_t)(2 * k))));
             n[k] = rd_s16(GAME_ADDR(Shape_w0_w6, face, w6) + (gaddr)(2 * k));
         }
         return point_result(q,n,eye);

@@ -93,7 +93,7 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
-        entry = rd_s16(GAME_ADDR(Shape_w0, entries, w0) + (gaddr)(int32_t)(int16_t)(mid * 2));
+        entry = (*(GameWord *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(mid * 2))));
         if (key == entry) return mid;
         if (key < entry) high = (int16_t)(mid - 1);
         else low = (int16_t)(mid + 1);
@@ -165,7 +165,7 @@ static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
     for (i = 0; i < n; i++) {
         gaddr from = copy + (gaddr)(int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
         int k;
-        for (k = 0; k < ENTRY_BYTES; k++) wr_u8(GAME_ADDR(Shape_b0, list, b0) + (gaddr)(ENTRY_BYTES * i + k), rd_u8(GAME_ADDR(Shape_b0_lC, from, b0) + (gaddr)k));
+        for (k = 0; k < ENTRY_BYTES; k++) (*(uint8_t *)(GAME_PTR(uint8_t, list) + ((int32_t)(ENTRY_BYTES * i + k))) = (uint8_t)((*(uint8_t *)(GAME_PTR(uint8_t, from) + ((int32_t)k)))));
         /* C1E472's six-long copy leaves the entry's fourth long for the
          * following list's cached-depth paths. */
         result->planar_factor = GAME_PTR(PlacementEntry, from)->u0C.extra;

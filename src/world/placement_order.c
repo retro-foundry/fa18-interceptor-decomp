@@ -92,7 +92,7 @@ static int eligible_reference(PlacementEntry *entry, const PlacementOrderObserve
 
     if (flags <= 0) return 0;
     at = ((int16_t)((uint16_t)stream_word(flags)));
-    if (at >= 0) at = rd_s16(GAME_ADDR(Shape_w0_b7, flags, w0) + ((at & 0x4000) ? 2u : 4u));
+    if (at >= 0) at = (*(GameWord *)(GAME_PTR(uint8_t, flags) + (((at & 0x4000) ? 2u : 4u))));
 
     if (at == -1) return 0;
     attribute = rd_u8(GAME_ADDR(Shape_w0_b7, flags, b7) + (at & 0x0FFFu));

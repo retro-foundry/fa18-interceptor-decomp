@@ -27,7 +27,7 @@ static void prepare_candidates(gaddr matrix) {
         gaddr out = CORNER_RECORDS + (gaddr)(i * 0x20);
         int16_t x = input->w0, z = input->w2;
         for (row = 0; row < 3; ++row)
-            wr_s16(GAME_ADDR(Shape_w0, out, w0) + (gaddr)(row * 2), rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6))));
+            (*(GameWord *)(GAME_PTR(uint8_t, out) + ((int32_t)(row * 2))) = (int16_t)(rounded_product(x, y, z, GAME_PTR(MatrixRow, matrix + (gaddr)(row * 6)))));
     }
     for (i = 0; i < 4; ++i) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.uE854.crossing_counts + (int32_t)(i * 4))) = 0;
 }

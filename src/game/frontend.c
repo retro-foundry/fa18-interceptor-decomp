@@ -54,7 +54,7 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
     for(;*text;++text,x+=7) {
         const unsigned ch=(unsigned char)*text;
         if(ch<32 || ch>126) abort();
-        const gaddr glyph=font+(gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, font, w0) + 2*(ch-32));
+        const gaddr glyph=font+(gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, font) + (2*(ch-32))));
         for(int row=0;row<7;++row) {
             const uint8_t bits=GAME_PTR(ByteTable, glyph)->b[row];
             for(int bit=0;bit<7;++bit)
@@ -256,7 +256,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(segment->kind!=AMIGA_HUNK_BSS) memcpy(destination,segment->data,segment->size);
         for(unsigned j=0;j<segment->reloc_count;++j) {
             AmigaHunkReloc *reloc=&segment->relocs[j];
-            wr_u32(GAME_ADDR(Shape_l0, base, l0) + reloc->offset, rd_u32(GAME_ADDR(Shape_l0, base, l0) + reloc->offset)+fa18_placements[reloc->target].payload_base);
+            (*(GameLong *)(GAME_PTR(uint8_t, base) + (reloc->offset)) = ((*(GameLong *)(GAME_PTR(uint8_t, base) + (reloc->offset)))+fa18_placements[reloc->target].payload_base));
         }
     }
 #endif

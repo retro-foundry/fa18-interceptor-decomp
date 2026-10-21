@@ -192,7 +192,7 @@ void format_menu_summary(const MenuTransitionHooks *h) {
     unsigned i;
     observe(h,MENU_FORMAT_BEGIN,0,0,result.record);
     for(i=0;i<8;++i) {
-        result.value=(result.value&0xffff0000u)|rd_u16(GAME_ADDR(Shape_w0_l8_w46_w48, result.record, w0) + fields[i].record_offset);
+        result.value=(result.value&0xffff0000u)|((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, result.record) + (fields[i].record_offset)));
         observe(h,MENU_WORD_D0,result.value,0,0);
         result=field(h,(enum MenuTransitionCall)(MENU_FIELD_FIRST+i),result.value,
                      fields[i].text,fields[i].offset,fields[i].width);

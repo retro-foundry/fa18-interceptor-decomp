@@ -132,7 +132,7 @@ uint32_t build_transform_product(gaddr source, uint16_t a, uint16_t b, uint16_t 
         for (col = 0; col < 3; ++col) {
             uint32_t sum = 0;
             for (k = 0; k < 3; ++k) {
-                int32_t term = (int32_t)rd_s16(GAME_ADDR(Shape_w0, source, w0) + (gaddr)(6 * k + 2 * col)) *
+                int32_t term = (int32_t)(*(GameWord *)(GAME_PTR(uint8_t, source) + ((int32_t)(6 * k + 2 * col)))) *
                                (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
@@ -242,10 +242,10 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
     }
     index = (int16_t)((uint16_t)index << 1);
     if (index >= 0) {
-        value = rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)index);
+        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)index)));
         angle = value;
     } else {
-        value = rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)(int16_t) - index);
+        value = (*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)(int16_t) - index)));
         angle = (int16_t)(0xE10 - value);
     }
     divisor = (int16_t)((uint16_t)(0x384 - value) << 1);

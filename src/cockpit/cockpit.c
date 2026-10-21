@@ -42,7 +42,7 @@ void step_cockpit_slide(void) {
             native_game_image.page.c4.vars.mission_flags_b[3] = 0;
             native_game_image.page.c4.vars.u58CC.cockpit_flags = (uint16_t)(native_game_image.page.c4.vars.u58CC.cockpit_flags | 0x400);
         }
-        rows = rd_s8(GAME_ADDR(Shape_b0, entry->l4, b0) + (gaddr)(int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3]);
+        rows = ((int8_t)*(uint8_t *)(GAME_PTR(uint8_t, entry->l4) + ((int32_t)(int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3])));
         native_game_image.page.c4.vars.mission_flags_b[3] = (uint8_t)(native_game_image.page.c4.vars.mission_flags_b[3] + 1);
         native_game_image.page.c4.vars.line_last_row = (int16_t)(rows + 0x90);
         native_game_image.page.c4.vars.redraw_state_word = rows;

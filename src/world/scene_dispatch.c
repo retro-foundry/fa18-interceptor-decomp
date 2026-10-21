@@ -35,7 +35,7 @@ static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
 }
 
 static gaddr geometry(gaddr table, uint16_t offset) {
-    return table + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)(int32_t)(int16_t)offset);
+    return table + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int32_t)(int16_t)offset)));
 }
 
 static void record_components(ControlRecord *record, int16_t x, int16_t z, int16_t dx, int16_t dz, int32_t height) {
@@ -153,7 +153,7 @@ int dispatch_scene_records(gaddr stream, uint16_t count, int8_t previous_status)
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
         pointers = SCENE_POINTERS + (gaddr)(20u * index);
-        for (i = 0; i < 5; i++) wr_u32(GAME_ADDR(Shape_l0_l4, pointers, l0) + (gaddr)(4 * i), (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)(int32_t)template_offset + (int32_t)(4 * i))));
+        for (i = 0; i < 5; i++) (*(GameLong *)(GAME_PTR(uint8_t, pointers) + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)(int32_t)template_offset + (int32_t)(4 * i)))));
         descriptor = ((uint32_t)stream_long((pointers) + 4u));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
@@ -237,7 +237,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     block = SCENE_DISPATCH_TABLE + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)(int32_t)entry_offset));
     native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)(int32_t)entry_offset + 3));
     shift = mode_offset();
-    stream = block + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, block, w0) + (gaddr)(int32_t)shift);
+    stream = block + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, block) + ((int32_t)(int32_t)shift)));
     native_game_image.page.c4.vars.post_input_record_list = stream;
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 

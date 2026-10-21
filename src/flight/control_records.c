@@ -574,7 +574,7 @@ void update_matrix_side_record(void) {
                    (((int16_t)record->u66.s66.f66w) == 0 || ((int16_t)record->u66.s66.f66w) > 0x6D60)) {
             if (x < 0) {
                 int16_t lane = (int16_t)(-x & ~1);
-                steer_record_56(record, (int16_t)-rd_s16(GAME_ADDR(Shape_w0, table, w0) + (gaddr)lane));
+                steer_record_56(record, (int16_t)-(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)lane))));
             } else {
                 update_record_56_from_66(record);
                 update_record_5a(record);
@@ -701,12 +701,12 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 #define LEVEL_LIST_STRIDE 96
 
 void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap, gaddr lists, gaddr cursor, FilingState *state) {
-    gaddr cell = templates + (gaddr)(int32_t)rd_s16(GAME_ADDR(Shape_w0, templates, w0) + (gaddr)(int32_t)(int16_t)(2 * row));
+    gaddr cell = templates + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, templates) + ((int32_t)(int32_t)(int16_t)(2 * row))));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)GAME_WORD(cell)) >= 0 && (rd_u32(GAME_ADDR(Shape_l0, bitmap, l0) + (gaddr)(int32_t)word) >> (column & 0x1F)) & 1) {
+    if (((int16_t)GAME_WORD(cell)) >= 0 && ((*(GameLong *)(GAME_PTR(uint8_t, bitmap) + ((int32_t)(int32_t)word))) >> (column & 0x1F)) & 1) {
         gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
-        uint8_t *stream = GAME_REF(uint8_t, rd_u32(GAME_ADDR(Shape_l0, entries, l0) + (gaddr)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))));
+        uint8_t *stream = GAME_REF(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
         uint8_t previous = 0xFF;
         int left = 0;
 

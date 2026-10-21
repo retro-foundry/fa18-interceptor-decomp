@@ -116,7 +116,7 @@ static void polygon_bounds(gaddr v, int count, int16_t *minx, int16_t *miny, int
     if (y1 < y0) { int16_t t = y0; y0 = y1; y1 = t; }
     if (y2 < y0) y0 = y2; else if (y2 > y1) y1 = y2;
     for (i = 3; i < count; i++) {
-        int16_t x = rd_s16(GAME_ADDR(Shape_w0_w2_w4_w6_w8_wA, v, w0) + (gaddr)(4 * i)), y = rd_s16(GAME_ADDR(Shape_w0_w2_w4_w6_w8_wA, v, w0) + (gaddr)(4 * i + 2));
+        int16_t x = (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i)))), y = (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i + 2))));
         if (x <= x0) x0 = x; else if (x > x1) x1 = x;
         if (y <= y0) y0 = y; else if (y > y1) y1 = y;
     }
@@ -180,7 +180,7 @@ fill:
             i++;
             native_game_image.page.c4.vars.poly_edges_left = (int16_t)(native_game_image.page.c4.vars.poly_edges_left - 1);
         } while (native_game_image.page.c4.vars.poly_edges_left > 0);
-        draw_polygon_edge(rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i)), rd_s16(GAME_ADDR(Shape_w0_w2, v, w0) + (gaddr)(4 * i + 2)), ((int16_t)stream_word(v)), ((int16_t)stream_word((v) + 2u)), last);
+        draw_polygon_edge((*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i)))), (*(GameWord *)(GAME_PTR(uint8_t, v) + ((int32_t)(4 * i + 2)))), ((int16_t)stream_word(v)), ((int16_t)stream_word((v) + 2u)), last);
         }
 
         words = (int16_t)((maxx >> 4) - (left >> 4));
