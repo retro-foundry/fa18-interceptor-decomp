@@ -1,5 +1,6 @@
 #include "render/widescreen.h"
 #include "game/globals.h"
+#include "cockpit/hud.h"
 #include <string.h>
 
 #ifndef FA18_AMIGA
@@ -71,7 +72,12 @@ void native_widescreen_draw(NativeWidescreen *w,NativePresentation *p,
                 w->indices[y*width+dest]=tile->indices[y*320+x];
         }
     }
-    if(!p->hud_valid || !shift || left+shift>=(int)width || left+shift+320<=0) return;
+    if(!p->hud_valid || !shift || shift==NATIVE_HUD_HIDDEN_ORIGIN ||
+       left+shift>=(int)width || left+shift+320<=0) return;
+    native_storage_bind(&p->hud_source.storage);
+    const int external=rd_u8(ORIGIN_ENABLE)!=0;
+    native_storage_bind(&game->storage);
+    if(external) return;
     /* Original C30764/C309B6 panel and C34560 HUD are clipped after the view
      * translates them. Draw their complete source owners at origin zero and
      * apply the translation here, clipping only at the widened screen edge.

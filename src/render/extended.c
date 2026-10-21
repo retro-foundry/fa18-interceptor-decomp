@@ -105,10 +105,17 @@ void native_extended_draw(NativeWidescreen *w,NativePresentation *p,
     if(!p || centre==game || !p->hud_valid) {centre_bitmap(w,centre,flight);return;}
     const int left=(int)(width-320)/2;
     const int shift=word(&p->hud_source,SPAN_ORIGIN_Y);
-    const int cockpit=left+shift<(int)width && left+shift+320>0;
     native_storage_bind(&p->hud_source.storage);
+    /* UPDATE_HUD_MODE aliases REDRAW_FIRST: it briefly becomes nonzero on
+     * external camera changes too. FIXED below clears that counter, so text
+     * coverage must follow the external view owner throughout the transition. */
+    const int external_readouts=rd_u8(ORIGIN_ENABLE)!=0;
+    /* The source's hidden-panel sentinel becomes an on-screen coordinate on
+     * triple monitors. Only real cockpit pans may add a translated layer;
+     * external readouts always retain their fixed source strip and coverage. */
+    const int cockpit=!external_readouts && shift!=NATIVE_HUD_HIDDEN_ORIGIN &&
+        left+shift<(int)width && left+shift+320>0;
     const int panel=cockpit && native_hud_panel_visible();
-    const int external_readouts=rd_u8(ORIGIN_ENABLE) && !rd_u8(UPDATE_HUD_MODE);
     native_storage_bind(&game->storage);
     const int panel_top=145+word(&p->hud_source,REDRAW_STATE_WORD);
     /* Preserve the centre's pre-HUD state before the world reuses work. */

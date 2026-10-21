@@ -506,6 +506,10 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
      * the live seeker advances only a fraction of that amount. */
     NativeSimulationTime *hud_time=NULL;
     if(presented) hud_time=native_simulation_time_bind(&game->simulation_time);
+#ifndef FA18_AMIGA
+    if(!presented && game->presentation && !game->chunky)
+        native_text_coverage_begin(&game->presentation->hud_text,1);
+#endif
     game->completed_input_return=native_hud_draw(saved_tick);
     if(presented) native_simulation_time_bind(hud_time);
     if(game->chunky && presented) wr_u8(UPDATE_HUD_MODE,(uint8_t)(panel && !external && hud_mode>0?hud_mode-1:hud_mode));
@@ -516,7 +520,10 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
 #ifndef FA18_AMIGA
-    else if(game->presentation) native_presentation_redrawn(game->presentation,game);
+    else if(game->presentation) {
+        if(!game->chunky) native_text_coverage_bind(NULL);
+        native_presentation_redrawn(game->presentation,game);
+    }
 #endif
     return NATIVE_FLIGHT_COMPLETE;
 }

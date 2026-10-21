@@ -2,12 +2,19 @@
 #include "cockpit/text.h"
 
 #include "game/globals.h"
+#include <string.h>
 
 #define ROW_BYTES 40
 #include "render/chunky.h"
 
 static NativeTextCoverage *coverage;
 void native_text_coverage_bind(NativeTextCoverage *owner) { coverage=owner; }
+void native_text_coverage_begin(NativeTextCoverage *owner,int raster) {
+    memset(owner,0,sizeof *owner);owner->raster=raster;
+    const gaddr table=rd_u32(PAGE_PLANE_TABLE);
+    for(unsigned plane=0;plane<4;++plane) owner->planes[plane]=rd_u32(table+4*plane);
+    coverage=owner;
+}
 static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
     if(!coverage) return;
     for(unsigned plane=0;plane<4;++plane) {
@@ -22,6 +29,9 @@ static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
         }
         break;
     }
+}
+void native_text_coverage_raster(gaddr dest,uint32_t pixels,unsigned bytes) {
+    if(coverage && coverage->raster) cover(dest,0,pixels<<(32-8*bytes));
 }
 
 void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {

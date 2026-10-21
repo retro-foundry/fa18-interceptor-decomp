@@ -12,6 +12,7 @@
 #include "render/extended.h"
 #include "render/model.h"
 #include "render/presentation.h"
+#include "render/raster.h"
 #include "platform/runtime_memory.h"
 
 static void first_glyph(const NativePresentation *p) {
@@ -51,6 +52,22 @@ static void held_pages(NativePresentation *p,NativeFrontend *g) {
     wr_u16(DRAW_PAGE,draw);wr_u32(PAGE_PLANE_TABLE,planes);wr_u32(PAGE_POINTER_TABLE,pointers);
     native_storage_bind(&g->storage);
 }
+static void same_colour_redraw(NativePresentation *p,NativeFrontend *g) {
+    uint8_t saved[2][40*200];memcpy(saved,p->text_mask,sizeof saved);
+    const unsigned page=rd_u16(DRAW_PAGE)!=0,offset=190*40;
+    const gaddr at=rd_u32(rd_u32(PAGE_PLANE_TABLE))+offset;
+    const uint16_t before=rd_u16(at);
+    p->text_mask[page][offset]=p->text_mask[page][offset+1]=0xff;
+    native_text_coverage_begin(&p->hud_text,1);
+    /* A real source panel blit that writes exactly the bytes already there.
+     * Value-difference retirement alone would leave all sixteen stale bits. */
+    native_raster_panel_copy(at,at,0x41,38);
+    native_text_coverage_bind(NULL);
+    assert(rd_u16(at)==before);
+    native_presentation_redrawn(p,g);
+    assert(!p->text_mask[page][offset] && !p->text_mask[page][offset+1]);
+    memcpy(p->text_mask,saved,sizeof saved);
+}
 
 int main(int argc,char **argv) {
     assert(argc==3 || (argc==4 && !strcmp(argv[3],"--fog")));
@@ -64,7 +81,7 @@ int main(int argc,char **argv) {
     native_clock_set_source(NULL,NULL);native_frontend_start_demo(g);
     g->fog_enabled=fog;w->atmosphere.enabled=fog;
     unsigned checked=0,last_glyphs=0,pages=0,text_pixels=0,last_capture=0,resumed=0,redrawn_pages=0;
-    static const unsigned widths[]={500,658,1002,1126};
+    static const unsigned widths[]={500,658,1002,1126,1502,1520,2816};
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<2000;++tick) {
         native_frontend_tick(g);
@@ -87,12 +104,12 @@ int main(int argc,char **argv) {
         if(g->glyphs==4) first_glyph(p);
         memcpy(before,g,sizeof *g);const NativeClockStats clock=native_clock_stats();
         const uint16_t retained=native_model_retained_result();
-        for(unsigned i=0;i<4;++i) {
+        for(unsigned i=0;i<sizeof widths/sizeof *widths;++i) {
             const uint64_t time=(uint64_t)g->ticks*20000u;
             const NativeFrontend *image=native_presentation_draw(p,g,time);
             assert(image==g); /* Faithful original-aspect held bitmap. */
             native_extended_draw(w,p,g,image,time,widths[i]);
-            if(!checked && i==0) held_pages(p,g);
+            if(!checked && i==0) {held_pages(p,g);same_colour_redraw(p,g);}
             assert(w->world_passes==1 && w->tiles==0);
             if(!fog) assert(w->indices[0]==5 && w->indices[w->width-1]==5);
             const unsigned left=(w->width-320)/2;

@@ -1,10 +1,12 @@
 #include "render/raster.h"
 #include "render/chunky.h"
+#include "cockpit/text.h"
 static uint16_t source_word(gaddr address) {
     uint32_t bits;
     return native_chunky_read(address,2,&bits)?(uint16_t)bits:rd_u16(address);
 }
 static void pixel_word(gaddr address,uint16_t coverage,uint16_t ink) {
+    native_text_coverage_raster(address,coverage,2);
     if(!native_chunky_span(address,coverage,ink,2))
         wr_u16(address,coverage==0xffff?ink:(uint16_t)((rd_u16(address)&~coverage)|(ink&coverage)));
 }
@@ -59,6 +61,7 @@ void native_raster_line(gaddr plane,const LineSetup *line,PlaneOp op,int one_dot
             gaddr at=start+(gaddr)((y-line->row)*40+2*((x>>4)-first_word));
             uint16_t bit=(uint16_t)(0x8000u>>(x&15));
             if(cpu) {
+                native_text_coverage_raster(at,bit,2);
                 uint8_t *p=cpu+(y-line->row)*40+2*((x>>4)-first_word);
                 const uint16_t before=native_storage_load16(p);
                 native_storage_store16(p,op==PLANE_SET?(uint16_t)(before|bit):
@@ -167,7 +170,8 @@ void native_raster_fill(gaddr end,uint16_t size) {
             parity^=(uint16_t)(parity<<4);parity^=(uint16_t)(parity<<8);
             const uint16_t filled=(uint16_t)(original|((uint16_t)(parity<<1)^(inside?0xffffu:0u)));
             inside^=parity>>15;
-            if(cpu) native_storage_store16(cpu-40*y-2*x,filled);else pixel_word(at,0xffff,filled);
+            if(cpu) {native_text_coverage_raster(at,0xffff,2);native_storage_store16(cpu-40*y-2*x,filled);}
+            else pixel_word(at,0xffff,filled);
         }
     }
 }
@@ -185,7 +189,7 @@ void native_raster_clear(gaddr end,uint16_t size) {
     uint8_t *cpu=cpu_words(end,-40,-2,width(size),height(size));
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<width(size);++x) {
-            if(cpu) native_storage_store16(cpu-40*y-2*x,0);
+            if(cpu) {native_text_coverage_raster(end-40*y-2*x,0xffff,2);native_storage_store16(cpu-40*y-2*x,0);}
             else pixel_word(end-40*y-2*x,0xffff,0);
         }
 }

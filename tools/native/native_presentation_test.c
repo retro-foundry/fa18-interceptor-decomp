@@ -199,12 +199,59 @@ static void cockpit_start_flight(NativeFrontend *game) {
     cockpit_key(game,'1');cockpit_stage(game,0xc10dae);
 }
 
+static void check_external_views(NativeFrontend *game,NativeFrontend *before,
+    NativePresentation *p,NativeWidescreen *wide,uint8_t *composed) {
+    /* Both full forward-panel redraws have replaced the completed location
+     * prompts, including any pixels whose source colour happened to match. */
+    for(unsigned page=0;page<2;++page) for(unsigned byte=40*180;byte<40*200;++byte)
+        assert(!p->text_mask[page][byte]);
+    unsigned checked=0,last=0;
+    const unsigned width=1520,left=(width-320)/2;
+    uint8_t glyphs[320*200];NativeTextCoverage text;
+    for(unsigned tick=0;tick<360;++tick) {
+        static const unsigned times[]={0,40,80,120,160,200,240,280,320};
+        static const int keys[]={271,264,262,262,262,264,260,260,260};
+        for(unsigned k=0;k<sizeof times/sizeof *times;++k) {
+            if(tick==times[k]) native_frontend_event(game,keys[k],1);
+            if(tick==times[k]+2) native_frontend_event(game,keys[k],0);
+        }
+        native_frontend_tick(game);
+        if(last==p->captures) continue;last=p->captures;
+        if(!rd_u8(ORIGIN_ENABLE) || !rd_u8(POST_INPUT_AUX)) continue;
+        memcpy(before,game,sizeof *game);
+        const NativeClockStats clock=native_clock_stats();
+        const uint16_t retained=native_model_retained_result();
+        const uint64_t time=p->current_us;
+        const NativeFrontend *image=native_presentation_draw(p,game,time);assert(image!=game);
+        native_extended_draw(wide,p,game,image,time,width);
+        memcpy(composed,wide->indices,width*256);
+        const NativeFrontend *hud=native_presentation_overlay(p,game,0,NATIVE_HUD_FIXED);
+        memcpy(glyphs,hud->indices,sizeof glyphs);memcpy(&text,&p->hud_text,sizeof text);
+        assert(native_presentation_canvas(p,game,time,wide)!=game);
+        for(unsigned y=180;y<200;++y) for(unsigned x=0;x<320;++x) {
+            const unsigned byte=y*40+x/8,bit=0x80u>>(x&7),at=(y+56)*width+left+x;
+            if(!(text.cells[byte]&bit)) continue;
+            const unsigned expected=text.ink[byte]&bit?glyphs[y*320+x]:wide->indices[at];
+            if(composed[at]!=expected) {
+                fprintf(stderr,"External transition tick=%u view=%u hud=%u x=%u y=%u got=%u expected=%u message_mask=%02x\n",
+                    tick,game->storage.source[VIEW_MODE-0xc00000u],p->hud_source.storage.source[UPDATE_HUD_MODE-0xc00000u],
+                    x,y,composed[at],expected,p->text_mask[game->displayed_page][byte]);
+                assert(composed[at]==expected);
+            }
+        }
+        assert(!memcmp(before,game,sizeof *game));
+        const NativeClockStats after=native_clock_stats();assert(!memcmp(&clock,&after,sizeof clock));
+        assert(retained==native_model_retained_result() && !amiga_runtime_memory_violations());++checked;
+    }
+    assert(checked>20);printf("External view transitions: %u frames, fixed glyph ink/padding preserved after Free Flight prompts\n",checked);
+}
+
 static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
     NativePresentation *p,NativeWidescreen *wide,int demo,int vertical) {
-    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{48,9}};
+    static const unsigned ratios[][2]={{16,10},{16,9},{21,9},{43,18},{64,27},{32,10},{32,9},{4,1},{48,9},{5826,1079},{10,1}};
     unsigned views[12]={0},first_tick[12]={0},checked=0,asset_pixels=0,last=0;
     unsigned last_view=255,samples=0;
-    uint8_t composed_hud[320*200];
+    uint8_t *composed=malloc(NATIVE_WIDE_MAX_WIDTH*256);assert(composed);
     unsigned px,py;assert(native_cockpit_pixel_aspect(&px,&py));
     if(demo) native_frontend_start_demo(game);else cockpit_start_flight(game);
     amiga_runtime_memory_lock(1);
@@ -223,6 +270,7 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
         const unsigned view=rd_u8(VIEW_MODE);
         if(view!=last_view) {last_view=view;samples=0;}
         const int shift=rd_s16(SPAN_ORIGIN_Y);
+        const int hidden=shift==NATIVE_HUD_HIDDEN_ORIGIN;
         if(view>=12 || (view!=0 && view!=1 && view!=2 && view!=6 && view!=10 && view!=11) ||
            samples>=3 || (demo && (view!=1 || views[1]>=3)) || (!demo && tick<100) ||
            rd_s16(REDRAW_STATE_WORD) || rd_u8(CONTEXT_SELECT)) continue;
@@ -252,7 +300,7 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
             const int left=(int)(width-320)/2;
             const gaddr fuel_record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)image_word(&p->hud_source,VIEW_RECORD);
             const unsigned fuel=image_long(&p->hud_source,fuel_record+0x72)>>8;
-            for(int row=0;row<22;++row) for(int col=0;col<4;++col) {
+            for(int row=0;!hidden && row<22;++row) for(int col=0;col<4;++col) {
                 const int x=left+shift+111+col;
                 if(x<0 || x>=(int)width) continue;
                 const unsigned expected=(int)(fuel>>10)-1-row>0?4:0;
@@ -265,7 +313,7 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
             }
             for(unsigned y=0;!vertical && y<256;++y)
                 assert(!memcmp(centre+y*320,wide->indices+y*width+left,320));
-            for(int x=0;shift && x<320;++x) {
+            for(int x=0;shift && !hidden && x<320;++x) {
                 const int dest=left+shift+x;
                 if(dest<0 || dest>=(int)width || (!vertical && dest>=left && dest<left+320)) continue;
                 if(vertical && (x<wide->panel.left[0] || x>=wide->panel.right[0])) continue;
@@ -286,14 +334,16 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
                 /* Colour 10 is also used by world geometry. Check the actual
                  * original HUD bit operations over the canonical world instead
                  * of treating every old colour-10 world pixel as a HUD cue. */
-                for(unsigned y=0;y<200;++y)
-                    memcpy(composed_hud+y*320,wide->indices+(y+56)*width+left,320);
+                memcpy(composed,wide->indices,width*256);
                 assert(native_presentation_canvas(p,game,time,wide)!=game);
+                if(hidden) for(unsigned y=0;y<256;++y) for(unsigned x=0;x<width;++x)
+                    if((int)x<left || (int)x>=left+320)
+                        assert(composed[y*width+x]==wide->indices[y*width+x]);
                 for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
                     const unsigned source=y*320+x,target=(y+56)*width+left+x;
                     const uint8_t a=wide->hud[0][source],b=wide->hud[1][source];
                     uint8_t expected=(wide->indices[target]&(a^b))^a;
-                    assert(composed_hud[source]==expected);
+                    assert(composed[(y+56)*width+left+x]==expected);
                 }
             }
             ++checked;
@@ -306,7 +356,9 @@ static void check_wide_cockpit(NativeFrontend *game,NativeFrontend *before,
         ++views[view];
         ++samples;
     }
+    if(!demo && vertical) check_external_views(game,before,p,wide,composed);
     amiga_runtime_memory_lock(0);
+    free(composed);
     fprintf(stderr,"cockpit views 1/2/10/11=%u/%u/%u/%u checks=%u asset pixels=%u\n",
         views[1],views[2],views[10],views[11],checked,asset_pixels);
     fprintf(stderr,"first side cockpit PAL ticks=%u/%u/%u/%u\n",

@@ -115,6 +115,10 @@ void native_presentation_redrawn(NativePresentation *p,const NativeFrontend *gam
         return;
     }
     for(unsigned offset=40*180;offset<40*200;++offset) {
+        /* A write can replace a message pixel with the same colour. Comparing
+         * before/after bytes cannot establish ownership; retire actual HUD
+         * bitmap, fill and glyph footprints even when their values match. */
+        mask[offset]&=(uint8_t)~p->hud_text.cells[offset];
         if(!mask[offset]) continue;
         uint8_t changed=0;
         for(unsigned plane=0;plane<4;++plane) {
@@ -383,13 +387,11 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
     if(mode==NATIVE_HUD_CANONICAL) {wr_u16(SPAN_ORIGIN,0);wr_u16(SPAN_ORIGIN_Y,0);}
     else if(mode==NATIVE_HUD_FIXED) wr_u8(REDRAW_FIRST,0);
     const gaddr table=rd_u32(PAGE_PLANE_TABLE);
-    memset(&p->hud_text,0,sizeof p->hud_text);
+    native_text_coverage_begin(&p->hud_text,0);
     for(unsigned plane=0;plane<4;++plane) {
         const gaddr address=rd_u32(table+4*plane);
-        p->hud_text.planes[plane]=address;
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
-    native_text_coverage_bind(&p->hud_text);
     const int16_t seeker[2]={rd_s16(SEEKER_MARK),rd_s16(SEEKER_MARK+2)};
     const int16_t *old_seeker=native_hud_seeker_bind(seeker);
     NativeSimulationTime *hud_time=native_simulation_time_bind(&work->simulation_time);

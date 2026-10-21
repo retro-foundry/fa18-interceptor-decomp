@@ -43,7 +43,7 @@ int main(int argc,char **argv) {
     native_presentation_init(p);g->presentation=p;g->flight_cadence.enabled=1;
     native_clock_set_source(NULL,NULL);native_frontend_start_demo(g);
     unsigned last=0,seen=0,blank_pixels=0,ink_pixels=0,colour_backgrounds=0;
-    static const unsigned widths[]={450,500,658};
+    static const unsigned widths[]={450,500,658,1502,1520,2816};
     amiga_runtime_memory_lock(1);
     for(unsigned tick=0;tick<12000;++tick) {
         native_frontend_tick(g);
@@ -54,7 +54,7 @@ int main(int argc,char **argv) {
         memcpy(before,g,sizeof *g);
         const NativeClockStats clock=native_clock_stats();const uint16_t retained=native_model_retained_result();
         const uint64_t span=p->current_us-p->previous_us;
-        for(unsigned fog=0;fog<2;++fog) for(unsigned w=0;w<3;++w) for(unsigned fraction=0;fraction<=4;++fraction) {
+        for(unsigned fog=0;fog<2;++fog) for(unsigned w=0;w<sizeof widths/sizeof *widths;++w) for(unsigned fraction=0;fraction<=4;++fraction) {
             const uint64_t time=p->current_us+span*fraction/4;const unsigned width=widths[w],left=(width-320)/2;
             const NativeFrontend *image=native_presentation_draw(p,g,time);assert(image!=g);
             wide->atmosphere.enabled=(int)fog;
@@ -75,6 +75,11 @@ int main(int argc,char **argv) {
             field(text,0xc31928,0x1cda,ink,cells);
             native_storage_bind(&g->storage);
             assert(native_presentation_canvas(p,g,time,wide)!=g);
+            /* External readouts occupy the fixed 320-column strip only.
+             * C1B8xx's +800 hidden-panel origin must never turn into cockpit
+             * artwork when a wide display finally includes that coordinate. */
+            for(unsigned y=0;y<256;++y) for(unsigned x=0;x<width;++x)
+                if(x<left || x>=left+320) assert(composed[y*width+x]==wide->indices[y*width+x]);
             for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) if(cells[y*320+x]) {
                 const unsigned at=(y+56)*width+left+x;
                 if(ink[y*320+x]) {assert(composed[at]==8);++ink_pixels;}

@@ -1075,3 +1075,50 @@ All 16 hidden SDL modes/ratios passed again on the final desktop build after
 the initial-window fix; results are in `build/arbitrary-aspect-window-final`.
 No full suite was run. The launcher links the separately published
 `gamepad-controls.svg` explicitly alongside the stick and HOTAS diagrams.
+
+## Hidden cockpit at triple-monitor widths (2026-10-21)
+
+The screenshots at 5826x1079 exposed a source-coordinate assumption in the
+added HUD layer. `finish_mode` in `input/view_commands.c` uses span +50 words
+(+800 pixels) to put the panel outside the original viewport in rear/external
+views. At a 1502-column triple-1080p raster or the screenshots' 1520 columns,
+that hidden position becomes visible near the right edge. The extra canonical
+cockpit pass also replaces the coverage used to compose fixed external text,
+leaving instrument fragments and broken readouts in the centre.
+
+External camera changes also briefly set `UPDATE_HUD_MODE`, which aliases the
+`REDRAW_FIRST` refresh counter. It cannot determine external text ownership:
+the fixed presentation layer clears this counter before drawing. That layer's
+glyph-only composition now follows `ORIGIN_ENABLE` throughout those changes.
+
+Both widescreen compositors now recognize that source sentinel as a hidden
+panel. Extended external views use only the fixed readout layer and its own
+glyph coverage. Real side-cockpit pans retain the original artwork. This changes
+only isolated presentation; the original view commands and bitmap stay intact.
+
+The external-readout regression failed on the pre-fix build, then passed at
+450, 500, 658, 1502, 1520 and 2816 columns with fog both off and on. It decodes
+the actual source 3x5 font, checks transparent character padding, and compares
+every outer pixel with the independent world render. Keypad/rear and recorded
+cockpit checks also include 5826:1079 and 10:1. Held messages cover the added
+widths with and without fog. Live RAM, clock, retained renderer state and
+allocation guards remain unchanged in these checks. No full suite was run.
+An additional Free Flight regression checks all 52 captured frames across
+external camera changes after the location prompts. It failed with the old
+refresh-counter gate and passes with the external text owner retained.
+
+Rear views also exposed a few retained prompt pixels over the aircraft. The
+old mask retirement compared bitmap values before and after the HUD redraw;
+same-colour writes left stale ownership behind. Live HUD bitmap/fill and glyph
+writes now record their exact footprints in the existing coverage scratch.
+Retirement removes those footprints before C32CEE draws new messages. This
+also covers a panel self-copy whose pixels do not change, checked explicitly
+in the held-message regression. Original plane writes remain unchanged.
+
+The final Chromium WASM run at 5826x1079 includes clearance, forward, external,
+external camera changes and left/right rear captures. The inspected images have
+clean readouts and scenery/aircraft at the former cockpit fragment positions;
+rear prompt remnants are gone. Browser errors, gameplay heap violations and
+SDL failures are zero. Evidence is retained under ignored
+`build/wide-text-owner-browser`, `build/wide-text-owner-tests.log` and
+`build/wide-retired-prompts-tests.log`.
