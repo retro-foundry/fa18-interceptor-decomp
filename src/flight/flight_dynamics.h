@@ -58,7 +58,7 @@ enum RecordDynamicsPhase {
 };
 typedef struct {
     DynamicsState work,saved;
-    gaddr saved_record;
+    ControlRecord *saved_record;
     uint8_t *saved_root;
     enum RecordDynamicsPhase phase;
     enum DynamicsChild child;

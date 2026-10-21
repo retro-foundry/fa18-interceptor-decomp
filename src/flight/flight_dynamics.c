@@ -139,7 +139,7 @@ static DynamicsState record_cell(DynamicsState w,const DynamicsHooks *h) {
 int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
 #define DYNAMICS_WAIT(selected,next) do { f->work=w; f->saved=saved; f->saved_record=saved_record; f->saved_root=saved_root; f->child=selected; f->phase=next; return 0; } while(0)
 
-    DynamicsState w=f->work,saved=f->saved; gaddr saved_record=f->saved_record;
+    DynamicsState w=f->work,saved=f->saved; ControlRecord *saved_record=f->saved_record;
  uint8_t *saved_root=f->saved_root; int32_t signed_value; uint8_t old_byte,code;
     switch(f->phase) {
     case DYNAMICS_BEGIN: break;
@@ -168,9 +168,9 @@ int advance_record_dynamics(RecordDynamicsFrame *f,const DynamicsHooks *h) {
         OR_B(primary,DY_PRIMARY,native_game_image.page.c4.vars.context_aux);
         if((uint8_t)w.primary) {
             if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) goto complete;
-            load_words(&w,(uint8_t *)w.record+102,0xe0,-1,h); saved_record=CONTROL_ADDR(w.record); saved_root=w.root;
+            load_words(&w,(uint8_t *)w.record+102,0xe0,-1,h); saved_record=w.record; saved_root=w.root;
             DYNAMICS_WAIT(DY_CELL_MATRIX,DYNAMICS_AFTER_CELL);
-resume_cell: ((void)0); w.record= CONTROL_RECORD(saved_record); w.root=saved_root; w=restored(h,w);
+resume_cell: ((void)0); w.record=saved_record; w.root=saved_root; w=restored(h,w);
             W(x,DY_X,((uint16_t)w.record->u0A.s0A.x_fraction)); W(z,DY_Z,((uint16_t)w.record->z_fraction)); EL(x,DY_X); EL(z,DY_Z); w=record_cell(w,h); (w.record->u0A.s0A.f0Ab = (uint8_t)w.z); goto complete;
         }
     }
@@ -237,17 +237,17 @@ resume_alert: or_long(h,&native_game_image.page.c4.vars.u5B54.event_bits,128); }
     if(!((w.record->status & (1u << 1)) != 0)) {
         B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
         if((uint8_t)w.primary==16 && (w.record->u00.s00.u00.s00.f00b & (1u << 4))) {
-            saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_RECORD_SELECTOR,DYNAMICS_AFTER_SELECTOR);
+            saved_record=w.record; DYNAMICS_WAIT(DY_RECORD_SELECTOR,DYNAMICS_AFTER_SELECTOR);
 resume_selector:
-            ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+            ((void)0); w.record=saved_record; w=restored(h,w);
         }
     }
 matrix:
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48);
     if((uint8_t)w.primary==48 || !(w.record->u00.s00.u00.s00.f00b & (1u << 7))) {
-        saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_RECORD_MATRIX,DYNAMICS_AFTER_MATRIX);
+        saved_record=w.record; DYNAMICS_WAIT(DY_RECORD_MATRIX,DYNAMICS_AFTER_MATRIX);
 resume_matrix:
-        ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+        ((void)0); w.record=saved_record; w=restored(h,w);
     }
     if(!(native_game_image.page.c4.vars.u59B4.stream_mode != 0)) goto root_flight;
     W(rate_x,DY_RATE_X,((uint16_t)w.record->f96)); W(rate_y,DY_RATE_Y,((uint16_t)w.record->f9C)); W(rate_z,DY_RATE_Z,((uint16_t)w.record->fA2)); ASW(rate_x,DY_RATE_X,2); ASW(rate_y,DY_RATE_Y,2); ASW(rate_z,DY_RATE_Z,2);
@@ -264,9 +264,9 @@ root_flight:
     W(primary,DY_PRIMARY,native_game_image.page.c4.vars.u58CC.cockpit_flags); AND_W(primary,DY_PRIMARY,64);
     if(!(uint16_t)w.primary) { L(rate_x,DY_RATE_X,0); L(rate_y,DY_RATE_Y,0); L(rate_z,DY_RATE_Z,0); }
     else {
-        saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_ROOT_FLIGHT,DYNAMICS_AFTER_ROOT);
+        saved_record=w.record; DYNAMICS_WAIT(DY_ROOT_FLIGHT,DYNAMICS_AFTER_ROOT);
 resume_root:
-        ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w); load_longs(&w,(uint8_t *)w.record+62,0xe0,h);
+        ((void)0); w.record=saved_record; w=restored(h,w); load_longs(&w,(uint8_t *)w.record+62,0xe0,h);
         if((w.record->f62&0xf0)==0) {
             w.rate_x=(uint32_t)native_simulation_velocity_motion(CONTROL_ADDR(w.record)+62,(int32_t)w.rate_x);
             /* A filtered velocity can cross zero in the air while its
@@ -357,9 +357,9 @@ if(w.primary&16) { w.record->u00.s00.u02.s02.f03 |= (uint8_t)(1u << 7); goto col
     if(!test_byte(h,&native_game_image.page.c4.vars.menu_context_flag)) goto record_timer; CW(w.primary,32); if((int16_t)w.primary>32) goto collision_speed;
     if(change_bit(h,(uint8_t *)((uint8_t *)w.record),7,1)) goto collision_speed; CW(w.x,960); if((int16_t)w.x>960) goto collision_speed;
 if(!(w.primary&32)) goto collision_speed;
-    saved_record=CONTROL_ADDR(w.record); 
+    saved_record=w.record; 
     DYNAMICS_WAIT(DY_COLLISION_SOUND,DYNAMICS_AFTER_SOUND);
-resume_sound: ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+resume_sound: ((void)0); w.record=saved_record; w=restored(h,w);
 collision_speed:
     w.record->u00.s00.u00.s00.f00b |= (uint8_t)(1u << 7); CW(w.x,960); if((int16_t)w.x<=960 || (native_game_image.page.c4.vars.player_flags_b != 0)) goto record_timer;
 if(!(w.primary&64)) goto collision_damage;
@@ -389,8 +389,8 @@ ground_collision:
 choose_slot:
     L(detail,DY_DETAIL,17); CW(w.primary,32); if((int16_t)w.primary>=32) goto motion_slot;
     DYNAMICS_WAIT(DY_GROUND_PROJECTION,DYNAMICS_AFTER_PROJECTION);
-resume_projection: saved_record=CONTROL_ADDR(w.record); DYNAMICS_WAIT(DY_REGION_PROBE,DYNAMICS_AFTER_REGION);
-resume_region: ((void)0); w.record= CONTROL_RECORD(saved_record); w=restored(h,w);
+resume_projection: saved_record=w.record; DYNAMICS_WAIT(DY_REGION_PROBE,DYNAMICS_AFTER_REGION);
+resume_region: ((void)0); w.record=saved_record; w=restored(h,w);
     if(((w.record->u04.s04.u04.s04.state & (1u << 1)) != 0)) goto mark_expiry; L(detail,DY_DETAIL,0);
 motion_slot:
     DYNAMICS_WAIT(DY_MOTION_SLOT,DYNAMICS_AFTER_SLOT);
