@@ -8,8 +8,8 @@ work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' 
 mkdir -p "$work/old/render"
 git -C "$root" show "$rev:src/render/faces.c" > "$work/old/render/old_faces.c"
 git -C "$root" show "$rev:src/render/faces.h" > "$work/old/render/faces.h"   # the old header beside the old source wins
-cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src"
-gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I"$work/old" -I$here/shim -I$root/src -c "$work/old/render/old_faces.c" -o "$work/old0.o"
+cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -include $here/shim/compat.h -I$root/src"
+gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I"$work/old" -I$here/shim -include $here/shim/compat.h -include $here/shim/compat.h -I$root/src -c "$work/old/render/old_faces.c" -o "$work/old0.o"
 # prefix every global the file defines (the stubs it calls stay unprefixed)
 objcopy --prefix-symbols=old_ "$work/old0.o" "$work/old1.o"
 nm -u "$work/old0.o" | awk '{print "old_"$2" "$2}' | sort -u > "$work/undef.txt"

@@ -8,8 +8,8 @@ work=${EQUIV_WORK:-$(mktemp -d)}; [ -n "$EQUIV_WORK" ] || trap 'rm -rf "$work"' 
 git -C "$root" show "$rev:src/flight/main_loop_flight_controls.c" > "$work/old_main_loop_flight_controls.c"
 mkdir -p "$work/oldinc/flight"   # the old headers (prototypes, frame layouts) of the revision under test
 for hh in main_loop_flight_controls.h frame_layouts.h; do git -C "$root" show "$rev:src/flight/$hh" > "$work/oldinc/flight/$hh"; done
-cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src"
-gcc -m32 -I"$work/oldinc" -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src -c "$work/old_main_loop_flight_controls.c" -o "$work/old0.o"
+cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -include $here/shim/compat.h -I$root/src"
+gcc -m32 -I"$work/oldinc" -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -include $here/shim/compat.h -I$root/src -c "$work/old_main_loop_flight_controls.c" -o "$work/old0.o"
 # prefix every global the file defines (the stubs it calls stay unprefixed)
 objcopy --prefix-symbols=old_ "$work/old0.o" "$work/old1.o"
 nm -u "$work/old0.o" | awk '{print "old_"$2" "$2}' | sort -u > "$work/undef.txt"

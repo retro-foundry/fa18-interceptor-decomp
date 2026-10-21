@@ -15,10 +15,10 @@ renames="-Ddraw_view_grid_and_markers=old_draw_view_grid_and_markers -Ddraw_scen
  -Ddraw_class_twenty_marker=old_draw_class_twenty_marker
  -Ddraw_record_position_marker=old_draw_record_position_marker -Dnative_frame_grid_and_markers=old_native_frame_grid_and_markers
  -Dnative_frame_scene_labels=old_native_frame_scene_labels -Dnative_draw_position_number=old_native_draw_position_number"
-cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -I$root/src"
+cc="gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I$here/shim -include $here/shim/compat.h -I$root/src"
 objs=""
 for f in flight_markers frame_markers frame_labels; do
-    gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I"$work/oldinc" -I$here/shim -I$root/src $renames -c "$work/old/$f.c" -o "$work/old_$f.o"; objs="$objs $work/old_$f.o"
+    gcc -m32 -std=gnu11 -O2 -fno-strict-aliasing -fwrapv -w -DFA18_NATIVE -I"$work/oldinc" -I$here/shim -include $here/shim/compat.h -I$root/src $renames -c "$work/old/$f.c" -o "$work/old_$f.o"; objs="$objs $work/old_$f.o"
 done
 for f in cockpit/flight_markers cockpit/frame_markers cockpit/frame_labels; do
     $cc -c "$root/src/$f.c" -o "$work/new_$(basename $f).o"; objs="$objs $work/new_$(basename $f).o"
