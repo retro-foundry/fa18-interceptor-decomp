@@ -32,9 +32,10 @@
 #define SMALL_INVERSE 0x0F3A
 #define SMALL_CLEAR   0x0F0A
 
-static void copy_string(gaddr to, gaddr from) {
+static void copy_string(uint8_t *to, gaddr from) {
+    const uint8_t *source = GAME_PTR(uint8_t, from);
     uint8_t c;
-    while ((c = GAME_BYTE(from++)) != 0) GAME_BYTE(to++) = c;
+    while ((c = *source++) != 0) *to++ = c;
 }
 
 static void set_kind(uint8_t kind) {
@@ -72,19 +73,19 @@ static void write_type(ControlRecord *record) {
         case 0x15: name = TEXT_CRUISE; set_kind(0x80); break;
         }
     }
-    if (name) copy_string(MESSAGE_LINE + 4, name);
+    if (name) copy_string(native_game_image.page.c4.vars.message_line + 4, name);
 }
 
 static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
-    gaddr label = MESSAGE_LINE + 13;
+    uint8_t *label = native_game_image.page.c4.vars.message_line + 13;
 
     if (page == 1) {
         copy_string(label, TEXT_ALT);
-        format_decimal(MESSAGE_LINE + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
+        format_decimal(native_game_image.page.c4.vars.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
         copy_string(label, TEXT_HDG);
-        format_decimal(MESSAGE_LINE + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
+        format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
@@ -94,7 +95,7 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
             speed = ((int16_t)record->f6E);
             if (speed < 0) speed = (int16_t)-speed;
         }
-        format_decimal(MESSAGE_LINE + 0x16, (uint32_t)(int32_t)divu_word(speed, 12), 4, 0);
+        format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word(speed, 12), 4, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32506 */
     }
     return (TextDrawResult){0};
@@ -122,7 +123,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
     if (!(page & 0x8000)) return count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_REDRAWS))) >= 0;
     page &= 0x7FFF;
     native_game_image.page.c4.vars.info_page = page;
-    copy_string(MESSAGE_LINE, TEXT_BLANK);
+    copy_string(native_game_image.page.c4.vars.message_line, TEXT_BLANK);
     {
         ControlRecord *record = control_record_at((int32_t)selected);
         write_type(record);

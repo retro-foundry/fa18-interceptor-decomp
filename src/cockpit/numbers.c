@@ -25,21 +25,21 @@ uint32_t to_packed_bcd(uint32_t value) {
 
 void pack_display_value(void) { native_game_image.page.c4.vars.u5B22.display_value_bcd = to_packed_bcd(native_game_image.page.c4.vars.display_value); }
 
-gaddr format_decimal(gaddr end, uint32_t value, int count, int keep_zeros) {
+uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros) {
     uint32_t bcd;
-    gaddr p = end;
+    uint8_t *p = end;
     int i;
 
     native_game_image.page.c4.vars.display_value = value;
     pack_display_value();
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
     for (i = 0; i < count; i++) {
-        GAME_BYTE(--p) = (uint8_t)((bcd & 15) + '0');
+        *--p = (uint8_t)((bcd & 15) + '0');
         bcd >>= 4;
     }
     if (!keep_zeros) {
-        gaddr q = p;
-        for (i = 0; i < count - 1 && GAME_BYTE(q) == '0'; i++) GAME_BYTE(q++) = ' ';
+        uint8_t *q = p;
+        for (i = 0; i < count - 1 && *q == '0'; i++) *q++ = ' ';
     }
     return p;
 }

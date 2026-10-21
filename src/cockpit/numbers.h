@@ -15,7 +15,7 @@ void pack_display_value(void);
 /* Write `count` decimal digits of `value` backwards, ending just before
  * `end`; unless `keep_zeros`, leading zeros (not the last digit) become
  * spaces. Returns the address of the first digit. */
-gaddr format_decimal(gaddr end, uint32_t value, int count, int keep_zeros);
+uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros);
 
 /* Print `value` in decimal into the `width`-character field that ends at
  * field + offset + width, blanking leading zeros. */
