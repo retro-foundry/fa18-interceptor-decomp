@@ -32,6 +32,9 @@
 
 typedef uint32_t gaddr; /* an address in game memory */
 typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
+/* A big-endian word or long in the image, which streams read at any 2-byte step. */
+typedef int16_t GameWord __attribute__((aligned(1)));
+typedef uint32_t GameLong __attribute__((aligned(1)));
 
 static inline uint8_t rd_u8(gaddr a) { return GAME_READ8(a); }
 static inline int8_t rd_s8(gaddr a) { return (int8_t)GAME_READ8(a); }

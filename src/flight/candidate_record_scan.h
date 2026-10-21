@@ -13,8 +13,8 @@ typedef enum CandidateScanRoute {
 } CandidateScanRoute;
 
 typedef struct CandidateScanWork {
-    gaddr selected_record;
-    gaddr candidate_record;
+    ControlRecord *selected_record;
+    ControlRecord *candidate_record;
     int16_t candidate_offset;
     uint8_t candidate_class;
     int32_t near_bound;
@@ -35,16 +35,16 @@ int candidate_terminal_result(ControlRecord *selected);
 
 /* $C270AE-$C2717C: source coordinates and first face-list height. */
 typedef struct CandidateProbe {
-    gaddr candidate_record;
-    gaddr face_list;
-    gaddr last_face_input;
+    ControlRecord *candidate_record;
+    StreamPtr face_list;
+    StreamPtr last_face_input;
     gaddr first_face;
     int16_t eye_x, eye_z;
     int32_t eye_y;
     int16_t shift;
     int16_t first_height;
     int below_first_height;
-    gaddr edge_cursor;
+    const GameWord *edge_cursor;
     int16_t edge_a_offset, edge_b_offset;
 } CandidateProbe;
 

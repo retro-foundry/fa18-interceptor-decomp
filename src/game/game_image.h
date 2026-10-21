@@ -21,9 +21,6 @@
 #define GAME_TABLE(name, T, address) \
     struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
 
-/* A big-endian word in the image, which streams read at any 2-byte step. */
-typedef int16_t GameWord __attribute__((aligned(1)));
-typedef uint32_t GameLong __attribute__((aligned(1)));
 
 /* A fixed address of the image as a byte pointer; an address outside the image fails to compile. */
 #define GAME_IMAGE_AT(address) \
