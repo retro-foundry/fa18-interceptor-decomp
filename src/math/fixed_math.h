@@ -28,11 +28,11 @@ void divide_rounded(void);
 
 /* 3x3 rotation about the vertical axis, 2.14: [c 0 s / 0 1 0 / -s 0 c].
  * `angle` is in eighths of the sin_cos unit. */
-void y_rotation_matrix(int16_t angle, gaddr out);
+void y_rotation_matrix(int16_t angle, Matrix3 *out);
 
 /* Move *value toward zero: by value >> shift outside +-15, by 1 inside
  * (so 0 becomes -1). */
-void decay_toward_zero(gaddr value, int16_t shift);
+void decay_toward_zero(int16_t *value, int16_t shift);
 
 /* x * 5/8 (as x/2 + x/8, each rounded down). */
 int16_t five_eighths(int16_t x);
@@ -41,10 +41,10 @@ int16_t five_eighths(int16_t x);
 int32_t random_bit(void);
 
 /* Past +-limit, move *value toward zero by value >> shift; within it, zero. */
-void decay_outside_limit(gaddr value, int16_t limit, int16_t shift);
+void decay_outside_limit(int16_t *value, int16_t limit, int16_t shift);
 
 /* As y_rotation_matrix, in 2.8 fixed point ($100 = 1.0). */
-void y_rotation_matrix8(int16_t angle, gaddr out);
+void y_rotation_matrix8(int16_t angle, Matrix3 *out);
 
 /* Grid-cell difference as a 16.16 position step (a quarter unit per cell). */
 int32_t cell_step(int16_t cells);

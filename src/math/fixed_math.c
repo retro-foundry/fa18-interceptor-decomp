@@ -58,7 +58,7 @@ void divide_rounded(void) {
     native_game_image.page.c4.vars.divide_quotient = rounded_divide(native_game_image.page.c4.vars.divide_numerator, native_game_image.page.c4.vars.divide_denominator);
 }
 
-void y_rotation_matrix(int16_t angle, gaddr out) {
+void y_rotation_matrix(int16_t angle, Matrix3 *out) {
     Fixed14 s, c;
     int16_t words[9];
     int i;
@@ -66,7 +66,7 @@ void y_rotation_matrix(int16_t angle, gaddr out) {
     words[0] = c; words[1] = 0; words[2] = s;
     words[3] = 0; words[4] = FIXED14_ONE; words[5] = 0;
     words[6] = (int16_t)-s; words[7] = 0; words[8] = c;
-    for (i = 0; i < 9; i++) GAME_PTR(WordTable, out)->w[i] = words[i];
+    for (i = 0; i < 9; i++) ((int16_t *)out->m)[i] = words[i];
 }
 
 /* Arithmetic right shift of a word by 0-63 places, as ASR.W does. */
@@ -76,12 +76,12 @@ static int16_t asr_word(int16_t v, int shift) {
     return (int16_t)(v >> shift);
 }
 
-void decay_toward_zero(gaddr value, int16_t shift) {
-    int16_t v = ((int16_t)stream_word(value));
-    if (v < -15) stream_store_word(value, (uint16_t)(int16_t)(v + asr_word((int16_t)-v, shift)));
-    else if (v > 15) stream_store_word(value, (uint16_t)(int16_t)(v - asr_word(v, shift)));
-    else if (v < 0) stream_store_word(value, (uint16_t)(int16_t)(v + 1));
-    else stream_store_word(value, (uint16_t)(int16_t)(v - 1));
+void decay_toward_zero(int16_t *value, int16_t shift) {
+    int16_t v = *value;
+    if (v < -15) *value = (int16_t)(v + asr_word((int16_t)-v, shift));
+    else if (v > 15) *value = (int16_t)(v - asr_word(v, shift));
+    else if (v < 0) *value = (int16_t)(v + 1);
+    else *value = (int16_t)(v - 1);
 }
 
 int16_t five_eighths(int16_t x) { return (int16_t)((x >> 1) + (x >> 3)); }
@@ -95,17 +95,17 @@ int32_t random_bit(void) {
     return bit;
 }
 
-void decay_outside_limit(gaddr value, int16_t limit, int16_t shift) {
-    int32_t v = ((int16_t)stream_word(value)), lim = limit;
+void decay_outside_limit(int16_t *value, int16_t limit, int16_t shift) {
+    int32_t v = *value, lim = limit;
     if (v > lim || v < -lim) {
         int16_t w = (int16_t)v;
-        stream_store_word(value, (uint16_t)(int16_t)(w - asr_word(w, shift)));
+        *value = (int16_t)(w - asr_word(w, shift));
     } else {
-        stream_store_word(value, 0);
+        *value = 0;
     }
 }
 
-void y_rotation_matrix8(int16_t angle, gaddr out) {
+void y_rotation_matrix8(int16_t angle, Matrix3 *out) {
     Fixed14 s, c;
     int16_t words[9];
     int i;
@@ -113,7 +113,7 @@ void y_rotation_matrix8(int16_t angle, gaddr out) {
     words[0] = (int16_t)(c >> 6); words[1] = 0; words[2] = (int16_t)(s >> 6);
     words[3] = 0; words[4] = 0x100; words[5] = 0;
     words[6] = (int16_t)-(s >> 6); words[7] = 0; words[8] = (int16_t)(c >> 6);
-    for (i = 0; i < 9; i++) GAME_PTR(WordTable, out)->w[i] = words[i];
+    for (i = 0; i < 9; i++) ((int16_t *)out->m)[i] = words[i];
 }
 
 int32_t cell_step(int16_t cells) { return (int32_t)((uint32_t)(uint16_t)cells << 16) >> 2; }
@@ -438,11 +438,11 @@ void update_target_point(void) {
 }
 
 /* |record's cell coordinate - the other's, as 16.16 / 4 + fine offset|. */
-static int32_t cell_distance(gaddr record, int cell, int fine, int16_t coarse, int16_t detail) {
+static int32_t cell_distance(int16_t cell, int16_t fine, int16_t coarse, int16_t detail) {
     /* EXT.L, SUB.W, SWAP: the sign-extension word lands in the low half. */
-    uint32_t swapped = (uint32_t)(uint16_t)(coarse - (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)cell)))) << 16 | (coarse < 0 ? 0xFFFFu : 0);
+    uint32_t swapped = (uint32_t)(uint16_t)(coarse - cell) << 16 | (coarse < 0 ? 0xFFFFu : 0);
     int32_t d = (int32_t)swapped >> 2;
-    d += (int16_t)(detail - (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)fine))));
+    d += (int16_t)(detail - fine);
     return d < 0 ? -d : d;
 }
 
@@ -450,8 +450,8 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     int16_t distance;
     int32_t dx, dy, dz;
 
-    dx = cell_distance(CONTROL_ADDR(r), 0x06, 0x0C, band_x, fine_x);
-    dz = cell_distance(CONTROL_ADDR(r), 0x08, 0x0E, band_z, fine_z);
+    dx = cell_distance(r->u04.s04.u06.s06.u06.cell_x, r->u0A.s0A.x_fraction, band_x, fine_x);
+    dz = cell_distance(r->u04.s04.u06.s06.u08.cell_z, r->z_fraction, band_z, fine_z);
     dy = height - r->height;
     if (dy < 0) dy = -dy;
     if (dx > 0x7F00 || dy > 0x7F00 || dz > 0x7F00) {
@@ -537,7 +537,7 @@ void seed_projection(void) {
         if (type == 0x30) { eye[1] = 1; eye[2] = -5; }
         else if (type == 0x11) { eye[1] = 5; eye[2] = 20; }
         for (i = 0; i < 3; i++) {
-            MatrixRow *m = GAME_PTR(MatrixRow, CONTROL_ADDR(r) + 0x92 + (gaddr)(6 * i));
+            const MatrixRow *m = (const MatrixRow *)&r->matrix[3 * i];
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
             native_game_image.projection_origin.value.l[i] = r->position[i] + d[i];

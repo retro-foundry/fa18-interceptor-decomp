@@ -42,7 +42,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     uint8_t record_class = record->f62 & 0xF0u;
     int generate = 1;
 
-    y_rotation_matrix8(((int16_t)record->u66.s66.f68), LIST_MATRIX);
+    y_rotation_matrix8(((int16_t)record->u66.s66.f68), &native_game_image.list_matrix.value);
     if (!native_game_image.page.c4.vars.context_select) {
         record_angles(record, tuple);
         rotation_matrix8(tuple[0], tuple[1], tuple[2], GAME_PTR(Matrix3, DISPLAY_CANDIDATE_MATRIX_WIDE));

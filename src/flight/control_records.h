@@ -152,7 +152,7 @@ void update_compass(void);
 
 /* Nudge *value away from zero by this record's +$6C / 128, except
  * inside the +-$500 dead zone. */
-void nudge_outside_dead_zone(ControlRecord *record, gaddr value);
+void nudge_outside_dead_zone(ControlRecord *record, int16_t *value);
 
 /* Reset the player record's mission fields and clear records 1-3. */
 void reset_mission_objects(void);
