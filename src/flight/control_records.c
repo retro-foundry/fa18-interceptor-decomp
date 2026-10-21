@@ -320,45 +320,45 @@ int16_t attitude_term(void) {
 
 void record_position_history(void) {
     int16_t offset = ((int16_t)native_game_image.page.c4.vars.script_record);
-    gaddr record;
-    gaddr slot;
+    ControlRecord *record;
+    uint32_t *slot;
     int copies, i;
     int8_t length;
 
     if (offset != ((int16_t)native_game_image.page.c4.vars.history_record)) return;
-    record = CONTROL_RECORDS + (gaddr)(int32_t)offset;
+    record = control_record_at(offset);
     if (native_game_image.page.c4.vars.post_input_event) return;
     /* C2651E retains six original flight updates, not six fine physics
      * steps. Sampling at 60 Hz bunches the C0D04C smoke at the wreck and
      * expires its tail too soon. Keep both sampling and decay on source time. */
     if (!native_simulation_source_due()) return;
 
-    slot = HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12);
+    slot = GAME_PTR(uint32_t, HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
     copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
     while (copies--)
-        for (i = 0; i < 3; i++, slot += 4) GAME_PTR(LongTable, slot)->l[0] = CONTROL_RECORD(record)->position[i];
+        for (i = 0; i < 3; i++, slot++) *slot = record->position[i];
     native_game_image.page.c4.vars.history_next = (uint8_t)(native_game_image.page.c4.vars.history_next + 1);
     if ((int8_t)native_game_image.page.c4.vars.history_next > 5) native_game_image.page.c4.vars.history_next = 0;
     if ((int8_t)native_game_image.page.c4.vars.history_count < 6) native_game_image.page.c4.vars.history_count = (uint8_t)(native_game_image.page.c4.vars.history_count + 1);
 
-    if (CONTROL_RECORD(record)->f6E && (CONTROL_RECORD(record)->u00.s00.u02.s02.f02b & 0x10)) {
+    if (record->f6E && (record->u00.s00.u02.s02.f02b & 0x10)) {
         length = (int8_t)(native_game_image.page.c4.vars.history_count - 1);
         if (length >= 5) length = 4;
     } else {
-        length = (int8_t)CONTROL_RECORD(record)->f3D;
+        length = (int8_t)record->f3D;
         if (length == 0 || --length <= 0) {
             native_game_image.page.c4.vars.history_count = 0;
             native_game_image.page.c4.vars.history_next = 0;
         }
     }
-    CONTROL_RECORD(record)->f3D = (uint8_t)length;
+    record->f3D = (uint8_t)length;
 }
 
-static gaddr collect_in(gaddr base, int stride, uint8_t kind, int16_t column, int16_t row,
+static gaddr collect_in(uint8_t *base, int stride, uint8_t kind, int16_t column, int16_t row,
                         int8_t level, gaddr events) {
     int i;
     for (i = 0; i < 16; i++) {
-        ControlRecord *r = CONTROL_RECORD(base + (gaddr)(i * stride));
+        ControlRecord *r = (ControlRecord *)(base + i * stride);
         uint8_t flags = r->u00.s00.u00.s00.flags;
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->u04.s04.u06.s06.u06.cell_x) == column && ((int16_t)r->u04.s04.u06.s06.u08.cell_z) == row &&
             (int8_t)r->u0A.s0A.f0Ab == level) {
@@ -376,8 +376,8 @@ static gaddr collect_in(gaddr base, int stride, uint8_t kind, int16_t column, in
 gaddr collect_records_in_cell(int16_t column, int16_t row, int8_t level, gaddr events) {
     if (level < 0 || !native_game_image.page.c4.vars.cell_checks) return events;
     native_game_image.page.c4.vars.cell_timer = 0x50;
-    events = collect_in(CONTROL_RECORDS, CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
-    return collect_in(WORKSPACE_RECORDS, WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
+    events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
+    return collect_in((uint8_t *)CONTROL_RECORD(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
