@@ -120,7 +120,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
     ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record)<<9)));
-    const gaddr header=CONTROL_ADDR(record)+2;
+    const uint16_t *const header=(const uint16_t *)((uint8_t *)record+2);
     const uint8_t action=native_game_image.page.c4.vars.fire_state;
     native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
     if(native_game_image.page.c4.vars.context_state || native_game_image.page.c4.vars.pause_a || native_game_image.page.c4.vars.post_input_event || !native_game_image.page.c4.vars.post_input_aux) return;
@@ -177,7 +177,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         const int16_t period=(int16_t)(784-(int16_t)(phase*2)-(phase>>2));
         switch(action) {
         case 0xfe:
-            if(!(GAME_WORD(header)&8)) sound(sink,context,CONTROL_MAIN_ENGINE,2,period,magnitude,0);
+            if(!(*header&8)) sound(sink,context,CONTROL_MAIN_ENGINE,2,period,magnitude,0);
             else sound(sink,context,CONTROL_ENGINE,2,period,magnitude>>2,0);
             break;
         case 0xfd: sound(sink,context,CONTROL_ENGINE,2,period+35,maximum>>1,0); break;
@@ -189,7 +189,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         }
         default:
             if(native_game_image.page.c4.vars.fire_alert_countdown) magnitude=(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags&1)?10:40;
-            else if((GAME_WORD(header)&8) && (native_game_image.page.c4.vars.u5B58.s5B58.sound_flags&1))
+            else if((*header&8) && (native_game_image.page.c4.vars.u5B58.s5B58.sound_flags&1))
                 magnitude=(int16_t)((magnitude>>2)+(magnitude>>3));
             sound(sink,context,CONTROL_MAIN_ENGINE_SLIDE,3,period,magnitude,32);break;
         }
@@ -199,6 +199,6 @@ consumed:
 countdown:
     if(((int8_t)native_game_image.page.c4.vars.fire_alert_countdown)>0) {
         uint8_t count=(uint8_t)(native_game_image.page.c4.vars.fire_alert_countdown-1);native_game_image.page.c4.vars.fire_alert_countdown = count;
-        if(!count && !native_game_image.page.c4.vars.context_select && !(GAME_WORD(header)&8)) native_game_image.page.c4.vars.fire_state = 0xfe;
+        if(!count && !native_game_image.page.c4.vars.context_select && !(*header&8)) native_game_image.page.c4.vars.fire_state = 0xfe;
     }
 }

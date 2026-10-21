@@ -24,8 +24,8 @@ static int16_t asr_word(int16_t v, int count) {
     return count >= 16 ? (int16_t)(v < 0 ? -1 : 0) : (int16_t)(v >> count);
 }
 
-static int16_t word_at(gaddr record, int16_t offset, int k) {
-    return (*(GameWord *)(GAME_PTR(uint8_t, record) + ((int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
+static int16_t word_at(const ControlRecord *record, int16_t offset, int k) {
+    return (*(GameWord *)((const uint8_t *)record + ((int32_t)(int16_t)(offset + POINTS) + (int32_t)(2 * k))));
 }
 
 /* n . e for one face: < 0 when the face is behind. */
@@ -36,17 +36,17 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
     int32_t sum;
 
     for (k = 0; k < 3; k++) {
-        u[k] = (int16_t)(word_at(CONTROL_ADDR(record), q, k) - word_at(CONTROL_ADDR(record), p, k));
-        v[k] = (int16_t)(word_at(CONTROL_ADDR(record), r, k) - word_at(CONTROL_ADDR(record), p, k));
+        u[k] = (int16_t)(word_at(record, q, k) - word_at(record, p, k));
+        v[k] = (int16_t)(word_at(record, r, k) - word_at(record, p, k));
     }
     n[0] = (int16_t)asr_long((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(u[2] * v[1])), count);
     n[1] = (int16_t)asr_long((int32_t)((uint32_t)(u[2] * v[0]) - (uint32_t)(u[0] * v[2])), count);
     n[2] = (int16_t)asr_long((int32_t)((uint32_t)(u[0] * v[1]) - (uint32_t)(u[1] * v[0])), count);
 
-    e[0] = (int16_t)-(int16_t)(asr_word(word_at(CONTROL_ADDR(record), p, 0), shift) + record->u0A.s0A.x_fraction - eye_x);
-    e[1] = (int16_t)-(int16_t)((uint32_t)asr_long(word_at(CONTROL_ADDR(record), p, 1), shift) + (uint32_t)record->height
+    e[0] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 0), shift) + record->u0A.s0A.x_fraction - eye_x);
+    e[1] = (int16_t)-(int16_t)((uint32_t)asr_long(word_at(record, p, 1), shift) + (uint32_t)record->height
                                - (uint32_t)eye_y);
-    e[2] = (int16_t)-(int16_t)(asr_word(word_at(CONTROL_ADDR(record), p, 2), shift) + record->z_fraction - eye_z);
+    e[2] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 2), shift) + record->z_fraction - eye_z);
 
     /* The sign of the true sum of the last addition (BLT after ADD.L). */
     sum = (int32_t)((uint32_t)(n[2] * e[2]) + (uint32_t)(n[0] * e[0]));

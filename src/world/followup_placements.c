@@ -53,7 +53,7 @@ static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent 
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
         ControlRecord *cursor = CONTROL_RECORD(SELECTED_LIST+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
-        int16_t index=((int16_t)GAME_WORD(CONTROL_ADDR(cursor)));
+        int16_t index=(int16_t)cursor->u00.s00.u00.head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record= cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;
         uint16_t half;
