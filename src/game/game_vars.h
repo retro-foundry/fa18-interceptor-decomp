@@ -405,7 +405,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t attitude_latch; /* +5786: byte: set while angle A is in (60, 315) degrees */
     uint8_t command_mode_gate; /* +5787 */
     uint8_t context_aux; /* +5788: byte */
-    uint8_t unknown_5789[1];
+    uint8_t record_action_inactive; /* +5789: byte tested by the record-action dispatcher (C23xxx) */
     uint8_t record_view_flag; /* +578A: byte: selected viewer +$16 bit 2 at $C24150 */
     uint8_t unknown_578B[1];
     uint8_t menu_context_flag; /* +578C: byte tested by C10DAE's bit-nine route */
@@ -573,7 +573,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t command_gear_message; /* +5885 */
     uint8_t info_request; /* +5886: byte: negative asks for the next info page, bit 0 the same page */
     uint8_t info_delay; /* +5887: byte: passes before the target info takes the line */
-    uint8_t unknown_5888[1];
+    uint8_t magnitude_alert_latch; /* +5888: byte: set while the magnitude alert has fired */
     uint8_t player_flags_e; /* +5889 */
     uint8_t tone_mute; /* +588A: byte: > 0 suppresses tones ($C3316A) */
     uint8_t mission_flags_a; /* +588B */
@@ -1239,6 +1239,8 @@ GAME_FIELD_AT(Vars_C4, grid_z_redraws, grid_z_redraws, 0x5839);
 GAME_FIELD_AT(Vars_C4, grid_x_redraws, grid_x_redraws, 0x583A);
 GAME_FIELD_AT(Vars_C4, grid_z_shown, grid_z_shown, 0x595C);
 GAME_FIELD_AT(Vars_C4, grid_x_shown, grid_x_shown, 0x595E);
+GAME_FIELD_AT(Vars_C4, record_action_inactive, record_action_inactive, 0x5789);
+GAME_FIELD_AT(Vars_C4, magnitude_alert_latch, magnitude_alert_latch, 0x5888);
 GAME_FIELD_AT(Vars_C4, menu_context_flag, menu_context_flag, 0x578C);
 GAME_FIELD_AT(Vars_C4, bar_redraws_a, bar_redraws_a, 0x583E);
 GAME_FIELD_AT(Vars_C4, bar_redraws_b, bar_redraws_b, 0x583F);
