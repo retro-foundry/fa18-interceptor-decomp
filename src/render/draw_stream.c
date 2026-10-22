@@ -12,9 +12,7 @@
 #include "render/frame_layouts.h"
 #include "render/render_layouts.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/widescreen.h"
-#endif
 #include <stdio.h>
 #include <string.h>
 #include <stddef.h>
@@ -34,13 +32,11 @@ static void frame_store_l(uint8_t *frame, int off, uint32_t v) { memcpy(frame + 
 /* C203D0/C20592 reject their whole command from the second workspace
  * point before emitting any faces. This is the original viewport gate. */
 static int reject_square_origin(Vertex corner) {
-#ifdef FA18_NATIVE
     const NativeWidescreen *canvas=native_canvas_current();
     /* One corner cannot bound a structure in the added columns or rows.
      * Let C246A0's canvas path clip each emitted face against the camera
      * and final image. Compact 320x200 drawing retains the source gate. */
     if(canvas && (canvas->width>320 || native_canvas_height(canvas)>200)) return 0;
-#endif
     return corner.x > corner.z || (int16_t)-corner.x > corner.z ||
         corner.y > corner.z || (int16_t)-corner.y > corner.z;
 }

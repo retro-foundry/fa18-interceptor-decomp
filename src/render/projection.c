@@ -12,20 +12,16 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 int project_view_point(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
         if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.value.u00.f00l = 0xffffffffu;return 0;}
         native_game_image.projected_pair.value.u00.s00.x = sx;native_game_image.projected_pair.value.u00.s00.y = sy;return 1;
     }
-#endif
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
         native_game_image.projected_pair.value.u00.f00l = 0xFFFFFFFFu;
         return 0;
@@ -160,9 +156,7 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }
-#ifdef FA18_NATIVE
     if(native_canvas_current()) return native_canvas_project(vx,vy,vz,89,sx,sy);
-#endif
     if (vx > vz || (int16_t)-vx > vz || vy > vz || (int16_t)-vy > vz) return 0;
     *sx = (int16_t)((int32_t)vx * 160 / vz + 160);
     if (*sx < 0) *sx = 0;

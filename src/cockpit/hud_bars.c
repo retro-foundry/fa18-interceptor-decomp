@@ -13,12 +13,10 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/raster.h"
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 #define ROW_BYTES 40
 
@@ -41,22 +39,8 @@ gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t show
     /* A cut end is a whole word. */
     if (shown_right) last_mask = 0xFFFF;
     if (cut_left) first_mask = 0xFFFF;
-#ifdef FA18_NATIVE
     if(con0!=BAR_CLEAR && con0!=BAR_SET) abort();
     native_raster_bar(dest,(uint16_t)(size-cut),(int16_t)(cut*2+modulo),first_mask,last_mask,con0==BAR_SET);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, con0);
-    custom_write(BLTCON1, 0);
-    custom_write(BLTADAT, 0xFFFF);
-    custom_write(BLTAFWM, first_mask);
-    custom_write(BLTALWM, last_mask);
-    custom_write(BLTCMOD, (uint16_t)(cut * 2 + modulo));
-    custom_write(BLTDMOD, (uint16_t)(cut * 2 + modulo));
-    custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest));
-    custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest));
-    custom_write(BLTSIZE, (uint16_t)(size - cut));
-#endif
     return GAME_ADDR_OF(dest);
 }
 
@@ -142,24 +126,7 @@ BarDrawResult draw_mode_bar(void) {
         modulo = (uint16_t)(cut * 2 + 1);
         dest = plane_address(0) + cursor;
         result=(BarDrawResult){BAR_DRAW_DESTINATION,GAME_ADDR_OF(dest)}; /* C30DEC/C30DEE */
-#ifdef FA18_NATIVE
         native_raster_panel_inverted(game_image_ptr(MODE_IMAGE+skip),game_image_ptr(mask+skip),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
-#else
-        wait_blitter();
-        custom_write(BLTCON0, 0x0F3A);
-        custom_write(BLTCON1, 0);
-        custom_write(BLTAFWM, 0xFFFF);
-        custom_write(BLTALWM, 0xFFFF);
-        custom_write(BLTAMOD, modulo);
-        custom_write(BLTBMOD, modulo);
-        custom_write(BLTCMOD, (uint16_t)(modulo - 1 + 0x25));
-        custom_write(BLTDMOD, (uint16_t)(modulo - 1 + 0x25));
-        custom_write_ptr(BLTAPT, MODE_IMAGE + skip);
-        custom_write_ptr(BLTBPT, mask + skip);
-        custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest));
-        custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest));
-        custom_write(BLTSIZE, size);
-#endif
     }
     if (record->u00.s00.u02.s02.f02b & 0x80) {
         int32_t x0 = (int32_t)0xE + native_game_image.page.c4.vars.span_origin_y, x1 = (int32_t)0xC + native_game_image.page.c4.vars.span_origin_y;
@@ -192,7 +159,6 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         if ((int16_t)size < 0) return;
     }
     mask += skip;
-#ifdef FA18_NATIVE
     {
         const uint8_t *sources[4];uint8_t *destinations[4];
         if(con0!=0x0fce) abort();
@@ -205,31 +171,11 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         const int destination_stride=2*(int)width+(int16_t)((uint16_t)(source_modulo-1+modulo)&0xfffeu);
         if(native_chunky_panel_image(game_image_ptr(mask),sources,destinations,width,height,source_stride,destination_stride)) return;
     }
-#endif
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
         uint32_t image = GAME_LONG(GAME_PTR(LongTable, images)->l[k]) + skip;
-#ifdef FA18_NATIVE
         if(con0!=0x0fce) abort();
         native_raster_panel_image(game_image_ptr(mask),game_image_ptr(image),dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
-#else
-        wait_blitter();
-        if (k == 0) {
-            custom_write(BLTCON1, 0);
-            custom_write(BLTAFWM, 0xFFFF);
-            custom_write(BLTALWM, 0xFFFF);
-            custom_write(BLTBMOD, source_modulo);
-            custom_write(BLTAMOD, source_modulo);
-            custom_write(BLTCMOD, (uint16_t)(source_modulo - 1 + modulo));
-            custom_write(BLTDMOD, (uint16_t)(source_modulo - 1 + modulo));
-        }
-        custom_write(BLTCON0, con0);
-        custom_write_ptr(BLTAPT, mask);
-        custom_write_ptr(BLTBPT, image);
-        custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest));
-        custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest));
-        custom_write(BLTSIZE, size);
-#endif
     }
 }
 
@@ -271,23 +217,7 @@ void draw_compass_tape(void) {
         shift = (uint16_t)((16 - (half & 15)) << 12);
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
-#ifdef FA18_NATIVE
     native_raster_compass(game_image_ptr(source),dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, 0x073A);
-    custom_write(BLTCON1, shift);
-    custom_write(BLTADAT, 0xFFFF);
-    custom_write(BLTALWM, last_mask);
-    custom_write(BLTAFWM, first_mask);
-    custom_write(BLTBMOD, (uint16_t)(cut * 2 + 7));
-    custom_write(BLTCMOD, (uint16_t)(cut * 2 + 0x23));
-    custom_write(BLTDMOD, (uint16_t)(cut * 2 + 0x23));
-    custom_write_ptr(BLTBPT, source);
-    custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest));
-    custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest));
-    custom_write(BLTSIZE, (uint16_t)(0x1C3 - cut));
-#endif
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
     across = (int32_t)0xD0 + native_game_image.page.c4.vars.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;
@@ -321,19 +251,7 @@ static void panel_frame(int fill_sides) {
             for (k = 0; !copied && k < 4; k++) {
                 uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
                 uint32_t image = GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k]) + skip;
-#ifdef FA18_NATIVE
                 native_raster_panel_copy(game_image_ptr(image),dest,size,(int16_t)modulo);
-#else
-                wait_blitter();
-                if (k == 0) {
-                    custom_write(BLTCON1, 0);
-                    custom_write(BLTAFWM, 0xFFFF);
-                    custom_write(BLTALWM, 0xFFFF);
-                    custom_write(BLTAMOD, modulo);
-                    custom_write(BLTDMOD, modulo);
-                }
-                restart_blit_ad(0x09F0, image, GAME_ADDR_OF(dest), size);
-#endif
             }
         }
     }
@@ -357,20 +275,7 @@ static void panel_frame(int fill_sides) {
     cursor += (int16_t)(row * 40);
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-#ifdef FA18_NATIVE
         native_raster_bar(dest,size,(int16_t)modulo,0xffff,0xffff,k>=2);
-#else
-        wait_blitter();
-        if (k == 0) {
-            custom_write(BLTCON1, 0);
-            custom_write(BLTADAT, 0xFFFF);
-            custom_write(BLTAFWM, 0xFFFF);
-            custom_write(BLTALWM, 0xFFFF);
-            custom_write(BLTCMOD, modulo);
-            custom_write(BLTDMOD, modulo);
-        }
-        restart_blit_cd(k < 2 ? BAR_CLEAR : BAR_SET, GAME_ADDR_OF(dest), size);
-#endif
     }
 }
 
@@ -410,23 +315,7 @@ void draw_panel_mark(void) {
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
     dest = game_image_ptr(*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + 4)) + cursor;
-#ifdef FA18_NATIVE
     native_raster_mark_clear(game_image_ptr(MARK_PANEL_IMAGE),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
-#else
-    wait_blitter();
-    custom_write(BLTCON0, 0x0722);
-    custom_write(BLTCON1, 0);
-    custom_write(BLTADAT, 0xFFFF);
-    custom_write(BLTAFWM, first_mask);
-    custom_write(BLTALWM, last_mask);
-    custom_write(BLTBMOD, 1);
-    custom_write(BLTCMOD, (uint16_t)(cut * 2 + MARK_PANEL_MODULO));
-    custom_write(BLTDMOD, (uint16_t)(cut * 2 + MARK_PANEL_MODULO));
-    custom_write_ptr(BLTBPT, MARK_PANEL_IMAGE);
-    custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest));
-    custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest));
-    custom_write(BLTSIZE, (uint16_t)(MARK_PANEL_SIZE - cut));
-#endif
 
     draw_mark_polygon();
 

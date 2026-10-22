@@ -9,11 +9,9 @@
 #include "audio/audio_records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "audio/mixer.h"
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 #define FIXED_UNIT 0x10000
 #define MAX_VOLUME (63 * FIXED_UNIT)
@@ -73,12 +71,7 @@ void fade_master_volume(void) {
 }
 
 void clear_voice_interrupt(int channel) {
-#ifdef FA18_NATIVE
     native_audio_request_channel(channel);
-#else
-    ChannelRecord *voice = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
-    custom_write(INTREQ, voice->interrupt);
-#endif
 }
 
 /* One step of a voice program: a field offset (or the delay/loop command) and its operand. */

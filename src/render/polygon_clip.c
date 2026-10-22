@@ -9,12 +9,10 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/widescreen.h"
 #include "render/chunky.h"
 #include <string.h>
 #include "game/game_image.h"
-#endif
 
 /* Stage layout: stage k's previous vertex at CLIP_STATES + $10k, its first
  * at + 6; flags: started[k] at CLIP_FLAGS + k, passed[k] at + 4 + k. */
@@ -407,7 +405,6 @@ static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess 
 #endif
 
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
-#ifdef FA18_NATIVE
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
         /* Submit unsheared geometry once. Still execute C246A0 on the original
@@ -425,7 +422,6 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         native_canvas_bind(canvas);
         return chunky && !chunky->presented?canonical:drawn;
     }
-#endif
     const int16_t shift=((int16_t)native_game_image.clip_input.value.u00.s00.shift),count=((int16_t)native_game_image.clip_input.value.u00.s00.count);
     if(count<3) {
         native_game_image.page.c4.vars.error_code = 0x1f;fault_hook();return 0;

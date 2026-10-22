@@ -5,36 +5,21 @@
 #include "game/hardware.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/chunky.h"
 #include "game/game_image.h"
-#endif
 
 static void clear_longs(gaddr buffer, int count) {
-#ifdef FA18_NATIVE
     /* Work banks are ordinary contiguous host storage, separate from the
      * indexed display pages. Validate once, rather than once per word. */
     memset(native_storage_range(buffer,(size_t)count*4),0,(size_t)count*4);
-#else
-    int i;
-    for (i = 0; i < count; i++) GAME_PTR(LongTable, buffer)->l[i] = 0;
-#endif
 }
 
 void clear_render_buffers(void) {
     int i, used = native_game_image.page.c4.vars.fifth_buffer_used != 0;
     /* The original clears the buffers interleaved, a long of each at a
      * time; they do not overlap. */
-#ifdef FA18_NATIVE
     for(i=0;i<4+used;++i) clear_longs(native_game_image.page.c4.vars.render_buffers_a[i],RENDER_BUFFER_LONGS);
-#else
-    for (i = 0; i < RENDER_BUFFER_LONGS; i++) {
-        int b;
-        for (b = 0; b < 4; b++) GAME_PTR(LongTable, native_game_image.page.c4.vars.render_buffers_a[b])->l[i] = 0;
-        if (used) GAME_PTR(LongTable, native_game_image.page.c4.vars.render_buffers_a[4])->l[i] = 0;
-    }
-#endif
     for (i = 0; i < 5; i++) clear_longs(native_game_image.page.c4.vars.render_buffers_b[i], RENDER_BUFFER_LONGS);
 }
 
@@ -44,18 +29,7 @@ void blit_mask_between_planes(void) {
     Shape_l0_l4 *table_ref = ((Shape_l0_l4 *)table);
     uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
 
-#ifdef FA18_NATIVE
     native_raster_copy_masked(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(plane0),game_image_ptr(plane1),native_game_image.page.c4.vars.poly_blit_size);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, 0x0FCA);
-    custom_write(BLTCON1, 0x0002);
-    custom_write_ptr(BLTAPT, native_game_image.page.c4.vars.poly_mask_source);
-    custom_write_ptr(BLTBPT, plane0);
-    custom_write_ptr(BLTCPT, plane1);
-    custom_write_ptr(BLTDPT, plane1);
-    custom_write(BLTSIZE, native_game_image.page.c4.vars.poly_blit_size);
-#endif
 }
 
 uint32_t clear_page_plane_tops(void) {
@@ -94,17 +68,5 @@ void blit_lane(int16_t plane_offset, int pattern) {
     int16_t modulo;
 
     lane_source(size, &c, &modulo);
-#ifdef FA18_NATIVE
     native_raster_lane(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(c),game_image_ptr(plane),size,modulo,pattern&1);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, (pattern & 1) ? 0x0FEC : 0x0F4C);
-    custom_write(BLTCON1, 0x0002);
-    custom_write_ptr(BLTAPT, native_game_image.page.c4.vars.poly_mask_source);
-    custom_write_ptr(BLTCPT, c);
-    custom_write(BLTCMOD, (uint16_t)modulo);
-    custom_write_ptr(BLTBPT, plane);
-    custom_write_ptr(BLTDPT, plane);
-    custom_write(BLTSIZE, size);
-#endif
 }

@@ -6,11 +6,9 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include <stdlib.h>
-#ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 static int16_t add_word(int16_t left, int16_t right) {
     return (int16_t)((uint16_t)left + (uint16_t)right);
@@ -57,7 +55,6 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
     depth = (int16_t)point.depth; vertical = (int16_t)point.vertical;
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
         if(triangle) point.accepted=1;
         else {
@@ -67,9 +64,6 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
         }
         return point;
     }
-#else
-    (void)triangle;
-#endif
     /* BLE follows ADD.W, so its overflow flag tests the signed sum before
      * word wrapping. Later CMP.W instructions compare the wrapped depth. */
     if (depth_sum <= 0 || depth == 0) return point;
@@ -197,14 +191,12 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                         add_word(pairs[1], record.shifted_y),1);
                     pairs += 2; point.next_pair = (const uint8_t *)pairs; point.output = output;
                     point.triangle = 1;
-#ifdef FA18_NATIVE
                     if(native_canvas_current()) {
                         native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = 3;
                         native_game_image.clip_input.value.vertex[i].u00.s00.x = point.horizontal_component;
                         native_game_image.clip_input.value.vertex[i].u00.s00.y = (int16_t)point.vertical;
                         native_game_image.clip_input.value.vertex[i].z = (int16_t)point.depth;
                     }
-#endif
                     if (point.accepted) {
                         ((GameWord *)output)[0] = (int16_t)point.screen_x;
                         ((GameWord *)output)[1] = (int16_t)point.screen_y;
@@ -218,9 +210,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                 GridProjectionPoint point = transform_point(&setup, record.shifted_x, record.shifted_y,0);
                 if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                 if (point.accepted && (
-#ifdef FA18_NATIVE
                     native_canvas_current() ||
-#endif
                     (int16_t)point.screen_y <= ((int16_t)native_game_image.page.c4.vars.line_last_row)))
                     {hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);GRID_FRAME_REFRESH();}
             }

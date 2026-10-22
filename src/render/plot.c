@@ -3,11 +3,9 @@
 #include "game/globals.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/canvas.h"
 #include "render/chunky.h"
 #include "game/game_image.h"
-#endif
 
 #define ROW_BYTES 40
 
@@ -21,14 +19,12 @@ static void plane_words(int16_t x, int16_t y, uint8_t *word[4]) {
 
 static uint8_t *plot(int16_t x, int16_t y, gaddr mask_table, int rows) {
     uint8_t *const masks = GAME_PTR(uint8_t, mask_table);
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
         native_canvas_plot(x,y,mask_table==PAIR_MASKS,rows);
         /* C2ECA8 returns the original last plane word, not a canvas address. */
         if(y<=0) return masks;
         uint8_t *word[4];plane_words(x,y,word);return word[3];
     }
-#endif
     uint16_t mask, colour = native_game_image.page.c4.vars.u5954.current_colour & 15;
     uint8_t planes = native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes;
     uint8_t *word[4];
@@ -99,9 +95,7 @@ void plot_pixel_pair(int16_t x, int16_t y) {
 }
 
 void plot_pixel_block(int16_t x, int16_t y) {
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {native_canvas_plot(x,y,1,2);return;}
-#endif
     if (y >= ((int16_t)native_game_image.page.c4.vars.line_last_row)) {
         plot_pixel_pair(x, y);
         return;

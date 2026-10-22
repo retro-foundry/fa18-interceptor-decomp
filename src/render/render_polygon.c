@@ -15,22 +15,13 @@
 #include "render/render_line.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/canvas.h"
 #include "render/chunky.h"
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 /* Mask (A) combined with the page plane (B) into the plane (D). */
-#ifndef FA18_NATIVE
-static const uint16_t composite_minterm[] = {
-    [PLANE_CLEAR] = MINTERM_NOTA_AND_B,
-    [PLANE_SET] = MINTERM_A_OR_B,
-    [PLANE_COMPLEMENT] = MINTERM_A_XOR_B,
-};
-#endif
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
     gaddr planes = native_game_image.page.c4.vars.page_plane_table;
@@ -39,17 +30,7 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
 
-#ifdef FA18_NATIVE
     native_raster_composite(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(dest),native_game_image.page.c4.vars.poly_blit_size,op);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, (uint16_t)(SRCA | SRCB | DEST | composite_minterm[op]));
-    custom_write(BLTCON1, BLITREVERSE);
-    custom_write_ptr(BLTAPT, native_game_image.page.c4.vars.poly_mask_source);
-    custom_write_ptr(BLTBPT, dest);
-    custom_write_ptr(BLTDPT, dest);
-    custom_write(BLTSIZE, native_game_image.page.c4.vars.poly_blit_size);
-#endif
 }
 
 /* One-dot blitter lines draw a single pixel per raster row, so the area fill
@@ -58,48 +39,15 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
  * upper end), and horizontal edges contribute nothing. */
 void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row) {
     LineSetup edge;
-#ifndef FA18_NATIVE
-    gaddr start;
-#endif
 
     if (!setup_line(x0, y0, x1, y1, last_row, 0, 1, &edge)) return;
-#ifdef FA18_NATIVE
     native_raster_line(game_image_ptr(native_game_image.page.c4.vars.render_buffers_b[4]),&edge,PLANE_COMPLEMENT,1);
-#else
-    start = native_game_image.page.c4.vars.render_buffers_b[4] + (gaddr)edge.offset;
-
-    wait_blitter();
-    custom_write(BLTCON0, (uint16_t)(edge.shift + (SRCA | SRCC | DEST | MINTERM_LINE_XOR)));
-    custom_write(BLTCON1, edge.con1);
-    custom_write(BLTAMOD, (uint16_t)edge.step_both);
-    custom_write(BLTDMOD, 40);
-    custom_write(BLTCMOD, 40);
-    custom_write(BLTAPTL, (uint16_t)edge.error);
-    custom_write_ptr(BLTDPT, start);
-    custom_write_ptr(BLTCPT, start);
-    custom_write_ptr(BLTAFWM, 0xFFFFFFFFu);
-    custom_write(BLTBDAT, 0xFFFF);
-    custom_write(BLTADAT, 0x8000);
-    custom_write(BLTBMOD, (uint16_t)edge.step_minor);
-    custom_write(BLTSIZE, edge.size);
-#endif
 }
 
 void clear_polygon_mask(void) {
     gaddr mask = native_game_image.page.c4.vars.poly_mask_end;
 
-#ifdef FA18_NATIVE
     native_raster_clear(game_image_ptr(mask),native_game_image.page.c4.vars.poly_blit_size);
-#else
-    /* A, B and D all address the mask; NOT A AND B is zero everywhere. */
-    wait_blitter();
-    custom_write(BLTCON0, (uint16_t)(SRCA | SRCB | DEST | MINTERM_NOTA_AND_B));
-    custom_write(BLTCON1, BLITREVERSE);
-    custom_write_ptr(BLTAPT, mask);
-    custom_write_ptr(BLTBPT, mask);
-    custom_write_ptr(BLTDPT, mask);
-    custom_write(BLTSIZE, native_game_image.page.c4.vars.poly_blit_size);
-#endif
 }
 
 static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
@@ -199,35 +147,17 @@ fill:
         size = (uint16_t)(((uint16_t)((int16_t)(maxy - miny + 1) - clipped) << 6) + (uint16_t)(words + 1));
         native_game_image.page.c4.vars.poly_blit_size = size;
 
-#ifdef FA18_NATIVE
         (void)modulo; /* Direct plane rows use the same effective stride. */
         native_raster_fill(game_image_ptr(native_game_image.page.c4.vars.poly_mask_end),size);
-#else
-        wait_blitter();
-        custom_write(BLTCON0, 0x09F0);
-        custom_write(BLTCON1, 0x000A);
-        custom_write_ptr(BLTAPT, native_game_image.page.c4.vars.poly_mask_end);
-        custom_write_ptr(BLTDPT, native_game_image.page.c4.vars.poly_mask_end);
-        custom_write_ptr(BLTAFWM, 0xFFFFFFFFu);
-        custom_write(BLTAMOD, (uint16_t)modulo);
-        custom_write(BLTBMOD, (uint16_t)modulo);
-        custom_write(BLTDMOD, (uint16_t)modulo);
-        custom_write(BLTSIZE, size);
-#endif
     }
     return 0;
 }
 
 void draw_polygon(void) {
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {native_canvas_polygon();return;}
-#endif
     int bit, given, complement_all = 0;
     uint8_t planes;
 
-#ifndef FA18_NATIVE
-    custom_write(DMACON, 0x8400); /* blitter priority */
-#endif
     if (prepare_polygon()) return;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     NativeChunky *chunky=native_chunky_current();
@@ -272,9 +202,6 @@ void draw_polygon(void) {
         }
     }
     clear_polygon_mask();
-#ifndef FA18_NATIVE
-    custom_write(DMACON, 0x0400);
-#endif
 }
 
 #define MARK_POLYGON 0xC4B432u /* word count, then (x, y) word pairs at 1/256 scale */

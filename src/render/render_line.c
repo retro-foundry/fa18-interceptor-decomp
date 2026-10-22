@@ -9,12 +9,10 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#ifdef FA18_NATIVE
 #include "render/raster.h"
 #include "render/canvas.h"
 #include "game/game_image.h"
 #include "game/stream.h"
-#endif
 
 #define ROW_BYTES 40
 
@@ -113,7 +111,6 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     int bit;
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = native_game_image.page.c4.vars.u5954.current_colour;
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
         native_canvas_line(x0,y0,x1,y1);
         /* Screen-only world callers discard the line return. The clipped
@@ -125,14 +122,12 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
                 (LineDrawResult){0};
         return (LineDrawResult){.kind=LINE_DRAW_SIZE,.size=line.size,.step_both=line.step_both};
     }
-#endif
     if (!setup_line(x0, y0, x1, y1, last_row, 1, 0, &line)) {
         if((uint16_t)y1<(uint16_t)y0)
             return (LineDrawResult){.kind=LINE_DRAW_X_DELTA,.x_delta=line.dx};
         return (LineDrawResult){0};
     }
 
-#ifdef FA18_NATIVE
     planes = native_game_image.page.c4.vars.page_plane_table;
     int indexed=0;
     if(native_chunky_current()) {
@@ -145,33 +140,6 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
         native_raster_line(game_image_ptr(GAME_PTR(PlaneTable, planes)->plane[3-bit]),&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);
     }
-#else
-    wait_blitter();
-    custom_write(BLTAMOD, (uint16_t)line.step_both);
-    custom_write(BLTDMOD, ROW_BYTES);
-    custom_write(BLTCMOD, ROW_BYTES);
-    custom_write_ptr(BLTAFWM, 0xFFFFFFFFu);
-    custom_write(BLTBDAT, 0xFFFF);
-
-    /* Plane-enable bit n draws into plane table entry 3 - n. */
-    planes = native_game_image.page.c4.vars.page_plane_table;
-    for (bit = 0; bit < 4; bit++) {
-        uint16_t minterm;
-        gaddr dest;
-        if (!((native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes >> bit) & 1)) continue;
-        minterm = colour_bit(bit) ? 0xFA /* A | C */ : 0x0A /* NOT A AND C */;
-        dest = GAME_PTR(PlaneTable, planes)->plane[3 - bit] + (gaddr)line.offset;
-        wait_blitter();
-        custom_write(BLTCON0, (uint16_t)(line.shift + (SRCA | SRCC | DEST) + minterm));
-        custom_write(BLTCON1, line.con1);
-        custom_write(BLTAPTL, (uint16_t)line.error);
-        custom_write_ptr(BLTCPT, dest);
-        custom_write_ptr(BLTDPT, dest);
-        custom_write(BLTADAT, 0x8000);
-        custom_write(BLTBMOD, (uint16_t)line.step_minor);
-        custom_write(BLTSIZE, line.size);
-    }
-#endif
     /* C2FB4C also returns the signed blitter stride. C20656 retains it as
      * the base of subsequent vertex offsets after a clipped pair draws. */
     return (LineDrawResult){.kind=LINE_DRAW_SIZE,.size=line.size,.step_both=line.step_both};
@@ -197,12 +165,10 @@ static int project_point(Point3 *p, int16_t *x, int16_t *y) {
 }
 
 int draw_projected_segment(void) {
-#ifdef FA18_NATIVE
     if(native_canvas_current()) {
         int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
         return native_canvas_segment(points,0);
     }
-#endif
     int16_t x0, y0, x1, y1;
     if (!project_point(GAME_PTR(Point3, SEGMENT_POINTS), &x0, &y0) || !project_point(GAME_PTR(Point3, SEGMENT_POINTS + 6), &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
@@ -237,7 +203,6 @@ int draw_clipped_segment(void) {
 }
 
 SegmentDrawResult draw_clipped_segment_result(void) {
-#ifdef FA18_NATIVE
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
         int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
@@ -253,7 +218,6 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if(!chunky || chunky->presented) result.drawn=drawn;
         return result;
     }
-#endif
     uint8_t *out = GAME_PTR(uint8_t, POLY_VERTICES);
     int pass;
     SegmentDrawResult result={0};

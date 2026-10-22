@@ -12,18 +12,9 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-#ifndef FA18_NATIVE
-static void normalize_busy_count(gaddr count) {
-    int16_t first = ((int16_t)stream_word(count)), second = ((int16_t)stream_word((count) + 2u));
-    /* CLR.W/SWAP/MOVE.W clears the high word after the signed comparison. */
-    stream_store_long(count, (uint32_t)((uint16_t)(first > second ? first : second)));
-}
-
-#endif
 
 static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size,
                          gaddr busy_count) {
-#ifdef FA18_NATIVE
     uint8_t *plane = game_image_ptr(GAME_PTR(PlaneTable, table)->plane[index] + 0x28u);
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) return;
@@ -33,17 +24,6 @@ static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size
         if(!native_chunky_span(plane+2*i,0xffff,control==0x03FA?0xffff:0,2))
             ((GameWord *)plane)[i] = (int16_t)(control==0x03FA?0xffff:0);
     (void)busy_count; /* Hardware poll counters have no host event clock. */
-#else
-    uint32_t plane = GAME_PTR(PlaneTable, table)->plane[index] + 0x28u;
-    if (busy_count) {
-        GAME_WORD(busy_count) = (uint16_t)(GAME_WORD(busy_count) + count_blitter_polls());
-        normalize_busy_count(busy_count);
-    } else wait_blitter();
-    custom_write(BLTCON0, control);
-    custom_write_ptr(BLTCPT, plane);
-    custom_write_ptr(BLTDPT, plane);
-    custom_write(BLTSIZE, size);
-#endif
 }
 
 static int select_record(int wide, const ActivePlaneHooks *hooks) {
@@ -59,25 +39,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     int selected, polygon;
     int i;
 
-#ifdef FA18_NATIVE
     submit_plane(table,0,0x0100,size,0);
-#else
-    wait_blitter();
-    custom_write(BLTCON0, 0x0100);
-    custom_write(BLTCON1, 0);
-    custom_write(BLTADAT, 0xFFFF);
-    custom_write(BLTAFWM, 0xFFFF);
-    custom_write(BLTALWM, 0xFFFF);
-    custom_write(BLTBMOD, 1);
-    custom_write(BLTCMOD, 1);
-    custom_write(BLTDMOD, 1);
-    {
-        uint32_t plane = ((uint32_t)stream_long(table)) + 0x28u;
-        custom_write_ptr(BLTCPT, plane);
-        custom_write_ptr(BLTDPT, plane);
-        custom_write(BLTSIZE, size);
-    }
-#endif
     submit_plane(table, 1, 0x03FA, size, ACTIVE_PLANE_BUSY_1);
     submit_plane(table, 2, native_game_image.page.c4.vars.condition_met_a ? 0x03FA : 0x0100,
                  size, ACTIVE_PLANE_BUSY_2);

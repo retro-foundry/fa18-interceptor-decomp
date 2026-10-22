@@ -11,14 +11,6 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-#ifndef FA18_NATIVE
-int read_mouse_buttons(void) {
-    int buttons = 0;
-    if (!(native_game_image.page.c1.vars.ciaa_port_copy & 0x40)) buttons |= MOUSE_LEFT;   /* /FIR0 low */
-    if (!(custom_read(POTINP) & 0x0400)) buttons |= MOUSE_RIGHT;  /* DATLY low */
-    return buttons;
-}
-#endif
 
 /* Latch one axis; while paused (or a context is starting) it is also
  * mirrored into the player record under `mask`. */
@@ -53,6 +45,3 @@ void latch_joystick_input(uint16_t joy) {
         native_game_image.page.c4.vars.stick_x_held = 0;
     }
 }
-#ifndef FA18_NATIVE
-void read_joystick(void) { latch_joystick_input(custom_read(JOY1DAT)); }
-#endif
