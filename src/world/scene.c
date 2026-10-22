@@ -183,7 +183,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_GRID: {
         const GridProjectionHooks grid={.triangle=grid_triangle,.pixel=grid_pixel};
         if(draw->canvas) draw->terrain->atmosphere.ground_mode=1;
-        draw_grid_projection_packet(0x4400,&grid);
+        draw_grid_projection_packet(game_image_ptr(0x4400),&grid);
         if(draw->canvas) draw->terrain->atmosphere.ground_mode=0;
         break;
     }

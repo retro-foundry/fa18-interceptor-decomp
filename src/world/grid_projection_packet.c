@@ -82,41 +82,14 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
     return point;
 }
 
-#if defined(FA18_NATIVE) && defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-/* C279D0's -$22..-1 workspace is ordinary CPU memory on the native scene.
- * Resolve that complete low-bank span without faulting; source, indexed or
- * partial frames retain the scalar owner and its original access order.
- * Hooks can replace the storage binding, so refresh after every callback. */
-static inline __attribute__((always_inline)) uint8_t *grid_frame_bytes(gaddr frame) {
-    return native_storage_cpu_buffer(frame-0x22u,0x22u);
-}
-static inline __attribute__((always_inline)) void grid_frame_store16(gaddr frame,uint8_t *bytes,int offset,uint16_t value) {
-    if(bytes)native_storage_store16(bytes+0x22+offset,value);
-    else (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)) = (int16_t)(value));
-}
-static inline __attribute__((always_inline)) void grid_frame_store32(gaddr frame,uint8_t *bytes,int offset,uint32_t value) {
-    if(bytes)native_storage_store32(bytes+0x22+offset,value);
-    else (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)) = (value));
-}
-static inline __attribute__((always_inline)) uint32_t grid_frame_read32(gaddr frame,const uint8_t *bytes,int offset) {
-    /* A malformed kind can address outside the normal three pair pointers. */
-    if(bytes && offset>=-0x22 && offset<=-4)return native_storage_load32(bytes+0x22+offset);
-    return (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)offset)));
-}
-#define GRID_FRAME_BEGIN() uint8_t *frame_bytes=grid_frame_bytes(frame)
-#define GRID_FRAME_REFRESH() (frame_bytes=grid_frame_bytes(frame))
-#define GRID_FRAME_W16(off,value) grid_frame_store16(frame,frame_bytes,(off),(uint16_t)(value))
-#define GRID_FRAME_W32(off,value) grid_frame_store32(frame,frame_bytes,(off),(uint32_t)(value))
-#define GRID_FRAME_R32(off) grid_frame_read32(frame,frame_bytes,(off))
-#else
+/* C279D0's -$22..-1 workspace is ordinary CPU memory on the native scene. */
 #define GRID_FRAME_BEGIN() ((void)0)
 #define GRID_FRAME_REFRESH() ((void)0)
-#define GRID_FRAME_W16(off,value) (*(GameWord *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))) = (int16_t)((uint16_t)(value)))
-#define GRID_FRAME_W32(off,value) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))) = ((uint32_t)(value)))
-#define GRID_FRAME_R32(off) (*(GameLong *)(GAME_PTR(uint8_t, frame) + ((int32_t)(off))))
-#endif
+#define GRID_FRAME_W16(off,value) (*(GameWord *)(frame + (int32_t)(off)) = (int16_t)((uint16_t)(value)))
+#define GRID_FRAME_W32(off,value) (*(GameLong *)(frame + (int32_t)(off)) = ((uint32_t)(value)))
+#define GRID_FRAME_R32(off) (*(GameLong *)(frame + (int32_t)(off)))
 
-void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) {
+void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hooks) {
     GridProjectionSetup setup = {0};
     uint8_t mode = native_game_image.page.c4.vars.attitude_band;
     int32_t threshold = mode == 0 ? -2048 : mode == 1 ? -3456 : -4608;

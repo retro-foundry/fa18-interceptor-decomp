@@ -41,5 +41,5 @@ typedef struct {
     void (*pixel)(void *context, int16_t x, int16_t y, int adjacent);
 } GridProjectionHooks;
 
-void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks);
+void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hooks);
 #endif
