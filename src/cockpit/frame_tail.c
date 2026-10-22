@@ -51,7 +51,7 @@ NativeInputReturn native_frame_debug_overlay(NativeInputReturn prior) {
         if(text.kind==TEXT_DRAW_CHARACTER)
             prior=(NativeInputReturn){text.character,NATIVE_INPUT_RETURN_DEBUG_TEXT};
         else if(text.kind==TEXT_DRAW_GLYPH)
-            prior=(NativeInputReturn){(uint8_t)text.glyph,NATIVE_INPUT_RETURN_DEBUG_TEXT};
+            prior=(NativeInputReturn){(uint8_t)GAME_ADDR_OF(text.glyph),NATIVE_INPUT_RETURN_DEBUG_TEXT};
         else prior=(NativeInputReturn){0};
     }
     native_game_image.page.c4.vars.cell_timer = 0x220; /* C32CEE belongs to the frontend. */

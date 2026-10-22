@@ -20,14 +20,14 @@
 #define BAR_CLEAR 0x030A
 #define BAR_SET   0x03FA
 enum BarDrawKind { BAR_DRAW_NONE, BAR_DRAW_DESTINATION, BAR_DRAW_MARKER_LINE };
-typedef struct { enum BarDrawKind kind; gaddr destination; LineDrawResult line; } BarDrawResult;
+typedef struct { enum BarDrawKind kind; uint8_t *destination; LineDrawResult line; } BarDrawResult;
 /* Actual C30CCA/C30CE0 destination, or no assignment when clipped. */
 BarDrawResult fill_bar_result(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words,
                              uint16_t size, int16_t modulo, uint16_t first_mask, uint16_t last_mask);
 
 /* The same once bounded ($C30CC4): `cursor` the rows' offset, words cut
  * off on the right (shown_right, bound_span's result) and on the left. */
-gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t shown_right, int16_t cut_left,
+uint8_t *fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t shown_right, int16_t cut_left,
                     uint16_t size, int16_t modulo, uint16_t first_mask, uint16_t last_mask);
 
 /* An image in all four planes ($C30EAA): A the shared `mask`, B each

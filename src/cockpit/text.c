@@ -112,11 +112,11 @@ TextDrawResult draw_small_text(const SmallText *text) {
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
         gaddr dest;
-        gaddr glyph;
+        const uint8_t *glyph;
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
         dest = (gaddr)(int32_t)(int16_t)(column + at) + text->rows + plane;
-        glyph = SMALL_GLYPHS + (gaddr)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)];
+        glyph = game_image_ptr(SMALL_GLYPHS + (gaddr)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
         if (dest & 1) {
             native_game_image.page.c4.vars.error_code = 0x46; /* C327FE's release C06C02 is RTS: glyph survives. */
@@ -126,7 +126,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
             uint16_t bits = (uint16_t)(text->mode | mode);
             uint16_t selector = (uint16_t)(bits & 0xF0);
             GlyphMode how = !selector ? GLYPH_CLEAR : (selector & 0xC0) ? GLYPH_DRAW : GLYPH_INVERSE;
-            plot_glyph3(game_image_ptr(glyph), game_image_ptr(dest), (bits >> 12) & 15, 5, how);
+            plot_glyph3(glyph, game_image_ptr(dest), (bits >> 12) & 15, 5, how);
         }
     }
     return result;
@@ -171,15 +171,15 @@ TextDrawResult draw_text(const Text *text) {
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
         uint32_t offset;
-        gaddr glyph;
+        const uint8_t *glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;
-        glyph = SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)];
+        glyph = game_image_ptr(SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
         if ((planes->plane[0] + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(game_image_ptr(glyph), game_image_ptr(planes->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(glyph, game_image_ptr(planes->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;

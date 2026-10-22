@@ -28,7 +28,7 @@ NativeInputReturn native_frame_grid_and_markers(NativeInputReturn prior) {
         value=(uint8_t)output.segment.y;break;
     case MARKER_DRAW_NUMBER:
         if(output.number.kind==TEXT_DRAW_CHARACTER) value=output.number.character;
-        else if(output.number.kind==TEXT_DRAW_GLYPH) value=(uint8_t)output.number.glyph;
+        else if(output.number.kind==TEXT_DRAW_GLYPH) value=(uint8_t)GAME_ADDR_OF(output.number.glyph);
         else return (NativeInputReturn){0};
         break;
     case MARKER_DRAW_LINE: return line_return(output.line);

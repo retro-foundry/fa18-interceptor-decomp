@@ -61,7 +61,7 @@ SmallText small_text_line(int count, const uint8_t *chars, const GameWord *layou
  * loads the character; the release fault hook preserves an odd glyph. */
 enum TextDrawKind { TEXT_DRAW_NONE, TEXT_DRAW_CHARACTER, TEXT_DRAW_GLYPH, TEXT_DRAW_UNRESOLVED,
     TEXT_DRAW_FORMAT_POLICY };
-typedef struct { enum TextDrawKind kind; uint8_t character; gaddr glyph; uint8_t keep_zeros; } TextDrawResult;
+typedef struct { enum TextDrawKind kind; uint8_t character; const uint8_t *glyph; uint8_t keep_zeros; } TextDrawResult;
 /* Draw a SmallText line (characters outside the 40-byte row are skipped). */
 TextDrawResult draw_small_text(const SmallText *text);
 

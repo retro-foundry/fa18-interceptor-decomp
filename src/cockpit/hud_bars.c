@@ -31,7 +31,7 @@ static int counts_down(uint8_t *redraws) {
     return 1;
 }
 
-gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t shown_right, int16_t cut_left,
+uint8_t *fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t shown_right, int16_t cut_left,
                     uint16_t size, int16_t modulo, uint16_t first_mask, uint16_t last_mask) {
     uint8_t *dest = plane_address(plane) + cursor;
     int16_t cut = (int16_t)(shown_right + cut_left);
@@ -41,7 +41,7 @@ gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t show
     if (cut_left) first_mask = 0xFFFF;
     if(con0!=BAR_CLEAR && con0!=BAR_SET) abort();
     native_raster_bar(dest,(uint16_t)(size-cut),(int16_t)(cut*2+modulo),first_mask,last_mask,con0==BAR_SET);
-    return GAME_ADDR_OF(dest);
+    return dest;
 }
 
 BarDrawResult fill_bar_result(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words, uint16_t size,
@@ -125,7 +125,7 @@ BarDrawResult draw_mode_bar(void) {
         size = (uint16_t)(size - cut);
         modulo = (uint16_t)(cut * 2 + 1);
         dest = plane_address(0) + cursor;
-        result=(BarDrawResult){BAR_DRAW_DESTINATION,GAME_ADDR_OF(dest)}; /* C30DEC/C30DEE */
+        result=(BarDrawResult){BAR_DRAW_DESTINATION,dest}; /* C30DEC/C30DEE */
         native_raster_panel_inverted(game_image_ptr(MODE_IMAGE+skip),game_image_ptr(mask+skip),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
     }
     if (record->u00.s00.u02.s02.f02b & 0x80) {
