@@ -31,16 +31,16 @@ static void clear_bits(uint16_t *a, uint16_t bits) { *a = (uint16_t)(*a & ~bits)
 static uint16_t threat_message(uint16_t code) {
     uint8_t threats = native_game_image.page.c4.vars.threat_events, causes = (uint8_t)native_game_image.page.c4.vars.u5B50.warning_causes;
 
-    set_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), THREAT_SHOWN);
+    set_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     if (threats & 0x10) return 0x8010;     /* ALERT: IR MISSILE, flashing */
     if (threats & 0x20) return 0x8012;     /* ALERT: RH MISSILE */
     if (causes & 0x40) return 0xC004;      /* FUEL EXHAUSTED, flashing off */
     if (causes & 0x80) return 0xC001;      /* STALL */
     if (causes & 0x02) return 0x8002;      /* LOW FUEL - CRITICAL */
-    if (threats & 0x08) { clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), THREAT_SHOWN); return 0x8024; } /* CRUISE MISSILE */
-    if (threats & 0x04) { clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), THREAT_SHOWN); return 0x800E; } /* ENEMY IN VICINITY */
+    if (threats & 0x08) { clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN); return 0x8024; } /* CRUISE MISSILE */
+    if (threats & 0x04) { clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN); return 0x800E; } /* ENEMY IN VICINITY */
     if (causes & 0x01) return 0x0C09;      /* LOW FUEL */
-    if (threats & 0x02) { clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), THREAT_SHOWN); return 0x400D; } /* FRIENDLY IN VICINITY */
+    if (threats & 0x02) { clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN); return 0x400D; } /* FRIENDLY IN VICINITY */
     return code;
 }
 
@@ -49,7 +49,7 @@ static uint16_t wanted_message(void) {
 
     if (native_game_image.page.c4.vars.u58CC.cockpit_flags & POSTED_HELD) {
         if (!native_game_image.page.c4.vars.message_code) {
-            clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), POSTED_HELD);
+            clear_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
             code = 0;
         }
         return code;
@@ -58,7 +58,7 @@ static uint16_t wanted_message(void) {
     if (native_game_image.page.c4.vars.posted_flags & 0x20) return TIMED;
     if (native_game_image.page.c4.vars.u5B50.warning_causes || native_game_image.page.c4.vars.threat_events) return threat_message(code);
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & KEEP_MESSAGE)) code = 0;
-    clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), THREAT_SHOWN);
+    clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     return code;
 }
 
@@ -69,7 +69,7 @@ static void load_message(uint16_t code) {
     native_game_image.page.c4.vars.message_code = code;
     native_game_image.page.c4.vars.message_loaded = code;
     clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
-    clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), KEEP_MESSAGE);
+    clear_bits(((uint16_t *)COCKPIT_FLAGS), KEEP_MESSAGE);
     Shape_b0_b1B *entry_ref = ((Shape_b0_b1B *)entry);
     native_game_image.page.c4.vars.message_flags_5862 = entry_ref->b0;
     native_game_image.page.c4.vars.message_sound = entry_ref->b1B;
@@ -96,7 +96,7 @@ static void end_message(uint16_t code, int settle) {
     native_game_image.page.c4.vars.message_code = code;
     clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
     clear_bits(((uint16_t *)&native_game_image.page.c4.vars.posted_flags), 0x20);
-    clear_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), POSTED_HELD);
+    clear_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
 }
 
 static void flash_message(uint16_t code) {
@@ -145,7 +145,7 @@ void update_message(void) {
 void post_message(uint16_t code) {
     uint16_t kind = (uint16_t)(code & 0xFF00);
     native_game_image.page.c4.vars.message_code = code;
-    set_bits(GAME_PTR(uint16_t,COCKPIT_FLAGS), POSTED_HELD);
+    set_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
     if (kind & 0x2000) {
         clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), 0x8000);
         set_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);

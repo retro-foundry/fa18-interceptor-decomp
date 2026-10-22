@@ -406,7 +406,7 @@ void update_record_76_78(void) {
         r->f78 = 0;
         return;
     }
-    limit = table_by_magnitude(GAME_PTR(int16_t, TABLE_78_LIMIT), ((int16_t)r->f6C));
+    limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->f6C));
     angle = (int16_t)(((int16_t)r->u66.s66.f66w) >> 3);
     if (angle <= 0x708) {
         cosine_term = (int16_t)(0x100 - sine8((int16_t)(0x384 - angle)));
@@ -431,7 +431,7 @@ void update_record_76_78(void) {
         }
     }
     r->f78 = (int16_t)native_simulation_word((uint8_t *)(r)+0x78,(uint16_t)current,(uint16_t)next);
-    r->f76 = table_by_magnitude(GAME_PTR(int16_t, TABLE_76_TARGET), ((int16_t)r->f6E));
+    r->f76 = table_by_magnitude(((int16_t *)TABLE_76_TARGET), ((int16_t)r->f6E));
 }
 
 void update_record_56_from_66(ControlRecord *r) {

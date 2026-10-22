@@ -68,7 +68,7 @@ uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
 
     if(!(flags&0x100u)) return code;
      native_game_image.page.c4.vars.message_code = (uint16_t)(code);
-    flags|=1;  word(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags);
+    flags|=1;  word(h,COCKPIT_FLAGS,flags);
     code&=0xff00u;
 
     if(code==0x4000 || code==0x4800) {

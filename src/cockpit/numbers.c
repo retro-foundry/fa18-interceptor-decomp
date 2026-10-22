@@ -75,5 +75,5 @@ void format_date_line(void) {
     for (i = 0; i < 9; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c3.vars.date_line_14 + -((int32_t)i))) = name[i];
     day = (int16_t)((days & 0x1F) + 1);
     if (day > 30) day = 30;
-    print_number(GAME_PTR(uint8_t, DATE_LINE), 0x15, (uint32_t)(int32_t)day, 2);
+    print_number(DATE_LINE, 0x15, (uint32_t)(int32_t)day, 2);
 }

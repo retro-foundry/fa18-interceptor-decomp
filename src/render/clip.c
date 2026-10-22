@@ -184,7 +184,7 @@ void project_corner_edges(void) {
             continue;
         }
         {
-            GameWord *n = (GameWord *)(GAME_PTR(uint8_t, CROSSING_COUNTS) + 2 * counter[plane]);
+            GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
             int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
             *n = (uint16_t)(*n + 1);
             native_game_image.page.c4.vars.crossing_last[counter[plane]] = (uint16_t)i;

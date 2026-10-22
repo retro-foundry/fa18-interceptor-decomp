@@ -50,7 +50,7 @@
 
 /* ---- numerals ------------------------------------------------------------ */
 #define DISPLAY_VALUE      0xC45B1Eu /* long: value to show ($C25A08) */
-#define DISPLAY_VALUE_BCD  0xC45B22u /* long: the same as eight packed BCD digits */
+#define DISPLAY_VALUE_BCD  GAME_IMAGE_AT(0xC45B22u) /* long: the same as eight packed BCD digits */
 #define POST_INPUT_RECORD_LIST 0xC4573Au /* long: signed-word-terminated 10-byte entries scanned by $C25070 */
 #define POST_INPUT_HEADING_TEXT GAME_IMAGE_AT(0xC40E7Fu) /* three output bytes from $C25070 (base $C40E6E + $11) */
 
@@ -292,7 +292,7 @@
 /* ---- cockpit slide animation ($C2559A) ------------------------------------ */
 #define SLIDE_ANIMATION    0xC457C0u /* byte: 1-based animation number, 0 = none (also REDRAW_KEEP_STATE) */
 #define SLIDE_STEP         0xC4588Fu /* byte: current step */
-#define COCKPIT_FLAGS      0xC458CCu /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
+#define COCKPIT_FLAGS      GAME_IMAGE_AT(0xC458CCu) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
 #define SLIDE_TABLE        0xC25572u /* per animation: long -> step count byte, long -> offsets */
 
 /* ---- position history ($C2651E) ------------------------------------------ */
@@ -316,8 +316,8 @@
 
 /* ---- record update tables ($C26428) --------------------------------------- */
 #define RECORD_UPDATES_ON  0xC45784u /* byte */
-#define TABLE_78_LIMIT     0xC263DCu /* word[31]: by |+$6C| >> 7 */
-#define TABLE_76_TARGET    0xC2639Cu /* word[31]: by |+$6E| >> 7 */
+#define TABLE_78_LIMIT     GAME_IMAGE_AT(0xC263DCu) /* word[31]: by |+$6C| >> 7 */
+#define TABLE_76_TARGET    GAME_IMAGE_AT(0xC2639Cu) /* word[31]: by |+$6E| >> 7 */
 
 /* ---- small text ($C32794) -------------------------------------------------- */
 #define SMALL_GLYPHS       0xC3D790u /* word offsets from here, per character from ' ' */
@@ -414,11 +414,11 @@
 #define BOUND_OFFSET_Z     0xC45B2Eu /* word */
 
 /* ---- date line ($C24E2C) --------------------------------------------------- */
-#define DATE_LINE          0xC3FD96u /* text: the month name (reversed) and day */
+#define DATE_LINE          GAME_IMAGE_AT(0xC3FD96u) /* text: the month name (reversed) and day */
 #define MONTH_NAMES        GAME_IMAGE_AT(0xC24E08u) /* char[4][9] */
 
 /* ---- conditions and selection ($C09A78, $C09A98, $C12242) --------------- */
-#define CONDITIONS_A       0xC09B48u /* condition table for CONDITION_MET_A */
+#define CONDITIONS_A       GAME_IMAGE_AT(0xC09B48u) /* condition table for CONDITION_MET_A */
 #define CONDITIONS_B       GAME_IMAGE_AT(0xC09D78u) /* condition table for CONDITION_MET_B */
 #define CONDITION_MET_A    0xC4589Bu /* byte: 1 when CONDITIONS_A matches */
 #define CONDITION_MET_B    0xC4589Cu /* byte */
@@ -545,7 +545,7 @@
 #define ACTIVE_PLANE_BUSY_1 0xC4591Cu /* long: first counted busy wait ($C2FE0A) */
 #define ACTIVE_PLANE_BUSY_2 0xC45920u /* long: second counted busy wait ($C2FE60) */
 #define ACTIVE_PLANE_BUSY_3 0xC45924u /* long: third counted busy wait ($C2FEAA) */
-#define CROSSING_COUNTS    0xC4E854u /* word[4]: crossings through y = z, x = z, y = -z, x = -z */
+#define CROSSING_COUNTS    GAME_IMAGE_AT(0xC4E854u) /* word[4]: crossings through y = z, x = z, y = -z, x = -z */
 #define CROSSING_LAST      0xC4E85Cu /* word[4]: the corner of each plane's last crossing */
 #define CORNER_SCREEN      0xC4B990u /* word[2] per corner: its edge's entry point on screen */
 

@@ -37,7 +37,7 @@ static uint16_t mask(const PostflightCompletionHooks *h,uint8_t *address,uint16_
 }
 static void reset_message_flags(const PostflightCompletionHooks *h,enum StageRoutine next) {
     uint16_t v=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags);
-    v=mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),v,0xffbf,0); mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),v,0x9fff,0);
+    v=mask(h,COCKPIT_FLAGS,v,0xffbf,0); mask(h,COCKPIT_FLAGS,v,0x9fff,0);
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0x64); callback(h,next,1);
 }
 void advance_postflight_completion(const PostflightCompletionHooks *h) {
@@ -48,8 +48,8 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
         if(v) { selected=native_game_image.page.c4.vars.context_select; if(!selected) return; }
     } else { selected=native_game_image.page.c4.vars.context_select; if(!selected) return; }
     if(selected) { flags=((uint16_t)native_game_image.page.c4.vars.control_records); if(flags&0x400) return; }
-    flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); flags=mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags,0x9fff,0);
-    mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
+    flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); flags=mask(h,COCKPIT_FLAGS,flags,0x9fff,0);
+    mask(h,COCKPIT_FLAGS,flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
     native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.player_flags_e = (uint8_t)(0);
     flags=read_word(h,PLAYER_STATUS_D4); mask(h,PLAYER_STATUS_D4,flags,0xfbff,0);
     v=((uint8_t)native_game_image.page.c4.vars.postflight_reset_remaining); v=(uint8_t)(v-1);
@@ -71,7 +71,7 @@ native_game_image.page.c4.vars.player_flags_b = (uint8_t)(0);
 void expire_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags;
     if(!expired(h)) return;
-    flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags,0x40,1);
+    flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); mask(h,COCKPIT_FLAGS,flags,0x40,1);
     native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe); callback(h,STAGE_AFTER_EXPIRY,0);
 }
 void queue_postflight_failure(const PostflightCompletionHooks *h) {

@@ -636,7 +636,7 @@ int component_beyond_bound(uint16_t selector, int16_t offset) {
 }
 
 void update_condition_a(void) {
-    native_game_image.page.c4.vars.condition_met_a = (uint8_t)condition_table_matches(GAME_PTR(uint8_t, CONDITIONS_A));
+    native_game_image.page.c4.vars.condition_met_a = (uint8_t)condition_table_matches(CONDITIONS_A);
 }
 
 void update_condition_b(void) {
