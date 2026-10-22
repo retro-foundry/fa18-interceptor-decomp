@@ -6,7 +6,7 @@
 #include "game/record.h"
 
 /* The stack frame configure works in
- * (../tools/native/native_record_transform_test.c): arguments above the
+ * : arguments above the
  * frame base, locals below it. */
 typedef struct GAME_PACKED ConfigureFrame {
     uint8_t l88; /* +00 */

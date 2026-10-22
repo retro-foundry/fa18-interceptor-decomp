@@ -6,8 +6,7 @@
  * Game state lives in the original big-endian 68000 memory image. `gaddr` is an
  * original address, kept for values the game itself stores (cursors, stage and
  * routine ids, hardware registers); the code reaches the image through typed
- * pointers (game/game_image.h). Address-based read/write helpers for the test
- * tools are in tools/native/tool_memory.h. */
+ * pointers (game/game_image.h). */
 
 #include <stdint.h>
 #include "game/storage.h"
