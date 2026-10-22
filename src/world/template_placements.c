@@ -47,7 +47,7 @@ typedef struct {
     const void *root;                              /* word table: offsets of the template streams */
     uint8_t *templates;
     uint8_t *gates;
-    gaddr cache;
+    uint8_t *cache;
     uint16_t *context;
     const void *origin_pairs, *translation_pairs;  /* word pairs */
     const void *row_helpers, *group_helpers, *translate;
@@ -88,7 +88,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     native_game_image.page.c4.vars.derived_root = 0;
     if (native_game_image.page.c4.vars.cell_checks) {
         c.root = native_game_image.page.c4.vars.attitude_latch ? (const void *)native_game_image.root_route.at : (const void *)native_game_image.root_normal.at;
-        c.cache = CACHE_APPEND; c.context = GAME_PTR(uint16_t, CONTEXT_APPEND);
+        c.cache = GAME_PTR(uint8_t, CACHE_APPEND); c.context = GAME_PTR(uint16_t, CONTEXT_APPEND);
         c.templates = game_image_ptr(TEMPLATE_SELECTOR_Z); c.gates = game_image_ptr(TEMPLATE_GATES_Z);
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_B)); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
@@ -99,10 +99,10 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
         } else if (native_game_image.page.c4.vars.attitude_latch) c.root = native_game_image.root_route.at;
         if (native_game_image.page.c4.vars.refresh_alternate) {
             c.templates = game_image_ptr(TEMPLATE_SELECTOR_Y); c.gates = game_image_ptr(TEMPLATE_GATES_Y);
-            c.cache = CACHE_B; c.context = GAME_PTR(uint16_t, CONTEXT_B);
+            c.cache = GAME_PTR(uint8_t, CACHE_B); c.context = GAME_PTR(uint16_t, CONTEXT_B);
         } else {
             c.templates = game_image_ptr(TEMPLATE_SELECTOR_X); c.gates = game_image_ptr(TEMPLATE_GATES_X);
-            c.cache = CACHE_A; c.context = GAME_PTR(uint16_t, CONTEXT_A);
+            c.cache = GAME_PTR(uint8_t, CACHE_A); c.context = GAME_PTR(uint16_t, CONTEXT_A);
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_A)); c.selector = native_game_image.page.c4.vars.condition_byte_a;
@@ -290,7 +290,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
 
 static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor) {
     uint8_t *band = GAME_PTR(uint8_t, WORKSPACE);
-    uint8_t *output = game_image_ptr(c->cache);
+    uint8_t *output = c->cache;
     uint8_t *group = GAME_IMAGE_AT(GROUP_LIST);
     uint8_t cycle = 0;
     if (!native_game_image.page.c4.vars.retain_context) *c->context = 0;
@@ -397,13 +397,14 @@ static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, ui
 #undef DST_WORD
 }
 
-static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
+static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *output) {
     const PlacementEntry *entry;
     uint8_t accepted = 0;
 
-    if ((int32_t)output < CACHE_APPEND) fatal_error(0x10);
-    if (output == CACHE_APPEND) return;
-    entry = (const PlacementEntry *)game_image_ptr(output - PLACEMENT_BYTES);
+    const uint8_t *const append = GAME_PTR(uint8_t, CACHE_APPEND);
+    if (output < append) fatal_error(0x10);
+    if (output == append) return;
+    entry = (const PlacementEntry *)(output - PLACEMENT_BYTES);
     native_game_image.page.c4.vars.last_placement = GAME_ADDR_OF(entry); native_game_image.page.c4.vars.reverse_count = 0;
     for (;;) {
         uint16_t header = entry->head;
@@ -468,7 +469,7 @@ void refresh_template_placements_hooked(const TemplatePlacementHooks *hooks) {
     cursor = control_cursor(&context);
     expand_bands(&context, cursor);
     output = build_placements(&context, cursor);
-    if (native_game_image.page.c4.vars.cell_checks) publish_descriptor_packets(&context, GAME_ADDR_OF(output));
+    if (native_game_image.page.c4.vars.cell_checks) publish_descriptor_packets(&context, output);
     if (native_game_image.page.c4.vars.cell_checks && !native_game_image.page.c4.vars.retain_context) publish_control_list(&context);
 
 }

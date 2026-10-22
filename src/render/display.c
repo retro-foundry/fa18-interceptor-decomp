@@ -37,7 +37,7 @@ static int await_child(void *context,enum InputDisplayChild child) {
 }
 static int32_t consume(void *context,enum InputDisplayChild child) {
     NativeFrontend *game=context;
-    gaddr palette;
+    const WordTable *palette;
     if(is_wait(child) || child==IDS_WAIT_BLIT) return 0;
     switch(child) {
     case IDS_LOAD_VIEW:
@@ -46,12 +46,12 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;
-    case IDS_LOAD_STATIC_PALETTE: palette=0xc084d0; break;
+    case IDS_LOAD_STATIC_PALETTE: palette=GAME_PTR(WordTable,0xc084d0); break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
-        palette=native_game_image.page.c4.vars.long_table; break;
+        palette=(const WordTable *)game_image_ptr(native_game_image.page.c4.vars.long_table); break;
     default: abort();
     }
-    for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)GAME_PTR(WordTable, palette)->w[i];
+    for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)palette->w[i];
     return 0;
 }
 void native_display_begin_frame(NativeFrontend *game) {
@@ -94,10 +94,10 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
                 game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;
         return;
     }
-    gaddr table=PAGE0_PLANE_TABLE+16*game->displayed_page;
+    const PlaneTable *const table=GAME_PTR(PlaneTable, PAGE0_PLANE_TABLE+16*game->displayed_page);
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
-        const gaddr address=GAME_PTR(PlaneTable, table)->plane[p];
+        const gaddr address=table->plane[p];
         planes[p]=region->width && region->height && region->y<200?
             native_storage_span(&game->storage,address,40*200):NULL;
     }
