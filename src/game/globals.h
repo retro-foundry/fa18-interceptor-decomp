@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_GLOBALS_H
 #define FA18_GAME_GLOBALS_H
+#include "game/stage_routines.h"
 
 /* Game variables at their original addresses (see memory.h). Names follow
  * the observed use; the routine or capture that established each one is noted
@@ -127,11 +128,7 @@
 #define VIEWPORT_TARGET      0xC458A1u /* byte: mode being changed to */
 #define STAGE_CALLBACK       0xC1820Cu /* long: routine run by the next update */
 
-/* Routine addresses stored in STAGE_CALLBACK (function pointers once the
- * callers are C). */
-#define ROUTINE_COMPLETE_POST_INPUT 0xC0FA80u
-#define ROUTINE_POST_INPUT_MATCH    0xC0FA4Cu /* installed by $C0FA04 on expiry */
-#define ROUTINE_AFTER_POST_INPUT    0xC10C08u
+/* The routines stored in STAGE_CALLBACK are named in game/stage_routines.h. */
 
 /* ---- rounded division ($C25980) ------------------------------------------ */
 #define DIVIDE_NUMERATOR   0xC45ACCu /* long */
@@ -205,8 +202,6 @@
 #define CONTEXT_GATE       0xC458ADu /* byte */
 #define CONTEXT_PUBLISH_RETURN_MODE 0xC45833u /* byte: copied to CONTEXT_SELECT by C1BF1E */
 #define CONTEXT_AUX        0xC45788u /* byte */
-#define ROUTINE_CONTEXT_STAGE      0xC10C68u
-#define ROUTINE_VIEWPORT_CHANGE    0xC11A26u
 
 /* ---- misc ------------------------------------------------------------------ */
 #define TABLE_CLEAR_MODE   0xC458A4u /* byte: set to 2 by clear_long_table */
@@ -394,7 +389,6 @@
 
 /* ---- projection seed, post-input expiry, condition tables ---------------- */
 #define POST_INPUT_EXPIRED 0xC457A1u /* byte: set once POST_INPUT_COUNTDOWN runs out */
-#define STAGE_AFTER_EXPIRY 0xC10DAEu /* the stage callback installed then */
 #define PROJECTION_ORIGIN  0xC45A7Cu /* long[3]: where the projection is seen from */
 #define PROJECTION_WORDS   0xC45A72u /* word[3]: TARGET_POINT >> 8 */
 #define PROJECTION_Y       0xC45A78u /* long: its y */
@@ -492,17 +486,6 @@
 #define VIEW_ANGLE_MATRIX  0xC45BD8u /* word[9]: pan and rotate matrix, rows scaled, 8 fraction bits */
 
 /* ---- post-input stage sequence: STAGE_CALLBACK targets ------------------- */
-#define ROUTINE_END_SEQUENCE       0xC0F920u
-#define ROUTINE_FAILURE_STATUS_GATE 0xC118E6u
-#define ROUTINE_AWAIT_VIEWPORT     0xC0F946u
-#define ROUTINE_VIEWPORT_READY     0xC0F974u
-#define ROUTINE_AFTER_VIEWPORT     0xC0F992u
-#define ROUTINE_LEAVE_ON_KEY       0xC0FBB6u
-#define ROUTINE_ENTER_MODE_FOUR    0xC10228u
-#define ROUTINE_MODE_FOUR          0xC10678u
-#define ROUTINE_START_OUTCOME      0xC1075Au
-#define ROUTINE_OUTCOME            0xC1078Au
-#define ROUTINE_RESTART_SEQUENCE   0xC119D4u
 #define CONTEXT_REQUEST    0xC458ACu /* byte: a context run was asked for (negative: cancelled) */
 #define SEQUENCE_PHASE     0xC4582Au /* byte: $FF, 1, 2 or 3 */
 #define SEQUENCE_FLAG      0xC4582Bu /* byte */
@@ -548,8 +531,6 @@
 #define MODE_MESSAGES_OFF  0xC45796u /* byte: skips the mode messages once (cleared after) */
 #define EXPECTED_CODE      0xC457CBu /* byte[]: the code to type; a byte <= 0 ends it */
 #define EXPECTED_LENGTH    0xC1AB82u /* word: its length less 2 */
-#define ROUTINE_QUEUE_MESSAGE_FOUR 0xC1072Eu
-#define ROUTINE_AFTER_EVENT        0xC110A4u
 #define CORNER_RECORDS     0xC4B390u /* 16-byte records: x, y, z words, ..., +$E word */
 #define DISPLAY_CANDIDATE_INPUTS 0xC0D720u /* four source word pairs ($C0D752) */
 #define DISPLAY_CANDIDATE_MATRIX 0xC45BD8u /* 3x3 word matrix for $C0D752 */

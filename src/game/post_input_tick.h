@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_POST_INPUT_TICK_H
 #define FA18_GAME_POST_INPUT_TICK_H
+#include "game/stage_routines.h"
 #include "game/memory.h"
 
 /* Complete C0F5F8 scheduler. The installed stage remains an independent,
@@ -12,11 +13,11 @@ enum PostInputTickPhase {
 typedef struct {
     enum PostInputTickPhase phase;
     uint32_t offset, term;
-    gaddr routine;
+    enum StageRoutine routine;
     uint16_t countdown;
 } PostInputTickEvent;
 typedef struct {
-    void (*consume)(void *context, gaddr routine);
+    void (*consume)(void *context, enum StageRoutine routine);
     void *context;
 } PostInputTickHooks;
 void run_post_input_tick(const PostInputTickHooks *hooks);

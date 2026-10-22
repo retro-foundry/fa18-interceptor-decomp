@@ -104,7 +104,7 @@ int main(int argc,char **argv) {
             if(g->ticks==11000+20*i) native_frontend_event(g,13,1);
             if(g->ticks==11002+20*i) native_frontend_event(g,13,0);
         }
-        if(!started && g->ticks>=10000 && native_game_image.page.c1.vars.stage_callback==0xc10dae) {
+        if(!started && g->ticks>=10000 && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY) {
             native_frontend_event(g,61,0);native_frontend_event(g,61,1);started=g->ticks;
         }
         gun_discovery_tick(&pilot,g,GAME_REF(Shape_b19_w3A_w3C, native_game_image.page.c1.vars.mode_table)->w3C!=initial_hits);

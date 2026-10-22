@@ -89,7 +89,7 @@ void gun_discovery_tick(GunDiscovery *pilot,NativeFrontend *game,int hit) {
     const double px=x+(pilot->tick?4*dx:0);
     const double py=y+(pilot->tick?4*(y-pilot->y):0);
     pilot->x=x;pilot->y=y;pilot->tick=game->ticks;
-    const int active=game->ticks<19000 && native_game_image.page.c1.vars.stage_callback==0xc10dae &&
+    const int active=game->ticks<19000 && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY &&
         (GAME_REF(Shape_w0_l3E, target)->w0&0x640)==0x40;
     discovery_key(game,&pilot->rudder,active?(px>0.002?44:px< -0.002?46:0):0);
     discovery_key(game,&pilot->pitch,active?(py>0.002?274:py< -0.002?273:0):0);

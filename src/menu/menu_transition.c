@@ -29,7 +29,7 @@ static void word(const MenuTransitionHooks *h,uint8_t *address,uint16_t value) {
 static void longword(const MenuTransitionHooks *h,uint8_t *address,uint32_t value) {
     *(GameLong *)address = value;
 }
-static void callback(const MenuTransitionHooks *h,gaddr value) {
+static void callback(const MenuTransitionHooks *h,enum StageRoutine value) {
     native_game_image.page.c1.vars.stage_callback = value;
 }
 static void queue(const MenuTransitionHooks *h,uint16_t **cursor,uint16_t value,int advance) {
@@ -45,7 +45,7 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
         native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
 
         if(native_game_image.page.c4.vars.u574A.words[20]==6) return;
-        consume(h,MENU_PHASE_RESET,0); callback(h,0xc0fbe0u); return;
+        consume(h,MENU_PHASE_RESET,0); callback(h,STAGE_C0FBE0); return;
     }
     current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
     if((int8_t)current>0) {
@@ -77,16 +77,16 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
             current=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags;
             native_game_image.page.c4.vars.post_input_countdown = (uint16_t)((current&0x80u)?0xd2:0x96);
         } else native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0x96);
-        callback(h,0xc0feceu); return;
+        callback(h,STAGE_ADVANCE_DELAYED_MENU); return;
     }
     current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
     if((int8_t)current<0) {
         consume(h,MENU_NEGATIVE_RESET,0); consume(h,MENU_NEGATIVE_CLEAR,0);
         current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
-        if(current==0xff) callback(h,0xc1017eu);
+        if(current==0xff) callback(h,STAGE_C1017E);
         else {
             consume(h,MENU_OTHER_CLEAR,0); consume(h,MENU_SUMMARY,0);
-            queue(h,&cursor,0x57,1); queue(h,&cursor,0,0); callback(h,0xc0fe36u);
+            queue(h,&cursor,0x57,1); queue(h,&cursor,0,0); callback(h,STAGE_C0FE36);
         }
         native_game_image.page.c4.vars.mode_select = (uint8_t)(0);
     } else native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
@@ -105,10 +105,10 @@ static void mode_nine(const MenuTransitionHooks *h) {
     native_game_image.page.c4.vars.context_gate = (uint8_t)(1); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1);
      native_game_image.page.c4.vars.span_origin = (uint16_t)(0); native_game_image.page.c4.vars.span_origin_y = (int16_t)(0);
     consume(h,MENU_MODE_NINE_VIEW,0); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); native_game_image.page.c4.vars.context_select = (uint8_t)(0);
-    callback(h,0xc101fcu);
+    callback(h,STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN);
 }
 static void demonstration(const MenuTransitionHooks *h) {
-    native_game_image.page.c4.vars.post_input_event = (uint8_t)(1); callback(h,0xc0fa04u);
+    native_game_image.page.c4.vars.post_input_event = (uint8_t)(1); callback(h,STAGE_FINISH_POST_INPUT_FOLLOWUP);
 }
 void advance_delayed_menu(const MenuTransitionHooks *h) {
     int16_t mode=(int8_t)native_game_image.page.c4.vars.mode_select,delay=((int16_t)native_game_image.page.c4.vars.post_input_countdown);
@@ -128,7 +128,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(4); native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(3); native_game_image.page.c4.vars.attempts_left = (uint8_t)(2);
     consume(h,MENU_DELAY_ROOT,0); native_game_image.page.c4.vars.post_input_event = (uint8_t)(0); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1);
     native_game_image.page.c4.vars.redraw_first = (uint8_t)(3); native_game_image.page.c4.vars.viewport_target = (uint8_t)(native_game_image.page.c4.vars.viewport_mode);
-    consume(h,MENU_DELAY_VIEWPORT,0); callback(h,0xc103e4u);
+    consume(h,MENU_DELAY_VIEWPORT,0); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4);
     native_game_image.page.c4.vars.scene_pose_entry = (uint8_t)(3); native_game_image.page.c4.vars.postflight_failure_input = (uint8_t)(0x11);
 
     /* Read all six keys from the original eight-byte key/BRA table, in the
@@ -145,7 +145,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
         native_game_image.page.c4.vars.context_started = (uint8_t)(0xff); native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(3); native_game_image.page.c4.vars.scene_pose_entry = (uint8_t)(2);
         consume(h,MENU_MODE_RESTORE,0); consume(h,MENU_MODE_RESTORE_STATE,0);
         consume(h,MENU_MODE_RESTORE_POSITION,0); consume(h,MENU_MODE_RESTORE_ROOT,0);
-        native_game_image.page.c4.vars.pause_a = (uint8_t)(0); callback(h,0xc10272u); break;
+        native_game_image.page.c4.vars.pause_a = (uint8_t)(0); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272); break;
     case 16: native_game_image.page.c4.vars.scene_pose_entry = (uint8_t)(0); break;
     case 24:
         native_game_image.page.c4.vars.line_last_row = (uint16_t)(0xa7); native_game_image.page.c4.vars.context_started = (uint8_t)(0xff); consume(h,MENU_MODE_TWO_ROOT,0);
@@ -154,9 +154,9 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
         native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.target_record = (uint16_t)(4); native_game_image.page.c4.vars.view_record = (int16_t)(0x800); native_game_image.page.c4.vars.view_side = (uint8_t)(3);
         request=native_game_image.page.c4.vars.u6986.secondary_request_flags|0x100u;
 
-        word(h,GAME_PTR(uint8_t,SECONDARY_REQUEST_FLAGS),request); callback(h,0xc10272u); break;
+        word(h,GAME_PTR(uint8_t,SECONDARY_REQUEST_FLAGS),request); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272); break;
     case 32:
-        consume(h,MENU_MODE_ONE_ROOT,0); native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(5); callback(h,0xc101fcu); break;
+        consume(h,MENU_MODE_ONE_ROOT,0); native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(5); callback(h,STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN); break;
     case 40: demonstration(h); break;
     default: break;
     }

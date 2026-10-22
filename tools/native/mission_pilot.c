@@ -698,7 +698,7 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         }
         puts("]}");fflush(stdout);
     }
-    if(!pilot->started && native_game_image.page.c1.vars.stage_callback==0xc10dae) {
+    if(!pilot->started && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY) {
         pilot->started=game->ticks;
         pilot->completions=GAME_REF(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table)->w38;
         pilot->grade=rd_u8(GAME_ADDR(Shape_b12_w38_w3C_w44, native_game_image.page.c1.vars.mode_table, b12) + pilot->mode);
@@ -708,7 +708,7 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
         }
     }
     if(!pilot->started) return;
-    if(pilot->manage_gear && native_game_image.page.c1.vars.stage_callback==0xc10dae &&
+    if(pilot->manage_gear && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY &&
        !(CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w&0x80) && game->ticks>pilot->started+575 &&
        game->ticks>pilot->gear_key_tick+80) {
         /* Original G/raw $24 toggles C46200 bit seven: set is retracted.

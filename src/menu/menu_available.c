@@ -30,5 +30,5 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
 
     *cursor++ = 0x806e;
     *cursor = 0;
-    native_game_image.page.c1.vars.stage_callback = 0xc0fcb4;
+    native_game_image.page.c1.vars.stage_callback = STAGE_C0FCB4;
 }

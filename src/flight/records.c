@@ -43,27 +43,8 @@ void native_record_pose_position(uint32_t r,int32_t x,int32_t y,int32_t z) {
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;
 static void *records_context;
-static NativeFlightStageObserver flight_observer;
-static void *flight_context;
 void native_records_observer(NativeRecordsObserver observer,void *context) {
     records_observer=observer;records_context=context;
-}
-void native_records_flight_observer(NativeFlightStageObserver observer,void *context) {
-    flight_observer=observer;flight_context=context;
-}
-static void observe_flight_child(gaddr record,enum DynamicsChild child,int completed,const DynamicsState *work) {
-    if(!flight_observer) return;
-    enum NativeFlightStage stage;
-    switch(child) {
-    case DY_RECORD_CONTROLS:stage=NATIVE_FLIGHT_CONTROLS;break;
-    case DY_RECORD_SELECTOR:stage=NATIVE_FLIGHT_SPEED;break;
-    case DY_RECORD_MATRIX:stage=NATIVE_FLIGHT_MATRIX;break;
-    case DY_ROOT_FLIGHT:stage=NATIVE_FLIGHT_ROOT;break;
-    case DY_MOTION_CANDIDATE:stage=NATIVE_FLIGHT_QUERY;break;
-    default:return;
-    }
-    const int32_t point[3]={(int32_t)work->x,(int32_t)work->y,(int32_t)work->z};
-    flight_observer(flight_context,record,stage,completed,stage==NATIVE_FLIGHT_QUERY?point:NULL);
 }
 #endif
 
@@ -186,9 +167,6 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
     const DynamicsHooks hooks={0};
     while(!advance_record_dynamics(&frame,&hooks)) {
         DynamicsState *w=&frame.work;
-#ifndef FA18_AMIGA
-        observe_flight_child(CONTROL_ADDR(record),frame.child,0,w);
-#endif
         switch(frame.child) {
         case DY_SELECTED_RECORD: {
             ZoneExitFrame zone={0};
@@ -278,9 +256,6 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
         }
         default: fprintf(stderr,"native record dynamics child unavailable: %u\n",(unsigned)frame.child); abort();
         }
-#ifndef FA18_AMIGA
-        observe_flight_child(CONTROL_ADDR(record),frame.child,1,w);
-#endif
     }
     return (ControlRecord *)frame.work.scene;
 }

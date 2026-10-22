@@ -34,5 +34,5 @@ void complete_post_input(void) {
 /* The stages below run from STAGE_CALLBACK once per update; most wait for
  * POST_INPUT_COUNTDOWN to expire (go negative) and then install the next. */
 
-static void next_stage(gaddr routine) { native_game_image.page.c1.vars.stage_callback = routine; }
+static void next_stage(enum StageRoutine routine) { native_game_image.page.c1.vars.stage_callback = routine; }
 

@@ -305,7 +305,7 @@ static void grant_security_clearance(void) {
     message[5u+sizeof text]=0xff; /* End without a typed-code field. */
     native_game_image.page.c4.vars.context_request = 1;
 }
-static void stage(void *context,gaddr routine) {
+static void stage(void *context,enum StageRoutine routine) {
     NativeFrontend *game=context;
     const NativeInputReturn prior=game->completed_input_return;
     int preserves_input=0;
@@ -315,91 +315,91 @@ static void stage(void *context,gaddr routine) {
     const MenuOutcomeHooks outcome={outcome_child,game};
     const MenuFollowupHooks followup={followup_child,game};
     const MenuReturnHooks returns={return_child,game};
-    if(routine==0xc0f920) {
+    if(routine==ROUTINE_END_SEQUENCE) {
         int32_t position[3]={0};
         const SceneBootstrapHooks hooks={storage_child,position};
         reset_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
-    } else if(routine==0xc0f992) {
+    } else if(routine==ROUTINE_AFTER_VIEWPORT) {
         int32_t position[3]={0};
         const SceneBootstrapHooks hooks={storage_child,position};
         begin_sequence_after_bootstrap(&hooks);
         ++game->record_updates;
-        if(native_game_image.page.c1.vars.stage_callback==0xc0fcb4) game->screen=NATIVE_MENU;
-    } else if(routine==0xc0fa04) {
+        if(native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4) game->screen=NATIVE_MENU;
+    } else if(routine==STAGE_FINISH_POST_INPUT_FOLLOWUP) {
         /* Both the ordinary menu and the startup shortcut enter the disk
          * recording here. A previous sentinel must not disable a new demo. */
         if(((int16_t)native_game_image.page.c4.vars.post_input_countdown)<0) native_demo_corrections_reset(game->demo_corrections);
         finish_post_input_followup(NULL);
     }
-    else if(routine==0xc0fa4c) await_viewport_match();
-    else if(routine==0xc0fa80) complete_post_input();
-    else if(routine==0xc0fece) {
+    else if(routine==ROUTINE_POST_INPUT_MATCH) await_viewport_match();
+    else if(routine==ROUTINE_COMPLETE_POST_INPUT) complete_post_input();
+    else if(routine==STAGE_ADVANCE_DELAYED_MENU) {
         const MenuTransitionHooks hooks={.consume=transition_child,.context=game};
         advance_delayed_menu(&hooks);
         if(native_game_image.page.c1.vars.stage_callback!=routine) {
             game->scene_selected=1;
             game->screen=NATIVE_SCENE_SETUP;
         }
-    } else if(routine==0xc101fc) reset_menu_viewport_after_countdown(NULL);
-    else if(routine==0xc10228) enter_menu_mode_four(NULL);
-    else if(routine==0xc10272) leave_menu_after_countdown(&(MenuColdHooks){0},0);
-    else if(routine==0xc1029e) poll_menu_viewport(NULL,0);
-    else if(routine==0xc103e4) leave_menu_after_countdown(&(MenuColdHooks){0},1);
-    else if(routine==0xc10418) poll_menu_viewport(NULL,1);
-    else if(routine==0xc10458) follow_menu_key_or_countdown(&followup);
-    else if(routine==0xc104c2) select_delayed_menu_message(&outcome);
-    else if(routine==0xc105a6) leave_delayed_menu_message(&outcome);
-    else if(routine==0xc105f4) pause_menu_after_countdown(&outcome);
-    else if(routine==0xc10626) start_menu_context_after_countdown(&outcome);
-    else if(routine==0xc1064c) finish_menu_context_three(&returns);
-    else if(routine==0xc102d8) begin_menu_context_ready(NULL);
-    else if(routine==0xc10302 || routine==0xc10362) {
+    } else if(routine==STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN) reset_menu_viewport_after_countdown(NULL);
+    else if(routine==ROUTINE_ENTER_MODE_FOUR) enter_menu_mode_four(NULL);
+    else if(routine==STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272) leave_menu_after_countdown(&(MenuColdHooks){0},0);
+    else if(routine==STAGE_POLL_MENU_VIEWPORT_C1029E) poll_menu_viewport(NULL,0);
+    else if(routine==STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4) leave_menu_after_countdown(&(MenuColdHooks){0},1);
+    else if(routine==STAGE_POLL_MENU_VIEWPORT_C10418) poll_menu_viewport(NULL,1);
+    else if(routine==STAGE_FOLLOW_MENU_KEY_OR_COUNTDOWN) follow_menu_key_or_countdown(&followup);
+    else if(routine==STAGE_SELECT_DELAYED_MENU_MESSAGE) select_delayed_menu_message(&outcome);
+    else if(routine==STAGE_LEAVE_DELAYED_MENU_MESSAGE) leave_delayed_menu_message(&outcome);
+    else if(routine==STAGE_PAUSE_MENU_AFTER_COUNTDOWN) pause_menu_after_countdown(&outcome);
+    else if(routine==STAGE_START_MENU_CONTEXT_AFTER_COUNTDOWN) start_menu_context_after_countdown(&outcome);
+    else if(routine==STAGE_FINISH_MENU_CONTEXT_THREE) finish_menu_context_three(&returns);
+    else if(routine==STAGE_BEGIN_MENU_CONTEXT_READY) begin_menu_context_ready(NULL);
+    else if(routine==STAGE_SELECT_MENU_RETURN_MESSAGE || routine==STAGE_LEAVE_MENU_RETURN_ON_KEY) {
         const MenuReturnHooks hooks={return_child,game};
-        if(routine==0xc10302) select_menu_return_message(&hooks);
+        if(routine==STAGE_SELECT_MENU_RETURN_MESSAGE) select_menu_return_message(&hooks);
         else leave_menu_return_on_key(&hooks);
     }
-    else if(routine==0xc10678) {
+    else if(routine==ROUTINE_MODE_FOUR) {
         advance_menu_mode_messages(NULL);
         if(native_game_image.page.c1.vars.stage_callback==ROUTINE_QUEUE_MESSAGE_FOUR) grant_security_clearance();
     }
-    else if(routine==0xc1072e) {
+    else if(routine==ROUTINE_QUEUE_MESSAGE_FOUR) {
         /* Message 71 now grants clearance. C1075A's ordinary success path
          * resets its sequencer and starts C1078A; never queue code-entry 4. */
         if(native_game_image.page.c4.vars.message_state_c==1) start_menu_outcome(&outcome);
     }
-    else if(routine==0xc1075a) start_menu_outcome(&outcome);
-    else if(routine==0xc1078a) finish_menu_outcome(&outcome);
-    else if(routine==0xc0fb70 || routine==0xc0fbb6) {
+    else if(routine==ROUTINE_START_OUTCOME) start_menu_outcome(&outcome);
+    else if(routine==ROUTINE_OUTCOME) finish_menu_outcome(&outcome);
+    else if(routine==STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN || routine==ROUTINE_LEAVE_ON_KEY) {
         const MenuReturnHooks hooks={return_child,game};
-        if(routine==0xc0fb70) choose_menu_exit_after_countdown(&hooks);
+        if(routine==STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN) choose_menu_exit_after_countdown(&hooks);
         else leave_menu_on_key_or_message(&hooks);
     }
-    else if(routine==0xc10900) follow_menu_return_message(&returns);
-    else if(routine==0xc10942) start_menu_smoothing(&returns);
-    else if(routine==0xc10970) follow_menu_return_context(&returns);
-    else if(routine==0xc109ac) complete_menu_return_after_countdown(&returns);
-    else if(routine==0xc108da) queue_menu_attempts_exhausted(&outcome);
-    else if(routine==0xc11788) {
+    else if(routine==STAGE_FOLLOW_MENU_RETURN_MESSAGE) follow_menu_return_message(&returns);
+    else if(routine==STAGE_START_MENU_SMOOTHING) start_menu_smoothing(&returns);
+    else if(routine==STAGE_FOLLOW_MENU_RETURN_CONTEXT) follow_menu_return_context(&returns);
+    else if(routine==STAGE_COMPLETE_MENU_RETURN_AFTER_COUNTDOWN) complete_menu_return_after_countdown(&returns);
+    else if(routine==STAGE_QUEUE_MENU_ATTEMPTS_EXHAUSTED) queue_menu_attempts_exhausted(&outcome);
+    else if(routine==STAGE_ADVANCE_POSTFLIGHT_COMPLETION) {
         ++game->postflight_callbacks;
         advance_postflight_completion(NULL);
         if(native_game_image.page.c1.vars.stage_callback!=routine) ++game->postflight_resets;
     }
-    else if(routine==0xc11830) restart_postflight_completion(NULL);
+    else if(routine==STAGE_RESTART_POSTFLIGHT_COMPLETION) restart_postflight_completion(NULL);
     /* The marked childless postflight callbacks use D0/D1/A0 and memory
      * stores only. Their wait/transition routes retain the prior input result. */
-    else if(routine==0xc11872) { expire_postflight_completion(NULL);preserves_input=1; }
-    else if(routine==0xc118a0) queue_postflight_failure(NULL);
-    else if(routine==0xc118e6) { end_postflight_message(NULL);preserves_input=1; }
-    else if(routine==0xc118fc) { follow_postflight_message(NULL);preserves_input=1; }
-    else if(routine==0xc11934) { clear_postflight_phase(NULL);preserves_input=1; }
-    else if(routine==0xc11958) { follow_postflight_message_or_phase(NULL);preserves_input=1; }
-    else if(routine==0xc119d4) { restart_postflight_after_countdown(NULL);preserves_input=1; }
-    else if(routine==0xc1104c) { queue_postflight_end(NULL);preserves_input=1; }
-    else if(routine==0xc0f946) { await_postflight_viewport(NULL);preserves_input=1; }
-    else if(routine==0xc0f974) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
-    else if(routine==0xc11078) raise_postflight_message_event(NULL);
-    else if(routine==0xc110a4) {
+    else if(routine==STAGE_EXPIRE_POSTFLIGHT_COMPLETION) { expire_postflight_completion(NULL);preserves_input=1; }
+    else if(routine==STAGE_QUEUE_POSTFLIGHT_FAILURE) queue_postflight_failure(NULL);
+    else if(routine==ROUTINE_FAILURE_STATUS_GATE) { end_postflight_message(NULL);preserves_input=1; }
+    else if(routine==STAGE_FOLLOW_POSTFLIGHT_MESSAGE) { follow_postflight_message(NULL);preserves_input=1; }
+    else if(routine==STAGE_CLEAR_POSTFLIGHT_PHASE) { clear_postflight_phase(NULL);preserves_input=1; }
+    else if(routine==STAGE_FOLLOW_POSTFLIGHT_MESSAGE_OR_PHASE) { follow_postflight_message_or_phase(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_RESTART_SEQUENCE) { restart_postflight_after_countdown(NULL);preserves_input=1; }
+    else if(routine==STAGE_QUEUE_POSTFLIGHT_END) { queue_postflight_end(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_AWAIT_VIEWPORT) { await_postflight_viewport(NULL);preserves_input=1; }
+    else if(routine==ROUTINE_VIEWPORT_READY) { mark_postflight_viewport_ready(NULL);preserves_input=1; }
+    else if(routine==STAGE_RAISE_POSTFLIGHT_MESSAGE_EVENT) raise_postflight_message_event(NULL);
+    else if(routine==ROUTINE_AFTER_EVENT) {
         const PostflightMessageHooks messages={result_message_child,game};
         prepare_postflight_result(&messages);
     }
@@ -414,14 +414,14 @@ static void stage(void *context,gaddr routine) {
     else game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
 }
 void native_flight_start_demo(NativeFrontend *game) {
-    if(native_game_image.page.c4.vars.mode_select!=127 || native_game_image.page.c1.vars.stage_callback!=0xc0fece) {
+    if(native_game_image.page.c4.vars.mode_select!=127 || native_game_image.page.c1.vars.stage_callback!=STAGE_ADVANCE_DELAYED_MENU) {
         fputs("Native demo shortcut requires the original demonstration selection\n",stderr);abort();
     }
     /* C0FECE initializes the selected demo through its original transition
      * children. C0FA04 then starts the scene and disk recorder through
      * finish_post_input_followup. Only their preflight waits are skipped. */
-    native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,0xc0fece);
-    native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,0xc0fa04);
+    native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,STAGE_ADVANCE_DELAYED_MENU);
+    native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,STAGE_FINISH_POST_INPUT_FOLLOWUP);
 }
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
     (void)context;(void)bounds;
@@ -534,15 +534,15 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
              * permanently blocking mission entry or the result camera.
              * Poll only these state waits; countdowns and mission clocks
              * still belong to run_post_input_tick at their source cadence. */
-            const gaddr routine=native_game_image.page.c1.vars.stage_callback;
+            const enum StageRoutine routine=native_game_image.page.c1.vars.stage_callback;
             /* Selection input publishes camera gates before this stage.
              * Consume its handoff in the same fine frame: C10A24 clears
              * smoothing and leaves state five before origin projection.
              * Otherwise the direct-view arm can teleport onto the aircraft
              * while waiting for the next source-stage poll. Neither handler
              * decrements the shared countdown. */
-            if(routine==0xc1064c || routine==0xc10970 ||
-               (native_game_image.page.c4.vars.mode_select==1 && (routine==0xc10a24 || routine==0xc10ae6))) stage(game,routine);
+            if(routine==STAGE_FINISH_MENU_CONTEXT_THREE || routine==STAGE_FOLLOW_MENU_RETURN_CONTEXT ||
+               (native_game_image.page.c4.vars.mode_select==1 && (routine==STAGE_FOLLOW_MENU_SMOOTHING || routine==STAGE_RESTART_MENU_SMOOTHING))) stage(game,routine);
         }
     } else native_game_image.page.c4.vars.key_taken = 0; /* C0F808's tail follows C0FCB4 too. */
     if(game->observe_frame)

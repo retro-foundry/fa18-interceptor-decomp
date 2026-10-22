@@ -65,7 +65,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             if(run->mode==8 && (key==0x23 || key==0x33)) objective_key=1;
         }
         run->keep_entry=capture_tick(run,game->ticks) && (run->entry_stage!=run->previous_entry_stage ||
-            run->entry_phase!=run->previous_entry_phase || run->entry_stage==0xc110a4 || objective_key ||
+            run->entry_phase!=run->previous_entry_phase || run->entry_stage==ROUTINE_AFTER_EVENT || objective_key ||
             (run->following_result && (run->key_count ||
              (run->entry_phase==0xfc && native_game_image.page.c4.vars.message_state_b && native_game_image.page.c4.vars.message_state_c))));
         if(run->keep_entry) {
@@ -111,7 +111,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                 run->entry_modifier,native_game_image.page.c4.vars.key_state,run->entry_control,native_game_image.page.c4.vars.command_block_flags);
             run->keep_entry=0;
         }
-        if(run->following_result && run->entry_stage==0xc0f992 && run->stage==0xc0fcb4) run->restarted=1;
+        if(run->following_result && run->entry_stage==ROUTINE_AFTER_VIEWPORT && run->stage==STAGE_C0FCB4) run->restarted=1;
         return;
     }
     /* Menu ticks can publish BODY_END without entering a flight body. */
@@ -177,7 +177,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     if((run->mode==4 || run->mode==5 || run->mode==7 || run->mode==8) &&
        (radar_hits!=run->radar_hits || gun_hits!=run->gun_hits || final_hit || cruise_hit))
         run->combat_window=20; /* Include the original 15-tick expiry and its boundary. */
-    if(native_game_image.page.c4.vars.mode_select==run->mode && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
+    if(native_game_image.page.c4.vars.mode_select==run->mode && run->stage==STAGE_AFTER_EXPIRY && !(contact&0x80)) run->airborne=1;
     const int touchdown=run->airborne && !run->landed && (contact&0x80);
     /* These approaches touch the deck before crossing the wire; cover the save
      * as well as the contact transition, inside the unchanged capture cap. */
@@ -383,10 +383,10 @@ int main(int argc,char **argv) {
                 mission_pilot_event(&pilot,game,27,0);restart_key_released=1;
             }
             native_frontend_tick(game);
-            if(run.restarted && native_game_image.page.c1.vars.stage_callback==0xc0fcb4) break;
+            if(run.restarted && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4) break;
         }
         if(!run.restarted || !restart_key_released || game->postflight_resets || game->input_count ||
-           game->screen!=NATIVE_MENU || native_game_image.page.c1.vars.stage_callback!=0xc0fcb4 ||
+           game->screen!=NATIVE_MENU || native_game_image.page.c1.vars.stage_callback!=STAGE_C0FCB4 ||
            native_game_image.page.c4.vars.player_phase || native_game_image.page.c4.vars.recorder_mode) {
             fprintf(stderr,"Mission result restart incomplete: tick %u, stage %06X, phase %u\n",
                 game->ticks,native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.player_phase);goto done;

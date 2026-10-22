@@ -511,7 +511,7 @@ static void update(NativeFrontend *game) {
     if(!game->flight_timer_pending) {
         /* C0F920 publishes C0FBE0 for the following update. Re-enter the
          * existing native menu owner after its last flight display returns. */
-        if(game->screen==NATIVE_SCENE_SETUP && native_game_image.page.c1.vars.stage_callback==0xc0fbe0)
+        if(game->screen==NATIVE_SCENE_SETUP && native_game_image.page.c1.vars.stage_callback==STAGE_C0FBE0)
             native_frontend_start_menu(game);
         if(game->menu_setup.pending) return;
         /* Fixed presentation budgets the complete source update, including
@@ -558,19 +558,19 @@ static void update(NativeFrontend *game) {
     if(game->menu_setup.pending) return;
     /* The C0FECE countdown draws nothing (the emulated original runs it 5.55
      * times per frame), so it does not wait for a display frame. */
-    if(native_flight_enabled(game) && native_game_image.page.c1.vars.stage_callback != 0xc0feceu &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10cfeu &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10c68u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc0f946u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc105a6u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc1072eu &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10900u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10ae6u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10362u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc0fbb6u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc10a24u &&
-            native_game_image.page.c1.vars.stage_callback != 0xc1075au &&
-            native_game_image.page.c1.vars.stage_callback != 0xc1078au)
+    if(native_flight_enabled(game) && native_game_image.page.c1.vars.stage_callback != STAGE_ADVANCE_DELAYED_MENU &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_FINISH_MENU_CONTEXT_MESSAGE &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_CONTEXT_STAGE &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_AWAIT_VIEWPORT &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_LEAVE_DELAYED_MENU_MESSAGE &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_QUEUE_MESSAGE_FOUR &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_FOLLOW_MENU_RETURN_MESSAGE &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_RESTART_MENU_SMOOTHING &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_LEAVE_MENU_RETURN_ON_KEY &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_LEAVE_ON_KEY &&
+            native_game_image.page.c1.vars.stage_callback != STAGE_FOLLOW_MENU_SMOOTHING &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_START_OUTCOME &&
+            native_game_image.page.c1.vars.stage_callback != ROUTINE_OUTCOME)
         native_display_begin_frame(game);
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */
@@ -635,16 +635,16 @@ static int intro_family(enum NativeScreen screen) {
 static int scene_stage_paced(const NativeFrontend *game) {
     if (!intro_family(game->screen)) return 0;
     switch (native_game_image.page.c1.vars.stage_callback) {
-    case 0xc0fa04: case 0xc0fa4c: case 0xc0fa80: case 0xc0f946: case 0xc0f974: case 0xc0f992: case 0xc0fb70:
-    case 0xc0fbb6: case 0xc0fece: case 0xc101fc: case 0xc10228: case 0xc10272: case 0xc1029e: case 0xc10302:
-    case 0xc10362: case 0xc103e4: case 0xc10418: case 0xc10458: case 0xc104c2: case 0xc105a6: case 0xc105f4:
-    case 0xc10626: case 0xc1064c: case 0xc10678: case 0xc1072e: case 0xc1075a: case 0xc1078a: case 0xc10900:
-    case 0xc10942: case 0xc10970: case 0xc109ac: case 0xc10a24: case 0xc10ab2: case 0xc10ae6:
+    case STAGE_FINISH_POST_INPUT_FOLLOWUP: case ROUTINE_POST_INPUT_MATCH: case ROUTINE_COMPLETE_POST_INPUT: case ROUTINE_AWAIT_VIEWPORT: case ROUTINE_VIEWPORT_READY: case ROUTINE_AFTER_VIEWPORT: case STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN:
+    case ROUTINE_LEAVE_ON_KEY: case STAGE_ADVANCE_DELAYED_MENU: case STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN: case ROUTINE_ENTER_MODE_FOUR: case STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272: case STAGE_POLL_MENU_VIEWPORT_C1029E: case STAGE_SELECT_MENU_RETURN_MESSAGE:
+    case STAGE_LEAVE_MENU_RETURN_ON_KEY: case STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4: case STAGE_POLL_MENU_VIEWPORT_C10418: case STAGE_FOLLOW_MENU_KEY_OR_COUNTDOWN: case STAGE_SELECT_DELAYED_MENU_MESSAGE: case STAGE_LEAVE_DELAYED_MENU_MESSAGE: case STAGE_PAUSE_MENU_AFTER_COUNTDOWN:
+    case STAGE_START_MENU_CONTEXT_AFTER_COUNTDOWN: case STAGE_FINISH_MENU_CONTEXT_THREE: case ROUTINE_MODE_FOUR: case ROUTINE_QUEUE_MESSAGE_FOUR: case ROUTINE_START_OUTCOME: case ROUTINE_OUTCOME: case STAGE_FOLLOW_MENU_RETURN_MESSAGE:
+    case STAGE_START_MENU_SMOOTHING: case STAGE_FOLLOW_MENU_RETURN_CONTEXT: case STAGE_COMPLETE_MENU_RETURN_AFTER_COUNTDOWN: case STAGE_FOLLOW_MENU_SMOOTHING: case STAGE_QUEUE_MENU_SMOOTHING_MESSAGE: case STAGE_RESTART_MENU_SMOOTHING:
     /* C10B1E -> C10B90 replaces the player from the selected location, then
      * runs its original initialization update. Its raw template angles are
      * not a fine-step rotation interval (secret location 0 includes $E800). */
-    case 0xc10b1e: case 0xc10c08:
-    case 0xc10c68: case 0xc10cfe:
+    case STAGE_RESET_MENU_SMOOTHING_VIEW: case ROUTINE_AFTER_POST_INPUT:
+    case ROUTINE_CONTEXT_STAGE: case STAGE_FINISH_MENU_CONTEXT_MESSAGE:
         return 1;
     }
     return 0;
@@ -678,7 +678,7 @@ static unsigned intro_updates(NativeFrontend *game) {
     if(stage!=game->stage_seen) { game->stage_prev=game->stage_seen; game->stage_seen=stage; game->stage_since=game->ticks; }
     const unsigned age=game->ticks-game->stage_since;
     switch(stage) {
-    case 0xc0fece:
+    case STAGE_ADVANCE_DELAYED_MENU:
         if(age<(native_game_image.page.c4.vars.mode_select==127?INTRO_COUNTDOWN_START_TICKS:1u)) return 0;
         /* The countdown's text stays up for INTRO_TEXT_LINGER_TICKS frames after it reaches zero (only the demo's
          * countdown shows text). */
@@ -688,38 +688,38 @@ static unsigned intro_updates(NativeFrontend *game) {
             game->intro_linger=0;
         }
         return INTRO_COUNTDOWN_UPDATES;
-    case 0xc0fa04: /* restarting a scene (Escape in flight) reuses what the first start built: 9 frames, not 97 */
-        return age>=(game->stage_prev==0xc0fece?INTRO_HEAVY_TICKS:INTRO_RESTART_TICKS)?1u:0u;
-    case 0xc0f992: return age>=INTRO_RESTART_PREPARE_TICKS?1u:0u;
-    case 0xc0f946: return INTRO_COUNTDOWN_UPDATES; /* Escape: the same countdown, 183 runs in 32 frames */
-    case 0xc0fa4c: return INTRO_VIEWPORT_UPDATES;
-    case 0xc10c68: return age%INTRO_SCENE_WAIT_TICKS?0u:1u;
-    case 0xc10cfe: return INTRO_SCENE_TEXT_UPDATES;
+    case STAGE_FINISH_POST_INPUT_FOLLOWUP: /* restarting a scene (Escape in flight) reuses what the first start built: 9 frames, not 97 */
+        return age>=(game->stage_prev==STAGE_ADVANCE_DELAYED_MENU?INTRO_HEAVY_TICKS:INTRO_RESTART_TICKS)?1u:0u;
+    case ROUTINE_AFTER_VIEWPORT: return age>=INTRO_RESTART_PREPARE_TICKS?1u:0u;
+    case ROUTINE_AWAIT_VIEWPORT: return INTRO_COUNTDOWN_UPDATES; /* Escape: the same countdown, 183 runs in 32 frames */
+    case ROUTINE_POST_INPUT_MATCH: return INTRO_VIEWPORT_UPDATES;
+    case ROUTINE_CONTEXT_STAGE: return age%INTRO_SCENE_WAIT_TICKS?0u:1u;
+    case STAGE_FINISH_MENU_CONTEXT_MESSAGE: return INTRO_SCENE_TEXT_UPDATES;
     /* The briefing's stages, measured on the emulated original: the text stages type at about 3.1-3.3 runs per frame,
      * the stages between them wait. Their holds are the original's frames less what their runs take here. */
-    case 0xc105a6: return typing_updates(game,game->ticks%8==7?4u:3u); /* fitted to the original's glyph pace */
-    case 0xc1072e: return typing_updates(game,3u);
-    case 0xc10900: return typing_updates(game,game->ticks%4==3?4u:3u);
+    case STAGE_LEAVE_DELAYED_MENU_MESSAGE: return typing_updates(game,game->ticks%8==7?4u:3u); /* fitted to the original's glyph pace */
+    case ROUTINE_QUEUE_MESSAGE_FOUR: return typing_updates(game,3u);
+    case STAGE_FOLLOW_MENU_RETURN_MESSAGE: return typing_updates(game,game->ticks%4==3?4u:3u);
     /* Mission modes 3-5 type at 3.5 runs per frame in C10362 and C0FBB6, and C10A24 (a blinking prompt) runs once per
      * 3.5 frames. */
-    case 0xc10362: case 0xc0fbb6: return game->ticks%2?4u:3u;
-    case 0xc10a24: return age%3?0u:1u;
+    case STAGE_LEAVE_MENU_RETURN_ON_KEY: case ROUTINE_LEAVE_ON_KEY: return game->ticks%2?4u:3u;
+    case STAGE_FOLLOW_MENU_SMOOTHING: return age%3?0u:1u;
     /* C1075A/C1078A run 5-6 times in one frame and draw nothing: the page must not flip (the typed text sits on the
      * page being shown). */
-    case 0xc1075a: case 0xc1078a: return 6u;
-    case 0xc10ae6: return 4u; /* aircraft selection text: the original idles at 5.64 runs per frame, types it with about 4 */
-    case 0xc105f4: return age>=8?1u:0u;
-    case 0xc10626: return age>=30?1u:0u;
-    case 0xc1064c: return age>=14?1u:0u;
-    case 0xc10678: return age>=44?1u:0u;
-    case 0xc10942: return age>=47?1u:0u;
-    case 0xc10970: return age>=14?1u:0u;
-    case 0xc109ac: return age>=43?1u:0u;
-    case 0xc10ab2: return age>=39?1u:0u;
+    case ROUTINE_START_OUTCOME: case ROUTINE_OUTCOME: return 6u;
+    case STAGE_RESTART_MENU_SMOOTHING: return 4u; /* aircraft selection text: the original idles at 5.64 runs per frame, types it with about 4 */
+    case STAGE_PAUSE_MENU_AFTER_COUNTDOWN: return age>=8?1u:0u;
+    case STAGE_START_MENU_CONTEXT_AFTER_COUNTDOWN: return age>=30?1u:0u;
+    case STAGE_FINISH_MENU_CONTEXT_THREE: return age>=14?1u:0u;
+    case ROUTINE_MODE_FOUR: return age>=44?1u:0u;
+    case STAGE_START_MENU_SMOOTHING: return age>=47?1u:0u;
+    case STAGE_FOLLOW_MENU_RETURN_CONTEXT: return age>=14?1u:0u;
+    case STAGE_COMPLETE_MENU_RETURN_AFTER_COUNTDOWN: return age>=43?1u:0u;
+    case STAGE_QUEUE_MENU_SMOOTHING_MESSAGE: return age>=39?1u:0u;
     /* Mission briefing (F1): C103E4 runs 5 times in 83 frames, C10458 10 times in 170 (it blinks its prompt on each
      * run) and C104C2 twice in 31: one run about every 14 frames. */
-    case 0xc103e4: case 0xc10458: return age%INTRO_BRIEFING_PERIOD?0u:1u;
-    case 0xc104c2: return age%(INTRO_BRIEFING_PERIOD+1)?0u:1u;
+    case STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4: case STAGE_FOLLOW_MENU_KEY_OR_COUNTDOWN: return age%INTRO_BRIEFING_PERIOD?0u:1u;
+    case STAGE_SELECT_DELAYED_MENU_MESSAGE: return age%(INTRO_BRIEFING_PERIOD+1)?0u:1u;
     }
     return 1;
 }
@@ -738,7 +738,7 @@ static void run_updates(NativeFrontend *game) {
     if(screen==NATIVE_CREDITS && !n && (credits_cleared || !game->flight_cadence.external)) native_display_read_pixels(game); /* show the cleared text */
     /* The menu is wiped as soon as the key is read, but the countdown's message shows only
      * INTRO_COUNTDOWN_START_TICKS frames later: until then the screen is black. */
-    if(intro_family(screen) && !n && native_game_image.page.c1.vars.stage_callback==0xc0feceu && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
+    if(intro_family(screen) && !n && native_game_image.page.c1.vars.stage_callback==STAGE_ADVANCE_DELAYED_MENU && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
         native_display_read_pixels(game); memset(game->indices,0,320*256);
     }
     /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
@@ -757,7 +757,7 @@ static void run_updates(NativeFrontend *game) {
     /* Iterations the original made that this screen has no update for (the title) are not banked. */
     if(game->flight_cadence.external) game->flight_cadence.consumed=game->flight_cadence.granted;
     /* C0FA04 shows nothing; the update that handed over to it would otherwise show the last page drawn. */
-    if(intro_family(game->screen) && (native_game_image.page.c1.vars.stage_callback==0xc0fa04u || native_game_image.page.c1.vars.stage_callback==0xc103e4u))
+    if(intro_family(game->screen) && (native_game_image.page.c1.vars.stage_callback==STAGE_FINISH_POST_INPUT_FOLLOWUP || native_game_image.page.c1.vars.stage_callback==STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C103E4))
         memset(game->indices,0,sizeof game->indices);
 }
 void native_frontend_tick(NativeFrontend *game) {

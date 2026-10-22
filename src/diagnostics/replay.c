@@ -96,7 +96,7 @@ int native_replay_load_anchors(NativeReplay *replay,const char *path,char *error
         if(replay->anchor_count==NATIVE_REPLAY_ANCHOR_CAPACITY || !first || first>replay->end ||
            (replay->anchor_count && first<=replay->anchors[replay->anchor_count-1].source_first)) goto failed;
         reason="first anchor must be the ordinary cold main-menu origin";
-        if(!replay->anchor_count && (first!=1 || mode || stage!=0xc0fcb4 || tick)) goto failed;
+        if(!replay->anchor_count && (first!=1 || mode || stage!=STAGE_C0FCB4 || tick)) goto failed;
         replay->anchors[replay->anchor_count++]=(NativeReplayAnchor){first,mode,stage,tick,0,0};
     }
     reason="anchor read error or missing anchors";

@@ -105,7 +105,7 @@ static void update(NativeFrontend *game,void *context) {
     }
     mission_pilot_tick(&input->pilot,&input->observation);
     if(level_height) input->pilot.home[1]=home_height;
-    if(input->pilot.mode==4 && native_game_image.page.c1.vars.stage_callback==0xc10dae) {
+    if(input->pilot.mode==4 && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY) {
         const int steering[]={input->pilot.rudder,input->pilot.pitch,input->pilot.roll};
         for(unsigned i=0;i<3;++i) if(steering[i] && steering[i]==previous[i])
             mission_pilot_event(&input->pilot,&input->observation,steering[i],1);
@@ -166,7 +166,7 @@ int main(int argc,char **argv) {
             }
         }
         if(input->earned && input->escape_tick && live->ticks>input->escape_tick+2 &&
-           live->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4) break;
+           live->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4) break;
         if(!input->earned && input->landed && !CONTROL_RECORD(CONTROL_RECORDS)->f6E && native_game_image.page.c4.vars.player_phase!=0xfc) break;
         if(input->pilot.started && (native_game_image.page.c4.vars.player_phase==0xfe || native_game_image.page.c4.vars.player_phase==2)) break;
     }
@@ -181,12 +181,12 @@ int main(int argc,char **argv) {
         rd_u8(GAME_ADDR(Shape_b12_w38, native_game_image.page.c1.vars.mode_table, b12) + input->pilot.mode),input->pilot.objective,input->airborne,input->gear_up,input->gear_down,
         input->landed,CONTROL_RECORD(CONTROL_RECORDS)->u04.s04.u04.s04.state,CONTROL_RECORD(CONTROL_RECORDS)->f6E,live->postflight_resets,
         ((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->u14.position_x)/256,CONTROL_RECORD(CONTROL_RECORDS)->position_y/256,((int32_t)CONTROL_RECORD(CONTROL_RECORDS)->position_z)/256,
-        input->pilot.mode,input->wire,live->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4,
+        input->pilot.mode,input->wire,live->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4,
         input->earned_tick,input->prefix_native_end,input->replay.end,input->replay.next,input->replay.anchor_failed);
     result=!(completions==input->pilot.completions+1 && rd_u8(GAME_ADDR(Shape_b12_w38, native_game_image.page.c1.vars.mode_table, b12) + input->pilot.mode)==1 && input->airborne &&
         input->pilot.objective && input->landed && input->gear_up && input->gear_down && !live->postflight_resets &&
         !input->replay.anchor_failed && (!anchors || (input->wire && live->screen==NATIVE_MENU &&
-        native_game_image.page.c1.vars.stage_callback==0xc0fcb4 && !live->input_count && !native_game_image.page.c4.vars.mode_select && !native_game_image.page.c4.vars.player_phase)));
+        native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4 && !live->input_count && !native_game_image.page.c4.vars.mode_select && !native_game_image.page.c4.vars.player_phase)));
     if(data_path) {
         FILE *file=fopen(data_path,"wb");
         if(!file) result=1;

@@ -24,7 +24,7 @@ playable executable with exact final game RAM and pilot-save equality, followed
 by cold Next Mission selection. Additional 50 Hz and x7 mission checks are
 partially successful and remain unqualified; their failures are retained.
 
-The [ordered desktop stage trace](desktop-flight-stages.md) separates contact
+The ordered stage trace (removed with the flight observer) separated contact
 and support-query errors from stable-mode numerical drift. The
 [damaged-aircraft speed slew](desktop-damage-speed.md) is corrected; its isolated
 batch preserved the then-current player trajectory.

@@ -129,9 +129,9 @@ int main(int argc,char **argv) {
             if(game->ticks==startup[i]+2 && !key_event(game,menu_keys[i],0,0,0)) goto done;
         }
         if(game->ticks==6500) {
-            if(native_game_image.page.c1.vars.stage_callback!=0xc10dae)
+            if(native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY)
                 fprintf(stderr,"Host-key startup: screen %s stage %06X mode %u\n",native_frontend_screen(game),native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.mode_select);
-            if(native_game_image.page.c1.vars.stage_callback!=0xc10dae || !key_event(game,SDLK_COMMA,1,0,1) || game->input_count) goto done;
+            if(native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY || !key_event(game,SDLK_COMMA,1,0,1) || game->input_count) goto done;
         }
         if(game->ticks==6700 && !key_event(game,SDLK_COMMA,1,0,0)) goto done;
         if(game->ticks==6780 && !key_event(game,SDLK_COMMA,0,0,0)) goto done;

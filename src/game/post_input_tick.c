@@ -64,7 +64,7 @@ static void select_phase(const PostInputTickHooks *hooks) {
                 native_game_image.page.c4.vars.player_phase = 0xf0; native_game_image.page.c4.vars.sequence_phase = 0;
 
                 native_game_image.page.c4.vars.context_gate = 1; native_game_image.page.c4.vars.post_input_event = 1;
-                native_game_image.page.c4.vars.post_input_countdown = 6; native_game_image.page.c1.vars.stage_callback = 0xc1104cu;
+                native_game_image.page.c4.vars.post_input_countdown = 6; native_game_image.page.c1.vars.stage_callback = STAGE_QUEUE_POSTFLIGHT_END;
             }
         }
     } else if(phase==3) {
@@ -74,13 +74,13 @@ static void select_phase(const PostInputTickHooks *hooks) {
         if(native_game_image.page.c4.vars.sequence_step<0) {
             native_game_image.page.c4.vars.sequence_phase = 0;
             native_game_image.page.c4.vars.post_input_countdown = native_game_image.page.c4.vars.phase_word;
-            native_game_image.page.c1.vars.stage_callback = 0xc11078u;
+            native_game_image.page.c1.vars.stage_callback = STAGE_RAISE_POSTFLIGHT_MESSAGE_EVENT;
         }
     }
 }
 void run_post_input_tick(const PostInputTickHooks *hooks) {
     uint16_t countdown;
-    gaddr routine;
+    enum StageRoutine routine;
     if(!hooks || !hooks->consume) abort();
     if(((int8_t)native_game_image.page.c4.vars.attempts_left)>=0 && ((int8_t)native_game_image.page.c4.vars.mode_select)>0) {
         if(native_game_image.page.c4.vars.sequence_phase && !native_game_image.page.c4.vars.schedule_blocked

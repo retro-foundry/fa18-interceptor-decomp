@@ -426,7 +426,7 @@ int main(int argc,char **argv) {
         native_frontend_tick(game);
     }
     if(fixture.captures!=4 || fixture.launches!=2 || fixture.expiry!=2 ||
-       native_game_image.page.c4.vars.mission_level_a!=15 || native_game_image.page.c4.vars.mission_level_b!=15 || native_game_image.page.c1.vars.stage_callback!=0xc10dae) {
+       native_game_image.page.c4.vars.mission_level_a!=15 || native_game_image.page.c4.vars.mission_level_b!=15 || native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY) {
         fprintf(stderr,"Countermeasure integration failed: captures=%u launch=%u expiry=%u stocks=%u/%u\n",
             fixture.captures,fixture.launches,fixture.expiry,native_game_image.page.c4.vars.mission_level_a,native_game_image.page.c4.vars.mission_level_b);goto done;
     }
@@ -602,7 +602,7 @@ int main(int argc,char **argv) {
         fixture.cleanup_case=i;fixture.capture=(NativeFrameCapture){0};
         native_game_image.page.c4.vars.recorder_mode = 0;native_game_image.page.c4.vars.post_input_aux = 0;
         native_game_image.page.c4.vars.key_taken = 0;native_game_image.page.c4.vars.sequence_phase = 0;
-        native_game_image.page.c1.vars.stage_callback = (gaddr[]){0xc10ab2,0xc10ae6,0xc10c08,0xc11a50}[family];
+        native_game_image.page.c1.vars.stage_callback = (gaddr[]){STAGE_QUEUE_MENU_SMOOTHING_MESSAGE,STAGE_RESTART_MENU_SMOOTHING,ROUTINE_AFTER_POST_INPUT,STAGE_FINISH_MENU_VIEWPORT_MESSAGE}[family];
         if(family==0) native_game_image.page.c4.vars.post_input_countdown = (variant&1)?1:0;
         else if(family==1) native_game_image.page.c4.vars.command_enable_gate = (variant&1)?1:0;
         else if(family==2) {
@@ -626,8 +626,8 @@ int main(int argc,char **argv) {
     /* Childless postflight callbacks retain the preceding input result.
      * Negative player phase lets C11958's own sequence tests run without
      * C0F5F8's earlier positive-player phase selector replacing the callback. */
-    static const gaddr postflight_stages[]={0xc11872,0xc118e6,0xc118fc,0xc11934,
-        0xc11958,0xc119d4,0xc1104c,0xc0f946,0xc0f974};
+    static const gaddr postflight_stages[]={STAGE_EXPIRE_POSTFLIGHT_COMPLETION,ROUTINE_FAILURE_STATUS_GATE,STAGE_FOLLOW_POSTFLIGHT_MESSAGE,STAGE_CLEAR_POSTFLIGHT_PHASE,
+        STAGE_FOLLOW_POSTFLIGHT_MESSAGE_OR_PHASE,ROUTINE_RESTART_SEQUENCE,STAGE_QUEUE_POSTFLIGHT_END,ROUTINE_AWAIT_VIEWPORT,ROUTINE_VIEWPORT_READY};
     for(unsigned i=156;i<264;++i) {
         const unsigned family=(i-156)/12,variant=(i-156)%12;
         fixture.cleanup_case=i;fixture.capture=(NativeFrameCapture){0};

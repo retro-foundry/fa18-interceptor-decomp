@@ -43,7 +43,7 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,uint16_t
         if(GAME_REF(Shape_w0_b20, r)->w0&0x40) active|=1u<<slot;
         if((GAME_REF(Shape_w0_b20, r)->w0&0x200) || (GAME_REF(Shape_w0_b20, r)->b20&2)) destroyed|=1u<<slot;
     }
-    if(native_game_image.page.c4.vars.mode_select==e->mode && stage==0xc10dae) {
+    if(native_game_image.page.c4.vars.mode_select==e->mode && stage==STAGE_AFTER_EXPIRY) {
         if(!e->started) e->started=g->ticks;
         if(!(contact&0x80)) {
             e->airborne=1;
@@ -197,7 +197,7 @@ int main(int argc,char **argv) {
             if((CONTROL_RECORD(CONTROL_RECORDS)->status&2) || (native_game_image.page.c4.vars.player_phase==0xfe || native_game_image.page.c4.vars.player_phase==2)) break;
             if(GAME_REF(Shape_b0_b12_w38, native_game_image.page.c1.vars.mode_table)->w38!=before) {earned=1;e.result_tick=g->ticks;}
         }
-        if(earned && escape && g->ticks>escape+2 && g->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4) {menu=1;break;}
+        if(earned && escape && g->ticks>escape+2 && g->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4) {menu=1;break;}
     }
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
     uint8_t saved[78];int saved_equal=0,reloaded=0;

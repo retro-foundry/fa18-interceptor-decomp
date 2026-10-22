@@ -44,7 +44,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         run->entry_tick=game->ticks;run->key_count=game->input_count;
         run->keep_entry=run->entry_stage!=run->previous_entry_stage ||
             run->entry_phase!=run->previous_entry_phase || (run->window && run->key_count) ||
-            run->entry_stage==0xc110a4;
+            run->entry_stage==ROUTINE_AFTER_EVENT;
         if(run->keep_entry) {
             memcpy(run->entry_before,game->storage.buffers,0x80000);
             memcpy(run->entry_before+0x80000,game->storage.source,0x80000);
@@ -77,9 +77,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         }
         /* A repeat qualification still executes the success/write path when
          * the original ADF already has qualification word one. */
-        if(run->landed && run->entry_stage==0xc110a4 && run->entry_phase==0xff &&
+        if(run->landed && run->entry_stage==ROUTINE_AFTER_EVENT && run->entry_phase==0xff &&
            run->phase==0xef && run->qualification==1) run->success=1;
-        if(run->success && run->entry_stage==0xc0f992) run->restarted=1;
+        if(run->success && run->entry_stage==ROUTINE_AFTER_VIEWPORT) run->restarted=1;
         return;
     }
     if(!run->begun) return;
@@ -87,7 +87,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     const uint16_t contact=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w;
     const uint8_t phase=native_game_image.page.c4.vars.player_phase;
     const uint16_t qualification=GAME_REF(Shape_w0, native_game_image.page.c1.vars.mode_table)->w0;
-    if(native_game_image.page.c4.vars.mode_select==9 && run->stage==0xc10dae && !(contact&0x80)) run->airborne=1;
+    if(native_game_image.page.c4.vars.mode_select==9 && run->stage==STAGE_AFTER_EXPIRY && !(contact&0x80)) run->airborne=1;
     const int touchdown=run->airborne && !run->landed && (contact&0xc080)==0xc080;
     if(touchdown) {run->landed=1;run->window=96;}
     const int keep=run->stage!=run->previous_stage || run->body%128==0 ||
@@ -149,7 +149,7 @@ int main(int argc,char **argv) {
     const unsigned mode=native_game_image.page.c4.vars.mode_select,queued=game->input_count,resets=game->postflight_resets;
     const gaddr terminal_stage=native_game_image.page.c1.vars.stage_callback;
     if(run.replay.iteration!=run.replay.end || !run.airborne || !run.landed ||
-       !run.success || !run.restarted || resets || queued || mode!=9 || terminal_stage!=0xc10dae) goto done;
+       !run.success || !run.restarted || resets || queued || mode!=9 || terminal_stage!=STAGE_AFTER_EXPIRY) goto done;
     const gaddr log=native_game_image.page.c1.vars.mode_table;
     uint8_t saved[78];char path[4096];
     if(snprintf(path,sizeof path,"%s/config",argv[2])>=(int)sizeof path) goto done;

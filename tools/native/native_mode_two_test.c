@@ -115,7 +115,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     }
     if(boundary==NATIVE_FRAME_INPUT_BEGIN && native_game_image.page.c4.vars.mode_select==run->mode) {
         gaddr stage=native_game_image.page.c1.vars.stage_callback;
-        if(run->smoothing_cancel && !run->cancel_phase && stage==0xc10a24) {
+        if(run->smoothing_cancel && !run->cancel_phase && stage==STAGE_FOLLOW_MENU_SMOOTHING) {
             /* Controlled cancel marker at a naturally reached source stage.
              * Preflight normally gates keypad input here. Only this validation
              * entry selects its rare cancel condition; no return is seeded. */
@@ -152,7 +152,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         run->entered=1;
         gaddr stage=native_game_image.page.c1.vars.stage_callback;
         if(run->smoothing_cancel && run->cancel_phase==1) {
-            if(stage!=0xc10c68 || native_game_image.page.c4.vars.post_input_countdown!=5 ||
+            if(stage!=ROUTINE_CONTEXT_STAGE || native_game_image.page.c4.vars.post_input_countdown!=5 ||
                !native_game_image.page.c4.vars.post_input_aux || native_game_image.page.c4.vars.context_smooth ||
                !native_game_image.page.c4.vars.context_started || !native_game_image.page.c4.vars.menu_transition_flag ||
                native_game_image.page.c4.vars.context_gate || native_game_image.page.c4.vars.context_aux || native_game_image.page.c4.vars.post_input_event) {
@@ -163,7 +163,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             }
             run->cancelled=1;
         }
-        if(run->smoothing_cancel && run->cancel_phase==2 && stage==0xc10dae)
+        if(run->smoothing_cancel && run->cancel_phase==2 && stage==STAGE_AFTER_EXPIRY)
             run->cancelled|=2;
         gaddr key=stage|((run->mode==125 && game->ticks>=11000)?0x2000000u:0);
         unsigned index=0;
@@ -190,7 +190,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         if(run->outcome) {
             const unsigned remaining=native_game_image.page.c4.vars.postflight_reset_remaining;
             const unsigned state=stage^(remaining<<24);
-            if(stage==0xc10dae && !run->outcome_baseline) {
+            if(stage==STAGE_AFTER_EXPIRY && !run->outcome_baseline) {
                 run->outcome_baseline=1;
                 run->initial_losses=GAME_REF(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table)->w10;
             }
@@ -202,13 +202,13 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
                     printf("{\"outcome_transition\":true,\"tick\":%u,\"stage\":\"%06X\",\"resets_remaining\":%u,\"player_phase\":%u,\"sequence_phase\":%u}\n",
                         game->ticks,stage,remaining,native_game_image.page.c4.vars.player_phase,native_game_image.page.c4.vars.sequence_phase);
                 }
-                if(stage==0xc118a0 || stage==0xc118e6) run->failure_seen=1;
+                if(stage==STAGE_QUEUE_POSTFLIGHT_FAILURE || stage==ROUTINE_FAILURE_STATUS_GATE) run->failure_seen=1;
             }
         }
         if(run->callback_bodies) {--run->callback_bodies;sample|=8;}
         /* Keep sampling active postflight bodies after the flight baseline;
          * these still run record dynamics beyond stage C10DAE. */
-        if(run->flight && (stage==0xc10dae || (run->flight==2 && run->flight_baseline &&
+        if(run->flight && (stage==STAGE_AFTER_EXPIRY || (run->flight==2 && run->flight_baseline &&
            native_game_image.page.c4.vars.mode_select==run->mode && native_game_image.page.c4.vars.post_input_aux))) {
             if(!run->flight_baseline) {
                 run->flight_baseline=1;
@@ -284,7 +284,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             if(exits&~run->pending_exits) sample|=8;
             run->pending_exits|=exits;
         }
-        if(run->weapon && stage==0xc10dae && !run->weapon_baseline) {
+        if(run->weapon && stage==STAGE_AFTER_EXPIRY && !run->weapon_baseline) {
             run->weapon_baseline=1;
             run->stock=CONTROL_RECORD(CONTROL_RECORDS)->f5F;
             run->ammo=CONTROL_RECORD(CONTROL_RECORDS)->f60;
@@ -294,7 +294,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             run->counters[2]=GAME_REF(Shape_w0_b12_w3A_w3E_w42, log)->w42;
         }
         if(run->weapon && !run->hit_probe && run->weapon_baseline &&
-           !run->weapon_checked && stage==0xc11788) {
+           !run->weapon_checked && stage==STAGE_ADVANCE_POSTFLIGHT_COMPLETION) {
             /* Observe consumption before the natural postflight reset
              * restores the player's stores. Keep the later reset exercised. */
             run->weapon_checked=1;
@@ -540,7 +540,7 @@ int main(int argc,char **argv) {
             if(run.hit_probe && run.weapon==3 && !run.gun_approach)
                 gun_discovery_tick(&run.gun,game,run.hit_captured!=0);
         }
-        if(run.outcome && game->ticks>=20000 && native_game_image.page.c1.vars.stage_callback==0xc10dae &&
+        if(run.outcome && game->ticks>=20000 && native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY &&
            native_game_image.page.c4.vars.postflight_reset_remaining<=3 &&
            !(run.outcome_controls&(1u<<native_game_image.page.c4.vars.postflight_reset_remaining))) {
             /* Ordinary keyboard controls drive the player into the ground.
@@ -576,7 +576,7 @@ int main(int argc,char **argv) {
         }
         native_frontend_tick(game);
         native_audio_render(&game->audio,samples,960,48000);
-        if(run.entered && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4)
+        if(run.entered && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4)
             run.returned=1;
         if(run.outcome && run.returned) break;
     }
@@ -590,24 +590,24 @@ int main(int argc,char **argv) {
     if(run.captures<8 || (run.mode==2 &&
        (!run.returned || game->scene_frames<30 || !run.stream_wraps || run.streams!=255)) ||
        (run.mode==125 && (!run.returned || game->scene_frames<2000 || (run.samples&7)!=7 ||
-        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
+        native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY)) ||
        (run.mode==6 && !run.flight && (game->scene_frames<384 || run.samples!=7 ||
-        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
+        native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY)) ||
        (run.mode==3 && (game->scene_frames<768 || run.samples!=7 ||
         native_game_image.page.c4.vars.recorder_mode!=0 || native_game_image.page.c4.vars.postflight_failure_input!=0x12u-aircraft ||
-        native_game_image.page.c1.vars.stage_callback!=0xc10dae)) ||
+        native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY)) ||
        (run.eject && (!run.returned || run.ejection!=0x1ff || game->scene_frames<512 ||
-        native_game_image.page.c4.vars.mode_select!=0 || native_game_image.page.c1.vars.stage_callback!=0xc0fcb4)) ||
+        native_game_image.page.c4.vars.mode_select!=0 || native_game_image.page.c1.vars.stage_callback!=STAGE_C0FCB4)) ||
        ((!run.eject && !run.smoothing_cancel && run.flight!=2 && (run.mode==4 || run.mode==5 || run.mode==7 || run.mode==8)) && (game->scene_frames<2000 || (run.samples&7)!=7 ||
         native_game_image.page.c4.vars.recorder_mode!=0 || native_game_image.page.c4.vars.postflight_failure_input!=0x11 ||
-        native_game_image.page.c1.vars.stage_callback!=0xc10dae))) {
+        native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY))) {
         fprintf(stderr,"Mode %u failed: returned=%d captures=%u scene=%u postflight=%u\n",
             run.mode,run.returned,run.captures,game->scene_frames,game->postflight_callbacks);goto done;
     }
     if(run.mode==2)
         printf("{\"stream_wrap\":true,\"wraps\":%u,\"streams\":%u,\"returned\":true}\n",run.stream_wraps,run.streams);
     if(run.smoothing_cancel && (run.cancel_phase!=2 || run.cancelled!=3 ||
-       !run.returned || game->scene_frames<30 || native_game_image.page.c4.vars.mode_select || native_game_image.page.c1.vars.stage_callback!=0xc0fcb4)) {
+       !run.returned || game->scene_frames<30 || native_game_image.page.c4.vars.mode_select || native_game_image.page.c1.vars.stage_callback!=STAGE_C0FCB4)) {
         fprintf(stderr,"Smoothing cancel failed: phase=%u continuation=%u returned=%d scene=%u\n",
                 run.cancel_phase,run.cancelled,run.returned,game->scene_frames);goto done;
     }
@@ -673,7 +673,7 @@ int main(int argc,char **argv) {
         const unsigned losses=(uint16_t)(GAME_REF(Shape_w10_b12_w3A_w3C, native_game_image.page.c1.vars.mode_table)->w10-run.initial_losses);
         if(!run.returned || !run.failure_seen || run.reset_states!=15 ||
            game->postflight_callbacks<3 || native_game_image.page.c4.vars.mode_select ||
-           native_game_image.page.c1.vars.stage_callback!=0xc0fcb4 || losses!=3) {
+           native_game_image.page.c1.vars.stage_callback!=STAGE_C0FCB4 || losses!=3) {
             fprintf(stderr,"Natural outcome failed: returned=%d failure=%u resets=%X callbacks=%u stage=%06X mode=%u losses=%u\n",
                 run.returned,run.failure_seen,run.reset_states,game->postflight_callbacks,
                 native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.mode_select,losses);goto done;
@@ -695,7 +695,7 @@ int main(int argc,char **argv) {
             native_frontend_tick(game);
             native_audio_render(&game->audio,samples,960,48000);
         }
-        if(!run.entered || native_game_image.page.c4.vars.mode_select!=125 || native_game_image.page.c1.vars.stage_callback!=0xc10dae ||
+        if(!run.entered || native_game_image.page.c4.vars.mode_select!=125 || native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY ||
            game->scene_frames<scene_frames+30) {
             fprintf(stderr,"Free Flight after natural failure did not start: mode=%u stage=%06X scene=%u/%u\n",
                 native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,game->scene_frames,scene_frames);goto done;

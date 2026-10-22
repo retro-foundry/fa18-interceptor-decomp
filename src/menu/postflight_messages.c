@@ -16,7 +16,7 @@ static uint8_t read_byte(const PostflightMessageHooks *h,const uint8_t *a) { ret
 static uint16_t read_word(const PostflightMessageHooks *h,const uint8_t *a) { return *(const uint16_t *)a; }
 static void byte(const PostflightMessageHooks *h,uint8_t *a,uint8_t v) { *a = v; }
 static void word(const PostflightMessageHooks *h,uint8_t *a,uint16_t v) { *(uint16_t *)a = v; }
-static void callback(const PostflightMessageHooks *h,gaddr a,int lea) {
+static void callback(const PostflightMessageHooks *h,enum StageRoutine a,int lea) {
     (void)lea;
     native_game_image.page.c1.vars.stage_callback = (uint32_t)(a);
 }
@@ -42,7 +42,7 @@ static void compare(const PostflightMessageHooks *h,uint32_t v,uint32_t limit,un
 void raise_postflight_message_event(const PostflightMessageHooks *h) {
     if(!expired(h)) return;
 native_game_image.page.c4.vars.post_input_event = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(2);
-    callback(h,0xc110a4,1); native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
+    callback(h,ROUTINE_AFTER_EVENT,1); native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
 }
 /* The queue cursor and the mode: plain locals (the original kept them in the caller's frame,
  * which no entry point passes any more). */
@@ -65,7 +65,7 @@ static void prepare_result_messages(ResultMessageLocals *locals,const Postflight
     uint16_t mode,phase_word; uint8_t phase; int32_t selected; uint8_t *cursor;
     if(!expired(h)) return;
     mode=(uint16_t)signed_mode(h,0); result_store_cursor(locals,(uint8_t *)native_game_image.page.c4.vars.u574A.words,h); native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0);
-    callback(h,0xc10dae,1); locals->mode=mode;
+    callback(h,STAGE_AFTER_EXPIRY,1); locals->mode=mode;
 consume(h,PM_RESET_SEQUENCE);
     phase=((uint8_t)native_game_image.page.c4.vars.player_phase); compare(h,phase,0xff,1);
     if(phase==0xff) {

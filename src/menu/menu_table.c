@@ -10,7 +10,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
     if(!h || !h->consume) abort();
     h->consume(h->context,child);
 }
-static void callback(const MenuColdHooks *h,gaddr value,int lea) {
+static void callback(const MenuColdHooks *h,enum StageRoutine value,int lea) {
     native_game_image.page.c1.vars.stage_callback = value;
 }
 
@@ -29,7 +29,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
                     value=(uint16_t)*(const GameWord *)(game_image_ptr(native_game_image.page.c1.vars.mode_table) + 4);
 
 
-                    if(value<=1) callback(h,0xc114d2,0);
+                    if(value<=1) callback(h,STAGE_C114D2,0);
                 }
             }
         } else {
@@ -43,7 +43,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
         native_game_image.page.c4.vars.menu_table_action = (uint8_t)(0);
     } else {
         action=native_game_image.page.c4.vars.sequence_phase;
-        if(action) callback(h,0xc0fbe0,1);
+        if(action) callback(h,STAGE_C0FBE0,1);
     }
     native_game_image.page.c4.vars.mode_select = (uint8_t)(0);
 }

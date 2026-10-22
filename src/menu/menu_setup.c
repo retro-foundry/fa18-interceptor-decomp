@@ -42,7 +42,7 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
 void finish_top_level_menu(const MenuSetupHooks *h) {
     native_game_image.page.c4.vars.context_gate = (uint8_t)(0);
     consume(h,MENU_SETUP_SCRIPT,0xc08490); queue_top_level_menu_messages(h);
-    native_game_image.page.c1.vars.stage_callback = 0xc0fcb4;
+    native_game_image.page.c1.vars.stage_callback = STAGE_C0FCB4;
 }
 void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
     uint8_t value=native_game_image.page.c4.vars.volume_fading;
@@ -61,7 +61,7 @@ void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
 }
 void begin_menu_countdown(const MenuSetupHooks *h) {
     native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(3);
-    native_game_image.page.c1.vars.stage_callback = 0xc0fb70;
+    native_game_image.page.c1.vars.stage_callback = STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN;
 }
 uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
     uint16_t flags=native_game_image.page.c4.vars.u58CC.cockpit_flags,state;

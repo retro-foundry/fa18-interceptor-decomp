@@ -114,13 +114,13 @@ int main(int argc,char **argv) {
         key(g,'0'+digit);
         /* No Return/key is supplied to acknowledge clearance. */
         if(digit==2) {
-            if(!stage(g,0xc10a24)) return 1;
+            if(!stage(g,STAGE_FOLLOW_MENU_SMOOTHING)) return 1;
             for(unsigned i=0;i<1000 && native_game_image.page.c4.vars.context_state!=5;++i) step(g);
             assert(native_game_image.page.c4.vars.context_state==5 && native_game_image.page.c4.vars.context_request==1);
-            key(g,'2');if(!stage(g,0xc10ae6)) return 1;
+            key(g,'2');if(!stage(g,STAGE_RESTART_MENU_SMOOTHING)) return 1;
             key(g,'1');
         }
-        if(!stage(g,0xc10dae)) return 1;
+        if(!stage(g,STAGE_AFTER_EXPIRY)) return 1;
         assert(!capture);
         const gaddr directory=0xc3ed0au;
         const gaddr message=directory+(int32_t)rd_s16(GAME_ADDR(Shape_w0, directory, w0) + 2u*70u);

@@ -48,7 +48,7 @@ int main(int argc,char **argv) {
             native_frontend_service(g,pal,due,now_us);
             if(pal)native_audio_advance(&g->audio,960,48000);
             const unsigned cursor=native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start;
-            if(native_game_image.page.c1.vars.stage_callback==0xc0fa4cu || (cursor>1 && cursor<100 && native_game_image.page.c4.vars.recorder_mode==3))started=1;
+            if(native_game_image.page.c1.vars.stage_callback==ROUTINE_POST_INPUT_MATCH || (cursor>1 && cursor<100 && native_game_image.page.c4.vars.recorder_mode==3))started=1;
             if(maximum<2045 && cursor>4 && cursor<100 && native_game_image.page.c4.vars.recorder_mode==3) {
                 assert(corrections.initialized && !corrections.stopped);
             }

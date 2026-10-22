@@ -96,7 +96,7 @@ int main(int argc,char **argv) {
         }
     }
     assert(flight_checks && game->scene_frames && game->hud_frames);
-    if(digit!=2) assert(native_game_image.page.c1.vars.stage_callback==0xc10daeu);
+    if(digit!=2) assert(native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY);
     if(digit==2) {
         if(game->screen!=NATIVE_MENU || native_game_image.page.c4.vars.mode_select)
             fprintf(stderr,"Return reached %s mode %u stage %06X\n",

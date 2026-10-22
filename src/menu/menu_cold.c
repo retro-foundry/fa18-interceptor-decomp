@@ -9,7 +9,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
     if(!h->consume) abort();
     h->consume(h->context,child);
 }
-static void callback(const MenuColdHooks *h,gaddr value,int lea) {
+static void callback(const MenuColdHooks *h,enum StageRoutine value,int lea) {
     native_game_image.page.c1.vars.stage_callback = value;
 }
 
@@ -20,7 +20,7 @@ void leave_menu_after_countdown(const MenuColdHooks *h,int set_context) {
     if((int16_t)countdown<0) {
 
         native_game_image.page.c4.vars.post_input_aux = (uint8_t)(0); native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.viewport_mode = (uint8_t)(0);
-        callback(h,set_context?0xc10418:0xc1029e,1);
+        callback(h,set_context?STAGE_POLL_MENU_VIEWPORT_C10418:STAGE_POLL_MENU_VIEWPORT_C1029E,1);
     }
 }
 void set_menu_position_preset(const MenuColdHooks *h,int alternate) {

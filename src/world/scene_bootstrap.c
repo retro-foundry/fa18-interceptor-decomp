@@ -81,12 +81,12 @@ void reset_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     require_hooks(hooks);
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
     native_game_image.page.c4.vars.context_request = 0; native_game_image.page.c4.vars.mode_select = 0; native_game_image.page.c4.vars.recorder_mode = 0;
-    native_game_image.page.c1.vars.stage_callback = 0xc0fbe0u;
+    native_game_image.page.c1.vars.stage_callback = STAGE_C0FBE0;
 
 }
 void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     uint8_t mode;
-    gaddr callback;
+    enum StageRoutine callback;
     require_hooks(hooks);
     hooks->consume(hooks->context,BOOTSTRAP_FREE_VOICES);
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
@@ -95,10 +95,10 @@ void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
 
     if(mode==3) {
         native_game_image.page.c4.vars.post_input_event = 1; native_game_image.page.c4.vars.post_input_countdown = 2;
-        native_game_image.page.c4.vars.viewport_target = 0; native_game_image.page.c4.vars.mode_select = 0x7f; callback=0xc0fa04u;
+        native_game_image.page.c4.vars.viewport_target = 0; native_game_image.page.c4.vars.mode_select = 0x7f; callback=STAGE_FINISH_POST_INPUT_FOLLOWUP;
     } else {
         native_game_image.page.c4.vars.recorder_mode = 0;
-        hooks->consume(hooks->context,BOOTSTRAP_LOAD_MENU_TABLE); callback=0xc0fcb4u;
+        hooks->consume(hooks->context,BOOTSTRAP_LOAD_MENU_TABLE); callback=STAGE_C0FCB4;
     }
     native_game_image.page.c1.vars.stage_callback = callback;
 

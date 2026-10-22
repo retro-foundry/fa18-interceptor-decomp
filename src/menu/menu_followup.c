@@ -12,7 +12,7 @@ static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,value,address);
 }
-static void callback(const MenuFollowupHooks *h,gaddr value) {
+static void callback(const MenuFollowupHooks *h,enum StageRoutine value) {
     native_game_image.page.c1.vars.stage_callback = value;
 }
 void poll_menu_viewport(const MenuFollowupHooks *h,int alternate) {
@@ -23,7 +23,7 @@ native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); native_game_image.
     if(alternate) { native_game_image.page.c4.vars.pause_a = (uint8_t)(1); native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(1); }
     else native_game_image.page.c4.vars.context_gate = (uint8_t)(1);
     native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(alternate?9:5);
-    callback(h,alternate?0xc10458:0xc10678);
+    callback(h,alternate?STAGE_FOLLOW_MENU_KEY_OR_COUNTDOWN:ROUTINE_MODE_FOUR);
 }
 void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
     uint8_t off=native_game_image.page.c4.vars.mode_messages_off,key=native_game_image.page.c4.vars.key_taken,sequence;
@@ -33,13 +33,13 @@ void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
         key=native_game_image.page.c4.vars.key_taken;
         if(key) {
             native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MF_RESET,0,NULL);
-            native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,0xc105f4); return;
+            native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,STAGE_PAUSE_MENU_AFTER_COUNTDOWN); return;
         }
     }
     { uint16_t countdown=native_game_image.page.c4.vars.post_input_countdown;
 
       if((int16_t)countdown<0) {
-          native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(0); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(1); callback(h,0xc104c2);
+          native_game_image.page.c4.vars.menu_transition_flag = (uint8_t)(0); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(1); callback(h,STAGE_SELECT_DELAYED_MENU_MESSAGE);
       }
     }
 }

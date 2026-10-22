@@ -47,7 +47,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint1
         fflush(stdout);
     }
     unsigned contact=CONTROL_RECORD(CONTROL_RECORDS)->u00.s00.u02.f02w;
-    if(native_game_image.page.c1.vars.stage_callback==0xc10dae && !(contact&0x80)) flight->airborne=1;
+    if(native_game_image.page.c1.vars.stage_callback==STAGE_AFTER_EXPIRY && !(contact&0x80)) flight->airborne=1;
     if(flight->airborne && !(contact&0x80) && (native_game_image.page.c4.vars.command_block_flags&0x80)) flight->gear_raised=1;
     if(flight->gear_raised && !(contact&0x80) && !(native_game_image.page.c4.vars.command_block_flags&0x80)) flight->gear_lowered=1;
     if(flight->airborne && (contact&0x80)) flight->landed=1;
@@ -120,7 +120,7 @@ static int menu_return(NativeFrontend *game,MissionPilot *pilot) {
             mission_pilot_event(pilot,game,27,0);mission_pilot_event(pilot,game,304,0);
         }
         tick(game);
-        if(escape && game->ticks>escape+2 && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4) {
+        if(escape && game->ticks>escape+2 && game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4) {
             if(native_game_image.page.c4.vars.mode_select || game->input_count || native_game_image.page.c4.vars.player_phase || native_game_image.page.c4.vars.recorder_mode) return failed(game,"menu reset");
             return 1;
         }
@@ -238,7 +238,7 @@ int main(int argc,char **argv) {
     mission_pilot_event(&keys,game,27,0);
     mission_pilot_event(&keys,game,304,0);
     unsigned escape=game->ticks;
-    while(game->ticks<escape+5000 && !(game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==0xc0fcb4)) tick(game);
+    while(game->ticks<escape+5000 && !(game->screen==NATIVE_MENU && native_game_image.page.c1.vars.stage_callback==STAGE_C0FCB4)) tick(game);
     if(game->screen!=NATIVE_MENU || native_game_image.page.c4.vars.mode_select || game->input_count || game->postflight_resets) {failed(game,"qualification menu return");goto done;}
 missions:
     game->observe_frame=observe;

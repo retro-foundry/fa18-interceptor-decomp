@@ -76,7 +76,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
         native_frame_capture(game,NATIVE_FRAME_BODY_END,saved_tick,&fixture->entry);
     if(boundary==NATIVE_FRAME_BODY_BEGIN && native_game_image.page.c4.vars.mode_select==fixture->mode && game->ticks>=10000) {
         const unsigned stage=native_game_image.page.c1.vars.stage_callback;
-        if(!fixture->seeded && stage==0xc10dae) {
+        if(!fixture->seeded && stage==STAGE_AFTER_EXPIRY) {
             terminal_conditions(fixture);fixture->seeded=1;
         }
         if(fixture->seeded) {
