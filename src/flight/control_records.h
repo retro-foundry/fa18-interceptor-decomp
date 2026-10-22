@@ -192,7 +192,7 @@ void record_position_history(void);
  * every active record (control records: kind $10; workspace records: $40)
  * pending at cell (column, row, level); clear their pending bit. Returns the
  * advanced event pointer. */
-gaddr collect_records_in_cell(int16_t column, int16_t row, int8_t level, gaddr events);
+uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint8_t *events);
 
 /* Accumulate a record position scaled down by `shift`: *x = (*x << 8) +
  * (+$14 & $FFFFF) >> shift, likewise *z with +$1C; *y = +$18 >> shift. */
@@ -214,7 +214,7 @@ typedef struct {
     int16_t level_offset; /* that level's list offset / 3 (level * 32) */
     int level_offset_valid; /* a filing pass selected a level this call */
     int index;    /* record index where filing stopped (16: all) */
-    gaddr cursor; /* the list position last used */
+    uint8_t *cursor; /* the list position last used */
 } FilingState;
 
 /* $C1D5D8: file the flagged records (+$01 bits 6 and 4) standing in cell
@@ -225,7 +225,7 @@ typedef struct {
  * when a list is full ($5D bytes); a negative level is a fatal error. Only
  * when CELL_CHECKS is set. `state->cursor` starts as the caller's list
  * position. */
-void file_records_by_level(int16_t column, int16_t row, gaddr lists, FilingState *state);
+void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingState *state);
 
 /* $C1D3F4: expand cell (column, row) of the template table at `templates`
  * into the per-level lists at `lists`, when the cell's bit is set in the
@@ -238,7 +238,7 @@ void file_records_by_level(int16_t column, int16_t row, gaddr lists, FilingState
  * fatal error $38, and a full list ($5D bytes) ends the expansion. Each
  * level's records standing in the cell are collected as the level changes,
  * and the whole cell is then filed by level. */
-void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap,
-                           gaddr lists, gaddr cursor, FilingState *state);
+void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates, const uint8_t *bitmap,
+                           uint8_t *lists, uint8_t *cursor, FilingState *state);
 
 #endif

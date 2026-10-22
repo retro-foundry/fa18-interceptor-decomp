@@ -354,8 +354,8 @@ void record_position_history(void) {
     record->f3D = (uint8_t)length;
 }
 
-static gaddr collect_in(uint8_t *base, int stride, uint8_t kind, int16_t column, int16_t row,
-                        int8_t level, gaddr events) {
+static uint8_t *collect_in(uint8_t *base, int stride, uint8_t kind, int16_t column, int16_t row,
+                        int8_t level, uint8_t *events) {
     int i;
     for (i = 0; i < 16; i++) {
         ControlRecord *r = (ControlRecord *)(base + i * stride);
@@ -363,17 +363,16 @@ static gaddr collect_in(uint8_t *base, int stride, uint8_t kind, int16_t column,
         if ((flags & 0x40) && (flags & 0x10) && ((int16_t)r->u04.s04.u06.s06.u06.cell_x) == column && ((int16_t)r->u04.s04.u06.s06.u08.cell_z) == row &&
             (int8_t)r->u0A.s0A.f0Ab == level) {
             r->u00.s00.u00.s00.flags = (uint8_t)(flags & ~0x10);
-            ByteTable *list = GAME_PTR(ByteTable, events);
-            list->b[0] = kind;
-            list->b[1] = (uint8_t)i;
-            list->b[2] = 0xFF;
+            events[0] = kind;
+            events[1] = (uint8_t)i;
+            events[2] = 0xFF;
             events += 2;
         }
     }
     return events;
 }
 
-gaddr collect_records_in_cell(int16_t column, int16_t row, int8_t level, gaddr events) {
+uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint8_t *events) {
     if (level < 0 || !native_game_image.page.c4.vars.cell_checks) return events;
     native_game_image.page.c4.vars.cell_timer = 0x50;
     events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
@@ -457,48 +456,47 @@ void update_record_56_from_66(ControlRecord *r) {
 }
 
 /* File one bank; 0 when a list was full (the whole filing stops). */
-static int file_bank(gaddr base, int stride, uint8_t kind, int16_t column, int16_t row, gaddr lists,
+static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t column, int16_t row, uint8_t *lists,
                      FilingState *s, uint16_t error) {
     s->level = -1;
     for (s->index = 0; s->index < 16; s->index++) {
-        ControlRecord *r = CONTROL_RECORD(base + (gaddr)(s->index * stride));
+        ControlRecord *r = (ControlRecord *)((uint8_t *)base + s->index * stride);
         uint8_t flags = r->u00.s00.u00.s00.flags;
         int8_t level;
         if (!(flags & 0x40) || !(flags & 0x10) || ((int16_t)r->u04.s04.u06.s06.u06.cell_x) != column || ((int16_t)r->u04.s04.u06.s06.u08.cell_z) != row) continue;
         level = (int8_t)r->u0A.s0A.f0Ab;
         if (level != s->level) {
-            gaddr end;
+            uint8_t *end;
             s->level = level;
             if (level < 0) fatal_error(error);
             s->level_offset = (int16_t)(level * 32);
             s->level_offset_valid = 1;
-            s->cursor = lists + (gaddr)(int32_t)(int16_t)(level * 96);
+            s->cursor = lists + (int32_t)(int16_t)(level * 96);
             end = s->cursor + 0x5D;
-            native_game_image.page.c4.vars.list_end = end;
+            native_game_image.page.c4.vars.list_end = GAME_ADDR_OF(end);
             for (;;) {
                 int8_t b;
                 if (s->cursor >= end) return 0;
-                b = (int8_t)((uint8_t)stream_byte(s->cursor));
+                b = (int8_t)*s->cursor;
                 if (b < 0) break;
                 s->cursor += (b & 0x50) ? 2 : 4;
             }
         }
         r->u00.s00.u00.s00.flags = (uint8_t)(r->u00.s00.u00.s00.flags & ~0x10);
-        ByteTable *list = GAME_PTR(ByteTable, s->cursor);
-        list->b[0] = kind;
-        list->b[1] = (uint8_t)s->index;
-        list->b[2] = 0xFF;
+        s->cursor[0] = kind;
+        s->cursor[1] = (uint8_t)s->index;
+        s->cursor[2] = 0xFF;
         s->cursor += 2;
     }
     return 1;
 }
 
-void file_records_by_level(int16_t column, int16_t row, gaddr lists, FilingState *state) {
+void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingState *state) {
     state->level_offset_valid = 0;
     if (!native_game_image.page.c4.vars.cell_checks) return;
     native_game_image.page.c4.vars.cell_timer = 0x51;
-    if (!file_bank(CONTROL_RECORDS, CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
-    file_bank(WORKSPACE_RECORDS, WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
+    if (!file_bank(player_record(), CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
+    file_bank(CONTROL_RECORD(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
@@ -703,13 +701,13 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 
-void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap, gaddr lists, gaddr cursor, FilingState *state) {
-    gaddr cell = templates + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, templates) + ((int32_t)(int16_t)(2 * row))));
+void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates, const uint8_t *bitmap, uint8_t *lists, uint8_t *cursor, FilingState *state) {
+    const uint8_t *cell = game_image_ptr(GAME_ADDR_OF(templates) + (gaddr)(int32_t)(*(const GameWord *)(templates + (int32_t)(int16_t)(2 * row))));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)GAME_WORD(cell)) >= 0 && ((*(GameLong *)(GAME_PTR(uint8_t, bitmap) + ((int32_t)word))) >> (column & 0x1F)) & 1) {
-        gaddr entries = cell + (gaddr)(int32_t)((int16_t)GAME_WORD(cell)) + 2;
-        uint8_t *stream = GAME_PTR(uint8_t, (*(GameLong *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int16_t)(4 * find_sorted_word(cell, column))))));
+    if (((int16_t)*(const GameWord *)cell) >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
+        const uint8_t *entries = cell + (int32_t)((int16_t)*(const GameWord *)cell) + 2;
+        uint8_t *stream = GAME_PTR(uint8_t, (*(const GameLong *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(GAME_ADDR_OF(cell), column)))));
         uint8_t previous = 0xFF;
         int left = 0;
 
@@ -722,31 +720,31 @@ void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr b
                 cursor = collect_records_in_cell(column, row, (int8_t)previous, cursor);
                 left = 0x10;
                 previous = level;
-                cursor = lists + (gaddr)(LEVEL_LIST_STRIDE * level);
-                native_game_image.page.c4.vars.list_end = cursor + LEVEL_LIST_BYTES;
+                cursor = lists + LEVEL_LIST_STRIDE * level;
+                native_game_image.page.c4.vars.list_end = GAME_ADDR_OF(cursor) + LEVEL_LIST_BYTES;
             }
             if (--left < 0) fatal_error(0x38);
-            if (cursor >= native_game_image.page.c4.vars.list_end) break;
+            if (GAME_ADDR_OF(cursor) >= native_game_image.page.c4.vars.list_end) break;
             flags = ((Shape_b0_l0 *)stream++)->u00.b0;
             {
-                ByteTable *out = GAME_PTR(ByteTable, cursor);
-                out->b[0] = (uint8_t)(flags & 0x80);
-                out->b[1] = (uint8_t)(flags & 0x7F);
+                uint8_t *out = cursor;
+                out[0] = (uint8_t)(flags & 0x80);
+                out[1] = (uint8_t)(flags & 0x7F);
                 cursor += 2;
             }
             if (flags & 0x80) {
                 TemplatePair *pair = GAME_PTR(TemplatePair, TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F)));
                 int16_t first = (int16_t)(int8_t)pair->first;
-                GAME_PTR(WordTable, cursor)->w[0] = (int16_t)first;
+                *(int16_t *)cursor = (int16_t)first;
                 cursor += 2;
-                GAME_PTR(WordTable, cursor)->w[0] = (int16_t)((first & 0xFF00) | pair->second);
+                *(int16_t *)cursor = (int16_t)((first & 0xFF00) | pair->second);
                 cursor += 2;
             } else {
-                GAME_PTR(LongTable, cursor)->l[0] = ((Shape_b0_l0 *)stream)->u00.l0;
+                *(uint32_t *)cursor = ((Shape_b0_l0 *)stream)->u00.l0;
                 stream += 4;
                 cursor += 4;
             }
-            GAME_PTR(ByteTable, cursor)->b[0] = 0xFF;
+            *cursor = 0xFF;
         }
         cursor = collect_records_in_cell(column, row, (int8_t)previous, cursor);
     }

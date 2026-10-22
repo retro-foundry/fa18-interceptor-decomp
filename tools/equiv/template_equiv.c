@@ -47,8 +47,12 @@ static uint32_t stub_random(void) { return (uint32_t)((call_hash >> 7) ^ (call_h
 void fill_column(gaddr *dest, uint16_t value, int16_t stride) {
     for (int i = 0; i < 16; i++) { *(uint16_t *)native_data_scalar(*dest, 2) = value; *dest += (gaddr)(int32_t)stride; }
 }
-void expand_cell_templates(int16_t row, int16_t column, gaddr templates, gaddr bitmap, gaddr lists, gaddr cursor, FilingState *state) {
-    int32_t a[] = {row, column, (int32_t)templates, (int32_t)bitmap, (int32_t)lists, (int32_t)cursor}; note(1, a, 6);
+/* the previous revision passed game addresses, this one pointers: hash both as addresses */
+static gaddr norm(uintptr_t v) { return (v >= 0xC00000u && v < 0xD00000u) || v < 0x100000u ? (gaddr)v : GAME_ADDR_OF((const void *)v); }
+void stub_expand_cell_templates(int16_t row, int16_t column, uintptr_t templates, uintptr_t bitmap, uintptr_t lists_in, uintptr_t cursor, FilingState *state) __asm__("expand_cell_templates");
+void stub_expand_cell_templates(int16_t row, int16_t column, uintptr_t templates, uintptr_t bitmap, uintptr_t lists_in, uintptr_t cursor, FilingState *state) {
+    gaddr lists = norm(lists_in);
+    int32_t a[] = {row, column, (int32_t)norm(templates), (int32_t)norm(bitmap), (int32_t)lists, (int32_t)norm(cursor)}; note(1, a, 6);
     hash_window(0xC48390u, 0x5400);
     uint32_t r = stub_random() | 1; uint8_t *p = native_data_scalar(lists, 0x60);
     for (unsigned i = 0; i < 0x60; ++i) { r = r * 1664525u + 1013904223u; if ((r >> 28) < 6) p[i] = (uint8_t)(r >> 16); }
