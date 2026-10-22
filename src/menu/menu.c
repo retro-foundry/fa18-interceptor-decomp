@@ -327,7 +327,7 @@ void native_menu_dispatch_raw(NativeFrontend *game,uint8_t raw) {
 void native_menu_dispatch_pending(NativeFrontend *game) { dispatch(game,0,1); }
 typedef struct { NativeFrontend *game; } MenuContext;
 static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,uint32_t value,
-                                    gaddr field,unsigned offset,unsigned width) {
+                                    uint8_t *field,unsigned offset,unsigned width) {
     MenuContext *menu=context;
     (void)menu;
     switch(call) {
@@ -341,12 +341,12 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
     }
     default:
         if(call>=MENU_FIELD_FIRST && call<=MENU_FIELD_LAST)
-            print_number(game_image_ptr(field),(int16_t)offset,value,(int8_t)width);
+            print_number(field,(int16_t)offset,value,(int8_t)width);
         else { fprintf(stderr,"native menu child unavailable: %u\n",(unsigned)call); abort(); }
         break;
     }
     /* C24F76 resets the primary value and reloads the pilot-record pointer. */
-    return (MenuTransitionResult){0,native_game_image.page.c1.vars.mode_table};
+    return (MenuTransitionResult){0,game_image_ptr(native_game_image.page.c1.vars.mode_table)};
 }
 static void available_child(void *context,enum MenuColdChild child) {
     (void)context;

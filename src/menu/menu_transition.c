@@ -7,12 +7,12 @@
 #include "game/stream.h"
 
 static MenuTransitionResult consume_field(const MenuTransitionHooks *h,enum MenuTransitionCall call,uint32_t value,
-                                          gaddr text,unsigned offset,unsigned width) {
+                                          uint8_t *text,unsigned offset,unsigned width) {
     if(!h->consume) abort();
     return h->consume(h->context,call,value,text,offset,width);
 }
 static MenuTransitionResult consume(const MenuTransitionHooks *h,enum MenuTransitionCall call,uint32_t value) {
-    return consume_field(h,call,value,0,0,0);
+    return consume_field(h,call,value,NULL,0,0);
 }
 static uint8_t test(const MenuTransitionHooks *h,const uint8_t *address) {
     uint8_t value=*address;  return value;
@@ -173,7 +173,7 @@ static uint32_t divide_word(uint32_t value,uint16_t divisor) {
     return quotient>0xffffu?value:((value%divisor)<<16)|quotient;
 }
 static MenuTransitionResult field(const MenuTransitionHooks *h,enum MenuTransitionCall call,
-                                  uint32_t value,gaddr text,unsigned offset,unsigned width) {
+                                  uint32_t value,uint8_t *text,unsigned offset,unsigned width) {
     return consume_field(h,call,value,text,offset,width);
 }
 void format_menu_summary(const MenuTransitionHooks *h) {
@@ -183,31 +183,31 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         {0x3e,0xc3f601u,0x17,5},{0x40,0xc3f601u,0x20,4},
         {0x42,0xc3f629u,0x17,5},{0x44,0xc3f629u,0x20,4}
     };
-    MenuTransitionResult result={0,native_game_image.page.c1.vars.mode_table};
+    MenuTransitionResult result={0,game_image_ptr(native_game_image.page.c1.vars.mode_table)};
     uint32_t packed;
     unsigned i;
 
     for(i=0;i<8;++i) {
-        result.value=(result.value&0xffff0000u)|((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, result.record) + (fields[i].record_offset)));
+        result.value=(result.value&0xffff0000u)|((uint16_t)*(GameWord *)(result.record + fields[i].record_offset));
 
         result=field(h,(enum MenuTransitionCall)(MENU_FIELD_FIRST+i),result.value,
-                     fields[i].text,fields[i].offset,fields[i].width);
+                     GAME_PTR(uint8_t,fields[i].text),fields[i].offset,fields[i].width);
     }
-    result.value=((uint32_t)stream_long((result.record) + 8u));
+    result.value=*(const GameLong *)(result.record + 8);
      packed=divide_word(result.value,3600);
      result.value=(uint32_t)(int32_t)(int16_t)packed;
 
-    result=field(h,MENU_FIELD_HOURS,result.value,0xc3f655u,0x17,4);
+    result=field(h,MENU_FIELD_HOURS,result.value,GAME_PTR(uint8_t,0xc3f655u),0x17,4);
 
     packed=(packed<<16)|(packed>>16);
     packed=(uint32_t)(int32_t)(int16_t)packed;
      result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
 
-    result=field(h,MENU_FIELD_MINUTES,result.value,0xc3f655u,0x21,2);
-    result.value=(result.value&0xffff0000u)|((uint16_t)stream_word((result.record) + 70u));
+    result=field(h,MENU_FIELD_MINUTES,result.value,GAME_PTR(uint8_t,0xc3f655u),0x21,2);
+    result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 70);
 
-    result=field(h,MENU_FIELD_NINTH,result.value,0xc3f67fu,0x17,4);
-    result.value=(result.value&0xffff0000u)|((uint16_t)stream_word((result.record) + 72u));
+    result=field(h,MENU_FIELD_NINTH,result.value,GAME_PTR(uint8_t,0xc3f67fu),0x17,4);
+    result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 72);
 
-    field(h,MENU_FIELD_LAST,result.value,0xc3f69du,0x17,4);
+    field(h,MENU_FIELD_LAST,result.value,GAME_PTR(uint8_t,0xc3f69du),0x17,4);
 }

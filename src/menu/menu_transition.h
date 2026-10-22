@@ -16,11 +16,11 @@ enum MenuTransitionCall {
     MENU_FIELD_FIFTH, MENU_FIELD_SIXTH, MENU_FIELD_SEVENTH, MENU_FIELD_EIGHTH,
     MENU_FIELD_HOURS, MENU_FIELD_MINUTES, MENU_FIELD_NINTH, MENU_FIELD_LAST
 };
-typedef struct { uint32_t value; gaddr record; } MenuTransitionResult;
+typedef struct { uint32_t value; uint8_t *record; } MenuTransitionResult;
 typedef struct {
     /* A MENU_FIELD_* call also names the text field to print into and where: `text`, `offset` and `width`. */
     MenuTransitionResult (*consume)(void *context,enum MenuTransitionCall call,uint32_t value,
-                                    gaddr text,unsigned offset,unsigned width);
+                                    uint8_t *text,unsigned offset,unsigned width);
     void *context;
 } MenuTransitionHooks;
 
