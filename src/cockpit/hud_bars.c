@@ -139,7 +139,7 @@ BarDrawResult draw_mode_bar(void) {
     return result;
 }
 
-void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16_t position, int16_t words, uint16_t size,
+void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t rows, int16_t position, int16_t words, uint16_t size,
                        int16_t modulo) {
     int32_t cursor = (int32_t)(rows + native_game_image.page.c4.vars.redraw_state_long);
     int16_t shown_right = bound_span(&position, words, &cursor), cut;
@@ -163,7 +163,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         const uint8_t *sources[4];uint8_t *destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=game_image_ptr(GAME_LONG(GAME_PTR(LongTable, images)->l[k])+skip);
+            sources[k]=game_image_ptr(GAME_LONG(images->l[k])+skip);
             destinations[k]=plane_address((int16_t)(4*k))+cursor;
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
@@ -173,14 +173,14 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
     }
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-        uint32_t image = GAME_LONG(GAME_PTR(LongTable, images)->l[k]) + skip;
+        uint32_t image = GAME_LONG(images->l[k]) + skip;
         if(con0!=0x0fce) abort();
         native_raster_panel_image(game_image_ptr(mask),game_image_ptr(image),dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
     }
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, ((uint32_t)stream_long(native_game_image.page.c3.vars.panel_image)), PANEL_PLANE_IMAGES, 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, ((uint32_t)stream_long(native_game_image.page.c3.vars.panel_image)), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu

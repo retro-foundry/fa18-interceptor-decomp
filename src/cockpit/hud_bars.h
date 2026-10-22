@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "game/memory.h"
+#include "game/records.h"
 #include "render/render_line.h"
 
 /* Cockpit panel pieces drawn with the blitter, each clipped to the view
@@ -32,7 +33,7 @@ gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t show
 /* An image in all four planes ($C30EAA): A the shared `mask`, B each
  * plane's image (through the pointers at `images`), C = D the plane, with
  * the bounds as for fill_bar. Rows above the page's first are skipped. */
-void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16_t position, int16_t words,
+void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t rows, int16_t position, int16_t words,
                 uint16_t size, int16_t modulo);
 
 /* Three indicator bars and a marker line, each redrawn while its countdown

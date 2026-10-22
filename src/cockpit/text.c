@@ -159,7 +159,7 @@ Text text_line(int count, const uint8_t *chars, const GameWord *layout, uint32_t
 
 TextDrawResult draw_text(const Text *text) {
     TextDrawResult result={0};
-    gaddr planes = native_game_image.page.c4.vars.page_plane_table;
+    const PlaneTable *const planes = GAME_PTR(PlaneTable, native_game_image.page.c4.vars.page_plane_table);
     uint8_t colour = native_game_image.page.c4.vars.u5954.s5954.current_colour_01;
     int16_t column = (int16_t)(text->column * 2);
     int i, k;
@@ -176,10 +176,10 @@ TextDrawResult draw_text(const Text *text) {
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;
         glyph = SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)];
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
-        if ((GAME_PTR(PlaneTable, planes)->plane[0] + offset) & 1) continue;
+        if ((planes->plane[0] + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(game_image_ptr(glyph), game_image_ptr(GAME_PTR(PlaneTable, planes)->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(game_image_ptr(glyph), game_image_ptr(planes->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;
