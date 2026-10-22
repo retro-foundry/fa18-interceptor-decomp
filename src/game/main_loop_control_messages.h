@@ -10,11 +10,13 @@ enum MainControlChild {
 /* Values reloaded from real child outputs. Cursors and glyph inputs remain
  * meaningful domain values; full register halves and CCR stay in the adapter.
  * lookup, positions and text are host pointers; the live and restart cursors in game RAM hold their game addresses
- * (converted on load and store). glyph, origin and planes stay game addresses: the glyph children and the renderer take
- * them as addresses and origin is added to as an offset. */
+ * (converted on load and store). glyph and planes are host pointers; origin stays a game
+ * value because it is added to as an offset. */
 typedef struct {
     uint8_t *lookup,*positions,*text;
-    gaddr glyph,origin,planes;
+    const uint8_t *glyph;
+    const GameLong *planes;
+    gaddr origin;
     uint32_t control,character,offset,style,colour;
 } MessageWorking;
 enum MainControlPhase {
