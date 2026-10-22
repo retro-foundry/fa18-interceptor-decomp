@@ -120,11 +120,11 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     setup.component_x = align_component(native_game_image.projection_words.value.u00.s00.x);
     setup.component_y = align_component(native_game_image.projection_words.value.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
-    pair_table = game_image_ptr(setup.shift ? 0xc286dcu : 0xc286d0u);
+    pair_table = (GAME_PTR(uint8_t,0xc286d0u)+(setup.shift ? 0xc : 0));
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
     if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
-    GRID_FRAME_W32(-0xc, GAME_ADDR_OF(pair_table)); GRID_FRAME_W32(-0x10, GAME_ADDR_OF(pair_table + 24));
-    GRID_FRAME_W32(-0x14, GAME_ADDR_OF(pair_table + 48));
+    GRID_FRAME_W32(-0xc, (uint32_t)(uintptr_t)(pair_table)); GRID_FRAME_W32(-0x10, (uint32_t)(uintptr_t)(pair_table + 24));
+    GRID_FRAME_W32(-0x14, (uint32_t)(uintptr_t)(pair_table + 48));
     for (i = 0; i < 3; ++i) {
         setup.base_products[i] = right_eight(signed_product(native_game_image.view_angle_matrix.value.m[i][1], setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];
@@ -156,7 +156,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         if (hooks->record) {hooks->record(hooks->context, &setup, &record);GRID_FRAME_REFRESH();}
         if (record.admitted) {
             if (record.kind < 0) {
-                const GameWord *pairs = (const GameWord *)game_image_ptr(GRID_FRAME_R32(record.kind));
+                const GameWord *pairs = (const GameWord *)((uint8_t *)(uintptr_t)(GRID_FRAME_R32(record.kind)));
                 uint8_t *output = GAME_PTR(uint8_t, POLY_VERTICES + 2);
                 for (i = 0; i < 3; ++i) {
                 GridProjectionPoint point = transform_point(&setup,

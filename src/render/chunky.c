@@ -37,7 +37,7 @@ void native_chunky_attach(NativeFrontend *g,NativeChunky *o,NativeWidescreen *ca
     if(g!=layout) memcpy(g->storage.source+PAGE0_PLANE_TABLE-0xc00000u,
         layout->storage.source+PAGE0_PLANE_TABLE-0xc00000u,32);
     for(unsigned page=0;page<2;++page) for(unsigned component=0;component<4;++component) {
-        const uint32_t base=be32(native_storage_span(&g->storage,PAGE0_PLANE_TABLE+16*page+4*component,4));
+        const uint32_t base=native_address(be32(native_storage_span(&g->storage,PAGE0_PLANE_TABLE+16*page+4*component,4)));
         if(base>sizeof g->storage.buffers-40*200) {
             fputs("Indexed screen component outside buffer storage\n",stderr);abort();
         }

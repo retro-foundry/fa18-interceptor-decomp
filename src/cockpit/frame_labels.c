@@ -31,6 +31,6 @@ NativeInputReturn native_frame_scene_labels(NativeInputReturn prior) {
     if(result.number.kind==TEXT_DRAW_CHARACTER)
         return (NativeInputReturn){result.number.character,NATIVE_INPUT_RETURN_SCENE_LABEL};
     if(result.number.kind==TEXT_DRAW_GLYPH)
-        return (NativeInputReturn){(uint8_t)GAME_ADDR_OF(result.number.glyph),NATIVE_INPUT_RETURN_SCENE_LABEL};
+        return (NativeInputReturn){(uint8_t)native_address((uint32_t)(uintptr_t)(result.number.glyph)),NATIVE_INPUT_RETURN_SCENE_LABEL};
     return (NativeInputReturn){0};
 }

@@ -21,7 +21,7 @@
 #define ROW_BYTES 40
 
 static uint8_t *plane_address(int16_t plane) {
-    return game_image_ptr(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane)));
+    return ((uint8_t *)(uintptr_t)(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane))));
 }
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */
@@ -126,7 +126,7 @@ BarDrawResult draw_mode_bar(void) {
         modulo = (uint16_t)(cut * 2 + 1);
         dest = plane_address(0) + cursor;
         result=(BarDrawResult){BAR_DRAW_DESTINATION,dest}; /* C30DEC/C30DEE */
-        native_raster_panel_inverted(game_image_ptr(MODE_IMAGE+skip),game_image_ptr(mask+skip),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
+        native_raster_panel_inverted((native_storage_buffers+MODE_IMAGE+skip),((uint8_t *)(uintptr_t)(mask+skip)),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
     }
     if (record->u00.s00.u02.s02.f02b & 0x80) {
         int32_t x0 = (int32_t)0xE + native_game_image.page.c4.vars.span_origin_y, x1 = (int32_t)0xC + native_game_image.page.c4.vars.span_origin_y;
@@ -163,24 +163,24 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
         const uint8_t *sources[4];uint8_t *destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=game_image_ptr(GAME_LONG(images->l[k])+skip);
+            sources[k]=((uint8_t *)(uintptr_t)(GAME_LONG(images->l[k])+skip));
             destinations[k]=plane_address((int16_t)(4*k))+cursor;
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
         const int source_stride=2*(int)width+(int16_t)(source_modulo&0xfffeu);
         const int destination_stride=2*(int)width+(int16_t)((uint16_t)(source_modulo-1+modulo)&0xfffeu);
-        if(native_chunky_panel_image(game_image_ptr(mask),sources,destinations,width,height,source_stride,destination_stride)) return;
+        if(native_chunky_panel_image(((uint8_t *)(uintptr_t)(mask)),sources,destinations,width,height,source_stride,destination_stride)) return;
     }
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
         uint32_t image = GAME_LONG(images->l[k]) + skip;
         if(con0!=0x0fce) abort();
-        native_raster_panel_image(game_image_ptr(mask),game_image_ptr(image),dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
+        native_raster_panel_image(((uint8_t *)(uintptr_t)(mask)),((uint8_t *)(uintptr_t)(image)),dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
     }
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, *(const GameLong *)game_image_ptr(native_game_image.page.c3.vars.panel_image), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, *(const GameLong *)((uint8_t *)(uintptr_t)(native_game_image.page.c3.vars.panel_image)), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu
@@ -217,7 +217,7 @@ void draw_compass_tape(void) {
         shift = (uint16_t)((16 - (half & 15)) << 12);
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
-    native_raster_compass(game_image_ptr(source),dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
+    native_raster_compass(((uint8_t *)(uintptr_t)(source)),dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
     across = (int32_t)0xD0 + native_game_image.page.c4.vars.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;
@@ -245,13 +245,13 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             const uint8_t *sources[4];
-            for(k=0;k<4;++k) sources[k]=game_image_ptr(GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip);
+            for(k=0;k<4;++k) sources[k]=((uint8_t *)(uintptr_t)(GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip));
             const int copied=native_chunky_bitmap(sources,plane_address(0)+cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
                 uint32_t image = GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k]) + skip;
-                native_raster_panel_copy(game_image_ptr(image),dest,size,(int16_t)modulo);
+                native_raster_panel_copy(((uint8_t *)(uintptr_t)(image)),dest,size,(int16_t)modulo);
             }
         }
     }
@@ -314,8 +314,8 @@ void draw_panel_mark(void) {
     last_mask = result ? 0xFFFF : 0xFFF0;
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
-    dest = game_image_ptr(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 4)) + cursor;
-    native_raster_mark_clear(game_image_ptr(MARK_PANEL_IMAGE),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
+    dest = ((uint8_t *)(uintptr_t)(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 4))) + cursor;
+    native_raster_mark_clear(GAME_PTR(uint8_t, MARK_PANEL_IMAGE),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 
     draw_mark_polygon();
 

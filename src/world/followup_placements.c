@@ -45,8 +45,8 @@ static void distance(const FollowupPlacementHooks *h, uint16_t *cached) {
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
     const GameLong *descriptor = (const GameLong *)e.descriptor;
-    e.routine=descriptor[0]; e.parameters=game_image_ptr(descriptor[1]);
-    native_game_image.page.c4.vars.control_stream = game_image_ptr(descriptor[2]); native_game_image.page.c4.vars.aux = game_image_ptr(descriptor[3]);
+    e.routine=descriptor[0]; e.parameters=((uint8_t *)(uintptr_t)(descriptor[1]));
+    native_game_image.page.c4.vars.control_stream = ((uint8_t *)(uintptr_t)(descriptor[2])); native_game_image.page.c4.vars.aux = ((uint8_t *)(uintptr_t)(descriptor[3]));
 
     return h->consume(h->context,&e);
 }
@@ -92,7 +92,7 @@ if (index <= 0) return;
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
-        e.descriptor=game_image_ptr(0xC22188+(uint32_t)(int32_t)(int16_t)(e.index*20u));
+        e.descriptor=(GAME_PTR(uint8_t,0xC22188u)+(uint32_t)(int32_t)(int16_t)(e.index*20u));
         dispatch(h,e);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+2);
     }
@@ -107,7 +107,7 @@ static void alternate_records(const FollowupPlacementHooks *h) {
         unsigned i;
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
-        e.descriptor=game_image_ptr(((PlacementEntry *)record)->u02.descriptor); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
+        e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->u02.descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const GameWord *alternate_ref = (const GameWord *)e.descriptor;
         if (*alternate_ref<0 ||
             (*(const GameLong *)alternate_ref==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
@@ -118,7 +118,7 @@ if (header==0xffffu) return;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */
         if (e.transformed) {
             ControlRecord *owner=accumulate_selected_position((header&0x40u)!=0,header,e.point);
-            e.value=(int32_t)GAME_ADDR_OF(owner);
+            e.value=(int32_t)(uint32_t)(uintptr_t)(owner);
         } else {
             for(i=0;i<3;++i) native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
             for(i=0;i<3;++i) e.point[i]=(int32_t)((uint32_t)e.point[i]<<8);

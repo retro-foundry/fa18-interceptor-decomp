@@ -44,8 +44,8 @@ static void load_vector(MotionState *w,const void *a,const MotionHooks *h) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=game_image_ptr(v); } while(0)
-#define PTB(f,id,v) do { w.f=game_image_ptr(v); } while(0)
+#define PT(f,id,v) do { w.f=(uint8_t *)(__builtin_constant_p(v)?(uintptr_t)GAME_PTR(uint8_t,v):(uintptr_t)(v)); } while(0)
+#define PTB(f,id,v) do { w.f=(uint8_t *)(__builtin_constant_p(v)?(uintptr_t)GAME_PTR(uint8_t,v):(uintptr_t)(v)); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PF(f,id,v) do { w.f=GAME_PTR(Point3,(v)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
@@ -114,7 +114,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
         if(!(flags&64)) {
             uint32_t values[8]; unsigned i;
             for(i=0;i<8;++i) values[i]=((LongTable *)w.record)->l[i];
-            w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=game_image_ptr(values[6]); w.face=GAME_PTR(Point3,values[7]);
+            w.x=values[0]; w.y=values[1]; w.z=values[2]; w.nx=values[3]; w.ny=values[4]; w.nz=values[5]; w.root=((uint8_t *)(uintptr_t)(values[6])); w.face=GAME_PTR(Point3,values[7]);
 
             for(i=0;i<8;++i) (*(GameLong *)(w.table + (4*i)) = (values[i]));
             store_word(h,((uint16_t *)(w.table)),64); store_word(h,((uint16_t *)(w.table+4)),127);

@@ -115,7 +115,7 @@ state->palette_source=(const GameWord *)src;
         consume(h,IDC_PALETTE_SECOND); restore_view_pair(state,h,0);
         mode=read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0); target=read_byte(h,&native_game_image.page.c4.vars.viewport_target,1); compare_byte(h,mode,target);
         if(mode!=target) goto fade;
-        state->palette_dest=(GameWord *)game_image_ptr(native_game_image.page.c4.vars.long_table); state->colour=0;
+        state->palette_dest=(GameWord *)((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.long_table)); state->colour=0;
         for(;;) {
         v=state->colour; compare_word(h,v,16); if((int16_t)v>=16) break;
             word(h,(uint16_t *)state->palette_dest,*(const uint16_t *)state->palette_source);

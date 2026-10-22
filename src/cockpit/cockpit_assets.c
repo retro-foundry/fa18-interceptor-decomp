@@ -55,7 +55,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
     memcpy(header,image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         uint8_t *const pixels=reserve(cursor,end,plane_bytes);
-        ((GameLong *)(object_bytes+8))[p] = GAME_ADDR_OF(pixels);
+        ((GameLong *)(object_bytes+8))[p] = (uint32_t)(uintptr_t)(pixels);
         if(p<4) indexed_sources[asset][3-p]=pixels;
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
@@ -89,9 +89,9 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        uint8_t *const plane=game_image_ptr(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.instrument_object)->l8 + (4*p)));
+        uint8_t *const plane=((uint8_t *)(uintptr_t)(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.instrument_object)->l8 + (4*p))));
         native_game_image.page.c1.vars.instrument_planes[p] = plane;native_game_image.page.c1.vars.panel_subimages[p] = plane+0x2d0;
-        native_game_image.page.c1.vars.frame_planes[p] = game_image_ptr(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.frame_object)->l8 + (4*p)));
+        native_game_image.page.c1.vars.frame_planes[p] = ((uint8_t *)(uintptr_t)(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.frame_object)->l8 + (4*p))));
     }
     native_game_image.page.c1.vars.panel_workspace = workspace;native_game_image.page.c1.vars.panel_mask = mask;
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;

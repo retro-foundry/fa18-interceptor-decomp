@@ -194,7 +194,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
                 if(guidance.phase==AP_AFTER_FAULT) fault_hook(); /* C2C348 -> C06C02, then start_level. */
                 else {
                     fprintf(stderr,"native guidance boundary unavailable: %u at %06X\n",
-                        (unsigned)guidance.phase,GAME_ADDR_OF(guidance.unresolved_target));abort();
+                        (unsigned)guidance.phase,(uint32_t)(uintptr_t)(guidance.unresolved_target));abort();
                 }
             }
             *w=guidance.work;break;
@@ -242,7 +242,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
         }
         case DY_GROUND_PROJECTION: {
             MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                w->root,w->record,(int32_t)GAME_ADDR_OF(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
+                                w->root,w->record,(int32_t)(uint32_t)(uintptr_t)(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
             motion=project_record_motion(motion,NULL);
             w->primary=motion.value; w->detail=motion.selector;
             w->x=motion.x; w->y=motion.y; w->z=motion.z;
@@ -251,7 +251,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
         case DY_REGION_PROBE: probe_record_regions(NULL); break;
         case DY_MOTION_SLOT: {
             const MotionState motion={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,
-                                      w->root,w->record,(int32_t)GAME_ADDR_OF(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
+                                      w->root,w->record,(int32_t)(uint32_t)(uintptr_t)(w->geometry),w->scene,w->table,(Point3 *)w->face,w->child_equal};
             publish_motion_slot(motion,NULL); break;
         }
         default: fprintf(stderr,"native record dynamics child unavailable: %u\n",(unsigned)frame.child); abort();

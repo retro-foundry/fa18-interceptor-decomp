@@ -19,7 +19,7 @@ static NativeInputReturn text_return(NativeInputReturn prior,TextDrawResult text
     if(text.kind==TEXT_DRAW_CHARACTER)
         return (NativeInputReturn){text.character,NATIVE_INPUT_RETURN_HUD_TEXT};
     if(text.kind==TEXT_DRAW_GLYPH)
-        return (NativeInputReturn){(uint8_t)GAME_ADDR_OF(text.glyph),NATIVE_INPUT_RETURN_HUD_TEXT};
+        return (NativeInputReturn){(uint8_t)native_address((uint32_t)(uintptr_t)(text.glyph)),NATIVE_INPUT_RETURN_HUD_TEXT};
     if(text.kind==TEXT_DRAW_FORMAT_POLICY)
         return (NativeInputReturn){text.keep_zeros,NATIVE_INPUT_RETURN_HUD_FORMAT};
     return (NativeInputReturn){0};
@@ -27,7 +27,7 @@ static NativeInputReturn text_return(NativeInputReturn prior,TextDrawResult text
 static NativeInputReturn bar_return(NativeInputReturn prior,BarDrawResult bar) {
     if(bar.kind==BAR_DRAW_NONE) return prior;
     if(bar.kind==BAR_DRAW_DESTINATION)
-        return (NativeInputReturn){(uint8_t)GAME_ADDR_OF(bar.destination),NATIVE_INPUT_RETURN_HUD_BAR};
+        return (NativeInputReturn){(uint8_t)native_address((uint32_t)(uintptr_t)(bar.destination)),NATIVE_INPUT_RETURN_HUD_BAR};
     if(bar.kind==BAR_DRAW_MARKER_LINE && bar.line.kind==LINE_DRAW_SIZE)
         return (NativeInputReturn){(uint8_t)bar.line.size,NATIVE_INPUT_RETURN_HUD_LINE};
     if(bar.kind==BAR_DRAW_MARKER_LINE && bar.line.kind==LINE_DRAW_X_DELTA)

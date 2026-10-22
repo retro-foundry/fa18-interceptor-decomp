@@ -36,7 +36,7 @@ static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     if(!record || !samples) return 0;
     native_game_image.page.c0.vars.sound_voices[slot] = record;
     Voice *record_ref = (Voice *)record;
-    record_ref->sample = GAME_ADDR_OF(samples);record_ref->length = (uint32_t)bytes;
+    record_ref->sample = (uint32_t)(uintptr_t)(samples);record_ref->length = (uint32_t)bytes;
     record_ref->period = 0x1660000;record_ref->volume = 0x3f0000;record_ref->repetitions = 1;
     return 1;
 }
@@ -93,8 +93,8 @@ static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     }
 }
 int native_audio_load_resources(const AmigaOfs *disk,char *error,size_t capacity) {
-    AudioAssets assets={disk,{game_image_ptr(0x8000),game_image_ptr(0xc55000),game_image_ptr(0x68000)},
-        {game_image_ptr(0x12000),game_image_ptr(0xc7e000),game_image_ptr(0x80000)},error,capacity,0};
+    AudioAssets assets={disk,{GAME_PTR(uint8_t, 0x8000),GAME_PTR(uint8_t, 0xc55000),GAME_PTR(uint8_t, 0x68000)},
+        {GAME_PTR(uint8_t, 0x12000),GAME_PTR(uint8_t, 0xc7e000),native_storage_buffers+0x80000},error,capacity,0};
     const SoundResourceHooks hooks={load,duplicate,release,&assets};
     load_intro_sound_resources(&hooks);load_menu_sound_resources(&hooks);
     const InputDisplayHooks setup={setup_sound_child,&assets};

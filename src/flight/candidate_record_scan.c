@@ -211,7 +211,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
         eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
     list = candidate->f62 == 0x20u ? GAME_IMAGE_AT(0xC39168u) : GAME_IMAGE_AT(0xC39E48u);
-    first = (const GameWord *)game_image_ptr(*(const GameLong *)list);
+    first = (const GameWord *)((uint8_t *)(uintptr_t)(*(const GameLong *)list));
     list += 4;
 
     probe->candidate_record = candidate;

@@ -25,11 +25,11 @@
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
     const PlaneTable *const planes = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
-    uint8_t *const dest = game_image_ptr(planes->plane[(int16_t)plane_index]) + native_game_image.page.c4.vars.poly_plane_offset;
+    uint8_t *const dest = ((uint8_t *)(uintptr_t)(planes->plane[(int16_t)plane_index])) + native_game_image.page.c4.vars.poly_plane_offset;
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
 
-    native_raster_composite(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),dest,native_game_image.page.c4.vars.poly_blit_size,op);
+    native_raster_composite(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),dest,native_game_image.page.c4.vars.poly_blit_size,op);
 }
 
 /* One-dot blitter lines draw a single pixel per raster row, so the area fill
@@ -44,7 +44,7 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 }
 
 void clear_polygon_mask(void) {
-    native_raster_clear(game_image_ptr(native_game_image.page.c4.vars.poly_mask_end),native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_clear(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_end)),native_game_image.page.c4.vars.poly_blit_size);
 }
 
 static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
@@ -145,7 +145,7 @@ fill:
         native_game_image.page.c4.vars.poly_blit_size = size;
 
         (void)modulo; /* Direct plane rows use the same effective stride. */
-        native_raster_fill(game_image_ptr(native_game_image.page.c4.vars.poly_mask_end),size);
+        native_raster_fill(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_end)),size);
     }
     return 0;
 }
@@ -160,7 +160,7 @@ void draw_polygon(void) {
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) {
         extern uint8_t *native_storage_source;
-        const uint32_t table=GAME_ADDR_OF(native_game_image.page.c4.vars.page_plane_table);
+        const uint32_t table=native_address((uint32_t)(uintptr_t)(native_game_image.page.c4.vars.page_plane_table));
         /* Suppressed composites read at most these four table entries, then
          * only consume colour bits. Keep invalid/component tables with their
          * scalar owner, including partially valid tables and skipped planes. */

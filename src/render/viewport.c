@@ -22,7 +22,7 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     case IDC_REMOVE_SERVER: game->input_server_installed=0;return 0;
     case IDC_PALETTE_FIRST: case IDC_PALETTE_SECOND:
         source=viewport_input.palette_source;break;
-    case IDC_PALETTE_STABLE: source=(const GameWord *)game_image_ptr(native_game_image.page.c4.vars.long_table);break;
+    case IDC_PALETTE_STABLE: source=(const GameWord *)((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.long_table));break;
     case IDC_FADE: fade_master_volume();return 0;
     default: fprintf(stderr,"native viewport child unavailable: %u\n",(unsigned)child);abort();
     }

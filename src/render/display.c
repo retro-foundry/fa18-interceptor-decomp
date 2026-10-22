@@ -48,7 +48,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
         return 0;
     case IDS_LOAD_STATIC_PALETTE: palette=GAME_PTR(WordTable,0xc084d0); break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
-        palette=(const WordTable *)game_image_ptr(native_game_image.page.c4.vars.long_table); break;
+        palette=(const WordTable *)((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.long_table)); break;
     default: abort();
     }
     for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)palette->w[i];

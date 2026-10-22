@@ -19,7 +19,7 @@ static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32
 
 void select_candidate_level(CandidateLevelWork *work) {
     ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
-    const uint8_t *level = game_image_ptr(native_game_image.page.c4.vars.last_placement);
+    const uint8_t *level = ((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.last_placement));
     int16_t count = ((int8_t)native_game_image.page.c4.vars.emitted_count);
     int16_t iteration = 0;
     int16_t index = -1;
@@ -53,7 +53,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         work->table_index = index;
         volume_address = (uint32_t)(uintptr_t)native_game_image.page.c4.vars.descriptor_pointers[index];
         if ((int32_t)volume_address < 0) goto next_level;
-        volume = game_image_ptr(volume_address);
+        volume = ((uint8_t *)(uintptr_t)(volume_address));
         bounds = GAME_PTR(uint8_t, 0xC4D7BCu + 0x100u * index + 2);
         delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - *bounds);
         bounds += 1;
@@ -91,8 +91,8 @@ void select_candidate_level(CandidateLevelWork *work) {
             }
             next = *(const GameLong *)(bounds + 10);
             if ((int32_t)next < 0) break;
-            bounds = game_image_ptr(next);
-            volume = game_image_ptr(*(const GameLong *)(volume + 10));
+            bounds = ((uint8_t *)(uintptr_t)(next));
+            volume = ((uint8_t *)(uintptr_t)(*(const GameLong *)(volume + 10)));
         }
 next_level:
         if (iteration >= count || index >= 10) return;
@@ -179,7 +179,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     level_flags = level->flags;
     linked = GAME_PTR(ModelDescriptor, level->linked);
     if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
-        const uint8_t *data = game_image_ptr(linked->data);
+        const uint8_t *data = ((uint8_t *)(uintptr_t)(linked->data));
         int16_t word = *(const GameWord *)data;
         int16_t offset;
         if (word < 0) offset = word;

@@ -178,7 +178,7 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
     if(which>=MC_GLYPH_FIRST && which<=MC_GLYPH_FOURTH) {
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
-        plot_glyph8(w.glyph,game_image_ptr(w.planes[plane]+w.offset),(bits>>12)&15,450>>6,(bits&0xf0)!=0);
+        plot_glyph8(w.glyph,((uint8_t *)(uintptr_t)(w.planes[plane]+w.offset)),(bits>>12)&15,450>>6,(bits&0xf0)!=0);
         if(!plane && game->glyph_log_count<sizeof game->glyph_log/sizeof *game->glyph_log)
             { game->glyph_chars[game->glyph_log_count]=(uint8_t)w.character; game->glyph_log[game->glyph_log_count++]=w.offset; }
         ++game->glyphs;
@@ -267,12 +267,12 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
-    native_game_image.page.c1.vars.mode_table = GAME_PTR(uint8_t,PLAYER_LOG); native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)game_image_ptr(PLANE_TABLE);
+    native_game_image.page.c1.vars.mode_table = GAME_PTR(uint8_t,PLAYER_LOG); native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)GAME_PTR(uint8_t, PLANE_TABLE);
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
-    for(unsigned i=0;i<4;++i) GAME_PTR(LongTable, PLANE_TABLE)->l[i] = PLANE_FIRST+(3-i)*PLANE_BYTES;
+    for(unsigned i=0;i<4;++i) GAME_PTR(LongTable, PLANE_TABLE)->l[i] = (uint32_t)(uintptr_t)(native_storage_buffers + PLANE_FIRST+(3-i)*PLANE_BYTES);
     for(unsigned page=0;page<2;++page) for(unsigned i=0;i<4;++i)
-        native_game_image.page.c4.vars.plane_table[page][i] = (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES;
+        native_game_image.page.c4.vars.plane_table[page][i] = (uint32_t)(uintptr_t)(native_storage_buffers + (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES);
     /* C2FD08 clears source work buffers of 2000 longs. Bank B's fifth
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */

@@ -183,7 +183,7 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
             if (((int16_t)slot->u00.w0) < 0) return;
             count = ((int16_t)slot->w4);
             if (count <= 0) fatal_error(0x37);
-            sort_list(game_image_ptr(slot->u00.l0), count, result);
+            sort_list(((uint8_t *)(uintptr_t)(slot->u00.l0)), count, result);
         }
         native_game_image.page.c4.vars.sort_list_next = (uint8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if ((int8_t)native_game_image.page.c4.vars.sort_list_next < 0) {

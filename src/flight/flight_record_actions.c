@@ -41,7 +41,7 @@ static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
 #define B(field,id,v) do { w.field=byte_half(w.field,(uint8_t)(v)); } while(0)
 #define W(field,id,v) do { w.field=word_half(w.field,(uint16_t)(v)); } while(0)
 #define L(field,id,v) do { w.field=(uint32_t)(v); } while(0)
-#define PT(field,id,v) do { w.field=game_image_ptr(v); } while(0)
+#define PT(field,id,v) do { w.field=(uint8_t *)(__builtin_constant_p(v)?(uintptr_t)GAME_PTR(uint8_t,v):(uintptr_t)(v)); } while(0)
 #define AW(field,id,v) do { uint16_t n_=(uint16_t)(v); w.field=word_half(w.field,(uint16_t)(w.field+n_)); } while(0)
 #define AB(field,id,v) do { uint8_t n_=(uint8_t)(v); w.field=byte_half(w.field,(uint8_t)(w.field+n_)); } while(0)
 #define EW(field,id) do { w.field=word_half(w.field,(uint16_t)(int16_t)(int8_t)w.field); } while(0)
@@ -95,7 +95,7 @@ choose_stream:
 read_stream:
     L(primary,FA_PRIMARY,(*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary)))); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
-    PT(stream,FA_STREAM,w.primary); w.stream=game_image_ptr(*(GameLong *)w.stream); w.stream+=2; PT(coefficients,FA_COEFFICIENTS,0xc4fda2u);
+    PT(stream,FA_STREAM,w.primary); w.stream=((uint8_t *)(uintptr_t)(*(GameLong *)w.stream)); w.stream+=2; PT(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     w.stream+=(int32_t)(*(GameWord *)w.coefficients); B(primary,FA_PRIMARY,*w.stream); if((int8_t)w.primary<0) goto stream_end;
     w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 3); (w.record->controls = (uint8_t)w.primary); increment_word(h,((uint16_t *)w.coefficients)); CWORD(((uint16_t)(*(GameWord *)w.coefficients)),0x1fd);
     if((*(GameWord *)w.coefficients)<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); return;
@@ -266,7 +266,7 @@ static void try_record_action(FlightActionState w,const FlightActionHooks *h,int
 source_stores:
     B(selector,FA_SELECTOR,w.source->f5F); B(primary,FA_PRIMARY,w.source->f63); w.primary=byte_half(w.primary,w.primary&0xf0); CBYTE(w.primary,48);
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
-    L(primary,FA_PRIMARY,GAME_ADDR_OF(w.source)); w.primary-=0xc46184u; CWORD(w.primary,((uint16_t)native_game_image.page.c4.vars.view_record));
+    L(primary,FA_PRIMARY,(uint32_t)(uintptr_t)(w.source)); w.primary-=0xc46184u; CWORD(w.primary,((uint16_t)native_game_image.page.c4.vars.view_record));
     if((uint16_t)w.primary==((uint16_t)native_game_image.page.c4.vars.view_record)) { native_game_image.page.c4.vars.fire_alert_countdown = (uint8_t)(8); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfb); }
     copy_record(&w,h); (w.record->u04.s04.u04.s04.kind = 0); w.stats=native_game_image.page.c1.vars.mode_table; B(primary,FA_PRIMARY,w.record->f63); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; CBYTE(kind,48);
     (w.record->f62 = kind==48?1:0); W(primary,FA_PRIMARY,kind==48?20:0);

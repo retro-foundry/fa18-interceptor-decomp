@@ -154,7 +154,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
 
         pointers = GAME_PTR(uint8_t, SCENE_POINTERS) + 20u * index;
         for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
-        descriptor = game_image_ptr(*(const GameLong *)(pointers + 4));
+        descriptor = ((uint8_t *)(uintptr_t)(*(const GameLong *)(pointers + 4)));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
@@ -238,7 +238,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)entry_offset + 3));
     shift = mode_offset();
     stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
-    native_game_image.page.c4.vars.post_input_record_list = GAME_ADDR_OF(stream);
+    native_game_image.page.c4.vars.post_input_record_list = (uint32_t)(uintptr_t)(stream);
     entry = (const ZoneEntry *)stream;
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 

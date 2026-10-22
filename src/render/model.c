@@ -50,7 +50,7 @@ typedef struct {
     uint8_t local[58*6],shown[RECORD_TRANSFORM_POINTS*6];
 } RecordTransformCache;
 static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
-#define MODEL_FRAME (game_image_ptr(NATIVE_SCENE_MODEL_FRAME))
+#define MODEL_FRAME (GAME_PTR(uint8_t, NATIVE_SCENE_MODEL_FRAME))
 static int record_transform_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
     const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
     return an && bn && (x>=y?x-y<bn:y-x<an);
@@ -80,7 +80,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     const uint8_t *frame_bytes=frame-0x96;
     if(frame!=frame_before || local!=(const uint8_t *)record+0xa4+6*cached)return 0;
     const unsigned attached=frame_bytes[0x17]&1u;
-    const uint8_t *view=attached?game_image_ptr(CAMERA_MATRIX):view_before;
+    const uint8_t *view=attached?GAME_PTR(uint8_t, CAMERA_MATRIX):view_before;
     uint8_t *shown=output;
     if(record_transform_overlap(local,local_bytes,shown,shown_bytes) ||
        record_transform_overlap(local,local_bytes,source,input_bytes) ||
@@ -115,7 +115,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
 static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
     if(!entry)return;
     record_transform_copy(entry->local,(const uint8_t *)record+0xaa,3u*entry->local_count);
-    if(entry->visible)record_transform_copy(entry->shown,game_image_ptr(WORKSPACES+6),3u*entry->visible);
+    if(entry->visible)record_transform_copy(entry->shown,GAME_PTR(uint8_t, WORKSPACES+6),3u*entry->visible);
     entry->valid=1;
 }
 #endif
@@ -286,7 +286,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     }
     for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(record->matrix[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
-    if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
+    if(extra<0) missing("invalid hull counts C1F2D4",(uint32_t)(uintptr_t)(bound));
     const uint8_t *input=(const uint8_t *)bound+10;
     uint8_t *cache_words=(uint8_t *)record+0xa4;
     uint8_t *output=GAME_PTR(uint8_t,WORKSPACES);
@@ -447,7 +447,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
-        if(face_test_passes(kind,game_image_ptr(native_storage_load32(frame_bytes-0x2c)),stream,eye)) return 0;
+        if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
         native_game_image.page.c4.vars.u5954.current_colour = kind;
         return project_view_point_mode(((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.shift),((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.count),
             ((int16_t)(&native_game_image.clip_input.value)[2].u00.s00.shift),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
@@ -487,7 +487,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x134: *stream=skip_counted_entries(*stream); return 0;
     default:
         fprintf(stderr,"native model stream %06X parameters %06X record %04X code %04X\n",
-            GAME_ADDR_OF(*stream)-2,native_storage_load32(frame_bytes-0x2c),native_game_image.page.c4.vars.script_record,code);
+            (uint32_t)(uintptr_t)(*stream)-2,native_storage_load32(frame_bytes-0x2c),native_game_image.page.c4.vars.script_record,code);
         missing("draw command",index); return 0;
     }
 }
@@ -508,7 +508,7 @@ static int sequence(const uint8_t *commands,uint8_t *frame_bytes) {
                 int16_t first=word(&stream); transform_bound_points(count,first,frame_bytes);
             }
             code=word(&stream);
-        } else if(code==-1) missing("source invalid-command trap",GAME_ADDR_OF(stream)-2);
+        } else if(code==-1) missing("source invalid-command trap",(uint32_t)(uintptr_t)(stream)-2);
         int result=command((uint16_t)code,&stream,frame_bytes);
         if(result<0) return drawn;
         drawn|=result;
@@ -585,7 +585,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
-    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,GAME_ADDR_OF(parameters));
+    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,(uint32_t)(uintptr_t)(parameters));
     for(;;) {
         code=(uint16_t)word(&stream);
         if(code&0x8000) break;
@@ -700,7 +700,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     for(;;) {
         code=word(&stream);if(code<0) break;
         if(shift_word(code,native_game_image.page.c4.vars.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
-        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = (int32_t)next<0?(const uint8_t *)(uintptr_t)next:game_image_ptr(next);
+        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = (int32_t)next<0?(const uint8_t *)(uintptr_t)next:((uint8_t *)(uintptr_t)(next));
         if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
     }
     if(code==-1) return 0;
@@ -779,10 +779,9 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
-        const uint8_t *const stream=game_image_ptr(lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
-            lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u);
+        const uint8_t *const stream=(GAME_PTR(uint8_t,0xc3c6e0u)+(lifetime<0?0x3c:lifetime==0?0x40:lifetime<=2?0x2e:lifetime<5?0x20:0));
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(game_image_ptr(0xc3c6e0u),MODEL_FRAME);
+        return aircraft_descriptor(GAME_PTR(uint8_t, 0xc3c6e0u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_STREAM_MODEL) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
@@ -792,10 +791,10 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const uint8_t *stream;
         if(lifetime>0) {
             record->f7C = record->f7C|1;
-            stream=game_image_ptr(lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u);
-        } else stream=game_image_ptr(lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u);
+            stream=(GAME_PTR(uint8_t,0xc3c982u)+(lifetime>=5?0x4:lifetime<=2?0x32:0x24));
+        } else stream=(GAME_PTR(uint8_t,0xc3c982u)+(lifetime==0 && (record->f7C&15)?0:0x40));
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(game_image_ptr(0xc3c986u),MODEL_FRAME);
+        return aircraft_descriptor(GAME_PTR(uint8_t, 0xc3c986u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_MODEL) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));

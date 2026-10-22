@@ -93,7 +93,7 @@ static int eligible_reference(PlacementEntry *entry) {
     uint8_t attribute;
 
     if (flags <= 0) return 0;
-    const uint8_t *const flag_bytes = game_image_ptr(flags);
+    const uint8_t *const flag_bytes = ((uint8_t *)(uintptr_t)(flags));
     at = *(const GameWord *)flag_bytes;
     if (at >= 0) at = *(const GameWord *)(flag_bytes + ((at & 0x4000) ? 2u : 4u));
 
