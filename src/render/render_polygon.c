@@ -40,7 +40,7 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
 
 #ifdef FA18_NATIVE
-    native_raster_composite(native_game_image.page.c4.vars.poly_mask_source,dest,native_game_image.page.c4.vars.poly_blit_size,op);
+    native_raster_composite(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(dest),native_game_image.page.c4.vars.poly_blit_size,op);
 #else
     wait_blitter();
     custom_write(BLTCON0, (uint16_t)(SRCA | SRCB | DEST | composite_minterm[op]));
@@ -64,7 +64,7 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 
     if (!setup_line(x0, y0, x1, y1, last_row, 0, 1, &edge)) return;
 #ifdef FA18_NATIVE
-    native_raster_line(native_game_image.page.c4.vars.render_buffers_b[4],&edge,PLANE_COMPLEMENT,1);
+    native_raster_line(game_image_ptr(native_game_image.page.c4.vars.render_buffers_b[4]),&edge,PLANE_COMPLEMENT,1);
 #else
     start = native_game_image.page.c4.vars.render_buffers_b[4] + (gaddr)edge.offset;
 
@@ -89,7 +89,7 @@ void clear_polygon_mask(void) {
     gaddr mask = native_game_image.page.c4.vars.poly_mask_end;
 
 #ifdef FA18_NATIVE
-    native_raster_clear(mask,native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_clear(game_image_ptr(mask),native_game_image.page.c4.vars.poly_blit_size);
 #else
     /* A, B and D all address the mask; NOT A AND B is zero everywhere. */
     wait_blitter();
@@ -201,7 +201,7 @@ fill:
 
 #ifdef FA18_NATIVE
         (void)modulo; /* Direct plane rows use the same effective stride. */
-        native_raster_fill(native_game_image.page.c4.vars.poly_mask_end,size);
+        native_raster_fill(game_image_ptr(native_game_image.page.c4.vars.poly_mask_end),size);
 #else
         wait_blitter();
         custom_write(BLTCON0, 0x09F0);

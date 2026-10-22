@@ -45,7 +45,7 @@ void blit_mask_between_planes(void) {
     uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
 
 #ifdef FA18_NATIVE
-    native_raster_copy_masked(native_game_image.page.c4.vars.poly_mask_source,plane0,plane1,native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_copy_masked(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(plane0),game_image_ptr(plane1),native_game_image.page.c4.vars.poly_blit_size);
 #else
     wait_blitter();
     custom_write(BLTCON0, 0x0FCA);
@@ -95,7 +95,7 @@ void blit_lane(int16_t plane_offset, int pattern) {
 
     lane_source(size, &c, &modulo);
 #ifdef FA18_NATIVE
-    native_raster_lane(native_game_image.page.c4.vars.poly_mask_source,c,plane,size,modulo,pattern&1);
+    native_raster_lane(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(c),game_image_ptr(plane),size,modulo,pattern&1);
 #else
     wait_blitter();
     custom_write(BLTCON0, (pattern & 1) ? 0x0FEC : 0x0F4C);

@@ -187,7 +187,7 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
     if(which>=MC_GLYPH_FIRST && which<=MC_GLYPH_FOURTH) {
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
-        plot_glyph8(w.glyph,GAME_PTR(LongTable, w.planes)->l[plane]+w.offset,(bits>>12)&15,450>>6,(bits&0xf0)!=0);
+        plot_glyph8(game_image_ptr(w.glyph),game_image_ptr(GAME_PTR(LongTable, w.planes)->l[plane]+w.offset),(bits>>12)&15,450>>6,(bits&0xf0)!=0);
 #ifndef FA18_AMIGA
         if(!plane && game->presentation && native_flight_enabled(game))
             native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,

@@ -21,16 +21,16 @@ typedef enum {
  * addresses belong to that work owner; this never changes source drawing. */
 typedef struct {
     uint8_t ink[40*200],cells[40*200];
-    gaddr planes[4];
+    const uint8_t *planes[4];
 } NativeTextCoverage;
 void native_text_coverage_bind(NativeTextCoverage *coverage);
 
 /* 8-pixel glyph: set (`draw`) or clear the glyph's pixels, leaving the rest
  * of the plane as it is. */
-void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw);
+void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int draw);
 
 /* 3-pixel glyph cell (small numerals): the whole cell is written. */
-void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode);
+void plot_glyph3(const uint8_t *glyph, uint8_t *dest, int shift, int rows, GlyphMode mode);
 
 /* Write `value` as `width` hex digits ending at p + width (so the digits
  * occupy p+1 .. p+width), with leading zeros shown as spaces (the last

@@ -41,7 +41,7 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes) {
      * attach. Source data needs one range check, without screen-owner lookup. */
     if(active && address>=0xc00000u && address<0xc80000u && bytes<=0xc80000u-address)
         return active->source+(address-0xc00000u);
-    if(indexed && native_chunky_screen_range(address,bytes)) {
+    if(indexed && native_chunky_screen_range(active->buffers+address,bytes)) {
         fprintf(stderr,"RTG attempted screen bitplane access: %08X + %zu (from %p)\n",address,bytes,native_data_site);abort();
     }
     return native_storage_span(active,address,bytes);

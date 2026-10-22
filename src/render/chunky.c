@@ -63,7 +63,14 @@ void native_chunky_copy(NativeChunky *to,const NativeChunky *from) {
     amiga_runtime_copy(to->materials,from->materials,sizeof to->materials);
     native_chunky_changed(to,0);native_chunky_changed(to,1);
 }
-static int resolve(uint32_t address,unsigned *page,unsigned *component,unsigned *offset) {
+/* Offset of a pointer inside the bound storage buffers, where the indexed screen
+ * components live; UINT32_MAX for anything else (the source image, host memory). */
+static uint32_t screen_offset(const void *pointer) {
+    const uint8_t *buffers=native_storage_buffers,*bytes=pointer;
+    if(!buffers || bytes<buffers || bytes>=buffers+0x80000u) return UINT32_MAX;
+    return (uint32_t)(bytes-buffers);
+}
+static int resolve_offset(uint32_t address,unsigned *page,unsigned *component,unsigned *offset) {
     if(!active || address<active->first_component || address>=active->end_components) return 0;
     for(unsigned p=0;p<2;++p) for(unsigned c=0;c<4;++c) {
         const uint32_t base=active->components[p][c];
@@ -71,7 +78,16 @@ static int resolve(uint32_t address,unsigned *page,unsigned *component,unsigned 
     }
     return 0;
 }
-int native_chunky_screen_range(uint32_t address,size_t bytes) {
+static int resolve(const void *pointer,unsigned *page,unsigned *component,unsigned *offset) {
+    return resolve_offset(screen_offset(pointer),page,component,offset);
+}
+static int source_overlaps_image(const void *pointer,size_t bytes) {
+    const uint32_t address=screen_offset(pointer);
+    return address<active->end_components &&
+        (address>=active->first_component || bytes>active->first_component-address);
+}
+int native_chunky_screen_range(const void *pointer,size_t bytes) {
+    const uint32_t address=screen_offset(pointer);
     if(!active || !bytes) return 0;
     if(address>=active->end_components || (address<active->first_component && bytes<=active->first_component-address)) return 0;
     for(unsigned p=0;p<2;++p) for(unsigned c=0;c<4;++c) {
@@ -82,7 +98,7 @@ int native_chunky_screen_range(uint32_t address,size_t bytes) {
     }
     return 0;
 }
-int native_chunky_skip_raster(uint32_t destination) {
+int native_chunky_skip_raster(const void *destination) {
     unsigned page,component,offset;
     return active && active->semantic_only && resolve(destination,&page,&component,&offset);
 }
@@ -123,7 +139,7 @@ static inline int span_four(uint8_t *materials,uint8_t *pixels,const uint32_t *b
 }
 /* Sources are complete checked CPU views, disjoint from indexed pages.
  * Keep each word's change count while resolving the destination only once. */
-int native_chunky_mask_rows(uint32_t dest,const uint8_t *mask,const uint8_t *pattern,
+int native_chunky_mask_rows(uint8_t *dest,const uint8_t *mask,const uint8_t *pattern,
     unsigned words,unsigned rows,int dest_row,int mask_row,int pattern_row,int word_step,int set) {
     unsigned page,component,offset;
     if(!resolve(dest,&page,&component,&offset) || !active->disjoint_components) return 0;
@@ -156,7 +172,7 @@ int native_chunky_mask_rows(uint32_t dest,const uint8_t *mask,const uint8_t *pat
     }
     o->writes+=writes;changed_by(o,page,changed);return 1;
 }
-int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned bytes) {
+int native_chunky_span(uint8_t *address,uint32_t coverage,uint32_t ink,unsigned bytes) {
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
     if(active->semantic_only) return 1;
@@ -178,17 +194,14 @@ int native_chunky_span(uint32_t address,uint32_t coverage,uint32_t ink,unsigned 
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 /* Resolve the component once for the complete three-pixel glyph. Preserve
  * each original row's changed publication and every covered material byte. */
-int native_chunky_glyph3(uint32_t glyph,uint32_t dest,int shift,int rows,int clear,int inverse) {
+int native_chunky_glyph3(const uint8_t *glyph,uint8_t *dest,int shift,int rows,int clear,int inverse) {
     unsigned page,component,offset;
     if(shift<0 || shift>29 || rows<=0 || rows>200 || !active || !active->disjoint_components ||
        !resolve(dest,&page,&component,&offset) || (unsigned)(rows-1)*40+4>8000-offset) return 0;
     const uint8_t *source=NULL;
     if(!clear) {
-        source=native_storage_cpu_buffer(glyph,(unsigned)rows);
-        if(!source) {
-            if(glyph<0xc00000u || glyph>=0xc80000u || (unsigned)rows>0xc80000u-glyph) return 0;
-            source=native_storage_range(glyph,(unsigned)rows);
-        }
+        if(source_overlaps_image(glyph,(unsigned)rows)) return 0;
+        source=glyph;
     }
     if(active->semantic_only) return 1;
     uint8_t *material=active->materials[page]+8*offset+shift;
@@ -225,15 +238,12 @@ int native_chunky_glyph3(uint32_t glyph,uint32_t dest,int shift,int rows,int cle
 
 /* Batch one checked component, retaining the original per-row publication.
  * Source glyph bits alone select the covered pixels, including clear mode. */
-int native_chunky_glyph8(uint32_t glyph,uint32_t dest,int shift,int rows,int draw) {
+int native_chunky_glyph8(const uint8_t *glyph,uint8_t *dest,int shift,int rows,int draw) {
     unsigned page,component,offset;
     if(shift<0 || shift>24 || rows<=0 || rows>200 || !active || !active->disjoint_components ||
        !resolve(dest,&page,&component,&offset) || (unsigned)(rows-1)*40+4>8000-offset) return 0;
-    const uint8_t *source=native_storage_cpu_buffer(glyph,(unsigned)rows);
-    if(!source) {
-        if(glyph<0xc00000u || glyph>=0xc80000u || (unsigned)rows>0xc80000u-glyph) return 0;
-        source=native_storage_range(glyph,(unsigned)rows);
-    }
+    if(source_overlaps_image(glyph,(unsigned)rows)) return 0;
+    const uint8_t *source=glyph;
     if(active->semantic_only) return 1;
     uint8_t *material=active->materials[page]+8*offset+shift;
     uint8_t *pixels=active->pages[page]+8*offset+shift;
@@ -252,10 +262,6 @@ int native_chunky_glyph8(uint32_t glyph,uint32_t dest,int shift,int rows,int dra
 
 #endif
 
-static int source_overlaps_image(uint32_t address,size_t bytes) {
-    return address<active->end_components &&
-        (address>=active->first_component || bytes>active->first_component-address);
-}
 /* The indexed cache contains four-bit colours. Full mask words replace
  * every low nibble and publish the retained material high nibble too. */
 #if defined(FA18_AMIGA) && defined(__VBCC__) && defined(__M68K__)
@@ -287,7 +293,7 @@ static uint32_t panel_opaque(uint8_t *material,uint8_t *pixels,const uint8_t *in
     return changed;
 }
 #endif
-int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint32_t destinations[4],
+int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4],uint8_t *const destinations[4],
     unsigned words,unsigned rows,int source_stride,int destination_stride) {
     unsigned page,component,offset;
     if(!resolve(destinations[0],&page,&component,&offset) || component!=8) return 0;
@@ -304,10 +310,11 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
     if((rows-1)*(unsigned)destination_stride+2*words>8000u-offset ||
        source_overlaps_image(mask,source_bytes)) return 0;
     for(unsigned c=0;c<4;++c) if(source_overlaps_image(sources[c],source_bytes)) return 0;
-    const uint8_t *mask_data=native_storage_range(mask,source_bytes),*image[4];
-    for(unsigned c=0;c<4;++c) image[c]=native_storage_range(sources[c],source_bytes);
+    const gaddr source_addresses[4]={GAME_ADDR_OF(sources[0]),GAME_ADDR_OF(sources[1]),GAME_ADDR_OF(sources[2]),GAME_ADDR_OF(sources[3])};
+    const uint8_t *mask_data=mask,*image[4];
+    for(unsigned c=0;c<4;++c) image[c]=sources[c];
     const uint8_t *indexed=NULL;unsigned indexed_stride,indexed_offset,indexed_bytes;
-    const int cached=native_cockpit_indexed_panel(sources,mask,&indexed,&indexed_stride,&indexed_offset,&indexed_bytes) &&
+    const int cached=native_cockpit_indexed_panel(source_addresses,GAME_ADDR_OF(mask),&indexed,&indexed_stride,&indexed_offset,&indexed_bytes) &&
         (unsigned)source_stride==indexed_stride && source_bytes<=indexed_bytes-indexed_offset;
     unsigned changes=0,writes=0;
     for(unsigned y=0;y<rows;++y) {
@@ -362,15 +369,16 @@ int native_chunky_panel_image(uint32_t mask,const uint32_t sources[4],const uint
     }
     active->writes+=writes;changed_by(active,page,changes);return 1;
 }
-int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned enabled,uint8_t colour) {
+int native_chunky_line(uint8_t *const planes[4],const LineSetup *line,unsigned enabled,uint8_t colour) {
     if(!active) return 0;
     enabled&=15u;
     if(active->semantic_only || !enabled) return 1;
     unsigned page=0,offset=0;
     for(unsigned c=0;c<4;++c) {
         unsigned p,bit,at;
-        const uint32_t start=(planes[c]+(uint32_t)line->offset)&~1u;
-        if(!resolve(start,&p,&bit,&at) || bit!=(8u>>c) || (c && (p!=page || at!=offset))) return 0;
+        const uint32_t base=screen_offset(planes[c]);
+        const uint32_t start=(base+(uint32_t)line->offset)&~1u;
+        if(base==UINT32_MAX || !resolve_offset(start,&p,&bit,&at) || bit!=(8u>>c) || (c && (p!=page || at!=offset))) return 0;
         page=p;offset=at;
     }
     const int direction=(line->con1&(line->x_major?0x04u:0x08u))?-1:1;
@@ -422,7 +430,7 @@ int native_chunky_line(const uint32_t planes[4],const LineSetup *line,unsigned e
     }
     return 1;
 }
-int native_chunky_read(uint32_t address,unsigned bytes,uint32_t *bits) {
+int native_chunky_read(const uint8_t *address,unsigned bytes,uint32_t *bits) {
     unsigned page,component,offset;
     if(!resolve(address,&page,&component,&offset)) return 0;
     native_material_sync();
@@ -467,13 +475,14 @@ static int copy_bitmap_pixels(uint8_t *display,uint8_t *material,const uint8_t *
     if(changed) amiga_runtime_copy(display,source,count);
     return changed;
 }
-int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned words,unsigned rows,int stride) {
+int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,unsigned words,unsigned rows,int stride) {
     extern int native_exact_raster;
     unsigned page,component,offset,source_stride,source_offset,source_bytes;
     if(native_exact_raster) return 0; /* lockstep replays the original's panel blits */
     const uint8_t *pixels;
+    const gaddr source_addresses[4]={GAME_ADDR_OF(sources[0]),GAME_ADDR_OF(sources[1]),GAME_ADDR_OF(sources[2]),GAME_ADDR_OF(sources[3])};
     if(!resolve(destination,&page,&component,&offset) || component!=8 ||
-       !native_cockpit_indexed_image(sources,&pixels,&source_stride,&source_offset,&source_bytes) ||
+       !native_cockpit_indexed_image(source_addresses,&pixels,&source_stride,&source_offset,&source_bytes) ||
        stride!=(int)source_stride || source_offset+(rows?rows-1:0)*source_stride+words*2>source_bytes) return 0;
     if(active->semantic_only) return 1;
     int changed=0;
@@ -498,12 +507,12 @@ int native_chunky_bitmap(const uint32_t sources[4],uint32_t destination,unsigned
     active->writes+=rows*words*16;return 1;
 }
 
-int native_chunky_points(const uint32_t planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle) {
+int native_chunky_points(uint8_t *const planes[4],uint16_t mask,unsigned rows,unsigned enabled,uint8_t colour,int toggle) {
     if(!active || !active->disjoint_components || !rows || rows>2) return 0;
     unsigned page,component,offset;
     if(!resolve(planes[0],&page,&component,&offset) || component!=8 ||
        offset+(rows-1)*40+2>8000) return 0;
-    for(unsigned c=1;c<4;++c) if(planes[c]!=active->components[page][c]+offset) return 0;
+    for(unsigned c=1;c<4;++c) if(screen_offset(planes[c])!=active->components[page][c]+offset) return 0;
     enabled&=15u;
     if(active->semantic_only || !enabled || !mask) return 1;
     /* Locate only the covered bits; ordinary marks touch one or two pixels. */

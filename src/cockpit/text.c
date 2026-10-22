@@ -12,12 +12,12 @@
 
 static NativeTextCoverage *coverage;
 void native_text_coverage_bind(NativeTextCoverage *owner) { coverage=owner; }
-static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
+static void cover(const uint8_t *dest,uint32_t pixels,uint32_t cell) {
     if(!coverage) return;
     for(unsigned plane=0;plane<4;++plane) {
-        const gaddr base=coverage->planes[plane];
+        const uint8_t *const base=coverage->planes[plane];
         if(dest<base || dest-base>=40*200) continue;
-        const unsigned offset=dest-base;
+        const unsigned offset=(unsigned)(dest-base);
         for(unsigned byte=0;byte<4 && offset+byte<40*200;++byte) {
             const uint8_t mask=(uint8_t)(cell>>(24-8*byte));
             const uint8_t ink=(uint8_t)(pixels>>(24-8*byte));
@@ -28,33 +28,33 @@ static void cover(gaddr dest,uint32_t pixels,uint32_t cell) {
     }
 }
 
-void plot_glyph8(gaddr glyph, gaddr dest, int shift, int rows, int draw) {
+void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int draw) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
 #endif
-    const uint8_t *row = GAME_PTR(uint8_t, glyph);
+    const uint8_t *row = glyph;
     while (rows-- > 0) {
         uint32_t pixels = ((uint32_t)*row++ << 24) >> shift;
         cover(dest,pixels,pixels);
         if(native_chunky_span(dest,pixels,draw?pixels:0,4)) {dest+=ROW_BYTES;continue;}
-        GameLong *plane = GAME_PTR(GameLong, dest);
+        GameLong *plane = (GameLong *)dest;
         *plane = draw ? (*plane | pixels) : (*plane & ~pixels);
         dest += ROW_BYTES;
     }
 }
 
-void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
+void plot_glyph3(const uint8_t *glyph, uint8_t *dest, int shift, int rows, GlyphMode mode) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     if(!coverage && native_chunky_glyph3(glyph,dest,shift,rows,mode==GLYPH_CLEAR,mode==GLYPH_INVERSE)) return;
 #endif
     const uint32_t cell = 0xE0000000u >> shift;
-    const uint8_t *row = GAME_PTR(uint8_t, glyph);
+    const uint8_t *row = glyph;
     while (rows-- > 0) {
         const uint32_t pixels = mode==GLYPH_CLEAR?0:((uint32_t)*row << 24) >> shift;
         ++row;
         cover(dest,pixels,cell);
         if(native_chunky_span(dest,cell,mode==GLYPH_INVERSE?~pixels:pixels,4)) {dest+=ROW_BYTES;continue;}
-        GameLong *word = GAME_PTR(GameLong, dest);
+        GameLong *word = (GameLong *)dest;
         uint32_t plane = *word & ~cell;
         if (mode != GLYPH_CLEAR) {
             plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;
@@ -126,7 +126,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
             uint16_t bits = (uint16_t)(text->mode | mode);
             uint16_t selector = (uint16_t)(bits & 0xF0);
             GlyphMode how = !selector ? GLYPH_CLEAR : (selector & 0xC0) ? GLYPH_DRAW : GLYPH_INVERSE;
-            plot_glyph3(glyph, dest, (bits >> 12) & 15, 5, how);
+            plot_glyph3(game_image_ptr(glyph), game_image_ptr(dest), (bits >> 12) & 15, 5, how);
         }
     }
     return result;
@@ -179,7 +179,7 @@ TextDrawResult draw_text(const Text *text) {
         if ((GAME_PTR(PlaneTable, planes)->plane[0] + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(glyph, GAME_PTR(PlaneTable, planes)->plane[k] + offset, (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(game_image_ptr(glyph), game_image_ptr(GAME_PTR(PlaneTable, planes)->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;

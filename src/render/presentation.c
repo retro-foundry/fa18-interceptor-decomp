@@ -390,7 +390,7 @@ const NativeFrontend *native_presentation_overlay(NativePresentation *p,NativeFr
     memset(&p->hud_text,0,sizeof p->hud_text);
     for(unsigned plane=0;plane<4;++plane) {
         const gaddr address=GAME_PTR(PlaneTable, table)->plane[plane];
-        p->hud_text.planes[plane]=address;
+        p->hud_text.planes[plane]=native_storage_range(address,40*200);
         memset(native_storage_range(address,40*200),(background&(1u<<(3-plane)))?0xff:0,40*200);
     }
     native_text_coverage_bind(&p->hud_text);

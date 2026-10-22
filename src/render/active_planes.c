@@ -23,17 +23,18 @@ static void normalize_busy_count(gaddr count) {
 
 static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size,
                          gaddr busy_count) {
-    uint32_t plane = GAME_PTR(PlaneTable, table)->plane[index] + 0x28u;
 #ifdef FA18_NATIVE
+    uint8_t *plane = game_image_ptr(GAME_PTR(PlaneTable, table)->plane[index] + 0x28u);
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) return;
     unsigned rows=size>>6;
     if(!rows) rows=1024;
     for(unsigned i=0;i<rows*20u;++i)
         if(!native_chunky_span(plane+2*i,0xffff,control==0x03FA?0xffff:0,2))
-            GAME_PTR(WordTable, plane)->w[i] = control==0x03FA?0xffff:0;
+            ((GameWord *)plane)[i] = (int16_t)(control==0x03FA?0xffff:0);
     (void)busy_count; /* Hardware poll counters have no host event clock. */
 #else
+    uint32_t plane = GAME_PTR(PlaneTable, table)->plane[index] + 0x28u;
     if (busy_count) {
         GAME_WORD(busy_count) = (uint16_t)(GAME_WORD(busy_count) + count_blitter_polls());
         normalize_busy_count(busy_count);

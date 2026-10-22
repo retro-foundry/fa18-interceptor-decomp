@@ -43,7 +43,7 @@ gaddr fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t show
     if (cut_left) first_mask = 0xFFFF;
 #ifdef FA18_NATIVE
     if(con0!=BAR_CLEAR && con0!=BAR_SET) abort();
-    native_raster_bar(dest,(uint16_t)(size-cut),(int16_t)(cut*2+modulo),first_mask,last_mask,con0==BAR_SET);
+    native_raster_bar(game_image_ptr(dest),(uint16_t)(size-cut),(int16_t)(cut*2+modulo),first_mask,last_mask,con0==BAR_SET);
 #else
     wait_blitter();
     custom_write(BLTCON0, con0);
@@ -143,7 +143,7 @@ BarDrawResult draw_mode_bar(void) {
         dest = plane_address(0) + (gaddr)cursor;
         result=(BarDrawResult){BAR_DRAW_DESTINATION,dest}; /* C30DEC/C30DEE */
 #ifdef FA18_NATIVE
-        native_raster_panel_inverted(MODE_IMAGE+skip,mask+skip,dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
+        native_raster_panel_inverted(game_image_ptr(MODE_IMAGE+skip),game_image_ptr(mask+skip),game_image_ptr(dest),size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
 #else
         wait_blitter();
         custom_write(BLTCON0, 0x0F3A);
@@ -194,16 +194,16 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
     mask += skip;
 #ifdef FA18_NATIVE
     {
-        gaddr sources[4],destinations[4];
+        const uint8_t *sources[4];uint8_t *destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=GAME_LONG(GAME_PTR(LongTable, images)->l[k])+skip;
-            destinations[k]=plane_address((int16_t)(4*k))+(gaddr)cursor;
+            sources[k]=game_image_ptr(GAME_LONG(GAME_PTR(LongTable, images)->l[k])+skip);
+            destinations[k]=game_image_ptr(plane_address((int16_t)(4*k))+(gaddr)cursor);
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
         const int source_stride=2*(int)width+(int16_t)(source_modulo&0xfffeu);
         const int destination_stride=2*(int)width+(int16_t)((uint16_t)(source_modulo-1+modulo)&0xfffeu);
-        if(native_chunky_panel_image(mask,sources,destinations,width,height,source_stride,destination_stride)) return;
+        if(native_chunky_panel_image(game_image_ptr(mask),sources,destinations,width,height,source_stride,destination_stride)) return;
     }
 #endif
     for (k = 0; k < 4; k++) {
@@ -211,7 +211,7 @@ void blit_image(uint16_t con0, uint32_t mask, gaddr images, uint32_t rows, int16
         uint32_t image = GAME_LONG(GAME_PTR(LongTable, images)->l[k]) + skip;
 #ifdef FA18_NATIVE
         if(con0!=0x0fce) abort();
-        native_raster_panel_image(mask,image,dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
+        native_raster_panel_image(game_image_ptr(mask),game_image_ptr(image),game_image_ptr(dest),size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
 #else
         wait_blitter();
         if (k == 0) {
@@ -272,7 +272,7 @@ void draw_compass_tape(void) {
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
 #ifdef FA18_NATIVE
-    native_raster_compass(source,dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
+    native_raster_compass(game_image_ptr(source),game_image_ptr(dest),(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
 #else
     wait_blitter();
     custom_write(BLTCON0, 0x073A);
@@ -314,15 +314,15 @@ static void panel_frame(int fill_sides) {
             skip = (uint32_t)(int32_t)(int16_t)(position * 2);
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
-            gaddr sources[4];
-            for(k=0;k<4;++k) sources[k]=GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip;
-            const int copied=native_chunky_bitmap(sources,plane_address(0)+(gaddr)cursor,
+            const uint8_t *sources[4];
+            for(k=0;k<4;++k) sources[k]=game_image_ptr(GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip);
+            const int copied=native_chunky_bitmap(sources,game_image_ptr(plane_address(0)+(gaddr)cursor),
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
                 uint32_t image = GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k]) + skip;
 #ifdef FA18_NATIVE
-                native_raster_panel_copy(image,dest,size,(int16_t)modulo);
+                native_raster_panel_copy(game_image_ptr(image),game_image_ptr(dest),size,(int16_t)modulo);
 #else
                 wait_blitter();
                 if (k == 0) {
@@ -358,7 +358,7 @@ static void panel_frame(int fill_sides) {
     for (k = 0; k < 4; k++) {
         gaddr dest = plane_address((int16_t)(4 * k)) + (gaddr)cursor;
 #ifdef FA18_NATIVE
-        native_raster_bar(dest,size,(int16_t)modulo,0xffff,0xffff,k>=2);
+        native_raster_bar(game_image_ptr(dest),size,(int16_t)modulo,0xffff,0xffff,k>=2);
 #else
         wait_blitter();
         if (k == 0) {
@@ -411,7 +411,7 @@ void draw_panel_mark(void) {
     cut = (int16_t)(result + position);
     dest = ((uint32_t)stream_long((native_game_image.page.c4.vars.page_plane_table) + 4u)) + (uint32_t)cursor;
 #ifdef FA18_NATIVE
-    native_raster_mark_clear(MARK_PANEL_IMAGE,dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
+    native_raster_mark_clear(game_image_ptr(MARK_PANEL_IMAGE),game_image_ptr(dest),(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 #else
     wait_blitter();
     custom_write(BLTCON0, 0x0722);

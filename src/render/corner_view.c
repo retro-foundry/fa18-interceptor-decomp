@@ -133,21 +133,21 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  }
 #endif
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
- gaddr destination=w.workspaces;
+ uint8_t *destination=game_image_ptr(w.workspaces);
  if(visible) destination=plot_pixel(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y);
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
- const gaddr tail=destination+38;
+ GameWord *const tail=(GameWord *)(destination+38);
 #ifdef FA18_NATIVE
  uint32_t bits;
  /* A visible point leaves A0 in the screen, so this original tail can
   * read and clear a plane bit. Indexed pages own that access too. */
- const uint16_t value=native_chunky_read(tail,2,&bits)?(uint16_t)bits:GAME_WORD(tail);
+ const uint16_t value=native_chunky_read((const uint8_t *)tail,2,&bits)?(uint16_t)bits:(uint16_t)*tail;
  if(!visible || (value&0x202u)) {
-  if(!native_chunky_span(tail,0x200u,0,2)) GAME_WORD(tail) = value&0xfdffu;
+  if(!native_chunky_span((uint8_t *)tail,0x200u,0,2)) *tail = (int16_t)(value&0xfdffu);
  }
 #else
- if(!visible || (GAME_WORD(tail)&0x202u)) GAME_WORD(tail) = GAME_WORD(tail)&0xfdffu;
+ if(!visible || ((uint16_t)*tail&0x202u)) *tail = (int16_t)((uint16_t)*tail&0xfdffu);
 #endif
 #ifdef FA18_NATIVE
  native_canvas_bind(canvas);
