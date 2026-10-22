@@ -128,7 +128,7 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     int32_t threshold = mode == 0 ? -2048 : mode == 1 ? -3456 : -4608;
     int32_t depth = native_game_image.page.c4.vars.projection_y;
     int16_t input = (int16_t)depth;
-    gaddr table;
+    const uint8_t *table;
     gaddr pair_table;
     int16_t negative_kind_flag = depth < -512;
     unsigned i;
@@ -145,8 +145,8 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     GRID_FRAME_W16(-6, native_game_image.projection_words.value.u00.s00.x); GRID_FRAME_W16(-4, input);
     GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
     setup.shift = input >= -128 ? 3 : 0;
-    table = input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu;
-    setup.count = ((int16_t)stream_word(table)); setup.bounds_limit = ((int16_t)stream_word((table) + 2u));
+    table = GAME_PTR(uint8_t, input >= -128 ? 0xc28124u : input >= -224 ? 0xc28368u : 0xc2854cu);
+    setup.count = ((const GameWord *)table)[0]; setup.bounds_limit = ((const GameWord *)table)[1];
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
@@ -169,10 +169,10 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
     do {
         GridProjectionRecord record = {0};
         int16_t absolute_x, absolute_y;
-        gaddr cursor = setup.records;
-        record.next_record = cursor + 6;
-        record.source_x = ((int16_t)stream_word(cursor)); record.source_y = ((int16_t)stream_word((cursor) + 2u));
-        record.source_kind = ((int16_t)stream_word((cursor) + 4u)); record.kind = record.source_kind;
+        const GameWord *cursor = (const GameWord *)setup.records;
+        record.next_record = (const uint8_t *)(cursor + 3);
+        record.source_x = cursor[0]; record.source_y = cursor[1];
+        record.source_kind = cursor[2]; record.kind = record.source_kind;
         GRID_FRAME_W16(-0x18, record.kind);
         record.x = add_word(record.source_x, setup.component_x);
         record.y = add_word(record.source_y, setup.component_y);
@@ -189,14 +189,13 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
         if (hooks->record) {hooks->record(hooks->context, &setup, &record);GRID_FRAME_REFRESH();}
         if (record.admitted) {
             if (record.kind < 0) {
-                gaddr pairs = GRID_FRAME_R32(record.kind);
-                gaddr output = POLY_VERTICES + 2;
+                const GameWord *pairs = (const GameWord *)game_image_ptr(GRID_FRAME_R32(record.kind));
+                uint8_t *output = GAME_PTR(uint8_t, POLY_VERTICES + 2);
                 for (i = 0; i < 3; ++i) {
-                    const gaddr pairs_ref_addr = pairs;
                 GridProjectionPoint point = transform_point(&setup,
-                        add_word(((int16_t)stream_word(pairs_ref_addr)), record.shifted_x),
-                        add_word(((int16_t)stream_word((pairs_ref_addr) + 2u)), record.shifted_y),1);
-                    pairs += 4; point.next_pair = pairs; point.output = output;
+                        add_word(pairs[0], record.shifted_x),
+                        add_word(pairs[1], record.shifted_y),1);
+                    pairs += 2; point.next_pair = (const uint8_t *)pairs; point.output = output;
                     point.triangle = 1;
 #ifdef FA18_NATIVE
                     if(native_canvas_current()) {
@@ -207,9 +206,8 @@ void draw_grid_projection_packet(gaddr frame, const GridProjectionHooks *hooks) 
                     }
 #endif
                     if (point.accepted) {
-                        const gaddr output_ref_addr = output;
-                    stream_store_word(output_ref_addr, (uint16_t)((uint16_t)point.screen_x));
-                        stream_store_word((output_ref_addr) + 2u, (uint16_t)((uint16_t)point.screen_y));
+                        ((GameWord *)output)[0] = (int16_t)point.screen_x;
+                        ((GameWord *)output)[1] = (int16_t)point.screen_y;
                     }
                     if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                     if (!point.accepted) break;
