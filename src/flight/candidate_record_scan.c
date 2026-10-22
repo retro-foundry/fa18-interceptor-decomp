@@ -148,11 +148,11 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
         if (!selected->f5E) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
             if (selected->f62 == 0 && !(candidate_first & 0x08u)) {
-                const gaddr metadata_addr = native_game_image.page.c1.vars.mode_table;
-                stream_store_word((metadata_addr) + 68u, (uint16_t)(((uint16_t)stream_word((metadata_addr) + 68u)) + 1u));
+                uint8_t *const metadata = game_image_ptr(native_game_image.page.c1.vars.mode_table);
+                ++*(GameWord *)(metadata + 68);
             } else if (selected->f62 == 1 && !(candidate_first & 0x08u)) {
-                const gaddr metadata_addr = native_game_image.page.c1.vars.mode_table;
-                stream_store_word((metadata_addr) + 64u, (uint16_t)(((uint16_t)stream_word((metadata_addr) + 64u)) + 1u));
+                uint8_t *const metadata = game_image_ptr(native_game_image.page.c1.vars.mode_table);
+                ++*(GameWord *)(metadata + 64);
             }
         }
         if (candidate_first & 0x08u) {
@@ -165,8 +165,8 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
     if (!native_game_image.page.c4.vars.script_record && !(candidate->f62 & 0xF0u)) {
-        const gaddr metadata_addr = native_game_image.page.c1.vars.mode_table;
-        stream_store_word((metadata_addr) + 72u, (uint16_t)(((uint16_t)stream_word((metadata_addr) + 72u)) + 1u));
+        uint8_t *const metadata = game_image_ptr(native_game_image.page.c1.vars.mode_table);
+        ++*(GameWord *)(metadata + 72);
     }
     return 0x40;
 }

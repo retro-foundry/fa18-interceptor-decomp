@@ -19,10 +19,10 @@ static uint8_t decimal_sum(uint8_t source,uint8_t value,unsigned *carry) {
 }
 int refresh_menu_heading(const MenuHeadingHooks *h) {
     const ZoneEntry *item = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
-    gaddr record=0;
-    gaddr text=POST_INPUT_HEADING_TEXT;
-    gaddr digit_address=DISPLAY_VALUE_BCD+2;
-    gaddr step=POSTFLIGHT_BCD_STEP;
+    ControlRecord *record=NULL;
+    uint8_t *text=GAME_PTR(uint8_t,POST_INPUT_HEADING_TEXT);
+    uint8_t *digit_address=GAME_PTR(uint8_t,DISPLAY_VALUE_BCD)+2;
+    const uint8_t *step=GAME_PTR(uint8_t,POSTFLIGHT_BCD_STEP);
     uint8_t type,digit,source,value; uint16_t index,heading;
     uint32_t point[3],player_x,player_z,dividend,quotient,packed;
     unsigned carry=0,i;
@@ -30,18 +30,18 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     for(;;) {
         if(item->f00<0) { return -1; }
         index=item->f04; ++item;
-        record=CONTROL_RECORDS+(gaddr)(int32_t)(int16_t)(uint16_t)(index<<9);
-        type=CONTROL_RECORD(record)->f62; 
+        record=(ControlRecord *)(GAME_PTR(uint8_t,CONTROL_RECORDS)+(int32_t)(int16_t)(uint16_t)(index<<9));
+        type=record->f62; 
         if(type==0x15) continue;
         type&=0xf0u; 
         if(type!=0x10) continue;
-        value=CONTROL_RECORD(record)->u00.s00.u00.s00.flags;
+        value=record->u00.s00.u00.s00.flags;
         if(value&0x40u) break;
     }
 
     if(h && h->world) h->world(h->context,record,point);
     else {
-        int32_t native_point[3]; local_to_world(CONTROL_RECORD(record),&CONTROL_RECORD(record)->inverse,0,0,0x1f4,native_point);
+        int32_t native_point[3]; local_to_world(record,&record->inverse,0,0,0x1f4,native_point);
         for(i=0;i<3;++i) point[i]=(uint32_t)native_point[i];
     }
     player_x=player_record()->u14.position_x; player_z=player_record()->position_z;
@@ -62,22 +62,22 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     if(digit>=5) {
         digit_address+=2; native_game_image.page.c4.vars.postflight_bcd_tick = 10;
         for(i=0;i<2;++i) {
-            source=GAME_BYTE(--step); value=GAME_BYTE(--digit_address);
+            source=*--step; value=*--digit_address;
 
-            GAME_BYTE(digit_address) = decimal_sum(source,value,&carry);
+            *digit_address = decimal_sum(source,value,&carry);
         }
         packed=native_game_image.page.c4.vars.u5B22.display_value_bcd;
         if((int32_t)packed>=0x360) { native_game_image.page.c4.vars.u5B22.s5B22.u5B24.display_value_bcd_02 = 0; }
     }
-    value=GAME_BYTE(digit_address++);
+    value=*digit_address++;
     digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_BYTE(text++) = digit;
-    value=GAME_BYTE(digit_address);
+    digit=(uint8_t)(digit+0x30); *text++ = digit;
+    value=*digit_address;
     value>>=4; digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_BYTE(text++) = digit;
-    value=GAME_BYTE(digit_address);
+    digit=(uint8_t)(digit+0x30); *text++ = digit;
+    value=*digit_address;
     digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); GAME_BYTE(text) = digit;
+    digit=(uint8_t)(digit+0x30); *text = digit;
 return 0;
 }
 int refresh_post_input_heading(void) { return refresh_menu_heading(NULL); }

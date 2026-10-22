@@ -1,6 +1,7 @@
 #ifndef FA18_TARGET_HEADING_H
 #define FA18_TARGET_HEADING_H
 #include "game/memory.h"
+#include "game/records.h"
 enum MenuHeadingPhase {
     MH_LIST_START, MH_LIST_TEST, MH_RECORD_OFFSET, MH_TYPE, MH_TYPE_MASK,
     MH_TYPE_COMPARE, MH_RECORD_FLAG, MH_RECORD_SELECTED, MH_WORLD_INPUT,
@@ -10,7 +11,7 @@ enum MenuHeadingPhase {
     MH_COMPLETE, MH_NOT_FOUND
 };
 typedef struct {
-    void (*world)(void *context,gaddr record,uint32_t result[3]);
+    void (*world)(void *context,ControlRecord *record,uint32_t result[3]);
     void (*track)(void *context,uint32_t x,uint32_t z);
     void (*pack)(void *context);
     void *context;
