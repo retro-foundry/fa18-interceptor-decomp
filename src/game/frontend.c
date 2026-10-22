@@ -23,6 +23,7 @@
 #include "audio/sound.h"
 #include "cockpit/text.h"
 #include "render/chunky.h"
+#include "game/image_pointers.h"
 #include "assets/placement.h"
 #include "assets/media.h"
 #ifdef FA18_EMBEDDED_IMAGE
@@ -209,6 +210,9 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     memset(NATIVE_GAME_IMAGE_BYTES,0,0x80000);
 #endif
     native_storage_bind(&game->storage);
+#ifdef FA18_EMBEDDED_IMAGE
+    native_image_relocate();
+#endif
     game->observe_frame=observer;game->frame_context=context;
 
     native_model_retain_result(0);

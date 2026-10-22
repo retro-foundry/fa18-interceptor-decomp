@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "flight/autopilot_targets.h"
 #include "game/stream.h"
 #include "world/placement_records.h"
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
@@ -743,13 +744,6 @@ int advance_record_autopilot(AutopilotFrame *f,const DynamicsHooks *h) {
     DynamicsState w=f->work;
     int32_t difference;
     uint32_t old; unsigned shift;
-    static const fnaddr action_targets[40]={
-        0xc2c48a,0xc2c18e,0xc2c204,0xc2c208,0xc2c20c,0xc2c310,0xc2c1e6,0xc2c48a,
-        0xc2c216,0xc2c28c,0xc2bd5a,0xc2bd72,0xc2bd88,0xc2bdd8,0xc2bdf0,0xc2be06,
-        0xc2be50,0xc2be74,0xc2be8a,0xc2bedc,0xc2beee,0xc2bf04,0xc2bf42,0xc2bf5a,
-        0xc2bf70,0xc2bfca,0xc2bfe2,0xc2bff8,0xc2c03e,0xc2c050,0xc2c066,0xc2c0d0,
-        0xc2c0e2,0xc2c0f8,0xc2bcc8,0xc2bcf8,0xc2bd0c,0xc2bd4a,0xc2c16c,0xc2c178
-    };
 #define AP_WAIT(next) do { f->work=w; f->phase=(next); return 0; } while(0)
     switch(f->phase) {
     case AP_BEGIN: break;
@@ -813,7 +807,7 @@ action_index: {
         PT(root,DY_ROOT,0xc2baf8u); PT(root,DY_ROOT,action_target_at(w.root,w.primary));
         /* The source has no bounds clamp. Unknown or modified targets retain
          * its exact signed-byte index and original transfer at the boundary. */
-        if(!action || action>40 || w.root!=game_image_ptr(action_targets[action-1])) {
+        if(!action || action>40 || w.root!=game_image_ptr(autopilot_action_targets[action-1])) {
             f->unresolved_target=w.root; AP_WAIT(AP_ORIGINAL_TRANSFER);
         }
         switch(action) {

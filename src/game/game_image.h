@@ -106,6 +106,7 @@ GAME_STATIC_CHECK(GameImage_c5_check, offsetof(union GameImage, page.c5) == Vars
  * Game address 0 and a null pointer stand for each other: work structs start
  * zeroed, and a null handle must not turn into a bogus address. */
 static inline ControlRecord *game_control_record(gaddr handle) {
+    handle = native_address(handle);
     return handle ? (ControlRecord *)((uint8_t *)native_game_image.records.control + (handle - CONTROL_RECORDS))
                   : (ControlRecord *)0;
 }
@@ -143,6 +144,7 @@ static inline gaddr game_addr_of(const void *pointer) {
 #define GAME_ADDR_OF(pointer) game_addr_of(pointer)
 /* A pointer for an address held in a register (the inverse of game_addr_of): no validity check, the register may be reloaded before use. */
 static inline uint8_t *game_image_ptr(gaddr address) {
+    if (native_address(address) != address) return (uint8_t *)(uintptr_t)address;   /* already a native pointer */
     return (address - 0xC00000u) < 0x80000u ? NATIVE_GAME_IMAGE_BYTES + (address - 0xC00000u) : native_storage_buffers + address;
 }
 

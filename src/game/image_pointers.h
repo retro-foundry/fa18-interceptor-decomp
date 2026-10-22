@@ -7,4 +7,6 @@
  * sends over, use that numbering, so a range crossing a pointer word is translated on the way out and in. */
 void native_image_pointers_to_original(uint8_t *copy, uint32_t first, uint32_t length);
 void native_image_pointers_from_original(uint32_t first, uint32_t length);
+/* Once, after the storage is bound: turn the pointer words the disk's relocations produced into native pointers. */
+void native_image_relocate(void);
 #endif

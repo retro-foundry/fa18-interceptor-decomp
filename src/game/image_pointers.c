@@ -9,27 +9,33 @@ static const PointerWords pointer_words[] = {
     WORDS(page.c4.vars.page_plane_table), WORDS(page.c4.vars.page_pointer_table),
 };
 
-static uint32_t to_original(uint32_t value) {
-    const uint32_t image = (uint32_t)(uintptr_t)NATIVE_GAME_IMAGE_BYTES, low = (uint32_t)(uintptr_t)native_storage_buffers;
-    if (value - image < 0x80000u) return 0xC00000u + (value - image);
-    if (low && value - low < 0x80000u) return value - low;
-    return value;
-}
 static uint32_t from_original(uint32_t value) {
     if (value - 0xC00000u < 0x80000u) return (uint32_t)(uintptr_t)NATIVE_GAME_IMAGE_BYTES + (value - 0xC00000u);
     if (value && value < 0x80000u) return (uint32_t)(uintptr_t)native_storage_buffers + value;
     return value;
 }
-static void each(uint32_t first, uint32_t length, void (*word)(uint32_t offset, void *context), void *context) {
+/* The pointer words the disk's relocations produce (tools/native/gen_game_image.c lists them, without the original code
+ * addresses the game only compares). */
+#ifdef FA18_EMBEDDED_IMAGE
+extern const uint32_t native_image_reloc_count, native_image_reloc_offsets[];
+#else
+static const uint32_t native_image_reloc_count, native_image_reloc_offsets[1];
+#endif
+typedef void (*WordFunction)(uint32_t offset, void *context);
+static void each(uint32_t first, uint32_t length, WordFunction word, void *context) {
     for (unsigned i = 0; i < sizeof pointer_words / sizeof *pointer_words; ++i)
         for (uint32_t n = 0; n < pointer_words[i].count; ++n) {
             const uint32_t at = pointer_words[i].offset + 4u * n;
             if (at >= first && at + 4u <= first + length) word(at, context);
         }
+    for (uint32_t i = 0; i < native_image_reloc_count; ++i) {
+        const uint32_t at = native_image_reloc_offsets[i];
+        if (at >= first && at + 4u <= first + length) word(at, context);
+    }
 }
 static void out(uint32_t at, void *context) {
     uint8_t *p = (uint8_t *)context + at;
-    const uint32_t value = to_original(*(GameLong *)(NATIVE_GAME_IMAGE_BYTES + at));
+    const uint32_t value = native_address(*(GameLong *)(NATIVE_GAME_IMAGE_BYTES + at));
     p[0] = (uint8_t)(value >> 24); p[1] = (uint8_t)(value >> 16); p[2] = (uint8_t)(value >> 8); p[3] = (uint8_t)value;
 }
 static void in(uint32_t at, void *context) {
@@ -42,4 +48,10 @@ void native_image_pointers_to_original(uint8_t *copy, uint32_t first, uint32_t l
 }
 void native_image_pointers_from_original(uint32_t first, uint32_t length) {
     each(first, length, in, 0);
+}
+void native_image_relocate(void) {
+    static int done;
+    if (done) return;
+    done = 1;
+    each(0, 0x80000u, in, 0);
 }

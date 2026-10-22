@@ -21,6 +21,24 @@
 
 enum { WINDOW = 0xC00000, WINDOW_SIZE = 0x80000 };
 
+/* Original code addresses the game names as ids (stage and placement routines, autopilot targets): they are compared,
+ * never followed, so relocating the image leaves them alone. Read from the headers that name them. */
+static uint32_t code_ids[512]; static unsigned code_id_count;
+static void read_code_ids(const char *path) {
+    FILE *f = fopen(path, "r"); char line[256];
+    if (!f) { fprintf(stderr, "cannot read %s\n", path); exit(1); }
+    while (fgets(line, sizeof line, f)) {
+        for (const char *p = line; (p = strstr(p, "0x")); ) {
+            char *end; unsigned long v = strtoul(p, &end, 16);
+            if (v >= 0xC00000ul && v < 0xC80000ul && code_id_count < 512) code_ids[code_id_count++] = (uint32_t)v;
+            p = end > p + 2 ? end : p + 2;
+        }
+    }
+    fclose(f);
+}
+static int is_code_id(uint32_t value) { for (unsigned i = 0; i < code_id_count; ++i) if (code_ids[i] == value) return 1; return 0; }
+static uint32_t reloc_offsets[200000]; static unsigned reloc_count;
+
 static uint32_t be32(const uint8_t *p) { return (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3]; }
 static void put32(uint8_t *p, uint32_t v) { p[0] = (uint8_t)(v >> 24); p[1] = (uint8_t)(v >> 16); p[2] = (uint8_t)(v >> 8); p[3] = (uint8_t)v; }
 
@@ -34,6 +52,7 @@ int main(int argc, char **argv) {
     if (!amiga_hunks_parse(&hunks, exe, size) || hunks.count != sizeof fa18_placements / sizeof *fa18_placements) {
         fprintf(stderr, "invalid executable hunks\n"); return 1;
     }
+    read_code_ids("src/game/stage_routines.h"); read_code_ids("src/world/placement_routines.h"); read_code_ids("src/flight/autopilot_targets.h");
     static uint8_t window[WINDOW_SIZE], low[WINDOW_SIZE];
     uint32_t low_first = 0xffffffffu, low_last = 0;
     for (unsigned i = 0; i < hunks.count; ++i) {
@@ -44,7 +63,11 @@ int main(int argc, char **argv) {
         if (s->kind != AMIGA_HUNK_BSS) memcpy(buffer + offset, s->data, s->size);
         for (unsigned j = 0; j < s->reloc_count; ++j) {
             const AmigaHunkReloc *r = &s->relocs[j];
-            put32(buffer + offset + r->offset, be32(buffer + offset + r->offset) + fa18_placements[r->target].payload_base);
+            const uint32_t value = be32(buffer + offset + r->offset) + fa18_placements[r->target].payload_base;
+            put32(buffer + offset + r->offset, value);
+            if (base >= WINDOW && reloc_count < sizeof reloc_offsets / sizeof *reloc_offsets &&
+                ((value >= WINDOW && value < WINDOW + WINDOW_SIZE && !is_code_id(value)) || (value && value < WINDOW_SIZE)))
+                reloc_offsets[reloc_count++] = offset + r->offset;
         }
     }
     if (argc == 4) {
@@ -59,6 +82,10 @@ int main(int argc, char **argv) {
     fprintf(out, "GameImage native_game_image __attribute__((aligned(4))) = {.bytes = {\n");
     for (size_t i = 0; i < WINDOW_SIZE; ++i) fprintf(out, "%u,%s", window[i], (i & 31) == 31 ? "\n" : "");
     fprintf(out, "}};\n");
+    fprintf(out, "const uint32_t native_image_reloc_count = %u;\nconst uint32_t native_image_reloc_offsets[%u] = {\n", reloc_count, reloc_count ? reloc_count : 1);
+    for (unsigned i = 0; i < reloc_count; ++i) fprintf(out, "%u,%s", reloc_offsets[i], (i & 15) == 15 ? "\n" : "");
+    if (!reloc_count) fprintf(out, "0");
+    fprintf(out, "};\n");
     const uint32_t n = low_last > low_first ? low_last - low_first : 0;
     fprintf(out, "const uint32_t native_game_low_first = %u, native_game_low_size = %u;\n", n ? low_first : 0, n);
     fprintf(out, "const uint8_t native_game_low_init[%u] = {\n", n ? n : 1);

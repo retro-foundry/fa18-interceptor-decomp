@@ -23,6 +23,18 @@ uint8_t *native_storage_range(uint32_t address,size_t bytes);
  * including accesses crossing either boundary, retain the checked owner. */
 extern uint8_t *native_storage_buffers;
 extern uint32_t native_storage_screen_first,native_storage_screen_end;
+#ifdef NATIVE_GAME_IMAGE_BYTES
+/* A native pointer into the image or the low buffers, as the original's address (other values pass through). Words the
+ * relocated image holds are native pointers; the address-keyed accessors below take the original's numbering. */
+static inline uint32_t native_address(uint32_t value) {
+    const uint32_t image=(uint32_t)(uintptr_t)NATIVE_GAME_IMAGE_BYTES,low=(uint32_t)(uintptr_t)native_storage_buffers;
+    if(value-image<0x80000u) return 0xC00000u+(value-image);
+    if(low && value-low<0x80000u) return value-low;
+    return value;
+}
+#else
+static inline uint32_t native_address(uint32_t value) { return value; }
+#endif
 static inline uint8_t *native_storage_cpu_buffer(uint32_t address,unsigned bytes) {
     if(native_storage_buffers && bytes && bytes<=0x80000u && address<=0x80000u-bytes &&
        (address>=native_storage_screen_end ||
@@ -43,6 +55,8 @@ extern uint8_t *native_storage_source;
 extern const void *native_data_site;   /* the caller of the last slow-path lookup: reported when a range is invalid */
 static __attribute__((noinline)) uint8_t *native_data_scalar_fallback(uint32_t address,unsigned bytes) {
     native_data_site=__builtin_return_address(0);
+    address=native_address(address);
+    if(native_storage_source && address-0xc00000u<=0x80000u-bytes) return native_storage_source+(address-0xc00000u);
     uint8_t *buffer=native_storage_cpu_buffer(address,bytes);
     return buffer?buffer:native_storage_range(address,bytes);
 }
