@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "runtime_commit": "32ea142ef6be5442dcb866f82accba7c848d2f17",
+  "website_commit": "645031a",
+  "wasm_sha256": "5cf0b6346f81ae8ddeab10bae8e68119dbfa6bf5c00338027053a5ecc9a87323",
+  "input": "both-migs-down-before-af1-lands.e9k.gz",
+  "input_sha256": "86632f9f2a44d08bbe11061b88679f6acd71dbbbeee3b1569cd5664982c54270",
+  "simulation_hz": 60,
+  "render_hz": 10,
+  "frames": 122708,
+  "physics_steps": 97958,
+  "final_ram_equal": true,
+  "saved_equal": true,
+  "final_ram_sha256": "5b7a93081c0c3845871dd2b6302504cabbb86600513e7d9dfd9e646ea6f75aaf",
+  "saved_config_hex": "0001000200030400000002850000000000000000000201000000000000004e455700000000000000000000000000000000000000000000030003000c000000010001000200010000000100000000",
+  "postflight_resets": 0,
+  "errors": [],
+  "memory": {
+    "sdl_arena_bytes": 33554432,
+    "sdl_startup_bytes": 0,
+    "sdl_peak_bytes": 0,
+    "sdl_gameplay_pool_requests": 0,
+    "sdl_gameplay_growth_bytes": 0,
+    "sdl_failures": 0,
+    "project_gameplay_heap_violations": 0,
+    "pcm_ring_frames": 131072,
+    "presentation_storage_bytes": 5243256,
+    "widescreen_storage_bytes": 29945704,
+    "display_width": 500,
+    "display_height": 256,
+    "display_pixel_aspect": [
+      10,
+      11
+    ],
+    "os_driver_allocations_observed": false
+  },
+  "verified_hostile_failure": {
+    "input": "live-mig-missile-hits-landed-af1.e9k.gz",
+    "af1_touchdown_tick": 98781,
+    "first_missile": {
+      "slot": 11,
+      "owner": 10,
+      "target": 4,
+      "tick": 100469
+    },
+    "second_missile": {
+      "slot": 9,
+      "owner": 8,
+      "target": 4,
+      "tick": 100594
+    },
+    "af1_destroyed_tick": 100675,
+    "both_scripted_migs_alive_at_first_launch": true
+  },
+  "scope": "Current deployed runtime recheck of the retained qualified-log route. Both scripted MiGs are destroyed before AF1 touchdown. This does not reproduce the reported false failure or qualify a complete enlistment/qualification/patrol/escort session in one frontend. A failing replay or affected pilot log with reproduction steps is still missing."
+}

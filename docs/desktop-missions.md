@@ -351,3 +351,25 @@ The practice and stall fixes were pushed to the native repository and deployed
 to the static website as commits `76820f0` and `645031a` respectively. The
 browser result manifest records the deployed WASM digest. AF1's reported false
 failure remains unconfirmed as described above.
+
+### AF1 recheck of the deployed release
+
+After the stall correction, Chromium again completes the retained two-MiG
+escort route through tick 122,708 and 97,958 physics steps. The complete final
+RAM and pilot save match the preceding qualification exactly, with zero crash
+resets, pending inputs, browser errors or gameplay allocation violations. The
+live website's WASM matches the tested build. The
+[release recheck](../tools/native/fixtures/escort-two-migs-2026-10-22/current-release-recheck.json)
+records its digest and scope without changing the sealed earlier results.
+
+Reviewing the separate hostile-loss trace identifies both launches at AF1:
+MiG ten launches slot eleven at tick 100,469; MiG eight launches slot nine at
+100,594. Both aircraft remain alive. The first missile destroys the already
+landed AF1 at 100,675. This establishes the cause of that retained failure,
+while the reported loss after both MiGs were down remains unconfirmed.
+
+The remaining investigation is blocked on a failing replay/recording or an
+affected pilot log with reproduction steps. Existing coverage starts from
+ordinarily earned qualification logs; it does not prove a complete fresh
+enlistment, qualification, patrol and escort in one frontend lifetime. No AF1
+gameplay change is justified by the current evidence.
