@@ -64,15 +64,15 @@ static void put(uint8_t *at, const char *s) {
 
 /* `count` characters from `chars`, `digits` hex digits of DISPLAY_VALUE_BCD
  * ending at `end` written into them first. */
-static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout, uint32_t rows,
+static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, const GameWord *layout, uint32_t rows,
                           int16_t x_origin, int16_t plane, uint16_t mode, int in_view) {
-    SmallText line = small_text_line(count, chars, text_layout(layout), rows, x_origin, plane, mode, in_view);
+    SmallText line = small_text_line(count, chars, layout, rows, x_origin, plane, mode, in_view);
     format_digits(end, digits, 1, keep_zeros);
     return draw_small_text(&line);
 }
 
 /* In a context: the line in plane 0 and, inverted, in plane $C. */
-static TextDrawResult small_readout_twice(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout,
+static TextDrawResult small_readout_twice(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, const GameWord *layout,
                                 uint32_t rows, int16_t x_origin) {
     small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0, SMALL_DRAW, 0);
     return small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0xC, SMALL_INVERSE, 0);
@@ -85,7 +85,7 @@ TextDrawResult draw_scale_readout(void) {
     native_game_image.page.c4.vars.scale_redraws = (uint8_t)(native_game_image.page.c4.vars.scale_redraws - 1);
     mode = viewed()->f63 & 15;
     show(mode == 9 ? 2 : mode == 0xB ? 10 : 40);
-    return small_readout(3, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 3, 3, 0, LAYOUT_THREE, 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
+    return small_readout(3, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 3, 3, 0, text_layout(LAYOUT_THREE), 0x1CD2, 0x12, 4, SMALL_DRAW, 1);
 }
 
 TextDrawResult draw_zoom_readout(void) {
@@ -110,7 +110,7 @@ TextDrawResult draw_zoom_readout(void) {
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
     plot_pixel_in_view(0xF6, 0xBC);
     show(shown);
-    return small_readout(2, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 2, 2, 0, LAYOUT_ZOOM, 0x1CDE, 0x1E, 4, mode, 1);
+    return small_readout(2, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 2, 2, 0, text_layout(LAYOUT_ZOOM), 0x1CDE, 0x1E, 4, mode, 1);
 }
 
 TextDrawResult draw_speed_readout(void) {
@@ -126,12 +126,12 @@ TextDrawResult draw_speed_readout(void) {
         if (!context_allows()) return (TextDrawResult){0};
         show(divu_word(speed, 12));
         put(chars + 4, "KTS");
-        return small_readout_twice(7, chars, chars + 4, 7, 0, LAYOUT_SPEED_C, 0x1CD2, 0x12);
+        return small_readout_twice(7, chars, chars + 4, 7, 0, text_layout(LAYOUT_SPEED_C), 0x1CD2, 0x12);
     }
     speed = display_value_to_draw(&native_game_image.page.c4.vars.speed_shown, speed);
     if (speed < 0) return (TextDrawResult){0};
     show(divu_word(speed, 12));
-    return small_readout(4, chars, chars + 4, 4, 0, LAYOUT_SPEED, 0x1A0E, 0x1E, 4, SMALL_DRAW, 1);
+    return small_readout(4, chars, chars + 4, 4, 0, text_layout(LAYOUT_SPEED), 0x1A0E, 0x1E, 4, SMALL_DRAW, 1);
 }
 
 TextDrawResult draw_altitude_readout(void) {
@@ -156,10 +156,10 @@ TextDrawResult draw_altitude_readout(void) {
     }
     show(altitude);
     if (!context) {
-        return small_readout(6, chars, chars + 6, 6, 0, LAYOUT_ALTITUDE, 0x18CE, 0x1E, 4, SMALL_DRAW, 1);
+        return small_readout(6, chars, chars + 6, 6, 0, text_layout(LAYOUT_ALTITUDE), 0x18CE, 0x1E, 4, SMALL_DRAW, 1);
     }
     put(chars + 6, "FT");
-    return small_readout_twice(8, chars, chars + 6, 8, 0, LAYOUT_ALTITUDE, 0x1CDA, 0x1A);
+    return small_readout_twice(8, chars, chars + 6, 8, 0, text_layout(LAYOUT_ALTITUDE), 0x1CDA, 0x1A);
 }
 
 void draw_record_72_readout(void) {
@@ -168,7 +168,7 @@ void draw_record_72_readout(void) {
     value = display_value_to_draw(&native_game_image.page.c4.vars.gauge_source, value);
     if (value < 0) return;
     show(value);
-    small_readout(5, native_game_image.page.c4.vars.text_line + 1, native_game_image.page.c4.vars.text_line + 6, 5, 0, LAYOUT_FIVE, 0x1CA4, 0xC, 0, SMALL_INVERSE, 1);
+    small_readout(5, native_game_image.page.c4.vars.text_line + 1, native_game_image.page.c4.vars.text_line + 6, 5, 0, text_layout(LAYOUT_FIVE), 0x1CA4, 0xC, 0, SMALL_INVERSE, 1);
 }
 
 void draw_record_2b_readout(void) {
@@ -178,11 +178,11 @@ void draw_record_2b_readout(void) {
     value = display_value_to_draw(&native_game_image.page.c4.vars.byte_2b_shown, divu_word(value, 0x133));
     if (value < 0) return;
     show(value);
-    small_readout(3, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 3, 3, 0, LAYOUT_THREE, 0x1B76, 0x1E, 4, SMALL_DRAW, 1);
+    small_readout(3, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 3, 3, 0, text_layout(LAYOUT_THREE), 0x1B76, 0x1E, 4, SMALL_DRAW, 1);
 }
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
-static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, gaddr layout, uint32_t rows) {
+static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, const GameWord *layout, uint32_t rows) {
     if (value == ((int16_t)*shown)) {
         if ((int8_t)*redraws <= 0) return;
         *redraws = (uint8_t)(*redraws - 1);
@@ -197,12 +197,12 @@ static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, gaddr
 
 void draw_grid_z_readout(void) {
     int32_t z = (int32_t)(viewed()->position_z - 0x10000000u) >> 8;
-    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), &native_game_image.page.c4.vars.grid_z_shown, &native_game_image.page.c4.vars.grid_z_redraws, LAYOUT_GRID_Z, 0x1C44);
+    grid_readout((int16_t)(divs_word(z, 0x7000) + 0x177), &native_game_image.page.c4.vars.grid_z_shown, &native_game_image.page.c4.vars.grid_z_redraws, text_layout(LAYOUT_GRID_Z), 0x1C44);
 }
 
 void draw_grid_x_readout(void) {
     int32_t x = (int32_t)(viewed()->u14.position_x - 0x0F000000u) >> 8;
-    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.page.c4.vars.grid_x_shown, &native_game_image.page.c4.vars.grid_x_redraws, LAYOUT_GRID_X, 0x1D84);
+    grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.page.c4.vars.grid_x_shown, &native_game_image.page.c4.vars.grid_x_redraws, text_layout(LAYOUT_GRID_X), 0x1D84);
 }
 
 void draw_weapon_readout(void) {
@@ -238,7 +238,7 @@ void draw_signed_readout(int16_t value) {
 
 void draw_load_readout(void) {
     ControlRecord *record = viewed_control_record();
-    gaddr layout;
+    const GameWord *layout;
     uint32_t rows;
     int16_t load, trim = ((int16_t)native_game_image.page.c4.vars.load_trim), x_origin;
     Text line;
@@ -247,14 +247,14 @@ void draw_load_readout(void) {
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
     if (record->f62 != 0x11) {
         plot_pixel_in_view(0x72, 0x41); /* the decimal point */
-        layout = LAYOUT_LOAD;
+        layout = text_layout(LAYOUT_LOAD);
         rows = 0x994;
         x_origin = 0xC;
     } else {
         line = text_line(1, GAME_PTR(uint8_t, TEXT_G), text_layout(LAYOUT_G), 0x12F2, 0xA);
         draw_text_in_view(&line);
         plot_pixel_in_view(0x64, 0x7D);
-        layout = LAYOUT_LOAD_G;
+        layout = text_layout(LAYOUT_LOAD_G);
         rows = 0x12F2;
         x_origin = 0xA;
     }
@@ -266,7 +266,7 @@ void draw_load_readout(void) {
     native_game_image.page.c4.vars.text_line[0] = load < 0 ? ' ' : '-';
     if (load < 0) load = (int16_t)-load;
     show(load);
-    line = text_line(3, native_game_image.page.c4.vars.text_line, text_layout(layout), rows, x_origin);
+    line = text_line(3, native_game_image.page.c4.vars.text_line, layout, rows, x_origin);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 3, 2, 0, &line);
 }
 
@@ -286,11 +286,11 @@ TextDrawResult draw_heading_readout(void) {
     native_game_image.page.c4.vars.compass_degrees = (uint16_t)degrees;
     show(degrees);
     put(native_game_image.page.c4.vars.text_line, "HDG");
-    return small_readout_twice(6, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 6, 3, 1, LAYOUT_HEADING, 0x1CCA, 0xA);
+    return small_readout_twice(6, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 6, 3, 1, text_layout(LAYOUT_HEADING), 0x1CCA, 0xA);
 }
 
-void draw_three_digits(gaddr layout, uint32_t rows) {
-    Text line = text_line(2, native_game_image.page.c4.vars.text_line, text_layout(layout), rows, 0x10);
+void draw_three_digits(const GameWord *layout, uint32_t rows) {
+    Text line = text_line(2, native_game_image.page.c4.vars.text_line, layout, rows, 0x10);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 3, 3, 1, &line);
 }
 

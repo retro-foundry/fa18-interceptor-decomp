@@ -92,17 +92,17 @@ static void adjust_tape_bcd(int add) {
     }
 }
 
-static void draw_bcd_in_view(gaddr layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
-    Text line = text_line(digits, native_game_image.page.c4.vars.text_line, text_layout(layout), rows, origin);
+static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
+    Text line = text_line(digits, native_game_image.page.c4.vars.text_line, layout, rows, origin);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + digits, digits, keep_zeros, &line);
 }
 
 static void draw_altitude_tick(uint32_t rows) {
-    draw_bcd_in_view(LAYOUT_ALTITUDE_TICK, rows, 0x1A, 3, 1);
+    draw_bcd_in_view(text_layout(LAYOUT_ALTITUDE_TICK), rows, 0x1A, 3, 1);
 }
 
 static void draw_speed_tick(uint32_t rows) {
-    draw_bcd_in_view(LAYOUT_SPEED_TICK, rows, 0xA, 3, 0);
+    draw_bcd_in_view(text_layout(LAYOUT_SPEED_TICK), rows, 0xA, 3, 0);
 }
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
@@ -226,7 +226,7 @@ static void draw_speed_tape(ControlRecord *record) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
-        draw_bcd_in_view(LAYOUT_SPEED_VALUE, 0xD2Au, 0xA, 4, 0);
+        draw_bcd_in_view(text_layout(LAYOUT_SPEED_VALUE), 0xD2Au, 0xA, 4, 0);
         {
             Text label = text_line(2, GAME_PTR(uint8_t, SPEED_LABEL), text_layout(LAYOUT_SPEED_LABEL), 0xE44u, 0xC);
             draw_text_in_view(&label);
@@ -290,7 +290,7 @@ static void draw_heading_tape(ControlRecord *record) {
     native_game_image.page.c4.vars.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
-    draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
+    draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
     native_game_image.page.c4.vars.postflight_bcd_tick = 10;
 
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
@@ -299,7 +299,7 @@ static void draw_heading_tape(ControlRecord *record) {
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
         if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) >= 0x360) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0;
-        draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
+        draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
     }
     native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     offset = initial_offset;
@@ -308,7 +308,7 @@ static void draw_heading_tape(ControlRecord *record) {
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
-        draw_three_digits(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset, 0x858u);
+        draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
     }
     draw_tick_row((int16_t)(0x3D + native_game_image.page.c4.vars.redraw_state_word));
 }
@@ -327,7 +327,7 @@ void draw_postflight_tape(void) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)altitude;
         pack_display_value();
-        draw_bcd_in_view(LAYOUT_ALTITUDE_VALUE, 0xD38u, 0x18, 6, 0);
+        draw_bcd_in_view(text_layout(LAYOUT_ALTITUDE_VALUE), 0xD38u, 0x18, 6, 0);
         {
             Text label = text_line(2, GAME_PTR(uint8_t, ALTITUDE_LABEL), text_layout(LAYOUT_ALTITUDE_LABEL), 0xE52u, 0x1A);
             draw_text_in_view(&label);
