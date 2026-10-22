@@ -154,7 +154,7 @@ static void missing(const char *part,gaddr at) {
     fflush(stderr);abort();
 }
 static int16_t word(StreamPtr *p) { int16_t n=*(const GameWord *)*p; *p+=2; return n; }
-static int16_t word_at(gaddr *p) { int16_t n=((int16_t)GAME_WORD(*p)); *p+=2; return n; }
+static int16_t word_at(const uint8_t **p) { int16_t n=*(const GameWord *)*p; *p+=2; return n; }
 static ReadoutState projection_child(void *context,enum ReadoutChild child) {
     if(child!=PR_FAULT) abort();
     fault_hook();return *(const ReadoutState *)context;
@@ -182,9 +182,7 @@ static int16_t dot_view(const uint8_t *matrix,const int16_t point[3]) {
 }
 /* C1EE14 allocates $98 bytes. Resolve its used -$96..-1 field area once
  * per entry; children continue to share live bytes, without field snapshots. */
-static void transform_vertex(gaddr input,gaddr output,uint8_t *frame_bytes,int flat) {
-    const uint8_t *input_words=native_storage_view(input,flat?4:6);
-    uint8_t *output_words=native_storage_view(output,6);
+static void transform_vertex(const uint8_t *input_words,uint8_t *output_words,uint8_t *frame_bytes,int flat) {
     const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
     int16_t point[3]; int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
@@ -297,18 +295,17 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
     for(int i=0;i<9;++i) native_game_image.page.c4.vars.bound_matrix[i] = (int16_t)(record->matrix[i]>>6);
     int visible=bound->visible_count-1,extra=bound->hull_count-bound->visible_count;
     if(extra<0) missing("invalid hull counts C1F2D4",GAME_ADDR_OF(bound));
-    gaddr input=GAME_ADDR_OF(bound)+10;
-    gaddr cache=CONTROL_ADDR(record)+0xa4;
-    gaddr output=WORKSPACES;
+    const uint8_t *input=(const uint8_t *)bound+10;
+    uint8_t *cache_words=(uint8_t *)record+0xa4;
+    uint8_t *output=GAME_PTR(uint8_t,WORKSPACES);
     /* Both matrices remain live byte views: resolve their owned storage once,
      * then retain the original per-vertex reads and word-wrap arithmetic. */
     const uint8_t *bound_matrix=native_storage_view(BOUND_MATRIX,18);
     const uint8_t *view_matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
-    uint8_t *cache_words=native_storage_view(cache,58*6);
     unsigned cached=0;int first=1;
     for(;;) {
         int16_t point[3],local[3];
-        const uint8_t *input_words=native_storage_view(input,6);
+        const uint8_t *input_words=input;
         for(int k=0;k<3;++k) point[k]=(int16_t)native_storage_load16(input_words+2*k);
         input+=6;
         for(int row=0;row<3;++row) local[row]=dot_view(bound_matrix+6*row,point);
@@ -322,15 +319,15 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
-                view_transform(GAME_PTR(Point3, input-6), (int16_t)shift, GAME_PTR(int16_t, output));
+                view_transform((const Point3 *)(input-6), (int16_t)shift, (int16_t *)output);
             } else {
                 for(int k=0;k<3;++k) point[k]=(int16_t)(shift_word(local[k],shift)+origin[k]);
-                uint8_t *output_words=native_storage_view(output,6);
+                uint8_t *output_words=output;
                 for(int row=0;row<3;++row)
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
             if(first && !(*(frame_bytes-0x7f)&1) && native_game_image.page.c4.vars.selected_record>=0 && ((uint16_t)native_game_image.page.c4.vars.selected_record)==native_game_image.page.c4.vars.script_record) {
-                const Point3 *output_ref=GAME_PTR(Point3, output);
+                const Point3 *output_ref=(const Point3 *)output;
                 ReadoutState point={.x=(uint32_t)(int32_t)output_ref->u00.s00.x,.y=(uint32_t)(int32_t)output_ref->u00.s00.y,
                     .value=(uint32_t)(int32_t)output_ref->z};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
@@ -338,9 +335,9 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
                 native_game_image.target_mark.value.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.page.c4.vars.span_origin_y));
                 native_game_image.target_mark.value.u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
             }
-            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible(GAME_PTR(Point3, output))) return 0;
+            if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-            if(first && record_transform_begin(input,output+6,cache_words+6*cached,CONTROL_ADDR(record),frame,
+            if(first && record_transform_begin(GAME_ADDR_OF(input),GAME_ADDR_OF(output+6),cache_words+6*cached,CONTROL_ADDR(record),frame,
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
 #endif
             output+=6;
@@ -353,16 +350,16 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
         first=0;
     }
 }
-static void flat_extensions(gaddr *input,gaddr *output,uint8_t *frame_bytes) {
+static void flat_extensions(const uint8_t **input,uint8_t **output,uint8_t *frame_bytes) {
     /* C07846 pairs each new point with the last initial edge's displacement.
      * Nonnegative separator supplies two new edge endpoints, then repeats. */
     for(;;) {
         int16_t count=word_at(input),edge[3];
         if(count<0) return;
-        for(int k=0;k<3;++k) edge[k]=(int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wn6 + (2*k)))-(*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wnC + (2*k))));
+        for(int k=0;k<3;++k) edge[k]=(int16_t)(*(const GameWord *)(*output-6+2*k)-*(const GameWord *)(*output-12+2*k));
         do {
             transform_vertex(*input,*output,frame_bytes,1); *input+=4;
-            for(int k=0;k<3;++k) (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w6 + (2*k)) = (int16_t)((int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w0 + (2*k)))+edge[k])));
+            for(int k=0;k<3;++k) *(GameWord *)(*output+6+2*k)=(int16_t)(*(const GameWord *)(*output+2*k)+edge[k]);
             *output+=12;
         } while(--count>0);
         if(word_at(input)<0) return;
@@ -655,8 +652,8 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
         return control(parameters,frame_bytes);
     }
     int flat=!!(flags&2),count=bound->hull_count;
-    gaddr input=GAME_ADDR_OF(bound)+10;
-    gaddr output=WORKSPACES;
+    const uint8_t *input=(const uint8_t *)bound+10;
+    uint8_t *const workspaces=GAME_PTR(uint8_t,WORKSPACES),*output=workspaces;
     if(flat) {
         if(native_game_image.page.c4.vars.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
         int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.page.c4.vars.shadow_offset_y));
@@ -665,7 +662,7 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
     }
     do {
         transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
-        if(output==WORKSPACES+6 && reject_first && !first_visible(GAME_PTR(Point3, WORKSPACES))) return 0;
+        if(output==workspaces+6 && reject_first && !first_visible(GAME_PTR(Point3, WORKSPACES))) return 0;
     } while(--count>0);
     if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame_bytes);
     if(!flat && (flags&8)) {
@@ -674,7 +671,7 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
             int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
             origin[k]=(int16_t)shift_long(displacement,8-difference);
         }
-        transform_model_strips(game_image_ptr(input),game_image_ptr(output),origin,(int16_t)native_storage_load16(frame_bytes-8));
+        transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));
     }
     return control(parameters,frame_bytes);
 }
