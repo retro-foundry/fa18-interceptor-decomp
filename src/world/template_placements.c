@@ -426,19 +426,18 @@ static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, ui
 }
 
 static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
-    gaddr placement;
+    const PlacementEntry *entry;
     uint8_t accepted = 0;
     publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_BEGIN, .output=output});
     if ((int32_t)output < CACHE_APPEND) fatal_error(0x10);
     if (output == CACHE_APPEND) return;
-    placement = output - PLACEMENT_BYTES;
-    native_game_image.page.c4.vars.last_placement = placement; native_game_image.page.c4.vars.reverse_count = 0;
+    entry = (const PlacementEntry *)game_image_ptr(output - PLACEMENT_BYTES);
+    native_game_image.page.c4.vars.last_placement = GAME_ADDR_OF(entry); native_game_image.page.c4.vars.reverse_count = 0;
     for (;;) {
-        const PlacementEntry *entry = GAME_PTR(PlacementEntry, placement);
         uint16_t header = entry->head;
         ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_RECORD,
-            .cell=placement, .word=(int16_t)header, .table=GAME_ADDR_OF(descriptor),
+            .cell=GAME_ADDR_OF(entry), .word=(int16_t)header, .table=GAME_ADDR_OF(descriptor),
             .x=entry->x, .y=entry->y, .z=entry->z,
             .value=entry->u0C.extra});
         if (!(header & 0x50u)) {
@@ -474,7 +473,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
         native_game_image.page.c4.vars.reverse_count = native_game_image.page.c4.vars.reverse_count + 1;
         publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_REVERSE_VISIT, .count=native_game_image.page.c4.vars.reverse_count});
         if (((int8_t)native_game_image.page.c4.vars.reverse_count) >= ((int8_t)native_game_image.page.c4.vars.emitted_count)) break;
-        placement -= PLACEMENT_BYTES;
+        entry = (const PlacementEntry *)((const uint8_t *)entry - PLACEMENT_BYTES);
     }
 }
 
