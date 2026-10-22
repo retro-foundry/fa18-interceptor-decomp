@@ -58,7 +58,7 @@ int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, in
         int32_t face = *(const GameLong *)*stream;
         *stream += 4;
         if (face < 0) break;
-        if (!face_behind(GAME_PTR(IndexedFace, (gaddr)face), record, shift, eye_x, eye_y, eye_z)) {
+        if (!face_behind(GAME_PTR(IndexedFace, (uint32_t)face), record, shift, eye_x, eye_y, eye_z)) {
             while ((int32_t)*(const GameLong *)*stream >= 0) *stream += 4;
             *stream += 2;
             return 0;

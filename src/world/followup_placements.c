@@ -28,7 +28,7 @@ static int32_t shifted(int32_t a, unsigned n) {
 }
 ControlRecord *accumulate_selected_position(int workspace, uint16_t header, int32_t point[3]) {
     int16_t offset = (int16_t)(header & 0xff00u);
-    ControlRecord *record = workspace ? CONTROL_RECORD(WORKSPACE_RECORDS+(gaddr)(int32_t)(offset >> 3))
+    ControlRecord *record = workspace ? (ControlRecord *)(GAME_PTR(uint8_t, WORKSPACE_RECORDS) + (int32_t)(offset >> 3))
                             : control_record(header);
     accumulate_record_position(record, header & 15u, &point[0], &point[1], &point[2]);
     return record;
@@ -44,15 +44,15 @@ static void distance(const FollowupPlacementHooks *h, uint16_t *cached) {
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
-    const gaddr descriptor_ref_addr = e.descriptor;
-    e.routine=((uint32_t)stream_long(descriptor_ref_addr)); e.parameters=((uint32_t)stream_long((descriptor_ref_addr) + 4u));
-    native_game_image.page.c4.vars.control_stream = ((uint32_t)stream_long((descriptor_ref_addr) + 8u)); native_game_image.page.c4.vars.aux = ((uint32_t)stream_long((descriptor_ref_addr) + 12u));
+    const GameLong *descriptor = (const GameLong *)game_image_ptr(e.descriptor);
+    e.routine=descriptor[0]; e.parameters=descriptor[1];
+    native_game_image.page.c4.vars.control_stream = descriptor[2]; native_game_image.page.c4.vars.aux = descriptor[3];
 
     return h->consume(h->context,&e);
 }
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
-        ControlRecord *cursor = CONTROL_RECORD(SELECTED_LIST+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        ControlRecord *cursor = (ControlRecord *)(GAME_PTR(uint8_t, SELECTED_LIST) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
         int16_t index=(int16_t)cursor->u00.s00.u00.head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record= cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;
@@ -100,7 +100,7 @@ if (index <= 0) return;
 static void alternate_records(const FollowupPlacementHooks *h) {
     native_game_image.page.c4.vars.hud_line_index = native_game_image.page.c4.vars.alternate_offset_59B0;
     for (;;) {
-        ControlRecord *record = CONTROL_RECORD(ALTERNATE_LIST+(gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        ControlRecord *record = (ControlRecord *)(GAME_PTR(uint8_t, ALTERNATE_LIST) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
         uint16_t header=((PlacementEntry *)record)->head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_ALTERNATE_SCAN,.record= record,
                                  .header=header,.index=native_game_image.page.c4.vars.hud_line_index};
@@ -108,9 +108,9 @@ static void alternate_records(const FollowupPlacementHooks *h) {
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
         e.descriptor=((PlacementEntry *)record)->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
-        const gaddr alternate_ref_addr = e.descriptor;
-        if (((int16_t)stream_word(alternate_ref_addr))<0 ||
-            (((uint32_t)stream_long(alternate_ref_addr))==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
+        const GameWord *alternate_ref = (const GameWord *)game_image_ptr(e.descriptor);
+        if (*alternate_ref<0 ||
+            (*(const GameLong *)alternate_ref==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
         native_game_image.page.c4.vars.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.page.c4.vars.u59B4.stream_mode = header>>8; native_game_image.page.c4.vars.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
