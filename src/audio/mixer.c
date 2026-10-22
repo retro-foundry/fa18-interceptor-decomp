@@ -66,7 +66,7 @@ void native_audio_request_channel(int channel) {
 }
 
 static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
-    const gaddr voice=audio->observe?GAME_LONG(((uint32_t)stream_long((native_game_image.page.c4.vars.voice_table[channel]) + 4u))):0;
+    const gaddr voice=audio->observe?*(const GameLong *)game_image_ptr(*(const GameLong *)(game_image_ptr(native_game_image.page.c4.vars.voice_table[channel]) + 4)):0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
     audio->channels[channel]=sample.output;

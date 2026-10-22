@@ -22,7 +22,7 @@ void record_flight_input(void) {
     if (mode != RECORDING && mode != PLAYING) return;
     if (native_game_image.page.c4.vars.post_input_event) return;
     if (mode == PLAYING) {
-        stream_store_word((native_game_image.page.c4.vars.playback_words) + 2u, (uint16_t)(native_game_image.page.c4.vars.record_word_b));
+        ((GameWord *)game_image_ptr(native_game_image.page.c4.vars.playback_words))[1] = (int16_t)native_game_image.page.c4.vars.record_word_b;
         return;
     }
     cursor = native_game_image.page.c4.vars.recorder_cursor;

@@ -180,7 +180,7 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, ((uint32_t)stream_long(native_game_image.page.c3.vars.panel_image)), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, *(const GameLong *)game_image_ptr(native_game_image.page.c3.vars.panel_image), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu

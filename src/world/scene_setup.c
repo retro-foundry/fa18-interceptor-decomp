@@ -113,7 +113,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)stream_long(((*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C2, Vars_C2_base)->scene_pointers[4] + ((int32_t)(int16_t)(index * 20))))) + 2u)), out[3], x, z;
+    int32_t height = ((int32_t)*(const GameLong *)(game_image_ptr(*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C2, Vars_C2_base)->scene_pointers[4] + ((int32_t)(int16_t)(index * 20)))) + 2)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

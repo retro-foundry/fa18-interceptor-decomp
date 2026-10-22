@@ -35,7 +35,7 @@ buffer+=3; buffer&=0xfffffffcu;
         compare_long(h,tag,0x42414400u);
         if(tag==0x42414400u) { status=2; }
         else {
-            buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=((uint32_t)stream_long((buffer) + 8u)); compare_long(h,result,0x50);
+            buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=*(const GameLong *)(game_image_ptr(buffer) + 8); compare_long(h,result,0x50);
             if(result==0x50) { status=3; }
             else { status=0; }
         }

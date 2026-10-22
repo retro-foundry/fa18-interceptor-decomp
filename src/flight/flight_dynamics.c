@@ -605,7 +605,7 @@ void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
         goto next_region;
 outside:
         if(!occupied) goto next_region;
-        change_bit(h,&native_game_image.page.c4.vars.command_status_byte_03,w.rate_z,0); W(primary,DY_PRIMARY,((uint16_t)stream_word(GAME_ADDR_OF(w.geometry)))); w.geometry+=2;
+        change_bit(h,&native_game_image.page.c4.vars.command_status_byte_03,w.rate_z,0); W(primary,DY_PRIMARY,((uint16_t)*(const GameWord *)w.geometry)); w.geometry+=2;
         { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) goto next_region; }
         do {
             const RegionEntry *e=((RegionEntry *)w.geometry);
@@ -643,7 +643,7 @@ next_region:
 DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     B(primary,DY_PRIMARY,native_game_image.page.c4.vars.mode_select); CB(w.primary,2); if((int8_t)w.primary<=2) return w;
     CB(w.primary,125); if((uint8_t)w.primary==125) return w;
-    PT(geometry,DY_GEOMETRY,((ControlRecord *)w.scene)->u00.f00l); w.geometry+=8; W(primary,DY_PRIMARY,((uint16_t)stream_word(GAME_ADDR_OF(w.geometry)))); w.geometry+=2;
+    PT(geometry,DY_GEOMETRY,((ControlRecord *)w.scene)->u00.f00l); w.geometry+=8; W(primary,DY_PRIMARY,((uint16_t)*(const GameWord *)w.geometry)); w.geometry+=2;
     { int32_t count=(int16_t)w.primary-1; SW(primary,DY_PRIMARY,1); if(count<0) { L(rate_z,DY_RATE_Z,0xffffffffu); return w; } }
     return dispatch_region_records(w,h);
 }

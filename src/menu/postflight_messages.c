@@ -155,5 +155,5 @@ static void record_result(const PostflightMessageHooks *h) {
 }
 void record_postflight_result(const PostflightMessageHooks *h) { record_result(h); }
 void refresh_postflight_grade(void) {
-    stream_store_word((native_game_image.page.c1.vars.mode_table) + 2u, (uint16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit));
+    ((GameWord *)game_image_ptr(native_game_image.page.c1.vars.mode_table))[1] = (int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit;
 }

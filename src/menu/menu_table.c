@@ -26,7 +26,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
                 value=native_game_image.page.c4.vars.menu_table_status;
                 if(!value) {
                     consume(h,MENU_COLD_LOAD); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff);
-                    value=((uint16_t)((int16_t)stream_word((native_game_image.page.c1.vars.mode_table) + 4u)));
+                    value=(uint16_t)*(const GameWord *)(game_image_ptr(native_game_image.page.c1.vars.mode_table) + 4);
 
 
                     if(value<=1) callback(h,0xc114d2,0);

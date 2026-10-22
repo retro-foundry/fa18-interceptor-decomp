@@ -48,8 +48,9 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
     for(unsigned i=0;i<image.width*image.height;++i) indexed[i]=image.indices[i]&15u;
     indexed_strides[asset]=row_bytes;indexed_sizes[asset]=plane_bytes;
     GAME_LONG(slot) = object;
-    stream_store_word(object, (uint16_t)row_bytes);
-    stream_store_word(object + 2u, (uint16_t)image.height);stream_store_byte(object + 5u, (uint8_t)image.planes);
+    uint8_t *const object_bytes = game_image_ptr(object);
+    ((GameWord *)object_bytes)[0] = (int16_t)row_bytes;
+    ((GameWord *)object_bytes)[1] = (int16_t)image.height;object_bytes[5] = (uint8_t)image.planes;
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         gaddr plane=reserve(cursor,plane_bytes);(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_w0_w2_b5_l8, object)->l8 + (4*p)) = (plane));

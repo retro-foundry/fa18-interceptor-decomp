@@ -46,7 +46,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     submit_plane(table, 3, 0x0100, size, ACTIVE_PLANE_BUSY_3);
 
     saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
-    native_game_image.page.c4.vars.render_buffers_b[4] = ((uint32_t)stream_long((table) + 12u));
+    native_game_image.page.c4.vars.render_buffers_b[4] = ((const PlaneTable *)GAME_PTR(uint8_t, table))->plane[3];
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
