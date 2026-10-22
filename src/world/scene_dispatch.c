@@ -234,21 +234,21 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
         native_game_image.page.c4.vars.scene_dispatch_variant = variant;
     }
     entry_offset = (int16_t)((mode - 1) * 12 + variant * 4);
-    block = game_image_ptr(SCENE_DISPATCH_TABLE + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)entry_offset)));
+    block = GAME_PTR(uint8_t, SCENE_DISPATCH_TABLE) + (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)entry_offset));
     native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)entry_offset + 3));
     shift = mode_offset();
-    stream = game_image_ptr(GAME_ADDR_OF(block) + (gaddr)(int32_t)(*(const GameWord *)(block + ((int32_t)shift))));
+    stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
     native_game_image.page.c4.vars.post_input_record_list = GAME_ADDR_OF(stream);
     entry = (const ZoneEntry *)stream;
-    if (hooks && hooks->selected) hooks->selected(GAME_ADDR_OF(stream), hooks->context);
+    if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
     for (;;) {
         int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
-        if (hooks && hooks->scan) hooks->scan(GAME_ADDR_OF(entry), accepted, first, hooks->context);
+        if (hooks && hooks->scan) hooks->scan(entry, accepted, first, hooks->context);
         else if (accepted) (void)initialize_scene_record(entry);
         first = 0;
         ++entry;
         if (entry->f00 < 0) break;
     }
-    if (hooks && hooks->finished) hooks->finished(GAME_ADDR_OF(entry), hooks->context);
+    if (hooks && hooks->finished) hooks->finished(entry, hooks->context);
 }

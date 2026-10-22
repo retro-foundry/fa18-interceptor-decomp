@@ -19,9 +19,9 @@ int initialize_scene_record(const ZoneEntry *stream);
  * NULL hooks run the same C operation without register replay. */
 typedef struct SceneDispatchHooks {
     void (*after_date)(void *context);
-    void (*selected)(gaddr stream, void *context);
-    void (*scan)(gaddr stream, int accepted, int first, void *context);
-    void (*finished)(gaddr end, void *context);
+    void (*selected)(const uint8_t *stream, void *context);
+    void (*scan)(const ZoneEntry *entry, int accepted, int first, void *context);
+    void (*finished)(const ZoneEntry *end, void *context);
     void (*special)(void *context);
     void *context;
 } SceneDispatchHooks;
