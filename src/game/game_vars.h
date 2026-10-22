@@ -45,7 +45,7 @@ typedef struct GAME_PACKED Vars_C0 {
     uint16_t raw_key_latch; /* +8182 */
     uint8_t unknown_8184[780];
     uint16_t max_y_2de[4052]; /* +8490 */
-    uint32_t sound_voices[37]; /* +A438: long[]: voice record of each sound */
+    GamePtrTo(uint8_t) sound_voices[37]; /* +A438: long[]: voice record of each sound */
     uint8_t unknown_A4CC[12884];
     int16_t display_candidate_inputs; /* +D720: four source word pairs ($C0D752) */
     uint8_t unknown_D722[10428];
@@ -95,15 +95,15 @@ typedef struct GAME_PACKED Vars_C1 {
     uint8_t instrument_header_0e; /* +AB1A */
     uint8_t instrument_header_0f; /* +AB1B */
     uint8_t unknown_AB1C[4];
-    uint32_t instrument_planes[5]; /* +AB20 */
+    GamePtrTo(uint8_t) instrument_planes[5]; /* +AB20 */
     GamePtrTo(uint8_t) panel_mask; /* +AB34 */
     GamePtrTo(uint8_t) frame_object; /* +AB38 */
     uint16_t frame_header; /* +AB3C */
     uint16_t frame_header_02; /* +AB3E */
     uint8_t unknown_AB40[16];
-    uint32_t frame_planes[4]; /* +AB50 */
+    GamePtrTo(uint8_t) frame_planes[4]; /* +AB50 */
     GamePtrTo(uint8_t) panel_workspace; /* +AB60 */
-    uint32_t panel_subimages[4]; /* +AB64 */
+    GamePtrTo(uint8_t) panel_subimages[4]; /* +AB64 */
     GamePtrTo(uint8_t) mode_table; /* +AB74: long: address of a table; bytes from +$12 */
     uint8_t unknown_AB78[10];
     int16_t expected_length; /* +AB82: word: its length less 2 */
@@ -331,8 +331,8 @@ typedef struct GAME_PACKED Vars_C4 {
     };
     GamePtrTo(const PlaneTable) page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
     GamePtrTo(uint8_t) page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
-    uint32_t render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
-    uint32_t render_buffers_b[5]; /* +56D2: long[5]: work buffers */
+    GamePtrTo(uint8_t) render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
+    GamePtrTo(uint8_t) render_buffers_b[5]; /* +56D2: long[5]: work buffers */
     union GAME_PACKED {
         uint32_t line_style; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
         struct GAME_PACKED {
@@ -1030,7 +1030,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t segment_points_02; /* +C594 */
     uint16_t segment_points_04; /* +C596 */
     uint8_t unknown_C598[4600];
-    uint32_t descriptor_pointers[715]; /* +D790 */
+    GamePtrTo(uint8_t) descriptor_pointers[715]; /* +D790 */
     union GAME_PACKED {
         int32_t list_buffer;
         uint16_t list_buffer_word;
@@ -1087,8 +1087,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_FDD4[72];
     uint32_t circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
     uint8_t unknown_FE20[8];
-    uint32_t voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
-    uint32_t voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
+    GamePtrTo(uint8_t) voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
+    GamePtrTo(uint8_t) voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
     uint8_t unknown_FE48[222];
     union GAME_PACKED {
         uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */

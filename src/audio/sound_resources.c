@@ -6,7 +6,7 @@
 #include "audio/audio_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
-static Voice *voice(unsigned slot) { return GAME_PTR(Voice, native_game_image.page.c0.vars.sound_voices[slot]); }
+static Voice *voice(unsigned slot) { return ((Voice *)game_ptr_get(native_game_image.page.c0.vars.sound_voices[slot])); }
 void load_intro_sound_resources(const SoundResourceHooks *h) {
     if(!h->load(h->context,"text/text201",35) || !h->duplicate(h->context,35,36)) return;
     voice(35)->repetitions = 0xffffffffu;voice(36)->repetitions = 0xffffffffu;

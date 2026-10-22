@@ -56,7 +56,7 @@ int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,uns
         game->ticks,iteration,native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,
         game->audio.sample_frames,native_game_image.page.c4.vars.uFF26.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
-        gaddr address=native_game_image.page.c4.vars.voice_slots[channel];
+        gaddr address=native_game_image.page.c4.vars.voice_slots[channel].address;
         append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",address);
         if(!address) append(&row,"null}");
         else {

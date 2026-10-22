@@ -205,8 +205,8 @@ a=game_ptr_get(native_game_image.page.c1.vars.selected_control);
 }
 void start_control_record_alert(StartControlRecordAlertFrame *frame, const RecordActionHooks *h) {
     uint8_t *alert; uint32_t value;
-    value=native_game_image.page.c0.vars.sound_voices[10]; if(!value) return;
-    consume(h,RA_RESERVE_ALERT); alert=lookup(h,native_game_image.page.c0.vars.sound_voices[10]); longword(h,alert+44,0);
+    value=native_game_image.page.c0.vars.sound_voices[10].address; if(!value) return;
+    consume(h,RA_RESERVE_ALERT); alert=game_ptr_get(native_game_image.page.c0.vars.sound_voices[10]); longword(h,alert+44,0);
     longword(h,GAME_PTR(uint8_t,0xc50c74u),frame->f08); value=frame->f0C; 
     longword(h,GAME_PTR(uint8_t,0xc50c7cu),value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }

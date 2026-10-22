@@ -273,8 +273,8 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */
     for(unsigned bank=0;bank<2;++bank) for(unsigned i=0;i<5;++i)
-        ((bank) ? ((void)(native_game_image.page.c4.vars.render_buffers_b[i] = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)) : ((void)(native_game_image.page.c4.vars.render_buffers_a[i] = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)));
-    native_game_image.page.c4.vars.render_buffers_b[4] = 0x30000; /* Separate 40-byte rows, host-owned mask. */
+        ((bank) ? ((void)(native_game_image.page.c4.vars.render_buffers_b[i].address = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)) : ((void)(native_game_image.page.c4.vars.render_buffers_a[i].address = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)));
+    native_game_image.page.c4.vars.render_buffers_b[4].address = 0x30000; /* Separate 40-byte rows, host-owned mask. */
     native_game_image.page.c4.vars.circle_spans_ptr = 0x33000; /* 127-radius symmetric span workspace. */
     native_menu_initialize();
     native_model_prepare_ground_bounds(); /* Original C0F4D8 -> C2527C startup child. */

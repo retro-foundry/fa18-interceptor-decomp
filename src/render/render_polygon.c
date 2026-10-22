@@ -40,7 +40,7 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
     LineSetup edge;
 
     if (!setup_line(x0, y0, x1, y1, last_row, 0, 1, &edge)) return;
-    native_raster_line(game_image_ptr(native_game_image.page.c4.vars.render_buffers_b[4]),&edge,PLANE_COMPLEMENT,1);
+    native_raster_line(game_ptr_get(native_game_image.page.c4.vars.render_buffers_b[4]),&edge,PLANE_COMPLEMENT,1);
 }
 
 void clear_polygon_mask(void) {
@@ -139,7 +139,7 @@ fill:
             cut = (int16_t)(clipped * 40);
         }
         native_game_image.page.c4.vars.poly_plane_offset = corner - cut;
-        native_game_image.page.c4.vars.poly_mask_end = corner + ((int32_t)native_game_image.page.c4.vars.render_buffers_b[4]) - cut;
+        native_game_image.page.c4.vars.poly_mask_end = corner + ((int32_t)native_game_image.page.c4.vars.render_buffers_b[4].address) - cut;
         native_game_image.page.c4.vars.poly_mask_source = ((int32_t)native_game_image.page.c4.vars.poly_mask_end);
         size = (uint16_t)(((uint16_t)((int16_t)(maxy - miny + 1) - clipped) << 6) + (uint16_t)(words + 1));
         native_game_image.page.c4.vars.poly_blit_size = size;

@@ -90,14 +90,14 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
         const uint8_t *const plane=game_image_ptr(*(GameLong *)((uint8_t *)&((Shape_l8 *)game_ptr_get(native_game_image.page.c1.vars.instrument_object))->l8 + (4*p)));
-        native_game_image.page.c1.vars.instrument_planes[p] = GAME_ADDR_OF(plane);native_game_image.page.c1.vars.panel_subimages[p] = GAME_ADDR_OF(plane+0x2d0);
-        native_game_image.page.c1.vars.frame_planes[p] = (*(GameLong *)((uint8_t *)&((Shape_l8 *)game_ptr_get(native_game_image.page.c1.vars.frame_object))->l8 + (4*p)));
+        game_ptr_set(native_game_image.page.c1.vars.instrument_planes[p], plane);game_ptr_set(native_game_image.page.c1.vars.panel_subimages[p], plane+0x2d0);
+        native_game_image.page.c1.vars.frame_planes[p].address = (*(GameLong *)((uint8_t *)&((Shape_l8 *)game_ptr_get(native_game_image.page.c1.vars.frame_object))->l8 + (4*p)));
     }
     game_ptr_set(native_game_image.page.c1.vars.panel_workspace, workspace);game_ptr_set(native_game_image.page.c1.vars.panel_mask, mask);
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
-        for(unsigned p=0;p<4;++p) bits|=GAME_PTR(ByteTable, native_game_image.page.c1.vars.frame_planes[p])->b[i];
+        for(unsigned p=0;p<4;++p) bits|=((ByteTable *)game_ptr_get(native_game_image.page.c1.vars.frame_planes[p]))->b[i];
         mask[i] = bits; /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
     indexed_frame_mask=mask;
