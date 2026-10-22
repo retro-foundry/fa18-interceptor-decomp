@@ -13,6 +13,7 @@
 #include <string.h>
 
 static uint64_t now;
+static unsigned prefix_end;
 #ifdef FA18_AMIGA
 static NativeTimeSample read_clock(void *unused) {
     (void)unused;return (NativeTimeSample){(uint32_t)(now/1000000),(uint32_t)(now%1000000)};
@@ -71,13 +72,15 @@ static void observe(NativeFrontend *g,enum NativeFrameBoundary boundary,uint16_t
 }
 
 static void inputs(MissionPilot *p,NativeFrontend *g) {
-    if(g->ticks==2100) mission_pilot_event(p,g,32,1);
-    if(g->ticks==2102) mission_pilot_event(p,g,32,0);
+    const unsigned tick=g->ticks-prefix_end;
+    if(tick==2100) mission_pilot_event(p,g,32,1);
+    if(tick==2102) mission_pilot_event(p,g,32,0);
     const unsigned times[]={1800,3000,4500,6500,8000,14500};
-    const int keys[]={32,54,282+(int)p->mode-3,13,13,50};
+    const int keys[]={32,prefix_end?55:54,282+(int)p->mode-3,13,13,50};
     for(unsigned i=0;i<(p->mode==3?6u:5u);++i) {
-        if(g->ticks==times[i]) mission_pilot_event(p,g,keys[i],1);
-        if(g->ticks==times[i]+2) mission_pilot_event(p,g,keys[i],0);
+        if(prefix_end && i==2) continue; /* Next Mission already selected it. */
+        if(tick==times[i]) mission_pilot_event(p,g,keys[i],1);
+        if(tick==times[i]+2) mission_pilot_event(p,g,keys[i],0);
     }
     if(p->target_press && g->ticks==p->target_press+2) mission_pilot_event(p,g,116,0);
     if(p->gear_key_tick && g->ticks==p->gear_key_tick+2) mission_pilot_event(p,g,103,0);
@@ -96,7 +99,19 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
 }
 
 int main(int argc,char **argv) {
-    if(argc!=7 && (argc!=8 || strcmp(argv[7],"gun"))) {fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun]\n",stderr);return 2;}
+    const char *prefix_path=NULL;int gun_only=0;
+    if(argc<7 || argc>9) {
+        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [prefix=FRAMES,E9K]\n",stderr);return 2;
+    }
+    for(int i=7;i<argc;++i) {
+        if(!strcmp(argv[i],"gun") && !gun_only) gun_only=1;
+        else if(!strncmp(argv[i],"prefix=",7) && !prefix_path) {
+            char *end;const unsigned long frames=strtoul(argv[i]+7,&end,10);
+            if(!frames || frames>180000 || *end!=',' || !end[1]) return 2;
+            prefix_end=(unsigned)frames;prefix_path=end+1;
+        } else return 2;
+    }
+    FILE *prefix=NULL;unsigned prefix_frame=0;int prefix_key=0,prefix_down=0,prefix_ready=0,prefix_finished=0;
     char *end,error[256],path[4096];
     const int legacy=!strcmp(argv[3],"legacy"),x7=!strcmp(argv[3],"x7");
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
@@ -116,7 +131,7 @@ int main(int argc,char **argv) {
 #else
     NativePresentation *presentation=calloc(1,sizeof *presentation);
 #endif
-    MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=argc==8;
+    MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=gun_only;
     if(!g || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
 #ifdef FA18_COMPACT_VIDEO
     if(!output || !canvas) goto done;
@@ -124,11 +139,17 @@ int main(int argc,char **argv) {
     if(!presentation) goto done;
 #endif
     p.keys=fopen(path,"wb");if(!p.keys) goto done;fputs("E9K_INPUT_V1\n",p.keys);
+    if(prefix_path) {
+        char header[32];prefix=fopen(prefix_path,"r");
+        if(!prefix || !fgets(header,sizeof header,prefix) || strcmp(header,"E9K_INPUT_V1\n")) goto done;
+        prefix_ready=fscanf(prefix," F %u K %d %*d %*d %d",&prefix_frame,&prefix_key,&prefix_down)==3;
+        if(!prefix_ready) goto done;
+    }
     if(snprintf(path,sizeof path,"%s.jsonl",argv[6])>=(int)sizeof path) goto done;
     e.trace=fopen(path,"wb");if(!e.trace) goto done;
     if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {fprintf(stderr,"%s\n",error);goto done;}opened=1;
-    const gaddr log=rd_u32(MODE_TABLE);const unsigned before=rd_u16(log+56),grade=rd_u8(log+18+mode);
-    if(!rd_u16(log) || (mode>3 && !rd_u8(log+18+mode-1))) {fputs("Missing ordinarily earned qualification/availability\n",stderr);goto done;}
+    const gaddr log=rd_u32(MODE_TABLE);unsigned before=rd_u16(log+56),grade=rd_u8(log+18+mode);
+    if(!rd_u16(log) || (!prefix && mode>3 && !rd_u8(log+18+mode-1))) {fputs("Missing ordinarily earned qualification/availability\n",stderr);goto done;}
     p.mode=e.mode=mode;p.manage_gear=1;p.timed_feedback=1;p.complete_flight=1;p.escort_flight=mode==4;
     p.force_return=mode==5;p.tour_flight=mode==5;p.rescue_flight=mode==6;p.cruise_flight=mode==7;
     p.new_final_flight=p.final_flight=p.final_sequence=mode==8;
@@ -177,7 +198,21 @@ int main(int argc,char **argv) {
          * the generated controls can be verified in the actual executable. */
         if(g->ticks!=input_tick) {
             input_tick=g->ticks;
-            if(!earned) inputs(&p,g);
+            if(g->ticks<prefix_end) {
+                while(prefix_ready && prefix_frame<=g->ticks) {
+                    mission_pilot_event(&p,g,prefix_key,prefix_down);
+                    prefix_ready=fscanf(prefix," F %u K %d %*d %*d %d",&prefix_frame,&prefix_key,&prefix_down)==3;
+                }
+            } else if(!earned) {
+                if(prefix && !prefix_finished) {
+                    if(prefix_ready || g->screen!=NATIVE_MENU || !rd_u8(rd_u32(MODE_TABLE)+18+mode-1)) {
+                        fputs("Prefix did not earn the next mission and return to menu\n",stderr);break;
+                    }
+                    before=rd_u16(rd_u32(MODE_TABLE)+56);grade=rd_u8(rd_u32(MODE_TABLE)+18+mode);
+                    prefix_finished=1;
+                }
+                inputs(&p,g);
+            }
             else {
                 if(!released) {
                     const int held[]={p.rudder,p.pitch,p.roll,p.throttle,p.fire,p.hook};
@@ -240,6 +275,7 @@ int main(int argc,char **argv) {
     fprintf(e.trace,"{\"cold_reload\":%s}\n",reloaded?"true":"false");
     printf("mode=%u rate=%s success=%d ticks=%u samples=%u reload=%d\n",mode,argv[3],!result,e.result_tick,e.samples,reloaded);
 done:
+    if(prefix) fclose(prefix);
     amiga_runtime_memory_lock(0);native_clock_set_source(NULL,NULL);
     if(opened) native_frontend_close(g);
     if(p.keys && fclose(p.keys)) result=1;

@@ -176,3 +176,44 @@ failure suppression was added.
 cmake --build build/native-cmake --config Release --target fa18_native_practice_reposition_test fa18_native --parallel 8
 ctest --test-dir build/native-cmake -C Release --output-on-failure -R '^fa18_native_practice_reposition_'
 ```
+
+## AF1 landing report investigation, 2026-10-22
+
+The reported terrorist-missile failure after AF1 lands remains **unreproduced**.
+No AF1 gameplay or outcome rule was changed. The parent reconstruction's
+original instructions at C09EC4-C0A000 confirm that a surviving landed AF1
+selects success; an inactive AF1 selects the original failure family.
+The missing practice callbacks above are independent of that scheduler.
+
+Fresh 60 Hz checks cover standalone escort, mission-list selection after
+patrol, and Next Mission after patrol without reopening the game. The latter
+also passes with gun-only combat. These checks start from the ordinarily
+earned qualification log and use normal keys throughout. AF1 reaches its
+original landed-success state at PAL tick 60,776 in both Next Mission routes,
+at height 10.546875 and with its destruction flag clear. Each route then
+lands the player on the carrier, earns the second result, saves and returns
+to the menu, with zero crash resets or gameplay allocation violations.
+
+The [retained controls and result manifest](../tools/native/fixtures/escort-landing-2026-10-22/qualification.json)
+contain the new patrol prefix and complete missile/gun routes. They contain
+no game media or captured RAM. Replaying the missile route in both the
+playable desktop executable and Chromium reproduces the diagnostic's complete
+final 1 MiB RAM and all 78 saved pilot bytes. Chromium uses the normal 500-pixel
+wide presentation at 60 Hz simulation and a reduced 10 Hz presentation rate
+to bound this headless check; this is not a visible performance measurement.
+No new original-emulator flight comparison was performed.
+
+The mission diagnostic accepts `prefix=FRAMES,E9K` to replay an earned route
+before selecting Next Mission in the same frontend lifetime. Its optional
+`gun` argument still selects cannon combat and can accompany the prefix.
+For these fixtures, initialize the save directory with `initial_config_hex`
+from the manifest and decompress `patrol-prefix.e9k.gz`, then run:
+
+```powershell
+build/native-cmake/native/Release/fa18_native_mission_flight_check_test.exe local/media/fa18.adf <save-directory> 60 4 2200 <output-prefix> prefix=40399,<patrol-prefix.e9k>
+```
+
+Add `gun` to exercise the second route. Reports and compressed failing
+investigations remain in ignored `build/mission-bugs`. A failing input
+sequence, the affected pilot log or more precise reproduction steps are
+still needed to identify the reported AF1 divergence.
