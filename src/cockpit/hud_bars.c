@@ -217,7 +217,7 @@ void draw_compass_tape(void) {
         shift = (uint16_t)((16 - (half & 15)) << 12);
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
-    native_raster_compass(((uint8_t *)(uintptr_t)(source)),dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
+    native_raster_compass(native_storage_buffers+source,dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
     native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
     across = (int32_t)0xD0 + native_game_image.page.c4.vars.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;

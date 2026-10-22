@@ -85,7 +85,7 @@ void step_voice_program(Voice *voice, uint32_t *slot, int channel) {
     voice->delay = voice->delay - 1;
     if (voice->delay != 0) return;
 
-    program = ((uint8_t *)(uintptr_t)(voice->program));
+    program = GAME_PTR(uint8_t, voice->program);   /* program streams hold original addresses in their operands */
     pc = program + voice->position;
     for (;;) {
         const VoiceStep *step = (const VoiceStep *)pc;

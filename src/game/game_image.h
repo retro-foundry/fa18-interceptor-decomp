@@ -105,13 +105,13 @@ GAME_STATIC_CHECK(GameImage_c5_check, offsetof(union GameImage, page.c5) == Vars
 /* A control record by its game address (CONTROL_RECORDS + n * 0x200), and back.
  * Game address 0 and a null pointer stand for each other: work structs start
  * zeroed, and a null handle must not turn into a bogus address. */
-static inline ControlRecord *game_control_record(gaddr handle) {
+static inline ControlRecord *game_control_record(uint32_t handle) {
     handle = native_address(handle);
     return handle ? (ControlRecord *)((uint8_t *)native_game_image.records.control + (handle - CONTROL_RECORDS))
                   : (ControlRecord *)0;
 }
-static inline gaddr game_control_addr(const ControlRecord *record) {
-    return record ? (gaddr)((const uint8_t *)record - (const uint8_t *)native_game_image.records.control) + CONTROL_RECORDS
+static inline uint32_t game_control_addr(const ControlRecord *record) {
+    return record ? (uint32_t)((const uint8_t *)record - (const uint8_t *)native_game_image.records.control) + CONTROL_RECORDS
                   : 0;
 }
 /* The control record `byte_offset` bytes (a multiple of the 0x200 record size, signed as the 68000 added it) into the table. */
@@ -129,27 +129,10 @@ static inline ControlRecord *player_record(void) { return native_game_image.reco
 
 /* Any record by its game address, and back. Like the control-record pair, game
  * address 0 and a null pointer stand for each other. GAME_IMAGE_REF (the eager form behind GAME_PTR) has no null case. */
-static inline void *game_ptr_checked(gaddr address) {
+static inline void *game_ptr_checked(uint32_t address) {
     return address ? (void *)native_data_scalar(address, 1) : (void *)0;
 }
 #define GAME_PTR(T, address) \
     ((T *)(__builtin_constant_p(address) ? (void *)GAME_IMAGE_REF(T, address) : game_ptr_checked(GAME_ARG(address))))
-static inline gaddr game_addr_of(const void *pointer) {
-    const uint8_t *bytes = (const uint8_t *)pointer;
-    if (!bytes) return 0;
-    if ((uint32_t)(bytes - NATIVE_GAME_IMAGE_BYTES) < 0x80000u)
-        return 0xC00000u + (gaddr)(bytes - NATIVE_GAME_IMAGE_BYTES);
-    return (gaddr)(bytes - native_storage_buffers);
-}
-#define GAME_ADDR_OF(pointer) game_addr_of(pointer)
-/* A pointer for an address held in a register (the inverse of game_addr_of): no validity check, the register may be reloaded before use. */
-static inline uint8_t *game_image_ptr(gaddr address) {
-    if (native_address(address) != address) return (uint8_t *)(uintptr_t)address;   /* already a native pointer */
-    return (address - 0xC00000u) < 0x80000u ? NATIVE_GAME_IMAGE_BYTES + (address - 0xC00000u) : native_storage_buffers + address;
-}
-
-/* The typed pointer a GamePtrTo variable names, and storing one back (a null pointer is address 0). */
-#define game_ptr_get(field) ((__typeof__((field).typed[0]))game_image_ptr((field).address))
-#define game_ptr_set(field, pointer) ((void)((field).address = GAME_ADDR_OF(pointer)))
 
 #endif

@@ -31,7 +31,7 @@ static uint32_t narrow_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v
 static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t shift_right(uint32_t v,unsigned count) { count&=63u; return (uint32_t)((int32_t)v>>(count<32?count:31)); }
 static uint32_t swap_words(uint32_t v) { return (v<<16)|(v>>16); }
-static uint8_t *lookup(const FlightHooks *h,gaddr a) { return GAME_PTR(uint8_t,a); }
+static uint8_t *lookup(const FlightHooks *h,uint32_t a) { return GAME_PTR(uint8_t,a); }
 static uint16_t value_word(const FlightHooks *h,const void *a) { return *(const uint16_t *)a; }
 static uint8_t value_byte(const FlightHooks *h,const void *a) { return *(const uint8_t *)a; }
 static uint32_t value_long(const FlightHooks *h,const void *a) { return *(const uint32_t *)a; }
@@ -65,7 +65,7 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     index=native_game_image.page.c4.vars.u59B4.stream_mode; base=0xc46184u+((uint32_t)(int32_t)(int16_t)index<<9);
 
     FlightControlLocals f={0};
-    f.w36 = index; native_game_image.page.c1.vars.current_record = ((uint8_t *)(uintptr_t)(base)); f.p40 = GAME_PTR(uint8_t,base);
+    f.w36 = index; native_game_image.page.c1.vars.current_record = GAME_PTR(uint8_t,base); f.p40 = GAME_PTR(uint8_t,base);
     native_game_image.page.c4.vars.view_rotate_0a = ((uint16_t)CONTROL_RECORD(base)->f96); native_game_image.page.c4.vars.view_rotate_0a = ((uint16_t)CONTROL_RECORD(base)->f96); native_game_image.page.c4.vars.view_rotate_0c = ((uint16_t)CONTROL_RECORD(base)->f9C); native_game_image.page.c4.vars.view_rotate_0e = ((uint16_t)CONTROL_RECORD(base)->fA2);
     f.w34 = (uint16_t)(0u-CONTROL_RECORD(base)->f6E); f.p44 = f.p40+2; f.p48 = f.p40+4; f.p52 = f.p40+32;
     w.record= CONTROL_RECORD(base);

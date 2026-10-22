@@ -19,7 +19,7 @@ static uint32_t consume(const RecordActionHooks *h,enum RecordActionChild c) {
     if(h && h->consume) return h->consume(h->context,c);
     abort();
 }
-static uint8_t *lookup(const RecordActionHooks *h,gaddr a) { return GAME_PTR(uint8_t,a); }
+static uint8_t *lookup(const RecordActionHooks *h,uint32_t a) { return GAME_PTR(uint8_t,a); }
 static uint16_t primary_word(const RecordActionHooks *h,const void *a) { return *(const uint16_t *)a; }
 static uint32_t primary_long(const RecordActionHooks *h,const void *a) { return *(const uint32_t *)a; }
 static void word(const RecordActionHooks *h,void *a,uint16_t v) { *(uint16_t *)a = v; }

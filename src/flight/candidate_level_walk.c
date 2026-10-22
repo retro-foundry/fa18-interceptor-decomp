@@ -38,7 +38,7 @@ void select_candidate_level(CandidateLevelWork *work) {
 
     for (;;) {
         uint16_t level_word = *(const GameWord *)level;
-        gaddr volume_address;
+        uint32_t volume_address;
         const uint8_t *volume;
         const uint8_t *bounds;
         int8_t delta_x, delta_z;

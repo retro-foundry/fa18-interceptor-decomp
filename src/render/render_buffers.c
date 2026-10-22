@@ -68,5 +68,5 @@ void blit_lane(int16_t plane_offset, int pattern) {
     int16_t modulo;
 
     lane_source(size, &c, &modulo);
-    native_raster_lane(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),((uint8_t *)(uintptr_t)(c)),((uint8_t *)(uintptr_t)(plane)),size,modulo,pattern&1);
+    native_raster_lane(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),(native_storage_buffers+c),((uint8_t *)(uintptr_t)(plane)),size,modulo,pattern&1);
 }

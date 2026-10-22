@@ -29,7 +29,7 @@ enum { AUD_PERIOD = 0x06, AUD_VOLUME = 0x08 };
 /* C501E0's game-side output calculation. The destination is the channel
  * descriptor's output identity; the platform owns publication. */
 typedef struct { int16_t period, volume; } VoiceOutput;
-typedef void (*VoiceOutputSink)(void *context, gaddr destination, VoiceOutput output);
+typedef void (*VoiceOutputSink)(void *context, uint32_t destination, VoiceOutput output);
 VoiceOutput voice_output_levels(Voice *voice);
 void advance_voice_channels(VoiceOutputSink publish, void *context);
 

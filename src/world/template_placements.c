@@ -412,7 +412,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
             const uint8_t *flags = ((uint8_t *)(uintptr_t)(descriptor->data));
-            uint8_t *packet = NULL;   /* no packet: GAME_ADDR_OF gives 0 */
+            uint8_t *packet = NULL;   /* no packet */
             if ((int32_t)descriptor->data > 0) {
                 int16_t index = *(const GameWord *)flags;
                 if (index >= 0) index = *(const GameWord *)(flags + ((index & 0x4000u) ? 2u : 4u));

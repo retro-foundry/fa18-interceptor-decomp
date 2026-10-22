@@ -27,7 +27,7 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define TW(v) ((void)0)
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
-static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,gaddr at,uint16_t mask) {(void)w;return restored(h);}
+static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,uint32_t at,uint16_t mask) {(void)w;return restored(h);}
 static void divide(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,int16_t divisor) {
  if(divisor) *v=native_divs_word((int32_t)*v,divisor);
 

@@ -72,7 +72,7 @@ static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=(uint8_t *)(__builtin_constant_p(v)?(uintptr_t)GAME_PTR(uint8_t,v):(uintptr_t)(v)); } while(0)
+#define PT(f,id,v) do { w.f=(__builtin_constant_p(v)?GAME_PTR(uint8_t,v):((uint8_t *)(uintptr_t)(v))); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
 #define PRB(id,off) do { w.record=(ControlRecord *)((uint8_t *)w.record+(off)); } while(0)
@@ -804,10 +804,10 @@ if(((int16_t)w.record->f4C)>0) goto action_index;
 action_index: {
         uint8_t action=(uint8_t)w.primary;
         SW(primary,DY_PRIMARY,1); EW(primary,DY_PRIMARY); AW(primary,DY_PRIMARY,w.primary); AW(primary,DY_PRIMARY,w.primary);
-        PT(root,DY_ROOT,0xc2baf8u); PT(root,DY_ROOT,action_target_at(w.root,w.primary));
+        PT(root,DY_ROOT,0xc2baf8u); w.root=(uint8_t *)(uintptr_t)action_target_at(w.root,w.primary);   /* a code address: compared, never followed */
         /* The source has no bounds clamp. Unknown or modified targets retain
          * its exact signed-byte index and original transfer at the boundary. */
-        if(!action || action>40 || w.root!=((uint8_t *)(uintptr_t)(autopilot_action_targets[action-1]))) {
+        if(!action || action>40 || (uint32_t)(uintptr_t)w.root!=autopilot_action_targets[action-1]) {
             f->unresolved_target=w.root; AP_WAIT(AP_ORIGINAL_TRANSFER);
         }
         switch(action) {

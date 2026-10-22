@@ -140,7 +140,7 @@ static void store_cursor(const MainControlHooks *h,MessageWorking w,uint32_t *cu
 }
 static uint8_t secondary_byte(const MainControlHooks *h,const uint8_t *a) { return *a; }
 static void set_origin(const MainControlHooks *h,MessageWorking *w,uint32_t a) { w->origin=a; }
-static void set_glyph(const MainControlHooks *h,MessageWorking *w,gaddr a) { w->glyph=((uint8_t *)(uintptr_t)(a)); }
+static void set_glyph(const MainControlHooks *h,MessageWorking *w,const uint8_t *a) { w->glyph=a; }
 static void refresh_colour(const MainControlHooks *h,MessageWorking *w) {
     w->colour=(w->control&0xf0u)>>4; native_game_image.page.c4.vars.message_colour = (uint16_t)((uint16_t)w->colour);
 }
@@ -222,7 +222,7 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
 restore_live:
     w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR));
 emit_character:
-    set_glyph(h,&w,0xc3d8fcu); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
+    set_glyph(h,&w,GAME_PTR(uint8_t,0xc3d8fcu)); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
     mode=native_game_image.page.c4.vars.message_state_c;
     if((int8_t)mode>=2) {
 if(!(uint8_t)w.character) goto publish_live;

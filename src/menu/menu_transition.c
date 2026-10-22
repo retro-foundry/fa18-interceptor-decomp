@@ -177,7 +177,7 @@ static MenuTransitionResult field(const MenuTransitionHooks *h,enum MenuTransiti
     return consume_field(h,call,value,text,offset,width);
 }
 void format_menu_summary(const MenuTransitionHooks *h) {
-    static const struct { unsigned record_offset; gaddr text; unsigned offset,width; } fields[]={
+    static const struct { unsigned record_offset; uint32_t text; unsigned offset,width; } fields[]={
         {0x36,0xc3f558u,0x25,3},{0x38,0xc3f583u,0x25,3},
         {0x3a,0xc3f5d9u,0x17,5},{0x3c,0xc3f5d9u,0x20,4},
         {0x3e,0xc3f601u,0x17,5},{0x40,0xc3f601u,0x20,4},

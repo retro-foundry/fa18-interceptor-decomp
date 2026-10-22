@@ -11,7 +11,7 @@ typedef struct {
     enum NativeAudioEventKind kind;
     unsigned channel,tick;
     NativeCounter output_frame;
-    gaddr voice;
+    uint32_t voice;
     VoiceSample sample;
     NativePcmBuffer buffer;
 } NativeAudioEvent;

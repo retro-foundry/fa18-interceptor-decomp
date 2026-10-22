@@ -43,12 +43,12 @@
 /* GAME_ARG rejects a pointer where a game address belongs (the conditional
  * mixes a pointer and an integer, which the compiler refuses), instead of
  * casting it into a bogus address. */
-#define GAME_ARG(base) (1 ? (base) : (gaddr)1)
+#define GAME_ARG(base) (1 ? (base) : (uint32_t)1)
 #define GAME_IMAGE_REF(T, base) \
     ((T *)(__builtin_constant_p((uint32_t)GAME_ARG(base)) && (uint32_t)GAME_ARG(base) - 0xC00000u < 0x80000u \
         ? NATIVE_GAME_IMAGE_BYTES + ((uint32_t)GAME_ARG(base) - 0xC00000u) \
-        : native_data_scalar((gaddr)GAME_ARG(base), 1)))
-#define GAME_ADDR(T, base, member) ((gaddr)GAME_ARG(base) + offsetof(T, member))
+        : native_data_scalar((uint32_t)GAME_ARG(base), 1)))
+#define GAME_ADDR(T, base, member) ((uint32_t)GAME_ARG(base) + offsetof(T, member))
 
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 #define GAME_STATIC_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]
