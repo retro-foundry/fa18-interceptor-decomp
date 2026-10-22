@@ -84,11 +84,10 @@ static uint8_t bcd_sub_byte(uint8_t left, uint8_t right, int *borrow) {
 static void adjust_tape_bcd(int add) {
     int carry = 0, i;
     for (i = 0; i < 3; i++) {
-        gaddr destination = DISPLAY_VALUE_BCD + 3u - (gaddr)i;
-        gaddr step = POSTFLIGHT_BCD_STEP - 1u - (gaddr)i;
-        uint8_t value = add ? bcd_add_byte(GAME_BYTE(destination), GAME_BYTE(step), &carry)
-                            : bcd_sub_byte(GAME_BYTE(destination), GAME_BYTE(step), &carry);
-        GAME_BYTE(destination) = value;
+        uint8_t *destination = GAME_PTR(uint8_t, DISPLAY_VALUE_BCD) + 3u - i;
+        const uint8_t *step = GAME_PTR(uint8_t, POSTFLIGHT_BCD_STEP) - 1u - i;
+        *destination = add ? bcd_add_byte(*destination, *step, &carry)
+                           : bcd_sub_byte(*destination, *step, &carry);
     }
 }
 

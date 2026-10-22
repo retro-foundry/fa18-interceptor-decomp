@@ -49,11 +49,11 @@ void consume_menu_table_action(const MenuColdHooks *h) {
 }
 
 void clear_menu_mode_table(const MenuColdHooks *h) {
-    gaddr cursor=native_game_image.page.c1.vars.mode_table;
+    GameWord *cursor=(GameWord *)game_image_ptr(native_game_image.page.c1.vars.mode_table);
     unsigned count;
 
     for(count=0;count<39;++count) {
-        GAME_WORD(cursor) = 0; cursor+=2;
+        *cursor++ = 0;
 
     }
 native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);

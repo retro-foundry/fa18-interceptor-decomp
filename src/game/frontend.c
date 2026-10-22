@@ -50,13 +50,13 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
     uint8_t colour=0;
     for(unsigned i=1;i<16;++i) if(game->palette[i]==rgb) { colour=(uint8_t)i;break; }
     if(!colour) { fprintf(stderr,"Graphics menu colour %03X is absent from the original palette\n",rgb);abort(); }
-    const gaddr font=0xc3d8fcu;
+    const uint8_t *const font=GAME_PTR(uint8_t,0xc3d8fcu);
     for(;*text;++text,x+=7) {
         const unsigned ch=(unsigned char)*text;
         if(ch<32 || ch>126) abort();
-        const gaddr glyph=font+(gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, font) + (2*(ch-32))));
+        const uint8_t *const glyph=font+(int32_t)*(const GameWord *)(font + (2*(ch-32)));
         for(int row=0;row<7;++row) {
-            const uint8_t bits=GAME_PTR(ByteTable, glyph)->b[row];
+            const uint8_t bits=glyph[row];
             for(int bit=0;bit<7;++bit)
                 if((bits&(0x80u>>bit)) && x+bit<320 && y+row<200)
                 {

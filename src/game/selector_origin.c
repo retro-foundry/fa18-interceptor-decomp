@@ -188,7 +188,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
 void publish_selector_origin(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
     ControlRecord *record;
-    gaddr table;
+    const uint8_t *table;
     uint8_t type,index; int8_t enable;
     unsigned i;
     if(!h || !h->consume) abort();
@@ -203,7 +203,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(byte_compare(h,native_game_image.page.c4.vars.context_state,5)!=0 && byte_compare(h,native_game_image.page.c4.vars.context_state,2)>=0) { adjustment_mode(h); return; }
     record=control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     type=record->f62; index=native_game_image.page.c4.vars.view_side;
-    table=ORIGIN_MATRIX_CLASS_30;
+    table=GAME_PTR(uint8_t,ORIGIN_MATRIX_CLASS_30);
     if((type&0xf0u)!=0x30u) {
         int16_t angle=((int16_t)record->u66.s66.f68);
         int16_t previous=((int16_t)native_game_image.page.c4.vars.origin_angle_history);
@@ -215,12 +215,12 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
             index=(uint8_t)(index+4u); if((int8_t)index>=8) index=(uint8_t)(index-8u);
             native_game_image.page.c4.vars.view_side = index;
         }
-        table=type==0x11 ? ORIGIN_MATRIX_CLASS_11 : type==0x14 ? ORIGIN_MATRIX_CLASS_14 : ORIGIN_MATRIX_TABLE;
+        table=GAME_PTR(uint8_t,type==0x11 ? ORIGIN_MATRIX_CLASS_11 : type==0x14 ? ORIGIN_MATRIX_CLASS_14 : ORIGIN_MATRIX_TABLE);
     } else ((void)0);
     enable=((int8_t)native_game_image.page.c4.vars.context_select);
     /* Six-byte rows and original byte/word wrap precede the signed lookup. */
     for(i=0;i<3;++i) {
-        uint16_t word=((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int16_t)((int8_t)index*6) + 2*i)));
+        uint16_t word=((uint16_t)*(const GameWord *)(table + ((int32_t)(int16_t)((int8_t)index*6) + 2*i)));
         if(enable>=0) {
             if(enable<=1) word=(uint16_t)(word+(uint16_t)((int16_t)word>>1));
             else { unsigned shift=(unsigned)(enable-1)&63u; word=shift<16 ? (uint16_t)(word<<shift) : 0; }

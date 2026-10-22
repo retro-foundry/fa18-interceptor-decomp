@@ -51,11 +51,11 @@ static uint16_t wheel_answer(void) {
 static uint8_t digit(uint8_t value) { return (uint8_t)((int8_t)value>9?value+7+0x30:value+0x30); }
 void generate_countercode(void) {
     int32_t clock=(int32_t)native_game_image.page.c4.vars.u5AF6.sample_fraction;
-    gaddr at=CHALLENGE;
-    const gaddr variable[4]={WHEEL_A,WHEEL_B,WHEEL_C,WHEEL_D};
+    uint8_t *at=GAME_PTR(uint8_t,CHALLENGE);
+    GameWord *const variable[4]={GAME_PTR(GameWord,WHEEL_A),GAME_PTR(GameWord,WHEEL_B),GAME_PTR(GameWord,WHEEL_C),GAME_PTR(GameWord,WHEEL_D)};
     for(unsigned i=0;i<4;++i) {
         const uint16_t nibble=(uint16_t)(clock&0xf);
-        GAME_WORD(variable[i]) = nibble; GAME_BYTE(at++) = (uint8_t)nibble;
+        *variable[i] = nibble; *at++ = (uint8_t)nibble;
         clock>>=1;
     }
     const uint16_t answer=wheel_answer();

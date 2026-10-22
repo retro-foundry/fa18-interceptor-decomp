@@ -12,7 +12,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
     uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
-    gaddr code_cursor=MENU_AVAILABLE_CODES;
+    const GameWord *code_cursor=GAME_PTR(GameWord,MENU_AVAILABLE_CODES);
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
     *cursor++ = 0x40;
@@ -23,9 +23,7 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
         enabled=(*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b12, native_game_image.page.c1.vars.mode_table)->b12 + (mode)));
 
         if(enabled) {
-            uint16_t code=GAME_WORD(code_cursor);
-            *cursor++ = code;
-            code_cursor+=2;
+            *cursor++ = (uint16_t)*code_cursor++;
         }
 
     }
