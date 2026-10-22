@@ -9,7 +9,7 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
+const GameWord *draw_stores_icon_stream(const GameWord *points, uint32_t *remaining) {
     uint32_t count = *remaining;
 
     for (;;) {
@@ -24,11 +24,9 @@ gaddr draw_stores_icon_stream(gaddr points, uint32_t *remaining) {
         else colour = 1;
         native_game_image.page.c4.vars.u5954.current_colour = colour;
 
-        x = ((int16_t)GAME_WORD(points));
-        points += 2;
+        x = *points++;
         if (x < 0) break;
-        y = ((int16_t)GAME_WORD(points));
-        points += 2;
+        y = *points++;
         x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
         if (x <= 0 || x >= 0x13E) continue;
         y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
@@ -64,10 +62,10 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
     count = (count_state & 0xFFFFFF00u) | (record->f5F >> 4);
     if (status == 0x20) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(0xC309E2u, &count);
+    draw_stores_icon_stream(GAME_PTR(GameWord, 0xC309E2u), &count);
 
     count = (count & 0xFFFFFF00u) | (record->f5F & 15);
     if (status == 0x30) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(0xC309ECu, &count);
+    draw_stores_icon_stream(GAME_PTR(GameWord, 0xC309ECu), &count);
 }

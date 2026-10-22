@@ -6,7 +6,8 @@ enum StreamField { HS_PRIMARY,HS_BASE,HS_CONTROL,HS_SECONDARY,HS_DESTINATION,HS_
     HS_REGISTERS,HS_POINTERS,HS_STREAM,HS_RECORD,HS_SCREEN,HS_PLANES };
 typedef struct {
     uint32_t primary,base,control,secondary,destination,unused,size,offset;
-    gaddr registers, pointers, stream;
+    uint8_t *registers, *stream;
+    const GameWord *pointers;
     ControlRecord *record;
     gaddr screen, planes;
 } HudStreamState;

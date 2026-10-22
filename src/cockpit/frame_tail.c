@@ -19,8 +19,8 @@ static HudStreamState numeric_child(void *context,enum StreamChild child,HudStre
         /* C32AC8 clears stride/row modifiers and uses all four page planes.
          * Its incoming A5 is overwritten by PAGE_PLANE_TABLE, not a selector. */
         int count=(uint16_t)values.primary+1;
-        format_digits(GAME_PTR(uint8_t,values.registers),count,0,0);
-        Text line=text_line(count,GAME_PTR(uint8_t,values.stream),text_layout(values.pointers),values.screen,0);
+        format_digits(values.registers,count,0,0);
+        Text line=text_line(count,values.stream,values.pointers,values.screen,0);
         *(TextDrawResult *)context=draw_text(&line);
         break;
     }
