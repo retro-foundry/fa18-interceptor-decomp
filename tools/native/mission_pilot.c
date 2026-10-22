@@ -469,10 +469,10 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     const uint8_t weapon=rd_u8(CONTROL_RECORDS+99)&0xf0u,stock=rd_u8(CONTROL_RECORDS+95);
     const int final_ready=(!pilot->final_flight && !pilot->campaign_flight) || (weapon==0x20 && (stock&0xf0u)) ||
         (weapon==0x30 && (stock&15u));
-    int projectile_active=0;
+    unsigned projectile_count=0;
     if(pilot->new_final_flight || pilot->campaign_flight) for(unsigned slot=1;slot<=3;++slot) {
         const gaddr projectile=CONTROL_RECORDS+512*slot;
-        projectile_active|=(rd_u8(projectile+1)&0x48u)==0x48u && !rd_u8(projectile+94);
+        projectile_count+=(rd_u8(projectile+1)&0x48u)==0x48u && !rd_u8(projectile+94);
     }
     double weapon_aim[3]={0};
     if(pilot->new_final_flight || pilot->campaign_flight) for(unsigned i=0;i<3;++i) for(unsigned j=0;j<3;++j)
@@ -480,7 +480,8 @@ static int combat_flight(MissionPilot *pilot,NativeFrontend *game) {
     const int weapon_aligned=(!pilot->new_final_flight && (!pilot->campaign_flight || pilot->mode==5 || pilot->cruise_flight)) || (weapon_aim[2]>0 &&
         fabs(atan2(weapon_aim[0],weapon_aim[2]))<(pilot->campaign_flight && pilot->cruise_flight?0.005:pilot->campaign_flight && pilot->mode==5?0.2:0.035) &&
         fabs(atan2(weapon_aim[1],hypot(weapon_aim[0],weapon_aim[2])))<(pilot->campaign_flight && pilot->mode==5?0.25:0.08));
-    const int launch=!pilot->patrol_flight && final_ready && !projectile_active && !pilot->ground_breakaway && rd_s16(SELECTED_RECORD)==(int)(selected*512) && range<launch_range &&
+    const int launch_available=!projectile_count || (pilot->salvo && projectile_count<2);
+    const int launch=!pilot->patrol_flight && final_ready && launch_available && !pilot->ground_breakaway && rd_s16(SELECTED_RECORD)==(int)(selected*512) && range<launch_range &&
         weapon_aligned &&
         (!(pilot->final_flight && weapon==0x30) ||
             ((pilot->new_final_flight || rd_u8(SHOOT_CUE)) && range<(pilot->new_final_flight?15000:10000) && fabs(yaw_error)<0.1)) &&

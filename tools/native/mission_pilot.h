@@ -6,6 +6,7 @@
 
 typedef struct {
     unsigned gun_only;
+    unsigned salvo; /* Diagnostic input: permit two concurrent player missiles. */
     double home[3], forward[3], previous_x, previous_y;
     double feedback_scale;
     unsigned feedback_tick;

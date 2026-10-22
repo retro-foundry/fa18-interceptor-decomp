@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "scope": "60 Hz native and browser input replays; reported false AF1 failure remains unconfirmed; no original-emulator qualification",
+  "runtime_commit": "1b83c27",
+  "diagnostic_base_commit": "4020a89",
+  "diagnostic_source_hash_encoding": "UTF-8 with LF newlines",
+  "diagnostic_source_sha256": {
+    "tools/native/mission_pilot.c": "e2935499102da710f016e7bba60a19c37058a9ddcb3f844c22b69b664c4df69d",
+    "tools/native/mission_pilot.h": "7a5e1482d07e011557e83cfafff1b0bdac98c7af2612da65cadb4035fbc4e273",
+    "tools/native/native_mission_flight_check_test.c": "1064956970885dbe009ad4c5a4091defd7415a49017fe73659fcd89c16cdb982"
+  },
+  "flight_state_seeded": false,
+  "initial_config_hex": "0001000000020000000000640000000000000000000000000000000000004e4557000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+  "initial_config_sha256": "61f678ada0882b729f58d1f2cd5a05d9b9ca814755abb9ff1c3da3fb9329072e",
+  "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+  "progression": "Ordinarily earned qualification, patrol, repeat patrol through mission list, Next Mission escort in one frontend lifetime. Repeat patrol establishes progression tier 2 and both scripted MiGs (slots 8 and 10).",
+  "cases": [
+    {
+      "name": "repeat-patrol",
+      "mode": 3,
+      "input": "repeat-patrol.e9k.gz",
+      "input_sha256": "bd89f91b0beb0bb94d40cdaf503e92aa3c913454787da92d7594fa9da12b1c61",
+      "options": [
+        "prefix=40399,patrol-prefix.e9k"
+      ],
+      "ending": {
+        "finished": true,
+        "success": true,
+        "us": 1573450000,
+        "tick": 78672,
+        "mode": 0,
+        "stage": 12647604,
+        "phase": 0,
+        "airborne": 1,
+        "objective": 1,
+        "landed": 1,
+        "gear_up": 1,
+        "gear_down": 1,
+        "wire": 0,
+        "menu": 1,
+        "stock": 36,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 0,
+        "completions_before": 1,
+        "completions_after": 2,
+        "result_tick": 77781,
+        "saved_equal": 1,
+        "physics_steps": 53807,
+        "source_steps": 6458,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      }
+    },
+    {
+      "name": "both-migs-down-before-af1-lands",
+      "mode": 4,
+      "input": "both-migs-down-before-af1-lands.e9k.gz",
+      "input_sha256": "86632f9f2a44d08bbe11061b88679f6acd71dbbbeee3b1569cd5664982c54270",
+      "options": [
+        "prefix=78672,repeat-patrol.e9k",
+        "target=8",
+        "salvo"
+      ],
+      "ending": {
+        "finished": true,
+        "success": true,
+        "us": 2454166666,
+        "tick": 122708,
+        "mode": 0,
+        "stage": 12647604,
+        "phase": 0,
+        "airborne": 1,
+        "objective": 1,
+        "landed": 1,
+        "gear_up": 1,
+        "gear_down": 1,
+        "wire": 1,
+        "menu": 1,
+        "stock": 36,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 0,
+        "completions_before": 2,
+        "completions_after": 3,
+        "result_tick": 121816,
+        "saved_equal": 1,
+        "physics_steps": 97958,
+        "source_steps": 11757,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      },
+      "record_transitions": [
+        {
+          "tick": 81713,
+          "slot": 4,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 8,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 10,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 11,
+          "active": false,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 92092,
+          "slot": 10,
+          "active": true,
+          "destroyed": true,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 92812,
+          "slot": 10,
+          "active": true,
+          "destroyed": true,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 92875,
+          "slot": 10,
+          "active": false,
+          "destroyed": true,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 96012,
+          "slot": 8,
+          "active": true,
+          "destroyed": true,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 96593,
+          "slot": 8,
+          "active": true,
+          "destroyed": true,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 96651,
+          "slot": 8,
+          "active": false,
+          "destroyed": true,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 98801,
+          "slot": 4,
+          "active": true,
+          "destroyed": false,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 122684,
+          "slot": 4,
+          "active": false,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 122684,
+          "slot": 8,
+          "active": false,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 122684,
+          "slot": 10,
+          "active": false,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        }
+      ],
+      "af1_success_tick": 99041
+    },
+    {
+      "name": "live-mig-missile-hits-landed-af1",
+      "mode": 4,
+      "input": "live-mig-missile-hits-landed-af1.e9k.gz",
+      "input_sha256": "5de7178d99e15111294d5032b21bee3402b76a328d5559a8c1926ade300b87bb",
+      "options": [
+        "prefix=78672,repeat-patrol.e9k",
+        "gun"
+      ],
+      "ending": {
+        "finished": true,
+        "success": false,
+        "us": 2013566666,
+        "tick": 100678,
+        "mode": 4,
+        "stage": 12651950,
+        "phase": 254,
+        "airborne": 1,
+        "objective": 0,
+        "landed": 0,
+        "gear_up": 1,
+        "gear_down": 0,
+        "wire": 0,
+        "menu": 0,
+        "stock": 36,
+        "gun": 500,
+        "damage_flags": 0,
+        "speed": 4622,
+        "completions_before": 2,
+        "completions_after": 2,
+        "result_tick": 0,
+        "saved_equal": 0,
+        "physics_steps": 73647,
+        "source_steps": 8839,
+        "resets": 0,
+        "queued": 0,
+        "violations": 0
+      },
+      "record_transitions": [
+        {
+          "tick": 81713,
+          "slot": 4,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 8,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 10,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 81713,
+          "slot": 11,
+          "active": false,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 98781,
+          "slot": 4,
+          "active": true,
+          "destroyed": false,
+          "landed": true,
+          "phase": 0
+        },
+        {
+          "tick": 100469,
+          "slot": 11,
+          "active": true,
+          "destroyed": false,
+          "landed": false,
+          "phase": 0
+        },
+        {
+          "tick": 100675,
+          "slot": 4,
+          "active": false,
+          "destroyed": true,
+          "landed": true,
+          "phase": 0
+        }
+      ],
+      "collision_samples": [
+        {
+          "tick": 100670,
+          "missile_owner": 10,
+          "records": {
+            "4": "3058048205080041004203000cad36660000000a104cada700000a8c10b666110000001d4000000700000000004100420d44355600000000ff010100000000000000ffffe00c000000000137f61b000000000000003000000000ffe200ff044401f4141d0000000040f7000f00000000e807005fec9102000000040000031400c763ffe3e227ffe64000fff21dd90000c763c770ffce1df3ffc740000000e20dffe5c770",
+            "8": "70d100000106004100430f000ec305c9000007ca104ec3710007caac10c5c98600000275c00c000000000054004100420c6a36e50000000a842804000000fffff78cffffd8b4ffffc9a811080013000000000000fe05000b0000000000ff084301f4123d72010b18357e6fd610dd10f68f0300544382000100190400e0031400c0980201087cfcae3410daedf7f1dad6cc86c096fca3f80701e83411dad60871daf0cc83",
+            "10": "70d10000010600410042030008903ec9000005f3104890af0005f3d610bec97600000359c016000000000064004100420c6a36e50000000a8428040000000000090cffffe874ffffddb00aa1001d000000000000fca700000000000000ff0a4301f4122df0010a273cd56f9109450a95af030054a196000e01500400e0031400c29a02d4ee270bdf35f6dfb30d9fddb5cbb5c29d0bda0db202bb35e8dd9dee18df9acbca",
+            "11": "50d3000101000041004203000c2e37180000009c104c2e4900009c6610b718b200000359c016fff700ed00f0004100420cad36660000000a84180400000000005de3ffff8103ffff5d820e9200ab0000000001400000000000acffff00ff0a4401f4013db0810aa842b06ef63f083f08af030054a407000000580400e0031400cc7e049fda4a185634cbe53a1d2ddc1ed3c1cc74183f1d2c048634cddc1eda57e528d3c1"
+          }
+        },
+        {
+          "tick": 100675,
+          "missile_owner": 10,
+          "records": {
+            "4": "3018148205010041004203000cad36660000000a104cada700000a8c10b66611020000394000000700000000004100420d44355600000000ff010100000000000000ffffe00c000000000137f61b000000000000003000000000ffe200ff044401f4141d0000000040f7001000000000e807005fec9102000000040000031400c763ffc7e227ffcd4000ffe51dd90000c763c770ffce1df3ffc740000000e20dffe5c770",
+            "8": "70d000000106004100430f000ebd05a2000007ae104ebd520007ae3f10c5a23500000275c00c000000000054004c00493800380000001000ff2804000000fffff77cffffd86cffffc94010d30012000000000000fdfb000a0000000000ff084301f4123d72010b18357e6fd610fb11148f0300544364000100190400e0031400c0980201087cfcae3410daedf7f1dad6cc86c096fca3f80701e83411dad60871daf0cc83",
+            "10": "70d00000010600410042030008973eb0000005e21048973f0005e2cc10beb09400000359c016000000000064004c00492800380000001000ff280400000000000928ffffe840ffffdd480a86001c000000000000fca700000000000000ff0a4301f4122df0010a273cd56f9109640ab5af030054a172000e01510400e0031400c29a02d4ee270bdf35f6dfb30d9fddb5cbb5c29d0bda0db202bb35e8dd9dee18df9acbca",
+            "11": "54d3000101000041004203000c7636a20000003e104c764200003e6410b6a20300000359c016fff700ed00f0004100420cad36660000000a84180400000000006336ffff7df4ffff5b990e92000f000000000230000000000143ffff00ff0a4401f4013d10810aa843bf6f8940624062af030054a407000000580400e0031400cdec02ded841183034ebe5571facdc1ed582cdf218261fbe02c534ecdc1ed837e54fd590"
+          }
+        }
+      ]
+    }
+  ],
+  "browser_replay": {
+    "input": "both-migs-down-before-af1-lands.e9k.gz",
+    "simulation_hz": 60,
+    "render_hz": 10,
+    "ram_equal": true,
+    "saved_equal": true,
+    "final_ram_sha256": "5b7a93081c0c3845871dd2b6302504cabbb86600513e7d9dfd9e646ea6f75aaf",
+    "saved_config_hex": "0001000200030400000002850000000000000000000201000000000000004e455700000000000000000000000000000000000000000000030003000c000000010001000200010000000100000000",
+    "memory": {
+      "sdl_arena_bytes": 33554432,
+      "sdl_startup_bytes": 0,
+      "sdl_peak_bytes": 0,
+      "sdl_gameplay_pool_requests": 0,
+      "sdl_gameplay_growth_bytes": 0,
+      "sdl_failures": 0,
+      "project_gameplay_heap_violations": 0,
+      "pcm_ring_frames": 131072,
+      "presentation_storage_bytes": 5243256,
+      "widescreen_storage_bytes": 29945704,
+      "display_width": 500,
+      "display_height": 256,
+      "display_pixel_aspect": [
+        10,
+        11
+      ],
+      "os_driver_allocations_observed": false
+    },
+    "errors": []
+  },
+  "failure_scope": "The gun route is an expected hostile-missile failure: MiGs 8 and 10 are still alive; missile slot 11 belongs to MiG 10 and hits AF1 after touchdown. This does not reproduce the report that both MiGs were destroyed."
+}

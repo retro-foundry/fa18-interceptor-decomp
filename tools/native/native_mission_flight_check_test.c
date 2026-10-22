@@ -14,6 +14,7 @@
 
 static uint64_t now;
 static unsigned prefix_end;
+static int prefix_next;
 #ifdef FA18_AMIGA
 static NativeTimeSample read_clock(void *unused) {
     (void)unused;return (NativeTimeSample){(uint32_t)(now/1000000),(uint32_t)(now%1000000)};
@@ -76,9 +77,9 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
     if(tick==2100) mission_pilot_event(p,g,32,1);
     if(tick==2102) mission_pilot_event(p,g,32,0);
     const unsigned times[]={1800,3000,4500,6500,8000,14500};
-    const int keys[]={32,prefix_end?55:54,282+(int)p->mode-3,13,13,50};
+    const int keys[]={32,prefix_next?55:54,282+(int)p->mode-3,13,13,50};
     for(unsigned i=0;i<(p->mode==3?6u:5u);++i) {
-        if(prefix_end && i==2) continue; /* Next Mission already selected it. */
+        if(prefix_next && i==2) continue; /* Next Mission already selected it. */
         if(tick==times[i]) mission_pilot_event(p,g,keys[i],1);
         if(tick==times[i]+2) mission_pilot_event(p,g,keys[i],0);
     }
@@ -95,20 +96,30 @@ static void inputs(MissionPilot *p,NativeFrontend *g) {
         if(g->ticks==p->started+700+20*i) mission_pilot_event(p,g,13,1);
         if(g->ticks==p->started+702+20*i) mission_pilot_event(p,g,13,0);
     }
+    if(p->salvo && p->missile_tick && g->ticks>=p->missile_tick+20 && p->target==p->missile_target) {
+        const unsigned other=p->target==8?10:8;
+        const gaddr record=CONTROL_RECORDS+512*other;
+        if((rd_u16(record)&0x1648u)==0x1040u) p->target=other;
+    }
     mission_pilot_tick(p,g);
 }
 
 int main(int argc,char **argv) {
-    const char *prefix_path=NULL;int gun_only=0;
-    if(argc<7 || argc>9) {
-        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [prefix=FRAMES,E9K]\n",stderr);return 2;
+    const char *prefix_path=NULL;int gun_only=0,salvo=0;unsigned initial_target=0;
+    if(argc<7 || argc>11) {
+        fputs("mission_flight_check ADF SAVES RATE(legacy|25|30|50|60|x7) MODE(3..8) MAX-SECONDS OUTPUT-PREFIX [gun] [salvo] [prefix=FRAMES,E9K] [target=SLOT]\n",stderr);return 2;
     }
     for(int i=7;i<argc;++i) {
         if(!strcmp(argv[i],"gun") && !gun_only) gun_only=1;
+        else if(!strcmp(argv[i],"salvo") && !salvo) salvo=1;
         else if(!strncmp(argv[i],"prefix=",7) && !prefix_path) {
             char *end;const unsigned long frames=strtoul(argv[i]+7,&end,10);
             if(!frames || frames>180000 || *end!=',' || !end[1]) return 2;
             prefix_end=(unsigned)frames;prefix_path=end+1;
+        } else if(!strncmp(argv[i],"target=",7) && !initial_target) {
+            char *end;const unsigned long slot=strtoul(argv[i]+7,&end,10);
+            if(!slot || slot>=16 || *end) return 2;
+            initial_target=(unsigned)slot;
         } else return 2;
     }
     FILE *prefix=NULL;unsigned prefix_frame=0;int prefix_key=0,prefix_down=0,prefix_ready=0,prefix_finished=0;
@@ -117,6 +128,7 @@ int main(int argc,char **argv) {
     const unsigned rate=legacy?0:x7?50:(unsigned)strtoul(argv[3],&end,10);
     if(!legacy && !x7 && (*end || (rate!=25 && rate!=30 && rate!=50 && rate!=60))) return 2;
     unsigned mode=(unsigned)strtoul(argv[4],&end,10);if(*end || mode<3 || mode>8) return 2;
+    if(salvo && (mode!=4 || gun_only)) return 2;
     unsigned seconds=(unsigned)strtoul(argv[5],&end,10);if(*end || seconds<180 || seconds>3600) return 2;
     /* Low flight rates retain every PAL service, matching the Amiga entry. */
     unsigned numerator=rate==30?60:rate==25?50:rate?rate:50,denominator=1;
@@ -131,7 +143,7 @@ int main(int argc,char **argv) {
 #else
     NativePresentation *presentation=calloc(1,sizeof *presentation);
 #endif
-    MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=gun_only;
+    MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=gun_only;p.salvo=salvo;
     if(!g || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
 #ifdef FA18_COMPACT_VIDEO
     if(!output || !canvas) goto done;
@@ -150,7 +162,7 @@ int main(int argc,char **argv) {
     if(!native_frontend_open(g,argv[1],argv[2],error,sizeof error)) {fprintf(stderr,"%s\n",error);goto done;}opened=1;
     const gaddr log=rd_u32(MODE_TABLE);unsigned before=rd_u16(log+56),grade=rd_u8(log+18+mode);
     if(!rd_u16(log) || (!prefix && mode>3 && !rd_u8(log+18+mode-1))) {fputs("Missing ordinarily earned qualification/availability\n",stderr);goto done;}
-    p.mode=e.mode=mode;p.manage_gear=1;p.timed_feedback=1;p.complete_flight=1;p.escort_flight=mode==4;
+    p.mode=e.mode=mode;p.target=initial_target;p.manage_gear=1;p.timed_feedback=1;p.complete_flight=1;p.escort_flight=mode==4;
     p.force_return=mode==5;p.tour_flight=mode==5;p.rescue_flight=mode==6;p.cruise_flight=mode==7;
     p.new_final_flight=p.final_flight=p.final_sequence=mode==8;
     p.campaign_flight=1;p.patrol_flight=mode==3;
@@ -205,10 +217,14 @@ int main(int argc,char **argv) {
                 }
             } else if(!earned) {
                 if(prefix && !prefix_finished) {
-                    if(prefix_ready || g->screen!=NATIVE_MENU || !rd_u8(rd_u32(MODE_TABLE)+18+mode-1)) {
+                    if(prefix_ready || g->screen!=NATIVE_MENU ||
+                       (mode>3 && !rd_u8(rd_u32(MODE_TABLE)+18+mode-1))) {
                         fputs("Prefix did not earn the next mission and return to menu\n",stderr);break;
                     }
                     before=rd_u16(rd_u32(MODE_TABLE)+56);grade=rd_u8(rd_u32(MODE_TABLE)+18+mode);
+                    unsigned next=rd_u8(rd_u32(MODE_TABLE)+6)+1;
+                    if(next<3 || next>8) next=3;
+                    prefix_next=next==mode;
                     prefix_finished=1;
                 }
                 inputs(&p,g);

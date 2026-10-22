@@ -204,7 +204,9 @@ to bound this headless check; this is not a visible performance measurement.
 No new original-emulator flight comparison was performed.
 
 The mission diagnostic accepts `prefix=FRAMES,E9K` to replay an earned route
-before selecting Next Mission in the same frontend lifetime. Its optional
+before selecting the requested mission in the same frontend lifetime. It uses
+Next Mission when that selects the requested mode, otherwise the mission list.
+Its optional
 `gun` argument still selects cannon combat and can accompany the prefix.
 For these fixtures, initialize the save directory with `initial_config_hex`
 from the manifest and decompress `patrol-prefix.e9k.gz`, then run:
@@ -217,3 +219,51 @@ Add `gun` to exercise the second route. Reports and compressed failing
 investigations remain in ignored `build/mission-bugs`. A failing input
 sequence, the affected pilot log or more precise reproduction steps are
 still needed to identify the reported AF1 divergence.
+
+### Both scripted MiGs before AF1 touchdown
+
+The preceding low-progression routes encounter one scripted MiG plus a regional
+enemy. A further check earns another patrol result through the normal mission
+list, then uses Next Mission to enter escort at progression tier two. This
+activates both scripted MiGs, slots eight and ten, without supplying flight
+state or changing pilot difficulty. The diagnostic's `target=8 salvo` options
+choose the initial target and allow two concurrent player missiles through
+ordinary keyboard input. These options belong to the test pilot; no gameplay
+rule or playable input handler changes.
+
+Both scripted MiGs are destroyed and become inactive before AF1 touches down:
+
+| Event | PAL tick |
+| --- | ---: |
+| MiG ten destroyed / inactive | 92,092 / 92,875 |
+| MiG eight destroyed / inactive | 96,012 / 96,651 |
+| AF1 touchdown, destruction flag clear | 98,801 |
+| AF1 success phase | 99,041 |
+| Player carrier landing, saved result and menu complete | 122,708 |
+
+The [two-MiG controls and manifest](../tools/native/fixtures/escort-two-migs-2026-10-22/qualification.json)
+retain the complete repeat-patrol prefix, successful escort and a separate
+hostile-missile failure. Chromium reproduces the successful native run's entire
+final 1 MiB RAM and all 78 saved pilot bytes, with zero browser errors or gameplay
+allocation violations. It uses the same 60 Hz simulation / 10 Hz presentation
+qualification settings described above. To regenerate the adaptive successful
+route after decompressing the controls and initializing the same earned log:
+
+```powershell
+build/native-cmake/native/Release/fa18_native_mission_flight_check_test.exe local/media/fa18.adf <save-directory> 60 4 3000 <output-prefix> prefix=78672,<repeat-patrol.e9k> target=8 salvo
+```
+
+The separate gun-input route does not down either scripted MiG. AF1 lands at
+tick 98,781; an actual missile in slot eleven, owned by MiG ten, strikes it at
+100,675 and the original failure phase follows. This is an expected combat
+failure and does **not** reproduce the reported loss after both MiGs were down.
+
+The original resource messages 0x24/0x25 both describe a terrorist air-to-air
+missile; their difference is whether the president was aboard. They do not
+identify a separate post-landing terrorist event. Original instructions at
+C22F60-C22F78 and C22FC4-C22FDC dispatch an already active paired missile
+without requiring its launcher to remain active; C23F4A onwards advances its
+own lifetime and guidance. A missile surviving its launcher is therefore a
+possible explanation of the report, not a demonstrated reproduction. No new
+AF1 defect or missing callback has been established, and no AF1 behavior has
+been changed.
