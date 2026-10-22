@@ -314,7 +314,7 @@ static uint32_t action_view(uint32_t event,int16_t index) {
     publish_context_record_command(state.event,index,&hooks);
     return state.event;
 }
-static PostflightScheduleResult schedule_child(void *context,enum PostflightScheduleChild child,gaddr record) {
+static PostflightScheduleResult schedule_child(void *context,enum PostflightScheduleChild child,ControlRecord *record) {
     if(child==SCHEDULE_SELECTION_GATE) {
         uint16_t selected=((uint16_t)native_game_image.page.c4.vars.selected_record);
         release_lost_selection();
@@ -441,7 +441,7 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     case RECORD_UPDATE_FINISH: {
         uint16_t event=0;
         const PostflightScheduleHooks hooks={schedule_child,&event};
-        schedule_postflight(POSTFLIGHT_DISPATCH,0,CONTROL_ADDR(record),&hooks); return 0;
+        schedule_postflight(POSTFLIGHT_DISPATCH,0,record,&hooks); return 0;
     }
     default: fprintf(stderr,"native control record child unavailable: %u (slot %u)\n",(unsigned)child,slot); abort();
     }

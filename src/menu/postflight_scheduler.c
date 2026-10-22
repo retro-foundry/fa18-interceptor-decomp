@@ -8,7 +8,7 @@
 #include "game/game_image.h"
 
 static PostflightScheduleResult consume(const PostflightScheduleHooks *h,
-                                        enum PostflightScheduleChild child,gaddr record) {
+                                        enum PostflightScheduleChild child,ControlRecord *record) {
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,record);
 }
@@ -50,7 +50,7 @@ static void existing_phase(const PostflightScheduleHooks *h,uint16_t event) {
 
         if((uint8_t)(value-1)) return;
     }
-    result=consume(h,SCHEDULE_READY_GATE,0);
+    result=consume(h,SCHEDULE_READY_GATE,NULL);
     if(result.zero) outcome(h,0xfc,0);
 }
 static int start_or_continue(const PostflightScheduleHooks *h,uint16_t event) {
@@ -82,7 +82,7 @@ static void save_view(const PostflightScheduleHooks *h, ControlRecord *record, u
 }
 static void prepare_index(const PostflightScheduleHooks *h,enum PostflightScheduleChild child) {
 
-    consume(h,child,0);
+    consume(h,child,NULL);
 }
 static void record_mode(const PostflightScheduleHooks *h,uint16_t event,int seven) {
     ControlRecord *record = control_record_at((int32_t)(0x800u));
@@ -166,9 +166,9 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
 goto gate_test;
     }
 
-    consume(h,SCHEDULE_RESTORE_FIRST,CONTROL_ADDR(first));
+    consume(h,SCHEDULE_RESTORE_FIRST,first);
 
-    consume(h,SCHEDULE_RESTORE_SECOND,CONTROL_ADDR(second));
+    consume(h,SCHEDULE_RESTORE_SECOND,second);
 reset_gate:
     if((int16_t)((uint16_t)native_game_image.page.c4.vars.scene_dispatch_gate)>=0) store_word(h,GAME_PTR(uint8_t,SCENE_DISPATCH_GATE),0xc8);
 gate_test:
@@ -223,7 +223,7 @@ return (PostflightScheduleResult){0,1};
 not_ready:
     ((void)0); return (PostflightScheduleResult){1,0};
 }
-void schedule_postflight(enum PostflightSchedule mode,uint16_t event,gaddr record,
+void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlRecord *record,
                         const PostflightScheduleHooks *h) {
     uint8_t value;
     uint16_t word;
@@ -233,15 +233,15 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,gaddr recor
         store_byte(h,GAME_PTR(uint8_t,PAIR_OVERRIDE),0);
         /* C230B0 returns the selection word in D0.w. C09E30 replaces
          * only its low byte; the counted C0A364 outcome preserves the high. */
-        event=(uint16_t)consume(h,SCHEDULE_SELECTION_GATE,0).event;
+        event=(uint16_t)consume(h,SCHEDULE_SELECTION_GATE,NULL).event;
         if(!bit(h,GAME_PTR(uint8_t,SCHEDULE_STATUS),6) || ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) return;
         value=native_game_image.page.c4.vars.mode_select; event=event_byte(h,event,value);
         if(compare_byte(h,value,2)<=0) return;
         { static const uint8_t modes[]={3,4,5,6,7,9,125}; unsigned i;
           for(i=0;i<7;++i) if(!compare_byte(h,value,modes[i])) {
-              consume(h,(enum PostflightScheduleChild)(SCHEDULE_THREE+i),0); return;
+              consume(h,(enum PostflightScheduleChild)(SCHEDULE_THREE+i),NULL); return;
           }
-          consume(h,SCHEDULE_OTHER,0); }
+          consume(h,SCHEDULE_OTHER,NULL); }
         return;
     case POSTFLIGHT_MODE_THREE:
         if(!start_or_continue(h,event) || (int8_t)((uint8_t)native_game_image.page.c4.vars.player_flags_f)>=0 ||
@@ -253,24 +253,24 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,gaddr recor
     case POSTFLIGHT_MODE_SEVEN: record_mode(h,event,1); return;
     case POSTFLIGHT_MODE_NINE:
         if(((uint8_t)native_game_image.page.c4.vars.player_phase)) return;
-        record=CONTROL_RECORDS;
-        if(!bit(h,GAME_PTR(uint8_t,record+1),6)) return;
-        word=CONTROL_RECORD(record)->u00.s00.u02.f02w;
+        record=(ControlRecord *)GAME_PTR(uint8_t,CONTROL_RECORDS);
+        if(!bit(h,(uint8_t *)record+1,6)) return;
+        word=record->u00.s00.u02.f02w;
         word&=0xc080;
-        if(compare_word(h,word,0xc080) || test_word(h,GAME_PTR(uint16_t,record+0x6e)) ||
+        if(compare_word(h,word,0xc080) || test_word(h,(const uint16_t *)((uint8_t *)record+0x6e)) ||
            !compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) return;
         outcome(h,0xff,0); return;
     case POSTFLIGHT_MODE_125:
         if(((uint8_t)native_game_image.page.c4.vars.player_phase)) return;
-        record=CONTROL_RECORDS+0x800;
-        if(bit(h,GAME_PTR(uint8_t,record+1),6) || !compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) return;
+        record=(ControlRecord *)(GAME_PTR(uint8_t,CONTROL_RECORDS)+0x800);
+        if(bit(h,(uint8_t *)record+1,6) || !compare_byte(h,native_game_image.page.c4.vars.sequence_phase,3)) return;
         outcome(h,0xfe,0); return;
     case POSTFLIGHT_MODE_OTHER:
         if(start_or_continue(h,event)) generic_mode(h,event);
         return;
     case POSTFLIGHT_RESTORE_RECORD:
         ((void)0);
-        value=CONTROL_RECORD(record)->f3A;
+        value=record->f3A;
         { const uint8_t *table=GAME_PTR(uint8_t,VIEW_PARAMETER_TABLE);
           unsigned i;
           int16_t words[5];
@@ -278,8 +278,8 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,gaddr recor
           table+=(int32_t)*(const GameWord *)(table + (2u*value));
           for(i=0;i<5;++i) words[i]=((const WordTable *)table)->w[i];
 
-          for(i=0;i<4;++i) store_word(h,GAME_PTR(uint8_t,record+0x2c+2*i),(uint16_t)words[i]);
-          CONTROL_RECORD(record)->view_e = (uint32_t)(int32_t)words[4];
+          for(i=0;i<4;++i) store_word(h,(uint8_t *)record+0x2c+2*i,(uint16_t)words[i]);
+          record->view_e = (uint32_t)(int32_t)words[4];
 }
         return;
     case POSTFLIGHT_PLAYER_READY:
