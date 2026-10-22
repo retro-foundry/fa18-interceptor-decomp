@@ -48,20 +48,20 @@ static void multiply(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h
 static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {
  if(h && h->restored){return restored(h);}
  uint32_t *values[]={&w.first_x,&w.first_y,&w.depth,&w.x,&w.y,&w.z,&w.scratch,&w.selector};
- for(unsigned i=0;i<8;++i) if(mask&(1u<<i)){*values[i]=(uint32_t)(int32_t)((int16_t)GAME_WORD(w.cursor));w.cursor+=2;}
+ for(unsigned i=0;i<8;++i) if(mask&(1u<<i)){*values[i]=(uint32_t)(int32_t)((int16_t)*w.cursor);++w.cursor;}
  return w;
 }
 
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
 CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
- P(cursor,CV_CURSOR,0xc45bd8);w=load_post(w,h,7);
+ w.cursor=GAME_PTR(GameWord,0xc45bd8);w=load_post(w,h,7);
  MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
  AL(first_x,CV_FIRST_X,w.first_y);AL(first_x,CV_FIRST_X,w.depth);ASR(first_x,CV_FIRST_X,8);W(scratch,CV_SCRATCH,w.first_x);
  w=load_post(w,h,7);MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
  AL(depth,CV_DEPTH,w.first_x);AL(depth,CV_DEPTH,w.first_y);ASR(depth,CV_DEPTH,8);
- MUL(x,CV_X,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
- MUL(y,CV_Y,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
- MUL(z,CV_Z,GAME_WORD(w.cursor));P(cursor,CV_CURSOR,w.cursor+2);
+ MUL(x,CV_X,*w.cursor);++w.cursor;
+ MUL(y,CV_Y,*w.cursor);++w.cursor;
+ MUL(z,CV_Z,*w.cursor);++w.cursor;
  AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);native_game_image.page.c4.vars.view_depth = (uint16_t)((uint16_t)w.z);
  return w;
 }

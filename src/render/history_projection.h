@@ -7,7 +7,7 @@
 /* Working state of the $C0D04C history-point projection loop. */
 typedef struct HistoryProjectionWork {
     ControlRecord *record;
-    gaddr slot_address;
+    const LongTable *slot;
     int8_t remaining, slot_index;
     int16_t direction, shift;
     int32_t delta[3], absolute[3];

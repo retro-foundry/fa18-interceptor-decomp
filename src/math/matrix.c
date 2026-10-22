@@ -270,7 +270,7 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
         native_game_image.matrix_transform_product.value.m11, &divisor, &final_d0, 0) << 3);
         if (state) {
             state->final_d0 = final_d0; state->divisor = divisor;
-            state->next_product = MATRIX_TRANSFORM_PRODUCT + 32;
+            state->next_product = GAME_PTR(uint8_t, MATRIX_TRANSFORM_PRODUCT) + 32;
         }
     }
 }

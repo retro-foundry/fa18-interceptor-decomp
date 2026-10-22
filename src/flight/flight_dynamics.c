@@ -73,7 +73,6 @@ static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define P(f,id,v) do { w.f=(gaddr)(v); } while(0)
 #define PT(f,id,v) do { w.f=game_image_ptr((gaddr)(v)); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)

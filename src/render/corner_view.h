@@ -10,7 +10,8 @@ enum CornerViewField { CV_FIRST_X,CV_FIRST_Y,CV_DEPTH,CV_X,CV_Y,CV_Z,CV_SCRATCH,
  CV_CURSOR,CV_POINTS,CV_STREAM,CV_WORKSPACES,CV_TARGET,CV_MODULO,CV_FRAME,CV_STACK };
 typedef struct {
  uint32_t first_x,first_y,depth,x,y,z,scratch,selector;
- gaddr cursor,points,stream,workspaces,target,modulo,frame,stack;
+ const GameWord *cursor;
+ gaddr points,stream,workspaces,target,modulo,frame,stack;
  int less,zero;
 } CornerViewState;
 enum CornerViewChild {

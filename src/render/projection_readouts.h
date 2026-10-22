@@ -5,7 +5,6 @@ enum ReadoutValue { PR_X,PR_Y,PR_VALUE,PR_SHIFT,PR_GLYPH,PR_OFFSET,PR_STRIDE,PR_
     PR_OUTPUT,PR_LAYOUT,PR_TEXT,PR_SHAPE,PR_DESTINATION,PR_PLANES };
 typedef struct {
     uint32_t x,y,value,shift,glyph,offset,stride,mode;
-    gaddr output,layout,text,shape,destination,planes;
 } ReadoutState;
 enum ReadoutChild { PR_FAULT,PR_PIXEL,PR_PAIR,PR_BLOCK,PR_CIRCLE,PR_TO_BCD,
     PR_GLYPH_FIRST,PR_GLYPH_SECOND,PR_GLYPH_THIRD,PR_GLYPH_FOURTH,PR_TICK,

@@ -60,10 +60,9 @@ void prepare_history_projection_point(HistoryProjectionWork *work) {
     int i;
     int alternate = !!(work->record->status & 2u);
 
-    work->slot_address = HISTORY_SLOTS +
-                         (gaddr)(int32_t)(int16_t)(work->slot_index * 12);
+    work->slot = (const LongTable *)(GAME_PTR(uint8_t, HISTORY_SLOTS) + (int16_t)(work->slot_index * 12));
     for (i = 0; i < 3; ++i) {
-        work->delta[i] = (int32_t)(GAME_PTR(LongTable, work->slot_address)->l[i] -
+        work->delta[i] = (int32_t)(work->slot->l[i] -
                                    (uint32_t)native_game_image.projection_origin.value.l[i]);
         work->absolute[i] = neg_if_negative(work->delta[i]);
         if (work->absolute[i] > furthest) furthest = work->absolute[i];
