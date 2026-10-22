@@ -51,11 +51,6 @@ typedef struct {
 } RecordTransformCache;
 static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
 #define MODEL_FRAME (game_image_ptr(NATIVE_SCENE_MODEL_FRAME))
-static uint8_t *record_transform_view(gaddr address,unsigned bytes) {
-    const uint32_t offset=address-0xc00000u;
-    if(native_storage_source && offset<=0x80000u-bytes)return native_storage_source+offset;
-    return native_storage_cpu_buffer(address,bytes);
-}
 static int record_transform_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
     const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
     return an && bn && (x>=y?x-y<bn:y-x<an);
@@ -71,25 +66,22 @@ static void record_transform_copy(uint8_t *to,const uint8_t *from,unsigned words
     while(words>=2) {native_storage_store32(to,native_storage_load32(from));to+=4;from+=4;words-=2;}
     if(words)native_storage_store16(to,native_storage_load16(from));
 }
-static int record_transform_begin(gaddr input,gaddr output,uint8_t *local,gaddr record,gaddr frame,
+static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *local,const ControlRecord *record,uint8_t *frame,
     unsigned cached,int visible,int extra,int shift,const int16_t origin[3],
     const uint8_t *bound_before,const uint8_t *view_before,const uint8_t *frame_before,RecordTransformCache **prepared) {
-    const unsigned offset=record-CONTROL_RECORDS;
+    const unsigned offset=(unsigned)((const uint8_t *)record-(const uint8_t *)native_game_image.records.control);
     if(offset>=RECORD_TRANSFORM_RECORDS*512u || (offset&511u) || cached!=1 || visible<0)return 0;
     const unsigned count=(unsigned)visible+(unsigned)(extra>0?extra:1);
-    if(!count || count>RECORD_TRANSFORM_POINTS || input<0xc00000u || input>0xc80000u-count*6u || frame<0x96)return 0;
+    if(!count || count>RECORD_TRANSFORM_POINTS || (size_t)(input-NATIVE_GAME_IMAGE_BYTES)>0x80000u-count*6u)return 0;
     const unsigned local_count=count<58u-cached?count:58u-cached;
     const unsigned input_bytes=count*6u,local_bytes=local_count*6u,shown_bytes=(unsigned)visible*6u;
-    const uint8_t *source=record_transform_view(input,input_bytes);
-    const uint8_t *bound=record_transform_view(BOUND_MATRIX,18);
-    const uint8_t *frame_bytes=record_transform_view(frame-0x96,0x96);
-    if(!source || !bound || !frame_bytes || bound!=bound_before ||
-       record_transform_view(VIEW_ANGLE_MATRIX,18)!=view_before ||
-       frame_bytes+0x96!=frame_before || record_transform_view(record+0xa4+6*cached,local_bytes)!=local)return 0;
+    const uint8_t *source=input;
+    const uint8_t *bound=bound_before;
+    const uint8_t *frame_bytes=frame-0x96;
+    if(frame!=frame_before || local!=(const uint8_t *)record+0xa4+6*cached)return 0;
     const unsigned attached=frame_bytes[0x17]&1u;
-    const uint8_t *view=record_transform_view(attached?CAMERA_MATRIX:VIEW_ANGLE_MATRIX,18);
-    uint8_t *shown=record_transform_view(output,shown_bytes?shown_bytes:6);
-    if(!view || !shown)return 0;
+    const uint8_t *view=attached?game_image_ptr(CAMERA_MATRIX):view_before;
+    uint8_t *shown=output;
     if(record_transform_overlap(local,local_bytes,shown,shown_bytes) ||
        record_transform_overlap(local,local_bytes,source,input_bytes) ||
        record_transform_overlap(shown,shown_bytes,source,input_bytes) ||
@@ -120,10 +112,10 @@ static int record_transform_begin(gaddr input,gaddr output,uint8_t *local,gaddr 
     record_transform_copy(entry->input,source,3u*count);*prepared=entry;
     return 0;
 }
-static void record_transform_finish(RecordTransformCache *entry,gaddr record) {
+static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
     if(!entry)return;
-    record_transform_copy(entry->local,native_storage_view(record+0xaa,6u*entry->local_count),3u*entry->local_count);
-    if(entry->visible)record_transform_copy(entry->shown,native_storage_view(WORKSPACES+6,6u*entry->visible),3u*entry->visible);
+    record_transform_copy(entry->local,(const uint8_t *)record+0xaa,3u*entry->local_count);
+    if(entry->visible)record_transform_copy(entry->shown,game_image_ptr(WORKSPACES+6),3u*entry->visible);
     entry->valid=1;
 }
 #endif
@@ -337,13 +329,13 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
             }
             if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-            if(first && record_transform_begin(GAME_ADDR_OF(input),GAME_ADDR_OF(output+6),cache_words+6*cached,CONTROL_ADDR(record),GAME_ADDR_OF(frame_bytes),
+            if(first && record_transform_begin(input,output+6,cache_words+6*cached,record,frame_bytes,
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
 #endif
             output+=6;
         } else if(--extra<=0) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-            record_transform_finish(prepared,CONTROL_ADDR(record));
+            record_transform_finish(prepared,record);
 #endif
             return 1;
         }
@@ -712,8 +704,9 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
         if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
     }
     if(code==-1) return 0;
-    gaddr bound=*(const GameLong *)stream;stream+=4;
-    native_game_image.page.c4.vars.bound_record = bound;native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
+    const gaddr bound_address=*(const GameLong *)stream;stream+=4;
+    uint8_t *const bound=GAME_PTR(uint8_t,bound_address);
+    native_game_image.page.c4.vars.bound_record = bound_address;native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
     int shift=native_game_image.page.c4.vars.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
@@ -727,7 +720,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
-    transform_ground_points(GAME_PTR(GroundPoint,bound+6),((int16_t)GAME_WORD(bound)),(int16_t)shift,offset,GAME_PTR(GameWord,WORKSPACES));
+    transform_ground_points((GroundPoint *)(bound+6),(int16_t)*(const GameWord *)bound,(int16_t)shift,offset,GAME_PTR(GameWord,WORKSPACES));
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
     native_storage_store16(frame_bytes-0x7c,0);
@@ -746,7 +739,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
             int16_t count=word(&stream);
             if(count) {
                 int16_t first=word(&stream);
-                transform_ground_points(GAME_PTR(GroundPoint,bound+6+(gaddr)(int32_t)first),count,(int16_t)shift,offset,
+                transform_ground_points((GroundPoint *)(bound+6+(int32_t)first),count,(int16_t)shift,offset,
                     GAME_PTR(GameWord,WORKSPACES+(gaddr)(int32_t)(int16_t)(first+(first>>1))));
             }
             code=word(&stream);
