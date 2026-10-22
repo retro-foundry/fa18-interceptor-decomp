@@ -10,24 +10,24 @@ static ContextPublicationResult consume(const ContextPublicationHooks *h,enum Co
     if(!h->consume) abort();
     return h->consume(h->context,child);
 }
-static uint8_t test(const ContextPublicationHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address);
+static uint8_t test(const ContextPublicationHooks *h,const uint8_t *address) {
+    uint8_t value=*address;
 return value;
 }
-static void byte(const ContextPublicationHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
+static void byte(const ContextPublicationHooks *h,uint8_t *address,uint8_t value) {
+    *address = value;
 }
-static void word(const ContextPublicationHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const ContextPublicationHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
-CommandPublicationResult publish_context_toggle_command_result(uint8_t event,gaddr flag,const ContextPublicationHooks *h) {
+CommandPublicationResult publish_context_toggle_command_result(uint8_t event,uint8_t *flag,const ContextPublicationHooks *h) {
     byte(h,flag,test(h,flag)?0:1); return publish_command_event_result(event,h->publication);
 }
 void publish_context_record_command(uint32_t event,int16_t index,const ContextPublicationHooks *h) {
     ContextPublicationResult child;
     ControlRecord *record;
     uint8_t type;
-    native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); word(h,SELECTION_MARKER,0xffff); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
+    native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); word(h,GAME_PTR(uint8_t,SELECTION_MARKER),0xffff); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
     native_game_image.page.c4.vars.target_record = (uint16_t)((uint16_t)index);
 
     native_game_image.page.c4.vars.view_record = (int16_t)((uint16_t)((uint16_t)index<<9));
@@ -48,7 +48,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
             event=consume(h,CONTEXT_PUBLISH_VIEW).event;
             /* The called C1BA86 already published once. The source still
              * reaches the queue tail again; KEY_TAKEN decides any second write. */
-            word(h,LINE_LAST_ROW,0xa7);
+            word(h,GAME_PTR(uint8_t,LINE_LAST_ROW),0xa7);
         }
     }
     publish_command_event((uint8_t)event,h->publication);

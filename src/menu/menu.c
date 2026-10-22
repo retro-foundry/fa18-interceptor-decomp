@@ -94,7 +94,7 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
     case FLIGHT_EJECT_TOGGLE: {
         const ContextPublicationHooks hooks={0};
         const CommandPublicationResult publication=publish_context_toggle_command_result(
-            (uint8_t)event,BAR_E_FLAG,&hooks);
+            (uint8_t)event,GAME_PTR(uint8_t,BAR_E_FLAG),&hooks);
         const FlightActionOutput output=publication.queued
             ?(FlightActionOutput){.kind=FLIGHT_ACTION_QUEUE_INDEX,.queue_index=publication.translated_index}
             :(FlightActionOutput){.kind=FLIGHT_ACTION_PRESERVE};
