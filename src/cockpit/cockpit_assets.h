@@ -6,7 +6,7 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity);
 /* Original pix/inst5 BMHD xAspect/yAspect, already loaded at startup. */
 int native_cockpit_pixel_aspect(unsigned *x,unsigned *y);
 /* C16982 caches the loaded planes and creates C16AD4's four-plane union. */
-void native_cockpit_prepare(gaddr workspace,gaddr mask);
+void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask);
 /* Four-plane ILBM indices (0..15), cached at load time for indexed copies. */
 int native_cockpit_indexed_image(const uint8_t *const sources[4],const uint8_t **pixels,
     unsigned *stride,unsigned *offset,unsigned *bytes);

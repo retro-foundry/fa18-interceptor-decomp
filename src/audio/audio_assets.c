@@ -15,28 +15,28 @@
 #include <string.h>
 typedef struct {
     const AmigaOfs *disk;
-    gaddr cursor[3];
+    uint8_t *cursor[3];
+    const uint8_t *end[3];
     char *error;size_t capacity;int failed;
 } AudioAssets;
-static gaddr allocate(AudioAssets *assets,size_t bytes) {
-    static const gaddr ends[]={0x12000,0xc7e000,0x80000};
+static uint8_t *allocate(AudioAssets *assets,size_t bytes) {
     bytes=(bytes+3)&~(size_t)3;
-    for(unsigned bank=0;bank<3;++bank) if(bytes<=ends[bank]-assets->cursor[bank]) {
-        gaddr result=assets->cursor[bank];assets->cursor[bank]+=(gaddr)bytes;
-        memset(native_storage_range(result,bytes),0,bytes);return result;
+    for(unsigned bank=0;bank<3;++bank) if(bytes<=(size_t)(assets->end[bank]-assets->cursor[bank])) {
+        uint8_t *result=assets->cursor[bank];assets->cursor[bank]+=bytes;
+        memset(result,0,bytes);return result;
     }
     assets->failed=1;
     if(assets->capacity) snprintf(assets->error,assets->capacity,"native sound asset storage exhausted (%zu bytes)",bytes);
-    return 0;
+    return NULL;
 }
 static Voice *sample_voice(unsigned slot) { return (Voice *)game_image_ptr(native_game_image.page.c0.vars.sound_voices[slot]); }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
-    gaddr record=allocate(assets,64);
-    gaddr samples=allocate(assets,bytes);
+    uint8_t *const record=allocate(assets,64);
+    uint8_t *const samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
-    native_game_image.page.c0.vars.sound_voices[slot] = record;
-    Voice *record_ref = GAME_PTR(Voice, record);
-    record_ref->sample = samples;record_ref->length = (uint32_t)bytes;
+    native_game_image.page.c0.vars.sound_voices[slot] = GAME_ADDR_OF(record);
+    Voice *record_ref = (Voice *)record;
+    record_ref->sample = GAME_ADDR_OF(samples);record_ref->length = (uint32_t)bytes;
     record_ref->period = 0x1660000;record_ref->volume = 0x3f0000;record_ref->repetitions = 1;
     return 1;
 }
@@ -57,7 +57,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
     AudioAssets *assets=context;
     if(!native_game_image.page.c0.vars.sound_voices[source]) return 0;
     const Voice *original=sample_voice(source);
-    Voice *record = GAME_PTR(Voice, allocate(assets,64));if(!GAME_ADDR_OF(record)) return 0;
+    Voice *record = (Voice *)allocate(assets,64);if(!record) return 0;
     native_game_image.page.c0.vars.sound_voices[destination] = GAME_ADDR_OF(record);
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
@@ -93,7 +93,8 @@ static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     }
 }
 int native_audio_load_resources(const AmigaOfs *disk,char *error,size_t capacity) {
-    AudioAssets assets={disk,{0x8000,0xc55000,0x68000},error,capacity,0};
+    AudioAssets assets={disk,{game_image_ptr(0x8000),game_image_ptr(0xc55000),game_image_ptr(0x68000)},
+        {game_image_ptr(0x12000),game_image_ptr(0xc7e000),game_image_ptr(0x80000)},error,capacity,0};
     const SoundResourceHooks hooks={load,duplicate,release,&assets};
     load_intro_sound_resources(&hooks);load_menu_sound_resources(&hooks);
     const InputDisplayHooks setup={setup_sound_child,&assets};
