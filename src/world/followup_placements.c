@@ -92,7 +92,7 @@ if (index <= 0) return;
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
-        e.descriptor=0xC22188+(gaddr)(int32_t)(int16_t)(e.index*20u);
+        e.descriptor=0xC22188+(uint32_t)(int32_t)(int16_t)(e.index*20u);
         dispatch(h,e);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+2);
     }

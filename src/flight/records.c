@@ -194,7 +194,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
                 if(guidance.phase==AP_AFTER_FAULT) fault_hook(); /* C2C348 -> C06C02, then start_level. */
                 else {
                     fprintf(stderr,"native guidance boundary unavailable: %u at %06X\n",
-                        (unsigned)guidance.phase,guidance.unresolved_target);abort();
+                        (unsigned)guidance.phase,GAME_ADDR_OF(guidance.unresolved_target));abort();
                 }
             }
             *w=guidance.work;break;

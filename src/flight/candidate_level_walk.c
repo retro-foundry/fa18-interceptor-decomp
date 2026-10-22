@@ -54,7 +54,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         volume_address = native_game_image.page.c4.vars.descriptor_pointers[index];
         if ((int32_t)volume_address < 0) goto next_level;
         volume = game_image_ptr(volume_address);
-        bounds = GAME_PTR(uint8_t, 0xC4D7BCu + (gaddr)(0x100 * index) + 2);
+        bounds = GAME_PTR(uint8_t, 0xC4D7BCu + 0x100u * index + 2);
         delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - *bounds);
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;

@@ -15,7 +15,6 @@ static uint32_t consume(const PostflightFileHooks *h,enum PostflightFileChild ch
 }
 static void word(const PostflightFileHooks *h,uint8_t *a,uint16_t v) { *(GameWord *)a = v; }
 static uint32_t read_long(const PostflightFileHooks *h,const uint8_t *a) { uint32_t v=*(const GameLong *)a; return v; }
-static gaddr address(const PostflightFileHooks *h,gaddr a) { return a; }
 static void compare_long(const PostflightFileHooks *h,uint32_t v,uint32_t limit) { }
 static void compare_byte(const PostflightFileHooks *h,uint8_t v,uint8_t limit) { }
 static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amount, unsigned width, int subtract) {
@@ -29,13 +28,13 @@ uint32_t check_postflight_volume(const PostflightFileHooks *h) {
     buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer);
 buffer+=3; buffer&=0xfffffffcu;
     native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
-    buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); tag=read_long(h,GAME_PTR(uint8_t,buffer+24));
+    buffer=native_game_image.page.c4.vars.mode_file_info_pointer; tag=read_long(h,GAME_PTR(uint8_t,buffer+24));
     if((int32_t)tag<0) { status=1; }
     else {
         compare_long(h,tag,0x42414400u);
         if(tag==0x42414400u) { status=2; }
         else {
-            buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); result=*(const GameLong *)(game_image_ptr(buffer) + 8); compare_long(h,result,0x50);
+            buffer=native_game_image.page.c4.vars.mode_file_info_pointer; result=*(const GameLong *)(game_image_ptr(buffer) + 8); compare_long(h,result,0x50);
             if(result==0x50) { status=3; }
             else { status=0; }
         }

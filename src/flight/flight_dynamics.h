@@ -94,7 +94,7 @@ typedef struct {
     int32_t positive_roll, positive_pitch, hysteresis;
     int32_t negative_roll, negative_pitch, negative_hysteresis;
     int32_t direction_limit, steep_limit;
-    gaddr unresolved_target;
+    const uint8_t *unresolved_target;
 } AutopilotFrame;
 /* Returns one at completion, zero when the frame needs its selected child.
  * The original out-of-table transfer is retained as an unresolved boundary. */

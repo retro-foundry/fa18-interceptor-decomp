@@ -37,7 +37,7 @@ void plot_glyph3(const uint8_t *glyph, uint8_t *dest, int shift, int rows, Glyph
  * digit is always shown). */
 void format_hex(uint8_t *p, uint32_t value, int8_t width);
 
-static inline const GameWord *text_layout(gaddr address) { return (const GameWord *)game_image_ptr(address); }
+#define text_layout(address) ((const GameWord *)GAME_PTR(uint8_t, address))
 
 /* A line of small (3x5) characters for one plane of the draw page. */
 typedef struct {

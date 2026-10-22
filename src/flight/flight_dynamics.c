@@ -71,7 +71,7 @@ static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=game_image_ptr((gaddr)(v)); } while(0)
+#define PT(f,id,v) do { w.f=game_image_ptr(v); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
 #define PRB(id,off) do { w.record=(ControlRecord *)((uint8_t *)w.record+(off)); } while(0)
@@ -814,7 +814,7 @@ action_index: {
         /* The source has no bounds clamp. Unknown or modified targets retain
          * its exact signed-byte index and original transfer at the boundary. */
         if(!action || action>40 || w.root!=game_image_ptr(action_targets[action-1])) {
-            f->unresolved_target=GAME_ADDR_OF(w.root); AP_WAIT(AP_ORIGINAL_TRANSFER);
+            f->unresolved_target=w.root; AP_WAIT(AP_ORIGINAL_TRANSFER);
         }
         switch(action) {
         case 1: case 3: case 4: case 8: goto active_guidance;

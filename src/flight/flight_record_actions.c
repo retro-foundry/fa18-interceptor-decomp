@@ -41,7 +41,7 @@ static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
 #define B(field,id,v) do { w.field=byte_half(w.field,(uint8_t)(v)); } while(0)
 #define W(field,id,v) do { w.field=word_half(w.field,(uint16_t)(v)); } while(0)
 #define L(field,id,v) do { w.field=(uint32_t)(v); } while(0)
-#define PT(field,id,v) do { w.field=game_image_ptr((gaddr)(v)); } while(0)
+#define PT(field,id,v) do { w.field=game_image_ptr(v); } while(0)
 #define AW(field,id,v) do { uint16_t n_=(uint16_t)(v); w.field=word_half(w.field,(uint16_t)(w.field+n_)); } while(0)
 #define AB(field,id,v) do { uint8_t n_=(uint8_t)(v); w.field=byte_half(w.field,(uint8_t)(w.field+n_)); } while(0)
 #define EW(field,id) do { w.field=word_half(w.field,(uint16_t)(int16_t)(int8_t)w.field); } while(0)
