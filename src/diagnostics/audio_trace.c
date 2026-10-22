@@ -44,7 +44,7 @@ void native_audio_trace_event(void *context,const NativeAudioEvent *event) {
     append(&row,"{\"kind\":\"%s\",\"tick\":%u,\"sample_frame\":%llu,\"channel\":%u,\"voice\":%u,\"active\":%s,\"samples\":%u,\"bytes\":%u,\"period\":%u,\"volume\":%u,\"sha256\":\"%s\"}\n",
         event->kind==NATIVE_AUDIO_REQUEST?"request":"stop",event->tick,
         (unsigned long long)event->output_frame,event->channel,event->voice,
-        event->sample.active?"true":"false",event->sample.samples,event->sample.bytes,
+        event->sample.active?"true":"false",GAME_ADDR_OF(event->sample.samples),event->sample.bytes,
         (uint16_t)event->sample.output.period,(uint16_t)event->sample.output.volume,hash);
     if(write_row(trace,&row)) {
         if(event->kind==NATIVE_AUDIO_REQUEST) ++trace->requests;else ++trace->stops;

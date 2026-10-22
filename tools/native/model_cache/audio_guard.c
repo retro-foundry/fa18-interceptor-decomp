@@ -18,7 +18,7 @@ static int buffer(const NativeStorage *s,const NativePcmBuffer *b){
     return arena(at<0x80000u?0xc00000u+(uint32_t)at:(uint32_t)at-0x80000u,b->bytes);
 }
 int mc_audio_eligible(const NativeAudio *a,const NativeStorage *s){
-    if(!a || !s || !a->resolve || a->sample_context!=s || native_storage_source!=s->source)return 0;
+    if(!a || !s || native_storage_source!=s->source)return 0;
     uint32_t visited[32];unsigned count=0;
     for(unsigned channel=0;channel<4;++channel){
         uint32_t descriptor=word(s,VOICE_TABLE+4*channel);

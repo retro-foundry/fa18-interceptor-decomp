@@ -132,9 +132,6 @@ int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
     }
     return 1;
 }
-static const int8_t *sample_buffer(void *context,gaddr address,uint32_t bytes) {
-    return (const int8_t *)native_storage_span(context,address,bytes);
-}
 void native_frontend_clear_text(void) {
     if(native_chunky_current()) {native_chunky_clear();return;}
     memset(native_storage_range(PLANE_FIRST,4*PLANE_BYTES),0,4*PLANE_BYTES);
@@ -213,7 +210,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
 #endif
     native_storage_bind(&game->storage);
     game->observe_frame=observer;game->frame_context=context;
-    game->audio.resolve=sample_buffer;game->audio.sample_context=&game->storage;
+
     native_model_retain_result(0);
     native_audio_bind(&game->audio);
     native_clock_set(0);

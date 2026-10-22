@@ -5,7 +5,6 @@
 
 /* C500D8 supplies an address/length at a buffer request. Resolve that identity
  * once into an owned host span; PCM byte playback does not use game addresses. */
-typedef const int8_t *(*NativePcmResolve)(void *context,gaddr address,uint32_t bytes);
 typedef struct { const int8_t *data; uint32_t bytes; } NativePcmBuffer;
 enum NativeAudioEventKind { NATIVE_AUDIO_REQUEST, NATIVE_AUDIO_STOP };
 typedef struct {
@@ -40,8 +39,6 @@ typedef struct {
         uint16_t period;
         int playing;
     } streams[4];
-    NativePcmResolve resolve;
-    void *sample_context;
     NativeAudioObserver observe;
     void *observe_context;
     unsigned pending, sample_requests, sample_frames, nonzero_frames;

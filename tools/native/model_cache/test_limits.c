@@ -98,7 +98,6 @@ void mc_test_audio_guard(const NativeAudio *a,NativeStorage *s){
     put(s,VOICE_TABLE,1);require(!mc_audio_eligible(a,s),"bad descriptor rejected");put(s,VOICE_TABLE,descriptor);
     uint32_t output=get(s,descriptor);put(s,descriptor,0);require(!mc_audio_eligible(a,s),"unknown output rejected");put(s,descriptor,output);
     uint32_t slot=get(s,descriptor+4);put(s,descriptor+4,0);require(!mc_audio_eligible(a,s),"aliased slot rejected");put(s,descriptor+4,slot);
-    NativeAudio copy=*a;copy.sample_context=NULL;require(!mc_audio_eligible(&copy,s),"unknown sample owner rejected");
     copy=*a;copy.streams[0].current.data=(const int8_t *)s->source;copy.streams[0].current.bytes=1;require(!mc_audio_eligible(&copy,s),"non-audio buffer rejected");
     unsigned active=0;
     for(unsigned c=0;c<4;++c){uint32_t voice=get(s,VOICE_SLOTS+4*c);if(!voice)continue;++active;

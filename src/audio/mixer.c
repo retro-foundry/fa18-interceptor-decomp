@@ -78,11 +78,7 @@ static void service(NativeAudio *audio,unsigned channel,NativeCounter output_fra
         }
         return;
     }
-    if(!audio->resolve) {
-        fputs("native PCM request without a sample-buffer owner\n",stderr);abort();
-    }
-    NativePcmBuffer buffer={audio->resolve(audio->sample_context,sample.samples&~1u,sample.bytes),sample.bytes};
-    if(!buffer.data) { fputs("native PCM sample-buffer owner returned no bytes\n",stderr);abort(); }
+    NativePcmBuffer buffer={sample.samples,sample.bytes};
     if(audio->observe) {
         NativeAudioEvent event={NATIVE_AUDIO_REQUEST,channel,audio->ticks,output_frame,voice,sample,buffer};
         audio->observe(audio->observe_context,&event);

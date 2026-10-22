@@ -36,7 +36,7 @@ void advance_voice_channels(VoiceOutputSink publish, void *context);
 /* C500D8's buffer-request handler. The original slot/repetition/link
  * changes remain game state; publication belongs to the host. */
 typedef struct {
-    gaddr samples;
+    const int8_t *samples; /* the voice's PCM bytes, range-checked in the game image */
     uint32_t bytes;
     VoiceOutput output;
     int active;

@@ -34,11 +34,11 @@ VoiceSample request_voice_sample(unsigned channel) {
     Voice *voice = GAME_PTR(Voice, *slot);
     VoiceSample sample = {0, 0, {PAULA_MIN_PERIOD, 0}, 0};
     if (!voice) return sample;
-    sample.samples = voice->sample;
     /* ASR.L followed by a word write drops the shared-allocation flag and
      * any odd trailing byte. A zero length word denotes 65536 words. */
     uint16_t words = (uint16_t)(voice->length >> 1);
     sample.bytes = words ? 2u * words : 131072u;
+    sample.samples = (const int8_t *)native_storage_range(voice->sample & ~1u, sample.bytes);
     sample.output = voice_output_levels(voice);
     sample.active = 1;
     uint32_t repetitions = voice->repetitions;
