@@ -226,7 +226,7 @@ static int first_visible(Point3 *p) {
     int16_t extent=(int16_t)(z+(z>>1));
     return z>0 && x<=extent && (int16_t)-x<=extent && y<=extent && (int16_t)-y<=extent;
 }
-static void record_finish(ControlRecord *record, gaddr frame, int16_t timer) {
+static void record_finish(ControlRecord *record, int16_t timer) {
     /* C1F87A -> C2D082: expiry shape layers, then C0D04C history points. */
     int scale=15-timer;
     if(scale<=15) {
@@ -269,7 +269,6 @@ static void record_finish(ControlRecord *record, gaddr frame, int16_t timer) {
             }
         }
     }
-    (void)frame;
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
 static int record_vertices(ModelBound *bound, gaddr frame) {
@@ -298,7 +297,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
             native_game_image.page.c4.vars.selection_active_01 = (uint8_t)radius;native_game_image.page.c4.vars.selection_active_02 = (uint8_t)(radius>>1);
             native_game_image.page.c4.vars.fire_record_pending_01 = (uint8_t)(4-((radius>>1)>>4));
         }
-        if(timer<=12) {record_finish(record, frame, timer);return -1;}
+        if(timer<=12) {record_finish(record, timer);return -1;}
     }
     int16_t origin[3];int down=8-(int16_t)native_storage_load16(frame_bytes-6),shift=(int16_t)native_storage_load16(frame_bytes-8);
     for(int k=0;k<3;++k) {
@@ -600,7 +599,7 @@ static int control(gaddr parameters,gaddr frame) {
     if(!(native_game_image.page.c4.vars.header_byte&0x40) && (native_game_image.page.c4.vars.header_byte&0x10)) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         if((record->u00.s00.u00.head&0x400) && ((int16_t)record->f4C)>=0 && ((int16_t)record->f4C)<16)
-            record_finish(record, frame, ((int16_t)record->f4C));
+            record_finish(record, ((int16_t)record->f4C));
         else {HistoryProjectionWork history={0};draw_history_projection(&history);}
     }
     return (int16_t)drawn;
