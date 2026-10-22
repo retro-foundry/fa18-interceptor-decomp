@@ -53,7 +53,7 @@ void draw_gauge_bar(void) {
 typedef struct {
     int16_t x, y, points, shift;
     int clipped;
-    gaddr at;
+    const uint8_t *at;
 } Ring;
 
 static int ring_inside(const Ring *r, int16_t x, int16_t y) {
@@ -69,15 +69,13 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
         int8_t dx, dy;
         int16_t x, y;
         if (forward) {
-            const gaddr r_ref_addr = (r->at) - 2u;
-        dx = (int8_t)((uint8_t)stream_byte((r_ref_addr) + 2u));
-            dy = (int8_t)((uint8_t)stream_byte((r_ref_addr) + 3u));
+            dx = (int8_t)r->at[0];
+            dy = (int8_t)r->at[1];
             r->at += 2;
             if (dy < 0) return 1;
         } else {
-            const gaddr r_ref2_addr = (r->at) - 2u;
-        dy = (int8_t)((uint8_t)stream_byte((r_ref2_addr) + 1u));
-            dx = (int8_t)((uint8_t)stream_byte(r_ref2_addr));
+            dy = (int8_t)r->at[-1];
+            dx = (int8_t)r->at[-2];
             r->at -= 2;
             if (dx < 0) return 1;
         }
@@ -88,7 +86,7 @@ static int ring_quarter(Ring *r, int forward, int sx, int sy) {
     }
 }
 
-void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
+void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
     Ring r;
 
     r.x = x;
@@ -107,9 +105,9 @@ void plot_ring(int16_t x, int16_t y, int16_t points, gaddr outline) {
     ring_quarter(&r, 0, -1, -1);               /* upper left */
 }
 
-void plot_ring_point(int16_t x, int16_t y, int16_t steps, gaddr outline) {
+void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline) {
     int16_t shift = native_game_image.page.c4.vars.span_origin_y, px, py;
-    uint8_t *at = GAME_PTR(uint8_t, outline);
+    const uint8_t *at = outline;
     int8_t dx, dy;
 
     for (;;) { /* upper right */
@@ -159,19 +157,19 @@ found:
 }
 
 void plot_symbol(int16_t x, int16_t y, int16_t large) {
-    gaddr shape;
+    const uint8_t *shape;
     if (!large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
-        shape = SYMBOL_SMALL;
+        shape = GAME_PTR(uint8_t, SYMBOL_SMALL);
     } else {
         if (!(native_game_image.page.c4.vars.u58DA.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
-        shape = SYMBOL_LARGE;
+        shape = GAME_PTR(uint8_t, SYMBOL_LARGE);
     }
     x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
     if (x < 10 || x > 0x136) return;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     for (;; shape += 2) {
-    int8_t dx = (int8_t)((uint8_t)stream_byte(shape)), dy = (int8_t)((uint8_t)stream_byte((shape) + 1u));
+    int8_t dx = (int8_t)shape[0], dy = (int8_t)shape[1];
         if (!dx && !dy) break;
         plot_pixel((int16_t)(x + dx), (int16_t)(y + dy));
     }

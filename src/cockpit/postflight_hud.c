@@ -427,10 +427,10 @@ display:
     if (x <= 0) goto transform;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     native_game_image.page.c4.vars.u5954.current_colour = 10;
-    plot_ring(x, y, 0x50, RANGE_RING);
+    plot_ring(x, y, 0x50, GAME_PTR(uint8_t, RANGE_RING));
     if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
     native_game_image.page.c4.vars.u5954.current_colour = 13;
-    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
+    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), GAME_PTR(uint8_t, RANGE_POINT));
     if (record->f4A > 0x7F00) goto transform;
     if (native_game_image.page.c4.vars.post_input_event) {
         draw_signed_readout(native_game_image.page.c4.vars.range_rate);
