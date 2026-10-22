@@ -42,10 +42,10 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(s->last_cursor && cursor<s->last_cursor) {s->stopped=1;return 0;}
     if(!s->initialized) {
         uint32_t fingerprint=2166136261u;
-        const gaddr starts[2]={start,native_game_image.page.c4.vars.recorder_words};
+        const uint8_t *const starts[2]={game_image_ptr(start),game_image_ptr(native_game_image.page.c4.vars.recorder_words)};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
-            fingerprint=(fingerprint^GAME_PTR(ByteTable, starts[lane])->b[i])*16777619u;
+            fingerprint=(fingerprint^starts[lane][i])*16777619u;
         if(fingerprint!=DEMO_RECORDING_FINGERPRINT) {
             fputs("Demo checkpoint assistance unavailable: recording fingerprint differs\n",stderr);
             s->stopped=1;return 0;
