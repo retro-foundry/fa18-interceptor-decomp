@@ -26,21 +26,21 @@ static int32_t absolute(int32_t a) { return a < 0 ? (int32_t)(0u-(uint32_t)a) : 
 static int32_t shifted(int32_t a, unsigned n) {
     n &= 63u; return n >= 32 ? (a < 0 ? -1 : 0) : a >> n;
 }
-gaddr accumulate_selected_position(int workspace, uint16_t header, int32_t point[3]) {
+ControlRecord *accumulate_selected_position(int workspace, uint16_t header, int32_t point[3]) {
     int16_t offset = (int16_t)(header & 0xff00u);
     ControlRecord *record = workspace ? CONTROL_RECORD(WORKSPACE_RECORDS+(gaddr)(int32_t)(offset >> 3))
                             : control_record(header);
     accumulate_record_position(record, header & 15u, &point[0], &point[1], &point[2]);
-    return CONTROL_ADDR(record);
+    return record;
 }
-static void distance(const FollowupPlacementHooks *h, gaddr cached) {
+static void distance(const FollowupPlacementHooks *h, uint16_t *cached) {
     FollowupPlacementEvent e = {.phase=FOLLOWUP_DISTANCE_BEGIN,.selected=!cached};
     unsigned i;
     for (i=0;i<3;++i) e.point[i]=native_game_image.page.c4.vars.bound_offset_x[i];
 
     e.value=target_distance((int16_t)e.point[0],(int16_t)e.point[1],(int16_t)e.point[2]);
     e.phase=FOLLOWUP_DISTANCE_END;
-    if (cached) GAME_WORD(cached) = (int16_t)e.value;
+    if (cached) *cached = (uint16_t)(int16_t)e.value;
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
@@ -117,8 +117,8 @@ if (header==0xffffu) return;
         e.transformed=(header&0x50u)!=0;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */
         if (e.transformed) {
-            gaddr owner=accumulate_selected_position((header&0x40u)!=0,header,e.point);
-            e.value=(int32_t)owner;
+            ControlRecord *owner=accumulate_selected_position((header&0x40u)!=0,header,e.point);
+            e.value=(int32_t)GAME_ADDR_OF(owner);
         } else {
             for(i=0;i<3;++i) native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i];
             for(i=0;i<3;++i) e.point[i]=(int32_t)((uint32_t)e.point[i]<<8);
@@ -130,11 +130,11 @@ if (header==0xffffu) return;
         e.phase=FOLLOWUP_ALTERNATE_PACKED;
         e.value=(int32_t)((uint32_t)(int32_t)((PlacementEntry *)record)->distance<<(header&15u));
         e.phase=FOLLOWUP_CACHE;
-        if (e.value<0x100) distance(h,CONTROL_ADDR(record)+16);
+        if (e.value<0x100) distance(h,(uint16_t *)((uint8_t *)record+16));
         else if (e.value<0x400) {
             e.value=native_game_image.page.c4.vars.u58DA.stream_skip&3u; e.phase=FOLLOWUP_REFRESH_PHASE;
             e.prior_result=e.value; /* C1CF12/C1CF1A. */
-            if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,CONTROL_ADDR(record)+16);
+            if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,(uint16_t *)((uint8_t *)record+16));
         }
         if (!e.transformed) {
             native_game_image.page.c4.vars.distance_gate = ((PlacementEntry *)record)->f14;
@@ -177,10 +177,10 @@ static void relative_points(const FollowupPlacementHooks *h) {
     for(offset=0;offset<0x2000u;offset+=0x200u) {
         int32_t maximum; unsigned shift=0,i;
         ControlRecord *other = control_record_at((int32_t)(offset));
-        gaddr selected=CONTROL_RECORDS+(gaddr)(int32_t)native_game_image.page.c4.vars.view_record;
+        const ControlRecord *selected=viewed_control_record();
         e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=((uint16_t)native_game_image.page.c4.vars.view_record);
         if (offset==((uint16_t)native_game_image.page.c4.vars.view_record) || !(other->u00.s00.u00.s00.flags&0x40u)) goto next;
-        for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l14, selected)->l14 + (4*i)))); e.terms[i]=absolute(e.point[i]); }
+        for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],selected->position[i]); e.terms[i]=absolute(e.point[i]); }
         maximum=e.terms[0]; if(e.terms[1]>=maximum) maximum=e.terms[1];
         if(e.terms[2]>maximum) maximum=e.terms[2];
         while(maximum>0x7fffff) { shift+=2; maximum >>= 2; }

@@ -33,6 +33,6 @@ void visit_followup_placements(const FollowupPlacementHooks *hooks);
 
 /* C1D0A4/C1D0B6 share the same complete position body, with signed workspace
  * or control-record selection. Results are packed long coordinates. */
-gaddr accumulate_selected_position(int workspace, uint16_t header,
+ControlRecord *accumulate_selected_position(int workspace, uint16_t header,
                                    int32_t point[3]);
 #endif
