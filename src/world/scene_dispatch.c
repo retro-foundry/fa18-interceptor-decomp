@@ -19,13 +19,13 @@ static int16_t record_offset(uint16_t index) {
     return (int16_t)(uint16_t)(index << 9);
 }
 
-static uint8_t template_kind(gaddr descriptor) {
-    int16_t selector = ((int16_t)stream_word(descriptor));
+static uint8_t template_kind(const uint8_t *descriptor) {
+    int16_t selector = *(const int16_t *)descriptor;
     uint16_t offset;
 
-    if (selector >= 0) selector = (selector & 0x4000) ? ((int16_t)stream_word((descriptor) + 2u)) : ((int16_t)stream_word((descriptor) + 4u));
+    if (selector >= 0) selector = (selector & 0x4000) ? *(const int16_t *)(descriptor + 2) : *(const int16_t *)(descriptor + 4);
     offset = (uint16_t)selector & 0x0FFFu;
-    return (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b6, descriptor)->b6 + (offset))) & 15u;
+    return (*(const uint8_t *)((const uint8_t *)&((const Shape_w0_w2_w4_b6 *)descriptor)->b6 + (offset))) & 15u;
 }
 
 static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
@@ -141,7 +141,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = control_record_at((int32_t)record_offset(index));
         gaddr pointers;
-        gaddr descriptor;
+        uint8_t *descriptor;
         gaddr parameters;
         uint8_t kind;
         int i;
@@ -154,7 +154,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
 
         pointers = SCENE_POINTERS + (gaddr)(20u * index);
         for (i = 0; i < 5; i++) (*(GameLong *)(GAME_PTR(uint8_t, pointers) + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
-        descriptor = ((uint32_t)stream_long((pointers) + 4u));
+        descriptor = game_image_ptr(((uint32_t)stream_long((pointers) + 4u)));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
@@ -211,8 +211,8 @@ static void initialize_special_scene_record(void) {
 void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     uint8_t raw_mode;
     int16_t mode, variant, entry_offset, shift;
-    gaddr block;
-    gaddr stream;
+    const uint8_t *block;
+    uint8_t *stream;
     const ZoneEntry *entry;
     int first = 1;
 
@@ -235,13 +235,13 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
         native_game_image.page.c4.vars.scene_dispatch_variant = variant;
     }
     entry_offset = (int16_t)((mode - 1) * 12 + variant * 4);
-    block = SCENE_DISPATCH_TABLE + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)entry_offset));
+    block = game_image_ptr(SCENE_DISPATCH_TABLE + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table + (int32_t)entry_offset)));
     native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)entry_offset + 3));
     shift = mode_offset();
-    stream = block + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, block) + ((int32_t)shift)));
-    native_game_image.page.c4.vars.post_input_record_list = stream;
-    entry = GAME_PTR(ZoneEntry, stream);
-    if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
+    stream = game_image_ptr(GAME_ADDR_OF(block) + (gaddr)(int32_t)(*(const GameWord *)(block + ((int32_t)shift))));
+    native_game_image.page.c4.vars.post_input_record_list = GAME_ADDR_OF(stream);
+    entry = (const ZoneEntry *)stream;
+    if (hooks && hooks->selected) hooks->selected(GAME_ADDR_OF(stream), hooks->context);
 
     for (;;) {
         int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);

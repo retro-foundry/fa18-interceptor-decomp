@@ -82,7 +82,7 @@ void format_hex(gaddr p, uint32_t value, int8_t width) {
     }
 }
 
-SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin, int16_t plane,
+SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin, int16_t plane,
                           uint16_t mode, int in_view) {
     SmallText text;
     text.count = count;
@@ -146,7 +146,7 @@ void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
     for (i = 0; i < count - 1 && *text == '0'; i++) *text++ = ' ';
 }
 
-Text text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin) {
+Text text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin) {
     Text text;
     text.count = count;
     text.layout = layout;

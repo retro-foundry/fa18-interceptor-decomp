@@ -64,7 +64,7 @@ static void put(uint8_t *at, const char *s) {
 
 /* `count` characters from `chars`, `digits` hex digits of DISPLAY_VALUE_BCD
  * ending at `end` written into them first. */
-static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout, gaddr rows,
+static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout, uint32_t rows,
                           int16_t x_origin, int16_t plane, uint16_t mode, int in_view) {
     SmallText line = small_text_line(count, chars, layout, rows, x_origin, plane, mode, in_view);
     format_digits(end, digits, 1, keep_zeros);
@@ -73,7 +73,7 @@ static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int
 
 /* In a context: the line in plane 0 and, inverted, in plane $C. */
 static TextDrawResult small_readout_twice(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout,
-                                gaddr rows, int16_t x_origin) {
+                                uint32_t rows, int16_t x_origin) {
     small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0, SMALL_DRAW, 0);
     return small_readout(count, chars, end, digits, keep_zeros, layout, rows, x_origin, 0xC, SMALL_INVERSE, 0);
 }
@@ -182,7 +182,7 @@ void draw_record_2b_readout(void) {
 }
 
 /* A grid coordinate: redrawn for two more passes after it changes. */
-static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, gaddr layout, gaddr rows) {
+static void grid_readout(int16_t value, uint16_t *shown, uint8_t *redraws, gaddr layout, uint32_t rows) {
     if (value == ((int16_t)*shown)) {
         if ((int8_t)*redraws <= 0) return;
         *redraws = (uint8_t)(*redraws - 1);
@@ -239,7 +239,7 @@ void draw_signed_readout(int16_t value) {
 void draw_load_readout(void) {
     ControlRecord *record = viewed_control_record();
     gaddr layout;
-    gaddr rows;
+    uint32_t rows;
     int16_t load, trim = ((int16_t)native_game_image.page.c4.vars.load_trim), x_origin;
     Text line;
 
@@ -289,7 +289,7 @@ TextDrawResult draw_heading_readout(void) {
     return small_readout_twice(6, native_game_image.page.c4.vars.text_line, native_game_image.page.c4.vars.text_line + 6, 3, 1, LAYOUT_HEADING, 0x1CCA, 0xA);
 }
 
-void draw_three_digits(gaddr layout, gaddr rows) {
+void draw_three_digits(gaddr layout, uint32_t rows) {
     Text line = text_line(2, native_game_image.page.c4.vars.text_line, layout, rows, 0x10);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 3, 3, 1, &line);
 }

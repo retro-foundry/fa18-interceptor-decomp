@@ -92,16 +92,16 @@ static void adjust_tape_bcd(int add) {
     }
 }
 
-static void draw_bcd_in_view(gaddr layout, gaddr rows, int16_t origin, int digits, int keep_zeros) {
+static void draw_bcd_in_view(gaddr layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {
     Text line = text_line(digits, native_game_image.page.c4.vars.text_line, layout, rows, origin);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + digits, digits, keep_zeros, &line);
 }
 
-static void draw_altitude_tick(gaddr rows) {
+static void draw_altitude_tick(uint32_t rows) {
     draw_bcd_in_view(LAYOUT_ALTITUDE_TICK, rows, 0x1A, 3, 1);
 }
 
-static void draw_speed_tick(gaddr rows) {
+static void draw_speed_tick(uint32_t rows) {
     draw_bcd_in_view(LAYOUT_SPEED_TICK, rows, 0xA, 3, 0);
 }
 
@@ -188,7 +188,7 @@ static void draw_altitude_tape(int32_t altitude) {
     initial_row = row;
     rows = 0xE02 + (int16_t)(centre * 40);
     initial_rows = rows;
-    draw_altitude_tick((gaddr)rows);
+    draw_altitude_tick(rows);
     native_game_image.page.c4.vars.postflight_bcd_tick = 5;
 
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
@@ -196,7 +196,7 @@ static void draw_altitude_tape(int32_t altitude) {
         row = (int16_t)(row - 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(1);
-        draw_altitude_tick((gaddr)rows);
+        draw_altitude_tick(rows);
     }
     native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     if (!bcd) goto end;
@@ -206,7 +206,7 @@ static void draw_altitude_tape(int32_t altitude) {
         row = (int16_t)(row + 15);
         plot_pixel_in_view(0xDF, row);
         adjust_tape_bcd(0);
-        draw_altitude_tick((gaddr)rows);
+        draw_altitude_tick(rows);
     }
 end:
     draw_postflight_sweep(0xD4, 1);
@@ -237,20 +237,20 @@ static void draw_speed_tape(ControlRecord *record) {
         native_game_image.page.c4.vars.hud_centre_x = row;
         rows = 0xDF2 + (int16_t)(centre * 40);
         initial_rows = rows;
-        draw_speed_tick((gaddr)rows);
+        draw_speed_tick(rows);
         native_game_image.page.c4.vars.postflight_bcd_tick = 5;
 
         bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
         for (rows -= 0x258u; rows >= 0xAF0u; rows -= 0x258u) {
             adjust_tape_bcd(1);
-            draw_speed_tick((gaddr)rows);
+            draw_speed_tick(rows);
         }
         native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
         if (bcd) {
             rows = initial_rows;
             for (rows += 0x258u; rows <= 0x1130u && native_game_image.page.c4.vars.u5B22.display_value_bcd; rows += 0x258u) {
                 adjust_tape_bcd(0);
-                draw_speed_tick((gaddr)rows);
+                draw_speed_tick(rows);
             }
         }
         draw_postflight_sweep(0x69, 0);

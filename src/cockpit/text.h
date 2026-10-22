@@ -45,12 +45,12 @@ typedef struct {
     uint16_t mode;        /* ORed into each character's mode (glyph shift/draw bits) */
     int16_t column;       /* added to each byte column */
     int16_t x_origin;     /* the line's left byte, for clipping to 0..39 */
-    gaddr rows;           /* row offset within the plane */
+    uint32_t rows;           /* row offset within the plane */
 } SmallText;
 
 /* A line at column 0 or, `in_view`, at the view's column (SPAN_ORIGIN) with
  * its rows moved by REDRAW_STATE_LONG. */
-SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin, int16_t plane,
+SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin, int16_t plane,
                           uint16_t mode, int in_view);
 
 /* The last source character load, glyph selection, or decimal zero policy
@@ -74,11 +74,11 @@ typedef struct {
     const uint8_t *chars; /* character codes from ' ' (spaces are skipped) */
     int16_t column;  /* added (doubled) to each byte column */
     int16_t x_origin;/* the line's left byte, for clipping to 0..39 */
-    gaddr rows;      /* row offset within the planes */
+    uint32_t rows;      /* row offset within the planes */
 } Text;
 TextDrawResult draw_text(const Text *text);
 /* A line at column 0 (draw_text_in_view moves it to the view's). */
-Text text_line(int count, const uint8_t *chars, gaddr layout, gaddr rows, int16_t x_origin);
+Text text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin);
 /* At the view's column (SPAN_ORIGIN), rows moved by REDRAW_STATE_LONG
  * ($C32AB4). */
 void draw_text_in_view(Text *text);
