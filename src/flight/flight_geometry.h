@@ -33,9 +33,7 @@ enum GeometryPhase {
 };
 typedef struct {
     GeometryState (*consume)(void *context,enum GeometryChild child);
-    gaddr (*frame)(void *context);
     GeometryState (*restored)(void *context);
-    gaddr (*stack)(void *context);
     void *context;
 } GeometryHooks;
 enum ZoneExitPhase { ZONE_BEGIN, ZONE_AFTER_FAULT, ZONE_AFTER_PLACE, ZONE_COMPLETE };

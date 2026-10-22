@@ -8,7 +8,7 @@
  * exposed by this domain boundary. Observations are synchronous; consume
  * is required, observe is optional. */
 typedef struct {
-    gaddr placement, descriptor, routine, parameters;
+    gaddr routine, parameters;
     uint16_t header;
     int16_t distance, kind;
     /* Caller calculation retained by childless descriptor exits. */
@@ -20,14 +20,6 @@ enum ScenePlacementPhase {
     SCENE_PLACEMENT_DISTANCE_BEGIN, SCENE_PLACEMENT_DISTANCE_END,
     SCENE_PLACEMENT_CALL, SCENE_PLACEMENT_RESULT
 };
-typedef struct {
-    enum ScenePlacementPhase phase;
-    gaddr placement, descriptor;
-    uint32_t value;
-    uint16_t header;
-    int16_t x, y, z;
-    const ScenePlacementCall *call;
-} ScenePlacementEvent;
 typedef struct {
     int32_t (*consume)(void *context, const ScenePlacementCall *call);
     void *context;

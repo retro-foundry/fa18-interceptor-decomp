@@ -255,7 +255,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
             update_dynamics_record_matrix(&input,&result,NULL,NULL);
             /* C2DEE0's extraction cursor remains the next record's incoming
              * sight reference, including a grounded root's crash continuation. */
-            if(!result.class30) w->scene=GAME_PTR(uint8_t,result.run.transform.next_product);
+            if(!result.class30) w->scene=result.run.transform.next_product;
             break;
         }
         case DY_MOTION_CANDIDATE: {
