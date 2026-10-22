@@ -16,7 +16,7 @@ typedef struct {
     uint8_t *lookup,*positions,*text;
     const uint8_t *glyph;
     const GameLong *planes;
-    gaddr origin;
+    uint32_t origin;
     uint32_t control,character,offset,style,colour;
 } MessageWorking;
 enum MainControlPhase {

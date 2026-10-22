@@ -176,7 +176,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
         frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
     frame_ref2->l0A = next_word(stream);
-    gaddr pair_base=WORKSPACES;   /* a game address: a drawn segment's step replaces it below, as the register did */
+    uint32_t pair_base=WORKSPACES;   /* a game address: a drawn segment's step replaces it below, as the register did */
     for(;;) {
         const int16_t count=frame_ref2->l0A;
         frame_ref2->l0A = (uint16_t)(count-1);
