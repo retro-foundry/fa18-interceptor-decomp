@@ -674,7 +674,7 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
             int32_t displacement=(int32_t)(native_storage_load32(frame_bytes-0x20+4*k)+(uint32_t)native_game_image.page.c4.vars.shadow_offset[k]);
             origin[k]=(int16_t)shift_long(displacement,8-difference);
         }
-        transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));
+        transform_model_strips(game_image_ptr(input),game_image_ptr(output),origin,(int16_t)native_storage_load16(frame_bytes-8));
     }
     return control(parameters,frame_bytes);
 }
