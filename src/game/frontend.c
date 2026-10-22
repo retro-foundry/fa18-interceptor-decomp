@@ -172,9 +172,10 @@ void native_frontend_start_demo(NativeFrontend *game) {
 }
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
-    select_screen(game,NATIVE_ENLISTMENT,((uint16_t)stream_word((PLAYER_LOG) + 4u))?2:1,0);
-    if(((uint16_t)stream_word((PLAYER_LOG) + 4u))) for(unsigned i=0;i<24 && (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->b1E + (i)));++i)
-        native_game_image.page.c3.vars.challenge_text_218[i] = (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->b1E + (i)));
+    Shape_w4_b1E *const log = GAME_PTR(Shape_w4_b1E, PLAYER_LOG);
+    select_screen(game,NATIVE_ENLISTMENT,log->w4?2:1,0);
+    if(log->w4) for(unsigned i=0;i<24 && (&log->b1E)[i];++i)
+        native_game_image.page.c3.vars.challenge_text_218[i] = (&log->b1E)[i];
     game->name_finished=0;
     game->enlist_done = 0;
 }
@@ -547,7 +548,7 @@ static void update(NativeFrontend *game) {
     const int menu=game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG;
     if(!flight && !menu) advance_main_loop_message_sequence((MessageWorking){0},&hooks);
     if(game->screen==NATIVE_ENLISTMENT && (int8_t)native_game_image.page.c4.vars.message_state_c<0) {
-        if(!((uint16_t)stream_word((PLAYER_LOG) + 4u))) {
+        if(!GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->w4) {
             select_screen(game,NATIVE_CALLSIGN,3,2); native_game_image.page.c4.vars.message_buffer_space = 20; native_game_image.page.c4.vars.message_state_c = 2;
         } else {
             /* The original blanks the screen when the text is done and starts the
@@ -562,7 +563,7 @@ static void update(NativeFrontend *game) {
             }
             game->enlist_done = 0; native_frontend_start_menu(game);
         }
-        { stream_store_word((PLAYER_LOG) + 4u, (uint16_t)((uint16_t)(((uint16_t)stream_word((PLAYER_LOG) + 4u))+1))); }
+        ++GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->w4;
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
     native_menu_tick(game);

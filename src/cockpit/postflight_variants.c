@@ -67,8 +67,8 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     int i;
     if (!native_game_image.page.c4.vars.postflight_prefix_gate) return 0;
 
-    work->table = POSTFLIGHT_POINT_TABLE + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
-    cursor = GAME_PTR(GameWord, work->table);
+    work->table = GAME_PTR(uint8_t, POSTFLIGHT_POINT_TABLE) + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
+    cursor = (const GameWord *)work->table;
     native_game_image.page.c4.vars.u5954.current_colour = 0;
     for (i = 0; i < 11; ++i) {
         int16_t x = *cursor++;
@@ -80,7 +80,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     }
     native_game_image.page.c4.vars.postflight_prefix_tick = (uint8_t)(native_game_image.page.c4.vars.postflight_prefix_tick + 1u);
     native_game_image.page.c4.vars.postflight_prefix_bits = 0;
-    work->vector_stream = LIST_BUFFER + 12;
+    work->vector_stream = GAME_PTR(uint8_t, LIST_BUFFER) + 12;
     work->records_seen = 1;
     for (i = 0; i < 3; ++i)
         work->vector[i] = (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer + (int32_t)(4 * i)));
@@ -103,7 +103,7 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     work->source_z = work->vector[2];
     work->screen_x = shifted_with_carry(work->source_x, 13);
     work->screen_y = shifted_with_carry(work->source_z, 13);
-    work->record_word = ((uint16_t)stream_word(((work->vector_stream) - 12u) + 12u));
+    work->record_word = (uint16_t)*(GameWord *)work->vector_stream;
     if (!(work->record_word & 0x10u)) return 0;
 
     offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
@@ -204,16 +204,15 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     else category = category == 0 ? 2 : 1;
     native_game_image.page.c4.vars.u5954.current_colour = category;
 
-    if (work->table >= POSTFLIGHT_POINT_TABLE + (native_game_image.page.c4.vars.draw_page ? 0x50u : 0x28u))
+    if (work->table >= GAME_PTR(uint8_t, POSTFLIGHT_POINT_TABLE) + (native_game_image.page.c4.vars.draw_page ? 0x50u : 0x28u))
         return 1;
     screen_y = add_word(screen_y, native_game_image.page.c4.vars.redraw_state_word);
     work->submit_x = screen_x;
     work->submit_y = screen_y;
     work->submitted_point = 1;
     work->submit_pair = pair;
-    const gaddr work_ref_addr = work->table;
-    stream_store_word(work_ref_addr, (uint16_t)((uint16_t)screen_x | (pair ? 0x8000u : 0u)));
-    stream_store_word((work_ref_addr) + 2u, (uint16_t)((uint16_t)screen_y));
+    ((GameWord *)work->table)[0] = (int16_t)((uint16_t)screen_x | (pair ? 0x8000u : 0u));
+    ((GameWord *)work->table)[1] = (int16_t)screen_y;
     work->table += 4;
     if (pair) plot_pixel_pair(screen_x, screen_y);
     else plot_pixel(screen_x, screen_y);
@@ -224,11 +223,11 @@ void advance_postflight_variant_record(PostflightVariantWork *work, int marked) 
     int i;
     work->record_word = (uint16_t)((work->record_word & ~0x20u) |
                                     (marked ? 0x20u : 0u));
-    stream_store_word(((work->vector_stream) - 12u) + 12u, (uint16_t)(work->record_word));
+    *(GameWord *)work->vector_stream = (int16_t)work->record_word;
     work->vector_stream += 16;
     work->records_seen = (uint16_t)(work->records_seen + 1u);
     for (i = 0; i < 3; ++i)
-        work->vector[i] = ((int32_t)*(GameLong *)((uint8_t *)&GAME_PTR(Shape_lnC_w0, (work->vector_stream) - 12u)->lnC + ((int32_t)(4 * i))));
+        work->vector[i] = ((int32_t)*(GameLong *)(work->vector_stream - 12 + 4 * i));
     work->has_vector = (work->vector[0] | work->vector[1] | work->vector[2]) != 0;
 }
 
@@ -260,7 +259,7 @@ static void add_postflight_event(uint32_t bits) {
 void resolve_postflight_variant_status(PostflightVariantWork *work) {
     uint8_t current = native_game_image.page.c4.vars.postflight_prefix_bits;
     uint8_t previous = native_game_image.page.c4.vars.threat_events;
-    GAME_WORD(work->table) = 0xFFFFu;
+    *(GameWord *)work->table = (int16_t)0xFFFFu;
 
     if (current & 0x10u) {
         if (!(previous & 0x10u)) add_postflight_event(1);

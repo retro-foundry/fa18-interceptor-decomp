@@ -5,8 +5,8 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static uint8_t test_byte(gaddr address) {
-    uint8_t value=GAME_BYTE(address);
+static uint8_t test_byte(const uint8_t *address) {
+    uint8_t value=*address;
      return value;
 }
 static int compare(uint8_t value,uint8_t limit) {
@@ -82,11 +82,11 @@ CommandRequest select_keyboard_command(uint32_t raw) {
     request.detail_state=native_game_image.page.c4.vars.context_state;
 
     if(!compare(request.detail_state,3)) goto nonzero_context;
-    if(test_byte(COMMAND_RETURN_STATE)) goto nonzero_context;
-    if(test_byte(CONTEXT_GATE)) goto nonzero_context;
-    if(test_byte(COMMAND_ENABLE_GATE)) goto function_keys;
-    if(!test_byte(COMMAND_MODE_GATE)) goto function_keys;
-    if(!test_byte(MODE_SELECT)) goto function_keys;
+    if(test_byte(GAME_PTR(uint8_t,COMMAND_RETURN_STATE))) goto nonzero_context;
+    if(test_byte(GAME_PTR(uint8_t,CONTEXT_GATE))) goto nonzero_context;
+    if(test_byte(GAME_PTR(uint8_t,COMMAND_ENABLE_GATE))) goto function_keys;
+    if(!test_byte(GAME_PTR(uint8_t,COMMAND_MODE_GATE))) goto function_keys;
+    if(!test_byte(GAME_PTR(uint8_t,MODE_SELECT))) goto function_keys;
     recorder=native_game_image.page.c4.vars.recorder_mode;
     if((int8_t)recorder<0) goto function_keys;
     if(!compare(recorder,3)) goto mode_key;
@@ -208,15 +208,15 @@ static const enum CommandAction second_word[]={
     COMMAND_VIEW_THIRTEEN,COMMAND_VIEW_DECREMENT,COMMAND_VIEW_TWELVE,
     COMMAND_VIEW_EIGHT,COMMAND_VIEW_NINE,COMMAND_FIRE_REQUEST,COMMAND_CONTEXT_VIEW_INCREMENT
 };
-static int consume_word(CommandRequest *request, gaddr word, const enum CommandAction *actions, unsigned count) {
-    uint16_t value=GAME_WORD(word);
+static int consume_word(CommandRequest *request, uint8_t *word, const enum CommandAction *actions, unsigned count) {
+    uint16_t value=*(GameWord *)word;
     unsigned i;
 
     if(!value) return 0;
     for(i=0;i<count;++i) {
-        const gaddr address = word+i/8;
-        uint8_t old=stream_byte(address),mask=(uint8_t)(1u<<(i%8));
-        stream_store_byte(address, (uint8_t)(old&~mask));
+        uint8_t *const address = word+i/8;
+        uint8_t old=*address,mask=(uint8_t)(1u<<(i%8));
+        *address=(uint8_t)(old&~mask);
 
         if(old&mask) { request->action=actions[i]; return 1; }
     }
@@ -229,12 +229,12 @@ CommandRequest select_pending_command(void) {
     if(first&0xf0) { request.action=COMMAND_INVALID_WORD; return request; }
     request.origin_mode=native_game_image.page.c4.vars.context_select;
 
-    if(consume_word(&request,RECORD_WORD_A,first_word,sizeof first_word/sizeof first_word[0]))
+    if(consume_word(&request,GAME_PTR(uint8_t,RECORD_WORD_A),first_word,sizeof first_word/sizeof first_word[0]))
         return request;
     if(!compare(native_game_image.page.c4.vars.recorder_mode,2)) return request;
     if(!compare(native_game_image.page.c4.vars.recorder_mode,1)) return request;
 
-    if(consume_word(&request,RECORD_WORD_B,second_word,sizeof second_word/sizeof second_word[0]))
+    if(consume_word(&request,GAME_PTR(uint8_t,RECORD_WORD_B),second_word,sizeof second_word/sizeof second_word[0]))
         return request;
     native_game_image.page.c4.vars.key_state_01 = 0;
     native_game_image.page.c4.vars.key_state_02 = 0;

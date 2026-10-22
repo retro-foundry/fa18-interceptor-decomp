@@ -5,7 +5,7 @@
 #include "game/memory.h"
 
 typedef struct PostflightVariantWork {
-    gaddr table, vector_stream;
+    uint8_t *table, *vector_stream;
     ControlRecord *record;
     int32_t vector[3];
     int32_t source_x, source_z;
