@@ -128,7 +128,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
         return (LineDrawResult){0};
     }
 
-    planes = ((PlaneTable *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
+    planes = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
     int indexed=0;
     if(native_chunky_current()) {
         uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=game_image_ptr(planes->plane[c]);

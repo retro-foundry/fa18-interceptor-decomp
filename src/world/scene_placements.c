@@ -88,8 +88,8 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     call = (ScenePlacementCall){.routine=routine, .parameters=game_image_ptr(descriptor->data), .header=header,
         .distance=record->distance, .kind=(int16_t)(int8_t)(header >> 8), .prior_result=prior_result};
     native_game_image.page.c4.vars.magnitude = call.distance;
-    native_game_image.page.c4.vars.control_stream.address = descriptor->f08;
-    native_game_image.page.c4.vars.aux.address = descriptor->f0C;
+    native_game_image.page.c4.vars.control_stream = game_image_ptr(descriptor->f08);
+    native_game_image.page.c4.vars.aux = game_image_ptr(descriptor->f0C);
     native_game_image.page.c4.vars.u59B4.stream_mode = call.kind;
 
     {

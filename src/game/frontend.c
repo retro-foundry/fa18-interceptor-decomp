@@ -263,7 +263,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
-    native_game_image.page.c1.vars.mode_table.address = PLAYER_LOG; native_game_image.page.c4.vars.page_plane_table.address = PLANE_TABLE;
+    native_game_image.page.c1.vars.mode_table.address = PLAYER_LOG; native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)game_image_ptr(PLANE_TABLE);
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
     for(unsigned i=0;i<4;++i) GAME_PTR(LongTable, PLANE_TABLE)->l[i] = PLANE_FIRST+(3-i)*PLANE_BYTES;

@@ -21,7 +21,7 @@
 #define ROW_BYTES 40
 
 static uint8_t *plane_address(int16_t plane) {
-    return game_image_ptr(*(GameLong *)(((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table)) + ((int32_t)plane)));
+    return game_image_ptr(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane)));
 }
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */
@@ -314,7 +314,7 @@ void draw_panel_mark(void) {
     last_mask = result ? 0xFFFF : 0xFFF0;
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
-    dest = game_image_ptr(*(GameLong *)(((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table)) + 4)) + cursor;
+    dest = game_image_ptr(*(GameLong *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 4)) + cursor;
     native_raster_mark_clear(game_image_ptr(MARK_PANEL_IMAGE),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 
     draw_mark_polygon();

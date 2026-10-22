@@ -46,7 +46,7 @@ static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent 
     e.phase=FOLLOWUP_DISPATCH;
     const GameLong *descriptor = (const GameLong *)e.descriptor;
     e.routine=descriptor[0]; e.parameters=game_image_ptr(descriptor[1]);
-    native_game_image.page.c4.vars.control_stream.address = descriptor[2]; native_game_image.page.c4.vars.aux.address = descriptor[3];
+    native_game_image.page.c4.vars.control_stream = game_image_ptr(descriptor[2]); native_game_image.page.c4.vars.aux = game_image_ptr(descriptor[3]);
 
     return h->consume(h->context,&e);
 }

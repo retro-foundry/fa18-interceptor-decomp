@@ -517,7 +517,7 @@ static int sequence(const uint8_t *commands,uint8_t *frame_bytes) {
     }
 }
 static int control(uint8_t *parameters,uint8_t *frame_bytes) {
-    StreamPtr stream=((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.control_stream));
+    StreamPtr stream=((uint8_t *)native_game_image.page.c4.vars.control_stream);
     int drawn=0;
     native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
     native_game_image.page.c4.vars.u56E6.line_style = 0x000fffffu; native_game_image.page.c4.vars.u56EA.poly_complement = 0;
@@ -581,7 +581,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     return (int16_t)drawn;
 }
 static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera_flags) {
-    int16_t range=scaled_range(); StreamPtr stream=((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.control_stream));
+    int16_t range=scaled_range(); StreamPtr stream=((uint8_t *)native_game_image.page.c4.vars.control_stream);
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
@@ -608,7 +608,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
-    bound = (ModelBound *)(parameters+(code&0xfff)); game_ptr_set(native_game_image.page.c4.vars.bound_record, bound);game_ptr_set(native_game_image.page.c4.vars.control_stream, stream);
+    bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = (uint8_t *)bound;native_game_image.page.c4.vars.control_stream = stream;
     frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(native_game_image.target_point.value.l[k],bound_shift);
@@ -672,18 +672,18 @@ static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
     if(!native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.script_record==((uint16_t)native_game_image.page.c4.vars.view_record)) {
         int camera=((int8_t)native_game_image.page.c4.vars.view_mode);
         if(camera>=3 && camera<=9) return draw_model(parameters,frame,1);
-        if(native_game_image.page.c4.vars.aux.address!=native_game_image.page.c4.vars.control_stream.address) {
-            native_game_image.page.c4.vars.control_stream.address = native_game_image.page.c4.vars.aux.address;
+        if(native_game_image.page.c4.vars.aux!=native_game_image.page.c4.vars.control_stream) {
+            native_game_image.page.c4.vars.control_stream = native_game_image.page.c4.vars.aux;
             if(!native_game_image.page.c4.vars.menu_context_saved_select_01) {
                 unsigned mode=native_game_image.page.c4.vars.attitude_band;
                 if(!mode || (mode<3 && shift_long(native_game_image.page.c4.vars.projection_y,native_game_image.page.c4.vars.bound_shift)<-0x20)) {
-                    StreamPtr stream=((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.control_stream));
+                    StreamPtr stream=((uint8_t *)native_game_image.page.c4.vars.control_stream);
                     const GameWord *words=(const GameWord *)stream;
                     int16_t selection=words[0];
                     if(selection<0) {if(selection==-1) return 0;stream+=4;}
                     else if(selection&0x4000) stream+=6;
                     else {int16_t offset=words[1];if(offset<0) return 0;stream+=offset;}
-                    game_ptr_set(native_game_image.page.c4.vars.control_stream, stream);
+                    native_game_image.page.c4.vars.control_stream = stream;
                 }
             }
         }
@@ -696,16 +696,16 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     if(native_game_image.target_point.value.y<minimum_height) return 0;
     native_game_image.page.c4.vars.u56E6.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.page.c4.vars.magnitude);
     native_storage_store16(frame_bytes-0x28,scaled_range());
-    StreamPtr stream=((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.control_stream));int16_t code;
+    StreamPtr stream=((uint8_t *)native_game_image.page.c4.vars.control_stream);int16_t code;
     for(;;) {
         code=word(&stream);if(code<0) break;
         if(shift_word(code,native_game_image.page.c4.vars.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
-        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream.address = next;
+        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = (int32_t)next<0?(const uint8_t *)(uintptr_t)next:game_image_ptr(next);
         if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
     }
     if(code==-1) return 0;
     uint8_t *const bound=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;
-    game_ptr_set(native_game_image.page.c4.vars.bound_record, bound);game_ptr_set(native_game_image.page.c4.vars.control_stream, stream);
+    native_game_image.page.c4.vars.bound_record = bound;native_game_image.page.c4.vars.control_stream = stream;
     int shift=native_game_image.page.c4.vars.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
@@ -781,7 +781,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const int16_t lifetime=((int16_t)record->f4C);
         const uint8_t *const stream=game_image_ptr(lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
             lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u);
-        game_ptr_set(native_game_image.page.c4.vars.control_stream, stream);game_ptr_set(native_game_image.page.c4.vars.aux, stream);
+        native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
         return aircraft_descriptor(game_image_ptr(0xc3c6e0u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_STREAM_MODEL) {
@@ -794,7 +794,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
             record->f7C = record->f7C|1;
             stream=game_image_ptr(lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u);
         } else stream=game_image_ptr(lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u);
-        game_ptr_set(native_game_image.page.c4.vars.control_stream, stream);game_ptr_set(native_game_image.page.c4.vars.aux, stream);
+        native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
         return aircraft_descriptor(game_image_ptr(0xc3c986u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_MODEL) {

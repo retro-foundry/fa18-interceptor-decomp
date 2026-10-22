@@ -613,7 +613,7 @@ int condition_table_matches(const uint8_t *table) {
 
 /* The component and bound $C1FC42 compares; 1 when bound < component. */
 static int bound_less(uint16_t selector, int16_t offset) {
-    ModelBound *r = ((ModelBound *)game_ptr_get(native_game_image.page.c4.vars.bound_record));
+    ModelBound *r = ((ModelBound *)native_game_image.page.c4.vars.bound_record);
     int shift = r->f06 & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:

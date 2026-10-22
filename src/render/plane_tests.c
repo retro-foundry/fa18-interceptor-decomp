@@ -143,7 +143,7 @@ int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t ra
 }
 
 int edge_alignment_test(StreamPtr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
-    const uint8_t *edge = game_image_ptr(native_game_image.page.c4.vars.bound_record.address + 0xA) + (int32_t)*(const GameWord *)*stream;
+    const uint8_t *edge = native_game_image.page.c4.vars.bound_record + 0xA + (int32_t)*(const GameWord *)*stream;
     *stream += 2;
     if (native_game_image.page.c4.vars.projection_y <= -0x140 || native_game_image.page.c4.vars.attitude_near) return 0;
     return edge_alignment(edge, eye_x, eye_z, range);

@@ -223,7 +223,7 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
 restore_live:
     w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR));
 emit_character:
-    set_glyph(h,&w,0xc3d8fcu); w.planes=((GameLong *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table)); 
+    set_glyph(h,&w,0xc3d8fcu); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
     mode=native_game_image.page.c4.vars.message_state_c;
     if((int8_t)mode>=2) {
 if(!(uint8_t)w.character) goto publish_live;

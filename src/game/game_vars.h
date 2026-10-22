@@ -329,8 +329,8 @@ typedef struct GAME_PACKED Vars_C4 {
             uint32_t pointer_table[2][5]; /* +568E: each page's five-entry table ($C2F558) */
         };
     };
-    GamePtrTo(const PlaneTable) page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
-    GamePtrTo(uint8_t) page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
+    const PlaneTable *page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
+    uint8_t *page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
     GamePtrTo(uint8_t) render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
     GamePtrTo(uint8_t) render_buffers_b[5]; /* +56D2: long[5]: work buffers */
     union GAME_PACKED {
@@ -766,9 +766,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint32_t list_write; /* +59CA: long: next free entry */
     uint8_t unknown_59CE[96];
     uint32_t list_end; /* +5A2E: long: end of the level list being scanned */
-    GamePtrTo(uint8_t) bound_record; /* +5A32: long: record whose component is tested */
-    GamePtrTo(const uint8_t) control_stream; /* +5A36 */
-    GamePtrTo(const uint8_t) aux; /* +5A3A */
+    uint8_t *bound_record; /* +5A32: long: record whose component is tested */
+    const uint8_t *control_stream; /* +5A36 */
+    const uint8_t *aux; /* +5A3A */
     uint16_t matrix_row_scales; /* +5A3E: word[3]: per-row scale, 8 fraction bits */
     uint16_t matrix_row_scales_02; /* +5A40 */
     uint16_t zoom_scale; /* +5A42: word: $20 (wide) .. $80 */

@@ -116,7 +116,7 @@ void native_terrain_seed_tile(const NativeWidescreen *w,int x,int y) {
     const uint8_t *materials=w->target_materials?w->target_materials:w->terrain;
     const int left=(int)(w->width-320)/2+x,top=NATIVE_VERTICAL_EXTRA+y;
     uint8_t *planes[4];
-    const PlaneTable *const table=((PlaneTable *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
+    const PlaneTable *const table=((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
     for(unsigned p=0;p<4;++p) {
         planes[p]=native_storage_range(table->plane[p],40*200);
         memset(planes[p],0,40*180);

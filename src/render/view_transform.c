@@ -94,7 +94,7 @@ static void rotate_store(MatrixRow *matrix, int16_t x, int16_t y, int16_t z, Poi
 }
 
 void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
-    ModelBound *bound = ((ModelBound *)game_ptr_get(native_game_image.page.c4.vars.bound_record));
+    ModelBound *bound = ((ModelBound *)native_game_image.page.c4.vars.bound_record);
     uint8_t *in = (uint8_t *)bound + 0xA + (int32_t)first;
     uint8_t *out;
     uint8_t mode = bound->f07;

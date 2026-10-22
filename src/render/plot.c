@@ -11,7 +11,7 @@
 
 /* The four plane words at (x's word, y), plane table order. */
 static void plane_words(int16_t x, int16_t y, uint8_t *word[4]) {
-    const PlaneTable *const table = ((PlaneTable *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
+    const PlaneTable *const table = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
     int16_t offset = (int16_t)((int16_t)((int16_t)(x & 0xFFF0) >> 3) + (int16_t)(y * ROW_BYTES));
     int k;
     for (k = 0; k < 4; k++) word[k] = game_image_ptr(table->plane[k]) + offset;

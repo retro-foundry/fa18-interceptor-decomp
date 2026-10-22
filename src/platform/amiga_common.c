@@ -1,5 +1,6 @@
 /* Shared Intuition input and cooperative timer.device pacing. */
 #include "platform/amiga.h"
+#include "game/image_pointers.h"
 #include "platform/amiga_alarm.h"
 #include "platform/counter.h"
 #include "platform/amiga_os.h"
@@ -68,7 +69,16 @@ static void lockstep_write(const char *path,uint32_t value) {
 static void lockstep_dump(void) {
     if(!lockstep.dump_length || lockstep.dump_offset>0x80000u || lockstep.dump_length>0x80000u-lockstep.dump_offset) return;
     BPTR file=Open((CONST_STRPTR)lockstep.mem,MODE_NEWFILE);
-    if(file) {Write(file,(APTR)((uint8_t *)&native_game_image+lockstep.dump_offset),(LONG)lockstep.dump_length);Close(file);}
+    if(file) {
+        /* pointer words in the original's numbering: the driver compares with its memory */
+        uint8_t *copy=AllocVec(lockstep.dump_length,MEMF_ANY);
+        if(copy) {
+            memcpy(copy,(uint8_t *)&native_game_image+lockstep.dump_offset,lockstep.dump_length);
+            native_image_pointers_to_original(copy,lockstep.dump_offset,lockstep.dump_length);
+            Write(file,copy,(LONG)lockstep.dump_length);FreeVec(copy);
+        }
+        Close(file);
+    }
 }
 /* Bytes of the original's memory the driver sends with a step ("OFFSET HEXBYTES" lines, offsets from $C00000): state
  * that follows its real timing, which the virtual clock cannot reproduce. */
@@ -120,12 +130,14 @@ static void lockstep_inject(void) {
             if(i<got) ++i;
             continue;
         }
+        const uint32_t start=offset;
         while(i+1<got && text[i]!='\n') {
             const char a=text[i],b=text[i+1];
             const unsigned value=(unsigned)((a<='9'?a-'0':(a|32)-'a'+10)*16+(b<='9'?b-'0':(b|32)-'a'+10));
             if(offset<0x80000u) ((uint8_t *)&native_game_image)[offset++]=(uint8_t)value;
             i+=2;
         }
+        if(offset>start) native_image_pointers_from_original(start,offset-start);
         while(i<got && text[i]!='\n') ++i;
         if(i<got) ++i;
     }
