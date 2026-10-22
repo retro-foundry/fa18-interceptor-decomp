@@ -31,7 +31,7 @@ static int select_record(int wide, const ActivePlaneHooks *hooks) {
 }
 
 void submit_active_planes(const ActivePlaneHooks *hooks) {
-    const PlaneTable *const table = GAME_PTR(PlaneTable, native_game_image.page.c4.vars.page_plane_table);
+    const PlaneTable *const table = ((PlaneTable *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
     uint16_t size = (uint16_t)((native_game_image.page.c4.vars.line_last_row << 6) + 0x14u);
     uint32_t saved_mask;
     int selected, polygon;

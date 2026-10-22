@@ -18,8 +18,8 @@ void select_draw_page(void) {
         planes += PLANE_TABLE_BYTES;
         pointers += PAGE_TABLE_BYTES;
     }
-    native_game_image.page.c4.vars.page_plane_table = GAME_ADDR_OF(planes);
-    native_game_image.page.c4.vars.page_pointer_table = GAME_ADDR_OF(pointers);
+    game_ptr_set(native_game_image.page.c4.vars.page_plane_table, planes);
+    game_ptr_set(native_game_image.page.c4.vars.page_pointer_table, pointers);
 }
 
 void draw_page_debug_mark(void) {

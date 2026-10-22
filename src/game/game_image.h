@@ -146,4 +146,8 @@ static inline uint8_t *game_image_ptr(gaddr address) {
     return (address - 0xC00000u) < 0x80000u ? NATIVE_GAME_IMAGE_BYTES + (address - 0xC00000u) : native_storage_buffers + address;
 }
 
+/* The typed pointer a GamePtrTo variable names, and storing one back (a null pointer is address 0). */
+#define game_ptr_get(field) ((__typeof__((field).typed[0]))game_image_ptr((field).address))
+#define game_ptr_set(field, pointer) ((void)((field).address = GAME_ADDR_OF(pointer)))
+
 #endif

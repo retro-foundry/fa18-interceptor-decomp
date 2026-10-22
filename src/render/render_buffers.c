@@ -24,7 +24,7 @@ void clear_render_buffers(void) {
 }
 
 void blit_mask_between_planes(void) {
-    uint8_t *table = GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table);
+    uint8_t *table = ((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
     uint32_t offset = native_game_image.page.c4.vars.poly_plane_offset;
     Shape_l0_l4 *table_ref = ((Shape_l0_l4 *)table);
     uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
@@ -62,7 +62,7 @@ static void lane_source(uint16_t size, uint32_t *c_pointer, int16_t *c_modulo) {
 }
 
 void blit_lane(int16_t plane_offset, int pattern) {
-    uint32_t plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane_offset))) + native_game_image.page.c4.vars.poly_plane_offset;
+    uint32_t plane = (*(GameLong *)(((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table)) + ((int32_t)plane_offset))) + native_game_image.page.c4.vars.poly_plane_offset;
     uint16_t size = native_game_image.page.c4.vars.poly_blit_size;
     uint32_t c;
     int16_t modulo;

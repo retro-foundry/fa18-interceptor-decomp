@@ -82,7 +82,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (falling < 0) rising = (int16_t)(rising + falling);
     }
 
-    row_base = game_image_ptr(*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + 12)) + (int16_t)(top * 40);
+    row_base = game_image_ptr(*(GameLong *)(((uint8_t *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table)) + 12)) + (int16_t)(top * 40);
     colour = native_game_image.page.c4.vars.u5954.current_colour;
     for (;;) {
         int16_t left = (int16_t)(span->left + x);

@@ -24,7 +24,7 @@
 /* Mask (A) combined with the page plane (B) into the plane (D). */
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
-    const PlaneTable *const planes = GAME_PTR(PlaneTable, native_game_image.page.c4.vars.page_plane_table);
+    const PlaneTable *const planes = ((PlaneTable *)game_ptr_get(native_game_image.page.c4.vars.page_plane_table));
     uint8_t *const dest = game_image_ptr(planes->plane[(int16_t)plane_index]) + native_game_image.page.c4.vars.poly_plane_offset;
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
@@ -160,7 +160,7 @@ void draw_polygon(void) {
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) {
         extern uint8_t *native_storage_source;
-        const uint32_t table=native_game_image.page.c4.vars.page_plane_table;
+        const uint32_t table=native_game_image.page.c4.vars.page_plane_table.address;
         /* Suppressed composites read at most these four table entries, then
          * only consume colour bits. Keep invalid/component tables with their
          * scalar owner, including partially valid tables and skipped planes. */

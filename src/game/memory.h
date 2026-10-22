@@ -12,6 +12,9 @@
 #include "game/storage.h"
 
 typedef uint32_t gaddr; /* an address in game memory */
+/* A game variable holding the address of a T. It stays the original 32-bit address in the image (the emulator
+ * compares it), and is read and written through game_ptr_get/game_ptr_set (game/game_image.h). */
+#define GamePtrTo(T) struct { uint32_t address; T *typed[0]; }
 typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */
 typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
 /* A big-endian word or long in the image, which streams read at any 2-byte step. */

@@ -573,7 +573,7 @@ void extend_block_scaled(StreamPtr *stream) {
 /* ---- more faces ------------------------------------------------------------ */
 
 int draw_side_face(StreamPtr *stream) {
-    ModelBound *bound = (ModelBound *)game_image_ptr(native_game_image.page.c4.vars.bound_record);
+    ModelBound *bound = (ModelBound *)game_ptr_get(native_game_image.page.c4.vars.bound_record);
     uint8_t *in = clip_vertices();
     uint8_t *v;
     int16_t a, b, first, second, shift = (int16_t)(bound->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
@@ -891,7 +891,7 @@ int draw_split_square(StreamPtr *stream) {
 /* Which side of the bound record's edge a..b the eye is on: 1 at or in
  * front of it (the BGE after ADD.L takes the true sign). */
 static int eye_side(int16_t a, int16_t b) {
-    ModelBound *bound = (ModelBound *)game_image_ptr(native_game_image.page.c4.vars.bound_record);
+    ModelBound *bound = (ModelBound *)game_ptr_get(native_game_image.page.c4.vars.bound_record);
     int16_t shift = (int16_t)(bound->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
     int16_t ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
     int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
