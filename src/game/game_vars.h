@@ -1071,13 +1071,13 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_FD60[64];
     uint16_t classified_count_42; /* +FDA0 */
     uint16_t menu_return_word; /* +FDA2: word cleared by C10362's non-125 return path */
-    uint32_t recorder_start; /* +FDA4: long: stick byte buffer */
+    GamePtrTo(uint8_t) recorder_start; /* +FDA4: long: stick byte buffer */
     uint32_t recorder_size; /* +FDA8: long */
-    uint32_t recorder_cursor; /* +FDAC: long */
-    uint32_t recorder_words; /* +FDB0: long: word pair buffer */
-    uint32_t recorder_word_cursor; /* +FDB4: long */
-    uint32_t playback_words; /* +FDB8: long: word pair being played back */
-    uint32_t playback_bytes; /* +FDBC: long: stick byte being played back */
+    GamePtrTo(uint8_t) recorder_cursor; /* +FDAC: long */
+    GamePtrTo(uint8_t) recorder_words; /* +FDB0: long: word pair buffer */
+    GamePtrTo(uint8_t) recorder_word_cursor; /* +FDB4: long */
+    GamePtrTo(uint8_t) playback_words; /* +FDB8: long: word pair being played back */
+    GamePtrTo(uint8_t) playback_bytes; /* +FDBC: long: stick byte being played back */
     uint8_t unknown_FDC0[4];
     uint32_t mode_file_info_pointer; /* +FDC4: source C0EF08's allocated volume-info buffer */
     uint8_t unknown_FDC8[8];

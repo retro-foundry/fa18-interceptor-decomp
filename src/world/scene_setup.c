@@ -196,11 +196,11 @@ void place_scene_root(void) {
 }
 
 void reset_scene_recorder(void) {
-    native_game_image.page.c4.vars.recorder_cursor = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
-    native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words;
-    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.playback_words + 4;
+    native_game_image.page.c4.vars.recorder_cursor.address = native_game_image.page.c4.vars.recorder_start.address;
+    native_game_image.page.c4.vars.recorder_word_cursor.address = native_game_image.page.c4.vars.recorder_words.address;
+    native_game_image.page.c4.vars.playback_bytes.address = native_game_image.page.c4.vars.recorder_start.address;
+    native_game_image.page.c4.vars.playback_words.address = native_game_image.page.c4.vars.recorder_words.address;
+    native_game_image.page.c4.vars.playback_words.address = native_game_image.page.c4.vars.playback_words.address + 4;
     native_game_image.page.c4.vars.recorder_count = 0;
     native_game_image.page.c4.vars.playback_count = 0;
     place_scene_root();

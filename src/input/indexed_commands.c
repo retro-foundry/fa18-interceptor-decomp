@@ -79,7 +79,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!(uint8_t)index) {
         uint32_t playback;
         native_game_image.page.c4.vars.menu_table_action = (uint8_t)(1);
-        playback=native_game_image.page.c4.vars.playback_bytes;
+        playback=native_game_image.page.c4.vars.playback_bytes.address;
         if(!playback) return selection_result(event,index);
         index=select_constant(h,0x7f); goto store_mode;
     }

@@ -286,7 +286,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         free(bytes);bytes=amiga_ofs_read(&disk,buffer?"text/textctl":"text/textply",&size);
         if(!bytes) { fail(error,cap,"missing original flight-recorder data");goto done; }
         size_t limit=(size_t)native_game_image.page.c4.vars.recorder_size*(buffer?4u:1u);
-        memcpy(native_storage_range(((buffer) ? native_game_image.page.c4.vars.recorder_words : native_game_image.page.c4.vars.recorder_start),limit),
+        memcpy(native_storage_range(((buffer) ? native_game_image.page.c4.vars.recorder_words.address : native_game_image.page.c4.vars.recorder_start.address),limit),
             bytes,size<limit?size:limit);
     }
     if(!native_cockpit_load(&disk,error,cap)) goto done;

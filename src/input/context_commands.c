@@ -160,7 +160,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
         if(!((uint8_t)native_game_image.page.c4.vars.recorder_mode)) {
-            cursor=native_game_image.page.c4.vars.recorder_cursor;
+            cursor=native_game_image.page.c4.vars.recorder_cursor.address;
             if((int32_t)cursor>0 && ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) {
                 unsigned i;
 
