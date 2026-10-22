@@ -72,7 +72,7 @@ static int16_t word_lsl(uint16_t a, unsigned count) {
     count &= 63u;
     return count >= 16 ? 0 : (int16_t)(a << count);
 }
-static gaddr at_word(gaddr base, int32_t offset) { return base + (gaddr)(int32_t)(int16_t)offset; }
+static uint8_t *at_word(const uint8_t *base, int32_t offset) { return (uint8_t *)base + (int32_t)(int16_t)offset; }
 /* Reads from a table at a byte offset that wraps as a 16-bit signed word. */
 typedef struct GAME_PACKED { int16_t value; } TableWord;
 static const uint8_t *table_at(const void *table, int32_t offset) { return (const uint8_t *)table + (int16_t)offset; }
@@ -152,7 +152,7 @@ static int16_t band_term(int16_t term, int8_t delta, int16_t maximum) {
 }
 
 static void expand_bands(const TemplateContext *c, const uint8_t *cursor) {
-    gaddr band = WORKSPACE;
+    uint8_t *band = GAME_PTR(uint8_t, WORKSPACE);
     int remaining = 14;
     for (;;) {
         int8_t type = (int8_t)*cursor++, skip;
@@ -167,7 +167,7 @@ static void expand_bands(const TemplateContext *c, const uint8_t *cursor) {
         column = band_term(c->column_term, table_byte(native_game_image.control_deltas.at, mapped), maximum);
         row = band_term(c->row_term, table_byte(native_game_image.control_deltas.at, word_add(mapped, 1)), maximum);
         if (c->hooks && c->hooks->expand) c->hooks->expand(c->hooks->context);
-        expand_cell_templates(row, column, c->templates, c->gates, game_image_ptr(band), game_image_ptr(CONTROL_DELTAS), &filing);
+        expand_cell_templates(row, column, c->templates, c->gates, band, game_image_ptr(CONTROL_DELTAS), &filing);
 
         skip = (int8_t)*cursor++; cursor += skip;
         band += BAND_BYTES;
@@ -190,8 +190,8 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
     int16_t maximum, other;
     uint16_t shift_index;
     if (flags & 0x10u) {
-        components = GAME_PTR(SharedRecordHead, (flags & 0x40u) ? at_word(WORKSPACE_RECORDS, index * 32)
-                                           : at_word(CONTROL_RECORDS, index * 512));
+        components = (SharedRecordHead *)((flags & 0x40u) ? at_word(GAME_PTR(uint8_t, WORKSPACE_RECORDS), index * 32)
+                                           : at_word(GAME_PTR(uint8_t, CONTROL_RECORDS), index * 512));
         if (!(flags & 0x40u) && !native_game_image.page.c4.vars.retain_context)
             components->flags = components->flags & ~4u;
         x = long_add(x, components->x_fraction & 0x0FFFu);
@@ -251,8 +251,8 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         if (index & 0x80u) fatal_error(0x26);
         PlacementEntry *output_ref = (PlacementEntry *)*output;
         output_ref->head = (uint16_t)((index << 8) | flags);
-        if (flags & 0x40u) descriptor_index = ((uint16_t)stream_word((at_word(WORKSPACE_RECORDS, index * 32)) + 2u));
-        descriptor = GAME_PTR(ModelDescriptor, at_word(SCENE_POINTERS, word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2)));
+        if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word(GAME_PTR(uint8_t, WORKSPACE_RECORDS), index * 32) + 2);
+        descriptor = (ModelDescriptor *)at_word(GAME_PTR(uint8_t, SCENE_POINTERS), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
         output_ref->u02.descriptor = GAME_ADDR_OF(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.page.c4.vars.cell_checks) payload_x = (uint16_t)(payload_x << 2);
@@ -289,7 +289,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
 }
 
 static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor) {
-    gaddr band = WORKSPACE;
+    uint8_t *band = GAME_PTR(uint8_t, WORKSPACE);
     uint8_t *output = game_image_ptr(c->cache);
     uint8_t *group = GAME_IMAGE_AT(GROUP_LIST);
     uint8_t cycle = 0;
@@ -333,7 +333,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
             native_game_image.page.c4.vars.u59BC.cell_packet_word = selected;
             for (k = 0; k < 2; ++k)
                 translation[k] = (int32_t)table_word(c->translation_pairs, word_add(selected * 4, k * 2)) * 4;
-            cell = game_image_ptr(at_word(band, selected * CELL_BYTES));
+            cell = at_word(band, selected * CELL_BYTES);
             ((Shape_w0_l0 *)group)->u00.l0 = GAME_ADDR_OF(output);
             if (c->hooks && c->hooks->cell) c->hooks->cell(c->hooks->context, translation[1]);
             emit_cell(c, cell, origin, translation, &cycle, &output, &ordinal);
@@ -410,16 +410,16 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
         ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
-            gaddr flags = descriptor->data;
+            const uint8_t *flags = game_image_ptr(descriptor->data);
             uint8_t *packet = NULL;   /* no packet: GAME_ADDR_OF gives 0 */
-            if ((int32_t)flags > 0) {
-                int16_t index = ((int16_t)GAME_WORD(flags));
-                if (index >= 0) index = (*(GameWord *)(GAME_PTR(uint8_t, flags) + (((index & 0x4000u) ? 2u : 4u))));
+            if ((int32_t)descriptor->data > 0) {
+                int16_t index = *(const GameWord *)flags;
+                if (index >= 0) index = *(const GameWord *)(flags + ((index & 0x4000u) ? 2u : 4u));
 
                 if (index != -1) {
-                    int16_t offset = ((int16_t)stream_word(at_word(flags, index & 0x0FFFu)));
+                    int16_t offset = *(const GameWord *)at_word(flags, index & 0x0FFFu);
 
-                    if (offset >= 0) packet = GAME_PTR(uint8_t, at_word(flags, offset));
+                    if (offset >= 0) packet = at_word(flags, offset);
                 }
             }
             if (GAME_ADDR_OF(packet)) {
@@ -429,7 +429,7 @@ static void publish_descriptor_packets(const TemplateContext *c, gaddr output) {
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, GAME_PTR(uint8_t, at_word(DESCRIPTOR_PACKETS, accepted * 256)), entry->u0C.extra, x, z);
+                copy_descriptor_packet(c, packet, at_word(GAME_PTR(uint8_t, DESCRIPTOR_PACKETS), accepted * 256), entry->u0C.extra, x, z);
             } else {
                 native_game_image.descriptor_pointers.at[accepted] = 0xFFFFFFFFu;
 
