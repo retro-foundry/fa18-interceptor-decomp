@@ -9,11 +9,11 @@ static void consume(const MenuSetupHooks *h,enum MenuSetupCall call,uint32_t val
     if(!h->consume) abort();
     h->consume(h->context,call,value);
 }
-static void word(const MenuSetupHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const MenuSetupHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
-static void longword(const MenuSetupHooks *h,gaddr address,uint32_t value) {
-    GAME_LONG(address) = value;
+static void longword(const MenuSetupHooks *h,uint8_t *address,uint32_t value) {
+    *(GameLong *)address = value;
 }
 void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     static const uint16_t codes[]={6,100,101,102,103,104,105,106,107,108,109};
@@ -27,14 +27,13 @@ void queue_top_level_menu_messages(const MenuSetupHooks *h) {
     *cursor = 0;
 }
 void begin_top_level_menu(const MenuSetupHooks *h) {
-    gaddr cursor=GAME_ADDR_OF(native_game_image.page.c4.vars.u574A.words);
     uint8_t flags;
 
     native_game_image.page.c4.vars.master_volume_target = (uint32_t)(0x1f0000);
     flags=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags;
     if(flags&0x80u) {
         flags=native_game_image.page.c4.vars.volume_fading;
-        if(!flags) longword(h,MASTER_VOLUME,0x1f0000);
+        if(!flags) longword(h,GAME_PTR(uint8_t,MASTER_VOLUME),0x1f0000);
     }
     consume(h,MENU_SETUP_SOUND,15); native_game_image.page.c4.vars.volume_fading = (uint8_t)(1);
     consume(h,MENU_SETUP_CLEAR,0); consume(h,MENU_SETUP_RESET,0);
@@ -69,7 +68,7 @@ uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
 
     if(!(flags&0x100u)) return code;
      native_game_image.page.c4.vars.message_code = (uint16_t)(code);
-    flags|=1;  word(h,COCKPIT_FLAGS,flags);
+    flags|=1;  word(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags);
     code&=0xff00u;
 
     if(code==0x4000 || code==0x4800) {
@@ -80,14 +79,14 @@ uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
 }
 void queue_indexed_menu_message(uint32_t mode,uint32_t position,uint32_t row,const MenuSetupHooks *h) {
     uint16_t index=(uint16_t)((uint16_t)((uint16_t)mode-3u)*2u),code;
-    gaddr selected;
-    gaddr destination;
+    const uint8_t *selected;
+    uint8_t *destination;
 
-    selected=MENU_SELECTOR_RECORDS+(gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
+    selected=GAME_PTR(uint8_t,MENU_SELECTOR_RECORDS)+(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
 
-    code=((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, selected) + ((int32_t)(int16_t)((uint16_t)row*2u))));
+    code=(uint16_t)*(const GameWord *)(selected + (int32_t)(int16_t)((uint16_t)row*2u));
 
-    destination=MESSAGE_QUEUE+(gaddr)(int32_t)(int16_t)((uint16_t)position*2u);
+    destination=GAME_PTR(uint8_t,MESSAGE_QUEUE)+(int32_t)(int16_t)((uint16_t)position*2u);
 
     word(h,destination,code); word(h,destination+2,0);
 }
