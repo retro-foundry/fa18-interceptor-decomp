@@ -732,7 +732,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
-    transform_ground_points(bound+6,((int16_t)GAME_WORD(bound)),(int16_t)shift,offset,WORKSPACES);
+    transform_ground_points(GAME_PTR(GroundPoint,bound+6),((int16_t)GAME_WORD(bound)),(int16_t)shift,offset,GAME_PTR(GameWord,WORKSPACES));
     /* C09812/C09850 share the later model's retained -$7C word.
      * C1F074 expiry can consume it before C1F712 initializes a model. */
     native_storage_store16(frame_bytes-0x7c,0);
@@ -751,8 +751,8 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
             int16_t count=word(&stream);
             if(count) {
                 int16_t first=word(&stream);
-                transform_ground_points(bound+6+(gaddr)(int32_t)first,count,(int16_t)shift,offset,
-                    WORKSPACES+(gaddr)(int32_t)(int16_t)(first+(first>>1)));
+                transform_ground_points(GAME_PTR(GroundPoint,bound+6+(gaddr)(int32_t)first),count,(int16_t)shift,offset,
+                    GAME_PTR(GameWord,WORKSPACES+(gaddr)(int32_t)(int16_t)(first+(first>>1))));
             }
             code=word(&stream);
         }

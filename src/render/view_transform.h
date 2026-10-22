@@ -29,7 +29,7 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]);
  * `shift`, moved by offset[0] + BOUND_OFFSET_X and offset[2] +
  * BOUND_OFFSET_Z, rotated by VIEW_ANGLE_MATRIX (8 fraction bits) and moved
  * by offset[3..5], to three words at `out`; at least one point ($C098C6). */
-void transform_ground_points(gaddr src, int16_t count, int16_t shift, const int16_t offset[6], gaddr out);
+void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shift, const int16_t offset[6], GameWord *out);
 
 /* The bound record's points from byte offset `first` into the workspaces
  * ($C1F99A), `count` of them (at least one), placed at its caller's frame
