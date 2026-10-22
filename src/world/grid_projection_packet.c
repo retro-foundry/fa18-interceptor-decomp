@@ -96,7 +96,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     int32_t depth = native_game_image.page.c4.vars.projection_y;
     int16_t input = (int16_t)depth;
     const uint8_t *table;
-    gaddr pair_table;
+    const uint8_t *pair_table;
     int16_t negative_kind_flag = depth < -512;
     unsigned i;
     int more_records;
@@ -120,11 +120,11 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     setup.component_x = align_component(native_game_image.projection_words.value.u00.s00.x);
     setup.component_y = align_component(native_game_image.projection_words.value.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
-    pair_table = setup.shift ? 0xc286dcu : 0xc286d0u;
+    pair_table = game_image_ptr(setup.shift ? 0xc286dcu : 0xc286d0u);
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
     if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
-    GRID_FRAME_W32(-0xc, pair_table); GRID_FRAME_W32(-0x10, pair_table + 24);
-    GRID_FRAME_W32(-0x14, pair_table + 48);
+    GRID_FRAME_W32(-0xc, GAME_ADDR_OF(pair_table)); GRID_FRAME_W32(-0x10, GAME_ADDR_OF(pair_table + 24));
+    GRID_FRAME_W32(-0x14, GAME_ADDR_OF(pair_table + 48));
     for (i = 0; i < 3; ++i) {
         setup.base_products[i] = right_eight(signed_product(native_game_image.view_angle_matrix.value.m[i][1], setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];

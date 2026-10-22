@@ -10,16 +10,12 @@ static uint32_t consume(const InputEventHooks *h, enum InputEventChild child) {
     if (!h->consume) abort();
     return h->consume(h->context, child);
 }
-static void argument(const InputEventHooks *h, gaddr slot) {
-
-}
 
 /* C16EAE: absent events clear the latch; present events consume their word,
  * release the descriptor, then both paths refresh the directional input. */
 void consume_external_input_event(const InputEventHooks *h) {
     uint32_t result;
 
-    argument(h, EXTERNAL_INPUT_HANDLE);
     result=consume(h, INPUT_EXTERNAL_READ);
 
 
@@ -44,7 +40,6 @@ void consume_external_input_event(const InputEventHooks *h) {
         descriptor = game_image_ptr(native_game_image.page.c1.vars.external_input_descriptor);
         *(GameWord *)(descriptor + 6) = 0;
 
-        argument(h, EXTERNAL_INPUT_RELEASE_HANDLE);
         consume(h, INPUT_EXTERNAL_RELEASE);
 
     }
@@ -58,7 +53,6 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
     uint8_t key=0;
     uint32_t result;
 
-    argument(h, KEYBOARD_INPUT_HANDLE);
     result=consume(h, INPUT_KEYBOARD_READ);
 
 
@@ -70,7 +64,6 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
 
         *(GameWord *)(descriptor + 6) = 0;
 
-        argument(h, KEYBOARD_RELEASE_HANDLE);
 
         consume(h, INPUT_KEYBOARD_RELEASE);
 

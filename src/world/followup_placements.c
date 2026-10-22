@@ -44,7 +44,7 @@ static void distance(const FollowupPlacementHooks *h, uint16_t *cached) {
 }
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
-    const GameLong *descriptor = (const GameLong *)game_image_ptr(e.descriptor);
+    const GameLong *descriptor = (const GameLong *)e.descriptor;
     e.routine=descriptor[0]; e.parameters=game_image_ptr(descriptor[1]);
     native_game_image.page.c4.vars.control_stream = descriptor[2]; native_game_image.page.c4.vars.aux = descriptor[3];
 
@@ -92,7 +92,7 @@ if (index <= 0) return;
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
-        e.descriptor=0xC22188+(uint32_t)(int32_t)(int16_t)(e.index*20u);
+        e.descriptor=game_image_ptr(0xC22188+(uint32_t)(int32_t)(int16_t)(e.index*20u));
         dispatch(h,e);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+2);
     }
@@ -107,8 +107,8 @@ static void alternate_records(const FollowupPlacementHooks *h) {
         unsigned i;
 if (header==0xffffu) return;
         native_game_image.page.c4.vars.header_byte = (uint8_t)header; native_game_image.page.c4.vars.bound_shift = header&15u;
-        e.descriptor=((PlacementEntry *)record)->u02.descriptor; e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
-        const GameWord *alternate_ref = (const GameWord *)game_image_ptr(e.descriptor);
+        e.descriptor=game_image_ptr(((PlacementEntry *)record)->u02.descriptor); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
+        const GameWord *alternate_ref = (const GameWord *)e.descriptor;
         if (*alternate_ref<0 ||
             (*(const GameLong *)alternate_ref==0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
