@@ -18,6 +18,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static uint32_t now_us;
 #ifdef FA18_AMIGA

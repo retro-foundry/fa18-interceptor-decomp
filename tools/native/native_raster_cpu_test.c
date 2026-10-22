@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tool_memory.h"
 
 static unsigned width(uint16_t size) {return size&63u?size&63u:64;}
 static unsigned height(uint16_t size) {return size>>6?size>>6:1024;}

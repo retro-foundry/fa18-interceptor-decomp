@@ -11,6 +11,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 void native_grid_frame_reference(gaddr,const GridProjectionHooks *);void native_grid_frame_current(gaddr,const GridProjectionHooks *);
 #ifndef GRID_CASES
 #define GRID_CASES 96

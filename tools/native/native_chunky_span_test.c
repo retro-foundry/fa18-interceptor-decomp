@@ -16,6 +16,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 /* The component oracle retains pixel semantics; fused operations publish only
  * their final image change, rather than counting intermediate plane writes. */

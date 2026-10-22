@@ -22,6 +22,7 @@ static void pilot_event(NativeFrontend *observation,int key,int down) {
 #include "game/game_vars.h"
 #include "game/shapes.h"
 #include "game/game_image.h"
+#include "tool_memory.h"
 #undef native_frontend_event
 
 typedef struct {

@@ -136,8 +136,8 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         }
 
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_RADAR_RANGE,.radar_range=value};
-        store_byte(h,GAME_PTR(uint8_t,CONTROL_ADDR(record)+0x63),(uint8_t)(record->f63&0xf0));
-        store_byte(h,GAME_PTR(uint8_t,CONTROL_ADDR(record)+0x63),(uint8_t)(record->f63|value));
+        store_byte(h,(uint8_t *)record+0x63,(uint8_t)(record->f63&0xf0));
+        store_byte(h,(uint8_t *)record+0x63,(uint8_t)(record->f63|value));
         store_byte(h,GAME_PTR(uint8_t,SCALE_REDRAWS),3); break;
     case COMMAND_SPACE:
         output.kind=FLIGHT_ACTION_PRESERVE;

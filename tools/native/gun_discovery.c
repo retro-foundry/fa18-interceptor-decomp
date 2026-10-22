@@ -9,6 +9,7 @@
 #include <stdlib.h>
 #include <math.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 /* Read-only discovery telemetry, never supplied to the game or its oracle. */
 void gun_discovery_target_local(gaddr record,int64_t local[3]) {

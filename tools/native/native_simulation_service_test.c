@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tool_memory.h"
 enum { SECONDS=30 };
 static uint32_t now_us;
 #ifdef FA18_AMIGA

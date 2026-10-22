@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 #if !defined(FA18_AMIGA_RTG040) || !defined(__GNUC__)
 #error This diagnostic requires the GCC RTG-040 material implementation.
 #endif

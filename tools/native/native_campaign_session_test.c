@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 typedef struct { NativeReplay replay; FILE *keys; unsigned previous_stage; int code_pressed; } QualificationInput;
 typedef struct { int airborne, landed, wire, gear_raised, gear_lowered; unsigned destroyed_tick; } FlightEvidence;

@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 int native_record_current_vertices(gaddr,gaddr);
 int native_record_reference_vertices(gaddr,gaddr);
 unsigned native_record_test_cached_records(void);

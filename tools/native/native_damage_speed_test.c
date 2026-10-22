@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static void branch(gaddr record) {
     FlightWorking w={0};w.record=record;

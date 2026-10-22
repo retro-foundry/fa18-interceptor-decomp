@@ -17,6 +17,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static unsigned now_us,phase,pal_phase,hz,rate,raw_input;
 static const char *capture;

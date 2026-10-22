@@ -10,6 +10,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 int native_clip_reference_draw_retained(uint16_t *);
 int native_clip_current_draw_retained(uint16_t *);
 unsigned native_clip_test_cached_entries(void);

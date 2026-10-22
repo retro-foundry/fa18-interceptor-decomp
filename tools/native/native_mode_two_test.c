@@ -13,6 +13,7 @@
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 typedef struct {
     NativeFrameCapture capture;

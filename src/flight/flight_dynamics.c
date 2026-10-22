@@ -74,6 +74,7 @@ static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
 #define PT(f,id,v) do { w.f=game_image_ptr((gaddr)(v)); } while(0)
 #define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
+#define PRB(id,off) do { w.record=(ControlRecord *)((uint8_t *)w.record+(off)); } while(0)
 #define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
@@ -494,9 +495,9 @@ map_descriptor:
     CW(w.rate_x,10); if((int16_t)w.rate_x>=10) goto next_descriptor; AW(rate_x,DY_RATE_X,1);
     PT(root,DY_ROOT,0xc4d790u); PR(DY_RECORD,0xc4d7bcu); W(primary,DY_PRIMARY,w.rate_x); ALW(primary,DY_PRIMARY,2); L(detail,DY_DETAIL,descriptor_pointer_at(w.primary)); if((int32_t)w.detail<0) goto next_descriptor;
     PT(root,DY_ROOT,w.detail); ALW(primary,DY_PRIMARY,6); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.record=(ControlRecord *)((uint8_t *)w.record+2); L(primary,DY_PRIMARY,0); W(primary,DY_PRIMARY,scene->u30.s30.view_c);
-    B(x,DY_X,w.record->u00.s00.u00.s00.f00b); PR(DY_RECORD,CONTROL_ADDR(w.record)+1); EW(x,DY_X); SW(primary,DY_PRIMARY,w.x); W(x,DY_X,w.primary); if((int16_t)w.x<0) NEGW(x,DY_X);
+    B(x,DY_X,w.record->u00.s00.u00.s00.f00b); PRB(DY_RECORD,1); EW(x,DY_X); SW(primary,DY_PRIMARY,w.x); W(x,DY_X,w.primary); if((int16_t)w.x<0) NEGW(x,DY_X);
     CW(w.x,1); if((int16_t)w.x>1) goto next_descriptor;
-    W(detail,DY_DETAIL,scene->u30.s30.view_d); B(x,DY_X,w.record->u00.s00.u00.s00.f00b); PR(DY_RECORD,CONTROL_ADDR(w.record)+1); EW(x,DY_X); SW(detail,DY_DETAIL,w.x); W(x,DY_X,w.detail); if((int16_t)w.x<0) NEGW(x,DY_X);
+    W(detail,DY_DETAIL,scene->u30.s30.view_d); B(x,DY_X,w.record->u00.s00.u00.s00.f00b); PRB(DY_RECORD,1); EW(x,DY_X); SW(detail,DY_DETAIL,w.x); W(x,DY_X,w.detail); if((int16_t)w.x<0) NEGW(x,DY_X);
     CW(w.x,1); if((int16_t)w.x>1) goto next_descriptor;
     EW(primary,DY_PRIMARY); SWAP(primary,DY_PRIMARY); ASL(primary,DY_PRIMARY,2); EW(detail,DY_DETAIL); SWAP(detail,DY_DETAIL); ASL(detail,DY_DETAIL,2);
     FRAME_LONG(-56)=w.primary; FRAME_LONG(-60)=w.detail; load_longs(&w,w.scene,7,h); ASL(detail,DY_DETAIL,8); CL(w.detail,0x7fff); if((int32_t)w.detail>0x7fff) goto next_descriptor;
@@ -529,7 +530,7 @@ ordinary_velocity:
     }
     goto miss;
 map_chain:
-    PT(root,DY_ROOT,GAME_ADDR_OF(w.root)+10); PR(DY_RECORD,CONTROL_ADDR(w.record)+10);
+    w.root+=10; PRB(DY_RECORD,10);
 chain_bounds:
     CW(w.detail,w.record->u00.s00.u00.head); if((int16_t)w.detail>((int16_t)w.record->u00.s00.u00.head)) goto next_chain;
     W(rate_y,DY_RATE_Y,w.record->u00.s00.u02.f02w); EL(rate_y,DY_RATE_Y); CL(w.primary,w.rate_y); if((int32_t)w.primary<=(int32_t)w.rate_y) goto next_chain;
@@ -667,7 +668,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         CB(((ControlRecord *)w.root)->f62,21); if(((ControlRecord *)w.root)->f62==21 && ((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x!=0) goto skipped;
         if((((ControlRecord *)w.root)->u00.s00.u00.s00.flags&(1u<<6))) goto skipped;
         PT(root,DY_ROOT,GAME_ADDR_OF(w.table)); L(y,DY_Y,40); w.record=(ControlRecord *)w.root;
-        do { w.record->u00.f00l = (uint32_t)(0); PR(DY_RECORD,CONTROL_ADDR(w.record)+4); } while(decrement(&w.y,DY_Y,h));
+        do { w.record->u00.f00l = (uint32_t)(0); PRB(DY_RECORD,4); } while(decrement(&w.y,DY_Y,h));
         B(x,DY_X,((ControlRecord *)w.root)->detail_shift); AND_B(x,DY_X,240); OR_B(x,DY_X,w.z); ((ControlRecord *)w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
         ((ControlRecord *)w.root)->f62=(uint8_t)((uint8_t)w.primary); SWAP(primary,DY_PRIMARY); ((ControlRecord *)w.root)->f5E=(uint8_t)((uint8_t)w.detail);
         W(detail,DY_DETAIL,e->f2); w.geometry+=2; W(x,DY_X,w.detail); AND_W(x,DY_X,0x7f00); LSW(x,DY_X,8); ((ControlRecord *)w.root)->f3A=(uint8_t)((uint8_t)w.x);

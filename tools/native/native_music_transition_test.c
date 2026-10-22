@@ -11,6 +11,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static int music_buffer(NativeFrontend *game,NativePcmBuffer buffer) {
     if(!buffer.data) return 0;

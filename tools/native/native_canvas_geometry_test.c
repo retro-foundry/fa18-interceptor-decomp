@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 static NativeWidescreen a,b;
 static NativeStorage storage,before;
 static char snapshots[32][65];static unsigned polls,checking,mutate,mutate_geometry;

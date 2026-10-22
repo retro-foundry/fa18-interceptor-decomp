@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 typedef struct { uint32_t cursor;uint8_t controls[5]; } InputSample;
 static InputSample reference[1024];

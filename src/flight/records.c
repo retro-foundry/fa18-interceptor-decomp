@@ -32,13 +32,13 @@
 #include "game/game_vars.h"
 #include <stdio.h>
 #include <stdlib.h>
-void native_record_pose_position(uint32_t r,int32_t x,int32_t y,int32_t z) {
+void native_record_pose_position(ControlRecord *r,int32_t x,int32_t y,int32_t z) {
     /* C22C80: full position, coarse cells and masked fractional companions. */
-    CONTROL_RECORD(r)->u14.position_x = x;CONTROL_RECORD(r)->position_y = y;CONTROL_RECORD(r)->position_z = z;
-    CONTROL_RECORD(r)->u04.s04.u06.s06.u06.cell_x = (int16_t)(x>>22);CONTROL_RECORD(r)->u04.s04.u06.s06.u08.cell_z = (int16_t)(z>>22);
-    CONTROL_RECORD(r)->u0A.s0A.x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
-    CONTROL_RECORD(r)->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);CONTROL_RECORD(r)->height = y>>8;
-    CONTROL_RECORD(r)->u0A.s0A.f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
+    r->u14.position_x = x;r->position_y = y;r->position_z = z;
+    r->u04.s04.u06.s06.u06.cell_x = (int16_t)(x>>22);r->u04.s04.u06.s06.u08.cell_z = (int16_t)(z>>22);
+    r->u0A.s0A.x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
+    r->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);r->height = y>>8;
+    r->u0A.s0A.f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
 }
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;

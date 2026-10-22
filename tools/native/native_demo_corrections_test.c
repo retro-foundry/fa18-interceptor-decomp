@@ -12,6 +12,7 @@
 #include <string.h>
 #include <stdio.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static void core(uint8_t out[3][164]) {
     const unsigned slots[3]={0,1,10};

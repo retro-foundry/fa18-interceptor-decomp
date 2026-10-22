@@ -12,6 +12,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static void check(NativeChunky *o,unsigned mask,unsigned enabled,unsigned colour,int toggle,unsigned seed) {
     const unsigned page=seed&1u,rows=1+((seed>>1)&1u);

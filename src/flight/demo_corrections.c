@@ -107,7 +107,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
         }
         const uint32_t cell=r->u04.s04.u06.f06l;const uint8_t quarter=r->u0A.s0A.f0Ab;
-        native_record_pose_position(CONTROL_ADDR(r),pose[0],pose[1],pose[2]);
+        native_record_pose_position(r,pose[0],pose[1],pose[2]);
         if(cell!=r->u04.s04.u06.f06l || quarter!=r->u0A.s0A.f0Ab) {
             /* C22C80 invalidates the region cache on cell changes. */
             native_game_image.page.c4.vars.update_mask = 255;r->u0A.s0A.f0B = 15;

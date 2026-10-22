@@ -9,6 +9,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tool_memory.h"
 
 static ClipPoint point(gaddr a) {return (ClipPoint){GAME_REF(Shape_w0_w2_w4, a)->w0,GAME_REF(Shape_w0_w2_w4, a)->w2,GAME_REF(Shape_w0_w2_w4, a)->w4};}
 static void store(gaddr a,ClipPoint p) {GAME_REF(Shape_w0_w2_w4, a)->w0 = p.x;GAME_REF(Shape_w0_w2_w4, a)->w2 = p.y;GAME_REF(Shape_w0_w2_w4, a)->w4 = p.z;}

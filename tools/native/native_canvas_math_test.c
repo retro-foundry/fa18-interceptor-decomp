@@ -15,6 +15,7 @@
 #include <string.h>
 #include <assert.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 static NativeStorage storage;
 static NativeWidescreen canvas;
 static int coverage;

@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 int main(int argc,char **argv) {
     if(argc!=3) return 1;

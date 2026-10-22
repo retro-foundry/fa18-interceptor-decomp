@@ -14,6 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 static uint64_t now;
 #ifdef FA18_AMIGA

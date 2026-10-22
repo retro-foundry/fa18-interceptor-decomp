@@ -7,6 +7,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "tool_memory.h"
 static int overlaps(const NativeChunky *owner,uint32_t address,unsigned bytes) {
     for(unsigned page=0;page<2;++page) for(unsigned component=0;component<4;++component) {
         const uint32_t first=owner->components[page][component];

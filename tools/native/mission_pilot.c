@@ -8,6 +8,7 @@
 #include <math.h>
 #include <stdlib.h>
 #include "game/game_image.h"
+#include "tool_memory.h"
 
 void mission_pilot_event(MissionPilot *pilot,NativeFrontend *game,int code,int down) {
     native_frontend_event(game,code,down);
