@@ -192,7 +192,6 @@
         Module.fa18AudioContext = new AudioContextClass({ sampleRate, latencyHint: 'interactive' });
         Module.fa18AudioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
         displayAspect = screenAspect();
-        Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
         launching = true;
         startButton.disabled = true;
         chooser.disabled = true;

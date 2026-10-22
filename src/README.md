@@ -33,43 +33,16 @@ delivery. Window transitions reuse the existing texture and canvas capacity;
 the main loop's monitor-aspect and refresh selection continue normally.
 
 Window play schedules the original PAL owners through `platform/fixed_step.h`
-and draws independent interpolated images through `render/presentation.c`.
-Its four complete state buffers are allocated at startup. The original
-scene/control/HUD body also writes game state, so extra presentation calls
-operate entirely on the renderer work copy. See [timing policy](../docs/timing.md).
-Original action/region initializers notify presentation when a record starts a
-new lifetime. Capture seeds that slot's complete history; its model becomes
-visible when the delayed image reaches the creation endpoint. Recreating the
-viewed record resets camera history too. Birth masks live in upfront storage,
-and only the isolated image uses the model visibility filter. It covers direct
-C1ED4C template draws as well as the three C22xxx record-model dispatchers;
-the recorded launch reaches the direct path before its presentation time.
-During C10CFE's flight-message pause, extended drawing retains the last complete
-scene at its exact pose. C32CEE/C330FE glyph footprints are cached separately
-for both original pages; visible text colours come from the live bitmap, without
-advancing the message sequence. Redrawing a page or selecting a new screen clears
-its text history. The original-aspect held bitmap remains available.
-`render/extended.c` composes one canonical world scene and the original cockpit/HUD
-from that same isolated pose, exposing horizontal and vertical scenery.
-`render/terrain.c` draws the original map packets and canonical horizon across
-one continuous host image plane. `render/canvas.c` shares its projection and
-bounded raster with original model/grid polygons, lines, points and circles.
-The isolated source map owner still runs for its state and carried results;
-subsequent scenery writes directly to the final canvas without world tiles.
-Isolated draws republish the original grid/template keys for their interpolated
-pose, rebuild source scenery packs and sort all lists for the same camera;
-simulation-endpoint placement caches cannot qualify an earlier image pose.
-Scratch, terrain, output and overlay storage are reserved before gameplay.
-`render/widescreen.c` retains the previous horizontal-only compositor and
-matrix shear helpers. Pixel aspect comes from the loaded cockpit BMHD header.
-Their fixed output/conversion buffer and the
-maximum SDL texture are reserved at startup; monitor/window aspect changes
-reuse them. See [widescreen policy](../docs/widescreen.md).
+and shows the latest simulation state on each image. Frame interpolation, the
+isolated presentation snapshots (`render/presentation.c`) and the widescreen and
+extended views built on them have been removed for now. `render/terrain.c` and
+`render/canvas.c` remain as the indexed canvas used by the RTG fog renderer.
+See [timing policy](../docs/timing.md).
 
 `cockpit/panel_extension.c` reveals scenery outside the original cockpit's
 rounded corners. `cockpit_assets.c` derives that outline from the loaded
-`pix/inst5` during startup. `render/extended.c` applies the exterior mask to the
-HUD operations and retains the original bitmap without drawing added side
+`pix/inst5` during startup. The exterior mask applies to the HUD operations
+and the original bitmap is retained without drawing added side
 material. The source panel, instrument windows and original-resolution output
 retain their owners; `cockpit/hud.c` shares its existing visibility gate with
 the extended compositor.

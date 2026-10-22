@@ -69,7 +69,7 @@ def core_sources():
 
 
 def hardware_core_sources():
-    omitted = {'render/presentation.c', 'render/extended.c',
+    omitted = {
                'diagnostics/replay.c', 'diagnostics/frame_capture.c',
                'diagnostics/flight_trace.c', 'diagnostics/audio_trace.c'}
     return [s for s in core_sources() if s.relative_to(ROOT / 'src').as_posix() not in omitted]

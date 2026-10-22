@@ -60,9 +60,8 @@ before rebuilding. The build never downloads SDL3 automatically.
 This uses the existing menu selection and scene/recorder setup, with all
 resources allocated before gameplay. The demo keeps its normal flight cadence.
 
-Desktop demo playback interpolates offline original-tick poses at the current
-fine simulation time for the player, missile and enemy. Ordinary gameplay runs
-its own simulation; there is no second 7 Hz model.
+Desktop demo playback runs the game's own simulation at the fine rate; there is
+no second 7 Hz model.
 Use `--simulation-hz original|50|60|x7` to select the calibrated original
 ~7.2 Hz flight cadence, 50 Hz, 60 Hz, or the diagnostic source multiple. This
 option selects fixed wall-clock timing automatically, including headless runs.
@@ -70,8 +69,8 @@ The original choice runs unscaled flight calculations through the existing
 cadence owner; menus and audio retain their 50 Hz services and demo corrections
 are unused. Use
 `--demo-corrections off` for an unassisted diagnostic. The default remains
-60 Hz with interpolation. Use `--interpolation off` to display the latest
-simulation pose without blending; `--interpolation on` restores the default.
+60 Hz. Frame interpolation has been dropped for now: each image shows the
+latest simulation state.
 See [demo playback and full desktop checks](docs/demo-playback.md).
 See [HUD tracking and closing-speed qualification](docs/hud-tracking.md) for
 seeker and weapon-cue behavior at the fine update rate.
@@ -253,9 +252,7 @@ nearest supersampling followed by mip filtering, with exact nearest copies
 when displayed pixel dimensions are integral. This preserves sharp pixel
 interiors while fitting non-square source pixels to modern displays.
 
-At launch the browser game selects its widescreen view from screen aspect,
-within the renderer's supported 5:4 to 4:1 interval. That source view and the
-original pixel aspect stay fixed for the session. Resizing, zooming and
+The browser game shows the original 320x256 raster. Resizing, zooming and
 fullscreen fit the canvas into the visible tab with centred letterboxing and
 render the final image at physical display resolution, including high DPI.
 Browser animation frames pace presentation; native fixed service, flight
@@ -299,19 +296,15 @@ Fullscreen uses the current monitor resolution and refresh rate. Returning to
 windowed mode restores the previous window size and position. Holding the key
 does not repeatedly toggle, and the shortcut is kept out of game input.
 
-Window play uses fixed 60 Hz flight simulation and automatically draws interpolated
-aircraft and camera poses at the refresh rate of the monitor containing the
-window. A 120 Hz monitor therefore targets 120 images per second without any
-configuration, and moving between monitors updates presentation pacing.
+Window play uses fixed 60 Hz flight simulation and presents at the refresh rate of
+the monitor containing the window; moving between monitors updates presentation
+pacing.
 Each physics step scales the original increments to 1/60 second, retaining
 fractional motion. Travel agrees with elapsed time and displayed knots:
 at a constant 600 knots, one nautical mile takes six seconds. PAL callbacks
-and audio remain at 50 Hz; additional images interpolate the 60 Hz poses.
-`--render-hz N` overrides automatic selection; `--render-hz 0` requests
-uncapped output. `--interpolation off` disables pose blending while retaining
-the selected simulation and presentation rates and the widescreen view.
-All pose snapshots and renderer work storage are allocated
-before gameplay starts. If the display reports no refresh rate, output uses 60 Hz.
+and audio remain at 50 Hz. `--render-hz N` overrides automatic selection;
+`--render-hz 0` requests uncapped output. If the display reports no refresh
+rate, output uses 60 Hz.
 Headless diagnostics retain original tick stepping; `--timing fixed` exercises
 the independent presentation path deterministically. `--timing original`
 retains the previous uncalibrated diagnostic path (including its faster flight).
@@ -323,38 +316,19 @@ and follows it when moved between monitors. Flight views show additional scenery
 at the sides and above, using the full display height. External views also expose
 scenery below. The original artwork's 10:11 pixel aspect controls display scaling;
 the cockpit stays anchored at the bottom and menus remain centred.
-When a view turns the cockpit sideways, its panel and HUD continue into the
-added columns instead of being clipped at the old 320-pixel boundary.
-Extended presentation reveals scenery outside the cockpit's rounded upper
-corners. The cockpit uses only its original bitmap, without added side panels.
-The instrument artwork keeps its original size and follows view panning and
-vertical cockpit movement. Original-aspect output retains the Amiga bitmap.
-The extended HUD leaves scenery visible beside a shifted cockpit, omitting
-the original renderer's rectangular side filler.
-Use `--aspect 16:9` (or another `W:H`) to select a ratio, `--aspect auto` to follow
-the window dimensions, or `--aspect original` for the original 320x256 output.
-Use `--aspect amiga` for that same 320x256 raster displayed at **4:3**, with
-16:15 pixel aspect and letterboxing when the window is resized. This preserves
-the original bitmap and viewport; `--aspect 4:3` instead requests an expanded
-view. For example:
+Output is the original 320x256 raster. `--aspect original` shows it with square
+pixels (the default); `--aspect amiga` shows the same raster at **4:3** with
+16:15 pixel aspect and letterboxing when the window is resized. The widescreen
+and extended views, frame interpolation and their `--aspect W:H|screen|auto`,
+`--interpolation` and `--presentation-ppm` options have been removed for now.
+For example:
 
 ```console
-build/native/fa18_native.exe --simulation-hz original --aspect amiga --interpolation off
+build/native/fa18_native.exe --simulation-hz original --aspect amiga
 build/native/fa18_native.exe --simulation-hz 50 --aspect amiga
 build/native/fa18_native.exe --simulation-hz 60 --aspect amiga
 ```
 
-The defaults remain 60 Hz simulation with interpolation and monitor-aspect output.
-Typical 16:10, 16:9, 21:9, 43:18, 64:27, 32:10 and 32:9 ratios are supported.
-The game retains its original 320x200 bitmaps and Amiga drawing routines;
-the expanded view is composed separately by the host renderer.
-All widescreen output and SDL texture capacity are reserved at startup.
-Terrain, horizon and original model draw streams use one continuous image
-plane, with one world scene and no model tiles. The original cockpit overlays
-that scene in isolated presentation storage allocated before gameplay.
-Headless runs default to the original aspect; `--presentation-ppm PATH` captures
-the displayed image separately from the original-state `--ppm` diagnostic.
-See [widescreen behavior and qualification](docs/widescreen.md).
 
 Extended window views can enable an altitude-sensitive sky and distance fog
 through **Graphics Options**. Ordered dithering and sun-direction colouring are temporarily
@@ -413,7 +387,7 @@ requires a working X11 or Wayland desktop and an audio backend for normal play.
 
 Linux CI builds Release and Debug and uploads a compressed executable with its
 execute permission preserved. Without a local game disk, CI runs the
-disk-independent pacing, clock, preallocation, widescreen geometry and artifact checks.
+disk-independent pacing, clock, preallocation and artifact checks.
 Tests run from the repository root. Media-dependent checks are registered when
 the local disk is present. Replay checks additionally require their original
 control files under `captures/native`; these files remain local. Native tests

@@ -246,10 +246,6 @@ if(BUILD_TESTING)
     add_test(NAME fa18_native_clock_precision COMMAND fa18_native_clock_test)
     add_test(NAME fa18_native_preallocation COMMAND fa18_native_preallocation_test)
     set_tests_properties(fa18_native_preallocation PROPERTIES ENVIRONMENT "SDL_AUDIODRIVER=dummy")
-    add_executable(fa18_native_widescreen_geometry_test ../tools/native/native_widescreen_geometry_test.c)
-    target_link_libraries(fa18_native_widescreen_geometry_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_widescreen_geometry COMMAND fa18_native_widescreen_geometry_test)
-    set_tests_properties(fa18_native_widescreen_geometry PROPERTIES ENVIRONMENT "SDL_VIDEODRIVER=dummy")
     add_test(NAME fa18_native_artifact_policy
         COMMAND ${Python3_EXECUTABLE} ${PROJECT_SOURCE_DIR}/scripts/test_prune_build_artifacts.py)
     add_test(NAME fa18_native_artifact_cleanup
@@ -336,98 +332,9 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         add_executable(fa18_native_clip_stage_test ../tools/native/native_clip_stage_test.c)
         target_link_libraries(fa18_native_clip_stage_test PRIVATE fa18_native_runtime)
         add_test(NAME fa18_native_clip_stage COMMAND fa18_native_clip_stage_test)
-        add_executable(fa18_native_chunky_test ../tools/native/native_chunky_test.c)
-        target_link_libraries(fa18_native_chunky_test PRIVATE fa18_native_runtime)
-        add_test(NAME fa18_native_chunky COMMAND fa18_native_chunky_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/chunky-$<CONFIG>)
-        add_executable(fa18_native_simulation_game_test ../tools/native/native_simulation_game_test.c)
-        target_link_libraries(fa18_native_simulation_game_test PRIVATE fa18_native_runtime)
         if(NOT MSVC)
-            target_link_libraries(fa18_native_simulation_game_test PRIVATE m)
         endif()
-        add_test(NAME fa18_native_simulation_game COMMAND fa18_native_simulation_game_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-$<CONFIG>)
     endif()
-    add_executable(fa18_native_bitmap_atmosphere_test ../tools/native/native_bitmap_atmosphere_test.c)
-    target_link_libraries(fa18_native_bitmap_atmosphere_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_bitmap_atmosphere COMMAND fa18_native_bitmap_atmosphere_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/bitmap-atmosphere-$<CONFIG>)
-    add_executable(fa18_native_atmosphere_fade_test ../tools/native/native_atmosphere_fade_test.c)
-    target_link_libraries(fa18_native_atmosphere_fade_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_atmosphere_fade COMMAND fa18_native_atmosphere_fade_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/atmosphere-fade-$<CONFIG>)
-    add_executable(fa18_native_demo_entry_test ../tools/native/native_demo_entry_test.c)
-    target_link_libraries(fa18_native_demo_entry_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_demo_entry COMMAND fa18_native_demo_entry_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/demo-entry-$<CONFIG>)
-    add_executable(fa18_native_free_flight_input_test ../tools/native/native_free_flight_input_test.c)
-    target_link_libraries(fa18_native_free_flight_input_test PRIVATE fa18_native_runtime)
-    foreach(aircraft 1 2)
-        foreach(rate 50 60)
-            add_test(NAME fa18_native_free_flight_secret_${aircraft}_${rate} COMMAND fa18_native_free_flight_input_test
-                ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/free-flight-secret-${aircraft}-${rate}-$<CONFIG> 0 ${aircraft} ${rate})
-        endforeach()
-    endforeach()
-    foreach(location 1 2 3 4)
-        add_test(NAME fa18_native_free_flight_location_${location} COMMAND fa18_native_free_flight_input_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/free-flight-location-${location}-$<CONFIG> ${location} 1 60)
-    endforeach()
-    foreach(rate 50 60)
-        add_test(NAME fa18_native_free_flight_camera_${rate} COMMAND fa18_native_free_flight_input_test
-            ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/free-flight-camera-${rate}-$<CONFIG> 2 1 ${rate} --camera)
-    endforeach()
-    add_executable(fa18_native_presentation_readouts_test ../tools/native/native_presentation_readouts_test.c)
-    target_link_libraries(fa18_native_presentation_readouts_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_presentation_readouts COMMAND fa18_native_presentation_readouts_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-readouts-$<CONFIG>)
-    add_executable(fa18_native_atmosphere_scene_test ../tools/native/native_atmosphere_scene_test.c)
-    foreach(atmosphere_config IN LISTS CMAKE_CONFIGURATION_TYPES CMAKE_BUILD_TYPE)
-        file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/atmosphere-scene-${atmosphere_config})
-    endforeach()
-    target_link_libraries(fa18_native_atmosphere_scene_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_atmosphere_scene COMMAND fa18_native_atmosphere_scene_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/atmosphere-scene-$<CONFIG>)
-    add_test(NAME fa18_native_overhead_fog COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_overhead_fog.py --runner $<TARGET_FILE:fa18_native>)
-    add_executable(fa18_native_presentation_messages_test ../tools/native/native_presentation_messages_test.c)
-    target_link_libraries(fa18_native_presentation_messages_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_presentation_messages COMMAND fa18_native_presentation_messages_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-messages-$<CONFIG>)
-    add_test(NAME fa18_native_presentation_messages_fog COMMAND fa18_native_presentation_messages_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-messages-fog-$<CONFIG> --fog)
-    add_executable(fa18_native_cockpit_outline_test ../tools/native/native_cockpit_outline_test.c)
-    target_link_libraries(fa18_native_cockpit_outline_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_cockpit_outline COMMAND fa18_native_cockpit_outline_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/cockpit-outline-$<CONFIG>)
-    add_executable(fa18_native_presentation_spawn_test ../tools/native/native_presentation_spawn_test.c)
-    target_link_libraries(fa18_native_presentation_spawn_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_presentation_spawn COMMAND fa18_native_presentation_spawn_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-spawn-$<CONFIG>)
-    add_executable(fa18_native_presentation_temporal_test ../tools/native/native_presentation_temporal_test.c)
-    target_link_libraries(fa18_native_presentation_temporal_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_presentation_temporal COMMAND fa18_native_presentation_temporal_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-temporal-$<CONFIG>)
-    add_executable(fa18_native_hud_tracking_test ../tools/native/native_hud_tracking_test.c)
-    target_link_libraries(fa18_native_hud_tracking_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_hud_tracking COMMAND fa18_native_hud_tracking_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/hud-tracking-$<CONFIG>)
-    add_executable(fa18_native_presentation_location_test ../tools/native/native_presentation_location_test.c)
-    target_link_libraries(fa18_native_presentation_location_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_presentation_location COMMAND fa18_native_presentation_location_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-location-$<CONFIG>)
-    add_executable(fa18_native_building_visibility_test ../tools/native/native_building_visibility_test.c)
-    target_link_libraries(fa18_native_building_visibility_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_building_visibility COMMAND fa18_native_building_visibility_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/building-visibility-$<CONFIG>)
-    add_executable(fa18_native_widescreen_seams_test ../tools/native/native_widescreen_seams_test.c)
-    target_link_libraries(fa18_native_widescreen_seams_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_widescreen_seams COMMAND fa18_native_widescreen_seams_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-seams-$<CONFIG>)
-    add_executable(fa18_native_map_zoom_test ../tools/native/native_map_zoom_test.c)
-    target_link_libraries(fa18_native_map_zoom_test PRIVATE fa18_native_runtime)
-    add_test(NAME fa18_native_map_zoom COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_map_zoom.py --probe $<TARGET_FILE:fa18_native_map_zoom_test>
-        --runner $<TARGET_FILE:fa18_native>)
     add_executable(fa18_native_gun_timing ../tools/native/native_gun_timing.c ../tools/native/gun_discovery.c)
     target_link_libraries(fa18_native_gun_timing PRIVATE fa18_native_runtime)
     add_test(NAME fa18_native_gun_timing COMMAND ${Python3_EXECUTABLE}
@@ -439,7 +346,7 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         --out ${PROJECT_SOURCE_DIR}/build/desktop-gun-escort-regression)
     foreach(component pcm_filter postflight_schedule qualification_sequence
                       mission_success campaign_session mission_flight_check recorded_patrol_input pcm_buffer
-                      music_transition mode_two countermeasures host_keys scene_exit record_expiry presentation clearance)
+                      music_transition mode_two countermeasures host_keys scene_exit record_expiry clearance)
         set(component_sources ../tools/native/native_${component}_test.c)
         if(component STREQUAL "mission_success" OR component STREQUAL "campaign_session" OR component STREQUAL "mission_flight_check")
             list(APPEND component_sources ../tools/native/mission_pilot.c)
@@ -469,45 +376,6 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         set_tests_properties(fa18_native_amiga_missions PROPERTIES
             LABELS "amiga;gameplay;missions" RUN_SERIAL TRUE TIMEOUT 1800)
     endif()
-    add_test(NAME fa18_native_presentation COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-pilot-$<CONFIG>)
-    add_test(NAME fa18_native_widescreen COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-pilot-$<CONFIG> 1 --wide)
-    add_test(NAME fa18_native_canvas COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/canvas-pilot-$<CONFIG> 1 --canvas)
-    add_test(NAME fa18_native_presentation_demo COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/presentation-demo-pilot-$<CONFIG> 1 --demo)
-    add_test(NAME fa18_native_camera_transitions COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/camera-transitions-pilot-$<CONFIG> 1 --transitions)
-    add_test(NAME fa18_native_cadence_camera_transitions COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/cadence-camera-pilot-$<CONFIG> 1 --transitions --cadence)
-    add_test(NAME fa18_native_widescreen_demo COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-demo-pilot-$<CONFIG> 1 --demo --wide)
-    add_test(NAME fa18_native_widescreen_artifacts COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-artifacts-pilot-$<CONFIG> 1 --artifacts)
-    add_test(NAME fa18_native_widescreen_cockpit COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-cockpit-pilot-$<CONFIG> 1 --cockpit --cadence)
-    add_test(NAME fa18_native_widescreen_cockpit_demo COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/widescreen-cockpit-demo-pilot-$<CONFIG> 1 --cockpit --cadence --demo)
-    add_test(NAME fa18_native_vertical_cockpit COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/vertical-cockpit-pilot-$<CONFIG> 1 --vertical --cadence)
-    add_test(NAME fa18_native_fuel_pan COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/fuel-pan-pilot-$<CONFIG> 1 --fuel --cadence)
-    add_test(NAME fa18_native_vertical_demo COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/vertical-demo-pilot-$<CONFIG> 1 --vertical --cadence --demo)
-    add_test(NAME fa18_native_vertical_artifacts COMMAND fa18_native_presentation_test
-        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/vertical-artifacts-pilot-$<CONFIG> 1 --artifacts --vertical)
-    add_test(NAME fa18_native_presentation_missions COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
-        --test $<TARGET_FILE:fa18_native_presentation_test>)
-    add_test(NAME fa18_native_widescreen_missions COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
-        --test $<TARGET_FILE:fa18_native_presentation_test> --wide)
-    add_test(NAME fa18_native_canvas_missions COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_presentation_missions.py
-        --test $<TARGET_FILE:fa18_native_presentation_test> --canvas)
-    add_test(NAME fa18_native_widescreen_parity COMMAND ${Python3_EXECUTABLE}
-        ${PROJECT_SOURCE_DIR}/tools/native/check_widescreen.py --runner $<TARGET_FILE:fa18_native>)
     add_test(NAME fa18_native_pcm_buffers COMMAND fa18_native_pcm_buffer_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/pcm-buffer-pilot-$<CONFIG>)
     foreach(digit 1 2 5 7)

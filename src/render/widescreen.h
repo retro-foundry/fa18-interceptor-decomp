@@ -1,6 +1,6 @@
 #ifndef FA18_NATIVE_WIDESCREEN_H
 #define FA18_NATIVE_WIDESCREEN_H
-#include "render/presentation.h"
+#include <stdint.h>
 #include "render/canvas.h"
 #include "cockpit/cockpit_assets.h"
 #include "render/atmosphere.h"
@@ -36,12 +36,8 @@ static inline unsigned native_canvas_height(const NativeWidescreen *w) {return w
 uint32_t native_widescreen_rgb(const NativeWidescreen *wide,uint8_t index);
 /* Ratios from original 320:256 through 4:1; zero reports unsupported input. */
 unsigned native_widescreen_width(unsigned numerator,unsigned denominator);
-int native_widescreen_ratio(const char *text,unsigned *numerator,unsigned *denominator);
-/* Multiples of 320 only; caller must bind isolated presentation storage. */
+/* Multiples of 320 only. */
 void native_widescreen_shift_view(int offset);
 /* X multiples of 320 and Y multiples of 90 keep source matrix shears integral. */
 void native_widescreen_shift_view_2d(int x,int y);
-/* Copy centre first: subsequent tiles reuse p's work frontend. */
-void native_widescreen_draw(NativeWidescreen *wide,NativePresentation *p,
-    NativeFrontend *game,const NativeFrontend *centre,uint64_t time_us,unsigned width);
 #endif

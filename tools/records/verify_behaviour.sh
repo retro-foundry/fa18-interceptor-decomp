@@ -73,8 +73,8 @@ scenario() { # label, args...
 }
 
 scenario demo-60 --frames 5000 --demo
-scenario demo-x7-wide --frames 3000 --demo --simulation-hz x7 --aspect 16:9
-scenario demo-50-fog --frames 3000 --demo --simulation-hz 50 --atmosphere on --interpolation off
+scenario demo-x7 --frames 3000 --demo --simulation-hz x7
+scenario demo-50-fog --frames 3000 --demo --simulation-hz 50 --atmosphere on
 scenario demo-original --frames 3000 --demo --timing original
 scenario menus --frames 3000
 

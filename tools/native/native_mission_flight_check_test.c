@@ -4,7 +4,6 @@
 #include "game/globals.h"
 #include "game/clock.h"
 #include "platform/runtime_memory.h"
-#include "render/presentation.h"
 #include "render/chunky.h"
 #include "render/widescreen.h"
 #include "mission_pilot.h"
@@ -117,15 +116,11 @@ int main(int argc,char **argv) {
     NativeFrontend *g=calloc(1,sizeof *g);
 #ifdef FA18_COMPACT_VIDEO
     NativeChunky *output=calloc(1,sizeof *output);NativeWidescreen *canvas=calloc(1,sizeof *canvas);
-#else
-    NativePresentation *presentation=calloc(1,sizeof *presentation);
 #endif
     MissionPilot p={0};Evidence e={0};int opened=0,result=1;p.gun_only=argc==8;
     if(!g || snprintf(path,sizeof path,"%s.e9k",argv[6])>=(int)sizeof path) goto done;
 #ifdef FA18_COMPACT_VIDEO
     if(!output || !canvas) goto done;
-#else
-    if(!presentation) goto done;
 #endif
     p.keys=fopen(path,"wb");if(!p.keys) goto done;fputs("E9K_INPUT_V1\n",p.keys);
     if(snprintf(path,sizeof path,"%s.jsonl",argv[6])>=(int)sizeof path) goto done;
@@ -146,8 +141,6 @@ int main(int argc,char **argv) {
     g->flight_cadence.enabled=1;g->simulation_draw=1;
 #ifdef FA18_COMPACT_VIDEO
     native_chunky_attach(g,output,canvas,g);output->defer_publication=1;
-#else
-    native_presentation_init(presentation);if(rate) g->presentation=presentation;
 #endif
     if(rate) native_simulation_time_init(&g->simulation_time,rate);
 #ifndef FA18_AMIGA
@@ -252,7 +245,6 @@ done:
     if(output) {if(output->plane_accesses) result=1;native_chunky_detach(output);}
     free(canvas);free(output);
 #else
-    free(presentation);
 #endif
     free(g);return result;
 }

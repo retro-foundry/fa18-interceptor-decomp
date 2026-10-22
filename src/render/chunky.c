@@ -32,7 +32,7 @@ void native_chunky_attach(NativeFrontend *g,NativeChunky *o,NativeWidescreen *ca
         fputs("Indexed RTG requires the compact 320x200 canvas\n",stderr);abort();
     }
     memset(o,0,sizeof *o);o->storage=&g->storage;o->canvas=canvas;
-    o->live=g==layout && !g->presentation;
+    o->live=g==layout;
     o->first_component=UINT32_MAX;
     if(g!=layout) memcpy(g->storage.source+PAGE0_PLANE_TABLE-0xc00000u,
         layout->storage.source+PAGE0_PLANE_TABLE-0xc00000u,32);
@@ -458,7 +458,7 @@ void native_chunky_publish(NativeFrontend *g) {
 void native_chunky_world_target(NativeFrontend *g) {
     NativeChunky *o=g->chunky;NativeWidescreen *w=o->canvas;
     extern int native_exact_raster;
-    o->presented=g->presentation==NULL && !native_exact_raster;
+    o->presented=!native_exact_raster;
     w->width=320;w->target_indices=o->pages[native_game_image.page.c4.vars.draw_page];w->target_materials=o->materials[native_game_image.page.c4.vars.draw_page];
     /* The canvas raster writes these arrays directly, outside span()/bitmap(). */
     w->raster_suppressed=o->semantic_only ||

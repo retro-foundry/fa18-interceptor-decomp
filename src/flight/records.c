@@ -2,8 +2,8 @@
 #include "flight/records.h"
 #include "game/game_image.h"
 #include "game/memory.h"
-#include "render/presentation.h"
 #include "game/clock.h"
+#include "flight/simulation_time.h"
 #include "render/model.h"
 #include "game/globals.h"
 #include "game/update_stage.h"
@@ -71,11 +71,7 @@ static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,ControlRecord *record_ptr) {
     const gaddr record=CONTROL_ADDR(record_ptr);
     native_simulation_time_reset(record,512);
-#ifndef FA18_AMIGA
-    if(context) native_presentation_spawn(context,record);
-#else
     (void)context;
-#endif
 }
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {
     (void)context;
@@ -379,7 +375,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
 }
 typedef struct { ControlRecord *companion;
- ControlRecord *viewer; NativePresentation *presentation; } RecordLoop;
+ ControlRecord *viewer; } RecordLoop;
 static void record_select(void *context,ControlRecord *record,int root) {
     RecordLoop *loop=context;
     loop->companion=record;
@@ -405,11 +401,11 @@ static int record_child(void *context,enum RecordUpdateChild child,unsigned slot
     native_cooperative_poll();
     RecordLoop *loop=context;
     ControlRecord *record = control_record_at((int32_t)(512u*slot));
-    const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized,.context=loop->presentation};
+    const FlightActionHooks actions={.consume_values=action_child,.initialized=record_initialized};
     FlightActionState work={0}; work.record= record; work.source=loop->companion;
     switch(child) {
     case RECORD_UPDATE_PERIODIC: {
-        const DynamicsHooks regions={.consume_values=region_child,.context=loop->presentation};
+        const DynamicsHooks regions={.consume_values=region_child};
         update_scene_regions((DynamicsState){0},&regions); return 0;
     }
     case RECORD_UPDATE_RELEASE_SELECTION: release_lost_selection(); return 0;
@@ -470,8 +466,8 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
     }
     fprintf(stderr,"native record origin child unavailable: %u\n",(unsigned)child); abort();
 }
-void native_control_records_update(NativePresentation *presentation) {
-    RecordLoop loop={.presentation=presentation};
+void native_control_records_update(void) {
+    RecordLoop loop={0};
     const RecordUpdateHooks records={.consume=record_child,.select=record_select,.context=&loop};
     update_control_records(&records);
 }
@@ -479,12 +475,12 @@ void native_records_select_origin(void) {
     const SelectorOriginHooks hooks={origin_child,NULL};
     select_origin_control_record(&hooks);
 }
-void native_records_update_with_pose(NativePresentation *presentation,void (*pose)(void *),void *context) {
+void native_records_update_with_pose(void (*pose)(void *),void *context) {
 #ifndef FA18_AMIGA
     if(records_observer) records_observer(records_context,0);
 #endif
     RecordUpdateStageFrame frame={0};
-    RecordLoop loop={.presentation=presentation};
+    RecordLoop loop={0};
     const UpdateStageHooks stage={0};
     const RecordUpdateHooks records={.consume=record_child,.select=record_select,.context=&loop};
     while(!advance_record_update_stage(&frame,&stage)) {
@@ -502,6 +498,6 @@ void native_records_update_with_pose(NativePresentation *presentation,void (*pos
     if(records_observer) records_observer(records_context,1);
 #endif
 }
-void native_records_update(NativePresentation *presentation) {
-    native_records_update_with_pose(presentation,NULL,NULL);
+void native_records_update(void) {
+    native_records_update_with_pose(NULL,NULL);
 }

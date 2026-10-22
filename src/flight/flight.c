@@ -2,7 +2,6 @@
 #include "flight/flight.h"
 #include "flight/demo_corrections.h"
 #include "render/widescreen.h"
-#include "render/presentation.h"
 #include "render/chunky.h"
 #include "flight/records.h"
 #include "game/setup.h"
@@ -121,7 +120,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
     case BOOTSTRAP_SET_OBSERVER: set_observer_position(position[0],position[1],position[2]); break;
     case BOOTSTRAP_PLACE_VIEW: reset_scene_recorder(); break;
     case BOOTSTRAP_BUILD_GATES: build_template_bit_gates(); break;
-    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(NULL); break;
+    case BOOTSTRAP_UPDATE_RECORDS: native_records_update(); break;
     case BOOTSTRAP_REFRESH_CONTEXT: refresh_native_context(NULL); break;
     case BOOTSTRAP_RUN: {
         const SceneBootstrapHooks hooks={storage_child,position};
@@ -242,7 +241,7 @@ static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t val
 static void cockpit_child(void *context,enum MenuColdChild child) {
     NativeFrontend *game=context;
     if(child==MENU_COLD_POSITION) reset_scene_recorder();
-    else if(child==MENU_COLD_UPDATE) { native_control_records_update(game->presentation); ++game->record_updates; }
+    else if(child==MENU_COLD_UPDATE) { native_control_records_update(); ++game->record_updates; }
     else { fprintf(stderr,"native cockpit child unavailable: %u\n",(unsigned)child); abort(); }
 }
 void native_flight_reset_aircraft(NativeFrontend *game) {
@@ -462,20 +461,11 @@ static int draw_scene(NativeFrontend *game,int x,int y,int presented,int full_he
     const uint32_t projection_factor=presented?native_scene_project_resolved():native_scene_project();
     /* Capture the original camera's resolved endpoint before scene/HUD side
      * effects. Its tracking step must run once per original update only. */
-#ifndef FA18_AMIGA
-    if(!presented && game->presentation) native_presentation_capture(game->presentation,game);
-#endif
     if(presented) refresh_presented_context(&projection_factor,game->chunky?1:0);
     else refresh_native_context(&projection_factor);
     if(x || y) native_widescreen_shift_view_2d(x,y);
     if(!(full_height?native_scene_draw_full(game):native_scene_draw(game,x!=0))) return NATIVE_FLIGHT_OWNER_EXIT;
     return NATIVE_FLIGHT_COMPLETE;
-}
-int native_flight_draw_tile(NativeFrontend *game,int offset) {
-    return draw_scene(game,offset,0,1,0);
-}
-int native_flight_draw_world_tile(NativeFrontend *game,int x,int y) {
-    return draw_scene(game,x,y,1,1);
 }
 int native_flight_draw_terrain(NativeFrontend *game,NativeWidescreen *wide) {
     const uint32_t factor=native_scene_project_resolved();
@@ -487,7 +477,7 @@ int native_flight_draw_canvas(NativeFrontend *game,NativeWidescreen *wide) {
     refresh_presented_context(&factor,1);
     return native_scene_draw_canvas(game,wide)?NATIVE_FLIGHT_COMPLETE:NATIVE_FLIGHT_OWNER_EXIT;
 }
-static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,NativePresentation *presentation) {
+static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented) {
     /* C1CCBC builds radar-relative vectors only on its scheduled refresh,
      * unless C082B8 has requested a full instrument redraw. Presentation
      * replaces the panel, so request that redraw before building its scene
@@ -501,14 +491,6 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     /* Retain the resolved centre immediately before C0F138. Side cockpit
      * drawing must start from this state each time, not advance its redraw
      * counters twice or inherit an off-axis tile's projection. */
-#ifndef FA18_AMIGA
-    if(presentation && !game->chunky) {
-        amiga_runtime_copy(&presentation->hud_source,game,sizeof presentation->hud_source);
-        presentation->hud_retained=native_model_retained_result();
-    }
-#else
-    (void)presentation;
-#endif
     const uint8_t hud_mode=native_game_image.page.c4.vars.redraw_first;
     const int external=native_game_image.page.c4.vars.context_select && !hud_mode,panel=native_hud_panel_visible();
     /* Isolated HUD redraws use their copied fine timestep/carry too. Without
@@ -525,16 +507,10 @@ static int draw_body(NativeFrontend *game,uint16_t saved_tick,int presented,Nati
     /* C2B3C2 normally follows the live timer/counter owner. Isolated images
      * need its numbered locations too, without polling or advancing time. */
     if(presented) game->completed_input_return=native_frame_scene_labels(game->completed_input_return);
-#ifndef FA18_AMIGA
-    else if(game->presentation) native_presentation_redrawn(game->presentation,game);
-#endif
     return NATIVE_FLIGHT_COMPLETE;
 }
 int native_flight_draw_body(NativeFrontend *game,uint16_t saved_tick) {
-    return draw_body(game,saved_tick,0,NULL);
-}
-int native_flight_draw_presentation(NativeFrontend *game,uint16_t saved_tick,NativePresentation *presentation) {
-    return draw_body(game,saved_tick,1,presentation);
+    return draw_body(game,saved_tick,0);
 }
 static void demo_pose(void *context) {
     NativeFrontend *game=context;
@@ -578,8 +554,8 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(native_game_image.page.c4.vars.post_input_aux) {
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
         update_view_controls(); /* C0F002, before the C1C63E record pass. */
-        if(game->demo_corrections) native_records_update_with_pose(game->presentation,demo_pose,game);
-        else native_records_update(game->presentation);
+        if(game->demo_corrections) native_records_update_with_pose(demo_pose,game);
+        else native_records_update();
         ++game->record_updates;
         if(native_flight_draw_body(game,saved_tick)!=NATIVE_FLIGHT_COMPLETE) return NATIVE_FLIGHT_OWNER_EXIT;
         /* C25312/C2548A precede C0EFD4's game counter increment. Polls

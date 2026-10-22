@@ -12,7 +12,6 @@
 enum NativeScreen { NATIVE_SPLASH,NATIVE_CREDITS,NATIVE_ENLISTMENT,NATIVE_CALLSIGN,NATIVE_MENU,
     NATIVE_MODE_INTRO,NATIVE_MISSIONS,NATIVE_PILOT_LOG,NATIVE_SCENE_SETUP,NATIVE_GRAPHICS_OPTIONS };
 typedef struct NativeFrontend NativeFrontend;
-typedef struct NativePresentation NativePresentation;
 struct NativeChunky;
 struct NativeDemoCorrections;
 enum NativeInputReturnOwner { NATIVE_INPUT_RETURN_UNKNOWN, NATIVE_INPUT_RETURN_MESSAGE,
@@ -92,8 +91,6 @@ struct NativeFrontend {
      * at C0EFEA/C0F3C0 or C0DA38's exit. */
     NativeFrameObserver observe_frame;
     void *frame_context;
-    /* Startup-owned pose history/workspace; presentation never commits it. */
-    NativePresentation *presentation;
     /* Isolated image only: births later than the interpolated scene time. */
     uint16_t render_hidden_records;
     char config_path[4096];

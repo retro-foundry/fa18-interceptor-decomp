@@ -22,7 +22,6 @@
 #include "render/viewport.h"
 #include "audio/sound.h"
 #include "cockpit/text.h"
-#include "render/presentation.h"
 #include "render/chunky.h"
 #include "assets/placement.h"
 #include "assets/media.h"
@@ -112,9 +111,6 @@ int native_frontend_graphics_key(NativeFrontend *game,uint8_t raw) {
         if(!(raw&0x80u)) {
             native_frontend_clear_text();reset_message_sequence();
             game->screen=NATIVE_GRAPHICS_OPTIONS;game->screen_ticks=0;
-#ifndef FA18_AMIGA
-            if(game->presentation) native_presentation_new_screen(game->presentation);
-#endif
             graphics_draw(game);
         }
         return 1;
@@ -146,9 +142,6 @@ void native_frontend_clear_text(void) {
 }
 static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t message,unsigned mode) {
     native_frontend_clear_text(); reset_message_sequence(); game->screen=screen; game->screen_ticks=0;
-#ifndef FA18_AMIGA
-    if(game->presentation) native_presentation_new_screen(game->presentation);
-#endif
     native_game_image.page.c4.vars.u574A.s574A.message_queue_word = message; native_game_image.page.c4.vars.message_state_c = (uint8_t)mode;
     for(unsigned i=0;i<32;++i) game->palette[i]=native_game_image.page.c0.vars.max_y_2de[i];
 }
@@ -188,11 +181,6 @@ static MessageWorking child(void *context,enum MainControlChild which,MessageWor
         unsigned plane=(unsigned)(which-MC_GLYPH_FIRST);
         unsigned bits=(w.colour&(1u<<(3-plane))?0xbfa:0xb0a)|w.style;
         plot_glyph8(game_image_ptr(w.glyph),game_image_ptr(GAME_PTR(LongTable, w.planes)->l[plane]+w.offset),(bits>>12)&15,450>>6,(bits&0xf0)!=0);
-#ifndef FA18_AMIGA
-        if(!plane && game->presentation && native_flight_enabled(game))
-            native_presentation_text(game->presentation,w.planes,w.offset,w.glyph,(bits>>12)&15,
-                !w.colour && !(w.style&0xf0u));
-#endif
         if(!plane && game->glyph_log_count<sizeof game->glyph_log/sizeof *game->glyph_log)
             { game->glyph_chars[game->glyph_log_count]=(uint8_t)w.character; game->glyph_log[game->glyph_log_count++]=w.offset; }
         ++game->glyphs;

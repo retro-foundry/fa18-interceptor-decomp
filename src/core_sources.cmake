@@ -175,9 +175,7 @@ set(FA18_CORE_SOURCES
     platform/guest_memory.c
     platform/host_keys.c
     platform/runtime_memory.c
-    render/presentation.c
     render/widescreen.c
-    render/extended.c
     cockpit/panel_extension.c
     render/terrain.c
     render/material_phase.c
