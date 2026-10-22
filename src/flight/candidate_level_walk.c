@@ -19,16 +19,15 @@ static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32
 
 void select_candidate_level(CandidateLevelWork *work) {
     ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
-    gaddr level = native_game_image.page.c4.vars.last_placement;
+    const uint8_t *level = game_image_ptr(native_game_image.page.c4.vars.last_placement);
     int16_t count = ((int8_t)native_game_image.page.c4.vars.emitted_count);
     int16_t iteration = 0;
     int16_t index = -1;
 
     work->selected = selected;
-    work->volume_stream = 0;
-    work->bounds_stream = 0;
+    work->volume_stream = NULL;
+    work->bounds_stream = NULL;
     work->level_cursor = level;
-    work->register_a0 = CONTROL_RECORDS;
     work->table_index = index;
     work->level_iteration = iteration;
     work->x = work->y = work->z = 0;
@@ -38,9 +37,10 @@ void select_candidate_level(CandidateLevelWork *work) {
     if (work->route == CANDIDATE_LEVEL_STOP_ZERO) return;
 
     for (;;) {
-        uint16_t level_word = GAME_WORD(level);
-        gaddr volume;
-        gaddr bounds;
+        uint16_t level_word = *(const GameWord *)level;
+        gaddr volume_address;
+        const uint8_t *volume;
+        const uint8_t *bounds;
         int8_t delta_x, delta_z;
         int32_t x, y, z;
 
@@ -51,15 +51,14 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((level_word & 0x50u) || index >= 10) goto next_level;
         index = (int16_t)(index + 1);
         work->table_index = index;
-        work->register_a0 = 0xC4D790u;
-        volume = native_game_image.page.c4.vars.descriptor_pointers[index];
-        if ((int32_t)volume < 0) goto next_level;
-        work->register_a0 = volume;
-        bounds = 0xC4D7BCu + (gaddr)(0x100 * index) + 2;
-        delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - ((uint8_t)stream_byte(bounds)));
+        volume_address = native_game_image.page.c4.vars.descriptor_pointers[index];
+        if ((int32_t)volume_address < 0) goto next_level;
+        volume = game_image_ptr(volume_address);
+        bounds = GAME_PTR(uint8_t, 0xC4D7BCu + (gaddr)(0x100 * index) + 2);
+        delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - *bounds);
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;
-        delta_z = (int8_t)(selected->u04.s04.u06.s06.u08.s08.f09 - ((uint8_t)stream_byte(bounds)));
+        delta_z = (int8_t)(selected->u04.s04.u06.s06.u08.s08.f09 - *bounds);
         bounds += 1;
         if (delta_z > 1 || delta_z < -1) goto next_level;
 
@@ -67,7 +66,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         /* D1 still has the pointer's high word when MOVE.B/EXT.W/SWAP/ASR.L
          * computes this offset ($C27592-$C275AE). */
         work->z_adjustment = (int32_t)(((uint32_t)(uint16_t)(int16_t)delta_z << 16) |
-                                       (volume >> 16)) >> 2;
+                                       (volume_address >> 16)) >> 2;
         x = (int32_t)((uint32_t)(int32_t)selected->u0A.s0A.x_fraction +
                       (uint32_t)work->x_adjustment);
         y = selected->height;
@@ -76,25 +75,24 @@ void select_candidate_level(CandidateLevelWork *work) {
         work->x = x;
         work->y = y;
         work->z = z;
-        if (!point_inside_bounds(GAME_PTR(VolumeBounds, bounds), x, y, z)) goto next_level;
+        if (!point_inside_bounds((const VolumeBounds *)bounds, x, y, z)) goto next_level;
 
         native_game_image.page.c4.vars.display_selection_flag_01 = 1;
         volume += 0xA;
         bounds += 0xA;
         for (;;) {
-            gaddr next;
-            if (point_inside_bounds(GAME_PTR(VolumeBounds, bounds), x, y, z)) {
+            uint32_t next;
+            if (point_inside_bounds((const VolumeBounds *)bounds, x, y, z)) {
                 work->volume_stream = volume;
                 work->bounds_stream = bounds;
                 work->route = (selected->u00.s00.u02.f02w & 2u) ?
                               CANDIDATE_LEVEL_PLANES : CANDIDATE_LEVEL_STOP_ZERO;
                 return;
             }
-            next = ((uint32_t)stream_long((bounds) + 10u));
+            next = *(const GameLong *)(bounds + 10);
             if ((int32_t)next < 0) break;
-            bounds = next;
-            volume = ((uint32_t)stream_long((volume) + 10u));
-            work->register_a0 = volume;
+            bounds = game_image_ptr(next);
+            volume = game_image_ptr(*(const GameLong *)(volume + 10));
         }
 next_level:
         if (iteration >= count || index >= 10) return;
@@ -103,13 +101,13 @@ next_level:
 
 /* The three MULS products and the final ADD.L sign test ($C276E2-$C27706). */
 static int plane_is_nonnegative(CandidateLevelWork *work,
-                                gaddr *normals, gaddr *bounds,
+                                const uint8_t **normals, const uint8_t **bounds,
                                 int32_t x, int32_t y, int32_t z) {
     int32_t dx, dz, first, third;
     int16_t dy;
-    gaddr n = *normals + 6;
-    gaddr b = *bounds;
-    const Point3 *normal = GAME_PTR(Point3, n), *bound = GAME_PTR(Point3, b);
+    const uint8_t *n = *normals + 6;
+    const uint8_t *b = *bounds;
+    const Point3 *normal = (const Point3 *)n, *bound = (const Point3 *)b;
     dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->u00.s00.x);
     dy = (int16_t)(y - bound->u00.s00.y);
     dz = (int32_t)((uint32_t)z - (uint32_t)(int32_t)bound->z);
@@ -118,7 +116,6 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
     third = (int32_t)normal->z * (int16_t)dz;
     work->plane_d3 = dx;
     work->plane_d4 = (int32_t)(((uint32_t)y & 0xFFFF0000u) | (uint16_t)dy);
-    work->plane_normals_end = n + 6;
     *normals = n + 6;
     *bounds = b + 6;
     return (int32_t)((uint32_t)first + (uint32_t)third) >= 0;
@@ -144,9 +141,9 @@ static void point_for_planes(const CandidateLevelWork *work, int point_offset,
 
 static int any_plane_nonnegative(CandidateLevelWork *work,
                                   const int32_t xyz[3]) {
-    gaddr normals = work->volume_stream + 0x10;
-    gaddr bounds = work->bounds_stream + 0xE;
-    int16_t remaining = ((int16_t)stream_word((work->volume_stream) + 14u));
+    const uint8_t *normals = work->volume_stream + 0x10;
+    const uint8_t *bounds = work->bounds_stream + 0xE;
+    int16_t remaining = *(const GameWord *)(work->volume_stream + 14);
     for (;;) {
         if (plane_is_nonnegative(work, &normals, &bounds,
                                  xyz[0], xyz[1], xyz[2]))
@@ -172,7 +169,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     ControlRecord *selected = work->selected;
     int32_t response[3];
     uint16_t level_flags;
-    LevelLink *level = GAME_PTR(LevelLink, work->level_cursor + 0x18);
+    const LevelLink *level = (const LevelLink *)(work->level_cursor + 0x18);
     ModelDescriptor *linked;
     int i;
 
@@ -182,13 +179,13 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     level_flags = level->flags;
     linked = GAME_PTR(ModelDescriptor, level->linked);
     if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
-        gaddr data = linked->data;
-        int16_t word = ((int16_t)stream_word(data));
+        const uint8_t *data = game_image_ptr(linked->data);
+        int16_t word = *(const GameWord *)data;
         int16_t offset;
         if (word < 0) offset = word;
-        else offset = (word & 0x4000u) ? ((int16_t)stream_word((data) + 2u)) : ((int16_t)stream_word((data) + 4u));
+        else offset = (word & 0x4000u) ? *(const GameWord *)(data + 2) : *(const GameWord *)(data + 4);
         if (offset != -1 &&
-            ((*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_w2_w4_b7, data)->b7 + ((int32_t)(uint16_t)(offset & 0x0FFF)))) & 0x10u)) {
+            ((*(data + 7 + (uint16_t)(offset & 0x0FFF))) & 0x10u)) {
             for (i = 0; i < 3; i++)
                 response[i] = (int32_t)((uint32_t)response[i] +
                                (uint32_t)(selected->velocity[i] >> 1));

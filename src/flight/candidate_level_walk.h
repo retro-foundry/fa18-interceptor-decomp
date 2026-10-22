@@ -13,16 +13,14 @@ typedef enum CandidateLevelRoute {
 
 typedef struct CandidateLevelWork {
     ControlRecord *selected;
-    gaddr volume_stream;
-    gaddr bounds_stream;
-    gaddr level_cursor;
-    gaddr register_a0;
+    const uint8_t *volume_stream;
+    const uint8_t *bounds_stream;
+    const uint8_t *level_cursor;
     int16_t table_index;
     int16_t level_iteration;
     int32_t x, y, z;
     int32_t x_adjustment, z_adjustment;
     int32_t plane_d3, plane_d4;
-    gaddr plane_normals_end;
     int terminal_from_planes;
     CandidateLevelRoute route;
 } CandidateLevelWork;
