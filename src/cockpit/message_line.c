@@ -32,8 +32,7 @@
 #define SMALL_INVERSE 0x0F3A
 #define SMALL_CLEAR   0x0F0A
 
-static void copy_string(uint8_t *to, gaddr from) {
-    const uint8_t *source = GAME_PTR(uint8_t, from);
+static void copy_string(uint8_t *to, const uint8_t *source) {
     uint8_t c;
     while ((c = *source++) != 0) *to++ = c;
 }
@@ -56,21 +55,21 @@ static int16_t divu_word(int32_t dividend, uint16_t divisor) {
 
 /* The selected record's type, with the line's kind: 1 friendly, 2 hostile. */
 static void write_type(ControlRecord *record) {
-    gaddr name = 0;
+    const uint8_t *name = NULL;
 
     set_kind(0x80);
     if (!(record->status & 0x40)) {
-        name = TEXT_NO_SIG;
+        name = GAME_PTR(uint8_t, TEXT_NO_SIG);
         set_kind(0);
     } else {
         switch (record->f62) {
-        case 0x12: name = TEXT_MIG29; break;
-        case 0x13: name = TEXT_MIG25; break;
-        case 0x14: name = TEXT_AF1; set_kind(0x40); break;
-        case 0x16: name = TEXT_707; set_kind(0x40); break;
-        case 0x17: name = TEXT_767; set_kind(0x40); break;
-        case 0x10: name = TEXT_F16; set_kind(0x40); break;
-        case 0x15: name = TEXT_CRUISE; set_kind(0x80); break;
+        case 0x12: name = GAME_PTR(uint8_t, TEXT_MIG29); break;
+        case 0x13: name = GAME_PTR(uint8_t, TEXT_MIG25); break;
+        case 0x14: name = GAME_PTR(uint8_t, TEXT_AF1); set_kind(0x40); break;
+        case 0x16: name = GAME_PTR(uint8_t, TEXT_707); set_kind(0x40); break;
+        case 0x17: name = GAME_PTR(uint8_t, TEXT_767); set_kind(0x40); break;
+        case 0x10: name = GAME_PTR(uint8_t, TEXT_F16); set_kind(0x40); break;
+        case 0x15: name = GAME_PTR(uint8_t, TEXT_CRUISE); set_kind(0x80); break;
         }
     }
     if (name) copy_string(native_game_image.page.c4.vars.message_line + 4, name);
@@ -80,17 +79,17 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
     uint8_t *label = native_game_image.page.c4.vars.message_line + 13;
 
     if (page == 1) {
-        copy_string(label, TEXT_ALT);
+        copy_string(label, GAME_PTR(uint8_t, TEXT_ALT));
         format_decimal(native_game_image.page.c4.vars.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
-        copy_string(label, TEXT_HDG);
+        copy_string(label, GAME_PTR(uint8_t, TEXT_HDG));
         format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
         int16_t speed = 0;
-        copy_string(label, TEXT_SPD);
+        copy_string(label, GAME_PTR(uint8_t, TEXT_SPD));
         if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
             speed = ((int16_t)record->f6E);
             if (speed < 0) speed = (int16_t)-speed;
@@ -123,7 +122,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
     if (!(page & 0x8000)) return count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_REDRAWS))) >= 0;
     page &= 0x7FFF;
     native_game_image.page.c4.vars.info_page = page;
-    copy_string(native_game_image.page.c4.vars.message_line, TEXT_BLANK);
+    copy_string(native_game_image.page.c4.vars.message_line, GAME_PTR(uint8_t, TEXT_BLANK));
     {
         ControlRecord *record = control_record_at((int32_t)selected);
         write_type(record);
@@ -133,9 +132,9 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 }
 
 static void copy_entry(uint16_t entry) {
-    gaddr from = MESSAGE_TABLE + (gaddr)(ENTRY_SIZE * (entry & 0xFF)) + 1;
+    const uint8_t *from = GAME_PTR(uint8_t, MESSAGE_TABLE) + ENTRY_SIZE * (entry & 0xFF) + 1;
     int i;
-    for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = GAME_PTR(ByteTable, from)->b[i];
+    for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = from[i];
 }
 
 /* The message entry: 1 when the line is to be drawn. */

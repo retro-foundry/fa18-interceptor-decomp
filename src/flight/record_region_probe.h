@@ -2,6 +2,7 @@
 #define FA18_GAME_RECORD_REGION_PROBE_H
 
 #include "game/memory.h"
+#include "game/records.h"
 
 typedef enum {
     REGION_SEGMENT_NORMALIZED,
@@ -35,16 +36,16 @@ typedef struct {
 
 typedef struct {
     void *context;
-    void (*directory)(void *context, gaddr record, uint32_t x, uint32_t y,
+    void (*directory)(void *context, const ControlRecord *record, uint32_t x, uint32_t y,
                       uint16_t index, int16_t offset);
     void (*remaining)(void *context, int16_t count);
-    void (*group)(void *context, gaddr first_vertex, uint16_t crossings);
+    void (*group)(void *context, const Point2 *first_vertex, uint16_t crossings);
     void (*segment)(void *context, const RegionSegmentProbe *probe);
     void (*shape)(void *context, uint16_t offset, const int16_t fields[5]);
     void (*position)(void *context, const RegionShapePosition *position);
     void (*distance)(void *context, uint32_t magnitude);
-    void (*stream)(void *context, int16_t selector, gaddr stream);
-    void (*polygon)(void *context, gaddr polygon);
+    void (*stream)(void *context, int16_t selector, const uint8_t *stream);
+    void (*polygon)(void *context, const Point2 *polygon);
     void (*edge)(void *context, const RegionShapeEdge *edge);
 } RecordRegionProbeHooks;
 

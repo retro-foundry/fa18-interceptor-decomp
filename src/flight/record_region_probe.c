@@ -135,23 +135,23 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
     uint32_t x = record->u14.position_x, y = record->position_z;
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
     int16_t offset = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index));
-    gaddr cursor = 0xc42e6cu;
+    const uint8_t *cursor = GAME_PTR(uint8_t, 0xc42e6cu);
     if (hooks && hooks->directory)
-        hooks->directory(hooks->context, CONTROL_ADDR(record), x, y, index, offset);
+        hooks->directory(hooks->context, record, x, y, index, offset);
     if (offset <= 0) {
         native_game_image.page.c4.vars.error_code = 0x41;
         set_record_bit(record, 1, 0);
         return;
     }
-    cursor += (gaddr)(int32_t)offset;
-    if (((int16_t)GAME_WORD(cursor)) < 0) {
+    cursor += (int32_t)offset;
+    if (*(const GameWord *)cursor < 0) {
         set_record_bit(record, 1, 0);
         return;
     }
     cursor += 4;
     for (;;) {
-        int16_t count = ((int16_t)GAME_WORD(cursor));
-        gaddr first;
+        int16_t count = *(const GameWord *)cursor;
+        const uint8_t *first;
         uint16_t crossings = 0;
         cursor += 2;
         if (hooks && hooks->remaining) hooks->remaining(hooks->context, count);
@@ -160,18 +160,18 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
                 set_record_bit(record, 1, 0);
                 return;
             }
-            count = ((int16_t)GAME_WORD(cursor));
+            count = *(const GameWord *)cursor;
             cursor += 2;
             if (hooks && hooks->remaining) hooks->remaining(hooks->context, count);
         }
         first = cursor;
-        if (hooks && hooks->group) hooks->group(hooks->context, first, crossings);
+        if (hooks && hooks->group) hooks->group(hooks->context, (const Point2 *)first, crossings);
         while (count > 0) {
-            RegionSegmentProbe segment = probe_segment(record, GAME_PTR(Point2, cursor), GAME_PTR(Point2, count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
+            RegionSegmentProbe segment = probe_segment(record, (Point2 *)cursor, (Point2 *)(count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
             cursor += 4;
             if (hooks && hooks->segment) hooks->segment(hooks->context, &segment);
             crossings = (uint16_t)(crossings + segment.crossed);
-            if (hooks && hooks->group) hooks->group(hooks->context, first, crossings);
+            if (hooks && hooks->group) hooks->group(hooks->context, (const Point2 *)first, crossings);
             /* $C2B1E4/$C2B1FE branch to $C2B050, abandoning this entire
              * directory walk, rather than continuing with its next edge. */
             if (segment.endpoint_excluded) {
@@ -181,7 +181,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
             --count;
             if (hooks && hooks->remaining) hooks->remaining(hooks->context, count);
         }
-        if (hooks && hooks->group) hooks->group(hooks->context, first, crossings);
+        if (hooks && hooks->group) hooks->group(hooks->context, (const Point2 *)first, crossings);
         if (crossings & 1u) {
             set_record_bit(record, 1, 1);
             return;
@@ -189,12 +189,11 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
     }
 }
 
-static int polygon_contains_record(ControlRecord *record, gaddr polygon, const RegionShapePosition *position, const RecordRegionProbeHooks *hooks) {
+static int polygon_contains_record(ControlRecord *record, const Point2 *vertices, const RegionShapePosition *position, const RecordRegionProbeHooks *hooks) {
     unsigned edge;
-    Point2 *vertices = GAME_PTR(Point2, polygon);
     for (edge = 0; edge < 4; ++edge) {
-        Point2 *start = &vertices[edge];
-        Point2 *next = &vertices[(edge + 1u) & 3u];
+        const Point2 *start = &vertices[edge];
+        const Point2 *next = &vertices[(edge + 1u) & 3u];
         uint16_t dx = (uint16_t)(((uint16_t)next->x) - ((uint16_t)start->x));
         uint16_t negative_dy = (uint16_t)(((uint16_t)start->y) - ((uint16_t)next->y));
         RegionShapeEdge result;
@@ -220,7 +219,8 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         RegionShapePosition position;
         uint32_t magnitude;
         int16_t selector;
-        gaddr polygon;
+        uint32_t polygon_address;
+        const Point2 *polygon;
         unsigned i;
         for (i = 0; i < 5; ++i) fields[i] = (*(GameWord *)((uint8_t *)&((Shape_w0_w2 *)(entry))->w2 + (2u * i)));
         if (hooks && hooks->shape) hooks->shape(hooks->context, offset, fields);
@@ -247,17 +247,18 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
         selector = entry->w0;
-        polygon = (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointers + (int32_t)selector + 0x10u));
-        if (hooks && hooks->stream) hooks->stream(hooks->context, selector, polygon);
-        if ((int32_t)polygon <= 0) goto next_entry;
+        polygon_address = (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointers + (int32_t)selector + 0x10u));
+        polygon = (const Point2 *)game_image_ptr(polygon_address);
+        if (hooks && hooks->stream) hooks->stream(hooks->context, selector, (const uint8_t *)polygon);
+        if ((int32_t)polygon_address <= 0) goto next_entry;
         for (;;) {
             if (hooks && hooks->polygon) hooks->polygon(hooks->context, polygon);
-            if (((int16_t)GAME_WORD(polygon)) == -1) break;
+            if (*(const GameWord *)polygon == -1) break;
             if (polygon_contains_record(record, polygon, &position, hooks)) {
                 set_record_bit(record, 2, 1);
                 return;
             }
-            polygon += 0x10u;
+            polygon += 4;
         }
 next_entry:
         offset = (uint16_t)(offset + 0x10u);
