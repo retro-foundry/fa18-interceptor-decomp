@@ -19,8 +19,8 @@ enum {
     RECORD_BYTES = 24
 };
 
-static gaddr selected_list(void) {
-    return native_game_image.page.c4.vars.refresh_alternate ? ALTERNATE_LIST : PRIMARY_LIST;
+static uint8_t *selected_list(void) {
+    return GAME_PTR(uint8_t, native_game_image.page.c4.vars.refresh_alternate ? ALTERNATE_LIST : PRIMARY_LIST);
 }
 static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
@@ -94,10 +94,10 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
     {
         int32_t result = hooks->consume(hooks->context, &call);
-        gaddr base = selected_list();
+        uint8_t *base = selected_list();
         int16_t offset = ((int16_t)native_game_image.page.c4.vars.hud_line_index);
         if ((int16_t)result <= 0) result = -1;
-        (*(GameWord *)(GAME_PTR(uint8_t, base) + ((int32_t)offset + 20)) = (int16_t)((int16_t)result));
+        *(GameWord *)(base + (int32_t)offset + 20) = (int16_t)result;
 
     }
 }
@@ -115,7 +115,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     native_game_image.page.c4.vars.comparison = comparison;
 
     for (;;) {
-        PlacementEntry *record = GAME_PTR(PlacementEntry, selected_list() + (gaddr)(int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        PlacementEntry *record = (PlacementEntry *)(selected_list() + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
         uint16_t header = record->head;
 
         if (header == 0xffffu) return;

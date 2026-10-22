@@ -26,11 +26,11 @@ static int16_t grid_adjust(int16_t square, int second) {
 /* The scene pointers for the chosen input: the first is always the same
  * routine, the rest come from the table. */
 static void take_scene_pointers(uint8_t input) {
-    gaddr from = SCENE_POINTER_TABLE + (gaddr)(input == 0x10 ? 0x3C : 0x50);
+    const uint8_t *from = GAME_PTR(uint8_t, SCENE_POINTER_TABLE) + (input == 0x10 ? 0x3C : 0x50);
     int k;
 
     native_game_image.page.c2.vars.scene_pointers[0] = 0x00C1ED4Cu;
-    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = GAME_PTR(LongTable, from)->l[k];
+    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = ((const LongTable *)from)->l[k];
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
@@ -67,7 +67,7 @@ static void clear_root_flags(void) {
  * `record` is the root, except after a rejected negative entry: the
  * original does not put the record pointer back, so a retry writes
  * through the record that entry had named. */
-static void place_root_from_entry(ControlRecord *record, gaddr entry, const int16_t v[5]) {
+static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, const int16_t v[5]) {
     int16_t tail[3], square = v[2], k;
     uint8_t *pair = (GAME_IMAGE_AT(GRID_ADJUST_WORDS) + (int32_t)(int16_t)(square * 4));
     int32_t x, z, dx, dz;
@@ -75,7 +75,7 @@ static void place_root_from_entry(ControlRecord *record, gaddr entry, const int1
     native_game_image.page.c4.vars.condition_key_a = v[0];
     native_game_image.page.c4.vars.condition_key_b = v[1];
     record->u0A.s0A.f0B = (uint8_t)square;
-    for (k = 0; k < 3; k++) tail[k] = (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wA, entry)->wA + ((int32_t)(2 * k))));
+    for (k = 0; k < 3; k++) tail[k] = *(const GameWord *)(entry + 0x0A + 2 * k);
 
     record->u04.s04.u06.s06.u06.cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
     native_game_image.page.c4.vars.grid_origin_x = ((int16_t)record->u04.s04.u06.s06.u06.cell_x);
@@ -174,12 +174,12 @@ void place_scene_root(void) {
 
     record = player_record();
     for (;;) {
-        gaddr entry = SCENE_POSE_TABLE
-                    + (gaddr)(int32_t)(int16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_pose_entry << 4);
+        const uint8_t *entry = GAME_PTR(uint8_t, SCENE_POSE_TABLE)
+                    + (int32_t)(int16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_pose_entry << 4);
         int16_t v[5], index;
         int k;
 
-        for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
+        for (k = 0; k < 5; k++) v[k] = ((const WordTable *)entry)->w[k];
         if (v[0] >= 0) {
             place_root_from_entry(record, entry, v);
             return;

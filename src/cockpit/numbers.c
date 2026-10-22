@@ -44,11 +44,11 @@ uint8_t *format_decimal(uint8_t *end, uint32_t value, int count, int keep_zeros)
     return p;
 }
 
-void print_number(gaddr field, int16_t offset, uint32_t value, int8_t width) {
+void print_number(uint8_t *field, int16_t offset, uint32_t value, int8_t width) {
     native_game_image.page.c4.vars.display_value = value;
     pack_display_value();
     /* Packed BCD printed as hex digits is the decimal number. */
-    format_hex(game_image_ptr(field + (gaddr)(int32_t)offset), native_game_image.page.c4.vars.u5B22.display_value_bcd, width);
+    format_hex(field + (int32_t)offset, native_game_image.page.c4.vars.u5B22.display_value_bcd, width);
 }
 
 void unpack_display_value(void) {
@@ -65,15 +65,15 @@ void unpack_display_value(void) {
 }
 
 void format_date_line(void) {
-    uint32_t seconds = ((uint32_t)stream_long((native_game_image.page.c1.vars.mode_table) + 8u));
+    uint32_t seconds = *(const GameLong *)(game_image_ptr(native_game_image.page.c1.vars.mode_table) + 8);
     uint32_t q = seconds / 3600;
     int16_t days = (int16_t)(q > 0xFFFF ? seconds : q); /* DIVU overflow keeps the dividend */
     int16_t capped = days > 0x7F ? 0x7F : days, day;
-    gaddr name = MONTH_NAMES + (gaddr)(9 * ((uint16_t)capped >> 5));
+    const uint8_t *name = GAME_PTR(uint8_t, MONTH_NAMES) + 9 * ((uint16_t)capped >> 5);
     int i;
 
-    for (i = 0; i < 9; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c3.vars.date_line_14 + -((int32_t)i))) = GAME_PTR(ByteTable, name)->b[i];
+    for (i = 0; i < 9; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c3.vars.date_line_14 + -((int32_t)i))) = name[i];
     day = (int16_t)((days & 0x1F) + 1);
     if (day > 30) day = 30;
-    print_number(DATE_LINE, 0x15, (uint32_t)(int32_t)day, 2);
+    print_number(GAME_PTR(uint8_t, DATE_LINE), 0x15, (uint32_t)(int32_t)day, 2);
 }

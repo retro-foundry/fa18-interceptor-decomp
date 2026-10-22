@@ -341,7 +341,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
     }
     default:
         if(call>=MENU_FIELD_FIRST && call<=MENU_FIELD_LAST)
-            print_number(field,(int16_t)offset,value,(int8_t)width);
+            print_number(game_image_ptr(field),(int16_t)offset,value,(int8_t)width);
         else { fprintf(stderr,"native menu child unavailable: %u\n",(unsigned)call); abort(); }
         break;
     }

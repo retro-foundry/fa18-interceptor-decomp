@@ -22,13 +22,13 @@ static uint32_t close_save(AmigaHostCompat *host,uint32_t handle) {
 #endif
     return 0xffffffffu;
 }
-static void filename(gaddr address,char path[256]) {
+static void filename(const uint8_t *name,char path[256]) {
     for(unsigned i=0;i<256;++i) {
-        path[i]=(char)GAME_PTR(ByteTable, address)->b[i];if(!path[i]) return;
+        path[i]=(char)name[i];if(!path[i]) return;
     }
     fputs("native file name is unterminated\n",stderr);abort();
 }
-static uint32_t open_file(FileCalls *calls,gaddr address,int32_t mode) {
+static uint32_t open_file(FileCalls *calls,const uint8_t *address,int32_t mode) {
     char path[256];filename(address,path);
     return amiga_host_open_preallocated(&calls->game->files,path,mode,"config",
         calls->game->original_config,sizeof calls->game->original_config);
@@ -39,7 +39,7 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     switch(child) {
     case PFF_ALLOCATE_CHECK: return (int32_t)amiga_host_alloc(host,40,0x10001);
     case PFF_LOCK_CHECK: {
-        char path[256];filename(0xc07fe4,path);
+        char path[256];filename(GAME_PTR(uint8_t,0xc07fe4),path);
         calls->lock=amiga_host_lock(host,path);return (int32_t)calls->lock;
     }
     case PFF_INFO_CHECK:
@@ -50,8 +50,8 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_CHECK_TABLE: return (int32_t)check_postflight_volume(&hooks);
     case PFF_LOAD_TABLE: return (int32_t)load_postflight_mode_file(&hooks);
     case PFF_SAVE_TABLE: return (int32_t)create_postflight_mode_file(&hooks);
-    case PFF_OPEN_SAVE: calls->handle=open_file(calls,0xc08012,1006);return (int32_t)calls->handle;
-    case PFF_OPEN_LOAD: calls->handle=open_file(calls,0xc0801d,1005);return (int32_t)calls->handle;
+    case PFF_OPEN_SAVE: calls->handle=open_file(calls,GAME_PTR(uint8_t,0xc08012),1006);return (int32_t)calls->handle;
+    case PFF_OPEN_LOAD: calls->handle=open_file(calls,GAME_PTR(uint8_t,0xc0801d),1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE:
         return amiga_host_write(host,calls->handle,native_storage_range(native_game_image.page.c1.vars.mode_table,78),78);
     case PFF_READ_LOAD:
@@ -73,7 +73,7 @@ static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t 
         const PostflightFileHooks hooks={file_child,calls};
         return check_postflight_volume(&hooks);
     }
-    case MF_FILE_OPEN: return open_file(calls,address,(int32_t)value);
+    case MF_FILE_OPEN: return open_file(calls,game_image_ptr(address),(int32_t)value);
     case MF_FILE_WRITE: return (uint32_t)amiga_host_write(host,value,native_storage_range(address,78),78);
     case MF_FILE_CLOSE: return close_save(host,value);
     default: fprintf(stderr,"native config child unavailable: %u\n",(unsigned)child);abort();

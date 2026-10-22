@@ -29,7 +29,7 @@ static gaddr allocate(AudioAssets *assets,size_t bytes) {
     if(assets->capacity) snprintf(assets->error,assets->capacity,"native sound asset storage exhausted (%zu bytes)",bytes);
     return 0;
 }
-static gaddr sample_voice(unsigned slot) { return native_game_image.page.c0.vars.sound_voices[slot]; }
+static Voice *sample_voice(unsigned slot) { return (Voice *)game_image_ptr(native_game_image.page.c0.vars.sound_voices[slot]); }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     gaddr record=allocate(assets,64);
     gaddr samples=allocate(assets,bytes);
@@ -50,18 +50,19 @@ static int load(void *context,const char *path,unsigned slot) {
         return 0;
     }
     if(!create_voice(assets,bytes,slot)) {free(data);return 0;}
-    memcpy(native_storage_range(GAME_LONG(sample_voice(slot)),bytes),data,bytes);free(data);
+    memcpy(native_storage_range(sample_voice(slot)->sample,bytes),data,bytes);free(data);
     return 1;
 }
 static int duplicate(void *context, unsigned source, unsigned destination) {
-    AudioAssets *assets=context;gaddr original=sample_voice(source);
-    if(!original) return 0;
+    AudioAssets *assets=context;
+    if(!native_game_image.page.c0.vars.sound_voices[source]) return 0;
+    const Voice *original=sample_voice(source);
     Voice *record = GAME_PTR(Voice, allocate(assets,64));if(!GAME_ADDR_OF(record)) return 0;
     native_game_image.page.c0.vars.sound_voices[destination] = GAME_ADDR_OF(record);
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
-        (*(GameLong *)((uint8_t *)&((Voice *)(record))->sample + (fields[i])) = ((*(GameLong *)((uint8_t *)&GAME_PTR(Voice, original)->sample + (fields[i])))));
-    record->length = GAME_PTR(Voice, original)->length|0x80000000u;return 1;
+        (*(GameLong *)((uint8_t *)&((Voice *)(record))->sample + (fields[i])) = ((*(const GameLong *)((const uint8_t *)&original->sample + (fields[i])))));
+    record->length = original->length|0x80000000u;return 1;
 }
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage
@@ -69,17 +70,17 @@ static void release(void *context,unsigned slot) {
     (void)context;native_game_image.page.c0.vars.sound_voices[slot] = 0;
 }
 static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
-    AudioAssets *assets=context;gaddr record;
+    AudioAssets *assets=context;const Voice *record;
     switch(child) {
     case IDS_LOAD_TEXT_2: return load(assets,"text/textegn",2);
     case IDS_LOAD_TEXT_2_ALTERNATE: return load(assets,"text/textegn2",2);
     case IDS_DUPLICATE_TEXT_2: return duplicate(assets,2,3);
     case IDS_ALLOCATE_TEXT_4: return create_voice(assets,32,4);
     case IDS_CLEAR_TEXT_4:
-        record=sample_voice(4);initialize_square_wave_samples(GAME_PTR(Voice, record)->sample,(int32_t)GAME_PTR(Voice, record)->length);return 0;
+        record=sample_voice(4);initialize_square_wave_samples(record->sample,(int32_t)record->length);return 0;
     case IDS_ALLOCATE_TEXT_6: return create_voice(assets,0x800,6);
     case IDS_CLEAR_TEXT_6:
-        record=sample_voice(6);initialize_noise_samples(GAME_PTR(Voice, record)->sample,(int32_t)GAME_PTR(Voice, record)->length);return 0;
+        record=sample_voice(6);initialize_noise_samples(record->sample,(int32_t)record->length);return 0;
     case IDS_LOAD_TEXT_5: return load(assets,"text/texttre",5);
     case IDS_DUPLICATE_TEXT_6: return duplicate(assets,6,10);
     case IDS_LOAD_TEXT_11: return load(assets,"text/textger",11);
