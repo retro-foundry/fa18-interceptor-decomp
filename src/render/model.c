@@ -371,14 +371,15 @@ static void flat_extensions(gaddr *input,gaddr *output,uint8_t *frame_bytes) {
         }
     }
 }
+static Point3 *workspace_point(int32_t offset) { return (Point3 *)(GAME_PTR(uint8_t, WORKSPACES)+offset); }
 static int ground_face(StreamPtr *stream, unsigned variant) {
-    int count=word(stream);gaddr input=WORKSPACES;
-    if(variant==0x68) input+=(gaddr)(int32_t)word(stream);
+    int count=word(stream);int32_t input=0;
+    if(variant==0x68) input+=(int32_t)word(stream);
     native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = (int16_t)count;
     uint16_t depths=0xffff;
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
-        Point3 *point = GAME_PTR(Point3, variant==0x60?WORKSPACES+(gaddr)(int32_t)word(stream):input+6*i);
+        Point3 *point = workspace_point(variant==0x60?(int32_t)word(stream):input+6*i);
         native_game_image.clip_input.value.vertex[i].u00.f00l = point->u00.f00l;native_game_image.clip_input.value.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
@@ -398,7 +399,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     switch(index) {
     case 0x000: return 0;
     case 0x004: case 0x0e8: {
-        Point3 *point = GAME_PTR(Point3, WORKSPACES+(gaddr)(int32_t)word(stream));
+        Point3 *point = workspace_point((int32_t)word(stream));
         native_game_image.page.c4.vars.u5954.current_colour = word(stream);
         return project_view_point_mode(point->u00.s00.x,point->u00.s00.y,point->z,
             index==4?native_game_image.page.c4.vars.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
@@ -451,7 +452,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x0c4: {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
-            Point3 *point = GAME_PTR(Point3, WORKSPACES+(gaddr)(int32_t)word(stream));
+            Point3 *point = workspace_point((int32_t)word(stream));
             native_game_image.clip_input.value.vertex[i].u00.f00l = point->u00.f00l;
             native_game_image.clip_input.value.vertex[i].z = point->z;
         }
