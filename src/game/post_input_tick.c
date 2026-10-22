@@ -38,8 +38,7 @@ static void account_offset(const PostInputTickHooks *hooks) {
         native_game_image.page.c4.vars.error_code = 0x3f;
         fault_hook();
     } else {
-        const gaddr target = native_game_image.page.c1.vars.mode_table;
-        stream_store_long(target + 8u, (uint32_t)(((uint32_t)stream_long(target + 8u)) + offset));
+        *(GameLong *)(game_image_ptr(native_game_image.page.c1.vars.mode_table) + 8) += offset;
         native_game_image.page.c4.vars.mode_table_changed = 1;
     }
     native_game_image.page.c4.vars.menu_time_saved = 0;

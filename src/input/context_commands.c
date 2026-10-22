@@ -68,9 +68,9 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
         result=h->consume(h->context,CONTEXT_COMMAND_LOCAL_TO_WORLD,&input);
         for(i=0;i<3;++i) input.position[i]=result.position[i];
     } else {
-        gaddr preset=CONTEXT_POSITION_PRESETS+(gaddr)(int32_t)offset;
+        const WordTable *preset=(const WordTable *)(GAME_PTR(uint8_t,CONTEXT_POSITION_PRESETS)+(int32_t)offset);
         int16_t pair_offset;
-        for(i=0;i<6;++i) v[i]=GAME_PTR(WordTable, preset)->w[i];
+        for(i=0;i<6;++i) v[i]=preset->w[i];
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
         input.position[0]=(int32_t)(swapped_scaled_word(v[0])+
             ((uint32_t)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words + (int32_t)pair_offset))<<8)+

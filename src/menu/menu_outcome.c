@@ -68,13 +68,13 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
         if(mode>=3) {
 
             if(mode<=8) {
-                uint16_t count; gaddr table;
+                uint16_t count; uint8_t *table;
                 native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
-                table=native_game_image.page.c1.vars.mode_table; count=((uint16_t)stream_word((table) + 54u));
+                table=game_image_ptr(native_game_image.page.c1.vars.mode_table); count=(uint16_t)*(GameWord *)(table + 54);
 
-                table=native_game_image.page.c1.vars.mode_table;
-                word(h,GAME_PTR(uint8_t,table+0x36),(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
+                table=game_image_ptr(native_game_image.page.c1.vars.mode_table);
+                word(h,table+0x36,(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
             }
         }
         /* Read and search the original keys in reverse, as the source does.
