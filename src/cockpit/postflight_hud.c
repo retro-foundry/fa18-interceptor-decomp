@@ -289,7 +289,7 @@ static void draw_heading_tape(ControlRecord *record) {
     native_game_image.page.c4.vars.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
-    draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
+    draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
     native_game_image.page.c4.vars.postflight_bcd_tick = 10;
 
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
@@ -298,7 +298,7 @@ static void draw_heading_tape(ControlRecord *record) {
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
         if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) >= 0x360) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0;
-        draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
+        draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
     }
     native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     offset = initial_offset;
@@ -307,7 +307,7 @@ static void draw_heading_tape(ControlRecord *record) {
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
-        draw_three_digits(text_layout(LAYOUT_HEADING_TICK + (gaddr)(int32_t)offset), 0x858u);
+        draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
     }
     draw_tick_row((int16_t)(0x3D + native_game_image.page.c4.vars.redraw_state_word));
 }
