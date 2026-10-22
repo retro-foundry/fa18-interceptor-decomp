@@ -170,7 +170,7 @@ TextDrawResult draw_text(const Text *text) {
         uint8_t ch = text->chars[i];
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);
-        gaddr offset;
+        uint32_t offset;
         gaddr glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (gaddr)(int32_t)(int16_t)(at + column) + text->rows;

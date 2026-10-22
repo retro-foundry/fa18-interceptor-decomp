@@ -182,8 +182,7 @@ static int16_t dot_view(const uint8_t *matrix,const int16_t point[3]) {
 }
 /* C1EE14 allocates $98 bytes. Resolve its used -$96..-1 field area once
  * per entry; children continue to share live bytes, without field snapshots. */
-static void transform_vertex(gaddr input,gaddr output,gaddr frame,int flat) {
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+static void transform_vertex(gaddr input,gaddr output,uint8_t *frame_bytes,int flat) {
     const uint8_t *input_words=native_storage_view(input,flat?4:6);
     uint8_t *output_words=native_storage_view(output,6);
     const uint8_t *matrix=native_storage_view(VIEW_ANGLE_MATRIX,18);
@@ -354,7 +353,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
         first=0;
     }
 }
-static void flat_extensions(gaddr *input,gaddr *output,gaddr frame) {
+static void flat_extensions(gaddr *input,gaddr *output,uint8_t *frame_bytes) {
     /* C07846 pairs each new point with the last initial edge's displacement.
      * Nonnegative separator supplies two new edge endpoints, then repeats. */
     for(;;) {
@@ -362,13 +361,13 @@ static void flat_extensions(gaddr *input,gaddr *output,gaddr frame) {
         if(count<0) return;
         for(int k=0;k<3;++k) edge[k]=(int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wn6 + (2*k)))-(*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->wnC + (2*k))));
         do {
-            transform_vertex(*input,*output,frame,1); *input+=4;
+            transform_vertex(*input,*output,frame_bytes,1); *input+=4;
             for(int k=0;k<3;++k) (*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w6 + (2*k)) = (int16_t)((int16_t)((*(GameWord *)((uint8_t *)&GAME_PTR(Shape_wnC_wn6_w0_w6, (*output) - 12u)->w0 + (2*k)))+edge[k])));
             *output+=12;
         } while(--count>0);
         if(word_at(input)<0) return;
         for(int i=0;i<2;++i) {
-            transform_vertex(*input,*output,frame,1); *input+=4; *output+=6;
+            transform_vertex(*input,*output,frame_bytes,1); *input+=4; *output+=6;
         }
     }
 }
@@ -392,8 +391,7 @@ static int ground_face(StreamPtr *stream, unsigned variant) {
     if(variant==0x68) {native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;}
     return drawn;
 }
-static int command(uint16_t code, StreamPtr *stream, gaddr frame) {
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     unsigned index=code&0x3fffu;
     int16_t eye_x=(int16_t)native_storage_load16(frame_bytes-0x26),eye_z=(int16_t)native_storage_load16(frame_bytes-0x22);
     /* Source command directory C1FCE8; IDs are data offsets, not CPU opcodes. */
@@ -503,8 +501,7 @@ static int command(uint16_t code, StreamPtr *stream, gaddr frame) {
         missing("draw command",index); return 0;
     }
 }
-static int sequence(gaddr commands,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+static int sequence(gaddr commands,uint8_t *frame_bytes) {
     StreamPtr stream=GAME_PTR(uint8_t,commands);
     int drawn=0;
     for(;;) {
@@ -522,15 +519,14 @@ static int sequence(gaddr commands,gaddr frame) {
             }
             code=word(&stream);
         } else if(code==-1) missing("source invalid-command trap",GAME_ADDR_OF(stream)-2);
-        int result=command((uint16_t)code,&stream,frame);
+        int result=command((uint16_t)code,&stream,frame_bytes);
         if(result<0) return drawn;
         drawn|=result;
         native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
         if(code&0x4000) return drawn;
     }
 }
-static int control(gaddr parameters,gaddr frame) {
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+static int control(gaddr parameters,uint8_t *frame_bytes) {
     StreamPtr stream=GAME_PTR(uint8_t,native_game_image.page.c4.vars.control_stream);
     int drawn=0;
     native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
@@ -564,7 +560,7 @@ static int control(gaddr parameters,gaddr frame) {
             gaddr commands;
             if(code&0x1000) {commands=*(const GameLong *)stream;stream+=4;}
             else commands=parameters+(code&0xfff);
-            drawn|=sequence(commands,frame);
+            drawn|=sequence(commands,frame_bytes);
             /* C1F7FA tests this before the single-stream completion gate.
              * C207FE continues with the next carrier/cockpit surface. */
             if(native_storage_load16(frame_bytes-0x7a)) continue;
@@ -577,7 +573,7 @@ static int control(gaddr parameters,gaddr frame) {
             uint16_t entry=(uint16_t)word(&list); gaddr commands;
             if(entry&0x1000) {commands=*(const GameLong *)list;list+=4;}
             else commands=parameters+(entry&0xfff);
-            drawn|=sequence(commands,frame);
+            drawn|=sequence(commands,frame_bytes);
             if(native_storage_load16(frame_bytes-0x7a)) break;
             if(entry&0x8000) break;
         }
@@ -654,7 +650,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     if(flags&1) {
         int vertices=record_vertices(bound, frame);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
-        return control(parameters,frame);
+        return control(parameters,frame_bytes);
     }
     int flat=!!(flags&2),count=bound->hull_count;
     gaddr input=GAME_ADDR_OF(bound)+10;
@@ -666,10 +662,10 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
         for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.value.m[row][1])>>8));
     }
     do {
-        transform_vertex(input,output,frame,flat);input+=flat?4:6;output+=6;
+        transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
         if(output==WORKSPACES+6 && reject_first && !first_visible(GAME_PTR(Point3, WORKSPACES))) return 0;
     } while(--count>0);
-    if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame);
+    if(flat && (flags&4) && bound->hull_count>1) flat_extensions(&input,&output,frame_bytes);
     if(!flat && (flags&8)) {
         int16_t origin[3];
         for(int k=0;k<3;++k) {
@@ -678,7 +674,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
         }
         transform_model_strips(input,output,origin,(int16_t)native_storage_load16(frame_bytes-8));
     }
-    return control(parameters,frame);
+    return control(parameters,frame_bytes);
 }
 int native_model_draw(gaddr parameters,gaddr frame) {return draw_model(parameters,frame,0);}
 static int aircraft_descriptor(gaddr parameters,gaddr frame) {
@@ -759,7 +755,7 @@ static int ground_draw(gaddr frame,int32_t minimum_height) {
             }
             code=word(&stream);
         }
-        int result=command((uint16_t)code,&stream,frame);if(result<0) return 0;
+        int result=command((uint16_t)code,&stream,frame_bytes);if(result<0) return 0;
         drawn|=result;
         native_storage_store16(frame_bytes-0x7c,(uint16_t)(native_storage_load16(frame_bytes-0x7c)|result));
         if(code&0x4000) return drawn;

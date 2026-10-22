@@ -59,7 +59,7 @@ static Point3 *workspace_point(int16_t offset) { return (Point3 *)(GAME_IMAGE_AT
 
 /* C206FE-C20798 store alternating lanes of fixed-point intermediate points.
  * DIVS overflow preserves the dividend before EXT.L takes its low word. */
-static void interpolate_segment_lane(uint8_t *first,uint8_t *last,gaddr output,int16_t divisions) {
+static void interpolate_segment_lane(uint8_t *first,uint8_t *last,uint32_t *output,int16_t divisions) {
     int32_t position[3],step[3];
     if(!divisions) { /* Original DIVS divide-by-zero exception. */
         fputs("model interpolation has a zero divisor\n",stderr);abort();
@@ -71,15 +71,15 @@ static void interpolate_segment_lane(uint8_t *first,uint8_t *last,gaddr output,i
         step[k]=quotient<-32768 || quotient>32767?(int16_t)delta:(int16_t)quotient;
     }
     const unsigned count=(uint16_t)(divisions-2)+1u; /* Initial body, then DBRA. */
-    for(unsigned i=0;i<count;++i,output+=24) {
+    for(unsigned i=0;i<count;++i,output+=6) {
         for(unsigned k=0;k<3;++k) {
             position[k]=(int32_t)((uint32_t)position[k]+(uint32_t)step[k]);
-            GAME_PTR(LongTable, output)->l[k] = (uint32_t)position[k];
+            output[k] = (uint32_t)position[k];
         }
     }
 }
 int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
-    const gaddr points=0xc4ad90u;
+    uint32_t *const points=(uint32_t *)GAME_IMAGE_AT(0xc4ad90u);
     DrawInterpolatedSegmentsFrame *frame_ref = ((DrawInterpolatedSegmentsFrame *)((frame) - 126));
     frame_ref->l7E = 0;
     const int16_t divisions=next_word(stream);
@@ -87,18 +87,18 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
     for(unsigned lane=0;lane<2;++lane) {
         uint8_t *first=vertex_at(next_word(stream));
         uint8_t *last=vertex_at(next_word(stream));
-        interpolate_segment_lane(first,last,points+12*lane,divisions);
+        interpolate_segment_lane(first,last,points+3*lane,divisions);
     }
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
-    gaddr point=points;
+    const uint32_t *point=points;
     frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
     do {
         for(unsigned k=0;k<6;++k) {
-            const int32_t value=(int32_t)GAME_PTR(LongTable, point)->l[k];
+            const int32_t value=(int32_t)point[k];
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
             (*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
         }
-        point+=24;
+        point+=6;
         frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());
         frame_ref->l30 = (uint16_t)(frame_ref->l30-1);
     } while(((int16_t)frame_ref->l30)>0);
@@ -542,8 +542,8 @@ void offset_block_copies(StreamPtr *stream) {
     int k, i;
     *stream += 2;
     for (k = 0; k < 3; k++) {
-        Vertex d = minus(get(ref + (gaddr)(6 * k)), get(base));
-        for (i = 1; i <= 5; i++) put(base + 0xB4 + (gaddr)(0x1E * k) + (gaddr)(6 * (i - 1)), plus(get(base + (gaddr)(6 * i)), d));
+        Vertex d = minus(get(ref + 6 * k), get(base));
+        for (i = 1; i <= 5; i++) put(base + 0xB4 + 0x1E * k + 6 * (i - 1), plus(get(base + 6 * i), d));
     }
     *stream += 2 + (int32_t)*(const GameWord *)*stream;
 }
@@ -577,10 +577,10 @@ void extend_block_scaled(StreamPtr *stream) {
 /* ---- more faces ------------------------------------------------------------ */
 
 int draw_side_face(StreamPtr *stream) {
-    gaddr bound = native_game_image.page.c4.vars.bound_record;
+    ModelBound *bound = (ModelBound *)game_image_ptr(native_game_image.page.c4.vars.bound_record);
     uint8_t *in = clip_vertices();
     uint8_t *v;
-    int16_t a, b, first, second, shift = (int16_t)(GAME_PTR(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
+    int16_t a, b, first, second, shift = (int16_t)(bound->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
     int16_t ax, az, ex, ez;
     int side, flagged, first_path;
     Vertex p0;
@@ -591,10 +591,10 @@ int draw_side_face(StreamPtr *stream) {
     b = next_word(stream);
     flagged = b < 0;
     b &= 0x7FFF;
-    ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)a)));
-    az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)a)));
-    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)b))));
-    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)b))));
+    ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a)));
+    az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
+    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
+    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)b))));
     /* Which side of the edge a..b the eye is on. */
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -895,11 +895,11 @@ int draw_split_square(StreamPtr *stream) {
 /* Which side of the bound record's edge a..b the eye is on: 1 at or in
  * front of it (the BGE after ADD.L takes the true sign). */
 static int eye_side(int16_t a, int16_t b) {
-    gaddr bound = native_game_image.page.c4.vars.bound_record;
-    int16_t shift = (int16_t)(GAME_PTR(ModelBound, bound)->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
-    int16_t ax = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)a)));
-    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0A + ((int32_t)b))));
-    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&GAME_PTR(ModelBound, bound)->f0E + ((int32_t)b))));
+    ModelBound *bound = (ModelBound *)game_image_ptr(native_game_image.page.c4.vars.bound_record);
+    int16_t shift = (int16_t)(bound->f06 & 15), grid = native_game_image.page.c4.vars.bound_shift;
+    int16_t ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
+    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
+    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)b))));
 
     ax = (int16_t)((ax >> shift) + native_game_image.page.c4.vars.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
@@ -1153,7 +1153,7 @@ static FaceTestResult stream_face_result(StreamPtr *stream, uint8_t *frame) {
     uint16_t kind;
     int k;
 
-    for (k = 0; k < 3; k++) put(in + (gaddr)(6 * k), get(vertex_at(next_word(stream))));
+    for (k = 0; k < 3; k++) put(in + 6 * k, get(vertex_at(next_word(stream))));
     kind = (uint16_t)next_word(stream);
     faces = *stream;
     for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, l26) - 44 + 2 * k);
@@ -1261,7 +1261,7 @@ int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame) {
 
 int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
     DrawIndexedFaceListFrame *frame_ref3 = ((DrawIndexedFaceListFrame *)((frame) - 126));
-    gaddr base = *(const GameLong *)*stream;
+    const uint8_t *base = game_image_ptr(*(const GameLong *)*stream);
 
     *stream += 4;
     native_game_image.clip_input.value.u00.s00.shift = 0;
@@ -1273,7 +1273,7 @@ int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
         int tested;
 
         if (at < 0) return (int16_t)frame_ref3->l7E;
-        face = GAME_PTR(uint8_t, base + (gaddr)(int32_t)at);
+        face = base + (int32_t)at;
         if (build_face_vertices(&face)) continue;
         kind = (uint16_t)next_word(&face);
         if (!face_colour(kind, &face, stream, frame, &colour, &tested, 0)) continue;

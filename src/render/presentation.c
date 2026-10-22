@@ -78,7 +78,7 @@ void native_presentation_new_screen(NativePresentation *p) {
     p->captures=0;p->hud_valid=0;p->reset_pending=1;
     p->pending_spawn_mask=p->spawn_mask=0;
 }
-void native_presentation_text(NativePresentation *p,gaddr planes,gaddr offset,gaddr glyph,unsigned shift,int erase) {
+void native_presentation_text(NativePresentation *p,gaddr planes,uint32_t offset,gaddr glyph,unsigned shift,int erase) {
     if(planes!=PAGE0_PLANE_TABLE && planes!=PAGE0_PLANE_TABLE+16) return;
     uint8_t *mask=p->text_mask[(planes-PAGE0_PLANE_TABLE)/16];
     /* The same bits are set/cleared in all four planes by C330FE. Track
