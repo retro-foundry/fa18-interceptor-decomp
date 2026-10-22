@@ -3,6 +3,7 @@
 #include "game/records.h"
 #include "game/memory.h"
 #include "world/placement_visibility.h"
+#include "world/placement_routines.h"
 
 /* Complete C1CCBC. Synchronous semantic observations expose computed data,
  * not CPU state. Descriptor consumers remain required independent children. */
@@ -18,7 +19,8 @@ enum FollowupPlacementPhase {
 typedef struct {
     enum FollowupPlacementPhase phase;
     ControlRecord *record;
-    gaddr descriptor, routine;
+    gaddr descriptor;
+    enum PlacementRoutine routine;
     uint8_t *parameters;
     int32_t point[3], terms[3], value;
     uint16_t header, index, shift;

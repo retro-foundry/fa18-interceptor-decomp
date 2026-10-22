@@ -28,7 +28,7 @@ static int32_t scaled_distance(int16_t distance, uint16_t shift) {
 
 static void visit_placement(PlacementEntry *record, uint16_t header, const ScenePlacementHooks *hooks) {
     ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, record->u02.descriptor);
-    gaddr routine;
+    enum PlacementRoutine routine;
     int16_t point[3];
     unsigned i;
     int32_t cached;
@@ -39,7 +39,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
     if (descriptor->u00.f00w < 0) return;
     routine = descriptor->u00.f00l;
-    if (routine == 0xC1ED48u && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
+    if (routine == PLACEMENT_MODEL_NEAR && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
         point[i] = (*(GameWord *)((uint8_t *)&((PlacementEntry *)(record))->x + (2 * i)));
         native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
@@ -49,7 +49,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
     /* C1ED3C goes straight to descriptor dispatch, bypassing both the cached
      * distance refresh and negative distance/countdown skip gate. */
-    if (routine != 0xC1ED3Cu) {
+    if (routine != PLACEMENT_MODEL_BELOW_CEILING) {
         int refresh;
         cached = scaled_distance(record->distance, header & 15u);
 

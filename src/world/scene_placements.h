@@ -2,13 +2,14 @@
 #define FA18_GAME_SCENE_PLACEMENTS_H
 #include "game/memory.h"
 #include "world/placement_visibility.h"
+#include "world/placement_routines.h"
 
 /* Complete C1CB14/C1CB26: traverse the primary/alternate 24-byte placement
  * list. Descriptor routines remain explicit child owners. No CPU state is
  * exposed by this domain boundary. Observations are synchronous; consume
  * is required, observe is optional. */
 typedef struct {
-    gaddr routine;
+    enum PlacementRoutine routine;
     uint8_t *parameters;
     uint16_t header;
     int16_t distance, kind;

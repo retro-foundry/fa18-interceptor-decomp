@@ -763,8 +763,8 @@ static ContextPublicationResult expiry_selection_child(void *context,enum Contex
 static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     NativeFrontend *game=context;
     if(game && game->render_hidden_records &&
-       (call->routine==0xc1ed4c || call->routine==0xc22ac0 ||
-        call->routine==0xc22b1a || call->routine==0xc22bba)) {
+       (call->routine==PLACEMENT_AIRCRAFT_MODEL || call->routine==PLACEMENT_RECORD_MODEL ||
+        call->routine==PLACEMENT_RECORD_LIFETIME_MODEL || call->routine==PLACEMENT_RECORD_STREAM_MODEL)) {
         /* C1ED4C also draws control records directly from template placements.
          * The demo missile reaches that route before the delayed launch pose;
          * hiding only C22xxx leaves its future position visible near the tail. */
@@ -773,9 +773,9 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
            (game->render_hidden_records&(1u<<(offset/512u)))) return call->prior_result;
     }
     if(game) ++game->model_calls;
-    if(call->routine==0xc1ee14 || call->routine==0xc1ed48) return native_model_draw(call->parameters,MODEL_FRAME);
-    if(call->routine==0xc1ed4c) return aircraft_descriptor(call->parameters,MODEL_FRAME);
-    if(call->routine==0xc22b1a) {
+    if(call->routine==PLACEMENT_MODEL || call->routine==PLACEMENT_MODEL_NEAR) return native_model_draw(call->parameters,MODEL_FRAME);
+    if(call->routine==PLACEMENT_AIRCRAFT_MODEL) return aircraft_descriptor(call->parameters,MODEL_FRAME);
+    if(call->routine==PLACEMENT_RECORD_LIFETIME_MODEL) {
         /* C22B1A selects the action record's model by its source lifetime;
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
@@ -785,7 +785,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
         return aircraft_descriptor(game_image_ptr(0xc3c6e0u),MODEL_FRAME);
     }
-    if(call->routine==0xc22bba) {
+    if(call->routine==PLACEMENT_RECORD_STREAM_MODEL) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
          * choose the original disk-backed stream before C22AFE/C1ED4C. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
@@ -798,7 +798,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
         return aircraft_descriptor(game_image_ptr(0xc3c986u),MODEL_FRAME);
     }
-    if(call->routine==0xc22ac0) {
+    if(call->routine==PLACEMENT_RECORD_MODEL) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         uint16_t flags=record->u00.s00.u00.head;
         if(flags&0x40) {
@@ -817,12 +817,12 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
          * shift/refresh phase (or selected-position calculation). */
         return call->prior_result;
     }
-    if(call->routine==0xc1ed3c) {
+    if(call->routine==PLACEMENT_MODEL_BELOW_CEILING) {
         if(native_game_image.target_point.value.y>=-0x280000) return 0;
         return native_model_draw(call->parameters,MODEL_FRAME);
     }
-    if(call->routine==0xc096ca) return ground_draw(MODEL_FRAME,-0x800000);
-    if(call->routine==0xc096bc) return ground_draw(MODEL_FRAME,-0x380000);
+    if(call->routine==PLACEMENT_GROUND_LOW) return ground_draw(MODEL_FRAME,-0x800000);
+    if(call->routine==PLACEMENT_GROUND_HIGH) return ground_draw(MODEL_FRAME,-0x380000);
     missing("placement descriptor",call->routine);return 0;
 }
 
