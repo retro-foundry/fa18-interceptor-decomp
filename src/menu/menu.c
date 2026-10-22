@@ -200,13 +200,13 @@ static int16_t carried_selection(void *context) {
     NativeCommand *command=context;
     const CommandRequest *r=&command->flight.request;
     if(r->action==COMMAND_CHAFF || (r->action==COMMAND_FLARE && !r->modifier)) {
-        const gaddr stock=r->action==COMMAND_CHAFF?MISSION_LEVEL_A:MISSION_LEVEL_B;
+        const int8_t *const stock=(const int8_t *)GAME_PTR(uint8_t,r->action==COMMAND_CHAFF?MISSION_LEVEL_A:MISSION_LEVEL_B);
         /* A successful pending action saves its own event (0) before the
          * child. Once C1C23C's KEY_TAKEN gate is set, the inherited event
          * is dead: publication skips both its release test and queue writes.
          * C25704 still owns the stock message and the exit clears modifiers. */
         if(command->selection_known) return command->flight.carried_event;
-        if(((int8_t)GAME_BYTE(stock))>1) return 0;
+        if(*stock>1) return 0;
         if(native_game_image.page.c4.vars.key_taken) return 0;
         if(command->game->completed_input_return.owner!=NATIVE_INPUT_RETURN_UNKNOWN) {
             command->flight.carried_event=command->game->completed_input_return.value;
