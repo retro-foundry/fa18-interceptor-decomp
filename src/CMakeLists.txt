@@ -557,6 +557,15 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
         --test $<TARGET_FILE:fa18_native_host_keys_test>
         --out ${CMAKE_CURRENT_BINARY_DIR}/host-keys-$<CONFIG> --pilot-fixture region
         -- ${game_disk} @pilot @frame)
+    add_executable(fa18_native_practice_reposition_test ../tools/native/native_practice_reposition_test.c)
+    target_link_libraries(fa18_native_practice_reposition_test PRIVATE fa18_native_runtime)
+    foreach(rate 50 60)
+        add_test(NAME fa18_native_practice_reposition_${rate} COMMAND ${Python3_EXECUTABLE}
+            ${PROJECT_SOURCE_DIR}/tools/native/run_component.py
+            --test $<TARGET_FILE:fa18_native_practice_reposition_test>
+            --out ${PROJECT_SOURCE_DIR}/build/practice-reposition-${rate}-$<CONFIG>
+            -- ${game_disk} @pilot ${rate})
+    endforeach()
     foreach(mode 3 4 5 6 7 8)
         add_test(NAME fa18_native_mode_${mode} COMMAND ${Python3_EXECUTABLE}
             ${PROJECT_SOURCE_DIR}/tools/native/run_component.py

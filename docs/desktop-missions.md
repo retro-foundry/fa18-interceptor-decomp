@@ -147,3 +147,32 @@ the existing 512 MiB capture and 4 GiB artifact limits. Desktop was the only
 runtime tested in this batch. These are repeated individual mission routes,
 consistent with the accepted mission criterion; no uninterrupted campaign is
 required.
+
+## Practice ENTER crash correction, 2026-10-22
+
+The practice reposition owner C23228 already requested `FA_CLONE_MESSAGE`
+and `FA_CLONE_PROJECTION`, but the playable record dispatcher implemented
+neither child. ENTER at the ready boundary aborted with
+`native record action child unavailable: 5`. The dispatcher now connects
+C232B6's C25704 message call and C232FA's C091E0 local-to-world call. The
+latter uses the lead record and its inverse orientation after the original
+pointer exchange. The existing owner retains the original record copy,
+weapon selection, `(9, 1, -97)` offset and coordinate stores.
+
+`fa18_native_practice_reposition_50` and `_60` enter practice through the
+normal menu, select only the stream-end readiness latch, and execute eight
+ENTER commands each. They check the copied record, full/coarse coordinates,
+height, preserved weapon byte and zero gameplay heap violations before the
+following physics step. The same test aborts on the preceding dispatcher.
+
+A Chromium check of the existing browser build independently reproduces the
+missing-child abort. Rebuilding the browser with this correction completes
+the bounded check without an abort or allocation violation. That browser
+check also selects the readiness latch; it does not qualify a complete
+training flight or an original-emulator replay. No gameplay substitute or
+failure suppression was added.
+
+```powershell
+cmake --build build/native-cmake --config Release --target fa18_native_practice_reposition_test fa18_native --parallel 8
+ctest --test-dir build/native-cmake -C Release --output-on-failure -R '^fa18_native_practice_reposition_'
+```
