@@ -61,26 +61,13 @@ return (old&(1u<<b))!=0;
 static int decrement(uint32_t *v,enum GeometryValue id,const GeometryHooks *h) {
     *v=low_word(*v,(uint16_t)(*v-1)); return (uint16_t)*v!=0xffff;
 }
-static void load_words(GeometryState *w,gaddr a,uint16_t mask,int advance,const GeometryHooks *h) {
+static void load_words(GeometryState *w,uint8_t *a,uint16_t mask,int advance,const GeometryHooks *h) {
     uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z};
-    unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(GAME_WORD(next)); next+=2; }
+    unsigned i; const uint8_t *next=a;
+    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=sign_word(*(const uint16_t *)next); next+=2; }
 
-    if(advance==2) w->geometry=game_image_ptr(next); else if(advance==4) w->table=game_image_ptr(next);
-    if(advance>=0) ((void)0);
+    if(advance==2) w->geometry=(uint8_t *)next; else if(advance==4) w->table=(uint8_t *)next;
 }
-static void load_longs(GeometryState *w,gaddr a,uint16_t mask,const GeometryHooks *h) {
-    uint32_t *values[]={&w->primary,&w->detail,&w->x,&w->y,&w->z,&w->rate_x,&w->rate_y,&w->rate_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) { *values[i]=GAME_LONG(next); next+=4; }
-}
-static void store_values(GeometryState w,gaddr a,uint16_t mask,int wide,const GeometryHooks *h) {
-    uint32_t values[]={w.primary,w.detail,w.x,w.y,w.z,w.rate_x,w.rate_y,w.rate_z}; unsigned i; gaddr next=a;
-    for(i=0;i<8;++i) if(mask&(1u<<i)) {
-        const gaddr next_ref_addr = next;
-        if(wide) stream_store_long(next_ref_addr, (uint32_t)(values[i])); else stream_store_word(next_ref_addr, (uint16_t)((uint16_t)values[i])); next+=wide?4:2; }
-
-}
-
 #define NEGB(f,id) do { w.f=low_byte(w.f,(uint8_t)(0u-w.f)); } while(0)
 
 int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
@@ -96,7 +83,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z);
-    PS(scene,FG_SCENE,indexed(0xc29720u,w.primary)); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,GAME_ADDR_OF(w.scene),0x1e,-1,h); w.scene+=8;
+    PS(scene,FG_SCENE,indexed(0xc29720u,w.primary)); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
@@ -108,7 +95,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         w.scene+=4; W(detail,FG_DETAIL,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
         W(x,FG_X,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=4;
         PT(table,FG_TABLE,0xc295e0u); PT(table,FG_TABLE,indexed(GAME_ADDR_OF(w.table),view_parameter_word((int16_t)w.x)));
-        load_words(&w,GAME_ADDR_OF(w.table),0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
+        load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;
         CB(((ControlRecord *)w.root)->f7A,3);

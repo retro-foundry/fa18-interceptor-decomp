@@ -70,7 +70,7 @@ int advance_record_dynamics(RecordDynamicsFrame *frame,const DynamicsHooks *hook
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
                                    RecordMatrixSideHook side_hook, void *context);
 /* Input and selected-record phases owned by the same live flight parent. */
-void update_dynamics_record_input(gaddr record, uint32_t incoming);
+void update_dynamics_record_input(ControlRecord *record, uint32_t incoming);
 void update_dynamics_selected_record(IndexedRecordWork *work);
 DynamicsState collide_scene_motion(DynamicsState w,int32_t index,const DynamicsHooks *h); /* C266AE */
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h); /* C28996 */

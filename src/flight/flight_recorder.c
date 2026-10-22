@@ -53,7 +53,7 @@ static int8_t ramp(int8_t old, uint8_t direction, uint8_t up, int step, int limi
     return (int8_t)value;
 }
 
-void update_flight_input(uint32_t player, uint32_t incoming_d0) {
+void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
     uint8_t mode = native_game_image.page.c4.vars.recorder_mode;
     uint8_t stick;
 
@@ -110,7 +110,7 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
     }
 
     if (!native_game_image.page.c4.vars.script_record) {
-        if (CONTROL_RECORD(player)->f7C & 0x0F) return;
+        if (player->f7C & 0x0F) return;
         if (!native_game_image.page.c4.vars.post_input_event) {
             int8_t function = ((int8_t)native_game_image.page.c4.vars.function_key_level);
             /* C1B35A tests the stored byte before C1B35E clamps negative
@@ -118,16 +118,16 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
              * $FF must still release a matching zero throttle phase. */
             if (function && mode != 3 && mode != 1) {
                 if (function < 0) function = 0;
-                uint8_t trim = CONTROL_RECORD(player)->f39 & 0x0F;
-                int8_t difference = (int8_t)(function - CONTROL_RECORD(player)->f2B);
+                uint8_t trim = player->f39 & 0x0F;
+                int8_t difference = (int8_t)(function - player->f2B);
                 if (difference < 0) {
                     if (difference < -8 || trim < 2) set_throttle_input(2);
                     else set_throttle_input(0);
                 } else if (difference > 0) {
                     if (difference > 8 || trim < 2) set_throttle_input(1);
                     else set_throttle_input(0);
-                } else if (((int8_t)CONTROL_RECORD(player)->f2B) < 0x78 ||
-                           (CONTROL_RECORD(player)->u00.s00.u02.s02.f03 & 8) || !(CONTROL_RECORD(player)->u00.s00.u02.s02.f02b & 0x20)) {
+                } else if (((int8_t)player->f2B) < 0x78 ||
+                           (player->u00.s00.u02.s02.f03 & 8) || !(player->u00.s00.u02.s02.f02b & 0x20)) {
                     release_throttle_keys();
                 }
             }
@@ -135,26 +135,23 @@ void update_flight_input(uint32_t player, uint32_t incoming_d0) {
         if (mode == 0 || mode == 1) record_flight_input();
     }
 
-    if (CONTROL_RECORD(player)->u04.s04.u04.s04.state & 0x10) {
-        if (((int16_t)CONTROL_RECORD(player)->f4C) >= 0) {
-            CONTROL_RECORD(player)->f28 = 0;
-            CONTROL_RECORD(player)->f29 = 0;
-            CONTROL_RECORD(player)->f2A = 0;
+    if (player->u04.s04.u04.s04.state & 0x10) {
+        if (((int16_t)player->f4C) >= 0) {
+            player->f28 = 0;
+            player->f29 = 0;
+            player->f2A = 0;
             return;
         }
-        CONTROL_RECORD(player)->u04.s04.u04.s04.state = CONTROL_RECORD(player)->u04.s04.u04.s04.state & (uint8_t)~0x10u;
+        player->u04.s04.u04.s04.state = player->u04.s04.u04.s04.state & (uint8_t)~0x10u;
     }
-    stick = CONTROL_RECORD(player)->controls;
+    stick = player->controls;
     /* These bytes are discrete input history, not angular displacement.
      * Playback supplies one sample per source quantum. Advancing a fraction
      * of the ramp after every repeated sample loses short stick pulses. The
      * held response is integrated by the matrix owner at every 50/60 Hz step. */
     if(!native_simulation_source_due()) return;
     const unsigned masks[3]={0x30,0xc0,0x0c},up[3]={0x10,0x40,4},steps[3]={1,1,3},limits[3]={20,20,60};
-    for(unsigned i=0;i<3;++i) {
-        const gaddr at = player+0x28+i;
-        const uint8_t old=stream_byte(at);
-        const uint8_t target=(uint8_t)ramp((int8_t)old,stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
-        stream_store_byte(at, target);
-    }
+    uint8_t *const ramps[3]={&player->f28,&player->f29,&player->f2A};
+    for(unsigned i=0;i<3;++i)
+        *ramps[i]=(uint8_t)ramp((int8_t)*ramps[i],stick&masks[i],(uint8_t)up[i],(int)steps[i],(int)limits[i]);
 }

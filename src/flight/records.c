@@ -213,7 +213,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
             break;
         }
         case DY_RECORD_CONTROLS:
-            update_dynamics_record_input(CONTROL_ADDR(record),w->primary); break;
+            update_dynamics_record_input(record,w->primary); break;
         case DY_RECORD_ACTION: {
             AutopilotFrame guidance={0};guidance.work=*w;
             while(!update_dynamics_record_action(&guidance,NULL)) {

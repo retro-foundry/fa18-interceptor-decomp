@@ -19,7 +19,7 @@ void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixR
                                    RecordMatrixSideHook side_hook, void *context) {
     update_record_matrix(input, result, side_hook, context);
 }
-void update_dynamics_record_input(gaddr record, uint32_t incoming) {
+void update_dynamics_record_input(ControlRecord *record, uint32_t incoming) {
     update_flight_input(record, incoming);
 }
 void update_dynamics_selected_record(IndexedRecordWork *work) {
