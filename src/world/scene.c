@@ -52,9 +52,9 @@ static uint32_t project(int resolved) {
 }
 uint32_t native_scene_project(void) { return project(0); }
 uint32_t native_scene_project_resolved(void) { return project(1); }
-static int polygon(void *context,gaddr end,int16_t origin) {
+static int polygon(void *context,int16_t origin) {
     NativeFrontend *game=context;
-    (void)end; (void)origin;
+    (void)origin;
     /* C2AA9C -> C246A0 map clipping leaves an observable word in the later
      * model frame. C1F074 expiry skips initialization and C1F8DE returns it.
      * Publish the actual clipping owner's retained output, not reference RAM. */
@@ -83,9 +83,9 @@ typedef struct {
     int terrain_only,canvas,x,y;
 } SceneDraw;
 extern int native_exact_raster;
-static int terrain_polygon(void *context,gaddr end,int16_t origin) {
+static int terrain_polygon(void *context,int16_t origin) {
     SceneDraw *draw=context;
-    (void)end;(void)origin;
+    (void)origin;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     /* UPDATE_DISPLAY_PLANES initialized these material rows before UPDATE_MAP. */
     if(draw->canvas)native_terrain_polygon_prepared(draw->terrain);else
@@ -94,7 +94,7 @@ static int terrain_polygon(void *context,gaddr end,int16_t origin) {
     if(draw->canvas) {
         NativeChunky *chunky=native_chunky_current();
         if(chunky) ++chunky->semantic_only;
-        const int result=polygon(draw->game,end,origin);
+        const int result=polygon(draw->game,origin);
         if(chunky) --chunky->semantic_only;
         return result;
     }
