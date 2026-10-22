@@ -44,10 +44,10 @@ void load_menu_sound_resources(const SoundResourceHooks *h) {
     voice(33)->f20 = GAME_ADDR_OF(voice(17));voice(34)->f20 = GAME_ADDR_OF(voice(18));
     native_game_image.page.c4.vars.u5B58.s5B58.sound_flags = native_game_image.page.c4.vars.u5B58.s5B58.sound_flags|0x80u;
 }
-void initialize_square_wave_samples(gaddr samples,int32_t bytes) {
-    for(int32_t i=0;i<bytes/2;++i) *GAME_PTR(uint8_t, samples++) = 0x7f;
-    for(int32_t i=0;i<bytes/2;++i) *GAME_PTR(uint8_t, samples++) = 0x82;
+void initialize_square_wave_samples(uint8_t *samples,int32_t bytes) {
+    for(int32_t i=0;i<bytes/2;++i) *samples++ = 0x7f;
+    for(int32_t i=0;i<bytes/2;++i) *samples++ = 0x82;
 }
-void initialize_noise_samples(gaddr samples,int32_t bytes) {
-    for(int32_t i=0;i<bytes;++i) *GAME_PTR(uint8_t, samples++) = (uint8_t)random_bits(8);
+void initialize_noise_samples(uint8_t *samples,int32_t bytes) {
+    for(int32_t i=0;i<bytes;++i) *samples++ = (uint8_t)random_bits(8);
 }
