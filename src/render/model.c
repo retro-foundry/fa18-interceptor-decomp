@@ -611,8 +611,8 @@ static int draw_model(gaddr parameters_address, uint8_t *frame_bytes, uint16_t c
     if(code&0x2000) {if(native_game_image.page.c4.vars.cell_checks) return 1;}
     else if(!native_game_image.page.c4.vars.cell_checks) {
         if(((int16_t)native_game_image.page.c4.vars.zoom_scale)>=0x80) return 1;
-        for(gaddr p=0xc4f6ca;((int16_t)GAME_WORD(p))>=0;p+=24)
-            if((GAME_WORD(p)>>8)==native_game_image.page.c4.vars.u59B4.stream_mode) return 1;
+        for(const uint8_t *p=GAME_PTR(uint8_t,0xc4f6ca);*(const GameWord *)p>=0;p+=24)
+            if(((uint16_t)*(const GameWord *)p>>8)==native_game_image.page.c4.vars.u59B4.stream_mode) return 1;
     }
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;

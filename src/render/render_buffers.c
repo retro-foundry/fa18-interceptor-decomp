@@ -45,8 +45,8 @@ uint32_t clear_page_plane_tops(void) {
     int page, plane, i;
     for (page = 0; page < 2; page++)
         for (plane = 0; plane < 4; plane++) {
-            gaddr p = native_game_image.page.c4.vars.plane_table[page][plane];
-            for (i = 0; i < 10; i++) GAME_PTR(LongTable, p)->l[i] = pattern;
+            LongTable *const p = (LongTable *)game_image_ptr(native_game_image.page.c4.vars.plane_table[page][plane]);
+            for (i = 0; i < 10; i++) p->l[i] = pattern;
         }
     return pattern;
 }

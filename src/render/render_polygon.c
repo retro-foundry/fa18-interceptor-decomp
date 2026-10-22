@@ -24,13 +24,12 @@
 /* Mask (A) combined with the page plane (B) into the plane (D). */
 
 void composite_polygon_plane(int plane_index, PlaneOp op) {
-    gaddr planes = native_game_image.page.c4.vars.page_plane_table;
-    gaddr plane = GAME_PTR(PlaneTable, planes)->plane[(int16_t)plane_index];
-    gaddr dest = plane + native_game_image.page.c4.vars.poly_plane_offset;
+    const PlaneTable *const planes = GAME_PTR(PlaneTable, native_game_image.page.c4.vars.page_plane_table);
+    uint8_t *const dest = game_image_ptr(planes->plane[(int16_t)plane_index]) + native_game_image.page.c4.vars.poly_plane_offset;
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
 
-    native_raster_composite(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),game_image_ptr(dest),native_game_image.page.c4.vars.poly_blit_size,op);
+    native_raster_composite(game_image_ptr(native_game_image.page.c4.vars.poly_mask_source),dest,native_game_image.page.c4.vars.poly_blit_size,op);
 }
 
 /* One-dot blitter lines draw a single pixel per raster row, so the area fill
@@ -45,9 +44,7 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 }
 
 void clear_polygon_mask(void) {
-    gaddr mask = native_game_image.page.c4.vars.poly_mask_end;
-
-    native_raster_clear(game_image_ptr(mask),native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_clear(game_image_ptr(native_game_image.page.c4.vars.poly_mask_end),native_game_image.page.c4.vars.poly_blit_size);
 }
 
 static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
