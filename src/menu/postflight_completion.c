@@ -18,10 +18,10 @@ static void consume(const PostflightCompletionHooks *h,enum PostflightCompletion
     }
     abort();
 }
-static uint16_t read_word(const PostflightCompletionHooks *h,gaddr a) {
-    uint16_t v=GAME_WORD(a); return v;
+static uint16_t read_word(const PostflightCompletionHooks *h,const uint8_t *a) {
+    uint16_t v=*(const GameWord *)a; return v;
 }
-static void word(const PostflightCompletionHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
+static void word(const PostflightCompletionHooks *h,uint8_t *a,uint16_t v) { *(GameWord *)a = v; }
 static void callback(const PostflightCompletionHooks *h,gaddr entry,int lea) {
     native_game_image.page.c1.vars.stage_callback = entry;
 }
@@ -33,7 +33,7 @@ static int message_finished(const PostflightCompletionHooks *h) {
 }
 static uint16_t mask(const PostflightCompletionHooks *h,gaddr address,uint16_t v,uint16_t bits,int set) {
     v=set?(uint16_t)(v|bits):(uint16_t)(v&bits);
-    word(h,address,v); return v;
+    word(h,GAME_PTR(uint8_t,address),v); return v;
 }
 static void reset_message_flags(const PostflightCompletionHooks *h,gaddr next) {
     uint16_t v=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags);
@@ -51,7 +51,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
     flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); flags=mask(h,COCKPIT_FLAGS,flags,0x9fff,0);
     mask(h,COCKPIT_FLAGS,flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
     native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.player_flags_e = (uint8_t)(0);
-    flags=read_word(h,PLAYER_STATUS_D4); mask(h,PLAYER_STATUS_D4,flags,0xfbff,0);
+    flags=read_word(h,GAME_PTR(uint8_t,PLAYER_STATUS_D4)); mask(h,PLAYER_STATUS_D4,flags,0xfbff,0);
     v=((uint8_t)native_game_image.page.c4.vars.postflight_reset_remaining); v=(uint8_t)(v-1);
     native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(v);
     if((int8_t)v>0) callback(h,0xc11830,1);
@@ -63,7 +63,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
 void restart_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags; uint8_t selected;
 native_game_image.page.c4.vars.player_flags_b = (uint8_t)(0);
-    flags=read_word(h,CONTROL_RECORDS+2); mask(h,CONTROL_RECORDS+2,flags,2,1);
+    flags=read_word(h,GAME_PTR(uint8_t,CONTROL_RECORDS+2)); mask(h,CONTROL_RECORDS+2,flags,2,1);
     selected=((uint8_t)native_game_image.page.c4.vars.context_select);
     if(!selected) consume(h,PFC_VIEW_ZERO);
     consume(h,PFC_RESTART_SCENE); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(5); callback(h,0xc11872,1);

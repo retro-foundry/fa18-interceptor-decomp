@@ -13,8 +13,8 @@ static uint32_t consume(const PostflightFileHooks *h,enum PostflightFileChild ch
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
 }
-static void word(const PostflightFileHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; }
-static uint32_t read_long(const PostflightFileHooks *h,gaddr a) { uint32_t v=GAME_LONG(a); return v; }
+static void word(const PostflightFileHooks *h,uint8_t *a,uint16_t v) { *(GameWord *)a = v; }
+static uint32_t read_long(const PostflightFileHooks *h,const uint8_t *a) { uint32_t v=*(const GameLong *)a; return v; }
 static gaddr address(const PostflightFileHooks *h,gaddr a) { return a; }
 static void compare_long(const PostflightFileHooks *h,uint32_t v,uint32_t limit) { }
 static void compare_byte(const PostflightFileHooks *h,uint8_t v,uint8_t limit) { }
@@ -29,7 +29,7 @@ uint32_t check_postflight_volume(const PostflightFileHooks *h) {
     buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer);
 buffer+=3; buffer&=0xfffffffcu;
     native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
-    buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); tag=read_long(h,buffer+24);
+    buffer=address(h,native_game_image.page.c4.vars.mode_file_info_pointer); tag=read_long(h,GAME_PTR(uint8_t,buffer+24));
     if((int32_t)tag<0) { status=1; }
     else {
         compare_long(h,tag,0x42414400u);
@@ -48,7 +48,7 @@ void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     consume(h,PFF_RELEASE_TABLE); status=consume(h,PFF_CHECK_TABLE);
     native_game_image.page.c4.vars.menu_table_status = (uint16_t)((uint16_t)status);
     if(!(uint16_t)status) {
-        result=consume(h,PFF_LOAD_TABLE); word(h,MODE_FILE_READ_RESULT,(uint16_t)result);
+        result=consume(h,PFF_LOAD_TABLE); word(h,GAME_PTR(uint8_t,MODE_FILE_READ_RESULT),(uint16_t)result);
         if((uint16_t)result==1) native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1);
         else consume(h,PFF_SAVE_TABLE);
     }

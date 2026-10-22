@@ -11,14 +11,14 @@
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
 #define CONTEXT_POSITION_PRESETS 0xc42a54u
 
-static void byte(const ContextCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
+static void byte(const ContextCommandHooks *h,uint8_t *address,uint8_t value) {
+    *address = value;
 }
-static void word(const ContextCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const ContextCommandHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
-static void long_value(const ContextCommandHooks *h,gaddr address,uint32_t value) {
-    GAME_LONG(address) = value;
+static void long_value(const ContextCommandHooks *h,uint8_t *address,uint32_t value) {
+    *(GameLong *)address = value;
 }
 static void request(const ContextCommandHooks *h,unsigned bit) {
     uint8_t old=native_game_image.page.c4.vars.u599C.pending_command_word_b_byte;
@@ -125,23 +125,23 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         if(((uint8_t)native_game_image.page.c4.vars.pause_a)) {
             middle=native_game_image.page.c4.vars.selector_origin[1];
 
-            long_value(h,CONTEXT_MAP_MIDDLE_CACHE,middle);
+            long_value(h,GAME_PTR(uint8_t,CONTEXT_MAP_MIDDLE_CACHE),middle);
             native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
         middle=native_game_image.page.c4.vars.context_map_middle_cache;
 
-        long_value(h,SELECTOR_ORIGIN,0x10c00000);
-        long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
-        long_value(h,SELECTOR_ORIGIN_THIRD,0x11400000);
+        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN),0x10c00000);
+        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_MIDDLE),middle);
+        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_THIRD),0x11400000);
 
-        long_value(h,ORIGIN_NEGATED_COMPANION,0);
-        long_value(h,ORIGIN_NEGATED_COMPANION+4,0u-middle);
-        long_value(h,ORIGIN_NEGATED_COMPANION+8,0);
-        long_value(h,ORIGIN_SMOOTHED_DELTA,0);
-        long_value(h,ORIGIN_AUXILIARY_DELTA,0);
-        long_value(h,ORIGIN_AUXILIARY_DELTA+4,0);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION),0);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+4),0u-middle);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+8),0);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_SMOOTHED_DELTA),0);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_AUXILIARY_DELTA),0);
+        long_value(h,GAME_PTR(uint8_t,ORIGIN_AUXILIARY_DELTA+4),0);
         native_game_image.page.c4.vars.view_pan = (uint16_t)(0x1c20); native_game_image.page.c4.vars.view_rotate = (uint16_t)(0);
         native_game_image.page.c4.vars.context_started = (uint8_t)(0); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(1);
         if(!((uint8_t)native_game_image.page.c4.vars.context_select)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,

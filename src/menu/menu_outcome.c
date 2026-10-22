@@ -13,8 +13,8 @@ static void consume(const MenuOutcomeHooks *h,enum MenuOutcomeChild child,uint32
     if(!h || !h->consume) abort();
     h->consume(h->context,child,value);
 }
-static void word(const MenuOutcomeHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const MenuOutcomeHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
 static void callback(const MenuOutcomeHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value;
@@ -74,7 +74,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 table=native_game_image.page.c1.vars.mode_table; count=((uint16_t)stream_word((table) + 54u));
 
                 table=native_game_image.page.c1.vars.mode_table;
-                word(h,table+0x36,(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
+                word(h,GAME_PTR(uint8_t,table+0x36),(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
             }
         }
         /* Read and search the original keys in reverse, as the source does.

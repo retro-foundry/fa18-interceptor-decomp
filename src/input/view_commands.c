@@ -12,11 +12,11 @@
 #define VIEW_REFRESH_REQUEST 0xc45891u
 #define VIEW_SPAN_OFFSETS 0xc1bad4u
 
-static void byte(const ViewCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
+static void byte(const ViewCommandHooks *h,uint8_t *address,uint8_t value) {
+    *address = value;
 }
-static void word(const ViewCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const ViewCommandHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
 /* The two bytes of the pending command word (PENDING_COMMAND_WORD_B, then +1). */
 #define PENDING_B0 (&native_game_image.page.c4.vars.u599C.pending_command_word_b_byte)
@@ -80,7 +80,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     int16_t span;
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
-    word(h,TARGET_MARK,0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
+    word(h,GAME_PTR(uint8_t,TARGET_MARK),0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
     native_game_image.page.c4.vars.view_mode_companion = (uint8_t)(0); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff);
     record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
 
