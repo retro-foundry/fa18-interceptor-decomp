@@ -98,7 +98,7 @@ void advance_input_device_callback_sample(InputDeviceState *state,const InputDev
     advance_sampled_callback(state,h,raw);
 }
 void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h) {
-    uint8_t mode,target,count; uint16_t v; int32_t signed_mode; gaddr src;
+    uint8_t mode,target,count; uint16_t v; int32_t signed_mode; const uint8_t *src;
  uint32_t offset;
     mode=read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0); target=read_byte(h,&native_game_image.page.c4.vars.viewport_target,1); compare_byte(h,mode,target);
     if(mode!=target) {
@@ -107,19 +107,19 @@ void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h)
         compare_byte(h,mode,target);
         if((int8_t)mode>(int8_t)target) { native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode-1)); byte(h,&native_game_image.page.c4.vars.viewport_countdown,1); }
         else { mode=read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0); native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode+1)); byte(h,&native_game_image.page.c4.vars.viewport_countdown,2); }
-        src=0xc08510; signed_mode=(int8_t)read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0);
+        src=GAME_PTR(uint8_t,0xc08510); signed_mode=(int8_t)read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0);
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=src+offset;
-state->palette_source=src;
+state->palette_source=(const GameWord *)src;
         consume(h,IDC_PALETTE_FIRST); restore_view_pair(state,h,1);
         consume(h,IDC_PALETTE_SECOND); restore_view_pair(state,h,0);
         mode=read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0); target=read_byte(h,&native_game_image.page.c4.vars.viewport_target,1); compare_byte(h,mode,target);
         if(mode!=target) goto fade;
-        state->palette_dest=native_game_image.page.c4.vars.long_table; state->colour=0;
+        state->palette_dest=(GameWord *)game_image_ptr(native_game_image.page.c4.vars.long_table); state->colour=0;
         for(;;) {
         v=state->colour; compare_word(h,v,16); if((int16_t)v>=16) break;
-            word(h,(uint16_t *)game_image_ptr(state->palette_dest),*(uint16_t *)game_image_ptr(state->palette_source));
-            state->palette_source+=2; state->palette_dest+=2; state->colour=(uint16_t)(state->colour+1);
+            word(h,(uint16_t *)state->palette_dest,*(const uint16_t *)state->palette_source);
+            ++state->palette_source; ++state->palette_dest; state->colour=(uint16_t)(state->colour+1);
         }
         native_game_image.page.c4.vars.table_clear_mode = (uint8_t)(3);
     } else {

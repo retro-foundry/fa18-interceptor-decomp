@@ -25,8 +25,8 @@ typedef struct {
     uint16_t colour;           /* the palette copy's colour index */
     uint16_t x, y;             /* the sampled counters */
     int16_t dx, dy;            /* their changes, wrapped to -128..127 */
-    uint32_t palette_source;   /* the view palette the children present, advanced by the copy */
-    uint32_t palette_dest;
+    const GameWord *palette_source;   /* the view palette the children present, advanced by the copy */
+    GameWord *palette_dest;
     uint16_t view_index;       /* the draw page's opposite, indexing the saved view pair */
 } InputDeviceState;
 typedef struct { int16_t min_x, min_y, max_x, max_y; } InputDeviceBounds;

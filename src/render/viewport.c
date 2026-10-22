@@ -12,7 +12,7 @@
 /* The callback's locals (the original kept them in a fixed scratch frame). */
 static InputDeviceState viewport_input;
 static int32_t palette_child(void *context,enum InputDeviceChild child) {
-    NativeFrontend *game=context;gaddr source;
+    NativeFrontend *game=context;const GameWord *source;
     switch(child) {
     case IDC_START_SERVER: {
         const InputDeviceHooks hooks={palette_child,game};
@@ -22,13 +22,13 @@ static int32_t palette_child(void *context,enum InputDeviceChild child) {
     case IDC_REMOVE_SERVER: game->input_server_installed=0;return 0;
     case IDC_PALETTE_FIRST: case IDC_PALETTE_SECOND:
         source=viewport_input.palette_source;break;
-    case IDC_PALETTE_STABLE: source=native_game_image.page.c4.vars.long_table;break;
+    case IDC_PALETTE_STABLE: source=(const GameWord *)game_image_ptr(native_game_image.page.c4.vars.long_table);break;
     case IDC_FADE: fade_master_volume();return 0;
     default: fprintf(stderr,"native viewport child unavailable: %u\n",(unsigned)child);abort();
     }
     /* C53EC0 loads sixteen RGB4 colours into each view. The host presents
      * one selected page, while the source owner retains its view-pair stores. */
-    for(unsigned i=0;i<16;++i) game->palette[i]=(uint16_t)GAME_PTR(WordTable, source)->w[i];
+    for(unsigned i=0;i<16;++i) game->palette[i]=(uint16_t)source[i];
     return 0;
 }
 void native_viewport_install_callback(NativeFrontend *game) {
