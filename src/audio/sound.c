@@ -208,16 +208,17 @@ void play_alert_tone(int32_t volume) {
     play_sound(SOUND_ALERT, 2, volume);
 }
 
-static gaddr sound_voice(int sound) {
-    return native_game_image.page.c0.vars.sound_voices[sound];
+static Voice *sound_voice(int sound) {
+    const uint32_t address = native_game_image.page.c0.vars.sound_voices[sound];
+    return address ? (Voice *)game_image_ptr(address) : NULL;
 }
 
 void play_engine(int32_t period, int32_t volume) {
     Voice *low;
     Voice *high;
     if (!(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags & 0x02) || !sound_voice(SOUND_ENGINE_HIGH)) return;
-    low = GAME_PTR(Voice, sound_voice(SOUND_ENGINE_LOW));
-    high = GAME_PTR(Voice, sound_voice(SOUND_ENGINE_HIGH));
+    low = sound_voice(SOUND_ENGINE_LOW);
+    high = sound_voice(SOUND_ENGINE_HIGH);
     high->volume_slide = 0;
     low->volume_slide = 0;
     high->period_slide = 0;
@@ -254,14 +255,14 @@ void play_noise(int32_t volume) {
         return;
     }
     if (!sound_voice(SOUND_NOISE_HIGH)) return;
-    stream_store_long((sound_voice(SOUND_NOISE_LOW)) + 8u, (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16));
-    stream_store_long((sound_voice(SOUND_NOISE_HIGH)) + 8u, (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16));
+    *(GameLong *)((uint8_t *)sound_voice(SOUND_NOISE_LOW) + 8) = (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16);
+    *(GameLong *)((uint8_t *)sound_voice(SOUND_NOISE_HIGH) + 8) = (uint32_t)((uint32_t)(random_bits(6) + 0x168) << 16);
     play_sound(SOUND_NOISE_LOW, 0, volume);
     play_sound(SOUND_NOISE_HIGH, 1, volume);
 }
 
 void play_programmed_sound(const int32_t a[9]) {
-    Voice *voice = GAME_PTR(Voice, sound_voice(SOUND_PROGRAMMED));
+    Voice *voice = sound_voice(SOUND_PROGRAMMED);
     if (!GAME_ADDR_OF(voice)) return;
     free_voice(3);
     native_game_image.page.c5.vars.program_4_values = a[7];
@@ -273,7 +274,7 @@ void play_programmed_sound(const int32_t a[9]) {
     native_game_image.page.c5.vars.program_4_values_30 = (uint32_t)a[4] << 16;
     native_game_image.page.c5.vars.program_4_values_38 = a[5];
     native_game_image.page.c5.vars.program_4_values_48 = a[8];
-    voice = GAME_PTR(Voice, sound_voice(SOUND_PROGRAMMED));
+    voice = sound_voice(SOUND_PROGRAMMED);
     voice->position = 0;
     voice->delay = 1;
     play_sound(SOUND_PROGRAMMED, 3, 0);
@@ -285,7 +286,7 @@ void play_scripted_sound(int32_t volume) {
     if (native_game_image.page.c4.vars.script_record != ((uint16_t)native_game_image.page.c4.vars.view_record)) return;
     if (!sound_voice(SOUND_SCRIPTED)) return;
     free_voice(2);
-    voice = GAME_PTR(Voice, sound_voice(SOUND_SCRIPTED));
+    voice = sound_voice(SOUND_SCRIPTED);
     voice->delay = 0;
     voice->program = SCRIPTED_SOUND_PROGRAM;
     voice->position = 0;
@@ -301,8 +302,8 @@ void play_main_engine(int32_t period, int32_t volume) {
         return;
     }
     if (!sound_voice(1)) return;
-    high = GAME_PTR(Voice, sound_voice(1));
-    low = GAME_PTR(Voice, sound_voice(0));
+    high = sound_voice(1);
+    low = sound_voice(0);
     high->volume_slide = 0;
     low->volume_slide = 0;
     high->period_slide = 0;

@@ -196,7 +196,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     int32_t eye_y;
     int16_t shift = candidate->detail_shift & 0x0F;
     StreamPtr list;
-    gaddr first;
+    const GameWord *first;
 
     eye_x = (int16_t)(((uint32_t)relative_x & 0x3FFFFFu) >> 8);
     eye_y = relative_y >> 8;
@@ -211,7 +211,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
         eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
     list = candidate->f62 == 0x20u ? GAME_IMAGE_AT(0xC39168u) : GAME_IMAGE_AT(0xC39E48u);
-    first = *(const GameLong *)list;
+    first = (const GameWord *)game_image_ptr(*(const GameLong *)list);
     list += 4;
 
     probe->candidate_record = candidate;
@@ -222,9 +222,9 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     probe->eye_y = eye_y;
     probe->eye_z = eye_z;
     probe->shift = shift;
-    probe->first_height = (int16_t)((*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)(int16_t)(((int16_t)GAME_WORD(first)) + 0xA4) + 2))) >> shift);
+    probe->first_height = (int16_t)((*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)(int16_t)((int16_t)*first + 0xA4) + 2))) >> shift);
     probe->below_first_height = (int16_t)eye_y < probe->first_height;
-    probe->edge_cursor = GAME_PTR(GameWord, first);
+    probe->edge_cursor = first;
     probe->edge_a_offset = 0;
     probe->edge_b_offset = 0;
 }

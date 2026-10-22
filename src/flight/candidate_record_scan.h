@@ -38,7 +38,7 @@ typedef struct CandidateProbe {
     ControlRecord *candidate_record;
     StreamPtr face_list;
     StreamPtr last_face_input;
-    gaddr first_face;
+    const GameWord *first_face;
     int16_t eye_x, eye_z;
     int32_t eye_y;
     int16_t shift;
