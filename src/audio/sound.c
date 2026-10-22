@@ -84,18 +84,18 @@ void clear_voice_interrupt(int channel) {
 /* One step of a voice program: a field offset (or the delay/loop command) and its operand. */
 typedef struct GAME_PACKED { uint32_t field, value; } VoiceStep;
 
-void step_voice_program(Voice *voice, gaddr slot, int channel) {
-    gaddr program;
-    gaddr pc;
+void step_voice_program(Voice *voice, uint32_t *slot, int channel) {
+    const uint8_t *program;
+    const uint8_t *pc;
 
     if (voice->delay == 0) return;
     voice->delay = voice->delay - 1;
     if (voice->delay != 0) return;
 
-    program = voice->program;
+    program = game_image_ptr(voice->program);
     pc = program + voice->position;
     for (;;) {
-        const VoiceStep *step = GAME_PTR(VoiceStep, pc);
+        const VoiceStep *step = (const VoiceStep *)pc;
         int32_t field = (int32_t)step->field;
         uint32_t value = step->value;
         pc += 8;
@@ -107,13 +107,13 @@ void step_voice_program(Voice *voice, gaddr slot, int channel) {
             voice->delay = value;
             voice->position = pc - program;
             if (value == 0) {
-                *GAME_PTR(uint32_t, slot) = 0;
+                *slot = 0;
                 clear_voice_interrupt(channel);
             }
             return;
         }
         {
-            uint32_t *counter = GAME_PTR(uint32_t, GAME_ADDR_OF(voice) + VOICE_LOOP_COUNTERS + (gaddr)(int32_t)(int16_t)(field - 0x40));
+            uint32_t *counter = (uint32_t *)((uint8_t *)voice + VOICE_LOOP_COUNTERS + (int32_t)(int16_t)(field - 0x40));
             if (*counter != 0) {
                 *counter = *counter - 1;
                 if (*counter == 0) continue;
@@ -345,21 +345,21 @@ void play_status_tone_outside_context(void) {
 }
 
 /* Add a slide to its value (each tick). */
-static void apply_slide(gaddr voice, int value, int slide) {
-    (*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)value)) = ((*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)value))) + (*(GameLong *)(GAME_PTR(uint8_t, voice) + ((int32_t)slide)))));
+static void apply_slide(uint8_t *voice, int value, int slide) {
+    *(GameLong *)(voice + value) += *(GameLong *)(voice + slide);
 }
 
 void advance_voice_channels(VoiceOutputSink publish, void *context) {
     int channel;
     for (channel = 0; channel < 4; channel++) {
         ChannelRecord *record = GAME_PTR(ChannelRecord, native_game_image.page.c4.vars.voice_table[channel]);
-        gaddr slot = record->slot;
-        Voice *voice = GAME_PTR(Voice, *GAME_PTR(uint32_t, slot));
+        uint32_t *slot = GAME_PTR(uint32_t, record->slot);
+        Voice *voice = GAME_PTR(Voice, *slot);
         if (!GAME_ADDR_OF(voice)) continue;
         step_voice_program(voice, slot, channel);
         publish(context, record->f00, voice_output_levels(voice));
-        apply_slide(GAME_ADDR_OF(voice), VOICE_PERIOD, VOICE_PERIOD_SLIDE);
-        apply_slide(GAME_ADDR_OF(voice), VOICE_VOLUME, VOICE_VOLUME_SLIDE);
+        apply_slide((uint8_t *)voice, VOICE_PERIOD, VOICE_PERIOD_SLIDE);
+        apply_slide((uint8_t *)voice, VOICE_VOLUME, VOICE_VOLUME_SLIDE);
         if (voice->period_ticks) {
             voice->period_ticks = voice->period_ticks - 1;
             if (!voice->period_ticks) voice->period_slide = 0;

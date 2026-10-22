@@ -295,15 +295,15 @@ static void grant_security_clearance(void) {
      * Replace message 71's wheel/crack text in the loaded copy only. Keep its
      * original position/style and use the existing message sequencer. */
     static const char text[]="   SECURITY CLEARANCE GRANTED   ";
-    const gaddr directory=0xc3ed0au;
-    const gaddr message=directory+(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, directory) + (2u*70u)));
-    const gaddr next=directory+(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, directory) + (2u*71u)));
+    uint8_t *const directory=GAME_PTR(uint8_t, 0xc3ed0au);
+    uint8_t *const message=directory+(int32_t)(*(GameWord *)(directory + (2u*70u)));
+    uint8_t *const next=directory+(int32_t)(*(GameWord *)(directory + (2u*71u)));
     if(next<message+4u+sizeof text+2u) {
         fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
     }
-    memcpy(native_storage_range(message+4u,sizeof text),text,sizeof text);
-    (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b4_b5, message)->b4 + (sizeof text)) = (uint8_t)(20)); /* Existing message's segment hold. */
-    (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_b4_b5, message)->b5 + (sizeof text)) = (uint8_t)(0xff)); /* End without a typed-code field. */
+    memcpy(message+4u,text,sizeof text);
+    message[4u+sizeof text]=20; /* Existing message's segment hold. */
+    message[5u+sizeof text]=0xff; /* End without a typed-code field. */
     native_game_image.page.c4.vars.context_request = 1;
 }
 static void stage(void *context,gaddr routine) {
