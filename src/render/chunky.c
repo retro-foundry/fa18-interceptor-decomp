@@ -310,11 +310,10 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
     if((rows-1)*(unsigned)destination_stride+2*words>8000u-offset ||
        source_overlaps_image(mask,source_bytes)) return 0;
     for(unsigned c=0;c<4;++c) if(source_overlaps_image(sources[c],source_bytes)) return 0;
-    const gaddr source_addresses[4]={GAME_ADDR_OF(sources[0]),GAME_ADDR_OF(sources[1]),GAME_ADDR_OF(sources[2]),GAME_ADDR_OF(sources[3])};
     const uint8_t *mask_data=mask,*image[4];
     for(unsigned c=0;c<4;++c) image[c]=sources[c];
     const uint8_t *indexed=NULL;unsigned indexed_stride,indexed_offset,indexed_bytes;
-    const int cached=native_cockpit_indexed_panel(source_addresses,GAME_ADDR_OF(mask),&indexed,&indexed_stride,&indexed_offset,&indexed_bytes) &&
+    const int cached=native_cockpit_indexed_panel(sources,mask,&indexed,&indexed_stride,&indexed_offset,&indexed_bytes) &&
         (unsigned)source_stride==indexed_stride && source_bytes<=indexed_bytes-indexed_offset;
     unsigned changes=0,writes=0;
     for(unsigned y=0;y<rows;++y) {
@@ -480,9 +479,8 @@ int native_chunky_bitmap(const uint8_t *const sources[4],uint8_t *destination,un
     unsigned page,component,offset,source_stride,source_offset,source_bytes;
     if(native_exact_raster) return 0; /* lockstep replays the original's panel blits */
     const uint8_t *pixels;
-    const gaddr source_addresses[4]={GAME_ADDR_OF(sources[0]),GAME_ADDR_OF(sources[1]),GAME_ADDR_OF(sources[2]),GAME_ADDR_OF(sources[3])};
     if(!resolve(destination,&page,&component,&offset) || component!=8 ||
-       !native_cockpit_indexed_image(source_addresses,&pixels,&source_stride,&source_offset,&source_bytes) ||
+       !native_cockpit_indexed_image(sources,&pixels,&source_stride,&source_offset,&source_bytes) ||
        stride!=(int)source_stride || source_offset+(rows?rows-1:0)*source_stride+words*2>source_bytes) return 0;
     if(active->semantic_only) return 1;
     int changed=0;

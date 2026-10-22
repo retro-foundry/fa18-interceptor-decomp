@@ -16,9 +16,9 @@ enum { ASSET_FIRST=0x64000,ASSET_END=0x68000,
        FRAME_OBJECT=0xc1ab38,FRAME_HEADER=0xc1ab3c,FRAME_PLANES=0xc1ab50,
        PANEL_MASK=0xc1ab34,PANEL_WORKSPACE=0xc1ab60,PANEL_SUBIMAGES=0xc1ab64 };
 static uint8_t indexed_instruments[320*55],indexed_frame[288*12];
-static gaddr indexed_sources[2][4];
+static const uint8_t *indexed_sources[2][4];
 static unsigned indexed_strides[2],indexed_sizes[2];
-static gaddr indexed_frame_mask;
+static const uint8_t *indexed_frame_mask;
 static gaddr reserve(gaddr *cursor,size_t bytes) {
     gaddr result=*cursor;
     if(bytes>ASSET_END-result) abort();
@@ -53,19 +53,19 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,gaddr slot,gaddr he
     memcpy(native_storage_range(header,20),image.header,20);
     for(unsigned p=0;p<image.planes;++p) {
         gaddr plane=reserve(cursor,plane_bytes);(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_w0_w2_b5_l8, object)->l8 + (4*p)) = (plane));
-        if(p<4) indexed_sources[asset][3-p]=plane;
         uint8_t *pixels=native_storage_range(plane,plane_bytes);
+        if(p<4) indexed_sources[asset][3-p]=pixels;
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
             if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
     }
     for(unsigned i=0;i<32;++i) native_game_image.page.c1.vars.var_C1AA9C[i] = image.palette[i];
     amiga_ilbm_free(&image);return 1;
 }
-int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
+int native_cockpit_indexed_image(const uint8_t *const sources[4],const uint8_t **pixels,
     unsigned *stride,unsigned *offset,unsigned *bytes) {
     for(unsigned asset=0;asset<2;++asset) {
-        if(sources[0]<indexed_sources[asset][0]) continue;
-        const unsigned delta=sources[0]-indexed_sources[asset][0];
+        if(!indexed_sources[asset][0] || sources[0]<indexed_sources[asset][0]) continue;
+        const unsigned delta=(unsigned)(sources[0]-indexed_sources[asset][0]);
         int same=delta<indexed_sizes[asset];
         for(unsigned c=1;c<4;++c) same&=sources[c]==indexed_sources[asset][c]+delta;
         if(!same) continue;
@@ -74,10 +74,10 @@ int native_cockpit_indexed_image(const gaddr sources[4],const uint8_t **pixels,
     }
     return 0;
 }
-int native_cockpit_indexed_panel(const gaddr sources[4],gaddr mask,const uint8_t **pixels,
+int native_cockpit_indexed_panel(const uint8_t *const sources[4],const uint8_t *mask,const uint8_t **pixels,
     unsigned *stride,unsigned *offset,unsigned *bytes) {
     if(!indexed_frame_mask || sources[0]<indexed_sources[1][0]) return 0;
-    const unsigned delta=sources[0]-indexed_sources[1][0];
+    const unsigned delta=(unsigned)(sources[0]-indexed_sources[1][0]);
     if(delta>=indexed_sizes[1] || mask!=indexed_frame_mask+delta) return 0;
     for(unsigned c=1;c<4;++c) if(sources[c]!=indexed_sources[1][c]+delta) return 0;
     *pixels=indexed_frame;*stride=indexed_strides[1];*offset=delta;*bytes=indexed_sizes[1];return 1;
@@ -98,10 +98,10 @@ void native_cockpit_prepare(gaddr workspace,gaddr mask) {
         for(unsigned p=0;p<4;++p) bits|=GAME_PTR(ByteTable, native_game_image.page.c1.vars.frame_planes[p])->b[i];
         GAME_PTR(ByteTable, mask)->b[i] = bits; /* C16B2A copies plane zero; C16B58 ORs the rest. */
     }
-    indexed_frame_mask=mask;
+    indexed_frame_mask=native_storage_range(mask,bytes);
 }
 int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity) {
-    indexed_frame_mask=0;
+    indexed_frame_mask=NULL;
     gaddr cursor=ASSET_FIRST;
     if(!load_bitmap(disk,"pix/inst5",INSTRUMENT_OBJECT,INSTRUMENT_HEADER,&cursor,error,capacity) ||
        !load_bitmap(disk,"pix/frnt5",FRAME_OBJECT,FRAME_HEADER,&cursor,error,capacity)) return 0;
