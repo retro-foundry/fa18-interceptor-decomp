@@ -15,12 +15,6 @@ enum ContextRefreshPhase {
     CONTEXT_REFRESH_RESTORE, CONTEXT_REFRESH_RENDER_CALL, CONTEXT_REFRESH_DONE
 };
 typedef struct {
-    enum ContextRefreshPhase phase;
-    uint32_t value, x, z;
-    gaddr record;
-    unsigned bit, shift;
-} ContextRefreshEvent;
-typedef struct {
     void (*consume)(void *context, enum ContextRefreshChild child);
     void *context;
 } ContextRefreshHooks;

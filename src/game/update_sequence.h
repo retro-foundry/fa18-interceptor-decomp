@@ -38,11 +38,6 @@ enum UpdateSequencePhase {
     UPDATE_SEQUENCE_DROP_ARGUMENT, UPDATE_SEQUENCE_INCREMENT,
     UPDATE_SEQUENCE_END, UPDATE_SEQUENCE_DISPLAY_FLAGS
 };
-typedef struct {
-    enum UpdateSequencePhase phase;
-    uint32_t value, mask, limit;
-    gaddr record;
-} UpdateSequenceEvent;
 typedef struct { uint32_t value; int owner_finished; } UpdateSequenceResult;
 typedef struct {
     UpdateSequenceResult (*consume)(void *context,enum UpdateSequenceChild child);

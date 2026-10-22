@@ -188,7 +188,7 @@ static void refresh_child(void *context,enum ContextRefreshChild child) {
     }
 }
 static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value,
-                                             gaddr text,unsigned offset,unsigned width) {
+                                             uint8_t *text,unsigned offset,unsigned width) {
     const MenuColdHooks cold={0};
     (void)text;(void)offset;(void)width;
     switch(child) {
@@ -225,7 +225,7 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
         break;
     default: fprintf(stderr,"native flight transition child unavailable: %u\n",(unsigned)child); abort();
     }
-    return (MenuTransitionResult){0,0};
+    return (MenuTransitionResult){0,NULL};
 }
 static void outcome_child(void *context,enum MenuOutcomeChild child,uint32_t value) {
     (void)context;
@@ -249,7 +249,7 @@ void native_flight_reset_aircraft(NativeFrontend *game) {
     const MenuColdHooks hooks={cockpit_child,game};
     refresh_menu_cockpit(&hooks);
 }
-static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address) {
+static uint32_t followup_child(void *context,enum MenuFollowupChild child,uint32_t value,uint8_t *address) {
     (void)context; (void)value; (void)address;
     if(child==MF_RESET) { reset_message_sequence(); return 0; }
     fprintf(stderr,"native menu-followup child unavailable: %u\n",(unsigned)child); abort();

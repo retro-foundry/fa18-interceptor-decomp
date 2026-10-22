@@ -8,7 +8,7 @@
 /* Original viewport/key callbacks, mode-message owner and table-file owner.
  * Hooks expose actual child calls and the CPU outputs needed by the adapters;
  * the domain decisions below follow the sealed original owner flow. */
-static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,uint32_t value,gaddr address) {
+static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,uint32_t value,uint8_t *address) {
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,value,address);
 }
@@ -32,7 +32,7 @@ void follow_menu_key_or_countdown(const MenuFollowupHooks *h) {
     if(!sequence) {
         key=native_game_image.page.c4.vars.key_taken;
         if(key) {
-            native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MF_RESET,0,0);
+            native_game_image.page.c4.vars.post_input_aux = (uint8_t)(1); consume(h,MF_RESET,0,NULL);
             native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0xffff); callback(h,0xc105f4); return;
         }
     }
@@ -78,26 +78,26 @@ void write_menu_mode_file(const MenuFollowupHooks *h) {
     uint32_t handle,written;
 
     if(status) return;
-    consume(h,MF_FILE_RELEASE,0,0); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(0);
-    status=(uint16_t)consume(h,MF_FILE_CHECK,0,0);
+    consume(h,MF_FILE_RELEASE,0,NULL); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(0);
+    status=(uint16_t)consume(h,MF_FILE_CHECK,0,NULL);
     native_game_image.page.c4.vars.menu_table_status = (uint16_t)(status);
-    if(status) { consume(h,MF_FILE_OWN,0,0); return; }
-    consume(h,MF_FILE_YIELD_BEFORE_OPEN,0,0);
+    if(status) { consume(h,MF_FILE_OWN,0,NULL); return; }
+    consume(h,MF_FILE_YIELD_BEFORE_OPEN,0,NULL);
     ready=native_game_image.page.c0.vars.menu_file_ready;
     if(!ready) { return; }
-    handle=consume(h,MF_FILE_OPEN,0x3ed,MENU_FILE_NAME);
+    handle=consume(h,MF_FILE_OPEN,0x3ed,GAME_PTR(uint8_t,MENU_FILE_NAME));
     /* Both values live in the original frame across later Delay calls. */
     ((void)0);
-    consume(h,MF_FILE_YIELD_AFTER_OPEN,0,0);
+    consume(h,MF_FILE_YIELD_AFTER_OPEN,0,NULL);
     if((int32_t)handle<=0) {
         native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(0); return;
     }
-    written=consume(h,MF_FILE_WRITE,handle,native_game_image.page.c1.vars.mode_table);
+    written=consume(h,MF_FILE_WRITE,handle,game_image_ptr(native_game_image.page.c1.vars.mode_table));
 
-    consume(h,MF_FILE_YIELD_AFTER_WRITE,0,0);
-    consume(h,MF_FILE_CLOSE,handle,0); consume(h,MF_FILE_YIELD_AFTER_CLOSE,0,0);
+    consume(h,MF_FILE_YIELD_AFTER_WRITE,0,NULL);
+    consume(h,MF_FILE_CLOSE,handle,NULL); consume(h,MF_FILE_YIELD_AFTER_CLOSE,0,NULL);
 
     /* The original rejects only -1. Zero and short writes still take OwnBlitter. */
     if(written==0xffffffffu) { return; }
-    consume(h,MF_FILE_OWN,0,0);
+    consume(h,MF_FILE_OWN,0,NULL);
 }

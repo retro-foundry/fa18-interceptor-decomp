@@ -9,14 +9,7 @@ enum UpdateStagePhase {
     UPDATE_STAGE_ORIGIN_RATE, UPDATE_STAGE_CLASSIFIED_RATE, UPDATE_STAGE_RECORD_KEYS, UPDATE_STAGE_ORIGIN_KEYS,
     UPDATE_STAGE_REQUEST_ALL, UPDATE_STAGE_DONE
 };
-typedef struct {
-    enum UpdateStagePhase phase;
-    uint32_t value, previous, coarse, flags;
-    gaddr record;
-    uint8_t requests;
-    RecordRateResult rate;
-} UpdateStageEvent;
-typedef struct { gaddr record; uint8_t requests; } UpdateStageResult;
+typedef struct { ControlRecord *record; uint8_t requests; } UpdateStageResult;
 typedef struct {
     UpdateStageResult (*consume)(void *context,enum UpdateStageChild child);
     void *context;

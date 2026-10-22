@@ -9,7 +9,7 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
-static void initialized(const FlightActionHooks *h,gaddr record) {
+static void initialized(const FlightActionHooks *h,ControlRecord *record) {
     if(h && h->initialized) h->initialized(h->context,record);
 }
 static FlightActionState consume(const FlightActionHooks *h,enum FlightActionChild child) {
@@ -149,7 +149,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             w.primary=swapped(w.primary); w.detail=swapped(w.detail); ASW(primary,FA_PRIMARY,6); ASW(detail,FA_DETAIL,6);
             w.record->u04.s04.u06.s06.u06.cell_x = (uint16_t)w.primary; w.record->u04.s04.u06.s06.u08.cell_z = (uint16_t)w.detail; w.record->u0A.s0A.x_fraction = (uint16_t)w.x; w.record->z_fraction = (uint16_t)w.y;
             ASL(selector,FA_SELECTOR,8); (w.record->height = w.selector); native_game_image.page.c4.vars.update_mask = (uint8_t)(255);
-            initialized(h,CONTROL_ADDR(w.record));
+            initialized(h,w.record);
         }
     }
     code=native_game_image.page.c4.vars.command_status_byte_02; if((int8_t)code<0) return;
@@ -219,7 +219,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     (w.record->u00.s00.u02.f02w = w.record->u00.s00.u02.f02w&0xff7f); (w.record->u2C.s2C.view_a = 0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0x8c); (w.record->view_link = w.source->view_link);
     B(primary,FA_PRIMARY,w.record->f62); w.primary=byte_half(w.primary,w.primary&0xf0); CBYTE(w.primary,48);
     if((uint8_t)w.primary!=48) {
-        initialized(h,CONTROL_ADDR(w.record));return;
+        initialized(h,w.record);return;
     }
     W(z,FA_Z,w.source->f94); W(product_a,FA_PRODUCT_A,w.source->f9A); W(product_b,FA_PRODUCT_B,w.source->fA0); ASW(z,FA_Z,2); ASW(product_a,FA_PRODUCT_A,2); ASW(product_b,FA_PRODUCT_B,2);
     CBYTE(w.record->f62,48);
@@ -228,7 +228,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.primary=((uint32_t)w.record->f3E); w.selector=w.record->f42; w.detail=w.record->f46;
     AL(z,FA_Z,w.primary); AL(product_a,FA_PRODUCT_A,w.selector); AL(product_b,FA_PRODUCT_B,w.detail);
     w.record->f3E = w.z; w.record->f42 = w.product_a; w.record->f46 = w.product_b; (w.record->f4C = 0xffec);
-    initialized(h,CONTROL_ADDR(w.record));
+    initialized(h,w.record);
 #undef AL
 #undef MULT
 }

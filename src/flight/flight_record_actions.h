@@ -37,7 +37,7 @@ typedef struct {
     FlightActionState (*consume_values)(void *context,enum FlightActionChild child,FlightActionState work);
     /* Host lifecycle notification after source initialization, before motion.
      * Separate from instruction/semantic observations of the original owner. */
-    void (*initialized)(void *context,gaddr record);
+    void (*initialized)(void *context,ControlRecord *record);
 } FlightActionHooks;
 /* $C230E8/$C23116: select the original record action from its low flag nibble. */
 int select_flight_record_action(FlightActionState w,int allow_release,const FlightActionHooks *h);

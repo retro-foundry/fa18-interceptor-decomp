@@ -62,7 +62,7 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     }
     abort();
 }
-static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t value,gaddr address) {
+static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t value,uint8_t *address) {
     FileCalls *calls=context;AmigaHostCompat *host=&calls->game->files;
     switch(child) {
     case MF_FILE_RELEASE: case MF_FILE_OWN:
@@ -73,8 +73,8 @@ static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t 
         const PostflightFileHooks hooks={file_child,calls};
         return check_postflight_volume(&hooks);
     }
-    case MF_FILE_OPEN: return open_file(calls,game_image_ptr(address),(int32_t)value);
-    case MF_FILE_WRITE: return (uint32_t)amiga_host_write(host,value,native_storage_range(address,78),78);
+    case MF_FILE_OPEN: return open_file(calls,address,(int32_t)value);
+    case MF_FILE_WRITE: return (uint32_t)amiga_host_write(host,value,address,78);
     case MF_FILE_CLOSE: return close_save(host,value);
     default: fprintf(stderr,"native config child unavailable: %u\n",(unsigned)child);abort();
     }

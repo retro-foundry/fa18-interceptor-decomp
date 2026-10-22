@@ -14,7 +14,7 @@ typedef struct IndexedRecordWork {
     int16_t current_word_6c;
     int16_t attitude_adjustment;
     int16_t comparison_bound;
-    gaddr helper_record;
+    ControlRecord *helper_record;
     int16_t helper_m6c, helper_m6e, helper_old76;
     int helper_enabled;
 } IndexedRecordWork;

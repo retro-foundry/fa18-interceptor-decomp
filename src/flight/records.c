@@ -68,7 +68,8 @@ static void observe_flight_child(gaddr record,enum DynamicsChild child,int compl
 #endif
 
 static uint32_t action_view(uint32_t event,int16_t index);
-static void record_initialized(void *context,gaddr record) {
+static void record_initialized(void *context,ControlRecord *record_ptr) {
+    const gaddr record=CONTROL_ADDR(record_ptr);
     native_simulation_time_reset(record,512);
 #ifndef FA18_AMIGA
     if(context) native_presentation_spawn(context,record);
@@ -143,7 +144,7 @@ static DynamicsState region_child(void *context,enum DynamicsChild child,Dynamic
     }
     if(child==DY_ORIENT_RECORD) {
         set_record_orientation(work.record, (uint16_t)work.z, (uint16_t)work.rate_x, (uint16_t)work.rate_y); /* C2D954 */
-        record_initialized(context,CONTROL_ADDR(work.record));
+        record_initialized(context,work.record);
         return work;
     }
     fprintf(stderr,"native scene region child unavailable: %u\n",(unsigned)child); abort();
@@ -258,9 +259,9 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
             break;
         }
         case DY_MOTION_CANDIDATE: {
-            CandidateUpdateWork candidate={.reference_record=GAME_ADDR_OF(w->scene)};
+            CandidateUpdateWork candidate={.reference_record=(ControlRecord *)w->scene};
             w->primary=(uint32_t)update_candidate_record(&candidate,(int32_t)w->x,(int32_t)w->y,(int32_t)w->z);
-            w->scene=GAME_PTR(uint8_t,candidate.reference_record);
+            w->scene=(uint8_t *)candidate.reference_record;
             w->child_equal=w->primary==0; break;
         }
         case DY_RECORD_TIMER: {
@@ -490,11 +491,11 @@ void native_records_update_with_pose(NativePresentation *presentation,void (*pos
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);
             if(pose) pose(context);
-            frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)GAME_PTR(uint8_t,CONTROL_RECORDS),frame.requests};
         } else {
             const SelectorOriginHooks origin={origin_child,NULL};
             publish_selector_origin(&origin);
-            frame.result=(UpdateStageResult){CONTROL_RECORDS,frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)GAME_PTR(uint8_t,CONTROL_RECORDS),frame.requests};
         }
     }
 #ifndef FA18_AMIGA
