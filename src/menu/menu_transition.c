@@ -14,20 +14,20 @@ static MenuTransitionResult consume_field(const MenuTransitionHooks *h,enum Menu
 static MenuTransitionResult consume(const MenuTransitionHooks *h,enum MenuTransitionCall call,uint32_t value) {
     return consume_field(h,call,value,0,0,0);
 }
-static uint8_t test(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address);  return value;
+static uint8_t test(const MenuTransitionHooks *h,const uint8_t *address) {
+    uint8_t value=*address;  return value;
 }
-static uint8_t byte_d0(const MenuTransitionHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address);  return value;
+static uint8_t byte_d0(const MenuTransitionHooks *h,const uint8_t *address) {
+    uint8_t value=*address;  return value;
 }
-static void byte(const MenuTransitionHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
+static void byte(const MenuTransitionHooks *h,uint8_t *address,uint8_t value) {
+    *address = value;
 }
-static void word(const MenuTransitionHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const MenuTransitionHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
-static void longword(const MenuTransitionHooks *h,gaddr address,uint32_t value) {
-    GAME_LONG(address) = value;
+static void longword(const MenuTransitionHooks *h,uint8_t *address,uint32_t value) {
+    *(GameLong *)address = value;
 }
 static void callback(const MenuTransitionHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value;
@@ -41,13 +41,13 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
     uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
     uint16_t code=0;
 
-    if(test(h,SEQUENCE_PHASE)) {
+    if(test(h,GAME_PTR(uint8_t,SEQUENCE_PHASE))) {
         native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
 
         if(native_game_image.page.c4.vars.u574A.words[20]==6) return;
         consume(h,MENU_PHASE_RESET,0); callback(h,0xc0fbe0u); return;
     }
-    current=byte_d0(h,MODE_SELECT);
+    current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
     if((int8_t)current>0) {
         native_game_image.page.c4.vars.master_volume_target = (uint32_t)(0); consume(h,MENU_POSITIVE_RESET,0);
         consume(h,MENU_POSITIVE_CLEAR,0);
@@ -65,24 +65,24 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
                     else {
 
                         if(mode==9) code=0x69;
-                        else if(test(h,0xc45792u)) code=0x6b;
+                        else if(test(h,GAME_PTR(uint8_t,0xc45792u))) code=0x6b;
                     }
                 }
             }
         }
         if(code) { queue(h,&cursor,code,1); if(code==0x6b) native_game_image.page.c4.vars.menu_table_action = (uint8_t)(0); }
         queue(h,&cursor,0,0);
-        current=byte_d0(h,SEQUENCE_FLAG);
+        current=byte_d0(h,GAME_PTR(uint8_t,SEQUENCE_FLAG));
         if(!current) {
             current=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags;
             native_game_image.page.c4.vars.post_input_countdown = (uint16_t)((current&0x80u)?0xd2:0x96);
         } else native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0x96);
         callback(h,0xc0feceu); return;
     }
-    current=byte_d0(h,MODE_SELECT);
+    current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
     if((int8_t)current<0) {
         consume(h,MENU_NEGATIVE_RESET,0); consume(h,MENU_NEGATIVE_CLEAR,0);
-        current=byte_d0(h,MODE_SELECT);
+        current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
         if(current==0xff) callback(h,0xc1017eu);
         else {
             consume(h,MENU_OTHER_CLEAR,0); consume(h,MENU_SUMMARY,0);
@@ -92,7 +92,7 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
     } else native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
 }
 static void refresh(const MenuTransitionHooks *h) {
-    uint8_t pose=byte_d0(h,SCENE_POSE_ENTRY);
+    uint8_t pose=byte_d0(h,GAME_PTR(uint8_t,SCENE_POSE_ENTRY));
 
     if(pose==3) native_game_image.page.c4.vars.postflight_failure_input = (uint8_t)(0x11);
     consume(h,MENU_REFRESH,0);
@@ -117,7 +117,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
 
     if(delay>=0) return;
     native_game_image.page.c4.vars.volume_fading = (uint8_t)(0); consume(h,MENU_STOP_ZERO,0); consume(h,MENU_STOP_ONE,1);
-    longword(h,MASTER_VOLUME,0x3f0000);
+    longword(h,GAME_PTR(uint8_t,MASTER_VOLUME),0x3f0000);
 
     if((uint16_t)mode>=3 && (uint16_t)mode<=8) consume(h,MENU_SOUND_PAIR,40);
     else {
@@ -154,7 +154,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
         native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.target_record = (uint16_t)(4); native_game_image.page.c4.vars.view_record = (int16_t)(0x800); native_game_image.page.c4.vars.view_side = (uint8_t)(3);
         request=native_game_image.page.c4.vars.u6986.secondary_request_flags|0x100u;
 
-        word(h,SECONDARY_REQUEST_FLAGS,request); callback(h,0xc10272u); break;
+        word(h,GAME_PTR(uint8_t,SECONDARY_REQUEST_FLAGS),request); callback(h,0xc10272u); break;
     case 32:
         consume(h,MENU_MODE_ONE_ROOT,0); native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(5); callback(h,0xc101fcu); break;
     case 40: demonstration(h); break;
