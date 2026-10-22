@@ -9,6 +9,11 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 #define MODE_FILE_READ_RESULT 0xc1ab78u
+/* AmigaDOS InfoData, the buffer Info() fills for the volume check. */
+typedef struct {
+    GameLong soft_errors, unit, disk_state, blocks, blocks_used, bytes_per_block, disk_type, volume_node, in_use;
+} VolumeInfo;
+enum { DISK_NO_DISK_PRESENT = 0x42414400, DISK_WRITE_PROTECTED = 0x50 }; /* 'BAD\0'; ID_WRITE_PROTECTED */
 static uint32_t consume(const PostflightFileHooks *h,enum PostflightFileChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
@@ -24,18 +29,20 @@ static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amo
 }
 /* The routines below kept their locals in the caller's frame; no caller supplied one, so they are plain locals. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h) {
-    uint32_t buffer,tag,result,status;
+    uint32_t buffer,status;
     buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer);
 buffer+=3; buffer&=0xfffffffcu;
     native_game_image.page.c4.vars.mode_file_info_pointer = (uint32_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
-    buffer=native_game_image.page.c4.vars.mode_file_info_pointer; tag=read_long(h,GAME_PTR(uint8_t,buffer+24));
+    buffer=native_game_image.page.c4.vars.mode_file_info_pointer;
+    const VolumeInfo *const info=GAME_PTR(VolumeInfo,buffer);
+    const uint32_t tag=read_long(h,(const uint8_t *)&info->disk_type);
     if((int32_t)tag<0) { status=1; }
     else {
-        compare_long(h,tag,0x42414400u);
-        if(tag==0x42414400u) { status=2; }
+        compare_long(h,tag,DISK_NO_DISK_PRESENT);
+        if(tag==DISK_NO_DISK_PRESENT) { status=2; }
         else {
-            buffer=native_game_image.page.c4.vars.mode_file_info_pointer; result=*(const GameLong *)(game_image_ptr(buffer) + 8); compare_long(h,result,0x50);
-            if(result==0x50) { status=3; }
+            const uint32_t state=info->disk_state; compare_long(h,state,DISK_WRITE_PROTECTED);
+            if(state==DISK_WRITE_PROTECTED) { status=3; }
             else { status=0; }
         }
     }
