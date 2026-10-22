@@ -45,7 +45,7 @@ typedef struct GAME_PACKED Vars_C0 {
     uint16_t raw_key_latch; /* +8182 */
     uint8_t unknown_8184[780];
     uint16_t max_y_2de[4052]; /* +8490 */
-    GamePtrTo(uint8_t) sound_voices[37]; /* +A438: long[]: voice record of each sound */
+    uint8_t *sound_voices[37]; /* +A438: long[]: voice record of each sound */
     uint8_t unknown_A4CC[12884];
     int16_t display_candidate_inputs; /* +D720: four source word pairs ($C0D752) */
     uint8_t unknown_D722[10428];
@@ -84,27 +84,27 @@ typedef struct GAME_PACKED Vars_C1 {
     uint16_t wheel_length; /* +1C3A */
     uint8_t unknown_1C3C[26064];
     uint32_t stage_callback; /* +820C: long: routine run by the next update */
-    GamePtrTo(uint8_t) current_record; /* +8210: long: address of the current control record (memory map) */
-    GamePtrTo(uint8_t) selected_control; /* +8214 */
+    uint8_t *current_record; /* +8210: long: address of the current control record (memory map) */
+    uint8_t *selected_control; /* +8214 */
     uint8_t unknown_8218[386];
     uint8_t ciaa_port_copy; /* +839A: byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
     uint8_t unknown_839B[9985];
     uint16_t var_C1AA9C[54]; /* +AA9C */
-    GamePtrTo(uint8_t) instrument_object; /* +AB08 */
+    uint8_t *instrument_object; /* +AB08 */
     uint8_t unknown_AB0C[14];
     uint8_t instrument_header_0e; /* +AB1A */
     uint8_t instrument_header_0f; /* +AB1B */
     uint8_t unknown_AB1C[4];
-    GamePtrTo(uint8_t) instrument_planes[5]; /* +AB20 */
-    GamePtrTo(uint8_t) panel_mask; /* +AB34 */
-    GamePtrTo(uint8_t) frame_object; /* +AB38 */
+    uint8_t *instrument_planes[5]; /* +AB20 */
+    uint8_t *panel_mask; /* +AB34 */
+    uint8_t *frame_object; /* +AB38 */
     uint16_t frame_header; /* +AB3C */
     uint16_t frame_header_02; /* +AB3E */
     uint8_t unknown_AB40[16];
-    GamePtrTo(uint8_t) frame_planes[4]; /* +AB50 */
-    GamePtrTo(uint8_t) panel_workspace; /* +AB60 */
-    GamePtrTo(uint8_t) panel_subimages[4]; /* +AB64 */
-    GamePtrTo(uint8_t) mode_table; /* +AB74: long: address of a table; bytes from +$12 */
+    uint8_t *frame_planes[4]; /* +AB50 */
+    uint8_t *panel_workspace; /* +AB60 */
+    uint8_t *panel_subimages[4]; /* +AB64 */
+    uint8_t *mode_table; /* +AB74: long: address of a table; bytes from +$12 */
     uint8_t unknown_AB78[10];
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t unknown_AB84[8];
@@ -331,8 +331,8 @@ typedef struct GAME_PACKED Vars_C4 {
     };
     const PlaneTable *page_plane_table; /* +56B6: long: address of the draw page's plane-pointer table */
     uint8_t *page_pointer_table; /* +56BA: long: address of the draw page's second table ($C2F558) */
-    GamePtrTo(uint8_t) render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
-    GamePtrTo(uint8_t) render_buffers_b[5]; /* +56D2: long[5]: work buffers */
+    uint8_t *render_buffers_a[5]; /* +56BE: long[5]: work buffers, the fifth optional */
+    uint8_t *render_buffers_b[5]; /* +56D2: long[5]: work buffers */
     union GAME_PACKED {
         uint32_t line_style; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
         struct GAME_PACKED {
@@ -1030,7 +1030,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t segment_points_02; /* +C594 */
     uint16_t segment_points_04; /* +C596 */
     uint8_t unknown_C598[4600];
-    GamePtrTo(uint8_t) descriptor_pointers[715]; /* +D790 */
+    uint8_t *descriptor_pointers[715]; /* +D790 */
     union GAME_PACKED {
         int32_t list_buffer;
         uint16_t list_buffer_word;
@@ -1071,15 +1071,15 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_FD60[64];
     uint16_t classified_count_42; /* +FDA0 */
     uint16_t menu_return_word; /* +FDA2: word cleared by C10362's non-125 return path */
-    GamePtrTo(uint8_t) recorder_start; /* +FDA4: long: stick byte buffer */
+    uint8_t *recorder_start; /* +FDA4: long: stick byte buffer */
     uint32_t recorder_size; /* +FDA8: long */
-    GamePtrTo(uint8_t) recorder_cursor; /* +FDAC: long */
-    GamePtrTo(uint8_t) recorder_words; /* +FDB0: long: word pair buffer */
-    GamePtrTo(uint8_t) recorder_word_cursor; /* +FDB4: long */
-    GamePtrTo(uint8_t) playback_words; /* +FDB8: long: word pair being played back */
-    GamePtrTo(uint8_t) playback_bytes; /* +FDBC: long: stick byte being played back */
+    uint8_t *recorder_cursor; /* +FDAC: long */
+    uint8_t *recorder_words; /* +FDB0: long: word pair buffer */
+    uint8_t *recorder_word_cursor; /* +FDB4: long */
+    uint8_t *playback_words; /* +FDB8: long: word pair being played back */
+    uint8_t *playback_bytes; /* +FDBC: long: stick byte being played back */
     uint8_t unknown_FDC0[4];
-    GamePtrTo(uint8_t) mode_file_info_pointer; /* +FDC4: source C0EF08's allocated volume-info buffer */
+    uint8_t *mode_file_info_pointer; /* +FDC4: source C0EF08's allocated volume-info buffer */
     uint8_t unknown_FDC8[8];
     uint8_t history_count; /* +FDD0: byte: 0-6 entries filled */
     uint8_t history_next; /* +FDD1: byte: 0-5 next slot */
@@ -1087,8 +1087,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_FDD4[72];
     uint32_t circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
     uint8_t unknown_FE20[8];
-    GamePtrTo(uint8_t) voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
-    GamePtrTo(uint8_t) voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
+    uint8_t *voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
+    uint8_t *voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
     uint8_t unknown_FE48[222];
     union GAME_PACKED {
         uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */

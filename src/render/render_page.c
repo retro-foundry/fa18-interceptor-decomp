@@ -19,7 +19,7 @@ void select_draw_page(void) {
         pointers += PAGE_TABLE_BYTES;
     }
     native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)planes;
-    native_game_image.page.c4.vars.page_pointer_table = pointers;
+    native_game_image.page.c4.vars.page_pointer_table = (uint8_t *)pointers;
 }
 
 void draw_page_debug_mark(void) {

@@ -107,7 +107,7 @@ void update_record_5a(ControlRecord *r) {
 }
 
 void ease_record_26(int16_t target) {
-    ControlRecord *r = CONTROL_RECORD(native_game_image.page.c1.vars.current_record.address);
+    ControlRecord *r = ((ControlRecord *)native_game_image.page.c1.vars.current_record);
     int16_t value = ((int16_t)r->f26);
     int16_t step = (int16_t)((int16_t)(value - target) >> 3);
     r->f26 = (int16_t)(value+native_simulation_delta((uint8_t *)(r)+0x26,-step));
@@ -300,7 +300,7 @@ ready:
 }
 
 int16_t attitude_term(void) {
-    ControlRecord *r = CONTROL_RECORD(native_game_image.page.c1.vars.current_record.address);
+    ControlRecord *r = ((ControlRecord *)native_game_image.page.c1.vars.current_record);
     int16_t angle_66 = ((int16_t)r->u66.s66.f66w), angle_6a, size_56, sum;
     int32_t offset_18;
 
@@ -528,7 +528,7 @@ void update_matrix_side_record(void) {
     const int16_t *table;
     int16_t x, y, z, target;
 
-    native_game_image.page.c1.vars.current_record.address = CONTROL_ADDR(record);
+    native_game_image.page.c1.vars.current_record = (uint8_t *)record;
     table = GAME_PTR(int16_t, (index == 0 || ((*header) & 0x100))
           ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS);
     (*header) = (uint16_t)((*header) & 0xFFBF);

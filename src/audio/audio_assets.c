@@ -29,12 +29,12 @@ static uint8_t *allocate(AudioAssets *assets,size_t bytes) {
     if(assets->capacity) snprintf(assets->error,assets->capacity,"native sound asset storage exhausted (%zu bytes)",bytes);
     return NULL;
 }
-static Voice *sample_voice(unsigned slot) { return (Voice *)game_ptr_get(native_game_image.page.c0.vars.sound_voices[slot]); }
+static Voice *sample_voice(unsigned slot) { return (Voice *)native_game_image.page.c0.vars.sound_voices[slot]; }
 static int create_voice(AudioAssets *assets,size_t bytes,unsigned slot) {
     uint8_t *const record=allocate(assets,64);
     uint8_t *const samples=allocate(assets,bytes);
     if(!record || !samples) return 0;
-    game_ptr_set(native_game_image.page.c0.vars.sound_voices[slot], record);
+    native_game_image.page.c0.vars.sound_voices[slot] = record;
     Voice *record_ref = (Voice *)record;
     record_ref->sample = GAME_ADDR_OF(samples);record_ref->length = (uint32_t)bytes;
     record_ref->period = 0x1660000;record_ref->volume = 0x3f0000;record_ref->repetitions = 1;
@@ -55,10 +55,10 @@ static int load(void *context,const char *path,unsigned slot) {
 }
 static int duplicate(void *context, unsigned source, unsigned destination) {
     AudioAssets *assets=context;
-    if(!native_game_image.page.c0.vars.sound_voices[source].address) return 0;
+    if(!native_game_image.page.c0.vars.sound_voices[source]) return 0;
     const Voice *original=sample_voice(source);
     Voice *record = (Voice *)allocate(assets,64);if(!record) return 0;
-    game_ptr_set(native_game_image.page.c0.vars.sound_voices[destination], record);
+    native_game_image.page.c0.vars.sound_voices[destination] = (uint8_t *)record;
     static const unsigned fields[]={0,8,12,16,24,28,32,44,56,60};
     for(unsigned i=0;i<sizeof fields/sizeof *fields;++i)
         (*(GameLong *)((uint8_t *)&((Voice *)(record))->sample + (fields[i])) = ((*(const GameLong *)((const uint8_t *)&original->sample + (fields[i])))));
@@ -67,7 +67,7 @@ static int duplicate(void *context, unsigned source, unsigned destination) {
 static void release(void *context,unsigned slot) {
     /* Source C507D6 releases its allocation and clears the slot. Host storage
      * belongs to this frontend lifetime; failed startup discards it together. */
-    (void)context;native_game_image.page.c0.vars.sound_voices[slot].address = 0;
+    (void)context;native_game_image.page.c0.vars.sound_voices[slot] = 0;
 }
 static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     AudioAssets *assets=context;const Voice *record;

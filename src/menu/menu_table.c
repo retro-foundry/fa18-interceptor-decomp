@@ -26,7 +26,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
                 value=native_game_image.page.c4.vars.menu_table_status;
                 if(!value) {
                     consume(h,MENU_COLD_LOAD); native_game_image.page.c4.vars.command_event_counter = (uint8_t)(0xff);
-                    value=(uint16_t)*(const GameWord *)(game_ptr_get(native_game_image.page.c1.vars.mode_table) + 4);
+                    value=(uint16_t)*(const GameWord *)(native_game_image.page.c1.vars.mode_table + 4);
 
 
                     if(value<=1) callback(h,STAGE_C114D2,0);
@@ -49,7 +49,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
 }
 
 void clear_menu_mode_table(const MenuColdHooks *h) {
-    GameWord *cursor=(GameWord *)game_ptr_get(native_game_image.page.c1.vars.mode_table);
+    GameWord *cursor=(GameWord *)native_game_image.page.c1.vars.mode_table;
     unsigned count;
 
     for(count=0;count<39;++count) {

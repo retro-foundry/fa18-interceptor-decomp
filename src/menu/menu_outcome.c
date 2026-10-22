@@ -46,7 +46,7 @@ native_game_image.page.c4.vars.post_input_event = (uint8_t)(0); latch(h);
 
         if(mode<=8) {
             native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x5b);
-            enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)game_ptr_get(native_game_image.page.c1.vars.mode_table))->b12 + (mode)));
+            enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.page.c1.vars.mode_table)->b12 + (mode)));
 
             consume(h,enabled?MO_DELAYED_MESSAGE_ENABLED:MO_DELAYED_MESSAGE_DISABLED,mode);
         }
@@ -71,9 +71,9 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 uint16_t count; uint8_t *table;
                 native_game_image.page.c4.vars.u574A.words[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
-                table=game_ptr_get(native_game_image.page.c1.vars.mode_table); count=(uint16_t)*(GameWord *)(table + 54);
+                table=native_game_image.page.c1.vars.mode_table; count=(uint16_t)*(GameWord *)(table + 54);
 
-                table=game_ptr_get(native_game_image.page.c1.vars.mode_table);
+                table=native_game_image.page.c1.vars.mode_table;
                 word(h,table+0x36,(uint16_t)(count+1u)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); return;
             }
         }

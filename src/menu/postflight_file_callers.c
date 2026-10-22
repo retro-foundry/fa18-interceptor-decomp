@@ -30,10 +30,10 @@ static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amo
 /* The routines below kept their locals in the caller's frame; no caller supplied one, so they are plain locals. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h) {
     uint32_t buffer,status;
-    buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer.address = (uint32_t)(buffer);
+    buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer);
 buffer+=3; buffer&=0xfffffffcu;
-    native_game_image.page.c4.vars.mode_file_info_pointer.address = (uint32_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
-    buffer=native_game_image.page.c4.vars.mode_file_info_pointer.address;
+    native_game_image.page.c4.vars.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
+    buffer=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.mode_file_info_pointer;
     const VolumeInfo *const info=GAME_PTR(VolumeInfo,buffer);
     const uint32_t tag=read_long(h,(const uint8_t *)&info->disk_type);
     if((int32_t)tag<0) { status=1; }
@@ -46,7 +46,7 @@ buffer+=3; buffer&=0xfffffffcu;
             else { status=0; }
         }
     }
-    buffer=native_game_image.page.c4.vars.mode_file_info_pointer.address; if(buffer) consume(h,PFF_FREE_CHECK);
+    buffer=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.mode_file_info_pointer; if(buffer) consume(h,PFF_FREE_CHECK);
     return status;
 }
 void refresh_postflight_mode_file(const PostflightFileHooks *h) {

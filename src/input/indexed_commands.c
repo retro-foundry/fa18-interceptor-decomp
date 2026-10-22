@@ -77,9 +77,9 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(compare_byte(h,(uint8_t)index,0)<0) return selection_result(event,index);
 
     if(!(uint8_t)index) {
-        uint32_t playback;
+        uint8_t *playback;
         native_game_image.page.c4.vars.menu_table_action = (uint8_t)(1);
-        playback=native_game_image.page.c4.vars.playback_bytes.address;
+        playback=native_game_image.page.c4.vars.playback_bytes;
         if(!playback) return selection_result(event,index);
         index=select_constant(h,0x7f); goto store_mode;
     }
@@ -93,7 +93,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,4)) { index=select_constant(h,9); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
-    table=game_ptr_get(native_game_image.page.c1.vars.mode_table);
+    table=native_game_image.page.c1.vars.mode_table;
     entry=(uint16_t)*(const GameWord *)table;
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {

@@ -7,6 +7,30 @@ typedef struct { uint32_t offset, count; } PointerWords;
 static const PointerWords pointer_words[] = {
     WORDS(page.c4.vars.control_stream), WORDS(page.c4.vars.aux), WORDS(page.c4.vars.bound_record),
     WORDS(page.c4.vars.page_plane_table), WORDS(page.c4.vars.page_pointer_table),
+    WORDS(page.c0.vars.sound_voices),
+    WORDS(page.c1.vars.current_record),
+    WORDS(page.c1.vars.selected_control),
+    WORDS(page.c1.vars.instrument_object),
+    WORDS(page.c1.vars.instrument_planes),
+    WORDS(page.c1.vars.panel_mask),
+    WORDS(page.c1.vars.frame_object),
+    WORDS(page.c1.vars.frame_planes),
+    WORDS(page.c1.vars.panel_workspace),
+    WORDS(page.c1.vars.panel_subimages),
+    WORDS(page.c1.vars.mode_table),
+    WORDS(page.c4.vars.render_buffers_a),
+    WORDS(page.c4.vars.render_buffers_b),
+    { (uint32_t)offsetof(union GameImage, page.c4.vars.descriptor_pointers), 11 },   /* the array is declared past its eleven packet pointers */
+    WORDS(page.c4.vars.poly_mask_source), WORDS(page.c4.vars.poly_mask_end),
+    WORDS(page.c4.vars.recorder_start),
+    WORDS(page.c4.vars.recorder_cursor),
+    WORDS(page.c4.vars.recorder_words),
+    WORDS(page.c4.vars.recorder_word_cursor),
+    WORDS(page.c4.vars.playback_words),
+    WORDS(page.c4.vars.playback_bytes),
+    WORDS(page.c4.vars.mode_file_info_pointer),
+    WORDS(page.c4.vars.voice_table),
+    WORDS(page.c4.vars.voice_slots),
 };
 
 static uint32_t from_original(uint32_t value) {

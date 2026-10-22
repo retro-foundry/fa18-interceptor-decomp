@@ -57,7 +57,7 @@ void sort_by_depth(int16_t count) {
 int16_t mode_offset(void) {
     int8_t mode = (int8_t)native_game_image.page.c4.vars.mode_select;
     if (mode == 0x7E || mode == 0x7F) return 0;
-    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&((Shape_b12 *)game_ptr_get(native_game_image.page.c1.vars.mode_table))->b12 + ((int32_t)mode))) * 2);
+    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)mode))) * 2);
 }
 
 StreamPtr skip_stream_records(StreamPtr stream) {

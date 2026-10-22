@@ -267,7 +267,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
-    native_game_image.page.c1.vars.mode_table.address = PLAYER_LOG; native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)game_image_ptr(PLANE_TABLE);
+    native_game_image.page.c1.vars.mode_table = GAME_PTR(uint8_t,PLAYER_LOG); native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)game_image_ptr(PLANE_TABLE);
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
     for(unsigned i=0;i<4;++i) GAME_PTR(LongTable, PLANE_TABLE)->l[i] = PLANE_FIRST+(3-i)*PLANE_BYTES;
@@ -277,8 +277,8 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
      * entry is POLY_MASK_PLANE, assigned below. The other work buffers
      * are separate from the two pages and recording buffers. */
     for(unsigned bank=0;bank<2;++bank) for(unsigned i=0;i<5;++i)
-        ((bank) ? ((void)(native_game_image.page.c4.vars.render_buffers_b[i].address = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)) : ((void)(native_game_image.page.c4.vars.render_buffers_a[i].address = 0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)));
-    native_game_image.page.c4.vars.render_buffers_b[4].address = 0x30000; /* Separate 40-byte rows, host-owned mask. */
+        ((bank) ? ((void)(native_game_image.page.c4.vars.render_buffers_b[i] = native_storage_buffers+0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)) : ((void)(native_game_image.page.c4.vars.render_buffers_a[i] = native_storage_buffers+0x50000+(bank*5+i)*RENDER_BUFFER_LONGS*4)));
+    native_game_image.page.c4.vars.render_buffers_b[4] = native_storage_buffers+0x30000; /* Separate 40-byte rows, host-owned mask. */
     native_game_image.page.c4.vars.circle_spans_ptr = 0x33000; /* 127-radius symmetric span workspace. */
     native_menu_initialize();
     native_model_prepare_ground_bounds(); /* Original C0F4D8 -> C2527C startup child. */
@@ -290,7 +290,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         free(bytes);bytes=amiga_ofs_read(&disk,buffer?"text/textctl":"text/textply",&size);
         if(!bytes) { fail(error,cap,"missing original flight-recorder data");goto done; }
         size_t limit=(size_t)native_game_image.page.c4.vars.recorder_size*(buffer?4u:1u);
-        memcpy(native_storage_range(((buffer) ? native_game_image.page.c4.vars.recorder_words.address : native_game_image.page.c4.vars.recorder_start.address),limit),
+        memcpy(((buffer) ? native_game_image.page.c4.vars.recorder_words : native_game_image.page.c4.vars.recorder_start),
             bytes,size<limit?size:limit);
     }
     if(!native_cockpit_load(&disk,error,cap)) goto done;

@@ -9,18 +9,18 @@
 #include "render/chunky.h"
 #include "game/game_image.h"
 
-static void clear_longs(gaddr buffer, int count) {
+static void clear_longs(uint8_t *buffer, int count) {
     /* Work banks are ordinary contiguous host storage, separate from the
      * indexed display pages. Validate once, rather than once per word. */
-    memset(native_storage_range(buffer,(size_t)count*4),0,(size_t)count*4);
+    memset(native_storage_range((uint32_t)(uintptr_t)buffer,(size_t)count*4),0,(size_t)count*4);
 }
 
 void clear_render_buffers(void) {
     int i, used = native_game_image.page.c4.vars.fifth_buffer_used != 0;
     /* The original clears the buffers interleaved, a long of each at a
      * time; they do not overlap. */
-    for(i=0;i<4+used;++i) clear_longs(native_game_image.page.c4.vars.render_buffers_a[i].address,RENDER_BUFFER_LONGS);
-    for (i = 0; i < 5; i++) clear_longs(native_game_image.page.c4.vars.render_buffers_b[i].address, RENDER_BUFFER_LONGS);
+    for(i=0;i<4+used;++i) clear_longs(native_game_image.page.c4.vars.render_buffers_a[i],RENDER_BUFFER_LONGS);
+    for (i = 0; i < 5; i++) clear_longs(native_game_image.page.c4.vars.render_buffers_b[i], RENDER_BUFFER_LONGS);
 }
 
 void blit_mask_between_planes(void) {

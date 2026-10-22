@@ -33,7 +33,7 @@ static int select_record(int wide, const ActivePlaneHooks *hooks) {
 void submit_active_planes(const ActivePlaneHooks *hooks) {
     const PlaneTable *const table = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
     uint16_t size = (uint16_t)((native_game_image.page.c4.vars.line_last_row << 6) + 0x14u);
-    uint32_t saved_mask;
+    uint8_t *saved_mask;
     int selected, polygon;
     int i;
 
@@ -42,8 +42,8 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     submit_plane(table, 2, native_game_image.page.c4.vars.condition_met_a ? 0x03FA : 0x0100, size);
     submit_plane(table, 3, 0x0100, size);
 
-    saved_mask = native_game_image.page.c4.vars.render_buffers_b[4].address;
-    native_game_image.page.c4.vars.render_buffers_b[4].address = table->plane[3];
+    saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
+    native_game_image.page.c4.vars.render_buffers_b[4] = game_image_ptr(table->plane[3]);
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
@@ -53,7 +53,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
             else composite_polygon_plane(2, PLANE_CLEAR);
         }
     }
-    native_game_image.page.c4.vars.render_buffers_b[4].address = saved_mask;
+    native_game_image.page.c4.vars.render_buffers_b[4] = saved_mask;
 
     if (native_game_image.page.c4.vars.context_select || select_record(1, hooks)) {
         native_game_image.page.c4.vars.display_secondary_record = 0;

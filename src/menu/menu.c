@@ -35,12 +35,12 @@ void native_menu_initialize(void) {
      * Host storage can satisfy the cap. C09266 initializes playback cursors.
      * These are ordinary host buffers, not captured recorder contents. */
     const unsigned capacity=0x1e848u>>4;
-    native_game_image.page.c4.vars.recorder_start.address = 0x20000; native_game_image.page.c4.vars.recorder_size = capacity;
-    native_game_image.page.c4.vars.recorder_words.address = 0x28000;
-    native_game_image.page.c4.vars.recorder_cursor.address = native_game_image.page.c4.vars.recorder_start.address;
-    native_game_image.page.c4.vars.recorder_word_cursor.address = native_game_image.page.c4.vars.recorder_words.address;
-    native_game_image.page.c4.vars.playback_bytes.address = native_game_image.page.c4.vars.recorder_start.address;
-    native_game_image.page.c4.vars.playback_words.address = native_game_image.page.c4.vars.recorder_words.address+4;
+    native_game_image.page.c4.vars.recorder_start = native_storage_buffers+0x20000; native_game_image.page.c4.vars.recorder_size = capacity;
+    native_game_image.page.c4.vars.recorder_words = native_storage_buffers+0x28000;
+    native_game_image.page.c4.vars.recorder_cursor = native_game_image.page.c4.vars.recorder_start;
+    native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
+    native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start;
+    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words+4;
     /* Source startup's command mode gate permits indexed menu selection. */
     native_game_image.page.c4.vars.command_mode_gate = 1;
 }
@@ -346,7 +346,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
         break;
     }
     /* C24F76 resets the primary value and reloads the pilot-record pointer. */
-    return (MenuTransitionResult){0,game_ptr_get(native_game_image.page.c1.vars.mode_table)};
+    return (MenuTransitionResult){0,native_game_image.page.c1.vars.mode_table};
 }
 static void available_child(void *context,enum MenuColdChild child) {
     (void)context;

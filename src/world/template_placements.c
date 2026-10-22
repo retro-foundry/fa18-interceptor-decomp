@@ -426,7 +426,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
             if (GAME_ADDR_OF(packet)) {
                 int16_t x = word_lsl(((uint16_t)entry->x), header & 15u) & 0x3FFF;
                 int16_t z = word_lsl(((uint16_t)entry->z), header & 15u) & 0x3FFF;
-                native_game_image.descriptor_pointers.at[accepted] = GAME_ADDR_OF(packet);
+                native_game_image.descriptor_pointers.at[accepted] = (uint32_t)(uintptr_t)packet;
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */

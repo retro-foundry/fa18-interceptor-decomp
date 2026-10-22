@@ -37,12 +37,12 @@ void native_demo_corrections_reset(NativeDemoCorrections *s) {
 static int damaged(ControlRecord *r) {return (r->u00.s00.u00.head&0x200)!=0 || (r->status&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!s || !t->rate || !t->steps || s->stopped || native_game_image.page.c4.vars.mode_select!=3 || native_game_image.page.c4.vars.recorder_mode!=3) return 0;
-    const uint32_t cursor=native_game_image.page.c4.vars.playback_bytes.address,start=native_game_image.page.c4.vars.recorder_start.address;
+    const uint8_t *const cursor=native_game_image.page.c4.vars.playback_bytes,*const start=native_game_image.page.c4.vars.recorder_start;
     if(cursor<=start || cursor-start>2045) return 0;
-    if(s->last_cursor && cursor<s->last_cursor) {s->stopped=1;return 0;}
+    if(s->last_cursor && (uint32_t)(uintptr_t)cursor<s->last_cursor) {s->stopped=1;return 0;}
     if(!s->initialized) {
         uint32_t fingerprint=2166136261u;
-        const uint8_t *const starts[2]={game_image_ptr(start),game_ptr_get(native_game_image.page.c4.vars.recorder_words)};
+        const uint8_t *const starts[2]={start,native_game_image.page.c4.vars.recorder_words};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
             fingerprint=(fingerprint^starts[lane][i])*16777619u;
@@ -53,12 +53,12 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
         if(!s->stride) s->stride=1;
         s->initialized=1;
     }
-    s->last_cursor=cursor;return 1;
+    s->last_cursor=(uint32_t)(uintptr_t)cursor;return 1;
 }
 void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!running(s,t)) return;
     s->last_step=t->steps;s->continuous_mask=0;
-    const unsigned input=native_game_image.page.c4.vars.playback_bytes.address-native_game_image.page.c4.vars.recorder_start.address;
+    const unsigned input=(unsigned)(native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start);
     if(input>=DEMO_CHECKPOINT_COUNT) return;
     /* C1B27E has now advanced the recorder if this step crossed a coarse
      * boundary. input-1/input bracket the current time, not a past endpoint.

@@ -268,7 +268,7 @@ source_stores:
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
     L(primary,FA_PRIMARY,GAME_ADDR_OF(w.source)); w.primary-=0xc46184u; CWORD(w.primary,((uint16_t)native_game_image.page.c4.vars.view_record));
     if((uint16_t)w.primary==((uint16_t)native_game_image.page.c4.vars.view_record)) { native_game_image.page.c4.vars.fire_alert_countdown = (uint8_t)(8); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfb); }
-    copy_record(&w,h); (w.record->u04.s04.u04.s04.kind = 0); PT(stats,FA_STATS,native_game_image.page.c1.vars.mode_table.address); B(primary,FA_PRIMARY,w.record->f63); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; CBYTE(kind,48);
+    copy_record(&w,h); (w.record->u04.s04.u04.s04.kind = 0); w.stats=native_game_image.page.c1.vars.mode_table; B(primary,FA_PRIMARY,w.record->f63); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; CBYTE(kind,48);
     (w.record->f62 = kind==48?1:0); W(primary,FA_PRIMARY,kind==48?20:0);
     if(w.source==player_record()) { increment_word(h,(uint16_t *)(w.stats+(kind==48?62:66))); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); }
     apply_flight_record_action_motion(w,h); return;
