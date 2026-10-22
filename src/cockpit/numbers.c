@@ -48,7 +48,7 @@ void print_number(gaddr field, int16_t offset, uint32_t value, int8_t width) {
     native_game_image.page.c4.vars.display_value = value;
     pack_display_value();
     /* Packed BCD printed as hex digits is the decimal number. */
-    format_hex(field + (gaddr)(int32_t)offset, native_game_image.page.c4.vars.u5B22.display_value_bcd, width);
+    format_hex(game_image_ptr(field + (gaddr)(int32_t)offset), native_game_image.page.c4.vars.u5B22.display_value_bcd, width);
 }
 
 void unpack_display_value(void) {

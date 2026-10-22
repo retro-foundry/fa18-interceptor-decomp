@@ -64,9 +64,9 @@ void plot_glyph3(gaddr glyph, gaddr dest, int shift, int rows, GlyphMode mode) {
     }
 }
 
-void format_hex(gaddr p, uint32_t value, int8_t width) {
+void format_hex(uint8_t *p, uint32_t value, int8_t width) {
     int8_t i;
-    uint8_t *text = GAME_PTR(uint8_t, p) + width;
+    uint8_t *text = p + width;
 
     for (i = 0; i < width; i++) {
         int8_t digit = (int8_t)((value & 15) + '0');
@@ -82,7 +82,7 @@ void format_hex(gaddr p, uint32_t value, int8_t width) {
     }
 }
 
-SmallText small_text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin, int16_t plane,
+SmallText small_text_line(int count, const uint8_t *chars, const GameWord *layout, uint32_t rows, int16_t x_origin, int16_t plane,
                           uint16_t mode, int in_view) {
     SmallText text;
     text.count = count;
@@ -100,13 +100,13 @@ TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
     gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
-    gaddr layout = text->layout;
+    const GameWord *layout = text->layout;
     const uint8_t *chars = text->chars;
     int i;
 
-    for (i = 0; i < text->count; i++, layout += 4) {
-    int16_t at = ((int16_t)stream_word(layout));
-        uint16_t mode = ((uint16_t)((int16_t)stream_word((layout) + 2u)));
+    for (i = 0; i < text->count; i++, layout += 2) {
+    int16_t at = layout[0];
+        uint16_t mode = (uint16_t)layout[1];
         uint8_t ch = chars[0];
         chars++;
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
@@ -146,7 +146,7 @@ void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
     for (i = 0; i < count - 1 && *text == '0'; i++) *text++ = ' ';
 }
 
-Text text_line(int count, const uint8_t *chars, gaddr layout, uint32_t rows, int16_t x_origin) {
+Text text_line(int count, const uint8_t *chars, const GameWord *layout, uint32_t rows, int16_t x_origin) {
     Text text;
     text.count = count;
     text.layout = layout;
@@ -165,8 +165,8 @@ TextDrawResult draw_text(const Text *text) {
     int i, k;
 
     for (i = 0; i < text->count; i++) {
-        int16_t at = (*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i))));
-        uint16_t mode = ((uint16_t)*(GameWord *)(GAME_PTR(uint8_t, text->layout) + ((int32_t)(4 * i) + 2)));
+        int16_t at = text->layout[2 * i];
+        uint16_t mode = (uint16_t)text->layout[2 * i + 1];
         uint8_t ch = text->chars[i];
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C32B12, including spaces. */
         int16_t left = (int16_t)(text->x_origin + column + at);

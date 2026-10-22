@@ -19,7 +19,7 @@ TextDrawResult native_draw_position_number(int16_t x,int16_t y,int16_t number,ui
     int16_t row=(int16_t)((uint16_t)y*40u);
     uint32_t rows=(gaddr)(int32_t)row+(gaddr)(int32_t)column;
     format_digits(native_game_image.page.c4.vars.text_line+1+width,width+1,0,1);
-    Text line=text_line(width+1,native_game_image.page.c4.vars.text_line,layout,rows,column);
+    Text line=text_line(width+1,native_game_image.page.c4.vars.text_line,text_layout(layout),rows,column);
     return draw_text(&line);
 }
 

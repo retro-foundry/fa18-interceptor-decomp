@@ -66,7 +66,7 @@ static void put(uint8_t *at, const char *s) {
  * ending at `end` written into them first. */
 static TextDrawResult small_readout(int count, uint8_t *chars, uint8_t *end, int digits, int keep_zeros, gaddr layout, uint32_t rows,
                           int16_t x_origin, int16_t plane, uint16_t mode, int in_view) {
-    SmallText line = small_text_line(count, chars, layout, rows, x_origin, plane, mode, in_view);
+    SmallText line = small_text_line(count, chars, text_layout(layout), rows, x_origin, plane, mode, in_view);
     format_digits(end, digits, 1, keep_zeros);
     return draw_small_text(&line);
 }
@@ -215,18 +215,18 @@ void draw_weapon_readout(void) {
     if (kind == 0x10) {
         put(native_game_image.page.c4.vars.text_line, "GUN ");
         show(record->f60);
-        line = text_line(7, native_game_image.page.c4.vars.text_line, LAYOUT_EIGHT, 0x1432, 0xA);
+        line = text_line(7, native_game_image.page.c4.vars.text_line, text_layout(LAYOUT_EIGHT), 0x1432, 0xA);
         print_bcd_in_view(native_game_image.page.c4.vars.text_line + 7, 3, 0, &line);
         return;
     }
     put(native_game_image.page.c4.vars.text_line, kind == 0x30 ? " AM " : " SW ");
     show(kind == 0x30 ? stores & 15 : stores >> 4);
-    line = text_line(5, native_game_image.page.c4.vars.text_line, LAYOUT_EIGHT, 0x1432, 0xA);
+    line = text_line(5, native_game_image.page.c4.vars.text_line, text_layout(LAYOUT_EIGHT), 0x1432, 0xA);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 5, 1, 0, &line);
 }
 
 void draw_signed_readout(int16_t value) {
-    Text line = text_line(5, native_game_image.page.c4.vars.text_line, LAYOUT_EIGHT, 0x134E, 0x16);
+    Text line = text_line(5, native_game_image.page.c4.vars.text_line, text_layout(LAYOUT_EIGHT), 0x134E, 0x16);
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
     /* The sign is shown inverted: '-' for values at or above zero. */
@@ -251,7 +251,7 @@ void draw_load_readout(void) {
         rows = 0x994;
         x_origin = 0xC;
     } else {
-        line = text_line(1, GAME_PTR(uint8_t, TEXT_G), LAYOUT_G, 0x12F2, 0xA);
+        line = text_line(1, GAME_PTR(uint8_t, TEXT_G), text_layout(LAYOUT_G), 0x12F2, 0xA);
         draw_text_in_view(&line);
         plot_pixel_in_view(0x64, 0x7D);
         layout = LAYOUT_LOAD_G;
@@ -266,13 +266,13 @@ void draw_load_readout(void) {
     native_game_image.page.c4.vars.text_line[0] = load < 0 ? ' ' : '-';
     if (load < 0) load = (int16_t)-load;
     show(load);
-    line = text_line(3, native_game_image.page.c4.vars.text_line, layout, rows, x_origin);
+    line = text_line(3, native_game_image.page.c4.vars.text_line, text_layout(layout), rows, x_origin);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 3, 2, 0, &line);
 }
 
 void draw_shoot_cue(void) {
     int gun = (viewed()->f63 & 0xF0) == 0x10;
-    Text line = text_line(6, GAME_PTR(uint8_t, gun ? TEXT_SHOOT : TEXT_IN_RANGE), LAYOUT_EIGHT, 0x1440, 0x18);
+    Text line = text_line(6, GAME_PTR(uint8_t, gun ? TEXT_SHOOT : TEXT_IN_RANGE), text_layout(LAYOUT_EIGHT), 0x1440, 0x18);
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
     draw_text_in_view(&line);
@@ -290,15 +290,15 @@ TextDrawResult draw_heading_readout(void) {
 }
 
 void draw_three_digits(gaddr layout, uint32_t rows) {
-    Text line = text_line(2, native_game_image.page.c4.vars.text_line, layout, rows, 0x10);
+    Text line = text_line(2, native_game_image.page.c4.vars.text_line, text_layout(layout), rows, 0x10);
     print_bcd_in_view(native_game_image.page.c4.vars.text_line + 3, 3, 1, &line);
 }
 
 void draw_weapon_status(void) {
     ControlRecord *record = viewed_control_record();
     uint8_t kind = record->f63 & 0xF0, stores = record->f5F;
-    SmallText top = small_text_line(3, native_game_image.page.c4.vars.text_line, LAYOUT_STATUS, 0x1CC6, 6, 4, SMALL_DRAW, 1);
-    SmallText bottom = small_text_line(3, native_game_image.page.c4.vars.text_line, LAYOUT_STATUS, 0x1B86, 6, 4, SMALL_DRAW, 1);
+    SmallText top = small_text_line(3, native_game_image.page.c4.vars.text_line, text_layout(LAYOUT_STATUS), 0x1CC6, 6, 4, SMALL_DRAW, 1);
+    SmallText bottom = small_text_line(3, native_game_image.page.c4.vars.text_line, text_layout(LAYOUT_STATUS), 0x1B86, 6, 4, SMALL_DRAW, 1);
     int16_t left;
 
     if ((int8_t)native_game_image.page.c4.vars.weapon_redraws <= 0) return;
