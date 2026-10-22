@@ -502,8 +502,8 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         missing("draw command",index); return 0;
     }
 }
-static int sequence(gaddr commands,uint8_t *frame_bytes) {
-    StreamPtr stream=GAME_PTR(uint8_t,commands);
+static int sequence(const uint8_t *commands,uint8_t *frame_bytes) {
+    StreamPtr stream=commands;
     int drawn=0;
     for(;;) {
         int16_t code=word(&stream);
@@ -527,7 +527,7 @@ static int sequence(gaddr commands,uint8_t *frame_bytes) {
         if(code&0x4000) return drawn;
     }
 }
-static int control(gaddr parameters,uint8_t *frame_bytes) {
+static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     StreamPtr stream=GAME_PTR(uint8_t,native_game_image.page.c4.vars.control_stream);
     int drawn=0;
     native_storage_store16(frame_bytes-0x7c,0); /* C1F712; early expiry retains the preceding value. */
@@ -549,17 +549,17 @@ static int control(gaddr parameters,uint8_t *frame_bytes) {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
                         native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + (int32_t)offsets[i] + 2*k));
-                    toward=face_toward_eye(kind,game_image_ptr(parameters),&stream,eye);
+                    toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
-            stream=GAME_PTR(uint8_t, parameters+(gaddr)(int32_t)*(const GameWord *)(stream + (toward?2:0)));
+            stream=parameters+(int32_t)*(const GameWord *)(stream + (toward?2:0));
             continue;
         }
         if(code==0xffff) return 0;
         native_storage_store16(frame_bytes-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
         if(code&0x2000) {
-            gaddr commands;
-            if(code&0x1000) {commands=*(const GameLong *)stream;stream+=4;}
+            const uint8_t *commands;
+            if(code&0x1000) {commands=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;}
             else commands=parameters+(code&0xfff);
             drawn|=sequence(commands,frame_bytes);
             /* C1F7FA tests this before the single-stream completion gate.
@@ -569,10 +569,10 @@ static int control(gaddr parameters,uint8_t *frame_bytes) {
         }
         StreamPtr list;
         if(code&0x1000) {list=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;}
-        else list=GAME_PTR(uint8_t,parameters+(code&0xfff));
+        else list=parameters+(code&0xfff);
         for(;;) {
-            uint16_t entry=(uint16_t)word(&list); gaddr commands;
-            if(entry&0x1000) {commands=*(const GameLong *)list;list+=4;}
+            uint16_t entry=(uint16_t)word(&list); const uint8_t *commands;
+            if(entry&0x1000) {commands=GAME_PTR(uint8_t,*(const GameLong *)list);list+=4;}
             else commands=parameters+(entry&0xfff);
             drawn|=sequence(commands,frame_bytes);
             if(native_storage_load16(frame_bytes-0x7a)) break;
@@ -591,20 +591,21 @@ static int control(gaddr parameters,uint8_t *frame_bytes) {
     }
     return (int16_t)drawn;
 }
-static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
+static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_flags) {
+    uint8_t *parameters=game_image_ptr(parameters_address);
     uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     int16_t range=scaled_range(); StreamPtr stream=GAME_PTR(uint8_t,native_game_image.page.c4.vars.control_stream);
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
-    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters);
+    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters_address);
     for(;;) {
         code=(uint16_t)word(&stream);
         if(code&0x8000) break;
         if(shift_word((int16_t)(code&0x3fff),bound_shift)<=range) {
             if(code&0x4000) {stream+=4;continue;}
             int16_t offset=*(const GameWord *)stream; if(offset<0) return 0;
-            stream=GAME_PTR(uint8_t,parameters+(gaddr)(int32_t)offset);
+            stream=parameters+offset;
         } else {
             if(!(code&0x4000)) stream+=2;
             code=(uint16_t)word(&stream); break;
@@ -620,7 +621,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     int reject_first=!(code&0x4000);
     if(reject_first && native_game_image.page.c4.vars.command_status_byte_04 && !(native_game_image.page.c4.vars.u58DA.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
-    bound = GAME_PTR(ModelBound, parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
+    bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
     frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
         int32_t origin=shift_long(native_game_image.target_point.value.l[k],bound_shift);
