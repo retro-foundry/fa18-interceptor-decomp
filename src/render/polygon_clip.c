@@ -115,7 +115,7 @@ static ClipAccess clip_access(void) {
  * X_POS passing during Y_NEG closure retains C24974's high return word;
  * X_NEG crossing during X_POS closure retains C249D6's current Y word. */
 #define CLIP_APPEND(view,p,out) do { \
-    put(GAME_PTR(Point3, (out)->next), (p));(out)->next+=6;++(out)->count; \
+    put((out)->next, (p));++(out)->next;++(out)->count; \
 } while(0)
 #define CLIP_PASS(stage,next,view,p,out,through_scratch) do { \
     if(through_scratch) {CLIP_STORE(view->scratch,p);CLIP_NOTE(view,1u);} \
@@ -209,8 +209,8 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
             out->first_stage = stage + 1;
             feed(view,stage+1,crossing,out);
         } else {
-            put(GAME_PTR(Point3, out->next), crossing);
-            out->next += 6;
+            put(out->next, crossing);
+            ++out->next;
             out->count++;
         }
     }
@@ -273,13 +273,13 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
-    gaddr src = CLIP_OUTPUT;
+    const Point3 *src = GAME_PTR(Point3, CLIP_OUTPUT);
     uint8_t *dst = GAME_IMAGE_AT(POLY_VERTICES);
     int i;
     ((Shape_w0_w2 *)dst)->w0 = out->count;
     dst += 2;
-    for (i = 0; i < out->count; i++, src += 6) {
-        ClipPoint p = get(GAME_PTR(Point3, src));
+    for (i = 0; i < out->count; i++, src++) {
+        ClipPoint p = get(src);
         int16_t x, y, q, r;
         if (p.z <= 0) return 0;
         divs_w((int32_t)p.x * 0xA0, p.z, &q, &r);
@@ -300,7 +300,7 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     int16_t i;
     uint8_t *src = (GAME_IMAGE_AT(CLIP_INPUT) + 4);
 
-    out->next = CLIP_OUTPUT;
+    out->next = GAME_PTR(Point3, CLIP_OUTPUT);
     out->count = 0;
     for(i=0;i<8;++i) view->flags[i]=0;
 

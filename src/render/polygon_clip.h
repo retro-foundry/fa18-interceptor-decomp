@@ -9,6 +9,7 @@
  * count (CLIP_FLAGS); vertices travel through CLIP_SCRATCH. */
 
 #include "game/memory.h"
+#include "game/records.h"
 
 typedef struct {
     int16_t x, y, z;
@@ -16,7 +17,7 @@ typedef struct {
 
 /* The output list: where the next vertex goes, and how many there are. */
 typedef struct {
-    gaddr next;
+    Point3 *next;
     uint16_t count;
     /* Optional map-parent output: source clipping reuses the later model's
      * uncleared accumulator. Other polygon callers do not share that slot. */
