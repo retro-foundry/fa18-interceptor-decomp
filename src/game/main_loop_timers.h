@@ -2,7 +2,7 @@
 #define FA18_MAIN_LOOP_TIMERS_H
 #include "game/memory.h"
 enum MainTimerChild { MT_SCALE_BOUNDS,MT_SAMPLE_BEGIN,MT_COUNT_FIRST,MT_COUNT_SECOND,MT_COUNT_THIRD,MT_SAMPLE_POLL };
-typedef struct { int16_t width,height; gaddr cursor,record; } MainTimerBounds;
+typedef struct { int16_t width,height; } MainTimerBounds;
 typedef struct {
     MainTimerBounds (*consume)(void *context,enum MainTimerChild child,MainTimerBounds bounds);
     uint32_t (*divide_zero)(void *context);
