@@ -139,7 +139,7 @@ void native_model_prepare_ground_bounds(void) {
     const MainTimerHooks hooks={.consume=ground_bounds_scale};
     prepare_setup_bounds(&hooks);
 }
-static void missing(const char *part,gaddr at) {
+static void missing(const char *part,uint32_t at) {
     fprintf(stderr,"native model missing %s at %06X\n",part,at);
     fprintf(stderr,"native model player position in source units x=%ld y=%ld z=%ld; pose_index=%u mode=%u stage=%06X\n",
         (long)((int32_t)player_record()->u14.position_x),(long)player_record()->position_y,
@@ -700,13 +700,12 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     for(;;) {
         code=word(&stream);if(code<0) break;
         if(shift_word(code,native_game_image.page.c4.vars.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
-        gaddr next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = next;
+        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = next;
         if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
     }
     if(code==-1) return 0;
-    const gaddr bound_address=*(const GameLong *)stream;stream+=4;
-    uint8_t *const bound=GAME_PTR(uint8_t,bound_address);
-    native_game_image.page.c4.vars.bound_record = bound_address;native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
+    uint8_t *const bound=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;
+    native_game_image.page.c4.vars.bound_record = GAME_ADDR_OF(bound);native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);
     int shift=native_game_image.page.c4.vars.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
@@ -780,9 +779,9 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
-        const gaddr stream=lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
-            lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u;
-        native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
+        const uint8_t *const stream=game_image_ptr(lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
+            lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u);
+        native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);native_game_image.page.c4.vars.aux = GAME_ADDR_OF(stream);
         return aircraft_descriptor(game_image_ptr(0xc3c6e0u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_STREAM_MODEL) {
@@ -790,12 +789,12 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
          * choose the original disk-backed stream before C22AFE/C1ED4C. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
-        gaddr stream;
+        const uint8_t *stream;
         if(lifetime>0) {
             record->f7C = record->f7C|1;
-            stream=lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u;
-        } else stream=lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u;
-        native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
+            stream=game_image_ptr(lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u);
+        } else stream=game_image_ptr(lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u);
+        native_game_image.page.c4.vars.control_stream = GAME_ADDR_OF(stream);native_game_image.page.c4.vars.aux = GAME_ADDR_OF(stream);
         return aircraft_descriptor(game_image_ptr(0xc3c986u),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_MODEL) {
