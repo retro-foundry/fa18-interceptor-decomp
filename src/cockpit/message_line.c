@@ -15,18 +15,18 @@
 #define LINE_LAYOUT  0xC31998u /* small text, 4 pixels a character */
 
 /* Strings in the game, each ending in a zero. */
-#define TEXT_BLANK   0xC326B8u /* 26 spaces */
-#define TEXT_ALT     0xC326D3u /* "ALT:" */
-#define TEXT_HDG     0xC326D8u /* "HDG:" */
-#define TEXT_SPD     0xC326DDu /* "SPD:" */
-#define TEXT_MIG29   0xC326E2u
-#define TEXT_MIG25   0xC326E9u
-#define TEXT_AF1     0xC326F0u
-#define TEXT_F16     0xC326F7u
-#define TEXT_CRUISE  0xC326FEu
-#define TEXT_NO_SIG  0xC32705u
-#define TEXT_707     0xC3270Cu
-#define TEXT_767     0xC32713u
+#define TEXT_BLANK   GAME_IMAGE_AT(0xC326B8u) /* 26 spaces */
+#define TEXT_ALT     GAME_IMAGE_AT(0xC326D3u) /* "ALT:" */
+#define TEXT_HDG     GAME_IMAGE_AT(0xC326D8u) /* "HDG:" */
+#define TEXT_SPD     GAME_IMAGE_AT(0xC326DDu) /* "SPD:" */
+#define TEXT_MIG29   GAME_IMAGE_AT(0xC326E2u)
+#define TEXT_MIG25   GAME_IMAGE_AT(0xC326E9u)
+#define TEXT_AF1     GAME_IMAGE_AT(0xC326F0u)
+#define TEXT_F16     GAME_IMAGE_AT(0xC326F7u)
+#define TEXT_CRUISE  GAME_IMAGE_AT(0xC326FEu)
+#define TEXT_NO_SIG  GAME_IMAGE_AT(0xC32705u)
+#define TEXT_707     GAME_IMAGE_AT(0xC3270Cu)
+#define TEXT_767     GAME_IMAGE_AT(0xC32713u)
 
 #define SMALL_DRAW    0x0FCA
 #define SMALL_INVERSE 0x0F3A
@@ -59,17 +59,17 @@ static void write_type(ControlRecord *record) {
 
     set_kind(0x80);
     if (!(record->status & 0x40)) {
-        name = GAME_PTR(uint8_t, TEXT_NO_SIG);
+        name = TEXT_NO_SIG;
         set_kind(0);
     } else {
         switch (record->f62) {
-        case 0x12: name = GAME_PTR(uint8_t, TEXT_MIG29); break;
-        case 0x13: name = GAME_PTR(uint8_t, TEXT_MIG25); break;
-        case 0x14: name = GAME_PTR(uint8_t, TEXT_AF1); set_kind(0x40); break;
-        case 0x16: name = GAME_PTR(uint8_t, TEXT_707); set_kind(0x40); break;
-        case 0x17: name = GAME_PTR(uint8_t, TEXT_767); set_kind(0x40); break;
-        case 0x10: name = GAME_PTR(uint8_t, TEXT_F16); set_kind(0x40); break;
-        case 0x15: name = GAME_PTR(uint8_t, TEXT_CRUISE); set_kind(0x80); break;
+        case 0x12: name = TEXT_MIG29; break;
+        case 0x13: name = TEXT_MIG25; break;
+        case 0x14: name = TEXT_AF1; set_kind(0x40); break;
+        case 0x16: name = TEXT_707; set_kind(0x40); break;
+        case 0x17: name = TEXT_767; set_kind(0x40); break;
+        case 0x10: name = TEXT_F16; set_kind(0x40); break;
+        case 0x15: name = TEXT_CRUISE; set_kind(0x80); break;
         }
     }
     if (name) copy_string(native_game_image.page.c4.vars.message_line + 4, name);
@@ -79,17 +79,17 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
     uint8_t *label = native_game_image.page.c4.vars.message_line + 13;
 
     if (page == 1) {
-        copy_string(label, GAME_PTR(uint8_t, TEXT_ALT));
+        copy_string(label, TEXT_ALT);
         format_decimal(native_game_image.page.c4.vars.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
-        copy_string(label, GAME_PTR(uint8_t, TEXT_HDG));
+        copy_string(label, TEXT_HDG);
         format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
         int16_t speed = 0;
-        copy_string(label, GAME_PTR(uint8_t, TEXT_SPD));
+        copy_string(label, TEXT_SPD);
         if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
             speed = ((int16_t)record->f6E);
             if (speed < 0) speed = (int16_t)-speed;
@@ -122,7 +122,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
     if (!(page & 0x8000)) return count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_REDRAWS))) >= 0;
     page &= 0x7FFF;
     native_game_image.page.c4.vars.info_page = page;
-    copy_string(native_game_image.page.c4.vars.message_line, GAME_PTR(uint8_t, TEXT_BLANK));
+    copy_string(native_game_image.page.c4.vars.message_line, TEXT_BLANK);
     {
         ControlRecord *record = control_record_at((int32_t)selected);
         write_type(record);

@@ -33,7 +33,7 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
     flags=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags;
     if(flags&0x80u) {
         flags=native_game_image.page.c4.vars.volume_fading;
-        if(!flags) longword(h,GAME_PTR(uint8_t,MASTER_VOLUME),0x1f0000);
+        if(!flags) longword(h,MASTER_VOLUME,0x1f0000);
     }
     consume(h,MENU_SETUP_SOUND,15); native_game_image.page.c4.vars.volume_fading = (uint8_t)(1);
     consume(h,MENU_SETUP_CLEAR,0); consume(h,MENU_SETUP_RESET,0);
@@ -82,11 +82,11 @@ void queue_indexed_menu_message(uint32_t mode,uint32_t position,uint32_t row,con
     const uint8_t *selected;
     uint8_t *destination;
 
-    selected=GAME_PTR(uint8_t,MENU_SELECTOR_RECORDS)+(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
+    selected=MENU_SELECTOR_RECORDS+(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
 
     code=(uint16_t)*(const GameWord *)(selected + (int32_t)(int16_t)((uint16_t)row*2u));
 
-    destination=GAME_PTR(uint8_t,MESSAGE_QUEUE)+(int32_t)(int16_t)((uint16_t)position*2u);
+    destination=MESSAGE_QUEUE+(int32_t)(int16_t)((uint16_t)position*2u);
 
     word(h,destination,code); word(h,destination+2,0);
 }

@@ -112,7 +112,7 @@ void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t rad
 
 void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     const GameWord *words = (const GameWord *)stream;
-    Point3 *point = (Point3 *)(GAME_PTR(uint8_t, DISPLAY_VERTEX_BASE) + (int32_t)words[0]);
+    Point3 *point = (Point3 *)(DISPLAY_VERTEX_BASE + (int32_t)words[0]);
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1];
     draw_scaled_view_circle(point, shift, words[2]);
 }

@@ -23,12 +23,12 @@
 #define LAYOUT_SPEED_LABEL    0xC332A8u
 #define LAYOUT_ALTITUDE_TICK  0xC33258u
 #define LAYOUT_SPEED_TICK     0xC33264u
-#define LAYOUT_HEADING_TICK   0xC33A16u
+#define LAYOUT_HEADING_TICK   GAME_IMAGE_AT(0xC33A16u)
 
-#define ALTITUDE_LABEL        0xC33418u /* "FT" */
-#define SPEED_LABEL           0xC33642u /* "KT" */
-#define RANGE_RING            0xC3494Cu
-#define RANGE_POINT           0xC34976u
+#define ALTITUDE_LABEL        GAME_IMAGE_AT(0xC33418u) /* "FT" */
+#define SPEED_LABEL           GAME_IMAGE_AT(0xC33642u) /* "KT" */
+#define RANGE_RING            GAME_IMAGE_AT(0xC3494Cu)
+#define RANGE_POINT           GAME_IMAGE_AT(0xC34976u)
 
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
  * word.  The callers immediately EXT.L the result word. */
@@ -227,7 +227,7 @@ static void draw_speed_tape(ControlRecord *record) {
         pack_display_value();
         draw_bcd_in_view(text_layout(LAYOUT_SPEED_VALUE), 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, GAME_PTR(uint8_t, SPEED_LABEL), text_layout(LAYOUT_SPEED_LABEL), 0xE44u, 0xC);
+            Text label = text_line(2, SPEED_LABEL, text_layout(LAYOUT_SPEED_LABEL), 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
@@ -289,7 +289,7 @@ static void draw_heading_tape(ControlRecord *record) {
     native_game_image.page.c4.vars.hud_centre_x = (int16_t)(centre + 0x9F);
     offset = (int16_t)(centre << 3);
     initial_offset = offset;
-    draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
+    draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     native_game_image.page.c4.vars.postflight_bcd_tick = 10;
 
     bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
@@ -298,7 +298,7 @@ static void draw_heading_tape(ControlRecord *record) {
         if (offset > 0xB0) break;
         adjust_tape_bcd(1);
         if (((int32_t)native_game_image.page.c4.vars.u5B22.display_value_bcd) >= 0x360) native_game_image.page.c4.vars.u5B22.display_value_bcd = 0;
-        draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
+        draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     }
     native_game_image.page.c4.vars.u5B22.display_value_bcd = bcd;
     offset = initial_offset;
@@ -307,7 +307,7 @@ static void draw_heading_tape(ControlRecord *record) {
         offset = (int16_t)(offset - 0xA0);
         if (offset < -0xB0) break;
         adjust_tape_bcd(0);
-        draw_three_digits((const GameWord *)(GAME_PTR(uint8_t, LAYOUT_HEADING_TICK) + (int32_t)offset), 0x858u);
+        draw_three_digits((const GameWord *)(LAYOUT_HEADING_TICK + (int32_t)offset), 0x858u);
     }
     draw_tick_row((int16_t)(0x3D + native_game_image.page.c4.vars.redraw_state_word));
 }
@@ -328,7 +328,7 @@ void draw_postflight_tape(void) {
         pack_display_value();
         draw_bcd_in_view(text_layout(LAYOUT_ALTITUDE_VALUE), 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, GAME_PTR(uint8_t, ALTITUDE_LABEL), text_layout(LAYOUT_ALTITUDE_LABEL), 0xE52u, 0x1A);
+            Text label = text_line(2, ALTITUDE_LABEL, text_layout(LAYOUT_ALTITUDE_LABEL), 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {
@@ -426,10 +426,10 @@ display:
     if (x <= 0) goto transform;
     y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
     native_game_image.page.c4.vars.u5954.current_colour = 10;
-    plot_ring(x, y, 0x50, GAME_PTR(uint8_t, RANGE_RING));
+    plot_ring(x, y, 0x50, RANGE_RING);
     if (native_game_image.page.c4.vars.selected_record < 0) goto transform;
     native_game_image.page.c4.vars.u5954.current_colour = 13;
-    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), GAME_PTR(uint8_t, RANGE_POINT));
+    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
     if (record->f4A > 0x7F00) goto transform;
     if (native_game_image.page.c4.vars.post_input_event) {
         draw_signed_readout(native_game_image.page.c4.vars.range_rate);

@@ -98,7 +98,7 @@ last:
 
 /* The panel image: a pointer to its address, and pointers to each plane's. */
 #define PANEL_IMAGE        0xC309A2u
-#define PANEL_PLANE_IMAGES 0xC309A6u
+#define PANEL_PLANE_IMAGES GAME_IMAGE_AT(0xC309A6u)
 
 /* The images $C30D34 shows by the record's +$7C bits 5-6. */
 #define MODE_IMAGE      0x129FCu
@@ -180,7 +180,7 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, *(const GameLong *)((uint8_t *)(uintptr_t)(native_game_image.page.c3.vars.panel_image)), GAME_PTR(LongTable, PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, *(const GameLong *)((uint8_t *)(uintptr_t)(native_game_image.page.c3.vars.panel_image)), ((LongTable *)PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu

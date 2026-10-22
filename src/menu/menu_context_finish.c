@@ -220,7 +220,7 @@ native_game_image.page.c4.vars.context_gate = (uint8_t)(0); native_game_image.pa
             native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); native_game_image.page.c4.vars.post_input_event = (uint8_t)(0);
             offset=native_game_image.page.c4.vars.target_record; if(!offset) return;
 native_game_image.page.c4.vars.target_record = (uint16_t)(0); native_game_image.page.c4.vars.view_record = (int16_t)(0);
-            selected=read_byte(h,GAME_PTR(uint8_t,MENU_CONTEXT_SAVED_SELECT)); native_game_image.page.c4.vars.context_select = (uint8_t)(selected);
+            selected=read_byte(h,MENU_CONTEXT_SAVED_SELECT); native_game_image.page.c4.vars.context_select = (uint8_t)(selected);
 
             if(selected) { native_game_image.page.c4.vars.span_origin = (uint16_t)(0x32); native_game_image.page.c4.vars.line_last_row = (uint16_t)(0xa7); }
             else { native_game_image.page.c4.vars.span_origin = (uint16_t)(0); native_game_image.page.c4.vars.line_last_row = (uint16_t)(0x90); }

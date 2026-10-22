@@ -203,7 +203,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(byte_compare(h,native_game_image.page.c4.vars.context_state,5)!=0 && byte_compare(h,native_game_image.page.c4.vars.context_state,2)>=0) { adjustment_mode(h); return; }
     record=control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
     type=record->f62; index=native_game_image.page.c4.vars.view_side;
-    table=GAME_PTR(uint8_t,ORIGIN_MATRIX_CLASS_30);
+    table=ORIGIN_MATRIX_CLASS_30;
     if((type&0xf0u)!=0x30u) {
         int16_t angle=((int16_t)record->u66.s66.f68);
         int16_t previous=((int16_t)native_game_image.page.c4.vars.origin_angle_history);

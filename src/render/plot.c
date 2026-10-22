@@ -19,7 +19,7 @@ static void plane_words(int16_t x, int16_t y, uint8_t *word[4]) {
 
 static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
     if(native_canvas_current()) {
-        native_canvas_plot(x,y,masks==GAME_PTR(uint8_t, PAIR_MASKS),rows);
+        native_canvas_plot(x,y,masks==PAIR_MASKS,rows);
         /* C2ECA8 returns the original last plane word, not a canvas address. */
         if(y<=0) return masks;
         uint8_t *word[4];plane_words(x,y,word);return word[3];
@@ -74,7 +74,7 @@ void plot_pixel_in_view(int16_t x, int16_t y) {
 }
 
 void plot_square(int16_t x, int16_t y) {
-    plot(x, y, GAME_PTR(uint8_t, PAIR_MASKS), 2);
+    plot(x, y, PAIR_MASKS, 2);
 }
 
 int plot_square_in_view(int16_t x, int16_t y) {
@@ -90,7 +90,7 @@ void plot_pixel_pair(int16_t x, int16_t y) {
         plot_pixel((int16_t)(x - 1), y);
         return;
     }
-    plot(x, y, GAME_PTR(uint8_t, PAIR_MASKS), 1);
+    plot(x, y, PAIR_MASKS, 1);
 }
 
 void plot_pixel_block(int16_t x, int16_t y) {
@@ -99,5 +99,5 @@ void plot_pixel_block(int16_t x, int16_t y) {
         plot_pixel_pair(x, y);
         return;
     }
-    plot(x, y, GAME_PTR(uint8_t, PAIR_MASKS), 2);
+    plot(x, y, PAIR_MASKS, 2);
 }

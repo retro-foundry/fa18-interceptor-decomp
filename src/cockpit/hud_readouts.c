@@ -31,7 +31,7 @@
 #define LAYOUT_LOAD_G   0xC3190Cu /* after the "G" */
 #define LAYOUT_G        0xC31918u
 #define LAYOUT_STATUS   0xC3191Cu
-#define TEXT_G          0xC31E5Eu /* "G" */
+#define TEXT_G          GAME_IMAGE_AT(0xC31E5Eu) /* "G" */
 #define TEXT_IN_RANGE   0xC31E5Fu /* "IN RNG" */
 #define TEXT_SHOOT      0xC31E65u /* " SHOOT" */
 
@@ -251,7 +251,7 @@ void draw_load_readout(void) {
         rows = 0x994;
         x_origin = 0xC;
     } else {
-        line = text_line(1, GAME_PTR(uint8_t, TEXT_G), text_layout(LAYOUT_G), 0x12F2, 0xA);
+        line = text_line(1, TEXT_G, text_layout(LAYOUT_G), 0x12F2, 0xA);
         draw_text_in_view(&line);
         plot_pixel_in_view(0x64, 0x7D);
         layout = text_layout(LAYOUT_LOAD_G);

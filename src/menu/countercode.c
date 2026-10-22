@@ -7,7 +7,7 @@
 
 /* Word variables and tables of the code wheel (original addresses). */
 #define WHEEL_A 0xc11c32u
-#define WHEEL_B 0xc11c34u
+#define WHEEL_B GAME_IMAGE_AT(0xc11c34u)
 #define WHEEL_C 0xc11c36u
 #define WHEEL_D 0xc11c38u
 #define WHEEL_LENGTH 0xc11c3au
@@ -52,7 +52,7 @@ static uint8_t digit(uint8_t value) { return (uint8_t)((int8_t)value>9?value+7+0
 void generate_countercode(void) {
     int32_t clock=(int32_t)native_game_image.page.c4.vars.u5AF6.sample_fraction;
     uint8_t *at=((uint8_t *)&native_game_image.page.c4.vars.challenge);
-    GameWord *const variable[4]={((GameWord *)&native_game_image.page.c1.vars.wheel_a),GAME_PTR(GameWord,WHEEL_B),((GameWord *)&native_game_image.page.c1.vars.wheel_c),((GameWord *)&native_game_image.page.c1.vars.wheel_d)};
+    GameWord *const variable[4]={((GameWord *)&native_game_image.page.c1.vars.wheel_a),((GameWord *)WHEEL_B),((GameWord *)&native_game_image.page.c1.vars.wheel_c),((GameWord *)&native_game_image.page.c1.vars.wheel_d)};
     for(unsigned i=0;i<4;++i) {
         const uint16_t nibble=(uint16_t)(clock&0xf);
         *variable[i] = nibble; *at++ = (uint8_t)nibble;

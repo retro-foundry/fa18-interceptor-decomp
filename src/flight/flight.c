@@ -202,7 +202,7 @@ static MenuTransitionResult transition_child(void *context,enum MenuTransitionCa
     case MENU_DELAY_ROOT: case MENU_MODE_NINE_ROOT: initialize_scene_from_mode(NULL); break;
     case MENU_DELAY_VIEWPORT: clear_long_table(); break;
     case MENU_MODE_ONE_ROOT: set_menu_position_preset(&cold,0); break;
-    case MENU_MODE_TWO_ROOT: load_origin_candidate_preset(&(SelectorOriginHooks){0},GAME_PTR(SelectorOriginTriple,ORIGIN_ALTERNATE_PRESET)); break;
+    case MENU_MODE_TWO_ROOT: load_origin_candidate_preset(&(SelectorOriginHooks){0},((SelectorOriginTriple *)ORIGIN_ALTERNATE_PRESET)); break;
     case MENU_MODE_RESTORE: native_flight_reset_aircraft(context); break;
     case MENU_MODE_RESTORE_STATE: load_origin_candidate_preset(&(SelectorOriginHooks){0},(const SelectorOriginTriple *)&native_game_image.page.c4.vars.u6198.origin_root_preset); break;
     case MENU_MODE_RESTORE_POSITION: set_menu_position_preset(&cold,1); break;

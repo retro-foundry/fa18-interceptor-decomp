@@ -11,21 +11,21 @@
 #undef CONTROL_RECORDS /* this file's table, not globals.h's control records */
 #define CONTROL_RECORDS 0xc45c72u
 #define CONTROL_REQUEST 0xc46201u
-#define CONTROL_COOLDOWN 0xc461bfu
+#define CONTROL_COOLDOWN GAME_IMAGE_AT(0xc461bfu)
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
-#define MESSAGE_SELECTORS 0xc4574au
+#define MESSAGE_SELECTORS GAME_IMAGE_AT(0xc4574au)
 #define MESSAGE_CURSOR 0xc457c6u
 #define MESSAGE_ACTIVE 0xc457c3u
 #define MESSAGE_MODE 0xc457e0u
 #define MESSAGE_DELAY 0xc45744u
-#define MESSAGE_WAIT 0xc45746u
-#define MESSAGE_REPEAT 0xc45748u
+#define MESSAGE_WAIT GAME_IMAGE_AT(0xc45746u)
+#define MESSAGE_REPEAT GAME_IMAGE_AT(0xc45748u)
 #undef MESSAGE_FLAGS
 #define MESSAGE_FLAGS 0xc457dcu
-#define MESSAGE_PACE 0xc457dbu
+#define MESSAGE_PACE GAME_IMAGE_AT(0xc457dbu)
 #define MESSAGE_READY 0xc457deu
-#define MESSAGE_SEGMENT_DELAY 0xc457dfu
+#define MESSAGE_SEGMENT_DELAY GAME_IMAGE_AT(0xc457dfu)
 #define MESSAGE_EVENTS 0xc457e1u
 #define MESSAGE_BUFFER 0xc457ebu
 #define MESSAGE_BUFFER_SPACE 0xc457f5u
@@ -33,8 +33,8 @@
 #define MESSAGE_EVENT_CURSOR 0xc457f8u
 #define MESSAGE_EVENT_COUNT 0xc457f9u
 #define MESSAGE_RESTART_STRIDE 0xc4573eu
-#define MESSAGE_RESTART_CURSOR 0xc4570au
-#define MESSAGE_LIVE_CURSOR 0xc456feu
+#define MESSAGE_RESTART_CURSOR GAME_IMAGE_AT(0xc4570au)
+#define MESSAGE_LIVE_CURSOR GAME_IMAGE_AT(0xc456feu)
 #define MESSAGE_COLOUR 0xc45952u
 static MessageWorking consume(const MainControlHooks *h,enum MainControlChild child) {
     if(h && h->consume) return h->consume(h->context,child);
@@ -66,7 +66,7 @@ void advance_main_loop_control_records(const MainControlHooks *h) {
     /* The original kept these in its frame: two counters (-3 bursts taken, -1 any activity; the -2 counter was never read), the loop index
      * (-16), the request, cooldown and flag-word pointers (-8, -12, -20) and the request byte it saved (-22). */
     uint8_t burst=0,activity=0,saved_request; uint8_t *flag_word;
-    uint8_t *const request_pointer=((uint8_t *)&native_game_image.page.c4.vars.control_request), *const cooldown_pointer=GAME_PTR(uint8_t, CONTROL_COOLDOWN);
+    uint8_t *const request_pointer=((uint8_t *)&native_game_image.page.c4.vars.control_request), *const cooldown_pointer=CONTROL_COOLDOWN;
     uint16_t loop_index;
     consume(h,MC_RESET_FACE_STATE);
     cooldown=cooldown_pointer; remaining=primary_byte(h,cooldown);
@@ -151,7 +151,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     int assigned=0;
     uint16_t selector,value,relative; uint8_t mode,event,cursor,flags,previous; unsigned i;
     if((native_game_image.page.c4.vars.message_state_d != 0)) return message_result(w,assigned);
-    w.lookup=GAME_PTR(uint8_t, MESSAGE_SELECTORS); w.control=((uint8_t)native_game_image.page.c4.vars.message_state_a);
+    w.lookup=MESSAGE_SELECTORS; w.control=((uint8_t)native_game_image.page.c4.vars.message_state_a);
 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
 if(!(uint8_t)w.control) native_game_image.page.c4.vars.u574A.words[20] = (uint16_t)(selector);
@@ -172,9 +172,9 @@ value=(uint16_t)(value*5);
 value=(uint16_t)(value+(int16_t)(int8_t)w.control);
 set_origin(h,&w,(uint32_t)(int32_t)(int16_t)value);
     }
-    native_game_image.page.c4.vars.message_delay = (uint16_t)(0); word(h,GAME_PTR(uint8_t, MESSAGE_WAIT),0); word(h,GAME_PTR(uint8_t, MESSAGE_REPEAT),0);
+    native_game_image.page.c4.vars.message_delay = (uint16_t)(0); word(h,MESSAGE_WAIT,0); word(h,MESSAGE_REPEAT,0);
     mode=native_game_image.page.c4.vars.message_state_c;
-    if((int8_t)mode<2) { native_game_image.page.c4.vars.message_state_c = (uint8_t)(0); native_game_image.page.c4.vars.message_ready = (uint8_t)(1); byte(h,GAME_PTR(uint8_t, MESSAGE_SEGMENT_DELAY),1); }
+    if((int8_t)mode<2) { native_game_image.page.c4.vars.message_state_c = (uint8_t)(0); native_game_image.page.c4.vars.message_ready = (uint8_t)(1); byte(h,MESSAGE_SEGMENT_DELAY,1); }
     else {
         native_game_image.page.c4.vars.key_count = (uint8_t)(0); native_game_image.page.c4.vars.message_event_cursor = (uint8_t)(0); native_game_image.page.c4.vars.key_write = (uint8_t)(0);
 
@@ -183,14 +183,14 @@ w.character=0; assigned=1; native_game_image.page.c4.vars.message_ready = (uint8
     }
     native_game_image.page.c4.vars.message_state_b = (uint8_t)(1); native_game_image.page.c4.vars.message_flags = (uint8_t)(*w.text); w.text+=1;
     w.control=secondary_byte(h,w.text); w.text+=1; refresh_colour(h,&w);
-    if(bit(h,selector,14)) { byte(h,GAME_PTR(uint8_t, MESSAGE_PACE),2); goto emit_character; }
-w.control&=15; byte(h,GAME_PTR(uint8_t, MESSAGE_PACE),(uint8_t)w.control); store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_RESTART_CURSOR)); goto emit_character;
+    if(bit(h,selector,14)) { byte(h,MESSAGE_PACE,2); goto emit_character; }
+w.control&=15; byte(h,MESSAGE_PACE,(uint8_t)w.control); store_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); goto emit_character;
 active_sequence:
     value=native_game_image.page.c4.vars.message_delay; if((int16_t)value>0) goto count_delay;
     mode=native_game_image.page.c4.vars.message_state_c; if((int8_t)mode>=2) goto command_event;
-    value=subtract_word(h,GAME_PTR(uint8_t, MESSAGE_WAIT),1); if((int16_t)value>1) return message_result(w,assigned);
-    if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) { w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_RESTART_CURSOR)); goto reset_repeat; }
-    value=subtract_word(h,GAME_PTR(uint8_t, MESSAGE_REPEAT),1); if((int16_t)value<=1) goto reset_repeat;
+    value=subtract_word(h,MESSAGE_WAIT,1); if((int16_t)value>1) return message_result(w,assigned);
+    if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) { w=load_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); goto reset_repeat; }
+    value=subtract_word(h,MESSAGE_REPEAT,1); if((int16_t)value<=1) goto reset_repeat;
     goto advance_ready;
 command_event:
     flags=native_game_image.page.c4.vars.message_buffer_space; if((int8_t)flags<0) goto finish_sequence;
@@ -210,7 +210,7 @@ advance_ready:
     flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) return message_result(w,assigned);
     subtract_byte(h,((uint8_t *)&native_game_image.page.c4.vars.message_ready),1); goto restore_live;
 reset_repeat:
-    w.control=secondary_byte(h,GAME_PTR(uint8_t, MESSAGE_PACE)); word(h,GAME_PTR(uint8_t, MESSAGE_REPEAT),(uint16_t)(int16_t)(int8_t)w.control);
+    w.control=secondary_byte(h,MESSAGE_PACE); word(h,MESSAGE_REPEAT,(uint16_t)(int16_t)(int8_t)w.control);
     native_game_image.page.c4.vars.message_ready = (uint8_t)(1); if((uint8_t)w.character!=0x41) goto restore_live;
     flags=native_game_image.page.c4.vars.key_translated_write; if((int8_t)flags<=0) goto restore_live;
     subtract_byte(h,((uint8_t *)&native_game_image.page.c4.vars.key_translated_write),1); add_byte(h,((uint8_t *)&native_game_image.page.c4.vars.message_buffer_space),1);
@@ -218,9 +218,9 @@ reset_repeat:
 byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
     w.lookup=((uint8_t *)&native_game_image.page.c4.vars.key_translated); w.lookup+=(int32_t)(int8_t)cursor;
     byte(h,w.lookup,0); w.lookup+=1; byte(h,w.lookup,0);
-    w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR)); w.positions-=4; goto emit_character;
+    w=load_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); w.positions-=4; goto emit_character;
 restore_live:
-    w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR));
+    w=load_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR));
 emit_character:
     set_glyph(h,&w,GAME_PTR(uint8_t,0xc3d8fcu)); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
     mode=native_game_image.page.c4.vars.message_state_c;
@@ -258,7 +258,7 @@ w.character=(uint16_t)(w.character-32);
 
             if(native_game_image.page.c4.vars.message_state_c!=2) {
                 flags=((uint8_t)native_game_image.page.c4.vars.message_flags);
-                if(flags&2) { w.positions+=4; w.text+=1; store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR)); goto reset_repeat; }
+                if(flags&2) { w.positions+=4; w.text+=1; store_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); goto reset_repeat; }
                 goto draw_character;
             }
         }
@@ -276,32 +276,32 @@ draw_character:
         else { bit(h,w.colour,3-i); }
         w=consume_message(h,(enum MainControlChild)(MC_GLYPH_FIRST+i),w);
     }
-    if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) { w.positions+=4; w.text+=1; store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR)); goto reset_repeat; }
+    if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) { w.positions+=4; w.text+=1; store_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); goto reset_repeat; }
     flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) { w.positions+=4; w.text+=1; }
 publish_live:
-    store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR)); return message_result(w,assigned);
+    store_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); return message_result(w,assigned);
 next_selector:
-    w.lookup=GAME_PTR(uint8_t, MESSAGE_SELECTORS); cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
+    w.lookup=MESSAGE_SELECTORS; cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
     value=((uint16_t)*(GameWord *)((uint8_t *)&((Shape_b0_w2 *)w.lookup)->w2 + ((uint32_t)(int32_t)(int8_t)cursor)));
     if(value) { add_byte(h,((uint8_t *)&native_game_image.page.c4.vars.message_state_a),2); goto reset_active; }
     native_game_image.page.c4.vars.message_state_c = (uint8_t)(1); native_game_image.page.c4.vars.message_delay = (uint16_t)(50); native_game_image.page.c4.vars.message_state_a = (uint8_t)(0); native_game_image.page.c4.vars.u574A.message_queue = (uint32_t)(0); return message_result(w,assigned);
 next_segment:
     if(!bit(h,native_game_image.page.c4.vars.message_flags,0)) {
-        previous=subtract_byte(h,GAME_PTR(uint8_t, MESSAGE_SEGMENT_DELAY),1);
+        previous=subtract_byte(h,MESSAGE_SEGMENT_DELAY,1);
         if((int8_t)previous>=1) {
-            w=load_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_RESTART_CURSOR)); store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_LIVE_CURSOR)); w.control=((uint8_t)native_game_image.page.c4.vars.volume_fading);
+            w=load_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); store_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR)); w.control=((uint8_t)native_game_image.page.c4.vars.volume_fading);
             if(w.control) { if((uint8_t)(w.control-1)!=0) return message_result(w,assigned); }
 consume_message(h,MC_SEQUENCE_RESTART_TONE,w); return message_result(w,assigned);
         }
     }
     w.text+=1; value=primary_byte(h,w.text); w.text+=1;
-word(h,GAME_PTR(uint8_t, MESSAGE_WAIT),(uint16_t)((int16_t)(int8_t)value*4)); flags=*w.text; native_game_image.page.c4.vars.message_flags = (uint8_t)(flags);
-    if((int8_t)flags>=0) { w.text+=1; byte(h,GAME_PTR(uint8_t, MESSAGE_SEGMENT_DELAY),1); w.control=secondary_byte(h,w.text); w.text+=1; refresh_colour(h,&w); }
-    word(h,GAME_PTR(uint8_t, MESSAGE_REPEAT),0xffff); set_origin(h,&w,w.origin+native_game_image.page.c4.vars.message_timer); w.control&=15;
-    w.lookup=GAME_PTR(uint8_t, MESSAGE_SELECTORS); cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
+word(h,MESSAGE_WAIT,(uint16_t)((int16_t)(int8_t)value*4)); flags=*w.text; native_game_image.page.c4.vars.message_flags = (uint8_t)(flags);
+    if((int8_t)flags>=0) { w.text+=1; byte(h,MESSAGE_SEGMENT_DELAY,1); w.control=secondary_byte(h,w.text); w.text+=1; refresh_colour(h,&w); }
+    word(h,MESSAGE_REPEAT,0xffff); set_origin(h,&w,w.origin+native_game_image.page.c4.vars.message_timer); w.control&=15;
+    w.lookup=MESSAGE_SELECTORS; cursor=((uint8_t)native_game_image.page.c4.vars.message_state_a);
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor);
-    if(bit(h,selector,14)) byte(h,GAME_PTR(uint8_t, MESSAGE_PACE),2); else byte(h,GAME_PTR(uint8_t, MESSAGE_PACE),(uint8_t)w.control);
-    w.positions=GAME_PTR(uint8_t, 0xc41066u); store_cursor(h,w,GAME_PTR(uint32_t,MESSAGE_RESTART_CURSOR)); goto publish_live;
+    if(bit(h,selector,14)) byte(h,MESSAGE_PACE,2); else byte(h,MESSAGE_PACE,(uint8_t)w.control);
+    w.positions=GAME_PTR(uint8_t, 0xc41066u); store_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); goto publish_live;
 count_delay:
     native_game_image.page.c4.vars.message_timer = (uint32_t)(440); value=native_game_image.page.c4.vars.message_delay;
     if((int16_t)value>0) { value=subtract_word(h,((uint8_t *)&native_game_image.page.c4.vars.message_delay),1); if((int16_t)value<=1) native_game_image.page.c4.vars.message_state_c = (uint8_t)((uint8_t)(native_game_image.page.c4.vars.message_state_c|0x80)); }

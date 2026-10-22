@@ -640,5 +640,5 @@ void update_condition_a(void) {
 }
 
 void update_condition_b(void) {
-    native_game_image.page.c4.vars.condition_met_b = (uint8_t)condition_table_matches(GAME_PTR(uint8_t, CONDITIONS_B));
+    native_game_image.page.c4.vars.condition_met_b = (uint8_t)condition_table_matches(CONDITIONS_B);
 }

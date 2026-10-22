@@ -69,7 +69,7 @@ void format_date_line(void) {
     uint32_t q = seconds / 3600;
     int16_t days = (int16_t)(q > 0xFFFF ? seconds : q); /* DIVU overflow keeps the dividend */
     int16_t capped = days > 0x7F ? 0x7F : days, day;
-    const uint8_t *name = GAME_PTR(uint8_t, MONTH_NAMES) + 9 * ((uint16_t)capped >> 5);
+    const uint8_t *name = MONTH_NAMES + 9 * ((uint16_t)capped >> 5);
     int i;
 
     for (i = 0; i < 9; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c3.vars.date_line_14 + -((int32_t)i))) = name[i];

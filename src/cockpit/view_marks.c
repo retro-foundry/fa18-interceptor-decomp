@@ -160,10 +160,10 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
     const uint8_t *shape;
     if (!large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
-        shape = GAME_PTR(uint8_t, SYMBOL_SMALL);
+        shape = SYMBOL_SMALL;
     } else {
         if (!(native_game_image.page.c4.vars.u58DA.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
-        shape = GAME_PTR(uint8_t, SYMBOL_LARGE);
+        shape = SYMBOL_LARGE;
     }
     x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
     if (x < 10 || x > 0x136) return;

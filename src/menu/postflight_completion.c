@@ -51,7 +51,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
     flags=((uint16_t)native_game_image.page.c4.vars.u58CC.cockpit_flags); flags=mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags,0x9fff,0);
     mask(h,GAME_PTR(uint8_t,COCKPIT_FLAGS),flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
     native_game_image.page.c4.vars.viewport_target = (uint8_t)(15); native_game_image.page.c4.vars.player_flags_e = (uint8_t)(0);
-    flags=read_word(h,GAME_PTR(uint8_t,PLAYER_STATUS_D4)); mask(h,GAME_PTR(uint8_t,PLAYER_STATUS_D4),flags,0xfbff,0);
+    flags=read_word(h,PLAYER_STATUS_D4); mask(h,PLAYER_STATUS_D4,flags,0xfbff,0);
     v=((uint8_t)native_game_image.page.c4.vars.postflight_reset_remaining); v=(uint8_t)(v-1);
     native_game_image.page.c4.vars.postflight_reset_remaining = (uint8_t)(v);
     if((int8_t)v>0) callback(h,STAGE_RESTART_POSTFLIGHT_COMPLETION,1);

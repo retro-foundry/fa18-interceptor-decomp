@@ -12,7 +12,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
     uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
-    const GameWord *code_cursor=GAME_PTR(GameWord,MENU_AVAILABLE_CODES);
+    const GameWord *code_cursor=((GameWord *)MENU_AVAILABLE_CODES);
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
     *cursor++ = 0x40;

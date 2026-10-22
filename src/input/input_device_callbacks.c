@@ -12,13 +12,13 @@
 #define INPUT_X 0xc45776u
 #define INPUT_Y 0xc45778u
 #define INPUT_TICKS 0xc45774u
-#define MIN_X 0xc081acu
-#define MIN_Y 0xc081aeu
-#define MAX_X 0xc081b0u
-#define MAX_Y 0xc081b2u
+#define MIN_X GAME_IMAGE_AT(0xc081acu)
+#define MIN_Y GAME_IMAGE_AT(0xc081aeu)
+#define MAX_X GAME_IMAGE_AT(0xc081b0u)
+#define MAX_Y GAME_IMAGE_AT(0xc081b2u)
 #define VIEWPORT_COUNTDOWN 0xc458a3u
-#define SAVED_VIEW 0xc1821cu
-#define SAVED_PALETTE 0xc18232u
+#define SAVED_VIEW GAME_IMAGE_AT(0xc1821cu)
+#define SAVED_PALETTE GAME_IMAGE_AT(0xc18232u)
 static uint32_t consume(const InputDeviceHooks *h,enum InputDeviceChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
@@ -72,10 +72,10 @@ offset=(uint32_t)(int32_t)(int16_t)index<<2;
         index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     }
-    longword(h,GAME_PTR(uint32_t,SAVED_VIEW),*GAME_PTR(uint32_t,0xc182ba+offset));
+    longword(h,((uint32_t *)SAVED_VIEW),*GAME_PTR(uint32_t,0xc182ba+offset));
     index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
-    longword(h,GAME_PTR(uint32_t,SAVED_PALETTE),*GAME_PTR(uint32_t,0xc182c2+offset));
+    longword(h,((uint32_t *)SAVED_PALETTE),*GAME_PTR(uint32_t,0xc182c2+offset));
 }
 static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     uint8_t ready; uint16_t v,delta;
@@ -87,7 +87,7 @@ static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHo
     }
     v=read_word(h,&native_game_image.page.c4.vars.input_ticks[1],0); delta=(uint16_t)state->dx; native_game_image.page.c4.vars.input_ticks[1] = (uint16_t)((uint16_t)(v+delta));
     v=read_word(h,&native_game_image.page.c4.vars.input_ticks[2],1); delta=(uint16_t)state->dy; native_game_image.page.c4.vars.input_ticks[2] = (uint16_t)((uint16_t)(v-delta));
-    clamp_axis(h,&native_game_image.page.c4.vars.input_ticks[1],GAME_PTR(uint16_t,MIN_X),GAME_PTR(uint16_t,MAX_X)); clamp_axis(h,&native_game_image.page.c4.vars.input_ticks[2],GAME_PTR(uint16_t,MIN_Y),GAME_PTR(uint16_t,MAX_Y));
+    clamp_axis(h,&native_game_image.page.c4.vars.input_ticks[1],((uint16_t *)MIN_X),((uint16_t *)MAX_X)); clamp_axis(h,&native_game_image.page.c4.vars.input_ticks[2],((uint16_t *)MIN_Y),((uint16_t *)MAX_Y));
     native_game_image.page.c1.vars.counter_x = (uint16_t)(state->x); native_game_image.page.c1.vars.counter_y = (uint16_t)(state->y);
     v=read_word(h,&native_game_image.page.c4.vars.input_ticks[0],0); native_game_image.page.c4.vars.input_ticks[0] = (uint16_t)((uint16_t)(v+1));
     advance_viewport_palette(state,h);
@@ -134,8 +134,8 @@ void install_input_device_callback(const InputDeviceHooks *h) {
 }
 void remove_input_device_callback(const InputDeviceHooks *h) { consume(h,IDC_REMOVE_SERVER); }
 void set_input_device_bounds(const InputDeviceBounds *bounds, const InputDeviceHooks *h) {
-    word(h,GAME_PTR(uint16_t,MIN_X),(uint16_t)bounds->min_x); word(h,GAME_PTR(uint16_t,MIN_Y),(uint16_t)bounds->min_y);
-    word(h,GAME_PTR(uint16_t,MAX_X),(uint16_t)bounds->max_x); word(h,GAME_PTR(uint16_t,MAX_Y),(uint16_t)bounds->max_y);
+    word(h,((uint16_t *)MIN_X),(uint16_t)bounds->min_x); word(h,((uint16_t *)MIN_Y),(uint16_t)bounds->min_y);
+    word(h,((uint16_t *)MAX_X),(uint16_t)bounds->max_x); word(h,((uint16_t *)MAX_Y),(uint16_t)bounds->max_y);
 }
 void initialise_input_device_counters_sample(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     read_counters(state,h,0,raw); consume(h,IDC_START_SERVER);

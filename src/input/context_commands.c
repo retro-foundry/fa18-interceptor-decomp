@@ -9,7 +9,7 @@
 
 #define CONTEXT_VIEW_REQUEST 0xc45833u
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
-#define CONTEXT_POSITION_PRESETS 0xc42a54u
+#define CONTEXT_POSITION_PRESETS GAME_IMAGE_AT(0xc42a54u)
 
 static void byte(const ContextCommandHooks *h,uint8_t *address,uint8_t value) {
     *address = value;
@@ -68,7 +68,7 @@ static ContextCommandExecution calculate_context(const ContextCommandHooks *h) {
         result=h->consume(h->context,CONTEXT_COMMAND_LOCAL_TO_WORLD,&input);
         for(i=0;i<3;++i) input.position[i]=result.position[i];
     } else {
-        const WordTable *preset=(const WordTable *)(GAME_PTR(uint8_t,CONTEXT_POSITION_PRESETS)+(int32_t)offset);
+        const WordTable *preset=(const WordTable *)(CONTEXT_POSITION_PRESETS+(int32_t)offset);
         int16_t pair_offset;
         for(i=0;i<6;++i) v[i]=preset->w[i];
         pair_offset=(int16_t)((uint16_t)v[2]*4u);
@@ -133,8 +133,8 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         middle=native_game_image.page.c4.vars.context_map_middle_cache;
 
         long_value(h,((uint8_t *)&native_game_image.page.c4.vars.selector_origin),0x10c00000);
-        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_MIDDLE),middle);
-        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_THIRD),0x11400000);
+        long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
+        long_value(h,SELECTOR_ORIGIN_THIRD,0x11400000);
 
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION),0);
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+4),0u-middle);

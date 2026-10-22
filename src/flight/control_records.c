@@ -333,7 +333,7 @@ void record_position_history(void) {
      * expires its tail too soon. Keep both sampling and decay on source time. */
     if (!native_simulation_source_due()) return;
 
-    slot = (uint32_t *)(GAME_PTR(uint8_t, HISTORY_SLOTS) + (int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
+    slot = (uint32_t *)(HISTORY_SLOTS + (int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
     copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
     while (copies--)
         for (i = 0; i < 3; i++, slot++) *slot = record->position[i];
@@ -697,7 +697,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */
-#define TEMPLATE_PAIRS 0xC1D8B6u
+#define TEMPLATE_PAIRS GAME_IMAGE_AT(0xC1D8B6u)
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 
@@ -733,7 +733,7 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
                 cursor += 2;
             }
             if (flags & 0x80) {
-                TemplatePair *pair = (TemplatePair *)(GAME_PTR(uint8_t, TEMPLATE_PAIRS) + 2 * ((header >> 4) & 0x0F));
+                TemplatePair *pair = (TemplatePair *)(TEMPLATE_PAIRS + 2 * ((header >> 4) & 0x0F));
                 int16_t first = (int16_t)(int8_t)pair->first;
                 *(int16_t *)cursor = (int16_t)first;
                 cursor += 2;

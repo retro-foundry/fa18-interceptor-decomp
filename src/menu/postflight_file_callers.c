@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
-#define MODE_FILE_READ_RESULT 0xc1ab78u
+#define MODE_FILE_READ_RESULT GAME_IMAGE_AT(0xc1ab78u)
 /* AmigaDOS InfoData, the buffer Info() fills for the volume check. */
 typedef struct {
     GameLong soft_errors, unit, disk_state, blocks, blocks_used, bytes_per_block, disk_type, volume_node, in_use;
@@ -54,7 +54,7 @@ void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     consume(h,PFF_RELEASE_TABLE); status=consume(h,PFF_CHECK_TABLE);
     native_game_image.page.c4.vars.menu_table_status = (uint16_t)((uint16_t)status);
     if(!(uint16_t)status) {
-        result=consume(h,PFF_LOAD_TABLE); word(h,GAME_PTR(uint8_t,MODE_FILE_READ_RESULT),(uint16_t)result);
+        result=consume(h,PFF_LOAD_TABLE); word(h,MODE_FILE_READ_RESULT,(uint16_t)result);
         if((uint16_t)result==1) native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1);
         else consume(h,PFF_SAVE_TABLE);
     }

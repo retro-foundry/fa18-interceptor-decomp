@@ -234,7 +234,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
         /* C230B0 returns the selection word in D0.w. C09E30 replaces
          * only its low byte; the counted C0A364 outcome preserves the high. */
         event=(uint16_t)consume(h,SCHEDULE_SELECTION_GATE,NULL).event;
-        if(!bit(h,GAME_PTR(uint8_t,SCHEDULE_STATUS),6) || ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) return;
+        if(!bit(h,SCHEDULE_STATUS,6) || ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) return;
         value=native_game_image.page.c4.vars.mode_select; event=event_byte(h,event,value);
         if(compare_byte(h,value,2)<=0) return;
         { static const uint8_t modes[]={3,4,5,6,7,9,125}; unsigned i;

@@ -85,7 +85,7 @@ void write_menu_mode_file(const MenuFollowupHooks *h) {
     consume(h,MF_FILE_YIELD_BEFORE_OPEN,0,NULL);
     ready=native_game_image.page.c0.vars.menu_file_ready;
     if(!ready) { return; }
-    handle=consume(h,MF_FILE_OPEN,0x3ed,GAME_PTR(uint8_t,MENU_FILE_NAME));
+    handle=consume(h,MF_FILE_OPEN,0x3ed,MENU_FILE_NAME);
     /* Both values live in the original frame across later Delay calls. */
     ((void)0);
     consume(h,MF_FILE_YIELD_AFTER_OPEN,0,NULL);

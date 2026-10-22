@@ -226,14 +226,14 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
     } else {
         uint32_t shifted;
         if (magnitude >= 0x0FF60000u) {
-            table = GAME_PTR(uint8_t, MATRIX_ANGLE_TABLE_COARSE);
+            table = MATRIX_ANGLE_TABLE_COARSE;
             shifted = (magnitude >> 12) + ((magnitude & 0x800u) != 0);
             /* C2E042/C2E048 subtract and clamp as signed longs. Narrowing
              * first turns large products into negative table offsets. */
             int32_t coarse_index = (int32_t)(shifted - 0xFF08u);
             index = coarse_index > 0xF8 ? 0xF8 : (int16_t)coarse_index;
         } else {
-            table = GAME_PTR(uint8_t, MATRIX_ANGLE_TABLE_MID);
+            table = MATRIX_ANGLE_TABLE_MID;
             shifted = (magnitude >> 16) + ((magnitude & 0x8000u) != 0);
             index = (int16_t)(shifted - 0xDDBu);
             if (index > 0x225) index = 0x225;
