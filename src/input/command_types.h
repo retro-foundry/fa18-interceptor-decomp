@@ -30,5 +30,7 @@ typedef struct {
     uint32_t raw_event;
     uint8_t origin_mode, modifier, detail_state;
     int16_t index; /* valid for COMMAND_INDEXED only */
+    /* The blocked-command byte the selection loaded (C1AE02/C1AE08), when it got that far. */
+    uint8_t block_read, block_value;
 } CommandRequest;
 #endif

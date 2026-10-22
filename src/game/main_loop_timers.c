@@ -16,17 +16,15 @@
 #define ELAPSED_TOTAL 0xc45b10u
 #define NOTIFIED_TOTAL 0xc45b14u
 #define TIMER_FLAGS 0xc458ceu
-static void observe(const MainTimerHooks *h,enum MainTimerPhase p,uint32_t v,uint32_t other) {
-    if(h && h->observe) h->observe(h->context,p,v,other);
-}
-static MainTimerBounds consume(const MainTimerHooks *h,enum MainTimerChild child) {
-    if(h && h->consume) return h->consume(h->context,child);
+static MainTimerBounds consume(const MainTimerHooks *h,enum MainTimerChild child,MainTimerBounds bounds) {
+    if(h && h->consume) return h->consume(h->context,child,bounds);
     abort();
 }
-static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v; observe(h,MT_BYTE_STORE,v,0); }
-static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v; observe(h,MT_WORD_STORE,v,0); }
-static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; observe(h,MT_LONG_STORE,v,0); }
-static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a); observe(h,MT_BYTE_TEST,v,0); return v!=0; }
+static void child(const MainTimerHooks *h,enum MainTimerChild c) { consume(h,c,(MainTimerBounds){0}); }
+static void byte(const MainTimerHooks *h,gaddr a,uint8_t v) { GAME_BYTE(a) = v;  }
+static void word(const MainTimerHooks *h,gaddr a,uint16_t v) { GAME_WORD(a) = v;  }
+static void longword(const MainTimerHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v;  }
+static int test_byte(const MainTimerHooks *h,gaddr a) { uint8_t v=GAME_BYTE(a);  return v!=0; }
 /* A 20-byte setup bounds record: a box, then the six corner offsets the pass fills in. */
 typedef struct GAME_PACKED { int16_t x0, y0, x1, y1; int16_t points[6]; } SetupBounds;
 GAME_RECORD_SIZE(SetupBounds, 20);
@@ -37,16 +35,16 @@ static int16_t corner(int16_t width,int16_t height,int16_t x,int16_t y) {
 void prepare_setup_bounds(const MainTimerHooks *h) {
     gaddr cursor=0xc44880u;
     gaddr record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
-    observe(h,MT_BOUNDS_BEGIN,cursor,0);
+
     for(;;) {
-        offset=((int16_t)GAME_WORD(cursor)); cursor+=2; observe(h,MT_BOUNDS_OFFSET,(uint16_t)offset,cursor);
+        offset=((int16_t)GAME_WORD(cursor)); cursor+=2;
         if(offset<0) return;
         record=0xc44880u+(uint32_t)(int32_t)offset;
         for(;;) {
-            observe(h,MT_BOUNDS_LOAD,record,0); observe(h,MT_BOUNDS_SENTINEL,((uint16_t)BOUNDS(record)->x0),0);
+
             if(BOUNDS(record)->x0==-1) break;
             width=(int16_t)(((uint16_t)BOUNDS(record)->x1)-((uint16_t)BOUNDS(record)->x0)); height=(int16_t)(((uint16_t)BOUNDS(record)->y1)-((uint16_t)BOUNDS(record)->y0));
-            observe(h,MT_BOUNDS_VECTOR,(uint16_t)width,(uint16_t)height); scaled=consume(h,MT_SCALE_BOUNDS);
+             scaled=consume(h,MT_SCALE_BOUNDS,(MainTimerBounds){width,height,cursor,record});
             cursor=scaled.cursor; record=scaled.record; width=scaled.width; height=scaled.height;
             points[0]=corner(width,height,-88,241); points[1]=corner(width,height,-241,-88);
             points[2]=corner(width,height,-88,-241); points[3]=corner(width,height,241,-88);
@@ -54,67 +52,67 @@ void prepare_setup_bounds(const MainTimerHooks *h) {
             points[0]=(int16_t)(points[0]+BOUNDS(record)->x0); points[1]=(int16_t)(points[1]+BOUNDS(record)->y0);
             points[2]=(int16_t)(points[2]+BOUNDS(record)->x0); points[3]=(int16_t)(points[3]+BOUNDS(record)->y0);
             points[4]=(int16_t)(points[4]+BOUNDS(record)->x1); points[5]=(int16_t)(points[5]+BOUNDS(record)->y1);
-            observe(h,MT_BOUNDS_CORNERS,record,0);
+
             for(i=0;i<6;++i) BOUNDS(record)->points[i] = points[i];
-            record+=20; observe(h,MT_BOUNDS_NEXT,record,0);
+            record+=20;
         }
     }
 }
 static uint32_t elapsed(const MainTimerHooks *h, uint32_t seconds, Shape_l0 *fraction) {
     uint32_t delta=seconds; int32_t quotient; uint32_t remainder;
-    delta-=native_game_image.page.c4.vars.readout_sample; observe(h,MT_SAMPLE_SUBTRACT,native_game_image.page.c4.vars.readout_sample,0);
-    delta=0u-delta; observe(h,MT_SAMPLE_NEGATE,0,0);
-    delta=(uint16_t)delta*1000u; observe(h,MT_SAMPLE_MULTIPLY,1000,0);
-    remainder=native_game_image.page.c4.vars.u5AF6.sample_fraction; observe(h,MT_FRACTION_LOAD,remainder,0);
-    remainder-=fraction->l0; observe(h,MT_FRACTION_SUBTRACT,fraction->l0,0);
-    quotient=(int32_t)remainder/1000; observe(h,MT_FRACTION_DIVIDE,1000,0);
+    delta-=native_game_image.page.c4.vars.readout_sample;
+    delta=0u-delta;
+    delta=(uint16_t)delta*1000u;
+    remainder=native_game_image.page.c4.vars.u5AF6.sample_fraction;
+    remainder-=fraction->l0;
+    quotient=(int32_t)remainder/1000;
     /* DIVS overflow preserves the dividend before EXT.L of its low word. */
     if(quotient>=-32768 && quotient<=32767) remainder=(uint16_t)quotient;
-    quotient=(int16_t)remainder; observe(h,MT_FRACTION_EXTEND,(uint32_t)quotient,0);
-    delta+=(uint32_t)quotient; observe(h,MT_SAMPLE_ADD,(uint32_t)quotient,0); return delta;
+    quotient=(int16_t)remainder;
+    delta+=(uint32_t)quotient;  return delta;
 }
 void begin_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta,old,total,current; uint16_t flags,partial; uint8_t count,level;
-    consume(h,MT_SAMPLE_BEGIN); previous=native_game_image.page.c4.vars.previous_seconds; observe(h,MT_ACCUMULATOR_LOAD,previous,0);
+    child(h,MT_SAMPLE_BEGIN); previous=native_game_image.page.c4.vars.previous_seconds;
     if((int32_t)previous>=0) {
-        flags=native_game_image.page.c4.vars.message_state; observe(h,MT_DIVISOR_LOAD,flags,0); observe(h,MT_FLAGS_CLEAR,flags,0);
+        flags=native_game_image.page.c4.vars.message_state;
         if(flags&0x100) {
-            native_game_image.page.c4.vars.message_state = (uint16_t)(flags&0xfebf); observe(h,MT_WORD_STORE,flags&0xfebf,0);
+            native_game_image.page.c4.vars.message_state = (uint16_t)(flags&0xfebf);
             longword(h,ELAPSED_TOTAL,0); longword(h,NOTIFIED_TOTAL,0); return;
         }
         delta=elapsed(h, previous, ((Shape_l0 *)GAME_IMAGE_AT(PREVIOUS_FRACTION)));
-        old=native_game_image.page.c4.vars.elapsed_total; native_game_image.page.c4.vars.elapsed_total = old+delta; observe(h,MT_TOTAL_ADD,old,delta);
-        partial=native_game_image.page.c4.vars.partial_total; native_game_image.page.c4.vars.partial_total = (uint16_t)(partial+delta); observe(h,MT_PARTIAL_ADD,partial,delta);
-        partial=native_game_image.page.c4.vars.partial_total; observe(h,MT_PARTIAL_COMPARE,partial,125);
+        old=native_game_image.page.c4.vars.elapsed_total; native_game_image.page.c4.vars.elapsed_total = old+delta;
+        partial=native_game_image.page.c4.vars.partial_total; native_game_image.page.c4.vars.partial_total = (uint16_t)(partial+delta);
+        partial=native_game_image.page.c4.vars.partial_total;
         if((int16_t)partial>=125) word(h,PARTIAL_TOTAL,0);
-        total=native_game_image.page.c4.vars.elapsed_total; observe(h,MT_ACCUMULATOR_LOAD,total,0);
-        total-=native_game_image.page.c4.vars.notified_total; observe(h,MT_TOTAL_SUBTRACT,native_game_image.page.c4.vars.notified_total,0);
-        observe(h,MT_TOTAL_COMPARE,total,10000);
+        total=native_game_image.page.c4.vars.elapsed_total;
+        total-=native_game_image.page.c4.vars.notified_total;
+
         if((int32_t)total>=10000) {
-            flags=native_game_image.page.c4.vars.message_state; native_game_image.page.c4.vars.message_state = (uint16_t)(flags|0x40); observe(h,MT_FLAGS_SET,flags|0x40,0);
-            old=native_game_image.page.c4.vars.notified_total; native_game_image.page.c4.vars.notified_total = old+total; observe(h,MT_TOTAL_ADD,old,total);
+            flags=native_game_image.page.c4.vars.message_state; native_game_image.page.c4.vars.message_state = (uint16_t)(flags|0x40);
+            old=native_game_image.page.c4.vars.notified_total; native_game_image.page.c4.vars.notified_total = old+total;
         }
     }
-    current=native_game_image.page.c4.vars.readout_sample; observe(h,MT_FRACTION_LOAD,current,0); observe(h,MT_SAMPLE_COMPARE,native_game_image.page.c4.vars.previous_seconds,0);
+    current=native_game_image.page.c4.vars.readout_sample;
     if(current!=native_game_image.page.c4.vars.previous_seconds) {
         longword(h,PREVIOUS_SECONDS,current);
-        count=native_game_image.page.c4.vars.zoom_readout_flags; native_game_image.page.c4.vars.zoom_readout_flags = (uint8_t)(count-1); observe(h,MT_DECREMENT_PRIMARY,count,0);
-        observe(h,MT_SECONDARY_CURSOR,0xc45885u,0);
+        count=native_game_image.page.c4.vars.zoom_readout_flags; native_game_image.page.c4.vars.zoom_readout_flags = (uint8_t)(count-1);
+
         if(test_byte(h,0xc45885u)) {
-            count=native_game_image.page.c4.vars.command_gear_message; native_game_image.page.c4.vars.command_gear_message = count&0x7f; observe(h,MT_SECONDARY_CLEAR_BIT,count,7);
-            count=native_game_image.page.c4.vars.command_gear_message; native_game_image.page.c4.vars.command_gear_message = (uint8_t)(count-1); observe(h,MT_SECONDARY_DECREMENT,count,0);
+            count=native_game_image.page.c4.vars.command_gear_message; native_game_image.page.c4.vars.command_gear_message = count&0x7f;
+            count=native_game_image.page.c4.vars.command_gear_message; native_game_image.page.c4.vars.command_gear_message = (uint8_t)(count-1);
             if((int8_t)(count-1)<0) byte(h,0xc45885u,0);
         }
-        observe(h,MT_COUNT_CURSOR,0xc45886u,0); consume(h,MT_COUNT_FIRST);
-        observe(h,MT_COUNT_CURSOR,0xc45891u,0); consume(h,MT_COUNT_SECOND);
-        observe(h,MT_COUNT_CURSOR,0xc4588au,0); consume(h,MT_COUNT_THIRD);
-        level=native_game_image.page.c4.vars.player_flags_e; observe(h,MT_LEVEL_LOAD,level,0);
+         child(h,MT_COUNT_FIRST);
+         child(h,MT_COUNT_SECOND);
+         child(h,MT_COUNT_THIRD);
+        level=native_game_image.page.c4.vars.player_flags_e;
         if(test_byte(h,0xc45888u)) {
-            observe(h,MT_LEVEL_ADD,1,0); level=(uint8_t)(level+1); observe(h,MT_LEVEL_COMPARE,level,15);
-            if((int8_t)level>15) { level=15; observe(h,MT_LEVEL_MAXIMUM,15,0); }
+             level=(uint8_t)(level+1);
+            if((int8_t)level>15) { level=15;  }
         } else {
-            observe(h,MT_BYTE_TEST,level,0); if((int8_t)level<0) goto save_fraction;
-            observe(h,MT_LEVEL_DECREMENT,1,0); level=(uint8_t)(level-1);
+             if((int8_t)level<0) goto save_fraction;
+             level=(uint8_t)(level-1);
         }
         byte(h,0xc45889u,level);
     }
@@ -123,30 +121,30 @@ save_fraction:
 }
 int poll_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta; uint16_t divisor,partial; uint8_t index;
-    consume(h,MT_SAMPLE_POLL); previous=native_game_image.page.c4.vars.readout_source_valid; observe(h,MT_ACCUMULATOR_LOAD,previous,0);
+    child(h,MT_SAMPLE_POLL); previous=native_game_image.page.c4.vars.readout_source_valid;
     if((int32_t)previous<0) return 1;
-    delta=elapsed(h, previous, ((Shape_l0 *)GAME_IMAGE_AT(POLL_FRACTION))); longword(h,ELAPSED_SAMPLE,delta); observe(h,MT_POLL_COMPARE,delta,32767);
+    delta=elapsed(h, previous, ((Shape_l0 *)GAME_IMAGE_AT(POLL_FRACTION))); longword(h,ELAPSED_SAMPLE,delta);
     if((int32_t)delta>32767) return 1;
-    divisor=native_game_image.page.c4.vars.u58DA.stream_skip; observe(h,MT_DIVISOR_LOAD,divisor,2); observe(h,MT_DIVISOR_MASK,7,0);
-    divisor=(uint16_t)((divisor&7)+1); observe(h,MT_DIVISOR_INCREMENT,1,0); observe(h,MT_POLL_DIVIDE,divisor,0);
+    divisor=native_game_image.page.c4.vars.u58DA.stream_skip;
+    divisor=(uint16_t)((divisor&7)+1);
     /* DIVU overflow leaves the dividend unchanged. */
     if(delta/divisor<=65535) delta=delta/divisor;
-    observe(h,MT_THRESHOLD_BASE,0xc2502eu,0); index=native_game_image.page.c4.vars.visit_clock_01; observe(h,MT_THRESHOLD_INDEX,index,0);
-    observe(h,MT_THRESHOLD_EXTEND,(uint16_t)(int16_t)(int8_t)index,0); observe(h,MT_THRESHOLD_SCALE,0,0);
-    partial=native_game_image.page.c2.vars.month_names_226[(int8_t)index]; observe(h,MT_THRESHOLD_COMPARE,partial,0);
+     index=native_game_image.page.c4.vars.visit_clock_01;
+
+    partial=native_game_image.page.c2.vars.month_names_226[(int8_t)index];
     return (int16_t)delta>=(int16_t)partial;
 }
 void sample_main_loop_readout(const MainTimerHooks *h) {
     uint32_t divisor,result,quotient; int16_t value;
-    observe(h,MT_LONG_TEST,native_game_image.page.c4.vars.readout_source_valid,0);
+
     if(((int32_t)native_game_image.page.c4.vars.readout_source_valid)>=0) {
-        divisor=native_game_image.page.c4.vars.readout_divisor; observe(h,MT_ACCUMULATOR_LOAD,divisor,0); observe(h,MT_READOUT_LIMIT,divisor,32767);
+        divisor=native_game_image.page.c4.vars.readout_divisor;
         if((int32_t)divisor>32767) {
-            result=9999; observe(h,MT_READOUT_SENTINEL,result,0);
+            result=9999;
             word(h,0xc45ae6u,(uint16_t)result); goto latch;
         }
         else {
-            result=800000; observe(h,MT_READOUT_DIVIDEND,result,0);
+            result=800000;
             /* A zero divisor is an original exception boundary. The adapter
              * raises it; portable arithmetic must not invent a result. */
             if(!(uint16_t)divisor) {
@@ -155,12 +153,12 @@ void sample_main_loop_readout(const MainTimerHooks *h) {
             } else {
                 quotient=result/(uint16_t)divisor;
                 if(quotient<=65535) result=((result%(uint16_t)divisor)<<16)|(uint16_t)quotient;
-                observe(h,MT_READOUT_DIVIDE,(uint16_t)divisor,0);
+
             }
         }
-        value=(int16_t)result; observe(h,MT_MINIMUM_COMPARE,native_game_image.page.c4.vars.readout_minimum,0);
+        value=(int16_t)result;
         if(value<((int16_t)native_game_image.page.c4.vars.readout_minimum)) word(h,0xc45ae8u,(uint16_t)value);
-        observe(h,MT_MAXIMUM_COMPARE,native_game_image.page.c4.vars.readout_maximum,0);
+
         if(value>((int16_t)native_game_image.page.c4.vars.readout_maximum)) word(h,0xc458e0u,(uint16_t)value);
         word(h,0xc45ae6u,(uint16_t)value);
     }

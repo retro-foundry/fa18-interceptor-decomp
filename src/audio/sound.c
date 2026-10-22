@@ -151,7 +151,7 @@ static void menu_sound_child(void *context,enum MenuSetupCall call,uint32_t valu
     }
 }
 void start_menu_sound_pair(int32_t volume) {
-    static const MenuSetupHooks hooks={menu_sound_child,NULL,NULL};
+    static const MenuSetupHooks hooks={.consume=menu_sound_child};
     select_menu_sound_pair((uint32_t)volume,&hooks);
 }
 

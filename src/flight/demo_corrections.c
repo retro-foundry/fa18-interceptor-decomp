@@ -32,8 +32,7 @@ static int32_t fraction(int32_t difference,uint32_t alpha) {
 void native_demo_corrections_reset(NativeDemoCorrections *s) {
     if(!s) return;
     const unsigned stride=s->stride,actor_mask=s->actor_mask;
-    const NativeDemoCorrectionObserver observe=s->observe;void *context=s->observe_context;
-    memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;s->observe=observe;s->observe_context=context;
+    memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;
 }
 static int damaged(ControlRecord *r) {return (r->u00.s00.u00.head&0x200)!=0 || (r->status&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
@@ -116,7 +115,6 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         set_record_orientation(r, (uint16_t)pose[3], (uint16_t)pose[4], (uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];
         s->pose_step[actor]=t->steps;
-        if(s->observe) s->observe(s->observe_context,actor,delta,pose,input,t->source_phase);
         ++s->frames;++s->corrections;
     }
 }

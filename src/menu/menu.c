@@ -88,19 +88,18 @@ typedef struct {
     CommandRequest request;
     int16_t carried_event;
 } NativeFlightCommand;
-static FlightCommandResult flight_key_child(void *context,enum FlightCommandChild child) {
-    const NativeFlightCommand *command=context;
-    const CommandRequest *request=&command->request;
+static FlightCommandResult flight_key_child(void *context,enum FlightCommandChild child,uint32_t event,int16_t carried) {
+    (void)context;
     switch(child) {
     case FLIGHT_EJECT_TOGGLE: {
         const ContextPublicationHooks hooks={0};
         const CommandPublicationResult publication=publish_context_toggle_command_result(
-            (uint8_t)request->raw_event,BAR_E_FLAG,&hooks);
+            (uint8_t)event,BAR_E_FLAG,&hooks);
         const FlightActionOutput output=publication.queued
             ?(FlightActionOutput){.kind=FLIGHT_ACTION_QUEUE_INDEX,.queue_index=publication.translated_index}
             :(FlightActionOutput){.kind=FLIGHT_ACTION_PRESERVE};
-        return (FlightCommandResult){(request->raw_event&0xffffff00u)|publication.event,
-            command->carried_event,output};
+        return (FlightCommandResult){(event&0xffffff00u)|publication.event,
+            carried,output};
     }
     case FLIGHT_Y_UP: set_stick_y(STICK_UP);break;
     case FLIGHT_Y_DOWN: set_stick_y(STICK_DOWN);break;
@@ -113,7 +112,7 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
         reset_throttle_input_state();break;
     case FLIGHT_SPACE_PRESS: {
         const uint8_t selection=dispatch_space_command_effect();
-        return (FlightCommandResult){.event=request->raw_event,
+        return (FlightCommandResult){.event=event,
             .output={.kind=FLIGHT_ACTION_FIRE_SELECTION,.fire_selection=selection}};
     }
     case FLIGHT_SPACE_RELEASE: set_event_bit_and_clear_command_word_bit();break;
@@ -121,34 +120,24 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
     case FLIGHT_WEAPON_MODE: case FLIGHT_GEAR: case FLIGHT_NEXT_TARGET:
     case FLIGHT_RADAR_RANGE: case FLIGHT_TARGET: case FLIGHT_ECM:
         play_status_tone_outside_context();
-        return (FlightCommandResult){native_game_image.page.c4.vars.context_select?request->raw_event:2,0};
+        return (FlightCommandResult){native_game_image.page.c4.vars.context_select?event:2,0};
     case FLIGHT_HOOK_SOUND: case FLIGHT_WEAPON_SOUND:
-        post_message((uint16_t)request->raw_event);
-        return (FlightCommandResult){request->raw_event&0xffffff00u,0};
+        post_message((uint16_t)event);
+        return (FlightCommandResult){event&0xffffff00u,0};
     case FLIGHT_FLARE_SOUND: case FLIGHT_CHAFF_SOUND:
         /* C25704 masks the event's low byte and preserves the word saved
          * at C1C0FC/C1C18A. These children post messages, not direct tones. */
-        post_message((uint16_t)request->raw_event);
-        return (FlightCommandResult){request->raw_event&0xffffff00u,command->carried_event,
+        post_message((uint16_t)event);
+        return (FlightCommandResult){event&0xffffff00u,carried,
             {.kind=FLIGHT_ACTION_PRESERVE}};
     case FLIGHT_FLARE_SPAWN:
         /* C1C164 -> C17F8C: SHIFT-F in mode 6 starts sound 6. */
         start_sound_6(0x1c,0x30);
-        return (FlightCommandResult){.event=request->raw_event,
+        return (FlightCommandResult){.event=event,
             .output={.kind=FLIGHT_ACTION_PRESERVE}};
     default: fprintf(stderr,"native flight key child unavailable: %u\n",(unsigned)child);abort();
     }
-    return (FlightCommandResult){request->raw_event,0};
-}
-static void flight_arguments(void *context,enum FlightCommandPhase phase,
-                             uint32_t value,uint32_t limit,gaddr address) {
-    NativeFlightCommand *command=context;
-    CommandRequest *arguments=&command->request;
-    (void)limit;(void)address;
-    if(phase==FLIGHT_SOUND_SWAP) arguments->raw_event=value;
-    else if(phase==FLIGHT_SOUND_WORD)
-        arguments->raw_event=(arguments->raw_event&0xffff0000u)|(uint16_t)value;
-    else if(phase==FLIGHT_SOUND_CARRY) command->carried_event=(int16_t)value;
+    return (FlightCommandResult){event,0};
 }
 unsigned native_menu_raw_key(int key,int down) {
     /* Host/replay keys identify physical keys. C331CE translates raw events
@@ -161,7 +150,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
     unsigned raw=native_menu_raw_key(key,down);
     if(raw==0xff) return;
     if(native_frontend_graphics_key(game,(uint8_t)raw)) return;
-    CommandRequest request=select_keyboard_command(raw,NULL);
+    CommandRequest request=select_keyboard_command(raw);
     uint32_t event=request.raw_event;
     if(is_indexed_command(request.action)) {
         const IndexedCommandHooks hooks={mode_changed,game};
@@ -170,8 +159,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
         /* C1C224, same store as execute_flight_command. */
         native_game_image.page.c4.vars.sequence_phase = request.modifier?0xff:1;
     } else if(is_flight_command(request.action)) {
-        NativeFlightCommand arguments={request,0};
-        const FlightCommandHooks hooks={flight_key_child,flight_arguments,&arguments};
+        const FlightCommandHooks hooks={.consume=flight_key_child};
         event=execute_flight_command(&request,0,&hooks);
     } else if(is_context_command(request.action)) {
         const ContextCommandHooks hooks={context_child,game};
@@ -198,16 +186,13 @@ typedef struct {
     int selection_known;
 } NativeCommand;
 static void prepare_action(void *context,const CommandRequest *request) {
-    ((NativeCommand *)context)->flight.request=*request;
-}
-static void selection_value(void *context,enum CommandSelectionPhase phase,uint32_t value,uint32_t limit) {
     NativeCommand *command=context;
-    (void)limit;
-    if(phase==COMMAND_READ_BLOCK) {
+    command->flight.request=*request;
+    if(request->block_read) {
         /* C1AE02/C1AE08 load and mask the blocked-command byte before
          * direct keys. A selected flare/chaff therefore carries low byte 0.
          * Only that byte can reach C1C23C's queue; the high byte is dead. */
-        command->flight.carried_event=(int16_t)value;
+        command->flight.carried_event=(int16_t)request->block_value;
         command->selection_known=1;
     }
 }
@@ -300,16 +285,16 @@ static NativeInputReturn context_return(ContextActionOutput output) {
 }
 static void dispatch(NativeFrontend *game,uint8_t raw,int pending) {
     NativeCommand command={.game=game};
-    const CommandSelectionHooks selection={selection_value,&command};
     const CommandPublicationHooks publication={};
-    const FlightCommandHooks flight={flight_key_child,flight_arguments,&command.flight};
+    const FlightCommandHooks flight={.consume=flight_key_child};
     const ViewCommandHooks view={view_child,&command};
     const IndexedCommandHooks indexed={mode_changed,game};
     const ContextCommandHooks actions={context_child,game};
-    const CommandDispatchHooks hooks={&selection,&publication,&flight,&view,&indexed,&actions,
-        carried_selection,dispatch_child,&command,prepare_action};
+    const CommandDispatchHooks hooks={.publication=&publication,.flight=&flight,.view=&view,.indexed=&indexed,.context_actions=&actions,
+        .carried_selection=carried_selection,.consume=dispatch_child,.context=&command,.prepare_action=prepare_action};
     const CommandDispatchResult result=pending?dispatch_pending_command_result(&hooks):
         dispatch_keyboard_command_result(raw,&hooks);
+    if(result.flight_carried_set) command.flight.carried_event=result.flight_carried;
     if(result.publication_ran && result.publication.queued) {
         game->completed_input_return=(NativeInputReturn){(uint8_t)result.publication.translated_index,
             NATIVE_INPUT_RETURN_COMMAND_QUEUE};
@@ -340,26 +325,23 @@ void native_menu_dispatch_raw(NativeFrontend *game,uint8_t raw) {
     if(!native_frontend_graphics_key(game,raw)) dispatch(game,raw,0);
 }
 void native_menu_dispatch_pending(NativeFrontend *game) { dispatch(game,0,1); }
-typedef struct { NativeFrontend *game; gaddr field; unsigned offset,width; } MenuContext;
-static void observe(void *context,enum MenuTransitionPhase phase,uint32_t value,uint32_t extra,gaddr address) {
+typedef struct { NativeFrontend *game; } MenuContext;
+static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,uint32_t value,
+                                    gaddr field,unsigned offset,unsigned width) {
     MenuContext *menu=context;
-    (void)value;
-    if(phase==MENU_FORMAT_FIELD) { menu->field=address; menu->offset=extra>>8; menu->width=extra&255; }
-}
-static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,uint32_t value) {
-    MenuContext *menu=context;
+    (void)menu;
     switch(call) {
     case MENU_PHASE_RESET: case MENU_POSITIVE_RESET: case MENU_NEGATIVE_RESET:
         reset_message_sequence(); break;
     case MENU_POSITIVE_CLEAR: case MENU_NEGATIVE_CLEAR: case MENU_OTHER_CLEAR:
         native_frontend_clear_text(); break;
     case MENU_SUMMARY: {
-        const MenuTransitionHooks hooks={consume,observe,menu};
+        const MenuTransitionHooks hooks={.consume=consume,.context=menu};
         format_menu_summary(&hooks); break;
     }
     default:
         if(call>=MENU_FIELD_FIRST && call<=MENU_FIELD_LAST)
-            print_number(menu->field,(int16_t)menu->offset,value,(int8_t)menu->width);
+            print_number(field,(int16_t)offset,value,(int8_t)width);
         else { fprintf(stderr,"native menu child unavailable: %u\n",(unsigned)call); abort(); }
         break;
     }
@@ -382,8 +364,8 @@ static void table_child(void *context,enum MenuColdChild child) {
     case MENU_COLD_RESET: reset_message_sequence(); break;
     case MENU_COLD_CLEAR_SUMMARY: native_frontend_clear_text(); break;
     case MENU_COLD_SUMMARY: {
-        MenuContext menu={game,0,0,0};
-        const MenuTransitionHooks hooks={consume,observe,&menu};
+        MenuContext menu={game};
+        const MenuTransitionHooks hooks={.consume=consume,.context=&menu};
         format_menu_summary(&hooks); break;
     }
     default: fprintf(stderr,"native pilot log child unavailable: %u\n",(unsigned)child); abort();
@@ -399,8 +381,8 @@ void native_menu_tick(NativeFrontend *game) {
         } else if(native_game_image.page.c1.vars.stage_callback==0xc114d2) native_frontend_enlist(game);
         return;
     }
-    MenuContext context={game,0,0,0};
-    const MenuTransitionHooks hooks={consume,NULL,&context};
+    MenuContext context={game};
+    const MenuTransitionHooks hooks={.consume=consume,.context=&context};
     follow_top_level_menu(&hooks);
     uint32_t next=native_game_image.page.c1.vars.stage_callback;
     if(next==0xc0fbe0) {

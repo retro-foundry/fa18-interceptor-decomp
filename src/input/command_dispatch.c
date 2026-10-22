@@ -22,7 +22,7 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
     default:
         if(is_flight_command(request->action)) {
             const FlightCommandExecution flight=execute_flight_command_result(request,h->carried_selection(h->context),h->flight);
-            event=flight.event;result.flight_output=flight.output;
+            event=flight.event;result.flight_output=flight.output;result.flight_carried=flight.carried;result.flight_carried_set=flight.carried_set;
         }
         else if(is_view_command(request->action)) {
             const ViewCommandExecution view=execute_view_command_result(request,h->view);
@@ -45,14 +45,14 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
     return result;
 }
 static void check_hooks(const CommandDispatchHooks *h) {
-    if(!h || !h->selection || !h->publication || !h->flight || !h->view ||
+    if(!h || !h->publication || !h->flight || !h->view ||
        !h->indexed || !h->context_actions || !h->carried_selection || !h->consume) abort();
 }
 CommandDispatchResult dispatch_keyboard_command_result(uint32_t raw,const CommandDispatchHooks *h) {
     CommandRequest request;
-    check_hooks(h); request=select_keyboard_command(raw,h->selection); return execute_request(&request,h);
+    check_hooks(h); request=select_keyboard_command(raw); return execute_request(&request,h);
 }
 CommandDispatchResult dispatch_pending_command_result(const CommandDispatchHooks *h) {
     CommandRequest request;
-    check_hooks(h); request=select_pending_command(h->selection); return execute_request(&request,h);
+    check_hooks(h); request=select_pending_command(); return execute_request(&request,h);
 }

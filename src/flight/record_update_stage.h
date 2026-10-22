@@ -11,23 +11,12 @@ enum RecordUpdateChild {
     RECORD_UPDATE_SECONDARY_CONTROL, RECORD_UPDATE_PAIRED_READY,
     RECORD_UPDATE_DISPATCH, RECORD_UPDATE_FINISH
 };
-enum RecordUpdatePhase {
-    RECORD_UPDATE_SAVE, RECORD_UPDATE_COUNTDOWNS, RECORD_UPDATE_PERIODIC_GATE,
-    RECORD_UPDATE_RELEASE_GATE, RECORD_UPDATE_ROOT, RECORD_UPDATE_SLOT,
-    RECORD_UPDATE_ACTIVE_BIT, RECORD_UPDATE_GROUP_GATE, RECORD_UPDATE_RESTORE
-};
-typedef struct {
-    enum RecordUpdatePhase phase;
-    unsigned slot;
-    uint32_t value, other;
-    ControlRecord *companion;
-    ControlRecord *record;
-} RecordUpdateEvent;
 typedef struct {
     /* Ready/dispatch children return the original nonzero decision, whose
      * representation belongs to the CPU adapter. All child effects stay live. */
     int (*consume)(void *context, enum RecordUpdateChild child, unsigned slot);
-    void (*observe)(void *context, const RecordUpdateEvent *event);
+    /* `record` is the record the slot (or, with `root`, the player's record) works on; the root also resets the viewer. */
+    void (*select)(void *context, ControlRecord *record, int root);
     void *context;
 } RecordUpdateHooks;
 enum ControlRecordsPhase {

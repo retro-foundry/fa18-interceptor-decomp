@@ -49,7 +49,7 @@ static Point3 *record_point(ControlRecord *record, int32_t offset) {
     return (Point3 *)((uint8_t *)record + (int16_t)(uint16_t)(offset + 0xA4));
 }
 
-static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, int cells, const PlacementOrderObserver *observer) {
+static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, int cells) {
     uint16_t head = entry->head;
     OrderPoint p;
     ControlRecord *record;
@@ -88,7 +88,7 @@ static int outside(OrderPoint value, OrderPoint origin, int32_t limit) {
         || outside_axis(value.z, origin.z, limit);
 }
 
-static int eligible_reference(PlacementEntry *entry, const PlacementOrderObserver *observer) {
+static int eligible_reference(PlacementEntry *entry) {
     ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
     int32_t flags = ((int32_t)descriptor->data);
     int16_t at;
@@ -135,7 +135,7 @@ static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shif
 
 static unsigned plane_relation(gaddr planes, uint16_t last_plane,
                                 OrderPoint reference, OrderPoint candidate, OrderPoint view,
-                                gaddr face_cursor, const PlacementOrderObserver *observer) {
+                                gaddr face_cursor) {
     uint32_t i;
     for (i = 0; i <= last_plane; ++i, planes += 12) {
         PlacementPlane *planes_ref = GAME_PTR(PlacementPlane, planes);
@@ -155,7 +155,7 @@ static unsigned plane_relation(gaddr planes, uint16_t last_plane,
 
 /* $C1E8B8-$C1E95A: word-offset polygon groups, each closed by a negative
  * final offset, and the whole group list terminated by a negative first. */
-static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift, const PlacementOrderObserver *observer) {
+static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift) {
     for (;;) {
         int16_t first = ((int16_t)GAME_WORD(edges));
         if (first < 0) return 0;
@@ -189,7 +189,7 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
     }
 }
 
-static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view, const PlacementOrderObserver *observer) {
+static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view) {
     uint32_t i;
     for (i = 0; i <= last_face; ++i, faces += 4) {
         IndexedFace *face = GAME_PTR(IndexedFace, ((uint32_t)stream_long(faces)));
@@ -222,7 +222,7 @@ static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metad
     return BEHIND;
 }
 
-static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry, int16_t column, int16_t row, OrderPoint view, const PlacementOrderObserver *observer) {
+static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry, int16_t column, int16_t row, OrderPoint view) {
     uint16_t head = entry->head;
     OrderPoint candidate;
     ModelDescriptor *descriptor;
@@ -253,7 +253,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
             }
             if (!(head & 0x40u)) { native_game_image.page.c4.vars.error_code = 0x22; fault_hook(); return FRONT; }
         }
-    } else candidate = position(entry, column, row, 1, observer);
+    } else candidate = position(entry, column, row, 1);
     descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
     faces = descriptor->faces;
     header = ((uint16_t)stream_word(faces)); faces += 2;
@@ -265,7 +265,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         grid_relative_position(reference_entry, 0, out);
 
         ref = (OrderPoint){out[0], out[1], out[2]};
-        return plane_relation(((uint32_t)stream_long((faces) + 4u)), header, ref, candidate, view, faces + 4, observer);
+        return plane_relation(((uint32_t)stream_long((faces) + 4u)), header, ref, candidate, view, faces + 4);
     }
     {
         uint32_t metadata = ((uint32_t)stream_long(faces));
@@ -279,27 +279,23 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         {
             Point3 *first = record_point(record, (int16_t)GAME_WORD(edges));
             int16_t height = asr16(first->u00.s00.y, shift);
-            if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, record, shift, observer)) {
+            if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, record, shift)) {
 
                 return BEHIND;
             }
         }
 
-        return indexed_relation(faces + 4, header & 0x3FFFu, metadata, record, shift, candidate, view, observer);
+        return indexed_relation(faces + 4, header & 0x3FFFu, metadata, record, shift, candidate, view);
     }
 }
 
-static void copy_record(const PlacementEntry *from, PlacementEntry *to, const PlacementOrderObserver *observer) {
+static void copy_record(const PlacementEntry *from, PlacementEntry *to) {
     PlacementEntry words = *from;       /* read the whole record before writing, as the six MOVE.L pairs do */
     *to = words;
-    (void)observer;
 }
+
 
 void order_placement_cache(void) {
-    order_placement_cache_observed(NULL);
-}
-
-void order_placement_cache_observed(const PlacementOrderObserver *observer) {
     PlacementEntry *entry = ((PlacementEntry *)GAME_IMAGE_AT(CACHE));
     PlacementEntry *reference;
     int16_t last = -1, first, column, row, classified = -1;
@@ -309,7 +305,7 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
     if (last < 1) return;
     --entry;
 
-    while (!eligible_reference(entry, observer)) {
+    while (!eligible_reference(entry)) {
         last = sub16(last, 1);
 
         if (last < 0) return;
@@ -339,7 +335,7 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
         if (first < 0) { first = add16(first, 1); break; }
         --entry;
 
-        if (outside(position(entry, column, row, 1, observer), anchor, 0xC00)) {
+        if (outside(position(entry, column, row, 1), anchor, 0xC00)) {
             ++entry; first = add16(first, 1); break;
         }
     }
@@ -360,10 +356,10 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
 
                 }
 
-                p = position(entry, column, row, 1, observer);
+                p = position(entry, column, row, 1);
                 if (outside(p, ref, 0xA00)) break;
             }
-            entry->u02.relation = entry->u02.relation | relation(reference, entry, column, row, view, observer);
+            entry->u02.relation = entry->u02.relation | relation(reference, entry, column, row, view);
         }
         classified = add16(classified, 1);
         native_game_image.page.c4.vars.classified_count = classified;
@@ -379,22 +375,22 @@ void order_placement_cache_observed(const PlacementOrderObserver *observer) {
         PlacementEntry *scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
         uint32_t i;
 
-        for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch, observer); ++source; ++scratch; }
+        for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
         scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == BEHIND) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
-                copy_record(scratch, out, observer); ++out;
+                copy_record(scratch, out); ++out;
                 scratch->head = -1;
             }
         }
-        copy_record((((PlacementEntry *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out, observer);
+        copy_record((((PlacementEntry *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
         ++out;
         scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == FRONT) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
-                copy_record(scratch, out, observer); ++out;
+                copy_record(scratch, out); ++out;
             }
         }
 

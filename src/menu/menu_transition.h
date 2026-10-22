@@ -16,21 +16,11 @@ enum MenuTransitionCall {
     MENU_FIELD_FIFTH, MENU_FIELD_SIXTH, MENU_FIELD_SEVENTH, MENU_FIELD_EIGHTH,
     MENU_FIELD_HOURS, MENU_FIELD_MINUTES, MENU_FIELD_NINTH, MENU_FIELD_LAST
 };
-enum MenuTransitionPhase {
-    MENU_BYTE_TEST, MENU_WORD_TEST, MENU_BYTE_STORE, MENU_WORD_STORE, MENU_LONG_STORE,
-    MENU_BYTE_D0, MENU_WORD_D0, MENU_LONG_D0, MENU_FULL_D0, MENU_FULL_D1,
-    MENU_COMPARE_BYTE, MENU_COMPARE_WORD, MENU_BIT_TEST,
-    MENU_FOLLOW_LOCALS, MENU_DELAY_LOCALS, MENU_PHASE_SUBTRACT,
-    MENU_QUEUE_WORD, MENU_QUEUE_ADVANCE, MENU_CALLBACK,
-    MENU_TABLE_BEGIN, MENU_TABLE_NEXT, MENU_TABLE_COMPARE,
-    MENU_POSE_SUBTRACT, MENU_REQUEST_WORD,
-    MENU_FORMAT_BEGIN, MENU_FORMAT_FIELD, MENU_DIVIDE, MENU_SAVE_TIME, MENU_RESTORE_TIME,
-    MENU_EXTEND_TIME, MENU_SWAP_TIME
-};
 typedef struct { uint32_t value; gaddr record; } MenuTransitionResult;
 typedef struct {
-    MenuTransitionResult (*consume)(void *context,enum MenuTransitionCall call,uint32_t value);
-    void (*observe)(void *context,enum MenuTransitionPhase phase,uint32_t value,uint32_t extra,gaddr address);
+    /* A MENU_FIELD_* call also names the text field to print into and where: `text`, `offset` and `width`. */
+    MenuTransitionResult (*consume)(void *context,enum MenuTransitionCall call,uint32_t value,
+                                    gaddr text,unsigned offset,unsigned width);
     void *context;
 } MenuTransitionHooks;
 

@@ -62,20 +62,29 @@ void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_cod
 void fault_hook(void) { note(3, NULL, 0); }
 
 void old_refresh_template_placements(void);
-void old_refresh_template_placements_observed(const TemplatePlacementObserver *);
+/* The previous revision published every step as an event; the sort reads four of them. Its event layout, as that
+ * revision declared it, and the numbers of the four phases (TEMPLATE_EXPAND_BEGIN, ORIGIN, CELL, REVERSE_RECORD). */
+typedef struct { int phase; gaddr cursor, output, cell, group, table, other; int32_t x, y, z; uint32_t value; int16_t word, extra;
+    uint8_t type, count, ordinal, flags, index, cycle; const void *filing; } OldEvent;
+typedef struct { void (*observe)(void *, const OldEvent *); void *context; } OldObserver;
+void old_refresh_template_placements_observed(const OldObserver *);
 void old_retain_complete_placement_packs(void);
 
-/* Every event is hashed with all its fields, as an observer such as flight.c's would read them. */
-static void observer_callback(void *context, const TemplatePlacementEvent *e) {
+/* The new hooks and the old events must show the same translation, expansion and planar-factor sequence. */
+static void old_event(void *context, const OldEvent *e) {
     (void)context;
-    int32_t a[] = {(int32_t)e->phase, (int32_t)e->cursor, (int32_t)e->output, (int32_t)e->cell, (int32_t)e->group, (int32_t)e->table, (int32_t)e->other,
-                   e->x, e->y, e->z, (int32_t)e->value, e->word, e->extra, e->type, e->count, e->ordinal, e->flags, e->index, e->cycle,
-                   e->filing ? e->filing->level : 0, e->filing ? e->filing->index : 0};
-    note(100, a, 21);
+    int32_t a[] = {e->y};
+    if (e->phase == 11) note(100, a, 1);
+    else if (e->phase == 4) note(101, NULL, 0);
+    else if (e->phase == 9 || e->phase == 19) note(102, a, 1);
 }
-static const TemplatePlacementObserver observer = {observer_callback, 0};
-static void run_old_observed(void) { old_refresh_template_placements_observed(&observer); }
-static void run_new_observed(void) { refresh_template_placements_observed(&observer); }
+static void new_cell(void *context, int32_t translation) { (void)context; int32_t a[] = {translation}; note(100, a, 1); }
+static void new_expand(void *context) { (void)context; note(101, NULL, 0); }
+static void new_factor(void *context, int32_t planar) { (void)context; int32_t a[] = {planar}; note(102, a, 1); }
+static const OldObserver old_observer = {old_event, 0};
+static const TemplatePlacementHooks new_hooks = {new_cell, new_expand, new_factor, 0};
+static void run_old_observed(void) { old_refresh_template_placements_observed(&old_observer); }
+static void run_new_observed(void) { refresh_template_placements_hooked(&new_hooks); }
 typedef struct { int escaped, code, clamped; uint64_t image, low, calls; unsigned count; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(void (*fn)(void)) {

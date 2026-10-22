@@ -124,7 +124,7 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         post_message((uint16_t)w.primary); w.primary&=0xffffff00u; break; /* C25704 */
     case FA_ACTION_NORMALISE: {
         NormalizedVectorState v={w.primary,w.selector,w.detail,w.x,w.y,w.z,w.product_a,w.product_b,0,0};
-        v=normalize_record_vector(v,NULL,NULL);
+        v=normalize_record_vector(v);
         w.primary=v.scale;w.selector=v.length;w.detail=v.shift;w.x=v.planar_factor;
         w.y=v.height_ratio;w.z=v.x;w.product_a=v.y;w.product_b=v.z;break;
     }
@@ -379,11 +379,10 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
 }
 typedef struct { ControlRecord *companion;
  ControlRecord *viewer; NativePresentation *presentation; } RecordLoop;
-static void record_event(void *context,const RecordUpdateEvent *event) {
+static void record_select(void *context,ControlRecord *record,int root) {
     RecordLoop *loop=context;
-    if(event->phase==RECORD_UPDATE_ROOT ||
-       (event->phase==RECORD_UPDATE_SLOT && !event->other)) loop->companion=event->companion;
-    if(event->phase==RECORD_UPDATE_ROOT) loop->viewer=player_record();
+    loop->companion=record;
+    if(root) loop->viewer=player_record();
 }
 static FlightWorking flight_child(void *context,enum FlightChild child,FlightWorking w) {
     (void)context;
@@ -453,7 +452,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
     if(child==ORIGIN_NORMALIZE) {
         NormalizedVectorState state={0}; state.scale=0x200;
         state.x=input->component[0]; state.y=input->component[1]; state.z=input->component[2];
-        state=normalize_record_vector(state,NULL,NULL);
+        state=normalize_record_vector(state);
         return (SelectorOriginTriple){{state.x,state.y,state.z}};
     }
     if(child==ORIGIN_MATRIX_A || child==ORIGIN_MATRIX_B) {
@@ -472,7 +471,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
 }
 void native_control_records_update(NativePresentation *presentation) {
     RecordLoop loop={.presentation=presentation};
-    const RecordUpdateHooks records={record_child,record_event,&loop};
+    const RecordUpdateHooks records={.consume=record_child,.select=record_select,.context=&loop};
     update_control_records(&records);
 }
 void native_records_select_origin(void) {
@@ -486,7 +485,7 @@ void native_records_update_with_pose(NativePresentation *presentation,void (*pos
     RecordUpdateStageFrame frame={0};
     RecordLoop loop={.presentation=presentation};
     const UpdateStageHooks stage={0};
-    const RecordUpdateHooks records={record_child,record_event,&loop};
+    const RecordUpdateHooks records={.consume=record_child,.select=record_select,.context=&loop};
     while(!advance_record_update_stage(&frame,&stage)) {
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);

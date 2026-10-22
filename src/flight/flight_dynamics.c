@@ -1199,63 +1199,44 @@ finished:
     ((void)0); f->work=w; f->phase=AP_COMPLETE; return 1;
 #undef AP_WAIT
 }
-static void steering_outputs(void *context,enum SteeringPhase phase,enum SteeringField field,
-                             uint32_t value,uint32_t operand) {
-    const DynamicsHooks *hooks=(const DynamicsHooks *)context;
-    static const enum DynamicsPhase phases[]={DY_BYTE,DY_WORD,DY_LONG,DY_AND_BYTE,DY_OR_BYTE,
-        DY_TEST_WORD,DY_COMPARE_BYTE,DY_COMPARE_WORD,DY_BIT_TEST,DY_STORE_BYTE};
-    static const enum DynamicsValue fields[]={DY_PRIMARY,DY_DETAIL,DY_X,DY_Y};
-
-}
 /* The maneuver phase selects a game function. Results return as C values;
- * the optional observer only publishes temporary caller compatibility state. */
+ * the caller's register state is published through the returned frame. */
 static int update_autopilot_steering(AutopilotFrame *frame,const DynamicsHooks *hooks) {
     RecordSteeringState state={frame->work.detail,frame->work.x,frame->work.y,frame->work.record};
-    RecordSteeringHooks output={steering_outputs,(void *)hooks};
     switch(frame->phase) {
     case AP_AFTER_FAULT: case AP_AFTER_NORMALIZE: case AP_ORIGINAL_TRANSFER:
         return 0;
     case AP_AFTER_TURN:
         ((void)0);
-        state=select_record_turn(state,&output); break;
+        state=select_record_turn(state); break;
     case AP_AFTER_PITCH: case AP_AFTER_WAIT_PITCH:
         ((void)0);
-        state=select_record_pitch(state,&output); break;
+        state=select_record_pitch(state); break;
     case AP_AFTER_SIMPLE_ROLL: case AP_AFTER_RATE_ROLL: case AP_AFTER_BANK_ROLL:
     case AP_AFTER_LEVEL_ROLL: case AP_AFTER_COMBINED_ROLL: case AP_AFTER_REVERSE_ROLL:
         ((void)0);
-        state=select_record_roll(state,&output); break;
+        state=select_record_roll(state); break;
     case AP_AFTER_RATE_NEUTRAL:
         ((void)0);
-        state=select_record_neutral(state,&output); break;
+        state=select_record_neutral(state); break;
     case AP_AFTER_COMBINED_PITCH:
         ((void)0);
-        state=select_record_pitch_preserving_controls(state,&output); break;
+        state=select_record_pitch_preserving_controls(state); break;
     case AP_AFTER_LOOP_PITCH: case AP_AFTER_LOOP_LEVEL: case AP_AFTER_PITCH_ARC:
     case AP_AFTER_REVERSE_PITCH: case AP_AFTER_DIVE_PITCH: case AP_AFTER_DIVE_LEVEL:
     case AP_AFTER_CLIMB_PITCH: case AP_AFTER_CLIMB_LEVEL:
         ((void)0);
-        state=select_record_pitch_branch(state,&output); break;
+        state=select_record_pitch_branch(state); break;
     default: abort();
     }
 
     frame->work.detail=state.controls; frame->work.x=state.selection; frame->work.y=state.turn;
     return 1;
 }
-static void normalization_outputs(void *context,enum FixedNormalizationPhase phase,const NormalizedVectorState *s) {
-    const DynamicsHooks *hooks=(const DynamicsHooks *)context;
-    if(phase==FIXED_NORMALIZE_ENTER) ((void)0);
-    else if(phase==FIXED_MAGNITUDE_ENTER) ((void)0);
-    else {
-
-        if(s->rounding_valid) ((void)0);
-
-    }
-}
 static void update_autopilot_direction(AutopilotFrame *frame,const DynamicsHooks *hooks) {
     DynamicsState *w=&frame->work;
     NormalizedVectorState state={w->primary,w->detail,w->x,w->y,w->z,w->rate_x,w->rate_y,w->rate_z,0,0};
-    state=normalize_record_vector(state,normalization_outputs,(void *)hooks);
+    state=normalize_record_vector(state);
     w->primary=state.scale; w->detail=state.length; w->x=state.shift;
     w->y=state.planar_factor; w->z=state.height_ratio; w->rate_x=state.x; w->rate_y=state.y; w->rate_z=state.z;
 }

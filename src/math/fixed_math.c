@@ -290,17 +290,15 @@ static uint32_t normalized_word(uint32_t old,uint32_t word) {
     return (old&0xffff0000u)|(uint16_t)word;
 }
 
-NormalizedVectorState normalize_record_vector(NormalizedVectorState s,FixedNormalizationHook hook,void *context) {
+NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
     int16_t scale=(int16_t)s.scale;
     uint32_t large,small,height,product;
-    if(hook) hook(context,FIXED_NORMALIZE_ENTER,&s);
     s.rounding_valid=0;
     if(scale) {
         s.scale=normalized_word(s.scale,(uint16_t)abs16(scale));
         large=normalized_word(s.shift,(uint16_t)abs16((int16_t)s.x));
         small=normalized_word(s.planar_factor,(uint16_t)abs16((int16_t)s.y));
         height=normalized_word(s.height_ratio,(uint16_t)abs16((int16_t)s.z));
-        if(hook) hook(context,FIXED_MAGNITUDE_ENTER,&s);
         /* Preserve both table lookup leftovers, used by the original caller.
          * This is the same two-stage magnitude calculation as magnitude3. */
         s.length=(uint32_t)magnitude3((int16_t)large,(int16_t)small,(int16_t)height);
@@ -357,7 +355,6 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s,FixedNorma
     } else s.x=s.y=s.z=0;
     native_game_image.normalized.value.u00.s00.x = (uint16_t)s.x; native_game_image.normalized.value.u00.s00.y = (uint16_t)s.y; native_game_image.normalized.value.z = (uint16_t)s.z;
     s.x=(uint32_t)(int32_t)(int16_t)s.x; s.y=(uint32_t)(int32_t)(int16_t)s.y; s.z=(uint32_t)(int32_t)(int16_t)s.z;
-    if(hook) hook(context,FIXED_NORMALIZE_LEAVE,&s);
     return s;
 }
 

@@ -51,13 +51,13 @@ void read_record_pair(PlacementEntry *e, int16_t *high, int16_t *low) {
 void grid_relative_position(PlacementEntry *e, unsigned shift, int32_t out[3]) {
     int32_t args[] = {(int32_t)GAME_ADDR_OF(e), (int32_t)shift}; note(7, args, 2);
     uint32_t h = mix((const uint8_t *)e, 24); out[0] = (int32_t)(h & 0x3ff); out[1] = (int32_t)((h >> 6) & 0x3f); out[2] = (int32_t)((h >> 12) & 0x3ff); }
-void old_order_placement_cache_observed(const PlacementOrderObserver *);
+void old_order_placement_cache(void);
 typedef struct { int escaped, code, clamped; uint64_t image, low, calls; unsigned count; } Outcome;
 static uint64_t fnv(const uint8_t *p, size_t n) { uint64_t h = 1469598103934665603ull; while (n--) h = (h ^ *p++) * 1099511628211ull; return h; }
 static Outcome run(int side) {
     Outcome o = {0}; call_hash = 14695981039346656037ull; call_count = 0; accesses = 0; fatal_code = 0; clamped = 0;
     if (setjmp(escape)) { o.escaped = 1; o.code = fatal_code; }
-    else if (side) order_placement_cache_observed(NULL); else old_order_placement_cache_observed(NULL);
+    else if (side) order_placement_cache(); else old_order_placement_cache();
     o.clamped = clamped;
     o.image = fnv((uint8_t *)&native_game_image, sizeof native_game_image); o.low = fnv(equiv_low, sizeof equiv_low);
     o.calls = call_hash; o.count = call_count; return o;

@@ -26,13 +26,13 @@ static void menu_setup_child(void *context,enum MenuSetupCall call,uint32_t valu
 }
 void native_menu_begin(NativeMenuSetup *setup,unsigned ticks) {
     setup->ready_tick=ticks;setup->pending=0;
-    const MenuSetupHooks hooks={menu_setup_child,NULL,setup};
+    const MenuSetupHooks hooks={.consume=menu_setup_child,.context=setup};
     begin_top_level_menu(&hooks);
 }
 int native_menu_resume(NativeMenuSetup *setup,unsigned ticks) {
     if(!setup->pending) return 1;
     if(ticks<setup->ready_tick) return 0;
-    const MenuSetupHooks hooks={menu_setup_child,NULL,setup};
+    const MenuSetupHooks hooks={.consume=menu_setup_child,.context=setup};
     finish_top_level_menu(&hooks);
     setup->pending=0;
     return 1;

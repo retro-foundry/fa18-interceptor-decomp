@@ -27,12 +27,6 @@ static void latch(const MenuOutcomeHooks *h) {
     uint8_t off=native_game_image.page.c4.vars.mode_messages_off,key=native_game_image.page.c4.vars.key_taken;
     off|=key; native_game_image.page.c4.vars.mode_messages_off = off;
 }
-static void countdown_outputs(void *context,enum MenuSetupPhase phase,uint32_t value,gaddr address) {
-    const MenuOutcomeHooks *h=context;
-    if(phase==MENU_SETUP_BYTE_STORE) ((void)0);
-    else if(phase==MENU_SETUP_WORD_STORE) ((void)0);
-    else if(phase==MENU_SETUP_TAIL_CALLBACK) ((void)0);
-}
 void select_delayed_menu_message(const MenuOutcomeHooks *h) {
     uint8_t sequence,key,enabled; uint16_t mode;
 native_game_image.page.c4.vars.post_input_event = (uint8_t)(0); latch(h);
@@ -94,7 +88,7 @@ if(key!=mode) continue;
             if(index==24) callback(h,0xc10970);
             else if(index) callback(h,0xc102d8);
             else {
-                MenuSetupHooks countdown={NULL,countdown_outputs,(void *)h};
+                MenuSetupHooks countdown={.context=(void *)h};
                 begin_menu_countdown(&countdown);
             }
             return;

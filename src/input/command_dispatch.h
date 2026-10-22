@@ -11,7 +11,6 @@ enum CommandDispatchChild {
 };
 enum CommandDispatchPhase { COMMAND_DISPATCH_ERROR, COMMAND_DISPATCH_PUBLICATION };
 typedef struct {
-    const CommandSelectionHooks *selection;
     const CommandPublicationHooks *publication;
     const FlightCommandHooks *flight;
     const ViewCommandHooks *view;
@@ -32,6 +31,8 @@ typedef struct {
     int publication_ran;
     CommandPublicationResult publication;
     FlightActionOutput flight_output;
+    int16_t flight_carried; /* the carried word a deployed countermeasure replaced it with, when flight_carried_set */
+    int flight_carried_set;
     ViewActionOutput view_output;
     IndexedActionOutput indexed_output;
     ContextActionOutput context_output;

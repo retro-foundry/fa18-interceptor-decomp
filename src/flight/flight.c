@@ -145,14 +145,16 @@ void native_flight_initialize(NativeFrontend *game) {
     if(game->observe_frame) game->observe_frame(game,NATIVE_STARTUP_SCENE_END,0,game->frame_context);
     game->record_updates=1;
 }
-static void template_sort_factor(void *context,const TemplatePlacementEvent *event) {
+/* C1DCF6/C1DCFE replace D5 with the actual signed cell translation.
+ * It survives the rest of this template call and enters the next. */
+static void template_cell(void *context,int32_t translation) {
     ContextSort *sort=context;
-    if(event->phase==TEMPLATE_CELL) {
-        /* C1DCF6/C1DCFE replace D5 with the actual signed cell translation.
-         * It survives the rest of this template call and enters the next. */
-        sort->template_translation_word=(uint16_t)((uint32_t)event->y>>16);
-        sort->has_template_translation=1;
-    } else if(event->phase==TEMPLATE_EXPAND_BEGIN && sort->retain_template_save && sort->has_template_translation) {
+    sort->template_translation_word=(uint16_t)((uint32_t)translation>>16);
+    sort->has_template_translation=1;
+}
+static void template_expand(void *context) {
+    ContextSort *sort=context;
+    if(sort->retain_template_save && sort->has_template_translation) {
         /* C1D3F4 saves D2-D5/A0-A5 before each band expansion. Saved D5's
          * upper word overlaps C1EE14's later retained model result. The
          * child restores D5, so publish the incoming translation, not its
@@ -161,17 +163,18 @@ static void template_sort_factor(void *context,const TemplatePlacementEvent *eve
          * their existing sort-output publication remains the owner. */
         native_model_retain_result(sort->template_translation_word);
     }
-    if(event->phase==TEMPLATE_ORIGIN || event->phase==TEMPLATE_REVERSE_RECORD) {
-        sort->sort.planar_factor=(uint32_t)event->y;
-        sort->sort.has_factor=1;
-    }
+}
+static void template_factor(void *context,int32_t planar) {
+    ContextSort *sort=context;
+    sort->sort.planar_factor=(uint32_t)planar;
+    sort->sort.has_factor=1;
 }
 static void refresh_child(void *context,enum ContextRefreshChild child) {
     ContextSort *sort=context;
     switch(child) {
     case CONTEXT_REFRESH_TEMPLATES: {
-        const TemplatePlacementObserver observer={template_sort_factor,sort};
-        refresh_template_placements_observed(&observer);break;
+        const TemplatePlacementHooks hooks={.cell=template_cell,.expand=template_expand,.factor=template_factor,.context=sort};
+        refresh_template_placements_hooked(&hooks);break;
     }
     case CONTEXT_REFRESH_SORT:
         if(sort->complete_placements) retain_complete_placement_packs();
@@ -184,12 +187,14 @@ static void refresh_child(void *context,enum ContextRefreshChild child) {
     default: fprintf(stderr,"native context child unavailable: %u\n",(unsigned)child); abort();
     }
 }
-static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value) {
+static MenuTransitionResult transition_child(void *context,enum MenuTransitionCall child,uint32_t value,
+                                             gaddr text,unsigned offset,unsigned width) {
     const MenuColdHooks cold={0};
+    (void)text;(void)offset;(void)width;
     switch(child) {
     case MENU_STOP_ZERO: free_voice(0); break;
     case MENU_STOP_ONE: free_voice(1); break;
-    case MENU_SOUND_PAIR: start_menu_alert_pair(value,&(MenuTransitionHooks){transition_child,NULL,context}); break;
+    case MENU_SOUND_PAIR: start_menu_alert_pair(value,&(MenuTransitionHooks){.consume=transition_child,.context=context}); break;
     case MENU_PAIR_FIRST: play_sound(35,0,40); break;
     case MENU_PAIR_SECOND: play_sound(36,1,40); break;
     case MENU_NOISE: play_noise((int32_t)value); break;
@@ -331,7 +336,7 @@ static void stage(void *context,gaddr routine) {
     else if(routine==0xc0fa4c) await_viewport_match();
     else if(routine==0xc0fa80) complete_post_input();
     else if(routine==0xc0fece) {
-        const MenuTransitionHooks hooks={transition_child,NULL,game};
+        const MenuTransitionHooks hooks={.consume=transition_child,.context=game};
         advance_delayed_menu(&hooks);
         if(native_game_image.page.c1.vars.stage_callback!=routine) {
             game->scene_selected=1;
@@ -419,8 +424,8 @@ void native_flight_start_demo(NativeFrontend *game) {
     native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,0xc0fece);
     native_game_image.page.c4.vars.post_input_countdown = -1;stage(game,0xc0fa04);
 }
-static MainTimerBounds timer_child(void *context,enum MainTimerChild child) {
-    (void)context;
+static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
+    (void)context;(void)bounds;
     switch(child) {
     case MT_SAMPLE_BEGIN: case MT_SAMPLE_POLL: native_clock_sample(); break;
     case MT_COUNT_FIRST: tick_timer(&native_game_image.page.c4.vars.info_request); break;
