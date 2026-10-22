@@ -13,9 +13,8 @@
 #include "game/stream.h"
 
 
-static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size,
-                         gaddr busy_count) {
-    uint8_t *plane = game_image_ptr(GAME_PTR(PlaneTable, table)->plane[index] + 0x28u);
+static void submit_plane(const PlaneTable *table, int index, uint16_t control, uint16_t size) {
+    uint8_t *plane = game_image_ptr(table->plane[index] + 0x28u);
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) return;
     unsigned rows=size>>6;
@@ -23,7 +22,6 @@ static void submit_plane(gaddr table, int index, uint16_t control, uint16_t size
     for(unsigned i=0;i<rows*20u;++i)
         if(!native_chunky_span(plane+2*i,0xffff,control==0x03FA?0xffff:0,2))
             ((GameWord *)plane)[i] = (int16_t)(control==0x03FA?0xffff:0);
-    (void)busy_count; /* Hardware poll counters have no host event clock. */
 }
 
 static int select_record(int wide, const ActivePlaneHooks *hooks) {
@@ -33,20 +31,19 @@ static int select_record(int wide, const ActivePlaneHooks *hooks) {
 }
 
 void submit_active_planes(const ActivePlaneHooks *hooks) {
-    gaddr table = native_game_image.page.c4.vars.page_plane_table;
+    const PlaneTable *const table = GAME_PTR(PlaneTable, native_game_image.page.c4.vars.page_plane_table);
     uint16_t size = (uint16_t)((native_game_image.page.c4.vars.line_last_row << 6) + 0x14u);
     uint32_t saved_mask;
     int selected, polygon;
     int i;
 
-    submit_plane(table,0,0x0100,size,0);
-    submit_plane(table, 1, 0x03FA, size, ACTIVE_PLANE_BUSY_1);
-    submit_plane(table, 2, native_game_image.page.c4.vars.condition_met_a ? 0x03FA : 0x0100,
-                 size, ACTIVE_PLANE_BUSY_2);
-    submit_plane(table, 3, 0x0100, size, ACTIVE_PLANE_BUSY_3);
+    submit_plane(table, 0, 0x0100, size);
+    submit_plane(table, 1, 0x03FA, size);
+    submit_plane(table, 2, native_game_image.page.c4.vars.condition_met_a ? 0x03FA : 0x0100, size);
+    submit_plane(table, 3, 0x0100, size);
 
     saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
-    native_game_image.page.c4.vars.render_buffers_b[4] = ((const PlaneTable *)GAME_PTR(uint8_t, table))->plane[3];
+    native_game_image.page.c4.vars.render_buffers_b[4] = table->plane[3];
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
