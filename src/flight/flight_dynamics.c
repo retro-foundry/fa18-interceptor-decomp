@@ -66,7 +66,7 @@ static void add_long(const DynamicsHooks *h,uint32_t *a,uint32_t v) { *a += v; }
 static int32_t sub_word(const DynamicsHooks *h,uint16_t *a,uint16_t v) { uint16_t old=*a; *a = (uint16_t)(old-v); return (int32_t)(int16_t)old-(int16_t)v; }
 static void sub_long(const DynamicsHooks *h,uint32_t *a,uint32_t v) { *a -= v; }
 static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
-    *a -= (uint32_t)native_simulation_applied(GAME_ADDR_OF(a),(int32_t)v);
+    *a -= (uint32_t)native_simulation_applied(a,(int32_t)v);
 }
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
@@ -251,7 +251,7 @@ resume_matrix:
     W(primary,DY_PRIMARY,w.record->u00.s00.u00.head); AND_W(primary,DY_PRIMARY,256); if((uint16_t)w.primary) { w.record->u00.s00.u00.head &= (uint16_t)(0xfeff); goto zero_rates; }
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,48); if((uint8_t)w.primary!=48) goto root_flight;
     L(z,DY_Z,((uint32_t)w.record->position_y));
-    const int32_t vertical=native_simulation_delta(CONTROL_ADDR(w.record)+24,((int32_t)w.record->f42));
+    const int32_t vertical=native_simulation_delta((uint8_t *)(w.record)+24,((int32_t)w.record->f42));
     signed_value=native_add_sign32((int32_t)w.z,vertical); AL(z,DY_Z,(uint32_t)vertical);
     if(signed_value<=0 || !w.z) { w.record->u00.s00.u00.s00.f00b |= (uint8_t)(1u << 7); L(z,DY_Z,0); }
     (w.record->position_y = w.z); load_longs(&w,(uint8_t *)w.record+62,0xe0,h); if((w.record->u00.s00.u00.s00.f00b & (1u << 7))) goto record_timer; goto integrate;
@@ -265,20 +265,20 @@ root_flight:
 resume_root:
         ((void)0); w.record=saved_record; w=restored(h,w); load_longs(&w,(uint8_t *)w.record+62,0xe0,h);
         if((w.record->f62&0xf0)==0) {
-            w.rate_x=(uint32_t)native_simulation_velocity_motion(CONTROL_ADDR(w.record)+62,(int32_t)w.rate_x);
+            w.rate_x=(uint32_t)native_simulation_velocity_motion((uint8_t *)(w.record)+62,(int32_t)w.rate_x);
             /* A filtered velocity can cross zero in the air while its
              * jointly integrated motion is nonzero. Only ground contact
              * makes C149BE's cleared Y rate cancel that motion. */
             if(w.rate_y || !(w.record->u00.s00.u02.f02w&0x80u))
-                w.rate_y=(uint32_t)native_simulation_velocity_motion(CONTROL_ADDR(w.record)+66,(int32_t)w.rate_y);
-            w.rate_z=(uint32_t)native_simulation_velocity_motion(CONTROL_ADDR(w.record)+70,(int32_t)w.rate_z);
+                w.rate_y=(uint32_t)native_simulation_velocity_motion((uint8_t *)(w.record)+66,(int32_t)w.rate_y);
+            w.rate_z=(uint32_t)native_simulation_velocity_motion((uint8_t *)(w.record)+70,(int32_t)w.rate_z);
         }
     }
 integrate:
     if(!(w.record->u00.s00.u00.s00.f00b & (1u << 4))) { saved=w; goto action_decay; }
     L(primary,DY_PRIMARY,0x1fffffffu); L(x,DY_X,w.record->u14.position_x); L(z,DY_Z,w.record->position_z);
-    const int32_t motion_x=native_simulation_delta(CONTROL_ADDR(w.record)+20,(int32_t)w.rate_x);
-    const int32_t motion_z=native_simulation_delta(CONTROL_ADDR(w.record)+28,(int32_t)w.rate_z);
+    const int32_t motion_x=native_simulation_delta((uint8_t *)(w.record)+20,(int32_t)w.rate_x);
+    const int32_t motion_z=native_simulation_delta((uint8_t *)(w.record)+28,(int32_t)w.rate_z);
     signed_value=native_add_sign32((int32_t)w.x,motion_x); AL(x,DY_X,(uint32_t)motion_x);
     if(signed_value<0) L(z,DY_Z,0); /* The source clears Z here, leaving the negative X value. */
     else { CL(w.x,w.primary); if((int32_t)w.x>(int32_t)w.primary) L(x,DY_X,w.primary); }
@@ -332,9 +332,9 @@ candidate:
     /* C26322/C26EBE receives a point, rather than two segment endpoints.
      * C149BE can clamp Y and clear its stored rate after scaling an attempted
      * descent. That discarded increment must not lift the query off the deck. */
-    SL(x,DY_X,native_simulation_applied(CONTROL_ADDR(w.record)+20,(int32_t)w.rate_x));
-    SL(y,DY_Y,w.rate_y?native_simulation_applied(CONTROL_ADDR(w.record)+24,(int32_t)w.rate_y):0);
-    SL(z,DY_Z,native_simulation_applied(CONTROL_ADDR(w.record)+28,(int32_t)w.rate_z));
+    SL(x,DY_X,native_simulation_applied((uint8_t *)(w.record)+20,(int32_t)w.rate_x));
+    SL(y,DY_Y,w.rate_y?native_simulation_applied((uint8_t *)(w.record)+24,(int32_t)w.rate_y):0);
+    SL(z,DY_Z,native_simulation_applied((uint8_t *)(w.record)+28,(int32_t)w.rate_z));
     DYNAMICS_WAIT(DY_MOTION_CANDIDATE,DYNAMICS_AFTER_CANDIDATE);
 resume_candidate: w=restore_rates(w,saved,h);
     if(w.child_equal) goto no_collision;
@@ -437,18 +437,18 @@ static DynamicsState step_scene_velocity(DynamicsState w,uint8_t *address,uint32
     const Point3L *velocity=(const Point3L *)address;
     const uint32_t old[3]={(uint32_t)velocity->x,(uint32_t)velocity->y,velocity->z};
     w=damp_scene_velocity(w,address,gravity,duplicate_x,h);
-    w.primary=native_simulation_long(GAME_ADDR_OF(address),old[0],w.primary);
-    w.detail=native_simulation_long(GAME_ADDR_OF(address)+4,old[1],w.detail);
-    w.x=native_simulation_long(GAME_ADDR_OF(address)+8,old[2],w.x);
+    w.primary=native_simulation_long(address,old[0],w.primary);
+    w.detail=native_simulation_long((uint8_t *)(address)+4,old[1],w.detail);
+    w.x=native_simulation_long((uint8_t *)(address)+8,old[2],w.x);
     return w;
 }
 static void add_scene_motion(const DynamicsHooks *h,uint8_t *address,uint32_t motion) {
-    add_long(h,(uint32_t *)address,(uint32_t)native_simulation_delta(GAME_ADDR_OF(address),(int32_t)motion));
+    add_long(h,(uint32_t *)address,(uint32_t)native_simulation_delta(address,(int32_t)motion));
 }
 static void subtract_scene_motion(const DynamicsHooks *h,uint8_t *address,uint32_t motion) {
     /* Collision retries undo geometric travel. Scaling the signed reverse
      * increment cancels its fractional carry as well as the integer travel. */
-    const uint32_t reverse=(uint32_t)native_simulation_delta(GAME_ADDR_OF(address),(int32_t)(0u-motion));
+    const uint32_t reverse=(uint32_t)native_simulation_delta(address,(int32_t)(0u-motion));
     sub_long(h,(uint32_t *)address,0u-reverse);
 }
 /* The scratch the original kept on the stack; the frame base sits 60 bytes into CollideSceneMotionFrame, and the
@@ -523,7 +523,7 @@ ordinary_velocity:
             /* C266AE is v'=v-g; p'=p+v'. Its fractional affine map uses
              * v_fine - g*(1-rho)/2 for displacement, not Euler's v_fine.
              * g=256; byte tables/carry give rho*128 without a wide product. */
-            w.detail-=128u-(uint32_t)native_simulation_delta(GAME_ADDR_OF(w.scene+36),128);
+            w.detail-=128u-(uint32_t)native_simulation_delta(w.scene+36,128);
         }
         add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
     }
@@ -883,7 +883,7 @@ aim_target:
     W(primary,DY_PRIMARY,w.record->u2C.s2C.view_a); if((int16_t)w.primary<0) goto clear_control_flags;
     B(detail,DY_DETAIL,w.record->f62); AND_B(detail,DY_DETAIL,240); CB(w.detail,0);
     if(!(uint8_t)w.detail) {
-        sub_word(h,(uint16_t *)((uint8_t *)w.record+38),(uint16_t)-native_simulation_delta(CONTROL_ADDR(w.record)+38,-1)); CW(w.record->f26,10); if(((int16_t)w.record->f26)>=10) goto clear_control_flags;
+        sub_word(h,(uint16_t *)((uint8_t *)w.record+38),(uint16_t)-native_simulation_delta((uint8_t *)(w.record)+38,-1)); CW(w.record->f26,10); if(((int16_t)w.record->f26)>=10) goto clear_control_flags;
     }
     SW(primary,DY_PRIMARY,w.record->u04.s04.u06.s06.u06.cell_x); EL(primary,DY_PRIMARY); L(rate_x,DY_RATE_X,14); ALL(primary,DY_PRIMARY,14);
     W(detail,DY_DETAIL,w.record->u2C.s2C.view_b); SW(detail,DY_DETAIL,w.record->u04.s04.u06.s06.u08.cell_z); EL(detail,DY_DETAIL); ALL(detail,DY_DETAIL,14);

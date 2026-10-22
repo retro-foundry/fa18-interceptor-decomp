@@ -85,7 +85,7 @@ word(h,flags,value|2); record=lookup(h,native_game_image.page.c1.vars.selected_c
         if(bit(h,value,8)) for(i=0;i<3;++i) {
             result=primary_long(h,GAME_PTR(uint8_t,0xc461c2u+4*i)); result=shifted(result,2);
             x=frame_pointer[i];
-            add_long(h,(uint32_t *)(x),(uint32_t)native_simulation_delta(GAME_ADDR_OF(x),(int32_t)result));
+            add_long(h,(uint32_t *)(x),(uint32_t)native_simulation_delta(x,(int32_t)result));
         }
     }
 draw_record:
@@ -112,7 +112,7 @@ void initialise_control_record_action(const RecordActionHooks *h) {
     uint16_t w2=0,w4=0,w6=0; uint8_t *flag_pointer;
     uint8_t *flags;
     uint8_t *record; uint16_t value; uint32_t v,mode; unsigned i;
-    native_simulation_time_reset(native_game_image.page.c1.vars.selected_control,64);
+    native_simulation_time_reset(game_image_ptr(native_game_image.page.c1.vars.selected_control),64);
     flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=flags+38; value=primary_word(h,flags); flag_pointer=flags;
     if(bit(h,value,12)) {
 w4=0xfff8; record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,30); w6=0; w2=0;

@@ -146,7 +146,7 @@ static void smooth_record_velocity(ControlRecord *record, uint32_t d[8]) {
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
         uint16_t *field=(uint16_t *)&record->u56.s56.f56w+i;   /* the three velocity words +56, +58, +5A */
-        const gaddr at=GAME_ADDR_OF(field);const uint16_t before=*field;
+        const void *const at=field;const uint16_t before=*field;
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
         d[lane] = halve_sum_word(d[lane], d[5 + i]);
@@ -169,7 +169,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
         }
         for(i=0;i<3;i++) {
             const uint16_t *field=(const uint16_t *)&record->u56.s56.f56w+i;
-            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(GAME_ADDR_OF(field),*field):*field);
+            d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(field,*field):*field);
         }
         return;
     }
@@ -196,7 +196,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
          * Select the lower integer divisor for that fractional countdown;
          * the stored timer/lifetime and every guidance update are retained. */
         if((record->f62&0xf0u)==0)
-            d[3]=low_word(d[3],(uint16_t)native_simulation_countdown_floor(CONTROL_ADDR(record)+0x26,(int16_t)d[3]));
+            d[3]=low_word(d[3],(uint16_t)native_simulation_countdown_floor((uint8_t *)(record)+0x26,(int16_t)d[3]));
         if ((int16_t)d[3] <= 0) goto smoothing;
         if ((int16_t)d[3] > 15) d[3] = 15;
     }
@@ -287,7 +287,7 @@ int update_record_class30_matrix(ControlRecord *record) {
         } else {
             angle = 0;
         }
-        angle=native_simulation_angle(CONTROL_ADDR(record)+0x6a,before,angle);
+        angle=native_simulation_angle((uint8_t *)(record)+0x6a,before,angle);
         record->f6A = angle;
         track_direction(&elevation, &azimuth, record->f3E,
                         ((int32_t)record->f42), ((int32_t)record->f46), 0x7D0);
@@ -361,7 +361,7 @@ static void add_response_to_velocity(ControlRecord *record) {
     velocity = (old & 0x04u) ? &record->u56.s56.f58 : (int16_t *)&record->u56.s56.f56w;
     delta = native_game_image.page.c3.vars.matrix_side_zero_targets_0c;
     if (*velocity < 0) delta = (int16_t)-delta;
-    *velocity = (int16_t)(*velocity + native_simulation_delta(GAME_ADDR_OF(velocity),delta));
+    *velocity = (int16_t)(*velocity + native_simulation_delta(velocity,delta));
 }
 
 static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_first) {
@@ -369,7 +369,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
                       (uint16_t)((int16_t)(0x50 - ((int16_t)record->f26)) >> 2));
     uint16_t angle = (uint16_t)(old_first + speed);
     record->u56.s56.f56w = 0;
-    speed=native_simulation_word(CONTROL_ADDR(record)+0x26,record->f26,speed);
+    speed=native_simulation_word((uint8_t *)(record)+0x26,record->f26,speed);
     record->f26 = speed;
     if (sw(angle) >= 0x7080) angle = 0;
     else if (sw(angle) < 0x3840 && sw(angle) > 0x12C0)
@@ -437,7 +437,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 write_orientation:
     for(unsigned i=0;i<3;++i) {
         const uint16_t *angle=(const uint16_t *)&record->u66.s66.f66w+i;   /* the three orientation words +66, +68, +6A */
-        angles[i]=native_simulation_angle(GAME_ADDR_OF(angle),*angle,angles[i]);
+        angles[i]=native_simulation_angle(angle,*angle,angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);
     return 1;

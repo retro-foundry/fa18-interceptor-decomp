@@ -44,9 +44,9 @@ static void note(uint32_t id, const int32_t *args, int n) {
 }
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
 int native_simulation_time_active(void);
-int32_t native_simulation_delta(uint32_t address, int32_t increment);
-uint32_t native_simulation_long(uint32_t address, uint32_t old, uint32_t target);
-int32_t native_simulation_velocity_response(uint32_t address, int32_t a, int32_t b, unsigned c);
+int32_t native_simulation_delta(const void *key, int32_t increment);
+uint32_t native_simulation_long(const void *key, uint32_t old, uint32_t target);
+int32_t native_simulation_velocity_response(const void *key, int32_t a, int32_t b, unsigned c);
 static uint64_t hook_hash; static unsigned hook_calls;
 static uint32_t mixu(uint32_t a, uint32_t b) { return (a ^ (b + 0x9e3779b9u + (a << 6) + (a >> 2))) * 2654435761u; }
 static uint32_t hash_state(const FlightWorking *w, enum FlightChild c) {

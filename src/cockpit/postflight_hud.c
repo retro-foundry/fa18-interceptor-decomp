@@ -443,7 +443,7 @@ display:
         int16_t range = record->f4A;
         record->u04.s04.u04.s04.state = (uint8_t)(record->u04.s04.u04.s04.state & ~1u);
         int16_t rate = (int16_t)(range - native_game_image.page.c4.vars.postflight_range_last);
-        rate=native_simulation_range_rate(POSTFLIGHT_RANGE_LAST,rate);
+        rate=native_simulation_range_rate(GAME_PTR(uint8_t,POSTFLIGHT_RANGE_LAST),rate);
         native_game_image.page.c4.vars.range_rate = rate;
         native_game_image.page.c4.vars.postflight_range_last = range;
         draw_signed_readout(rate);

@@ -45,7 +45,7 @@ static void note(uint32_t id, const int32_t *args, int n) {
 }
 void fatal_error(uint16_t code) { int32_t a[] = {code}; note(2, a, 1); fatal_code = code; longjmp(escape, 1); }
 static uint64_t hook_hash, hook_state; static unsigned hook_calls;
-void native_simulation_time_reset(uint32_t address, uint32_t bytes) { hook_hash = (hook_hash ^ address ^ ((uint64_t)bytes << 32)) * 1099511628211ull; ++hook_calls; }
+void native_simulation_time_reset(const void *key, uint32_t bytes) { hook_hash = (hook_hash ^ (uint64_t)(uintptr_t)key ^ ((uint64_t)bytes << 32)) * 1099511628211ull; ++hook_calls; }
 static int side_now;
 void old_aim_control_record_action(gaddr frame, const RecordActionHooks *h);
 void old_publish_control_record_direction(gaddr frame, const RecordActionHooks *h);

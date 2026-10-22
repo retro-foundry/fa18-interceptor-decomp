@@ -342,7 +342,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
         else d1 = d1 < -7 ? (int16_t)(d1 >> 3) : -1;
     }
     d7 = replace_low_word(d7, (int16_t)((int16_t)d7 +
-        native_simulation_delta(CONTROL_ADDR(record)+0x54,-d1)));
+        native_simulation_delta((uint8_t *)(record)+0x54,-d1)));
     record->pending_sign = (uint16_t)d7;
 
     d4 = (int16_t)d7;

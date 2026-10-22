@@ -110,7 +110,7 @@ void ease_record_26(int16_t target) {
     ControlRecord *r = CONTROL_RECORD(native_game_image.page.c1.vars.current_record);
     int16_t value = ((int16_t)r->f26);
     int16_t step = (int16_t)((int16_t)(value - target) >> 3);
-    r->f26 = (int16_t)(value+native_simulation_delta(CONTROL_ADDR(r)+0x26,-step));
+    r->f26 = (int16_t)(value+native_simulation_delta((uint8_t *)(r)+0x26,-step));
 }
 
 void mark_record_pending(ControlRecord *record) {
@@ -241,7 +241,7 @@ void prepare_player_record(void) {
 /* The simulation clock keys its accumulators by the field's game address. */
 static void ease_field(ControlRecord *record, int16_t *field, int16_t target, int shift) {
     int16_t v = *field;
-    const gaddr key = GAME_ADDR_OF(field);
+    const void *const key = field;
     *field = (int16_t)(v - (int16_t)((int16_t)(v - target) >> shift));
     nudge_outside_dead_zone(record, field);
     *field = (int16_t)(field==(int16_t *)&record->f5A?native_simulation_control_response(key,(uint16_t)v,(uint16_t)*field,(unsigned)shift):
@@ -250,7 +250,7 @@ static void ease_field(ControlRecord *record, int16_t *field, int16_t target, in
 
 static void decay_control_response(ControlRecord *record,int16_t *field,int16_t shift) {
     const uint16_t before=(uint16_t)*field;
-    const gaddr key=GAME_ADDR_OF(field);
+    const void *const key = field;
     decay_toward_zero(field,shift);
     const int16_t v=(int16_t)before;
     if(field==(int16_t *)&record->f5A && (v>15 || v<-15))
@@ -430,7 +430,7 @@ void update_record_76_78(void) {
             else next = (int16_t)(current - 1);
         }
     }
-    r->f78 = (int16_t)native_simulation_word(CONTROL_ADDR(r)+0x78,(uint16_t)current,(uint16_t)next);
+    r->f78 = (int16_t)native_simulation_word((uint8_t *)(r)+0x78,(uint16_t)current,(uint16_t)next);
     r->f76 = table_by_magnitude(GAME_PTR(int16_t, TABLE_76_TARGET), ((int16_t)r->f6E));
 }
 
@@ -451,7 +451,7 @@ void update_record_56_from_66(ControlRecord *r) {
     shift = ((int16_t)r->f6C) >= 0x6C0 ? 1 : 0;
     target = angle >= 0x3840 ? 0x40 : -0x40;
     value = ((int16_t)r->u56.s56.f56w);
-    r->u56.s56.f56w = native_simulation_word(CONTROL_ADDR(r)+0x56,(uint16_t)value,
+    r->u56.s56.f56w = native_simulation_word((uint8_t *)(r)+0x56,(uint16_t)value,
         (uint16_t)(value - (int16_t)((int16_t)(value - target) >> shift)));
 }
 
@@ -508,7 +508,7 @@ int16_t ease_record_58(ControlRecord *r, int16_t target) {
     old = ((int16_t)(*value));
     (*value) = (int16_t)(old - (int16_t)((int16_t)(old - target) >> 2));
     nudge_outside_dead_zone(r, value);
-    (*value) = native_simulation_word(GAME_ADDR_OF(value),(uint16_t)old,(*value));
+    (*value) = native_simulation_word(value,(uint16_t)old,(*value));
     return target;
 }
 
@@ -624,7 +624,7 @@ void update_matrix_side_record(void) {
                 (angle < 0x3840 ? z >= 0 : z <= 0))
                 steer_record_5a(record, (int16_t)-target);
             else
-                {record->f5A = 0;native_simulation_response_clear(CONTROL_ADDR(record)+0x5a);}
+                {record->f5A = 0;native_simulation_response_clear((uint8_t *)(record)+0x5a);}
         }
     } else {
         native_game_image.page.c4.vars.matrix_side_target_z = 0;

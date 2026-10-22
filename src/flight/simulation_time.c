@@ -33,20 +33,20 @@ void native_simulation_time_step(NativeSimulationTime *time) {
 }
 int native_simulation_time_active(void) {return active!=NULL;}
 int native_simulation_source_due(void) {return !active || active->source_due;}
-static unsigned field_index(uint32_t address) {return (address^(address>>9)^(address>>18))&(NATIVE_SIMULATION_FIELDS-1);}
+static unsigned field_index(const void *key) {const uintptr_t v=(uintptr_t)key;return (unsigned)((v^(v>>9)^(v>>18))&(NATIVE_SIMULATION_FIELDS-1));}
 static unsigned response_index(void) {return active->rate==25?0:active->rate==30?1:active->rate==50?2:3;}
-static NativeSimulationField *field(uint32_t address) {
-    if(!address) abort();
-    unsigned hash=field_index(address);
+static NativeSimulationField *field(const void *key) {
+    if(!key) abort();
+    unsigned hash=field_index(key);
     for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
         NativeSimulationField *f=&active->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
-        if(!f->address || f->address==address) {f->address=address;return f;}
+        if(!f->key || f->key==key) {f->key=key;return f;}
     }
     fputs("Simulation time accumulator capacity exceeded\n",stderr);abort();
 }
-int32_t native_simulation_delta(uint32_t address,int32_t increment) {
+int32_t native_simulation_delta(const void *key,int32_t increment) {
     if(!active) return increment;
-    NativeSimulationField *f=field(address);const int32_t denominator=(int32_t)active->denominator;
+    NativeSimulationField *f=field(key);const int32_t denominator=(int32_t)active->denominator;
     /* Each byte contributes a whole quotient and a remainder <denominator.
      * Four remainders plus the carried signed remainder need at most four
      * subtractions. This is exact for INT32_MIN too; no divide or wide product.
@@ -65,14 +65,14 @@ int32_t native_simulation_delta(uint32_t address,int32_t increment) {
     const int32_t result=negative?-(int32_t)whole:(int32_t)whole;
     f->remainder=negative?-remainder:remainder;f->applied=result;f->step=active->steps;return result;
 }
-int32_t native_simulation_applied(uint32_t address,int32_t increment) {
+int32_t native_simulation_applied(const void *key,int32_t increment) {
     if(!active) return increment;
-    NativeSimulationField *f=field(address);
+    NativeSimulationField *f=field(key);
     return f->step==active->steps?f->applied:0;
 }
-int16_t native_simulation_range_rate(uint32_t address,int16_t difference) {
+int16_t native_simulation_range_rate(const void *key,int16_t difference) {
     if(!active) return difference;
-    NativeSimulationField *f=field(address);
+    NativeSimulationField *f=field(key);
     const unsigned elapsed=active->steps-f->step;
     const int contiguous=f->step && active->source_steps==f->response_step+1;
     f->step=active->steps;f->response_step=active->source_steps;
@@ -101,23 +101,8 @@ int16_t native_simulation_range_rate(uint32_t address,int16_t difference) {
     const unsigned scaled=(high>>6)+(((high&63u)*256u+(magnitude&255u)*coefficient)>>14);
     return (int16_t)(difference<0?-(int)scaled:(int)scaled);
 }
-#ifndef FA18_AMIGA
-int native_simulation_time_applied(const NativeSimulationTime *time,uint32_t address,int32_t *result) {
-    *result=0;if(!time->rate) return 0;
-    const unsigned hash=field_index(address);
-    for(unsigned probe=0;probe<NATIVE_SIMULATION_FIELDS;++probe) {
-        const NativeSimulationField *f=&time->fields[(hash+probe)&(NATIVE_SIMULATION_FIELDS-1)];
-        if(!f->address) return 0;
-        if(f->address==address) {
-            if(f->step!=time->steps) return 0;
-            *result=f->applied;return 1;
-        }
-    }
-    return 0;
-}
-#endif
-uint16_t native_simulation_word(uint32_t address,uint16_t old,uint16_t target) {
-    return (uint16_t)(old+native_simulation_delta(address,(int16_t)(target-old)));
+uint16_t native_simulation_word(const void *key,uint16_t old,uint16_t target) {
+    return (uint16_t)(old+native_simulation_delta(key,(int16_t)(target-old)));
 }
 static int32_t rotation_scaled(int16_t error,uint16_t coefficient,int32_t *carry) {
     /* Signed 16x16 product, unsigned magnitude and shifts: no divide or
@@ -128,9 +113,9 @@ static int32_t rotation_scaled(int16_t error,uint16_t coefficient,int32_t *carry
     const int32_t delta=total<0?-whole:whole;
     *carry=total-(int32_t)((uint32_t)delta<<16);return delta;
 }
-uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint16_t target,uint16_t *motion) {
+uint16_t native_simulation_rotation_response(const void *key,uint16_t old,uint16_t target,uint16_t *motion) {
     if(!active) {*motion=target;return target;}
-    NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);
+    NativeSimulationField *f=field(key);const int16_t error=(int16_t)(target-old);
     const uint16_t *coefficients=rotation_response_q16[response_index()];
 #ifndef FA18_AMIGA
     if(active->numerator==1 && active->denominator==7) coefficients=rotation_response_x7_q16;
@@ -138,8 +123,8 @@ uint16_t native_simulation_rotation_response(uint32_t address,uint16_t old,uint1
     *motion=(uint16_t)(old+rotation_scaled(error,coefficients[1],&f->rotation_motion_remainder));
     return (uint16_t)(old+rotation_scaled(error,coefficients[0],&f->rotation_remainder));
 }
-uint32_t native_simulation_long(uint32_t address,uint32_t old,uint32_t target) {
-    return old+(uint32_t)native_simulation_delta(address,(int32_t)(target-old));
+uint32_t native_simulation_long(const void *key,uint32_t old,uint32_t target) {
+    return old+(uint32_t)native_simulation_delta(key,(int32_t)(target-old));
 }
 static int32_t velocity_scaled(int32_t error,uint16_t coefficient,int32_t *carry) {
     const int negative=error<0;
@@ -157,9 +142,9 @@ static int32_t velocity_scaled(int32_t error,uint16_t coefficient,int32_t *carry
     else if(whole<0 && fraction>0) {++whole;fraction-=65536;}
     *carry=fraction;return whole;
 }
-int32_t native_simulation_velocity_response(uint32_t address,int32_t old,int32_t target,int32_t *motion) {
+int32_t native_simulation_velocity_response(const void *key,int32_t old,int32_t target,int32_t *motion) {
     if(!active) {*motion=target;return target;}
-    NativeSimulationField *f=field(address);
+    NativeSimulationField *f=field(key);
     const uint16_t *c=control_response_q16[response_index()][1];
 #ifndef FA18_AMIGA
     if(active->numerator==1 && active->denominator==7) c=control_response_x7_q16[1];
@@ -169,19 +154,19 @@ int32_t native_simulation_velocity_response(uint32_t address,int32_t old,int32_t
     f->applied=*motion;f->step=f->response_step=active->steps;
     return (int32_t)((uint32_t)old+(uint32_t)velocity_scaled(error,c[0],&f->rotation_remainder));
 }
-int32_t native_simulation_velocity_motion(uint32_t address,int32_t state) {
+int32_t native_simulation_velocity_motion(const void *key,int32_t state) {
     if(!active) return state;
-    NativeSimulationField *f=field(address);
+    NativeSimulationField *f=field(key);
     return f->response_step && f->step==active->steps && f->response_step==active->steps?f->applied:state;
 }
-int16_t native_simulation_countdown_floor(uint32_t address,int16_t state) {
+int16_t native_simulation_countdown_floor(const void *key,int16_t state) {
     if(!active) return state;
-    NativeSimulationField *f=field(address);
+    NativeSimulationField *f=field(key);
     return (int16_t)(state-(f->step==active->steps && f->remainder<0));
 }
-uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16_t target,unsigned shift) {
+uint16_t native_simulation_control_response(const void *key,uint16_t old,uint16_t target,unsigned shift) {
     if(!active) return target;if(shift<1 || shift>2) abort();
-    NativeSimulationField *f=field(address);const int16_t error=(int16_t)(target-old);
+    NativeSimulationField *f=field(key);const int16_t error=(int16_t)(target-old);
     const uint16_t *c=control_response_q16[response_index()][shift-1];
 #ifndef FA18_AMIGA
     if(active->numerator==1 && active->denominator==7) c=control_response_x7_q16[shift-1];
@@ -190,30 +175,30 @@ uint16_t native_simulation_control_response(uint32_t address,uint16_t old,uint16
     f->response_motion=(uint16_t)(old+rotation_scaled(error,c[1],&f->rotation_motion_remainder));
     f->response_step=active->steps;return f->response_state;
 }
-uint16_t native_simulation_control_motion(uint32_t address,uint16_t state) {
-    if(!active) return state;NativeSimulationField *f=field(address);
+uint16_t native_simulation_control_motion(const void *key,uint16_t state) {
+    if(!active) return state;NativeSimulationField *f=field(key);
     return f->response_step==active->steps && f->response_state==state?f->response_motion:state;
 }
-void native_simulation_response_clear(uint32_t address) {
-    if(active) {NativeSimulationField *f=field(address);f->response_step=0;f->rotation_remainder=f->rotation_motion_remainder=0;}
+void native_simulation_response_clear(const void *key) {
+    if(active) {NativeSimulationField *f=field(key);f->response_step=0;f->rotation_remainder=f->rotation_motion_remainder=0;}
 }
-uint16_t native_simulation_angle(uint32_t address,uint16_t old,uint16_t target) {
+uint16_t native_simulation_angle(const void *key,uint16_t old,uint16_t target) {
     if(!active) return target;
     if(old>=28800 || target>=28800) {
-        fprintf(stderr,"simulation angle invalid: %08X old=%u target=%u step=%u\n",address,old,target,active->steps);
+        fprintf(stderr,"simulation angle invalid: %p old=%u target=%u step=%u\n",key,old,target,active->steps);
         abort();
     }
     int difference=(int)target-old;
     if(difference>14400) difference-=28800;
     if(difference<-14400) difference+=28800;
-    int result=old+native_simulation_delta(address,difference);
+    int result=old+native_simulation_delta(key,difference);
     if(result<0) result+=28800;if(result>=28800) result-=28800;
     return (uint16_t)result;
 }
-void native_simulation_time_reset(uint32_t address,uint32_t bytes) {
+void native_simulation_time_reset(const void *key,uint32_t bytes) {
     if(!active) return;
     for(unsigned i=0;i<NATIVE_SIMULATION_FIELDS;++i) {
         NativeSimulationField *f=&active->fields[i];
-        if(f->address>=address && f->address-address<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=f->response_step=0;}
+        if((uintptr_t)f->key>=(uintptr_t)key && (uintptr_t)f->key-(uintptr_t)key<bytes) {f->remainder=f->rotation_remainder=f->rotation_motion_remainder=0;f->applied=0;f->step=f->response_step=0;}
     }
 }

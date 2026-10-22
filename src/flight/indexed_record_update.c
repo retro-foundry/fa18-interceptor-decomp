@@ -168,7 +168,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
     if (!record->f72) return INDEXED_EMPTY_ROUTE;
     if (!(header(record) & 0x0008u)) return INDEXED_OTHER_ROUTE;
 
-    record->f72 = record->f72 + (uint32_t)native_simulation_delta(CONTROL_ADDR(record)+0x72,-0x600);
+    record->f72 = record->f72 + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-0x600);
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
     if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
@@ -266,7 +266,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
     int16_t reduction = (int16_t)(magnitude >> 9);
     uint16_t h = header(record);
 
-    record->f72 = record->f72 + (uint32_t)native_simulation_delta(CONTROL_ADDR(record)+0x72,-reduction);
+    record->f72 = record->f72 + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-reduction);
     if (phase_value >= 0) {
         work->current_word_6c = (int16_t)-work->neg_word_6c;
         if (h & 0x0080u) {
@@ -346,7 +346,7 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
         else *word_6c = (int16_t)value;
     }
-    *word_6c = (int16_t)native_simulation_word(GAME_ADDR_OF(word_6c),before,(uint16_t)*word_6c);
+    *word_6c = (int16_t)native_simulation_word(word_6c,before,(uint16_t)*word_6c);
     work->helper_record = (ControlRecord *)(GAME_PTR(uint8_t, CONTROL_RECORDS) + (int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     work->helper_m6c = ((int16_t)work->helper_record->f6C);
     work->helper_m6e = ((int16_t)work->helper_record->f6E);

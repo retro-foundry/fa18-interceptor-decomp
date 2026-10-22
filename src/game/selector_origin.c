@@ -99,7 +99,7 @@ static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
     origin=load_triple(((SelectorOriginTriple *)native_game_image.page.c4.vars.selector_origin));
 
     for(i=0;i<3;++i) origin.component[i]+=native_game_image.page.c4.vars.mode_select==1
-        ?(uint32_t)native_simulation_delta(SELECTOR_ORIGIN+4*i,(int32_t)delta.component[i]):delta.component[i];
+        ?(uint32_t)native_simulation_delta(GAME_PTR(uint8_t,SELECTOR_ORIGIN+4*i),(int32_t)delta.component[i]):delta.component[i];
     store_triple(((SelectorOriginTriple *)native_game_image.page.c4.vars.selector_origin),origin); companion(h,origin);
 }
 static void adjustment_mode(const SelectorOriginHooks *h) {
@@ -120,7 +120,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(native_game_image.page.c4.vars.mode_select==1 && native_simulation_time_active() && !native_simulation_source_due()) {
         if(mode!=6 && (int32_t)magnitude>0x240) {
             const SelectorOriginTriple velocity=load_triple(((SelectorOriginTriple *)&native_game_image.page.c4.vars.origin_smoothed_delta));
-            for(i=0;i<3;++i) origin.component[i]+=(uint32_t)native_simulation_delta(SELECTOR_ORIGIN+4*i,(int32_t)velocity.component[i]);
+            for(i=0;i<3;++i) origin.component[i]+=(uint32_t)native_simulation_delta(GAME_PTR(uint8_t,SELECTOR_ORIGIN+4*i),(int32_t)velocity.component[i]);
             store_triple(((SelectorOriginTriple *)native_game_image.page.c4.vars.selector_origin),origin);companion(h,origin);
         }
         return;

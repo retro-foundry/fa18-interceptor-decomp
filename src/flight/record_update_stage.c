@@ -99,8 +99,8 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
     if(!native_game_image.page.c4.vars.post_input_event) {
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
-            gaddr counter=WORKSPACE_RECORDS+4+slot*32u;
-            last=GAME_WORD(counter); GAME_WORD(counter) = (uint16_t)(last+native_simulation_delta(counter,-1));
+            GameWord *const counter=(GameWord *)(GAME_PTR(uint8_t,WORKSPACE_RECORDS)+4+slot*32u);
+            last=(uint16_t)*counter; *counter = (int16_t)(last+native_simulation_delta(counter,-1));
         }
 
     }
@@ -113,15 +113,15 @@ after_periodic:
         { uint16_t *slot_ref = (uint16_t *)((uint8_t *)record_at(slot) + 2); *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
     gate=native_game_image.page.c4.vars.post_input_event; first=native_game_image.page.c4.vars.command_flare_timer; second=native_game_image.page.c4.vars.command_chaff_timer;
     if(!gate) {
-        if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(0xc4584fu,-1));
-        if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(0xc4584eu,-1));
+        if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(GAME_PTR(uint8_t,0xc4584fu),-1));
+        if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(GAME_PTR(uint8_t,0xc4584eu),-1));
     }
 
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
     native_game_image.page.c4.vars.u59B4.stream_mode = 0; native_game_image.page.c4.vars.script_record = 0;
     gate=native_game_image.page.c4.vars.post_input_event; root_countdown=player_record()->f4C;
-    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(CONTROL_RECORDS+0x4cu,-1));
+    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(GAME_PTR(uint8_t,CONTROL_RECORDS+0x4cu),-1));
     root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
     select_slot(hooks,player_record(),1);
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;

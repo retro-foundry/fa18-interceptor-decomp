@@ -69,8 +69,7 @@ static void observe_flight_child(gaddr record,enum DynamicsChild child,int compl
 
 static uint32_t action_view(uint32_t event,int16_t index);
 static void record_initialized(void *context,ControlRecord *record_ptr) {
-    const gaddr record=CONTROL_ADDR(record_ptr);
-    native_simulation_time_reset(record,512);
+    native_simulation_time_reset(record_ptr,512);
     (void)context;
 }
 static FlightActionState action_sound_child(void *context,enum FlightActionChild child) {
