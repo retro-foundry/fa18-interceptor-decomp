@@ -176,7 +176,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
     *stream+=4;
     int16_t eye[3];
     for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, l26) - 52 + 2*(int)axis);
-    if(!face_test_passes(kind,frame_ref2->l2C,stream,eye))
+    if(!face_test_passes(kind,game_image_ptr(frame_ref2->l2C),stream,eye))
         frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
     frame_ref2->l0A = next_word(stream);
@@ -1157,7 +1157,7 @@ static FaceTestResult stream_face_result(StreamPtr *stream, uint8_t *frame) {
     kind = (uint16_t)next_word(stream);
     faces = *stream;
     for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(StreamFaceResultFrame, l26) - 44 + 2 * k);
-    FaceTestResult result=face_test_result(kind,((StreamFaceResultFrame *)((frame) - 44))->l2C,&faces,eye);
+    FaceTestResult result=face_test_result(kind,game_image_ptr(((StreamFaceResultFrame *)((frame) - 44))->l2C),&faces,eye);
     *stream=faces+(result.passes?0x12:0);
     return result;
 }
@@ -1211,7 +1211,7 @@ static int face_colour(uint16_t kind, StreamPtr *face, StreamPtr *stream, uint8_
     *colour = kind;
     if ((int16_t)kind < 0) return 1;
     for (k = 0; k < 3; k++) eye[k] = frame_w(frame, (int)offsetof(FaceColourFrame, l26) - 44 + 2 * k);
-    *tested = face_test_passes(kind, ((FaceColourFrame *)((frame) - 44))->l2C, &faces, eye) ? 1 : -1;
+    *tested = face_test_passes(kind, game_image_ptr(((FaceColourFrame *)((frame) - 44))->l2C), &faces, eye) ? 1 : -1;
     *stream = faces - bias;
     if (*tested < 0) return 1;
     if (!(kind & 0x4000)) return 0;

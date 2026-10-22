@@ -66,11 +66,14 @@ struct NativeWidescreen *native_canvas_current(void) { return NULL; }
 #define STUB_CURSOR(f) (*(gaddr *)(f))
 #define STUB_ADVANCE(f, n) (*(gaddr *)(f) += (n))
 #endif
-int face_test_passes(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
-    int32_t a[] = {kind, (int32_t)points, (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(6, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3)); return (int)(answer() & 1);
+static gaddr norm_points(uintptr_t v) { return (v >= 0xC00000u && v < 0xD00000u) || v < 0x100000u ? (gaddr)v : GAME_ADDR_OF((const void *)v); }   /* the previous revision passed addresses, this one pointers */
+int stub_face_test_passes(uint16_t kind, uintptr_t points, StreamPtr *faces, const int16_t eye[3]) __asm__("face_test_passes");
+int stub_face_test_passes(uint16_t kind, uintptr_t points, StreamPtr *faces, const int16_t eye[3]) {
+    int32_t a[] = {kind, (int32_t)norm_points(points), (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(6, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3)); return (int)(answer() & 1);
 }
-FaceTestResult face_test_result(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]) {
-    int32_t a[] = {kind, (int32_t)points, (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(7, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3));
+FaceTestResult stub_face_test_result(uint16_t kind, uintptr_t points, StreamPtr *faces, const int16_t eye[3]) __asm__("face_test_result");
+FaceTestResult stub_face_test_result(uint16_t kind, uintptr_t points, StreamPtr *faces, const int16_t eye[3]) {
+    int32_t a[] = {kind, (int32_t)norm_points(points), (int32_t)STUB_CURSOR(faces), eye[0], eye[1], eye[2]}; note(7, a, 6); STUB_ADVANCE(faces, 2 * (answer() % 3));
     FaceTestResult r; r.passes = (int)(answer() & 1); r.accumulation = (int32_t)(answer() >> 3); return r;
 }
 #ifdef OLD_FRAME_POINTER

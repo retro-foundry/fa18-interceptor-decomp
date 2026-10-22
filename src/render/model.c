@@ -470,7 +470,7 @@ static int command(uint16_t code, StreamPtr *stream, gaddr frame) {
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
-        if(face_test_passes(kind,native_storage_load32(frame_bytes-0x2c),stream,eye)) return 0;
+        if(face_test_passes(kind,game_image_ptr(native_storage_load32(frame_bytes-0x2c)),stream,eye)) return 0;
         native_game_image.page.c4.vars.u5954.current_colour = kind;
         return project_view_point_mode(((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.shift),((int16_t)(&native_game_image.clip_input.value)[1].u00.s00.count),
             ((int16_t)(&native_game_image.clip_input.value)[2].u00.s00.shift),native_game_image.page.c4.vars.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
@@ -563,7 +563,7 @@ static int control(gaddr parameters,gaddr frame) {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
                         native_game_image.clip_input.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + (int32_t)offsets[i] + 2*k));
-                    toward=face_toward_eye(kind,parameters,&stream,eye);
+                    toward=face_toward_eye(kind,game_image_ptr(parameters),&stream,eye);
                 }
             }
             stream=GAME_PTR(uint8_t, parameters+(gaddr)(int32_t)*(const GameWord *)(stream + (toward?2:0)));
@@ -660,7 +660,7 @@ static int draw_model(gaddr parameters, gaddr frame, uint16_t camera_flags) {
     }
     if(native_game_image.page.c4.vars.projection_y>-0x140 && !native_game_image.page.c4.vars.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.page.c4.vars.distance_gate)<=0 || !(native_game_image.page.c4.vars.visit_clock&3)) &&
-       edge_alignment(GAME_ADDR_OF(bound)+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
+       edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
     native_game_image.page.c4.vars.clip_input = 0;
     if(flags&1) {
         int vertices=record_vertices(bound, frame);

@@ -24,17 +24,17 @@ int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, in
  * normal. Otherwise the normal is the cross product of the first three
  * clipper input vertices (shifted up by `kind` bits 7-9, the products down
  * by 8) dotted with the first vertex. 1 when the dot is not negative. */
-int face_toward_eye(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]);
+int face_toward_eye(uint16_t kind, const uint8_t *points, StreamPtr *faces, const int16_t eye[3]);
 
 /* Either test, as the face dispatch picks it ($C1FB82): with `kind` bits
  * 10-11 set, component_beyond_bound on the word before `*faces` masked to
  * 14 bits; otherwise face_toward_eye. */
-int face_test_passes(uint16_t kind, gaddr points, StreamPtr *faces, const int16_t eye[3]);
+int face_test_passes(uint16_t kind, const uint8_t *points, StreamPtr *faces, const int16_t eye[3]);
 /* The model command owner also accumulates the first normal-component
  * product (or the component offset) returned by C1FB82. Keep it separate
  * from the predicate: a passing face can have a negative low word. */
 typedef struct { int passes; int32_t accumulation; } FaceTestResult;
-FaceTestResult face_test_result(uint16_t kind,gaddr points,StreamPtr *faces,const int16_t eye[3]);
+FaceTestResult face_test_result(uint16_t kind,const uint8_t *points,StreamPtr *faces,const int16_t eye[3]);
 
 /* The stored-normal test on its own ($C1FB9C): `point` shifted by
  * BOUND_SHIFT and offset by BOUND_OFFSET_X/Z, less `eye`, dotted with
@@ -46,7 +46,7 @@ int point_toward_eye(const int16_t point[3], const int16_t normal[3], const int1
  * absolute cosine (in 16ths of the unit $100) is below the threshold for
  * `range` >> 4 (ALIGNMENT_NEAR, or ALIGNMENT_FAR once PROJECTION_Y is
  * -$80 or less), else 0 ($C2084A). */
-int edge_alignment(gaddr edge, int16_t eye_x, int16_t eye_z, int16_t range);
+int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t range);
 /* The edge at the next stream offset in BOUND_RECORD's points; 0 without
  * testing when PROJECTION_Y is -$140 or less or ATTITUDE_NEAR is set
  * ($C2082A). */
