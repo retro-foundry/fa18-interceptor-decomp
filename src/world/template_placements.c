@@ -459,7 +459,7 @@ static void publish_control_list(const TemplateContext *c) {
 
 void refresh_template_placements_hooked(const TemplatePlacementHooks *hooks) {
     TemplateContext context = select_context(hooks);
-    gaddr markers = WORKSPACE;
+    uint8_t *markers = GAME_PTR(uint8_t, WORKSPACE);
     const uint8_t *cursor;
     uint8_t *output;
     int i;

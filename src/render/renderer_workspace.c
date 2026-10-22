@@ -4,10 +4,10 @@
 #include "game/game_image.h"
 #define BLOCK_BYTES 40
 
-void fill_column(gaddr *dest, uint16_t value, int16_t stride) {
+void fill_column(uint8_t **dest, uint16_t value, int16_t stride) {
     int i;
     for (i = 0; i < 16; i++) {
-        GAME_WORD(*dest) = value;
-        *dest += (gaddr)(int32_t)stride;
+        *(GameWord *)*dest = (int16_t)value;
+        *dest += stride;
     }
 }

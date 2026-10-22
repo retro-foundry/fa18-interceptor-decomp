@@ -41,9 +41,6 @@ static int16_t asr16(int16_t a, unsigned count) {
     count &= 63u;
     return count >= 16 ? (a < 0 ? -1 : 0) : (int16_t)(a >> count);
 }
-static gaddr offset_word(gaddr base, int32_t offset) {
-    return base + (gaddr)(int32_t)(int16_t)offset;
-}
 static uint32_t long_at(const uint8_t *at) { return *(const GameLong *)at; }
 /* The record's own vertex `offset` bytes past its bank at +$A4 (a signed word). */
 static Point3 *record_point(ControlRecord *record, int32_t offset) {
@@ -233,7 +230,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         int32_t height;
         uint16_t index = head & 0xFF00u;
         record = (head & 0x40u)
-            ? CONTROL_RECORD(offset_word(WORKSPACE_RECORDS, (int16_t)index >> 3))
+            ? (ControlRecord *)(GAME_PTR(uint8_t, WORKSPACE_RECORDS) + (int16_t)((int16_t)index >> 3))
             : control_record(head);
 
         candidate = (OrderPoint){record->u0A.s0A.x_fraction, record->height, record->z_fraction};
