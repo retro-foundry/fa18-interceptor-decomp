@@ -48,7 +48,7 @@ typedef struct {
     gaddr templates;
     gaddr gates;
     gaddr cache;
-    gaddr context;
+    uint16_t *context;
     const void *origin_pairs, *translation_pairs;  /* word pairs */
     const void *row_helpers, *group_helpers, *translate;
     int16_t column_term, row_term;
@@ -93,7 +93,7 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
     native_game_image.page.c4.vars.derived_root = 0;
     if (native_game_image.page.c4.vars.cell_checks) {
         c.root = native_game_image.page.c4.vars.attitude_latch ? (const void *)native_game_image.root_route.at : (const void *)native_game_image.root_normal.at;
-        c.cache = CACHE_APPEND; c.context = CONTEXT_APPEND;
+        c.cache = CACHE_APPEND; c.context = GAME_PTR(uint16_t, CONTEXT_APPEND);
         c.templates = TEMPLATE_SELECTOR_Z; c.gates = TEMPLATE_GATES_Z;
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_B)); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
@@ -104,10 +104,10 @@ static TemplateContext select_context(const TemplatePlacementObserver *observer)
         } else if (native_game_image.page.c4.vars.attitude_latch) c.root = native_game_image.root_route.at;
         if (native_game_image.page.c4.vars.refresh_alternate) {
             c.templates = TEMPLATE_SELECTOR_Y; c.gates = TEMPLATE_GATES_Y;
-            c.cache = CACHE_B; c.context = CONTEXT_B;
+            c.cache = CACHE_B; c.context = GAME_PTR(uint16_t, CONTEXT_B);
         } else {
             c.templates = TEMPLATE_SELECTOR_X; c.gates = TEMPLATE_GATES_X;
-            c.cache = CACHE_A; c.context = CONTEXT_A;
+            c.cache = CACHE_A; c.context = GAME_PTR(uint16_t, CONTEXT_A);
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_A)); c.selector = native_game_image.page.c4.vars.condition_byte_a;
@@ -243,10 +243,10 @@ static void advance_context(const TemplateContext *c) {
         threshold = (*(int16_t *)((uint8_t *)&native_game_image.page.c1.vars.cache_thresholds + offset));
     }
     if (threshold < ((int16_t)native_game_image.page.c4.vars.cache_count))
-        GAME_WORD(c->context) = GAME_WORD(c->context) + PLACEMENT_BYTES;
+        *c->context = (uint16_t)(*c->context + PLACEMENT_BYTES);
     publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_CONTEXT,
         .value=before_threshold, .word=threshold,
-        .table=threshold < ((int16_t)native_game_image.page.c4.vars.cache_count) ? c->context : CACHE_THRESHOLDS});
+        .table=threshold < ((int16_t)native_game_image.page.c4.vars.cache_count) ? GAME_ADDR_OF(c->context) : CACHE_THRESHOLDS});
 }
 
 static void emit_cell(const TemplateContext *c, gaddr cell, int32_t origin[2], int32_t translation[2], uint8_t *cycle, gaddr *output, uint8_t *ordinal) {
@@ -311,11 +311,11 @@ static gaddr build_placements(const TemplateContext *c, gaddr cursor) {
     gaddr output = c->cache;
     uint8_t *group = GAME_IMAGE_AT(GROUP_LIST);
     uint8_t cycle = 0;
-    if (!native_game_image.page.c4.vars.retain_context) GAME_WORD(c->context) = 0;
+    if (!native_game_image.page.c4.vars.retain_context) *c->context = 0;
     native_game_image.page.c4.vars.cache_count = 0; native_game_image.page.c4.vars.sort_list_count = 0;
     native_game_image.page.c4.vars.emitted_count = 0; native_game_image.page.c4.vars.retain_context_01 = 0;
     publish(c, (TemplatePlacementEvent){.phase=TEMPLATE_BUILD_BEGIN,
-        .cursor=cursor, .output=output, .table=c->context});
+        .cursor=cursor, .output=output, .table=GAME_ADDR_OF(c->context)});
     for (;;) {
         int8_t type = ((int8_t)GAME_BYTE(cursor++));
         int16_t mapped;
