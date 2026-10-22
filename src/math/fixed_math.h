@@ -135,10 +135,10 @@ void seed_projection(void);
  * side of the threshold (mode 0: not above it, else not below) and
  * CONDITION_BYTE_A is in its first list and CONDITION_BYTE_B in the list
  * that follows. Returns 1 when one passes. */
-int condition_table_matches(gaddr table);
+int condition_table_matches(const uint8_t *table);
 
 /* The same, also giving the last byte value compared (-1 when none). */
-int condition_table_scan(gaddr table, int *last_byte);
+int condition_table_scan(const uint8_t *table, int *last_byte);
 
 /* $C1FC42: compare a component of BOUND_RECORD (at `offset`, shifted down
  * by its +$06 low nibble) with a bound chosen by `selector` bits 10-11:

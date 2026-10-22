@@ -550,22 +550,22 @@ void seed_projection(void) {
 
 /* Look `key` up in the -1-terminated word list at `list`, followed by a
  * table of word offsets from `base`; 0 when it is absent. */
-static gaddr keyed_entry(gaddr list, gaddr base, int16_t key) {
-    gaddr p = list;
+static const uint8_t *keyed_entry(const uint8_t *list, const uint8_t *base, int16_t key) {
+    const uint8_t *p = list;
     int16_t index = -2, value;
     do {
         index = (int16_t)(index + 2);
-        value = ((int16_t)GAME_WORD(p));
+        value = *(const GameWord *)p;
         p += 2;
-        if (value < 0) return 0;
+        if (value < 0) return NULL;
     } while (value != key);
-    while (((int16_t)GAME_WORD(p)) >= 0) p += 2;
+    while (*(const GameWord *)p >= 0) p += 2;
     p += 2;
-    return base + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, p) + ((int32_t)index)));
+    return base + (int32_t)*(const GameWord *)(p + index);
 }
 
-int condition_table_scan(gaddr table, int *last_byte) {
-    gaddr p = keyed_entry(table, table, native_game_image.page.c4.vars.condition_key_b);
+int condition_table_scan(const uint8_t *table, int *last_byte) {
+    const uint8_t *p = keyed_entry(table, table, native_game_image.page.c4.vars.condition_key_b);
     int32_t value;
     int8_t want;
     *last_byte = -1;
@@ -574,11 +574,10 @@ int condition_table_scan(gaddr table, int *last_byte) {
     if (!p) return 0;
     value = -native_game_image.page.c4.vars.projection_y;
     for (;;) {
-        const gaddr p_ref_addr = p;
-    int16_t mode = ((int16_t)stream_word(p_ref_addr));
+    int16_t mode = *(const GameWord *)p;
         int32_t threshold;
         if (mode < 0) return 0;
-        threshold = ((int32_t)stream_long((p_ref_addr) + 2u));
+        threshold = (int32_t)*(const GameLong *)(p + 2);
         p += 6;
         if (mode == 0 ? value > threshold : value < threshold) return 0;
         want = (int8_t)((uint8_t)native_game_image.page.c4.vars.condition_byte_a);
@@ -586,7 +585,7 @@ int condition_table_scan(gaddr table, int *last_byte) {
         /* (byte, byte list) pairs, each list ended by a negative byte. A
          * matched first byte switches the comparison to CONDITION_BYTE_B
          * for the rest of the entry, as the original leaves it. */
-        const uint8_t *list = GAME_PTR(uint8_t, p);
+        const uint8_t *list = p;
         for (;;) {
             int8_t b = (int8_t)*list++;
             if (b < 0) break;
@@ -602,12 +601,12 @@ int condition_table_scan(gaddr table, int *last_byte) {
                 while ((int8_t)*list++ >= 0) {}
             }
         }
-        p = GAME_ADDR_OF(list);
-        if (p & 1) p++;
+        p = list;
+        if ((uintptr_t)p & 1) p++;
     }
 }
 
-int condition_table_matches(gaddr table) {
+int condition_table_matches(const uint8_t *table) {
     int last_byte;
     return condition_table_scan(table, &last_byte);
 }
@@ -637,9 +636,9 @@ int component_beyond_bound(uint16_t selector, int16_t offset) {
 }
 
 void update_condition_a(void) {
-    native_game_image.page.c4.vars.condition_met_a = (uint8_t)condition_table_matches(CONDITIONS_A);
+    native_game_image.page.c4.vars.condition_met_a = (uint8_t)condition_table_matches(GAME_PTR(uint8_t, CONDITIONS_A));
 }
 
 void update_condition_b(void) {
-    native_game_image.page.c4.vars.condition_met_b = (uint8_t)condition_table_matches(CONDITIONS_B);
+    native_game_image.page.c4.vars.condition_met_b = (uint8_t)condition_table_matches(GAME_PTR(uint8_t, CONDITIONS_B));
 }
