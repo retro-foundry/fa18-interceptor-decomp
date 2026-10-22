@@ -52,6 +52,49 @@ static void identity_rotation(NativeFrontend *g,unsigned rate) {
     native_simulation_time_bind(NULL);
 }
 
+/* Original C2D868-C2D8A4 permits a negative pitch word. Replaying an old
+ * flight after the briefing timing changed reached this stall at pitch 0,
+ * response -60 and aborted in the canonical-angle adapter. */
+static void signed_stall_pitch(NativeFrontend *g,unsigned rate) {
+    const gaddr record=CONTROL_RECORDS;
+    wr_u8(RECORD_UPDATES_ON,1);wr_u16(STREAM_MODE,0);
+    wr_u8(record+5,0);wr_u8(record+3,0);wr_u8(record+0x20,2);
+    const unsigned rates[]={0,rate};
+    for(unsigned i=0;i<2;++i) {
+        native_simulation_time_init(&g->simulation_time,rate);
+        native_simulation_time_bind(rates[i]?&g->simulation_time:NULL);
+        set_record_orientation(record,0,0,0);wr_s16(record+0x26,-60);
+        native_simulation_time_step(&g->simulation_time);
+        uint16_t angles[3]={0,0,0};
+        assert(finish_record_matrix_angles(record,angles));
+        assert(rd_s16(record+0x66)==(rates[i]?28797:-25));
+        assert(rd_s16(record+0x26)==(rates[i]?(rate==50?-55:-56):-25));
+        native_simulation_time_bind(NULL);
+    }
+    /* The healthy, airborne low-speed branch reaches the same source tail. */
+    native_simulation_time_init(&g->simulation_time,rate);
+    native_simulation_time_bind(&g->simulation_time);
+    wr_u8(record+0x20,0);wr_u8(record+0x62,0x11);wr_u16(record+0x22,0);
+    wr_u16(record+0x6e,0);wr_u32(record+0x56,0);wr_u16(record+0x5a,0);
+    set_record_orientation(record,0,0,0);wr_s16(record+0x26,-60);
+    native_simulation_time_step(&g->simulation_time);
+    uint16_t stalled[3]={0,0,0};
+    assert(finish_record_matrix_angles(record,stalled));
+    assert(rd_u16(record+0x66)==28797);
+    wr_u8(record+0x20,2);
+    native_simulation_time_init(&g->simulation_time,rate);
+    native_simulation_time_bind(&g->simulation_time);
+    set_record_orientation(record,28790,0,0);wr_u16(record+0x26,80);
+    native_simulation_time_step(&g->simulation_time);
+    uint16_t angles[3]={28790,0,0};
+    assert(finish_record_matrix_angles(record,angles));
+    assert(rd_u16(record+0x66)==(rate==50?0:28799));
+    native_simulation_time_step(&g->simulation_time);
+    assert(finish_record_matrix_angles(record,angles));
+    assert(rd_u16(record+0x66)==(rate==50?12:0));
+    native_simulation_time_bind(NULL);
+}
+
 static void demo(const char *adf,const char *saves,unsigned rate) {
     NativeFrontend *g=calloc(1,sizeof *g);char error[256];assert(g);
 #ifdef FA18_COMPACT_VIDEO
@@ -125,6 +168,14 @@ static void demo(const char *adf,const char *saves,unsigned rate) {
 int main(int argc,char **argv) {
     setvbuf(stdout,NULL,_IONBF,0);
     assert((argc==3 || argc==4) && native_file_mkdir(argv[2]));
+    if(argc==4 && !strcmp(argv[3],"stall")) {
+        NativeFrontend *g=calloc(1,sizeof *g);char error[256];assert(g);
+        assert(native_frontend_open(g,argv[1],argv[2],error,sizeof error));
+        signed_stall_pitch(g,50);signed_stall_pitch(g,60);
+        native_frontend_close(g);free(g);
+        puts("Source and 50/60 Hz stall/damage pitch and endpoint checks pass");
+        return 0;
+    }
     demo(argv[1],argv[2],0);
     if(argc==4) {
         assert(!strcmp(argv[3],"25") || !strcmp(argv[3],"30"));

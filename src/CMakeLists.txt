@@ -329,6 +329,8 @@ if(BUILD_TESTING AND EXISTS ${PROJECT_SOURCE_DIR}/local/media/fa18.adf)
     endif()
     add_executable(fa18_native_simulation_flight_test ../tools/native/native_simulation_flight_test.c)
     target_link_libraries(fa18_native_simulation_flight_test PRIVATE fa18_native_runtime)
+    add_test(NAME fa18_native_stall_pitch COMMAND fa18_native_simulation_flight_test
+        ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/stall-pitch-$<CONFIG> stall)
     add_test(NAME fa18_native_simulation_flight COMMAND fa18_native_simulation_flight_test
         ${game_disk} ${CMAKE_CURRENT_BINARY_DIR}/simulation-flight-$<CONFIG>)
     add_test(NAME fa18_native_simulation_flight_30 COMMAND fa18_native_simulation_flight_test

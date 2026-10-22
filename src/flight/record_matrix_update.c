@@ -367,13 +367,23 @@ static void add_response_to_velocity(gaddr record) {
 static uint16_t speed_adjusted_first_angle(gaddr record, uint16_t old_first) {
     uint16_t speed = (uint16_t)(rd_u16(record + 0x26) +
                       (uint16_t)((int16_t)(0x50 - rd_s16(record + 0x26)) >> 2));
-    uint16_t angle = (uint16_t)(old_first + speed);
+    const uint16_t source_angle = (uint16_t)(old_first + speed);
+    int16_t increment = (int16_t)speed;
     wr_u16(record + 0x56, 0);
     speed=native_simulation_word(record+0x26,rd_u16(record+0x26),speed);
     wr_u16(record + 0x26, speed);
+    /* C2D868-C2D8A4 adds a signed response word, which can move pitch
+     * below zero. It is not a canonical Euler target. Integrate that word
+     * before the source endpoint clamp; retain its original word wrapping. */
+    if (sw(source_angle) < 0x3840 && sw(source_angle) > 0x12C0)
+        increment = (int16_t)(increment - 0x50);
+    uint16_t angle = (uint16_t)(old_first + native_simulation_delta(record+0x66,increment));
     if (sw(angle) >= 0x7080) angle = 0;
-    else if (sw(angle) < 0x3840 && sw(angle) > 0x12C0)
-        angle = (uint16_t)(angle - 0x50);
+    /* Fine Euler integration stores canonical turns. The unscaled source
+     * path keeps C2D882's negative word; at fine rates publish its equivalent
+     * full-turn angle before the next matrix identity correction. */
+    else if (native_simulation_time_active() && sw(angle) < 0)
+        angle = (uint16_t)(angle + 0x7080u);
     return angle;
 }
 
@@ -381,6 +391,7 @@ int finish_record_matrix_angles(gaddr record, uint16_t angles[3]) {
     uint16_t old_first = rd_u16(record + 0x66);
     uint8_t state = rd_u8(record + 5);
     uint8_t flags = rd_u8(record + 3);
+    int pitch_integrated = 0;
 
     angles[2] = settle_third_angle(record, angles[2]);
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
@@ -389,6 +400,7 @@ int finish_record_matrix_angles(gaddr record, uint16_t angles[3]) {
         if (rd_u8(RECORD_UPDATES_ON) && !rd_u16(STREAM_MODE) &&
             (rd_u8(record + 0x20) & 0x02)) {
             angles[0] = speed_adjusted_first_angle(record, old_first);
+            pitch_integrated = 1;
             goto write_orientation;
         }
         if (rd_u8(RECORD_UPDATES_ON) && !(flags & 0x80) &&
@@ -411,6 +423,7 @@ int finish_record_matrix_angles(gaddr record, uint16_t angles[3]) {
                 if (!(rd_u16(record + 0x56) | rd_u16(record + 0x58) | rd_u16(record + 0x5A)) ||
                     (int16_t)(threshold >> 1) >= rd_s16(record + 0x6E)) {
                     angles[0] = speed_adjusted_first_angle(record, old_first);
+                    pitch_integrated = 1;
                     goto write_orientation;
                 }
             }
@@ -436,6 +449,7 @@ int finish_record_matrix_angles(gaddr record, uint16_t angles[3]) {
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
+        if(!i && pitch_integrated) continue;
         const gaddr at=record+0x66+2*i;
         angles[i]=native_simulation_angle(at,rd_u16(at),angles[i]);
     }

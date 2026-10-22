@@ -267,3 +267,38 @@ own lifetime and guidance. A missile surviving its launcher is therefore a
 possible explanation of the report, not a demonstrated reproduction. No new
 AF1 defect or missing callback has been established, and no AF1 behavior has
 been changed.
+
+## Stall pitch crash correction, 2026-10-22
+
+An old stolen-aircraft input recording reaches a healthy low-speed stall after
+two crash/restart cycles under the current briefing timings. At simulation
+step 33,823 the source pitch response is -60, pitch is zero, and the original
+C2D868-C2D8A4 arithmetic produces the word -25. The fine timestep adapter tried
+to treat that word as a canonical Euler target and aborted with
+`simulation angle invalid: 00C461EA old=0 target=65511`.
+
+The stall/damage pitch tail now integrates the signed response before applying
+the source endpoint clamp. At fine rates it publishes the equivalent full-turn
+angle before the next matrix identity correction, and avoids integrating pitch
+twice. The inactive adapter retains the original negative word. This is a
+correction to the native fine timestep policy, grounded in the original word
+arithmetic; it is not a new original-emulator flight comparison.
+
+`fa18_native_stall_pitch` checks the healthy stall and damaged-aircraft callers,
+the unscaled -25 source result, equivalent 50/60 Hz pitch, response words and
+the upper endpoint. It aborts on the preceding implementation. Chromium now
+replays all 53,649 ticks of the formerly aborting recording and returns to the
+menu without a runtime error or gameplay allocation violation. That recording
+still loses the aircraft three times; it is a crash regression, not a completed
+mission qualification.
+
+```powershell
+cmake --build build/native-cmake --config Release --target fa18_native_simulation_flight_test --parallel 8
+ctest --test-dir build/native-cmake -C Release --output-on-failure -R '^fa18_native_stall_pitch$'
+```
+
+The existing `fa18_native_simulation_flight` demo-control check fails at cursor
+131,621 in its 60 Hz pass, control field one (2 versus 1). Rebuilding the preceding
+runtime reproduces the identical failure. It remains separate from this fix;
+the new focused stall check and ordinary browser mission checks establish their
+own scope.
