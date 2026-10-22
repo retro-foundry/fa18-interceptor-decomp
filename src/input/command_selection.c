@@ -82,11 +82,11 @@ CommandRequest select_keyboard_command(uint32_t raw) {
     request.detail_state=native_game_image.page.c4.vars.context_state;
 
     if(!compare(request.detail_state,3)) goto nonzero_context;
-    if(test_byte(GAME_PTR(uint8_t,COMMAND_RETURN_STATE))) goto nonzero_context;
-    if(test_byte(GAME_PTR(uint8_t,CONTEXT_GATE))) goto nonzero_context;
-    if(test_byte(GAME_PTR(uint8_t,COMMAND_ENABLE_GATE))) goto function_keys;
-    if(!test_byte(GAME_PTR(uint8_t,COMMAND_MODE_GATE))) goto function_keys;
-    if(!test_byte(GAME_PTR(uint8_t,MODE_SELECT))) goto function_keys;
+    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_return_state))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.context_gate))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_enable_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_mode_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.page.c4.vars.mode_select))) goto function_keys;
     recorder=native_game_image.page.c4.vars.recorder_mode;
     if((int8_t)recorder<0) goto function_keys;
     if(!compare(recorder,3)) goto mode_key;
@@ -229,12 +229,12 @@ CommandRequest select_pending_command(void) {
     if(first&0xf0) { request.action=COMMAND_INVALID_WORD; return request; }
     request.origin_mode=native_game_image.page.c4.vars.context_select;
 
-    if(consume_word(&request,GAME_PTR(uint8_t,RECORD_WORD_A),first_word,sizeof first_word/sizeof first_word[0]))
+    if(consume_word(&request,((uint8_t *)&native_game_image.page.c4.vars.record_word_a),first_word,sizeof first_word/sizeof first_word[0]))
         return request;
     if(!compare(native_game_image.page.c4.vars.recorder_mode,2)) return request;
     if(!compare(native_game_image.page.c4.vars.recorder_mode,1)) return request;
 
-    if(consume_word(&request,GAME_PTR(uint8_t,RECORD_WORD_B),second_word,sizeof second_word/sizeof second_word[0]))
+    if(consume_word(&request,((uint8_t *)&native_game_image.page.c4.vars.record_word_b),second_word,sizeof second_word/sizeof second_word[0]))
         return request;
     native_game_image.page.c4.vars.key_state_01 = 0;
     native_game_image.page.c4.vars.key_state_02 = 0;

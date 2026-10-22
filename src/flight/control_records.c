@@ -827,7 +827,7 @@ void resolve_record_zone_view(ControlRecord *record) {
     for (;;) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
-                ViewParams *view = (ViewParams *)(GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE) +
+                ViewParams *view = (ViewParams *)(((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table) +
                              (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)list->f06)));
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
@@ -1023,7 +1023,7 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
         int k;
 
         if (!at) return;
-        entry = GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE)
+        entry = ((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table)
               + (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int16_t)(at >> 7)));
         for (k = 0; k < 5; k++) v[k] = ((const WordTable *)entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);

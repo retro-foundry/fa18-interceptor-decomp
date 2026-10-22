@@ -26,7 +26,7 @@ static int16_t grid_adjust(int16_t square, int second) {
 /* The scene pointers for the chosen input: the first is always the same
  * routine, the rest come from the table. */
 static void take_scene_pointers(uint8_t input) {
-    const uint8_t *from = GAME_PTR(uint8_t, SCENE_POINTER_TABLE) + (input == 0x10 ? 0x3C : 0x50);
+    const uint8_t *from = ((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table) + (input == 0x10 ? 0x3C : 0x50);
     int k;
 
     native_game_image.page.c2.vars.scene_pointers[0] = 0x00C1ED4Cu;
@@ -174,7 +174,7 @@ void place_scene_root(void) {
 
     record = player_record();
     for (;;) {
-        const uint8_t *entry = GAME_PTR(uint8_t, SCENE_POSE_TABLE)
+        const uint8_t *entry = ((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table)
                     + (int32_t)(int16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_pose_entry << 4);
         int16_t v[5], index;
         int k;

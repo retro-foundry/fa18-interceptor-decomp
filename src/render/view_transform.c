@@ -75,7 +75,7 @@ void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shif
         x = (int16_t)((count_bits >= 16 ? (x < 0 ? -1 : 0) : x >> count_bits) + ox);
         z = (int16_t)((count_bits >= 16 ? (z < 0 ? -1 : 0) : z >> count_bits) + oz);
         for (row = 0; row < 3; row++) {
-            MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX) + row;
+            MatrixRow *m = ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix) + row;
             int32_t sum = (int32_t)((uint32_t)(x * m->x) + (uint32_t)(z * m->z));
             *out++ = (int16_t)((sum >> 8) + base[row]);
         }
@@ -116,7 +116,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             if (frame_ref->l7F & 1) {
                 view_transform(((Point3 *)(in - 6)), frame_ref->l08, (int16_t *)out);
             } else {
-                rotate_store(GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX), px, py, pz) + (int16_t)x), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 6), px, py, pz) + (int16_t)y), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 12), px, py, pz) + (int16_t)z), (Point3 *)out);
+                rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 6), px, py, pz) + (int16_t)y), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 12), px, py, pz) + (int16_t)z), (Point3 *)out);
             }
             out += 6;
         } while (--count > 0);
@@ -133,7 +133,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             int16_t py = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)y);
             int16_t pz = (int16_t)((((Point3 *)in)->z >> shift) + (int16_t)z);
             in += 6;
-            rotate_store(GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX), px, py, pz, (Point3 *)out);
+            rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), px, py, pz, (Point3 *)out);
             out += 6;
         } while (--count > 0);
         return;

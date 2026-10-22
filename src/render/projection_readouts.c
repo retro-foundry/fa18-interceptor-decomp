@@ -59,7 +59,7 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
 drawn:
     L(x,PR_X,1); return w;
 rejected:
-    L(x,PR_X,0); longword(h,GAME_PTR(uint8_t,0xc45958u),0xffffffffu);
+    L(x,PR_X,0); longword(h,((uint8_t *)&native_game_image.page.c4.vars.projected_pair),0xffffffffu);
     return w;
 }
 
@@ -94,7 +94,7 @@ ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,cons
     if(sum<0) { W(x,PR_X,0); return scale_projected_y(w,h); }
     return finish_projected_x_result(w,h);
 rejected:
-    L(x,PR_X,0); longword(h,GAME_PTR(uint8_t,0xc45958u),0xffffffffu);
+    L(x,PR_X,0); longword(h,((uint8_t *)&native_game_image.page.c4.vars.projected_pair),0xffffffffu);
     return w;
 }
 

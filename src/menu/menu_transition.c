@@ -41,13 +41,13 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
     uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
     uint16_t code=0;
 
-    if(test(h,GAME_PTR(uint8_t,SEQUENCE_PHASE))) {
+    if(test(h,((uint8_t *)&native_game_image.page.c4.vars.sequence_phase))) {
         native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
 
         if(native_game_image.page.c4.vars.u574A.words[20]==6) return;
         consume(h,MENU_PHASE_RESET,0); callback(h,STAGE_C0FBE0); return;
     }
-    current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
+    current=byte_d0(h,((uint8_t *)&native_game_image.page.c4.vars.mode_select));
     if((int8_t)current>0) {
         native_game_image.page.c4.vars.master_volume_target = (uint32_t)(0); consume(h,MENU_POSITIVE_RESET,0);
         consume(h,MENU_POSITIVE_CLEAR,0);
@@ -65,24 +65,24 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
                     else {
 
                         if(mode==9) code=0x69;
-                        else if(test(h,GAME_PTR(uint8_t,0xc45792u))) code=0x6b;
+                        else if(test(h,((uint8_t *)&native_game_image.page.c4.vars.menu_table_action))) code=0x6b;
                     }
                 }
             }
         }
         if(code) { queue(h,&cursor,code,1); if(code==0x6b) native_game_image.page.c4.vars.menu_table_action = (uint8_t)(0); }
         queue(h,&cursor,0,0);
-        current=byte_d0(h,GAME_PTR(uint8_t,SEQUENCE_FLAG));
+        current=byte_d0(h,((uint8_t *)&native_game_image.page.c4.vars.sequence_flag));
         if(!current) {
             current=native_game_image.page.c4.vars.u5B58.s5B58.sound_flags;
             native_game_image.page.c4.vars.post_input_countdown = (uint16_t)((current&0x80u)?0xd2:0x96);
         } else native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(0x96);
         callback(h,STAGE_ADVANCE_DELAYED_MENU); return;
     }
-    current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
+    current=byte_d0(h,((uint8_t *)&native_game_image.page.c4.vars.mode_select));
     if((int8_t)current<0) {
         consume(h,MENU_NEGATIVE_RESET,0); consume(h,MENU_NEGATIVE_CLEAR,0);
-        current=byte_d0(h,GAME_PTR(uint8_t,MODE_SELECT));
+        current=byte_d0(h,((uint8_t *)&native_game_image.page.c4.vars.mode_select));
         if(current==0xff) callback(h,STAGE_C1017E);
         else {
             consume(h,MENU_OTHER_CLEAR,0); consume(h,MENU_SUMMARY,0);
@@ -92,7 +92,7 @@ void follow_top_level_menu(const MenuTransitionHooks *h) {
     } else native_game_image.page.c4.vars.sequence_phase = (uint8_t)(0);
 }
 static void refresh(const MenuTransitionHooks *h) {
-    uint8_t pose=byte_d0(h,GAME_PTR(uint8_t,SCENE_POSE_ENTRY));
+    uint8_t pose=byte_d0(h,((uint8_t *)&native_game_image.page.c4.vars.scene_pose_entry));
 
     if(pose==3) native_game_image.page.c4.vars.postflight_failure_input = (uint8_t)(0x11);
     consume(h,MENU_REFRESH,0);

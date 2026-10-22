@@ -22,7 +22,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     ControlRecord *record=NULL;
     uint8_t *text=GAME_PTR(uint8_t,POST_INPUT_HEADING_TEXT);
     uint8_t *digit_address=GAME_PTR(uint8_t,DISPLAY_VALUE_BCD)+2;
-    const uint8_t *step=GAME_PTR(uint8_t,POSTFLIGHT_BCD_STEP);
+    const uint8_t *step=((uint8_t *)&native_game_image.page.c4.vars.bound_offset_x);
     uint8_t type,digit,source,value; uint16_t index,heading;
     uint32_t point[3],player_x,player_z,dividend,quotient,packed;
     unsigned carry=0,i;
@@ -30,7 +30,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     for(;;) {
         if(item->f00<0) { return -1; }
         index=item->f04; ++item;
-        record=(ControlRecord *)(GAME_PTR(uint8_t,CONTROL_RECORDS)+(int32_t)(int16_t)(uint16_t)(index<<9));
+        record=(ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.control_records)+(int32_t)(int16_t)(uint16_t)(index<<9));
         type=record->f62; 
         if(type==0x15) continue;
         type&=0xf0u; 

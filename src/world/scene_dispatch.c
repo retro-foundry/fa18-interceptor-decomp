@@ -35,7 +35,7 @@ static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
 }
 
 static ViewParams *geometry(uint16_t offset) {
-    uint8_t *base = GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE);
+    uint8_t *base = ((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table);
     return (ViewParams *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
 }
 
@@ -152,7 +152,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.page.c4.vars.mode_select) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        pointers = GAME_PTR(uint8_t, SCENE_POINTERS) + 20u * index;
+        pointers = ((uint8_t *)&native_game_image.page.c2.vars.scene_pointers) + 20u * index;
         for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
         descriptor = ((uint8_t *)(uintptr_t)(*(const GameLong *)(pointers + 4)));
         kind = template_kind(descriptor);

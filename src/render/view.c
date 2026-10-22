@@ -52,7 +52,7 @@ void pan_view_from_keys(void) {
                 if (pan < 0) pan = (int16_t)(pan + FULL_TURN);
             }
         }
-        native_game_image.page.c4.vars.view_pan = (int16_t)native_simulation_angle(GAME_PTR(uint8_t,VIEW_PAN),native_game_image.page.c4.vars.view_pan,(uint16_t)pan);
+        native_game_image.page.c4.vars.view_pan = (int16_t)native_simulation_angle(((uint8_t *)&native_game_image.page.c4.vars.view_pan),native_game_image.page.c4.vars.view_pan,(uint16_t)pan);
     } else if ((keys = native_game_image.page.c4.vars.stick_x) != 0) {
         if (!(keys & 0x08)) {
             rotate = (int16_t)(rotate + PAN_STEP);
@@ -61,7 +61,7 @@ void pan_view_from_keys(void) {
             rotate = (int16_t)(rotate - PAN_STEP);
             if (rotate < 0) rotate = (int16_t)(rotate + FULL_TURN);
         }
-        native_game_image.page.c4.vars.view_rotate = (int16_t)native_simulation_angle(GAME_PTR(uint8_t,VIEW_ROTATE),native_game_image.page.c4.vars.view_rotate,(uint16_t)rotate);
+        native_game_image.page.c4.vars.view_rotate = (int16_t)native_simulation_angle(((uint8_t *)&native_game_image.page.c4.vars.view_rotate),native_game_image.page.c4.vars.view_rotate,(uint16_t)rotate);
     }
 }
 
@@ -122,7 +122,7 @@ int32_t view_pose_depth_factor(void) {
     two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, (&native_game_image.view_angle_matrix.value));
     factor = scale_matrix_rows(&native_game_image.view_angle_matrix.value, (const int16_t *)&native_game_image.page.c4.vars.matrix_row_scales);
     y_rotation_matrix8(((int16_t)native_game_image.page.c4.vars.view_rotate), &native_game_image.list_matrix.value);
-    for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = (*(GameWord *)((uint8_t *)&GAME_PTR(ControlRecord, CONTROL_RECORDS)->u66.s66.f66w + ((int32_t)(2 * k))));
+    for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.page.c4.vars.control_records)->u66.s66.f66w + ((int32_t)(2 * k))));
     return factor;
 }
 

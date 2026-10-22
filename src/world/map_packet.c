@@ -180,8 +180,8 @@ int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
     if (!hooks || !hooks->draw_polygon) return -1;
     runtime.metric = metric;
     runtime.hooks = hooks;
-    runtime.component = native_game_image.page.c4.vars.context_select ? GAME_PTR(uint8_t, 0xC45C3Eu) :
-        GAME_PTR(uint8_t, 0xC46184u) + (int32_t)native_game_image.page.c4.vars.view_record + 0x14u;
+    runtime.component = native_game_image.page.c4.vars.context_select ? ((uint8_t *)&native_game_image.page.c4.vars.selector_origin) :
+        ((uint8_t *)&native_game_image.page.c4.vars.control_records) + (int32_t)native_game_image.page.c4.vars.view_record + 0x14u;
     source_data(&runtime.data);
     runtime.original.static_data = &runtime.data;
     runtime.original.allow_negative_packet = native_game_image.page.c4.vars.update_map_override;

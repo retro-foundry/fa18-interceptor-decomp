@@ -125,22 +125,22 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         if(((uint8_t)native_game_image.page.c4.vars.pause_a)) {
             middle=native_game_image.page.c4.vars.selector_origin[1];
 
-            long_value(h,GAME_PTR(uint8_t,CONTEXT_MAP_MIDDLE_CACHE),middle);
+            long_value(h,((uint8_t *)&native_game_image.page.c4.vars.context_map_middle_cache),middle);
             native_game_image.page.c4.vars.context_smooth = (uint8_t)(1);
             output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,.view_record=start_record_context(h)};break;
         }
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
         middle=native_game_image.page.c4.vars.context_map_middle_cache;
 
-        long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN),0x10c00000);
+        long_value(h,((uint8_t *)&native_game_image.page.c4.vars.selector_origin),0x10c00000);
         long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_MIDDLE),middle);
         long_value(h,GAME_PTR(uint8_t,SELECTOR_ORIGIN_THIRD),0x11400000);
 
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION),0);
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+4),0u-middle);
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+8),0);
-        long_value(h,GAME_PTR(uint8_t,ORIGIN_SMOOTHED_DELTA),0);
-        long_value(h,GAME_PTR(uint8_t,ORIGIN_AUXILIARY_DELTA),0);
+        long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_smoothed_delta),0);
+        long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_auxiliary_delta),0);
         long_value(h,GAME_PTR(uint8_t,ORIGIN_AUXILIARY_DELTA+4),0);
         native_game_image.page.c4.vars.view_pan = (uint16_t)(0x1c20); native_game_image.page.c4.vars.view_rotate = (uint16_t)(0);
         native_game_image.page.c4.vars.context_started = (uint8_t)(0); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(1);

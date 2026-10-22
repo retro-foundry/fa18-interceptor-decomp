@@ -51,8 +51,8 @@ static uint16_t wheel_answer(void) {
 static uint8_t digit(uint8_t value) { return (uint8_t)((int8_t)value>9?value+7+0x30:value+0x30); }
 void generate_countercode(void) {
     int32_t clock=(int32_t)native_game_image.page.c4.vars.u5AF6.sample_fraction;
-    uint8_t *at=GAME_PTR(uint8_t,CHALLENGE);
-    GameWord *const variable[4]={GAME_PTR(GameWord,WHEEL_A),GAME_PTR(GameWord,WHEEL_B),GAME_PTR(GameWord,WHEEL_C),GAME_PTR(GameWord,WHEEL_D)};
+    uint8_t *at=((uint8_t *)&native_game_image.page.c4.vars.challenge);
+    GameWord *const variable[4]={((GameWord *)&native_game_image.page.c1.vars.wheel_a),GAME_PTR(GameWord,WHEEL_B),((GameWord *)&native_game_image.page.c1.vars.wheel_c),((GameWord *)&native_game_image.page.c1.vars.wheel_d)};
     for(unsigned i=0;i<4;++i) {
         const uint16_t nibble=(uint16_t)(clock&0xf);
         *variable[i] = nibble; *at++ = (uint8_t)nibble;

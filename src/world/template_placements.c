@@ -88,7 +88,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     native_game_image.page.c4.vars.derived_root = 0;
     if (native_game_image.page.c4.vars.cell_checks) {
         c.root = native_game_image.page.c4.vars.attitude_latch ? (const void *)native_game_image.root_route.at : (const void *)native_game_image.root_normal.at;
-        c.cache = GAME_PTR(uint8_t, CACHE_APPEND); c.context = GAME_PTR(uint16_t, CONTEXT_APPEND);
+        c.cache = ((uint8_t *)&native_game_image.page.c4.vars.alternate_list); c.context = ((uint16_t *)&native_game_image.page.c4.vars.alternate_offset_59B0);
         c.templates = GAME_PTR(uint8_t, TEMPLATE_SELECTOR_Z); c.gates = GAME_PTR(uint8_t, TEMPLATE_GATES_Z);
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_B)); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
@@ -99,10 +99,10 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
         } else if (native_game_image.page.c4.vars.attitude_latch) c.root = native_game_image.root_route.at;
         if (native_game_image.page.c4.vars.refresh_alternate) {
             c.templates = GAME_PTR(uint8_t, TEMPLATE_SELECTOR_Y); c.gates = GAME_PTR(uint8_t, TEMPLATE_GATES_Y);
-            c.cache = GAME_PTR(uint8_t, CACHE_B); c.context = GAME_PTR(uint16_t, CONTEXT_B);
+            c.cache = GAME_PTR(uint8_t, CACHE_B); c.context = ((uint16_t *)&native_game_image.page.c4.vars.alternate_offset);
         } else {
             c.templates = GAME_PTR(uint8_t, TEMPLATE_SELECTOR_X); c.gates = GAME_PTR(uint8_t, TEMPLATE_GATES_X);
-            c.cache = GAME_PTR(uint8_t, CACHE_A); c.context = GAME_PTR(uint16_t, CONTEXT_A);
+            c.cache = GAME_PTR(uint8_t, CACHE_A); c.context = ((uint16_t *)&native_game_image.page.c4.vars.primary_offset);
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
         terms = ((Shape_w0_w2 *)GAME_IMAGE_AT(TERMS_A)); c.selector = native_game_image.page.c4.vars.condition_byte_a;
@@ -185,13 +185,13 @@ static int32_t magnitude_add(int32_t value, int32_t adjustment, unsigned shift) 
 }
 
 static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_t index, int32_t x, int32_t z) {
-    SharedRecordHead *components = GAME_PTR(SharedRecordHead, GRID_ADJUST_WORDS);
+    SharedRecordHead *components = ((SharedRecordHead *)&native_game_image.page.c1.vars.grid_adjust_words);
     int32_t y, x_magnitude, z_magnitude;
     int16_t maximum, other;
     uint16_t shift_index;
     if (flags & 0x10u) {
         components = (SharedRecordHead *)((flags & 0x40u) ? at_word(GAME_PTR(uint8_t, WORKSPACE_RECORDS), index * 32)
-                                           : at_word(GAME_PTR(uint8_t, CONTROL_RECORDS), index * 512));
+                                           : at_word(((uint8_t *)&native_game_image.page.c4.vars.control_records), index * 512));
         if (!(flags & 0x40u) && !native_game_image.page.c4.vars.retain_context)
             components->flags = components->flags & ~4u;
         x = long_add(x, components->x_fraction & 0x0FFFu);
@@ -252,7 +252,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         PlacementEntry *output_ref = (PlacementEntry *)*output;
         output_ref->head = (uint16_t)((index << 8) | flags);
         if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word(GAME_PTR(uint8_t, WORKSPACE_RECORDS), index * 32) + 2);
-        descriptor = (ModelDescriptor *)at_word(GAME_PTR(uint8_t, SCENE_POINTERS), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
+        descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.page.c2.vars.scene_pointers), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
         output_ref->u02.descriptor = (uint32_t)(uintptr_t)(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.page.c4.vars.cell_checks) payload_x = (uint16_t)(payload_x << 2);
@@ -401,7 +401,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
     const PlacementEntry *entry;
     uint8_t accepted = 0;
 
-    const uint8_t *const append = GAME_PTR(uint8_t, CACHE_APPEND);
+    const uint8_t *const append = ((uint8_t *)&native_game_image.page.c4.vars.alternate_list);
     if (output < append) fatal_error(0x10);
     if (output == append) return;
     entry = (const PlacementEntry *)(output - PLACEMENT_BYTES);
@@ -446,7 +446,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
 }
 
 static void publish_control_list(const TemplateContext *c) {
-    uint16_t *output = GAME_PTR(uint16_t, CONTROL_LIST);
+    uint16_t *output = ((uint16_t *)&native_game_image.page.c4.vars.selected_list);
     const ControlRecord *record = player_record();
     uint16_t index;
     *output = 0xFFFF;

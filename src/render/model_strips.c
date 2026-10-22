@@ -38,7 +38,7 @@ void transform_model_strips(const uint8_t *input,uint8_t *output,const int16_t o
     for(;;) {
         int16_t segments=next_word(&input),stride=12;
         uint8_t *next_lane=output;
-        LongTable *const points=GAME_PTR(LongTable,STRIP_POINTS);
+        LongTable *const points=((LongTable *)&native_game_image.page.c4.vars.strip_points);
         if(segments<0) return;
         transform_point(&input,points,origin,shift);
         store_point(output,points); output+=12;

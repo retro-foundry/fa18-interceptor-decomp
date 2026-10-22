@@ -113,8 +113,8 @@ after_periodic:
         { uint16_t *slot_ref = (uint16_t *)((uint8_t *)record_at(slot) + 2); *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
     gate=native_game_image.page.c4.vars.post_input_event; first=native_game_image.page.c4.vars.command_flare_timer; second=native_game_image.page.c4.vars.command_chaff_timer;
     if(!gate) {
-        if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(GAME_PTR(uint8_t,0xc4584fu),-1));
-        if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(GAME_PTR(uint8_t,0xc4584eu),-1));
+        if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(((uint8_t *)&native_game_image.page.c4.vars.command_flare_timer),-1));
+        if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(((uint8_t *)&native_game_image.page.c4.vars.command_chaff_timer),-1));
     }
 
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;

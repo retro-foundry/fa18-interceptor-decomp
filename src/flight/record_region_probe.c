@@ -135,7 +135,7 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
     uint32_t x = record->u14.position_x, y = record->position_z;
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
     int16_t offset = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index));
-    const uint8_t *cursor = GAME_PTR(uint8_t, 0xc42e6cu);
+    const uint8_t *cursor = ((uint8_t *)&native_game_image.page.c4.vars.fa18_map_packet_packet_runtime_base_1c4);
     if (hooks && hooks->directory)
         hooks->directory(hooks->context, record, x, y, index, offset);
     if (offset <= 0) {

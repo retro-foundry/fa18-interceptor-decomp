@@ -596,7 +596,7 @@ void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     for(;;) {
         const ControlRecord *zone=((ControlRecord *)w.scene);   /* the load_words below fill rate_x/rate_y only */
         uint16_t marker=zone->u00.s00.u00.head; if((int16_t)marker<0) return;
-        load_words(&w,GAME_PTR(uint8_t,0xc4618au),0x60,-1,h); occupied=bit(h,&native_game_image.page.c4.vars.command_status_byte_03,w.rate_z);
+        load_words(&w,((uint8_t *)&native_game_image.page.c4.vars.button_command_flags_04),0x60,-1,h); occupied=bit(h,&native_game_image.page.c4.vars.command_status_byte_03,w.rate_z);
         PT(geometry,DY_GEOMETRY,zone->u00.f00l); load_words(&w,((uint8_t *)w.geometry),0x1e,2,h);
         CW(w.rate_x,w.detail); if((int16_t)w.rate_x<(int16_t)w.detail) goto outside;
         CW(w.rate_x,w.x); if((int16_t)w.rate_x>(int16_t)w.x) goto outside;

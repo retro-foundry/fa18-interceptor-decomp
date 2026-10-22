@@ -116,8 +116,8 @@ void track_direction(int32_t *elevation, int32_t *azimuth, int32_t x, int32_t y,
         *elevation = pitch;
         *azimuth = heading;
     } else {
-        *elevation = native_simulation_angle(GAME_PTR(uint8_t,TRACKED_PITCH),(uint16_t)*elevation,(uint16_t)step_angle(*elevation, pitch, max_step));
-        *azimuth = native_simulation_angle(GAME_PTR(uint8_t,TRACKED_HEADING),(uint16_t)*azimuth,(uint16_t)step_angle(*azimuth, heading, max_step));
+        *elevation = native_simulation_angle(((uint8_t *)&native_game_image.page.c4.vars.tracked_pitch),(uint16_t)*elevation,(uint16_t)step_angle(*elevation, pitch, max_step));
+        *azimuth = native_simulation_angle(((uint8_t *)&native_game_image.page.c4.vars.tracked_heading),(uint16_t)*azimuth,(uint16_t)step_angle(*azimuth, heading, max_step));
     }
     native_game_image.page.c4.vars.tracked_pitch = (int16_t)*elevation;
     native_game_image.page.c4.vars.tracked_heading = (int16_t)*azimuth;

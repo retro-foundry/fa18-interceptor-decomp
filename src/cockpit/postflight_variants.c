@@ -67,7 +67,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     int i;
     if (!native_game_image.page.c4.vars.postflight_prefix_gate) return 0;
 
-    work->table = GAME_PTR(uint8_t, POSTFLIGHT_POINT_TABLE) + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
+    work->table = ((uint8_t *)&native_game_image.page.c4.vars.postflight_point_table) + (native_game_image.page.c4.vars.draw_page ? 0x28u : 0u);
     cursor = (const GameWord *)work->table;
     native_game_image.page.c4.vars.u5954.current_colour = 0;
     for (i = 0; i < 11; ++i) {
@@ -204,7 +204,7 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     else category = category == 0 ? 2 : 1;
     native_game_image.page.c4.vars.u5954.current_colour = category;
 
-    if (work->table >= GAME_PTR(uint8_t, POSTFLIGHT_POINT_TABLE) + (native_game_image.page.c4.vars.draw_page ? 0x50u : 0x28u))
+    if (work->table >= ((uint8_t *)&native_game_image.page.c4.vars.postflight_point_table) + (native_game_image.page.c4.vars.draw_page ? 0x50u : 0x28u))
         return 1;
     screen_y = add_word(screen_y, native_game_image.page.c4.vars.redraw_state_word);
     work->submit_x = screen_x;

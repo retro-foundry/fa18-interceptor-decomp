@@ -602,7 +602,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(code&0x2000) {if(native_game_image.page.c4.vars.cell_checks) return 1;}
     else if(!native_game_image.page.c4.vars.cell_checks) {
         if(((int16_t)native_game_image.page.c4.vars.zoom_scale)>=0x80) return 1;
-        for(const uint8_t *p=GAME_PTR(uint8_t,0xc4f6ca);*(const GameWord *)p>=0;p+=24)
+        for(const uint8_t *p=((uint8_t *)&native_game_image.page.c4.vars.alternate_list);*(const GameWord *)p>=0;p+=24)
             if(((uint16_t)*(const GameWord *)p>>8)==native_game_image.page.c4.vars.u59B4.stream_mode) return 1;
     }
     int reject_first=!(code&0x4000);

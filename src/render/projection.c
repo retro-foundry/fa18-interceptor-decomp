@@ -76,7 +76,7 @@ void draw_fixed_matrix_mark(void) {
     int16_t result[3];
     int row;
     for (row = 0; row < 3; row++) {
-        MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX) + row;
+        MatrixRow *m = ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix) + row;
         uint32_t sum = (uint32_t)((int32_t)point[0] * m->x);
         sum += (uint32_t)((int32_t)point[1] * m->y);
         sum += (uint32_t)((int32_t)point[2] * m->z);

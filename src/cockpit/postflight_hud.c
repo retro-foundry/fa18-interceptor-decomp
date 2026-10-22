@@ -85,7 +85,7 @@ static void adjust_tape_bcd(int add) {
     int carry = 0, i;
     for (i = 0; i < 3; i++) {
         uint8_t *destination = GAME_PTR(uint8_t, DISPLAY_VALUE_BCD) + 3u - i;
-        const uint8_t *step = GAME_PTR(uint8_t, POSTFLIGHT_BCD_STEP) - 1u - i;
+        const uint8_t *step = ((uint8_t *)&native_game_image.page.c4.vars.bound_offset_x) - 1u - i;
         *destination = add ? bcd_add_byte(*destination, *step, &carry)
                            : bcd_sub_byte(*destination, *step, &carry);
     }
@@ -354,7 +354,7 @@ void transform_postflight_record(void) {
     y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.value.y) - ((uint32_t)record->position_y)) >> 8);
     z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.value.z - record->position_z) >> 8);
     {
-        int16_t px = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX)), py = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + 6));
+        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix)), py = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + 6));
         int16_t depth = matrix_dot(x, y, z, GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + 12));
         if (project_view_point(px, py, depth)) {
             native_game_image.postflight_mark.value.u00.f00l = native_game_image.projected_pair.value.u00.f00l;
@@ -443,7 +443,7 @@ display:
         int16_t range = record->f4A;
         record->u04.s04.u04.s04.state = (uint8_t)(record->u04.s04.u04.s04.state & ~1u);
         int16_t rate = (int16_t)(range - native_game_image.page.c4.vars.postflight_range_last);
-        rate=native_simulation_range_rate(GAME_PTR(uint8_t,POSTFLIGHT_RANGE_LAST),rate);
+        rate=native_simulation_range_rate(((uint8_t *)&native_game_image.page.c4.vars.postflight_range_last),rate);
         native_game_image.page.c4.vars.range_rate = rate;
         native_game_image.page.c4.vars.postflight_range_last = range;
         draw_signed_readout(rate);

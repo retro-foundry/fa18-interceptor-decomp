@@ -34,7 +34,7 @@ static int activity(const UpdateSequenceHooks *h,uint16_t tick,uint16_t mask,
 }
 static void context_readouts(const UpdateSequenceHooks *h) {
     uint8_t mode;
-    if(!byte(h,GAME_PTR(uint8_t,ORIGIN_ENABLE),0)) return;
+    if(!byte(h,((uint8_t *)&native_game_image.page.c4.vars.context_select),0)) return;
     native_game_image.page.c4.vars.context_readouts = 1;
     h->consume(h->context,UPDATE_CONTEXT_SPEED); h->consume(h->context,UPDATE_CONTEXT_ALTITUDE);
     h->consume(h->context,UPDATE_CONTEXT_HEADING);
@@ -49,7 +49,7 @@ int run_game_scene_sequence(const UpdateSequenceHooks *h) {
     /* C0DA38's alternate buffer path unlinks this owner's frame. */
     if(h->consume(h->context,UPDATE_BUFFERS).owner_finished) return 0;
     marker(h,0x68);
-    if(!byte(h,GAME_PTR(uint8_t,UPDATE_MAP_FLAGS),1) || byte(h,GAME_PTR(uint8_t,UPDATE_MAP_OVERRIDE),0)) h->consume(h->context,UPDATE_MAP);
+    if(!byte(h,((uint8_t *)&native_game_image.page.c4.vars.condition_met_a),1) || byte(h,((uint8_t *)&native_game_image.page.c4.vars.update_map_override),0)) h->consume(h->context,UPDATE_MAP);
     marker(h,0x70); h->consume(h->context,UPDATE_MATRIX_MARK);
     if(signed_value(h,-0x8000000)>-0x8000000) {
         uint32_t decision;
@@ -57,7 +57,7 @@ int run_game_scene_sequence(const UpdateSequenceHooks *h) {
         marker(h,0x80); h->consume(h->context,UPDATE_ALTERNATE_SCENE);
         marker(h,0x90); h->consume(h->context,UPDATE_GRID);
         marker(h,0xa0);
-        if(byte(h,GAME_PTR(uint8_t,ORIGIN_GATE_MODE),0)) h->consume(h->context,UPDATE_FLAGGED_SCENE);
+        if(byte(h,((uint8_t *)&native_game_image.page.c4.vars.pause_a),0)) h->consume(h->context,UPDATE_FLAGGED_SCENE);
         else {
             decision=h->consume(h->context,UPDATE_RANGE_DECISION).value;
 

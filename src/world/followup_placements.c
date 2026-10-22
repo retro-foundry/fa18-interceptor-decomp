@@ -52,7 +52,7 @@ static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent 
 }
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
-        ControlRecord *cursor = (ControlRecord *)(GAME_PTR(uint8_t, SELECTED_LIST) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        ControlRecord *cursor = (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.selected_list) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
         int16_t index=(int16_t)cursor->u00.s00.u00.head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record= cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;
@@ -92,7 +92,7 @@ if (index <= 0) return;
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.page.c4.vars.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
         e.selected=1; e.index=native_game_image.page.c4.vars.u59B4.stream_mode;
-        e.descriptor=(GAME_PTR(uint8_t,0xC22188u)+(uint32_t)(int32_t)(int16_t)(e.index*20u));
+        e.descriptor=(((uint8_t *)&native_game_image.page.c2.vars.scene_pointers)+(uint32_t)(int32_t)(int16_t)(e.index*20u));
         dispatch(h,e);
         native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index+2);
     }
@@ -100,7 +100,7 @@ if (index <= 0) return;
 static void alternate_records(const FollowupPlacementHooks *h) {
     native_game_image.page.c4.vars.hud_line_index = native_game_image.page.c4.vars.alternate_offset_59B0;
     for (;;) {
-        ControlRecord *record = (ControlRecord *)(GAME_PTR(uint8_t, ALTERNATE_LIST) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        ControlRecord *record = (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.alternate_list) + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
         uint16_t header=((PlacementEntry *)record)->head;
         FollowupPlacementEvent e={.phase=FOLLOWUP_ALTERNATE_SCAN,.record= record,
                                  .header=header,.index=native_game_image.page.c4.vars.hud_line_index};

@@ -18,7 +18,7 @@ void native_widescreen_shift_view_2d(int x,int y) {
     /* Mirrored projection is 159 - 160*x/z. A tile whose centre is
      * offset pixels to the right sees x' = x + offset*z/160. Integer
      * coefficients preserve zoom, eye position, Y and depth. */
-    GameWord *const matrices[]={GAME_PTR(GameWord,VIEW_ANGLE_MATRIX),GAME_PTR(GameWord,DISPLAY_CANDIDATE_MATRIX_WIDE),GAME_PTR(GameWord,CAMERA_MATRIX)};
+    GameWord *const matrices[]={((GameWord *)&native_game_image.page.c4.vars.view_angle_matrix),GAME_PTR(GameWord,DISPLAY_CANDIDATE_MATRIX_WIDE),GAME_PTR(GameWord,CAMERA_MATRIX)};
     for(unsigned m=0;m<3;++m) for(unsigned k=0;k<3;++k) {
         GameWord *const matrix=matrices[m];
         matrix[k]=(int16_t)(matrix[k]+x/160*matrix[6+k]);

@@ -48,7 +48,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
             event=consume(h,CONTEXT_PUBLISH_VIEW).event;
             /* The called C1BA86 already published once. The source still
              * reaches the queue tail again; KEY_TAKEN decides any second write. */
-            word(h,GAME_PTR(uint8_t,LINE_LAST_ROW),0xa7);
+            word(h,((uint8_t *)&native_game_image.page.c4.vars.line_last_row),0xa7);
         }
     }
     publish_command_event((uint8_t)event,h->publication);

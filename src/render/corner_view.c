@@ -51,7 +51,7 @@ static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint
 
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
 CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
- w.cursor=GAME_PTR(GameWord,0xc45bd8);w=load_post(w,h,7);
+ w.cursor=((GameWord *)&native_game_image.page.c4.vars.view_angle_matrix);w=load_post(w,h,7);
  MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
  AL(first_x,CV_FIRST_X,w.first_y);AL(first_x,CV_FIRST_X,w.depth);ASR(first_x,CV_FIRST_X,8);W(scratch,CV_SCRATCH,w.first_x);
  w=load_post(w,h,7);MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);

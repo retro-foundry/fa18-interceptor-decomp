@@ -222,7 +222,7 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
         uint16_t high = (uint16_t)((uint32_t)first >> 16);
         index = (int16_t)((int16_t)high >> 4);
         if (high & 8u) index = (int16_t)(index + 1);
-        table = GAME_PTR(uint8_t, MATRIX_ANGLE_TABLE_FINE);
+        table = ((uint8_t *)&native_game_image.page.c3.vars.matrix_angle_table_fine);
     } else {
         uint32_t shifted;
         if (magnitude >= 0x0FF60000u) {

@@ -128,7 +128,7 @@ select_pose:
     increment_and_queue:
         index=add_index(h,index,1); return selection_result(event,index);
     }
-    table=GAME_PTR(uint8_t,SCENE_POSE_TABLE);
+    table=((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table);
     offset=(uint16_t)((int16_t)(int8_t)index*16);
 
     for(entry=0;;entry=(uint16_t)(entry+16)) {

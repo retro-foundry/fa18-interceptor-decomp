@@ -63,7 +63,7 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
 }
 
 uint8_t *plot_pixel(int16_t x, int16_t y) {
-    return plot(x, y, GAME_PTR(uint8_t, PIXEL_MASKS), 1);
+    return plot(x, y, ((uint8_t *)&native_game_image.page.c2.vars.pixel_masks), 1);
 }
 
 void plot_pixel_in_view(int16_t x, int16_t y) {

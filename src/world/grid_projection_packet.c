@@ -120,7 +120,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     setup.component_x = align_component(native_game_image.projection_words.value.u00.s00.x);
     setup.component_y = align_component(native_game_image.projection_words.value.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
-    pair_table = (GAME_PTR(uint8_t,0xc286d0u)+(setup.shift ? 0xc : 0));
+    pair_table = (((uint8_t *)&native_game_image.page.c2.vars.var_C286D0)+(setup.shift ? 0xc : 0));
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
     if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
     GRID_FRAME_W32(-0xc, (uint32_t)(uintptr_t)(pair_table)); GRID_FRAME_W32(-0x10, (uint32_t)(uintptr_t)(pair_table + 24));

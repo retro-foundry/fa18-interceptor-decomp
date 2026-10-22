@@ -347,7 +347,7 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
         else *word_6c = (int16_t)value;
     }
     *word_6c = (int16_t)native_simulation_word(word_6c,before,(uint16_t)*word_6c);
-    work->helper_record = (ControlRecord *)(GAME_PTR(uint8_t, CONTROL_RECORDS) + (int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.control_records) + (int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
     work->helper_m6c = ((int16_t)work->helper_record->f6C);
     work->helper_m6e = ((int16_t)work->helper_record->f6E);
     work->helper_old76 = ((int16_t)work->helper_record->f76);

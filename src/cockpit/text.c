@@ -116,7 +116,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
         dest = plane + (uint32_t)(int32_t)(int16_t)(column + at) + text->rows;
-        glyph = (GAME_PTR(uint8_t, SMALL_GLYPHS) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
+        glyph = (((uint8_t *)&native_game_image.page.c3.vars.small_glyphs) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
         if (native_address((uint32_t)(uintptr_t)(dest)) & 1) {
             native_game_image.page.c4.vars.error_code = 0x46; /* C327FE's release C06C02 is RTS: glyph survives. */
@@ -174,7 +174,7 @@ TextDrawResult draw_text(const Text *text) {
         const uint8_t *glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (uint32_t)(int32_t)(int16_t)(at + column) + text->rows;
-        glyph = (GAME_PTR(uint8_t, SMALL_GLYPHS) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
+        glyph = (((uint8_t *)&native_game_image.page.c3.vars.small_glyphs) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
         if ((planes->plane[0] + offset) & 1) continue;
         for (k = 0; k < 4; k++) {
