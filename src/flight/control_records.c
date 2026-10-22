@@ -707,7 +707,7 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
 
     if (((int16_t)*(const GameWord *)cell) >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
         const uint8_t *entries = cell + (int32_t)((int16_t)*(const GameWord *)cell) + 2;
-        uint8_t *stream = GAME_PTR(uint8_t, (*(const GameLong *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(GAME_ADDR_OF(cell), column)))));
+        uint8_t *stream = GAME_PTR(uint8_t, (*(const GameLong *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(cell, column)))));
         uint8_t previous = 0xFF;
         int left = 0;
 

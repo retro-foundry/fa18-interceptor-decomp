@@ -83,9 +83,9 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     return (int16_t)(cached & 0x7FFF);
 }
 
-int16_t find_sorted_word(gaddr table, int16_t key) {
-    gaddr entries = table + 2;
-    int16_t low = 0, high = (int16_t)(((int16_t)GAME_WORD(table)) >> 1);
+int16_t find_sorted_word(const uint8_t *table, int16_t key) {
+    const uint8_t *entries = table + 2;
+    int16_t low = 0, high = (int16_t)(*(const GameWord *)table >> 1);
     for (;;) {
         int16_t mid, entry;
         if ((int32_t)high - low < 0) {
@@ -93,7 +93,7 @@ int16_t find_sorted_word(gaddr table, int16_t key) {
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
-        entry = (*(GameWord *)(GAME_PTR(uint8_t, entries) + ((int32_t)(int16_t)(mid * 2))));
+        entry = *(const GameWord *)(entries + (int32_t)(int16_t)(mid * 2));
         if (key == entry) return mid;
         if (key < entry) high = (int16_t)(mid - 1);
         else low = (int16_t)(mid + 1);
@@ -112,10 +112,10 @@ StreamPtr skip_word_for_mode_57(StreamPtr stream) {
     return native_game_image.page.c4.vars.u59B4.stream_mode == 0x57 ? stream + 2 : stream;
 }
 
-void load_long_table(gaddr src) {
+void load_long_table(const uint8_t *src) {
     uint8_t *p = GAME_PTR(uint8_t, native_game_image.page.c4.vars.long_table);
     int i;
-    for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = GAME_LONG(src);
+    for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = *(const GameLong *)src;
     native_game_image.page.c4.vars.table_clear_mode = 2;
 }
 
@@ -152,23 +152,23 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
     }
 }
 
-static void sort_list(gaddr list, int16_t count, DisplaySortResult *result) {
-    gaddr copy = WORKSPACES;
+static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
+    uint8_t *copy = GAME_PTR(uint8_t, WORKSPACES);
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source_word + (int32_t)(2 * i))) = (uint16_t)entry_key(GAME_PTR(PlacementEntry, list + (gaddr)(ENTRY_BYTES * i)), result);
+    for (i = 0; i < n; i++) (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source_word + (int32_t)(2 * i))) = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;
     sort_by_depth(n);
-    for (i = 0; i < n * ENTRY_BYTES; i++) GAME_PTR(ByteTable, copy)->b[i] = GAME_PTR(ByteTable, list)->b[i];
+    for (i = 0; i < n * ENTRY_BYTES; i++) copy[i] = list[i];
     for (i = 0; i < n; i++) {
-        gaddr from = copy + (gaddr)(int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
+        const uint8_t *from = copy + (int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
         int k;
-        for (k = 0; k < ENTRY_BYTES; k++) (*(uint8_t *)(GAME_PTR(uint8_t, list) + ((int32_t)(ENTRY_BYTES * i + k))) = (uint8_t)((*(uint8_t *)(GAME_PTR(uint8_t, from) + ((int32_t)k)))));
+        for (k = 0; k < ENTRY_BYTES; k++) list[ENTRY_BYTES * i + k] = from[k];
         /* C1E472's six-long copy leaves the entry's fourth long for the
          * following list's cached-depth paths. */
-        result->planar_factor = GAME_PTR(PlacementEntry, from)->u0C.extra;
+        result->planar_factor = ((const PlacementEntry *)from)->u0C.extra;
         result->has_factor = 1;
     }
 }
@@ -183,7 +183,7 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
             if (((int16_t)slot->u00.w0) < 0) return;
             count = ((int16_t)slot->w4);
             if (count <= 0) fatal_error(0x37);
-            sort_list(slot->u00.l0, count, result);
+            sort_list(game_image_ptr(slot->u00.l0), count, result);
         }
         native_game_image.page.c4.vars.sort_list_next = (uint8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if ((int8_t)native_game_image.page.c4.vars.sort_list_next < 0) {

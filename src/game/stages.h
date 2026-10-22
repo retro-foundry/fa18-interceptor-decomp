@@ -41,7 +41,7 @@ void tick_timer(uint8_t *timer);
 /* Clear the 16-long table at LONG_TABLE. */
 void clear_long_table(void);
 /* Fill it from `src` instead ($C11ACC). */
-void load_long_table(gaddr src);
+void load_long_table(const uint8_t *src);
 
 /* Depth sort: output the values of the `count` keys from largest to
  * smallest (ties keep the earlier key), skipping negative keys. */
@@ -78,7 +78,7 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value);
 
 /* Index of `key` in a sorted word table (count word, then entries), or -1
  * (after raising error $1C) when it is absent. */
-int16_t find_sorted_word(gaddr table, int16_t key);
+int16_t find_sorted_word(const uint8_t *table, int16_t key);
 
 /* Stream operation $C21940: a word operand, and a skip over that many bytes
  * when the shown record's flags (+2) have bit 3 set. Returns the stream

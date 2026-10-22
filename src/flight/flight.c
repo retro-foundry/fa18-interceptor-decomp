@@ -128,7 +128,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
         bootstrap_scene(&hooks);break;
     }
     case BOOTSTRAP_FREE_VOICES: free_all_voices();break;
-    case BOOTSTRAP_LOAD_MENU_TABLE: load_long_table(0xc08490);break;
+    case BOOTSTRAP_LOAD_MENU_TABLE: load_long_table(GAME_PTR(uint8_t, 0xc08490));break;
     default: fprintf(stderr,"native storage child unavailable: %u\n",(unsigned)child); abort();
     }
 }

@@ -34,8 +34,9 @@ static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
     return value;
 }
 
-static gaddr geometry(gaddr table, uint16_t offset) {
-    return table + (gaddr)(int32_t)(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int16_t)offset)));
+static ViewParams *geometry(gaddr table, uint16_t offset) {
+    uint8_t *base = GAME_PTR(uint8_t, table);
+    return (ViewParams *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
 }
 
 static void record_components(ControlRecord *record, int16_t x, int16_t z, int16_t dx, int16_t dz, int32_t height) {
@@ -96,7 +97,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     if ((int16_t)source_word < 0) {
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
-            ViewParams *at = GAME_PTR(ViewParams, geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7)));
+            ViewParams *at = geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7));
             memcpy(&record->u2C.s2C.view_a, &at->u00.s00.a, 4 * 2);
             record->view_e = at->e;
         }
@@ -140,9 +141,8 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         uint16_t flags = (uint16_t)current->f08;
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = control_record_at((int32_t)record_offset(index));
-        gaddr pointers;
+        uint8_t *pointers;
         uint8_t *descriptor;
-        gaddr parameters;
         uint8_t kind;
         int i;
 
@@ -152,16 +152,15 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.page.c4.vars.mode_select) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        pointers = SCENE_POINTERS + (gaddr)(20u * index);
-        for (i = 0; i < 5; i++) (*(GameLong *)(GAME_PTR(uint8_t, pointers) + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
-        descriptor = game_image_ptr(((uint32_t)stream_long((pointers) + 4u)));
+        pointers = GAME_PTR(uint8_t, SCENE_POINTERS) + 20u * index;
+        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
+        descriptor = game_image_ptr(*(const GameLong *)(pointers + 4));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        parameters = geometry(VIEW_PARAMETER_TABLE, (uint16_t)current->f06);
-        create_record(record, type, index, kind, source_word, flags, GAME_PTR(ViewParams, parameters), incoming_status);
+        create_record(record, type, index, kind, source_word, flags, geometry(VIEW_PARAMETER_TABLE, (uint16_t)current->f06), incoming_status);
         status = 0;
         previous_status = 0;
     }
