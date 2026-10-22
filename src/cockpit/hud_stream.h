@@ -9,7 +9,7 @@ typedef struct {
     uint8_t *registers, *stream;
     const GameWord *pointers;
     ControlRecord *record;
-    gaddr screen, planes;
+    uint32_t screen, planes; /* offsets into the plane tables */
 } HudStreamState;
 enum StreamChild { HS_WAIT_NEXT,HS_WAIT_TABLE,HS_WAIT_OTHER,
     HS_BCD_FIRST,HS_DIGITS_FIRST,HS_BCD_SECOND,HS_DIGITS_SECOND,HS_BCD_THIRD,HS_DIGITS_THIRD,

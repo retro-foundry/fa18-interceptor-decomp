@@ -45,7 +45,7 @@ static void distance(const FollowupPlacementHooks *h, uint16_t *cached) {
 static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent e) {
     e.phase=FOLLOWUP_DISPATCH;
     const GameLong *descriptor = (const GameLong *)game_image_ptr(e.descriptor);
-    e.routine=descriptor[0]; e.parameters=descriptor[1];
+    e.routine=descriptor[0]; e.parameters=game_image_ptr(descriptor[1]);
     native_game_image.page.c4.vars.control_stream = descriptor[2]; native_game_image.page.c4.vars.aux = descriptor[3];
 
     return h->consume(h->context,&e);

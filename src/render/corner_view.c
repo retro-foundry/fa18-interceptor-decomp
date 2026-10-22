@@ -19,7 +19,6 @@ static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define S(v) ((int16_t)(v))
 #define W(f,id,v) do {w.f=low_word(w.f,(uint16_t)(v));}while(0)
 #define L(f,id,v) do {w.f=(uint32_t)(v);}while(0)
-#define P(f,id,v) do {w.f=(gaddr)(v);}while(0)
 #define AW(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=low_word(w.f,(uint16_t)(w.f+n_));}while(0)
 #define SW(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=low_word(w.f,(uint16_t)(w.f-n_));}while(0)
 #define NEG(f,id) do {w.f=low_word(w.f,(uint16_t)(0u-w.f));}while(0)
@@ -69,10 +68,10 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  * offset from the grid origin as a 2.14 fraction (the low word only, sign-extended) plus the record's
  * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
- const ControlRecord *r=CONTROL_RECORD(w.workspaces);
+ const ControlRecord *r=(const ControlRecord *)w.workspaces;
  const uint16_t projection_x=native_game_image.page.c4.vars.projection_words,projection_z=native_game_image.page.c4.vars.projection_words_04;
  const int32_t bias=(int32_t)native_game_image.page.c4.vars.u5A66.position_bias,height=(int32_t)r->u04.f04l;
- int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)GAME_LONG(w.workspaces+8)>>8;
+ int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
  uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
  uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_d-native_game_image.page.c4.vars.grid_origin_z)<<14);
  (void)h;
@@ -83,9 +82,9 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
  return w;
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
- CornerViewState w={0};w.workspaces=0xc45c72u+(gaddr)(int32_t)(int16_t)((uint16_t)index<<6);
+ CornerViewState w={0};w.workspaces=GAME_PTR(uint8_t,0xc45c72u+(gaddr)(int32_t)(int16_t)((uint16_t)index<<6));
  native_game_image.page.c4.vars.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
- const ControlRecord *layer=CONTROL_RECORD(w.workspaces);   /* the record index always names a record */
+ const ControlRecord *layer=(const ControlRecord *)w.workspaces;   /* the record index always names a record */
  if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
   int16_t cx=(int16_t)((uint16_t)(layer->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
@@ -129,7 +128,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   native_canvas_bind(NULL);
  }
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
- uint8_t *destination=game_image_ptr(w.workspaces);
+ uint8_t *destination=w.workspaces;
  if(visible) destination=plot_pixel(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y);
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */

@@ -85,7 +85,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     }
     record->f13 = (uint8_t)(record->f13 - 1);
     native_game_image.page.c4.vars.visit_clock = record->f13;
-    call = (ScenePlacementCall){.routine=routine, .parameters=descriptor->data, .header=header,
+    call = (ScenePlacementCall){.routine=routine, .parameters=game_image_ptr(descriptor->data), .header=header,
         .distance=record->distance, .kind=(int16_t)(int8_t)(header >> 8), .prior_result=prior_result};
     native_game_image.page.c4.vars.magnitude = call.distance;
     native_game_image.page.c4.vars.control_stream = descriptor->f08;

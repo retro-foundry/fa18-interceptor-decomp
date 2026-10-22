@@ -18,7 +18,8 @@ enum FollowupPlacementPhase {
 typedef struct {
     enum FollowupPlacementPhase phase;
     ControlRecord *record;
-    gaddr descriptor, routine, parameters;
+    gaddr descriptor, routine;
+    uint8_t *parameters;
     int32_t point[3], terms[3], value;
     uint16_t header, index, shift;
     int selected, transformed;

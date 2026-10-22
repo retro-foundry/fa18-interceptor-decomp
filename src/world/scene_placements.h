@@ -8,7 +8,8 @@
  * exposed by this domain boundary. Observations are synchronous; consume
  * is required, observe is optional. */
 typedef struct {
-    gaddr routine, parameters;
+    gaddr routine;
+    uint8_t *parameters;
     uint16_t header;
     int16_t distance, kind;
     /* Caller calculation retained by childless descriptor exits. */

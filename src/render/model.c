@@ -588,13 +588,12 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     }
     return (int16_t)drawn;
 }
-static int draw_model(gaddr parameters_address, uint8_t *frame_bytes, uint16_t camera_flags) {
-    uint8_t *parameters=game_image_ptr(parameters_address);
+static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera_flags) {
     int16_t range=scaled_range(); StreamPtr stream=GAME_PTR(uint8_t,native_game_image.page.c4.vars.control_stream);
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
     native_storage_store16(frame_bytes-0x80,camera_flags); native_storage_store16(frame_bytes-0x96,((uint16_t)native_game_image.page.c4.vars.magnitude));
-    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,parameters_address);
+    native_storage_store16(frame_bytes-0x28,range); native_storage_store32(frame_bytes-0x2c,GAME_ADDR_OF(parameters));
     for(;;) {
         code=(uint16_t)word(&stream);
         if(code&0x8000) break;
@@ -674,8 +673,8 @@ static int draw_model(gaddr parameters_address, uint8_t *frame_bytes, uint16_t c
     }
     return control(parameters,frame_bytes);
 }
-int native_model_draw(gaddr parameters,uint8_t *frame) {return draw_model(parameters,frame,0);}
-static int aircraft_descriptor(gaddr parameters,uint8_t *frame) {
+int native_model_draw(uint8_t *parameters,uint8_t *frame) {return draw_model(parameters,frame,0);}
+static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
     /* C1ED4C: selected-view and alternate stream gates, including cockpit view. */
     if(native_game_image.page.c4.vars.header_byte&0x40) return 0;
     if(!native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.script_record==((uint16_t)native_game_image.page.c4.vars.view_record)) {
@@ -791,7 +790,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const gaddr stream=lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
             lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u;
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(0xc3c6e0u,MODEL_FRAME);
+        return aircraft_descriptor(game_image_ptr(0xc3c6e0u),MODEL_FRAME);
     }
     if(call->routine==0xc22bba) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
@@ -804,7 +803,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
             stream=lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u;
         } else stream=lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u;
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(0xc3c986u,MODEL_FRAME);
+        return aircraft_descriptor(game_image_ptr(0xc3c986u),MODEL_FRAME);
     }
     if(call->routine==0xc22ac0) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));

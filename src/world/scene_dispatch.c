@@ -34,8 +34,8 @@ static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
     return value;
 }
 
-static ViewParams *geometry(gaddr table, uint16_t offset) {
-    uint8_t *base = GAME_PTR(uint8_t, table);
+static ViewParams *geometry(uint16_t offset) {
+    uint8_t *base = GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE);
     return (ViewParams *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
 }
 
@@ -97,7 +97,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     if ((int16_t)source_word < 0) {
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
-            ViewParams *at = geometry(VIEW_PARAMETER_TABLE, (uint16_t)(selector >> 7));
+            ViewParams *at = geometry((uint16_t)(selector >> 7));
             memcpy(&record->u2C.s2C.view_a, &at->u00.s00.a, 4 * 2);
             record->view_e = at->e;
         }
@@ -160,7 +160,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        create_record(record, type, index, kind, source_word, flags, geometry(VIEW_PARAMETER_TABLE, (uint16_t)current->f06), incoming_status);
+        create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->f06), incoming_status);
         status = 0;
         previous_status = 0;
     }
