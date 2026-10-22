@@ -15,7 +15,7 @@ enum { RECORDING = 0, PLAYING = 1, FULL = 4 };
 
 void record_flight_input(void) {
     uint8_t mode;
-    gaddr cursor;
+    uint8_t *cursor;
 
     if (!native_simulation_source_due() || !native_game_image.page.c4.vars.schedule_blocked || !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) return;
     mode = native_game_image.page.c4.vars.recorder_mode;
@@ -25,21 +25,20 @@ void record_flight_input(void) {
         ((GameWord *)game_image_ptr(native_game_image.page.c4.vars.playback_words))[1] = (int16_t)native_game_image.page.c4.vars.record_word_b;
         return;
     }
-    cursor = native_game_image.page.c4.vars.recorder_cursor;
-    if ((int32_t)(native_game_image.page.c4.vars.recorder_start + native_game_image.page.c4.vars.recorder_size) <= (int32_t)cursor) {
+    cursor = game_image_ptr(native_game_image.page.c4.vars.recorder_cursor);
+    if (game_image_ptr(native_game_image.page.c4.vars.recorder_start + native_game_image.page.c4.vars.recorder_size) <= cursor) {
         native_game_image.page.c4.vars.recorder_mode = FULL;
         native_game_image.page.c4.vars.post_input_event = 1;
         native_game_image.page.c4.vars.recorder_cursor = native_game_image.page.c4.vars.recorder_start;
         native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
         return;
     }
-    *game_image_ptr(cursor) = native_game_image.page.c4.vars.player_stick;
-    native_game_image.page.c4.vars.recorder_cursor = cursor + 1;
-    const gaddr word_at = native_game_image.page.c4.vars.recorder_word_cursor;
-    GameWord *const recorded = (GameWord *)game_image_ptr(word_at);
+    *cursor = native_game_image.page.c4.vars.player_stick;
+    native_game_image.page.c4.vars.recorder_cursor = GAME_ADDR_OF(cursor + 1);
+    GameWord *const recorded = (GameWord *)game_image_ptr(native_game_image.page.c4.vars.recorder_word_cursor);
     recorded[0] = (int16_t)native_game_image.page.c4.vars.record_word_a;
     recorded[1] = (int16_t)native_game_image.page.c4.vars.record_word_b;
-    native_game_image.page.c4.vars.recorder_word_cursor = word_at + 4;
+    native_game_image.page.c4.vars.recorder_word_cursor = GAME_ADDR_OF(recorded + 2);
     native_game_image.page.c4.vars.record_word_a = 0;
     native_game_image.page.c4.vars.record_word_b = 0;
 }
@@ -59,32 +58,32 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
     uint8_t stick;
 
     if (native_simulation_source_due() && !native_game_image.page.c4.vars.script_record && mode > 0 && mode <= 3) {
-        gaddr bytes = native_game_image.page.c4.vars.playback_bytes;
-        gaddr words = native_game_image.page.c4.vars.playback_words;
+        uint8_t *bytes = game_image_ptr(native_game_image.page.c4.vars.playback_bytes);
+        uint8_t *words = game_image_ptr(native_game_image.page.c4.vars.playback_words);
         uint32_t word_end;
         uint32_t last_d0;
         int ended;
-        native_game_image.page.c4.vars.player_stick = *game_image_ptr(bytes++);
-        native_game_image.page.c4.vars.playback_bytes = bytes;
-        const GameWord *const playback = (const GameWord *)game_image_ptr(words);
+        native_game_image.page.c4.vars.player_stick = *bytes++;
+        native_game_image.page.c4.vars.playback_bytes = GAME_ADDR_OF(bytes);
+        const GameWord *const playback = (const GameWord *)words;
         native_game_image.page.c4.vars.record_word_a = (uint16_t)playback[0];
         if (mode != 1) native_game_image.page.c4.vars.record_word_b = (uint16_t)playback[1];
         words += 4;
         word_end = native_game_image.page.c4.vars.recorder_words + native_game_image.page.c4.vars.recorder_size * 4;
-        if ((int32_t)word_end <= (int32_t)words) words = native_game_image.page.c4.vars.recorder_words;
-        native_game_image.page.c4.vars.playback_words = words;
+        if (game_image_ptr(word_end) <= words) words = game_image_ptr(native_game_image.page.c4.vars.recorder_words);
+        native_game_image.page.c4.vars.playback_words = GAME_ADDR_OF(words);
         last_d0 = word_end;
         for (;;) {
-            const uint8_t *scan = game_image_ptr(bytes);
+            const uint8_t *scan = bytes;
             ended = scan[0] == 0xFF && scan[1] == 0xFF && scan[2] == 0xFF;
-            if (ended || bytes == native_game_image.page.c4.vars.recorder_cursor) break;
+            if (ended || bytes == game_image_ptr(native_game_image.page.c4.vars.recorder_cursor)) break;
             last_d0 = native_game_image.page.c4.vars.recorder_start + native_game_image.page.c4.vars.recorder_size;
-            if ((int32_t)last_d0 > (int32_t)bytes) break;
-            bytes = native_game_image.page.c4.vars.recorder_start;
-                native_game_image.page.c4.vars.playback_bytes = bytes;
+            if (game_image_ptr(last_d0) > bytes) break;
+            bytes = game_image_ptr(native_game_image.page.c4.vars.recorder_start);
+                native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start;
             native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words + 4;
         }
-        if (ended || bytes == native_game_image.page.c4.vars.recorder_cursor) {
+        if (ended || bytes == game_image_ptr(native_game_image.page.c4.vars.recorder_cursor)) {
             if (native_game_image.page.c4.vars.playback_bytes) {
                 native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start + 1;
                 native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words + 8;
