@@ -12,6 +12,7 @@
 #include "game/storage.h"
 
 typedef uint32_t gaddr; /* an address in game memory */
+typedef uint32_t fnaddr; /* the address of original code (a routine or label); it has no native pointer, so the code switches on it */
 typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream routines advance it */
 /* A big-endian word or long in the image, which streams read at any 2-byte step. */
 typedef int16_t GameWord __attribute__((aligned(1)));

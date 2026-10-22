@@ -743,7 +743,7 @@ int advance_record_autopilot(AutopilotFrame *f,const DynamicsHooks *h) {
     DynamicsState w=f->work;
     int32_t difference;
     uint32_t old; unsigned shift;
-    static const gaddr action_targets[40]={
+    static const fnaddr action_targets[40]={
         0xc2c48a,0xc2c18e,0xc2c204,0xc2c208,0xc2c20c,0xc2c310,0xc2c1e6,0xc2c48a,
         0xc2c216,0xc2c28c,0xc2bd5a,0xc2bd72,0xc2bd88,0xc2bdd8,0xc2bdf0,0xc2be06,
         0xc2be50,0xc2be74,0xc2be8a,0xc2bedc,0xc2beee,0xc2bf04,0xc2bf42,0xc2bf5a,
