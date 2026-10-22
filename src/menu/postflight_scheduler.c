@@ -135,7 +135,7 @@ static void mode_five(const PostflightScheduleHooks *h,uint16_t event) {
     if(!((first->u00.s00.u00.s00.flags & (1u << 6)) != 0)) {
         if(!((second->u00.s00.u00.s00.flags & (1u << 6)) != 0)) goto admit;
         if(!((second->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto gate_test;
-        { gaddr swap=CONTROL_ADDR(first); first = second; second = CONTROL_RECORD(swap); }
+        { ControlRecord *swap=first; first = second; second = swap; }
 
     } else if(!((first->u00.s00.u00.s00.flags & (1u << 3)) != 0)) goto gate_test;
     if(compare_word(h,first->u04.s04.u06.s06.u06.cell_x,0x70)>=0) {

@@ -105,7 +105,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     uint16_t x = (uint16_t)native_game_image.projected_pair.value.u00.s00.x;
     uint16_t y = (uint16_t)native_game_image.projected_pair.value.u00.s00.y;
-    if ((uint16_t)(CONTROL_ADDR(record) - CONTROL_RECORDS) == V.origin_selected_offset) {
+    if ((uint16_t)((const uint8_t *)record - (const uint8_t *)player_record()) == V.origin_selected_offset) {
         const int on_screen = (int8_t)V.origin_auxiliary_flag < 0 ||
             ((int16_t)x >= 20 && (int16_t)x <= 300 && (int16_t)y >= 14 && (int16_t)y <= 186);
         if (on_screen) V.origin_auxiliary_flag = 1;
