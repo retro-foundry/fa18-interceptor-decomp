@@ -12,14 +12,14 @@
 #define INDEXED_MODE_REQUEST 0xc45792u
 #define INDEXED_ENABLE_SELECTION 0xc45849u
 
-static uint8_t test(const IndexedCommandHooks *h,gaddr address) {
-    uint8_t value=GAME_BYTE(address); return value;
+static uint8_t test(const IndexedCommandHooks *h,const uint8_t *address) {
+    uint8_t value=*address; return value;
 }
-static void byte(const IndexedCommandHooks *h,gaddr address,uint8_t value) {
-    GAME_BYTE(address) = value;
+static void byte(const IndexedCommandHooks *h,uint8_t *address,uint8_t value) {
+    *address = value;
 }
-static void word(const IndexedCommandHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
+static void word(const IndexedCommandHooks *h,uint8_t *address,uint16_t value) {
+    *(GameWord *)address = value;
 }
 static int compare(const IndexedCommandHooks *h,int16_t index,int16_t limit) {
 
@@ -52,12 +52,12 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     uint32_t event=r->raw_event;
     uint8_t value,level,twice;
     uint16_t entry,offset;
-    gaddr table;
+    const uint8_t *table;
     if(!h || !h->mode_changed || !is_indexed_command(r->action)) abort();
     if(r->action==COMMAND_FUNCTION_LEVEL) {
 
         if((int16_t)event>0x59) goto throttle_level;
-        if(((uint8_t)native_game_image.page.c4.vars.mode_select) && !test(h,KEY_STATE+1)) goto throttle_level;
+        if(((uint8_t)native_game_image.page.c4.vars.mode_select) && !test(h,GAME_PTR(uint8_t,KEY_STATE+1))) goto throttle_level;
         index=(int16_t)event;
         index=add_index(h,index,-0x50); index=add_index(h,index,10);
     } else if(r->action==COMMAND_LOW_INDEX) {
@@ -93,13 +93,12 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,4)) { index=select_constant(h,9); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
-    table=native_game_image.page.c1.vars.mode_table;
-    const gaddr table_ref_addr = table;
-    entry=((uint16_t)((int16_t)stream_word(table_ref_addr)));
+    table=game_image_ptr(native_game_image.page.c1.vars.mode_table);
+    entry=(uint16_t)*(const GameWord *)table;
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
         native_game_image.page.c4.vars.menu_table_action = (uint8_t)(1);
-        level=((uint8_t)stream_byte((table_ref_addr) + 6u));
+        level=table[6];
 ++level;
         index=(int16_t)(((uint16_t)index&0xff00u)|level);
         if(compare_byte(h,level,3)<0 || compare_byte(h,level,8)>0) index=select_constant(h,3);
@@ -115,7 +114,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,3)) goto store_mode;
     table+=0x12; index=(int8_t)index;
 
-    if(!test(h,table+(gaddr)(int32_t)index-1)) return selection_result(event,index);
+    if(!test(h,table+(int32_t)index-1)) return selection_result(event,index);
 store_mode:
     native_game_image.page.c4.vars.mode_select = (uint8_t)((uint8_t)index); return selection_result(h->mode_changed(h->context),index);
 
@@ -129,11 +128,11 @@ select_pose:
     increment_and_queue:
         index=add_index(h,index,1); return selection_result(event,index);
     }
-    table=SCENE_POSE_TABLE;
+    table=GAME_PTR(uint8_t,SCENE_POSE_TABLE);
     offset=(uint16_t)((int16_t)(int8_t)index*16);
 
     for(entry=0;;entry=(uint16_t)(entry+16)) {
-        int16_t pose=(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)(int16_t)entry)));
+        int16_t pose=*(const GameWord *)(table + (int32_t)(int16_t)entry);
 
         if(pose<0) {
 
