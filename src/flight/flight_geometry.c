@@ -21,7 +21,7 @@ static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint32_t asr_long(uint32_t v,unsigned n) { n&=63; return (uint32_t)((int32_t)v>>(n<32?n:31)); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
-static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
+static uint8_t *indexed(const uint8_t *base,uint32_t offset) { return (uint8_t *)base+(int32_t)sign_word(offset); }
 static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) {
     uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
@@ -77,13 +77,13 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     int outside;
     PT(root,FG_ROOT,0xc46184u); W(primary,FG_PRIMARY,native_game_image.page.c4.vars.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
     if(!(uint16_t)w.primary) goto finished;
-    PT(root,FG_ROOT,indexed(GAME_ADDR_OF(w.root),w.primary)); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
+    w.root=indexed(w.root,w.primary); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
     if((uint8_t)w.rate_x!=16) goto finished; CB(((ControlRecord *)w.root)->u04.s04.u04.s04.kind,8); if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
     B(primary,FG_PRIMARY,((ControlRecord *)w.root)->zone); if((int8_t)w.primary<0) goto finished;
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z);
-    PS(scene,FG_SCENE,indexed(0xc29720u,w.primary)); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
+    w.scene=indexed(GAME_PTR(uint8_t,0xc29720u),w.primary); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
@@ -94,7 +94,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     do {
         w.scene+=4; W(detail,FG_DETAIL,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
         W(x,FG_X,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=4;
-        PT(table,FG_TABLE,0xc295e0u); PT(table,FG_TABLE,indexed(GAME_ADDR_OF(w.table),view_parameter_word((int16_t)w.x)));
+        PT(table,FG_TABLE,0xc295e0u); w.table=indexed(w.table,view_parameter_word((int16_t)w.x));
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.page.c4.vars.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.page.c4.vars.u59B4.stream_mode) continue;
         if(!outside) goto finished;

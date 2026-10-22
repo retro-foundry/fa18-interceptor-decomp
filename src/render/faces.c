@@ -29,7 +29,7 @@ int draw_indexed_face(StreamPtr *face) {
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
 
-    for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, GAME_PTR(Point3, WORKSPACES + (gaddr)(int32_t)(int16_t)words[1 + i]));
+    for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, (const Point3 *)(GAME_PTR(uint8_t, WORKSPACES) + (int16_t)words[1 + i]));
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1 + reads];
     *face += 2 * (2 + reads);
     if ((int16_t)behind < 0) return 0;
@@ -39,14 +39,14 @@ int draw_indexed_face(StreamPtr *face) {
 int draw_outlined_face(StreamPtr *face) {
     const GameWord *head = (const GameWord *)*face;
     int16_t count = head[0];
-    gaddr v = WORKSPACES + (gaddr)(int32_t)head[1];
+    const uint8_t *v = GAME_PTR(uint8_t, WORKSPACES) + (int32_t)head[1];
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 3) + 4; /* count + 1 */
     int drawn;
 
     *face += 4;
-    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
+    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, (const Point3 *)v);
     if ((int16_t)behind < 0) return 0;
     native_game_image.page.c4.vars.u5954.current_colour = 7;
     native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 3;      /* planes */
@@ -72,12 +72,12 @@ void split_edge(EdgePoints *edge) {
 int draw_coloured_face(StreamPtr *face) {
     const GameWord *head = (const GameWord *)*face;
     int16_t count = head[0];
-    gaddr v = WORKSPACES;
+    const uint8_t *v = GAME_PTR(uint8_t, WORKSPACES);
     Point3 *dst = start_input(count);
     uint16_t behind = 0xFFFF;
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
-    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, GAME_PTR(Point3, v));
+    for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, (const Point3 *)v);
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)head[1];
     *face += 4;
     if ((int16_t)behind < 0) return 0;
