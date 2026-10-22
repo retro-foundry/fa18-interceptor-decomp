@@ -6,6 +6,9 @@ typedef struct { uint32_t offset, count; } PointerWords;
 #define WORDS(member) { (uint32_t)offsetof(union GameImage, member), sizeof(((union GameImage *)0)->member) / sizeof(void *) }
 static const PointerWords pointer_words[] = {
     WORDS(page.c4.vars.control_stream), WORDS(page.c4.vars.aux), WORDS(page.c4.vars.bound_record),
+    WORDS(page.c4.vars.plane_table), WORDS(page.c4.vars.long_table), WORDS(page.c4.vars.list_end), WORDS(page.c4.vars.list_write),
+    WORDS(page.c4.vars.last_placement), WORDS(page.c4.vars.post_input_record_list), WORDS(page.c1.vars.keyboard_input_descriptor),
+    WORDS(page.c1.vars.external_input_descriptor), WORDS(page.c3.vars.panel_image),
     WORDS(page.c4.vars.page_plane_table), WORDS(page.c4.vars.page_pointer_table),
     WORDS(page.c0.vars.sound_voices),
     WORDS(page.c1.vars.current_record),
