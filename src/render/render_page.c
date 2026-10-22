@@ -12,14 +12,14 @@
 #define PAGE_TABLE_BYTES 0x14
 
 void select_draw_page(void) {
-    gaddr planes = PAGE0_PLANE_TABLE;
-    gaddr pointers = PAGE0_POINTER_TABLE;
+    const uint8_t *planes = game_image_ptr(PAGE0_PLANE_TABLE);
+    const uint8_t *pointers = game_image_ptr(PAGE0_POINTER_TABLE);
     if (native_game_image.page.c4.vars.draw_page) {
         planes += PLANE_TABLE_BYTES;
         pointers += PAGE_TABLE_BYTES;
     }
-    native_game_image.page.c4.vars.page_plane_table = planes;
-    native_game_image.page.c4.vars.page_pointer_table = pointers;
+    native_game_image.page.c4.vars.page_plane_table = GAME_ADDR_OF(planes);
+    native_game_image.page.c4.vars.page_pointer_table = GAME_ADDR_OF(pointers);
 }
 
 void draw_page_debug_mark(void) {
