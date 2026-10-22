@@ -47,7 +47,7 @@ static void circle_spans(CircleTable *table, int16_t radius) {
 void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     CircleTable *table;
     const CircleSpan *span;
-    gaddr row_base;
+    uint8_t *row_base;
     int16_t top, rising, falling, limit;
     uint16_t colour;
 
@@ -89,7 +89,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (falling < 0) rising = (int16_t)(rising + falling);
     }
 
-    row_base = ((uint32_t)stream_long((native_game_image.page.c4.vars.page_plane_table) + 12u)) + (gaddr)(int32_t)(int16_t)(top * 40);
+    row_base = game_image_ptr(*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + 12)) + (int16_t)(top * 40);
     colour = native_game_image.page.c4.vars.u5954.current_colour;
 #ifndef FA18_NATIVE
     wait_blitter();
@@ -101,14 +101,14 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         int16_t right = (int16_t)(span->right + x);
         int16_t count, remainder, extra;
         uint16_t first, last, size;
-        gaddr dest;
+        uint8_t *dest;
         int plane;
 
         if (left < 0) left = 0;
         if (right >= 320) right = 319;
         count = (int16_t)(right - left);
         remainder = (int16_t)(left & 15);
-        dest = row_base + (gaddr)(int16_t)((left & (int16_t)0xFFF0) >> 3);
+        dest = row_base + (int16_t)((left & (int16_t)0xFFF0) >> 3);
         first = (uint16_t)(16 - remainder);
         if (first > count) first = (uint16_t)(count + 1);
         extra = (int16_t)(count - first);
@@ -132,8 +132,8 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         for (plane = 0; plane < 4; plane++) {
             if (plane) wait_blitter();
             custom_write(BLTCON0, (colour & (1u << plane)) ? 0x3FA : 0x30A);
-            custom_write_ptr(BLTCPT, dest + (gaddr)(plane * 0x1F40));
-            custom_write_ptr(BLTDPT, dest + (gaddr)(plane * 0x1F40));
+            custom_write_ptr(BLTCPT, GAME_ADDR_OF(dest) + (gaddr)(plane * 0x1F40));
+            custom_write_ptr(BLTDPT, GAME_ADDR_OF(dest) + (gaddr)(plane * 0x1F40));
             custom_write(BLTSIZE, size);
         }
 #else
@@ -141,7 +141,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
          * pointer. Preserve those addresses even when the supplied page
          * table has a different spacing; mode two reaches this source path. */
         for(plane=0;plane<4;++plane) {
-            GameWord *const target=(GameWord *)game_image_ptr(dest+(gaddr)(plane*0x1f40));
+            GameWord *const target=(GameWord *)(dest+plane*0x1f40);
             unsigned words=size&63;
             for(unsigned i=0;i<words;++i) {
                 uint16_t mask=0xffff;
