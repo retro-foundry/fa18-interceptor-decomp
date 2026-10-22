@@ -391,10 +391,10 @@ void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, in
 /* The 2.14 sine table as 2.8: entry i and i + 1. */
 static int16_t sine8(int16_t index) { return (int16_t)(native_game_image.page.c3.vars.sine_table[index] >> 6); }
 
-static int16_t table_by_magnitude(gaddr table, int16_t v) {
+static int16_t table_by_magnitude(const int16_t *table, int16_t v) {
     int16_t i = (int16_t)((int16_t)(v < 0 ? -v : v) >> 7);
     if (i > 30) i = 30;
-    return GAME_PTR(WordTable, table)->w[i];
+    return table[i];
 }
 
 void update_record_76_78(void) {
@@ -406,7 +406,7 @@ void update_record_76_78(void) {
         r->f78 = 0;
         return;
     }
-    limit = table_by_magnitude(TABLE_78_LIMIT, ((int16_t)r->f6C));
+    limit = table_by_magnitude(GAME_PTR(int16_t, TABLE_78_LIMIT), ((int16_t)r->f6C));
     angle = (int16_t)(((int16_t)r->u66.s66.f66w) >> 3);
     if (angle <= 0x708) {
         cosine_term = (int16_t)(0x100 - sine8((int16_t)(0x384 - angle)));
@@ -431,7 +431,7 @@ void update_record_76_78(void) {
         }
     }
     r->f78 = (int16_t)native_simulation_word(CONTROL_ADDR(r)+0x78,(uint16_t)current,(uint16_t)next);
-    r->f76 = table_by_magnitude(TABLE_76_TARGET, ((int16_t)r->f6E));
+    r->f76 = table_by_magnitude(GAME_PTR(int16_t, TABLE_76_TARGET), ((int16_t)r->f6E));
 }
 
 void update_record_56_from_66(ControlRecord *r) {
@@ -512,8 +512,8 @@ int16_t ease_record_58(ControlRecord *r, int16_t target) {
     return target;
 }
 
-static int16_t matrix_side_target(gaddr table, int16_t lane) {
-    int16_t target = GAME_PTR(WordTable, table)->w[lane < 0 ? -lane : lane];
+static int16_t matrix_side_target(const int16_t *table, int16_t lane) {
+    int16_t target = table[lane < 0 ? -lane : lane];
     return lane < 0 ? (int16_t)-target : target;
 }
 
@@ -525,12 +525,12 @@ void update_matrix_side_record(void) {
     int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
     ControlRecord *record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     uint16_t *header = &record->u00.s00.u02.f02w;
-    gaddr table;
+    const int16_t *table;
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
-    table = (index == 0 || ((*header) & 0x100))
-          ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS;
+    table = GAME_PTR(int16_t, (index == 0 || ((*header) & 0x100))
+          ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS);
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
@@ -575,7 +575,7 @@ void update_matrix_side_record(void) {
                    (((int16_t)record->u66.s66.f66w) == 0 || ((int16_t)record->u66.s66.f66w) > 0x6D60)) {
             if (x < 0) {
                 int16_t lane = (int16_t)(-x & ~1);
-                steer_record_56(record, (int16_t)-(*(GameWord *)(GAME_PTR(uint8_t, table) + ((int32_t)lane))));
+                steer_record_56(record, (int16_t)-(*(const GameWord *)((const uint8_t *)table + (int32_t)lane)));
             } else {
                 update_record_56_from_66(record);
                 update_record_5a(record);
@@ -893,7 +893,7 @@ void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
 select_row:
     row = ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
     if (row > 3) row = 3;
-    table += (gaddr)(int32_t)(int16_t)(row * 4);
+    table += (int32_t)(int16_t)(row * 4);
     record->f4C = ((StatusRow *)table)->word;
     kind = ((StatusRow *)table)->kind;
     if (record->u04.s04.u04.s04.kind == 8 && (record->u00.s00.u00.s00.flags & 8u)) {
