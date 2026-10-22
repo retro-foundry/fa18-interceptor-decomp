@@ -80,7 +80,7 @@ void draw_fixed_matrix_mark(void) {
     int16_t result[3];
     int row;
     for (row = 0; row < 3; row++) {
-        MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX + (gaddr)(row * 6));
+        MatrixRow *m = GAME_PTR(MatrixRow, VIEW_ANGLE_MATRIX) + row;
         uint32_t sum = (uint32_t)((int32_t)point[0] * m->x);
         sum += (uint32_t)((int32_t)point[1] * m->y);
         sum += (uint32_t)((int32_t)point[2] * m->z);
@@ -116,9 +116,9 @@ void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t rad
 
 void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     const GameWord *words = (const GameWord *)stream;
-    gaddr point = DISPLAY_VERTEX_BASE + (gaddr)(int32_t)words[0];
+    Point3 *point = (Point3 *)(GAME_PTR(uint8_t, DISPLAY_VERTEX_BASE) + (int32_t)words[0]);
     native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1];
-    draw_scaled_view_circle(GAME_PTR(Point3, point), shift, words[2]);
+    draw_scaled_view_circle(point, shift, words[2]);
 }
 
 /* The shape tables ($C2D16C): per kind, byte (x, y, z) offsets for each
@@ -127,17 +127,17 @@ void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
 #define SHAPE_POINT_SETS 0xC2D03Eu
 #define SHAPE_POINT_LISTS 0xC2CEBEu
 
-typedef struct { gaddr offsets;
- gaddr colours; int parts; } ShapeKind;
+typedef struct { const int8_t *offsets;
+ const uint8_t *colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
-    ShapeKind k = {0xC2CF6Eu, 0xC2D001u, 12};
+    ShapeKind k = {(const int8_t *)GAME_PTR(uint8_t, 0xC2CF6Eu), GAME_PTR(uint8_t, 0xC2D001u), 12};
     if (kind <= 1) return k;
-    if (kind == 2) { k.colours = 0xC2D00Du; return k; }
-    if (kind == 3) { k.offsets = 0xC2CFE3u; k.colours = 0xC2D019u; k.parts = 9; return k; }
-    if (kind == 4) { k.offsets = 0xC2CFBCu; k.colours = 0xC2D025u; return k; }
-    k.offsets = 0xC2CF95u;
-    k.colours = 0xC2D031u;
+    if (kind == 2) { k.colours = GAME_PTR(uint8_t, 0xC2D00Du); return k; }
+    if (kind == 3) { k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CFE3u); k.colours = GAME_PTR(uint8_t, 0xC2D019u); k.parts = 9; return k; }
+    if (kind == 4) { k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CFBCu); k.colours = GAME_PTR(uint8_t, 0xC2D025u); return k; }
+    k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CF95u);
+    k.colours = GAME_PTR(uint8_t, 0xC2D031u);
     return k;
 }
 
@@ -181,16 +181,16 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
 
     native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
-        const gaddr offset_addr = k.offsets + (gaddr)(3 * part);
+        const int8_t *offset_bytes = k.offsets + 3 * part;
         Point3 *points;
-        int16_t px = (int16_t)(x + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte(offset_addr)) * scale) >> shift));
-        int16_t py = (int16_t)(y + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte((offset_addr) + 1u)) * scale) >> shift));
-        int16_t pz = (int16_t)(z + (int16_t)((int16_t)((int8_t)((uint8_t)stream_byte((offset_addr) + 2u)) * scale) >> shift));
+        int16_t px = (int16_t)(x + (int16_t)((int16_t)(offset_bytes[0] * scale) >> shift));
+        int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
+        int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
         uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
         Shape_w0_w2 *out = (((Shape_w0_w2 *)(GAME_IMAGE_AT(POLY_VERTICES) + (2))));
         int visible = 1;
 
-        native_game_image.page.c4.vars.u5954.current_colour = kind ? GAME_PTR(ByteTable, k.colours)->b[part] : 13;
+        native_game_image.page.c4.vars.u5954.current_colour = kind ? k.colours[part] : 13;
         points = GAME_PTR(Point3, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.shape_point_lists + (int32_t)set)));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;

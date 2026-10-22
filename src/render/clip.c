@@ -75,10 +75,10 @@ int view_plane_crossing(const int16_t far[3], int16_t qx, int16_t qy, int16_t qz
     return 0;
 }
 
-int clip_to_view_plane(gaddr p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded) {
+int clip_to_view_plane(const Point3 *p, int16_t qx, int16_t qy, int16_t qz, int axis, int side, int rounded) {
     int16_t far[3], out[3];
     int k, outside;
-    for (k = 0; k < 3; k++) far[k] = GAME_PTR(WordTable, p)->w[k];
+    for (k = 0; k < 3; k++) far[k] = ((const WordTable *)p)->w[k];
     outside = view_plane_crossing(far, qx, qy, qz, axis, side, rounded, out);
     if (outside < 0) return 1;
     for (k = 0; k < 3; k++) native_game_image.clip_point.value.w[k] = out[k];
@@ -128,7 +128,7 @@ int clip_edge_end(const int16_t p[3], const int16_t q[3], ClipProbe probe, void 
 
 /* ---- the corners' edges ($C2E758) ----------------------------------------- */
 
-typedef struct { gaddr q; int16_t p[3]; } CornerProbe;
+typedef struct { const Point3 *q; int16_t p[3]; } CornerProbe;
 
 static int enters_rounded(void *context, int axis, int side) {
     const CornerProbe *c = context;
@@ -166,14 +166,13 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = CORNER_RECORDS + (gaddr)(16 * to);
+        probe.q = (const Point3 *)(GAME_PTR(uint8_t, CORNER_RECORDS) + 16 * to);
         probe.p[0] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from))) + 1);
         probe.p[1] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 2)) + 1);
         probe.p[2] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 4));
-        Point3 *q_ref = GAME_PTR(Point3, probe.q);
-        q[0] = q_ref->u00.s00.x;
-        q[1] = q_ref->u00.s00.y;
-        q[2] = q_ref->z;
+        q[0] = probe.q->u00.s00.x;
+        q[1] = probe.q->u00.s00.y;
+        q[2] = probe.q->z;
         end = clip_edge_end(probe.p, q, enters_rounded, &probe, &plane);
         if (end == CLIP_END_POINT && probe.p[2] >= 0) {
             if (i & 1) skip = 1; /* in view: the next corner needs nothing */
@@ -185,9 +184,9 @@ void project_corner_edges(void) {
             continue;
         }
         {
-            gaddr n = CROSSING_COUNTS + (gaddr)(2 * counter[plane]);
+            GameWord *n = (GameWord *)(GAME_PTR(uint8_t, CROSSING_COUNTS) + 2 * counter[plane]);
             int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
-            GAME_WORD(n) = (uint16_t)(GAME_WORD(n) + 1);
+            *n = (uint16_t)(*n + 1);
             native_game_image.page.c4.vars.crossing_last[counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
             out->u00.s00.w0 = rounded_screen(x, z, 0xA0);

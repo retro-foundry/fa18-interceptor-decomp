@@ -224,7 +224,7 @@ static SegmentPoint segment_point(Point3 *a) {
 /* The truncated crossing with the segment's second point. */
 static int enters(void *context, int axis, int side) {
     const int16_t *p = context;
-    return !clip_to_view_plane(SEGMENT_POINTS + 6, p[0], p[1], p[2], axis, side, 0);
+    return !clip_to_view_plane(GAME_PTR(Point3, SEGMENT_POINTS + 6), p[0], p[1], p[2], axis, side, 0);
 }
 
 static int16_t divs_quotient(int32_t dividend, int16_t divisor) {
@@ -254,7 +254,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         return result;
     }
 #endif
-    gaddr out = POLY_VERTICES;
+    uint8_t *out = GAME_PTR(uint8_t, POLY_VERTICES);
     int pass;
     SegmentDrawResult result={0};
 
@@ -279,9 +279,8 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
         sy = (int16_t)(divs_quotient((int32_t)e.y * 0x5A, e.z) + 0x5A);
         if (sy < 0) sy = 0; else if (sy >= 0xB4) sy = 0xB3;
-        const gaddr out_ref_addr = out;
-        stream_store_word(out_ref_addr, (uint16_t)((int16_t)(0x13F - sx)));
-        stream_store_word((out_ref_addr) + 2u, (uint16_t)((int16_t)(0xB3 - sy)));
+        ((GameWord *)out)[0] = (int16_t)(0x13F - sx);
+        ((GameWord *)out)[1] = (int16_t)(0xB3 - sy);
         result.kind=SEGMENT_DRAW_SCREEN_Y;result.y=(int16_t)(0xB3-sy);
         out += 4;
         if (!pass) {
