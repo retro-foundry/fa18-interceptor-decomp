@@ -93,7 +93,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,4)) { index=select_constant(h,9); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
-    table=game_image_ptr(native_game_image.page.c1.vars.mode_table);
+    table=game_ptr_get(native_game_image.page.c1.vars.mode_table);
     entry=(uint16_t)*(const GameWord *)table;
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {

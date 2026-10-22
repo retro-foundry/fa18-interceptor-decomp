@@ -183,7 +183,7 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         {0x3e,0xc3f601u,0x17,5},{0x40,0xc3f601u,0x20,4},
         {0x42,0xc3f629u,0x17,5},{0x44,0xc3f629u,0x20,4}
     };
-    MenuTransitionResult result={0,game_image_ptr(native_game_image.page.c1.vars.mode_table)};
+    MenuTransitionResult result={0,game_ptr_get(native_game_image.page.c1.vars.mode_table)};
     uint32_t packed;
     unsigned i;
 

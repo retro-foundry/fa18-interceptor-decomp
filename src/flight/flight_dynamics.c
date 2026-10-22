@@ -369,7 +369,7 @@ if(!(w.primary&64)) goto collision_damage;
 resume_message: SWAP(primary,DY_PRIMARY); native_game_image.page.c4.vars.redraw_keep_state = (uint8_t)(1); goto record_timer;
 collision_damage:
     w.record->u00.s00.u00.head |= (uint16_t)(0x200);
-    if(!(w.primary&64)) { PT(root,DY_ROOT,native_game_image.page.c1.vars.mode_table); add_word(h,(uint16_t *)(w.root+70),1); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(4); }
+    if(!(w.primary&64)) { PT(root,DY_ROOT,native_game_image.page.c1.vars.mode_table.address); add_word(h,(uint16_t *)(w.root+70),1); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(4); }
     if(!(native_game_image.page.c4.vars.context_select != 0)) goto record_timer;
 collision_class:
     CW(w.primary,64); if((uint16_t)w.primary!=64) w.record->u00.s00.u00.s00.f00b |= (uint8_t)(1u << 7);
@@ -554,7 +554,7 @@ if((uint16_t)w.rate_z) goto component_hit;
     load_longs(&w,(w.scene+12),7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+4,w.detail); subtract_scene_motion(h,w.scene+8,w.x); goto next_descriptor;
 component_hit:
     B(primary,DY_PRIMARY,frame_ref->l04); AND_B(primary,DY_PRIMARY,16); if((uint8_t)w.primary) goto hit;
-    PR(DY_RECORD,native_game_image.page.c1.vars.mode_table); add_word(h,(uint16_t *)((uint8_t *)w.record+60),1); W(primary,DY_PRIMARY,native_game_image.page.c4.vars.script_record_02); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); W(rate_z,DY_RATE_Z,w.primary); SWAP(rate_z,DY_RATE_Z);
+    PR(DY_RECORD,native_game_image.page.c1.vars.mode_table.address); add_word(h,(uint16_t *)((uint8_t *)w.record+60),1); W(primary,DY_PRIMARY,native_game_image.page.c4.vars.script_record_02); ALW(primary,DY_PRIMARY,8); AW(primary,DY_PRIMARY,w.primary); W(rate_z,DY_RATE_Z,w.primary); SWAP(rate_z,DY_RATE_Z);
     PR(DY_RECORD,0xc46184u); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); B(rate_z,DY_RATE_Z,w.record->f3C); B(primary,DY_PRIMARY,w.rate_z); AND_B(rate_z,DY_RATE_Z,15); AB(rate_z,DY_RATE_Z,1); CB(w.rate_z,3);
     if((int8_t)w.rate_z<3) { AND_B(primary,DY_PRIMARY,240); OR_B(primary,DY_PRIMARY,w.rate_z); (w.record->f3C = (uint8_t)w.primary); goto hit; }
     w.record->u00.s00.u00.head |= (uint16_t)(0x200); B(primary,DY_PRIMARY,w.record->f62); CB(w.primary,21); if((uint8_t)w.primary==21) goto hit;

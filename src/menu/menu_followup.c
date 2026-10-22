@@ -92,7 +92,7 @@ void write_menu_mode_file(const MenuFollowupHooks *h) {
     if((int32_t)handle<=0) {
         native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(0); return;
     }
-    written=consume(h,MF_FILE_WRITE,handle,game_image_ptr(native_game_image.page.c1.vars.mode_table));
+    written=consume(h,MF_FILE_WRITE,handle,game_ptr_get(native_game_image.page.c1.vars.mode_table));
 
     consume(h,MF_FILE_YIELD_AFTER_WRITE,0,NULL);
     consume(h,MF_FILE_CLOSE,handle,NULL); consume(h,MF_FILE_YIELD_AFTER_CLOSE,0,NULL);

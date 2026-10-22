@@ -122,7 +122,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
     ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record)<<9)));
     const uint16_t *const header=(const uint16_t *)((uint8_t *)record+2);
     const uint8_t action=native_game_image.page.c4.vars.fire_state;
-    native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
+    native_game_image.page.c1.vars.current_record.address = CONTROL_ADDR(record);
     if(native_game_image.page.c4.vars.context_state || native_game_image.page.c4.vars.pause_a || native_game_image.page.c4.vars.post_input_event || !native_game_image.page.c4.vars.post_input_aux) return;
     if(((int8_t)native_game_image.page.c4.vars.command_gear_message)<0) {
         if(native_game_image.page.c4.vars.context_select) {

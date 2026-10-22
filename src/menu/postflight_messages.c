@@ -80,7 +80,7 @@ consume(h,PM_RESET_SEQUENCE);
         } else {
             selected=signed_mode(h,1); compare(h,(uint32_t)selected,9,4);
             if(selected==9) {
-                cursor=game_image_ptr(native_game_image.page.c1.vars.mode_table); word(h,cursor,1); consume(h,PM_LOAD_MODE);
+                cursor=game_ptr_get(native_game_image.page.c1.vars.mode_table); word(h,cursor,1); consume(h,PM_LOAD_MODE);
                 cursor=(result_cursor(locals)); word(h,cursor,0x4a); cursor=(cursor+2);
                 word(h,cursor,0x8053); cursor=(cursor+2);
                 native_game_image.page.c4.vars.sequence_flag = (uint8_t)(1); native_game_image.page.c4.vars.player_phase = (uint8_t)(0xef); result_store_cursor(locals,cursor,h);
@@ -140,13 +140,13 @@ static void record_result(const PostflightMessageHooks *h) {
     int32_t mode=signed_mode(h,1); uint8_t *a;
  uint8_t *b;
  uint8_t *entry; uint16_t count; uint8_t attempts;
-    a=game_image_ptr(native_game_image.page.c1.vars.mode_table); a=(a+18); a=a+mode;
+    a=game_ptr_get(native_game_image.page.c1.vars.mode_table); a=(a+18); a=a+mode;
     entry=a;
     consume(h,PM_REFRESH_OUTCOME);
-    a=game_image_ptr(native_game_image.page.c1.vars.mode_table); byte(h,a+6,native_game_image.page.c4.vars.mode_select);
-    a=(entry); b=game_image_ptr(native_game_image.page.c1.vars.mode_table); byte(h,b+7,*a);
-    a=game_image_ptr(native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
-    a=game_image_ptr(native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
+    a=game_ptr_get(native_game_image.page.c1.vars.mode_table); byte(h,a+6,native_game_image.page.c4.vars.mode_select);
+    a=(entry); b=game_ptr_get(native_game_image.page.c1.vars.mode_table); byte(h,b+7,*a);
+    a=game_ptr_get(native_game_image.page.c1.vars.mode_table); count=read_word(h,a+0x38); count++;
+    a=game_ptr_get(native_game_image.page.c1.vars.mode_table); word(h,a+0x38,count);
     attempts=((uint8_t)native_game_image.page.c4.vars.scene_dispatch_limit); attempts++;
     native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(attempts); compare(h,attempts,3,1); if((int8_t)attempts>3) native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(3);
     a=(entry); attempts=read_byte(h,a); attempts++;
@@ -155,5 +155,5 @@ static void record_result(const PostflightMessageHooks *h) {
 }
 void record_postflight_result(const PostflightMessageHooks *h) { record_result(h); }
 void refresh_postflight_grade(void) {
-    ((GameWord *)game_image_ptr(native_game_image.page.c1.vars.mode_table))[1] = (int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit;
+    ((GameWord *)game_ptr_get(native_game_image.page.c1.vars.mode_table))[1] = (int16_t)(int8_t)native_game_image.page.c4.vars.scene_dispatch_limit;
 }

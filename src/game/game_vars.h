@@ -84,27 +84,27 @@ typedef struct GAME_PACKED Vars_C1 {
     uint16_t wheel_length; /* +1C3A */
     uint8_t unknown_1C3C[26064];
     uint32_t stage_callback; /* +820C: long: routine run by the next update */
-    uint32_t current_record; /* +8210: long: address of the current control record (memory map) */
-    uint32_t selected_control; /* +8214 */
+    GamePtrTo(uint8_t) current_record; /* +8210: long: address of the current control record (memory map) */
+    GamePtrTo(uint8_t) selected_control; /* +8214 */
     uint8_t unknown_8218[386];
     uint8_t ciaa_port_copy; /* +839A: byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
     uint8_t unknown_839B[9985];
     uint16_t var_C1AA9C[54]; /* +AA9C */
-    uint32_t instrument_object; /* +AB08 */
+    GamePtrTo(uint8_t) instrument_object; /* +AB08 */
     uint8_t unknown_AB0C[14];
     uint8_t instrument_header_0e; /* +AB1A */
     uint8_t instrument_header_0f; /* +AB1B */
     uint8_t unknown_AB1C[4];
     uint32_t instrument_planes[5]; /* +AB20 */
-    uint32_t panel_mask; /* +AB34 */
-    uint32_t frame_object; /* +AB38 */
+    GamePtrTo(uint8_t) panel_mask; /* +AB34 */
+    GamePtrTo(uint8_t) frame_object; /* +AB38 */
     uint16_t frame_header; /* +AB3C */
     uint16_t frame_header_02; /* +AB3E */
     uint8_t unknown_AB40[16];
     uint32_t frame_planes[4]; /* +AB50 */
-    uint32_t panel_workspace; /* +AB60 */
+    GamePtrTo(uint8_t) panel_workspace; /* +AB60 */
     uint32_t panel_subimages[4]; /* +AB64 */
-    uint32_t mode_table; /* +AB74: long: address of a table; bytes from +$12 */
+    GamePtrTo(uint8_t) mode_table; /* +AB74: long: address of a table; bytes from +$12 */
     uint8_t unknown_AB78[10];
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t unknown_AB84[8];
@@ -1079,7 +1079,7 @@ typedef struct GAME_PACKED Vars_C4 {
     GamePtrTo(uint8_t) playback_words; /* +FDB8: long: word pair being played back */
     GamePtrTo(uint8_t) playback_bytes; /* +FDBC: long: stick byte being played back */
     uint8_t unknown_FDC0[4];
-    uint32_t mode_file_info_pointer; /* +FDC4: source C0EF08's allocated volume-info buffer */
+    GamePtrTo(uint8_t) mode_file_info_pointer; /* +FDC4: source C0EF08's allocated volume-info buffer */
     uint8_t unknown_FDC8[8];
     uint8_t history_count; /* +FDD0: byte: 0-6 entries filled */
     uint8_t history_next; /* +FDD1: byte: 0-5 next slot */

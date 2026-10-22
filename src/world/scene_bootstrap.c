@@ -26,7 +26,7 @@ void initialize_scene_startup_defaults(void) {
 void load_saved_scene_level(void) {
     /* C08EB8 follows C08EE4: retain the saved word's low byte in both
      * selectors. Subsequent bootstrap restores the previous selector. */
-    uint8_t level=(uint8_t)((uint16_t)((const GameWord *)game_image_ptr(native_game_image.page.c1.vars.mode_table))[1]);
+    uint8_t level=(uint8_t)((uint16_t)((const GameWord *)game_ptr_get(native_game_image.page.c1.vars.mode_table))[1]);
     native_game_image.page.c4.vars.scene_dispatch_limit = level;
     native_game_image.page.c4.vars.scene_dispatch_limit_previous = level;
 }

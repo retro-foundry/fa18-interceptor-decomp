@@ -105,7 +105,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     work->record = record;
     work->index = index;
     work->neg_word_6c = (int16_t)-((int16_t)record->f6C);
-    native_game_image.page.c1.vars.current_record = CONTROL_ADDR(record);
+    native_game_image.page.c1.vars.current_record.address = CONTROL_ADDR(record);
 
     if (!record->f72) {
         set_phase(record, 0);
@@ -353,6 +353,6 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     work->helper_old76 = ((int16_t)work->helper_record->f76);
     work->helper_enabled = native_game_image.page.c4.vars.record_updates_on != 0;
     update_record_76_78();
-    record = CONTROL_RECORD(native_game_image.page.c1.vars.current_record);
+    record = CONTROL_RECORD(native_game_image.page.c1.vars.current_record.address);
     record->f6E = (uint16_t)(record->f78 + record->f6C);
 }

@@ -76,12 +76,12 @@ void advance_main_loop_control_records(const MainControlHooks *h) {
     for(;;) {
         index=loop_index; if((int16_t)index>=20) break;
 
-        record=lookup(h,CONTROL_RECORDS+((uint32_t)(int32_t)(int16_t)index<<6)); native_game_image.page.c1.vars.selected_control = GAME_ADDR_OF(record);
+        record=lookup(h,CONTROL_RECORDS+((uint32_t)(int32_t)(int16_t)index<<6)); game_ptr_set(native_game_image.page.c1.vars.selected_control, record);
         if(native_simulation_source_due() && !(native_game_image.page.c4.vars.pair_override_01 != 0) && !(native_game_image.page.c4.vars.post_input_event != 0)) {
             value=primary_word(h,record+40);
-            record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+40,(uint16_t)(value-1));
+            record=game_ptr_get(native_game_image.page.c1.vars.selected_control); word(h,record+40,(uint16_t)(value-1));
         }
-        flags=lookup(h,native_game_image.page.c1.vars.selected_control); flags=flags+38; packed=((uint8_t)native_game_image.page.c4.vars.post_input_event); flag_word=flags;
+        flags=game_ptr_get(native_game_image.page.c1.vars.selected_control); flags=flags+38; packed=((uint8_t)native_game_image.page.c4.vars.post_input_event); flag_word=flags;
 
         if(!packed) { value=((uint16_t)native_game_image.page.c4.vars.command_word); if(bit(h,value,3)) goto consider_request; }
         if(!(native_game_image.page.c4.vars.mission_flags_a != 0)) goto update_record;
@@ -98,9 +98,9 @@ consider_request:
 remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=saved_request; 
         byte(h,request,(uint8_t)((packed&0x0f)|remaining)); activity=(uint8_t)(activity+1);
-        player=lookup(h,native_game_image.page.c1.vars.mode_table); value=*(uint16_t *)(player+58); 
-        player=lookup(h,native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
-        flags=flag_word; word(h,flags,0x401); record=lookup(h,native_game_image.page.c1.vars.selected_control); word(h,record+46,0);
+        player=game_ptr_get(native_game_image.page.c1.vars.mode_table); value=*(uint16_t *)(player+58); 
+        player=game_ptr_get(native_game_image.page.c1.vars.mode_table); word(h,player+58,(uint16_t)(value+3)); native_game_image.page.c4.vars.mode_table_changed = (uint8_t)(1);
+        flags=flag_word; word(h,flags,0x401); record=game_ptr_get(native_game_image.page.c1.vars.selected_control); word(h,record+46,0);
         if((native_game_image.page.c4.vars.mission_flags_a != 0)) {
             packed=((uint8_t)native_game_image.page.c4.vars.pause_a); if(!packed) consume(h,MC_CONTROL_TONE);
             mode=((uint8_t)native_game_image.page.c4.vars.mission_flags_a);
@@ -215,7 +215,7 @@ reset_repeat:
     native_game_image.page.c4.vars.message_ready = (uint8_t)(1); if((uint8_t)w.character!=0x41) goto restore_live;
     flags=native_game_image.page.c4.vars.key_translated_write; if((int8_t)flags<=0) goto restore_live;
     subtract_byte(h,game_image_ptr(MESSAGE_BUFFER_SIZE),1); add_byte(h,game_image_ptr(MESSAGE_BUFFER_SPACE),1);
-    w.lookup=game_image_ptr(native_game_image.page.c1.vars.mode_table); w.lookup+=30; cursor=native_game_image.page.c4.vars.key_translated_write;
+    w.lookup=game_ptr_get(native_game_image.page.c1.vars.mode_table); w.lookup+=30; cursor=native_game_image.page.c4.vars.key_translated_write;
 byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
     w.lookup=game_image_ptr(MESSAGE_BUFFER); w.lookup+=(int32_t)(int8_t)cursor;
     byte(h,w.lookup,0); w.lookup+=1; byte(h,w.lookup,0);
@@ -233,7 +233,7 @@ if((int8_t)w.character<32) goto prepare_character;
         flags=native_game_image.page.c4.vars.message_ready; if((int8_t)flags<=0) goto prepare_character;
 
         if(native_game_image.page.c4.vars.message_state_c!=3) {
-            w.lookup=game_image_ptr(native_game_image.page.c1.vars.mode_table); w.lookup+=30; cursor=native_game_image.page.c4.vars.key_translated_write;
+            w.lookup=game_ptr_get(native_game_image.page.c1.vars.mode_table); w.lookup+=30; cursor=native_game_image.page.c4.vars.key_translated_write;
 byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,(uint8_t)w.character);
         }
         add_byte(h,game_image_ptr(MESSAGE_BUFFER_SIZE),1); previous=subtract_byte(h,game_image_ptr(MESSAGE_BUFFER_SPACE),1);

@@ -182,7 +182,7 @@ void update_menu_context(const MenuContextHooks *h) {
 
         if(!value) {
             if(test_byte(h,&native_game_image.page.c4.vars.menu_context_flag)) {
-                uint8_t *table=game_image_ptr(native_game_image.page.c1.vars.mode_table);
+                uint8_t *table=game_ptr_get(native_game_image.page.c1.vars.mode_table);
                 offset=*(uint16_t *)(table + 16);
 offset=(uint16_t)(offset+1);
                 word(h,(uint16_t *)(table+0x10),offset);

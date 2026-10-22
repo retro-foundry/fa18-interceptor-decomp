@@ -65,7 +65,7 @@ void unpack_display_value(void) {
 }
 
 void format_date_line(void) {
-    uint32_t seconds = *(const GameLong *)(game_image_ptr(native_game_image.page.c1.vars.mode_table) + 8);
+    uint32_t seconds = *(const GameLong *)(game_ptr_get(native_game_image.page.c1.vars.mode_table) + 8);
     uint32_t q = seconds / 3600;
     int16_t days = (int16_t)(q > 0xFFFF ? seconds : q); /* DIVU overflow keeps the dividend */
     int16_t capped = days > 0x7F ? 0x7F : days, day;

@@ -43,9 +43,9 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
         calls->lock=amiga_host_lock(host,path);return (int32_t)calls->lock;
     }
     case PFF_INFO_CHECK:
-        return amiga_host_info(host,calls->lock,native_storage_range(native_game_image.page.c4.vars.mode_file_info_pointer,36),36)?-1:0;
+        return amiga_host_info(host,calls->lock,native_storage_range(native_game_image.page.c4.vars.mode_file_info_pointer.address,36),36)?-1:0;
     case PFF_UNLOCK_CHECK: return amiga_host_unlock(host,calls->lock)?-1:0;
-    case PFF_FREE_CHECK: return amiga_host_free(host,native_game_image.page.c4.vars.mode_file_info_pointer,40)?-1:0;
+    case PFF_FREE_CHECK: return amiga_host_free(host,native_game_image.page.c4.vars.mode_file_info_pointer.address,40)?-1:0;
     case PFF_RELEASE_TABLE: case PFF_OWN_TABLE: return 0; /* Host raster ownership. */
     case PFF_CHECK_TABLE: return (int32_t)check_postflight_volume(&hooks);
     case PFF_LOAD_TABLE: return (int32_t)load_postflight_mode_file(&hooks);
@@ -53,9 +53,9 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_OPEN_SAVE: calls->handle=open_file(calls,GAME_PTR(uint8_t,0xc08012),1006);return (int32_t)calls->handle;
     case PFF_OPEN_LOAD: calls->handle=open_file(calls,GAME_PTR(uint8_t,0xc0801d),1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE:
-        return amiga_host_write(host,calls->handle,native_storage_range(native_game_image.page.c1.vars.mode_table,78),78);
+        return amiga_host_write(host,calls->handle,native_storage_range(native_game_image.page.c1.vars.mode_table.address,78),78);
     case PFF_READ_LOAD:
-        return amiga_host_read(host,calls->handle,native_storage_range(native_game_image.page.c1.vars.mode_table,78),78);
+        return amiga_host_read(host,calls->handle,native_storage_range(native_game_image.page.c1.vars.mode_table.address,78),78);
     case PFF_CLOSE_SAVE: return (int32_t)close_save(host,calls->handle);
     case PFF_CLOSE_LOAD:
         return amiga_host_file_close(host,calls->handle)?-1:0;

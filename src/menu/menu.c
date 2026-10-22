@@ -346,7 +346,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
         break;
     }
     /* C24F76 resets the primary value and reloads the pilot-record pointer. */
-    return (MenuTransitionResult){0,game_image_ptr(native_game_image.page.c1.vars.mode_table)};
+    return (MenuTransitionResult){0,game_ptr_get(native_game_image.page.c1.vars.mode_table)};
 }
 static void available_child(void *context,enum MenuColdChild child) {
     (void)context;

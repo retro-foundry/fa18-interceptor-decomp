@@ -89,11 +89,11 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        const uint8_t *const plane=game_image_ptr(*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l8, native_game_image.page.c1.vars.instrument_object)->l8 + (4*p)));
+        const uint8_t *const plane=game_image_ptr(*(GameLong *)((uint8_t *)&((Shape_l8 *)game_ptr_get(native_game_image.page.c1.vars.instrument_object))->l8 + (4*p)));
         native_game_image.page.c1.vars.instrument_planes[p] = GAME_ADDR_OF(plane);native_game_image.page.c1.vars.panel_subimages[p] = GAME_ADDR_OF(plane+0x2d0);
-        native_game_image.page.c1.vars.frame_planes[p] = (*(GameLong *)((uint8_t *)&GAME_PTR(Shape_l8, native_game_image.page.c1.vars.frame_object)->l8 + (4*p)));
+        native_game_image.page.c1.vars.frame_planes[p] = (*(GameLong *)((uint8_t *)&((Shape_l8 *)game_ptr_get(native_game_image.page.c1.vars.frame_object))->l8 + (4*p)));
     }
-    native_game_image.page.c1.vars.panel_workspace = GAME_ADDR_OF(workspace);native_game_image.page.c1.vars.panel_mask = GAME_ADDR_OF(mask);
+    game_ptr_set(native_game_image.page.c1.vars.panel_workspace, workspace);game_ptr_set(native_game_image.page.c1.vars.panel_mask, mask);
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
@@ -119,7 +119,7 @@ int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
 }
 static uint8_t panel_pixel(unsigned x,unsigned y) {
     uint8_t colour=0;
-    const Shape_w0_w2_b5_l8 *const object=GAME_PTR(Shape_w0_w2_b5_l8, native_game_image.page.c1.vars.instrument_object);
+    const Shape_w0_w2_b5_l8 *const object=((Shape_w0_w2_b5_l8 *)game_ptr_get(native_game_image.page.c1.vars.instrument_object));
     for(unsigned p=0;p<4;++p)
         if((*(uint8_t *)(GAME_PTR(uint8_t, (*(GameLong *)((const uint8_t *)&object->l8 + (4*p)))) + (y*40 + x/8)))&(0x80u>>(x&7)))
             /* C30752's image table reverses inst5 planes before the physical
