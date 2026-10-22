@@ -98,7 +98,7 @@ SmallText small_text_line(int count, const uint8_t *chars, const GameWord *layou
 
 TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
-    gaddr plane = (*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
+    uint8_t *const plane = game_image_ptr(*(GameLong *)(GAME_PTR(uint8_t, native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
     const GameWord *layout = text->layout;
     const uint8_t *chars = text->chars;
@@ -111,14 +111,14 @@ TextDrawResult draw_small_text(const SmallText *text) {
         chars++;
         result=(TextDrawResult){TEXT_DRAW_CHARACTER,ch,0}; /* C327AA */
         int16_t left = (int16_t)(text->x_origin + column);
-        gaddr dest;
+        uint8_t *dest;
         const uint8_t *glyph;
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
-        dest = (uint32_t)(int32_t)(int16_t)(column + at) + text->rows + plane;
+        dest = plane + (uint32_t)(int32_t)(int16_t)(column + at) + text->rows;
         glyph = game_image_ptr(SMALL_GLYPHS + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
-        if (dest & 1) {
+        if (GAME_ADDR_OF(dest) & 1) {
             native_game_image.page.c4.vars.error_code = 0x46; /* C327FE's release C06C02 is RTS: glyph survives. */
             continue;
         }
@@ -126,7 +126,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
             uint16_t bits = (uint16_t)(text->mode | mode);
             uint16_t selector = (uint16_t)(bits & 0xF0);
             GlyphMode how = !selector ? GLYPH_CLEAR : (selector & 0xC0) ? GLYPH_DRAW : GLYPH_INVERSE;
-            plot_glyph3(glyph, game_image_ptr(dest), (bits >> 12) & 15, 5, how);
+            plot_glyph3(glyph, dest, (bits >> 12) & 15, 5, how);
         }
     }
     return result;
