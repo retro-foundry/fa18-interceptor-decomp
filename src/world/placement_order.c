@@ -44,6 +44,7 @@ static int16_t asr16(int16_t a, unsigned count) {
 static gaddr offset_word(gaddr base, int32_t offset) {
     return base + (gaddr)(int32_t)(int16_t)offset;
 }
+static uint32_t long_at(const uint8_t *at) { return *(const GameLong *)at; }
 /* The record's own vertex `offset` bytes past its bank at +$A4 (a signed word). */
 static Point3 *record_point(ControlRecord *record, int32_t offset) {
     return (Point3 *)((uint8_t *)record + (int16_t)(uint16_t)(offset + 0xA4));
@@ -133,12 +134,11 @@ static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shif
         neg32(sub32(z, view.z))};
 }
 
-static unsigned plane_relation(gaddr planes, uint16_t last_plane,
-                                OrderPoint reference, OrderPoint candidate, OrderPoint view,
-                                gaddr face_cursor) {
+static unsigned plane_relation(const PlacementPlane *planes, uint16_t last_plane,
+                                OrderPoint reference, OrderPoint candidate, OrderPoint view) {
     uint32_t i;
-    for (i = 0; i <= last_plane; ++i, planes += 12) {
-        PlacementPlane *planes_ref = GAME_PTR(PlacementPlane, planes);
+    for (i = 0; i <= last_plane; ++i, ++planes) {
+        const PlacementPlane *planes_ref = planes;
         int16_t normal[3] = {planes_ref->normal_x, planes_ref->normal_y, planes_ref->normal_z};
         int16_t x = add16(planes_ref->x, reference.x);
         int16_t z = add16(planes_ref->z, reference.z);
@@ -155,19 +155,19 @@ static unsigned plane_relation(gaddr planes, uint16_t last_plane,
 
 /* $C1E8B8-$C1E95A: word-offset polygon groups, each closed by a negative
  * final offset, and the whole group list terminated by a negative first. */
-static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift) {
+static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsigned shift) {
     for (;;) {
-        int16_t first = ((int16_t)GAME_WORD(edges));
+        int16_t first = *(const GameWord *)edges;
         if (first < 0) return 0;
         for (;;) {
-            int16_t offset = ((int16_t)GAME_WORD(edges)), next;
+            int16_t offset = *(const GameWord *)edges, next;
             int closing = offset < 0;
             Point3 *vertex;
             Point3 *other;
             int32_t nx, nz, px, pz;
             int16_t x, z;
             edges += 2;
-            next = closing ? first : (int16_t)(GAME_WORD(edges) & 0x0FFFu);
+            next = closing ? first : (int16_t)(*(const GameWord *)edges & 0x0FFFu);
             vertex = record_point(record, offset & 0x0FFFu);
             other = record_point(record, next);
             nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
@@ -179,7 +179,7 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
 
             if (native_add_sign32(px,pz) >= 0) {
                 if (!closing) {
-                    do { offset = ((int16_t)GAME_WORD(edges)); edges += 2; } while (offset >= 0);
+                    do { offset = *(const GameWord *)edges; edges += 2; } while (offset >= 0);
 
                 }
                 break;
@@ -189,10 +189,10 @@ static int behind_edge_groups(gaddr edges, ControlRecord *record, unsigned shift
     }
 }
 
-static unsigned indexed_relation(gaddr faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view) {
+static unsigned indexed_relation(const uint8_t *faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view) {
     uint32_t i;
     for (i = 0; i <= last_face; ++i, faces += 4) {
-        IndexedFace *face = GAME_PTR(IndexedFace, ((uint32_t)stream_long(faces)));
+        IndexedFace *face = GAME_PTR(IndexedFace, long_at(faces));
         Point3 *a = record_point(record, face->first);
         Point3 *b = record_point(record, face->second);
         Point3 *c = record_point(record, face->third & 0x0FFFu);
@@ -226,7 +226,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
     uint16_t head = entry->head;
     OrderPoint candidate;
     ModelDescriptor *descriptor;
-    gaddr faces;
+    const uint8_t *faces;
     ControlRecord *record;
     uint16_t header;
     if (head & 0x50u) {
@@ -241,8 +241,8 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         candidate.x = add16(candidate.x, cell_step(sub16(record->u04.s04.u06.s06.u06.cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(record->u04.s04.u06.s06.u08.cell_z & 255u, row)));
         descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
-        faces = descriptor->faces;
-        height = ((int32_t)stream_long((faces) + 2u));
+        faces = GAME_PTR(uint8_t, descriptor->faces);
+        height = (int32_t)long_at(faces + 2);
         if ((head & 0x40u) || (record->u04.s04.u04.s04.state & 0xC0u)) {
 
             if (height < 0) {
@@ -255,8 +255,8 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         }
     } else candidate = position(entry, column, row, 1);
     descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
-    faces = descriptor->faces;
-    header = ((uint16_t)stream_word(faces)); faces += 2;
+    faces = GAME_PTR(uint8_t, descriptor->faces);
+    header = (uint16_t)*(const GameWord *)faces; faces += 2;
     if ((int16_t)header >= 0) {
         int32_t out[3];
         OrderPoint ref;
@@ -265,19 +265,19 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         grid_relative_position(reference_entry, 0, out);
 
         ref = (OrderPoint){out[0], out[1], out[2]};
-        return plane_relation(((uint32_t)stream_long((faces) + 4u)), header, ref, candidate, view, faces + 4);
+        return plane_relation(GAME_PTR(PlacementPlane, long_at(faces + 4)), header, ref, candidate, view);
     }
     {
-        uint32_t metadata = ((uint32_t)stream_long(faces));
+        uint32_t metadata = long_at(faces);
         unsigned shift;
-        gaddr edges;
+        const uint8_t *edges;
         faces += 4;
         record = control_record(reference_entry->head);
         shift = record->detail_shift & 15u;
-        edges = ((uint32_t)stream_long(faces));
+        edges = GAME_PTR(uint8_t, long_at(faces));
 
         {
-            Point3 *first = record_point(record, (int16_t)GAME_WORD(edges));
+            Point3 *first = record_point(record, *(const GameWord *)edges);
             int16_t height = asr16(first->u00.s00.y, shift);
             if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, record, shift)) {
 
