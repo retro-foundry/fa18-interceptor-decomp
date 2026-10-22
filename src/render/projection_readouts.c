@@ -15,8 +15,7 @@ static uint32_t low_byte(uint32_t old,uint8_t v) { return (old&0xffffff00u)|v; }
 static uint32_t sign_word(uint32_t v) { return (uint32_t)(int32_t)(int16_t)v; }
 static uint32_t swapped(uint32_t v) { return (v<<16)|(v>>16); }
 static uint16_t asr_word(uint32_t v,unsigned n) { n&=63; return (uint16_t)((int16_t)v>>(n<16?n:15)); }
-static gaddr indexed(gaddr base,uint32_t offset) { return base+sign_word(offset); }
-static void longword(const ReadoutHooks *h,gaddr a,uint32_t v) { GAME_LONG(a) = v; }
+static void longword(const ReadoutHooks *h,uint8_t *a,uint32_t v) { *(GameLong *)a = v; }
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
@@ -61,7 +60,7 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
 drawn:
     L(x,PR_X,1); return w;
 rejected:
-    L(x,PR_X,0); longword(h,0xc45958u,0xffffffffu);
+    L(x,PR_X,0); longword(h,GAME_PTR(uint8_t,0xc45958u),0xffffffffu);
     return w;
 }
 
@@ -96,7 +95,7 @@ ReadoutState project_and_plot_point_result(ReadoutState w,int selected_mode,cons
     if(sum<0) { W(x,PR_X,0); return scale_projected_y(w,h); }
     return finish_projected_x_result(w,h);
 rejected:
-    L(x,PR_X,0); longword(h,0xc45958u,0xffffffffu);
+    L(x,PR_X,0); longword(h,GAME_PTR(uint8_t,0xc45958u),0xffffffffu);
     return w;
 }
 

@@ -333,7 +333,7 @@ void record_position_history(void) {
      * expires its tail too soon. Keep both sampling and decay on source time. */
     if (!native_simulation_source_due()) return;
 
-    slot = GAME_PTR(uint32_t, HISTORY_SLOTS + (gaddr)(int32_t)(int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
+    slot = (uint32_t *)(GAME_PTR(uint8_t, HISTORY_SLOTS) + (int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
     copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
     while (copies--)
         for (i = 0; i < 3; i++, slot++) *slot = record->position[i];
@@ -702,7 +702,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 #define LEVEL_LIST_STRIDE 96
 
 void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates, const uint8_t *bitmap, uint8_t *lists, uint8_t *cursor, FilingState *state) {
-    const uint8_t *cell = game_image_ptr(GAME_ADDR_OF(templates) + (gaddr)(int32_t)(*(const GameWord *)(templates + (int32_t)(int16_t)(2 * row))));
+    const uint8_t *cell = templates + (int32_t)*(const GameWord *)(templates + (int32_t)(int16_t)(2 * row));
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
     if (((int16_t)*(const GameWord *)cell) >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
@@ -733,7 +733,7 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
                 cursor += 2;
             }
             if (flags & 0x80) {
-                TemplatePair *pair = GAME_PTR(TemplatePair, TEMPLATE_PAIRS + (gaddr)(2 * ((header >> 4) & 0x0F)));
+                TemplatePair *pair = (TemplatePair *)(GAME_PTR(uint8_t, TEMPLATE_PAIRS) + 2 * ((header >> 4) & 0x0F));
                 int16_t first = (int16_t)(int8_t)pair->first;
                 *(int16_t *)cursor = (int16_t)first;
                 cursor += 2;
@@ -827,8 +827,8 @@ void resolve_record_zone_view(ControlRecord *record) {
     for (;;) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
-                ViewParams *view = GAME_PTR(ViewParams, VIEW_PARAMETER_TABLE +
-                             (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)list->f06)));
+                ViewParams *view = (ViewParams *)(GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE) +
+                             (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)list->f06)));
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
@@ -1019,13 +1019,13 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
 
     if (select < 0) {
         int16_t at = (int16_t)(select & 0x7F00), v[5];
-        gaddr entry;
+        const uint8_t *entry;
         int k;
 
         if (!at) return;
-        entry = VIEW_PARAMETER_TABLE
-              + (gaddr)(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int16_t)(at >> 7)));
-        for (k = 0; k < 5; k++) v[k] = GAME_PTR(WordTable, entry)->w[k];
+        entry = GAME_PTR(uint8_t, VIEW_PARAMETER_TABLE)
+              + (int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table + (int32_t)(int16_t)(at >> 7)));
+        for (k = 0; k < 5; k++) v[k] = ((const WordTable *)entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);
         record->view_link = 0xFF;
         x = (int32_t)((uint32_t)swapped_word(v[0]) << 6) + (int32_t)((uint32_t)(int32_t)v[2] << 8);

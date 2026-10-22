@@ -12,9 +12,6 @@ static uint32_t consume(const MenuFollowupHooks *h,enum MenuFollowupChild child,
     if(!h || !h->consume) abort();
     return h->consume(h->context,child,value,address);
 }
-static void word(const MenuFollowupHooks *h,gaddr address,uint16_t value) {
-    GAME_WORD(address) = value;
-}
 static void callback(const MenuFollowupHooks *h,gaddr value) {
     native_game_image.page.c1.vars.stage_callback = value;
 }
