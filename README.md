@@ -80,6 +80,9 @@ All six ordinary missions have also completed at 50 and 60 Hz through takeoff,
 objectives, landing, save, menu return and cold Next Mission selection, with
 demo corrections disabled. The [desktop mission report](docs/desktop-missions.md)
 includes the reproducible regression commands and the qualified keyboard routes.
+Fresh browser checks of the four missions after escort also complete landing,
+save/reload and Next Mission with exact native RAM/save agreement; see the
+[current browser mission evidence](tools/native/fixtures/browser-missions-60-2026-10-22/browser-qualification.json).
 The [missile timestep checks](docs/missile-retiming.md) separately compare
 uncorrected missile physics against the calibrated original model.
 

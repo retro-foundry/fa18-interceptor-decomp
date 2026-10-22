@@ -302,3 +302,52 @@ The existing `fa18_native_simulation_flight` demo-control check fails at cursor
 runtime reproduces the identical failure. It remains separate from this fix;
 the new focused stall check and ordinary browser mission checks establish their
 own scope.
+
+## Later-mission browser checks, 2026-10-22
+
+The current browser build completes all four missions after escort, using fresh
+ordinary keyboard routes from earned pilot logs. Each check includes takeoff,
+the actual objective, player carrier arrest and stop, the earned result, menu
+return, localStorage save/reload and cold Next Mission selection. Final patrol
+wraps back to patrol as expected.
+
+| Mission | Internal mode | Final PAL tick | Physics steps |
+| --- | ---: | ---: | ---: |
+| Stolen aircraft | 5 | 56,907 | 58,340 |
+| Rescue | 6 | 40,119 | 37,719 |
+| Cruise missile interception | 7 | 40,384 | 38,627 |
+| Final patrol | 8 | 60,674 | 62,997 |
+
+All four Chromium replays reproduce the diagnostic's entire final 1 MiB RAM
+and all 78 pilot bytes, with zero crash resets, pending inputs, browser errors
+or gameplay allocation violations. They run at 60 Hz simulation with 10 Hz
+headless presentation and a 500-pixel source view. This is repeated individual
+mission coverage, not a new uninterrupted-campaign or original-emulator proof.
+
+[Controls and native expectations](../tools/native/fixtures/browser-missions-60-2026-10-22/qualification.json),
+[browser results](../tools/native/fixtures/browser-missions-60-2026-10-22/browser-qualification.json)
+and the separate [stall crash regression](../tools/native/fixtures/browser-missions-60-2026-10-22/stall-regression.json)
+are retained without game media or captured RAM. Older sealed recordings remain
+unchanged: their absolute control timings predate the current briefing pacing
+and are not current playable mission qualifications. Failed automatic-pilot
+attempts and compressed telemetry remain in ignored `build/mission-bugs`.
+
+The final-patrol test pilot now gains 2,000 position units of height before
+engaging. Its earlier low departure landed during combat; the revised pilot
+completes all four regional aircraft and returns using ordinary keys. This
+change is confined to diagnostic input generation. The stall correction above
+is the only additional gameplay change from this later-mission investigation.
+
+```powershell
+python tools/native/check_web_mission_regression.py --browser <chromium-executable> --output build/web-later-missions-new
+```
+
+The checker defaults to these four current fixtures. Use `--directory <site>/fa18
+--page index.html` to check the copied deployment, or `--modes 5 6 7` to select a
+subset. Cold selection waits for the paced menu and checks mission entry at
+tick 7,000; it does not bypass the credits or write mission state.
+
+The practice and stall fixes were pushed to the native repository and deployed
+to the static website as commits `76820f0` and `645031a` respectively. The
+browser result manifest records the deployed WASM digest. AF1's reported false
+failure remains unconfirmed as described above.

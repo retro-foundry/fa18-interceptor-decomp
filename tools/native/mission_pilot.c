@@ -788,10 +788,12 @@ void mission_pilot_tick(MissionPilot *pilot,NativeFrontend *game) {
        game->ticks>pilot->target_press+200) {
         mission_pilot_event(pilot,game,116,1);pilot->target_press=game->ticks;
     }
-    const int initial_climb=pilot->complete_flight && (pilot->patrol_flight || pilot->tour_flight) &&
+    /* Final-patrol diagnostic input needs height before chasing the regional
+     * fighter; the former low departure settled onto the surface mid-combat. */
+    const int initial_climb=pilot->complete_flight && (pilot->patrol_flight || pilot->tour_flight || pilot->new_final_flight) &&
         !pilot->combat_started && !pilot->return_started &&
         !pilot->objective && !pilot->phase &&
-        (rd_s32(CONTROL_RECORDS+24)/256.0<pilot->home[1]+200);
+        (rd_s32(CONTROL_RECORDS+24)/256.0<pilot->home[1]+(pilot->new_final_flight?2000:200));
     if(game->ticks<pilot->started+(pilot->force_return || pilot->complete_flight?575u:650u) || initial_climb) {
         held(pilot,game,&pilot->throttle,61);
         /* A fixed elapsed-time turn can start while a slower departure is

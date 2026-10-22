@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "runtime_commit": "f2eeac6",
+  "input": "../desktop-missions-60-missile-damping/mission-5.e9k.gz",
+  "input_sha256": "9094a15a646bf4bacbd7b9956e406b3cc59188767ce7da172890ea66e6b36549",
+  "initial_config_hex": "0001000000040400000001420000000000000000000101000000000000004e4557000000000000000000000000000000000000000000000200020000000000000000000200010000000100000000",
+  "simulation_hz": 60,
+  "frames": 53649,
+  "before": {
+    "simulation_step": 33823,
+    "error": "simulation angle invalid: 00C461EA old=0 target=65511",
+    "runtime_commit": "71f1629",
+    "wasm_sha256": "ca37fc5c2881229556984d1919306cae32ac47211e94772c71048dfd637c33a0"
+  },
+  "after": {
+    "no_abort": true,
+    "final_ram_sha256": "16d34242453bf3f49ada63f492f3677bfdd6a1d44fee5c4df8155e1df9e99d80",
+    "screen": "menu",
+    "stage": "C0FCB4",
+    "physics_steps": 33836,
+    "postflight_resets": 3,
+    "errors": [],
+    "memory": {
+      "sdl_arena_bytes": 33554432,
+      "sdl_startup_bytes": 0,
+      "sdl_peak_bytes": 0,
+      "sdl_gameplay_pool_requests": 0,
+      "sdl_gameplay_growth_bytes": 0,
+      "sdl_failures": 0,
+      "project_gameplay_heap_violations": 0,
+      "pcm_ring_frames": 131072,
+      "presentation_storage_bytes": 5243256,
+      "widescreen_storage_bytes": 29945704,
+      "display_width": 500,
+      "display_height": 256,
+      "display_pixel_aspect": [
+        10,
+        11
+      ],
+      "os_driver_allocations_observed": false
+    }
+  },
+  "scope": "Crash regression only. Old inputs no longer align with briefing timing and lose the aircraft three times; this is not a mission completion or original-emulator qualification.",
+  "original_arithmetic": "C2D868-C2D8A4: pitch 0, response -60 -> response -25 and signed pitch -25. Fine integration publishes equivalent canonical pitch 28797 on its first step; unscaled source retains -25."
+}
