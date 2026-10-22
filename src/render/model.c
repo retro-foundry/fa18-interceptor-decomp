@@ -50,6 +50,7 @@ typedef struct {
     uint8_t local[58*6],shown[RECORD_TRANSFORM_POINTS*6];
 } RecordTransformCache;
 static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
+#define MODEL_FRAME (game_image_ptr(NATIVE_SCENE_MODEL_FRAME))
 static uint8_t *record_transform_view(gaddr address,unsigned bytes) {
     const uint32_t offset=address-0xc00000u;
     if(native_storage_source && offset<=0x80000u-bytes)return native_storage_source+offset;
@@ -258,11 +259,10 @@ static void record_finish(ControlRecord *record, int16_t timer) {
     }
     HistoryProjectionWork history={0};draw_history_projection(&history);
 }
-static int record_vertices(ModelBound *bound, gaddr frame) {
+static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     RecordTransformCache *prepared=NULL;
 #endif
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     /* C1F000-C1F2EA: rotate the hull into the record's cached local points,
      * then shift and place the visible subset through the view matrix. The
      * source consumes one extra cached point when the visible subset is full. */
@@ -337,7 +337,7 @@ static int record_vertices(ModelBound *bound, gaddr frame) {
             }
             if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
-            if(first && record_transform_begin(GAME_ADDR_OF(input),GAME_ADDR_OF(output+6),cache_words+6*cached,CONTROL_ADDR(record),frame,
+            if(first && record_transform_begin(GAME_ADDR_OF(input),GAME_ADDR_OF(output+6),cache_words+6*cached,CONTROL_ADDR(record),GAME_ADDR_OF(frame_bytes),
                 cached,visible,extra,shift,origin,bound_matrix,view_matrix,frame_bytes,&prepared))return 1;
 #endif
             output+=6;
@@ -588,9 +588,8 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     }
     return (int16_t)drawn;
 }
-static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_flags) {
+static int draw_model(gaddr parameters_address, uint8_t *frame_bytes, uint16_t camera_flags) {
     uint8_t *parameters=game_image_ptr(parameters_address);
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
     int16_t range=scaled_range(); StreamPtr stream=GAME_PTR(uint8_t,native_game_image.page.c4.vars.control_stream);
  ModelBound *bound;
     uint16_t code; int bound_shift=native_game_image.page.c4.vars.bound_shift;
@@ -647,7 +646,7 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
        edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
     native_game_image.page.c4.vars.clip_input = 0;
     if(flags&1) {
-        int vertices=record_vertices(bound, frame);
+        int vertices=record_vertices(bound, frame_bytes);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
         return control(parameters,frame_bytes);
     }
@@ -675,8 +674,8 @@ static int draw_model(gaddr parameters_address, gaddr frame, uint16_t camera_fla
     }
     return control(parameters,frame_bytes);
 }
-int native_model_draw(gaddr parameters,gaddr frame) {return draw_model(parameters,frame,0);}
-static int aircraft_descriptor(gaddr parameters,gaddr frame) {
+int native_model_draw(gaddr parameters,uint8_t *frame) {return draw_model(parameters,frame,0);}
+static int aircraft_descriptor(gaddr parameters,uint8_t *frame) {
     /* C1ED4C: selected-view and alternate stream gates, including cockpit view. */
     if(native_game_image.page.c4.vars.header_byte&0x40) return 0;
     if(!native_game_image.page.c4.vars.context_select && native_game_image.page.c4.vars.script_record==((uint16_t)native_game_image.page.c4.vars.view_record)) {
@@ -701,8 +700,7 @@ static int aircraft_descriptor(gaddr parameters,gaddr frame) {
     return native_model_draw(parameters,frame);
 }
 
-static int ground_draw(gaddr frame,int32_t minimum_height) {
-    uint8_t *frame_bytes=native_storage_view(frame-0x96,0x96)+0x96;
+static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     /* C096CA: separate absolute ground descriptor and command stream. */
     if(native_game_image.target_point.value.y<minimum_height) return 0;
     native_game_image.page.c4.vars.u56E6.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.page.c4.vars.magnitude);
@@ -783,8 +781,8 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
            (game->render_hidden_records&(1u<<(offset/512u)))) return call->prior_result;
     }
     if(game) ++game->model_calls;
-    if(call->routine==0xc1ee14 || call->routine==0xc1ed48) return native_model_draw(call->parameters,NATIVE_SCENE_MODEL_FRAME);
-    if(call->routine==0xc1ed4c) return aircraft_descriptor(call->parameters,NATIVE_SCENE_MODEL_FRAME);
+    if(call->routine==0xc1ee14 || call->routine==0xc1ed48) return native_model_draw(call->parameters,MODEL_FRAME);
+    if(call->routine==0xc1ed4c) return aircraft_descriptor(call->parameters,MODEL_FRAME);
     if(call->routine==0xc22b1a) {
         /* C22B1A selects the action record's model by its source lifetime;
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
@@ -793,7 +791,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const gaddr stream=lifetime<0?0xc3c71cu:lifetime==0?0xc3c720u:
             lifetime<=2?0xc3c70eu:lifetime<5?0xc3c700u:0xc3c6e0u;
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(0xc3c6e0u,NATIVE_SCENE_MODEL_FRAME);
+        return aircraft_descriptor(0xc3c6e0u,MODEL_FRAME);
     }
     if(call->routine==0xc22bba) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
@@ -806,7 +804,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
             stream=lifetime>=5?0xc3c986u:lifetime<=2?0xc3c9b4u:0xc3c9a6u;
         } else stream=lifetime==0 && (record->f7C&15)?0xc3c982u:0xc3c9c2u;
         native_game_image.page.c4.vars.control_stream = stream;native_game_image.page.c4.vars.aux = stream;
-        return aircraft_descriptor(0xc3c986u,NATIVE_SCENE_MODEL_FRAME);
+        return aircraft_descriptor(0xc3c986u,MODEL_FRAME);
     }
     if(call->routine==0xc22ac0) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
@@ -820,7 +818,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
                 record->u00.s00.u00.head = (flags&0xfdffu)|0x400u;
                 clear_matching_record_selection(&hooks);
             }
-            return aircraft_descriptor(call->parameters,NATIVE_SCENE_MODEL_FRAME);
+            return aircraft_descriptor(call->parameters,MODEL_FRAME);
         }
         if(record->f7A!=5 && ((int16_t)record->f4C)<0) record->u00.s00.u00.head = flags|0x40;
         /* C22B04-C22B18 touches only flags: retain the caller's actual
@@ -829,18 +827,18 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     }
     if(call->routine==0xc1ed3c) {
         if(native_game_image.target_point.value.y>=-0x280000) return 0;
-        return native_model_draw(call->parameters,NATIVE_SCENE_MODEL_FRAME);
+        return native_model_draw(call->parameters,MODEL_FRAME);
     }
-    if(call->routine==0xc096ca) return ground_draw(NATIVE_SCENE_MODEL_FRAME,-0x800000);
-    if(call->routine==0xc096bc) return ground_draw(NATIVE_SCENE_MODEL_FRAME,-0x380000);
+    if(call->routine==0xc096ca) return ground_draw(MODEL_FRAME,-0x800000);
+    if(call->routine==0xc096bc) return ground_draw(MODEL_FRAME,-0x380000);
     missing("placement descriptor",call->routine);return 0;
 }
 
 int32_t native_scene_placement(void *context,const ScenePlacementCall *call) {
     /* Only an actual model caller materialises the retained value in its
      * ordinary native scratch frame. Startup updates publish host state. */
-    stream_store_word((NATIVE_SCENE_MODEL_FRAME) - 124u, (uint16_t)(native_model_retained_result()));
+    *(GameWord *)(MODEL_FRAME - 124) = (int16_t)native_model_retained_result();
     const int32_t result=scene_placement(context,call);
-    native_model_retain_result(((uint16_t)stream_word((NATIVE_SCENE_MODEL_FRAME) - 124u)));
+    native_model_retain_result((uint16_t)*(const GameWord *)(MODEL_FRAME - 124));
     return result;
 }
