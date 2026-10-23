@@ -364,12 +364,12 @@ static Point3 *workspace_point(int32_t offset) { return (Point3 *)(native_game_i
 static int ground_face(StreamPtr *stream, unsigned variant) {
     int count=word(stream);int32_t input=0;
     if(variant==0x68) input+=(int32_t)word(stream);
-    native_game_image.clip_input_overlay.value.u00.s00.shift = 0;native_game_image.clip_input_overlay.value.u00.s00.count = (int16_t)count;
+    native_game_image.clip_input.u00.s00.shift = 0;native_game_image.clip_input.u00.s00.count = (int16_t)count;
     uint16_t depths=0xffff;
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
         Point3 *point = workspace_point(variant==0x60?(int32_t)word(stream):input+6*i);
-        native_game_image.clip_input_overlay.value.vertex[i].u00.f00l = point->u00.f00l;native_game_image.clip_input_overlay.value.vertex[i].z = point->z;
+        native_game_image.clip_input.vertex[i].u00.f00l = point->u00.f00l;native_game_image.clip_input.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
     if(variant!=0x68) native_game_image.u5954.current_colour = word(stream);
@@ -442,15 +442,15 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
             Point3 *point = workspace_point((int32_t)word(stream));
-            native_game_image.clip_input_overlay.value.vertex[i].u00.f00l = point->u00.f00l;
-            native_game_image.clip_input_overlay.value.vertex[i].z = point->z;
+            native_game_image.clip_input.vertex[i].u00.f00l = point->u00.f00l;
+            native_game_image.clip_input.vertex[i].z = point->z;
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
         native_game_image.u5954.current_colour = kind;
-        return project_view_point_mode(((int16_t)(&native_game_image.clip_input_overlay.value)[1].u00.s00.shift),((int16_t)(&native_game_image.clip_input_overlay.value)[1].u00.s00.count),
-            ((int16_t)(&native_game_image.clip_input_overlay.value)[2].u00.s00.shift),native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
+        return project_view_point_mode(((int16_t)(&native_game_image.clip_input)[1].u00.s00.shift),((int16_t)(&native_game_image.clip_input)[1].u00.s00.count),
+            ((int16_t)(&native_game_image.clip_input)[2].u00.s00.shift),native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
     case 0x0cc: *stream=skip_if_shown_record_flag(*stream); return 0;
@@ -537,7 +537,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
                 } else {
                     int16_t offsets[3]={(int16_t)code,word(&stream),word(&stream)};
                     for(int i=0;i<3;++i) for(int k=0;k<3;++k)
-                        native_game_image.clip_input_overlay.value.vertex[i].w[k] = (int16_t)(*(uint16_t *)(native_game_image.u8390.bytes + (int32_t)offsets[i] + 2*k));
+                        native_game_image.clip_input.vertex[i].w[k] = (int16_t)(*(uint16_t *)(native_game_image.u8390.bytes + (int32_t)offsets[i] + 2*k));
                     toward=face_toward_eye(kind,parameters,&stream,eye);
                 }
             }
@@ -635,7 +635,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(native_game_image.projection_y>-0x140 && !native_game_image.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.distance_gate)<=0 || !(native_game_image.visit_clock&3)) &&
        edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
-    native_game_image.clip_input = 0;
+    native_game_image.clip_input.u00.s00.shift = 0;
     if(flags&1) {
         int vertices=record_vertices(bound, frame_bytes);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
@@ -714,7 +714,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words.u00.s00.x),shift),
         (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words.z),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
-    native_game_image.clip_input = 0;
+    native_game_image.clip_input.u00.s00.shift = 0;
     for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};

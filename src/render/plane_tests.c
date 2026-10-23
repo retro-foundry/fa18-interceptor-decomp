@@ -103,9 +103,9 @@ static FaceTestResult face_result(uint16_t kind, const uint8_t *points, StreamPt
     }
     shift = (kind >> 7) & 7;
     for (k = 0; k < 3; k++) {
-        p[k] = native_game_image.clip_input_overlay.value.vertex[0].w[k];
-        u[k] = (int16_t)((int16_t)(native_game_image.clip_input_overlay.value.vertex[1].w[k] - p[k]) << shift);
-        v[k] = (int16_t)((int16_t)(native_game_image.clip_input_overlay.value.vertex[2].w[k] - p[k]) << shift);
+        p[k] = native_game_image.clip_input.vertex[0].w[k];
+        u[k] = (int16_t)((int16_t)(native_game_image.clip_input.vertex[1].w[k] - p[k]) << shift);
+        v[k] = (int16_t)((int16_t)(native_game_image.clip_input.vertex[2].w[k] - p[k]) << shift);
     }
     n[0] = (int16_t)((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(v[1] * u[2])) >> 8);
     n[1] = (int16_t)((int32_t)((uint32_t)(v[0] * u[2]) - (uint32_t)(u[0] * v[2])) >> 8);

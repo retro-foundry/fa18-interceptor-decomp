@@ -215,7 +215,10 @@ typedef struct GAME_PACKED GameData {
     int16_t matrix_depth_scale_table[2624]; /* +DEC2: word scale table selected by $C2DD4E */
     uint16_t var_C2F342[36]; /* +F342 */
     uint16_t var_C2F38A[494]; /* +F38A */
-    uint16_t pixel_masks[16]; /* +F766: one pixel at x & 15 */    uint8_t unknown_C2F786[2170];
+    uint16_t pixel_masks[16]; /* +F766: one pixel at x & 15 */
+    uint8_t unknown_C2F786[64];
+    uint16_t pair_masks[16]; /* $C2F7C6: two pixels ending at x & 15 */
+    uint8_t unknown_C2F7E6[2074];
     /* $C30000 */
     uint8_t unknown_C30000[1874];
     uint32_t frame_plane_images[148]; /* +752 */
@@ -843,8 +846,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C45ABC[4];
     uint16_t tracked_pitch; /* +5AC0: word: track_direction's elevation angle */
     uint16_t tracked_heading; /* +5AC2: word: track_direction's azimuth angle */
-    uint8_t unknown_C45AC4[6];
-    int16_t clip_point_04; /* +5ACA */
+    uint8_t unknown_C45AC4[2];
+    Point3 clip_point; /* $C45AC6 */
     int32_t divide_numerator; /* +5ACC: long */
     int16_t divide_denominator; /* +5AD0: word */
     int16_t divide_quotient; /* +5AD2: word: rounded to nearest, halves away from zero */
@@ -1049,12 +1052,12 @@ typedef struct GAME_PACKED GameData {
     uint16_t display_secondary_record; /* +B432: selected wide record copy ($C2FF2E) */
     uint32_t display_secondary_record_02[343]; /* $C4B434 */
     uint8_t corner_screen[1536]; /* $C4B990 */
-    uint16_t clip_input; /* +BF90: word shift, word count, then word[3] vertices */
-    uint8_t unknown_C4BF92[1536];
-    uint16_t segment_points; /* +C592: word[6]: two view-space points of a segment */
-    uint16_t segment_points_02; /* +C594 */
-    uint16_t segment_points_04[2301]; /* +C596 */
-    uint8_t *descriptor_pointers[715]; /* +D790 */
+    ClipInput clip_input; /* $C4BF90: word shift, word count, then the vertices */
+    uint8_t unknown_C4C58E[4];
+    SegmentPoints segment_points; /* $C4C592: two view-space points of a segment */
+    uint8_t unknown_C4C59E[4594];
+    uint8_t *descriptor_pointers[11]; /* +D790: the eleven packet pointers */
+    DescriptorPacket descriptor_packets[11]; /* $C4D7BC */
     union GAME_PACKED {
         int32_t list_buffer;
         uint16_t list_buffer_word;
@@ -1153,10 +1156,22 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C50C30[28]; /* +C30 */
     uint32_t scripted_sound_program_4c; /* +C4C */
     uint8_t unknown_C50[4];
-    int32_t scripted_sound_program_54; /* +C54 */    uint8_t unknown_C50C58[62376];
-    uint8_t unknown_C60000[0x20000];
+    int32_t scripted_sound_program_54; /* +C54 */    uint8_t unknown_C50C58[24];
+    uint32_t at_C50C70; /* a cell the sound programs read */
+    uint32_t at_C50C74;
+    uint8_t unknown_C50C78[4];
+    uint32_t at_C50C7C;
+    uint8_t unknown_C50C80[17280];
+    uint8_t sample_bank_a[0xB000]; /* $C55000: sound samples read from the disk */
+    uint8_t unknown_C60000[0x1E000];
+    uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, pair_masks, pair_masks, 0x2F7C6);
+GAME_FIELD_AT(GameData, descriptor_packets, descriptor_packets, 0x4D7BC);
+GAME_FIELD_AT(GameData, at_C50C70, at_C50C70, 0x50C70);
+GAME_FIELD_AT(GameData, sample_bank_a, sample_bank_a, 0x55000);
+GAME_FIELD_AT(GameData, sample_bank_b, sample_bank_b, 0x7E000);
 GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
 GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
 GAME_FIELD_AT(GameData, at_C084D0, at_C084D0, 0x84D0);
@@ -1770,7 +1785,6 @@ GAME_FIELD_AT(GameData, bound_shift, bound_shift, 0x45AB8);
 GAME_FIELD_AT(GameData, distance_gate, distance_gate, 0x45ABA);
 GAME_FIELD_AT(GameData, tracked_pitch, tracked_pitch, 0x45AC0);
 GAME_FIELD_AT(GameData, tracked_heading, tracked_heading, 0x45AC2);
-GAME_FIELD_AT(GameData, clip_point_04, clip_point_04, 0x45ACA);
 GAME_FIELD_AT(GameData, divide_numerator, divide_numerator, 0x45ACC);
 GAME_FIELD_AT(GameData, divide_denominator, divide_denominator, 0x45AD0);
 GAME_FIELD_AT(GameData, divide_quotient, divide_quotient, 0x45AD2);
@@ -1869,8 +1883,6 @@ GAME_FIELD_AT(GameData, display_secondary_record, display_secondary_record, 0x4B
 GAME_FIELD_AT(GameData, display_secondary_record_02, display_secondary_record_02, 0x4B434);
 GAME_FIELD_AT(GameData, clip_input, clip_input, 0x4BF90);
 GAME_FIELD_AT(GameData, segment_points, segment_points, 0x4C592);
-GAME_FIELD_AT(GameData, segment_points_02, segment_points_02, 0x4C594);
-GAME_FIELD_AT(GameData, segment_points_04, segment_points_04, 0x4C596);
 GAME_FIELD_AT(GameData, descriptor_pointers, descriptor_pointers, 0x4D790);
 GAME_FIELD_AT(GameData, list_buffer, uE2BC.list_buffer, 0x4E2BC);
 GAME_FIELD_AT(GameData, list_buffer_word, uE2BC.list_buffer_word, 0x4E2BC);

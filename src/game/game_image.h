@@ -31,22 +31,6 @@ union GameImage {
         uint8_t before[CONTROL_RECORDS - 0xC00000u];
         ControlRecord control[16];
     } records;
-    GAME_OBJECT(clip_input_overlay, ClipInput, CLIP_INPUT);
-    GAME_OBJECT(clip_point, Point3, CLIP_POINT);
-    GAME_OBJECT(segment_points_overlay, SegmentPoints, SEGMENT_POINTS);
-    GAME_TABLE(marker_shapes, uint8_t, 0xC2B7E4u);
-    GAME_TABLE(class_twenty_stream, uint8_t, 0xC2B91Eu);
-    GAME_TABLE(at_C2CC40, uint8_t, 0xC2CC40u);
-    GAME_TABLE(at_C2CC56, uint8_t, 0xC2CC56u);
-    GAME_TABLE(at_C2CC6C, uint8_t, 0xC2CC6Cu);
-    GAME_TABLE(at_C2CC82, uint8_t, 0xC2CC82u);
-    GAME_TABLE(pair_masks, uint8_t, 0xC2F7C6u);
-    GAME_TABLE(descriptor_packets, DescriptorPacket, 0xC4D7BCu);
-    GAME_TABLE(at_C50C70, uint8_t, 0xC50C70u);
-    GAME_TABLE(at_C50C74, uint8_t, 0xC50C74u);
-    GAME_TABLE(at_C50C7C, uint8_t, 0xC50C7Cu);
-    GAME_TABLE(at_C55000, uint8_t, 0xC55000u);
-    GAME_TABLE(at_C7E000, uint8_t, 0xC7E000u);
 };
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
 GAME_STATIC_CHECK(GameImage_records_check,

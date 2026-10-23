@@ -224,7 +224,7 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     return word && (a>=b?a-b<count:b-a<2);
 }
 static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
-    const unsigned count=native_game_image.clip_input_overlay.value.u00.s00.count;
+    const unsigned count=native_game_image.clip_input.u00.s00.count;
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
     const unsigned bytes=6*count;
@@ -296,7 +296,7 @@ static int project(const ClipOutput *out) {
 
 static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
-    uint8_t *src = ((uint8_t *)&native_game_image.clip_input_overlay.value.vertex[0]);
+    uint8_t *src = ((uint8_t *)&native_game_image.clip_input.vertex[0]);
 
     out->next = ((Point3 *)native_game_image.corner_screen);
     out->count = 0;
@@ -422,7 +422,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         native_canvas_bind(canvas);
         return chunky && !chunky->presented?canonical:drawn;
     }
-    const int16_t shift=((int16_t)native_game_image.clip_input_overlay.value.u00.s00.shift),count=((int16_t)native_game_image.clip_input_overlay.value.u00.s00.count);
+    const int16_t shift=((int16_t)native_game_image.clip_input.u00.s00.shift),count=((int16_t)native_game_image.clip_input.u00.s00.count);
     if(count<3) {
         native_game_image.error_code = 0x1f;fault_hook();return 0;
     }

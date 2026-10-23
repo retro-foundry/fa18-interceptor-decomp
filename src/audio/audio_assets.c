@@ -93,8 +93,8 @@ static int32_t setup_sound_child(void *context,enum InputDisplayChild child) {
     }
 }
 int native_audio_load_resources(const AmigaOfs *disk,char *error,size_t capacity) {
-    AudioAssets assets={disk,{((uint8_t *)(native_storage_buffers + 0x8000)),native_game_image.at_C55000.at,((uint8_t *)(native_storage_buffers + 0x68000))},
-        {((uint8_t *)(native_storage_buffers + 0x12000)),native_game_image.at_C7E000.at,native_storage_buffers+0x80000},error,capacity,0};
+    AudioAssets assets={disk,{((uint8_t *)(native_storage_buffers + 0x8000)),native_game_image.sample_bank_a,((uint8_t *)(native_storage_buffers + 0x68000))},
+        {((uint8_t *)(native_storage_buffers + 0x12000)),native_game_image.sample_bank_b,native_storage_buffers+0x80000},error,capacity,0};
     const SoundResourceHooks hooks={load,duplicate,release,&assets};
     load_intro_sound_resources(&hooks);load_menu_sound_resources(&hooks);
     const InputDisplayHooks setup={setup_sound_child,&assets};

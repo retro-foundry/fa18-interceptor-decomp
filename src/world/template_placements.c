@@ -430,7 +430,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets.at[accepted].bytes, 0), entry->u0C.extra, x, z);
+                copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets[accepted].bytes, 0), entry->u0C.extra, x, z);
             } else {
                 native_game_image.descriptor_pointers[accepted] = (uint8_t *)(uintptr_t)0xFFFFFFFFu;
 

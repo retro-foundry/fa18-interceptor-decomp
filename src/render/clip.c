@@ -81,13 +81,13 @@ int clip_to_view_plane(const Point3 *p, int16_t qx, int16_t qy, int16_t qz, int 
     for (k = 0; k < 3; k++) far[k] = ((const WordTable *)p)->w[k];
     outside = view_plane_crossing(far, qx, qy, qz, axis, side, rounded, out);
     if (outside < 0) return 1;
-    for (k = 0; k < 3; k++) native_game_image.clip_point.value.w[k] = out[k];
+    for (k = 0; k < 3; k++) native_game_image.clip_point.w[k] = out[k];
     return outside;
 }
 
 /* ---- one end of an edge, clipped to the view pyramid ---------------------- */
 
-static int crossing_behind(void) { return native_game_image.clip_point.value.z < 0; }
+static int crossing_behind(void) { return native_game_image.clip_point.z < 0; }
 
 /* After the planes on one axis failed: the other axis's planes, tried only
  * when `p` is beyond one of them (a, qa: that axis of p and of q). */
@@ -185,7 +185,7 @@ void project_corner_edges(void) {
         }
         {
             GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
-            int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
+            int16_t x = native_game_image.clip_point.u00.s00.x, y = native_game_image.clip_point.u00.s00.y, z = native_game_image.clip_point.z;
             *n = (uint16_t)(*n + 1);
             native_game_image.uE854.words[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
