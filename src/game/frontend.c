@@ -50,7 +50,7 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
     uint8_t colour=0;
     for(unsigned i=1;i<16;++i) if(game->palette[i]==rgb) { colour=(uint8_t)i;break; }
     if(!colour) { fprintf(stderr,"Graphics menu colour %03X is absent from the original palette\n",rgb);abort(); }
-    const uint8_t *const font=GAME_PTR(uint8_t,0xc3d8fcu);
+    const uint8_t *const font=((uint8_t *)GAME_IMAGE_AT(0xc3d8fcu));
     for(;*text;++text,x+=7) {
         const unsigned ch=(unsigned char)*text;
         if(ch<32 || ch>126) abort();

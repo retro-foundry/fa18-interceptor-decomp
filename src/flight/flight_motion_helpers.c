@@ -152,7 +152,7 @@ load_position(&w,w.scene,h);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; eye_z=(uint16_t)w.z;
     PS(scene,MH_SCENE,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.scene+=(int32_t)sign_word(w.value);
     code=((ControlRecord *)w.scene)->f62;
-    w=component_table(w,GAME_PTR(uint8_t,code==32?0xc39168u:0xc39e48u),h);
+    w=component_table(w,((code==32) ? (uint8_t *)GAME_IMAGE_AT(0xc39168u) : (uint8_t *)GAME_IMAGE_AT(0xc39e48u)),h);
     B(x,MH_X,((ControlRecord *)w.scene)->detail_shift); ANDW(x,MH_X,15); shift=(uint16_t)w.x;
     W(z,MH_Z,word_ref(indexed(w.scene+2,w.nz))); ASW(z,MH_Z,w.x); CW(w.y,w.z);
     if((int16_t)w.y<(int16_t)w.z) {
@@ -163,7 +163,7 @@ load_position(&w,w.scene,h);
         }
     } else {
         code=((ControlRecord *)w.scene)->f62;
-        w=component_table(w,GAME_PTR(uint8_t,code==32?0xc391e4u:0xc39e68u),h);
+        w=component_table(w,((code==32) ? (uint8_t *)GAME_IMAGE_AT(0xc391e4u) : (uint8_t *)GAME_IMAGE_AT(0xc39e68u)),h);
         W(z,MH_Z,word_ref(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.ref_y);
         if((int32_t)w.z<w.ref_y) {
             w.table+=18; PF(face,MH_FACE,long_ref(w.table)); w.table+=4;

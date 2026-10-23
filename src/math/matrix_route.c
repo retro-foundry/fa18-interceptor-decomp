@@ -59,7 +59,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
             tuple[1] = selector == 2 ? 0x6E00 : 0x0280;
         }
     } else if (mode <= 11) {
-        const WordTable *table = GAME_PTR(WordTable, record_class == 0x30 ? MATRIX_ROUTE_SPECIAL_TABLE : MATRIX_ROUTE_TABLE);
+        const WordTable *table = ((record_class == 0x30) ? (WordTable *)GAME_IMAGE_AT(MATRIX_ROUTE_SPECIAL_TABLE) : (WordTable *)GAME_IMAGE_AT(MATRIX_ROUTE_TABLE));
         int16_t index = mode == 0 ? 11 : (int16_t)((int16_t)mode - 1);
         tuple[0] = (uint16_t)table->w[index * 3];
         tuple[1] = (uint16_t)table->w[index * 3 + 1];

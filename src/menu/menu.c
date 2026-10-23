@@ -200,7 +200,7 @@ static int16_t carried_selection(void *context) {
     NativeCommand *command=context;
     const CommandRequest *r=&command->flight.request;
     if(r->action==COMMAND_CHAFF || (r->action==COMMAND_FLARE && !r->modifier)) {
-        const int8_t *const stock=(const int8_t *)GAME_PTR(uint8_t,r->action==COMMAND_CHAFF?MISSION_LEVEL_A:MISSION_LEVEL_B);
+        const int8_t *const stock=(const int8_t *)((r->action==COMMAND_CHAFF) ? (uint8_t *)GAME_IMAGE_AT(MISSION_LEVEL_A) : (uint8_t *)GAME_IMAGE_AT(MISSION_LEVEL_B));
         /* A successful pending action saves its own event (0) before the
          * child. Once C1C23C's KEY_TAKEN gate is set, the inherited event
          * is dead: publication skips both its release test and queue writes.

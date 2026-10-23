@@ -197,17 +197,17 @@ void format_menu_summary(const MenuTransitionHooks *h) {
      packed=divide_word(result.value,3600);
      result.value=(uint32_t)(int32_t)(int16_t)packed;
 
-    result=field(h,MENU_FIELD_HOURS,result.value,GAME_PTR(uint8_t,0xc3f655u),0x17,4);
+    result=field(h,MENU_FIELD_HOURS,result.value,((uint8_t *)GAME_IMAGE_AT(0xc3f655u)),0x17,4);
 
     packed=(packed<<16)|(packed>>16);
     packed=(uint32_t)(int32_t)(int16_t)packed;
      result.value=(uint32_t)(int32_t)(int16_t)divide_word(packed,60);
 
-    result=field(h,MENU_FIELD_MINUTES,result.value,GAME_PTR(uint8_t,0xc3f655u),0x21,2);
+    result=field(h,MENU_FIELD_MINUTES,result.value,((uint8_t *)GAME_IMAGE_AT(0xc3f655u)),0x21,2);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 70);
 
-    result=field(h,MENU_FIELD_NINTH,result.value,GAME_PTR(uint8_t,0xc3f67fu),0x17,4);
+    result=field(h,MENU_FIELD_NINTH,result.value,((uint8_t *)GAME_IMAGE_AT(0xc3f67fu)),0x17,4);
     result.value=(result.value&0xffff0000u)|(uint16_t)*(const GameWord *)(result.record + 72);
 
-    field(h,MENU_FIELD_LAST,result.value,GAME_PTR(uint8_t,0xc3f69du),0x17,4);
+    field(h,MENU_FIELD_LAST,result.value,((uint8_t *)GAME_IMAGE_AT(0xc3f69du)),0x17,4);
 }

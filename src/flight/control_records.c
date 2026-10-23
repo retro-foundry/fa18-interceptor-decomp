@@ -529,8 +529,7 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    table = GAME_PTR(int16_t, (index == 0 || ((*header) & 0x100))
-          ? MATRIX_SIDE_ZERO_TARGETS : MATRIX_SIDE_ALT_TARGETS);
+    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)GAME_IMAGE_AT(MATRIX_SIDE_ZERO_TARGETS) : (int16_t *)GAME_IMAGE_AT(MATRIX_SIDE_ALT_TARGETS));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {

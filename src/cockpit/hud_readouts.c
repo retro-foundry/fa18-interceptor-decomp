@@ -272,7 +272,7 @@ void draw_load_readout(void) {
 
 void draw_shoot_cue(void) {
     int gun = (viewed()->f63 & 0xF0) == 0x10;
-    Text line = text_line(6, GAME_PTR(uint8_t, gun ? TEXT_SHOOT : TEXT_IN_RANGE), text_layout(LAYOUT_EIGHT), 0x1440, 0x18);
+    Text line = text_line(6, ((gun) ? (uint8_t *)GAME_IMAGE_AT(TEXT_SHOOT) : (uint8_t *)GAME_IMAGE_AT(TEXT_IN_RANGE)), text_layout(LAYOUT_EIGHT), 0x1440, 0x18);
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
     draw_text_in_view(&line);

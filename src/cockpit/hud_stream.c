@@ -19,7 +19,7 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStreamHooks *h) {
     EL(primary,HS_PRIMARY); native_game_image.page.c4.vars.display_value = (uint32_t)(w.primary);
     w=consume(h,(enum StreamChild)(HS_BCD_FIRST+2*field),w);
-    L(primary,HS_PRIMARY,3); w.pointers=GAME_PTR(GameWord,0xc31a4cu); w.stream=GAME_PTR(uint8_t,0xc457fbu);
+    L(primary,HS_PRIMARY,3); w.pointers=((GameWord *)GAME_IMAGE_AT(0xc31a4cu)); w.stream=((uint8_t *)GAME_IMAGE_AT(0xc457fbu));
     w.registers=w.stream+4; P(screen,HS_SCREEN,120+4*field); P(planes,HS_PLANES,4*field);
     return consume(h,(enum StreamChild)(HS_DIGITS_FIRST+2*field),w);
 }
