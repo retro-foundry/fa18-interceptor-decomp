@@ -129,8 +129,8 @@ fade:
     consume(h,IDC_FADE);
 }
 void install_input_device_callback(const InputDeviceHooks *h) {
-    byte(h,GAME_PTR(uint8_t,0xc1abf8),2); byte(h,GAME_PTR(uint8_t,0xc1abf9),0); longword(h,GAME_PTR(uint32_t,0xc1abfa),0xc081b4);
-    longword(h,GAME_PTR(uint32_t,0xc1ac02),0xc1718e); consume(h,IDC_ADD_SERVER);
+    byte(h,((uint8_t *)&native_game_image.page.c1.vars.at_C1ABF8),2); byte(h,((uint8_t *)&native_game_image.page.c1.vars.at_C1ABF9),0); longword(h,((uint32_t *)&native_game_image.page.c1.vars.at_C1ABFA),0xc081b4);
+    longword(h,((uint32_t *)&native_game_image.page.c1.vars.at_C1AC02),0xc1718e); consume(h,IDC_ADD_SERVER);
 }
 void remove_input_device_callback(const InputDeviceHooks *h) { consume(h,IDC_REMOVE_SERVER); }
 void set_input_device_bounds(const InputDeviceBounds *bounds, const InputDeviceHooks *h) {

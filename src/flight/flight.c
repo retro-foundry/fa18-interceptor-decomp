@@ -294,7 +294,7 @@ static void grant_security_clearance(void) {
      * Replace message 71's wheel/crack text in the loaded copy only. Keep its
      * original position/style and use the existing message sequencer. */
     static const char text[]="   SECURITY CLEARANCE GRANTED   ";
-    uint8_t *const directory=GAME_PTR(uint8_t, 0xc3ed0au);
+    uint8_t *const directory=((uint8_t *)&native_game_image.page.c3.vars.at_C3ED0A);
     uint8_t *const message=directory+(int32_t)(*(GameWord *)(directory + (2u*70u)));
     uint8_t *const next=directory+(int32_t)(*(GameWord *)(directory + (2u*71u)));
     if(next<message+4u+sizeof text+2u) {

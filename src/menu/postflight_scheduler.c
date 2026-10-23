@@ -70,7 +70,7 @@ static void save_view(const PostflightScheduleHooks *h, ControlRecord *record, u
     store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.schedule_saved_view),native_game_image.page.c4.vars.view_side);
     old=native_game_image.page.c4.vars.schedule_saved_view; native_game_image.page.c4.vars.schedule_saved_view = old|0x80;
 
-    store_byte(h,GAME_PTR(uint8_t,0xc45834u),native_game_image.page.c4.vars.context_select);
+    store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.at_C45834),native_game_image.page.c4.vars.context_select);
     if(!((record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) return;
     store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.view_side),7); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.context_smooth),1);
     store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.context_started),1); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.pause_a),0);

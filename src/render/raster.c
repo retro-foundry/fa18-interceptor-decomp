@@ -19,7 +19,7 @@ static int semantic_only(void) {
 /* Ordinary CPU bitmaps retain the same word walk. A view is accepted
  * only for a complete non-indexed range; aliases/spills keep the scalar owner. */
 static uint8_t *cpu_bytes(uint8_t *first,unsigned bytes) {
-    uint8_t *const buffers=native_storage_buffers,*const image=GAME_PTR(uint8_t, 0xc00000u);
+    uint8_t *const buffers=native_storage_buffers,*const image=((uint8_t *)&native_game_image.page.c0.vars.at_C00000);
     if(!buffers || !bytes || bytes>0x80000u) return NULL;
     if(first>=buffers && first<buffers+0x80000u)
         return native_storage_cpu_buffer((uint32_t)(first-buffers),bytes)?first:NULL;

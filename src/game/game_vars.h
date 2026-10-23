@@ -30,11 +30,13 @@ GAME_FIELD_AT(Vars_00, var_006707, var_006707, 0x6707);
 /* Game variables in the 64 KB page at $C00000, one field per address the code reads or writes. */
 #define Vars_C0_base 0xC00000u
 typedef struct GAME_PACKED Vars_C0 {
-    uint8_t unknown_00[29320];
+    uint8_t at_C00000[29320]; /* +0 */
     uint32_t random_seed; /* +7288: long: 31-bit shift register */
-    uint8_t unknown_728C[3460];
+    uint8_t unknown_728C[3416];
+    uint8_t at_C07FE4[44]; /* +7FE4 */
     uint16_t menu_file_ready; /* +8010: word gate checked before the source file open */
-    uint8_t unknown_8012[170];
+    uint8_t at_C08012[11]; /* +8012 */
+    uint8_t at_C0801D[159]; /* +801D */
     uint16_t wheel_table_1[16]; /* +80BC */
     uint16_t wheel_table_2[16]; /* +80DC */
     uint16_t wheel_table_3[28]; /* +80FC */
@@ -64,6 +66,10 @@ GAME_FIELD_AT(Vars_C0, max_y_2de, max_y_2de, 0x8490);
 GAME_FIELD_AT(Vars_C0, sound_voices, sound_voices, 0xA438);
 GAME_FIELD_AT(Vars_C0, display_candidate_inputs, display_candidate_inputs, 0xD720);
 GAME_FIELD_AT(Vars_C0, var_C0FFDE, var_C0FFDE, 0xFFDE);
+GAME_FIELD_AT(Vars_C0, at_C00000, at_C00000, 0x0);
+GAME_FIELD_AT(Vars_C0, at_C07FE4, at_C07FE4, 0x7FE4);
+GAME_FIELD_AT(Vars_C0, at_C08012, at_C08012, 0x8012);
+GAME_FIELD_AT(Vars_C0, at_C0801D, at_C0801D, 0x801D);
 
 /* Game variables in the 64 KB page at $C10000, one field per address the code reads or writes. */
 #define Vars_C1_base 0xC10000u
@@ -86,7 +92,11 @@ typedef struct GAME_PACKED Vars_C1 {
     uint32_t stage_callback; /* +820C: long: routine run by the next update */
     uint8_t *current_record; /* +8210: long: address of the current control record (memory map) */
     uint8_t *selected_control; /* +8214 */
-    uint8_t unknown_8218[386];
+    uint8_t unknown_8218[4];
+    uint8_t at_C1821C[22]; /* +821C */
+    uint8_t at_C18232[136]; /* +8232 */
+    uint8_t at_C182BA[8]; /* +82BA */
+    uint8_t at_C182C2[216]; /* +82C2 */
     uint8_t ciaa_port_copy; /* +839A: byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
     uint8_t unknown_839B[9985];
     uint16_t var_C1AA9C[54]; /* +AA9C */
@@ -122,7 +132,11 @@ typedef struct GAME_PACKED Vars_C1 {
     uint8_t unknown_ABD2[22];
     uint32_t gameport_buffer; /* +ABE8 */
     uint32_t external_input_handle; /* +ABEC */
-    uint8_t unknown_ABF0[22];
+    uint8_t unknown_ABF0[8];
+    uint8_t at_C1ABF8[1]; /* +ABF8 */
+    uint8_t at_C1ABF9[1]; /* +ABF9 */
+    uint8_t at_C1ABFA[8]; /* +ABFA */
+    uint8_t at_C1AC02[4]; /* +AC02 */
     uint16_t counter_x; /* +AC06 */
     uint16_t counter_y; /* +AC08 */
     uint8_t unknown_AC0A[3786];
@@ -179,6 +193,14 @@ GAME_FIELD_AT(Vars_C1, grid_adjust_bytes, grid_adjust_bytes, 0xD8D6);
 GAME_FIELD_AT(Vars_C1, magnitude_table, magnitude_table, 0xD9D8);
 GAME_FIELD_AT(Vars_C1, shift_table, shift_table, 0xDF46);
 GAME_FIELD_AT(Vars_C1, cache_thresholds, cache_thresholds, 0xE11E);
+GAME_FIELD_AT(Vars_C1, at_C1821C, at_C1821C, 0x821C);
+GAME_FIELD_AT(Vars_C1, at_C18232, at_C18232, 0x8232);
+GAME_FIELD_AT(Vars_C1, at_C182BA, at_C182BA, 0x82BA);
+GAME_FIELD_AT(Vars_C1, at_C182C2, at_C182C2, 0x82C2);
+GAME_FIELD_AT(Vars_C1, at_C1ABF8, at_C1ABF8, 0xABF8);
+GAME_FIELD_AT(Vars_C1, at_C1ABF9, at_C1ABF9, 0xABF9);
+GAME_FIELD_AT(Vars_C1, at_C1ABFA, at_C1ABFA, 0xABFA);
+GAME_FIELD_AT(Vars_C1, at_C1AC02, at_C1AC02, 0xAC02);
 
 /* Game variables in the 64 KB page at $C20000, one field per address the code reads or writes. */
 #define Vars_C2_base 0xC20000u
@@ -212,11 +234,20 @@ typedef struct GAME_PACKED Vars_C2 {
     } u97D2; /* +97D2 */
     uint8_t unknown_97D4[8996];
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
-    uint8_t unknown_BB98[4242];
+    uint8_t at_C2BB98[4242]; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_CC98[550];
     uint32_t shape_point_lists; /* +CEBE */
-    uint8_t unknown_CEC2[380];
+    uint8_t unknown_CEC2[172];
+    uint8_t at_C2CF6E[39]; /* +CF6E */
+    uint8_t at_C2CF95[39]; /* +CF95 */
+    uint8_t at_C2CFBC[39]; /* +CFBC */
+    uint8_t at_C2CFE3[30]; /* +CFE3 */
+    uint8_t at_C2D001[12]; /* +D001 */
+    uint8_t at_C2D00D[12]; /* +D00D */
+    uint8_t at_C2D019[12]; /* +D019 */
+    uint8_t at_C2D025[12]; /* +D025 */
+    uint8_t at_C2D031[13]; /* +D031 */
     uint16_t shape_point_sets[1858]; /* +D03E */
     int16_t matrix_depth_scale_table; /* +DEC2: word scale table selected by $C2DD4E */
     uint8_t unknown_DEC4[5246];
@@ -248,6 +279,16 @@ GAME_FIELD_AT(Vars_C2, matrix_depth_scale_table, matrix_depth_scale_table, 0xDEC
 GAME_FIELD_AT(Vars_C2, var_C2F342, var_C2F342, 0xF342);
 GAME_FIELD_AT(Vars_C2, var_C2F38A, var_C2F38A, 0xF38A);
 GAME_FIELD_AT(Vars_C2, pixel_masks, pixel_masks, 0xF766);
+GAME_FIELD_AT(Vars_C2, at_C2BB98, at_C2BB98, 0xBB98);
+GAME_FIELD_AT(Vars_C2, at_C2CF6E, at_C2CF6E, 0xCF6E);
+GAME_FIELD_AT(Vars_C2, at_C2CF95, at_C2CF95, 0xCF95);
+GAME_FIELD_AT(Vars_C2, at_C2CFBC, at_C2CFBC, 0xCFBC);
+GAME_FIELD_AT(Vars_C2, at_C2CFE3, at_C2CFE3, 0xCFE3);
+GAME_FIELD_AT(Vars_C2, at_C2D001, at_C2D001, 0xD001);
+GAME_FIELD_AT(Vars_C2, at_C2D00D, at_C2D00D, 0xD00D);
+GAME_FIELD_AT(Vars_C2, at_C2D019, at_C2D019, 0xD019);
+GAME_FIELD_AT(Vars_C2, at_C2D025, at_C2D025, 0xD025);
+GAME_FIELD_AT(Vars_C2, at_C2D031, at_C2D031, 0xD031);
 
 /* Game variables in the 64 KB page at $C30000, one field per address the code reads or writes. */
 #define Vars_C3_base 0xC30000u
@@ -255,7 +296,9 @@ typedef struct GAME_PACKED Vars_C3 {
     uint8_t unknown_00[1874];
     uint32_t frame_plane_images[148]; /* +752 */
     uint8_t *panel_image; /* +9A2 */
-    uint8_t unknown_9A6[892];
+    uint8_t unknown_09A6[60];
+    uint8_t at_C309E2[10]; /* +9E2 */
+    uint8_t at_C309EC[822]; /* +9EC */
     uint32_t mode_masks[2347]; /* +D22 */
     uint8_t key_table[128]; /* +31CE: byte[128]: raw key -> translated */
     uint8_t unknown_324E[4882];
@@ -267,7 +310,10 @@ typedef struct GAME_PACKED Vars_C3 {
     uint16_t hud_frame_points_10; /* +4570 */
     uint8_t unknown_4572[6];
     uint16_t hud_frame_colours; /* +4578 */
-    uint8_t unknown_457A[37154];
+    uint8_t unknown_457A[33126];
+    uint8_t at_C3C6E0[674]; /* +C6E0 */
+    uint8_t at_C3C982[4]; /* +C982 */
+    uint8_t at_C3C986[3350]; /* +C986 */
     int16_t matrix_side_zero_targets_0c; /* +D69C */
     uint8_t unknown_D69E[242];
     int16_t small_glyphs[440]; /* +D790: word offsets from here, per character from ' ' */
@@ -276,7 +322,8 @@ typedef struct GAME_PACKED Vars_C3 {
     int16_t matrix_angle_table_fine; /* +DD92: signed angle lookup in $C2DEE0 */
     uint8_t unknown_DD94[2132];
     int16_t sine_table[901]; /* +E5E8: word[901]: sin(i/10 degree), 2.14 ($C2E6DA) */
-    uint8_t unknown_ECF2[244];
+    uint8_t unknown_ECF2[24];
+    uint8_t at_C3ED0A[220]; /* +ED0A */
     int16_t menu_selector_directory; /* +EDE6: signed relative words in C24FA4 */
     uint8_t unknown_EDE8[493];
     uint8_t challenge_text[536]; /* +EFD5 */
@@ -302,17 +349,25 @@ GAME_FIELD_AT(Vars_C3, menu_selector_directory, menu_selector_directory, 0xEDE6)
 GAME_FIELD_AT(Vars_C3, challenge_text, challenge_text, 0xEFD5);
 GAME_FIELD_AT(Vars_C3, challenge_text_218, challenge_text_218, 0xF1ED);
 GAME_FIELD_AT(Vars_C3, date_line_14, date_line_14, 0xFDAA);
+GAME_FIELD_AT(Vars_C3, at_C309E2, at_C309E2, 0x9E2);
+GAME_FIELD_AT(Vars_C3, at_C309EC, at_C309EC, 0x9EC);
+GAME_FIELD_AT(Vars_C3, at_C3C6E0, at_C3C6E0, 0xC6E0);
+GAME_FIELD_AT(Vars_C3, at_C3C982, at_C3C982, 0xC982);
+GAME_FIELD_AT(Vars_C3, at_C3C986, at_C3C986, 0xC986);
+GAME_FIELD_AT(Vars_C3, at_C3ED0A, at_C3ED0A, 0xED0A);
 
 /* Game variables in the 64 KB page at $C40000, one field per address the code reads or writes. */
 #define Vars_C4_base 0xC40000u
 typedef struct GAME_PACKED Vars_C4 {
-    uint8_t unknown_00[4400];
+    uint8_t unknown_0000[4198];
+    uint8_t at_C41066[202]; /* +1066 */
     int8_t depth_table; /* +1130 */
     uint8_t unknown_1131[6353];
     int16_t scene_pose_table; /* +2A02: 16-byte scene pose entries ($C093A2) */
     uint8_t unknown_2A04[1128];
     int16_t fa18_map_packet_packet_runtime_base_1c4; /* +2E6C */
-    uint8_t unknown_2E6E[10218];
+    uint8_t unknown_2E6E[6674];
+    uint8_t at_C44880[3544]; /* +4880 */
     uint32_t var_C45658; /* +5658 */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
     uint8_t *long_table; /* +5660: long: address of a 16-long table */
@@ -502,7 +557,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t stick_y_held; /* +5831: byte: an up/down direction is latched */
     uint8_t stick_x_held; /* +5832: byte: a left/right direction is latched */
     uint8_t context_publish_return_mode; /* +5833: byte: copied to CONTEXT_SELECT by C1BF1E */
-    uint8_t unknown_5834[1];
+    uint8_t at_C45834[1]; /* +5834 */
     uint8_t menu_context_saved_select_01; /* +5835 */
     uint8_t redraw_first; /* +5836 */
     int8_t gauge_refresh; /* +5837: byte: positive redraws the gauge bar */
@@ -941,7 +996,9 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t slot_table; /* +5C72: 20 slots of 64 bytes */
     uint8_t unknown_5C74[6];
     uint32_t slot_table_08; /* +5C7A */
-    uint8_t unknown_5C7E[1282];
+    uint8_t unknown_5C7E[1268];
+    uint8_t at_C46172[6]; /* +6172 */
+    uint8_t at_C46178[8]; /* +6178 */
     uint16_t var_C46180; /* +6180 */
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
     uint16_t control_records; /* +6184 */
@@ -1624,13 +1681,19 @@ GAME_FIELD_AT(Vars_C4, voice_table, voice_table, 0xFE28);
 GAME_FIELD_AT(Vars_C4, voice_slots, voice_slots, 0xFE38);
 GAME_FIELD_AT(Vars_C4, master_volume, uFF26.master_volume, 0xFF26);
 GAME_FIELD_AT(Vars_C4, master_volume_word, uFF26.master_volume_word, 0xFF26);
+GAME_FIELD_AT(Vars_C4, at_C41066, at_C41066, 0x1066);
+GAME_FIELD_AT(Vars_C4, at_C44880, at_C44880, 0x4880);
+GAME_FIELD_AT(Vars_C4, at_C45834, at_C45834, 0x5834);
+GAME_FIELD_AT(Vars_C4, at_C46172, at_C46172, 0x6172);
+GAME_FIELD_AT(Vars_C4, at_C46178, at_C46178, 0x6178);
 
 /* Game variables in the 64 KB page at $C50000, one field per address the code reads or writes. */
 #define Vars_C5_base 0xC50000u
 typedef struct GAME_PACKED Vars_C5 {
     uint8_t unknown_00[1042];
     uint16_t var_C50412; /* +412 */
-    uint8_t unknown_414[1896];
+    uint8_t unknown_0414[1892];
+    uint8_t at_C50B78[4]; /* +B78 */
     int32_t program_4_values; /* +B7C: long[]: sound 4 program values, 8 bytes apart */
     uint8_t unknown_B80[4];
     int32_t program_4_values_08; /* +B84 */
@@ -1648,13 +1711,15 @@ typedef struct GAME_PACKED Vars_C5 {
     int32_t program_4_values_38; /* +BB4 */
     uint8_t unknown_BB8[12];
     int32_t program_4_values_48; /* +BC4 */
-    uint8_t unknown_BC8[20];
+    uint8_t unknown_0BC8[16];
+    uint8_t at_C50BD8[4]; /* +BD8 */
     uint32_t program_4_values_60; /* +BDC */
     uint8_t unknown_BE0[4];
     int32_t program_4_values_68; /* +BE4 */
     uint8_t unknown_BE8[4];
     int32_t program_4_values_70; /* +BEC */
-    uint8_t unknown_BF0[92];
+    uint8_t unknown_0BF0[64];
+    uint8_t at_C50C30[28]; /* +C30 */
     uint32_t scripted_sound_program_4c; /* +C4C */
     uint8_t unknown_C50[4];
     int32_t scripted_sound_program_54; /* +C54 */
@@ -1675,5 +1740,8 @@ GAME_FIELD_AT(Vars_C5, program_4_values_68, program_4_values_68, 0xBE4);
 GAME_FIELD_AT(Vars_C5, program_4_values_70, program_4_values_70, 0xBEC);
 GAME_FIELD_AT(Vars_C5, scripted_sound_program_4c, scripted_sound_program_4c, 0xC4C);
 GAME_FIELD_AT(Vars_C5, scripted_sound_program_54, scripted_sound_program_54, 0xC54);
+GAME_FIELD_AT(Vars_C5, at_C50B78, at_C50B78, 0xB78);
+GAME_FIELD_AT(Vars_C5, at_C50BD8, at_C50BD8, 0xBD8);
+GAME_FIELD_AT(Vars_C5, at_C50C30, at_C50C30, 0xC30);
 
 #endif

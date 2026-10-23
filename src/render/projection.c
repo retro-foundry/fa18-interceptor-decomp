@@ -127,13 +127,13 @@ typedef struct { const int8_t *offsets;
  const uint8_t *colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
-    ShapeKind k = {(const int8_t *)GAME_PTR(uint8_t, 0xC2CF6Eu), GAME_PTR(uint8_t, 0xC2D001u), 12};
+    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CF6E), ((uint8_t *)&native_game_image.page.c2.vars.at_C2D001), 12};
     if (kind <= 1) return k;
-    if (kind == 2) { k.colours = GAME_PTR(uint8_t, 0xC2D00Du); return k; }
-    if (kind == 3) { k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CFE3u); k.colours = GAME_PTR(uint8_t, 0xC2D019u); k.parts = 9; return k; }
-    if (kind == 4) { k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CFBCu); k.colours = GAME_PTR(uint8_t, 0xC2D025u); return k; }
-    k.offsets = (const int8_t *)GAME_PTR(uint8_t, 0xC2CF95u);
-    k.colours = GAME_PTR(uint8_t, 0xC2D031u);
+    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D00D); return k; }
+    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CFE3); k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D019); k.parts = 9; return k; }
+    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CFBC); k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D025); return k; }
+    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CF95);
+    k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D031);
     return k;
 }
 

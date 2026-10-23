@@ -51,13 +51,13 @@ void load_setup_text_resources(const InputDisplayHooks *h) {
     result=consume(h,IDS_ALLOCATE_TEXT_4);
     if(test_long(h,result)) {
         address(h,0,native_game_image.page.c0.vars.sound_voices[4]); consume(h,IDS_CLEAR_TEXT_4);
-        a=address(h,0,native_game_image.page.c0.vars.sound_voices[4]); longword(h,a+48,(uint32_t)(uintptr_t)GAME_PTR(uint8_t,0xc50b78u)); full(h,0,0xffffffffu); longword(h,a+16,0xffffffffu);
+        a=address(h,0,native_game_image.page.c0.vars.sound_voices[4]); longword(h,a+48,(uint32_t)(uintptr_t)((uint8_t *)&native_game_image.page.c5.vars.at_C50B78)); full(h,0,0xffffffffu); longword(h,a+16,0xffffffffu);
     }
     result=consume(h,IDS_ALLOCATE_TEXT_6);
     if(test_long(h,result)) {
         address(h,0,native_game_image.page.c0.vars.sound_voices[6]); consume(h,IDS_CLEAR_TEXT_6);
         a=address(h,0,native_game_image.page.c0.vars.sound_voices[6]); full(h,0,0xffffffffu); longword(h,a+16,0xffffffffu);
-        longword(h,a+48,(uint32_t)(uintptr_t)GAME_PTR(uint8_t,0xc50bd8u)); set_bit(h,GAME_PTR(uint8_t,0xc45b5a),0);
+        longword(h,a+48,(uint32_t)(uintptr_t)((uint8_t *)&native_game_image.page.c5.vars.at_C50BD8)); set_bit(h,GAME_PTR(uint8_t,0xc45b5a),0);
     }
     result=consume(h,IDS_LOAD_TEXT_5); if(test_long(h,result)) set_bit(h,GAME_PTR(uint8_t,0xc45b5b),2);
     if(test_long(h,native_game_image.page.c0.vars.sound_voices[6])) {
@@ -68,7 +68,7 @@ void load_setup_text_resources(const InputDisplayHooks *h) {
     if(test_long(h,result)) { full(h,0,0xffffffffu); a=address(h,0,native_game_image.page.c0.vars.sound_voices[11]); longword(h,a+16,0xffffffffu); set_bit(h,GAME_PTR(uint8_t,0xc45b5b),6); }
     if(test_long(h,native_game_image.page.c0.vars.sound_voices[2])) {
         result=consume(h,IDS_DUPLICATE_TEXT_2_TO_12);
-        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.sound_voices[12]); longword(h,a+48,(uint32_t)(uintptr_t)GAME_PTR(uint8_t,0xc50c30u)); set_bit(h,GAME_PTR(uint8_t,0xc45b5a),1); }
+        if(test_long(h,result)) { a=address(h,0,native_game_image.page.c0.vars.sound_voices[12]); longword(h,a+48,(uint32_t)(uintptr_t)((uint8_t *)&native_game_image.page.c5.vars.at_C50C30)); set_bit(h,GAME_PTR(uint8_t,0xc45b5a),1); }
     }
     result=consume(h,IDS_LOAD_TEXT_0);
     if(test_long(h,result)) {
@@ -91,9 +91,9 @@ void load_setup_text_resources(const InputDisplayHooks *h) {
 static void publish_outer_pair(OuterDisplayState *state,const InputDisplayHooks *h) {
     uint16_t index=((uint16_t)native_game_image.page.c4.vars.draw_page); uint32_t offset; uint8_t *a;
     state->page=index;   /* the page the display child publishes (the original kept it in a frame word) */
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=GAME_PTR(uint8_t,0xc182ba)+offset; longword(h,GAME_PTR(uint8_t,0xc1821c),*(GameLong *)a);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.page.c1.vars.at_C182BA)+offset; longword(h,((uint8_t *)&native_game_image.page.c1.vars.at_C1821C),*(GameLong *)a);
     index=state->page;
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=GAME_PTR(uint8_t,0xc182c2)+offset; longword(h,GAME_PTR(uint8_t,0xc18232),*(GameLong *)a);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.page.c1.vars.at_C182C2)+offset; longword(h,((uint8_t *)&native_game_image.page.c1.vars.at_C18232),*(GameLong *)a);
 }
 int advance_outer_display(const InputDisplayHooks *h,
     OuterDisplayState *state,int (*await_child)(void *,enum InputDisplayChild)) {
