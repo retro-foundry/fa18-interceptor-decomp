@@ -14,8 +14,8 @@
 #define MATRIX_TRANSFORM_ROTATION 0xC45B90u /* nine-word rotation built by $C2DEE0 */
 #define MATRIX_TRANSFORM_PRODUCT 0xC45BA2u /* nine-long signed product workspace */
 #define MATRIX_ANGLE_TABLE_FINE 0xC3DD92u /* signed angle lookup in $C2DEE0 */
-#define MATRIX_ANGLE_TABLE_MID  ((uint8_t *)&native_game_image.at_C3DF98.at[0]) /* middle magnitude lookup */
-#define MATRIX_ANGLE_TABLE_COARSE ((uint8_t *)&native_game_image.at_C3E3E8.at[0]) /* large magnitude lookup */
+#define MATRIX_ANGLE_TABLE_MID  ((uint8_t *)&native_game_image.matrix_angle_table_mid.at[0]) /* middle magnitude lookup */
+#define MATRIX_ANGLE_TABLE_COARSE ((uint8_t *)&native_game_image.matrix_angle_table_coarse.at[0]) /* large magnitude lookup */
 #define MATRIX_ROUTE_TABLE 0xC2DCC2u /* six-byte angle tuples selected by $C2DB18 */
 #define MATRIX_ROUTE_SPECIAL_TABLE 0xC2DD04u /* alternate tuples for record class $30 */
 #define MATRIX_ROUTE_SELECTOR 0xC457B1u /* signed byte selector for the default route */
@@ -178,9 +178,9 @@
 #define MENU_TABLE_ACTION   0xC45792u /* byte consumed by C0FE36: 1 load, 2 clear */
 #define MENU_TABLE_STATUS   0xC45928u /* word returned by the source volume-info check */
 #define MODE_FILE_INFO_POINTER 0xC4FDC4u /* source C0EF08's allocated volume-info buffer */
-#define MENU_AVAILABLE_CODES ((uint8_t *)&native_game_image.at_C3ED00.at[0]) /* word queue codes, advanced only for enabled modes */
+#define MENU_AVAILABLE_CODES ((uint8_t *)&native_game_image.menu_available_codes.at[0]) /* word queue codes, advanced only for enabled modes */
 #define MENU_FILE_READY     0xC08010u /* word gate checked before the source file open */
-#define MENU_FILE_NAME      ((uint8_t *)&native_game_image.at_C08028.at[0]) /* original filename passed to DOS Open */
+#define MENU_FILE_NAME      ((uint8_t *)&native_game_image.menu_file_name.at[0]) /* original filename passed to DOS Open */
 #define MENU_TRANSITION_FLAG 0xC45857u /* byte set/cleared by alternate menu callbacks */
 #define MENU_OUTCOME_CASE_TABLE 0xC10828u /* four original long keys followed by branch instructions */
 #define MENU_RETURN_WORD    0xC4FDA2u /* word cleared by C10362's non-125 return path */
@@ -414,12 +414,12 @@
 #define BOUND_OFFSET_Z     0xC45B2Eu /* word */
 
 /* ---- date line ($C24E2C) --------------------------------------------------- */
-#define DATE_LINE          ((uint8_t *)&native_game_image.at_C3FD96.at[0]) /* text: the month name (reversed) and day */
-#define MONTH_NAMES        ((uint8_t *)&native_game_image.at_C24E08.at[0]) /* char[4][9] */
+#define DATE_LINE          ((uint8_t *)&native_game_image.date_line.at[0]) /* text: the month name (reversed) and day */
+#define MONTH_NAMES        ((uint8_t *)&native_game_image.month_names.at[0]) /* char[4][9] */
 
 /* ---- conditions and selection ($C09A78, $C09A98, $C12242) --------------- */
-#define CONDITIONS_A       ((uint8_t *)&native_game_image.at_C09B48.at[0]) /* condition table for CONDITION_MET_A */
-#define CONDITIONS_B       ((uint8_t *)&native_game_image.at_C09D78.at[0]) /* condition table for CONDITION_MET_B */
+#define CONDITIONS_A       ((uint8_t *)&native_game_image.conditions_a.at[0]) /* condition table for CONDITION_MET_A */
+#define CONDITIONS_B       ((uint8_t *)&native_game_image.conditions_b.at[0]) /* condition table for CONDITION_MET_B */
 #define CONDITION_MET_A    0xC4589Bu /* byte: 1 when CONDITIONS_A matches */
 #define CONDITION_MET_B    0xC4589Cu /* byte */
 #define TARGET_RECORD      0xC458DCu /* word: index of the targeted record, 0 = none */
@@ -431,7 +431,7 @@
 /* ---- pixel plots ($C2F5F4, $C2F60A, $C2F66E) ------------------------------ */
 #define POINT_XOR_PLANES   0xC456EBu /* byte: planes toggled instead of drawn (LINE_COLOUR >= 0) */
 #define PIXEL_MASKS        0xC2F766u /* word[16]: one pixel at x & 15 */
-#define PAIR_MASKS         ((uint8_t *)&native_game_image.at_C2F7C6.at[0]) /* word[16]: two pixels ending at x & 15 */
+#define PAIR_MASKS         ((uint8_t *)&native_game_image.pair_masks.at[0]) /* word[16]: two pixels ending at x & 15 */
 #define PLOT_ROWS_1        0xC2F786u /* long[16]: per-colour one-row writers */
 #define PLOT_ROWS_2        0xC2F7E6u /* long[16]: per-colour two-row writers */
 
@@ -525,8 +525,8 @@
 #define SEGMENT_POINTS     0xC4C592u /* word[6]: two view-space points of a segment */
 #define ALIGNMENT_NEAR     0xC208D4u /* word[12] in code: alignment thresholds by range, low */
 #define ALIGNMENT_FAR      0xC208ECu /* word[12]: the same, high */
-#define SYMBOL_SMALL       ((uint8_t *)&native_game_image.at_C349D0.at[0]) /* dx, dy byte pairs ending 0, 0 */
-#define SYMBOL_LARGE       ((uint8_t *)&native_game_image.at_C349EA.at[0])
+#define SYMBOL_SMALL       ((uint8_t *)&native_game_image.symbol_small.at[0]) /* dx, dy byte pairs ending 0, 0 */
+#define SYMBOL_LARGE       ((uint8_t *)&native_game_image.symbol_large.at[0])
 #define ALERT_VOICE        0xC0A44Cu /* long: voice parameters for the chosen-record alert, or 0 */
 #define MODE_MESSAGES_OFF  0xC45796u /* byte: skips the mode messages once (cleared after) */
 #define EXPECTED_CODE      0xC457CBu /* byte[]: the code to type; a byte <= 0 ends it */
@@ -607,8 +607,8 @@
 #define ORIGIN_ANGLE_HISTORY        0xC4592Au
 #define ORIGIN_CANDIDATE_TRIPLE     0xC45C56u
 #define SELECTOR_ORIGIN             0xC45C3Eu
-#define SELECTOR_ORIGIN_MIDDLE      ((uint8_t *)&native_game_image.at_C45C42.at[0])
-#define SELECTOR_ORIGIN_THIRD       ((uint8_t *)&native_game_image.at_C45C46.at[0])
+#define SELECTOR_ORIGIN_MIDDLE      ((uint8_t *)&native_game_image.selector_origin_middle.at[0])
+#define SELECTOR_ORIGIN_THIRD       ((uint8_t *)&native_game_image.selector_origin_third.at[0])
 #define ORIGIN_NEGATED_COMPANION    0xC45C32u
 #define ORIGIN_SMOOTHED_DELTA       0xC45C4Au
 #define ORIGIN_AUXILIARY_DELTA      0xC45C4Eu

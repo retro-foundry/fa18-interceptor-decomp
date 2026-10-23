@@ -696,7 +696,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */
-#define TEMPLATE_PAIRS ((uint8_t *)&native_game_image.at_C1D8B6.at[0])
+#define TEMPLATE_PAIRS ((uint8_t *)&native_game_image.template_pairs.at[0])
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 

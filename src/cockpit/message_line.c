@@ -15,18 +15,18 @@
 #define LINE_LAYOUT  0xC31998u /* small text, 4 pixels a character */
 
 /* Strings in the game, each ending in a zero. */
-#define TEXT_BLANK   ((uint8_t *)&native_game_image.at_C326B8.at[0]) /* 26 spaces */
-#define TEXT_ALT     ((uint8_t *)&native_game_image.at_C326D3.at[0]) /* "ALT:" */
-#define TEXT_HDG     ((uint8_t *)&native_game_image.at_C326D8.at[0]) /* "HDG:" */
-#define TEXT_SPD     ((uint8_t *)&native_game_image.at_C326DD.at[0]) /* "SPD:" */
-#define TEXT_MIG29   ((uint8_t *)&native_game_image.at_C326E2.at[0])
-#define TEXT_MIG25   ((uint8_t *)&native_game_image.at_C326E9.at[0])
-#define TEXT_AF1     ((uint8_t *)&native_game_image.at_C326F0.at[0])
-#define TEXT_F16     ((uint8_t *)&native_game_image.at_C326F7.at[0])
-#define TEXT_CRUISE  ((uint8_t *)&native_game_image.at_C326FE.at[0])
-#define TEXT_NO_SIG  ((uint8_t *)&native_game_image.at_C32705.at[0])
-#define TEXT_707     ((uint8_t *)&native_game_image.at_C3270C.at[0])
-#define TEXT_767     ((uint8_t *)&native_game_image.at_C32713.at[0])
+#define TEXT_BLANK   ((uint8_t *)&native_game_image.text_blank.at[0]) /* 26 spaces */
+#define TEXT_ALT     ((uint8_t *)&native_game_image.text_alt.at[0]) /* "ALT:" */
+#define TEXT_HDG     ((uint8_t *)&native_game_image.text_hdg.at[0]) /* "HDG:" */
+#define TEXT_SPD     ((uint8_t *)&native_game_image.text_spd.at[0]) /* "SPD:" */
+#define TEXT_MIG29   ((uint8_t *)&native_game_image.text_mig29.at[0])
+#define TEXT_MIG25   ((uint8_t *)&native_game_image.text_mig25.at[0])
+#define TEXT_AF1     ((uint8_t *)&native_game_image.text_af1.at[0])
+#define TEXT_F16     ((uint8_t *)&native_game_image.text_f16.at[0])
+#define TEXT_CRUISE  ((uint8_t *)&native_game_image.text_cruise.at[0])
+#define TEXT_NO_SIG  ((uint8_t *)&native_game_image.text_no_sig.at[0])
+#define TEXT_707     ((uint8_t *)&native_game_image.text_707.at[0])
+#define TEXT_767     ((uint8_t *)&native_game_image.text_767.at[0])
 
 #define SMALL_DRAW    0x0FCA
 #define SMALL_INVERSE 0x0F3A

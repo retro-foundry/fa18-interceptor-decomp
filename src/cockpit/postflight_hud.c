@@ -23,12 +23,12 @@
 #define LAYOUT_SPEED_LABEL    0xC332A8u
 #define LAYOUT_ALTITUDE_TICK  0xC33258u
 #define LAYOUT_SPEED_TICK     0xC33264u
-#define LAYOUT_HEADING_TICK   ((uint8_t *)&native_game_image.at_C33A16.at[0])
+#define LAYOUT_HEADING_TICK   ((uint8_t *)&native_game_image.layout_heading_tick.at[0])
 
-#define ALTITUDE_LABEL        ((uint8_t *)&native_game_image.at_C33418.at[0]) /* "FT" */
-#define SPEED_LABEL           ((uint8_t *)&native_game_image.at_C33642.at[0]) /* "KT" */
-#define RANGE_RING            ((uint8_t *)&native_game_image.at_C3494C.at[0])
-#define RANGE_POINT           ((uint8_t *)&native_game_image.at_C34976.at[0])
+#define ALTITUDE_LABEL        ((uint8_t *)&native_game_image.altitude_label.at[0]) /* "FT" */
+#define SPEED_LABEL           ((uint8_t *)&native_game_image.speed_label.at[0]) /* "KT" */
+#define RANGE_RING            ((uint8_t *)&native_game_image.range_ring.at[0])
+#define RANGE_POINT           ((uint8_t *)&native_game_image.range_point.at[0])
 
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
  * word.  The callers immediately EXT.L the result word. */

@@ -31,7 +31,7 @@
 #define LAYOUT_LOAD_G   0xC3190Cu /* after the "G" */
 #define LAYOUT_G        0xC31918u
 #define LAYOUT_STATUS   0xC3191Cu
-#define TEXT_G          ((uint8_t *)&native_game_image.at_C31E5E.at[0]) /* "G" */
+#define TEXT_G          ((uint8_t *)&native_game_image.text_g.at[0]) /* "G" */
 #define TEXT_IN_RANGE   0xC31E5Fu /* "IN RNG" */
 #define TEXT_SHOOT      0xC31E65u /* " SHOOT" */
 

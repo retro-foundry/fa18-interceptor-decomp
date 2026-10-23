@@ -9,7 +9,7 @@
 
 #define CONTEXT_VIEW_REQUEST 0xc45833u
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
-#define CONTEXT_POSITION_PRESETS ((uint8_t *)&native_game_image.at_C42A54.at[0])
+#define CONTEXT_POSITION_PRESETS ((uint8_t *)&native_game_image.context_position_presets.at[0])
 
 static void byte(const ContextCommandHooks *h,uint8_t *address,uint8_t value) {
     *address = value;
