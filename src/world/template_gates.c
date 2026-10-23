@@ -9,7 +9,7 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static uint8_t *directory(int axis) { return ((axis == 0) ? (uint8_t *)&native_game_image.template_selector_x.at[0] : ((axis == 1) ? (uint8_t *)&native_game_image.template_selector_y.at[0] : (uint8_t *)&native_game_image.template_selector_z.at[0])); }
+static uint8_t *directory(int axis) { return ((axis == 0) ? (uint8_t *)&native_game_image.template_selector_x[0] : ((axis == 1) ? (uint8_t *)&native_game_image.template_selector_y[0] : (uint8_t *)&native_game_image.template_selector_z[0])); }
 static uint8_t *gates(int axis) { return ((axis == 0) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_x) : ((axis == 1) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_y) : (uint8_t *)((uint8_t *)&native_game_image.template_gates_z))); }
 
 void build_template_bit_gates(void) {

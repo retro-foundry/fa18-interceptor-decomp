@@ -137,7 +137,7 @@ uint32_t build_transform_product(const Matrix3 *source, uint16_t a, uint16_t b, 
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
             }
-            (*(GameLong *)((uint8_t *)&(&native_game_image.matrix_transform_product.value)->m00 + ((int32_t)(12 * row + 4 * col))) = (sum));
+            (*(GameLong *)((uint8_t *)&(&native_game_image.matrix_transform_product)->m00 + ((int32_t)(12 * row + 4 * col))) = (sum));
         }
     }
     return last_term;
@@ -214,7 +214,7 @@ static int16_t transform_axis_angle(int32_t main, int32_t companion,
 }
 
 void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) {
-    int32_t first = (int32_t)(0u - native_game_image.matrix_transform_product.value.m21);
+    int32_t first = (int32_t)(0u - native_game_image.matrix_transform_product.m21);
     uint32_t magnitude = first < 0 ? 0u - (uint32_t)first : (uint32_t)first;
     int16_t index, value, angle, divisor;
     const uint8_t *table;
@@ -260,17 +260,17 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
     }
     out[0] = (int16_t)((uint16_t)angle << 3);
     out[1] = (int16_t)((uint16_t)transform_axis_angle(
-        native_game_image.matrix_transform_product.value.m20,
-        native_game_image.matrix_transform_product.value.m22, &divisor, 0,
+        native_game_image.matrix_transform_product.m20,
+        native_game_image.matrix_transform_product.m22, &divisor, 0,
         state ? &state->secondary_raw : 0) << 3);
     {
         uint32_t final_d0;
         out[2] = (int16_t)((uint16_t)transform_axis_angle(
-        native_game_image.matrix_transform_product.value.m01,
-        native_game_image.matrix_transform_product.value.m11, &divisor, &final_d0, 0) << 3);
+        native_game_image.matrix_transform_product.m01,
+        native_game_image.matrix_transform_product.m11, &divisor, &final_d0, 0) << 3);
         if (state) {
             state->final_d0 = final_d0; state->divisor = divisor;
-            state->next_product = ((uint8_t *)&native_game_image.matrix_transform_product.value) + 32;
+            state->next_product = ((uint8_t *)&native_game_image.matrix_transform_product) + 32;
         }
     }
 }

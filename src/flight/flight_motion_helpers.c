@@ -152,7 +152,7 @@ load_position(&w,w.scene,h);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; eye_z=(uint16_t)w.z;
     PS(scene,MH_SCENE,((uint8_t *)&native_game_image.control_records)); W(value,MH_VALUE,native_game_image.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.scene+=(int32_t)sign_word(w.value);
     code=((ControlRecord *)w.scene)->f62;
-    w=component_table(w,((code==32) ? (uint8_t *)&native_game_image.at_C39168.at[0] : (uint8_t *)&native_game_image.at_C39E48.at[0]),h);
+    w=component_table(w,((code==32) ? (uint8_t *)&native_game_image.at_C39168[0] : (uint8_t *)&native_game_image.at_C39E48[0]),h);
     B(x,MH_X,((ControlRecord *)w.scene)->detail_shift); ANDW(x,MH_X,15); shift=(uint16_t)w.x;
     W(z,MH_Z,word_ref(indexed(w.scene+2,w.nz))); ASW(z,MH_Z,w.x); CW(w.y,w.z);
     if((int16_t)w.y<(int16_t)w.z) {
@@ -163,7 +163,7 @@ load_position(&w,w.scene,h);
         }
     } else {
         code=((ControlRecord *)w.scene)->f62;
-        w=component_table(w,((code==32) ? (uint8_t *)&native_game_image.at_C391E4.at[0] : (uint8_t *)&native_game_image.at_C39E68.at[0]),h);
+        w=component_table(w,((code==32) ? (uint8_t *)&native_game_image.at_C391E4[0] : (uint8_t *)&native_game_image.at_C39E68[0]),h);
         W(z,MH_Z,word_ref(indexed(w.scene+2,w.nz))); EL(z,MH_Z); CL(w.z,w.ref_y);
         if((int32_t)w.z<w.ref_y) {
             w.table+=18; PF(face,MH_FACE,long_ref(w.table)); w.table+=4;
@@ -185,7 +185,7 @@ load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; w.ref_z=(int32_t)sign_word(w.z);
     PT(root,MH_ROOT,((uint8_t *)&native_game_image.control_records)); W(value,MH_VALUE,native_game_image.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.root=indexed(w.root,w.value);
-    PS(scene,MH_SCENE,native_game_image.at_C38B34.at); B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); if((int8_t)w.value<0) goto done;
+    PS(scene,MH_SCENE,native_game_image.at_C38B34); B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); if((int8_t)w.value<0) goto done;
     B(x,MH_X,((ControlRecord *)w.root)->detail_shift); ANDW(x,MH_X,15);
     w.value=low_byte(w.value,(uint8_t)w.value>>4); ANDW(value,MH_VALUE,15);
     old=w.x; SW(x,MH_X,w.value); if((int16_t)old<(int16_t)w.value) L(x,MH_X,0);

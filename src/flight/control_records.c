@@ -158,7 +158,7 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
 void update_view_matrix(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     int16_t heading = ((int16_t)record->u66.s66.f68);
-    y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, (&native_game_image.view_matrix.value));
+    y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, (&native_game_image.view_matrix));
 }
 
 void update_compass(void) {
@@ -529,7 +529,7 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.current_record = (uint8_t *)record;
-    table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.matrix_side_alt_targets));
+    table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets : (int16_t *)((uint8_t *)&native_game_image.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.u58CC.cockpit_flags & 0x40)) {
@@ -696,7 +696,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */
-#define TEMPLATE_PAIRS native_game_image.template_pairs.at
+#define TEMPLATE_PAIRS native_game_image.template_pairs
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 

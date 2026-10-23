@@ -80,7 +80,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
     const uint8_t *frame_bytes=frame-0x96;
     if(frame!=frame_before || local!=(const uint8_t *)record+0xa4+6*cached)return 0;
     const unsigned attached=frame_bytes[0x17]&1u;
-    const uint8_t *view=attached?((uint8_t *)&native_game_image.camera_matrix.value):view_before;
+    const uint8_t *view=attached?((uint8_t *)&native_game_image.camera_matrix):view_before;
     uint8_t *shown=output;
     if(record_transform_overlap(local,local_bytes,shown,shown_bytes) ||
        record_transform_overlap(local,local_bytes,source,input_bytes) ||

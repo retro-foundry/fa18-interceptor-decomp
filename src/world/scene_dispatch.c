@@ -191,7 +191,7 @@ static void initialize_special_scene_record(void) {
     for (i = 0; i < 5; ++i)
         native_game_image.scene_pointers_50[i] = native_game_image.scene_pointer_table_3c[i];
     update_view_matrix();
-    local_to_world(viewed, &native_game_image.view_matrix.value, 0, 0, 0x48, point);
+    local_to_world(viewed, &native_game_image.view_matrix, 0, 0, 0x48, point);
     record->f62 = 0x10;
     for (i = 0; i < 3; ++i) record->position[i] = point[i];
     x = (uint16_t)((uint16_t)((uint32_t)point[0] >> 16) >> 6);

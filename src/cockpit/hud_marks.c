@@ -142,29 +142,29 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 
 static void step_seeker(int16_t tx, int16_t ty) {
     uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->f63 & 0xF0;
-    int16_t sx = native_game_image.seeker_mark.value.u00.s00.x, sy = native_game_image.seeker_mark.value.u00.s00.y;
+    int16_t sx = native_game_image.seeker_mark.u00.s00.x, sy = native_game_image.seeker_mark.u00.s00.y;
     int fast = (native_game_image.u5B50.warning_causes & 0x4000) != 0;
 
 #ifndef FA18_AMIGA
     if(presented_seeker && kind && tx>0) {
-        native_game_image.seeker_mark.value.u00.s00.x = presented_seeker[0];native_game_image.seeker_mark.value.u00.s00.y = presented_seeker[1];
+        native_game_image.seeker_mark.u00.s00.x = presented_seeker[0];native_game_image.seeker_mark.u00.s00.y = presented_seeker[1];
         return;
     }
 #endif
     if (!kind || tx <= 0) {
-        if(sx>0) native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark.value),4);
-        native_game_image.seeker_mark.value.u00.s00.x = 0xFFFF;
-        native_game_image.seeker_mark.value.u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
+        if(sx>0) native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
+        native_game_image.seeker_mark.u00.s00.x = 0xFFFF;
+        native_game_image.seeker_mark.u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
     } else if (sx <= 0) {
-        native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark.value),4);
-        native_game_image.seeker_mark.value.u00.s00.x = 0x9F;
-        native_game_image.seeker_mark.value.u00.s00.y = 0x5B;
+        native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
+        native_game_image.seeker_mark.u00.s00.x = 0x9F;
+        native_game_image.seeker_mark.u00.s00.y = 0x5B;
     } else {
         /* C342D0 makes four capped pixel steps per original update.
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
-        native_game_image.seeker_mark.value.u00.s00.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.value),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
-        native_game_image.seeker_mark.value.u00.s00.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.value.u00.s00.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
+        native_game_image.seeker_mark.u00.s00.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
+        native_game_image.seeker_mark.u00.s00.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.u00.s00.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }
 
@@ -177,7 +177,7 @@ static int16_t clamp_column(int32_t x) {
  * side lying wholly outside it is skipped. */
 static void box_side(int i, int16_t x, int16_t y) {
     /* Each side is four words; consecutive sides overlap by one pair. */
-    Shape_w0_w2_w4_w6 *c_ref = (Shape_w0_w2_w4_w6 *)&native_game_image.box_corners.at[i];
+    Shape_w0_w2_w4_w6 *c_ref = (Shape_w0_w2_w4_w6 *)&native_game_image.box_corners[i];
     int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
     int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->w6));
@@ -216,7 +216,7 @@ void draw_target_box(void) {
         int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);
         if (player_record()->u56.s56.f56w) {
-            Shape_w0_w2 *step = &native_game_image.jitter_steps.at[(player_record()->u14.s14.f16 & 0x1C) >> 2];
+            Shape_w0_w2 *step = &native_game_image.jitter_steps[(player_record()->u14.s14.f16 & 0x1C) >> 2];
             x = (int16_t)(x + step->w0);
             y = (int16_t)(y + step->w2);
         }
@@ -261,7 +261,7 @@ static int16_t distance(int16_t a, int16_t b) {
 void update_missile_cue(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     uint8_t kind = record->f63 & 0xF0;
-    int16_t x = native_game_image.seeker_mark.value.u00.s00.x, y = native_game_image.seeker_mark.value.u00.s00.y, reach;
+    int16_t x = native_game_image.seeker_mark.u00.s00.x, y = native_game_image.seeker_mark.u00.s00.y, reach;
     int on_target = 0;
 
     if (native_game_image.selected_record < 0 || kind == 0x10 || x < 0) {

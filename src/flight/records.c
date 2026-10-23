@@ -430,7 +430,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
         ControlRecord *record=control_record_at(native_game_image.view_record);
         if(child==ORIGIN_MATRIX_A) update_view_matrix();
         int32_t out[3];
-        local_to_world(record,child==ORIGIN_MATRIX_A?&native_game_image.view_matrix.value:&record->inverse,
+        local_to_world(record,child==ORIGIN_MATRIX_A?&native_game_image.view_matrix:&record->inverse,
             (int16_t)input->component[0],(int16_t)input->component[1],(int16_t)input->component[2],out);
         return (SelectorOriginTriple){{(uint32_t)out[0],(uint32_t)out[1],(uint32_t)out[2]}};
     }

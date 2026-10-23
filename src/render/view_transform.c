@@ -19,7 +19,7 @@ void view_transform(Point3 *in, int16_t shift, int16_t *out) {
     v[2] = (int16_t)(in->z - 0xA3);
     for (row = 0; row < 3; row++) v[row] = (int16_t)(count > 15 ? (v[row] < 0 ? -1 : 0) : v[row] >> count);
     for (row = 0; row < 3; row++) {
-        const MatrixRow *m = (const MatrixRow *)native_game_image.camera_matrix.value.m[row];
+        const MatrixRow *m = (const MatrixRow *)native_game_image.camera_matrix.m[row];
         int32_t sum = (int32_t)v[2] * m->z + (int32_t)v[1] * m->y + (int32_t)v[0] * m->x;
         out[row] = (int16_t)(sum >> 8);
     }
@@ -39,8 +39,8 @@ void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag)
     uint8_t *p = ((uint8_t *)native_game_image.list_write);
     int count = shift & 63;
     int32_t a, b;
-    a = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.value.m00) + (uint32_t)((int32_t)y * native_game_image.list_matrix.value.m01) + (uint32_t)((int32_t)z * native_game_image.list_matrix.value.m02)) >> 8;
-    b = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.value.m20) + (uint32_t)((int32_t)y * native_game_image.list_matrix.value.m21) + (uint32_t)((int32_t)z * native_game_image.list_matrix.value.m22)) >> 8;
+    a = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.m00) + (uint32_t)((int32_t)y * native_game_image.list_matrix.m01) + (uint32_t)((int32_t)z * native_game_image.list_matrix.m02)) >> 8;
+    b = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.m20) + (uint32_t)((int32_t)y * native_game_image.list_matrix.m21) + (uint32_t)((int32_t)z * native_game_image.list_matrix.m22)) >> 8;
     a = count >= 32 ? 0 : (int32_t)((uint32_t)a << count);
     b = count >= 32 ? 0 : (int32_t)((uint32_t)b << count);
     ((Shape_l0_l4_l8_wC *)p)->l0 = a;

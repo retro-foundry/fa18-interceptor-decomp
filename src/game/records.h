@@ -521,4 +521,14 @@ GAME_RECORD_SIZE(GroundPoint, 0x04);
 GAME_FIELD_AT(GroundPoint, x, x, 0x00);
 GAME_FIELD_AT(GroundPoint, z, z, 0x02);
 
+
+/* Row types of the template selection tables (world/template_placements.c). */
+typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
+typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
+typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
+/* A message-table entry (cockpit/message_line.c, game/messages.c). */
+typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
+/* A 256-byte descriptor packet. */
+typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
+
 #endif

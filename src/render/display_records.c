@@ -39,8 +39,8 @@ static void output_pair(uint16_t **at, int16_t x, int16_t y) {
 }
 
 static void relative_pairs(uint16_t **at, int16_t first, int16_t second) {
-    uint8_t *a = (native_game_image.corner_screen.at + (int32_t)(int16_t)(first * 8));
-    uint8_t *b = (native_game_image.corner_screen.at + (int32_t)(int16_t)(second * 8));
+    uint8_t *a = (native_game_image.corner_screen + (int32_t)(int16_t)(first * 8));
+    uint8_t *b = (native_game_image.corner_screen + (int32_t)(int16_t)(second * 8));
     output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)a)->w0), (int16_t)(179 - ((Shape_w0_w2 *)a)->w2));
     output_pair(at, (int16_t)(319 - ((Shape_w0_w2 *)b)->w0), (int16_t)(179 - ((Shape_w0_w2 *)b)->w2));
 }
@@ -178,14 +178,14 @@ reject:
 }
 
 int prepare_display_records(int wide, const DisplayRecordHooks *hooks) {
-    prepare_candidates(wide ? &native_game_image.display_candidate_matrix_wide.value : &native_game_image.view_angle_matrix_overlay.value);
+    prepare_candidates(wide ? &native_game_image.display_candidate_matrix_wide : &native_game_image.view_angle_matrix_overlay.value);
     if (hooks && hooks->project_edges) hooks->project_edges(hooks->context);
     else project_corner_edges();
     return select_pairs(0);
 }
 
 int prepare_display_records_tile(int wide) {
-    const Matrix3 *matrix=wide?&native_game_image.display_candidate_matrix_wide.value:&native_game_image.view_angle_matrix_overlay.value;
+    const Matrix3 *matrix=wide?&native_game_image.display_candidate_matrix_wide:&native_game_image.view_angle_matrix_overlay.value;
     NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
     int sky=1,ground=1;
     for(int x=-1;x<=1;x+=2) for(int y=-1;y<=1;y+=2) {

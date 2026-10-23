@@ -214,7 +214,7 @@ static int polygon_contains_record(ControlRecord *record, const Point2 *vertices
 static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint16_t offset = 0;
     for (;;) {
-        Shape_w0_w2 *entry = (((Shape_w0_w2 *)(native_game_image.at_C42A96.at + ((int32_t)(int16_t)offset))));
+        Shape_w0_w2 *entry = (((Shape_w0_w2 *)(native_game_image.at_C42A96 + ((int32_t)(int16_t)offset))));
         int16_t fields[5];
         RegionShapePosition position;
         uint32_t magnitude;

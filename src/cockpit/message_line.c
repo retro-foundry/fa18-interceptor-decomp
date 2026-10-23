@@ -15,18 +15,18 @@
 #define LINE_LAYOUT  0xC31998u /* small text, 4 pixels a character */
 
 /* Strings in the game, each ending in a zero. */
-#define TEXT_BLANK   native_game_image.text_blank.at /* 26 spaces */
-#define TEXT_ALT     native_game_image.text_alt.at /* "ALT:" */
-#define TEXT_HDG     native_game_image.text_hdg.at /* "HDG:" */
-#define TEXT_SPD     native_game_image.text_spd.at /* "SPD:" */
-#define TEXT_MIG29   native_game_image.text_mig29.at
-#define TEXT_MIG25   native_game_image.text_mig25.at
-#define TEXT_AF1     native_game_image.text_af1.at
-#define TEXT_F16     native_game_image.text_f16.at
-#define TEXT_CRUISE  native_game_image.text_cruise.at
-#define TEXT_NO_SIG  native_game_image.text_no_sig.at
-#define TEXT_707     native_game_image.text_707.at
-#define TEXT_767     native_game_image.text_767.at
+#define TEXT_BLANK   native_game_image.text_blank /* 26 spaces */
+#define TEXT_ALT     native_game_image.text_alt /* "ALT:" */
+#define TEXT_HDG     native_game_image.text_hdg /* "HDG:" */
+#define TEXT_SPD     native_game_image.text_spd /* "SPD:" */
+#define TEXT_MIG29   native_game_image.text_mig29
+#define TEXT_MIG25   native_game_image.text_mig25
+#define TEXT_AF1     native_game_image.text_af1
+#define TEXT_F16     native_game_image.text_f16
+#define TEXT_CRUISE  native_game_image.text_cruise
+#define TEXT_NO_SIG  native_game_image.text_no_sig
+#define TEXT_707     native_game_image.text_707
+#define TEXT_767     native_game_image.text_767
 
 #define SMALL_DRAW    0x0FCA
 #define SMALL_INVERSE 0x0F3A
@@ -132,7 +132,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 }
 
 static void copy_entry(uint16_t entry) {
-    const uint8_t *from = native_game_image.message_table.at[entry & 0xFF].bytes + 1;
+    const uint8_t *from = native_game_image.message_table[entry & 0xFF].bytes + 1;
     int i;
     for (i = 0; i <= LINE_LENGTH; i++) native_game_image.message_line[i] = from[i];
 }
@@ -160,7 +160,7 @@ static int message_text(void) {
 }
 
 static TextDrawResult line_in_plane(int16_t plane, uint16_t mode) {
-    SmallText line = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight.at), 0x1E0C, 0xC, plane, mode, 1);
+    SmallText line = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight), 0x1E0C, 0xC, plane, mode, 1);
     if (native_game_image.context_select && !native_game_image.text_always) return (TextDrawResult){0};
     return draw_small_text(&line);
 }
@@ -171,7 +171,7 @@ static TextDrawResult draw_line(void) {
 
     TextDrawResult result=line_in_plane(first, SMALL_DRAW);
     if (native_game_image.context_select) {
-        SmallText below = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight.at), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
+        SmallText below = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
         if (!native_game_image.text_always) return result;
         return draw_small_text(&below);
     }

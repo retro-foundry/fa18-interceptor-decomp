@@ -42,10 +42,10 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     uint8_t record_class = record->f62 & 0xF0u;
     int generate = 1;
 
-    y_rotation_matrix8(((int16_t)record->u66.s66.f68), &native_game_image.list_matrix.value);
+    y_rotation_matrix8(((int16_t)record->u66.s66.f68), &native_game_image.list_matrix);
     if (!native_game_image.context_select) {
         record_angles(record, tuple);
-        rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.display_candidate_matrix_wide.value));
+        rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.display_candidate_matrix_wide));
     }
     tuple[0] = tuple[1] = tuple[2] = 0;
 
@@ -59,7 +59,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
             tuple[1] = selector == 2 ? 0x6E00 : 0x0280;
         }
     } else if (mode <= 11) {
-        const WordTable *table = ((record_class == 0x30) ? (WordTable *)native_game_image.matrix_route_special_table.at : (WordTable *)native_game_image.matrix_route_table.at);
+        const WordTable *table = ((record_class == 0x30) ? (WordTable *)native_game_image.matrix_route_special_table : (WordTable *)native_game_image.matrix_route_table);
         int16_t index = mode == 0 ? 11 : (int16_t)((int16_t)mode - 1);
         tuple[0] = (uint16_t)table->w[index * 3];
         tuple[1] = (uint16_t)table->w[index * 3 + 1];
@@ -80,8 +80,8 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
 
     if (generate) {
         int16_t result[3];
-        rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.camera_matrix.value));
-        scale_matrix_rows((&native_game_image.camera_matrix.value), (const int16_t *)&native_game_image.matrix_row_scales);
+        rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.camera_matrix));
+        scale_matrix_rows((&native_game_image.camera_matrix), (const int16_t *)&native_game_image.matrix_row_scales);
         build_transform_product(&record->orientation, tuple[0], tuple[1], tuple[2]);
         extract_transform_angles(result, 0);
         if (hooks && hooks->after_transform) hooks->after_transform(hooks->context);

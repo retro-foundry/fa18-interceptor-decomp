@@ -64,7 +64,7 @@ static uint16_t wanted_message(void) {
 
 /* Load a new entry's flags, sound and time. */
 static void load_message(uint16_t code) {
-    uint8_t *entry = native_game_image.message_table.at[code & ENTRY].bytes;
+    uint8_t *entry = native_game_image.message_table[code & ENTRY].bytes;
 
     native_game_image.message_code = code;
     native_game_image.message_loaded = code;
