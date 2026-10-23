@@ -37,6 +37,7 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
+#define MODEL_FRAME (((uint8_t *)(native_storage_buffers + NATIVE_SCENE_MODEL_FRAME)))
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
 /* C1F000's remaining hull rotations have no callbacks after the first
  * vertex/marker gate. Retain that first vertex and all source writes, then
@@ -50,7 +51,6 @@ typedef struct {
     uint8_t local[58*6],shown[RECORD_TRANSFORM_POINTS*6];
 } RecordTransformCache;
 static RecordTransformCache record_transforms[RECORD_TRANSFORM_RECORDS];
-#define MODEL_FRAME (((uint8_t *)(native_storage_buffers + NATIVE_SCENE_MODEL_FRAME)))
 static int record_transform_overlap(const void *a,unsigned an,const void *b,unsigned bn) {
     const uintptr_t x=(uintptr_t)a,y=(uintptr_t)b;
     return an && bn && (x>=y?x-y<bn:y-x<an);

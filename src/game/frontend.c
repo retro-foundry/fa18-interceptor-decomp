@@ -725,6 +725,9 @@ static unsigned intro_updates(NativeFrontend *game) {
     return 1;
 }
 uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;extern int native_lockstep_hold;
+#ifndef FA18_AMIGA
+int native_lockstep_hold;   /* the Amiga lockstep client holds frames; the host never does */
+#endif
 static void run_updates(NativeFrontend *game) {
     /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and
      * the text is cleared by +8): once the text is cleared the credits message must not go on typing it. */

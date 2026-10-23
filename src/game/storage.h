@@ -4,7 +4,7 @@
 #include <stddef.h>
 /* Source data addresses identify ordinary host buffers. No bus, CPU, MMIO,
  * instruction fetch, chipset state or event clock exists in this backend. */
-#if defined(FA18_AMIGA) && defined(__GNUC__) && defined(__m68k__)
+#if 1
 /* The source image is one object in BSS (game/game_image.h), not part of the
  * storage; `source` always points at it. */
 typedef union GameImage GameImage;
@@ -114,6 +114,7 @@ static inline void native_data_write8(uint32_t a,uint8_t v) {*native_data_scalar
 static inline void native_data_write16(uint32_t a,uint16_t v) {native_storage_store16(native_data_scalar(a,2),v);}
 static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_store32(native_data_scalar(a,4),v);}
 #else
+static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) { return native_storage_range(address,bytes); }
 /* Access a view already checked by native_storage_range/span. Keep byte
  * storage aliasing and odd word addresses valid on portable hosts too. */
 static inline uint16_t native_storage_load16(const uint8_t *p) {
