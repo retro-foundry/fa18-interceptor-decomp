@@ -34,11 +34,6 @@
 #define GAME_PACKED
 #endif
 
-/* GAME_ARG rejects a pointer where a game address belongs (the conditional
- * mixes a pointer and an integer, which the compiler refuses), instead of
- * casting it into a bogus address. */
-#define GAME_ARG(base) (1 ? (base) : (uint32_t)1)
-
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 #define GAME_STATIC_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]
 #define GAME_RECORD_SIZE(T, bytes) \

@@ -96,14 +96,7 @@ GAME_STATIC_CHECK(GameImage_c3_check, offsetof(union GameImage, page.c3) == Vars
 GAME_STATIC_CHECK(GameImage_c4_check, offsetof(union GameImage, page.c4) == Vars_C4_base - 0xC00000u);
 GAME_STATIC_CHECK(GameImage_c5_check, offsetof(union GameImage, page.c5) == Vars_C5_base - 0xC00000u);
 
-/* A control record by its game address (CONTROL_RECORDS + n * 0x200), and back.
- * Game address 0 and a null pointer stand for each other: work structs start
- * zeroed, and a null handle must not turn into a bogus address. */
-static inline ControlRecord *game_control_record(uint32_t handle) {
-    handle = native_address(handle);
-    return handle ? (ControlRecord *)((uint8_t *)native_game_image.records.control + (handle - CONTROL_RECORDS))
-                  : (ControlRecord *)0;
-}
+/* A control record's game address (CONTROL_RECORDS + n * 0x200); a null pointer is address 0. */
 static inline uint32_t game_control_addr(const ControlRecord *record) {
     return record ? (uint32_t)((const uint8_t *)record - (const uint8_t *)native_game_image.records.control) + CONTROL_RECORDS
                   : 0;
@@ -118,7 +111,6 @@ static inline ControlRecord *viewed_control_record(void) {
 }
 /* The player's own record, the first of the table. */
 static inline ControlRecord *player_record(void) { return native_game_image.records.control; }
-#define CONTROL_RECORD(handle) game_control_record(GAME_ARG(handle))
 #define CONTROL_ADDR(record) game_control_addr(record)
 
 /* Any record by its game address, and back. Like the control-record pair, game

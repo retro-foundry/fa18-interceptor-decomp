@@ -31,7 +31,7 @@ return (old&(1u<<b))!=0;
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define PT(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
 #define PS(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
-#define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
+#define PR(id,v) do { w.record=(ControlRecord *)(__builtin_constant_p(v)?GAME_IMAGE_AT(v):(uint8_t *)(uintptr_t)(v)); } while(0)
 #define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)

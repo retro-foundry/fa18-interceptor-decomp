@@ -12,7 +12,7 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
 #define P(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
+#define PR(id,v) do { w.record=(ControlRecord *)(__builtin_constant_p(v)?GAME_IMAGE_AT(v):(uint8_t *)(uintptr_t)(v)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)

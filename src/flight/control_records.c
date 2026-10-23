@@ -26,7 +26,7 @@ ControlRecord *control_record(uint16_t selector) {
 }
 
 ControlRecord *workspace_record(uint16_t selector) {
-    return CONTROL_RECORD(WORKSPACE_RECORDS + ((selector & 0xFF00u) >> 3));
+    return (ControlRecord *)(GAME_IMAGE_AT(WORKSPACE_RECORDS) + ((selector & 0xFF00u) >> 3));
 }
 
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
@@ -376,7 +376,7 @@ uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint
     if (level < 0 || !native_game_image.page.c4.vars.cell_checks) return events;
     native_game_image.page.c4.vars.cell_timer = 0x50;
     events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
-    return collect_in((uint8_t *)CONTROL_RECORD(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
+    return collect_in(GAME_IMAGE_AT(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
@@ -496,7 +496,7 @@ void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingSt
     if (!native_game_image.page.c4.vars.cell_checks) return;
     native_game_image.page.c4.vars.cell_timer = 0x51;
     if (!file_bank(player_record(), CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
-    file_bank(CONTROL_RECORD(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
+    file_bank((ControlRecord *)GAME_IMAGE_AT(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
