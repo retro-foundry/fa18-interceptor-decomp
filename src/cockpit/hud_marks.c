@@ -213,7 +213,7 @@ void draw_target_box(void) {
     native_game_image.hud_line_index = 0;
     native_game_image.u5954.current_colour = HUD_COLOUR;
     for (i = 0; i < 4; i++) {
-        int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
+        int16_t x = native_game_image.target_mark.u00.s00.x, y = native_game_image.target_mark.u00.s00.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);
         if (player_record()->u56.s56.f56w) {
             Shape_w0_w2 *step = &native_game_image.jitter_steps[(player_record()->u14.s14.f16 & 0x1C) >> 2];
@@ -226,8 +226,8 @@ void draw_target_box(void) {
         box_side(i, x, y);
         native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.u593A.selection_marker = native_game_image.target_mark.value.u00.f00l;
-    native_game_image.target_mark.value.u00.s00.x = 0xFFFF;
+    native_game_image.u593A.selection_marker = native_game_image.target_mark.u00.f00l;
+    native_game_image.target_mark.u00.s00.x = 0xFFFF;
 }
 
 #define LOCKED   0x4000u /* WARNING_CAUSES: the seeker is on the target */

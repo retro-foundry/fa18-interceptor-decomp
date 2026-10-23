@@ -384,7 +384,7 @@ void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, in
     *x = (int32_t)(((uint32_t)*x << 8) + ((record->u14.position_x & 0xFFFFF) >> shift));
     *z = (int32_t)(((uint32_t)*z << 8) + ((record->position_z & 0xFFFFF) >> shift));
     *y = level >> shift;
-    native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.u5A66.position_bias) >> shift;
+    native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.target_point.y) >> shift;
     native_game_image.position_valid = 1;
 }
 
@@ -674,7 +674,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             d[k] = (int32_t)((uint32_t)viewer->position[k] - (uint32_t)target->position[k]) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
-            n[k] = native_game_image.normalized_overlay.value.w[k];
+            n[k] = (uint16_t)native_game_image.normalized.w[k];
             axis[k] = target->matrix[2 + 3 * k];
         }
         facing = column_dot(viewer, n);

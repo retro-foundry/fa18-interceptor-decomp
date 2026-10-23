@@ -71,7 +71,7 @@ static NativeInputReturn hud_draw(uint16_t saved_tick,int extended) {
         draw_heading_readout();draw_speed_readout();
     }
     if(native_game_image.gauge_refresh>0 || (saved_tick&3u)<2) draw_record_2b_readout();
-    if(native_game_image.gauge_refresh>0 || (saved_tick&3u)<2 || ((int32_t)native_game_image.u5A66.position_bias)>-0x8000)
+    if(native_game_image.gauge_refresh>0 || (saved_tick&3u)<2 || ((int32_t)native_game_image.target_point.y)>-0x8000)
         draw_altitude_readout();
     if(native_game_image.gauge_refresh>0 || (saved_tick&7u)<2) draw_record_72_readout();
     if(native_game_image.gauge_refresh>0 || (saved_tick&15u)<2) draw_gauge_bar();

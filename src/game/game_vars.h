@@ -400,12 +400,8 @@ typedef struct GAME_PACKED GameData {
     uint32_t message_live_cursor_04; /* +5702 */
     uint32_t message_live_cursor_08; /* +5706 */
     uint8_t at_C4570A[12]; /* +570A */
-    uint32_t postflight_vector_current; /* +5716: three longs: last postflight transformed record vector */
-    uint32_t postflight_vector_current_04; /* +571A */
-    uint32_t postflight_vector_current_08; /* +571E */
-    uint32_t postflight_vector_previous; /* +5722: three longs: vector before POSTFLIGHT_VECTOR_CURRENT */
-    uint32_t postflight_vector_previous_04; /* +5726 */
-    uint32_t postflight_vector_previous_08; /* +572A */
+    Point3L postflight_vector_current; /* merged */
+    Point3L postflight_vector_previous; /* merged */
     uint8_t unknown_C4572E[12];
     uint8_t *post_input_record_list; /* +573A: long: signed-word-terminated 10-byte entries scanned by $C25070 */
     uint32_t message_timer; /* +573E: long */
@@ -698,10 +694,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C4592E[2];
     uint16_t playback_count; /* +5930: word: cleared with it */
     uint32_t extra; /* +5932 */
-    union GAME_PACKED {
-        uint32_t target_mark; /* +5936: word x, y: the target's screen position (x -1 none) */
-        uint16_t target_mark_word; /* +5936: word x, y: the target's screen position (x -1 none) */
-    } u5936; /* +5936 */
+    ScreenPair target_mark; /* merged */
     union GAME_PACKED {
         uint32_t selection_marker; /* +593A: word: set to -1 with the selection */
         struct GAME_PACKED {
@@ -709,8 +702,7 @@ typedef struct GAME_PACKED GameData {
             int16_t selection_marker_02;
         } s593A;
     } u593A; /* +593A */
-    uint16_t postflight_mark; /* +593E: two words: postflight projected screen position */
-    uint16_t postflight_mark_02; /* +5940 */
+    ScreenPair postflight_mark; /* merged */
     ScreenPair seeker_mark; /* $C45942 */
     uint16_t load_trim; /* +5946: word: added to the load readout when beyond +-1 */
     int16_t condition_key_a; /* +5948: word: first key of the condition tables */
@@ -733,8 +725,7 @@ typedef struct GAME_PACKED GameData {
             uint8_t poly_plane_bits_01;
         } s5956;
     } u5956; /* +5956 */
-    uint16_t projected_pair; /* +5958: two words: reflected screen position, or -1 */
-    uint16_t projected_pair_02; /* +595A */
+    ScreenPair projected_pair; /* merged */
     uint16_t grid_z_shown; /* +595C: word: the grid row readout's value */
     uint16_t grid_x_shown; /* +595E: word: the grid column readout's value */
     uint8_t *poly_mask_end; /* +5960: long: last word of the mask buffer (descending blits) */
@@ -804,24 +795,15 @@ typedef struct GAME_PACKED GameData {
     uint16_t matrix_row_scales_02; /* +5A40 */
     uint16_t zoom_scale; /* +5A42: word: $20 (wide) .. $80 */
     uint8_t unknown_C45A44[8];
-    uint16_t normalized[3]; /* +5A4C: word[3]: normalize_vector's result */
+    Point3 normalized; /* merged */
     uint32_t control_vector[3]; /* +5A52 */
     uint16_t control_vector_0c; /* +5A5E */
     uint16_t tracked_view; /* +5A60: word: VIEW_RECORD | VIEW_SIDE last aimed at */
-    uint8_t unknown_C45A62[4];
-    union GAME_PACKED {
-        uint32_t position_bias; /* +5A66: long: added to +$18 before scaling */
-        int16_t position_bias_word; /* +5A66: long: added to +$18 before scaling */
-    } u5A66; /* +5A66 */
-    uint8_t unknown_C45A6A[4];
+    Point3L target_point; /* merged */
     uint32_t position_bias_08; /* +5A6E */
-    uint16_t projection_words; /* +5A72: word[3]: TARGET_POINT >> 8 */
-    uint8_t unknown_C45A74[2];
-    uint16_t projection_words_04; /* +5A76 */
+    Point3 projection_words; /* merged */
     int32_t projection_y; /* +5A78: long: its y */
-    uint32_t projection_origin; /* +5A7C: long[3]: where the projection is seen from */
-    uint32_t projection_origin_04; /* +5A80 */
-    uint32_t projection_origin_08; /* +5A84 */
+    Point3L projection_origin; /* merged */
     union GAME_PACKED {
         int32_t attitude_a; /* +5A88: long: angle, 1/80 degree (>> 3 = tenths) */
         struct GAME_PACKED {
@@ -964,11 +946,10 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C45B6A[10];
     uint8_t posted_time; /* +5B74: byte: that message's time */
     uint8_t unknown_C45B75[27];
-    int16_t matrix_transform_rotation[9]; /* $C45B90 */
+    Matrix3 matrix_transform_rotation; /* merged */
     Matrix3L matrix_transform_product; /* $C45BA2 */
     int16_t bound_matrix[9]; /* +5BC6: word[9]: the bound record's own rotation (8 fraction bits) */
-    uint16_t view_angle_matrix; /* +5BD8: word[9]: pan and rotate matrix, rows scaled, 8 fraction bits */
-    uint8_t unknown_C45BDA[16]; /* $C45BDA */
+    Matrix3 view_angle_matrix; /* merged */
     Matrix3 display_candidate_matrix_wide; /* $C45BEA */
     Matrix3 list_matrix; /* $C45BFC */
     Matrix3 view_matrix; /* $C45C0E */
@@ -1462,12 +1443,6 @@ GAME_FIELD_AT(GameData, work_z, work_z, 0x456F6);
 GAME_FIELD_AT(GameData, reference_18, reference_18, 0x456FA);
 GAME_FIELD_AT(GameData, message_live_cursor_04, message_live_cursor_04, 0x45702);
 GAME_FIELD_AT(GameData, message_live_cursor_08, message_live_cursor_08, 0x45706);
-GAME_FIELD_AT(GameData, postflight_vector_current, postflight_vector_current, 0x45716);
-GAME_FIELD_AT(GameData, postflight_vector_current_04, postflight_vector_current_04, 0x4571A);
-GAME_FIELD_AT(GameData, postflight_vector_current_08, postflight_vector_current_08, 0x4571E);
-GAME_FIELD_AT(GameData, postflight_vector_previous, postflight_vector_previous, 0x45722);
-GAME_FIELD_AT(GameData, postflight_vector_previous_04, postflight_vector_previous_04, 0x45726);
-GAME_FIELD_AT(GameData, postflight_vector_previous_08, postflight_vector_previous_08, 0x4572A);
 GAME_FIELD_AT(GameData, post_input_record_list, post_input_record_list, 0x4573A);
 GAME_FIELD_AT(GameData, message_timer, message_timer, 0x4573E);
 GAME_FIELD_AT(GameData, message_delay, message_delay, 0x45744);
@@ -1713,13 +1688,9 @@ GAME_FIELD_AT(GameData, origin_angle_history, origin_angle_history, 0x4592A);
 GAME_FIELD_AT(GameData, recorder_count, recorder_count, 0x4592C);
 GAME_FIELD_AT(GameData, playback_count, playback_count, 0x45930);
 GAME_FIELD_AT(GameData, extra, extra, 0x45932);
-GAME_FIELD_AT(GameData, target_mark, u5936.target_mark, 0x45936);
-GAME_FIELD_AT(GameData, target_mark_word, u5936.target_mark_word, 0x45936);
 GAME_FIELD_AT(GameData, selection_marker, u593A.selection_marker, 0x4593A);
 GAME_FIELD_AT(GameData, selection_marker_word, u593A.s593A.selection_marker_word, 0x4593A);
 GAME_FIELD_AT(GameData, selection_marker_02, u593A.s593A.selection_marker_02, 0x4593C);
-GAME_FIELD_AT(GameData, postflight_mark, postflight_mark, 0x4593E);
-GAME_FIELD_AT(GameData, postflight_mark_02, postflight_mark_02, 0x45940);
 GAME_FIELD_AT(GameData, load_trim, load_trim, 0x45946);
 GAME_FIELD_AT(GameData, condition_key_a, condition_key_a, 0x45948);
 GAME_FIELD_AT(GameData, condition_key_b, condition_key_b, 0x4594A);
@@ -1731,8 +1702,6 @@ GAME_FIELD_AT(GameData, current_colour, u5954.current_colour, 0x45954);
 GAME_FIELD_AT(GameData, current_colour_01, u5954.s5954.current_colour_01, 0x45955);
 GAME_FIELD_AT(GameData, poly_plane_bits, u5956.poly_plane_bits, 0x45956);
 GAME_FIELD_AT(GameData, poly_plane_bits_01, u5956.s5956.poly_plane_bits_01, 0x45957);
-GAME_FIELD_AT(GameData, projected_pair, projected_pair, 0x45958);
-GAME_FIELD_AT(GameData, projected_pair_02, projected_pair_02, 0x4595A);
 GAME_FIELD_AT(GameData, poly_mask_end, poly_mask_end, 0x45960);
 GAME_FIELD_AT(GameData, poly_mask_source, poly_mask_source, 0x45964);
 GAME_FIELD_AT(GameData, poly_plane_offset, poly_plane_offset, 0x45968);
@@ -1782,20 +1751,12 @@ GAME_FIELD_AT(GameData, aux, aux, 0x45A3A);
 GAME_FIELD_AT(GameData, matrix_row_scales, matrix_row_scales, 0x45A3E);
 GAME_FIELD_AT(GameData, matrix_row_scales_02, matrix_row_scales_02, 0x45A40);
 GAME_FIELD_AT(GameData, zoom_scale, zoom_scale, 0x45A42);
-GAME_FIELD_AT(GameData, normalized, normalized, 0x45A4C);
 GAME_FIELD_AT(GameData, control_vector, control_vector, 0x45A52);
 GAME_FIELD_AT(GameData, control_matrix, control_matrix, 0x46216);
 GAME_FIELD_AT(GameData, control_vector_0c, control_vector_0c, 0x45A5E);
 GAME_FIELD_AT(GameData, tracked_view, tracked_view, 0x45A60);
-GAME_FIELD_AT(GameData, position_bias, u5A66.position_bias, 0x45A66);
-GAME_FIELD_AT(GameData, position_bias_word, u5A66.position_bias_word, 0x45A66);
 GAME_FIELD_AT(GameData, position_bias_08, position_bias_08, 0x45A6E);
-GAME_FIELD_AT(GameData, projection_words, projection_words, 0x45A72);
-GAME_FIELD_AT(GameData, projection_words_04, projection_words_04, 0x45A76);
 GAME_FIELD_AT(GameData, projection_y, projection_y, 0x45A78);
-GAME_FIELD_AT(GameData, projection_origin, projection_origin, 0x45A7C);
-GAME_FIELD_AT(GameData, projection_origin_04, projection_origin_04, 0x45A80);
-GAME_FIELD_AT(GameData, projection_origin_08, projection_origin_08, 0x45A84);
 GAME_FIELD_AT(GameData, attitude_a, u5A88.attitude_a, 0x45A88);
 GAME_FIELD_AT(GameData, display_mode_zero_threshold, u5A88.s5A88.display_mode_zero_threshold, 0x45A8A);
 GAME_FIELD_AT(GameData, heading_angle, u5A88.v.u5A8C.heading_angle, 0x45A8C);
@@ -1866,9 +1827,7 @@ GAME_FIELD_AT(GameData, matrix_side_target_z, matrix_side_target_z, 0x45B62);
 GAME_FIELD_AT(GameData, sqrt_input, sqrt_input, 0x45B64);
 GAME_FIELD_AT(GameData, sqrt_result, sqrt_result, 0x45B68);
 GAME_FIELD_AT(GameData, posted_time, posted_time, 0x45B74);
-GAME_FIELD_AT(GameData, matrix_transform_rotation, matrix_transform_rotation, 0x45B90);
 GAME_FIELD_AT(GameData, bound_matrix, bound_matrix, 0x45BC6);
-GAME_FIELD_AT(GameData, view_angle_matrix, view_angle_matrix, 0x45BD8);
 GAME_FIELD_AT(GameData, selector_origin, selector_origin, 0x45C3E);
 GAME_FIELD_AT(GameData, origin_smoothed_delta, origin_smoothed_delta, 0x45C4A);
 GAME_FIELD_AT(GameData, origin_auxiliary_delta, origin_auxiliary_delta, 0x45C4E);

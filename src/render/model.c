@@ -222,7 +222,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
             if(kind==3) {
                 int32_t distance[3];int32_t maximum=0;
                 for(int k=0;k<3;++k) {
-                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)native_game_image.projection_words_overlay.value.w[k]);
+                    distance[k]=(int32_t)((uint32_t)world[k]+(uint32_t)(int32_t)native_game_image.projection_words.w[k]);
                     if(distance[k]<0) distance[k]=(int32_t)(0u-(uint32_t)distance[k]);
                     if(distance[k]>maximum) maximum=distance[k];
                 }
@@ -233,9 +233,9 @@ static void record_finish(ControlRecord *record, int16_t timer) {
                 if(radius>127) radius=127;
             }
             int16_t point[3];int shift=native_game_image.bound_shift;
-            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words_overlay.value.u00.s00.x);
+            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words.u00.s00.x);
             world[1]=vertical;
-            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words_overlay.value.z);
+            world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words.z);
             for(int k=0;k<3;++k) point[k]=(int16_t)shift_long(world[k],shift);
             draw_shape(point[0],point[1],point[2],(uint16_t)scale,(int8_t)kind,radius,(int16_t)shift);
             if(kind>=3) {
@@ -324,8 +324,8 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
                     .value=(uint32_t)(int32_t)output_ref->z};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
                 point=project_and_plot_point_result(point,-5,&hooks); /* C1F1D0 uses returned D0/D1, including rejection. */
-                native_game_image.target_mark.value.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.span_origin_y));
-                native_game_image.target_mark.value.u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
+                native_game_image.target_mark.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.span_origin_y));
+                native_game_image.target_mark.u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
             }
             if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
@@ -465,7 +465,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         draw_scaled_stream_circle(*stream,(int16_t)native_storage_load16(frame_bytes-8));*stream+=6;
         /* C2EC82 clears its result but sets N with the -1 pair store.
          * C1F944 consequently ends this command sequence on rejection. */
-        return native_game_image.projected_pair_overlay.value.u00.f00l==0xffffffffu?-1:1;
+        return native_game_image.projected_pair.u00.f00l==0xffffffffu?-1:1;
     }
     case 0x0fc: derive_shown_parallelogram_vertices(); return 0;
     case 0x100: derive_shown_midpoint_vertices(); return 0;
@@ -611,7 +611,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.bound_record = (uint8_t *)bound;native_game_image.control_stream = stream;
     frame_bytes[-0x88]=(uint8_t)bound->f00;
     for(int k=0;k<3;++k) {
-        int32_t origin=shift_long(native_game_image.target_point.value.l[k],bound_shift);
+        int32_t origin=shift_long(native_game_image.target_point.l[k],bound_shift);
         native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
         native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
     }
@@ -628,9 +628,9 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
         a->object_fog_only=(flags&1) && (*(frame_bytes-0x7f)&1);
-        const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.value.y);
+        const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.y);
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
-        native_atmosphere_world_primitive(a,native_game_image.target_point.value.x,native_game_image.target_point.value.y,((int32_t)native_game_image.target_point.value.z));
+        native_atmosphere_world_primitive(a,native_game_image.target_point.x,native_game_image.target_point.y,((int32_t)native_game_image.target_point.z));
     }
     if(native_game_image.projection_y>-0x140 && !native_game_image.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.distance_gate)<=0 || !(native_game_image.visit_clock&3)) &&
@@ -648,7 +648,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         if(native_game_image.projection_y>=-0x20 && shift_word((int16_t)((flags&4)?0x170:0x60),bound_shift)<range) return 0;
         int32_t y=(int32_t)(native_storage_load32(frame_bytes-0x1c)+((uint32_t)native_game_image.shadow_offset_y));
         int16_t height=(int16_t)shift_long(y,8-difference);
-        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix_overlay.value.m[row][1])>>8));
+        for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)height*native_game_image.view_angle_matrix.m[row][1])>>8));
     }
     do {
         transform_vertex(input,output,frame_bytes,flat);input+=flat?4:6;output+=6;
@@ -693,7 +693,7 @@ static int aircraft_descriptor(uint8_t *parameters,uint8_t *frame) {
 
 static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     /* C096CA: separate absolute ground descriptor and command stream. */
-    if(native_game_image.target_point.value.y<minimum_height) return 0;
+    if(native_game_image.target_point.y<minimum_height) return 0;
     native_game_image.u56E6.line_style = 0x000fffffu;native_storage_store16(frame_bytes-0x96,native_game_image.magnitude);
     native_storage_store16(frame_bytes-0x28,scaled_range());
     StreamPtr stream=((uint8_t *)native_game_image.control_stream);int16_t code;
@@ -711,11 +711,11 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     if(canvas && canvas->atmosphere.active) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
-    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words),shift),
-        (int16_t)shift_long(native_game_image.target_point.value.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words_04),shift)};
+    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words.u00.s00.x),shift),
+        (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words.z),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
     native_game_image.clip_input = 0;
-    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix_overlay.value.m[row][1])>>8));
+    for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};
     /* transform_ground_points adds the placement displacement itself. */
@@ -816,7 +816,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         return call->prior_result;
     }
     if(call->routine==PLACEMENT_MODEL_BELOW_CEILING) {
-        if(native_game_image.target_point.value.y>=-0x280000) return 0;
+        if(native_game_image.target_point.y>=-0x280000) return 0;
         return native_model_draw(call->parameters,MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_GROUND_LOW) return ground_draw(MODEL_FRAME,-0x800000);

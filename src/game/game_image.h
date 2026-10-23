@@ -31,21 +31,10 @@ union GameImage {
         uint8_t before[CONTROL_RECORDS - 0xC00000u];
         ControlRecord control[16];
     } records;
-    GAME_OBJECT(projected_pair_overlay, ScreenPair, PROJECTED_PAIR);
-    GAME_OBJECT(target_mark, ScreenPair, TARGET_MARK);
-    GAME_OBJECT(postflight_vector_previous_overlay, Point3L, POSTFLIGHT_VECTOR_PREVIOUS);
-    GAME_OBJECT(postflight_mark_overlay, ScreenPair, POSTFLIGHT_MARK);
-    GAME_OBJECT(postflight_vector_current_overlay, Point3L, POSTFLIGHT_VECTOR_CURRENT);
-    GAME_OBJECT(view_angle_matrix_overlay, Matrix3, VIEW_ANGLE_MATRIX);
-    GAME_OBJECT(projection_origin_overlay, Point3L, PROJECTION_ORIGIN);
-    GAME_OBJECT(normalized_overlay, Point3, NORMALIZED);
-    GAME_OBJECT(projection_words_overlay, Point3, PROJECTION_WORDS);
     GAME_OBJECT(observer, Observer, OBSERVER);
     GAME_OBJECT(clip_input_overlay, ClipInput, CLIP_INPUT);
     GAME_OBJECT(clip_point, Point3, CLIP_POINT);
     GAME_OBJECT(segment_points_overlay, SegmentPoints, SEGMENT_POINTS);
-    GAME_OBJECT(target_point, Point3L, TARGET_POINT);
-    GAME_OBJECT(matrix_transform_rotation_overlay, Matrix3, MATRIX_TRANSFORM_ROTATION);
     GAME_TABLE(grid_adjust_words_overlay, uint16_t, 0xC1D7E2u);    /* 61 word pairs */
     GAME_TABLE(shift_table_overlay, uint8_t, 0xC1DF46u);
     GAME_TABLE(descriptor_pointers_overlay, uint32_t, 0xC4D790u);  /* eleven packet pointers */

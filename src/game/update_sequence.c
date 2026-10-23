@@ -16,7 +16,7 @@ static uint8_t byte(const UpdateSequenceHooks *h,const uint8_t *address,int load
     return value;
 }
 static int32_t signed_value(const UpdateSequenceHooks *h,int32_t limit) {
-    uint32_t value=native_game_image.u5A66.position_bias;
+    uint32_t value=native_game_image.target_point.y;
 
     return (int32_t)value;
 }

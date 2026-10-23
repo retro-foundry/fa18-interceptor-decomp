@@ -65,8 +65,8 @@ if (index <= 0) return;
                     (int32_t)(e.record->u14.position_x&0x3fffffu));
         raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->u04.s04.u06.s06.u08.cell_z-native_game_image.grid_origin_z)<<22),
                     (int32_t)(e.record->position_z&0x3fffffu));
-        mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words)))>>12;
-        mz=absolute(add32(raw_z>>8,((int16_t)native_game_image.projection_words_04)))>>12;
+        mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words.u00.s00.x)))>>12;
+        mz=absolute(add32(raw_z>>8,((int16_t)native_game_image.projection_words.z)))>>12;
         /* ADD/BGE uses the mathematical signed sum through N/V. The depth
          * can overflow even though x/z terms are bounded after their shift. */
         { int32_t a=e.record->height, b=native_game_image.projection_y;
@@ -83,7 +83,7 @@ if (index <= 0) return;
         e.header=half;
         e.shift=(uint16_t)(int16_t)native_game_image.shift_table[half];
         native_game_image.bound_shift = e.shift;
-        e.value=shifted(add32(e.record->position_y,((int32_t)native_game_image.u5A66.position_bias)),e.shift);
+        e.value=shifted(add32(e.record->position_y,((int32_t)native_game_image.target_point.y)),e.shift);
         native_game_image.position_level = e.value; native_game_image.position_valid = 1;
         e.prior_result=e.value; /* C1CDD0; distance leaves this value intact. */
         e.point[0]=shifted(raw_x,e.shift); e.point[1]=shifted(e.record->position_y,e.shift);
@@ -110,7 +110,7 @@ if (header==0xffffu) return;
         e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->u02.descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const GameWord *alternate_ref = (const GameWord *)e.descriptor;
         if (*alternate_ref<0 ||
-            (*(const GameLong *)alternate_ref==0xC1ED48u && ((int32_t)native_game_image.u5A66.position_bias)<-0x400000)) goto advance;
+            (*(const GameLong *)alternate_ref==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
         native_game_image.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.u59B4.stream_mode = header>>8; native_game_image.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;

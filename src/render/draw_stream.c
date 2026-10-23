@@ -110,7 +110,7 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
         uint16_t radius=(uint16_t)next_word(stream);
         if(radius&0x8000u) { frame_ref->l6E = 1; radius&=0x7fffu; }
         draw_scaled_view_circle((const Point3 *)point,frame_ref->l08,(int16_t)radius);
-        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair_overlay.value.u00.f00l!=0xffffffffu));
+        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.u00.f00l!=0xffffffffu));
     }
     return frame_ref->l7E;
 }
@@ -597,8 +597,8 @@ int draw_side_face(StreamPtr *stream) {
     ax = (int16_t)((uint16_t)ax << (grid & 15)) ;
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words_overlay.value.u00.s00.x);
-    az = (int16_t)(az + native_game_image.projection_words_overlay.value.z);
+    ax = (int16_t)(ax + native_game_image.projection_words.u00.s00.x);
+    az = (int16_t)(az + native_game_image.projection_words.z);
     side = native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
     first = next_word(stream);
     p0 = get(vertex_at(first));
@@ -869,8 +869,8 @@ int draw_split_square(StreamPtr *stream) {
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     /* The eye's offsets from the square's corner, with their true signs. */
-    sx = (int32_t)(int16_t)-native_game_image.projection_words_overlay.value.u00.s00.x - a;
-    sz = (int32_t)(int16_t)-native_game_image.projection_words_overlay.value.z - b;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words.u00.s00.x - a;
+    sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
     dx = (int16_t)sx;
     dz = (int16_t)sz;
     same = (sx < 0) == (sz < 0);
@@ -902,8 +902,8 @@ static int eye_side(int16_t a, int16_t b) {
     ax = (int16_t)((uint16_t)ax << (grid & 15));
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words_overlay.value.u00.s00.x);
-    az = (int16_t)(az + native_game_image.projection_words_overlay.value.z);
+    ax = (int16_t)(ax + native_game_image.projection_words.u00.s00.x);
+    az = (int16_t)(az + native_game_image.projection_words.z);
     return native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0;
 }
 
@@ -954,8 +954,8 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
     a = (int16_t)((uint16_t)native_game_image.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
-    sx = (int32_t)(int16_t)-native_game_image.projection_words_overlay.value.u00.s00.x - a;
-    sz = (int32_t)(int16_t)-native_game_image.projection_words_overlay.value.z - b;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words.u00.s00.x - a;
+    sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
     dx = (int16_t)(sx < 0 ? -(int16_t)sx : (int16_t)sx);
     dz = (int16_t)(sz < 0 ? -(int16_t)sz : (int16_t)sz);
     *colour = (uint16_t)(dz > dx ? colours : colours >> 16);
@@ -1022,7 +1022,7 @@ int draw_square_faces(StreamPtr *stream) {
 /* Whether the shadow of `record` at `height` is drawn at all: 1 drawn,
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
 static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height) {
-    int32_t level = ((int32_t)native_game_image.u5A66.position_bias), floor;
+    int32_t level = ((int32_t)native_game_image.target_point.y), floor;
     uint8_t kind = record->u04.s04.u04.s04.state & 0xC0;
 
     if (kind != 0 && kind != 0xC0) return 0;

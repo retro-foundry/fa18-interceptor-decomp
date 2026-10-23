@@ -20,7 +20,7 @@ static void transform_point(const uint8_t **input,LongTable *target,const int16_
     for(int row=0;row<3;++row) {
         uint32_t sum=0;
         for(int k=0;k<3;++k)
-            sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix_overlay.value.m[row][k]);
+            sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix.m[row][k]);
         target->l[row] = sum;
     }
 }

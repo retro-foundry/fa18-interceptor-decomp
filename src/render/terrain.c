@@ -40,7 +40,7 @@ static void background_span(uint8_t *pixels,unsigned count,unsigned colour) {
 void native_terrain_background(NativeWidescreen *w) {
     if(w->raster_suppressed) {w->atmosphere.active=0;return;}
     NativeAtmosphereValue m[9],n[3];
-    for(unsigned i=0;i<9;++i) m[i]=native_game_image.view_angle_matrix_overlay.value.m[i/3][i%3];
+    for(unsigned i=0;i<9;++i) m[i]=native_game_image.view_angle_matrix.m[i/3][i%3];
 #ifdef FA18_AMIGA
     int16_t small[9];for(unsigned i=0;i<9;++i) small[i]=(int16_t)m[i];
     native_view_normal32(small,n);
@@ -62,7 +62,7 @@ void native_terrain_background(NativeWidescreen *w) {
     const int overhead=native_game_image.context_select && native_game_image.view_pan==0x1c20u;
     w->atmosphere.active=0;
     if(!overhead && native_atmosphere_view(&w->atmosphere,w->width,native_canvas_height(w),w->width,cx,cy,
-        matrix,native_game_image.projection_origin_overlay.value.y,w->palette))
+        matrix,native_game_image.projection_origin.y,w->palette))
         native_atmosphere_sky(&w->atmosphere,native_canvas_pixels(w),w->ground_fog,0);
     for(unsigned y=0;y<native_canvas_height(w);++y) {
         if(!(y&15u)) native_cooperative_poll();

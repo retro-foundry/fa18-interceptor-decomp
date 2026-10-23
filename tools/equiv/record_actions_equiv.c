@@ -57,7 +57,7 @@ void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *fram
     (void)h; uint32_t in[4] = {frame->u08.f08l, frame->f0C, frame->f10, frame->f14}; uint64_t k = 1469598103934665603ull;
     for (int i = 0; i < 4; ++i) k = (k ^ in[i]) * 1099511628211ull;
     hook_hash = (hook_hash ^ k) * 1099511628211ull; ++hook_calls;
-    for (int i = 0; i < 3; ++i) native_game_image.normalized[i] = (uint16_t)(k >> (16 * i));
+    for (int i = 0; i < 3; ++i) native_game_image.normalized.w[i] = (uint16_t)(k >> (16 * i));
 }
 #define AIM 0x4900u
 #define DIRECTION 0x4940u

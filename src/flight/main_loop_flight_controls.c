@@ -73,7 +73,7 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     w.rate=(uint32_t)(int32_t)base->f9C;
     w.depth=(uint32_t)(int32_t)base->fA2;
     consume_input(h,FC_NORMALISE_CONTROL,w);
-    f.w2=native_game_image.normalized[0]; f.w4=native_game_image.normalized[1]; f.w6=native_game_image.normalized[2];
+    f.w2=(uint16_t)native_game_image.normalized.w[0]; f.w4=(uint16_t)native_game_image.normalized.w[1]; f.w6=(uint16_t)native_game_image.normalized.w[2];
     pointer=f.p44; v=value_word(h,pointer);
     if(!bit(h,v,7)) {
         record=native_game_image.current_record; n=value_long(h,record+62); n=shift_right(n,2);
@@ -273,7 +273,7 @@ zero_vector:
     w.z=narrow_word(w.z,0); w.rate=narrow_word(w.rate,0); w.depth=narrow_word(w.depth,0);
 
 publish:
-    native_game_image.normalized[0] = (uint16_t)w.z; native_game_image.normalized[1] = (uint16_t)w.rate; native_game_image.normalized[2] = (uint16_t)w.depth;
+    native_game_image.normalized.w[0] = (uint16_t)w.z; native_game_image.normalized.w[1] = (uint16_t)w.rate; native_game_image.normalized.w[2] = (uint16_t)w.depth;
 }
 static void working_byte(uint32_t *field,const FlightHooks *h,enum FlightPhase p,uint8_t v) { *field=narrow_byte(*field,v); }
 static void working_word(uint32_t *field,const FlightHooks *h,enum FlightPhase p,uint16_t v) { *field=narrow_word(*field,v); }

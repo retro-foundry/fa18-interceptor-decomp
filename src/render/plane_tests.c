@@ -127,7 +127,7 @@ static int16_t abs_dot(const int16_t a[3], const int16_t b[3]) {
 static void horizontal_unit(int16_t x, int16_t z, int16_t out[3]) {
     int k;
     normalize_vector(0x100, x, 0, z);
-    for (k = 0; k < 3; k++) out[k] = native_game_image.normalized_overlay.value.w[k];
+    for (k = 0; k < 3; k++) out[k] = (uint16_t)native_game_image.normalized.w[k];
 }
 
 int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t range) {

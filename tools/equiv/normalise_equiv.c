@@ -89,7 +89,7 @@ int main(int argc, char **argv) {
             o[side].clamped = clamped; o[side].hooks = hook_hash ^ hook_calls;
             o[side].image = fnv((uint8_t *)&native_game_image, sizeof native_game_image); o[side].low = fnv(equiv_low, sizeof equiv_low);
         }
-        ++cmp; if (native_game_image.normalized[0] | native_game_image.normalized[1]) ++normalised;
+        ++cmp; if (native_game_image.normalized.w[0] | native_game_image.normalized.w[1]) ++normalised;
         if (o[0].image != o[1].image || o[0].low != o[1].low || o[0].hooks != o[1].hooks || o[0].clamped != o[1].clamped) {
             if (++dif < 4) printf("#%u differs: image %d low %d hooks %d clamp %d/%d\n", it, o[0].image == o[1].image, o[0].low == o[1].low, o[0].hooks == o[1].hooks, o[0].clamped, o[1].clamped);
         }

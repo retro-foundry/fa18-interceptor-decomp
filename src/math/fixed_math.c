@@ -225,8 +225,8 @@ static int16_t asr16(int16_t v, int count) {
 
 DistanceResult target_distance_result(int16_t x, int16_t y, int16_t z) {
     int shift = native_game_image.bound_shift & 63;
-    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words_overlay.value.u00.s00.x, shift));
-    int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words_overlay.value.z, shift));
+    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words.u00.s00.x, shift));
+    int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words.z, shift));
     int32_t dy;
 
     if (dx < 0) dx = (int16_t)-dx;
@@ -281,9 +281,9 @@ void normalize_vector(int32_t scale, int32_t x, int32_t y, int32_t z) {
             rz = (int16_t)-rz;
         }
     }
-    native_game_image.normalized_overlay.value.u00.s00.x = rx;
-    native_game_image.normalized_overlay.value.u00.s00.y = ry;
-    native_game_image.normalized_overlay.value.z = rz;
+    native_game_image.normalized.u00.s00.x = rx;
+    native_game_image.normalized.u00.s00.y = ry;
+    native_game_image.normalized.z = rz;
 }
 
 static uint32_t normalized_word(uint32_t old,uint32_t word) {
@@ -353,7 +353,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             }
         } else s.x=s.y=s.z=0;
     } else s.x=s.y=s.z=0;
-    native_game_image.normalized_overlay.value.u00.s00.x = (uint16_t)s.x; native_game_image.normalized_overlay.value.u00.s00.y = (uint16_t)s.y; native_game_image.normalized_overlay.value.z = (uint16_t)s.z;
+    native_game_image.normalized.u00.s00.x = (uint16_t)s.x; native_game_image.normalized.u00.s00.y = (uint16_t)s.y; native_game_image.normalized.z = (uint16_t)s.z;
     s.x=(uint32_t)(int32_t)(int16_t)s.x; s.y=(uint32_t)(int32_t)(int16_t)s.y; s.z=(uint32_t)(int32_t)(int16_t)s.z;
     return s;
 }
@@ -395,7 +395,7 @@ void update_target_point(void) {
     int negative[3], i;
 
     if (!native_game_image.target_enabled) {
-        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
         return;
     }
     record = control_record_at((int32_t)native_game_image.view_record);
@@ -428,10 +428,10 @@ void update_target_point(void) {
         d[0] -= ((int32_t)record->u14.position_x) & 0x3FFFFF;
         d[1] -= record->position_y;
         d[2] -= ((int32_t)record->position_z) & 0x3FFFFF;
-        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
+        for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = d[i];
         return;
     }
-    for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i] + ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
+    for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = d[i] + ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
 }
 
 /* |record's cell coordinate - the other's, as 16.16 / 4 + fine offset|. */
@@ -525,8 +525,8 @@ void seed_projection(void) {
 
     if (native_game_image.context_select) {
         update_target_point();
-        for (i = 0; i < 3; i++) native_game_image.projection_origin_overlay.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
-        for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.value.l[i];
+        for (i = 0; i < 3; i++) native_game_image.projection_origin.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.l[i];
     } else {
         ControlRecord *r = control_record_at((int32_t)native_game_image.view_record);
         int16_t eye[3] = {0, 4, 18};
@@ -537,14 +537,14 @@ void seed_projection(void) {
             const MatrixRow *m = (const MatrixRow *)&r->matrix[3 * i];
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
-            native_game_image.projection_origin_overlay.value.l[i] = r->position[i] + d[i];
+            native_game_image.projection_origin.l[i] = r->position[i] + d[i];
         }
         d[0] = -(d[0] + (((int32_t)r->u14.position_x) & 0x3FFFFF));
         d[1] = -(d[1] + r->position_y);
         d[2] = -(d[2] + (((int32_t)r->position_z) & 0x3FFFFF));
-        for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
+        for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = d[i];
     }
-    for (i = 0; i < 3; i++) native_game_image.projection_words_overlay.value.w[i] = (int16_t)(d[i] >> 8);
+    for (i = 0; i < 3; i++) native_game_image.projection_words.w[i] = (int16_t)(d[i] >> 8);
     native_game_image.projection_y = d[1] >> 8;
 }
 
@@ -621,12 +621,12 @@ static int bound_less(uint16_t selector, int16_t offset) {
     case 2: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0A) >> shift) +
                               (int16_t)(native_game_image.bound_offset_x[0] << (((uint16_t)native_game_image.bound_shift) & 63)));
-        return (int16_t)-native_game_image.projection_words_overlay.value.u00.s00.x < c;
+        return (int16_t)-native_game_image.projection_words.u00.s00.x < c;
     }
     default: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0E) >> shift) +
                               (int16_t)(((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (((uint16_t)native_game_image.bound_shift) & 63)));
-        return (int16_t)-native_game_image.projection_words_overlay.value.z < c;
+        return (int16_t)-native_game_image.projection_words.z < c;
     }
     }
 }

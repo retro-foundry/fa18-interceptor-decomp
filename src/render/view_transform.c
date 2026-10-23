@@ -59,7 +59,7 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
     for (row = 0; row < 3; row++) {
         uint32_t sum = 0;
         for (k = 0; k < 3; k++)
-            sum += (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m[row][k] * v[k]);
+            sum += (uint32_t)((int32_t)native_game_image.view_angle_matrix.m[row][k] * v[k]);
         out[row] = (int32_t)sum >> 8;
     }
     native_game_image.view_depth = (int16_t)out[2];
@@ -143,7 +143,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     do {
         int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
         int16_t pz = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)z);
-        Matrix3 *m = (&native_game_image.view_angle_matrix_overlay.value);
+        Matrix3 *m = (&native_game_image.view_angle_matrix);
         in += 4;
         Point3 *out_ref = (Point3 *)out;
         out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +

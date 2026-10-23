@@ -89,7 +89,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         native_game_image.u5A88.v.u5A8C.heading_angle = result[1];
         native_game_image.u5A88.v.u5A90.attitude_b = result[2];
     }
-    rotation_matrix8(native_game_image.u5A88.s5A88.display_mode_zero_threshold, native_game_image.u5A88.v.u5A8C.s5A8C.heading_angle_02, native_game_image.u5A88.v.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix_overlay.value));
+    rotation_matrix8(native_game_image.u5A88.s5A88.display_mode_zero_threshold, native_game_image.u5A88.v.u5A8C.s5A8C.heading_angle_02, native_game_image.u5A88.v.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
-    scale_matrix_rows(&native_game_image.view_angle_matrix_overlay.value, (const int16_t *)&native_game_image.matrix_row_scales);
+    scale_matrix_rows(&native_game_image.view_angle_matrix, (const int16_t *)&native_game_image.matrix_row_scales);
 }

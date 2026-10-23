@@ -37,7 +37,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
     for (i = 0; i < 3; ++i) {
         velocity[i] = record->velocity[i];
         relative[i] = (int32_t)(record->position[i] -
-                                (uint32_t)native_game_image.projection_origin_overlay.value.l[i]);
+                                (uint32_t)native_game_image.projection_origin.l[i]);
         relative[i] >>= 8;
         if (((int16_t)record->f6E) >= 0x100) velocity[i] >>= 8;
     }
@@ -63,7 +63,7 @@ void prepare_history_projection_point(HistoryProjectionWork *work) {
     work->slot = (const LongTable *)(HISTORY_SLOTS + (int16_t)(work->slot_index * 12));
     for (i = 0; i < 3; ++i) {
         work->delta[i] = (int32_t)(work->slot->l[i] -
-                                   (uint32_t)native_game_image.projection_origin_overlay.value.l[i]);
+                                   (uint32_t)native_game_image.projection_origin.l[i]);
         work->absolute[i] = neg_if_negative(work->delta[i]);
         if (work->absolute[i] > furthest) furthest = work->absolute[i];
     }

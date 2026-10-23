@@ -33,7 +33,7 @@ int advance_record_update_stage(RecordUpdateStageFrame *f,const UpdateStageHooks
         native_game_image.view_octant_01 = current;
         if(!native_game_image.attitude_latch) requests|=0xbu;
     }
-    negated=0u-native_game_image.u5A66.position_bias; old_value=native_game_image.position_bias_08;
+    negated=0u-native_game_image.target_point.y; old_value=native_game_image.position_bias_08;
     if(((int32_t)negated>=0xa000)!=((int32_t)old_value>=0xa000)) requests|=0xbu;
     native_game_image.position_bias_08 = negated;
     /* CLR.W, SWAP, ASR.L #5 produces an unsigned high-word key. */

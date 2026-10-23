@@ -69,8 +69,8 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
  const ControlRecord *r=(const ControlRecord *)w.workspaces;
- const uint16_t projection_x=native_game_image.projection_words,projection_z=native_game_image.projection_words_04;
- const int32_t bias=(int32_t)native_game_image.u5A66.position_bias,height=(int32_t)r->u04.f04l;
+ const uint16_t projection_x=native_game_image.projection_words.u00.s00.x,projection_z=native_game_image.projection_words.z;
+ const int32_t bias=(int32_t)native_game_image.target_point.y,height=(int32_t)r->u04.f04l;
  int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
  uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_c-native_game_image.grid_origin_x)<<14);
  uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_d-native_game_image.grid_origin_z)<<14);
@@ -96,8 +96,8 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
   int32_t height=(int32_t)y;if(height<0) height=(int32_t)(0u-y);
   if(height>0x8000) return;
   int16_t scale=(int16_t)(58-((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28);if(scale>12) scale=12;
-  draw_shape((int16_t)(x+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words)),(int16_t)y,
-             (int16_t)(z+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words_04)),(uint16_t)scale,0,0,0);
+  draw_shape((int16_t)(x+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words.u00.s00.x)),(int16_t)y,
+             (int16_t)(z+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words.z)),(uint16_t)scale,0,0,0);
   return;
  }
  w=record_position(w,NULL);
@@ -122,14 +122,14 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  struct NativeWidescreen *canvas=native_canvas_current();
  if(canvas) {
   if(project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z))
-   native_canvas_plot(native_game_image.projected_pair_overlay.value.u00.s00.x,native_game_image.projected_pair_overlay.value.u00.s00.y,0,1);
+   native_canvas_plot(native_game_image.projected_pair.u00.s00.x,native_game_image.projected_pair.u00.s00.y,0,1);
   /* C2CD14/C2CD1E consume original visibility and the original plane-word
    * address. Extra host visibility must not change that control-record tail. */
   native_canvas_bind(NULL);
  }
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
  uint8_t *destination=w.workspaces;
- if(visible) destination=plot_pixel(native_game_image.projected_pair_overlay.value.u00.s00.x,native_game_image.projected_pair_overlay.value.u00.s00.y);
+ if(visible) destination=plot_pixel(native_game_image.projected_pair.u00.s00.x,native_game_image.projected_pair.u00.s00.y);
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
  GameWord *const tail=(GameWord *)(destination+38);

@@ -19,11 +19,11 @@
 int project_view_point(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
     if(native_canvas_current()) {
-        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair_overlay.value.u00.f00l = 0xffffffffu;return 0;}
-        native_game_image.projected_pair_overlay.value.u00.s00.x = sx;native_game_image.projected_pair_overlay.value.u00.s00.y = sy;return 1;
+        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.u00.f00l = 0xffffffffu;return 0;}
+        native_game_image.projected_pair.u00.s00.x = sx;native_game_image.projected_pair.u00.s00.y = sy;return 1;
     }
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
-        native_game_image.projected_pair_overlay.value.u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
     if (depth <= 0) {
@@ -40,11 +40,11 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     sx = (int16_t)(319 - sx);
     sy = (int16_t)(180 - sy);
     if (sy > ((int16_t)native_game_image.line_last_row)) {
-        native_game_image.projected_pair_overlay.value.u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
-    native_game_image.projected_pair_overlay.value.u00.s00.x = (uint16_t)sx;
-    native_game_image.projected_pair_overlay.value.u00.s00.y = (uint16_t)sy;
+    native_game_image.projected_pair.u00.s00.x = (uint16_t)sx;
+    native_game_image.projected_pair.u00.s00.y = (uint16_t)sy;
     return 1;
 }
 
@@ -52,8 +52,8 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius) {
     int16_t px, py;
     if (!project_view_point(x, y, depth)) return 0;
-    px = native_game_image.projected_pair_overlay.value.u00.s00.x;
-    py = native_game_image.projected_pair_overlay.value.u00.s00.y;
+    px = native_game_image.projected_pair.u00.s00.x;
+    py = native_game_image.projected_pair.u00.s00.y;
     if (mode >= 0) {
         int16_t block = (int16_t)(0x30 >> (mode >= 16 ? 15 : mode));
         int16_t pair = (int16_t)(0x50 >> (mode >= 16 ? 15 : mode));
@@ -143,16 +143,16 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
     x = (int16_t)(x >> shift);
     y = (int16_t)(y >> shift);
     z = (int16_t)(z >> shift);
-    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m00 * x) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m01 * y) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m02 * z)) >> 8);
-    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m10 * x) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m11 * y) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m12 * z)) >> 8);
+    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m00 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m01 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m02 * z)) >> 8);
+    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m10 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m11 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.m12 * z)) >> 8);
     {
-        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m20 * x) +
-                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m21 * y) +
-                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m22 * z)) >> 8;
+        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.m20 * x) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.m21 * y) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.m22 * z)) >> 8;
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }

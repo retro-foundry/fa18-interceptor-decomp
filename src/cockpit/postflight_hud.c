@@ -350,14 +350,14 @@ void transform_postflight_record(void) {
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous_overlay.value.x) - record->u14.position_x) >> 8);
-    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous_overlay.value.y) - ((uint32_t)record->position_y)) >> 8);
-    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous_overlay.value.z - record->position_z) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->u14.position_x) >> 8);
+    y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.y) - ((uint32_t)record->position_y)) >> 8);
+    z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.z - record->position_z) >> 8);
     {
-        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix_overlay.value.m[1]));
-        int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix_overlay.value.m[2]));
+        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[1]));
+        int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.m[2]));
         if (project_view_point(px, py, depth)) {
-            native_game_image.postflight_mark_overlay.value.u00.f00l = native_game_image.projected_pair_overlay.value.u00.f00l;
+            native_game_image.postflight_mark.u00.f00l = native_game_image.projected_pair.u00.f00l;
         } else {
             /* The projector's leftovers: x 0, y as given or, when only the
              * row limit rejected it, the screen row. */
@@ -368,8 +368,8 @@ void transform_postflight_record(void) {
                 else if (row >= 180) row = 179;
                 row = (int16_t)(180 - row);
             }
-            native_game_image.postflight_mark_overlay.value.u00.s00.x = 0;
-            native_game_image.postflight_mark_overlay.value.u00.s00.y = (uint16_t)row;
+            native_game_image.postflight_mark.u00.s00.x = 0;
+            native_game_image.postflight_mark.u00.s00.y = (uint16_t)row;
         }
     }
 
@@ -379,12 +379,12 @@ void transform_postflight_record(void) {
     current[0] = (int32_t)((uint32_t)current[0] + record->u14.position_x);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
     current[2] = (int32_t)((uint32_t)current[2] + record->position_z);
-    native_game_image.postflight_vector_previous_overlay.value.x = ((uint32_t)native_game_image.postflight_vector_current_overlay.value.x);
-    native_game_image.postflight_vector_previous_overlay.value.y = ((uint32_t)native_game_image.postflight_vector_current_overlay.value.y);
-    native_game_image.postflight_vector_previous_overlay.value.z = native_game_image.postflight_vector_current_overlay.value.z;
-    native_game_image.postflight_vector_current_overlay.value.x = (uint32_t)current[0];
-    native_game_image.postflight_vector_current_overlay.value.y = (uint32_t)current[1];
-    native_game_image.postflight_vector_current_overlay.value.z = (uint32_t)current[2];
+    native_game_image.postflight_vector_previous.x = ((uint32_t)native_game_image.postflight_vector_current.x);
+    native_game_image.postflight_vector_previous.y = ((uint32_t)native_game_image.postflight_vector_current.y);
+    native_game_image.postflight_vector_previous.z = native_game_image.postflight_vector_current.z;
+    native_game_image.postflight_vector_current.x = (uint32_t)current[0];
+    native_game_image.postflight_vector_current.y = (uint32_t)current[1];
+    native_game_image.postflight_vector_current.z = (uint32_t)current[2];
 }
 
 void draw_postflight_variant(void) {
@@ -395,13 +395,13 @@ void draw_postflight_variant(void) {
     record = viewed_control_record();
     if ((record->f63 & 0xF0) != 0x10) {
         if (native_game_image.selected_record < 0) goto transform;
-        if (native_game_image.u593A.s593A.selection_marker_word <= 0) native_game_image.postflight_mark_overlay.value.u00.f00l = 0x009F005Bu;
+        if (native_game_image.u593A.s593A.selection_marker_word <= 0) native_game_image.postflight_mark.u00.f00l = 0x009F005Bu;
         goto display;
     }
 
     if (native_game_image.u593A.s593A.selection_marker_word > 0
-        && word_abs((int16_t)(native_game_image.u593A.s593A.selection_marker_word - native_game_image.postflight_mark_overlay.value.u00.s00.x)) <= 8
-        && word_abs((int16_t)(((int16_t)native_game_image.u593A.s593A.selection_marker_02) - native_game_image.postflight_mark_overlay.value.u00.s00.y)) <= 8
+        && word_abs((int16_t)(native_game_image.u593A.s593A.selection_marker_word - native_game_image.postflight_mark.u00.s00.x)) <= 8
+        && word_abs((int16_t)(((int16_t)native_game_image.u593A.s593A.selection_marker_02) - native_game_image.postflight_mark.u00.s00.y)) <= 8
         && record->f4A <= 0x900) {
         if (!native_game_image.shoot_cue) {
             if (native_game_image.selected_record < 0) goto clear_cue;
@@ -417,12 +417,12 @@ clear_cue:
         native_game_image.u5B54.event_bits = native_game_image.u5B54.event_bits | 8;
     }
 dot:
-    x = native_game_image.postflight_mark_overlay.value.u00.s00.x;
-    y = native_game_image.postflight_mark_overlay.value.u00.s00.y;
+    x = native_game_image.postflight_mark.u00.s00.x;
+    y = native_game_image.postflight_mark.u00.s00.y;
     if (x > 0) plot_pixel_in_view(x, y);
 display:
-    x = native_game_image.postflight_mark_overlay.value.u00.s00.x;
-    y = native_game_image.postflight_mark_overlay.value.u00.s00.y;
+    x = native_game_image.postflight_mark.u00.s00.x;
+    y = native_game_image.postflight_mark.u00.s00.y;
     if (x <= 0) goto transform;
     y = (int16_t)(y + native_game_image.redraw_state_word);
     native_game_image.u5954.current_colour = 10;

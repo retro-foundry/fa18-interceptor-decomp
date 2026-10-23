@@ -299,7 +299,7 @@ w.primary=frame->u08.f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=f
     PRODUCT(z,FA_Z); PRODUCT(product_a,FA_PRODUCT_A); PRODUCT(product_b,FA_PRODUCT_B); ASL(z,FA_Z,shift); ASL(product_a,FA_PRODUCT_A,shift); ASL(product_b,FA_PRODUCT_B,shift);
 
     if(((int16_t)frame->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
-    native_game_image.normalized[0] = (uint16_t)w.z; native_game_image.normalized[1] = (uint16_t)w.product_a; native_game_image.normalized[2] = (uint16_t)w.product_b;
+    native_game_image.normalized.w[0] = (uint16_t)w.z; native_game_image.normalized.w[1] = (uint16_t)w.product_a; native_game_image.normalized.w[2] = (uint16_t)w.product_b;
 #undef PRODUCT
 }
 #undef B

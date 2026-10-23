@@ -48,7 +48,7 @@ static ReadoutState finish_point_projection(ReadoutState w,const ReadoutHooks *h
     int32_t sum;
     SW(x,PR_X,319); NEGW(x,PR_X); SW(y,PR_Y,179); NEGW(y,PR_Y); AW(y,PR_Y,1);
     CW(w.y,native_game_image.line_last_row); if((int16_t)w.y>((int16_t)native_game_image.line_last_row)) goto rejected;
-    native_game_image.projected_pair = (uint16_t)w.x; native_game_image.projected_pair_02 = (uint16_t)w.y; /* MOVEM leaves flags. */
+    native_game_image.projected_pair.u00.s00.x = (uint16_t)w.x; native_game_image.projected_pair.u00.s00.y = (uint16_t)w.y; /* MOVEM leaves flags. */
     ((void)0);
     /* The size-dependent plot modes (nonnegative) have no native caller; model.c selects -5. */
     sum=(int16_t)w.mode+1; AW(mode,PR_MODE,1); if(sum>=0) { w=consume(h,PR_PIXEL); goto drawn; }

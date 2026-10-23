@@ -127,13 +127,13 @@ uint32_t build_transform_product(const Matrix3 *source, uint16_t a, uint16_t b, 
     uint16_t angles[3] = {a, b, c};
     for (k = 0; k < 3; ++k)
         if ((int16_t)angles[k] < 0) angles[k] = (uint16_t)(angles[k] + 0x7080u);
-    rotation_matrix(angles[0], angles[1], angles[2], (&native_game_image.matrix_transform_rotation_overlay.value));
+    rotation_matrix(angles[0], angles[1], angles[2], (&native_game_image.matrix_transform_rotation));
     for (row = 0; row < 3; ++row) {
         for (col = 0; col < 3; ++col) {
             uint32_t sum = 0;
             for (k = 0; k < 3; ++k) {
                 int32_t term = (int32_t)source->m[k][col] *
-                               (*(int16_t *)((uint8_t *)native_game_image.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
+                               (*(int16_t *)((uint8_t *)&native_game_image.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
             }

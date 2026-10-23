@@ -38,7 +38,7 @@ static int32_t dot3(int16_t a, int16_t x, int16_t b, int16_t y, int16_t c, int16
  * word) offset, rotate it by the view matrix, and store the three results as
  * words. Returns the third before truncation, which is also the depth. */
 static int32_t transform_point(uint32_t offset, uint16_t x, uint16_t y, uint16_t z, uint16_t out[3]) {
-    const Matrix3 *m = &native_game_image.view_angle_matrix_overlay.value;
+    const Matrix3 *m = &native_game_image.view_angle_matrix;
     const int16_t xs = (int16_t)(x + (uint16_t)(offset >> 16)), ys = (int16_t)y, zs = (int16_t)(z + (uint16_t)offset);
     out[0] = (uint16_t)dot3(m->m00, xs, m->m01, ys, m->m02, zs);
     out[1] = (uint16_t)dot3(m->m10, xs, m->m11, ys, m->m12, zs);
@@ -77,8 +77,8 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if ((int8_t)V.menu_transition_flag < 0) return;
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.u5954.current_colour = 3;
-    draw_marker_stream((uint16_t)native_game_image.projected_pair_overlay.value.u00.s00.x,
-                       (uint16_t)native_game_image.projected_pair_overlay.value.u00.s00.y, native_game_image.class_twenty_stream.at, out);
+    draw_marker_stream((uint16_t)native_game_image.projected_pair.u00.s00.x,
+                       (uint16_t)native_game_image.projected_pair.u00.s00.y, native_game_image.class_twenty_stream.at, out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -103,8 +103,8 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         V.origin_auxiliary_flag = 0;
         return;
     }
-    uint16_t x = (uint16_t)native_game_image.projected_pair_overlay.value.u00.s00.x;
-    uint16_t y = (uint16_t)native_game_image.projected_pair_overlay.value.u00.s00.y;
+    uint16_t x = (uint16_t)native_game_image.projected_pair.u00.s00.x;
+    uint16_t y = (uint16_t)native_game_image.projected_pair.u00.s00.y;
     if ((uint16_t)((const uint8_t *)record - (const uint8_t *)player_record()) == V.origin_selected_offset) {
         const int on_screen = (int8_t)V.origin_auxiliary_flag < 0 ||
             ((int16_t)x >= 20 && (int16_t)x <= 300 && (int16_t)y >= 14 && (int16_t)y <= 186);
@@ -231,14 +231,14 @@ SceneLabelResult draw_scene_position_labels(void) {
     SceneLabelResult result = {0};
     if (V.mode_select != 1) return result;
     if ((int8_t)V.context_state < 5) return result;
-    if ((int32_t)V.u5A66.position_bias >= (int32_t)0xfe800000u) return result;
+    if ((int32_t)V.target_point.y >= (int32_t)0xfe800000u) return result;
     ++V.postflight_prefix_tick;
 
     /* The labels are measured from the map origin, or from the viewed record's
      * position. The longs are read for each row: they can overlap the row counter. */
     const ControlRecord *view = V.context_select ? 0 :
         control_record_at((int32_t)(int16_t)V.view_record);
-    const Matrix3 *m = &native_game_image.view_angle_matrix_overlay.value;
+    const Matrix3 *m = &native_game_image.view_angle_matrix;
     const GameWord *entry = (const GameWord *)((uint8_t *)&native_game_image.scene_pose_table);   /* 16-byte pose entries */
     V.hud_line_index = 0;
     for (;;) {
@@ -309,10 +309,10 @@ SceneLabelResult draw_scene_position_labels(void) {
         V.u5954.current_colour = 2;
         project_view_point_mode((int16_t)offset, (int16_t)screen_y, (int16_t)x, -1, 0, 0);
         const int16_t number = (int16_t)(V.hud_line_index + 1);
-        if ((int16_t)V.projected_pair >= 0) {
+        if ((int16_t)V.projected_pair.u00.s00.x >= 0) {
             V.u5954.current_colour = 9;
             result.kind = SCENE_LABEL_NUMBER;
-            result.number = native_draw_position_number((int16_t)V.projected_pair, (int16_t)V.projected_pair_02, number, 0);
+            result.number = native_draw_position_number((int16_t)V.projected_pair.u00.s00.x, (int16_t)V.projected_pair.u00.s00.y, number, 0);
         }
         ++V.hud_line_index;
     }
