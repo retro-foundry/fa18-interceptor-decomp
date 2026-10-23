@@ -168,7 +168,7 @@
 #define EVENT_FLAG_BYTE    0xC4599Au /* byte: bit 3 set by $C08394 */
 #define COMMAND_WORD       0xC458C6u /* word: bit 3 cleared by $C08394 */
 #define COMMAND_STATUS_BYTE 0xC4579Au /* byte: sign tested by $C0833E */
-#define SECONDARY_REQUEST_FLAGS ((uint8_t *)&native_game_image.u6986.secondary_request_flags_byte) /* byte: bit 3 set by $C0833E */
+#define SECONDARY_REQUEST_FLAGS ((uint8_t *)&native_game_image.control[4].u00.s00.u02.s02.f02b) /* byte: bit 3 set by $C0833E */
 #define SPACE_COMMAND_MODE 0xC461E7u /* byte: high nibble tested by $C0833E */
 #define SPACE_COMMAND_LATCH 0xC457BAu /* byte: set by $C0833E */
 #define FIRE_RECORD_PENDING 0xC457B7u /* byte: set by selected-fire record initializer ($C23752) */
@@ -627,7 +627,7 @@
 #define ORIGIN_MATRIX_CLASS_14      0xC28FC8u
 #define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.at_C29004)
 #define ORIGIN_ROOT_PRESET          0xC46198u
-#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.at_C46998)
+#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.control[4].u14)
 
 /* ---- complete update owner and pending input (C0EFD4/C0F3C4) ------------ */
 #define UPDATE_ACTIVE              POST_INPUT_AUX

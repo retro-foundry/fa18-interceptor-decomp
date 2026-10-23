@@ -17,7 +17,7 @@
 static void latch_axis(uint8_t *axis, uint8_t direction, uint8_t mask) {
     *axis = direction;
     if (native_game_image.pause_a || native_game_image.context_started)
-        native_game_image.player_stick = (uint8_t)((native_game_image.player_stick & ~mask) | direction);
+        native_game_image.control[0].controls = (uint8_t)((native_game_image.control[0].controls & ~mask) | direction);
 }
 
 void latch_joystick_input(uint16_t joy) {

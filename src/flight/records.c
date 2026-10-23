@@ -340,7 +340,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_PREPARE_FOUR || child==SCHEDULE_PREPARE_SEVEN) {
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
-        RecordView state={((uint16_t)native_game_image.records.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.records.control[4].u0A.s0A.x_fraction)};
+        RecordView state={((uint16_t)native_game_image.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.control[4].u0A.s0A.x_fraction)};
         const ViewCommandHooks view={record_view_child,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
         publish_context_record_command(state.event,((int16_t)native_game_image.u59B4.stream_mode),&hooks);
@@ -461,11 +461,11 @@ void native_records_update_with_pose(void (*pose)(void *),void *context) {
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);
             if(pose) pose(context);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control_records),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head),frame.requests};
         } else {
             const SelectorOriginHooks origin={origin_child,NULL};
             publish_selector_origin(&origin);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control_records),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head),frame.requests};
         }
     }
 #ifndef FA18_AMIGA

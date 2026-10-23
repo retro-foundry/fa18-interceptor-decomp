@@ -33,7 +33,7 @@ void record_flight_input(void) {
         native_game_image.recorder_word_cursor = native_game_image.recorder_words;
         return;
     }
-    *cursor = native_game_image.player_stick;
+    *cursor = native_game_image.control[0].controls;
     native_game_image.recorder_cursor = cursor + 1;
     GameWord *const recorded = (GameWord *)native_game_image.recorder_word_cursor;
     recorded[0] = (int16_t)native_game_image.record_word_a;
@@ -63,7 +63,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
         uint8_t *word_end;
         uint32_t last_d0;
         int ended;
-        native_game_image.player_stick = *bytes++;
+        native_game_image.control[0].controls = *bytes++;
         native_game_image.playback_bytes = bytes;
         const GameWord *const playback = (const GameWord *)words;
         native_game_image.record_word_a = (uint16_t)playback[0];

@@ -47,7 +47,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
         v=((uint8_t)native_game_image.player_flags_a);
         if(v) { selected=native_game_image.context_select; if(!selected) return; }
     } else { selected=native_game_image.context_select; if(!selected) return; }
-    if(selected) { flags=((uint16_t)native_game_image.control_records); if(flags&0x400) return; }
+    if(selected) { flags=((uint16_t)native_game_image.control[0].u00.s00.u00.head); if(flags&0x400) return; }
     flags=((uint16_t)native_game_image.u58CC.cockpit_flags); flags=mask(h,COCKPIT_FLAGS,flags,0x9fff,0);
     mask(h,COCKPIT_FLAGS,flags,0xfffe,0); consume(h,PFC_RESET_SCENE);
     native_game_image.viewport_target = (uint8_t)(15); native_game_image.player_flags_e = (uint8_t)(0);
@@ -63,7 +63,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
 void restart_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags; uint8_t selected;
 native_game_image.player_flags_b = (uint8_t)(0);
-    flags=read_word(h,((uint8_t *)((uint8_t *)&native_game_image.records.control[0].u00.s00.u02.s02.f02b))); mask(h,((uint8_t *)((uint8_t *)&native_game_image.records.control[0].u00.s00.u02.s02.f02b)),flags,2,1);
+    flags=read_word(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].u00.s00.u02.s02.f02b))); mask(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].u00.s00.u02.s02.f02b)),flags,2,1);
     selected=((uint8_t)native_game_image.context_select);
     if(!selected) consume(h,PFC_VIEW_ZERO);
     consume(h,PFC_RESTART_SCENE); native_game_image.post_input_countdown = (uint16_t)(5); callback(h,STAGE_EXPIRE_POSTFLIGHT_COMPLETION,1);

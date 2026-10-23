@@ -120,7 +120,7 @@ w.record= saved_record; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); (w
 void advance_flight_record_stream(FlightActionState w,const FlightActionHooks *h) {
     CBYTE(native_game_image.mode_select,125);
     if(native_game_image.mode_select==125 && !((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) {
-        (w.record->u04.s04.u04.s04.kind = 0); if(!(native_game_image.player_stick_09 != 0)) return; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); native_game_image.menu_return_word = (uint16_t)(0);
+        (w.record->u04.s04.u04.s04.kind = 0); if(!(native_game_image.control[0].f6E != 0)) return; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); native_game_image.menu_return_word = (uint16_t)(0);
     }
     play_flight_record_stream(w,h);
 }

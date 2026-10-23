@@ -11,7 +11,7 @@
 #undef CONTROL_RECORDS /* this file's table, not globals.h's control records */
 #define CONTROL_RECORDS 0xc45c72u
 #define CONTROL_REQUEST 0xc46201u
-#define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.at_C461BF)
+#define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.control[0].unknown_3B[0])
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
 #define MESSAGE_SELECTORS ((uint8_t *)&native_game_image.u574A.s574A.message_queue_word)
@@ -66,7 +66,7 @@ void advance_main_loop_control_records(const MainControlHooks *h) {
     /* The original kept these in its frame: two counters (-3 bursts taken, -1 any activity; the -2 counter was never read), the loop index
      * (-16), the request, cooldown and flag-word pointers (-8, -12, -20) and the request byte it saved (-22). */
     uint8_t burst=0,activity=0,saved_request; uint8_t *flag_word;
-    uint8_t *const request_pointer=((uint8_t *)&native_game_image.control_request), *const cooldown_pointer=CONTROL_COOLDOWN;
+    uint8_t *const request_pointer=((uint8_t *)&native_game_image.control[0].detail_shift), *const cooldown_pointer=CONTROL_COOLDOWN;
     uint16_t loop_index;
     consume(h,MC_RESET_FACE_STATE);
     cooldown=cooldown_pointer; remaining=primary_byte(h,cooldown);

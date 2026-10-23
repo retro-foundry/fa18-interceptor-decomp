@@ -25,32 +25,24 @@
 union GameImage {
     uint8_t bytes[0x80000];
     GameData;   /* anonymous: the game's variables and tables are members of the image itself */
-    /* The sixteen control records, 0x200 bytes each, from CONTROL_RECORDS to
-     * WORKSPACE_RECORDS. They lie inside the C4 page, over its unnamed bytes. */
-    struct {
-        uint8_t before[CONTROL_RECORDS - 0xC00000u];
-        ControlRecord control[16];
-    } records;
 };
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
-GAME_STATIC_CHECK(GameImage_records_check,
-    offsetof(union GameImage, records.control) + sizeof(ControlRecord[16]) == WORKSPACE_RECORDS - 0xC00000u);
 
 /* A control record's game address (CONTROL_RECORDS + n * 0x200); a null pointer is address 0. */
 static inline uint32_t game_control_addr(const ControlRecord *record) {
-    return record ? (uint32_t)((const uint8_t *)record - (const uint8_t *)native_game_image.records.control) + CONTROL_RECORDS
+    return record ? (uint32_t)((const uint8_t *)record - (const uint8_t *)native_game_image.control) + CONTROL_RECORDS
                   : 0;
 }
 /* The control record `byte_offset` bytes (a multiple of the 0x200 record size, signed as the 68000 added it) into the table. */
 static inline ControlRecord *control_record_at(int32_t byte_offset) {
-    return (ControlRecord *)((uint8_t *)native_game_image.records.control + byte_offset);
+    return (ControlRecord *)((uint8_t *)native_game_image.control + byte_offset);
 }
 /* The record the view follows: the one at the viewed offset. */
 static inline ControlRecord *viewed_control_record(void) {
     return control_record_at((int32_t)native_game_image.view_record);
 }
 /* The player's own record, the first of the table. */
-static inline ControlRecord *player_record(void) { return native_game_image.records.control; }
+static inline ControlRecord *player_record(void) { return native_game_image.control; }
 #define CONTROL_ADDR(record) game_control_addr(record)
 
 /* Any record by its game address, and back. Like the control-record pair, game

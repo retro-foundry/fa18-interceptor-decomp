@@ -539,17 +539,17 @@ void update_matrix_side_record(void) {
     }
 
     if (index == 0) {
-        if (native_game_image.matrix_side_metric <= 0) {
-            native_game_image.matrix_side_metric = 0;
+        if ((*(int32_t *)&native_game_image.control[0].f72) <= 0) {
+            (*(int32_t *)&native_game_image.control[0].f72) = 0;
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x40)) {
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
                 (*header) = (uint16_t)((*header) & 0xFFF7);
                 native_game_image.bar_redraws_a = 2;
             }
-        } else if (native_game_image.matrix_side_metric < 0x70800) {
+        } else if ((*(int32_t *)&native_game_image.control[0].f72) < 0x70800) {
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x02))
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBEu) | 0x02u;
-        } else if (native_game_image.matrix_side_metric < 0xBB800) {
+        } else if ((*(int32_t *)&native_game_image.control[0].f72) < 0xBB800) {
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x01))
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBDu) | 0x01u;
         } else {
@@ -632,7 +632,7 @@ void update_matrix_side_record(void) {
     }
 
     if (index != 0) return;
-    if ((native_game_image.u58CC.cockpit_flags & 0x40) && native_game_image.matrix_side_metric != 0 &&
+    if ((native_game_image.u58CC.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].f72) != 0 &&
         (record->status & 0x04) && !((*header) & 0x80)) {
         if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x80)) {
             native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status | 0x80);

@@ -189,7 +189,7 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     record = control_record_at((int32_t)(int16_t)offset);
 
     if(!bit(h,(uint8_t *)record,7) || (int16_t)test_word(h,(const uint16_t *)((uint8_t *)record+0x4c))>0) return;
-    x=((uint32_t)native_game_image.records.control[11].u14.position_x); z=((uint32_t)native_game_image.records.control[11].position_z);
+    x=((uint32_t)native_game_image.control[11].u14.position_x); z=((uint32_t)native_game_image.control[11].position_z);
 
     px=record->u14.position_x; pz=record->position_z;
     delta=x-px;
@@ -253,7 +253,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
     case POSTFLIGHT_MODE_SEVEN: record_mode(h,event,1); return;
     case POSTFLIGHT_MODE_NINE:
         if(((uint8_t)native_game_image.player_phase)) return;
-        record=(ControlRecord *)((uint8_t *)&native_game_image.control_records);
+        record=(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head);
         if(!bit(h,(uint8_t *)record+1,6)) return;
         word=record->u00.s00.u02.f02w;
         word&=0xc080;
@@ -262,7 +262,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
         outcome(h,0xff,0); return;
     case POSTFLIGHT_MODE_125:
         if(((uint8_t)native_game_image.player_phase)) return;
-        record=(ControlRecord *)(((uint8_t *)&native_game_image.control_records)+0x800);
+        record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0].u00.s00.u00.head)+0x800);
         if(bit(h,(uint8_t *)record+1,6) || !compare_byte(h,native_game_image.sequence_phase,3)) return;
         outcome(h,0xfe,0); return;
     case POSTFLIGHT_MODE_OTHER:

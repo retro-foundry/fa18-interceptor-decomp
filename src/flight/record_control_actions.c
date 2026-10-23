@@ -82,7 +82,7 @@ word(h,flags,value|2); record=native_game_image.selected_control; word(h,record+
     } else {
         flags=flag_word; value=primary_word(h,flags);
         if(bit(h,value,8)) for(i=0;i<3;++i) {
-            result=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.at_C461C2) + 4*i))); result=shifted(result,2);
+            result=primary_long(h,((uint8_t *)&native_game_image.control[0].velocity[i])); result=shifted(result,2);
             x=frame_pointer[i];
             add_long(h,(uint32_t *)(x),(uint32_t)native_simulation_delta(x,(int32_t)result));
         }
@@ -120,21 +120,21 @@ w4=0xfff8; record=native_game_image.selected_control; word(h,record+40,30); w6=0
         if(bit(h,value,13)) {
             w2=0; w4=0xfff8; w6=0xffc8; record=native_game_image.selected_control; word(h,record+40,60);
         } else {
-            value=native_game_image.control_budget_02; 
+            value=native_game_image.control[0].f62; 
             if(value==17) { w6=56; w4=0; w2=0; }
             else { w2=6; w4=1; w6=24; }
             record=native_game_image.selected_control; word(h,record+40,20);
         }
     }
 
-    for(i=0;i<3;++i) native_game_image.control_vector[i] = position_component(&native_game_image.control_matrix[i], w2, ((int16_t)w4), w6, 6);
-    record=native_game_image.selected_control; word(h,record+48,native_game_image.button_command_flags_04); record=native_game_image.selected_control; word(h,record+50,native_game_image.button_command_flags_06);
-    v=((uint32_t)native_game_image.u6198.origin_root_preset); v&=0x3fffff;
+    for(i=0;i<3;++i) native_game_image.control_vector[i] = position_component(&(*(Point3 *)&native_game_image.control[0].inverse.m[i]), w2, ((int16_t)w4), w6, 6);
+    record=native_game_image.selected_control; word(h,record+48,native_game_image.control[0].u04.s04.u06.s06.u06.cell_x); record=native_game_image.selected_control; word(h,record+50,native_game_image.control[0].u04.s04.u06.s06.u08.cell_z);
+    v=((uint32_t)native_game_image.control[0].u14.position_x); v&=0x3fffff;
     mode=native_game_image.control_vector[0]; 
     record=native_game_image.selected_control; longword(h,record,mode+v);
-    v=primary_long(h,((uint8_t *)&native_game_image.control_vector[1])); v+=native_game_image.u6198.longs[1];
+    v=primary_long(h,((uint8_t *)&native_game_image.control_vector[1])); v+=((uint32_t *)native_game_image.control[0].position)[1];
     record=native_game_image.selected_control; longword(h,record+4,v);
-    v=((uint32_t)native_game_image.u6198.longs[2]); v&=0x3fffff;
+    v=((uint32_t)((uint32_t *)native_game_image.control[0].position)[2]); v&=0x3fffff;
     mode=native_game_image.control_vector[2]; 
     record=native_game_image.selected_control; longword(h,record+8,mode+v);
     flags=flag_pointer; value=primary_word(h,flags); value&=0x3000;
@@ -146,7 +146,7 @@ if(mode==2) w4=(uint16_t)(w4+5);
             else { if(!mode) w4=(uint16_t)(w4+3); } }
     }
 
-    for(i=0;i<3;++i) native_game_image.control_vector[i] = position_component(&native_game_image.control_matrix[i], 0, ((int16_t)w4), w6, 4);
+    for(i=0;i<3;++i) native_game_image.control_vector[i] = position_component(&(*(Point3 *)&native_game_image.control[0].inverse.m[i]), 0, ((int16_t)w4), w6, 4);
     native_game_image.script_record_02 = (uint16_t)(0); consume(h,RA_INITIALISE_DIRECTION);
 }
 /* The direction handed from the aim step to the publish step (the original's frame words, sign-extended). */
@@ -176,8 +176,8 @@ record=native_game_image.selected_control; longword(h,record+12+4*i,v<<3);
     }
     word(h,record+36,0); record=native_game_image.selected_control; value=primary_word(h,record+38); value&=0x3000;
     if(!value) return;
-    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.at_C461C2) + 4*i))); if(i) record=native_game_image.selected_control; add_long(h,(uint32_t *)(record+12+4*i),v); }
-    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.at_C461C2) + 4*i))); record=native_game_image.selected_control; add_long(h,(uint32_t *)(record+24+4*i),shifted(v,3)); }
+    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)&native_game_image.control[0].velocity[i])); if(i) record=native_game_image.selected_control; add_long(h,(uint32_t *)(record+12+4*i),v); }
+    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)&native_game_image.control[0].velocity[i])); record=native_game_image.selected_control; add_long(h,(uint32_t *)(record+24+4*i),shifted(v,3)); }
 }
 void aim_control_record_action(const RecordActionHooks *h) {
     uint32_t mode,v; uint16_t heading,value,w2,w4; uint8_t *a;
@@ -196,7 +196,7 @@ void aim_control_record_action(const RecordActionHooks *h) {
         else { value=w4; value+=198; w2=(uint16_t)(value+heading); } }
 a=native_game_image.selected_control;
     for(i=0;i<3;++i) {
-        v=native_game_image.u6198.longs[i]; if(i!=1) v&=0x3fffff; v+=native_game_image.control_vector[i]; v-=(*(GameLong *)((uint8_t *)&((ControlRecord *)a)->u00.f00l + (4*i)));
+        v=((uint32_t *)native_game_image.control[0].position)[i]; if(i!=1) v&=0x3fffff; v+=native_game_image.control_vector[i]; v-=(*(GameLong *)((uint8_t *)&((ControlRecord *)a)->u00.f00l + (4*i)));
         aim.vector[i]=(int32_t)(int16_t)(uint16_t)shifted(v,8);
     }
     aim.w2=(int32_t)(int16_t)w2;

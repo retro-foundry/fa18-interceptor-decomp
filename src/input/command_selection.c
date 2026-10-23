@@ -93,7 +93,7 @@ CommandRequest select_keyboard_command(uint32_t raw) {
 
     if(request.detail_state) goto alternate_context;
     if(!compare(native_game_image.mode_select,2)) goto alternate_context;
-    value=native_game_image.command_block_flags&0x0f;
+    value=native_game_image.control[0].f7C&0x0f;
     request.block_read=1; request.block_value=value;
     if(value) goto alternate_context;
     if(!compare(recorder,1)) goto alternate_context;

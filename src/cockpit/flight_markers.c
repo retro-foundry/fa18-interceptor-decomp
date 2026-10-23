@@ -203,7 +203,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
     }
 
     for (unsigned n = 0; n < 16; ++n) {
-        ControlRecord *record = &native_game_image.records.control[n];
+        ControlRecord *record = &native_game_image.control[n];
         const uint16_t head = record->u00.s00.u00.head;
         if (!(head & 64)) continue;
         if ((head & 8) && (record->u00.s00.u02.s02.f03 & 0x80)) continue;

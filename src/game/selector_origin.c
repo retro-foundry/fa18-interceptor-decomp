@@ -173,7 +173,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(route==BLEND) blend(h);
     else if(route==PRESET) {
 
-        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.u6198.origin_root_preset);
+        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.control[0].u14.position_x);
     } else if(route==SMALL || route==ALTERNATE) small_candidate(h,route==ALTERNATE);
     if(route!=ADJUST) {
 

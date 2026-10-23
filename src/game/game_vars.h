@@ -971,49 +971,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C46178[8]; /* +6178 */
     uint16_t var_C46180; /* +6180 */
     uint16_t list_count; /* +6182: word: entries in the list at LIST_BUFFER ($C25864) */
-    uint16_t control_records; /* +6184 */
-    uint16_t button_command_flags; /* +6186 */
-    uint8_t unknown_C46188[2];
-    uint16_t button_command_flags_04; /* +618A */
-    uint16_t button_command_flags_06; /* +618C */
-    uint8_t unknown_C4618E[10];
-    union GAME_PACKED {
-        uint32_t origin_root_preset;
-        struct GAME_PACKED {
-            uint8_t unknown_C46198[2];
-            uint16_t origin_root_preset_02;
-        } s6198;
-        uint32_t longs[3]; /* the preset's three coordinates: +6198, +619C, +61A0 */
-    } u6198; /* +6198 */
-    uint8_t unknown_C461A4[11];
-    uint8_t button_command_level; /* +61AF */
-    uint8_t unknown_C461B0[15];
-    uint8_t at_C461BF[3]; /* +61BF */
-    uint8_t at_C461C2[24]; /* +61C2 */
-    uint16_t control_cooldown_1b; /* +61DA */
-    uint8_t unknown_C461DC[10];
-    uint8_t control_budget_02; /* +61E6 */
-    uint8_t space_command_mode; /* +61E7: byte: high nibble tested by $C0833E */
-    uint8_t unknown_C461E8[1];
-    uint8_t player_stick; /* +61E9: byte: player record +$65; bits 4-5 Y, 2-3 X, while paused */
-    uint8_t unknown_C461EA[8];
-    uint16_t player_stick_09; /* +61F2 */
-    uint8_t unknown_C461F4[2];
-    int32_t matrix_side_metric; /* +61F6: long: thresholded by $C1342C */
-    uint8_t unknown_C461FA[6];
-    uint8_t command_block_flags; /* +6200 */
-    uint8_t control_request; /* +6201 */
-    uint8_t unknown_C46202[20];
-    Point3 control_matrix[3]; /* +6216: three rows of control coefficients ($C46216) */
-    uint8_t unknown_C46228[348];
-    uint32_t control_request_183; /* +6384 */
-    uint8_t unknown_C46388[1534];
-    union GAME_PACKED {
-        uint16_t secondary_request_flags; /* +6986: byte: bit 3 set by $C0833E */
-        uint8_t secondary_request_flags_byte; /* +6986: byte: bit 3 set by $C0833E */
-    } u6986; /* +6986 */
-    uint8_t unknown_C46988[16];
-    uint8_t at_C46998[6124]; /* +6998 */
+    ControlRecord control[16]; /* $C46184: the sixteen control records */
     union GAME_PACKED {
         uint32_t workspace_records; /* +8184: sixteen 32-byte records */
         int16_t workspace_records_word; /* +8184: sixteen 32-byte records */
@@ -1167,6 +1125,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, control, control, 0x46184);
 GAME_FIELD_AT(GameData, pair_masks, pair_masks, 0x2F7C6);
 GAME_FIELD_AT(GameData, descriptor_packets, descriptor_packets, 0x4D7BC);
 GAME_FIELD_AT(GameData, at_C50C70, at_C50C70, 0x50C70);
@@ -1764,7 +1723,6 @@ GAME_FIELD_AT(GameData, matrix_row_scales, matrix_row_scales, 0x45A3E);
 GAME_FIELD_AT(GameData, matrix_row_scales_02, matrix_row_scales_02, 0x45A40);
 GAME_FIELD_AT(GameData, zoom_scale, zoom_scale, 0x45A42);
 GAME_FIELD_AT(GameData, control_vector, control_vector, 0x45A52);
-GAME_FIELD_AT(GameData, control_matrix, control_matrix, 0x46216);
 GAME_FIELD_AT(GameData, control_vector_0c, control_vector_0c, 0x45A5E);
 GAME_FIELD_AT(GameData, tracked_view, tracked_view, 0x45A60);
 GAME_FIELD_AT(GameData, position_bias_08, position_bias_08, 0x45A6E);
@@ -1847,25 +1805,6 @@ GAME_FIELD_AT(GameData, slot_table, slot_table, 0x45C72);
 GAME_FIELD_AT(GameData, slot_table_08, slot_table_08, 0x45C7A);
 GAME_FIELD_AT(GameData, var_C46180, var_C46180, 0x46180);
 GAME_FIELD_AT(GameData, list_count, list_count, 0x46182);
-GAME_FIELD_AT(GameData, control_records, control_records, 0x46184);
-GAME_FIELD_AT(GameData, button_command_flags, button_command_flags, 0x46186);
-GAME_FIELD_AT(GameData, button_command_flags_04, button_command_flags_04, 0x4618A);
-GAME_FIELD_AT(GameData, button_command_flags_06, button_command_flags_06, 0x4618C);
-GAME_FIELD_AT(GameData, origin_root_preset, u6198.origin_root_preset, 0x46198);
-GAME_FIELD_AT(GameData, origin_root_preset_02, u6198.s6198.origin_root_preset_02, 0x4619A);
-GAME_FIELD_AT(GameData, button_command_level, button_command_level, 0x461AF);
-GAME_FIELD_AT(GameData, control_cooldown_1b, control_cooldown_1b, 0x461DA);
-GAME_FIELD_AT(GameData, control_budget_02, control_budget_02, 0x461E6);
-GAME_FIELD_AT(GameData, space_command_mode, space_command_mode, 0x461E7);
-GAME_FIELD_AT(GameData, player_stick, player_stick, 0x461E9);
-GAME_FIELD_AT(GameData, player_stick_09, player_stick_09, 0x461F2);
-GAME_FIELD_AT(GameData, matrix_side_metric, matrix_side_metric, 0x461F6);
-GAME_FIELD_AT(GameData, command_block_flags, command_block_flags, 0x46200);
-GAME_FIELD_AT(GameData, control_request, control_request, 0x46201);
-GAME_FIELD_AT(GameData, control_matrix, control_matrix, 0x46216);
-GAME_FIELD_AT(GameData, control_request_183, control_request_183, 0x46384);
-GAME_FIELD_AT(GameData, secondary_request_flags, u6986.secondary_request_flags, 0x46986);
-GAME_FIELD_AT(GameData, secondary_request_flags_byte, u6986.secondary_request_flags_byte, 0x46986);
 GAME_FIELD_AT(GameData, workspace_records, u8184.workspace_records, 0x48184);
 GAME_FIELD_AT(GameData, workspace_records_word, u8184.workspace_records_word, 0x48184);
 GAME_FIELD_AT(GameData, display_vertex_base, u8390.display_vertex_base, 0x48390);
@@ -1938,9 +1877,6 @@ GAME_FIELD_AT(GameData, at_C458D4, at_C458D4, 0x458D4);
 GAME_FIELD_AT(GameData, group_list, group_list, 0x459CE);
 GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);
 GAME_FIELD_AT(GameData, previous_fraction, previous_fraction, 0x45B06);
-GAME_FIELD_AT(GameData, at_C461BF, at_C461BF, 0x461BF);
-GAME_FIELD_AT(GameData, at_C461C2, at_C461C2, 0x461C2);
-GAME_FIELD_AT(GameData, at_C46998, at_C46998, 0x46998);
 GAME_FIELD_AT(GameData, primary_list, primary_list, 0x4E9AA);
 GAME_FIELD_AT(GameData, alternate_list_at, alternate_list_at, 0x4F03A);
 GAME_FIELD_AT(GameData, at_C4FDD4, at_C4FDD4, 0x4FDD4);

@@ -69,7 +69,7 @@ static void record_transform_copy(uint8_t *to,const uint8_t *from,unsigned words
 static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *local,const ControlRecord *record,uint8_t *frame,
     unsigned cached,int visible,int extra,int shift,const int16_t origin[3],
     const uint8_t *bound_before,const uint8_t *view_before,const uint8_t *frame_before,RecordTransformCache **prepared) {
-    const unsigned offset=(unsigned)((const uint8_t *)record-(const uint8_t *)native_game_image.records.control);
+    const unsigned offset=(unsigned)((const uint8_t *)record-(const uint8_t *)native_game_image.control);
     if(offset>=RECORD_TRANSFORM_RECORDS*512u || (offset&511u) || cached!=1 || visible<0)return 0;
     const unsigned count=(unsigned)visible+(unsigned)(extra>0?extra:1);
     if(!count || count>RECORD_TRANSFORM_POINTS || (size_t)(input-NATIVE_GAME_IMAGE_BYTES)>0x80000u-count*6u)return 0;

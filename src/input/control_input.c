@@ -41,7 +41,7 @@ SelectionCleanupResult drop_lost_selection_result(void) {
 
 /* PLAYER_STICK fields: bits 0-1 throttle, 2-3 stick X, 4-5 stick Y. */
 static void set_stick_bits(uint8_t keep, uint8_t value) {
-    native_game_image.player_stick = (uint8_t)((native_game_image.player_stick & keep) | value);
+    native_game_image.control[0].controls = (uint8_t)((native_game_image.control[0].controls & keep) | value);
 }
 
 void set_throttle_input(uint8_t value) { set_stick_bits(0xFC, value); }
