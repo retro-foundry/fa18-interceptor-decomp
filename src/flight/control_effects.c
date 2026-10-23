@@ -84,9 +84,9 @@ static MessageWorking control_child_dispatch(enum MainControlChild child) {
     case MC_RESET_FACE_STATE: reset_line_style();break;
     case MC_CONTROL_TONE: case MC_CONTROL_FALLBACK_TONE: start_sound_6(28,48);break;
     case MC_CONTROL_ALERT_FIRST: case MC_CONTROL_ALERT_SECOND: {
-        { GameLong *const frame = (GameLong *)GAME_PTR(uint8_t, ACTION_FRAME); frame[2] = 6; frame[3] = child==MC_CONTROL_ALERT_FIRST?30:22; }
+        { GameLong *const frame = (GameLong *)((uint8_t *)(native_storage_buffers + ACTION_FRAME)); frame[2] = 6; frame[3] = child==MC_CONTROL_ALERT_FIRST?30:22; }
         const RecordActionHooks alert={alert_child,NULL};
-        start_control_record_alert(GAME_PTR(StartControlRecordAlertFrame, ACTION_FRAME), &alert);break;
+        start_control_record_alert(((StartControlRecordAlertFrame *)(native_storage_buffers + ACTION_FRAME)), &alert);break;
     }
     default: fprintf(stderr,"native control effect child unavailable: %u\n",(unsigned)child);abort();
     }

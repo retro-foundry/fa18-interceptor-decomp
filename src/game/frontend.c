@@ -163,7 +163,7 @@ void native_frontend_start_demo(NativeFrontend *game) {
 }
 void native_frontend_enlist(NativeFrontend *game) {
     native_frontend_refresh_log(game); /* C11478/C114D2 -> C162E4 */
-    Shape_w4_b1E *const log = GAME_PTR(Shape_w4_b1E, PLAYER_LOG);
+    Shape_w4_b1E *const log = ((Shape_w4_b1E *)(native_storage_buffers + PLAYER_LOG));
     select_screen(game,NATIVE_ENLISTMENT,log->w4?2:1,0);
     if(log->w4) for(unsigned i=0;i<24 && (&log->b1E)[i];++i)
         native_game_image.page.c3.vars.challenge_text_218[i] = (&log->b1E)[i];
@@ -267,10 +267,10 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
-    native_game_image.page.c1.vars.mode_table = GAME_PTR(uint8_t,PLAYER_LOG); native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)GAME_PTR(uint8_t, PLANE_TABLE);
+    native_game_image.page.c1.vars.mode_table = ((uint8_t *)(native_storage_buffers + PLAYER_LOG)); native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)((uint8_t *)(native_storage_buffers + PLANE_TABLE));
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
-    for(unsigned i=0;i<4;++i) GAME_PTR(PlaneTable, PLANE_TABLE)->plane[i] = native_storage_buffers + PLANE_FIRST+(3-i)*PLANE_BYTES;
+    for(unsigned i=0;i<4;++i) ((PlaneTable *)(native_storage_buffers + PLANE_TABLE))->plane[i] = native_storage_buffers + PLANE_FIRST+(3-i)*PLANE_BYTES;
     for(unsigned page=0;page<2;++page) for(unsigned i=0;i<4;++i)
         native_game_image.page.c4.vars.plane_table[page][i] = native_storage_buffers + (page?PLANE_SECOND:PLANE_FIRST)+(3-i)*PLANE_BYTES;
     /* C2FD08 clears source work buffers of 2000 longs. Bank B's fifth
@@ -537,7 +537,7 @@ static void update(NativeFrontend *game) {
     const int menu=game->screen==NATIVE_MENU || game->screen==NATIVE_MISSIONS || game->screen==NATIVE_PILOT_LOG;
     if(!flight && !menu) advance_main_loop_message_sequence((MessageWorking){0},&hooks);
     if(game->screen==NATIVE_ENLISTMENT && (int8_t)native_game_image.page.c4.vars.message_state_c<0) {
-        if(!GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->w4) {
+        if(!((Shape_w4_b1E *)(native_storage_buffers + PLAYER_LOG))->w4) {
             select_screen(game,NATIVE_CALLSIGN,3,2); native_game_image.page.c4.vars.message_buffer_space = 20; native_game_image.page.c4.vars.message_state_c = 2;
         } else {
             /* The original blanks the screen when the text is done and starts the
@@ -552,7 +552,7 @@ static void update(NativeFrontend *game) {
             }
             game->enlist_done = 0; native_frontend_start_menu(game);
         }
-        ++GAME_PTR(Shape_w4_b1E, PLAYER_LOG)->w4;
+        ++((Shape_w4_b1E *)(native_storage_buffers + PLAYER_LOG))->w4;
     } else if(game->screen==NATIVE_CALLSIGN && game->name_finished) native_frontend_start_menu(game);
     if(game->menu_setup.pending) return;
     native_menu_tick(game);

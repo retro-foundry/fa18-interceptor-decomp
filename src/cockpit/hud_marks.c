@@ -152,18 +152,18 @@ static void step_seeker(int16_t tx, int16_t ty) {
     }
 #endif
     if (!kind || tx <= 0) {
-        if(sx>0) native_simulation_time_reset(GAME_PTR(uint8_t,SEEKER_MARK),4);
+        if(sx>0) native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark.value),4);
         native_game_image.seeker_mark.value.u00.s00.x = 0xFFFF;
         native_game_image.seeker_mark.value.u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
     } else if (sx <= 0) {
-        native_simulation_time_reset(GAME_PTR(uint8_t,SEEKER_MARK),4);
+        native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark.value),4);
         native_game_image.seeker_mark.value.u00.s00.x = 0x9F;
         native_game_image.seeker_mark.value.u00.s00.y = 0x5B;
     } else {
         /* C342D0 makes four capped pixel steps per original update.
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
-        native_game_image.seeker_mark.value.u00.s00.x = native_simulation_word(GAME_PTR(uint8_t,SEEKER_MARK),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
+        native_game_image.seeker_mark.value.u00.s00.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.value),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
         native_game_image.seeker_mark.value.u00.s00.y = native_simulation_word(((uint8_t *)((uint8_t *)&native_game_image.seeker_mark.value + 2)),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }

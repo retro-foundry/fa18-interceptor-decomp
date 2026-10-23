@@ -315,7 +315,7 @@ void draw_panel_mark(void) {
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
     dest = (*(GamePointer *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 4)) + cursor;
-    native_raster_mark_clear(GAME_PTR(uint8_t, MARK_PANEL_IMAGE),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
+    native_raster_mark_clear(((uint8_t *)(native_storage_buffers + MARK_PANEL_IMAGE)),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 
     draw_mark_polygon();
 
