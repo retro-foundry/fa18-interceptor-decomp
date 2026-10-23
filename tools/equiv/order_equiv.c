@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
                 memset(equiv_low + data, 0, 8); equiv_low[data + 7] = 0x10; }
         }
         { uint16_t end = 0xffff; memcpy(cache + 24 * n, &end, 2); }
-        native_game_image.page.c4.vars.projection_y = (int32_t)(rnd() & 0xfffff) - 0x80000;
+        native_game_image.projection_y = (int32_t)(rnd() & 0xfffff) - 0x80000;
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         uint64_t before = fnv((uint8_t *)&native_game_image, sizeof native_game_image);
         Outcome a = run(0);

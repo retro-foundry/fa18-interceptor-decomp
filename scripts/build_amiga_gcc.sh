@@ -31,7 +31,7 @@ print('build/amiga-gcc-obj/atmosphere_assets.c'); print('build/amiga-gcc-obj/int
 import os
 if os.path.exists('build/amiga-gcc-obj/game_image_init.c'): print('build/amiga-gcc-obj/game_image_init.c')
 P
-FLAGS="$EMBED -fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -Isrc -I$SDK -include src/platform/runtime_memory.h"
+FLAGS="$EMBED -fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -fms-extensions -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -Isrc -I$SDK -include src/platform/runtime_memory.h"
 : > $O/errors.log
 while read s; do
   o=$O/$(echo $s | tr / _).o

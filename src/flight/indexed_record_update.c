@@ -30,16 +30,16 @@ static void phase_rise(ControlRecord *record, int16_t index, int16_t step) {
     if (header(record) & 0x2000u) {
         if (!(header(record) & 0x0008u)) {
             set_header(record, header(record) | 0x0008u);
-            native_game_image.page.c4.vars.bar_redraws_a = 2;
-            if (index == ((int16_t)native_game_image.page.c4.vars.target_record)) {
-                native_game_image.page.c4.vars.fire_state = 0xFD;
-                native_game_image.page.c4.vars.fire_alert_countdown = 6;
+            native_game_image.bar_redraws_a = 2;
+            if (index == ((int16_t)native_game_image.target_record)) {
+                native_game_image.fire_state = 0xFD;
+                native_game_image.fire_alert_countdown = 6;
             }
         }
     } else {
         set_header(record, header(record) | 0x2000u);
         record->controls = record->controls & 0xFCu;
-        if (index == 0) native_game_image.page.c4.vars.function_key_level = 0;
+        if (index == 0) native_game_image.function_key_level = 0;
     }
     set_phase(record, 0x78);
 }
@@ -51,8 +51,8 @@ static void phase_fall(ControlRecord *record, int16_t index, int16_t step) {
     if (bits & 0x0008u) {
         set_header(record, bits & (uint16_t)~0x0008u);
         set_phase(record, (uint8_t)(phase(record) - native_simulation_source_due()));
-        native_game_image.page.c4.vars.bar_redraws_a = 2;
-        if (index == ((int16_t)native_game_image.page.c4.vars.target_record)) native_game_image.page.c4.vars.fire_state = 0xFC;
+        native_game_image.bar_redraws_a = 2;
+        if (index == ((int16_t)native_game_image.target_record)) native_game_image.fire_state = 0xFC;
         return;
     }
 
@@ -78,25 +78,25 @@ static void phase_fall(ControlRecord *record, int16_t index, int16_t step) {
 }
 
 static void publish_control_words(ControlRecord *record, int16_t distance) {
-    int16_t word = ((int16_t)native_game_image.page.c4.vars.input_ticks[2]);
-    if ((int8_t)native_game_image.page.c4.vars.mode_select == 2 || !native_game_image.page.c4.vars.player_ready) return;
+    int16_t word = ((int16_t)native_game_image.input_ticks[2]);
+    if ((int8_t)native_game_image.mode_select == 2 || !native_game_image.player_ready) return;
     if (word < 0x3C0 && distance <= 0x10) return;
 
     if (word < 0) {
-        native_game_image.page.c4.vars.input_ticks[2] = 0;
-        native_game_image.page.c4.vars.function_key_level = 0xFF;
+        native_game_image.input_ticks[2] = 0;
+        native_game_image.function_key_level = 0xFF;
     } else if (header(record) & 0x0008u) {
-        if (word < 0x360) native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
+        if (word < 0x360) native_game_image.function_key_level = (uint8_t)(word >> 3);
     } else if (word != 0) {
-        if (!phase(record) && !native_game_image.page.c4.vars.target_record) native_game_image.page.c4.vars.fire_state = 0xFE;
-        native_game_image.page.c4.vars.function_key_level = (uint8_t)(word >> 3);
+        if (!phase(record) && !native_game_image.target_record) native_game_image.fire_state = 0xFE;
+        native_game_image.function_key_level = (uint8_t)(word >> 3);
     }
-    native_game_image.page.c4.vars.control_accumulator_companion = native_game_image.page.c4.vars.input_ticks[2];
+    native_game_image.control_accumulator_companion = native_game_image.input_ticks[2];
 }
 
 void prepare_indexed_record_context(IndexedRecordWork *work) {
     ControlRecord *record;
-    int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
+    int16_t index = ((int16_t)native_game_image.u59B4.stream_mode);
     int16_t distance = 0;
     int16_t step = 0;
     uint8_t controls;
@@ -105,19 +105,19 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     work->record = record;
     work->index = index;
     work->neg_word_6c = (int16_t)-((int16_t)record->f6C);
-    native_game_image.page.c1.vars.current_record = (uint8_t *)record;
+    native_game_image.current_record = (uint8_t *)record;
 
     if (!record->f72) {
         set_phase(record, 0);
-        if (index == 0 && native_game_image.page.c4.vars.player_ready) {
-            native_game_image.page.c4.vars.control_accumulator_companion = 0;
-            native_game_image.page.c4.vars.input_ticks[2] = 0;
+        if (index == 0 && native_game_image.player_ready) {
+            native_game_image.control_accumulator_companion = 0;
+            native_game_image.input_ticks[2] = 0;
         }
         set_header(record, header(record) & (uint16_t)~0x0008u);
     } else if(native_simulation_source_due()) {
         if (index == 0) {
-            distance = (int16_t)(native_game_image.page.c4.vars.control_accumulator_companion -
-                                 native_game_image.page.c4.vars.input_ticks[2]);
+            distance = (int16_t)(native_game_image.control_accumulator_companion -
+                                 native_game_image.input_ticks[2]);
             if (distance < 0) distance = (int16_t)-distance;
         }
 
@@ -129,8 +129,8 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
             if (count > 8) count = 8;
             else record->f39 = (record->f39 & 0xF0u) | count;
             step = (int16_t)(count >> 1);
-            if (step && !phase(record) && index == ((int16_t)native_game_image.page.c4.vars.target_record))
-                native_game_image.page.c4.vars.fire_state = 0xFE;
+            if (step && !phase(record) && index == ((int16_t)native_game_image.target_record))
+                native_game_image.fire_state = 0xFE;
 
             if (controls == 1) phase_rise(record, index, step);
             else if (controls == 2) phase_fall(record, index, step);
@@ -138,12 +138,12 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
             if (index == 0) {
                 int16_t clipped = ((int8_t)record->f2B);
                 if (clipped < 0) clipped = 0;
-                if (native_game_image.page.c4.vars.player_ready &&
-                    (((int16_t)native_game_image.page.c4.vars.input_ticks[2]) >= 0x3C0 || distance < 0x10)) {
+                if (native_game_image.player_ready &&
+                    (((int16_t)native_game_image.input_ticks[2]) >= 0x3C0 || distance < 0x10)) {
                     uint16_t scaled = (uint16_t)(clipped << 3);
-                    native_game_image.page.c4.vars.control_accumulator_companion = scaled;
-                    if (((int16_t)native_game_image.page.c4.vars.input_ticks[2]) >= 0)
-                        native_game_image.page.c4.vars.input_ticks[2] = scaled;
+                    native_game_image.control_accumulator_companion = scaled;
+                    if (((int16_t)native_game_image.input_ticks[2]) >= 0)
+                        native_game_image.input_ticks[2] = scaled;
                 }
             }
         }
@@ -161,7 +161,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
 
     work->current_word_6c = current;
     work->attitude_adjustment = current < 0x800 ? 0 : attitude_term();
-    if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40u) || (native_game_image.page.c4.vars.message_state & 0x4000u))
+    if (!(native_game_image.u58CC.cockpit_flags & 0x40u) || (native_game_image.message_state & 0x4000u))
         return INDEXED_COMMON_TAIL;
     if (!work->phase_byte_scaled && !(header(record) & 0x0008u))
         return INDEXED_EMPTY_ROUTE;
@@ -322,13 +322,13 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
 
     work->current_word_6c = value;
     if (work->index == 0) {
-        uint16_t flags = native_game_image.page.c4.vars.update_display_flags;
-        if (value < 0x20D0) native_game_image.page.c4.vars.update_display_flags = flags & (uint16_t)~0x4000u;
+        uint16_t flags = native_game_image.update_display_flags;
+        if (value < 0x20D0) native_game_image.update_display_flags = flags & (uint16_t)~0x4000u;
         else if (!(flags & 0x4000u)) {
-            native_game_image.page.c4.vars.update_display_flags = flags | 0x4000u;
-            native_game_image.page.c4.vars.redraw_keep_state = 3;
-            native_game_image.page.c4.vars.fire_state = 0xFA;
-            native_game_image.page.c4.vars.fire_alert_countdown = 2;
+            native_game_image.update_display_flags = flags | 0x4000u;
+            native_game_image.redraw_keep_state = 3;
+            native_game_image.fire_state = 0xFA;
+            native_game_image.fire_alert_countdown = 2;
         }
     }
 
@@ -347,12 +347,12 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
         else *word_6c = (int16_t)value;
     }
     *word_6c = (int16_t)native_simulation_word(word_6c,before,(uint16_t)*word_6c);
-    work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.control_records) + (int32_t)((int16_t)native_game_image.page.c4.vars.script_record));
+    work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.control_records) + (int32_t)((int16_t)native_game_image.script_record));
     work->helper_m6c = ((int16_t)work->helper_record->f6C);
     work->helper_m6e = ((int16_t)work->helper_record->f6E);
     work->helper_old76 = ((int16_t)work->helper_record->f76);
-    work->helper_enabled = native_game_image.page.c4.vars.record_updates_on != 0;
+    work->helper_enabled = native_game_image.record_updates_on != 0;
     update_record_76_78();
-    record = ((ControlRecord *)native_game_image.page.c1.vars.current_record);
+    record = ((ControlRecord *)native_game_image.current_record);
     record->f6E = (uint16_t)(record->f78 + record->f6C);
 }

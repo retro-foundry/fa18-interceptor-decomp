@@ -134,12 +134,12 @@ static RegionSegmentProbe probe_segment(ControlRecord *record, const Point2 *ver
 static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint32_t x = record->u14.position_x, y = record->position_z;
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
-    int16_t offset = (*(int16_t *)((uint8_t *)native_game_image.page.c4.vars.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index));
-    const uint8_t *cursor = ((uint8_t *)&native_game_image.page.c4.vars.fa18_map_packet_packet_runtime_base_1c4);
+    int16_t offset = (*(int16_t *)((uint8_t *)native_game_image.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index));
+    const uint8_t *cursor = ((uint8_t *)&native_game_image.fa18_map_packet_packet_runtime_base_1c4);
     if (hooks && hooks->directory)
         hooks->directory(hooks->context, record, x, y, index, offset);
     if (offset <= 0) {
-        native_game_image.page.c4.vars.error_code = 0x41;
+        native_game_image.error_code = 0x41;
         set_record_bit(record, 1, 0);
         return;
     }
@@ -231,7 +231,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         if (fields[0] < 0) goto next_entry;
         position.adjustment_index = (int16_t)(uint16_t)((uint16_t)fields[2] << 2);
         for (i = 0; i < 2; ++i) {
-            position.adjustment[i] = (uint32_t)(int32_t)(*(int16_t *)((uint8_t *)native_game_image.page.c1.vars.grid_adjust_words + (int32_t)position.adjustment_index + 2u * i)) << 10;
+            position.adjustment[i] = (uint32_t)(int32_t)(*(int16_t *)((uint8_t *)native_game_image.grid_adjust_words + (int32_t)position.adjustment_index + 2u * i)) << 10;
             position.offset[i] = (uint32_t)(int32_t)fields[3 + i] << 10;
             /* SWAP after sign extension retains $FFFF in the low word
              * for a negative field; the following ASL.L #8 keeps $FFFF00. */
@@ -247,7 +247,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
         selector = entry->w0;
-        polygon_address = (*(uint32_t *)((uint8_t *)native_game_image.page.c2.vars.scene_pointers + (int32_t)selector + 0x10u));
+        polygon_address = (*(uint32_t *)((uint8_t *)native_game_image.scene_pointers + (int32_t)selector + 0x10u));
         polygon = (const Point2 *)((uint8_t *)(uintptr_t)(polygon_address));
         if (hooks && hooks->stream) hooks->stream(hooks->context, selector, (const uint8_t *)polygon);
         if ((int32_t)polygon_address <= 0) goto next_entry;
@@ -266,7 +266,7 @@ next_entry:
 }
 
 void probe_record_regions(const RecordRegionProbeHooks *hooks) {
-    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     probe_directory(record, hooks);
     probe_shapes(record, hooks);
 }

@@ -137,14 +137,14 @@ int main(int argc, char **argv) {
                              * scene record, and a list of placement entries whose first word is copied into frame-2 */
             for (unsigned k = 0; k < 96; ++k) low[0x4A00 - 80 + k] = (uint8_t)rnd();
             { uint32_t f08 = rnd() % 3 ? rnd() % 8 : rnd() % 40; memcpy(low + 0x4A00 + 8, &f08, 4); }   /* 20 and over takes the reference-distance arm */
-            img[offsetof(union GameImage, page.c4.vars.pair_override_01)] = 0; img[offsetof(union GameImage, page.c4.vars.post_input_event)] = rnd() % 16 == 0;
+            img[offsetof(union GameImage, pair_override_01)] = 0; img[offsetof(union GameImage, page.c4.vars.post_input_event)] = rnd() % 16 == 0;
             uint8_t idx = rnd() % 4;
             for (unsigned k = 0; k < 16; ++k) {
                 uint8_t *e = low + 0x20000 + 24 * k;
                 e[0] = idx; e[1] = rnd() % 3 ? 0x10 : rnd() % 2 ? 0x00 : (uint8_t)rnd();   /* record index; flag byte (bit 4 set, bit 6 clear: the plane-scan arm) */
                 uint32_t rec = 0xC22188u + (rnd() % 8) * 20u; memcpy(e + 26, &rec, 4);   /* a 20-byte template entry */
             }
-            memcpy(img + offsetof(union GameImage, page.c4.vars.last_placement), &(uint32_t){0x20000u + (rnd() % 8) * 24u + 96u}, 4);
+            memcpy(img + offsetof(union GameImage, last_placement), &(uint32_t){0x20000u + (rnd() % 8) * 24u + 96u}, 4);
             {   /* the scene record names the same cell as the scanned record */
                 uint32_t f08; memcpy(&f08, low + 0x4A00 + 8, 4);
                 uint32_t scan = 0xC46184u + idx * 512u, scene = 0xC45C72u + f08 * 64u;

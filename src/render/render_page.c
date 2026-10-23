@@ -12,18 +12,18 @@
 #define PAGE_TABLE_BYTES 0x14
 
 void select_draw_page(void) {
-    const uint8_t *planes = ((uint8_t *)&native_game_image.page.c4.vars.page0_plane_table);
+    const uint8_t *planes = ((uint8_t *)&native_game_image.page0_plane_table);
     const uint8_t *pointers = PAGE0_POINTER_TABLE;
-    if (native_game_image.page.c4.vars.draw_page) {
+    if (native_game_image.draw_page) {
         planes += PLANE_TABLE_BYTES;
         pointers += PAGE_TABLE_BYTES;
     }
-    native_game_image.page.c4.vars.page_plane_table = (const PlaneTable *)planes;
-    native_game_image.page.c4.vars.page_pointer_table = (uint8_t *)pointers;
+    native_game_image.page_plane_table = (const PlaneTable *)planes;
+    native_game_image.page_pointer_table = (uint8_t *)pointers;
 }
 
 void draw_page_debug_mark(void) {
-    native_game_image.page.c4.vars.u56E6.line_style = 0xfffff;
-    native_game_image.page.c4.vars.u5954.current_colour = 13;
-    if(native_game_image.page.c4.vars.draw_page) draw_line(0,0,8,9);
+    native_game_image.u56E6.line_style = 0xfffff;
+    native_game_image.u5954.current_colour = 13;
+    if(native_game_image.draw_page) draw_line(0,0,8,9);
 }

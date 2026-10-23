@@ -17,22 +17,22 @@
 #include "game/game_image.h"
 
 void await_viewport_match(void) {
-    if (((int16_t)native_game_image.page.c4.vars.post_input_countdown) >= 0) return;
-    native_game_image.page.c4.vars.post_input_aux = 0;
-    if (native_game_image.page.c4.vars.viewport_mode != native_game_image.page.c4.vars.viewport_target) return;
-    native_game_image.page.c4.vars.post_input_countdown = 2;
-    native_game_image.page.c1.vars.stage_callback = ROUTINE_COMPLETE_POST_INPUT;
+    if (((int16_t)native_game_image.post_input_countdown) >= 0) return;
+    native_game_image.post_input_aux = 0;
+    if (native_game_image.viewport_mode != native_game_image.viewport_target) return;
+    native_game_image.post_input_countdown = 2;
+    native_game_image.stage_callback = ROUTINE_COMPLETE_POST_INPUT;
 }
 
 void complete_post_input(void) {
-    if (((int16_t)native_game_image.page.c4.vars.post_input_countdown) >= 0) return;
-    native_game_image.page.c4.vars.post_input_event = 0;
-    native_game_image.page.c4.vars.post_input_aux = 1;
-    native_game_image.page.c1.vars.stage_callback = ROUTINE_AFTER_POST_INPUT;
+    if (((int16_t)native_game_image.post_input_countdown) >= 0) return;
+    native_game_image.post_input_event = 0;
+    native_game_image.post_input_aux = 1;
+    native_game_image.stage_callback = ROUTINE_AFTER_POST_INPUT;
 }
 
 /* The stages below run from STAGE_CALLBACK once per update; most wait for
  * POST_INPUT_COUNTDOWN to expire (go negative) and then install the next. */
 
-static void next_stage(enum StageRoutine routine) { native_game_image.page.c1.vars.stage_callback = routine; }
+static void next_stage(enum StageRoutine routine) { native_game_image.stage_callback = routine; }
 

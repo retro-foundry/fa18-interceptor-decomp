@@ -29,7 +29,7 @@ static void clear_bits(uint16_t *a, uint16_t bits) { *a = (uint16_t)(*a & ~bits)
 
 /* The threat or warning to show, in priority order; `code` when none. */
 static uint16_t threat_message(uint16_t code) {
-    uint8_t threats = native_game_image.page.c4.vars.threat_events, causes = (uint8_t)native_game_image.page.c4.vars.u5B50.warning_causes;
+    uint8_t threats = native_game_image.threat_events, causes = (uint8_t)native_game_image.u5B50.warning_causes;
 
     set_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     if (threats & 0x10) return 0x8010;     /* ALERT: IR MISSILE, flashing */
@@ -45,19 +45,19 @@ static uint16_t threat_message(uint16_t code) {
 }
 
 static uint16_t wanted_message(void) {
-    uint16_t code = native_game_image.page.c4.vars.message_code;
+    uint16_t code = native_game_image.message_code;
 
-    if (native_game_image.page.c4.vars.u58CC.cockpit_flags & POSTED_HELD) {
-        if (!native_game_image.page.c4.vars.message_code) {
+    if (native_game_image.u58CC.cockpit_flags & POSTED_HELD) {
+        if (!native_game_image.message_code) {
             clear_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
             code = 0;
         }
         return code;
     }
-    if (native_game_image.page.c4.vars.crash_flags & 0x8000) return 0x9C06;      /* CRASH IMMINENT */
-    if (native_game_image.page.c4.vars.posted_flags & 0x20) return TIMED;
-    if (native_game_image.page.c4.vars.u5B50.warning_causes || native_game_image.page.c4.vars.threat_events) return threat_message(code);
-    if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & KEEP_MESSAGE)) code = 0;
+    if (native_game_image.crash_flags & 0x8000) return 0x9C06;      /* CRASH IMMINENT */
+    if (native_game_image.posted_flags & 0x20) return TIMED;
+    if (native_game_image.u5B50.warning_causes || native_game_image.threat_events) return threat_message(code);
+    if (!(native_game_image.u58CC.cockpit_flags & KEEP_MESSAGE)) code = 0;
     clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     return code;
 }
@@ -66,90 +66,90 @@ static uint16_t wanted_message(void) {
 static void load_message(uint16_t code) {
     uint8_t *entry = native_game_image.message_table.at[code & ENTRY].bytes;
 
-    native_game_image.page.c4.vars.message_code = code;
-    native_game_image.page.c4.vars.message_loaded = code;
-    clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
+    native_game_image.message_code = code;
+    native_game_image.message_loaded = code;
+    clear_bits(((uint16_t *)&native_game_image.message_state), TIMING);
     clear_bits(((uint16_t *)COCKPIT_FLAGS), KEEP_MESSAGE);
     Shape_b0_b1B *entry_ref = ((Shape_b0_b1B *)entry);
-    native_game_image.page.c4.vars.message_flags_5862 = entry_ref->b0;
-    native_game_image.page.c4.vars.message_sound = entry_ref->b1B;
-    native_game_image.page.c4.vars.mission_flags_b[7] = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 & 0x3F);
+    native_game_image.message_flags_5862 = entry_ref->b0;
+    native_game_image.message_sound = entry_ref->b1B;
+    native_game_image.mission_flags_b[7] = (uint8_t)(native_game_image.message_flags_5862 & 0x3F);
 }
 
 static void start_timing(void) {
-    set_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
-    native_game_image.page.c4.vars.mission_flags_b[6] = (((native_game_image.page.c4.vars.posted_flags & 0x20)) ? native_game_image.page.c4.vars.posted_time : native_game_image.page.c4.vars.mission_flags_b[7]);
+    set_bits(((uint16_t *)&native_game_image.message_state), TIMING);
+    native_game_image.mission_flags_b[6] = (((native_game_image.posted_flags & 0x20)) ? native_game_image.posted_time : native_game_image.mission_flags_b[7]);
 }
 
 /* One step off the countdown; true when it has run out. */
 static int count_down(void) {
-    uint8_t left = (uint8_t)(native_game_image.page.c4.vars.mission_flags_b[6] - 1);
-    native_game_image.page.c4.vars.mission_flags_b[6] = left;
+    uint8_t left = (uint8_t)(native_game_image.mission_flags_b[6] - 1);
+    native_game_image.mission_flags_b[6] = left;
     return (int8_t)left < 0;
 }
 
 /* A flash that has run out settles on its entry; a timed message on none,
  * leaving MESSAGE_LOADED. */
 static void end_message(uint16_t code, int settle) {
-    native_game_image.page.c4.vars.message_shown = code;
-    if (settle) native_game_image.page.c4.vars.message_loaded = code;
-    native_game_image.page.c4.vars.message_code = code;
-    clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
-    clear_bits(((uint16_t *)&native_game_image.page.c4.vars.posted_flags), 0x20);
+    native_game_image.message_shown = code;
+    if (settle) native_game_image.message_loaded = code;
+    native_game_image.message_code = code;
+    clear_bits(((uint16_t *)&native_game_image.message_state), TIMING);
+    clear_bits(((uint16_t *)&native_game_image.posted_flags), 0x20);
     clear_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
 }
 
 static void flash_message(uint16_t code) {
-    if (!(native_game_image.page.c4.vars.message_state & TIMING)) start_timing();
-    if (!(native_game_image.page.c4.vars.mission_flags_b[2] & ((code & SLOW) ? 4 : 2))) return;
-    if ((native_game_image.page.c4.vars.message_state & SECOND_PHASE) && !native_game_image.page.c4.vars.post_input_event) {
+    if (!(native_game_image.message_state & TIMING)) start_timing();
+    if (!(native_game_image.mission_flags_b[2] & ((code & SLOW) ? 4 : 2))) return;
+    if ((native_game_image.message_state & SECOND_PHASE) && !native_game_image.post_input_event) {
         /* Second phase: the next entry, or none for a timed flash. */
-        clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), SECOND_PHASE);
-        native_game_image.page.c4.vars.message_shown = (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1);
-        if (native_game_image.page.c4.vars.message_sound) native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x08);
+        clear_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
+        native_game_image.message_shown = (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1);
+        if (native_game_image.message_sound) native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x08);
         return;
     }
-    set_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), SECOND_PHASE);
-    native_game_image.page.c4.vars.message_shown = code;
-    if (native_game_image.page.c4.vars.message_sound) native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x04);
-    if (native_game_image.page.c4.vars.mission_flags_b[7] && count_down()) end_message(native_game_image.page.c4.vars.message_shown & ENTRY, 1);
+    set_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
+    native_game_image.message_shown = code;
+    if (native_game_image.message_sound) native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x04);
+    if (native_game_image.mission_flags_b[7] && count_down()) end_message(native_game_image.message_shown & ENTRY, 1);
 }
 
 static void time_message(uint16_t code) {
-    if (!(native_game_image.page.c4.vars.message_state & TIMING)) {
+    if (!(native_game_image.message_state & TIMING)) {
         start_timing();
-        native_game_image.page.c4.vars.message_shown = code;
+        native_game_image.message_shown = code;
     }
-    if ((native_game_image.page.c4.vars.mission_flags_b[2] & 2) && count_down()) end_message(0, 0);
+    if ((native_game_image.mission_flags_b[2] & 2) && count_down()) end_message(0, 0);
 }
 
 void update_message(void) {
     uint16_t code = wanted_message();
     uint8_t kind;
 
-    if ((native_game_image.page.c4.vars.message_loaded & ENTRY) != (code & ENTRY)) load_message(code);
-    code = native_game_image.page.c4.vars.message_code;
+    if ((native_game_image.message_loaded & ENTRY) != (code & ENTRY)) load_message(code);
+    code = native_game_image.message_code;
     if (code & FLASH) flash_message(code);
     else if (code & TIMED) time_message(code);
-    else native_game_image.page.c4.vars.message_shown = code;
+    else native_game_image.message_shown = code;
 
-    kind = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 & 0xC0);
-    native_game_image.page.c4.vars.message_flags_5862 = kind;
-    if (native_game_image.page.c4.vars.message_kind != kind) {
-        native_game_image.page.c4.vars.message_kind = kind;
-        native_game_image.page.c4.vars.message_redraws = 2;
+    kind = (uint8_t)(native_game_image.message_flags_5862 & 0xC0);
+    native_game_image.message_flags_5862 = kind;
+    if (native_game_image.message_kind != kind) {
+        native_game_image.message_kind = kind;
+        native_game_image.message_redraws = 2;
     }
-    native_game_image.page.c4.vars.mission_flags_b[2] = 0;
+    native_game_image.mission_flags_b[2] = 0;
 }
 
 void post_message(uint16_t code) {
     uint16_t kind = (uint16_t)(code & 0xFF00);
-    native_game_image.page.c4.vars.message_code = code;
+    native_game_image.message_code = code;
     set_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
     if (kind & 0x2000) {
-        clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), 0x8000);
-        set_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
+        clear_bits(((uint16_t *)&native_game_image.message_state), 0x8000);
+        set_bits(((uint16_t *)&native_game_image.message_state), TIMING);
     } else if (kind == 0x4000 || kind == 0x4800) {
-        clear_bits(((uint16_t *)&native_game_image.page.c4.vars.message_state), TIMING);
+        clear_bits(((uint16_t *)&native_game_image.message_state), TIMING);
     }
 }

@@ -128,7 +128,7 @@ static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shif
     int16_t x = add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction);
     int16_t z = add16(asr16(vertex->z, shift), record->z_fraction);
     return (OrderPoint){neg32(sub32(x, view.x)),
-        neg32(add32(add32(asr32(vertex->u00.s00.y, shift), record->height), native_game_image.page.c4.vars.projection_y)),
+        neg32(add32(add32(asr32(vertex->u00.s00.y, shift), record->height), native_game_image.projection_y)),
         neg32(sub32(z, view.z))};
 }
 
@@ -142,7 +142,7 @@ static unsigned plane_relation(const PlacementPlane *planes, uint16_t last_plane
         int16_t z = add16(planes_ref->z, reference.z);
         /* $C1E81C uses the candidate height directly on the plane route. */
         OrderPoint a = {neg16(sub16(x, candidate.x)), candidate.y, neg16(sub16(z, candidate.z))};
-        OrderPoint b = {neg32(sub32(x, view.x)), neg32(native_game_image.page.c4.vars.projection_y), neg32(sub32(z, view.z))};
+        OrderPoint b = {neg32(sub32(x, view.x)), neg32(native_game_image.projection_y), neg32(sub32(z, view.z))};
         int32_t candidate_dot = dot_value(normal, a);
 
         if (dot_negative(normal, b)) continue;
@@ -170,8 +170,8 @@ static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsig
             other = record_point(record, next);
             nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
             nz = asr32(neg32((int32_t)sub16(other->u00.s00.x, vertex->u00.s00.x) * -256), 6);
-            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words.value.u00.s00.x));
-            z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words.value.z));
+            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words_overlay.value.u00.s00.x));
+            z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words_overlay.value.z));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
 
@@ -231,7 +231,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         int32_t height;
         uint16_t index = head & 0xFF00u;
         record = (head & 0x40u)
-            ? (ControlRecord *)(native_game_image.page.c4.vars.u8184.bytes + (int16_t)((int16_t)index >> 3))
+            ? (ControlRecord *)(native_game_image.u8184.bytes + (int16_t)((int16_t)index >> 3))
             : control_record(head);
 
         candidate = (OrderPoint){record->u0A.s0A.x_fraction, record->height, record->z_fraction};
@@ -247,9 +247,9 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
                 ControlRecord *base = (head & 0x40u) ? player_record() : control_record(reference_entry->head);
                 if (head & 0x40u) base = (ControlRecord *)((uint8_t *)base + ((reference_entry->head & 0xFF00u) >> 3));
                 height = add32((int32_t)((uint32_t)height & 0x7FFFFFFFu), base->height);
-                return neg32(native_game_image.page.c4.vars.projection_y) > height ? FRONT : BEHIND;
+                return neg32(native_game_image.projection_y) > height ? FRONT : BEHIND;
             }
-            if (!(head & 0x40u)) { native_game_image.page.c4.vars.error_code = 0x22; fault_hook(); return FRONT; }
+            if (!(head & 0x40u)) { native_game_image.error_code = 0x22; fault_hook(); return FRONT; }
         }
     } else candidate = position(entry, column, row, 1);
     descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
@@ -277,7 +277,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         {
             Point3 *first = record_point(record, *(const GameWord *)edges);
             int16_t height = asr16(first->u00.s00.y, shift);
-            if (neg16(native_game_image.page.c4.vars.projection_y) >= height && behind_edge_groups(edges, record, shift)) {
+            if (neg16(native_game_image.projection_y) >= height && behind_edge_groups(edges, record, shift)) {
 
                 return BEHIND;
             }
@@ -294,7 +294,7 @@ static void copy_record(const PlacementEntry *from, PlacementEntry *to) {
 
 
 void order_placement_cache(void) {
-    PlacementEntry *entry = ((PlacementEntry *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list));
+    PlacementEntry *entry = ((PlacementEntry *)((uint8_t *)&native_game_image.alternate_list));
     PlacementEntry *reference;
     int16_t last = -1, first, column, row, classified = -1;
     OrderPoint anchor, view;
@@ -310,12 +310,12 @@ void order_placement_cache(void) {
         --entry;
 
     }
-    native_game_image.page.c4.vars.anchor_index = last;
+    native_game_image.anchor_index = last;
     reference = entry;
     read_record_pair(reference, &column, &row);
-    view = (OrderPoint){add32(neg16(native_game_image.projection_words.value.u00.s00.x), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_x & 255u, column))),
+    view = (OrderPoint){add32(neg16(native_game_image.projection_words_overlay.value.u00.s00.x), cell_step(sub16(native_game_image.grid_origin_x & 255u, column))),
                         0,
-                       add32(neg16(native_game_image.projection_words.value.z), cell_step(sub16(native_game_image.page.c4.vars.grid_origin_z & 255u, row)))};
+                       add32(neg16(native_game_image.projection_words_overlay.value.z), cell_step(sub16(native_game_image.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */
     if (reference->head & 0x10u) {
         read_record_fields(control_record(reference->head), &anchor.x, &anchor.y, &anchor.z);
@@ -337,9 +337,9 @@ void order_placement_cache(void) {
             ++entry; first = add16(first, 1); break;
         }
     }
-    native_game_image.page.c4.vars.suffix_index = first;
+    native_game_image.suffix_index = first;
 
-    native_game_image.page.c4.vars.classified_count = -1;
+    native_game_image.classified_count = -1;
     while (((int16_t)entry->head) >= 0) {
 
         if (entry != reference) {
@@ -360,7 +360,7 @@ void order_placement_cache(void) {
             entry->u02.relation = entry->u02.relation | relation(reference, entry, column, row, view);
         }
         classified = add16(classified, 1);
-        native_game_image.page.c4.vars.classified_count = classified;
+        native_game_image.classified_count = classified;
         ++entry;
     }
 
@@ -368,13 +368,13 @@ void order_placement_cache(void) {
     if (classified > 0)
         ((void)0);
     if (classified > 0 && first >= 0) {
-        PlacementEntry *source = (((PlacementEntry *)(((uint8_t *)&native_game_image.page.c4.vars.alternate_list) + ((int32_t)(int16_t)(first * RECORD_BYTES)))));
+        PlacementEntry *source = (((PlacementEntry *)(((uint8_t *)&native_game_image.alternate_list) + ((int32_t)(int16_t)(first * RECORD_BYTES)))));
         PlacementEntry *out = source;
-        PlacementEntry *scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
+        PlacementEntry *scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
         uint32_t i;
 
         for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
-        scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
+        scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == BEHIND) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
@@ -382,9 +382,9 @@ void order_placement_cache(void) {
                 scratch->head = -1;
             }
         }
-        copy_record((((PlacementEntry *)(native_game_image.page.c4.vars.u8390.bytes + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
+        copy_record((((PlacementEntry *)(native_game_image.u8390.bytes + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
         ++out;
-        scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
+        scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == FRONT) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;

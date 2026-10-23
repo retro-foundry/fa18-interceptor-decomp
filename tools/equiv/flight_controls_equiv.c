@@ -114,11 +114,11 @@ int main(int argc, char **argv) {
             for (unsigned r = 0; r < 16; ++r) { uint8_t *rec = img + (0xC46184u - 0xC00000u) + r * 512; rec[0x3A] &= 0x3f;
                 if (rnd() % 2) { memcpy(rec + 0x2C, &k1, 4); memcpy(rec + 0x30, &k2, 4); } }
         }
-        { uint8_t *mf = img + offsetof(union GameImage, page.c4.vars.mission_flags_b); mf[0] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); mf[1] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); }   /* selected-control target */
+        { uint8_t *mf = img + offsetof(union GameImage, mission_flags_b); mf[0] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); mf[1] = (uint8_t)(rnd() % 2 ? 1 + rnd() % 3 : 0); }   /* selected-control target */
         {   /* the zone lists the routine walks: 10-byte entries (head word, ..., word at +4 holding the mode) ended by a negative head */
             uint8_t mode = (uint8_t)(rnd() % 8);
-            img[offsetof(union GameImage, page.c4.vars.u59B4.stream_mode)] = mode;
-            uint32_t list = 0x30000u; memcpy(img + offsetof(union GameImage, page.c4.vars.post_input_record_list), &list, 4);
+            img[offsetof(union GameImage, u59B4.stream_mode)] = mode;
+            uint32_t list = 0x30000u; memcpy(img + offsetof(union GameImage, post_input_record_list), &list, 4);
             for (unsigned z = 0; z < 9; ++z) {
                 uint32_t base = z == 0 ? 0x30000u : 0x30100u + z * 0x40u; if (z) memcpy(img + (0xC29720u - 0xC00000u) + 4 * (z - 1), &base, 4);
                 for (unsigned e = 0; e < 4; ++e) {

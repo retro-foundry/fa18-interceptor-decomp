@@ -126,8 +126,8 @@ int native_replay_write_anchors(const NativeReplay *replay,const char *path) {
     return ok;
 }
 static int anchor_matches(const NativeReplayAnchor *anchor) {
-    return native_game_image.page.c4.vars.mode_select==anchor->mode && native_game_image.page.c1.vars.stage_callback==anchor->stage &&
-           native_game_image.page.c4.vars.u58DA.stream_skip==anchor->game_tick;
+    return native_game_image.mode_select==anchor->mode && native_game_image.stage_callback==anchor->stage &&
+           native_game_image.u58DA.stream_skip==anchor->game_tick;
 }
 void native_replay_update(NativeFrontend *game,void *context) {
     NativeReplay *replay=context;

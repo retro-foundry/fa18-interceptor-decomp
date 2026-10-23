@@ -18,10 +18,10 @@ static Vertex get(const Vertex *w, int offset) { return *(const Vertex *)((const
 static void put(Vertex *w, int offset, Vertex v) { *(Vertex *)((uint8_t *)w + offset) = v; }
 
 /* The transformed workspace's vertex at a signed byte offset (WORKSPACES +- 32768 lies inside the image). */
-static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.page.c4.vars.u8390.bytes + (int32_t)offset); }
+static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.u8390.bytes + (int32_t)offset); }
 /* The shown record's own bank of vertices (record + $A4); ADDI.W wraps the record offset before ADDA.W. */
 static Vertex *shown_points(void) {
-    return (Vertex *)(((uint8_t *)&native_game_image.page.c4.vars.control_records) + (int16_t)(((int16_t)native_game_image.page.c4.vars.script_record) + 0xa4));
+    return (Vertex *)(((uint8_t *)&native_game_image.control_records) + (int16_t)(((int16_t)native_game_image.script_record) + 0xa4));
 }
 
 static Vertex add(Vertex a, Vertex b) {
@@ -182,7 +182,7 @@ StreamPtr derive_edge_vertices(StreamPtr stream) {
     edge = half(edge);
     put(target, 0x18, add(get(target, 0x06), edge));
     put(target, 0x1E, add(get(target, 0x0C), edge));
-    steps = (int8_t)(control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)))->f7C & 0x7F) >> 4;
+    steps = (int8_t)(control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)))->f7C & 0x7F) >> 4;
     return stream + 6 + 14 * steps;
 }
 static Vertex quarter(Vertex a) {

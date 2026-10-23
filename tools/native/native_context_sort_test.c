@@ -25,9 +25,9 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
     SortRun *run=context;
     run->clock.iteration=game->update_iterations;
     if(boundary==NATIVE_FRAME_INPUT_BEGIN || boundary==NATIVE_STARTUP_SCENE_BEGIN) {
-        const gaddr stage=native_game_image.page.c1.vars.stage_callback;
+        const gaddr stage=native_game_image.stage_callback;
         if(boundary!=NATIVE_STARTUP_SCENE_BEGIN && stage!=ROUTINE_END_SEQUENCE && stage!=ROUTINE_AFTER_VIEWPORT &&
-           (stage!=STAGE_ADVANCE_DELAYED_MENU || ((int16_t)native_game_image.page.c4.vars.post_input_countdown)>0)) return;
+           (stage!=STAGE_ADVANCE_DELAYED_MENU || ((int16_t)native_game_image.post_input_countdown)>0)) return;
         if(run->entry.begun || game->input_count>256) abort();
         const int length=snprintf(run->path,sizeof run->path,"%s.%u",run->prefix,run->count);
         if(length<0 || length>=(int)sizeof run->path) abort();
@@ -35,7 +35,7 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,
             .iteration=game->update_iterations,.count=1};
         run->stage=stage;run->tick=game->ticks;
         run->startup=boundary==NATIVE_STARTUP_SCENE_BEGIN;
-        run->selected_mode=native_game_image.page.c4.vars.mode_select;
+        run->selected_mode=native_game_image.mode_select;
         run->retained=native_model_retained_result();
         run->key_count=game->input_count;
         for(unsigned i=0;i<run->key_count;++i)

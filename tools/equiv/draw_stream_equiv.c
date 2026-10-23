@@ -136,7 +136,7 @@ int main(int argc, char **argv) {
         memcpy(img, baseline, sizeof img); memset(low0, 0, sizeof low0);
         for (unsigned i = 0; i < 0x400; ++i) img[0x40000 + 0x5000 + rnd() % 0x1800] = (uint8_t)(rnd() % 3 ? rnd() % 8 : rnd());   /* the c4 variables */
         for (unsigned r = 0; r < 16; ++r) { uint8_t *rec = img + (0xC46184u - 0xC00000u) + r * 512; for (unsigned k = 0; k < 512; ++k) rec[k] = (uint8_t)(rnd() % 3 ? rnd() & 0x3f : rnd()); }   /* the control records the shadow reads */
-        { uint16_t sr = (uint16_t)(rnd() % 16); memcpy(img + offsetof(union GameImage, page.c4.vars.script_record), &sr, 2); }
+        { uint16_t sr = (uint16_t)(rnd() % 16); memcpy(img + offsetof(union GameImage, script_record), &sr, 2); }
         for (unsigned k = 0; k < 0x800; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? (int)(rnd() % 40) - 20 : rnd()); memcpy(img + (0xC48390u - 0xC00000u) + k, &v, 2); }   /* the workspace vertices */
         for (unsigned k = 0; k < 0x1000; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? rnd() % 6 : rnd() % 3 ? (int)(rnd() % 400) - 200 : rnd()); memcpy(low0 + FRAME - 0x200 + k, &v, 2); }   /* the frame */
         for (unsigned k = 0; k < 0x600; k += 2) { uint16_t v = (uint16_t)(rnd() % 3 ? rnd() % 6 : rnd() % 4 == 0 ? 0x8000u | (rnd() % 6) : (int)(rnd() % 600) - 300); memcpy(low0 + STREAM + k, &v, 2); }   /* the stream */

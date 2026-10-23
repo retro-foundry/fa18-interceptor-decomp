@@ -53,10 +53,10 @@ void native_audio_trace_event(void *context,const NativeAudioEvent *event) {
 int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,unsigned iteration) {
     AudioRow row={0};
     append(&row,"{\"kind\":\"boundary\",\"tick\":%u,\"iteration\":%u,\"mode\":%u,\"stage\":%u,\"sample_frames\":%u,\"master_volume\":\"%08x\",\"voices\":[",
-        game->ticks,iteration,native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,
-        game->audio.sample_frames,native_game_image.page.c4.vars.uFF26.master_volume);
+        game->ticks,iteration,native_game_image.mode_select,native_game_image.stage_callback,
+        game->audio.sample_frames,native_game_image.uFF26.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
-        const uint8_t *address=native_game_image.page.c4.vars.voice_slots[channel];
+        const uint8_t *address=native_game_image.voice_slots[channel];
         append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",native_address((uint32_t)(uintptr_t)address));
         if(!address) append(&row,"null}");
         else {

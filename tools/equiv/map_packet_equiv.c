@@ -56,7 +56,7 @@ static Outcome run(int side, int which) {
     mix((uint64_t)dr.metric); mix(dr.run_normal_pass); mix(dr.run_wide_pass);
     for (int wide = 0; wide < 2; ++wide) {
         if (!wide && !dr.run_normal_pass) continue;
-        native_game_image.page.c4.vars.u5954.current_colour = 6;
+        native_game_image.u5954.current_colour = 6;
         int r = side ? run_map_packet_pass(dr.metric, wide, &hk) : old_run_map_packet_pass(OLD_FRAME, wide, &hk);
         rets = rets * 3 + (uint64_t)(r + 2);
     }
@@ -82,14 +82,14 @@ int main(int argc, char **argv) {
         for (size_t i = 0xC182B0u - 0xC00000u; i < 0xC182D0u - 0xC00000u; ++i) ((uint8_t *)&native_game_image)[i] = (uint8_t)rnd();   /* the page-pair tables the publication copies */
         for (size_t i = 0; i < 16 * 512; ++i) ((uint8_t *)&native_game_image)[0x46184 + i] = (uint8_t)(rnd() % 3 ? rnd() % 64 : rnd());   /* the control records */
         GAME_LONG(0xC45A78u) = (uint32_t)(rnd() % 3 ? (rnd() & 0xfffff) : rnd());   /* the depth metric source */
-        native_game_image.page.c4.vars.view_record = (int16_t)((rnd() % 16) * 512);
-        native_game_image.page.c4.vars.context_select = (uint8_t)(rnd() % 2);
-        native_game_image.page.c4.vars.view_octant = (uint8_t)(rnd() % 8);
-        native_game_image.page.c4.vars.condition_byte_a = (uint8_t)(rnd() % 8);
-        native_game_image.page.c4.vars.update_map_override = (uint8_t)(rnd() % 2);
-        native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
-        native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
-        native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        native_game_image.view_record = (int16_t)((rnd() % 16) * 512);
+        native_game_image.context_select = (uint8_t)(rnd() % 2);
+        native_game_image.view_octant = (uint8_t)(rnd() % 8);
+        native_game_image.condition_byte_a = (uint8_t)(rnd() % 8);
+        native_game_image.update_map_override = (uint8_t)(rnd() % 2);
+        native_game_image.mode_table = 0x3000 + (rnd() % 0x400) * 2;
+        native_game_image.mode_select = (uint8_t)(rnd() % 12 - 2);
+        native_game_image.scene_dispatch_limit = (uint8_t)(rnd() % 6);
         hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = (int)(rnd() % 4);

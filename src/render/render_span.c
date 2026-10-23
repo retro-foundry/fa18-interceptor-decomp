@@ -7,7 +7,7 @@
 #include "game/game_image.h"
 
 int16_t bound_span(int16_t *position, int16_t limit, int32_t *cursor) {
-    int16_t origin = ((int16_t)native_game_image.page.c4.vars.span_origin);
+    int16_t origin = ((int16_t)native_game_image.span_origin);
     int16_t start = (int16_t)(*position + origin);
     int16_t remaining;
 

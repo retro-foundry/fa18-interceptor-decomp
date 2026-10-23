@@ -51,7 +51,7 @@ static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint
 
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
 CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
- w.cursor=((GameWord *)&native_game_image.page.c4.vars.view_angle_matrix);w=load_post(w,h,7);
+ w.cursor=((GameWord *)&native_game_image.view_angle_matrix);w=load_post(w,h,7);
  MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
  AL(first_x,CV_FIRST_X,w.first_y);AL(first_x,CV_FIRST_X,w.depth);ASR(first_x,CV_FIRST_X,8);W(scratch,CV_SCRATCH,w.first_x);
  w=load_post(w,h,7);MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
@@ -59,7 +59,7 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  MUL(x,CV_X,*w.cursor);++w.cursor;
  MUL(y,CV_Y,*w.cursor);++w.cursor;
  MUL(z,CV_Z,*w.cursor);++w.cursor;
- AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);native_game_image.page.c4.vars.view_depth = (uint16_t)((uint16_t)w.z);
+ AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);native_game_image.view_depth = (uint16_t)((uint16_t)w.z);
  return w;
 }
 
@@ -69,11 +69,11 @@ CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  * fraction and the projection origin; y is the height with the position bias. */
 static CornerViewState record_position(CornerViewState w,const CornerViewHooks *h) {
  const ControlRecord *r=(const ControlRecord *)w.workspaces;
- const uint16_t projection_x=native_game_image.page.c4.vars.projection_words,projection_z=native_game_image.page.c4.vars.projection_words_04;
- const int32_t bias=(int32_t)native_game_image.page.c4.vars.u5A66.position_bias,height=(int32_t)r->u04.f04l;
+ const uint16_t projection_x=native_game_image.projection_words,projection_z=native_game_image.projection_words_04;
+ const int32_t bias=(int32_t)native_game_image.u5A66.position_bias,height=(int32_t)r->u04.f04l;
  int32_t fraction_x=(int32_t)r->u00.f00l>>8,fraction_z=(int32_t)*(const GameLong *)(w.workspaces+8)>>8;
- uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
- uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_d-native_game_image.page.c4.vars.grid_origin_z)<<14);
+ uint32_t x=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_c-native_game_image.grid_origin_x)<<14);
+ uint32_t z=(uint32_t)(int32_t)(int16_t)(uint16_t)((uint16_t)(r->u30.s30.view_d-native_game_image.grid_origin_z)<<14);
  (void)h;
  w.x=(x&0xffff0000u)|(uint16_t)(x+(uint16_t)fraction_x+projection_x);
  w.z=(z&0xffff0000u)|(uint16_t)(z+(uint16_t)fraction_z+projection_z);
@@ -82,37 +82,37 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
  return w;
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
- CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.slot_table) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
- native_game_image.page.c4.vars.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
+ CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.slot_table) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
+ native_game_image.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
  const ControlRecord *layer=(const ControlRecord *)w.workspaces;   /* the record index always names a record */
  if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */
-  int16_t cx=(int16_t)((uint16_t)(layer->u30.s30.view_c-native_game_image.page.c4.vars.grid_origin_x)<<14);
-  int16_t cz=(int16_t)((uint16_t)(layer->u30.s30.view_d-native_game_image.page.c4.vars.grid_origin_z)<<14);
+  int16_t cx=(int16_t)((uint16_t)(layer->u30.s30.view_c-native_game_image.grid_origin_x)<<14);
+  int16_t cz=(int16_t)((uint16_t)(layer->u30.s30.view_d-native_game_image.grid_origin_z)<<14);
   uint32_t x=(uint32_t)(((int32_t)layer->u00.f00l)>>8)+(uint32_t)(int32_t)cx;
-  uint32_t y=(uint32_t)(((int32_t)layer->u04.f04l)>>8)+((uint32_t)native_game_image.page.c4.vars.projection_y);
+  uint32_t y=(uint32_t)(((int32_t)layer->u04.f04l)>>8)+((uint32_t)native_game_image.projection_y);
   uint32_t z=(uint32_t)(((int32_t)((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->l8)>>8)+(uint32_t)(int32_t)cz;
-  native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.page.c4.vars.u56EA.poly_complement = 0;
+  native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.u56EA.poly_complement = 0;
   int32_t height=(int32_t)y;if(height<0) height=(int32_t)(0u-y);
   if(height>0x8000) return;
   int16_t scale=(int16_t)(58-((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28);if(scale>12) scale=12;
-  draw_shape((int16_t)(x+(uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.projection_words)),(int16_t)y,
-             (int16_t)(z+(uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.projection_words_04)),(uint16_t)scale,0,0,0);
+  draw_shape((int16_t)(x+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words)),(int16_t)y,
+             (int16_t)(z+(uint32_t)(int32_t)((int16_t)native_game_image.projection_words_04)),(uint16_t)scale,0,0,0);
   return;
  }
  w=record_position(w,NULL);
  if(drawing==CONTROL_RECORD_PAIRS) {
   /* C2CD94: three original template pairs, transformed with C2CE82. */
   const int16_t origin[3]={(int16_t)w.x,(int16_t)w.y,(int16_t)w.z};
-  uint8_t *stream = ((uint8_t *)&native_game_image.page.c2.vars.at_C2CE5E);
-  native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.page.c4.vars.u56EA.poly_complement = 0;
+  uint8_t *stream = ((uint8_t *)&native_game_image.at_C2CE5E);
+  native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.u56EA.poly_complement = 0;
   for(unsigned pair=0;pair<3;++pair) {
    for(unsigned point=0;point<2;++point) {
     w.x=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w0)+origin[0]);w.y=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w2)+origin[1]);
     w.z=(uint16_t)(((uint16_t)((Shape_w0_w2_w4 *)stream)->w4)+origin[2]);stream+=6;
     w=corner_rotate_view(w,NULL);
-    ((int16_t *)&native_game_image.segment_points.value)[3*point] = (uint16_t)w.scratch;
-    ((int16_t *)&native_game_image.segment_points.value)[3*point + 1] = (uint16_t)w.depth;((int16_t *)&native_game_image.segment_points.value)[3*point + 2] = (uint16_t)w.z;
+    ((int16_t *)&native_game_image.segment_points_overlay.value)[3*point] = (uint16_t)w.scratch;
+    ((int16_t *)&native_game_image.segment_points_overlay.value)[3*point + 1] = (uint16_t)w.depth;((int16_t *)&native_game_image.segment_points_overlay.value)[3*point + 2] = (uint16_t)w.z;
    }
    draw_projected_segment();
   }
@@ -122,14 +122,14 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  struct NativeWidescreen *canvas=native_canvas_current();
  if(canvas) {
   if(project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z))
-   native_canvas_plot(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y,0,1);
+   native_canvas_plot(native_game_image.projected_pair_overlay.value.u00.s00.x,native_game_image.projected_pair_overlay.value.u00.s00.y,0,1);
   /* C2CD14/C2CD1E consume original visibility and the original plane-word
    * address. Extra host visibility must not change that control-record tail. */
   native_canvas_bind(NULL);
  }
  const int visible=project_view_point((int16_t)w.scratch,(int16_t)w.depth,(int16_t)w.z);
  uint8_t *destination=w.workspaces;
- if(visible) destination=plot_pixel(native_game_image.projected_pair.value.u00.s00.x,native_game_image.projected_pair.value.u00.s00.y);
+ if(visible) destination=plot_pixel(native_game_image.projected_pair_overlay.value.u00.s00.x,native_game_image.projected_pair_overlay.value.u00.s00.y);
  /* C2ECA8's point child returns its final plane word in the address used
   * by C2CD14/C2CD1E. On rejection it retains the control record instead. */
  GameWord *const tail=(GameWord *)(destination+38);

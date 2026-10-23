@@ -61,39 +61,39 @@ CommandRequest select_keyboard_command(uint32_t raw) {
     uint8_t value,recorder;
     unsigned i;
 
-    value=native_game_image.page.c4.vars.command_event_counter;
+    value=native_game_image.command_event_counter;
 
     if((int8_t)value<=0) {
         uint8_t old=value;
-        ++value; native_game_image.page.c4.vars.command_event_counter = value;
+        ++value; native_game_image.command_event_counter = value;
 
         if((int8_t)value<=0) { request.action=COMMAND_COUNTER_WAIT; return request; }
 
         request.raw_event&=~0x80u;
     }
-    request.origin_mode=native_game_image.page.c4.vars.context_select;
+    request.origin_mode=native_game_image.context_select;
 
-    request.modifier=native_game_image.page.c4.vars.key_state;
+    request.modifier=native_game_image.key_state;
 #ifdef __EMSCRIPTEN__
     /* Browsers do not reliably deliver Shift+Escape. Let plain Escape take
      * C1C224's existing return-to-menu branch in the web build. */
     if((uint8_t)request.raw_event==0x45u) request.modifier=1;
 #endif
-    request.detail_state=native_game_image.page.c4.vars.context_state;
+    request.detail_state=native_game_image.context_state;
 
     if(!compare(request.detail_state,3)) goto nonzero_context;
-    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_return_state))) goto nonzero_context;
-    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.context_gate))) goto nonzero_context;
-    if(test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_enable_gate))) goto function_keys;
-    if(!test_byte(((uint8_t *)&native_game_image.page.c4.vars.command_mode_gate))) goto function_keys;
-    if(!test_byte(((uint8_t *)&native_game_image.page.c4.vars.mode_select))) goto function_keys;
-    recorder=native_game_image.page.c4.vars.recorder_mode;
+    if(test_byte(((uint8_t *)&native_game_image.command_return_state))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.context_gate))) goto nonzero_context;
+    if(test_byte(((uint8_t *)&native_game_image.command_enable_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.command_mode_gate))) goto function_keys;
+    if(!test_byte(((uint8_t *)&native_game_image.mode_select))) goto function_keys;
+    recorder=native_game_image.recorder_mode;
     if((int8_t)recorder<0) goto function_keys;
     if(!compare(recorder,3)) goto mode_key;
 
     if(request.detail_state) goto alternate_context;
-    if(!compare(native_game_image.page.c4.vars.mode_select,2)) goto alternate_context;
-    value=native_game_image.page.c4.vars.command_block_flags&0x0f;
+    if(!compare(native_game_image.mode_select,2)) goto alternate_context;
+    value=native_game_image.command_block_flags&0x0f;
     request.block_read=1; request.block_value=value;
     if(value) goto alternate_context;
     if(!compare(recorder,1)) goto alternate_context;
@@ -102,7 +102,7 @@ CommandRequest select_keyboard_command(uint32_t raw) {
     if(KEY_ROUTES(&request,direct_keys)) return request;
 
 alternate_context:
-    request.detail_state=native_game_image.page.c4.vars.context_state;
+    request.detail_state=native_game_image.context_state;
 
     if(request.detail_state) {
         if(compare(request.detail_state,6)) goto context_default;
@@ -114,7 +114,7 @@ context_default:
     if(!compare((uint8_t)request.raw_event,0x45)) {
         request.action=COMMAND_SIGN_INPUT; return request;
     }
-    if(!compare(native_game_image.page.c4.vars.mode_select,2)) goto fallback_keys;
+    if(!compare(native_game_image.mode_select,2)) goto fallback_keys;
     if(!compare(request.detail_state,5)) goto function_keys;
     if(!compare(request.detail_state,6)) goto function_keys;
 
@@ -151,7 +151,7 @@ mode_key:
         request.action=COMMAND_CONTEXT_REQUEST; return request;
     }
 nonzero_context:
-    if(!compare(native_game_image.page.c4.vars.context_gate,2) &&
+    if(!compare(native_game_image.context_gate,2) &&
        !compare((uint8_t)request.raw_event,0x43)) {
         request.action=COMMAND_CONTEXT_SPECIAL; return request;
     }
@@ -159,7 +159,7 @@ nonzero_context:
     value=(uint8_t)request.raw_event;
     if(!compare(value,0x60) ||
        !compare(value,0x61)) {
-        native_game_image.page.c4.vars.key_state = 1;
+        native_game_image.key_state = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(value,0xe0) ||
@@ -167,20 +167,20 @@ nonzero_context:
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(value,0x66)) {
-        native_game_image.page.c4.vars.key_state_01 = 1;
+        native_game_image.key_state_01 = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(value,0xe6)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(value,0x67)) {
-        native_game_image.page.c4.vars.key_state_02 = 1;
+        native_game_image.key_state_02 = 1;
         request.action=COMMAND_FINISH_EVENT; return request;
     }
     if(!compare(value,0xe7)) {
         request.action=COMMAND_FINISH_EVENT; return request;
     }
-    if(compare(native_game_image.page.c4.vars.message_state_c,2) &&
+    if(compare(native_game_image.message_state_c,2) &&
        !compare(value,0x31)) {
         request.action=COMMAND_RESET_CONTEXT; return request;
     }
@@ -191,7 +191,7 @@ nonzero_context:
         request.action=COMMAND_SIGN_INPUT; return request;
     }
     if(!compare(value,0x44)) {
-        native_game_image.page.c4.vars.command_return_state = 0;
+        native_game_image.command_return_state = 0;
     }
     return request;
 }
@@ -224,19 +224,19 @@ static int consume_word(CommandRequest *request, uint8_t *word, const enum Comma
 }
 CommandRequest select_pending_command(void) {
     CommandRequest request={COMMAND_PENDING_EMPTY,0,0,0,0,0};
-    uint16_t first=native_game_image.page.c4.vars.record_word_a;
+    uint16_t first=native_game_image.record_word_a;
 
     if(first&0xf0) { request.action=COMMAND_INVALID_WORD; return request; }
-    request.origin_mode=native_game_image.page.c4.vars.context_select;
+    request.origin_mode=native_game_image.context_select;
 
-    if(consume_word(&request,((uint8_t *)&native_game_image.page.c4.vars.record_word_a),first_word,sizeof first_word/sizeof first_word[0]))
+    if(consume_word(&request,((uint8_t *)&native_game_image.record_word_a),first_word,sizeof first_word/sizeof first_word[0]))
         return request;
-    if(!compare(native_game_image.page.c4.vars.recorder_mode,2)) return request;
-    if(!compare(native_game_image.page.c4.vars.recorder_mode,1)) return request;
+    if(!compare(native_game_image.recorder_mode,2)) return request;
+    if(!compare(native_game_image.recorder_mode,1)) return request;
 
-    if(consume_word(&request,((uint8_t *)&native_game_image.page.c4.vars.record_word_b),second_word,sizeof second_word/sizeof second_word[0]))
+    if(consume_word(&request,((uint8_t *)&native_game_image.record_word_b),second_word,sizeof second_word/sizeof second_word[0]))
         return request;
-    native_game_image.page.c4.vars.key_state_01 = 0;
-    native_game_image.page.c4.vars.key_state_02 = 0;
+    native_game_image.key_state_01 = 0;
+    native_game_image.key_state_02 = 0;
     return request;
 }

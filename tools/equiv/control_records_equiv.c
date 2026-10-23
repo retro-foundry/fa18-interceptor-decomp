@@ -74,9 +74,9 @@ int main(int argc, char **argv) {
         GAME_BYTE(0xc4588bu) = (uint8_t)(rnd() % 3); GAME_BYTE(0xc457adu) = (uint8_t)(rnd() % 2); GAME_BYTE(0xc45785u) = (uint8_t)(rnd() % 2);
         GAME_WORD(0xc461e4u) = (uint16_t)(rnd() % 5);
         GAME_BYTE(0xc46201u) = (uint8_t)(rnd() % 3 ? (rnd() & 0xf0) | (rnd() & 15) : 0); GAME_BYTE(0xc461bfu) = (uint8_t)(rnd() % 4 - 1);
-        native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
-        native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
-        native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        native_game_image.mode_table = 0x3000 + (rnd() % 0x400) * 2;
+        native_game_image.mode_select = (uint8_t)(rnd() % 12 - 2);
+        native_game_image.scene_dispatch_limit = (uint8_t)(rnd() % 6);
         hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = 0;

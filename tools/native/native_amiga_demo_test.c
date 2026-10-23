@@ -47,7 +47,7 @@ static void run(const char *adf,const char *saves,unsigned services,unsigned hz,
         const unsigned old_enemy=((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w0),old_ground=GAME_REF(Shape_w0_b3_b20_w6E, player)->b3&128;
         native_frontend_service(g,pal,due,now_us);
         if(pal)native_audio_advance(&g->audio,960,48000);
-        const unsigned cursor=native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start;
+        const unsigned cursor=native_game_image.playback_bytes-native_game_image.recorder_start;
         if(cursor<=2045 && cursor>maximum)maximum=cursor;
         if(GAME_REF(Shape_w0, missile)->w0&0x40)launched=1;
         if(((uint16_t)GAME_REF(Shape_w0_w2, enemy)->w2)&0x1000)hit=1;

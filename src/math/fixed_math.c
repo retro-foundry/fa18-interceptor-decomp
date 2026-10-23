@@ -14,7 +14,7 @@
 
 /* sin(i / 10 degrees) for i = 0..900, 2.14 fixed point. */
 static Fixed14 quarter_sine(int16_t tenths) {
-    return native_game_image.page.c3.vars.sine_table[tenths];
+    return native_game_image.sine_table[tenths];
 }
 
 void sin_cos(Angle angle, Fixed14 *sine, Fixed14 *cosine) {
@@ -55,7 +55,7 @@ int16_t rounded_divide(int32_t dividend, int16_t divisor) {
 }
 
 void divide_rounded(void) {
-    native_game_image.page.c4.vars.divide_quotient = rounded_divide(native_game_image.page.c4.vars.divide_numerator, native_game_image.page.c4.vars.divide_denominator);
+    native_game_image.divide_quotient = rounded_divide(native_game_image.divide_numerator, native_game_image.divide_denominator);
 }
 
 void y_rotation_matrix(int16_t angle, Matrix3 *out) {
@@ -87,11 +87,11 @@ void decay_toward_zero(int16_t *value, int16_t shift) {
 int16_t five_eighths(int16_t x) { return (int16_t)((x >> 1) + (x >> 3)); }
 
 int32_t random_bit(void) {
-    uint32_t seed = native_game_image.page.c0.vars.random_seed;
+    uint32_t seed = native_game_image.random_seed;
     int32_t bit = (int32_t)((seed ^ ((int32_t)seed >> 3)) & 1);
     seed = ((uint32_t)((int32_t)seed >> 1)) & 0x7FFFFFFFu;
     if (bit) seed += 0x80000000u;
-    native_game_image.page.c0.vars.random_seed = seed;
+    native_game_image.random_seed = seed;
     return bit;
 }
 
@@ -142,12 +142,12 @@ static uint16_t newton_sqrt(uint32_t x) {
 }
 
 void square_root(void) {
-    uint32_t x = native_game_image.page.c4.vars.sqrt_input;
+    uint32_t x = native_game_image.sqrt_input;
     uint16_t root;
     if ((int32_t)x <= 0x63F000) root = newton_sqrt(x);
     else if ((int32_t)x <= 0x63F0000) root = (uint16_t)(newton_sqrt(x >> 4) << 2);
     else root = (uint16_t)(newton_sqrt(x >> 8) << 4);
-    native_game_image.page.c4.vars.sqrt_result = root;
+    native_game_image.sqrt_result = root;
 }
 
 int32_t long_divide(int32_t dividend, int32_t divisor, int32_t *remainder) {
@@ -175,7 +175,7 @@ static uint32_t divu_w(uint32_t dividend, uint16_t divisor) {
 /* sqrt(1 + (small/large)^2) from the table, for a table index made from the
  * ratio. */
 static uint16_t magnitude_factor(int16_t index) {
-    return native_game_image.page.c1.vars.magnitude_table[index];
+    return native_game_image.magnitude_table[index];
 }
 
 DistanceResult magnitude3_result(int16_t x, int16_t y, int16_t z) {
@@ -209,7 +209,7 @@ DistanceResult magnitude3_result(int16_t x, int16_t y, int16_t z) {
         index = (int16_t)((int16_t)divu_w((uint32_t)other, (uint16_t)big) >> 6);
     result = (int32_t)((uint32_t)magnitude_factor(index) * (uint16_t)big) >> 14;
     if (result > 0x7FFF) result = (int32_t)(((uint32_t)result & 0xFFFF0000u) | 0x7FFF);
-    native_game_image.page.c4.vars.magnitude = (uint16_t)result;
+    native_game_image.magnitude = (uint16_t)result;
     return (DistanceResult){result, planar_factor};
 }
 
@@ -224,18 +224,18 @@ static int16_t asr16(int16_t v, int count) {
 }
 
 DistanceResult target_distance_result(int16_t x, int16_t y, int16_t z) {
-    int shift = native_game_image.page.c4.vars.bound_shift & 63;
-    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words.value.u00.s00.x, shift));
-    int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words.value.z, shift));
+    int shift = native_game_image.bound_shift & 63;
+    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words_overlay.value.u00.s00.x, shift));
+    int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words_overlay.value.z, shift));
     int32_t dy;
 
     if (dx < 0) dx = (int16_t)-dx;
-    if (native_game_image.page.c4.vars.position_valid) dy = native_game_image.page.c4.vars.position_level >> 8;
-    else dy = (int32_t)((uint32_t)(int32_t)y + (uint32_t)(shift >= 32 ? (native_game_image.page.c4.vars.projection_y < 0 ? -1 : 0)
-                                                                     : native_game_image.page.c4.vars.projection_y >> shift));
+    if (native_game_image.position_valid) dy = native_game_image.position_level >> 8;
+    else dy = (int32_t)((uint32_t)(int32_t)y + (uint32_t)(shift >= 32 ? (native_game_image.projection_y < 0 ? -1 : 0)
+                                                                     : native_game_image.projection_y >> shift));
     if (dy < 0) dy = (int32_t)(0u - (uint32_t)dy);
     if (dy >= 0x7FFF0) {
-        native_game_image.page.c4.vars.magnitude = 0x7FFF;
+        native_game_image.magnitude = 0x7FFF;
         return (DistanceResult){0x7FFF, (uint32_t)dy};
     }
     if (dz < 0) dz = (int16_t)-dz;
@@ -281,9 +281,9 @@ void normalize_vector(int32_t scale, int32_t x, int32_t y, int32_t z) {
             rz = (int16_t)-rz;
         }
     }
-    native_game_image.normalized.value.u00.s00.x = rx;
-    native_game_image.normalized.value.u00.s00.y = ry;
-    native_game_image.normalized.value.z = rz;
+    native_game_image.normalized_overlay.value.u00.s00.x = rx;
+    native_game_image.normalized_overlay.value.u00.s00.y = ry;
+    native_game_image.normalized_overlay.value.z = rz;
 }
 
 static uint32_t normalized_word(uint32_t old,uint32_t word) {
@@ -309,7 +309,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             if(!(uint16_t)large) small=0;
             else { small=divu_w(small,(uint16_t)large); small=normalized_word(small,small*2); }
         }
-        s.planar_factor=normalized_word(small,native_game_image.page.c1.vars.magnitude_table[((int32_t)(int16_t)small) / 2]);
+        s.planar_factor=normalized_word(small,native_game_image.magnitude_table[((int32_t)(int16_t)small) / 2]);
         large=(uint16_t)s.planar_factor*(uint32_t)(uint16_t)large;
         height=(uint32_t)(int32_t)(int16_t)height<<14;
         if((int32_t)height>(int32_t)large) { uint32_t swap=large; large=height; height=swap; }
@@ -321,7 +321,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             height=normalized_word(height,height*2);
         }
         s.height_ratio=height;
-        product=native_game_image.page.c1.vars.magnitude_table[((int32_t)(int16_t)height) / 2]*(uint32_t)(uint16_t)s.shift;
+        product=native_game_image.magnitude_table[((int32_t)(int16_t)height) / 2]*(uint32_t)(uint16_t)s.shift;
         s.rounding_bit=(product>>13)&1u; s.rounding_valid=1;
         if((uint16_t)s.length) {
             int32_t factor=(int16_t)s.scale;
@@ -353,7 +353,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             }
         } else s.x=s.y=s.z=0;
     } else s.x=s.y=s.z=0;
-    native_game_image.normalized.value.u00.s00.x = (uint16_t)s.x; native_game_image.normalized.value.u00.s00.y = (uint16_t)s.y; native_game_image.normalized.value.z = (uint16_t)s.z;
+    native_game_image.normalized_overlay.value.u00.s00.x = (uint16_t)s.x; native_game_image.normalized_overlay.value.u00.s00.y = (uint16_t)s.y; native_game_image.normalized_overlay.value.z = (uint16_t)s.z;
     s.x=(uint32_t)(int32_t)(int16_t)s.x; s.y=(uint32_t)(int32_t)(int16_t)s.y; s.z=(uint32_t)(int32_t)(int16_t)s.z;
     return s;
 }
@@ -368,12 +368,12 @@ static int16_t distance_part(int32_t a, int32_t b) {
 int flagged_slot_in_range(void) {
     int i;
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
-        Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(((uint8_t *)&native_game_image.page.c4.vars.slot_table) + ((SLOT_SIZE * i)))));
+        Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(((uint8_t *)&native_game_image.slot_table) + ((SLOT_SIZE * i)))));
         ControlRecord *record;
-        Observer *observer = ((Observer *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion));
+        Observer *observer = ((Observer *)((uint8_t *)&native_game_image.origin_negated_companion));
         int16_t near, far;
         if (!(slot->b27 & 0x01)) continue;
-        if (!(slot->b26 & 0x20) && !native_game_image.page.c4.vars.context_select) return 0;
+        if (!(slot->b26 & 0x20) && !native_game_image.context_select) return 0;
         record = control_record_at((int32_t)(int16_t)(slot->w2E << 9));
         near = (int16_t)magnitude3(distance_part(((int32_t)record->u14.position_x), observer->position_x),
                                    distance_part(record->position_y, observer->position_y),
@@ -389,16 +389,16 @@ int flagged_slot_in_range(void) {
 
 void update_target_point(void) {
     ControlRecord *record;
-    Observer *observer = ((Observer *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion));
+    Observer *observer = ((Observer *)((uint8_t *)&native_game_image.origin_negated_companion));
     int32_t d[3];
     int16_t length, beyond;
     int negative[3], i;
 
-    if (!native_game_image.page.c4.vars.target_enabled) {
+    if (!native_game_image.target_enabled) {
         for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&((Observer *)(observer))->offset_x + ((int32_t)(4 * i))));
         return;
     }
-    record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    record = control_record_at((int32_t)native_game_image.view_record);
     d[0] = (((int32_t)record->u14.position_x) & 0x3FFFFF) + observer->offset_x;
     d[1] = record->position_y + observer->offset_y;
     d[2] = (((int32_t)record->position_z) & 0x3FFFFF) + observer->offset_z;
@@ -453,14 +453,14 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     if (dy < 0) dy = -dy;
     if (dx > 0x7F00 || dy > 0x7F00 || dz > 0x7F00) {
         r->f4A = 0x7FFF;
-        if (native_game_image.page.c4.vars.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
+        if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
         return;
     }
     distance = (int16_t)magnitude3((int16_t)dx, (int16_t)dy, (int16_t)dz);
     r->f4A = distance;
     r->u04.s04.u04.s04.state = (uint8_t)(r->u04.s04.u04.s04.state | 0x01);
     if (distance > 0x36C0) {
-        if (native_game_image.page.c4.vars.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
+        if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
         return;
     }
     if (distance > 0x1E00) {
@@ -468,7 +468,7 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     } else if (r->f7A == 3) {
         r->f7A = 4;
     }
-    if (!native_game_image.page.c4.vars.script_record) return;
+    if (!native_game_image.script_record) return;
     if (distance > 0x1800) {
         r->f4A = 0x7FFF;
         r->f63 = (uint8_t)(r->f63 | 0xF0);
@@ -498,14 +498,14 @@ void classify_record_range(ControlRecord *r) {
 void classify_selected_record_range(ControlRecord *r) {
     int16_t selected;
     if (((int16_t)r->f6C) >= 0x1200 && !(r->f7C & 0x70)) {
-        if (!native_game_image.page.c4.vars.bar_redraws_f) {
-            native_game_image.page.c4.vars.bar_redraws_f = 1;
+        if (!native_game_image.bar_redraws_f) {
+            native_game_image.bar_redraws_f = 1;
             play_context_tone_4(4);
         }
     } else {
-        native_game_image.page.c4.vars.bar_redraws_f = 0;
+        native_game_image.bar_redraws_f = 0;
     }
-    selected = native_game_image.page.c4.vars.selected_record;
+    selected = native_game_image.selected_record;
     if (selected <= 0) return;
     r->f39 = (uint8_t)(r->f39 + 0x10);
     if (r->f4A >= 0x480) {
@@ -523,12 +523,12 @@ void seed_projection(void) {
     int32_t d[3];
     int i;
 
-    if (native_game_image.page.c4.vars.context_select) {
+    if (native_game_image.context_select) {
         update_target_point();
-        for (i = 0; i < 3; i++) native_game_image.projection_origin.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) native_game_image.projection_origin_overlay.value.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
         for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.value.l[i];
     } else {
-        ControlRecord *r = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+        ControlRecord *r = control_record_at((int32_t)native_game_image.view_record);
         int16_t eye[3] = {0, 4, 18};
         uint8_t type = r->f62;
         if (type == 0x30) { eye[1] = 1; eye[2] = -5; }
@@ -537,15 +537,15 @@ void seed_projection(void) {
             const MatrixRow *m = (const MatrixRow *)&r->matrix[3 * i];
             int32_t sum = (int32_t)eye[0] * m->x + (int32_t)eye[1] * m->y + (int32_t)eye[2] * m->z;
             d[i] = sum >> 6;
-            native_game_image.projection_origin.value.l[i] = r->position[i] + d[i];
+            native_game_image.projection_origin_overlay.value.l[i] = r->position[i] + d[i];
         }
         d[0] = -(d[0] + (((int32_t)r->u14.position_x) & 0x3FFFFF));
         d[1] = -(d[1] + r->position_y);
         d[2] = -(d[2] + (((int32_t)r->position_z) & 0x3FFFFF));
         for (i = 0; i < 3; i++) native_game_image.target_point.value.l[i] = d[i];
     }
-    for (i = 0; i < 3; i++) native_game_image.projection_words.value.w[i] = (int16_t)(d[i] >> 8);
-    native_game_image.page.c4.vars.projection_y = d[1] >> 8;
+    for (i = 0; i < 3; i++) native_game_image.projection_words_overlay.value.w[i] = (int16_t)(d[i] >> 8);
+    native_game_image.projection_y = d[1] >> 8;
 }
 
 /* Look `key` up in the -1-terminated word list at `list`, followed by a
@@ -565,14 +565,14 @@ static const uint8_t *keyed_entry(const uint8_t *list, const uint8_t *base, int1
 }
 
 int condition_table_scan(const uint8_t *table, int *last_byte) {
-    const uint8_t *p = keyed_entry(table, table, native_game_image.page.c4.vars.condition_key_b);
+    const uint8_t *p = keyed_entry(table, table, native_game_image.condition_key_b);
     int32_t value;
     int8_t want;
     *last_byte = -1;
     if (!p) return 0;
-    p = keyed_entry(p, table, native_game_image.page.c4.vars.condition_key_a);
+    p = keyed_entry(p, table, native_game_image.condition_key_a);
     if (!p) return 0;
-    value = -native_game_image.page.c4.vars.projection_y;
+    value = -native_game_image.projection_y;
     for (;;) {
     int16_t mode = *(const GameWord *)p;
         int32_t threshold;
@@ -580,7 +580,7 @@ int condition_table_scan(const uint8_t *table, int *last_byte) {
         threshold = (int32_t)*(const GameLong *)(p + 2);
         p += 6;
         if (mode == 0 ? value > threshold : value < threshold) return 0;
-        want = (int8_t)((uint8_t)native_game_image.page.c4.vars.condition_byte_a);
+        want = (int8_t)((uint8_t)native_game_image.condition_byte_a);
         *last_byte = (uint8_t)want;
         /* (byte, byte list) pairs, each list ended by a negative byte. A
          * matched first byte switches the comparison to CONDITION_BYTE_B
@@ -590,7 +590,7 @@ int condition_table_scan(const uint8_t *table, int *last_byte) {
             int8_t b = (int8_t)*list++;
             if (b < 0) break;
             if (b == want) {
-                want = (int8_t)native_game_image.page.c4.vars.view_octant;
+                want = (int8_t)native_game_image.view_octant;
                 *last_byte = (uint8_t)want;
                 for (;;) {
                     int8_t c = (int8_t)*list++;
@@ -613,20 +613,20 @@ int condition_table_matches(const uint8_t *table) {
 
 /* The component and bound $C1FC42 compares; 1 when bound < component. */
 static int bound_less(uint16_t selector, int16_t offset) {
-    ModelBound *r = ((ModelBound *)native_game_image.page.c4.vars.bound_record);
+    ModelBound *r = ((ModelBound *)native_game_image.bound_record);
     int shift = r->f06 & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:
-        return -native_game_image.page.c4.vars.projection_y < (int32_t)(int16_t)(*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0C) >> shift);
+        return -native_game_image.projection_y < (int32_t)(int16_t)(*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0C) >> shift);
     case 2: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0A) >> shift) +
-                              (int16_t)(native_game_image.page.c4.vars.bound_offset_x[0] << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
-        return (int16_t)-native_game_image.projection_words.value.u00.s00.x < c;
+                              (int16_t)(native_game_image.bound_offset_x[0] << (((uint16_t)native_game_image.bound_shift) & 63)));
+        return (int16_t)-native_game_image.projection_words_overlay.value.u00.s00.x < c;
     }
     default: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0E) >> shift) +
-                              (int16_t)(((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])) << (((uint16_t)native_game_image.page.c4.vars.bound_shift) & 63)));
-        return (int16_t)-native_game_image.projection_words.value.z < c;
+                              (int16_t)(((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (((uint16_t)native_game_image.bound_shift) & 63)));
+        return (int16_t)-native_game_image.projection_words_overlay.value.z < c;
     }
     }
 }
@@ -636,9 +636,9 @@ int component_beyond_bound(uint16_t selector, int16_t offset) {
 }
 
 void update_condition_a(void) {
-    native_game_image.page.c4.vars.condition_met_a = (uint8_t)condition_table_matches(CONDITIONS_A);
+    native_game_image.condition_met_a = (uint8_t)condition_table_matches(CONDITIONS_A);
 }
 
 void update_condition_b(void) {
-    native_game_image.page.c4.vars.condition_met_b = (uint8_t)condition_table_matches(CONDITIONS_B);
+    native_game_image.condition_met_b = (uint8_t)condition_table_matches(CONDITIONS_B);
 }

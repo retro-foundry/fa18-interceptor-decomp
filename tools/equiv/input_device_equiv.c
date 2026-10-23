@@ -88,9 +88,9 @@ int main(int argc, char **argv) {
         if (rnd() % 4) { GAME_WORD(0xc081acu) = (uint16_t)-30000; GAME_WORD(0xc081aeu) = (uint16_t)-30000; GAME_WORD(0xc081b0u) = 30000; GAME_WORD(0xc081b2u) = 30000; }   /* wide bounds: the clamp does not hide the deltas */
         GAME_WORD(DRAW_PAGE) = (uint16_t)(rnd() % 2);
         GAME_BYTE(VIEWPORT_MODE) = (uint8_t)(rnd() % 16); GAME_BYTE(VIEWPORT_TARGET) = (uint8_t)(rnd() % 16); GAME_BYTE(0xc458a3u) = (uint8_t)(rnd() % 4);   /* the page the display publishes */
-        native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
-        native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
-        native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        native_game_image.mode_table = 0x3000 + (rnd() % 0x400) * 2;
+        native_game_image.mode_select = (uint8_t)(rnd() % 12 - 2);
+        native_game_image.scene_dispatch_limit = (uint8_t)(rnd() % 6);
         hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = (int)(rnd() % 4);

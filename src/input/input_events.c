@@ -20,10 +20,10 @@ void consume_external_input_event(const InputEventHooks *h) {
 
 
     if (!result) {
-        native_game_image.page.c4.vars.external_input_latch = 0;
+        native_game_image.external_input_latch = 0;
 
     } else {
-        uint8_t *descriptor = native_game_image.page.c1.vars.external_input_descriptor;
+        uint8_t *descriptor = native_game_image.external_input_descriptor;
         uint16_t code=(uint16_t)*(GameWord *)(descriptor + 6);
 
 
@@ -37,7 +37,7 @@ void consume_external_input_event(const InputEventHooks *h) {
             }
         }
         /* The dispatcher may replace the descriptor. Reload before clearing. */
-        descriptor = native_game_image.page.c1.vars.external_input_descriptor;
+        descriptor = native_game_image.external_input_descriptor;
         *(GameWord *)(descriptor + 6) = 0;
 
         consume(h, INPUT_EXTERNAL_RELEASE);
@@ -58,7 +58,7 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
 
     if (!result) ((void)0);
     else {
-        uint8_t *descriptor = native_game_image.page.c1.vars.keyboard_input_descriptor;
+        uint8_t *descriptor = native_game_image.keyboard_input_descriptor;
         uint16_t code=(uint16_t)*(GameWord *)(descriptor + 6);
         key=(uint8_t)code;
 
@@ -76,13 +76,13 @@ uint8_t read_keyboard_event_source(const InputEventHooks *h) {
 /* C16C56: a latched word bypasses decoding. Empty/filtered input returns
  * positive $00FF, while accepted release bytes are sign extended to a word. */
 uint16_t poll_raw_keyboard_event(const InputEventHooks *h) {
-    uint16_t result, latch=native_game_image.page.c0.vars.raw_key_latch;
+    uint16_t result, latch=native_game_image.raw_key_latch;
 
 
     if (latch) {
-        native_game_image.page.c0.vars.raw_key_latch = 0;
+        native_game_image.raw_key_latch = 0;
 
-        result=native_game_image.page.c1.vars.raw_key_word;
+        result=native_game_image.raw_key_word;
 
     } else {
         uint8_t raw=(uint8_t)consume(h, INPUT_RAW_SOURCE);
@@ -115,30 +115,30 @@ uint16_t poll_raw_keyboard_event(const InputEventHooks *h) {
 /* C13D34: both button bits consume the mirror only after both readiness
  * gates. Command $77 takes priority; signed values $78..$7F select $79. */
 void consume_changed_buttons(const InputEventHooks *h) {
-    uint32_t metric=((uint32_t)native_game_image.page.c4.vars.matrix_side_metric);
+    uint32_t metric=((uint32_t)native_game_image.matrix_side_metric);
     uint16_t buttons, flags;
     uint8_t ready, level;
 
     if (!metric) return;
-    ready=native_game_image.page.c4.vars.player_ready;
+    ready=native_game_image.player_ready;
 
     if (!ready) return;
-    buttons=native_game_image.page.c4.vars.input_state_mirror;
+    buttons=native_game_image.input_state_mirror;
 
     if ((buttons&3)!=3) return;
-    flags=native_game_image.page.c4.vars.button_command_flags;
+    flags=native_game_image.button_command_flags;
 
     if (flags&8) {
-        native_game_image.page.c4.vars.function_key_level = 0x77;
+        native_game_image.function_key_level = 0x77;
 
     } else {
-        level=native_game_image.page.c4.vars.button_command_level;
+        level=native_game_image.button_command_level;
 
         if ((int8_t)level>=0x78) {
-            native_game_image.page.c4.vars.function_key_level = 0x79;
+            native_game_image.function_key_level = 0x79;
 
         }
     }
-    native_game_image.page.c4.vars.input_state_mirror = 0;
+    native_game_image.input_state_mirror = 0;
 
 }

@@ -19,15 +19,15 @@
 int project_view_point(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
     if(native_canvas_current()) {
-        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.value.u00.f00l = 0xffffffffu;return 0;}
-        native_game_image.projected_pair.value.u00.s00.x = sx;native_game_image.projected_pair.value.u00.s00.y = sy;return 1;
+        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair_overlay.value.u00.f00l = 0xffffffffu;return 0;}
+        native_game_image.projected_pair_overlay.value.u00.s00.x = sx;native_game_image.projected_pair_overlay.value.u00.s00.y = sy;return 1;
     }
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
-        native_game_image.projected_pair.value.u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair_overlay.value.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
     if (depth <= 0) {
-        native_game_image.page.c4.vars.error_code = 0x1B;
+        native_game_image.error_code = 0x1B;
         fault_hook();
         return 0;
     }
@@ -39,12 +39,12 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     else if (sy >= 180) sy = 179;
     sx = (int16_t)(319 - sx);
     sy = (int16_t)(180 - sy);
-    if (sy > ((int16_t)native_game_image.page.c4.vars.line_last_row)) {
-        native_game_image.projected_pair.value.u00.f00l = 0xFFFFFFFFu;
+    if (sy > ((int16_t)native_game_image.line_last_row)) {
+        native_game_image.projected_pair_overlay.value.u00.f00l = 0xFFFFFFFFu;
         return 0;
     }
-    native_game_image.projected_pair.value.u00.s00.x = (uint16_t)sx;
-    native_game_image.projected_pair.value.u00.s00.y = (uint16_t)sy;
+    native_game_image.projected_pair_overlay.value.u00.s00.x = (uint16_t)sx;
+    native_game_image.projected_pair_overlay.value.u00.s00.y = (uint16_t)sy;
     return 1;
 }
 
@@ -52,8 +52,8 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius) {
     int16_t px, py;
     if (!project_view_point(x, y, depth)) return 0;
-    px = native_game_image.projected_pair.value.u00.s00.x;
-    py = native_game_image.projected_pair.value.u00.s00.y;
+    px = native_game_image.projected_pair_overlay.value.u00.s00.x;
+    py = native_game_image.projected_pair_overlay.value.u00.s00.y;
     if (mode >= 0) {
         int16_t block = (int16_t)(0x30 >> (mode >= 16 ? 15 : mode));
         int16_t pair = (int16_t)(0x50 >> (mode >= 16 ? 15 : mode));
@@ -76,13 +76,13 @@ void draw_fixed_matrix_mark(void) {
     int16_t result[3];
     int row;
     for (row = 0; row < 3; row++) {
-        MatrixRow *m = ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix) + row;
+        MatrixRow *m = ((MatrixRow *)&native_game_image.view_angle_matrix) + row;
         uint32_t sum = (uint32_t)((int32_t)point[0] * m->x);
         sum += (uint32_t)((int32_t)point[1] * m->y);
         sum += (uint32_t)((int32_t)point[2] * m->z);
         result[row] = (int16_t)((int32_t)sum >> 8);
     }
-    native_game_image.page.c4.vars.u5954.current_colour = 9;
+    native_game_image.u5954.current_colour = 9;
     project_view_point_mode(result[0], result[1], result[2], -4,
                             0, 8);
 }
@@ -113,7 +113,7 @@ void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t rad
 void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     const GameWord *words = (const GameWord *)stream;
     Point3 *point = (Point3 *)(DISPLAY_VERTEX_BASE + (int32_t)words[0]);
-    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)words[1];
+    native_game_image.u5954.current_colour = (uint16_t)words[1];
     draw_scaled_view_circle(point, shift, words[2]);
 }
 
@@ -127,13 +127,13 @@ typedef struct { const int8_t *offsets;
  const uint8_t *colours; int parts; } ShapeKind;
 
 static ShapeKind shape_kind(int8_t kind) {
-    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CF6E), ((uint8_t *)&native_game_image.page.c2.vars.at_C2D001), 12};
+    ShapeKind k = {(const int8_t *)((uint8_t *)&native_game_image.at_C2CF6E), ((uint8_t *)&native_game_image.at_C2D001), 12};
     if (kind <= 1) return k;
-    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D00D); return k; }
-    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CFE3); k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D019); k.parts = 9; return k; }
-    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CFBC); k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D025); return k; }
-    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.page.c2.vars.at_C2CF95);
-    k.colours = ((uint8_t *)&native_game_image.page.c2.vars.at_C2D031);
+    if (kind == 2) { k.colours = ((uint8_t *)&native_game_image.at_C2D00D); return k; }
+    if (kind == 3) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CFE3); k.colours = ((uint8_t *)&native_game_image.at_C2D019); k.parts = 9; return k; }
+    if (kind == 4) { k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CFBC); k.colours = ((uint8_t *)&native_game_image.at_C2D025); return k; }
+    k.offsets = (const int8_t *)((uint8_t *)&native_game_image.at_C2CF95);
+    k.colours = ((uint8_t *)&native_game_image.at_C2D031);
     return k;
 }
 
@@ -143,16 +143,16 @@ static int shape_point(int16_t x, int16_t y, int16_t z, int16_t shift, int16_t *
     x = (int16_t)(x >> shift);
     y = (int16_t)(y >> shift);
     z = (int16_t)(z >> shift);
-    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m00 * x) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m01 * y) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m02 * z)) >> 8);
-    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m10 * x) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m11 * y) +
-                             (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m12 * z)) >> 8);
+    vx = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m00 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m01 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m02 * z)) >> 8);
+    vy = (int16_t)((int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m10 * x) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m11 * y) +
+                             (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m12 * z)) >> 8);
     {
-        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m20 * x) +
-                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m21 * y) +
-                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m22 * z)) >> 8;
+        int32_t depth = (int32_t)((uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m20 * x) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m21 * y) +
+                                  (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m22 * z)) >> 8;
         if (depth <= 0) return 0;
         vz = (int16_t)depth;
     }
@@ -173,19 +173,19 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
     ShapeKind k = shape_kind(kind);
     int drawn = 0, part;
 
-    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
+    native_game_image.uB390.sB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
         const int8_t *offset_bytes = k.offsets + 3 * part;
         Point3 *points;
         int16_t px = (int16_t)(x + (int16_t)((int16_t)(offset_bytes[0] * scale) >> shift));
         int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
-        uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
-        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + (2))));
+        uint16_t set = native_game_image.shape_point_sets[part + 2 * scale];
+        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + (2))));
         int visible = 1;
 
-        native_game_image.page.c4.vars.u5954.current_colour = kind ? k.colours[part] : 13;
-        points = ((Point3 *)*(GamePointer *)((uint8_t *)native_game_image.page.c2.vars.shape_point_lists + (int32_t)set));
+        native_game_image.u5954.current_colour = kind ? k.colours[part] : 13;
+        points = ((Point3 *)*(GamePointer *)((uint8_t *)native_game_image.shape_point_lists + (int32_t)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {
@@ -203,9 +203,9 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
             ++out;
         } while (kind != 3 && native_address((uint32_t)(uintptr_t)(out)) < POLY_VERTICES + 14);
         if (!visible) continue;
-        if (kind == 0) draw_line(native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,
-                                 native_game_image.page.c4.vars.uB390.words[4]);
-        else if (kind == 3) draw_filled_circle(native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, radius);
+        if (kind == 0) draw_line(native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,
+                                 native_game_image.uB390.words[4]);
+        else if (kind == 3) draw_filled_circle(native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, radius);
         else draw_polygon();
         drawn = 1;
     }

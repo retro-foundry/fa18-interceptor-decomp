@@ -14,18 +14,18 @@
 #include "game/game_image.h"
 
 FA18MapPacketDepthStageResult prepare_map_packet_depth(void) {
-    FA18ProjectionPacket packet = {0, 0, 0, native_game_image.page.c4.vars.projection_y};
+    FA18ProjectionPacket packet = {0, 0, 0, native_game_image.projection_y};
     FA18MapPacketDepthStageInput input = {
-        &packet, native_game_image.page.c4.vars.update_map_override, native_game_image.page.c4.vars.zoom_flags, native_game_image.page.c4.vars.zoom_scale
+        &packet, native_game_image.update_map_override, native_game_image.zoom_flags, native_game_image.zoom_scale
     };
     FA18MapPacketDepthStageResult result;
     unsigned i;
-    native_game_image.page.c4.vars.condition_met_b_01 = 0; native_game_image.clip_input.value.u00.s00.shift = 0;
+    native_game_image.condition_met_b_01 = 0; native_game_image.clip_input_overlay.value.u00.s00.shift = 0;
     if (fa18_prepare_map_packet_depth_stage(&input, &result) != 0) abort();
-    native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = result.renderer_words[0];
-    native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = result.renderer_words[1];
-    native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = result.renderer_words[2];
-    native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = result.renderer_words[3];
+    native_game_image.u56E6.s56E6.u56E6.line_style_word = result.renderer_words[0];
+    native_game_image.u56E6.s56E6.u56E8.line_colour = result.renderer_words[1];
+    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = result.renderer_words[2];
+    native_game_image.u56EA.s56EA.poly_mask_blit = result.renderer_words[3];
     return result;
 }
 
@@ -52,11 +52,11 @@ static int display_packet(void *context,
                           uint16_t count, uint16_t shift) {
     unsigned i, k;
     MapPacketRuntime *runtime = context;
-    native_game_image.clip_input.value.u00.s00.shift = shift;
-    native_game_image.clip_input.value.u00.s00.count = count;
+    native_game_image.clip_input_overlay.value.u00.s00.shift = shift;
+    native_game_image.clip_input_overlay.value.u00.s00.count = count;
     for (i = 0; i < count; ++i)
         for (k = 0; k < 3; ++k)
-            native_game_image.clip_input.value.vertex[i].w[k] = records[i].value[k];
+            native_game_image.clip_input_overlay.value.vertex[i].w[k] = records[i].value[k];
     return runtime->hooks->draw_polygon(runtime->hooks->context, runtime->origin_x);
 }
 
@@ -119,7 +119,7 @@ static int runtime_record(void *context, uint8_t encoded,
 
     record->gate = (FA18MapDetailGateInput){
         0, runtime->pass.directory.layout == FA18_MAP_PACKET_DIRECTORY_WIDE,
-        native_game_image.page.c4.vars.pause_a, native_game_image.page.c4.vars.condition_met_b, runtime->metric
+        native_game_image.pause_a, native_game_image.condition_met_b, runtime->metric
     };
     if (fa18_select_map_detail_gate((int8_t)encoded, &record->gate,
                                     &gate, &route) != 0 ||
@@ -132,8 +132,8 @@ static int runtime_record(void *context, uint8_t encoded,
     record->fields = (FA18MapDetailFieldsInput){0};
     record->fields.resolve_visibility_limit=fa18_resolve_map_packet_visibility_limit;
     record->fields.visibility_context=&runtime->data;
-    record->fields.zoom_endpoint = native_game_image.page.c4.vars.zoom_flags;
-    record->fields.zoom_scale = ((int16_t)native_game_image.page.c4.vars.zoom_scale);
+    record->fields.zoom_endpoint = native_game_image.zoom_flags;
+    record->fields.zoom_scale = ((int16_t)native_game_image.zoom_scale);
     const Point3L *component = (const Point3L *)runtime->component;
     record->fields.coordinate_x = (int32_t)(0u - ((uint32_t)component->x & mask));
     record->fields.coordinate_y = (int32_t)(0u - (component->z & mask));
@@ -146,18 +146,18 @@ static int runtime_record(void *context, uint8_t encoded,
     record->packet_stage.selector.detail_metric = runtime->metric;
     for (i = 0; i < 3; ++i) {
         record->packet_stage.selector.origin_matrix[i] =
-            native_game_image.view_angle_matrix.value.m[i][1];
+            native_game_image.view_angle_matrix_overlay.value.m[i][1];
         record->packet_stage.transform.matrix.value[3 * i] =
-            native_game_image.view_angle_matrix.value.m[i][0];
+            native_game_image.view_angle_matrix_overlay.value.m[i][0];
         record->packet_stage.transform.matrix.value[3 * i + 1] =
-            native_game_image.view_angle_matrix.value.m[i][1];
+            native_game_image.view_angle_matrix_overlay.value.m[i][1];
         record->packet_stage.transform.matrix.value[3 * i + 2] =
-            native_game_image.view_angle_matrix.value.m[i][2];
+            native_game_image.view_angle_matrix_overlay.value.m[i][2];
     }
     record->packet_stage.selector.resolve_stream =
         fa18_resolve_map_packet_static_packet;
     record->packet_stage.selector.context = &runtime->data;
-    record->packet_stage.workspace_shift = native_game_image.clip_input.value.u00.s00.shift;
+    record->packet_stage.workspace_shift = native_game_image.clip_input_overlay.value.u00.s00.shift;
     record->packet_stage.display_stage = display_packet;
     record->packet_stage.display_context = runtime;
     record->packet_stage.publish_origin = publish_origin;
@@ -182,23 +182,23 @@ int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
     if (!hooks || !hooks->draw_polygon) return -1;
     runtime.metric = metric;
     runtime.hooks = hooks;
-    runtime.component = native_game_image.page.c4.vars.context_select ? ((uint8_t *)&native_game_image.page.c4.vars.selector_origin) :
-        ((uint8_t *)&native_game_image.page.c4.vars.control_records) + (int32_t)native_game_image.page.c4.vars.view_record + 0x14u;
+    runtime.component = native_game_image.context_select ? ((uint8_t *)&native_game_image.selector_origin) :
+        ((uint8_t *)&native_game_image.control_records) + (int32_t)native_game_image.view_record + 0x14u;
     source_data(&runtime.data);
     runtime.original.static_data = &runtime.data;
-    runtime.original.allow_negative_packet = native_game_image.page.c4.vars.update_map_override;
+    runtime.original.allow_negative_packet = native_game_image.update_map_override;
     runtime.original.selector.layout = wide ? FA18_MAP_PACKET_DIRECTORY_WIDE :
                                               FA18_MAP_PACKET_DIRECTORY_NORMAL;
-    runtime.original.selector.coordinate.directory_selector_gate = native_game_image.page.c4.vars.context_select;
+    runtime.original.selector.coordinate.directory_selector_gate = native_game_image.context_select;
     for (i = 0; i < 3; ++i) {
         runtime.original.selector.coordinate.control_component[i] =
             ((int32_t)*(const GameLong *)(runtime.component + 4 * i));
         runtime.original.selector.coordinate.selector_component[i] =
-            ((int32_t)native_game_image.page.c4.vars.selector_origin[i]);
+            ((int32_t)native_game_image.selector_origin[i]);
     }
     runtime.original.selector.metric = metric;
-    runtime.original.selector.metric_selector = ((int8_t)native_game_image.page.c4.vars.view_octant);
-    runtime.original.selector.table_selector = native_game_image.page.c4.vars.condition_byte_a;
+    runtime.original.selector.metric_selector = ((int8_t)native_game_image.view_octant);
+    runtime.original.selector.table_selector = native_game_image.condition_byte_a;
     runtime.original.selector.resolve_low_filter_row =
         fa18_resolve_map_packet_low_filter_row;
     runtime.original.selector.context = &runtime.data;
@@ -208,7 +208,7 @@ int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
         return -1;
     if (hooks->begin) hooks->begin(hooks->context, runtime.component, &runtime.pass);
     if (wide && runtime.pass.control_stream_address == 0xC2ACA8u)
-        native_game_image.page.c4.vars.condition_met_b_01 = 1;
+        native_game_image.condition_met_b_01 = 1;
     if (fa18_resolve_map_packet_control_stream(&runtime.data,
             runtime.pass.control_stream_address, &stream, &stream_size) != 0)
         return -1;

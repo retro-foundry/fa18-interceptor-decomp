@@ -40,17 +40,17 @@ static uint32_t project_component(int16_t value, int16_t scale, int16_t depth,
 static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
                                            int16_t x, int16_t y,int triangle) {
     GridProjectionPoint point = {0};
-    uint32_t horizontal_first = signed_product(native_game_image.view_angle_matrix.value.m00, x);
-    uint32_t horizontal_second = signed_product(native_game_image.view_angle_matrix.value.m02, y);
-    uint32_t vertical_second = signed_product(native_game_image.view_angle_matrix.value.m12, y);
-    uint32_t depth_second = signed_product(native_game_image.view_angle_matrix.value.m22, y);
+    uint32_t horizontal_first = signed_product(native_game_image.view_angle_matrix_overlay.value.m00, x);
+    uint32_t horizontal_second = signed_product(native_game_image.view_angle_matrix_overlay.value.m02, y);
+    uint32_t vertical_second = signed_product(native_game_image.view_angle_matrix_overlay.value.m12, y);
+    uint32_t depth_second = signed_product(native_game_image.view_angle_matrix_overlay.value.m22, y);
     int16_t depth, vertical;
     int32_t depth_sum;
     point.horizontal_component = add_word((int16_t)right_eight(horizontal_first + horizontal_second), setup->base[0]);
-    point.vertical_first_product = signed_product(native_game_image.view_angle_matrix.value.m10, x);
+    point.vertical_first_product = signed_product(native_game_image.view_angle_matrix_overlay.value.m10, x);
     point.vertical = right_eight(point.vertical_first_product + vertical_second);
     point.vertical = low_word(point.vertical, add_word((int16_t)point.vertical, setup->base[1]));
-    point.depth_first_product = signed_product(native_game_image.view_angle_matrix.value.m20, x);
+    point.depth_first_product = signed_product(native_game_image.view_angle_matrix_overlay.value.m20, x);
     point.depth = right_eight(point.depth_first_product + depth_second);
     depth_sum = (int32_t)(int16_t)point.depth + setup->base[2];
     point.depth = low_word(point.depth, (int16_t)depth_sum);
@@ -91,9 +91,9 @@ static GridProjectionPoint transform_point(const GridProjectionSetup *setup,
 
 void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hooks) {
     GridProjectionSetup setup = {0};
-    uint8_t mode = native_game_image.page.c4.vars.attitude_band;
+    uint8_t mode = native_game_image.attitude_band;
     int32_t threshold = mode == 0 ? -2048 : mode == 1 ? -3456 : -4608;
-    int32_t depth = native_game_image.page.c4.vars.projection_y;
+    int32_t depth = native_game_image.projection_y;
     int16_t input = (int16_t)depth;
     const uint8_t *table;
     const uint8_t *pair_table;
@@ -101,36 +101,36 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     unsigned i;
     int more_records;
     if (!hooks || !hooks->triangle || !hooks->pixel) abort();
-    native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 4; native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0;
-    native_game_image.page.c4.vars.u56EA.s56EA.u56EA.poly_complement_word = 0; native_game_image.page.c4.vars.u56EA.s56EA.poly_mask_blit = 0xffff;
-    native_game_image.page.c4.vars.u5954.current_colour = 3;
+    native_game_image.u56E6.s56E6.u56E6.line_style_word = 4; native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
+    native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0; native_game_image.u56EA.s56EA.poly_mask_blit = 0xffff;
+    native_game_image.u5954.current_colour = 3;
     if (hooks->gate) hooks->gate(hooks->context, mode, threshold, depth);
     if (depth < threshold) goto complete;
-    native_game_image.page.c4.vars.keep_line_style = 1;
+    native_game_image.keep_line_style = 1;
     GRID_FRAME_BEGIN();
     GRID_FRAME_W16(-0x22, negative_kind_flag);
-    GRID_FRAME_W16(-6, native_game_image.projection_words.value.u00.s00.x); GRID_FRAME_W16(-4, input);
-    GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
+    GRID_FRAME_W16(-6, native_game_image.projection_words_overlay.value.u00.s00.x); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-2, native_game_image.projection_words_overlay.value.z);
     setup.shift = input >= -128 ? 3 : 0;
     table = ((input >= -128) ? (uint8_t *)&native_game_image.at_C28124.at[0] : ((input >= -224) ? (uint8_t *)&native_game_image.at_C28368.at[0] : (uint8_t *)&native_game_image.at_C2854C.at[0]));
     setup.count = ((const GameWord *)table)[0]; setup.bounds_limit = ((const GameWord *)table)[1];
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
-    setup.component_x = align_component(native_game_image.projection_words.value.u00.s00.x);
-    setup.component_y = align_component(native_game_image.projection_words.value.z);
+    setup.component_x = align_component(native_game_image.projection_words_overlay.value.u00.s00.x);
+    setup.component_y = align_component(native_game_image.projection_words_overlay.value.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
-    pair_table = (((uint8_t *)&native_game_image.page.c2.vars.var_C286D0)+(setup.shift ? 0xc : 0));
+    pair_table = (((uint8_t *)&native_game_image.var_C286D0)+(setup.shift ? 0xc : 0));
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
     if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
     GRID_FRAME_W32(-0xc, (uint32_t)(uintptr_t)(pair_table)); GRID_FRAME_W32(-0x10, (uint32_t)(uintptr_t)(pair_table + 24));
     GRID_FRAME_W32(-0x14, (uint32_t)(uintptr_t)(pair_table + 48));
     for (i = 0; i < 3; ++i) {
-        setup.base_products[i] = right_eight(signed_product(native_game_image.view_angle_matrix.value.m[i][1], setup.scaled_input));
+        setup.base_products[i] = right_eight(signed_product(native_game_image.view_angle_matrix_overlay.value.m[i][1], setup.scaled_input));
         setup.base[i] = (int16_t)setup.base_products[i];
         GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }
-    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
+    native_game_image.uB390.sB390.poly_vertices_word = 3;
     if (hooks->setup) {hooks->setup(hooks->context, &setup);GRID_FRAME_REFRESH();}
     /* The source visits a record before testing the decremented count. */
     do {
@@ -146,7 +146,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         absolute_x = record.x < 0 ? negate_word(record.x) : record.x;
         absolute_y = record.y < 0 ? negate_word(record.y) : record.y;
         record.bounds_index = add_word((int16_t)((uint16_t)(absolute_y >> 8) << 5), (int16_t)(absolute_x >> 8));
-        record.bound = native_game_image.page.c2.vars.var_C27D24[record.bounds_index];
+        record.bound = native_game_image.var_C27D24[record.bounds_index];
         record.admitted = record.bound <= setup.bounds_limit;
         if (record.admitted && record.kind < 0 && (negative_kind_flag || record.bound > 1))
             record.kind = record.kind == -12 ? 1 : 2;
@@ -157,7 +157,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         if (record.admitted) {
             if (record.kind < 0) {
                 const GameWord *pairs = (const GameWord *)((uint8_t *)(uintptr_t)(GRID_FRAME_R32(record.kind)));
-                uint8_t *output = (native_game_image.page.c4.vars.uB390.bytes + 2);
+                uint8_t *output = (native_game_image.uB390.bytes + 2);
                 for (i = 0; i < 3; ++i) {
                 GridProjectionPoint point = transform_point(&setup,
                         add_word(pairs[0], record.shifted_x),
@@ -165,10 +165,10 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
                     pairs += 2; point.next_pair = (const uint8_t *)pairs; point.output = output;
                     point.triangle = 1;
                     if(native_canvas_current()) {
-                        native_game_image.clip_input.value.u00.s00.shift = 0;native_game_image.clip_input.value.u00.s00.count = 3;
-                        native_game_image.clip_input.value.vertex[i].u00.s00.x = point.horizontal_component;
-                        native_game_image.clip_input.value.vertex[i].u00.s00.y = (int16_t)point.vertical;
-                        native_game_image.clip_input.value.vertex[i].z = (int16_t)point.depth;
+                        native_game_image.clip_input_overlay.value.u00.s00.shift = 0;native_game_image.clip_input_overlay.value.u00.s00.count = 3;
+                        native_game_image.clip_input_overlay.value.vertex[i].u00.s00.x = point.horizontal_component;
+                        native_game_image.clip_input_overlay.value.vertex[i].u00.s00.y = (int16_t)point.vertical;
+                        native_game_image.clip_input_overlay.value.vertex[i].z = (int16_t)point.depth;
                     }
                     if (point.accepted) {
                         ((GameWord *)output)[0] = (int16_t)point.screen_x;
@@ -184,7 +184,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
                 if (hooks->point) {hooks->point(hooks->context, &setup, &record, &point);GRID_FRAME_REFRESH();}
                 if (point.accepted && (
                     native_canvas_current() ||
-                    (int16_t)point.screen_y <= ((int16_t)native_game_image.page.c4.vars.line_last_row)))
+                    (int16_t)point.screen_y <= ((int16_t)native_game_image.line_last_row)))
                     {hooks->pixel(hooks->context, (int16_t)point.screen_x, (int16_t)point.screen_y, record.kind == 2);GRID_FRAME_REFRESH();}
             }
         }
@@ -196,5 +196,5 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         GRID_FRAME_W16(-8, setup.count);
     } while (more_records);
 complete:
-    native_game_image.page.c4.vars.keep_line_style = 0;
+    native_game_image.keep_line_style = 0;
 }

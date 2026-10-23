@@ -36,7 +36,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
                                 int32_t relative_x, int32_t relative_y,
                                 int32_t relative_z) {
     int16_t offset = start_offset;
-    ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
+    ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     uint16_t selected_first = selected->u00.s00.u00.head;
     uint16_t selected_second = selected->u00.s00.u02.f02w;
     uint8_t selected_byte_5e = selected->f5E;
@@ -91,7 +91,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
 
         if (!inside_cube(candidate, relative_x, relative_y, relative_z,
                          far_bound, 0)) continue;
-        native_game_image.page.c4.vars.display_selection_flag_01 = 1;
+        native_game_image.display_selection_flag_01 = 1;
         candidate->u00.s00.u02.f02w = second | 1u;
         work->candidate_record = candidate;
         work->candidate_offset = offset;
@@ -110,7 +110,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
             candidate->u00.s00.u00.head = first | 0x0200u;
             if (candidate_class) {
                 candidate->status = candidate->status | 2u;
-                native_game_image.page.c4.vars.history_record = (uint16_t)offset;
+                native_game_image.history_record = (uint16_t)offset;
                 candidate->u00.s00.u02.s02.f02b = candidate->u00.s00.u02.s02.f02b | 0x10u;
                 candidate->u04.s04.u04.s04.kind = 1;
             }
@@ -123,11 +123,11 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
 void scan_candidate_record(CandidateScanWork *work,
                            int32_t relative_x, int32_t relative_y,
                            int32_t relative_z) {
-    int16_t offset = ((int16_t)native_game_image.page.c4.vars.script_record);
+    int16_t offset = ((int16_t)native_game_image.script_record);
     ControlRecord *selected = control_record_at((int32_t)offset);
     work->near_bound = 0;
     work->near_bound_assigned = 0;
-    native_game_image.page.c4.vars.display_selection_flag_01 = 0;
+    native_game_image.display_selection_flag_01 = 0;
     selected->u04.s04.u04.s04.state = selected->u04.s04.u04.s04.state & 0x3Fu;
     if ((selected->f62 & 0xF0u) == 0x20u) {
         work->selected_record = selected;
@@ -148,10 +148,10 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
         if (!selected->f5E) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
             if (selected->f62 == 0 && !(candidate_first & 0x08u)) {
-                uint8_t *const metadata = native_game_image.page.c1.vars.mode_table;
+                uint8_t *const metadata = native_game_image.mode_table;
                 ++*(GameWord *)(metadata + 68);
             } else if (selected->f62 == 1 && !(candidate_first & 0x08u)) {
-                uint8_t *const metadata = native_game_image.page.c1.vars.mode_table;
+                uint8_t *const metadata = native_game_image.mode_table;
                 ++*(GameWord *)(metadata + 64);
             }
         }
@@ -164,8 +164,8 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
 
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
-    if (!native_game_image.page.c4.vars.script_record && !(candidate->f62 & 0xF0u)) {
-        uint8_t *const metadata = native_game_image.page.c1.vars.mode_table;
+    if (!native_game_image.script_record && !(candidate->f62 & 0xF0u)) {
+        uint8_t *const metadata = native_game_image.mode_table;
         ++*(GameWord *)(metadata + 72);
     }
     return 0x40;
@@ -190,8 +190,8 @@ int candidate_terminal_result(ControlRecord *selected) {
 }
 
 void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, int pass, int32_t relative_x, int32_t relative_y, int32_t relative_z) {
-    int16_t selected_offset = ((int16_t)native_game_image.page.c4.vars.script_record);
-    int16_t other_offset = native_game_image.page.c4.vars.view_record;
+    int16_t selected_offset = ((int16_t)native_game_image.script_record);
+    int16_t other_offset = native_game_image.view_record;
     int16_t eye_x, eye_z;
     int32_t eye_y;
     int16_t shift = candidate->detail_shift & 0x0F;

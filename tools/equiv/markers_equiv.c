@@ -109,15 +109,15 @@ static uint8_t saved_image[0x80000], saved_low[0x80000];
 static void bias(int which) {
     /* Make the early exits less likely so the long paths run. */
     
-    native_game_image.page.c4.vars.pause_a = (uint8_t)(1 + rnd() % 100);
-    native_game_image.page.c4.vars.mode_select = (rnd() & 1) ? 1 : (rnd() & 1) ? 3 : (uint8_t)rnd();
+    native_game_image.pause_a = (uint8_t)(1 + rnd() % 100);
+    native_game_image.mode_select = (rnd() & 1) ? 1 : (rnd() & 1) ? 3 : (uint8_t)rnd();
     if (!which) return;
-    native_game_image.page.c4.vars.context_state = (uint8_t)(5 + rnd() % 3);
-    native_game_image.page.c4.vars.u5A66.position_bias = 0xf0000000u | (rnd() & 0x0fffffffu);
+    native_game_image.context_state = (uint8_t)(5 + rnd() % 3);
+    native_game_image.u5A66.position_bias = 0xf0000000u | (rnd() & 0x0fffffffu);
     /* End the pose table within a few rows so the scan always finishes. */
     uint16_t *terminator = (uint16_t *)((uint8_t *)&native_game_image + 0x42a02 + 16 * (rnd() % 20));
     *terminator = 0xffff;
-    if (rnd() & 1) native_game_image.page.c4.vars.context_select = 0;
+    if (rnd() & 1) native_game_image.context_select = 0;
 }
 static void replay(const char *path, int which) {
     FILE *f = fopen(path, "rb"); if (!f) { perror(path); exit(2); }

@@ -20,16 +20,16 @@ static int16_t rounded_product(int16_t x, int16_t y, int16_t z, MatrixRow *row) 
 }
 
 static void prepare_candidates(const Matrix3 *matrix) {
-    int16_t y = (int16_t)(native_game_image.page.c4.vars.u5A66.position_bias_word >> 2);
+    int16_t y = (int16_t)(native_game_image.u5A66.position_bias_word >> 2);
     int i, row;
     for (i = 0; i < 4; ++i) {
-        Shape_w0_w2 *input = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.page.c0.vars.display_candidate_inputs) + ((i * 4)))));
-        uint8_t *out = ((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + i * 0x20;
+        Shape_w0_w2 *input = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.display_candidate_inputs) + ((i * 4)))));
+        uint8_t *out = ((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + i * 0x20;
         int16_t x = input->w0, z = input->w2;
         for (row = 0; row < 3; ++row)
             (*(GameWord *)(out + ((int32_t)(row * 2))) = (int16_t)(rounded_product(x, y, z, (MatrixRow *)matrix->m[row])));
     }
-    for (i = 0; i < 4; ++i) native_game_image.page.c4.vars.uE854.longs[i] = 0;
+    for (i = 0; i < 4; ++i) native_game_image.uE854.longs[i] = 0;
 }
 
 static void output_pair(uint16_t **at, int16_t x, int16_t y) {
@@ -47,22 +47,22 @@ static void relative_pairs(uint16_t **at, int16_t first, int16_t second) {
 
 static int finish_selection(int accepted) {
     if(accepted) {
-        native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 1;
-        native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 1;
-        native_game_image.page.c4.vars.u56EA.poly_complement = 0;
+        native_game_image.u56E6.s56E6.u56E6.line_style_word = 1;
+        native_game_image.u56E6.s56E6.u56E8.line_colour = 1;
+        native_game_image.u56EA.poly_complement = 0;
     }
-    native_game_image.page.c4.vars.display_selection_flag = (uint8_t)accepted;
+    native_game_image.display_selection_flag = (uint8_t)accepted;
     return !accepted;
 }
 static int full_selection(int sky) {
-    uint16_t *at=(uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word)+2);
-    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 4;
+    uint16_t *at=(uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word)+2);
+    native_game_image.uB390.sB390.poly_vertices_word = 4;
     output_pair(&at,0,0); output_pair(&at,319,0);
     output_pair(&at,319,179); output_pair(&at,0,179);
     return finish_selection(sky);
 }
 int prepare_full_display_selection(void) {
-    return full_selection(((native_game_image.page.c4.vars.context_select) ? ((int16_t)native_game_image.page.c4.vars.view_pan) : ((int16_t)native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold))>0x3840);
+    return full_selection(((native_game_image.context_select) ? ((int16_t)native_game_image.view_pan) : ((int16_t)native_game_image.u5A88.s5A88.display_mode_zero_threshold))>0x3840);
 }
 
 /* Inverse-matrix row for world Y, without dividing. Side tiles shear view X;
@@ -85,11 +85,11 @@ static void sky_normal(const Matrix3 *matrix,NativeAtmosphereValue normal[3]) {
 
 static int select_pairs(const Matrix3 *matrix) {
     int16_t s[8], first = 0, second = 0;
-    uint16_t flags = native_game_image.page.c4.vars.status_ca;
+    uint16_t flags = native_game_image.status_ca;
     int branch, i;
     uint16_t *at;
 
-    for (i = 0; i < 8; ++i) s[i] = native_game_image.page.c4.vars.uE854.words[i];
+    for (i = 0; i < 8; ++i) s[i] = native_game_image.uE854.words[i];
     if (s[1]) {
         if (s[3]) { first = s[5]; second = s[7]; branch = 1; }
         else if (s[0]) { first = s[5]; second = s[4]; branch = 2; }
@@ -109,15 +109,15 @@ static int select_pairs(const Matrix3 *matrix) {
         NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
         return full_selection(normal[2]>0);
     }
-    at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 2);
-    native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = (uint16_t)((branch == 1 || branch == 5) ? 4 : 5);
+    at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 2);
+    native_game_image.uB390.sB390.poly_vertices_word = (uint16_t)((branch == 1 || branch == 5) ? 4 : 5);
     relative_pairs(&at, first, second);
     switch (branch) {
     case 1:
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
-        if (native_game_image.page.c4.vars.context_select || !(flags & 2u)) {
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+        if (native_game_image.context_select || !(flags & 2u)) {
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 319, 0);
             output_pair(&at, 0, 0);
         }
@@ -127,8 +127,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 319, 179);
         output_pair(&at, 0, 179);
         if (!(flags & 2u)) {
-            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+            native_game_image.uB390.sB390.poly_vertices_word = 3;
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 0, 0);
         }
         break;
@@ -137,8 +137,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 319, 0);
         output_pair(&at, 0, 0);
         if (flags & 2u) {
-            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+            native_game_image.uB390.sB390.poly_vertices_word = 3;
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 0, 179);
         }
         break;
@@ -147,16 +147,16 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
         if (!(flags & 2u)) {
-            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+            native_game_image.uB390.sB390.poly_vertices_word = 3;
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 319, 0);
         }
         break;
     case 5:
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
-        if (((int16_t)native_game_image.page.c4.vars.u5A88.v.u5A90.s5A90.display_selection_threshold) < 0x3840) {
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+        if (((int16_t)native_game_image.u5A88.v.u5A90.s5A90.display_selection_threshold) < 0x3840) {
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 319, 179);
             output_pair(&at, 319, 0);
         }
@@ -166,8 +166,8 @@ static int select_pairs(const Matrix3 *matrix) {
         output_pair(&at, 0, 0);
         output_pair(&at, 0, 179);
         if (flags & 2u) {
-            native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word = 3;
-            at = (uint16_t *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + 10);
+            native_game_image.uB390.sB390.poly_vertices_word = 3;
+            at = (uint16_t *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + 10);
             output_pair(&at, 319, 179);
         }
         break;
@@ -178,14 +178,14 @@ reject:
 }
 
 int prepare_display_records(int wide, const DisplayRecordHooks *hooks) {
-    prepare_candidates(wide ? &native_game_image.display_candidate_matrix_wide.value : &native_game_image.view_angle_matrix.value);
+    prepare_candidates(wide ? &native_game_image.display_candidate_matrix_wide.value : &native_game_image.view_angle_matrix_overlay.value);
     if (hooks && hooks->project_edges) hooks->project_edges(hooks->context);
     else project_corner_edges();
     return select_pairs(0);
 }
 
 int prepare_display_records_tile(int wide) {
-    const Matrix3 *matrix=wide?&native_game_image.display_candidate_matrix_wide.value:&native_game_image.view_angle_matrix.value;
+    const Matrix3 *matrix=wide?&native_game_image.display_candidate_matrix_wide.value:&native_game_image.view_angle_matrix_overlay.value;
     NativeAtmosphereValue normal[3];sky_normal(matrix,normal);
     int sky=1,ground=1;
     for(int x=-1;x<=1;x+=2) for(int y=-1;y<=1;y+=2) {

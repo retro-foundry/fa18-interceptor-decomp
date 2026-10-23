@@ -61,9 +61,9 @@ int main(int argc, char **argv) {
         for (size_t i = 0; i < 400; ++i) { size_t at = 0x40000 + rnd() % 0x10000; if (!baseline[at]) ((uint8_t *)&native_game_image)[at] = (uint8_t)(rnd() % 3 ? rnd() % 32 : rnd()); }
         for (size_t i = 0; i < sizeof equiv_low; i += 4) *(uint32_t *)(equiv_low + i) = rnd();
         /* sort lists: 6-byte slots {list pointer, count}, pointing into low memory at random entries */
-        native_game_image.page.c4.vars.sort_lists_on = 1;
-        native_game_image.page.c4.vars.sort_list_count = (uint8_t)(rnd() % 6);
-        native_game_image.page.c4.vars.sort_list_next = (uint8_t)(native_game_image.page.c4.vars.sort_list_count + 1);
+        native_game_image.sort_lists_on = 1;
+        native_game_image.sort_list_count = (uint8_t)(rnd() % 6);
+        native_game_image.sort_list_next = (uint8_t)(native_game_image.sort_list_count + 1);
         for (int s = 0; s < 6; ++s) {
             uint8_t *slot = (uint8_t *)native_data_scalar(SORT_LISTS + 6 * s, 6); accesses = 0;
             uint32_t ptr = 0x1000 + (rnd() % 0x300) * 24; uint16_t n = rnd() % 30 + (rnd() % 8 == 0 ? 0 : 1);
@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
         memcpy(&native_game_image, saved_image, sizeof saved_image); memcpy(equiv_low, saved_low, sizeof saved_low);
         Outcome b = run(sort_display_list_retained, all);
         if ((a.escaped && a.code == -1) || (b.escaped && b.code == -1)) { ++skp; continue; }
-        if (getenv("EQUIV_STATS") && it < 12) printf("it %u esc %d code %d calls %u all %d next %u\n", it, a.escaped, a.code, a.count, all, native_game_image.page.c4.vars.sort_list_next);
+        if (getenv("EQUIV_STATS") && it < 12) printf("it %u esc %d code %d calls %u all %d next %u\n", it, a.escaped, a.code, a.count, all, native_game_image.sort_list_next);
         { /* the two block-fill routines, on the same random state */
           uint64_t h[2];
           for (int side = 0; side < 2; ++side) {

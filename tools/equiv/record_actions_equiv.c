@@ -57,7 +57,7 @@ void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *fram
     (void)h; uint32_t in[4] = {frame->u08.f08l, frame->f0C, frame->f10, frame->f14}; uint64_t k = 1469598103934665603ull;
     for (int i = 0; i < 4; ++i) k = (k ^ in[i]) * 1099511628211ull;
     hook_hash = (hook_hash ^ k) * 1099511628211ull; ++hook_calls;
-    for (int i = 0; i < 3; ++i) native_game_image.page.c4.vars.normalized[i] = (uint16_t)(k >> (16 * i));
+    for (int i = 0; i < 3; ++i) native_game_image.normalized[i] = (uint16_t)(k >> (16 * i));
 }
 #define AIM 0x4900u
 #define DIRECTION 0x4940u
@@ -100,7 +100,7 @@ int main(int argc, char **argv) {
             int16_t count = (int16_t)(rnd() % 4 == 0 ? -(int)(rnd() % 3) : 1 + rnd() % 30); memcpy(rec + 40, &count, 2);
         }
         for (unsigned i = 0; i < 18; i += 2) { uint16_t v = (uint16_t)rnd(); memcpy(img + (0xC46216u - 0xC00000u) + i, &v, 2); }   /* the control matrix: full-range coefficients */
-        { uint32_t sel = 0xC46184u + (rnd() % 16) * 512u; memcpy(img + offsetof(union GameImage, page.c1.vars.selected_control), &sel, 4); }
+        { uint32_t sel = 0xC46184u + (rnd() % 16) * 512u; memcpy(img + offsetof(union GameImage, selected_control), &sel, 4); }
         for (unsigned i = 0; i < 0x200; ++i) img[0x40000 + 0x5700 + rnd() % 0x800] = (uint8_t)(rnd() % 3 ? rnd() % 8 : rnd());
         { uint16_t rec_index = (uint16_t)(rnd() % 16); memcpy(img + (0xC459B8u - 0xC00000u), &rec_index, 2); }   /* the record the aim step reads */
         int which = (int)(rnd() % 3); int16_t index = (int16_t)(rnd() % 20); uint64_t seed = ((uint64_t)rnd() << 32) | rnd();
@@ -124,7 +124,7 @@ int main(int argc, char **argv) {
         }
         if (o[1].clamped && !o[0].clamped) { if (++dif < 4) printf("#%u new code makes an out-of-range access the old code does not\n", it); continue; }
         if (o[0].clamped) continue;
-        ++cmp; if (which == 1 && (native_game_image.page.c4.vars.control_vector[0] | native_game_image.page.c4.vars.control_vector[1] | native_game_image.page.c4.vars.control_vector[2])) ++deep;
+        ++cmp; if (which == 1 && (native_game_image.control_vector[0] | native_game_image.control_vector[1] | native_game_image.control_vector[2])) ++deep;
         if (o[0].image != o[1].image || o[0].low != o[1].low || o[0].hooks != o[1].hooks) {
             if (++dif < 4) printf("#%u (fn %d) differs: image %d low %d hooks %d\n", it, which, o[0].image == o[1].image, o[0].low == o[1].low, o[0].hooks == o[1].hooks);
         }

@@ -74,9 +74,9 @@ int main(int argc, char **argv) {
         GAME_BYTE(MESSAGE_STATE_C) = (uint8_t)(rnd() % 2 ? 0xff : rnd() % 4);
         for (size_t i = 0xC182B0u - 0xC00000u; i < 0xC182D0u - 0xC00000u; ++i) ((uint8_t *)&native_game_image)[i] = (uint8_t)rnd();   /* the page-pair tables the publication copies */
         GAME_WORD(DRAW_PAGE) = (uint16_t)(rnd() % 2);   /* the page the display publishes */
-        native_game_image.page.c1.vars.mode_table = 0x3000 + (rnd() % 0x400) * 2;
-        native_game_image.page.c4.vars.mode_select = (uint8_t)(rnd() % 12 - 2);
-        native_game_image.page.c4.vars.scene_dispatch_limit = (uint8_t)(rnd() % 6);
+        native_game_image.mode_table = 0x3000 + (rnd() % 0x400) * 2;
+        native_game_image.mode_select = (uint8_t)(rnd() % 12 - 2);
+        native_game_image.scene_dispatch_limit = (uint8_t)(rnd() % 6);
         hook_seed = ((uint64_t)rnd() << 32) | rnd();   /* the hook's answers vary between runs, not between old and new */
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         int which = (int)(rnd() % 2);

@@ -76,11 +76,11 @@ static int sum_not_negative(int32_t first, int32_t second, int32_t third) {
 }
 
 static FaceTestResult point_result(const int16_t point[3], const int16_t normal[3], const int16_t eye[3]) {
-    int16_t bound = native_game_image.page.c4.vars.bound_shift, q[3];
+    int16_t bound = native_game_image.bound_shift, q[3];
     int k;
     for (k = 0; k < 3; k++) q[k] = asr_word(point[k], bound);
-    q[0] = (int16_t)(q[0] + native_game_image.page.c4.vars.bound_offset_x[0]);
-    q[2] = (int16_t)(q[2] + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
+    q[0] = (int16_t)(q[0] + native_game_image.bound_offset_x[0]);
+    q[2] = (int16_t)(q[2] + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));
     for (k = 0; k < 3; k++) q[k] = (int16_t)(q[k] - eye[k]);
     return (FaceTestResult){sum_not_negative(q[2] * normal[2], q[0] * normal[0], q[1] * normal[1]),q[0]*normal[0]};
 }
@@ -103,9 +103,9 @@ static FaceTestResult face_result(uint16_t kind, const uint8_t *points, StreamPt
     }
     shift = (kind >> 7) & 7;
     for (k = 0; k < 3; k++) {
-        p[k] = native_game_image.clip_input.value.vertex[0].w[k];
-        u[k] = (int16_t)((int16_t)(native_game_image.clip_input.value.vertex[1].w[k] - p[k]) << shift);
-        v[k] = (int16_t)((int16_t)(native_game_image.clip_input.value.vertex[2].w[k] - p[k]) << shift);
+        p[k] = native_game_image.clip_input_overlay.value.vertex[0].w[k];
+        u[k] = (int16_t)((int16_t)(native_game_image.clip_input_overlay.value.vertex[1].w[k] - p[k]) << shift);
+        v[k] = (int16_t)((int16_t)(native_game_image.clip_input_overlay.value.vertex[2].w[k] - p[k]) << shift);
     }
     n[0] = (int16_t)((int32_t)((uint32_t)(u[1] * v[2]) - (uint32_t)(v[1] * u[2])) >> 8);
     n[1] = (int16_t)((int32_t)((uint32_t)(v[0] * u[2]) - (uint32_t)(u[0] * v[2])) >> 8);
@@ -127,7 +127,7 @@ static int16_t abs_dot(const int16_t a[3], const int16_t b[3]) {
 static void horizontal_unit(int16_t x, int16_t z, int16_t out[3]) {
     int k;
     normalize_vector(0x100, x, 0, z);
-    for (k = 0; k < 3; k++) out[k] = native_game_image.normalized.value.w[k];
+    for (k = 0; k < 3; k++) out[k] = native_game_image.normalized_overlay.value.w[k];
 }
 
 int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t range) {
@@ -136,17 +136,17 @@ int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t ra
     const int16_t *words = (const int16_t *)edge;
 
     horizontal_unit((int16_t)(words[2] - words[0]), (int16_t)(words[3] - words[1]), along);
-    horizontal_unit((int16_t)(eye_x - native_game_image.page.c4.vars.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2]))), toward);
-    table = ((native_game_image.page.c4.vars.projection_y > -0x80) ? (int16_t *)((uint8_t *)&native_game_image.page.c2.vars.alignment_near) : (int16_t *)((uint8_t *)&native_game_image.page.c2.vars.alignment_far));
+    horizontal_unit((int16_t)(eye_x - native_game_image.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.bound_offset_x[2]))), toward);
+    table = ((native_game_image.projection_y > -0x80) ? (int16_t *)((uint8_t *)&native_game_image.alignment_near) : (int16_t *)((uint8_t *)&native_game_image.alignment_far));
     index = (int16_t)(range >> 4);
     if (index > 10) index = 11;
     return abs_dot(along, toward) < table[(int16_t)index] ? -1 : 0;
 }
 
 int edge_alignment_test(StreamPtr *stream, int16_t eye_x, int16_t eye_z, int16_t range) {
-    const uint8_t *edge = native_game_image.page.c4.vars.bound_record + 0xA + (int32_t)*(const GameWord *)*stream;
+    const uint8_t *edge = native_game_image.bound_record + 0xA + (int32_t)*(const GameWord *)*stream;
     *stream += 2;
-    if (native_game_image.page.c4.vars.projection_y <= -0x140 || native_game_image.page.c4.vars.attitude_near) return 0;
+    if (native_game_image.projection_y <= -0x140 || native_game_image.attitude_near) return 0;
     return edge_alignment(edge, eye_x, eye_z, range);
 }
 

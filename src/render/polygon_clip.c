@@ -195,7 +195,7 @@ static int close_stages(ClipAccess *view,ClipOutput *out) {
             int16_t delta = (int16_t)((y_axis ? last.y : last.x) - (y_axis ? first.y : first.x));
             if ((int16_t)((int16_t)(first.z - last.z) + (negative ? (int16_t)-delta : delta)) == 0) {
                 CLIP_NOTE(view,4u);
-                native_game_image.page.c4.vars.error_code = (uint16_t)(6 + stage);
+                native_game_image.error_code = (uint16_t)(6 + stage);
                 fault_hook();
                 return 0;
             }
@@ -224,7 +224,7 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     return word && (a>=b?a-b<count:b-a<2);
 }
 static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
-    const unsigned count=native_game_image.clip_input.value.u00.s00.count;
+    const unsigned count=native_game_image.clip_input_overlay.value.u00.s00.count;
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
     const unsigned bytes=6*count;
@@ -264,7 +264,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
     CLIP_STORE(view.scratch,last);
     if(carry)*carry=(uint16_t)(0xc24974u>>16);
     draw_polygon();
-    native_game_image.page.c4.vars.list_count = (uint16_t)(native_game_image.page.c4.vars.list_count+1);
+    native_game_image.list_count = (uint16_t)(native_game_image.list_count+1);
     return 1;
 }
 #endif
@@ -272,7 +272,7 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
     const Point3 *src = ((Point3 *)native_game_image.corner_screen.at);
-    uint8_t *dst = ((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word);
+    uint8_t *dst = ((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word);
     int i;
     ((Shape_w0_w2 *)dst)->w0 = out->count;
     dst += 2;
@@ -296,7 +296,7 @@ static int project(const ClipOutput *out) {
 
 static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
-    uint8_t *src = ((uint8_t *)&native_game_image.clip_input.value.vertex[0]);
+    uint8_t *src = ((uint8_t *)&native_game_image.clip_input_overlay.value.vertex[0]);
 
     out->next = ((Point3 *)native_game_image.corner_screen.at);
     out->count = 0;
@@ -316,7 +316,7 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
                 int16_t delta = (int16_t)(cur.y - prev.y);
                 if ((int16_t)((int16_t)(prev.z - cur.z) + delta) == 0) {
                     CLIP_NOTE(view,4u);
-                    native_game_image.page.c4.vars.error_code = 1;
+                    native_game_image.error_code = 1;
                     fault_hook();
                     continue;
                 }
@@ -325,8 +325,8 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
         clip_y_positive(view,cur,out);
     }
     if (!close_stages(view,out)) {
-        native_game_image.page.c4.vars.clip_errors = (uint16_t)(native_game_image.page.c4.vars.clip_errors + 1);
-        native_game_image.page.c4.vars.error_code = 0x0A;
+        native_game_image.clip_errors = (uint16_t)(native_game_image.clip_errors + 1);
+        native_game_image.error_code = 0x0A;
         fault_hook();
         return 0;
     }
@@ -422,9 +422,9 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         native_canvas_bind(canvas);
         return chunky && !chunky->presented?canonical:drawn;
     }
-    const int16_t shift=((int16_t)native_game_image.clip_input.value.u00.s00.shift),count=((int16_t)native_game_image.clip_input.value.u00.s00.count);
+    const int16_t shift=((int16_t)native_game_image.clip_input_overlay.value.u00.s00.shift),count=((int16_t)native_game_image.clip_input_overlay.value.u00.s00.count);
     if(count<3) {
-        native_game_image.page.c4.vars.error_code = 0x1f;fault_hook();return 0;
+        native_game_image.error_code = 0x1f;fault_hook();return 0;
     }
     ClipAccess access=clip_access();
     int prepared;
@@ -443,7 +443,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
     }
     if(!prepared)return 0;
     draw_polygon();
-    native_game_image.page.c4.vars.list_count = (uint16_t)(native_game_image.page.c4.vars.list_count+1);
+    native_game_image.list_count = (uint16_t)(native_game_image.list_count+1);
     return 1;
 }
 

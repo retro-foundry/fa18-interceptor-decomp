@@ -50,12 +50,12 @@ static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint1
     if(boundary==NATIVE_FRAME_BODY_BEGIN) {
         if(run->entry.begun) native_frame_capture(game,NATIVE_FRAME_BODY_END,saved_tick,&run->entry);
         if(game->ticks>=6500) {
-            const uint8_t rudder=native_game_image.page.c4.vars.command_trim_input;
+            const uint8_t rudder=native_game_image.command_trim_input;
             const int axis=((int8_t)CONTROL_RECORD(CONTROL_RECORDS)->f29);
             if(rudder==0x80) {++run->left_seen;if(axis<run->left_axis) run->left_axis=axis;}
             if(rudder==0x40) {++run->right_seen;if(axis>run->right_axis) run->right_axis=axis;}
             if(!rudder && game->ticks>6700) ++run->releases;
-            run->views|=1u<<native_game_image.page.c4.vars.view_mode;
+            run->views|=1u<<native_game_image.view_mode;
         }
         if(run->pending_bodies) {
             --run->pending_bodies;
@@ -129,9 +129,9 @@ int main(int argc,char **argv) {
             if(game->ticks==startup[i]+2 && !key_event(game,menu_keys[i],0,0,0)) goto done;
         }
         if(game->ticks==6500) {
-            if(native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY)
-                fprintf(stderr,"Host-key startup: screen %s stage %06X mode %u\n",native_frontend_screen(game),native_game_image.page.c1.vars.stage_callback,native_game_image.page.c4.vars.mode_select);
-            if(native_game_image.page.c1.vars.stage_callback!=STAGE_AFTER_EXPIRY || !key_event(game,SDLK_COMMA,1,0,1) || game->input_count) goto done;
+            if(native_game_image.stage_callback!=STAGE_AFTER_EXPIRY)
+                fprintf(stderr,"Host-key startup: screen %s stage %06X mode %u\n",native_frontend_screen(game),native_game_image.stage_callback,native_game_image.mode_select);
+            if(native_game_image.stage_callback!=STAGE_AFTER_EXPIRY || !key_event(game,SDLK_COMMA,1,0,1) || game->input_count) goto done;
         }
         if(game->ticks==6700 && !key_event(game,SDLK_COMMA,1,0,0)) goto done;
         if(game->ticks==6780 && !key_event(game,SDLK_COMMA,0,0,0)) goto done;
@@ -147,7 +147,7 @@ int main(int argc,char **argv) {
     const unsigned expected_views=(1u<<0)|(1u<<5)|(1u<<6)|(1u<<12)|(1u<<13);
     if(run.entries!=26 || run.bodies!=52 || !run.left_seen || !run.right_seen ||
         !run.releases || run.left_axis>=0 || run.right_axis<=0 ||
-        (run.views&expected_views)!=expected_views || game->input_count || native_game_image.page.c4.vars.command_trim_input) {
+        (run.views&expected_views)!=expected_views || game->input_count || native_game_image.command_trim_input) {
         fprintf(stderr,"Host controls failed: entries=%u bodies=%u rudder=%u/%u axis=%d/%d views=%X\n",
             run.entries,run.bodies,run.left_seen,run.right_seen,run.left_axis,run.right_axis,run.views);goto done;
     }

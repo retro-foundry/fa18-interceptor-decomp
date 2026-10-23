@@ -93,12 +93,12 @@ int setup_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row,
 /* The colour of a line: its own when LINE_COLOUR is non-negative, else the
  * current polygon colour. */
 static int colour_bit(int plane_bit) {
-    if (((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour) >= 0) return (native_game_image.page.c4.vars.u56E6.s56E6.u56E8.s56E8.line_colour_01 >> plane_bit) & 1;
-    return (native_game_image.page.c4.vars.u5956.s5956.poly_plane_bits_01 >> plane_bit) & 1;
+    if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) return (native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01 >> plane_bit) & 1;
+    return (native_game_image.u5956.s5956.poly_plane_bits_01 >> plane_bit) & 1;
 }
 
 void draw_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
-    draw_line_to_row(x0, y0, x1, y1, ((int16_t)native_game_image.page.c4.vars.line_last_row));
+    draw_line_to_row(x0, y0, x1, y1, ((int16_t)native_game_image.line_last_row));
 }
 
 void draw_line_to_row(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row) {
@@ -110,7 +110,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     const PlaneTable *planes;
     int bit;
 
-    native_game_image.page.c4.vars.u5956.poly_plane_bits = native_game_image.page.c4.vars.u5954.current_colour;
+    native_game_image.u5956.poly_plane_bits = native_game_image.u5954.current_colour;
     if(native_canvas_current()) {
         native_canvas_line(x0,y0,x1,y1);
         /* Screen-only world callers discard the line return. The clipped
@@ -128,15 +128,15 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
         return (LineDrawResult){0};
     }
 
-    planes = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
+    planes = ((PlaneTable *)native_game_image.page_plane_table);
     int indexed=0;
     if(native_chunky_current()) {
         uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=planes->plane[c];
-        const uint8_t colour=((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.page.c4.vars.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.page.c4.vars.u5956.s5956.poly_plane_bits_01;
-        indexed=native_chunky_line(addresses,&line,native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
+        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.u5956.s5956.poly_plane_bits_01;
+        indexed=native_chunky_line(addresses,&line,native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {
-        if(!((native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes>>bit)&1)) continue;
+        if(!((native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes>>bit)&1)) continue;
         native_raster_line(planes->plane[3-bit],&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);
     }
@@ -147,7 +147,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
 
 void reset_line_style(void) {
     /* One long write: LINE_PLANES = all four, LINE_COLOUR = -1 (object colour). */
-    native_game_image.page.c4.vars.u56E6.line_style = 0x000FFFFFu;
+    native_game_image.u56E6.line_style = 0x000FFFFFu;
 }
 
 /* A view-space point on the 320 x 180 view, mirrored as the clipper does;
@@ -166,11 +166,11 @@ static int project_point(Point3 *p, int16_t *x, int16_t *y) {
 
 int draw_projected_segment(void) {
     if(native_canvas_current()) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points_overlay.value)->u00.s00.x0 + (2*i)));
         return native_canvas_segment(points,0);
     }
     int16_t x0, y0, x1, y1;
-    if (!project_point(((Point3 *)&native_game_image.page.c4.vars.segment_points), &x0, &y0) || !project_point(((Point3 *)&native_game_image.segment_points.value.u06), &x1, &y1)) return 0;
+    if (!project_point(((Point3 *)&native_game_image.segment_points), &x0, &y0) || !project_point(((Point3 *)&native_game_image.segment_points_overlay.value.u06), &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
     return 1;
 }
@@ -190,7 +190,7 @@ static SegmentPoint segment_point(Point3 *a) {
 /* The truncated crossing with the segment's second point. */
 static int enters(void *context, int axis, int side) {
     const int16_t *p = context;
-    return !clip_to_view_plane(((Point3 *)&native_game_image.segment_points.value.u06), p[0], p[1], p[2], axis, side, 0);
+    return !clip_to_view_plane(((Point3 *)&native_game_image.segment_points_overlay.value.u06), p[0], p[1], p[2], axis, side, 0);
 }
 
 static int16_t divs_quotient(int32_t dividend, int16_t divisor) {
@@ -205,7 +205,7 @@ int draw_clipped_segment(void) {
 SegmentDrawResult draw_clipped_segment_result(void) {
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points.value)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points_overlay.value)->u00.s00.x0 + (2*i)));
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
         native_canvas_bind(NULL);
@@ -218,12 +218,12 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if(!chunky || chunky->presented) result.drawn=drawn;
         return result;
     }
-    uint8_t *out = native_game_image.page.c4.vars.uB390.bytes;
+    uint8_t *out = native_game_image.uB390.bytes;
     int pass;
     SegmentDrawResult result={0};
 
     for (pass = 0; pass < 2; pass++) {
-        SegmentPoint p = segment_point(((Point3 *)&native_game_image.page.c4.vars.segment_points)), q = segment_point(((Point3 *)&native_game_image.segment_points.value.u06)), e;
+        SegmentPoint p = segment_point(((Point3 *)&native_game_image.segment_points)), q = segment_point(((Point3 *)&native_game_image.segment_points_overlay.value.u06)), e;
         int16_t pv[3], qv[3], sx, sy;
         int plane;
         result=(SegmentDrawResult){.kind=SEGMENT_DRAW_ENDPOINT_Y,.y=p.y}; /* C2EE60. */
@@ -236,7 +236,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         }
         result.y=e.y; /* C2F03A loads the accepted crossing, when selected. */
         if (e.z <= 0) {
-            native_game_image.page.c4.vars.error_code = 0x16;
+            native_game_image.error_code = 0x16;
             return result;
         }
         sx = (int16_t)(divs_quotient((int32_t)e.x * 0xA0, e.z) + 0xA0);
@@ -250,12 +250,12 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if (!pass) {
             /* The other end next: the two points change places. */
             SegmentPoint first = p;
-            native_game_image.segment_points.value.u00.s00.x0 = q.x; native_game_image.segment_points.value.u00.s00.y0 = q.y; native_game_image.segment_points.value.z0 = q.z;
-            native_game_image.segment_points.value.u06.s06.f06w = first.x; native_game_image.segment_points.value.u06.s06.y1 = first.y; native_game_image.segment_points.value.z1 = first.z;
+            native_game_image.segment_points_overlay.value.u00.s00.x0 = q.x; native_game_image.segment_points_overlay.value.u00.s00.y0 = q.y; native_game_image.segment_points_overlay.value.z0 = q.z;
+            native_game_image.segment_points_overlay.value.u06.s06.f06w = first.x; native_game_image.segment_points_overlay.value.u06.s06.y1 = first.y; native_game_image.segment_points_overlay.value.z1 = first.z;
         }
     }
-    result.line=draw_line_to_row_result(((int16_t)native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word), native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word,
-        native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,((int16_t)native_game_image.page.c4.vars.line_last_row));
+    result.line=draw_line_to_row_result(((int16_t)native_game_image.uB390.sB390.poly_vertices_word), native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word,
+        native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,((int16_t)native_game_image.line_last_row));
     if(result.line.kind!=LINE_DRAW_NONE) result.kind=SEGMENT_DRAW_LINE;
     result.drawn=1;
     return result;

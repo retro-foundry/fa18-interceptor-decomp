@@ -13,7 +13,7 @@ static uint8_t reverse_cell(uint16_t x,uint16_t z) {
     return (uint8_t)((3u-(x&3u))+4u*(3u-(z&3u)));
 }
 static int origin_request_allowed(void) {
-    return native_game_image.page.c4.vars.context_state!=2 || native_game_image.page.c4.vars.projection_y>-0x1000;
+    return native_game_image.context_state!=2 || native_game_image.projection_y>-0x1000;
 }
 int advance_record_update_stage(RecordUpdateStageFrame *f,const UpdateStageHooks *hooks) {
 #define STAGE_WAIT(selected,next) do { f->child=selected; f->phase=next; f->requests=requests; return 0; } while(0)
@@ -28,33 +28,33 @@ int advance_record_update_stage(RecordUpdateStageFrame *f,const UpdateStageHooks
     case RECORD_STAGE_COMPLETE: return 1;
     default: abort();
     }
-    current=native_game_image.page.c4.vars.view_octant; previous=native_game_image.page.c4.vars.view_octant_01;
+    current=native_game_image.view_octant; previous=native_game_image.view_octant_01;
     if(current!=previous) {
-        native_game_image.page.c4.vars.view_octant_01 = current;
-        if(!native_game_image.page.c4.vars.attitude_latch) requests|=0xbu;
+        native_game_image.view_octant_01 = current;
+        if(!native_game_image.attitude_latch) requests|=0xbu;
     }
-    negated=0u-native_game_image.page.c4.vars.u5A66.position_bias; old_value=native_game_image.page.c4.vars.position_bias_08;
+    negated=0u-native_game_image.u5A66.position_bias; old_value=native_game_image.position_bias_08;
     if(((int32_t)negated>=0xa000)!=((int32_t)old_value>=0xa000)) requests|=0xbu;
-    native_game_image.page.c4.vars.position_bias_08 = negated;
+    native_game_image.position_bias_08 = negated;
     /* CLR.W, SWAP, ASR.L #5 produces an unsigned high-word key. */
-    coarse=(negated>>16)>>5; old_coarse=native_game_image.page.c4.vars.control_vector_0c;
+    coarse=(negated>>16)>>5; old_coarse=native_game_image.control_vector_0c;
     if((uint16_t)coarse!=old_coarse) {
-        if(native_game_image.page.c4.vars.context_state!=2) requests|=0xbu;
-        native_game_image.page.c4.vars.control_vector_0c = (uint16_t)coarse;
+        if(native_game_image.context_state!=2) requests|=0xbu;
+        native_game_image.control_vector_0c = (uint16_t)coarse;
     }
 
     STAGE_WAIT(UPDATE_STAGE_RECORDS,RECORD_STAGE_AFTER_RECORDS);
 after_records:
     requests=f->result.requests;
-    if(!native_game_image.page.c4.vars.context_select) {
-        ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    if(!native_game_image.context_select) {
+        ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
         uint16_t x,z;
 
         classify_stage_rate(hooks, record);
-        x=record->u04.s04.u06.s06.u06.cell_x; native_game_image.page.c4.vars.grid_origin_x = x;
-        z=record->u04.s04.u06.s06.u08.cell_z; native_game_image.page.c4.vars.grid_origin_z = z;
-        native_game_image.page.c4.vars.selector_b = record->u0A.s0A.f0Ab;
-        native_game_image.page.c4.vars.condition_byte_a = reverse_cell(x,z);
+        x=record->u04.s04.u06.s06.u06.cell_x; native_game_image.grid_origin_x = x;
+        z=record->u04.s04.u06.s06.u08.cell_z; native_game_image.grid_origin_z = z;
+        native_game_image.selector_b = record->u0A.s0A.f0Ab;
+        native_game_image.condition_byte_a = reverse_cell(x,z);
 
     } else {
         uint32_t x,z;
@@ -66,30 +66,30 @@ after_origin:
         requests=f->result.requests;
 
         classify_stage_rate(hooks, player_record());
-        x=native_game_image.page.c4.vars.selector_origin[0]&0x1fffffffu; z=native_game_image.page.c4.vars.selector_origin[2]&0x1fffffffu;
+        x=native_game_image.selector_origin[0]&0x1fffffffu; z=native_game_image.selector_origin[2]&0x1fffffffu;
         coarse_x=(uint16_t)((x>>16)>>4); coarse_z=(uint16_t)((z>>16)>>4);
         first=reverse_cell(coarse_x,coarse_z);
         coarse_x=(uint16_t)(coarse_x>>2); coarse_z=(uint16_t)(coarse_z>>2);
         second=reverse_cell(coarse_x,coarse_z);
 
-        if(first!=native_game_image.page.c4.vars.selector_b) {
+        if(first!=native_game_image.selector_b) {
             if(origin_request_allowed()) { requests=0xff; }
-            native_game_image.page.c4.vars.selector_b = first;
+            native_game_image.selector_b = first;
         }
-        if(second!=((uint8_t)native_game_image.page.c4.vars.condition_byte_a)) {
+        if(second!=((uint8_t)native_game_image.condition_byte_a)) {
             if(origin_request_allowed()) { requests=0xff; }
-            native_game_image.page.c4.vars.condition_byte_a = second;
+            native_game_image.condition_byte_a = second;
         }
-        if(coarse_x!=native_game_image.page.c4.vars.grid_origin_x) {
+        if(coarse_x!=native_game_image.grid_origin_x) {
             requests=0xff;
-            native_game_image.page.c4.vars.grid_origin_x = coarse_x;
+            native_game_image.grid_origin_x = coarse_x;
         }
-        if(coarse_z!=native_game_image.page.c4.vars.grid_origin_z) {
+        if(coarse_z!=native_game_image.grid_origin_z) {
             requests=0xff;
-            native_game_image.page.c4.vars.grid_origin_z = coarse_z;
+            native_game_image.grid_origin_z = coarse_z;
         }
     }
-    native_game_image.page.c4.vars.update_mask = (uint8_t)(native_game_image.page.c4.vars.update_mask|requests);
+    native_game_image.update_mask = (uint8_t)(native_game_image.update_mask|requests);
 
     f->requests=requests; f->phase=RECORD_STAGE_COMPLETE; return 1;
 #undef STAGE_WAIT
@@ -97,6 +97,6 @@ after_origin:
 void publish_resolved_view_keys(void) {
     RecordUpdateStageFrame frame={0};
     const UpdateStageHooks hooks={0};
-    frame.phase=native_game_image.page.c4.vars.context_select?RECORD_STAGE_AFTER_ORIGIN:RECORD_STAGE_AFTER_RECORDS;
+    frame.phase=native_game_image.context_select?RECORD_STAGE_AFTER_ORIGIN:RECORD_STAGE_AFTER_RECORDS;
     if(!advance_record_update_stage(&frame,&hooks)) abort();
 }

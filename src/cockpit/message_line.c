@@ -38,7 +38,7 @@ static void copy_string(uint8_t *to, const uint8_t *source) {
 }
 
 static void set_kind(uint8_t kind) {
-    native_game_image.page.c4.vars.message_flags_5862 = (uint8_t)((native_game_image.page.c4.vars.message_flags_5862 & 0x3F) | kind);
+    native_game_image.message_flags_5862 = (uint8_t)((native_game_image.message_flags_5862 & 0x3F) | kind);
 }
 
 static int8_t count_down(Shape_b0 *at) {
@@ -72,19 +72,19 @@ static void write_type(ControlRecord *record) {
         case 0x15: name = TEXT_CRUISE; set_kind(0x80); break;
         }
     }
-    if (name) copy_string(native_game_image.page.c4.vars.message_line + 4, name);
+    if (name) copy_string(native_game_image.message_line + 4, name);
 }
 
 static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
-    uint8_t *label = native_game_image.page.c4.vars.message_line + 13;
+    uint8_t *label = native_game_image.message_line + 13;
 
     if (page == 1) {
         copy_string(label, TEXT_ALT);
-        format_decimal(native_game_image.page.c4.vars.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
+        format_decimal(native_game_image.message_line + 0x17, (uint32_t)(record->position_y >> 10) * 5, 5, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
         copy_string(label, TEXT_HDG);
-        format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
+        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
@@ -94,7 +94,7 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
             speed = ((int16_t)record->f6E);
             if (speed < 0) speed = (int16_t)-speed;
         }
-        format_decimal(native_game_image.page.c4.vars.message_line + 0x16, (uint32_t)(int32_t)divu_word(speed, 12), 4, 0);
+        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word(speed, 12), 4, 0);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32506 */
     }
     return (TextDrawResult){0};
@@ -104,25 +104,25 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
 static int info_line(int16_t selected,TextDrawResult *format) {
     uint16_t page;
 
-    if ((int8_t)native_game_image.page.c4.vars.info_redraws <= 0) {
-        int8_t request = (int8_t)native_game_image.page.c4.vars.info_request;
+    if ((int8_t)native_game_image.info_redraws <= 0) {
+        int8_t request = (int8_t)native_game_image.info_request;
         if (request < 0) {
-            native_game_image.page.c4.vars.info_request = 1;
-            page = (uint16_t)(native_game_image.page.c4.vars.info_page + 1);
+            native_game_image.info_request = 1;
+            page = (uint16_t)(native_game_image.info_page + 1);
             if ((int16_t)page > 3) page = 1;
         } else if (!(request & 1)) {
             return 0;
         } else {
-            page = native_game_image.page.c4.vars.info_page;
+            page = native_game_image.info_page;
         }
-        native_game_image.page.c4.vars.info_page = (uint16_t)(page | 0x8000);
-        native_game_image.page.c4.vars.info_redraws = 2;
+        native_game_image.info_page = (uint16_t)(page | 0x8000);
+        native_game_image.info_redraws = 2;
     }
-    page = native_game_image.page.c4.vars.info_page;
-    if (!(page & 0x8000)) return count_down(((Shape_b0 *)((uint8_t *)&native_game_image.page.c4.vars.info_redraws))) >= 0;
+    page = native_game_image.info_page;
+    if (!(page & 0x8000)) return count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_redraws))) >= 0;
     page &= 0x7FFF;
-    native_game_image.page.c4.vars.info_page = page;
-    copy_string(native_game_image.page.c4.vars.message_line, TEXT_BLANK);
+    native_game_image.info_page = page;
+    copy_string(native_game_image.message_line, TEXT_BLANK);
     {
         ControlRecord *record = control_record_at((int32_t)selected);
         write_type(record);
@@ -134,59 +134,59 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 static void copy_entry(uint16_t entry) {
     const uint8_t *from = native_game_image.message_table.at[entry & 0xFF].bytes + 1;
     int i;
-    for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = from[i];
+    for (i = 0; i <= LINE_LENGTH; i++) native_game_image.message_line[i] = from[i];
 }
 
 /* The message entry: 1 when the line is to be drawn. */
 static int message_text(void) {
-    int16_t page = ((int16_t)native_game_image.page.c4.vars.info_page);
+    int16_t page = ((int16_t)native_game_image.info_page);
 
     if (page == 0) {
-        uint16_t entry = native_game_image.page.c4.vars.message_shown;
-        if (entry == native_game_image.page.c4.vars.message_drawn) {
-            if ((int8_t)native_game_image.page.c4.vars.info_redraws <= 0) return 0;
-            native_game_image.page.c4.vars.info_redraws = (uint8_t)(native_game_image.page.c4.vars.info_redraws - 1);
+        uint16_t entry = native_game_image.message_shown;
+        if (entry == native_game_image.message_drawn) {
+            if ((int8_t)native_game_image.info_redraws <= 0) return 0;
+            native_game_image.info_redraws = (uint8_t)(native_game_image.info_redraws - 1);
             return 1;
         }
-        native_game_image.page.c4.vars.message_drawn = entry;
+        native_game_image.message_drawn = entry;
         copy_entry(entry);
-        native_game_image.page.c4.vars.info_redraws = 2;
+        native_game_image.info_redraws = 2;
         return 1;
     }
     /* The info has gone: a blank line (entry 0). */
-    native_game_image.page.c4.vars.info_page = page > 0 ? 0xFFFF : 0;
+    native_game_image.info_page = page > 0 ? 0xFFFF : 0;
     copy_entry(0);
     return 1;
 }
 
 static TextDrawResult line_in_plane(int16_t plane, uint16_t mode) {
-    SmallText line = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(native_game_image.layout_eight.at), 0x1E0C, 0xC, plane, mode, 1);
-    if (native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.text_always) return (TextDrawResult){0};
+    SmallText line = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight.at), 0x1E0C, 0xC, plane, mode, 1);
+    if (native_game_image.context_select && !native_game_image.text_always) return (TextDrawResult){0};
     return draw_small_text(&line);
 }
 
 static TextDrawResult draw_line(void) {
-    uint8_t kind = (uint8_t)(native_game_image.page.c4.vars.message_flags_5862 >> 6);
+    uint8_t kind = (uint8_t)(native_game_image.message_flags_5862 >> 6);
     int16_t first = kind == 0 ? 0 : kind == 1 ? 4 : 0xC, second = kind < 2 ? 0xC : 4, third = kind == 0 ? 4 : 0;
 
     TextDrawResult result=line_in_plane(first, SMALL_DRAW);
-    if (native_game_image.page.c4.vars.context_select) {
-        SmallText below = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(native_game_image.layout_eight.at), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
-        if (!native_game_image.page.c4.vars.text_always) return result;
+    if (native_game_image.context_select) {
+        SmallText below = small_text_line(LINE_LENGTH, native_game_image.message_line, text_layout(native_game_image.layout_eight.at), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
+        if (!native_game_image.text_always) return result;
         return draw_small_text(&below);
     }
-    if ((int8_t)native_game_image.page.c4.vars.message_redraws < 0) return result;
-    native_game_image.page.c4.vars.message_redraws = (uint8_t)(native_game_image.page.c4.vars.message_redraws - 1);
+    if ((int8_t)native_game_image.message_redraws < 0) return result;
+    native_game_image.message_redraws = (uint8_t)(native_game_image.message_redraws - 1);
     line_in_plane(second, SMALL_CLEAR);
     return line_in_plane(third, SMALL_CLEAR);
 }
 
 TextDrawResult draw_message_line(void) {
-    int16_t selected = native_game_image.page.c4.vars.selected_record;
+    int16_t selected = native_game_image.selected_record;
     TextDrawResult format={0};
 
-    if (selected >= 0 && !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.page.c4.vars.info_delay))) < 0) {
-        native_game_image.page.c4.vars.info_delay = 0xFF;
+    if (selected >= 0 && !(native_game_image.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_delay))) < 0) {
+        native_game_image.info_delay = 0xFF;
         if (!info_line(selected,&format)) return (TextDrawResult){0};
     } else if (!message_text()) {
         return (TextDrawResult){0};

@@ -35,14 +35,14 @@ void native_menu_initialize(void) {
      * Host storage can satisfy the cap. C09266 initializes playback cursors.
      * These are ordinary host buffers, not captured recorder contents. */
     const unsigned capacity=0x1e848u>>4;
-    native_game_image.page.c4.vars.recorder_start = native_storage_buffers+0x20000; native_game_image.page.c4.vars.recorder_size = capacity;
-    native_game_image.page.c4.vars.recorder_words = native_storage_buffers+0x28000;
-    native_game_image.page.c4.vars.recorder_cursor = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
-    native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words+4;
+    native_game_image.recorder_start = native_storage_buffers+0x20000; native_game_image.recorder_size = capacity;
+    native_game_image.recorder_words = native_storage_buffers+0x28000;
+    native_game_image.recorder_cursor = native_game_image.recorder_start;
+    native_game_image.recorder_word_cursor = native_game_image.recorder_words;
+    native_game_image.playback_bytes = native_game_image.recorder_start;
+    native_game_image.playback_words = native_game_image.recorder_words+4;
     /* Source startup's command mode gate permits indexed menu selection. */
-    native_game_image.page.c4.vars.command_mode_gate = 1;
+    native_game_image.command_mode_gate = 1;
 }
 static uint32_t mode_changed(void *context) {
     (void)context;
@@ -50,7 +50,7 @@ static uint32_t mode_changed(void *context) {
     return 2; /* C3318E publishes tone kind 2 in D0 before its mute gates. */
 }
 unsigned native_menu_selected_mode(const NativeFrontend *game) {
-    (void)game; return native_game_image.page.c4.vars.mode_select;
+    (void)game; return native_game_image.mode_select;
 }
 static ContextCommandResult context_child(void *context,enum ContextCommandChild which,const ContextCommandInput *input) {
     (void)context;
@@ -94,7 +94,7 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
     case FLIGHT_EJECT_TOGGLE: {
         const ContextPublicationHooks hooks={0};
         const CommandPublicationResult publication=publish_context_toggle_command_result(
-            (uint8_t)event,((uint8_t *)&native_game_image.page.c4.vars.bar_e_flag),&hooks);
+            (uint8_t)event,((uint8_t *)&native_game_image.bar_e_flag),&hooks);
         const FlightActionOutput output=publication.queued
             ?(FlightActionOutput){.kind=FLIGHT_ACTION_QUEUE_INDEX,.queue_index=publication.translated_index}
             :(FlightActionOutput){.kind=FLIGHT_ACTION_PRESERVE};
@@ -120,7 +120,7 @@ static FlightCommandResult flight_key_child(void *context,enum FlightCommandChil
     case FLIGHT_WEAPON_MODE: case FLIGHT_GEAR: case FLIGHT_NEXT_TARGET:
     case FLIGHT_RADAR_RANGE: case FLIGHT_TARGET: case FLIGHT_ECM:
         play_status_tone_outside_context();
-        return (FlightCommandResult){native_game_image.page.c4.vars.context_select?event:2,0};
+        return (FlightCommandResult){native_game_image.context_select?event:2,0};
     case FLIGHT_HOOK_SOUND: case FLIGHT_WEAPON_SOUND:
         post_message((uint16_t)event);
         return (FlightCommandResult){event&0xffffff00u,0};
@@ -157,7 +157,7 @@ void native_menu_key(NativeFrontend *game,int key,int down) {
         event=execute_indexed_command(&request,0,&hooks);
     } else if(request.action==COMMAND_SIGN_INPUT) {
         /* C1C224, same store as execute_flight_command. */
-        native_game_image.page.c4.vars.sequence_phase = request.modifier?0xff:1;
+        native_game_image.sequence_phase = request.modifier?0xff:1;
     } else if(is_flight_command(request.action)) {
         const FlightCommandHooks hooks={.consume=flight_key_child};
         event=execute_flight_command(&request,0,&hooks);
@@ -200,14 +200,14 @@ static int16_t carried_selection(void *context) {
     NativeCommand *command=context;
     const CommandRequest *r=&command->flight.request;
     if(r->action==COMMAND_CHAFF || (r->action==COMMAND_FLARE && !r->modifier)) {
-        const int8_t *const stock=(const int8_t *)((r->action==COMMAND_CHAFF) ? (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.mission_level_a) : (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.mission_level_b));
+        const int8_t *const stock=(const int8_t *)((r->action==COMMAND_CHAFF) ? (uint8_t *)((uint8_t *)&native_game_image.mission_level_a) : (uint8_t *)((uint8_t *)&native_game_image.mission_level_b));
         /* A successful pending action saves its own event (0) before the
          * child. Once C1C23C's KEY_TAKEN gate is set, the inherited event
          * is dead: publication skips both its release test and queue writes.
          * C25704 still owns the stock message and the exit clears modifiers. */
         if(command->selection_known) return command->flight.carried_event;
         if(*stock>1) return 0;
-        if(native_game_image.page.c4.vars.key_taken) return 0;
+        if(native_game_image.key_taken) return 0;
         if(command->game->completed_input_return.owner!=NATIVE_INPUT_RETURN_UNKNOWN) {
             command->flight.carried_event=command->game->completed_input_return.value;
             return command->flight.carried_event;
@@ -346,7 +346,7 @@ static MenuTransitionResult consume(void *context,enum MenuTransitionCall call,u
         break;
     }
     /* C24F76 resets the primary value and reloads the pilot-record pointer. */
-    return (MenuTransitionResult){0,native_game_image.page.c1.vars.mode_table};
+    return (MenuTransitionResult){0,native_game_image.mode_table};
 }
 static void available_child(void *context,enum MenuColdChild child) {
     (void)context;
@@ -376,15 +376,15 @@ void native_menu_tick(NativeFrontend *game) {
     if(game->screen==NATIVE_PILOT_LOG) {
         const MenuColdHooks hooks={table_child,game};
         consume_menu_table_action(&hooks);
-        if(native_game_image.page.c1.vars.stage_callback==STAGE_C0FBE0) {
-            native_game_image.page.c4.vars.sequence_phase = 0; native_frontend_start_menu(game);
-        } else if(native_game_image.page.c1.vars.stage_callback==STAGE_C114D2) native_frontend_enlist(game);
+        if(native_game_image.stage_callback==STAGE_C0FBE0) {
+            native_game_image.sequence_phase = 0; native_frontend_start_menu(game);
+        } else if(native_game_image.stage_callback==STAGE_C114D2) native_frontend_enlist(game);
         return;
     }
     MenuContext context={game};
     const MenuTransitionHooks hooks={.consume=consume,.context=&context};
     follow_top_level_menu(&hooks);
-    uint32_t next=native_game_image.page.c1.vars.stage_callback;
+    uint32_t next=native_game_image.stage_callback;
     if(next==STAGE_C0FBE0) {
         native_frontend_start_menu(game);
         /* Measured on the emulated original: C0FBE0 takes 33 frames, the menu's own pause here 23 */

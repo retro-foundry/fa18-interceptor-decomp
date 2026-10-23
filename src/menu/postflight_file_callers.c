@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
-#define MODE_FILE_READ_RESULT ((uint8_t *)&native_game_image.page.c1.vars.at_C1AB78)
+#define MODE_FILE_READ_RESULT ((uint8_t *)&native_game_image.at_C1AB78)
 /* AmigaDOS InfoData, the buffer Info() fills for the volume check. */
 typedef struct {
     GameLong soft_errors, unit, disk_state, blocks, blocks_used, bytes_per_block, disk_type, volume_node, in_use;
@@ -30,10 +30,10 @@ static void add_local(const PostflightFileHooks *h, Shape_b0_l0 *a, uint32_t amo
 /* The routines below kept their locals in the caller's frame; no caller supplied one, so they are plain locals. */
 uint32_t check_postflight_volume(const PostflightFileHooks *h) {
     uint32_t buffer,status;
-    buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.page.c4.vars.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer);
+    buffer=consume(h,PFF_ALLOCATE_CHECK); native_game_image.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer);
 buffer+=3; buffer&=0xfffffffcu;
-    native_game_image.page.c4.vars.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
-    buffer=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.mode_file_info_pointer;
+    native_game_image.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
+    buffer=(uint32_t)(uintptr_t)native_game_image.mode_file_info_pointer;
     const VolumeInfo *const info=(const VolumeInfo *)(uintptr_t)buffer;
     const uint32_t tag=read_long(h,(const uint8_t *)&info->disk_type);
     if((int32_t)tag<0) { status=1; }
@@ -46,16 +46,16 @@ buffer+=3; buffer&=0xfffffffcu;
             else { status=0; }
         }
     }
-    buffer=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.mode_file_info_pointer; if(buffer) consume(h,PFF_FREE_CHECK);
+    buffer=(uint32_t)(uintptr_t)native_game_image.mode_file_info_pointer; if(buffer) consume(h,PFF_FREE_CHECK);
     return status;
 }
 void refresh_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t status,result;
     consume(h,PFF_RELEASE_TABLE); status=consume(h,PFF_CHECK_TABLE);
-    native_game_image.page.c4.vars.menu_table_status = (uint16_t)((uint16_t)status);
+    native_game_image.menu_table_status = (uint16_t)((uint16_t)status);
     if(!(uint16_t)status) {
         result=consume(h,PFF_LOAD_TABLE); word(h,MODE_FILE_READ_RESULT,(uint16_t)result);
-        if((uint16_t)result==1) native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1);
+        if((uint16_t)result==1) native_game_image.menu_file_ready = (uint16_t)(1);
         else consume(h,PFF_SAVE_TABLE);
     }
     consume(h,PFF_OWN_TABLE);
@@ -66,15 +66,15 @@ uint32_t create_postflight_mode_file(const PostflightFileHooks *h) {
     if((int32_t)handle<=0) { return 0; }
     result=consume(h,PFF_WRITE_SAVE);
     if(result==0xffffffffu) { return 0; }
-    native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1); return consume(h,PFF_CLOSE_SAVE);
+    native_game_image.menu_file_ready = (uint16_t)(1); return consume(h,PFF_CLOSE_SAVE);
 }
 uint32_t load_postflight_mode_file(const PostflightFileHooks *h) {
     uint32_t handle,result;
     handle=consume(h,PFF_OPEN_LOAD);
-    if((int32_t)handle<=0) { native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(0); return 0; }
-    native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1); result=consume(h,PFF_READ_LOAD);
+    if((int32_t)handle<=0) { native_game_image.menu_file_ready = (uint16_t)(0); return 0; }
+    native_game_image.menu_file_ready = (uint16_t)(1); result=consume(h,PFF_READ_LOAD);
 consume(h,PFF_CLOSE_LOAD);
     compare_long(h,result,0xffffffffu);
     if(result==0xffffffffu) { return 0; }
-    native_game_image.page.c0.vars.menu_file_ready = (uint16_t)(1); return 1;
+    native_game_image.menu_file_ready = (uint16_t)(1); return 1;
 }

@@ -166,10 +166,10 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = (const Point3 *)(native_game_image.page.c4.vars.uB390.bytes + 16 * to);
-        probe.p[0] = (int16_t)(native_game_image.page.c4.vars.uB390.words[8 * from] + 1);
-        probe.p[1] = (int16_t)(native_game_image.page.c4.vars.uB390.words[8 * from + 1] + 1);
-        probe.p[2] = native_game_image.page.c4.vars.uB390.words[8 * from + 2];
+        probe.q = (const Point3 *)(native_game_image.uB390.bytes + 16 * to);
+        probe.p[0] = (int16_t)(native_game_image.uB390.words[8 * from] + 1);
+        probe.p[1] = (int16_t)(native_game_image.uB390.words[8 * from + 1] + 1);
+        probe.p[2] = native_game_image.uB390.words[8 * from + 2];
         q[0] = probe.q->u00.s00.x;
         q[1] = probe.q->u00.s00.y;
         q[2] = probe.q->z;
@@ -180,14 +180,14 @@ void project_corner_edges(void) {
         }
         if (end != CLIP_END_CROSSING) {
             out->u00.l0 = 0;
-            native_game_image.page.c4.vars.uB390.words[8 * i + 7] = 0;
+            native_game_image.uB390.words[8 * i + 7] = 0;
             continue;
         }
         {
             GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
             int16_t x = native_game_image.clip_point.value.u00.s00.x, y = native_game_image.clip_point.value.u00.s00.y, z = native_game_image.clip_point.value.z;
             *n = (uint16_t)(*n + 1);
-            native_game_image.page.c4.vars.uE854.words[4 + counter[plane]] = (uint16_t)i;
+            native_game_image.uE854.words[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
             out->u00.s00.w0 = rounded_screen(x, z, 0xA0);
             out->u00.s00.w2 = rounded_screen(y, z, 0x5A);

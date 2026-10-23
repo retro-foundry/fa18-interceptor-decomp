@@ -55,11 +55,11 @@ int main(int argc, char **argv) {
         memcpy(&native_game_image, baseline, sizeof baseline);
         for (size_t i = 0; i < sizeof equiv_low; i += 4) *(uint32_t *)(equiv_low + i) = rnd() & 0x6fffe;
         /* a span table somewhere in low memory, a plane table pointing at a row base in the image's bitmap area */
-        native_game_image.page.c4.vars.circle_spans_ptr = 0x10000 + (rnd() % 0x400) * 2;
-        native_game_image.page.c4.vars.line_last_row = (int16_t)(rnd() % 220);
-        { uint32_t pt = 0x20000 + (rnd() % 0x100) * 4; native_game_image.page.c4.vars.page_plane_table = pt;
+        native_game_image.circle_spans_ptr = 0x10000 + (rnd() % 0x400) * 2;
+        native_game_image.line_last_row = (int16_t)(rnd() % 220);
+        { uint32_t pt = 0x20000 + (rnd() % 0x100) * 4; native_game_image.page_plane_table = pt;
           uint32_t row = 0x30000 + (rnd() % 0x1000) * 2; memcpy(equiv_low + pt + 0xC, &row, 4); }
-        native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)(rnd() & 15);
+        native_game_image.u5954.current_colour = (uint16_t)(rnd() & 15);
         int16_t x = (int16_t)(rnd() % 400) - 40, y = (int16_t)(rnd() % 260) - 40, r = (int16_t)(rnd() % 140) - 3;
         memcpy(saved_image, &native_game_image, sizeof saved_image); memcpy(saved_low, equiv_low, sizeof saved_low);
         Outcome a = run(0, x, y, r);

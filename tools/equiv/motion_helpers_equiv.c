@@ -94,7 +94,7 @@ int main(int argc, char **argv) {
           for (unsigned t = 0; t < 5; ++t) for (unsigned k = 0; k < 0x100; k += 4) {
               uint32_t ptr = (rnd() % 2 ? 0xC47000u : 0xC48000u) + (rnd() % 0x300) * 2u; memcpy(img + (tables[t] - 0xC00000u) + k, &ptr, 4);
           } }
-        { uint16_t v = (uint16_t)(rnd() % 16); memcpy(img + offsetof(union GameImage, page.c4.vars.script_record_02), &v, 2); }
+        { uint16_t v = (uint16_t)(rnd() % 16); memcpy(img + offsetof(union GameImage, script_record_02), &v, 2); }
         for (unsigned i = 0; i < 0x100; ++i) img[0x40000 + 0x5700 + rnd() % 0x800] = (uint8_t)(rnd() % 3 ? rnd() % 8 : rnd());
         MotionState w; memset(&w, 0, sizeof w);
         w.value = pick_value(); w.selector = pick_value(); w.x = pick_value(); w.y = pick_value(); w.z = pick_value();

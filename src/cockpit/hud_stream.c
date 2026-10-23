@@ -17,7 +17,7 @@ static uint32_t low_word(uint32_t old,uint16_t v) { return (old&0xffff0000u)|v; 
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define EL(f,id) do { w.f=(uint32_t)(int32_t)(int16_t)w.f; } while(0)
 static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStreamHooks *h) {
-    EL(primary,HS_PRIMARY); native_game_image.page.c4.vars.display_value = (uint32_t)(w.primary);
+    EL(primary,HS_PRIMARY); native_game_image.display_value = (uint32_t)(w.primary);
     w=consume(h,(enum StreamChild)(HS_BCD_FIRST+2*field),w);
     L(primary,HS_PRIMARY,3); w.pointers=((GameWord *)native_game_image.at_C31A4C.at); w.stream=native_game_image.at_C457FB.at;
     w.registers=w.stream+4; P(screen,HS_SCREEN,120+4*field); P(planes,HS_PLANES,4*field);
@@ -25,10 +25,10 @@ static HudStreamState numeric_field(HudStreamState w,unsigned field,const HudStr
 }
 void draw_stream_numeric_fields(HudStreamState w,const HudStreamHooks *h) {
     unsigned field;
-    native_game_image.page.c4.vars.u5954.current_colour = (uint16_t)(9); W(primary,HS_PRIMARY,native_game_image.page.c4.vars.readout_value); w=numeric_field(w,0,h);
-if(!native_game_image.page.c4.vars.update_tail_condition_01) return;
+    native_game_image.u5954.current_colour = (uint16_t)(9); W(primary,HS_PRIMARY,native_game_image.readout_value); w=numeric_field(w,0,h);
+if(!native_game_image.update_tail_condition_01) return;
     for(field=1;field<3;++field) {
-        W(primary,HS_PRIMARY,native_game_image.page.c4.vars.input_ticks[field]);
+        W(primary,HS_PRIMARY,native_game_image.input_ticks[field]);
         if((int16_t)w.primary<0) {
             w.primary=low_word(w.primary,(uint16_t)(0u-w.primary));
         }

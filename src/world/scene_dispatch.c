@@ -30,12 +30,12 @@ static uint8_t template_kind(const uint8_t *descriptor) {
 
 static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
     int16_t value = (int16_t)((bits >> shift) & 3u);
-    if (native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.s5AF8.scene_dispatch_bits_01 & sign_bit) value = (int16_t)-value;
+    if (native_game_image.u5AF6.s5AF6.u5AF8.s5AF8.scene_dispatch_bits_01 & sign_bit) value = (int16_t)-value;
     return value;
 }
 
 static ViewParams *geometry(uint16_t offset) {
-    uint8_t *base = ((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table);
+    uint8_t *base = ((uint8_t *)&native_game_image.view_parameter_table);
     return (ViewParams *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
 }
 
@@ -66,21 +66,21 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     record->f3A = (uint8_t)((source_word >> 8) & 0x7Fu);
     if (flags & 0x8000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 8u;
     else if ((type & 0xF0u) == 0x10u)
-        native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(native_game_image.page.c4.vars.scene_dispatch_created + 1);
+        native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1);
     if (flags & 0x4000u) record->u04.s04.u04.s04.kind = 8;
     if (flags & 0x2000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 1u;
 
     if (flags & 0x1000u) {
         int16_t add_x, add_z;
-        if (native_game_image.page.c4.vars.sequence_flag) {
-            add_x = native_game_image.page.c4.vars.scene_dispatch_shift_x;
-            add_z = native_game_image.page.c4.vars.scene_dispatch_shift_z;
+        if (native_game_image.sequence_flag) {
+            add_x = native_game_image.scene_dispatch_shift_x;
+            add_z = native_game_image.scene_dispatch_shift_z;
         } else {
-            uint16_t bits = native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits;
+            uint16_t bits = native_game_image.u5AF6.s5AF6.u5AF8.scene_dispatch_bits;
             add_x = adjustment(bits, 1, 0x10u);
             add_z = adjustment(bits, 2, 0x20u);
-            native_game_image.page.c4.vars.scene_dispatch_shift_x = add_x;
-            native_game_image.page.c4.vars.scene_dispatch_shift_z = add_z;
+            native_game_image.scene_dispatch_shift_x = add_x;
+            native_game_image.scene_dispatch_shift_z = add_z;
         }
         if (flags & 0x80u) {
             add_x = (int16_t)(add_x >> 1);
@@ -149,14 +149,14 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         ++entry;
         status = -1;
         previous_status = -1;
-        if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.page.c4.vars.mode_select) continue;
+        if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        pointers = ((uint8_t *)&native_game_image.page.c2.vars.scene_pointers) + 20u * index;
-        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
+        pointers = ((uint8_t *)&native_game_image.scene_pointers) + 20u * index;
+        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)native_game_image.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
         descriptor = (*(const GamePointer *)(pointers + 4));
         kind = template_kind(descriptor);
-        if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
+        if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
@@ -180,16 +180,16 @@ int initialize_scene_record(const ZoneEntry *stream) {
 static void initialize_special_scene_record(void) {
     ControlRecord *source = control_record_at(0);
     ControlRecord *record = control_record_at((int32_t)(0x800u));
-    ControlRecord *viewed = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *viewed = control_record_at((int32_t)native_game_image.view_record);
     int32_t point[3];
     uint16_t x, z;
     int i;
 
-    native_game_image.page.c4.vars.u59B4.stream_mode = 4;
-    native_game_image.page.c4.vars.script_record = 0x800;
+    native_game_image.u59B4.stream_mode = 4;
+    native_game_image.script_record = 0x800;
     memcpy(record, source, 64 * 4);
     for (i = 0; i < 5; ++i)
-        native_game_image.page.c2.vars.scene_pointers_50[i] = native_game_image.page.c2.vars.scene_pointer_table_3c[i];
+        native_game_image.scene_pointers_50[i] = native_game_image.scene_pointer_table_3c[i];
     update_view_matrix();
     local_to_world(viewed, &native_game_image.view_matrix.value, 0, 0, 0x48, point);
     record->f62 = 0x10;
@@ -203,8 +203,8 @@ static void initialize_special_scene_record(void) {
     record->u2C.s2C.view_a = 0xFFFF;
     record->u04.s04.u04.s04.kind = 0;
     record->f5E = 4;
-    native_game_image.page.c4.vars.history_count = 0;
-    native_game_image.page.c4.vars.history_next = 0;
+    native_game_image.history_count = 0;
+    native_game_image.history_next = 0;
 }
 
 void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
@@ -217,10 +217,10 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
 
     format_date_line();
     if (hooks && hooks->after_date) hooks->after_date(hooks->context);
-    native_game_image.page.c4.vars.scene_dispatch_created = 0;
-    native_game_image.page.c4.vars.scene_dispatch_aux = 0;
-    native_game_image.page.c4.vars.scene_dispatch_gate = 0;
-    raw_mode = native_game_image.page.c4.vars.mode_select;
+    native_game_image.scene_dispatch_created = 0;
+    native_game_image.scene_dispatch_aux = 0;
+    native_game_image.scene_dispatch_gate = 0;
+    raw_mode = native_game_image.mode_select;
     if (raw_mode == 0x7Du) {
         initialize_special_scene_record();
         if (hooks && hooks->special) hooks->special(hooks->context);
@@ -228,22 +228,22 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     }
     mode = (raw_mode == 0x7Eu || raw_mode == 0x7Fu) ? 10 : (int8_t)raw_mode;
     if (mode > 9 && raw_mode != 0x7Eu && raw_mode != 0x7Fu) return;
-    variant = native_game_image.page.c4.vars.sequence_flag ? native_game_image.page.c4.vars.scene_dispatch_variant : (native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits & 3u);
-    if (!native_game_image.page.c4.vars.sequence_flag && variant) {
+    variant = native_game_image.sequence_flag ? native_game_image.scene_dispatch_variant : (native_game_image.u5AF6.s5AF6.u5AF8.scene_dispatch_bits & 3u);
+    if (!native_game_image.sequence_flag && variant) {
         --variant;
-        native_game_image.page.c4.vars.scene_dispatch_variant = variant;
+        native_game_image.scene_dispatch_variant = variant;
     }
     entry_offset = (int16_t)((mode - 1) * 12 + variant * 4);
-    block = SCENE_DISPATCH_TABLE + (int32_t)(*(int16_t *)(native_game_image.page.c2.vars.u97D2.bytes + (int32_t)entry_offset));
-    native_game_image.page.c4.vars.scene_dispatch_admitted = (native_game_image.page.c2.vars.u97D2.bytes[(int32_t)entry_offset + 3]);
+    block = SCENE_DISPATCH_TABLE + (int32_t)(*(int16_t *)(native_game_image.u97D2.bytes + (int32_t)entry_offset));
+    native_game_image.scene_dispatch_admitted = (native_game_image.u97D2.bytes[(int32_t)entry_offset + 3]);
     shift = mode_offset();
     stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
-    native_game_image.page.c4.vars.post_input_record_list = stream;
+    native_game_image.post_input_record_list = stream;
     entry = (const ZoneEntry *)stream;
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
     for (;;) {
-        int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
+        int accepted = first || (int8_t)((uint16_t)entry->f08 & 0x7Fu) <= ((int8_t)native_game_image.scene_dispatch_limit);
         if (hooks && hooks->scan) hooks->scan(entry, accepted, first, hooks->context);
         else if (accepted) (void)initialize_scene_record(entry);
         first = 0;

@@ -35,7 +35,7 @@
 #include "game/game_image.h"
 
 static uint32_t project(int resolved) {
-    const int context = native_game_image.page.c4.vars.context_select != 0;
+    const int context = native_game_image.context_select != 0;
     uint32_t factor = 0;
     /* C2D99C dispatches to the aiming route for an independent camera. Its
      * final scaled coefficient supersedes C29042's earlier origin output. */
@@ -43,7 +43,7 @@ static uint32_t project(int resolved) {
     else dispatch_matrix_route(NULL,NULL);
     seed_projection();
     if (!context) {
-        ControlRecord *const record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+        ControlRecord *const record = control_record_at((int32_t)native_game_image.view_record);
         factor = record->position_z & 0x3fffffu; /* C1C5F0/C1C5F4. */
     }
     update_view_octant();
@@ -117,10 +117,10 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     case UPDATE_COCKPIT_SLIDE:
         step_cockpit_slide();
         if(game->chunky) {
-            game->chunky->canonical_last_row=native_game_image.page.c4.vars.line_last_row;
-            if(game->chunky->presented && !game->chunky->live) native_game_image.page.c4.vars.line_last_row = 179;
+            game->chunky->canonical_last_row=native_game_image.line_last_row;
+            if(game->chunky->presented && !game->chunky->live) native_game_image.line_last_row = 179;
         }
-        if(draw->full_height) native_game_image.page.c4.vars.line_last_row = 179;
+        if(draw->full_height) native_game_image.line_last_row = 179;
         break;
     case UPDATE_LIST_RESET: reset_list(); break;
     case UPDATE_BUFFERS: {
@@ -129,7 +129,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
     }
     case UPDATE_DISPLAY_PLANES: {
         if(game->chunky && draw->terrain) {
-            unsigned rows=(unsigned)native_game_image.page.c4.vars.line_last_row+1;
+            unsigned rows=(unsigned)native_game_image.line_last_row+1;
             if(rows>200) rows=200;
             draw->terrain->raster_height=game->chunky->presented && !game->chunky->live?200:rows;
         }
@@ -150,11 +150,11 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
             .draw_polygon=shared?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
-            native_game_image.page.c4.vars.u5954.current_colour = 6;
+            native_game_image.u5954.current_colour = 6;
             if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
                         wide,game->ticks,player_record()->position_y,
-                        depth.metric,((int8_t)native_game_image.page.c4.vars.view_octant),native_game_image.page.c4.vars.condition_byte_a); abort();
+                        depth.metric,((int8_t)native_game_image.view_octant),native_game_image.condition_byte_a); abort();
             }
         }
         break;

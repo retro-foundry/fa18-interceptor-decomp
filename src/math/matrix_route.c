@@ -22,11 +22,11 @@ static void record_angles(ControlRecord *record, uint16_t tuple[3]) {
 static void publish_angles(const uint16_t tuple[3]) {
     int i;
     for (i = 0; i < 3; ++i)
-        native_game_image.page.c4.vars.u5A88.attitude[i] = (int16_t)tuple[i]; /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
+        native_game_image.u5A88.attitude[i] = (int16_t)tuple[i]; /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
 }
 
 void dispatch_matrix_route(void (*view_route)(void), void (*record_route)(void)) {
-    if (native_game_image.page.c4.vars.context_select) {
+    if (native_game_image.context_select) {
         if (view_route) view_route();
         else aim_view();
     } else {
@@ -36,21 +36,21 @@ void dispatch_matrix_route(void (*view_route)(void), void (*record_route)(void))
 }
 
 void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
-    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     uint16_t tuple[3] = {0, 0, 0};
-    int8_t mode = ((int8_t)native_game_image.page.c4.vars.view_mode);
+    int8_t mode = ((int8_t)native_game_image.view_mode);
     uint8_t record_class = record->f62 & 0xF0u;
     int generate = 1;
 
     y_rotation_matrix8(((int16_t)record->u66.s66.f68), &native_game_image.list_matrix.value);
-    if (!native_game_image.page.c4.vars.context_select) {
+    if (!native_game_image.context_select) {
         record_angles(record, tuple);
         rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.display_candidate_matrix_wide.value));
     }
     tuple[0] = tuple[1] = tuple[2] = 0;
 
     if (mode == 0 && record_class != 0x30) {
-        int8_t selector = native_game_image.page.c4.vars.matrix_route_selector;
+        int8_t selector = native_game_image.matrix_route_selector;
         if (selector <= 1) {
             record_angles(record, tuple);
             publish_angles(tuple);
@@ -81,15 +81,15 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     if (generate) {
         int16_t result[3];
         rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.camera_matrix.value));
-        scale_matrix_rows((&native_game_image.camera_matrix.value), (const int16_t *)&native_game_image.page.c4.vars.matrix_row_scales);
+        scale_matrix_rows((&native_game_image.camera_matrix.value), (const int16_t *)&native_game_image.matrix_row_scales);
         build_transform_product(&record->orientation, tuple[0], tuple[1], tuple[2]);
         extract_transform_angles(result, 0);
         if (hooks && hooks->after_transform) hooks->after_transform(hooks->context);
-        native_game_image.page.c4.vars.u5A88.attitude_a = result[0];
-        native_game_image.page.c4.vars.u5A88.v.u5A8C.heading_angle = result[1];
-        native_game_image.page.c4.vars.u5A88.v.u5A90.attitude_b = result[2];
+        native_game_image.u5A88.attitude_a = result[0];
+        native_game_image.u5A88.v.u5A8C.heading_angle = result[1];
+        native_game_image.u5A88.v.u5A90.attitude_b = result[2];
     }
-    rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A88.v.u5A8C.s5A8C.heading_angle_02, native_game_image.page.c4.vars.u5A88.v.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix.value));
+    rotation_matrix8(native_game_image.u5A88.s5A88.display_mode_zero_threshold, native_game_image.u5A88.v.u5A8C.s5A8C.heading_angle_02, native_game_image.u5A88.v.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix_overlay.value));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
-    scale_matrix_rows(&native_game_image.view_angle_matrix.value, (const int16_t *)&native_game_image.page.c4.vars.matrix_row_scales);
+    scale_matrix_rows(&native_game_image.view_angle_matrix_overlay.value, (const int16_t *)&native_game_image.matrix_row_scales);
 }

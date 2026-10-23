@@ -22,14 +22,14 @@ const GameWord *draw_stores_icon_stream(const GameWord *points, uint32_t *remain
         if (before <= 0) colour = 0;
         else if ((int32_t)count > 0 || (int8_t)count > 0) colour = 4;
         else colour = 1;
-        native_game_image.page.c4.vars.u5954.current_colour = colour;
+        native_game_image.u5954.current_colour = colour;
 
         x = *points++;
         if (x < 0) break;
         y = *points++;
-        x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
+        x = (int16_t)(x + native_game_image.span_origin_y);
         if (x <= 0 || x >= 0x13E) continue;
-        y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
+        y = (int16_t)(y + native_game_image.redraw_state_word);
         draw_line_to_row(x, y, x, (int16_t)(y + 6), 0xC7);
         plot_pixel((int16_t)(x - 1), (int16_t)(y + 6));
         plot_pixel((int16_t)(x + 1), (int16_t)(y + 6));
@@ -43,29 +43,29 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
     int16_t x;
     uint32_t count;
 
-    if (((int8_t)native_game_image.page.c4.vars.stores_redraws) <= 0) return;
-    native_game_image.page.c4.vars.stores_redraws = (uint8_t)(native_game_image.page.c4.vars.stores_redraws - 1);
-    record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    if (((int8_t)native_game_image.stores_redraws) <= 0) return;
+    native_game_image.stores_redraws = (uint8_t)(native_game_image.stores_redraws - 1);
+    record = control_record_at((int32_t)native_game_image.view_record);
     if (!(record->f62 & 0xF0)) return;
 
-    native_game_image.page.c4.vars.u56E6.line_style = 0x000FFFFFu;
-    x = (int16_t)(0x44 + native_game_image.page.c4.vars.span_origin_y);
+    native_game_image.u56E6.line_style = 0x000FFFFFu;
+    x = (int16_t)(0x44 + native_game_image.span_origin_y);
     if (x >= 0 && x <= 0x13F) {
-        int16_t y = (int16_t)(0xA3 + native_game_image.page.c4.vars.redraw_state_word);
+        int16_t y = (int16_t)(0xA3 + native_game_image.redraw_state_word);
         status = (uint8_t)(record->f63 & 0xF0);
-        native_game_image.page.c4.vars.u5954.current_colour = status == 0x10 ? 1 : 0;
+        native_game_image.u5954.current_colour = status == 0x10 ? 1 : 0;
         plot_pixel(x, y);
-        if (status != 0x10) native_game_image.page.c4.vars.u5954.current_colour = 4;
+        if (status != 0x10) native_game_image.u5954.current_colour = 4;
         plot_pixel(x, (int16_t)(y + 1));
     }
 
     count = (count_state & 0xFFFFFF00u) | (record->f5F >> 4);
     if (status == 0x20) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(((GameWord *)&native_game_image.page.c3.vars.at_C309E2), &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309E2), &count);
 
     count = (count & 0xFFFFFF00u) | (record->f5F & 15);
     if (status == 0x30) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
-    draw_stores_icon_stream(((GameWord *)&native_game_image.page.c3.vars.at_C309EC), &count);
+    draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309EC), &count);
 }

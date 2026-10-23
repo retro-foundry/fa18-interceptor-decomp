@@ -21,7 +21,7 @@
 #define ROW_BYTES 40
 
 static uint8_t *plane_address(int16_t plane) {
-    return (*(GamePointer *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + ((int32_t)plane)));
+    return (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + ((int32_t)plane)));
 }
 
 /* A countdown byte: 1 (and one pass fewer) while it runs. */
@@ -46,7 +46,7 @@ uint8_t *fill_bar_words(uint16_t con0, int16_t plane, uint32_t cursor, int16_t s
 
 BarDrawResult fill_bar_result(uint16_t con0, int16_t plane, uint32_t rows, int16_t position, int16_t words, uint16_t size,
              int16_t modulo, uint16_t first_mask, uint16_t last_mask) {
-    int32_t cursor = (int32_t)(rows + native_game_image.page.c4.vars.redraw_state_long);
+    int32_t cursor = (int32_t)(rows + native_game_image.redraw_state_long);
     int16_t shown_right = bound_span(&position, words, &cursor);
 
     if (shown_right < 0) return (BarDrawResult){0};
@@ -68,29 +68,29 @@ BarDrawResult draw_indicator_bars(void) {
     BarDrawResult result={0},bar;
     ControlRecord *record = viewed_control_record();
 
-    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_a)) {
-        int32_t x = (int32_t)0xF1 + native_game_image.page.c4.vars.span_origin_y;
+    if (counts_down(&native_game_image.bar_redraws_a)) {
+        int32_t x = (int32_t)0xF1 + native_game_image.span_origin_y;
         if (is_on_screen(x, 0x137)) {
-            int16_t y = (int16_t)(0xB4 + native_game_image.page.c4.vars.redraw_state_word);
-            native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
-            native_game_image.page.c4.vars.u5954.current_colour = (record->u00.s00.u02.s02.f03 & 8) ? 9 : 0;
+            int16_t y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
+            native_game_image.u56E6.line_style = 0xFFFFF;
+            native_game_image.u5954.current_colour = (record->u00.s00.u02.s02.f03 & 8) ? 9 : 0;
             result=last_line(result,draw_line_to_row_result((int16_t)x, y, (int16_t)(x + 9), y, 0xC7));
         }
     }
-    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_b)) {
+    if (counts_down(&native_game_image.bar_redraws_b)) {
         bar=fill_bar_result(record->u00.s00.u00.head & 0x800 ? BAR_SET : BAR_CLEAR, 0xC, 0x1A68, 0, 3, 0x1C3, 0x23, 0x7F, 0x8000);
         result=last_bar(result,bar);
         if (bar.kind==BAR_DRAW_NONE)
             goto last;
     }
-    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_c)) {
-        bar=fill_bar_result(native_game_image.page.c4.vars.player_flags_g ? BAR_SET : BAR_CLEAR, 0xC, 0x1A14, 0x12, 2, 0x1C2, 0x25, 0xFFF, 0xFC00);
+    if (counts_down(&native_game_image.bar_redraws_c)) {
+        bar=fill_bar_result(native_game_image.player_flags_g ? BAR_SET : BAR_CLEAR, 0xC, 0x1A14, 0x12, 2, 0x1C2, 0x25, 0xFFF, 0xFC00);
         result=last_bar(result,bar);
         if (bar.kind==BAR_DRAW_DESTINATION) return result;
     }
 last:
-    if (counts_down(&native_game_image.page.c4.vars.bar_redraws_e)) {
-        int set = native_game_image.page.c4.vars.bar_e_flag && (native_game_image.page.c4.vars.bar_redraws_e & 1); /* flashing */
+    if (counts_down(&native_game_image.bar_redraws_e)) {
+        int set = native_game_image.bar_e_flag && (native_game_image.bar_redraws_e & 1); /* flashing */
         result=last_bar(result,fill_bar_result(set ? BAR_SET : BAR_CLEAR, 0xC, 0x1888, 0, 2, 0x202, 0x25, 0x7F, 0xFFFF));
     }
     return result;
@@ -98,7 +98,7 @@ last:
 
 /* The panel image: a pointer to its address, and pointers to each plane's. */
 #define PANEL_IMAGE        0xC309A2u
-#define PANEL_PLANE_IMAGES ((uint8_t *)&native_game_image.page.c3.vars.at_C309A6)
+#define PANEL_PLANE_IMAGES ((uint8_t *)&native_game_image.at_C309A6)
 
 /* The images $C30D34 shows by the record's +$7C bits 5-6. */
 #define MODE_IMAGE      0x129FCu
@@ -107,13 +107,13 @@ last:
 BarDrawResult draw_mode_bar(void) {
     ControlRecord *record = viewed_control_record();
 
-    BarDrawResult result=fill_bar_result((int8_t)native_game_image.page.c4.vars.bar_redraws_f > 0 && (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
+    BarDrawResult result=fill_bar_result((int8_t)native_game_image.bar_redraws_f > 0 && (native_game_image.u58DA.s58DA.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
              2, 0x202, 0x25, 0x3F, 0xFFFE);
-    if (!counts_down(&native_game_image.page.c4.vars.bar_redraws_d)) return result;
+    if (!counts_down(&native_game_image.bar_redraws_d)) return result;
     {
         int index = (int8_t)(record->f7C & 0x7F) >> 5;
-        uint32_t mask = native_game_image.page.c3.vars.mode_masks[index];
-        int32_t cursor = (int32_t)(0x1D88 + native_game_image.page.c4.vars.redraw_state_long);
+        uint32_t mask = native_game_image.mode_masks[index];
+        int32_t cursor = (int32_t)(0x1D88 + native_game_image.redraw_state_long);
         int16_t position = 0, shown_right = bound_span(&position, 2, &cursor), cut;
         uint16_t size = 0x1C2, modulo;
         uint8_t *dest;
@@ -129,12 +129,12 @@ BarDrawResult draw_mode_bar(void) {
         native_raster_panel_inverted((native_storage_buffers+MODE_IMAGE+skip),((uint8_t *)(uintptr_t)(mask+skip)),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
     }
     if (record->u00.s00.u02.s02.f02b & 0x80) {
-        int32_t x0 = (int32_t)0xE + native_game_image.page.c4.vars.span_origin_y, x1 = (int32_t)0xC + native_game_image.page.c4.vars.span_origin_y;
+        int32_t x0 = (int32_t)0xE + native_game_image.span_origin_y, x1 = (int32_t)0xC + native_game_image.span_origin_y;
         if (!is_on_screen(x0, 0x13F) || !is_on_screen(x1, 0x13F)) return result;
-        native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
-        native_game_image.page.c4.vars.u5954.current_colour = 0;
-        result=last_line(result,draw_line_to_row_result((int16_t)x0, (int16_t)(0xC0 + native_game_image.page.c4.vars.redraw_state_word), (int16_t)x1,
-                         (int16_t)(0xC3 + native_game_image.page.c4.vars.redraw_state_word), 0xC7));
+        native_game_image.u56E6.line_style = 0xFFFFF;
+        native_game_image.u5954.current_colour = 0;
+        result=last_line(result,draw_line_to_row_result((int16_t)x0, (int16_t)(0xC0 + native_game_image.redraw_state_word), (int16_t)x1,
+                         (int16_t)(0xC3 + native_game_image.redraw_state_word), 0xC7));
     }
     return result;
 }
@@ -145,7 +145,7 @@ static const uint8_t *plane_image(uint32_t cell,uint32_t skip) {
 }
 void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t rows, int16_t position, int16_t words, uint16_t size,
                        int16_t modulo) {
-    int32_t cursor = (int32_t)(rows + native_game_image.page.c4.vars.redraw_state_long);
+    int32_t cursor = (int32_t)(rows + native_game_image.redraw_state_long);
     int16_t shown_right = bound_span(&position, words, &cursor), cut;
     uint32_t skip;
     uint16_t source_modulo;
@@ -184,13 +184,13 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
 }
 
 void draw_panel_image(void) {
-    blit_image(0x0FCE, *(const GameLong *)native_game_image.page.c3.vars.panel_image, ((LongTable *)PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
+    blit_image(0x0FCE, *(const GameLong *)native_game_image.panel_image, ((LongTable *)PANEL_PLANE_IMAGES), 0x14CA, 1, 0x12, 0x312, 5);
 }
 
 #define COMPASS_IMAGE 0x12AFCu
 
 void draw_compass_tape(void) {
-    int refresh = (int8_t)((uint8_t)native_game_image.page.c4.vars.gauge_refresh) > 0;
+    int refresh = (int8_t)((uint8_t)native_game_image.gauge_refresh) > 0;
     int16_t tape, half, position = 0xC, shown_right, cut;
     int32_t cursor, across;
     uint16_t first_mask = 0xFFFF, last_mask = 0, shift = 0;
@@ -198,16 +198,16 @@ void draw_compass_tape(void) {
     uint32_t source;
 
     update_compass();
-    tape = native_game_image.page.c4.vars.compass_tape;
-    if (!refresh && ((int16_t)native_game_image.page.c4.vars.tape_shown) < 0) {
+    tape = native_game_image.compass_tape;
+    if (!refresh && ((int16_t)native_game_image.tape_shown) < 0) {
         /* A position still to be drawn: that one, now marked drawn. */
-        tape = (int16_t)(((int16_t)native_game_image.page.c4.vars.tape_shown) & 0x7FFF);
-        native_game_image.page.c4.vars.tape_shown = (uint16_t)tape;
+        tape = (int16_t)(((int16_t)native_game_image.tape_shown) & 0x7FFF);
+        native_game_image.tape_shown = (uint16_t)tape;
     } else {
-        if (!refresh && (tape == ((int16_t)native_game_image.page.c4.vars.tape_shown) || (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 1))) return;
-        native_game_image.page.c4.vars.tape_shown = (uint16_t)(tape | 0x8000);
+        if (!refresh && (tape == ((int16_t)native_game_image.tape_shown) || (native_game_image.u58DA.s58DA.display_force & 1))) return;
+        native_game_image.tape_shown = (uint16_t)(tape | 0x8000);
     }
-    cursor = (int32_t)(0x17B0 + native_game_image.page.c4.vars.redraw_state_long);
+    cursor = (int32_t)(0x17B0 + native_game_image.redraw_state_long);
     shown_right = bound_span(&position, 2, &cursor);
     if (shown_right < 0) return;
     cut = (int16_t)(shown_right + position);
@@ -222,26 +222,26 @@ void draw_compass_tape(void) {
     }
     source = COMPASS_IMAGE + (uint32_t)((half & 0xF0) >> 3) + (uint32_t)(int32_t)(int16_t)(position * 2);
     native_raster_compass(native_storage_buffers+source,dest,(uint16_t)(0x1c3-cut),(int16_t)(cut*2+7),(int16_t)(cut*2+0x23),first_mask,last_mask,shift>>12);
-    native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
-    across = (int32_t)0xD0 + native_game_image.page.c4.vars.span_origin_y;
+    native_game_image.u56E6.line_style = 0xFFFFF;
+    across = (int32_t)0xD0 + native_game_image.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;
-    native_game_image.page.c4.vars.u5954.current_colour = 1;
+    native_game_image.u5954.current_colour = 1;
     draw_line_to_row((int16_t)across, 0x96, (int16_t)across, 0x9D, 0xC7);
 }
 
 #define FRAME_PLANE_IMAGES 0xC30752u /* pointers to each plane's image */
 
 static void panel_frame(int fill_sides) {
-    int16_t origin, row, words, lift = native_game_image.page.c4.vars.redraw_state_word;
+    int16_t origin, row, words, lift = native_game_image.redraw_state_word;
     uint16_t size, modulo;
     int32_t cursor;
     int k;
 
-    if (!counts_down(&native_game_image.page.c4.vars.redraw_first)) return;
+    if (!counts_down(&native_game_image.redraw_first)) return;
     {
         int16_t position = 0, height = (int16_t)(0x37 - (lift > 0 ? lift : 0)), shown_right, cut;
         uint32_t skip;
-        cursor = (int32_t)(0x16A8 + native_game_image.page.c4.vars.redraw_state_long);
+        cursor = (int32_t)(0x16A8 + native_game_image.redraw_state_long);
         shown_right = bound_span(&position, 0x14, &cursor);
         if (shown_right >= 0) {
             cut = (int16_t)(shown_right + position);
@@ -249,20 +249,20 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             const uint8_t *sources[4];
-            for(k=0;k<4;++k) sources[k]=plane_image(native_game_image.page.c3.vars.frame_plane_images[k],skip);
+            for(k=0;k<4;++k) sources[k]=plane_image(native_game_image.frame_plane_images[k],skip);
             const int copied=native_chunky_bitmap(sources,plane_address(0)+cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-                const uint8_t *image = plane_image(native_game_image.page.c3.vars.frame_plane_images[k],skip);
+                const uint8_t *image = plane_image(native_game_image.frame_plane_images[k],skip);
                 native_raster_panel_copy(image,dest,size,(int16_t)modulo);
             }
         }
     }
     if (!fill_sides) return;
-    origin = ((int16_t)native_game_image.page.c4.vars.span_origin);
+    origin = ((int16_t)native_game_image.span_origin);
     if (!origin) return;
-    row = (int16_t)(((int16_t)native_game_image.page.c4.vars.line_last_row) - 0x90);
+    row = (int16_t)(((int16_t)native_game_image.line_last_row) - 0x90);
     cursor = 0x16A8;
     if (origin > 0) {
         words = origin >= 20 ? 20 : origin;
@@ -297,16 +297,16 @@ void draw_panel_frame_extended(void) { panel_frame(0); }
  * REDRAW_STATE_WORD only while that column is in view; the marks that
  * follow step on from where it left the pen. */
 static void plot_in_view_from(int16_t *x, int16_t *y) {
-    int32_t across = (int32_t)*x + native_game_image.page.c4.vars.span_origin_y;
+    int32_t across = (int32_t)*x + native_game_image.span_origin_y;
 
     plot_pixel_in_view(*x, *y);
     *x = (int16_t)across;
-    if (across >= 0 && (int16_t)across < 0x140) *y = (int16_t)(*y + ((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
+    if (across >= 0 && (int16_t)across < 0x140) *y = (int16_t)(*y + ((uint16_t)native_game_image.redraw_state_word));
 }
 
 void draw_panel_mark(void) {
-    int16_t position = 0x0C, origin = ((int16_t)native_game_image.page.c4.vars.span_origin), result, cut;
-    int32_t cursor = MARK_PANEL_ROWS + ((int32_t)native_game_image.page.c4.vars.redraw_state_long);
+    int16_t position = 0x0C, origin = ((int16_t)native_game_image.span_origin), result, cut;
+    int32_t cursor = MARK_PANEL_ROWS + ((int32_t)native_game_image.redraw_state_long);
     uint16_t first_mask, last_mask;
     uint8_t *dest;
     int16_t x, y;
@@ -318,15 +318,15 @@ void draw_panel_mark(void) {
     last_mask = result ? 0xFFFF : 0xFFF0;
     first_mask = position ? 0xFFFF : 0x0FFF;
     cut = (int16_t)(result + position);
-    dest = (*(GamePointer *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 4)) + cursor;
+    dest = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + 4)) + cursor;
     native_raster_mark_clear(((uint8_t *)(native_storage_buffers + MARK_PANEL_IMAGE)),dest,(uint16_t)(MARK_PANEL_SIZE-cut),(int16_t)(cut*2+MARK_PANEL_MODULO));
 
     draw_mark_polygon();
 
-    native_game_image.page.c4.vars.u56E6.line_style = 0x0007FFFF;
-    x = (int16_t)(0xCC + native_game_image.page.c4.vars.span_origin_y);
-    y = (int16_t)(0xAC + ((uint16_t)native_game_image.page.c4.vars.redraw_state_word));
-    native_game_image.page.c4.vars.u5954.current_colour = 2;
+    native_game_image.u56E6.line_style = 0x0007FFFF;
+    x = (int16_t)(0xCC + native_game_image.span_origin_y);
+    y = (int16_t)(0xAC + ((uint16_t)native_game_image.redraw_state_word));
+    native_game_image.u5954.current_colour = 2;
     draw_line_to_row(x, y, (int16_t)(x + 0x0A), y, 0xC7);
 
     x = 0xD1;
@@ -334,7 +334,7 @@ void draw_panel_mark(void) {
     plot_in_view_from(&x, &y);
     plot_pixel(x, 0xAC);
 
-    native_game_image.page.c4.vars.u5954.current_colour = 0x0D;
+    native_game_image.u5954.current_colour = 0x0D;
     x = 0xCE;
     y = 0xA5;
     plot_in_view_from(&x, &y);

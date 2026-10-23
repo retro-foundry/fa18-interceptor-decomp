@@ -12,7 +12,7 @@ static CommandDispatchResult execute_request(const CommandRequest *request,const
     switch(request->action) {
     case COMMAND_PENDING_EMPTY: case COMMAND_COUNTER_WAIT: case COMMAND_FINISH_EVENT: return result;
     case COMMAND_INVALID_WORD:
-        native_game_image.page.c4.vars.error_code = 0x33;
+        native_game_image.error_code = 0x33;
         h->consume(h->context,COMMAND_INVALID_INPUT_FAULT); return result;
     case COMMAND_RESET_CONTEXT:
         h->consume(h->context,COMMAND_RESET_BEGIN);

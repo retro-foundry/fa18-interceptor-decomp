@@ -22,7 +22,7 @@ static void menu_setup_child(void *context,enum MenuSetupCall call,uint32_t valu
         setup->pending=1;
         break;
     case MENU_SETUP_SCRIPT: if(value!=0xc08490u) abort(); /* the only script the top-level menu supplies */
-        load_long_table((uint8_t *)((uint8_t *)&native_game_image.page.c0.vars.max_y_2de)); break;
+        load_long_table((uint8_t *)((uint8_t *)&native_game_image.max_y_2de)); break;
     default: fprintf(stderr,"native menu setup child unavailable: %u\n",(unsigned)call);abort();
     }
 }

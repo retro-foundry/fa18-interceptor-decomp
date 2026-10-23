@@ -90,15 +90,15 @@ SmallText small_text_line(int count, const uint8_t *chars, const GameWord *layou
     text.chars = chars;
     text.plane_offset = plane;
     text.mode = mode;
-    text.column = in_view ? ((int16_t)native_game_image.page.c4.vars.span_origin) : 0;
+    text.column = in_view ? ((int16_t)native_game_image.span_origin) : 0;
     text.x_origin = x_origin;
-    text.rows = rows + (in_view ? native_game_image.page.c4.vars.redraw_state_long : 0);
+    text.rows = rows + (in_view ? native_game_image.redraw_state_long : 0);
     return text;
 }
 
 TextDrawResult draw_small_text(const SmallText *text) {
     TextDrawResult result={0};
-    uint8_t *const plane = (*(GamePointer *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + ((int32_t)text->plane_offset)));
+    uint8_t *const plane = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + ((int32_t)text->plane_offset)));
     int16_t column = (int16_t)(text->column * 2);
     const GameWord *layout = text->layout;
     const uint8_t *chars = text->chars;
@@ -116,10 +116,10 @@ TextDrawResult draw_small_text(const SmallText *text) {
         /* BLT tests the true sign of the sum; the 40 limit the wrapped word. */
         if ((int32_t)left + at < 0 || (int16_t)(left + at) >= 40) continue;
         dest = plane + (uint32_t)(int32_t)(int16_t)(column + at) + text->rows;
-        glyph = (((uint8_t *)&native_game_image.page.c3.vars.small_glyphs) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
+        glyph = (((uint8_t *)&native_game_image.small_glyphs) + (uint32_t)(int32_t)native_game_image.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C327D6 */
         if (native_address((uint32_t)(uintptr_t)(dest)) & 1) {
-            native_game_image.page.c4.vars.error_code = 0x46; /* C327FE's release C06C02 is RTS: glyph survives. */
+            native_game_image.error_code = 0x46; /* C327FE's release C06C02 is RTS: glyph survives. */
             continue;
         }
         {
@@ -133,7 +133,7 @@ TextDrawResult draw_small_text(const SmallText *text) {
 }
 
 void format_digits(uint8_t *end, int count, int hex, int keep_zeros) {
-    uint32_t bcd = native_game_image.page.c4.vars.u5B22.display_value_bcd;
+    uint32_t bcd = native_game_image.u5B22.display_value_bcd;
     uint8_t *text = end;
     int i;
     for (i = 0; i < count; i++) {
@@ -159,8 +159,8 @@ Text text_line(int count, const uint8_t *chars, const GameWord *layout, uint32_t
 
 TextDrawResult draw_text(const Text *text) {
     TextDrawResult result={0};
-    const PlaneTable *const planes = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
-    uint8_t colour = native_game_image.page.c4.vars.u5954.s5954.current_colour_01;
+    const PlaneTable *const planes = ((PlaneTable *)native_game_image.page_plane_table);
+    uint8_t colour = native_game_image.u5954.s5954.current_colour_01;
     int16_t column = (int16_t)(text->column * 2);
     int i, k;
 
@@ -174,7 +174,7 @@ TextDrawResult draw_text(const Text *text) {
         const uint8_t *glyph;
         if (ch == ' ' || left < 0 || left >= 40) continue;
         offset = (uint32_t)(int32_t)(int16_t)(at + column) + text->rows;
-        glyph = (((uint8_t *)&native_game_image.page.c3.vars.small_glyphs) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
+        glyph = (((uint8_t *)&native_game_image.small_glyphs) + (uint32_t)(int32_t)native_game_image.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
         if (((uintptr_t)(planes->plane[0] + offset) & 1)) continue;
         for (k = 0; k < 4; k++) {
@@ -186,8 +186,8 @@ TextDrawResult draw_text(const Text *text) {
 }
 
 void draw_text_in_view(Text *text) {
-    text->column = ((int16_t)native_game_image.page.c4.vars.span_origin);
-    text->rows += native_game_image.page.c4.vars.redraw_state_long;
+    text->column = ((int16_t)native_game_image.span_origin);
+    text->rows += native_game_image.redraw_state_long;
     draw_text(text);
 }
 

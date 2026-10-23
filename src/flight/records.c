@@ -57,7 +57,7 @@ static FlightActionState action_sound_child(void *context,enum FlightActionChild
     (void)context;
     if(child!=FA_SOUND_MESSAGE) abort();
     int32_t arguments[9];
-    for(unsigned i=0;i<9;++i) arguments[i]=native_game_image.page.c2.vars.var_C23174[i];
+    for(unsigned i=0;i<9;++i) arguments[i]=native_game_image.var_C23174[i];
     play_programmed_sound(arguments); /* C23186's MOVEM.W sign extends each argument. */
     return (FlightActionState){0}; /* The enclosing selector returns its own zero. */
 }
@@ -275,7 +275,7 @@ static ContextPublicationResult record_publication_child(void *context,enum Cont
         view->event=finish_view_redraw(view->event,&hooks);
         view->event=(view->event&0xffffff00u)|publish_command_event((uint8_t)view->event,NULL);
     } else abort();
-    return (ContextPublicationResult){view->event,native_game_image.page.c4.vars.view_record};
+    return (ContextPublicationResult){view->event,native_game_image.view_record};
 }
 static uint32_t action_view(uint32_t event,int16_t index) {
     RecordView state={event};
@@ -286,11 +286,11 @@ static uint32_t action_view(uint32_t event,int16_t index) {
 }
 static PostflightScheduleResult schedule_child(void *context,enum PostflightScheduleChild child,ControlRecord *record) {
     if(child==SCHEDULE_SELECTION_GATE) {
-        uint16_t selected=((uint16_t)native_game_image.page.c4.vars.selected_record);
+        uint16_t selected=((uint16_t)native_game_image.selected_record);
         release_lost_selection();
         /* C230B0 retains the incoming selection even when it releases it. */
         *(uint16_t *)context=selected;
-        return (PostflightScheduleResult){selected,native_game_image.page.c4.vars.selected_record<0};
+        return (PostflightScheduleResult){selected,native_game_image.selected_record<0};
     }
     if(child==SCHEDULE_READY_GATE) return postflight_player_readiness(NULL); /* C0A3EA */
     if(child==SCHEDULE_RESTORE_FIRST || child==SCHEDULE_RESTORE_SECOND) {
@@ -333,7 +333,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_OTHER) {
         const PostflightScheduleHooks hooks={schedule_child,NULL};
         /* C09E30/C0A370 are byte moves; C0A3A6 publishes the retained word. */
-        uint16_t event=(*(uint16_t *)context&0xff00u)|native_game_image.page.c4.vars.mode_select;
+        uint16_t event=(*(uint16_t *)context&0xff00u)|native_game_image.mode_select;
         schedule_postflight(POSTFLIGHT_MODE_OTHER,event,record,&hooks); /* C0A364 */
         return (PostflightScheduleResult){0,1};
     }
@@ -343,7 +343,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
         RecordView state={((uint16_t)native_game_image.records.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.records.control[4].u0A.s0A.x_fraction)};
         const ViewCommandHooks view={record_view_child,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
-        publish_context_record_command(state.event,((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode),&hooks);
+        publish_context_record_command(state.event,((int16_t)native_game_image.u59B4.stream_mode),&hooks);
         return (PostflightScheduleResult){state.event,0};
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();
@@ -427,7 +427,7 @@ static SelectorOriginTriple origin_child(void *context,enum SelectorOriginChild 
         return (SelectorOriginTriple){{state.x,state.y,state.z}};
     }
     if(child==ORIGIN_MATRIX_A || child==ORIGIN_MATRIX_B) {
-        ControlRecord *record=control_record_at(native_game_image.page.c4.vars.view_record);
+        ControlRecord *record=control_record_at(native_game_image.view_record);
         if(child==ORIGIN_MATRIX_A) update_view_matrix();
         int32_t out[3];
         local_to_world(record,child==ORIGIN_MATRIX_A?&native_game_image.view_matrix.value:&record->inverse,
@@ -461,11 +461,11 @@ void native_records_update_with_pose(void (*pose)(void *),void *context) {
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);
             if(pose) pose(context);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.page.c4.vars.control_records),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control_records),frame.requests};
         } else {
             const SelectorOriginHooks origin={origin_child,NULL};
             publish_selector_origin(&origin);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.page.c4.vars.control_records),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control_records),frame.requests};
         }
     }
 #ifndef FA18_AMIGA

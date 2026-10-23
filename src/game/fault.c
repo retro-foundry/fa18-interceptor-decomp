@@ -11,7 +11,7 @@ void fault_hook(void) {
 }
 
 void fatal_error(uint16_t code) {
-    native_game_image.page.c4.vars.error_code = code;
+    native_game_image.error_code = code;
     fprintf(stderr, "native source fatal error: %04X\n", code);
     abort();
 }

@@ -16,29 +16,29 @@ void initialize_scene_startup_defaults(void) {
     /* C0F4D8 calls C08EE4 before C0F812 builds the first scene. In
      * particular, root placement consumes the selected aircraft at C45849;
      * leaving it at the loaded hunk's zero chooses a different record kind. */
-    native_game_image.page.c5.vars.var_C50412 = 0xfffc;
-    native_game_image.page.c4.vars.table_clear_mode = 0;
-    native_game_image.page.c4.vars.command_event_counter = 0;
-    native_game_image.page.c4.vars.viewport_mode = 15; native_game_image.page.c4.vars.viewport_target = 15;
-    native_game_image.page.c4.vars.context_gate = 1; native_game_image.page.c4.vars.command_return_state_01 = 1;
-    native_game_image.page.c4.vars.postflight_failure_input = 0x11;
+    native_game_image.var_C50412 = 0xfffc;
+    native_game_image.table_clear_mode = 0;
+    native_game_image.command_event_counter = 0;
+    native_game_image.viewport_mode = 15; native_game_image.viewport_target = 15;
+    native_game_image.context_gate = 1; native_game_image.command_return_state_01 = 1;
+    native_game_image.postflight_failure_input = 0x11;
 }
 void load_saved_scene_level(void) {
     /* C08EB8 follows C08EE4: retain the saved word's low byte in both
      * selectors. Subsequent bootstrap restores the previous selector. */
-    uint8_t level=(uint8_t)((uint16_t)((const GameWord *)native_game_image.page.c1.vars.mode_table)[1]);
-    native_game_image.page.c4.vars.scene_dispatch_limit = level;
-    native_game_image.page.c4.vars.scene_dispatch_limit_previous = level;
+    uint8_t level=(uint8_t)((uint16_t)((const GameWord *)native_game_image.mode_table)[1]);
+    native_game_image.scene_dispatch_limit = level;
+    native_game_image.scene_dispatch_limit_previous = level;
 }
 void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     unsigned slot,i;
     require_hooks(hooks);
     hooks->consume(hooks->context,BOOTSTRAP_CLEAR_STARTUP);
     hooks->consume(hooks->context,BOOTSTRAP_ENABLE_RECORDS);
-    native_game_image.page.c4.vars.scene_dispatch_limit = native_game_image.page.c4.vars.scene_dispatch_limit_previous;
-    native_game_image.page.c4.vars.menu_return_word = 0; native_game_image.page.c4.vars.classified_count_42 = 0; native_game_image.page.c4.vars.u574A.message_queue = 0;
-    native_game_image.page.c4.vars.update_mask = 0xff; native_game_image.page.c4.vars.message_state_c = 0xff; native_game_image.page.c4.vars.context_state = 0xff;
-    native_game_image.page.c4.vars.post_input_countdown = 5; native_game_image.page.c4.vars.message_timer = 0x1b8;
+    native_game_image.scene_dispatch_limit = native_game_image.scene_dispatch_limit_previous;
+    native_game_image.menu_return_word = 0; native_game_image.classified_count_42 = 0; native_game_image.u574A.message_queue = 0;
+    native_game_image.update_mask = 0xff; native_game_image.message_state_c = 0xff; native_game_image.context_state = 0xff;
+    native_game_image.post_input_countdown = 5; native_game_image.message_timer = 0x1b8;
 
     hooks->consume(hooks->context,BOOTSTRAP_CLEAR_BUFFERS);
     /* Source clears 41 longs per 512-byte control slot, then every long
@@ -46,28 +46,28 @@ void prepare_scene_storage(const SceneBootstrapHooks *hooks) {
     for(slot=0;slot<16;++slot)
         memset(control_record_at((int32_t)(slot*512u)), 0, 41 * 4);
     for(slot=0;slot<16;++slot)
-        for(i=0;i<8;++i) native_game_image.page.c4.vars.u8184.longs[slot*8u + i] = 0;
+        for(i=0;i<8;++i) native_game_image.u8184.longs[slot*8u + i] = 0;
 
     hooks->consume(hooks->context,BOOTSTRAP_PREPARE_PLAYER);
-    native_game_image.page.c4.vars.gauge_shown_02 = 0x140; native_game_image.page.c4.vars.gauge_shown_04 = 0x140;
-    native_game_image.page.c4.vars.scene_pose_entry = 0; native_game_image.page.c4.vars.menu_transition_flag = 1; native_game_image.page.c4.vars.history_record = 0x800;
+    native_game_image.gauge_shown_02 = 0x140; native_game_image.gauge_shown_04 = 0x140;
+    native_game_image.scene_pose_entry = 0; native_game_image.menu_transition_flag = 1; native_game_image.history_record = 0x800;
 
     hooks->consume(hooks->context,BOOTSTRAP_START_POSITION);
     hooks->consume(hooks->context,BOOTSTRAP_SET_OBSERVER);
-    native_game_image.page.c4.vars.context_map_middle_cache = 0x03000000u;
-    native_game_image.page.c4.vars.origin_smoothed_delta = 0; native_game_image.page.c4.vars.origin_auxiliary_delta = 0; native_game_image.page.c4.vars.origin_auxiliary_delta_04 = 0;
-    native_game_image.page.c4.vars.view_pan = 0x1c20; native_game_image.page.c4.vars.view_rotate = 0;
-    native_game_image.page.c4.vars.line_last_row = 0xa7; native_game_image.page.c4.vars.span_origin = 0x32; native_game_image.page.c4.vars.span_origin_y = 0x320;
-    native_game_image.page.c4.vars.readout_source_valid = 0xffffffffu; native_game_image.page.c4.vars.previous_seconds = 0xffffffffu;
-    native_game_image.page.c4.vars.view_octant_01 = 0xff; native_game_image.page.c4.vars.visit_clock_01 = 15; native_game_image.page.c4.vars.readout_minimum = 0x7fff;
-    native_game_image.page.c4.vars.reference_18 = 0x00800000u;
-    native_game_image.page.c4.vars.matrix_row_scales = 0xa8; native_game_image.page.c4.vars.matrix_row_scales_02 = 0xfc; native_game_image.page.c4.vars.zoom_scale = 0x80;
-    native_game_image.page.c4.vars.zoom_flags = 0x80;
-    for(i=0;i<22;++i) native_game_image.page.c4.vars.depth_values[i] = (uint16_t)i;
+    native_game_image.context_map_middle_cache = 0x03000000u;
+    native_game_image.origin_smoothed_delta = 0; native_game_image.origin_auxiliary_delta = 0; native_game_image.origin_auxiliary_delta_04 = 0;
+    native_game_image.view_pan = 0x1c20; native_game_image.view_rotate = 0;
+    native_game_image.line_last_row = 0xa7; native_game_image.span_origin = 0x32; native_game_image.span_origin_y = 0x320;
+    native_game_image.readout_source_valid = 0xffffffffu; native_game_image.previous_seconds = 0xffffffffu;
+    native_game_image.view_octant_01 = 0xff; native_game_image.visit_clock_01 = 15; native_game_image.readout_minimum = 0x7fff;
+    native_game_image.reference_18 = 0x00800000u;
+    native_game_image.matrix_row_scales = 0xa8; native_game_image.matrix_row_scales_02 = 0xfc; native_game_image.zoom_scale = 0x80;
+    native_game_image.zoom_flags = 0x80;
+    for(i=0;i<22;++i) native_game_image.depth_values[i] = (uint16_t)i;
     /* the readout line (16) and the message line (32) that follows it */
-    for(i=0;i<16;++i) native_game_image.page.c4.vars.text_line[i] = 0x30;
-    for(i=0;i<32;++i) native_game_image.page.c4.vars.message_line[i] = 0x30;
-    for(i=0;i<28;++i) native_game_image.page.c4.vars.message_line[i] = 0x20;
+    for(i=0;i<16;++i) native_game_image.text_line[i] = 0x30;
+    for(i=0;i<32;++i) native_game_image.message_line[i] = 0x30;
+    for(i=0;i<28;++i) native_game_image.message_line[i] = 0x20;
 
     hooks->consume(hooks->context,BOOTSTRAP_PLACE_VIEW);
     hooks->consume(hooks->context,BOOTSTRAP_BUILD_GATES);
@@ -80,8 +80,8 @@ void bootstrap_scene(const SceneBootstrapHooks *hooks) {
 void reset_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     require_hooks(hooks);
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
-    native_game_image.page.c4.vars.context_request = 0; native_game_image.page.c4.vars.mode_select = 0; native_game_image.page.c4.vars.recorder_mode = 0;
-    native_game_image.page.c1.vars.stage_callback = STAGE_C0FBE0;
+    native_game_image.context_request = 0; native_game_image.mode_select = 0; native_game_image.recorder_mode = 0;
+    native_game_image.stage_callback = STAGE_C0FBE0;
 
 }
 void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
@@ -90,16 +90,16 @@ void begin_sequence_after_bootstrap(const SceneBootstrapHooks *hooks) {
     require_hooks(hooks);
     hooks->consume(hooks->context,BOOTSTRAP_FREE_VOICES);
     hooks->consume(hooks->context,BOOTSTRAP_RUN);
-    if(native_game_image.page.c4.vars.mode_select==2) native_game_image.page.c4.vars.mode_select = 0x7d;
-    mode=native_game_image.page.c4.vars.recorder_mode;
+    if(native_game_image.mode_select==2) native_game_image.mode_select = 0x7d;
+    mode=native_game_image.recorder_mode;
 
     if(mode==3) {
-        native_game_image.page.c4.vars.post_input_event = 1; native_game_image.page.c4.vars.post_input_countdown = 2;
-        native_game_image.page.c4.vars.viewport_target = 0; native_game_image.page.c4.vars.mode_select = 0x7f; callback=STAGE_FINISH_POST_INPUT_FOLLOWUP;
+        native_game_image.post_input_event = 1; native_game_image.post_input_countdown = 2;
+        native_game_image.viewport_target = 0; native_game_image.mode_select = 0x7f; callback=STAGE_FINISH_POST_INPUT_FOLLOWUP;
     } else {
-        native_game_image.page.c4.vars.recorder_mode = 0;
+        native_game_image.recorder_mode = 0;
         hooks->consume(hooks->context,BOOTSTRAP_LOAD_MENU_TABLE); callback=STAGE_C0FCB4;
     }
-    native_game_image.page.c1.vars.stage_callback = callback;
+    native_game_image.stage_callback = callback;
 
 }

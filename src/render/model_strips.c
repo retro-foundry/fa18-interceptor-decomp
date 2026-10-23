@@ -20,7 +20,7 @@ static void transform_point(const uint8_t **input,LongTable *target,const int16_
     for(int row=0;row<3;++row) {
         uint32_t sum=0;
         for(int k=0;k<3;++k)
-            sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix.value.m[row][k]);
+            sum+=(uint32_t)((int32_t)point[k]*native_game_image.view_angle_matrix_overlay.value.m[row][k]);
         target->l[row] = sum;
     }
 }
@@ -38,7 +38,7 @@ void transform_model_strips(const uint8_t *input,uint8_t *output,const int16_t o
     for(;;) {
         int16_t segments=next_word(&input),stride=12;
         uint8_t *next_lane=output;
-        LongTable *const points=((LongTable *)&native_game_image.page.c4.vars.strip_points);
+        LongTable *const points=((LongTable *)&native_game_image.strip_points);
         if(segments<0) return;
         transform_point(&input,points,origin,shift);
         store_point(output,points); output+=12;
@@ -49,8 +49,8 @@ void transform_model_strips(const uint8_t *input,uint8_t *output,const int16_t o
                 if(divisions>1) {
                     int32_t position[3],step[3];
                     for(int k=0;k<3;++k) {
-                        position[k]=((int32_t)native_game_image.page.c4.vars.strip_points[k])>>4;
-                        int32_t end=((int32_t)native_game_image.page.c4.vars.strip_points_0c[k])>>4;
+                        position[k]=((int32_t)native_game_image.strip_points[k])>>4;
+                        int32_t end=((int32_t)native_game_image.strip_points_0c[k])>>4;
                         step[k]=divide_step((int32_t)((uint32_t)end-(uint32_t)position[k]),divisions);
                     }
                     for(int i=1;i<divisions;++i) {
@@ -61,7 +61,7 @@ void transform_model_strips(const uint8_t *input,uint8_t *output,const int16_t o
                         output+=stride;
                     }
                 }
-                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = native_game_image.page.c4.vars.strip_points_0c[k];
+                for(int k=0;k<3;++k) native_game_image.strip_points[k] = native_game_image.strip_points_0c[k];
                 store_point(output,points);
                 output+=stride;
                 segments=(int16_t)(segments-1);

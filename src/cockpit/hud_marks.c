@@ -19,11 +19,11 @@
 #define HUD_FRAME_COLOURS 0xC34578u /* word per line, 4 bytes apart */
 
 static int16_t across(int16_t x) {
-    return (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
+    return (int16_t)(x + native_game_image.span_origin_y);
 }
 
 static int16_t down(int16_t y) {
-    return (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
+    return (int16_t)(y + native_game_image.redraw_state_word);
 }
 
 /* A 5-pixel dash at column x (moved) unless it leaves columns first..$13F. */
@@ -36,13 +36,13 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
 static void frame_line(int i) {
-    uint8_t *p = (((uint8_t *)&native_game_image.page.c3.vars.hud_frame_points) + 4 * i);
+    uint8_t *p = (((uint8_t *)&native_game_image.hud_frame_points) + 4 * i);
     Shape_w0_w2_w4_w6 *p_ref = ((Shape_w0_w2_w4_w6 *)p);
     int16_t x0 = p_ref->w0, y0 = p_ref->w2, x1 = p_ref->w4, y1 = p_ref->w6;
-    int16_t origin = native_game_image.page.c4.vars.span_origin_y;
+    int16_t origin = native_game_image.span_origin_y;
     int32_t left = (int32_t)x0 + origin, right = (int32_t)x1 + origin;
 
-    native_game_image.page.c4.vars.u5954.current_colour = (*(uint16_t *)((uint8_t *)native_game_image.page.c3.vars.hud_frame_colours + (int32_t)(4 * i)));
+    native_game_image.u5954.current_colour = (*(uint16_t *)((uint8_t *)native_game_image.hud_frame_colours + (int32_t)(4 * i)));
     x0 = (int16_t)left;
     x1 = (int16_t)right;
     if (left < 0) {
@@ -60,12 +60,12 @@ static void frame_line(int i) {
 }
 
 void draw_hud_marks(void) {
-    int32_t centre = (int32_t)0x9F + native_game_image.page.c4.vars.span_origin_y;
+    int32_t centre = (int32_t)0x9F + native_game_image.span_origin_y;
     uint8_t type;
     int i;
 
-    native_game_image.page.c4.vars.u56E6.line_style = 0xFFFFF;
-    native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
+    native_game_image.u56E6.line_style = 0xFFFFF;
+    native_game_image.u5954.current_colour = HUD_COLOUR;
     if (centre >= 0 && (int16_t)centre < 0x140) {
         int16_t x = (int16_t)centre, y = down(0x47);
         plot_pixel(x, y);
@@ -74,16 +74,16 @@ void draw_hud_marks(void) {
         plot_pixel(x, (int16_t)(y + 4));
         dash(0x9D, 0x48, 4);
     }
-    native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
+    native_game_image.u5954.current_colour = HUD_COLOUR;
     dash(0x8D, 0x5A, 5);
     dash(0xAD, 0x5A, 5);
-    type = control_record_at((int32_t)native_game_image.page.c4.vars.view_record)->f62;
+    type = control_record_at((int32_t)native_game_image.view_record)->f62;
     if (type != 0x10 && type != 0x11 && type != 0x12) return;
     for (i = 0; i < HUD_FRAME_LINES; i++) {
-        native_game_image.page.c4.vars.hud_line_index = (uint16_t)(4 * i);
+        native_game_image.hud_line_index = (uint16_t)(4 * i);
         frame_line(i);
     }
-    native_game_image.page.c4.vars.hud_line_index = 4 * HUD_FRAME_LINES;
+    native_game_image.hud_line_index = 4 * HUD_FRAME_LINES;
 }
 
 static void tick(int16_t x, int16_t y, int k) {
@@ -92,8 +92,8 @@ static void tick(int16_t x, int16_t y, int k) {
 }
 
 void draw_tick_row(int16_t y) {
-    int16_t centre = native_game_image.page.c4.vars.hud_centre_x, x;
-    int32_t middle = (int32_t)centre + native_game_image.page.c4.vars.span_origin_y;
+    int16_t centre = native_game_image.hud_centre_x, x;
+    int32_t middle = (int32_t)centre + native_game_image.span_origin_y;
     int k;
 
     if (middle >= 0 && (int16_t)middle < 0x140) {
@@ -141,9 +141,9 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 }
 
 static void step_seeker(int16_t tx, int16_t ty) {
-    uint8_t kind = control_record_at((int32_t)native_game_image.page.c4.vars.view_record)->f63 & 0xF0;
+    uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->f63 & 0xF0;
     int16_t sx = native_game_image.seeker_mark.value.u00.s00.x, sy = native_game_image.seeker_mark.value.u00.s00.y;
-    int fast = (native_game_image.page.c4.vars.u5B50.warning_causes & 0x4000) != 0;
+    int fast = (native_game_image.u5B50.warning_causes & 0x4000) != 0;
 
 #ifndef FA18_AMIGA
     if(presented_seeker && kind && tx>0) {
@@ -178,12 +178,12 @@ static int16_t clamp_column(int32_t x) {
 static void box_side(int i, int16_t x, int16_t y) {
     /* Each side is four words; consecutive sides overlap by one pair. */
     Shape_w0_w2_w4_w6 *c_ref = (Shape_w0_w2_w4_w6 *)&native_game_image.box_corners.at[i];
-    int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.page.c4.vars.span_origin_y;
+    int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
     int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->w6));
-    int16_t left = (int16_t)(((int16_t)native_game_image.page.c3.vars.hud_frame_points) + 1 + origin);
-    int32_t right = (int32_t)(int16_t)(((int16_t)native_game_image.page.c3.vars.hud_frame_points_10) - 1) + origin;
-    int16_t top = down(((int16_t)native_game_image.page.c3.vars.hud_frame_points_06)), bottom = down(((int16_t)native_game_image.page.c3.vars.hud_frame_points_02));
+    int16_t left = (int16_t)(((int16_t)native_game_image.hud_frame_points) + 1 + origin);
+    int32_t right = (int32_t)(int16_t)(((int16_t)native_game_image.hud_frame_points_10) - 1) + origin;
+    int16_t top = down(((int16_t)native_game_image.hud_frame_points_06)), bottom = down(((int16_t)native_game_image.hud_frame_points_02));
 
     if (left > 0x13F) return;
     if (x0 < left) {
@@ -210,11 +210,11 @@ static void box_side(int i, int16_t x, int16_t y) {
 void draw_target_box(void) {
     int i;
 
-    native_game_image.page.c4.vars.hud_line_index = 0;
-    native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
+    native_game_image.hud_line_index = 0;
+    native_game_image.u5954.current_colour = HUD_COLOUR;
     for (i = 0; i < 4; i++) {
         int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
-        if (!native_game_image.page.c4.vars.post_input_event) step_seeker(x, y);
+        if (!native_game_image.post_input_event) step_seeker(x, y);
         if (player_record()->u56.s56.f56w) {
             Shape_w0_w2 *step = &native_game_image.jitter_steps.at[(player_record()->u14.s14.f16 & 0x1C) >> 2];
             x = (int16_t)(x + step->w0);
@@ -224,9 +224,9 @@ void draw_target_box(void) {
         y = down(y);
         if (x <= 0 || y <= 0) return;
         box_side(i, x, y);
-        native_game_image.page.c4.vars.hud_line_index = (uint16_t)(4 * (i + 1));
+        native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.page.c4.vars.u593A.selection_marker = native_game_image.target_mark.value.u00.f00l;
+    native_game_image.u593A.selection_marker = native_game_image.target_mark.value.u00.f00l;
     native_game_image.target_mark.value.u00.s00.x = 0xFFFF;
 }
 
@@ -239,18 +239,18 @@ static void set_bits(Shape_l0 *at, uint32_t bits, uint32_t clear) {
 
 /* $C33DA4. */
 static void drop_lock(void) {
-    if (!(native_game_image.page.c4.vars.u5B50.warning_causes & (LOCKED | RELEASED))) return;
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), 0, LOCKED | RELEASED);
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 8, 0);
+    if (!(native_game_image.u5B50.warning_causes & (LOCKED | RELEASED))) return;
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B50.warning_causes)), 0, LOCKED | RELEASED);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B54.event_bits)), 8, 0);
 }
 
 static void lose_lock(void) {
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), RELEASED, LOCKED);
-    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 0x100, 0);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B50.warning_causes)), RELEASED, LOCKED);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B54.event_bits)), 0x100, 0);
 }
 
 static int display_step_9(void) {
-    return (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 0x1F) == 9;
+    return (native_game_image.u58DA.s58DA.display_force & 0x1F) == 9;
 }
 
 static int16_t distance(int16_t a, int16_t b) {
@@ -259,42 +259,42 @@ static int16_t distance(int16_t a, int16_t b) {
 }
 
 void update_missile_cue(void) {
-    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     uint8_t kind = record->f63 & 0xF0;
     int16_t x = native_game_image.seeker_mark.value.u00.s00.x, y = native_game_image.seeker_mark.value.u00.s00.y, reach;
     int on_target = 0;
 
-    if (native_game_image.page.c4.vars.selected_record < 0 || kind == 0x10 || x < 0) {
+    if (native_game_image.selected_record < 0 || kind == 0x10 || x < 0) {
         drop_lock();
         return;
     }
     if (x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) {
         drop_lock();
-        native_game_image.page.c4.vars.shoot_cue = 0;
-    } else if (distance(native_game_image.page.c4.vars.u593A.s593A.selection_marker_word, x) > 5 || distance(native_game_image.page.c4.vars.u593A.s593A.selection_marker_02, y) > 5) {
-        uint32_t causes = native_game_image.page.c4.vars.u5B50.warning_causes;
-        native_game_image.page.c4.vars.shoot_cue = 0;
+        native_game_image.shoot_cue = 0;
+    } else if (distance(native_game_image.u593A.s593A.selection_marker_word, x) > 5 || distance(native_game_image.u593A.s593A.selection_marker_02, y) > 5) {
+        uint32_t causes = native_game_image.u5B50.warning_causes;
+        native_game_image.shoot_cue = 0;
         if ((causes & LOCKED) || !(causes & RELEASED) || display_step_9()) lose_lock();
     } else {
         on_target = 1;
-        set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), LOCKED, RELEASED);
+        set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B50.warning_causes)), LOCKED, RELEASED);
         if (kind == 0x30) reach = 0x2700;
         else if (kind == 0x20) reach = 0x1800;
         else return;
-        if (record->f4A >= reach || native_game_image.page.c4.vars.selected_record < 0) {
-            native_game_image.page.c4.vars.shoot_cue = 0;
+        if (record->f4A >= reach || native_game_image.selected_record < 0) {
+            native_game_image.shoot_cue = 0;
             if (display_step_9()) lose_lock();
-        } else if (native_game_image.page.c4.vars.range_rate < -0x2A3) {
-            if (native_game_image.page.c4.vars.shoot_cue != 2) {
-                set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 0x10, 0);
-                native_game_image.page.c4.vars.shoot_cue = 2;
+        } else if (native_game_image.range_rate < -0x2A3) {
+            if (native_game_image.shoot_cue != 2) {
+                set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B54.event_bits)), 0x10, 0);
+                native_game_image.shoot_cue = 2;
             }
-        } else if (native_game_image.page.c4.vars.shoot_cue != 1 || display_step_9()) {
-            set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 4, 0);
-            native_game_image.page.c4.vars.shoot_cue = 1;
+        } else if (native_game_image.shoot_cue != 1 || display_step_9()) {
+            set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.u5B54.event_bits)), 4, 0);
+            native_game_image.shoot_cue = 1;
         }
     }
-    native_game_image.page.c4.vars.u5954.current_colour = HUD_COLOUR;
+    native_game_image.u5954.current_colour = HUD_COLOUR;
     plot_symbol(x, y, (int16_t)on_target);
-    if (native_game_image.page.c4.vars.shoot_cue) draw_shoot_cue();
+    if (native_game_image.shoot_cue) draw_shoot_cue();
 }

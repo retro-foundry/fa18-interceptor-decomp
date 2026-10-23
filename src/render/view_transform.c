@@ -27,8 +27,8 @@ void view_transform(Point3 *in, int16_t shift, int16_t *out) {
 
 void grid_relative_position(PlacementEntry *record, int shift, int32_t out[3]) {
     uint16_t cell = record->u0C.s0C.cell;
-    int16_t column = (int16_t)((cell >> 8) - (native_game_image.page.c4.vars.grid_origin_x & 0xFF));
-    int16_t row = (int16_t)((cell & 0xFF) - (native_game_image.page.c4.vars.grid_origin_z & 0xFF));
+    int16_t column = (int16_t)((cell >> 8) - (native_game_image.grid_origin_x & 0xFF));
+    int16_t row = (int16_t)((cell & 0xFF) - (native_game_image.grid_origin_z & 0xFF));
     shift &= 15;
     out[0] = (int32_t)((uint32_t)(int32_t)record->x << shift) - ((int32_t)((uint32_t)(uint16_t)column << 16) >> 2);
     out[1] = (int32_t)((uint32_t)(int32_t)record->y << shift);
@@ -36,7 +36,7 @@ void grid_relative_position(PlacementEntry *record, int shift, int32_t out[3]) {
 }
 
 void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag) {
-    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.list_write);
+    uint8_t *p = ((uint8_t *)native_game_image.list_write);
     int count = shift & 63;
     int32_t a, b;
     a = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.value.m00) + (uint32_t)((int32_t)y * native_game_image.list_matrix.value.m01) + (uint32_t)((int32_t)z * native_game_image.list_matrix.value.m02)) >> 8;
@@ -51,7 +51,7 @@ void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag)
     ((Shape_l0_l4_l8_wC *)p)->l0 = 0;
     ((Shape_l0_l4_l8_wC *)p)->l4 = 0;
     ((Shape_l0_l4_l8_wC *)p)->l8 = 0;
-    native_game_image.page.c4.vars.list_write = p;
+    native_game_image.list_write = p;
 }
 
 void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
@@ -59,14 +59,14 @@ void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {
     for (row = 0; row < 3; row++) {
         uint32_t sum = 0;
         for (k = 0; k < 3; k++)
-            sum += (uint32_t)((int32_t)native_game_image.view_angle_matrix.value.m[row][k] * v[k]);
+            sum += (uint32_t)((int32_t)native_game_image.view_angle_matrix_overlay.value.m[row][k] * v[k]);
         out[row] = (int32_t)sum >> 8;
     }
-    native_game_image.page.c4.vars.view_depth = (int16_t)out[2];
+    native_game_image.view_depth = (int16_t)out[2];
 }
 
 void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shift, const int16_t offset[3], GameWord *out) {
-    int16_t ox = (int16_t)(offset[0] + native_game_image.page.c4.vars.bound_offset_x[0]), oz = (int16_t)(offset[2] + ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2])));
+    int16_t ox = (int16_t)(offset[0] + native_game_image.bound_offset_x[0]), oz = (int16_t)(offset[2] + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));
     const int16_t *base = offset + 3;
     int count_bits = shift & 63;
     do {
@@ -75,7 +75,7 @@ void transform_ground_points(const GroundPoint *src, int16_t count, int16_t shif
         x = (int16_t)((count_bits >= 16 ? (x < 0 ? -1 : 0) : x >> count_bits) + ox);
         z = (int16_t)((count_bits >= 16 ? (z < 0 ? -1 : 0) : z >> count_bits) + oz);
         for (row = 0; row < 3; row++) {
-            MatrixRow *m = ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix) + row;
+            MatrixRow *m = ((MatrixRow *)&native_game_image.view_angle_matrix) + row;
             int32_t sum = (int32_t)((uint32_t)(x * m->x) + (uint32_t)(z * m->z));
             *out++ = (int16_t)((sum >> 8) + base[row]);
         }
@@ -94,21 +94,21 @@ static void rotate_store(MatrixRow *matrix, int16_t x, int16_t y, int16_t z, Poi
 }
 
 void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
-    ModelBound *bound = ((ModelBound *)native_game_image.page.c4.vars.bound_record);
+    ModelBound *bound = ((ModelBound *)native_game_image.bound_record);
     uint8_t *in = (uint8_t *)bound + 0xA + (int32_t)first;
     uint8_t *out;
     uint8_t mode = bound->f07;
     TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
     int down = (8 - frame_ref->l06) & 63, shift = frame_ref->l08 & 63;
-    int32_t x = frame_ref->l20 + ((int32_t)native_game_image.page.c4.vars.shadow_offset_x);
-    int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.page.c4.vars.shadow_offset_z;
+    int32_t x = frame_ref->l20 + ((int32_t)native_game_image.shadow_offset_x);
+    int32_t y = frame_ref->l1C, z = frame_ref->l18 + native_game_image.shadow_offset_z;
 
     if (mode & 1) {
-        y += native_game_image.page.c4.vars.shadow_offset_y;
+        y += native_game_image.shadow_offset_y;
         x >>= down;
         y >>= down;
         z >>= down;
-        out = native_game_image.page.c4.vars.u8390.bytes + (int32_t)first;
+        out = native_game_image.u8390.bytes + (int32_t)first;
         do {
             int16_t px = (int16_t)(((Point3 *)in)->u00.s00.x >> shift), py = (int16_t)(((Point3 *)in)->u00.s00.y >> shift);
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
@@ -116,7 +116,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             if (frame_ref->l7F & 1) {
                 view_transform(((Point3 *)(in - 6)), frame_ref->l08, (int16_t *)out);
             } else {
-                rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix[3]), px, py, pz) + (int16_t)y), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix[6]), px, py, pz) + (int16_t)z), (Point3 *)out);
+                rotate_store(((MatrixRow *)&native_game_image.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[3]), px, py, pz) + (int16_t)y), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[6]), px, py, pz) + (int16_t)z), (Point3 *)out);
             }
             out += 6;
         } while (--count > 0);
@@ -127,23 +127,23 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     z >>= down;
     frame_ref->l12 = (uint16_t)y;
     if (!(mode & 2)) {
-        out = native_game_image.page.c4.vars.u8390.bytes + (int32_t)first;
+        out = native_game_image.u8390.bytes + (int32_t)first;
         do {
             int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
             int16_t py = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)y);
             int16_t pz = (int16_t)((((Point3 *)in)->z >> shift) + (int16_t)z);
             in += 6;
-            rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), px, py, pz, (Point3 *)out);
+            rotate_store(((MatrixRow *)&native_game_image.view_angle_matrix), px, py, pz, (Point3 *)out);
             out += 6;
         } while (--count > 0);
         return;
     }
     /* Flat points: (x, z) pairs on the ground, moved by the frame's offset. */
-    out = native_game_image.page.c4.vars.u8390.bytes + (int32_t)(int16_t)(first + (first >> 1));
+    out = native_game_image.u8390.bytes + (int32_t)(int16_t)(first + (first >> 1));
     do {
         int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
         int16_t pz = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)z);
-        Matrix3 *m = (&native_game_image.view_angle_matrix.value);
+        Matrix3 *m = (&native_game_image.view_angle_matrix_overlay.value);
         in += 4;
         Point3 *out_ref = (Point3 *)out;
         out_ref->u00.s00.x = (int16_t)((int16_t)((int32_t)((uint32_t)((int32_t)px * m->m00) + (uint32_t)((int32_t)pz * m->m02)) >> 8) +

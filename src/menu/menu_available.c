@@ -11,7 +11,7 @@ static void consume(const MenuColdHooks *h,enum MenuColdChild child) {
 }
 
 void queue_available_menu_modes(const MenuColdHooks *h) {
-    uint16_t *cursor=native_game_image.page.c4.vars.u574A.words;
+    uint16_t *cursor=native_game_image.u574A.words;
     const GameWord *code_cursor=((GameWord *)MENU_AVAILABLE_CODES);
     uint8_t mode;
     consume(h,MENU_COLD_CLEAR_QUEUE);
@@ -20,7 +20,7 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
     for(mode=3;mode<9;++mode) {
         uint8_t enabled;
 
-        enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.page.c1.vars.mode_table)->b12 + (mode)));
+        enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.mode_table)->b12 + (mode)));
 
         if(enabled) {
             *cursor++ = (uint16_t)*code_cursor++;
@@ -30,5 +30,5 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
 
     *cursor++ = 0x806e;
     *cursor = 0;
-    native_game_image.page.c1.vars.stage_callback = STAGE_C0FCB4;
+    native_game_image.stage_callback = STAGE_C0FCB4;
 }

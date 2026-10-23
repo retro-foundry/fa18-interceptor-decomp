@@ -98,10 +98,10 @@ static Outcome run(void (*fn)(void)) {
 static uint8_t saved_image[0x80000], saved_low[0x80000], baseline[0x80000];
 static void bias(void) {
     uint8_t *v = (uint8_t *)&native_game_image + 0x40000;       /* the C4 page */
-    native_game_image.page.c4.vars.cell_checks = (rnd() & 1) ? 1 : 0;
-    native_game_image.page.c4.vars.retain_context = (rnd() & 3) == 0;
-    native_game_image.page.c4.vars.attitude_latch = (rnd() & 1) ? 1 : 0;
-    native_game_image.page.c4.vars.refresh_alternate = (rnd() & 1) ? 1 : 0;
+    native_game_image.cell_checks = (rnd() & 1) ? 1 : 0;
+    native_game_image.retain_context = (rnd() & 3) == 0;
+    native_game_image.attitude_latch = (rnd() & 1) ? 1 : 0;
+    native_game_image.refresh_alternate = (rnd() & 1) ? 1 : 0;
     (void)v;
 }
 static void replay(const char *path, int observed) {

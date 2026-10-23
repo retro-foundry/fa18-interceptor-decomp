@@ -63,7 +63,7 @@ int update_candidate_record(CandidateUpdateWork *work,
             } else {
                 work->final_geometry_a4 = work->probe.edge_cursor;
             }
-            if (native_game_image.page.c4.vars.view_record != ((int16_t)native_game_image.page.c4.vars.script_record)) break;
+            if (native_game_image.view_record != ((int16_t)native_game_image.script_record)) break;
         }
         scan_candidate_record_from(&work->scan, scan_offset,
                                    relative_x, relative_y, relative_z);

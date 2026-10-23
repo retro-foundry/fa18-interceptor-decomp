@@ -31,35 +31,35 @@ static int select_record(int wide, const ActivePlaneHooks *hooks) {
 }
 
 void submit_active_planes(const ActivePlaneHooks *hooks) {
-    const PlaneTable *const table = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
-    uint16_t size = (uint16_t)((native_game_image.page.c4.vars.line_last_row << 6) + 0x14u);
+    const PlaneTable *const table = ((PlaneTable *)native_game_image.page_plane_table);
+    uint16_t size = (uint16_t)((native_game_image.line_last_row << 6) + 0x14u);
     uint8_t *saved_mask;
     int selected, polygon;
     int i;
 
     submit_plane(table, 0, 0x0100, size);
     submit_plane(table, 1, 0x03FA, size);
-    submit_plane(table, 2, native_game_image.page.c4.vars.condition_met_a ? 0x03FA : 0x0100, size);
+    submit_plane(table, 2, native_game_image.condition_met_a ? 0x03FA : 0x0100, size);
     submit_plane(table, 3, 0x0100, size);
 
-    saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
-    native_game_image.page.c4.vars.render_buffers_b[4] = table->plane[3];
+    saved_mask = native_game_image.render_buffers_b[4];
+    native_game_image.render_buffers_b[4] = table->plane[3];
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
                 ? hooks->prepare_polygon(hooks->context) : prepare_polygon();
-        if (!polygon && native_game_image.page.c4.vars.condition_met_a) {
+        if (!polygon && native_game_image.condition_met_a) {
             if (hooks && hooks->composite) hooks->composite(hooks->context);
             else composite_polygon_plane(2, PLANE_CLEAR);
         }
     }
-    native_game_image.page.c4.vars.render_buffers_b[4] = saved_mask;
+    native_game_image.render_buffers_b[4] = saved_mask;
 
-    if (native_game_image.page.c4.vars.context_select || select_record(1, hooks)) {
-        native_game_image.page.c4.vars.display_secondary_record = 0;
+    if (native_game_image.context_select || select_record(1, hooks)) {
+        native_game_image.display_secondary_record = 0;
         return;
     }
-    native_game_image.page.c4.vars.display_secondary_record = native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word;
+    native_game_image.display_secondary_record = native_game_image.uB390.sB390.poly_vertices_word;
     for (i = 0; i < 5; ++i)
-        native_game_image.page.c4.vars.display_secondary_record_02[i] = (*(uint32_t *)(native_game_image.page.c4.vars.uB390.bytes + 2 + (int32_t)(i * 4)));
+        native_game_image.display_secondary_record_02[i] = (*(uint32_t *)(native_game_image.uB390.bytes + 2 + (int32_t)(i * 4)));
 }

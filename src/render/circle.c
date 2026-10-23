@@ -50,7 +50,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         plot_pixel_pair(x, y);
         return;
     }
-    table = ((CircleTable *)native_game_image.page.c4.vars.circle_spans_ptr);
+    table = ((CircleTable *)native_game_image.circle_spans_ptr);
     if (radius == 1) {
         table->radius = 1;
         table->spans[0].left = -1;
@@ -74,7 +74,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         span += (uint16_t)(-top) & 0x3FFFu;        /* the byte offset (-top * 4) wrapped at 16 bits */
         top = 1;
     }
-    limit = ((int16_t)native_game_image.page.c4.vars.line_last_row);
+    limit = ((int16_t)native_game_image.line_last_row);
     if ((int16_t)(top + rising + falling) >= limit) {
         int16_t cut = (int16_t)(top + rising + falling - limit);
         if (top > limit) return;
@@ -82,8 +82,8 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         if (falling < 0) rising = (int16_t)(rising + falling);
     }
 
-    row_base = (*(GamePointer *)(((uint8_t *)native_game_image.page.c4.vars.page_plane_table) + 12)) + (int16_t)(top * 40);
-    colour = native_game_image.page.c4.vars.u5954.current_colour;
+    row_base = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + 12)) + (int16_t)(top * 40);
+    colour = native_game_image.u5954.current_colour;
     for (;;) {
         int16_t left = (int16_t)(span->left + x);
         int16_t right = (int16_t)(span->right + x);
@@ -100,7 +100,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         first = (uint16_t)(16 - remainder);
         if (first > count) first = (uint16_t)(count + 1);
         extra = (int16_t)(count - first);
-        first = native_game_image.page.c2.vars.var_C2F342[first];
+        first = native_game_image.var_C2F342[first];
         first = (uint16_t)((first >> remainder) | (first << (16 - remainder)));
         size = 0x41;
         if (extra >= 15) {
@@ -110,7 +110,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         }
         if (extra >= 0) {
             size++;
-            last = native_game_image.page.c2.vars.var_C2F38A[extra];
+            last = native_game_image.var_C2F38A[extra];
         } else {
             last = 0xFFFF;
         }

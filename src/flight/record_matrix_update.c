@@ -18,12 +18,12 @@ void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *re
     int i;
     result->class30 = (record->f62 & 0xF0u) == 0x30;
     if (result->class30) {
-        result->tracked = ((int16_t)record->f4C) > 0 && !native_game_image.page.c4.vars.post_input_event;
+        result->tracked = ((int16_t)record->f4C) > 0 && !native_game_image.post_input_event;
         result->old_azimuth = ((int16_t)record->u66.s66.f68);
         result->x = record->f3E;
         result->y = ((int32_t)record->f42);
         result->z = ((int32_t)record->f46);
-        result->snap = !(native_game_image.page.c4.vars.context_state | native_game_image.page.c4.vars.track_started);
+        result->snap = !(native_game_image.context_state | native_game_image.track_started);
         update_record_class30_matrix(record);
     } else {
         for (i = 0; i < 8; ++i) result->run.d[i] = input->working[i];
@@ -58,7 +58,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[0] = 0;
     d[2] = low_word(d[2], 0);
     d[4] = low_word(d[4], 0);
-    if (!native_game_image.page.c4.vars.u59B4.stream_mode) return native_game_image.page.c4.vars.post_input_event ? 0 : 2;
+    if (!native_game_image.u59B4.stream_mode) return native_game_image.post_input_event ? 0 : 2;
 
     bit0 = (record->u00.s00.u02.s02.f02b & 1) != 0;
     if (!bit0) {
@@ -152,7 +152,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
     int i;
     if ((record->f62 & 0xF0u) == 0x10) {
         d[0] = low_byte(d[0], 0x10);
-        d[0] = low_word(d[0], native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40u);
+        d[0] = low_word(d[0], native_game_image.u58CC.cockpit_flags & 0x40u);
         if ((uint16_t)d[0]) {
             run->used_matrix_side = 1;
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_BEFORE, d);
@@ -176,7 +176,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
             if ((int16_t)d[3] == 0) {
                 d[3] = low_word(d[3], (uint16_t)d[3] << 8);
                 d[3] = low_word(d[3], (uint16_t)d[3] + (uint16_t)d[3]);
-                if (native_game_image.page.c4.vars.player_flags_g && record->f62 != 1) {
+                if (native_game_image.player_flags_g && record->f62 != 1) {
                     d[3] = 5;
                     goto divide;
                 }
@@ -208,15 +208,15 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
     else if (path == 1) smooth_record_velocity(record, d);
 
     if (path != 0) {
-        d[7] = low_byte(d[7], native_game_image.page.c4.vars.post_input_event_01);
-        d[7] = low_byte(d[7], (uint8_t)d[7] | native_game_image.page.c4.vars.post_input_event);
+        d[7] = low_byte(d[7], native_game_image.post_input_event_01);
+        d[7] = low_byte(d[7], (uint8_t)d[7] | native_game_image.post_input_event);
         if ((uint8_t)d[7]) {
             d[0] = low_word(d[0], 0);
             d[2] = low_word(d[2], 0);
             d[4] = low_word(d[4], 0);
         } else {
             d[3] = low_byte(d[3], record->f62 & 0xF0u);
-            if ((uint8_t)d[3] == 0x10 && (native_game_image.page.c4.vars.u59B4.stream_mode || native_game_image.page.c4.vars.menu_context_flag_03)) {
+            if ((uint8_t)d[3] == 0x10 && (native_game_image.u59B4.stream_mode || native_game_image.menu_context_flag_03)) {
                 MatrixDepthAdjustment depth;
                 run->used_depth = 1;
                 d[7] = low_word(d[7], record->f6A);
@@ -257,12 +257,12 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
 int update_record_class30_matrix(ControlRecord *record) {
     uint16_t angle = record->f6A;
     const uint16_t before=angle;
-    int tracked = ((int16_t)record->f4C) > 0 && !native_game_image.page.c4.vars.post_input_event;
+    int tracked = ((int16_t)record->f4C) > 0 && !native_game_image.post_input_event;
 
     if (tracked) {
         int32_t elevation = ((int16_t)record->u66.s66.f66w);
         int32_t azimuth = ((int16_t)record->u66.s66.f68);
-        if (!native_game_image.page.c4.vars.context_select) {
+        if (!native_game_image.context_select) {
             if (sw(angle) <= 0x3840) {
                 angle = (uint16_t)(angle - 0x7D0);
                 if (sw(angle) < 0) angle = 0;
@@ -277,7 +277,7 @@ int update_record_class30_matrix(ControlRecord *record) {
         record->f6A = angle;
         track_direction(&elevation, &azimuth, record->f3E,
                         ((int32_t)record->f42), ((int32_t)record->f46), 0x7D0);
-        set_record_orientation(record, native_game_image.page.c4.vars.tracked_pitch, native_game_image.page.c4.vars.tracked_heading, angle);
+        set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
         set_record_orientation(record, record->u66.s66.f66w, record->u66.s66.f68, angle);
     }
@@ -345,7 +345,7 @@ static void add_response_to_velocity(ControlRecord *record) {
     record->u00.s00.u02.s02.f03 = (uint8_t)(old | 0x04u);
     if (!(old & 0x04u) && !record->f28) return;
     velocity = (old & 0x04u) ? &record->u56.s56.f58 : (int16_t *)&record->u56.s56.f56w;
-    delta = native_game_image.page.c3.vars.matrix_side_zero_targets_0c;
+    delta = native_game_image.matrix_side_zero_targets_0c;
     if (*velocity < 0) delta = (int16_t)-delta;
     *velocity = (int16_t)(*velocity + native_simulation_delta(velocity,delta));
 }
@@ -372,12 +372,12 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
     else if (flags & 0x40) angles[0] = move_first_angle(old_first, 0xA0);
     else {
-        if (native_game_image.page.c4.vars.record_updates_on && !native_game_image.page.c4.vars.u59B4.stream_mode &&
+        if (native_game_image.record_updates_on && !native_game_image.u59B4.stream_mode &&
             (record->status & 0x02)) {
             angles[0] = speed_adjusted_first_angle(record, old_first);
             goto write_orientation;
         }
-        if (native_game_image.page.c4.vars.record_updates_on && !(flags & 0x80) &&
+        if (native_game_image.record_updates_on && !(flags & 0x80) &&
             (record->f62 & 0xF0) == 0x10) {
             int16_t half = (int16_t)(sw(old_first) >> 1);
             int16_t threshold;

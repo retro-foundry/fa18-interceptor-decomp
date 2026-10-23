@@ -16,18 +16,18 @@ void tick_timer(uint8_t *timer) {
 }
 
 void clear_long_table(void) {
-    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.long_table);
+    uint8_t *p = ((uint8_t *)native_game_image.long_table);
     int i;
-    native_game_image.page.c4.vars.table_clear_mode = 2;
+    native_game_image.table_clear_mode = 2;
     for (i = 0; i < 16; i++, p += 4) ((Shape_l0 *)p)->l0 = 0;
 }
 
 void sort_by_depth(int16_t count) {
-    int16_t *keys = (int16_t *)&native_game_image.page.c4.vars.depth_keys;   /* 22 keys, then their values */
-    int16_t *out = native_game_image.page.c4.vars.depth_order;
+    int16_t *keys = (int16_t *)&native_game_image.depth_keys;   /* 22 keys, then their values */
+    int16_t *out = native_game_image.depth_order;
     int i;
 
-    memcpy(native_game_image.page.c4.vars.depth_keys, native_game_image.page.c4.vars.uE778.words, sizeof native_game_image.page.c4.vars.depth_keys);
+    memcpy(native_game_image.depth_keys, native_game_image.uE778.words, sizeof native_game_image.depth_keys);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         int16_t *key = keys, *best_key;
@@ -55,26 +55,26 @@ void sort_by_depth(int16_t count) {
 }
 
 int16_t mode_offset(void) {
-    int8_t mode = (int8_t)native_game_image.page.c4.vars.mode_select;
+    int8_t mode = (int8_t)native_game_image.mode_select;
     if (mode == 0x7E || mode == 0x7F) return 0;
-    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.page.c1.vars.mode_table)->b12 + ((int32_t)mode))) * 2);
+    return (int16_t)(((int8_t)*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.mode_table)->b12 + ((int32_t)mode))) * 2);
 }
 
 StreamPtr skip_stream_records(StreamPtr stream) {
-    int n = native_game_image.page.c4.vars.u58DA.stream_skip & 15;
+    int n = native_game_image.u58DA.stream_skip & 15;
     return stream + n * 0x34;
 }
 
 int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     int16_t cached;
-    if ((int8_t)((uint8_t)native_game_image.page.c4.vars.gauge_refresh) > 0) {
+    if ((int8_t)((uint8_t)native_game_image.gauge_refresh) > 0) {
         *cache = (uint16_t)(value | 0x8000);
         return value;
     }
     cached = ((int16_t)*cache);
     if (cached >= 0) {
-        if (cached == value || (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 1)) return -1;
-        if (!native_game_image.page.c4.vars.post_input_event) {
+        if (cached == value || (native_game_image.u58DA.s58DA.display_force & 1)) return -1;
+        if (!native_game_image.post_input_event) {
             *cache = (uint16_t)(value | 0x8000);
             return value;
         }
@@ -89,7 +89,7 @@ int16_t find_sorted_word(const uint8_t *table, int16_t key) {
     for (;;) {
         int16_t mid, entry;
         if ((int32_t)high - low < 0) {
-            native_game_image.page.c4.vars.error_code = 0x1C;
+            native_game_image.error_code = 0x1C;
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
@@ -102,21 +102,21 @@ int16_t find_sorted_word(const uint8_t *table, int16_t key) {
 
 StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
     int16_t skip = *(const GameWord *)stream;
-    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
+    ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     stream += 2;
     if (record->u00.s00.u02.f02w & 0x08) stream += skip;
     return stream;
 }
 
 StreamPtr skip_word_for_mode_57(StreamPtr stream) {
-    return native_game_image.page.c4.vars.u59B4.stream_mode == 0x57 ? stream + 2 : stream;
+    return native_game_image.u59B4.stream_mode == 0x57 ? stream + 2 : stream;
 }
 
 void load_long_table(const uint8_t *src) {
-    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.long_table);
+    uint8_t *p = ((uint8_t *)native_game_image.long_table);
     int i;
     for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = *(const GameLong *)src;
-    native_game_image.page.c4.vars.table_clear_mode = 2;
+    native_game_image.table_clear_mode = 2;
 }
 
 #define ENTRY_BYTES 24
@@ -127,43 +127,43 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
     uint16_t flags = entry->head;
     int16_t shift = (int16_t)(flags & 15), x, y, z, depth;
 
-    native_game_image.page.c4.vars.bound_shift = (uint16_t)shift;
+    native_game_image.bound_shift = (uint16_t)shift;
     if (flags & 0x40) return 0x7FFF;
     depth = entry->distance;
     if (depth) return (int16_t)((uint16_t)depth << shift);
     x = entry->x;
     y = entry->y;
     z = entry->z;
-    native_game_image.page.c4.vars.position_valid = 0;
+    native_game_image.position_valid = 0;
     if (flags & 0x10) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)(int16_t)((flags & 0xFF00) * 2)));
         int s = flags & 15;
         x = (int16_t)(x + ((record->u0A.s0A.x_fraction & 0xFFF) >> s));
         z = (int16_t)(z + ((record->z_fraction & 0xFFF) >> s));
         y = (int16_t)(record->height >> s);
-        native_game_image.page.c4.vars.position_level = (uint32_t)((int32_t)(((uint32_t)record->height) + ((uint32_t)native_game_image.page.c4.vars.projection_y)) >> s);
-        native_game_image.page.c4.vars.position_valid = 1;
+        native_game_image.position_level = (uint32_t)((int32_t)(((uint32_t)record->height) + ((uint32_t)native_game_image.projection_y)) >> s);
+        native_game_image.position_valid = 1;
     }
     {
         DistanceResult distance = target_distance_result(x, y, z);
         result->planar_factor = distance.planar_factor;
         result->has_factor = 1;
-        return (int16_t)((uint16_t)distance.length << (native_game_image.page.c4.vars.bound_shift & 63));
+        return (int16_t)((uint16_t)distance.length << (native_game_image.bound_shift & 63));
     }
 }
 
 static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
-    uint8_t *copy = native_game_image.page.c4.vars.u8390.bytes;
+    uint8_t *copy = native_game_image.u8390.bytes;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) native_game_image.page.c4.vars.uE778.words[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
+    for (i = 0; i < n; i++) native_game_image.uE778.words[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;
     sort_by_depth(n);
     for (i = 0; i < n * ENTRY_BYTES; i++) copy[i] = list[i];
     for (i = 0; i < n; i++) {
-        const uint8_t *from = copy + (int32_t)(int16_t)(native_game_image.page.c4.vars.depth_order[i] * ENTRY_BYTES);
+        const uint8_t *from = copy + (int32_t)(int16_t)(native_game_image.depth_order[i] * ENTRY_BYTES);
         int k;
         for (k = 0; k < ENTRY_BYTES; k++) list[ENTRY_BYTES * i + k] = from[k];
         /* C1E472's six-long copy leaves the entry's fourth long for the
@@ -174,20 +174,20 @@ static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
 }
 
 void sort_display_list_retained(int all, DisplaySortResult *result) {
-    if (!native_game_image.page.c4.vars.sort_lists_on) return;
+    if (!native_game_image.sort_lists_on) return;
     for (;;) {
-        int8_t index = (int8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
+        int8_t index = (int8_t)(native_game_image.sort_list_next - 1);
         if (index >= 0) {
-            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(((uint8_t *)&native_game_image.page.c4.vars.group_list) + ((6 * index)))));
+            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(((uint8_t *)&native_game_image.group_list) + ((6 * index)))));
             int16_t count;
             if (((int16_t)slot->u00.w0) < 0) return;
             count = ((int16_t)slot->w4);
             if (count <= 0) fatal_error(0x37);
             sort_list(((uint8_t *)(uintptr_t)(slot->u00.l0)), count, result);
         }
-        native_game_image.page.c4.vars.sort_list_next = (uint8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
-        if ((int8_t)native_game_image.page.c4.vars.sort_list_next < 0) {
-            native_game_image.page.c4.vars.sort_list_next = native_game_image.page.c4.vars.sort_list_count;
+        native_game_image.sort_list_next = (uint8_t)(native_game_image.sort_list_next - 1);
+        if ((int8_t)native_game_image.sort_list_next < 0) {
+            native_game_image.sort_list_next = native_game_image.sort_list_count;
             return;
         }
         if (!all) return;
@@ -196,11 +196,11 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
 
 void clear_scene_startup_state(void) {
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */
-    memset(((uint8_t *)&native_game_image.page.c4.vars.schedule_blocked), 0, 0xC457C5u - 0xC45790u);
-    memset(((uint8_t *)&native_game_image.page.c4.vars.phase_word), 0, 0xC45928u - 0xC458C0u);
+    memset(((uint8_t *)&native_game_image.schedule_blocked), 0, 0xC457C5u - 0xC45790u);
+    memset(((uint8_t *)&native_game_image.phase_word), 0, 0xC45928u - 0xC458C0u);
 }
 
 void enable_scene_record_updates(void) {
     /* $C090F2: twelve consecutive byte stores. */
-    memset(((uint8_t *)&native_game_image.page.c4.vars.record_updates_on), 1, 0xC45790u - RECORD_UPDATES_ON);
+    memset(((uint8_t *)&native_game_image.record_updates_on), 1, 0xC45790u - RECORD_UPDATES_ON);
 }

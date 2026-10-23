@@ -26,7 +26,7 @@ ControlRecord *control_record(uint16_t selector) {
 }
 
 ControlRecord *workspace_record(uint16_t selector) {
-    return (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word) + ((selector & 0xFF00u) >> 3));
+    return (ControlRecord *)(((uint8_t *)&native_game_image.u8184.workspace_records_word) + ((selector & 0xFF00u) >> 3));
 }
 
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
@@ -36,15 +36,15 @@ void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field
 }
 
 void release_lost_selection(void) {
-    int16_t selected = native_game_image.page.c4.vars.selected_record;
+    int16_t selected = native_game_image.selected_record;
     ControlRecord *record;
 
     if (selected < 0) return;
     record = control_record_at((int32_t)selected);
     if ((record->u00.s00.u00.s00.flags & 0x40) && !(record->status & 0x02)) return;
-    native_game_image.page.c4.vars.selected_record = 0xFFFF;
-    native_game_image.page.c4.vars.selection_active = 0;
-    native_game_image.page.c4.vars.u593A.s593A.selection_marker_word = 0xFFFF;
+    native_game_image.selected_record = 0xFFFF;
+    native_game_image.selection_active = 0;
+    native_game_image.u593A.s593A.selection_marker_word = 0xFFFF;
 }
 
 void settle_record(ControlRecord *record) {
@@ -74,7 +74,7 @@ RecordRateResult classify_record_rate(ControlRecord *record) {
         if(orientation<0) result.discarded_bit=1;
         result.class_code=result.compared_rate>0x1000?3:5;
     } else result.class_code=result.maximum_rate<=0xc0?3:1;
-    native_game_image.page.c4.vars.record_rate = result.class_code;
+    native_game_image.record_rate = result.class_code;
     return result;
 }
 
@@ -93,11 +93,11 @@ void reset_player_record(void) {
     p->controls = 0;
     p->f2B = 9;
     p->u00.s00.u00.head = (uint16_t)(p->u00.s00.u00.head & 0x7FFF);
-    native_game_image.page.c4.vars.u5B50.warning_causes = 0;
-    native_game_image.page.c4.vars.u5B54.event_bits = 0;
-    native_game_image.page.c4.vars.message_code = 0;
-    native_game_image.page.c4.vars.message_shown = 0;
-    native_game_image.page.c4.vars.message_drawn = 0xFFFF;
+    native_game_image.u5B50.warning_causes = 0;
+    native_game_image.u5B54.event_bits = 0;
+    native_game_image.message_code = 0;
+    native_game_image.message_shown = 0;
+    native_game_image.message_drawn = 0xFFFF;
 }
 
 void update_record_5a(ControlRecord *r) {
@@ -107,7 +107,7 @@ void update_record_5a(ControlRecord *r) {
 }
 
 void ease_record_26(int16_t target) {
-    ControlRecord *r = ((ControlRecord *)native_game_image.page.c1.vars.current_record);
+    ControlRecord *r = ((ControlRecord *)native_game_image.current_record);
     int16_t value = ((int16_t)r->f26);
     int16_t step = (int16_t)((int16_t)(value - target) >> 3);
     r->f26 = (int16_t)(value+native_simulation_delta((uint8_t *)(r)+0x26,-step));
@@ -134,7 +134,7 @@ void flag_all_records(void) {
         r->u00.s00.u00.s00.f00b = (uint8_t)(r->u00.s00.u00.s00.f00b | 0x10);
     }
     for (i = 0; i < 16; i++) {
-        Shape_b0 *w = (((Shape_b0 *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
+        Shape_b0 *w = (((Shape_b0 *)(((uint8_t *)&native_game_image.u8184.workspace_records_word) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
         w->b0 = (uint8_t)(w->b0 | 0x10);
     }
 }
@@ -156,24 +156,24 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
 #define FULL_TURN 28800
 
 void update_view_matrix(void) {
-    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     int16_t heading = ((int16_t)record->u66.s66.f68);
     y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, (&native_game_image.view_matrix.value));
 }
 
 void update_compass(void) {
-    ControlRecord *record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     uint32_t tenths = (uint32_t)((int32_t)((int16_t)record->u66.s66.f68) >> 3);
     uint16_t degrees = (uint16_t)tenths;
     int16_t tape;
 
     /* DIVU.W: on overflow the dividend is left in place. */
     if (tenths / 10 <= 0xFFFF) degrees = (uint16_t)(tenths / 10);
-    native_game_image.page.c4.vars.compass_degrees = degrees;
+    native_game_image.compass_degrees = degrees;
     tape = (int16_t)(((uint32_t)(uint16_t)((int16_t)degrees >> 1) * 135) >> 8);
     if ((int32_t)tape - 4 < 0) tape = (int16_t)(tape - 4 + 96);
     else tape = (int16_t)(tape - 4);
-    native_game_image.page.c4.vars.compass_tape = tape;
+    native_game_image.compass_tape = tape;
 }
 
 void nudge_outside_dead_zone(ControlRecord *record, int16_t *value) {
@@ -193,14 +193,14 @@ void reset_mission_objects(void) {
     player_record()->f72 = 6400000;
     player_record()->f5F = 0x24;
     player_record()->f60 = 500;
-    native_game_image.page.c4.vars.stores_redraws = 3;
-    native_game_image.page.c4.vars.weapon_redraws = 3;
-    native_game_image.page.c4.vars.mission_level_a = 0x10;
-    native_game_image.page.c4.vars.mission_level_b = 0x10;
-    native_game_image.page.c4.vars.mission_flags_a = 0;
-    native_game_image.page.c4.vars.mission_flags_b[1] = 0;
-    native_game_image.page.c4.vars.mission_flags_b[0] = 0;
-    native_game_image.page.c4.vars.mission_counter = 0;
+    native_game_image.stores_redraws = 3;
+    native_game_image.weapon_redraws = 3;
+    native_game_image.mission_level_a = 0x10;
+    native_game_image.mission_level_b = 0x10;
+    native_game_image.mission_flags_a = 0;
+    native_game_image.mission_flags_b[1] = 0;
+    native_game_image.mission_flags_b[0] = 0;
+    native_game_image.mission_counter = 0;
     for (record = 1; record <= 3; record++)
         memset(control_record_at((int32_t)(record * CONTROL_RECORD_BYTES)), 0, 41 * 4);
 }
@@ -208,9 +208,9 @@ void reset_mission_objects(void) {
 void begin_mission_reset(void) {
     uint8_t phase;
     post_message(0x4005);
-    if (native_game_image.page.c4.vars.mode_select == 6) {
-        phase = native_game_image.page.c4.vars.player_phase; /* C083FA-C08408: C45798, not attempts C45898. */
-        if (phase != 1 && phase != 0xFF) native_game_image.page.c4.vars.player_phase = 0;
+    if (native_game_image.mode_select == 6) {
+        phase = native_game_image.player_phase; /* C083FA-C08408: C45798, not attempts C45898. */
+        if (phase != 1 && phase != 0xFF) native_game_image.player_phase = 0;
     }
     reset_mission_objects();
 }
@@ -223,19 +223,19 @@ void prepare_player_record(void) {
     p->u00.s00.u00.head = 0x148;
     p->u00.s00.u00.head = (uint16_t)(p->u00.s00.u00.head | 0x1080);
     p->f7E = 0x1400;
-    native_game_image.page.c4.vars.player_flags_a = 0;
-    native_game_image.page.c4.vars.player_flags_b = 0;
-    native_game_image.page.c4.vars.player_flags_c = 0;
-    native_game_image.page.c4.vars.player_flags_d = 0;
-    native_game_image.page.c4.vars.player_flags_e = 0;
-    native_game_image.page.c4.vars.player_flags_f = 0;
-    native_game_image.page.c4.vars.player_flags_g = 0;
-    native_game_image.page.c4.vars.player_limit = 0x7FFF;
-    native_game_image.page.c4.vars.player_ready = 1;
+    native_game_image.player_flags_a = 0;
+    native_game_image.player_flags_b = 0;
+    native_game_image.player_flags_c = 0;
+    native_game_image.player_flags_d = 0;
+    native_game_image.player_flags_e = 0;
+    native_game_image.player_flags_f = 0;
+    native_game_image.player_flags_g = 0;
+    native_game_image.player_limit = 0x7FFF;
+    native_game_image.player_ready = 1;
     p->f71 = 0xFF;
-    native_game_image.page.c4.vars.selected_record = 0xFFFF;
-    native_game_image.page.c4.vars.selection_active = 0;
-    if (native_game_image.page.c4.vars.player_phase) native_game_image.page.c4.vars.player_phase = 4;
+    native_game_image.selected_record = 0xFFFF;
+    native_game_image.selection_active = 0;
+    if (native_game_image.player_phase) native_game_image.player_phase = 4;
 }
 
 /* The simulation clock keys its accumulators by the field's game address. */
@@ -281,7 +281,7 @@ int paired_record_ready(ControlRecord *record) {
 
     if (record->u00.s00.u00.head & 0x8700) return 0;
     if (record->status & 0x02) return 0;
-    if (native_game_image.page.c4.vars.pair_override) goto ready;
+    if (native_game_image.pair_override) goto ready;
     if (!(record->u00.s00.u00.s00.flags & 0x40)) return 0;
     partner = (int8_t)record->view_link;
     if (partner < 0) {
@@ -295,12 +295,12 @@ int paired_record_ready(ControlRecord *record) {
     cls = (uint8_t)(record->f63 & 0xF0);
     if (cls != 0x20 && cls != 0x30) return 0;
 ready:
-    native_game_image.page.c4.vars.pair_override = 0;
+    native_game_image.pair_override = 0;
     return 1;
 }
 
 int16_t attitude_term(void) {
-    ControlRecord *r = ((ControlRecord *)native_game_image.page.c1.vars.current_record);
+    ControlRecord *r = ((ControlRecord *)native_game_image.current_record);
     int16_t angle_66 = ((int16_t)r->u66.s66.f66w), angle_6a, size_56, sum;
     int32_t offset_18;
 
@@ -313,42 +313,42 @@ int16_t attitude_term(void) {
     size_56 = ((int16_t)r->u56.s56.f56w);
     if (size_56 < 0) size_56 = (int16_t)-size_56;
     sum = (int16_t)(size_56 * 2 + angle_6a - angle_66);
-    offset_18 = ((int32_t)native_game_image.page.c4.vars.reference_18) - r->position_y;
+    offset_18 = ((int32_t)native_game_image.reference_18) - r->position_y;
     offset_18 >>= (r->u00.s00.u02.f02w & 0x08) ? 11 : 13;
     return (int16_t)(sum + offset_18);
 }
 
 void record_position_history(void) {
-    int16_t offset = ((int16_t)native_game_image.page.c4.vars.script_record);
+    int16_t offset = ((int16_t)native_game_image.script_record);
     ControlRecord *record;
     uint32_t *slot;
     int copies, i;
     int8_t length;
 
-    if (offset != ((int16_t)native_game_image.page.c4.vars.history_record)) return;
+    if (offset != ((int16_t)native_game_image.history_record)) return;
     record = control_record_at(offset);
-    if (native_game_image.page.c4.vars.post_input_event) return;
+    if (native_game_image.post_input_event) return;
     /* C2651E retains six original flight updates, not six fine physics
      * steps. Sampling at 60 Hz bunches the C0D04C smoke at the wreck and
      * expires its tail too soon. Keep both sampling and decay on source time. */
     if (!native_simulation_source_due()) return;
 
-    slot = (uint32_t *)(HISTORY_SLOTS + (int16_t)(((int8_t)native_game_image.page.c4.vars.history_next) * 12));
-    copies = (int8_t)native_game_image.page.c4.vars.history_count < 5 ? 2 : 1;
+    slot = (uint32_t *)(HISTORY_SLOTS + (int16_t)(((int8_t)native_game_image.history_next) * 12));
+    copies = (int8_t)native_game_image.history_count < 5 ? 2 : 1;
     while (copies--)
         for (i = 0; i < 3; i++, slot++) *slot = record->position[i];
-    native_game_image.page.c4.vars.history_next = (uint8_t)(native_game_image.page.c4.vars.history_next + 1);
-    if ((int8_t)native_game_image.page.c4.vars.history_next > 5) native_game_image.page.c4.vars.history_next = 0;
-    if ((int8_t)native_game_image.page.c4.vars.history_count < 6) native_game_image.page.c4.vars.history_count = (uint8_t)(native_game_image.page.c4.vars.history_count + 1);
+    native_game_image.history_next = (uint8_t)(native_game_image.history_next + 1);
+    if ((int8_t)native_game_image.history_next > 5) native_game_image.history_next = 0;
+    if ((int8_t)native_game_image.history_count < 6) native_game_image.history_count = (uint8_t)(native_game_image.history_count + 1);
 
     if (record->f6E && (record->u00.s00.u02.s02.f02b & 0x10)) {
-        length = (int8_t)(native_game_image.page.c4.vars.history_count - 1);
+        length = (int8_t)(native_game_image.history_count - 1);
         if (length >= 5) length = 4;
     } else {
         length = (int8_t)record->f3D;
         if (length == 0 || --length <= 0) {
-            native_game_image.page.c4.vars.history_count = 0;
-            native_game_image.page.c4.vars.history_next = 0;
+            native_game_image.history_count = 0;
+            native_game_image.history_next = 0;
         }
     }
     record->f3D = (uint8_t)length;
@@ -373,10 +373,10 @@ static uint8_t *collect_in(uint8_t *base, int stride, uint8_t kind, int16_t colu
 }
 
 uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint8_t *events) {
-    if (level < 0 || !native_game_image.page.c4.vars.cell_checks) return events;
-    native_game_image.page.c4.vars.cell_timer = 0x50;
+    if (level < 0 || !native_game_image.cell_checks) return events;
+    native_game_image.cell_timer = 0x50;
     events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
-    return collect_in(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
+    return collect_in(((uint8_t *)&native_game_image.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
@@ -384,12 +384,12 @@ void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, in
     *x = (int32_t)(((uint32_t)*x << 8) + ((record->u14.position_x & 0xFFFFF) >> shift));
     *z = (int32_t)(((uint32_t)*z << 8) + ((record->position_z & 0xFFFFF) >> shift));
     *y = level >> shift;
-    native_game_image.page.c4.vars.position_level = (int32_t)((uint32_t)level + native_game_image.page.c4.vars.u5A66.position_bias) >> shift;
-    native_game_image.page.c4.vars.position_valid = 1;
+    native_game_image.position_level = (int32_t)((uint32_t)level + native_game_image.u5A66.position_bias) >> shift;
+    native_game_image.position_valid = 1;
 }
 
 /* The 2.14 sine table as 2.8: entry i and i + 1. */
-static int16_t sine8(int16_t index) { return (int16_t)(native_game_image.page.c3.vars.sine_table[index] >> 6); }
+static int16_t sine8(int16_t index) { return (int16_t)(native_game_image.sine_table[index] >> 6); }
 
 static int16_t table_by_magnitude(const int16_t *table, int16_t v) {
     int16_t i = (int16_t)((int16_t)(v < 0 ? -v : v) >> 7);
@@ -398,10 +398,10 @@ static int16_t table_by_magnitude(const int16_t *table, int16_t v) {
 }
 
 void update_record_76_78(void) {
-    ControlRecord *r = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
+    ControlRecord *r = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     int16_t limit, angle, cosine_term, current, step, next;
 
-    if (!native_game_image.page.c4.vars.record_updates_on) {
+    if (!native_game_image.record_updates_on) {
         r->f76 = 0;
         r->f78 = 0;
         return;
@@ -473,7 +473,7 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
             s->level_offset_valid = 1;
             s->cursor = lists + (int32_t)(int16_t)(level * 96);
             end = s->cursor + 0x5D;
-            native_game_image.page.c4.vars.list_end = end;
+            native_game_image.list_end = end;
             for (;;) {
                 int8_t b;
                 if (s->cursor >= end) return 0;
@@ -493,10 +493,10 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
 
 void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingState *state) {
     state->level_offset_valid = 0;
-    if (!native_game_image.page.c4.vars.cell_checks) return;
-    native_game_image.page.c4.vars.cell_timer = 0x51;
+    if (!native_game_image.cell_checks) return;
+    native_game_image.cell_timer = 0x51;
     if (!file_bank(player_record(), CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
-    file_bank((ControlRecord *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
+    file_bank((ControlRecord *)((uint8_t *)&native_game_image.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
@@ -518,42 +518,42 @@ static int16_t matrix_side_target(const int16_t *table, int16_t lane) {
 }
 
 static void clear_matrix_side_status(void) {
-    native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & (uint8_t)~0x80u);
+    native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status & (uint8_t)~0x80u);
 }
 
 void update_matrix_side_record(void) {
-    int16_t index = ((int16_t)native_game_image.page.c4.vars.u59B4.stream_mode);
+    int16_t index = ((int16_t)native_game_image.u59B4.stream_mode);
     ControlRecord *record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     uint16_t *header = &record->u00.s00.u02.f02w;
     const int16_t *table;
     int16_t x, y, z, target;
 
-    native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
+    native_game_image.current_record = (uint8_t *)record;
+    table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
-    if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
-        native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBCu;
+    if (!(native_game_image.u58CC.cockpit_flags & 0x40)) {
+        native_game_image.u5B50.warning_causes = native_game_image.u5B50.warning_causes & 0xFFFFFFBCu;
         clear_matrix_side_status();
         return;
     }
 
     if (index == 0) {
-        if (native_game_image.page.c4.vars.matrix_side_metric <= 0) {
-            native_game_image.page.c4.vars.matrix_side_metric = 0;
-            if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x40)) {
-                native_game_image.page.c4.vars.u5B50.warning_causes = (native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
+        if (native_game_image.matrix_side_metric <= 0) {
+            native_game_image.matrix_side_metric = 0;
+            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x40)) {
+                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
                 (*header) = (uint16_t)((*header) & 0xFFF7);
-                native_game_image.page.c4.vars.bar_redraws_a = 2;
+                native_game_image.bar_redraws_a = 2;
             }
-        } else if (native_game_image.page.c4.vars.matrix_side_metric < 0x70800) {
-            if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x02))
-                native_game_image.page.c4.vars.u5B50.warning_causes = (native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBEu) | 0x02u;
-        } else if (native_game_image.page.c4.vars.matrix_side_metric < 0xBB800) {
-            if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x01))
-                native_game_image.page.c4.vars.u5B50.warning_causes = (native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBDu) | 0x01u;
+        } else if (native_game_image.matrix_side_metric < 0x70800) {
+            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x02))
+                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBEu) | 0x02u;
+        } else if (native_game_image.matrix_side_metric < 0xBB800) {
+            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x01))
+                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBDu) | 0x01u;
         } else {
-            native_game_image.page.c4.vars.u5B50.warning_causes = native_game_image.page.c4.vars.u5B50.warning_causes & 0xFFFFFFBCu;
+            native_game_image.u5B50.warning_causes = native_game_image.u5B50.warning_causes & 0xFFFFFFBCu;
         }
     }
 
@@ -564,7 +564,7 @@ void update_matrix_side_record(void) {
 
     if (x != 0) {
         target = matrix_side_target(table, x);
-        native_game_image.page.c4.vars.matrix_side_target_x = target;
+        native_game_image.matrix_side_target_x = target;
         if (!((*header) & 0x80)) {
             steer_record_56(record, target);
         } else if (record->status & 0x01) {
@@ -584,7 +584,7 @@ void update_matrix_side_record(void) {
             update_record_5a(record);
         }
     } else {
-        native_game_image.page.c4.vars.matrix_side_target_x = 0;
+        native_game_image.matrix_side_target_x = 0;
         if ((*header) & 0x80) {
             update_record_56_from_66(record);
         } else if (((int16_t)record->u56.s56.f56w) != 0 && ((int16_t)record->f26) == 0) {
@@ -594,13 +594,13 @@ void update_matrix_side_record(void) {
 
     if (y != 0) {
         target = matrix_side_target(table, y);
-        native_game_image.page.c4.vars.matrix_side_target_y = target;
+        native_game_image.matrix_side_target_y = target;
         if (!(record->u04.s04.u04.s04.state & 0x02) && ((int16_t)record->f6E) != 0)
             ease_record_58(record, target);
         else
             decay_control_response(record,&record->u56.s56.f58, 1);
     } else if (z == 0 || !((*header) & 0x80)) {
-        native_game_image.page.c4.vars.matrix_side_target_y = 0;
+        native_game_image.matrix_side_target_y = 0;
         if (record->u56.s56.f58 != 0) decay_control_response(record,&record->u56.s56.f58, 1);
     }
 
@@ -610,7 +610,7 @@ void update_matrix_side_record(void) {
             else if (z > 10) z = 10;
         }
         target = matrix_side_target(table, z);
-        native_game_image.page.c4.vars.matrix_side_target_z = target;
+        native_game_image.matrix_side_target_z = target;
         if (!((*header) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
         } else if ((record->u04.s04.u04.s04.state & 0x02) || ((int16_t)record->f6E) == 0) {
@@ -626,19 +626,19 @@ void update_matrix_side_record(void) {
                 {record->f5A = 0;native_simulation_response_clear((uint8_t *)(record)+0x5a);}
         }
     } else {
-        native_game_image.page.c4.vars.matrix_side_target_z = 0;
+        native_game_image.matrix_side_target_z = 0;
         if ((*header) & 0x80) update_record_5a(record);
         if (((int16_t)record->f5A) != 0) decay_control_response(record,(int16_t *)&record->f5A, 1);
     }
 
     if (index != 0) return;
-    if ((native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40) && native_game_image.page.c4.vars.matrix_side_metric != 0 &&
+    if ((native_game_image.u58CC.cockpit_flags & 0x40) && native_game_image.matrix_side_metric != 0 &&
         (record->status & 0x04) && !((*header) & 0x80)) {
-        if (!(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status & 0x80)) {
-            native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.page.c4.vars.u5B50.s5B50.matrix_side_status | 0x80);
-            native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.page.c4.vars.u5B54.s5B54.matrix_side_event_status | 0x20);
-        } else if (((int16_t)native_game_image.page.c4.vars.matrix_side_response) < 0) {
-            native_game_image.page.c4.vars.matrix_side_response = 2;
+        if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x80)) {
+            native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status | 0x80);
+            native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x20);
+        } else if (((int16_t)native_game_image.matrix_side_response) < 0) {
+            native_game_image.matrix_side_response = 2;
         }
     } else {
         clear_matrix_side_status();
@@ -674,7 +674,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             d[k] = (int32_t)((uint32_t)viewer->position[k] - (uint32_t)target->position[k]) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
         for (k = 0; k < 3; k++) {
-            n[k] = native_game_image.normalized.value.w[k];
+            n[k] = native_game_image.normalized_overlay.value.w[k];
             axis[k] = target->matrix[2 + 3 * k];
         }
         facing = column_dot(viewer, n);
@@ -720,10 +720,10 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
                 left = 0x10;
                 previous = level;
                 cursor = lists + LEVEL_LIST_STRIDE * level;
-                native_game_image.page.c4.vars.list_end = cursor + LEVEL_LIST_BYTES;
+                native_game_image.list_end = cursor + LEVEL_LIST_BYTES;
             }
             if (--left < 0) fatal_error(0x38);
-            if (cursor >= native_game_image.page.c4.vars.list_end) break;
+            if (cursor >= native_game_image.list_end) break;
             flags = ((Shape_b0_l0 *)stream++)->u00.b0;
             {
                 uint8_t *out = cursor;
@@ -761,16 +761,16 @@ void refresh_record_view_from_table(ControlRecord *record) {
     ViewParams *entry;
     uint16_t flags;
 
-    if (native_game_image.page.c4.vars.post_input_event || record->u04.s04.u04.s04.kind != 8 ||
+    if (native_game_image.post_input_event || record->u04.s04.u04.s04.kind != 8 ||
         (record->u00.s00.u02.s02.f02b & 1u) || record->f4A > 0x480)
         return;
 
-    entry = (((ViewParams *)(((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table) + ((int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]))));
+    entry = (((ViewParams *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
     while (entry->u00.pair_ab != record->u2C.view_pair_ab ||
            entry->u04.pair_cd != record->u30.view_pair_cd) {
         ++entry;
         if (entry->u00.s00.a < 0) {
-            native_game_image.page.c4.vars.error_code = 0x35;
+            native_game_image.error_code = 0x35;
             fault_hook();
             return;
         }
@@ -788,12 +788,12 @@ void refresh_record_view_from_table(ControlRecord *record) {
 }
 
 void update_linked_record_view(ControlRecord *record) {
-    int16_t selected = native_game_image.page.c4.vars.selected_record;
+    int16_t selected = native_game_image.selected_record;
     uint16_t angle;
 
     record->u00.s00.u00.head = record->u00.s00.u00.head & 0xFFFEu;
     if (record->u00.s00.u00.s00.flags & 0x08u) {
-        if (selected == -1 || selected == ((int16_t)native_game_image.page.c4.vars.script_record)) goto ease_angle;
+        if (selected == -1 || selected == ((int16_t)native_game_image.script_record)) goto ease_angle;
         {
             ControlRecord *source = control_record_at((int32_t)selected);
             set_record_view(record, ((int16_t)source->u04.s04.u06.s06.u06.cell_x), ((int16_t)source->u04.s04.u06.s06.u08.cell_z), source->u0A.s0A.x_fraction, source->z_fraction, ((uint32_t)source->height));
@@ -822,12 +822,12 @@ void resolve_record_zone_view(ControlRecord *record) {
     uint8_t zone;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x10u)) goto done;
-    list = ((ZoneEntry *)native_game_image.page.c4.vars.post_input_record_list);
+    list = ((ZoneEntry *)native_game_image.post_input_record_list);
     for (;;) {
         while (list->f00 >= 0) {
-            if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {
-                ViewParams *view = (ViewParams *)(((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table) +
-                             (int32_t)native_game_image.page.c2.vars.view_parameter_table[((int32_t)list->f06) / 2]);
+            if ((list->f04 & 0xFFu) == native_game_image.u59B4.stream_mode) {
+                ViewParams *view = (ViewParams *)(((uint8_t *)&native_game_image.view_parameter_table) +
+                             (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
                 set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
@@ -837,18 +837,18 @@ void resolve_record_zone_view(ControlRecord *record) {
         }
         zone = record->zone;
         if ((int8_t)zone <= 0) {
-            native_game_image.page.c4.vars.error_code = 0x34;
+            native_game_image.error_code = 0x34;
             fault_hook();
             goto done;
         }
-        list = ((ZoneEntry *)native_game_image.page.c2.vars.u9720.pointers[zone - 1u]) + 1;
+        list = ((ZoneEntry *)native_game_image.u9720.pointers[zone - 1u]) + 1;
     }
 done:
-    native_game_image.page.c4.vars.fire_record_pending = 0;
+    native_game_image.fire_record_pending = 0;
 }
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
-    uint8_t *table = ((uint8_t *)&native_game_image.page.c2.vars.at_C2BB98);
+    uint8_t *table = ((uint8_t *)&native_game_image.at_C2BB98);
     int16_t range = viewer->f4A;
     uint8_t kind;
     int16_t row;
@@ -857,7 +857,7 @@ void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
     update_in_sight(record, viewer);
     kind = record->u04.s04.u04.s04.kind;
     if (kind == 6) goto done;
-    if (kind == 8 && (native_game_image.page.c4.vars.mode_select != 5 || !native_game_image.page.c4.vars.fire_record_pending))
+    if (kind == 8 && (native_game_image.mode_select != 5 || !native_game_image.fire_record_pending))
         goto done;
     if (!(record->u04.s04.u04.s04.state & 0x20u)) goto done;
 
@@ -881,28 +881,28 @@ void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
             if (negative) difference = (int16_t)(0u - (uint16_t)difference);
             if (difference >= 0xC0) table += negative ? 0x20u : 0x40u;
         }
-        if (native_game_image.page.c4.vars.selected_record >= 0 &&
-            native_game_image.page.c4.vars.selected_record == ((int16_t)native_game_image.page.c4.vars.script_record) &&
-            native_game_image.page.c4.vars.fire_record_pending) {
-            native_game_image.page.c4.vars.fire_record_pending = 0;
+        if (native_game_image.selected_record >= 0 &&
+            native_game_image.selected_record == ((int16_t)native_game_image.script_record) &&
+            native_game_image.fire_record_pending) {
+            native_game_image.fire_record_pending = 0;
             table += 0x10;
         }
     }
 
 select_row:
-    row = ((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit);
+    row = ((int8_t)native_game_image.scene_dispatch_limit);
     if (row > 3) row = 3;
     table += (int32_t)(int16_t)(row * 4);
     record->f4C = ((StatusRow *)table)->word;
     kind = ((StatusRow *)table)->kind;
     if (record->u04.s04.u04.s04.kind == 8 && (record->u00.s00.u00.s00.flags & 8u)) {
         record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~8u);
-        native_game_image.page.c4.vars.scene_dispatch_created = (uint8_t)(native_game_image.page.c4.vars.scene_dispatch_created + 1u);
-        native_game_image.page.c4.vars.scene_dispatch_admitted = (uint8_t)(native_game_image.page.c4.vars.scene_dispatch_admitted + 1u);
+        native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1u);
+        native_game_image.scene_dispatch_admitted = (uint8_t)(native_game_image.scene_dispatch_admitted + 1u);
     }
     record->u04.s04.u04.s04.kind = kind;
 done:
-    native_game_image.page.c4.vars.fire_record_pending = 0;
+    native_game_image.fire_record_pending = 0;
 }
 
 int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t *d4_state) {
@@ -916,8 +916,8 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
 
     if (d4_state) *d4_state = ((uint32_t)player_record()->position_y);
 
-    if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit) >= 3) limit = 0x300000;
-    else if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit) >= 2) limit = 0x240000;
+    if (((int8_t)native_game_image.scene_dispatch_limit) >= 3) limit = 0x300000;
+    else if (((int8_t)native_game_image.scene_dispatch_limit) >= 2) limit = 0x240000;
     else limit = 0x180000;
     for (i = 0; i < 3; ++i) {
         uint32_t difference = (uint32_t)player_record()->position[i] -
@@ -942,18 +942,18 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
         }
         work->local[2] = -0x30;
     } else {
-        if (!(native_game_image.page.c4.vars.u58DA.stream_skip & 0xFFu)) {
+        if (!(native_game_image.u58DA.stream_skip & 0xFFu)) {
             uint8_t first = viewer->f28;
             uint16_t d4_word;
             if ((int8_t)first < 0) first = (uint8_t)(0u - first);
             d4_word = (uint16_t)((d4_state & 0xFF00u) | first);
             if ((int16_t)d4_word > 0x14) {
-                native_game_image.page.c4.vars.record_view_flag = (uint8_t)(viewer->u14.s14.f16 & 4u);
+                native_game_image.record_view_flag = (uint8_t)(viewer->u14.s14.f16 & 4u);
             } else {
                 uint8_t second = viewer->f2A;
                 if ((int8_t)second < 0) second = (uint8_t)(0u - second);
                 if ((int8_t)second > 0x14)
-                    native_game_image.page.c4.vars.record_view_flag = (uint8_t)(viewer->u14.s14.f16 & 4u);
+                    native_game_image.record_view_flag = (uint8_t)(viewer->u14.s14.f16 & 4u);
             }
         }
         work->local[0] = 0;
@@ -978,7 +978,7 @@ int update_record_view(ControlRecord *record, ControlRecord *incoming_viewer, ui
     work->d4_state = incoming_d4;
     work->dispatch_valid = 0;
     work->route = RECORD_VIEW_UPDATE_EARLY;
-    if (native_game_image.page.c4.vars.post_input_event) return 1;
+    if (native_game_image.post_input_event) return 1;
 
     refresh_record_view_from_table(record);
     if (record->u04.s04.u04.s04.kind == 8) {
@@ -1022,8 +1022,8 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
         int k;
 
         if (!at) return;
-        entry = ((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table)
-              + (int32_t)native_game_image.page.c2.vars.view_parameter_table[((int32_t)(int16_t)(at >> 7)) / 2];
+        entry = ((uint8_t *)&native_game_image.view_parameter_table)
+              + (int32_t)native_game_image.view_parameter_table[((int32_t)(int16_t)(at >> 7)) / 2];
         for (k = 0; k < 5; k++) v[k] = ((const WordTable *)entry)->w[k];
         set_record_view(record, v[0], v[1], v[2], v[3], (uint32_t)(int32_t)v[4]);
         record->view_link = 0xFF;
@@ -1042,5 +1042,5 @@ void aim_record_at_view(ControlRecord *record, const ZoneEntry *source) {
     x -= ((int32_t)record->u14.position_x);
     z -= ((int32_t)record->position_z);
     track_direction(&elevation, &azimuth, x, 0, z, -1);
-    set_record_orientation(record, 0, native_game_image.page.c4.vars.tracked_heading, 0);
+    set_record_orientation(record, 0, native_game_image.tracked_heading, 0);
 }

@@ -23,7 +23,7 @@
 #define PAGE_POINTER_TABLE 0xC456BAu /* long: address of the draw page's second table ($C2F558) */
 #define DRAW_PAGE          0xC4566Cu /* word: nonzero when page 1 is the draw page */
 #define PAGE0_PLANE_TABLE  0xC4566Eu /* long[4] per page, page 1 follows */
-#define PAGE0_POINTER_TABLE ((uint8_t *)&native_game_image.page.c4.vars.at_C4568E) /* long[5] per page, page 1 follows */
+#define PAGE0_POINTER_TABLE ((uint8_t *)&native_game_image.at_C4568E) /* long[5] per page, page 1 follows */
 #define POLY_PLANE_BITS    0xC45956u /* word: colour bits still to composite, one per plane */
 #define POLY_MASK_END      0xC45960u /* long: last word of the mask buffer (descending blits) */
 #define POLY_MASK_SOURCE   0xC45964u /* long: mask word the compositing blit starts from */
@@ -34,7 +34,7 @@
 #define CURRENT_COLOUR     0xC45954u /* word: colour bits of the object being drawn */
 #define CIRCLE_SPANS_PTR   0xC4FE1Cu /* long: work table of left/right extents by row */
 #define PROJECTED_PAIR     0xC45958u /* two words: reflected screen position, or -1 */
-#define DISPLAY_VERTEX_BASE ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base_byte) /* packed view-space triplets for display stream */
+#define DISPLAY_VERTEX_BASE ((uint8_t *)&native_game_image.u8390.display_vertex_base_byte) /* packed view-space triplets for display stream */
 #define LINE_LAST_ROW      0xC45984u /* word: last row lines may reach */
 #define LINE_PLANES        0xC456E7u /* byte: planes a line is drawn into (bit n: table entry 3-n) */
 #define LINE_COLOUR        0xC456E8u /* word: line colour in the low byte; negative: CURRENT_COLOUR */
@@ -44,15 +44,15 @@
 #define MATRIX_DEPTH_SCALE_TABLE 0xC2DEC2u /* word scale table selected by $C2DD4E */
 
 /* ---- sound ---------------------------------------------------------------- */
-#define MASTER_VOLUME        ((uint8_t *)&native_game_image.page.c4.vars.uFF26.master_volume_word) /* long: 0-63, 16.16; limits every voice ($C501E0) */
+#define MASTER_VOLUME        ((uint8_t *)&native_game_image.uFF26.master_volume_word) /* long: 0-63, 16.16; limits every voice ($C501E0) */
 #define MASTER_VOLUME_TARGET 0xC45668u /* long: level the master volume fades toward ($C24FE8) */
 #define VOLUME_FADING        0xC457D7u /* byte: nonzero while the master volume fades */
 
 /* ---- numerals ------------------------------------------------------------ */
 #define DISPLAY_VALUE      0xC45B1Eu /* long: value to show ($C25A08) */
-#define DISPLAY_VALUE_BCD  ((uint8_t *)&native_game_image.page.c4.vars.u5B22.s5B22.display_value_bcd_byte) /* long: the same as eight packed BCD digits */
+#define DISPLAY_VALUE_BCD  ((uint8_t *)&native_game_image.u5B22.s5B22.display_value_bcd_byte) /* long: the same as eight packed BCD digits */
 #define POST_INPUT_RECORD_LIST 0xC4573Au /* long: signed-word-terminated 10-byte entries scanned by $C25070 */
-#define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.page.c4.vars.at_C40E7F) /* three output bytes from $C25070 (base $C40E6E + $11) */
+#define POST_INPUT_HEADING_TEXT ((uint8_t *)&native_game_image.at_C40E7F) /* three output bytes from $C25070 (base $C40E6E + $11) */
 
 /* ---- input ---------------------------------------------------------------- */
 #define CIAA_PORT_COPY     0xC1839Au /* byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
@@ -67,7 +67,7 @@
 #define SCENE_DISPATCH_GATE     0xC45782u /* word: cleared at scene dispatch entry ($C28734) */
 #define SCENE_DISPATCH_LIMIT    0xC458A7u /* byte: maximum low-seven-bit stream selector ($C287A6) */
 #define SCENE_DISPATCH_LIMIT_PREVIOUS 0xC458A8u /* byte: saved before scene initialization ($C0FAA4) */
-#define SCENE_DISPATCH_TABLE    ((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte) /* mode/variant stream-offset table ($C28760) */
+#define SCENE_DISPATCH_TABLE    ((uint8_t *)&native_game_image.u97D2.scene_dispatch_table_byte) /* mode/variant stream-offset table ($C28760) */
 #define SCENE_DISPATCH_VARIANT  0xC45B1Cu /* word: retained variant when SEQUENCE_FLAG is set ($C2877A) */
 #define SCENE_DISPATCH_BITS     0xC45AF8u /* word: two small signed coordinate adjustments ($C28CAE) */
 #define SCENE_DISPATCH_SHIFT_X  0xC45B18u /* word: first coordinate adjustment ($C28CA6/$C28CC6) */
@@ -168,7 +168,7 @@
 #define EVENT_FLAG_BYTE    0xC4599Au /* byte: bit 3 set by $C08394 */
 #define COMMAND_WORD       0xC458C6u /* word: bit 3 cleared by $C08394 */
 #define COMMAND_STATUS_BYTE 0xC4579Au /* byte: sign tested by $C0833E */
-#define SECONDARY_REQUEST_FLAGS ((uint8_t *)&native_game_image.page.c4.vars.u6986.secondary_request_flags_byte) /* byte: bit 3 set by $C0833E */
+#define SECONDARY_REQUEST_FLAGS ((uint8_t *)&native_game_image.u6986.secondary_request_flags_byte) /* byte: bit 3 set by $C0833E */
 #define SPACE_COMMAND_MODE 0xC461E7u /* byte: high nibble tested by $C0833E */
 #define SPACE_COMMAND_LATCH 0xC457BAu /* byte: set by $C0833E */
 #define FIRE_RECORD_PENDING 0xC457B7u /* byte: set by selected-fire record initializer ($C23752) */
@@ -185,7 +185,7 @@
 #define MENU_OUTCOME_CASE_TABLE 0xC10828u /* four original long keys followed by branch instructions */
 #define MENU_RETURN_WORD    0xC4FDA2u /* word cleared by C10362's non-125 return path */
 #define MENU_CONTEXT_FLAG 0xC4578Cu /* byte tested by C10DAE's bit-nine route */
-#define MENU_CONTEXT_SAVED_SELECT ((uint8_t *)&native_game_image.page.c4.vars.at_C45834) /* byte restored into CONTEXT_SELECT by C10DAE */
+#define MENU_CONTEXT_SAVED_SELECT ((uint8_t *)&native_game_image.at_C45834) /* byte restored into CONTEXT_SELECT by C10DAE */
 #define MENU_TIME_REQUEST 0xC1AB84u /* timer request consumed by C16D04 */
 #define MENU_TIME_PENDING 0xC45904u /* long: saved sample, then elapsed delta in C11A50 */
 #define MENU_TIME_TOTAL 0xC45908u /* long: accumulated by C11A50 */
@@ -237,8 +237,8 @@
 #define MISSION_LEVEL_B    0xC4584Du /* byte: reset to $10 */
 
 /* ---- message sequence (earlier port: message_sequence) -------------------- */
-#define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.page.c4.vars.u574A.s574A.message_queue_word) /* words: queued message codes */
-#define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.page.c3.vars.at_C3ED0A) /* word tables selected by C24FA4 */
+#define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.u574A.s574A.message_queue_word) /* words: queued message codes */
+#define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.at_C3ED0A) /* word tables selected by C24FA4 */
 #define MENU_SELECTOR_DIRECTORY 0xC3EDE6u /* signed relative words in C24FA4 */
 #define POSTFLIGHT_FAILURE_INPUT 0xC45849u /* byte: $10 selects queue code $62 ($C118A0) */
 #define MESSAGE_TIMER      0xC4573Eu /* long */
@@ -263,7 +263,7 @@
 #define PLAYER_FLAGS_A     0xC45899u
 #define PLAYER_FLAGS_B     0xC4589Au
 #define POSTFLIGHT_RESET_REMAINING 0xC45897u /* byte: decremented by $C11788; positive value repeats at $C11830 */
-#define PLAYER_STATUS_D4   ((uint8_t *)&native_game_image.page.c4.vars.at_C458D4) /* word: bit 10 cleared by $C11788 */
+#define PLAYER_STATUS_D4   ((uint8_t *)&native_game_image.at_C458D4) /* word: bit 10 cleared by $C11788 */
 #define PLAYER_FLAGS_C     0xC458B3u
 #define PLAYER_FLAGS_D     0xC458B1u
 #define PLAYER_FLAGS_E     0xC45889u
@@ -274,7 +274,7 @@
 #define PLAYER_PHASE       0xC45798u /* byte: set to 4 when nonzero */
 /* Complete postflight scheduler, C09E06-C0A42A. These are source roles;
  * SCHEDULE_TARGET aliases the mode-dependent MISSION_COUNTER word. */
-#define SCHEDULE_STATUS     ((uint8_t *)&native_game_image.page.c4.vars.u58CC.s58CC.schedule_status) /* byte: bit 6 enables C09E06 mode dispatch */
+#define SCHEDULE_STATUS     ((uint8_t *)&native_game_image.u58CC.s58CC.schedule_status) /* byte: bit 6 enables C09E06 mode dispatch */
 #define SCHEDULE_BLOCKED    0xC45790u /* byte: active recorder blocks dispatch */
 #define SCHEDULE_TARGET     0xC458C2u /* signed word: record offset in mode 6 */
 #define SCHEDULE_SAVED_VIEW 0xC457BEu /* byte: saved VIEW_SIDE, bit 7 marks it taken */
@@ -292,14 +292,14 @@
 /* ---- cockpit slide animation ($C2559A) ------------------------------------ */
 #define SLIDE_ANIMATION    0xC457C0u /* byte: 1-based animation number, 0 = none (also REDRAW_KEEP_STATE) */
 #define SLIDE_STEP         0xC4588Fu /* byte: current step */
-#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.page.c4.vars.u58CC.s58CC.cockpit_flags_byte) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
+#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.u58CC.s58CC.cockpit_flags_byte) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
 #define SLIDE_TABLE        0xC25572u /* per animation: long -> step count byte, long -> offsets */
 
 /* ---- position history ($C2651E) ------------------------------------------ */
 #define HISTORY_RECORD     0xC4FDD2u /* word: record offset the history follows */
 #define HISTORY_COUNT      0xC4FDD0u /* byte: 0-6 entries filled */
 #define HISTORY_NEXT       0xC4FDD1u /* byte: 0-5 next slot */
-#define HISTORY_SLOTS      ((uint8_t *)&native_game_image.page.c4.vars.at_C4FDD4) /* 12-byte slots: record +$14, +$18, +$1C */
+#define HISTORY_SLOTS      ((uint8_t *)&native_game_image.at_C4FDD4) /* 12-byte slots: record +$14, +$18, +$1C */
 
 /* ---- square root ($C2564E) ------------------------------------------------ */
 #define SQRT_INPUT         0xC45B64u /* long */
@@ -316,8 +316,8 @@
 
 /* ---- record update tables ($C26428) --------------------------------------- */
 #define RECORD_UPDATES_ON  0xC45784u /* byte */
-#define TABLE_78_LIMIT     ((uint8_t *)&native_game_image.page.c2.vars.at_C263DC) /* word[31]: by |+$6C| >> 7 */
-#define TABLE_76_TARGET    ((uint8_t *)&native_game_image.page.c2.vars.at_C2639C) /* word[31]: by |+$6E| >> 7 */
+#define TABLE_78_LIMIT     ((uint8_t *)&native_game_image.at_C263DC) /* word[31]: by |+$6C| >> 7 */
+#define TABLE_76_TARGET    ((uint8_t *)&native_game_image.at_C2639C) /* word[31]: by |+$6E| >> 7 */
 
 /* ---- small text ($C32794) -------------------------------------------------- */
 #define SMALL_GLYPHS       0xC3D790u /* word offsets from here, per character from ' ' */
@@ -414,7 +414,7 @@
 #define BOUND_OFFSET_Z     0xC45B2Eu /* word */
 
 /* ---- date line ($C24E2C) --------------------------------------------------- */
-#define DATE_LINE          native_game_image.date_line.at /* text: the month name (reversed) and day */
+#define DATE_LINE          native_game_image.date_line_overlay.at /* text: the month name (reversed) and day */
 #define MONTH_NAMES        native_game_image.month_names.at /* char[4][9] */
 
 /* ---- conditions and selection ($C09A78, $C09A98, $C12242) --------------- */
@@ -545,7 +545,7 @@
 #define ACTIVE_PLANE_BUSY_1 0xC4591Cu /* long: first counted busy wait ($C2FE0A) */
 #define ACTIVE_PLANE_BUSY_2 0xC45920u /* long: second counted busy wait ($C2FE60) */
 #define ACTIVE_PLANE_BUSY_3 0xC45924u /* long: third counted busy wait ($C2FEAA) */
-#define CROSSING_COUNTS    ((uint8_t *)&native_game_image.page.c4.vars.uE854.crossing_counts_word) /* word[4]: crossings through y = z, x = z, y = -z, x = -z */
+#define CROSSING_COUNTS    ((uint8_t *)&native_game_image.uE854.crossing_counts_word) /* word[4]: crossings through y = z, x = z, y = -z, x = -z */
 #define CROSSING_LAST      0xC4E85Cu /* word[4]: the corner of each plane's last crossing */
 #define CORNER_SCREEN      0xC4B990u /* word[2] per corner: its edge's entry point on screen */
 
@@ -625,9 +625,9 @@
 #define ORIGIN_MATRIX_TABLE         0xC28F50u
 #define ORIGIN_MATRIX_CLASS_11      0xC28F8Cu
 #define ORIGIN_MATRIX_CLASS_14      0xC28FC8u
-#define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.page.c2.vars.at_C29004)
+#define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.at_C29004)
 #define ORIGIN_ROOT_PRESET          0xC46198u
-#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.page.c4.vars.at_C46998)
+#define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.at_C46998)
 
 /* ---- complete update owner and pending input (C0EFD4/C0F3C4) ------------ */
 #define UPDATE_ACTIVE              POST_INPUT_AUX

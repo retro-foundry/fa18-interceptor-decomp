@@ -15,9 +15,9 @@ typedef struct {
 static void observe(NativeFrontend *game,enum NativeFrameBoundary boundary,uint16_t saved_tick,void *context) {
     ExitFixture *fixture=context;
     if(boundary==NATIVE_FRAME_BODY_BEGIN && fixture->capture.replay->iteration==fixture->capture.iteration) {
-        native_game_image.page.c4.vars.update_display_flags = native_game_image.page.c4.vars.update_display_flags|0x2000u;
+        native_game_image.update_display_flags = native_game_image.update_display_flags|0x2000u;
         /* C32CEE would decrement this source message delay. It must be skipped. */
-        native_game_image.page.c4.vars.message_delay = 10;native_game_image.page.c4.vars.u574A.s574A.message_queue_word = 0;native_game_image.page.c4.vars.message_state_a = 0;native_game_image.page.c4.vars.message_state_d = 0;
+        native_game_image.message_delay = 10;native_game_image.u574A.s574A.message_queue_word = 0;native_game_image.message_state_a = 0;native_game_image.message_state_d = 0;
         fixture->hud_frames=game->hud_frames;fixture->control_frames=game->control_frames;
         fixture->scene_frames=game->scene_frames;fixture->glyphs=game->glyphs;
     }
@@ -43,8 +43,8 @@ int main(int argc,char **argv) {
     if(!fixture.capture.complete || !fixture.capture.owner_exit || game->flight_timer_pending ||
        game->hud_frames!=fixture.hud_frames || game->control_frames!=fixture.control_frames ||
        game->scene_frames!=fixture.scene_frames || game->glyphs!=fixture.glyphs ||
-       native_game_image.page.c4.vars.cell_timer!=0x60 || native_game_image.page.c4.vars.u58DA.stream_skip!=fixture.capture.saved_tick ||
-       native_game_image.page.c4.vars.message_delay!=10 || native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word!=4 || !game->display_pending) {
+       native_game_image.cell_timer!=0x60 || native_game_image.u58DA.stream_skip!=fixture.capture.saved_tick ||
+       native_game_image.message_delay!=10 || native_game_image.uB390.sB390.poly_vertices_word!=4 || !game->display_pending) {
         fputs("Native alternate selection did not exit before HUD/timer/counter/message and resume display\n",stderr);goto done;
     }
     printf("{\"before_tick\":%u,\"after_tick\":%u,\"saved_tick\":%u,\"owner_exit\":true}\n",

@@ -11,7 +11,7 @@
 
 /* The four plane words at (x's word, y), plane table order. */
 static void plane_words(int16_t x, int16_t y, uint8_t *word[4]) {
-    const PlaneTable *const table = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
+    const PlaneTable *const table = ((PlaneTable *)native_game_image.page_plane_table);
     int16_t offset = (int16_t)((int16_t)((int16_t)(x & 0xFFF0) >> 3) + (int16_t)(y * ROW_BYTES));
     int k;
     for (k = 0; k < 4; k++) word[k] = table->plane[k] + offset;
@@ -24,16 +24,16 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
         if(y<=0) return masks;
         uint8_t *word[4];plane_words(x,y,word);return word[3];
     }
-    uint16_t mask, colour = native_game_image.page.c4.vars.u5954.current_colour & 15;
-    uint8_t planes = native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes;
+    uint16_t mask, colour = native_game_image.u5954.current_colour & 15;
+    uint8_t planes = native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes;
     uint8_t *word[4];
     int bit, row;
 
     if (y <= 0) return masks;
     mask = (uint16_t)*(GameWord *)(masks + 2 * (x & 15));
     plane_words(x, y, word);
-    if (((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour) >= 0) {
-        uint8_t toggle = native_game_image.page.c4.vars.u56EA.s56EA.u56EA.s56EA.point_xor_planes;
+    if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) {
+        uint8_t toggle = native_game_image.u56EA.s56EA.u56EA.s56EA.point_xor_planes;
         if (toggle & 15) {
             if(native_chunky_points(word,mask,1,planes&toggle,colour,1)) return word[3];
             for (bit = 0; bit < 4; bit++) {
@@ -63,14 +63,14 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
 }
 
 uint8_t *plot_pixel(int16_t x, int16_t y) {
-    return plot(x, y, ((uint8_t *)&native_game_image.page.c2.vars.pixel_masks), 1);
+    return plot(x, y, ((uint8_t *)&native_game_image.pixel_masks), 1);
 }
 
 void plot_pixel_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + native_game_image.page.c4.vars.span_origin_y;
+    int32_t across = (int32_t)x + native_game_image.span_origin_y;
     /* BLT tests the true sign of the sum; the 320 limit the wrapped word. */
     if (across < 0 || (int16_t)across >= 0x140) return;
-    plot_pixel((int16_t)across, (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word));
+    plot_pixel((int16_t)across, (int16_t)(y + native_game_image.redraw_state_word));
 }
 
 void plot_square(int16_t x, int16_t y) {
@@ -78,9 +78,9 @@ void plot_square(int16_t x, int16_t y) {
 }
 
 int plot_square_in_view(int16_t x, int16_t y) {
-    int32_t across = (int32_t)x + native_game_image.page.c4.vars.span_origin_y;
+    int32_t across = (int32_t)x + native_game_image.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x13F) return 0;
-    plot_square((int16_t)across, (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word));
+    plot_square((int16_t)across, (int16_t)(y + native_game_image.redraw_state_word));
     return 1;
 }
 
@@ -95,7 +95,7 @@ void plot_pixel_pair(int16_t x, int16_t y) {
 
 void plot_pixel_block(int16_t x, int16_t y) {
     if(native_canvas_current()) {native_canvas_plot(x,y,1,2);return;}
-    if (y >= ((int16_t)native_game_image.page.c4.vars.line_last_row)) {
+    if (y >= ((int16_t)native_game_image.line_last_row)) {
         plot_pixel_pair(x, y);
         return;
     }

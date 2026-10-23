@@ -36,13 +36,13 @@ void native_demo_corrections_reset(NativeDemoCorrections *s) {
 }
 static int damaged(ControlRecord *r) {return (r->u00.s00.u00.head&0x200)!=0 || (r->status&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
-    if(!s || !t->rate || !t->steps || s->stopped || native_game_image.page.c4.vars.mode_select!=3 || native_game_image.page.c4.vars.recorder_mode!=3) return 0;
-    const uint8_t *const cursor=native_game_image.page.c4.vars.playback_bytes,*const start=native_game_image.page.c4.vars.recorder_start;
+    if(!s || !t->rate || !t->steps || s->stopped || native_game_image.mode_select!=3 || native_game_image.recorder_mode!=3) return 0;
+    const uint8_t *const cursor=native_game_image.playback_bytes,*const start=native_game_image.recorder_start;
     if(cursor<=start || cursor-start>2045) return 0;
     if(s->last_cursor && (uint32_t)(uintptr_t)cursor<s->last_cursor) {s->stopped=1;return 0;}
     if(!s->initialized) {
         uint32_t fingerprint=2166136261u;
-        const uint8_t *const starts[2]={start,native_game_image.page.c4.vars.recorder_words};
+        const uint8_t *const starts[2]={start,native_game_image.recorder_words};
         const unsigned sizes[2]={2045,2045*4};
         for(unsigned lane=0;lane<2;++lane) for(unsigned i=0;i<sizes[lane];++i)
             fingerprint=(fingerprint^starts[lane][i])*16777619u;
@@ -58,7 +58,7 @@ static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
 void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!running(s,t)) return;
     s->last_step=t->steps;s->continuous_mask=0;
-    const unsigned input=(unsigned)(native_game_image.page.c4.vars.playback_bytes-native_game_image.page.c4.vars.recorder_start);
+    const unsigned input=(unsigned)(native_game_image.playback_bytes-native_game_image.recorder_start);
     if(input>=DEMO_CHECKPOINT_COUNT) return;
     /* C1B27E has now advanced the recorder if this step crossed a coarse
      * boundary. input-1/input bracket the current time, not a past endpoint.
@@ -110,7 +110,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         native_record_pose_position(r,pose[0],pose[1],pose[2]);
         if(cell!=r->u04.s04.u06.f06l || quarter!=r->u0A.s0A.f0Ab) {
             /* C22C80 invalidates the region cache on cell changes. */
-            native_game_image.page.c4.vars.update_mask = 255;r->u0A.s0A.f0B = 15;
+            native_game_image.update_mask = 255;r->u0A.s0A.f0B = 15;
         }
         set_record_orientation(r, (uint16_t)pose[3], (uint16_t)pose[4], (uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];

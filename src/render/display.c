@@ -48,7 +48,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
         return 0;
     case IDS_LOAD_STATIC_PALETTE: palette=((WordTable *)native_game_image.at_C084D0.at); break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
-        palette=(const WordTable *)native_game_image.page.c4.vars.long_table; break;
+        palette=(const WordTable *)native_game_image.long_table; break;
     default: abort();
     }
     for(unsigned i=0;i<32;++i) game->palette[i]=(uint16_t)palette->w[i];
@@ -94,7 +94,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
                 game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;
         return;
     }
-    const PlaneTable *const table=((PlaneTable *)native_game_image.page.c4.vars.plane_table[game->displayed_page]);
+    const PlaneTable *const table=((PlaneTable *)native_game_image.plane_table[game->displayed_page]);
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
         planes[p]=region->width && region->height && region->y<200?

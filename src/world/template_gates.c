@@ -10,7 +10,7 @@
 #include "game/stream.h"
 
 static uint8_t *directory(int axis) { return ((axis == 0) ? (uint8_t *)&native_game_image.template_selector_x.at[0] : ((axis == 1) ? (uint8_t *)&native_game_image.template_selector_y.at[0] : (uint8_t *)&native_game_image.template_selector_z.at[0])); }
-static uint8_t *gates(int axis) { return ((axis == 0) ? (uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_x) : ((axis == 1) ? (uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_y) : (uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_z))); }
+static uint8_t *gates(int axis) { return ((axis == 0) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_x) : ((axis == 1) ? (uint8_t *)((uint8_t *)&native_game_image.template_gates_y) : (uint8_t *)((uint8_t *)&native_game_image.template_gates_z))); }
 
 void build_template_bit_gates(void) {
     int axis, row;
@@ -27,7 +27,7 @@ void build_template_bit_gates(void) {
             uint32_t n, i;
 
             if (relative <= 0) {
-                native_game_image.page.c4.vars.error_code = (uint16_t)(0x43 + axis);
+                native_game_image.error_code = (uint16_t)(0x43 + axis);
                 fault_hook();
                 return;
             }

@@ -17,64 +17,64 @@
 #define TICK_CLOCK             0xc457c1u
 
 static void account_offset(const PostInputTickHooks *hooks) {
-    uint32_t offset=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_saved
-                    -native_game_image.page.c4.vars.menu_time_total, term;
+    uint32_t offset=native_game_image.readout_sample-native_game_image.menu_time_saved
+                    -native_game_image.menu_time_total, term;
 
-    if(native_game_image.page.c4.vars.menu_time_pending) {
-        term=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_pending;
+    if(native_game_image.menu_time_pending) {
+        term=native_game_image.readout_sample-native_game_image.menu_time_pending;
         offset-=term;
 
     }
-    offset-=native_game_image.page.c4.vars.tick_fixed_offset;
+    offset-=native_game_image.tick_fixed_offset;
 
-    if(native_game_image.page.c4.vars.menu_time_optional) {
-        term=native_game_image.page.c4.vars.readout_sample-native_game_image.page.c4.vars.menu_time_optional;
+    if(native_game_image.menu_time_optional) {
+        term=native_game_image.readout_sample-native_game_image.menu_time_optional;
         offset-=term;
 
     }
     /* The stored long is tested as signed; all preceding arithmetic wraps.
      * Source C0F69A uses hexadecimal $4650 (18,000), not decimal 4,650. */
     if((int32_t)offset<0 || (int32_t)offset>=0x4650) {
-        native_game_image.page.c4.vars.error_code = 0x3f;
+        native_game_image.error_code = 0x3f;
         fault_hook();
     } else {
-        *(GameLong *)(native_game_image.page.c1.vars.mode_table + 8) += offset;
-        native_game_image.page.c4.vars.mode_table_changed = 1;
+        *(GameLong *)(native_game_image.mode_table + 8) += offset;
+        native_game_image.mode_table_changed = 1;
     }
-    native_game_image.page.c4.vars.menu_time_saved = 0;
+    native_game_image.menu_time_saved = 0;
 }
 static void select_phase(const PostInputTickHooks *hooks) {
-    uint8_t phase=native_game_image.page.c4.vars.sequence_phase;
-    if(((int8_t)native_game_image.page.c4.vars.player_phase)>=0) {
+    uint8_t phase=native_game_image.sequence_phase;
+    if(((int8_t)native_game_image.player_phase)>=0) {
         if(phase==0xff) {
 
-            native_game_image.page.c4.vars.sequence_phase = 0; native_game_image.page.c4.vars.sequence_flag = 0;
-            native_game_image.page.c1.vars.stage_callback = ROUTINE_END_SEQUENCE;
+            native_game_image.sequence_phase = 0; native_game_image.sequence_flag = 0;
+            native_game_image.stage_callback = ROUTINE_END_SEQUENCE;
         } else if(phase==1) {
-            native_game_image.page.c4.vars.sequence_phase = 0;
-            if(native_game_image.page.c4.vars.context_request) native_game_image.page.c4.vars.sequence_flag = 1;
-            native_game_image.page.c4.vars.post_input_event = 1; native_game_image.page.c4.vars.post_input_countdown = 3;
+            native_game_image.sequence_phase = 0;
+            if(native_game_image.context_request) native_game_image.sequence_flag = 1;
+            native_game_image.post_input_event = 1; native_game_image.post_input_countdown = 3;
 
-            native_game_image.page.c4.vars.post_input_aux = 0; native_game_image.page.c4.vars.viewport_target = 0;
-            native_game_image.page.c1.vars.stage_callback = ROUTINE_AWAIT_VIEWPORT;
+            native_game_image.post_input_aux = 0; native_game_image.viewport_target = 0;
+            native_game_image.stage_callback = ROUTINE_AWAIT_VIEWPORT;
         } else if(phase==2) {
 
-            native_game_image.page.c4.vars.sequence_flag = 0;
-            if(native_game_image.page.c4.vars.sequence_step<0) {
-                native_game_image.page.c4.vars.player_phase = 0xf0; native_game_image.page.c4.vars.sequence_phase = 0;
+            native_game_image.sequence_flag = 0;
+            if(native_game_image.sequence_step<0) {
+                native_game_image.player_phase = 0xf0; native_game_image.sequence_phase = 0;
 
-                native_game_image.page.c4.vars.context_gate = 1; native_game_image.page.c4.vars.post_input_event = 1;
-                native_game_image.page.c4.vars.post_input_countdown = 6; native_game_image.page.c1.vars.stage_callback = STAGE_QUEUE_POSTFLIGHT_END;
+                native_game_image.context_gate = 1; native_game_image.post_input_event = 1;
+                native_game_image.post_input_countdown = 6; native_game_image.stage_callback = STAGE_QUEUE_POSTFLIGHT_END;
             }
         }
     } else if(phase==3) {
         /* MOVEQ zero occurs even when the signed step blocks this route. */
         ((void)0);
-        native_game_image.page.c4.vars.sequence_flag = 0;
-        if(native_game_image.page.c4.vars.sequence_step<0) {
-            native_game_image.page.c4.vars.sequence_phase = 0;
-            native_game_image.page.c4.vars.post_input_countdown = native_game_image.page.c4.vars.phase_word;
-            native_game_image.page.c1.vars.stage_callback = STAGE_RAISE_POSTFLIGHT_MESSAGE_EVENT;
+        native_game_image.sequence_flag = 0;
+        if(native_game_image.sequence_step<0) {
+            native_game_image.sequence_phase = 0;
+            native_game_image.post_input_countdown = native_game_image.phase_word;
+            native_game_image.stage_callback = STAGE_RAISE_POSTFLIGHT_MESSAGE_EVENT;
         }
     }
 }
@@ -82,20 +82,20 @@ void run_post_input_tick(const PostInputTickHooks *hooks) {
     uint16_t countdown;
     enum StageRoutine routine;
     if(!hooks || !hooks->consume) abort();
-    if(((int8_t)native_game_image.page.c4.vars.attempts_left)>=0 && ((int8_t)native_game_image.page.c4.vars.mode_select)>0) {
-        if(native_game_image.page.c4.vars.sequence_phase && !native_game_image.page.c4.vars.schedule_blocked
-            && native_game_image.page.c4.vars.sequence_step<0 && native_game_image.page.c4.vars.menu_time_saved)
+    if(((int8_t)native_game_image.attempts_left)>=0 && ((int8_t)native_game_image.mode_select)>0) {
+        if(native_game_image.sequence_phase && !native_game_image.schedule_blocked
+            && native_game_image.sequence_step<0 && native_game_image.menu_time_saved)
             account_offset(hooks);
         select_phase(hooks);
     }
-    if(native_game_image.page.c4.vars.sequence_step>=0)
-        native_game_image.page.c4.vars.sequence_step = (uint8_t)(((uint8_t)native_game_image.page.c4.vars.sequence_step)-1u);
-    native_game_image.page.c4.vars.tick_clock = (uint8_t)(native_game_image.page.c4.vars.tick_clock+1u);
-    countdown=native_game_image.page.c4.vars.post_input_countdown;
-    native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(countdown-1u);
-    routine=native_game_image.page.c1.vars.stage_callback;
+    if(native_game_image.sequence_step>=0)
+        native_game_image.sequence_step = (uint8_t)(((uint8_t)native_game_image.sequence_step)-1u);
+    native_game_image.tick_clock = (uint8_t)(native_game_image.tick_clock+1u);
+    countdown=native_game_image.post_input_countdown;
+    native_game_image.post_input_countdown = (uint16_t)(countdown-1u);
+    routine=native_game_image.stage_callback;
 
     hooks->consume(hooks->context,routine);
     /* The child owns any changes it made; only this final byte is cleared. */
-    native_game_image.page.c4.vars.key_taken = 0;
+    native_game_image.key_taken = 0;
 }

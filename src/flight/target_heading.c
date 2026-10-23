@@ -18,11 +18,11 @@ static uint8_t decimal_sum(uint8_t source,uint8_t value,unsigned *carry) {
     return (uint8_t)sum;
 }
 int refresh_menu_heading(const MenuHeadingHooks *h) {
-    const ZoneEntry *item = ((ZoneEntry *)native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *item = ((ZoneEntry *)native_game_image.post_input_record_list);
     ControlRecord *record=NULL;
     uint8_t *text=POST_INPUT_HEADING_TEXT;
     uint8_t *digit_address=DISPLAY_VALUE_BCD+2;
-    const uint8_t *step=((uint8_t *)&native_game_image.page.c4.vars.bound_offset_x);
+    const uint8_t *step=((uint8_t *)&native_game_image.bound_offset_x);
     uint8_t type,digit,source,value; uint16_t index,heading;
     uint32_t point[3],player_x,player_z,dividend,quotient,packed;
     unsigned carry=0,i;
@@ -30,7 +30,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     for(;;) {
         if(item->f00<0) { return -1; }
         index=item->f04; ++item;
-        record=(ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.control_records)+(int32_t)(int16_t)(uint16_t)(index<<9));
+        record=(ControlRecord *)(((uint8_t *)&native_game_image.control_records)+(int32_t)(int16_t)(uint16_t)(index<<9));
         type=record->f62; 
         if(type==0x15) continue;
         type&=0xf0u; 
@@ -51,23 +51,23 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         int32_t elevation=0,azimuth=0;
         track_direction(&elevation,&azimuth,(int32_t)(point[0]-player_x)>>8,0,(int32_t)(point[2]-player_z)>>8,-1);
     }
-    heading=native_game_image.page.c4.vars.tracked_heading;
+    heading=native_game_image.tracked_heading;
     dividend=(uint32_t)(int32_t)(int16_t)heading; quotient=dividend/0x50u;
-    native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)(int16_t)(quotient<=0xffffu?quotient:dividend);
+    native_game_image.display_value = (uint32_t)(int32_t)(int16_t)(quotient<=0xffffu?quotient:dividend);
     if(h && h->pack) h->pack(h->context); else pack_display_value();
-    packed=native_game_image.page.c4.vars.u5B22.display_value_bcd;
-    value=(uint8_t)(native_game_image.page.c4.vars.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03&0xf0u); native_game_image.page.c4.vars.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03 = value;
+    packed=native_game_image.u5B22.display_value_bcd;
+    value=(uint8_t)(native_game_image.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03&0xf0u); native_game_image.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03 = value;
 
     digit=(uint8_t)(packed&15u); 
     if(digit>=5) {
-        digit_address+=2; native_game_image.page.c4.vars.postflight_bcd_tick = 10;
+        digit_address+=2; native_game_image.postflight_bcd_tick = 10;
         for(i=0;i<2;++i) {
             source=*--step; value=*--digit_address;
 
             *digit_address = decimal_sum(source,value,&carry);
         }
-        packed=native_game_image.page.c4.vars.u5B22.display_value_bcd;
-        if((int32_t)packed>=0x360) { native_game_image.page.c4.vars.u5B22.s5B22.u5B24.display_value_bcd_02 = 0; }
+        packed=native_game_image.u5B22.display_value_bcd;
+        if((int32_t)packed>=0x360) { native_game_image.u5B22.s5B22.u5B24.display_value_bcd_02 = 0; }
     }
     value=*digit_address++;
     digit=(uint8_t)(value&15u);

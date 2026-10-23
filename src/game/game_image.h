@@ -3,7 +3,7 @@
 
 /* The 512 KB source image ($C00000-$C7FFFF) as one object in BSS, laid out by
  * 64 KB page. Each page that has a game_vars.h struct is a union of it with the
- * raw bytes, so `native_game_image.page.c4.vars.view_mode` names the same bytes
+ * raw bytes, so `native_game_image.view_mode` names the same bytes
  * as a plain field access. The object's address is fixed at link time, which
  * lets its members be addressed absolutely. */
 
@@ -32,41 +32,32 @@ typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 
 union GameImage {
     uint8_t bytes[0x80000];
-    struct {
-        union { Vars_C0 vars; uint8_t raw[0x10000]; } c0;
-        union { Vars_C1 vars; uint8_t raw[0x10000]; } c1;
-        union { Vars_C2 vars; uint8_t raw[0x10000]; } c2;
-        union { Vars_C3 vars; uint8_t raw[0x10000]; } c3;
-        union { Vars_C4 vars; uint8_t raw[0x10000]; } c4;
-        union { Vars_C5 vars; uint8_t raw[0x10000]; } c5;
-        uint8_t c6[0x10000];
-        uint8_t c7[0x10000];
-    } page;
+    GameData;   /* anonymous: the game's variables and tables are members of the image itself */
     /* The sixteen control records, 0x200 bytes each, from CONTROL_RECORDS to
      * WORKSPACE_RECORDS. They lie inside the C4 page, over its unnamed bytes. */
     struct {
         uint8_t before[CONTROL_RECORDS - 0xC00000u];
         ControlRecord control[16];
     } records;
-    GAME_OBJECT(projected_pair, ScreenPair, PROJECTED_PAIR);
+    GAME_OBJECT(projected_pair_overlay, ScreenPair, PROJECTED_PAIR);
     GAME_OBJECT(seeker_mark, ScreenPair, SEEKER_MARK);
     GAME_OBJECT(target_mark, ScreenPair, TARGET_MARK);
-    GAME_OBJECT(postflight_vector_previous, Point3L, POSTFLIGHT_VECTOR_PREVIOUS);
-    GAME_OBJECT(postflight_mark, ScreenPair, POSTFLIGHT_MARK);
-    GAME_OBJECT(postflight_vector_current, Point3L, POSTFLIGHT_VECTOR_CURRENT);
-    GAME_OBJECT(view_angle_matrix, Matrix3, VIEW_ANGLE_MATRIX);
-    GAME_OBJECT(projection_origin, Point3L, PROJECTION_ORIGIN);
-    GAME_OBJECT(normalized, Point3, NORMALIZED);
-    GAME_OBJECT(projection_words, Point3, PROJECTION_WORDS);
+    GAME_OBJECT(postflight_vector_previous_overlay, Point3L, POSTFLIGHT_VECTOR_PREVIOUS);
+    GAME_OBJECT(postflight_mark_overlay, ScreenPair, POSTFLIGHT_MARK);
+    GAME_OBJECT(postflight_vector_current_overlay, Point3L, POSTFLIGHT_VECTOR_CURRENT);
+    GAME_OBJECT(view_angle_matrix_overlay, Matrix3, VIEW_ANGLE_MATRIX);
+    GAME_OBJECT(projection_origin_overlay, Point3L, PROJECTION_ORIGIN);
+    GAME_OBJECT(normalized_overlay, Point3, NORMALIZED);
+    GAME_OBJECT(projection_words_overlay, Point3, PROJECTION_WORDS);
     GAME_OBJECT(matrix_transform_product, Matrix3L, MATRIX_TRANSFORM_PRODUCT);
     GAME_OBJECT(observer, Observer, OBSERVER);
-    GAME_OBJECT(clip_input, ClipInput, CLIP_INPUT);
+    GAME_OBJECT(clip_input_overlay, ClipInput, CLIP_INPUT);
     GAME_OBJECT(clip_point, Point3, CLIP_POINT);
-    GAME_OBJECT(segment_points, SegmentPoints, SEGMENT_POINTS);
+    GAME_OBJECT(segment_points_overlay, SegmentPoints, SEGMENT_POINTS);
     GAME_OBJECT(target_point, Point3L, TARGET_POINT);
     GAME_OBJECT(list_matrix, Matrix3, LIST_MATRIX);
     GAME_OBJECT(view_matrix, Matrix3, VIEW_MATRIX);
-    GAME_OBJECT(matrix_transform_rotation, Matrix3, MATRIX_TRANSFORM_ROTATION);
+    GAME_OBJECT(matrix_transform_rotation_overlay, Matrix3, MATRIX_TRANSFORM_ROTATION);
     GAME_OBJECT(camera_matrix, Matrix3, CAMERA_MATRIX);
     GAME_OBJECT(display_candidate_matrix_wide, Matrix3, DISPLAY_CANDIDATE_MATRIX_WIDE);
     GAME_TABLE(selector_map, uint8_t, 0xC41170u);          /* template selector -> helper row */
@@ -79,11 +70,11 @@ union GameImage {
     GAME_TABLE(root_derived, uint16_t, 0xC42092u);
     GAME_TABLE(control_deltas, uint8_t, 0xC1D764u);        /* signed byte (dx, dz) pairs */
     GAME_TABLE(origin_pairs_a, uint16_t, 0xC1D78Eu);
-    GAME_TABLE(grid_adjust_words, uint16_t, 0xC1D7E2u);    /* 61 word pairs */
+    GAME_TABLE(grid_adjust_words_overlay, uint16_t, 0xC1D7E2u);    /* 61 word pairs */
     GAME_TABLE(origin_pairs_b, uint16_t, 0xC1D822u);
     GAME_TABLE(translation_pairs_b, uint16_t, 0xC1D876u);
-    GAME_TABLE(shift_table, uint8_t, 0xC1DF46u);
-    GAME_TABLE(descriptor_pointers, uint32_t, 0xC4D790u);  /* eleven packet pointers */
+    GAME_TABLE(shift_table_overlay, uint8_t, 0xC1DF46u);
+    GAME_TABLE(descriptor_pointers_overlay, uint32_t, 0xC4D790u);  /* eleven packet pointers */
     GAME_TABLE(menu_file_name, uint8_t, 0xC08028u);
     GAME_TABLE(at_C084D0, int16_t, 0xC084D0u);
     GAME_TABLE(at_C08510, uint8_t, 0xC08510u);
@@ -149,7 +140,7 @@ union GameImage {
     GAME_TABLE(at_C3F655, uint8_t, 0xC3F655u);
     GAME_TABLE(at_C3F67F, uint8_t, 0xC3F67Fu);
     GAME_TABLE(at_C3F69D, uint8_t, 0xC3F69Du);
-    GAME_TABLE(date_line, uint8_t, 0xC3FD96u);
+    GAME_TABLE(date_line_overlay, uint8_t, 0xC3FD96u);
     GAME_TABLE(template_selector_x, uint8_t, 0xC42290u);
     GAME_TABLE(template_selector_y, uint8_t, 0xC42390u);
     GAME_TABLE(template_selector_z, uint8_t, 0xC42490u);
@@ -194,12 +185,6 @@ union GameImage {
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
 GAME_STATIC_CHECK(GameImage_records_check,
     offsetof(union GameImage, records.control) + sizeof(ControlRecord[16]) == WORKSPACE_RECORDS - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c0_check, offsetof(union GameImage, page.c0) == Vars_C0_base - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c1_check, offsetof(union GameImage, page.c1) == Vars_C1_base - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c2_check, offsetof(union GameImage, page.c2) == Vars_C2_base - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c3_check, offsetof(union GameImage, page.c3) == Vars_C3_base - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c4_check, offsetof(union GameImage, page.c4) == Vars_C4_base - 0xC00000u);
-GAME_STATIC_CHECK(GameImage_c5_check, offsetof(union GameImage, page.c5) == Vars_C5_base - 0xC00000u);
 
 /* A control record's game address (CONTROL_RECORDS + n * 0x200); a null pointer is address 0. */
 static inline uint32_t game_control_addr(const ControlRecord *record) {
@@ -212,7 +197,7 @@ static inline ControlRecord *control_record_at(int32_t byte_offset) {
 }
 /* The record the view follows: the one at the viewed offset. */
 static inline ControlRecord *viewed_control_record(void) {
-    return control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
+    return control_record_at((int32_t)native_game_image.view_record);
 }
 /* The player's own record, the first of the table. */
 static inline ControlRecord *player_record(void) { return native_game_image.records.control; }

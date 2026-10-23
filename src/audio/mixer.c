@@ -52,7 +52,7 @@ void native_audio_request_channel(int channel) {
     /* C50134-C50150 silences and stops an empty slot before the caller
      * starts another voice. Preserve that stop even when requests share a
      * host block, so the new pitch cannot be applied to the old music buffer. */
-    if(!native_game_image.page.c4.vars.voice_slots[channel]) {
+    if(!native_game_image.voice_slots[channel]) {
         memset(&active_audio->streams[channel],0,sizeof active_audio->streams[channel]);
         active_audio->channels[channel]=(VoiceOutput){PAULA_MIN_PERIOD,0};
         if(active_audio->observe) {
@@ -66,7 +66,7 @@ void native_audio_request_channel(int channel) {
 }
 
 static void service(NativeAudio *audio,unsigned channel,NativeCounter output_frame) {
-    const uint32_t voice=audio->observe?*(const GameLong *)(*(const GamePointer *)(native_game_image.page.c4.vars.voice_table[channel] + 4)):0;
+    const uint32_t voice=audio->observe?*(const GameLong *)(*(const GamePointer *)(native_game_image.voice_table[channel] + 4)):0;
     VoiceSample sample=request_voice_sample(channel);
     ++audio->sample_requests;
     audio->channels[channel]=sample.output;

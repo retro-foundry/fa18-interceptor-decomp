@@ -18,9 +18,9 @@ static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32
 }
 
 void select_candidate_level(CandidateLevelWork *work) {
-    ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.page.c4.vars.script_record)));
-    const uint8_t *level = native_game_image.page.c4.vars.last_placement;
-    int16_t count = ((int8_t)native_game_image.page.c4.vars.emitted_count);
+    ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
+    const uint8_t *level = native_game_image.last_placement;
+    int16_t count = ((int8_t)native_game_image.emitted_count);
     int16_t iteration = 0;
     int16_t index = -1;
 
@@ -51,7 +51,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((level_word & 0x50u) || index >= 10) goto next_level;
         index = (int16_t)(index + 1);
         work->table_index = index;
-        volume_address = (uint32_t)(uintptr_t)native_game_image.page.c4.vars.descriptor_pointers[index];
+        volume_address = (uint32_t)(uintptr_t)native_game_image.descriptor_pointers[index];
         if ((int32_t)volume_address < 0) goto next_level;
         volume = ((uint8_t *)(uintptr_t)(volume_address));
         bounds = native_game_image.descriptor_packets.at[index].bytes + 2;
@@ -77,7 +77,7 @@ void select_candidate_level(CandidateLevelWork *work) {
         work->z = z;
         if (!point_inside_bounds((const VolumeBounds *)bounds, x, y, z)) goto next_level;
 
-        native_game_image.page.c4.vars.display_selection_flag_01 = 1;
+        native_game_image.display_selection_flag_01 = 1;
         volume += 0xA;
         bounds += 0xA;
         for (;;) {

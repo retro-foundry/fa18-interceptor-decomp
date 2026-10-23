@@ -10,11 +10,11 @@
 #include "game/stream.h"
 
 void draw_view_marker(void) {
-    int16_t x = (int16_t)(0xA0 + native_game_image.page.c4.vars.span_origin_y), y;
+    int16_t x = (int16_t)(0xA0 + native_game_image.span_origin_y), y;
 
     if (x <= 1 || x >= 0x13D) return;
-    y = (int16_t)(0x81 + native_game_image.page.c4.vars.redraw_state_word);
-    native_game_image.page.c4.vars.u5954.current_colour = 8;
+    y = (int16_t)(0x81 + native_game_image.redraw_state_word);
+    native_game_image.u5954.current_colour = 8;
     plot_pixel_pair(x, y);
     plot_pixel_pair(x, (int16_t)(y + 1));
     plot_pixel_pair(x, (int16_t)(y + 2));
@@ -23,19 +23,19 @@ void draw_view_marker(void) {
 }
 
 void draw_gauge_bar(void) {
-    int16_t level = (int16_t)((native_game_image.page.c4.vars.gauge_source & 0x7FFF) >> 10), x, y, row;
+    int16_t level = (int16_t)((native_game_image.gauge_source & 0x7FFF) >> 10), x, y, row;
 
-    if ((int8_t)((uint8_t)native_game_image.page.c4.vars.gauge_refresh) > 0) {
-        native_game_image.page.c4.vars.gauge_shown = level;
+    if ((int8_t)((uint8_t)native_game_image.gauge_refresh) > 0) {
+        native_game_image.gauge_shown = level;
     } else {
-        if (level == native_game_image.page.c4.vars.gauge_shown) return;
-        if (native_game_image.page.c4.vars.u58DA.s58DA.display_force & 1) native_game_image.page.c4.vars.gauge_shown = level;
+        if (level == native_game_image.gauge_shown) return;
+        if (native_game_image.u58DA.s58DA.display_force & 1) native_game_image.gauge_shown = level;
     }
-    x = (int16_t)(0x70 + native_game_image.page.c4.vars.span_origin_y);
+    x = (int16_t)(0x70 + native_game_image.span_origin_y);
     if (x < -2 || x > 0x140) return;
-    y = (int16_t)(0xB4 + native_game_image.page.c4.vars.redraw_state_word);
+    y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
     for (row = 0; row < 22; row++, y--) {
-        native_game_image.page.c4.vars.u5954.current_colour = level - 1 - row > 0 ? 4 : 0;
+        native_game_image.u5954.current_colour = level - 1 - row > 0 ? 4 : 0;
         if (x > 0 && x <= 0x13C) {
             plot_pixel_pair(x, y);
             plot_pixel_pair((int16_t)(x + 2), y);
@@ -92,7 +92,7 @@ void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
     r.x = x;
     r.y = y;
     r.points = points;
-    r.shift = native_game_image.page.c4.vars.span_origin_y;
+    r.shift = native_game_image.span_origin_y;
     r.at = outline;
     r.clipped = !(x > 14 && x < 0x132 && x > (int16_t)(0x63 + r.shift) && x < (int16_t)(0xDB + r.shift)
                   && y > 0x39 && y < 0x84);
@@ -106,7 +106,7 @@ void plot_ring(int16_t x, int16_t y, int16_t points, const uint8_t *outline) {
 }
 
 void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline) {
-    int16_t shift = native_game_image.page.c4.vars.span_origin_y, px, py;
+    int16_t shift = native_game_image.span_origin_y, px, py;
     const uint8_t *at = outline;
     int8_t dx, dy;
 
@@ -162,12 +162,12 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
         shape = SYMBOL_SMALL;
     } else {
-        if (!(native_game_image.page.c4.vars.u58DA.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
+        if (!(native_game_image.u58DA.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
         shape = SYMBOL_LARGE;
     }
-    x = (int16_t)(x + native_game_image.page.c4.vars.span_origin_y);
+    x = (int16_t)(x + native_game_image.span_origin_y);
     if (x < 10 || x > 0x136) return;
-    y = (int16_t)(y + native_game_image.page.c4.vars.redraw_state_word);
+    y = (int16_t)(y + native_game_image.redraw_state_word);
     for (;; shape += 2) {
     int8_t dx = (int8_t)shape[0], dy = (int8_t)shape[1];
         if (!dx && !dy) break;

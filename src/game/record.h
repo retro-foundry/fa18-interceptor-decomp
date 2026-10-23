@@ -9,7 +9,7 @@
  * member through a pointer to the record:
  *
  *     uint16_t h = entry->head;
- *     native_game_image.page.c4.vars.view_mode = 2;   // a fixed-address game variable
+ *     native_game_image.view_mode = 2;   // a fixed-address game variable
  *
  * The image is big-endian and the members are read as stored, so this is right
  * only on big-endian targets (the Amiga). There is no range guard either.

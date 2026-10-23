@@ -53,9 +53,9 @@ int main(int argc, char **argv) {
         memset(equiv_low, 0, sizeof equiv_low);
         gaddr T = 0x2000 + (rnd() % 0x100) * 2; uint8_t *t = equiv_low + T;
         uint16_t key_b = (uint16_t)(rnd() % 4), key_a = (uint16_t)(rnd() % 4);
-        native_game_image.page.c4.vars.condition_key_b = key_b; native_game_image.page.c4.vars.condition_key_a = key_a;
-        native_game_image.page.c4.vars.condition_byte_a = (uint8_t)(rnd() % 6); native_game_image.page.c4.vars.view_octant = (uint8_t)(rnd() % 6);
-        native_game_image.page.c4.vars.projection_y = (int32_t)(rnd() % 7) - 3;
+        native_game_image.condition_key_b = key_b; native_game_image.condition_key_a = key_a;
+        native_game_image.condition_byte_a = (uint8_t)(rnd() % 6); native_game_image.view_octant = (uint8_t)(rnd() % 6);
+        native_game_image.projection_y = (int32_t)(rnd() % 7) - 3;
         /* level 1: keys 0..3, terminator, offsets to level-2 lists */
         for (int i = 0; i < 4; ++i) put16(t + 2 * i, (uint16_t)i);
         put16(t + 8, 0xFFFF);

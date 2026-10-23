@@ -12,14 +12,14 @@
 /* C32A44: choose one of four glyph shifts for a screen X; align the glyph
  * window to an even byte and use the source's wrapped 40-byte row offset. */
 TextDrawResult native_draw_position_number(int16_t x,int16_t y,int16_t number,uint16_t width) {
-    native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)number;
+    native_game_image.display_value = (uint32_t)(int32_t)number;
     pack_display_value();
     const GameWord *layout=text_layout((uint8_t *)&native_game_image.layout_three.at[0] + 4*(2+((uint16_t)x&15)/4));
     int16_t column=(int16_t)((x>>3)&~1);
     int16_t row=(int16_t)((uint16_t)y*40u);
     uint32_t rows=(uint32_t)(int32_t)row+(uint32_t)(int32_t)column;
-    format_digits(native_game_image.page.c4.vars.text_line+1+width,width+1,0,1);
-    Text line=text_line(width+1,native_game_image.page.c4.vars.text_line,layout,rows,column);
+    format_digits(native_game_image.text_line+1+width,width+1,0,1);
+    Text line=text_line(width+1,native_game_image.text_line,layout,rows,column);
     return draw_text(&line);
 }
 

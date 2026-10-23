@@ -20,23 +20,23 @@ static int32_t swapped_word(int16_t v) {
 
 /* One of the two bytes GRID_ADJUST_BYTES holds for a grid square. */
 static int16_t grid_adjust(int16_t square, int second) {
-    return (int16_t)(int8_t)(native_game_image.page.c1.vars.grid_adjust_bytes[(int32_t)(int16_t)(2 * square) + (int32_t)second]);
+    return (int16_t)(int8_t)(native_game_image.grid_adjust_bytes[(int32_t)(int16_t)(2 * square) + (int32_t)second]);
 }
 
 /* The scene pointers for the chosen input: the first is always the same
  * routine, the rest come from the table. */
 static void take_scene_pointers(uint8_t input) {
-    const uint8_t *from = ((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table) + (input == 0x10 ? 0x3C : 0x50);
+    const uint8_t *from = ((uint8_t *)&native_game_image.scene_pointer_table) + (input == 0x10 ? 0x3C : 0x50);
     int k;
 
-    native_game_image.page.c2.vars.scene_pointers[0] = 0x00C1ED4Cu;
-    for (k = 1; k < 5; k++) native_game_image.page.c2.vars.scene_pointers[k] = ((const LongTable *)from)->l[k];
+    native_game_image.scene_pointers[0] = 0x00C1ED4Cu;
+    for (k = 1; k < 5; k++) native_game_image.scene_pointers[k] = ((const LongTable *)from)->l[k];
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    uint8_t *scene = (uint8_t *)(uintptr_t)native_game_image.page.c2.vars.scene_pointers[1];
+    uint8_t *scene = (uint8_t *)(uintptr_t)native_game_image.scene_pointers[1];
     Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
     int16_t word = scene_ref->w0, at;
 
@@ -69,18 +69,18 @@ static void clear_root_flags(void) {
  * through the record that entry had named. */
 static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, const int16_t v[5]) {
     int16_t tail[3], square = v[2], k;
-    uint8_t *pair = (((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words) + (int32_t)(int16_t)(square * 4));
+    uint8_t *pair = (((uint8_t *)&native_game_image.grid_adjust_words) + (int32_t)(int16_t)(square * 4));
     int32_t x, z, dx, dz;
 
-    native_game_image.page.c4.vars.condition_key_a = v[0];
-    native_game_image.page.c4.vars.condition_key_b = v[1];
+    native_game_image.condition_key_a = v[0];
+    native_game_image.condition_key_b = v[1];
     record->u0A.s0A.f0B = (uint8_t)square;
     for (k = 0; k < 3; k++) tail[k] = *(const GameWord *)(entry + 0x0A + 2 * k);
 
     record->u04.s04.u06.s06.u06.cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
-    native_game_image.page.c4.vars.grid_origin_x = ((int16_t)record->u04.s04.u06.s06.u06.cell_x);
-    native_game_image.page.c4.vars.grid_origin_z = (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1));
-    record->u04.s04.u06.s06.u08.cell_z = ((int16_t)native_game_image.page.c4.vars.grid_origin_z);
+    native_game_image.grid_origin_x = ((int16_t)record->u04.s04.u06.s06.u06.cell_x);
+    native_game_image.grid_origin_z = (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1));
+    record->u04.s04.u06.s06.u08.cell_z = ((int16_t)native_game_image.grid_origin_z);
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
@@ -95,7 +95,7 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
     record->position_z = (uint32_t)z;
     native_game_image.target_point.value.x = (uint32_t)-dx;
     native_game_image.target_point.value.z = (uint32_t)-dz;
-    native_game_image.page.c4.vars.u5A66.position_bias = 0xFFFFF8F8u;
+    native_game_image.u5A66.position_bias = 0xFFFFF8F8u;
     record->u0A.s0A.x_fraction = (int16_t)(dx >> 8);
     record->z_fraction = (int16_t)(dz >> 8);
     record->height = 0xFFFFFFF9u;
@@ -113,7 +113,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)*(const GameLong *)(((uint8_t *)(uintptr_t)native_game_image.page.c2.vars.scene_pointers[4 + (int32_t)(int16_t)(index * 20) / 4]) + 2)), out[3], x, z;
+    int32_t height = ((int32_t)*(const GameLong *)(((uint8_t *)(uintptr_t)native_game_image.scene_pointers[4 + (int32_t)(int16_t)(index * 20) / 4]) + 2)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {
@@ -153,29 +153,29 @@ void place_scene_root(void) {
     ControlRecord *record;
     uint8_t input;
 
-    native_game_image.page.c4.vars.update_mask = 0xFF;
+    native_game_image.update_mask = 0xFF;
     prepare_player_record();
     reset_player_record();
-    native_game_image.page.c4.vars.context_record = 0;
+    native_game_image.context_record = 0;
     player_record()->f2B = 9;
-    native_game_image.page.c4.vars.input_ticks[2] = 9 << 3;
-    native_game_image.page.c4.vars.control_accumulator_companion = 9 << 3;
-    native_game_image.page.c4.vars.fire_state = 0xFE;
-    input = native_game_image.page.c4.vars.postflight_failure_input;
+    native_game_image.input_ticks[2] = 9 << 3;
+    native_game_image.control_accumulator_companion = 9 << 3;
+    native_game_image.fire_state = 0xFE;
+    input = native_game_image.postflight_failure_input;
     player_record()->f62 = input;
     take_scene_pointers(input);
     take_root_kind();
-    native_game_image.page.c4.vars.scene_root_ready = 0;
+    native_game_image.scene_root_ready = 0;
     clear_root_flags();
-    native_game_image.page.c4.vars.script_count = 0;
-    native_game_image.page.c4.vars.function_key_level = 0;
-    native_game_image.page.c4.vars.bar_e_flag = 0;
-    native_game_image.page.c4.vars.bar_redraws_e = 0;
+    native_game_image.script_count = 0;
+    native_game_image.function_key_level = 0;
+    native_game_image.bar_e_flag = 0;
+    native_game_image.bar_redraws_e = 0;
 
     record = player_record();
     for (;;) {
-        const uint8_t *entry = ((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table)
-                    + (int32_t)(int16_t)((int16_t)(int8_t)native_game_image.page.c4.vars.scene_pose_entry << 4);
+        const uint8_t *entry = ((uint8_t *)&native_game_image.scene_pose_table)
+                    + (int32_t)(int16_t)((int16_t)(int8_t)native_game_image.scene_pose_entry << 4);
         int16_t v[5], index;
         int k;
 
@@ -187,7 +187,7 @@ void place_scene_root(void) {
         index = (int16_t)(v[0] & 0x7FFF);
         record = (ControlRecord *)((uint8_t *)record + (int32_t)(int16_t)((int16_t)(index << 8) * 2));
         if (!(record->u00.s00.u00.s00.flags & 0x40)) {
-            native_game_image.page.c4.vars.scene_pose_entry = 0;
+            native_game_image.scene_pose_entry = 0;
             continue;
         }
         place_root_from_record(record, index);
@@ -196,20 +196,20 @@ void place_scene_root(void) {
 }
 
 void reset_scene_recorder(void) {
-    native_game_image.page.c4.vars.recorder_cursor = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.recorder_word_cursor = native_game_image.page.c4.vars.recorder_words;
-    native_game_image.page.c4.vars.playback_bytes = native_game_image.page.c4.vars.recorder_start;
-    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.recorder_words;
-    native_game_image.page.c4.vars.playback_words = native_game_image.page.c4.vars.playback_words + 4;
-    native_game_image.page.c4.vars.recorder_count = 0;
-    native_game_image.page.c4.vars.playback_count = 0;
+    native_game_image.recorder_cursor = native_game_image.recorder_start;
+    native_game_image.recorder_word_cursor = native_game_image.recorder_words;
+    native_game_image.playback_bytes = native_game_image.recorder_start;
+    native_game_image.playback_words = native_game_image.recorder_words;
+    native_game_image.playback_words = native_game_image.playback_words + 4;
+    native_game_image.recorder_count = 0;
+    native_game_image.playback_count = 0;
     place_scene_root();
 }
 
 void reset_scene_context(void) {
-    native_game_image.page.c4.vars.context_select = 0;
-    native_game_image.page.c4.vars.track_started = 0;
-    native_game_image.page.c4.vars.context_smooth = 1;
-    native_game_image.page.c4.vars.context_started = 1;
+    native_game_image.context_select = 0;
+    native_game_image.track_started = 0;
+    native_game_image.context_smooth = 1;
+    native_game_image.context_started = 1;
     reset_scene_recorder();
 }

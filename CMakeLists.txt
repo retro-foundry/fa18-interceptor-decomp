@@ -5,6 +5,7 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT fa18_native)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
+add_compile_options(-fms-extensions)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # Local CTest checks need no Continuous/Experimental/Nightly CDash projects.
 option(BUILD_TESTING "Build the testing tree" ON)

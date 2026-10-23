@@ -47,30 +47,30 @@ static int16_t divided_amount(int16_t value,int16_t divisor) {
 int16_t control_sound_magnitude(ControlRecord *record, int16_t value) {
     /* C131BE's zero-input return bypasses all view-factor adjustments. */
     if(!value) return (record->u00.s00.u02.f02w&0x80) && record->f6E?12:0;
-    if(native_game_image.page.c4.vars.fire_alert_countdown) value=63;
+    if(native_game_image.fire_alert_countdown) value=63;
     else if(value>8) value=(int16_t)(63-((int16_t)(120-value)>>2));
     else value=(int16_t)(60-((int16_t)(120-value)>>1));
-    if(!native_game_image.page.c4.vars.context_select) {
-        if(((int8_t)native_game_image.page.c4.vars.player_flags_e)>5) value=(int16_t)(value>>1);
+    if(!native_game_image.context_select) {
+        if(((int8_t)native_game_image.player_flags_e)>5) value=(int16_t)(value>>1);
         return value;
     }
     if(!value) return 0;
-    if(native_game_image.page.c4.vars.context_smooth) {
-        int16_t factor=((int8_t)native_game_image.page.c4.vars.view_side);
+    if(native_game_image.context_smooth) {
+        int16_t factor=((int8_t)native_game_image.view_side);
         if(factor>4) { factor=(int16_t)(8-factor); if(factor<0) factor=0; }
         switch(factor) {
         case 0: case 1: value=five_eighths(value); break;
         case 2: value=(int16_t)(value-(value>>2)); break;
         case 3: value=(int16_t)(value-(value>>3)); break;
         }
-        switch((int)native_game_image.page.c4.vars.context_select-1) {
+        switch((int)native_game_image.context_select-1) {
         case 0: value=(int16_t)(value-(value>>3)); break;
         case 1: value=(int16_t)(value-(value>>2)); break;
         case 2: value=five_eighths(value); break;
         case 3: value=(int16_t)(value>>1); break;
         }
-    } else if(native_game_image.page.c4.vars.player_limit) {
-        value=divided_amount(value,((int16_t)native_game_image.page.c4.vars.player_limit));
+    } else if(native_game_image.player_limit) {
+        value=divided_amount(value,((int16_t)native_game_image.player_limit));
         if(value>84) value=84;
     }
     if(!(record->u00.s00.u02.f02w&8)) value=(int16_t)(value-(value>>2));
@@ -82,7 +82,7 @@ int16_t control_sound_step(ControlRecord *record) {
     if(value<0) value=(int16_t)(0u-(uint16_t)value); /* -32768 remains negative. */
     value=(int16_t)(value>>9);
     if(value>63) value=63;
-    if(!native_game_image.page.c4.vars.context_select) value=(int16_t)(value>>1);
+    if(!native_game_image.context_select) value=(int16_t)(value>>1);
     return value?value:1;
 }
 static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *context) {
@@ -95,7 +95,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
         {500,10,5,130,0,1,3,3,5}, {400,8,5,330,0,1,3,2,5},
         {500,10,5,130,0,1,3,1,5}
     };
-    uint32_t flags=native_game_image.page.c4.vars.u5B54.event_bits;
+    uint32_t flags=native_game_image.u5B54.event_bits;
     int index=-1;
     if(flags&0x40) index=0;
     else if(!(record->f7C&15)) {
@@ -113,35 +113,35 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
         ControlSoundCall call={CONTROL_PROGRAM,9,{0}};
         for(unsigned i=0;i<9;++i) call.argument[i]=programs[index][i];
         if(sink) sink(context,&call); else consume_control_sound(&call);
-        if(index==2) native_game_image.page.c4.vars.tone_mute = 3;
+        if(index==2) native_game_image.tone_mute = 3;
     }
-    native_game_image.page.c4.vars.u5B54.event_bits = 0;
+    native_game_image.u5B54.event_bits = 0;
 }
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
-    ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.page.c4.vars.target_record)<<9)));
+    ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.target_record)<<9)));
     const uint16_t *const header=(const uint16_t *)((uint8_t *)record+2);
-    const uint8_t action=native_game_image.page.c4.vars.fire_state;
-    native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    if(native_game_image.page.c4.vars.context_state || native_game_image.page.c4.vars.pause_a || native_game_image.page.c4.vars.post_input_event || !native_game_image.page.c4.vars.post_input_aux) return;
-    if(((int8_t)native_game_image.page.c4.vars.command_gear_message)<0) {
-        if(native_game_image.page.c4.vars.context_select) {
-            if(native_game_image.page.c4.vars.context_smooth) sound(sink,context,CONTROL_SCRIPT,1,5,0,0);
+    const uint8_t action=native_game_image.fire_state;
+    native_game_image.current_record = (uint8_t *)record;
+    if(native_game_image.context_state || native_game_image.pause_a || native_game_image.post_input_event || !native_game_image.post_input_aux) return;
+    if(((int8_t)native_game_image.command_gear_message)<0) {
+        if(native_game_image.context_select) {
+            if(native_game_image.context_smooth) sound(sink,context,CONTROL_SCRIPT,1,5,0,0);
         } else sound(sink,context,CONTROL_SCRIPT,1,10,0,0);
-        native_game_image.page.c4.vars.command_gear_message = native_game_image.page.c4.vars.command_gear_message&0x7f;
-    } else if((uint8_t)(native_game_image.page.c4.vars.command_gear_message-1)==0) {
-        sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); native_game_image.page.c4.vars.command_gear_message = 0;
+        native_game_image.command_gear_message = native_game_image.command_gear_message&0x7f;
+    } else if((uint8_t)(native_game_image.command_gear_message-1)==0) {
+        sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); native_game_image.command_gear_message = 0;
     }
-    if(native_game_image.page.c4.vars.u5B54.event_bits && ((int8_t)native_game_image.page.c4.vars.tone_mute)<=0) pending_sound(record, sink, context);
-    if(native_game_image.page.c4.vars.fire_record_pending_01) {
-        uint8_t count=(uint8_t)(native_game_image.page.c4.vars.fire_record_pending_01-1); native_game_image.page.c4.vars.fire_record_pending_01 = count;
+    if(native_game_image.u5B54.event_bits && ((int8_t)native_game_image.tone_mute)<=0) pending_sound(record, sink, context);
+    if(native_game_image.fire_record_pending_01) {
+        uint8_t count=(uint8_t)(native_game_image.fire_record_pending_01-1); native_game_image.fire_record_pending_01 = count;
         if((int8_t)count<=0) {
-            int32_t period=((int8_t)native_game_image.page.c4.vars.selection_active_02),ticks=((int8_t)native_game_image.page.c4.vars.selection_active_01);
-            if(!native_game_image.page.c4.vars.context_select) period>>=1;
-            sound(sink,context,CONTROL_EVENT_SIX,2,period,ticks,0);native_game_image.page.c4.vars.fire_record_pending_01 = 0;
+            int32_t period=((int8_t)native_game_image.selection_active_02),ticks=((int8_t)native_game_image.selection_active_01);
+            if(!native_game_image.context_select) period>>=1;
+            sound(sink,context,CONTROL_EVENT_SIX,2,period,ticks,0);native_game_image.fire_record_pending_01 = 0;
         }
     }
-    if(!action && (native_game_image.page.c4.vars.tick_clock&3)) goto countdown;
+    if(!action && (native_game_image.tick_clock&3)) goto countdown;
     if((record->f62&0xf0)==0x30) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
@@ -155,10 +155,10 @@ void update_control_actions(ControlSoundSink sink,void *context) {
     if(bank<pitch) bank=(int16_t)(bank+(((int16_t)record->u56.s56.f56w)>>4));
     if(phase>=120) phase=(int16_t)(phase-bank);
     else { phase=(int16_t)(phase+bank); if(phase>120) phase=120; }
-    if(native_game_image.page.c4.vars.context_select) {
+    if(native_game_image.context_select) {
         magnitude=(int16_t)(magnitude-(magnitude>>2));
-        if(!native_game_image.page.c4.vars.context_smooth && native_game_image.page.c4.vars.player_limit) {
-            maximum=divided_amount(maximum,((int16_t)native_game_image.page.c4.vars.player_limit)); if(maximum>63) maximum=63;
+        if(!native_game_image.context_smooth && native_game_image.player_limit) {
+            maximum=divided_amount(maximum,((int16_t)native_game_image.player_limit)); if(maximum>63) maximum=63;
         }
         const int16_t period=(int16_t)(800-(int16_t)(phase*2)-(phase>>1)-(phase>>2));
         switch(action) {
@@ -188,17 +188,17 @@ void update_control_actions(ControlSoundSink sink,void *context) {
             sound(sink,context,CONTROL_ENGINE,2,period+22,twice,0);break;
         }
         default:
-            if(native_game_image.page.c4.vars.fire_alert_countdown) magnitude=(native_game_image.page.c4.vars.u5B58.s5B58.sound_flags&1)?10:40;
-            else if((*header&8) && (native_game_image.page.c4.vars.u5B58.s5B58.sound_flags&1))
+            if(native_game_image.fire_alert_countdown) magnitude=(native_game_image.u5B58.s5B58.sound_flags&1)?10:40;
+            else if((*header&8) && (native_game_image.u5B58.s5B58.sound_flags&1))
                 magnitude=(int16_t)((magnitude>>2)+(magnitude>>3));
             sound(sink,context,CONTROL_MAIN_ENGINE_SLIDE,3,period,magnitude,32);break;
         }
     }
 consumed:
-    native_game_image.page.c4.vars.fire_state = 0;
+    native_game_image.fire_state = 0;
 countdown:
-    if(((int8_t)native_game_image.page.c4.vars.fire_alert_countdown)>0) {
-        uint8_t count=(uint8_t)(native_game_image.page.c4.vars.fire_alert_countdown-1);native_game_image.page.c4.vars.fire_alert_countdown = count;
-        if(!count && !native_game_image.page.c4.vars.context_select && !(*header&8)) native_game_image.page.c4.vars.fire_state = 0xfe;
+    if(((int8_t)native_game_image.fire_alert_countdown)>0) {
+        uint8_t count=(uint8_t)(native_game_image.fire_alert_countdown-1);native_game_image.fire_alert_countdown = count;
+        if(!count && !native_game_image.context_select && !(*header&8)) native_game_image.fire_state = 0xfe;
     }
 }

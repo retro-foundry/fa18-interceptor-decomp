@@ -15,8 +15,8 @@ static void select_slot(const RecordUpdateHooks *hooks,ControlRecord *record,int
     if(hooks->select) hooks->select(hooks->context,record,root);
 }
 static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot) {
-    native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot;
-    native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
+    native_game_image.u59B4.stream_mode = (uint16_t)slot;
+    native_game_image.script_record = (uint16_t)(slot*512u);
     select_slot(hooks,record_at(slot),0);
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
@@ -38,7 +38,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             if(!active(h,slot)) {
                 if(paired) f->child=RECORD_UPDATE_PAIRED_READY;
                 else {
-                    uint8_t mode=((slot<4) ? native_game_image.page.c4.vars.space_command_latch : native_game_image.page.c4.vars.space_command_latch_01);
+                    uint8_t mode=((slot<4) ? native_game_image.space_command_latch : native_game_image.space_command_latch_01);
 
                     if(mode) {
                         f->child=slot<4?RECORD_UPDATE_PRIMARY_PLACE:RECORD_UPDATE_SECONDARY_PLACE;
@@ -51,7 +51,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
         } else {
             if(!active(h,slot)) return 1;
             if(slot>=14) { uint8_t *slot_ref = (uint8_t *)record_at(slot); slot_ref[1] = (uint8_t)(slot_ref[1]|4u); }
-            native_game_image.page.c4.vars.u59B4.stream_mode = (uint16_t)slot; native_game_image.page.c4.vars.script_record = (uint16_t)(slot*512u);
+            native_game_image.u59B4.stream_mode = (uint16_t)slot; native_game_image.script_record = (uint16_t)(slot*512u);
 
             if(slot==4) {
                 f->child=RECORD_UPDATE_SECONDARY_CONTROL;
@@ -96,31 +96,31 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
     }
     f->slot=0;
 
-    if(!native_game_image.page.c4.vars.post_input_event) {
+    if(!native_game_image.post_input_event) {
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
-            GameWord *const counter=(GameWord *)(native_game_image.page.c4.vars.u8184.bytes+4+slot*32u);
+            GameWord *const counter=(GameWord *)(native_game_image.u8184.bytes+4+slot*32u);
             last=(uint16_t)*counter; *counter = (int16_t)(last+native_simulation_delta(counter,-1));
         }
 
     }
-    periodic=native_game_image.page.c4.vars.u58DA.stream_skip&15u;
+    periodic=native_game_image.u58DA.stream_skip&15u;
 
     if(native_simulation_source_due() && periodic==3) { f->child=RECORD_UPDATE_PERIODIC; f->phase=CONTROL_RECORDS_AFTER_PERIODIC; return 0; }
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
     for(slot=0;slot<15;++slot)
         { uint16_t *slot_ref = (uint16_t *)((uint8_t *)record_at(slot) + 2); *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
-    gate=native_game_image.page.c4.vars.post_input_event; first=native_game_image.page.c4.vars.command_flare_timer; second=native_game_image.page.c4.vars.command_chaff_timer;
+    gate=native_game_image.post_input_event; first=native_game_image.command_flare_timer; second=native_game_image.command_chaff_timer;
     if(!gate) {
-        if((int8_t)first>0) native_game_image.page.c4.vars.command_flare_timer = (uint8_t)(first+native_simulation_delta(((uint8_t *)&native_game_image.page.c4.vars.command_flare_timer),-1));
-        if((int8_t)second>0) native_game_image.page.c4.vars.command_chaff_timer = (uint8_t)(second+native_simulation_delta(((uint8_t *)&native_game_image.page.c4.vars.command_chaff_timer),-1));
+        if((int8_t)first>0) native_game_image.command_flare_timer = (uint8_t)(first+native_simulation_delta(((uint8_t *)&native_game_image.command_flare_timer),-1));
+        if((int8_t)second>0) native_game_image.command_chaff_timer = (uint8_t)(second+native_simulation_delta(((uint8_t *)&native_game_image.command_chaff_timer),-1));
     }
 
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
-    native_game_image.page.c4.vars.u59B4.stream_mode = 0; native_game_image.page.c4.vars.script_record = 0;
-    gate=native_game_image.page.c4.vars.post_input_event; root_countdown=player_record()->f4C;
+    native_game_image.u59B4.stream_mode = 0; native_game_image.script_record = 0;
+    gate=native_game_image.post_input_event; root_countdown=player_record()->f4C;
     if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.records.control[0].f4C)),-1));
     root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
     select_slot(hooks,player_record(),1);

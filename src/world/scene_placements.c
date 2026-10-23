@@ -20,7 +20,7 @@ enum {
 };
 
 static uint8_t *selected_list(void) {
-    return ((native_game_image.page.c4.vars.refresh_alternate) ? (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list_at) : (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.primary_list));
+    return ((native_game_image.refresh_alternate) ? (uint8_t *)((uint8_t *)&native_game_image.alternate_list_at) : (uint8_t *)((uint8_t *)&native_game_image.primary_list));
 }
 static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);
@@ -34,18 +34,18 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     int32_t cached;
     uint16_t prior_result=header&15u;
     ScenePlacementCall call;
-    native_game_image.page.c4.vars.header_byte = (uint8_t)header;
-    native_game_image.page.c4.vars.bound_shift = header & 15u;
+    native_game_image.header_byte = (uint8_t)header;
+    native_game_image.bound_shift = header & 15u;
 
     if (descriptor->u00.f00w < 0) return;
     routine = descriptor->u00.f00l;
-    if (routine == PLACEMENT_MODEL_NEAR && ((int32_t)native_game_image.page.c4.vars.u5A66.position_bias) < -0x380000) return;
+    if (routine == PLACEMENT_MODEL_NEAR && ((int32_t)native_game_image.u5A66.position_bias) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
         point[i] = (*(GameWord *)((uint8_t *)&((PlacementEntry *)(record))->x + (2 * i)));
-        native_game_image.page.c4.vars.bound_offset_x[i] = point[i];
+        native_game_image.bound_offset_x[i] = point[i];
     }
     for (i = 0; i < 3; ++i)
-        native_game_image.page.c4.vars.shadow_offset[i] = (int32_t)((uint32_t)(int32_t)point[i] << 8);
+        native_game_image.shadow_offset[i] = (int32_t)((uint32_t)(int32_t)point[i] << 8);
 
     /* C1ED3C goes straight to descriptor dispatch, bypassing both the cached
      * distance refresh and negative distance/countdown skip gate. */
@@ -55,7 +55,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
         refresh = cached < 0x100;
         if (cached >= 0x100 && cached < 0x400) {
-            uint16_t clock = native_game_image.page.c4.vars.u58DA.stream_skip & 3u;
+            uint16_t clock = native_game_image.u58DA.stream_skip & 3u;
             prior_result=clock;
 
             refresh = (header & 0x100u) ? clock == 2 : clock == 0;
@@ -64,14 +64,14 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
             int32_t distance;
             /* Reload after the observation: this is the source's MOVEM.W
              * of the shared point, not a cached copy of the list fields. */
-            for (i = 0; i < 3; ++i) point[i] = native_game_image.page.c4.vars.bound_offset_x[i];
+            for (i = 0; i < 3; ++i) point[i] = native_game_image.bound_offset_x[i];
 
             distance = target_distance(point[0], point[1], point[2]);
 
             record->distance = (int16_t)distance;
         }
-        native_game_image.page.c4.vars.distance_gate = record->f14;
-        if (((int16_t)native_game_image.page.c4.vars.distance_gate) < 0) {
+        native_game_image.distance_gate = record->f14;
+        if (((int16_t)native_game_image.distance_gate) < 0) {
             int countdown = ((int8_t)record->f12) - 1;
             record->f12 = (uint8_t)countdown;
             /* SUBQ/BGE tests the unwrapped signed subtraction: -128 - 1
@@ -79,23 +79,23 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
             if (countdown >= 0) {
                 if(hooks->visibility==PLACEMENT_VISIBILITY_CACHED) return;
             } else {
-                record->f12 = native_game_image.page.c4.vars.record_rate;
+                record->f12 = native_game_image.record_rate;
             }
         }
     }
     record->f13 = (uint8_t)(record->f13 - 1);
-    native_game_image.page.c4.vars.visit_clock = record->f13;
+    native_game_image.visit_clock = record->f13;
     call = (ScenePlacementCall){.routine=routine, .parameters=descriptor->data, .header=header,
         .distance=record->distance, .kind=(int16_t)(int8_t)(header >> 8), .prior_result=prior_result};
-    native_game_image.page.c4.vars.magnitude = call.distance;
-    native_game_image.page.c4.vars.control_stream = descriptor->f08;
-    native_game_image.page.c4.vars.aux = descriptor->f0C;
-    native_game_image.page.c4.vars.u59B4.stream_mode = call.kind;
+    native_game_image.magnitude = call.distance;
+    native_game_image.control_stream = descriptor->f08;
+    native_game_image.aux = descriptor->f0C;
+    native_game_image.u59B4.stream_mode = call.kind;
 
     {
         int32_t result = hooks->consume(hooks->context, &call);
         uint8_t *base = selected_list();
-        int16_t offset = ((int16_t)native_game_image.page.c4.vars.hud_line_index);
+        int16_t offset = ((int16_t)native_game_image.hud_line_index);
         if ((int16_t)result <= 0) result = -1;
         *(GameWord *)(base + (int32_t)offset + 20) = (int16_t)result;
 
@@ -105,21 +105,21 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     int32_t negated;
     int16_t comparison;
-    native_game_image.page.c4.vars.refresh_alternate = alternate ? 1 : 0;
-    native_game_image.page.c4.vars.hud_line_index = ((alternate) ? native_game_image.page.c4.vars.alternate_offset : native_game_image.page.c4.vars.primary_offset);
-    native_game_image.page.c4.vars.cell_checks = 0; native_game_image.page.c4.vars.position_valid = 0;
-    negated = (int32_t)(0u - ((uint32_t)native_game_image.page.c4.vars.projection_y));
+    native_game_image.refresh_alternate = alternate ? 1 : 0;
+    native_game_image.hud_line_index = ((alternate) ? native_game_image.alternate_offset : native_game_image.primary_offset);
+    native_game_image.cell_checks = 0; native_game_image.position_valid = 0;
+    negated = (int32_t)(0u - ((uint32_t)native_game_image.projection_y));
     if (negated > 0x7fff) comparison = 0x7ffe;
     else comparison = (int16_t)((uint16_t)(int16_t)
-        native_game_image.page.c4.vars.depth_table[(int32_t)((int16_t)negated >> 7)] << 8);
-    native_game_image.page.c4.vars.comparison = comparison;
+        native_game_image.depth_table[(int32_t)((int16_t)negated >> 7)] << 8);
+    native_game_image.comparison = comparison;
 
     for (;;) {
-        PlacementEntry *record = (PlacementEntry *)(selected_list() + (int32_t)((int16_t)native_game_image.page.c4.vars.hud_line_index));
+        PlacementEntry *record = (PlacementEntry *)(selected_list() + (int32_t)((int16_t)native_game_image.hud_line_index));
         uint16_t header = record->head;
 
         if (header == 0xffffu) return;
         visit_placement(record, header, hooks);
-        native_game_image.page.c4.vars.hud_line_index = (uint16_t)(native_game_image.page.c4.vars.hud_line_index + RECORD_BYTES);
+        native_game_image.hud_line_index = (uint16_t)(native_game_image.hud_line_index + RECORD_BYTES);
     }
 }
