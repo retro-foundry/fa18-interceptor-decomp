@@ -44,10 +44,10 @@ static void load_vector(MotionState *w,const void *a,const MotionHooks *h) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
-#define PTB(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
-#define PS(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
-#define PF(f,id,v) do { w.f=(__builtin_constant_p(v)?(Point3 *)GAME_IMAGE_AT(v):((Point3 *)(uintptr_t)(v))); } while(0)
+#define PT(f,id,v) do { w.f=((uint8_t *)(uintptr_t)(v)); } while(0)
+#define PTB(f,id,v) do { w.f=((uint8_t *)(uintptr_t)(v)); } while(0)
+#define PS(f,id,v) do { w.f=((uint8_t *)(uintptr_t)(v)); } while(0)
+#define PF(f,id,v) do { w.f=((Point3 *)(uintptr_t)(v)); } while(0)
 #define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
 #define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
 #define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
@@ -94,7 +94,7 @@ MotionState project_record_motion(MotionState w,const MotionHooks *h) {
     return w;
 }
 void project_scene_motion(MotionState w, ProjectSceneMotionFrame *frame, const MotionHooks *h) {
-    L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); PS(scene,MH_SCENE,0xc45c72u); w.scene+=(int32_t)sign_word(w.value);
+    L(value,MH_VALUE,frame->f08); ALW(value,MH_VALUE,6); PS(scene,MH_SCENE,((uint8_t *)&native_game_image.page.c4.vars.slot_table)); w.scene+=(int32_t)sign_word(w.value);
     const uint8_t *scene_ref = w.scene;
     w.value=((uint32_t)long_ref(scene_ref + 12)); w.selector=((uint32_t)long_ref(scene_ref + 16)); w.x=((uint32_t)long_ref(scene_ref + 20));
 ASL(selector,MH_SELECTOR,8);
@@ -108,7 +108,7 @@ ASL(selector,MH_SELECTOR,8);
 }
 void publish_motion_slot(MotionState w,const MotionHooks *h) {
     unsigned slot;
-    PTB(table,MH_TABLE,0xc48184u); L(value,MH_VALUE,15);
+    PTB(table,MH_TABLE,((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word)); L(value,MH_VALUE,15);
     for(slot=0;slot<16;++slot) {
         uint8_t flags=((uint8_t)w.table[1]);
         if(!(flags&64)) {
@@ -150,7 +150,7 @@ MotionState test_component_motion(MotionState w,const MotionHooks *h) {
 load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; eye_z=(uint16_t)w.z;
-    PS(scene,MH_SCENE,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.scene+=(int32_t)sign_word(w.value);
+    PS(scene,MH_SCENE,((uint8_t *)&native_game_image.page.c4.vars.control_records)); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.scene+=(int32_t)sign_word(w.value);
     code=((ControlRecord *)w.scene)->f62;
     w=component_table(w,((code==32) ? (uint8_t *)((uint8_t *)&native_game_image.at_C39168.at[0]) : (uint8_t *)((uint8_t *)&native_game_image.at_C39E48.at[0])),h);
     B(x,MH_X,((ControlRecord *)w.scene)->detail_shift); ANDW(x,MH_X,15); shift=(uint16_t)w.x;
@@ -184,8 +184,8 @@ MotionState test_face_motion(MotionState w,const MotionHooks *h) {
 load_position(&w,w.scene,h);
     LSL(x,MH_X,8); LSL(y,MH_Y,8); LSL(z,MH_Z,8);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; w.ref_z=(int32_t)sign_word(w.z);
-    PT(root,MH_ROOT,0xc46184u); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.root=indexed(w.root,w.value);
-    PS(scene,MH_SCENE,0xc38b34u); B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); if((int8_t)w.value<0) goto done;
+    PT(root,MH_ROOT,((uint8_t *)&native_game_image.page.c4.vars.control_records)); W(value,MH_VALUE,native_game_image.page.c4.vars.script_record_02); ALW(value,MH_VALUE,8); AW(value,MH_VALUE,w.value); w.root=indexed(w.root,w.value);
+    PS(scene,MH_SCENE,((uint8_t *)&native_game_image.at_C38B34.at[0])); B(value,MH_VALUE,((ControlRecord *)w.root)->f7B); if((int8_t)w.value<0) goto done;
     B(x,MH_X,((ControlRecord *)w.root)->detail_shift); ANDW(x,MH_X,15);
     w.value=low_byte(w.value,(uint8_t)w.value>>4); ANDW(value,MH_VALUE,15);
     old=w.x; SW(x,MH_X,w.value); if((int16_t)old<(int16_t)w.value) L(x,MH_X,0);

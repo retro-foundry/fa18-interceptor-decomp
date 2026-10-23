@@ -97,11 +97,11 @@ static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t orig
 }
 
 static void draw_altitude_tick(uint32_t rows) {
-    draw_bcd_in_view(text_layout(LAYOUT_ALTITUDE_TICK), rows, 0x1A, 3, 1);
+    draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_altitude_tick.at[0])), rows, 0x1A, 3, 1);
 }
 
 static void draw_speed_tick(uint32_t rows) {
-    draw_bcd_in_view(text_layout(LAYOUT_SPEED_TICK), rows, 0xA, 3, 0);
+    draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_speed_tick.at[0])), rows, 0xA, 3, 0);
 }
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
@@ -225,9 +225,9 @@ static void draw_speed_tape(ControlRecord *record) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
-        draw_bcd_in_view(text_layout(LAYOUT_SPEED_VALUE), 0xD2Au, 0xA, 4, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_speed_value.at[0])), 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, SPEED_LABEL, text_layout(LAYOUT_SPEED_LABEL), 0xE44u, 0xC);
+            Text label = text_line(2, SPEED_LABEL, text_layout(((uint8_t *)&native_game_image.layout_speed_label.at[0])), 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
@@ -326,9 +326,9 @@ void draw_postflight_tape(void) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)altitude;
         pack_display_value();
-        draw_bcd_in_view(text_layout(LAYOUT_ALTITUDE_VALUE), 0xD38u, 0x18, 6, 0);
+        draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_altitude_value.at[0])), 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, ALTITUDE_LABEL, text_layout(LAYOUT_ALTITUDE_LABEL), 0xE52u, 0x1A);
+            Text label = text_line(2, ALTITUDE_LABEL, text_layout(((uint8_t *)&native_game_image.layout_altitude_label.at[0])), 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {

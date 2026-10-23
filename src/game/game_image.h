@@ -5,7 +5,7 @@
  * 64 KB page. Each page that has a game_vars.h struct is a union of it with the
  * raw bytes, so `native_game_image.page.c4.vars.view_mode` names the same bytes
  * as a plain field access. The object's address is fixed at link time, which
- * lets GAME_IMAGE_AT fold constant addresses to absolute ones. */
+ * lets its members be addressed absolutely. */
 
 #include "game/game_vars.h"
 #include "game/globals.h"
@@ -20,11 +20,6 @@
  * image from there on (the tables do not record their own lengths). */
 #define GAME_TABLE(name, T, address) \
     struct { uint8_t before[(address) - 0xC00000u]; T at[(0x80000u - ((address) - 0xC00000u)) / sizeof(T)]; } name
-
-
-/* A fixed address of the image as a byte pointer; an address outside the image fails to compile. */
-#define GAME_IMAGE_AT(address) \
-    (NATIVE_GAME_IMAGE_BYTES + ((address) - 0xC00000u) + 0u * sizeof(char[((address) - 0xC00000u) < 0x80000u ? 1 : -1]))
 
 /* Row types of the template selection tables (world/template_placements.c). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
@@ -167,6 +162,30 @@ union GameImage {
     GAME_TABLE(at_C50C7C, uint8_t, 0xC50C7Cu);
     GAME_TABLE(at_C55000, uint8_t, 0xC55000u);
     GAME_TABLE(at_C7E000, uint8_t, 0xC7E000u);
+    GAME_TABLE(at_C23622, uint8_t, 0xC23622u);
+    GAME_TABLE(at_C2366A, uint8_t, 0xC2366Au);
+    GAME_TABLE(at_C23A26, uint8_t, 0xC23A26u);
+    GAME_TABLE(layout_load, uint8_t, 0xC31900u);
+    GAME_TABLE(layout_load_g, uint8_t, 0xC3190Cu);
+    GAME_TABLE(layout_g, uint8_t, 0xC31918u);
+    GAME_TABLE(layout_status, uint8_t, 0xC3191Cu);
+    GAME_TABLE(layout_altitude, uint8_t, 0xC31928u);
+    GAME_TABLE(layout_speed, uint8_t, 0xC31948u);
+    GAME_TABLE(layout_speed_c, uint8_t, 0xC31958u);
+    GAME_TABLE(layout_heading, uint8_t, 0xC31974u);
+    GAME_TABLE(layout_three, uint8_t, 0xC3198Cu);
+    GAME_TABLE(layout_five, uint8_t, 0xC31994u);
+    GAME_TABLE(layout_eight, uint8_t, 0xC31998u);
+    GAME_TABLE(layout_zoom, uint8_t, 0xC31A1Cu);
+    GAME_TABLE(layout_grid_x, uint8_t, 0xC31A24u);
+    GAME_TABLE(layout_grid_z, uint8_t, 0xC31A38u);
+    GAME_TABLE(layout_altitude_tick, uint8_t, 0xC33258u);
+    GAME_TABLE(layout_speed_tick, uint8_t, 0xC33264u);
+    GAME_TABLE(layout_altitude_value, uint8_t, 0xC33270u);
+    GAME_TABLE(layout_altitude_label, uint8_t, 0xC3328Cu);
+    GAME_TABLE(layout_speed_value, uint8_t, 0xC33294u);
+    GAME_TABLE(layout_speed_label, uint8_t, 0xC332A8u);
+    GAME_TABLE(at_C38B34, uint8_t, 0xC38B34u);
 };
 GAME_STATIC_CHECK(GameImage_size_check, sizeof(union GameImage) == 0x80000);
 GAME_STATIC_CHECK(GameImage_records_check,

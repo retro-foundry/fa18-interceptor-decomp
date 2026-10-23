@@ -160,7 +160,7 @@ static int message_text(void) {
 }
 
 static TextDrawResult line_in_plane(int16_t plane, uint16_t mode) {
-    SmallText line = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(LINE_LAYOUT), 0x1E0C, 0xC, plane, mode, 1);
+    SmallText line = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(((uint8_t *)&native_game_image.layout_eight.at[0])), 0x1E0C, 0xC, plane, mode, 1);
     if (native_game_image.page.c4.vars.context_select && !native_game_image.page.c4.vars.text_always) return (TextDrawResult){0};
     return draw_small_text(&line);
 }
@@ -171,7 +171,7 @@ static TextDrawResult draw_line(void) {
 
     TextDrawResult result=line_in_plane(first, SMALL_DRAW);
     if (native_game_image.page.c4.vars.context_select) {
-        SmallText below = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(LINE_LAYOUT), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
+        SmallText below = small_text_line(LINE_LENGTH, native_game_image.page.c4.vars.message_line, text_layout(((uint8_t *)&native_game_image.layout_eight.at[0])), 0x1B14, 0xC, 0xC, SMALL_INVERSE, 0);
         if (!native_game_image.page.c4.vars.text_always) return result;
         return draw_small_text(&below);
     }

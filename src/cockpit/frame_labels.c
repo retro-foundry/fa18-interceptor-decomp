@@ -14,7 +14,7 @@
 TextDrawResult native_draw_position_number(int16_t x,int16_t y,int16_t number,uint16_t width) {
     native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)number;
     pack_display_value();
-    const GameWord *layout=text_layout(0xc3198cu+4*(2+((uint16_t)x&15)/4));
+    const GameWord *layout=text_layout((uint8_t *)&native_game_image.layout_three.at[0] + 4*(2+((uint16_t)x&15)/4));
     int16_t column=(int16_t)((x>>3)&~1);
     int16_t row=(int16_t)((uint16_t)y*40u);
     uint32_t rows=(uint32_t)(int32_t)row+(uint32_t)(int32_t)column;
