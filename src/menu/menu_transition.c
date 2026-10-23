@@ -134,7 +134,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
     /* Read all six keys from the original eight-byte key/BRA table, in the
      * source's reverse scan order. The static audit seals every arm. */
     for(offset=40;offset>=0;offset-=8) {
-        uint32_t key=(*(uint32_t *)((uint8_t *)&native_game_image.page.c0.vars.var_C0FFDE + (int32_t)offset));
+        uint32_t key=(*(uint32_t *)(GAME_IMAGE_AT(0xC0FFDEu) + (int32_t)offset));
 
         if(key==(uint16_t)mode) break;
     }

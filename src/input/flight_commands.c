@@ -63,7 +63,7 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     uint8_t old,value;
     uint32_t event=request->raw_event,child_event=event;
     FlightCommandResult result;
-    request_bit(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte + 1)),flare?1:2);
+    request_bit(h,(&native_game_image.page.c4.vars.u599A.bytes[1]),flare?1:2);
     old=*count; value=(uint8_t)(old-1); *count=value;
     const int deployed=(int8_t)old>1;
 
@@ -197,7 +197,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         output.kind=FLIGHT_ACTION_PRESERVE; /* C1B602/C33186 and memory toggles. */
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE_RELEASE,child_event,carried).event;
         event=h->consume(h->context,FLIGHT_THROTTLE_MODE,child_event,carried).event;
-        request_bit(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte + 1)),0); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.bar_redraws_b),3);
+        request_bit(h,(&native_game_image.page.c4.vars.u599A.bytes[1]),0); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.bar_redraws_b),3);
         store_word(h,((uint8_t *)&native_game_image.page.c4.vars.control_records),player_record()->u00.s00.u00.head^0x0800); break;
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
@@ -283,7 +283,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
     case COMMAND_CHAFF: return countermeasure(r,carried,h,0);
     case COMMAND_ECM:
         output.kind=FLIGHT_ACTION_PRESERVE; /* Tone and C1C214's memory toggle. */
-        request_bit(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte + 1)),3); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.bar_redraws_c),3);
+        request_bit(h,(&native_game_image.page.c4.vars.u599A.bytes[1]),3); store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.bar_redraws_c),3);
         event=h->consume(h->context,FLIGHT_ECM,child_event,carried).event;
 
         value=test_byte(h,((uint8_t *)&native_game_image.page.c4.vars.player_flags_g))?0:1; store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.player_flags_g),value); break;

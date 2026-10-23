@@ -12,7 +12,7 @@
 int request_cockpit_redraw(void) {
     static const uint8_t displays[] = {0x1, 0x0, 0x3, 0x4, 0x8, 0x9, 0xA, 0xB, 0x5, 0x7, 0xD, 0xE, 0xF, 0x6};
     unsigned i;
-    for (i = 0; i < sizeof displays; i++) (*(uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.redraw_first + displays[i])) = REDRAW_PASSES;
+    for (i = 0; i < sizeof displays; i++) (&native_game_image.page.c4.vars.redraw_first)[displays[i]] = REDRAW_PASSES;
     if (!native_game_image.page.c4.vars.redraw_keep_state) {
         native_game_image.page.c4.vars.redraw_state_word = 0;
         native_game_image.page.c4.vars.redraw_state_long = 0;
@@ -42,7 +42,7 @@ void step_cockpit_slide(void) {
             native_game_image.page.c4.vars.mission_flags_b[3] = 0;
             native_game_image.page.c4.vars.u58CC.cockpit_flags = (uint16_t)(native_game_image.page.c4.vars.u58CC.cockpit_flags | 0x400);
         }
-        rows = ((int8_t)*(uint8_t *)(GAME_PTR(uint8_t, entry->l4) + ((int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3])));
+        rows = ((int8_t)*(uint8_t *)((*(GamePointer *)&entry->l4) + ((int32_t)(int8_t)native_game_image.page.c4.vars.mission_flags_b[3])));
         native_game_image.page.c4.vars.mission_flags_b[3] = (uint8_t)(native_game_image.page.c4.vars.mission_flags_b[3] + 1);
         native_game_image.page.c4.vars.line_last_row = (int16_t)(rows + 0x90);
         native_game_image.page.c4.vars.redraw_state_word = rows;

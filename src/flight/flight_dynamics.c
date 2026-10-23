@@ -72,8 +72,8 @@ static void undo_record_motion(const DynamicsHooks *h,uint32_t *a,uint32_t v) {
 #define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
 #define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
 #define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=(__builtin_constant_p(v)?GAME_PTR(uint8_t,v):((uint8_t *)(uintptr_t)(v))); } while(0)
-#define PS(f,id,v) do { w.f=GAME_PTR(uint8_t,(v)); } while(0)
+#define PT(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
+#define PS(f,id,v) do { w.f=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
 #define PR(id,v) do { w.record=CONTROL_RECORD(v); } while(0)
 #define PRB(id,off) do { w.record=(ControlRecord *)((uint8_t *)w.record+(off)); } while(0)
 #define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
@@ -966,7 +966,7 @@ if((int32_t)w.x>=0) NEGW(y,DY_Y); goto choose_roll_input;
 aircraft_turn:
     CB(w.record->f62,20);
     if(w.record->f62==20) PT(root,DY_ROOT,0xc2cc82u);
-    else { CB(w.record->u04.s04.u04.s04.kind,8); PT(root,DY_ROOT,w.record->u04.s04.u04.s04.kind==8?0xc2cc82u:0xc2cc56u); }
+    else { CB(w.record->u04.s04.u04.s04.kind,8); w.root=(w.record->u04.s04.u04.s04.kind==8)?(uint8_t *)GAME_IMAGE_AT(0xc2cc82u):(uint8_t *)GAME_IMAGE_AT(0xc2cc56u); }
     AW(y,DY_Y,w.y); W(y,DY_Y,turn_rate_at(w.root,w.y)); CW(w.record->f6C,0x1800); if(((int16_t)w.record->f6C)>=0x1800) ASW(y,DY_Y,1);
     L(primary,DY_PRIMARY,w.x); if((int32_t)w.primary<0) { NEGW(y,DY_Y); NEGL(primary,DY_PRIMARY); }
     W(z,DY_Z,w.record->f6A); CW(w.z,0x1770);
@@ -1030,7 +1030,7 @@ pitch_direction_ready:
     (w.record->f64 &= 0xfb); SWAP(y,DY_Y); CW(w.y,10); if((int16_t)w.y>10) L(y,DY_Y,10);
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,16);
     if((uint8_t)w.primary!=16) PT(root,DY_ROOT,0xc2cc2au);
-    else { CB(w.record->f62,20); PT(root,DY_ROOT,w.record->f62==20?0xc2cc6cu:0xc2cc40u); }
+    else { CB(w.record->f62,20); w.root=(w.record->f62==20)?(uint8_t *)GAME_IMAGE_AT(0xc2cc6cu):(uint8_t *)GAME_IMAGE_AT(0xc2cc40u); }
     AW(y,DY_Y,w.y); W(y,DY_Y,turn_rate_at(w.root,w.y)); if((int32_t)w.x>=0) NEGW(y,DY_Y);
     B(x,DY_X,w.record->u04.s04.u04.s04.kind); if(!(uint8_t)w.x) goto pitch_child;
     CB(w.x,1); if((uint8_t)w.x==1) goto pitch_child;

@@ -28,7 +28,7 @@ static uint16_t tick_key(const UpdateSequenceHooks *h,uint16_t tick,
 static int activity(const UpdateSequenceHooks *h,uint16_t tick,uint16_t mask,
                     uint16_t limit,int greater) {
     uint16_t key;
-    if((int8_t)byte(h,GAME_PTR(uint8_t,UPDATE_ACTIVITY),1)>0) return 1;
+    if((int8_t)byte(h,((uint8_t *)&native_game_image.page.c4.vars.gauge_refresh),1)>0) return 1;
     key=tick_key(h,tick,mask,limit,0);
     return greater?key>limit:key<limit;
 }

@@ -41,7 +41,7 @@ static void copy_record(FlightActionState *w,const FlightActionHooks *h) {
 #define B(field,id,v) do { w.field=byte_half(w.field,(uint8_t)(v)); } while(0)
 #define W(field,id,v) do { w.field=word_half(w.field,(uint16_t)(v)); } while(0)
 #define L(field,id,v) do { w.field=(uint32_t)(v); } while(0)
-#define PT(field,id,v) do { w.field=(__builtin_constant_p(v)?GAME_PTR(uint8_t,v):((uint8_t *)(uintptr_t)(v))); } while(0)
+#define PT(field,id,v) do { w.field=(__builtin_constant_p(v)?(uint8_t *)GAME_IMAGE_AT(v):((uint8_t *)(uintptr_t)(v))); } while(0)
 #define AW(field,id,v) do { uint16_t n_=(uint16_t)(v); w.field=word_half(w.field,(uint16_t)(w.field+n_)); } while(0)
 #define AB(field,id,v) do { uint8_t n_=(uint8_t)(v); w.field=byte_half(w.field,(uint8_t)(w.field+n_)); } while(0)
 #define EW(field,id) do { w.field=word_half(w.field,(uint16_t)(int16_t)(int8_t)w.field); } while(0)
@@ -196,7 +196,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
             w.selector=byte_half(w.selector,(uint8_t)(w.selector-1)); B(primary,FA_PRIMARY,w.selector); AB(primary,FA_PRIMARY,2);
         }
         w.selector=byte_half(w.selector,w.selector|w.detail); byte(h,((uint8_t *)w.source+95),(uint8_t)w.selector); native_game_image.page.c4.vars.stores_redraws = (uint8_t)(3); native_game_image.page.c4.vars.weapon_redraws = (uint8_t)(3);
-        CBYTE(w.source->f62,16); PT(coefficients,FA_COEFFICIENTS,w.source->f62==16?0xc23a32u:0xc23a56u);
+        CBYTE(w.source->f62,16); w.coefficients=(w.source->f62==16)?(uint8_t *)GAME_IMAGE_AT(0xc23a32u):(uint8_t *)GAME_IMAGE_AT(0xc23a56u);
     }
     EW(primary,FA_PRIMARY); AW(primary,FA_PRIMARY,w.primary); W(selector,FA_SELECTOR,w.primary); AW(selector,FA_SELECTOR,w.selector); AW(primary,FA_PRIMARY,w.selector);
     Point3 *last_ref = (Point3 *)(w.coefficients+(int32_t)(int16_t)w.primary);

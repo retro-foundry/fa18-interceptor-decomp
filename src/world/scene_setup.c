@@ -36,7 +36,7 @@ static void take_scene_pointers(uint8_t input) {
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    uint8_t *scene = GAME_PTR(uint8_t, native_game_image.page.c2.vars.scene_pointers[1]);
+    uint8_t *scene = (uint8_t *)(uintptr_t)native_game_image.page.c2.vars.scene_pointers[1];
     Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
     int16_t word = scene_ref->w0, at;
 
@@ -113,7 +113,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)*(const GameLong *)((*(GamePointer *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointers[4] + ((int32_t)(int16_t)(index * 20)))) + 2)), out[3], x, z;
+    int32_t height = ((int32_t)*(const GameLong *)(((uint8_t *)(uintptr_t)native_game_image.page.c2.vars.scene_pointers[4 + (int32_t)(int16_t)(index * 20) / 4]) + 2)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

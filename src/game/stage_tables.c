@@ -27,7 +27,7 @@ void sort_by_depth(int16_t count) {
     int16_t *out = native_game_image.page.c4.vars.depth_order;
     int i;
 
-    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = (*(GameLong *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source + ((int32_t)i)));
+    memcpy(native_game_image.page.c4.vars.depth_keys, native_game_image.page.c4.vars.uE778.words, sizeof native_game_image.page.c4.vars.depth_keys);
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         int16_t *key = keys, *best_key;
@@ -153,7 +153,7 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
 }
 
 static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
-    uint8_t *copy = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base);
+    uint8_t *copy = native_game_image.page.c4.vars.u8390.bytes;
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
     for (i = 0; i < n; i++) native_game_image.page.c4.vars.uE778.words[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);

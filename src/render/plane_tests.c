@@ -55,10 +55,11 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
 
 int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     for (;;) {
-        int32_t face = *(const GameLong *)*stream;
+        const uint8_t *face_at = *(const GamePointer *)*stream;
+        int32_t face = (int32_t)(intptr_t)face_at;
         *stream += 4;
         if (face < 0) break;
-        if (!face_behind(GAME_PTR(IndexedFace, (uint32_t)face), record, shift, eye_x, eye_y, eye_z)) {
+        if (!face_behind((IndexedFace *)face_at, record, shift, eye_x, eye_y, eye_z)) {
             while ((int32_t)*(const GameLong *)*stream >= 0) *stream += 4;
             *stream += 2;
             return 0;

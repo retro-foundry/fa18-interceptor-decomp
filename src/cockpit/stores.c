@@ -17,6 +17,6 @@ void native_hud_draw_stores(void) {
      * centre is offscreen every store is clipped too. Aircraft stocks start
      * at $24/$44 and only decrement: each stream's terminator leaves colour
      * zero, independently of inherited glyph/column values in that case. */
-    uint32_t count=(*(uint16_t *)((uint8_t *)&native_game_image.page.c2.vars.pixel_masks + 2*((uint16_t)centre&15)));
+    uint32_t count=native_game_image.page.c2.vars.pixel_masks[(uint16_t)centre&15];
     draw_stores_icons(count,(uint8_t)(record->f63&0xf0));
 }

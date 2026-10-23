@@ -706,7 +706,7 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
 
     if (((int16_t)*(const GameWord *)cell) >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
         const uint8_t *entries = cell + (int32_t)((int16_t)*(const GameWord *)cell) + 2;
-        uint8_t *stream = GAME_PTR(uint8_t, (*(const GameLong *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(cell, column)))));
+        uint8_t *stream = (*(const GamePointer *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(cell, column))));
         uint8_t previous = 0xFF;
         int left = 0;
 
@@ -841,7 +841,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = GAME_PTR(ZoneEntry, native_game_image.page.c2.vars.u9720.longs[zone - 1u]) + 1;
+        list = ((ZoneEntry *)native_game_image.page.c2.vars.u9720.pointers[zone - 1u]) + 1;
     }
 done:
     native_game_image.page.c4.vars.fire_record_pending = 0;

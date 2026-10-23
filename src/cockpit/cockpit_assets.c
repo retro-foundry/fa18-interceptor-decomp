@@ -121,7 +121,7 @@ static uint8_t panel_pixel(unsigned x,unsigned y) {
     uint8_t colour=0;
     const Shape_w0_w2_b5_l8 *const object=((Shape_w0_w2_b5_l8 *)native_game_image.page.c1.vars.instrument_object);
     for(unsigned p=0;p<4;++p)
-        if((*(uint8_t *)(GAME_PTR(uint8_t, (*(GameLong *)((const uint8_t *)&object->l8 + (4*p)))) + (y*40 + x/8)))&(0x80u>>(x&7)))
+        if((*(uint8_t *)((*(GamePointer *)((const uint8_t *)&object->l8 + (4*p))) + (y*40 + x/8)))&(0x80u>>(x&7)))
             /* C30752's image table reverses inst5 planes before the physical
              * display plane mapping; the resulting index retains ILBM order. */
             colour|=(uint8_t)(1u<<p);
