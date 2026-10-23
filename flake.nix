@@ -82,19 +82,6 @@
       });
 
       devShells = forAll (pkgs: {
-        # The 32-bit native build: nix develop .#native32 --command python3 scripts/build_native.py
-        # Normal 64-bit tools; gcc_multi supplies -m32 with a 32-bit glibc and libgcc, and only SDL3
-        # (the one library the game links) comes from pkgsi686Linux.
-        native32 = pkgs.mkShell.override { stdenv = pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi; } {
-          packages = [
-            pkgs.cmake
-            pkgs.ninja
-            pkgs.pkg-config
-            (pkgs.python3.withPackages (ps: [ ps.pyelftools ]))
-          ];
-          buildInputs = [ pkgs.pkgsi686Linux.sdl3 ];
-        };
-
         default = pkgs.mkShell.override { stdenv = pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi; } {
           buildInputs = [ pkgs.pkgsi686Linux.sdl3 ];
           packages = [
