@@ -36,7 +36,7 @@
 
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 /* Offsets are the 68000 layout (32-bit pointers); a host with wider pointers lays structs out differently. */
-#if defined(__m68k__)
+#if defined(__m68k__) || __SIZEOF_POINTER__ == 4
 #define GAME_STATIC_CHECK(name, condition) typedef char name[(condition) ? 1 : -1]
 #else
 #define GAME_STATIC_CHECK(name, condition) typedef char name[1]
