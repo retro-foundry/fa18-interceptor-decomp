@@ -27,7 +27,7 @@ void sort_by_depth(int16_t count) {
     int16_t *out = native_game_image.page.c4.vars.depth_order;
     int i;
 
-    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = (*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->uE778.depth_keys_source + ((int32_t)i)));
+    for (i = 0; i < 0x2C; i += 4) (*(uint32_t *)((uint8_t *)native_game_image.page.c4.vars.depth_keys + (int32_t)i)) = (*(GameLong *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->uE778.depth_keys_source + ((int32_t)i)));
     for (;;) {
         int16_t left = (int16_t)(count - 1), best;
         int16_t *key = keys, *best_key;

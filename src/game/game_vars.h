@@ -75,8 +75,8 @@ GAME_FIELD_AT(Vars_C0, at_C0801D, at_C0801D, 0x801D);
 #define Vars_C1_base 0xC10000u
 typedef struct GAME_PACKED Vars_C1 {
     uint8_t unknown_00[2088];
-    uint32_t menu_outcome_case_table; /* +828: four original long keys followed by branch instructions */
-    uint8_t unknown_82C[5126];
+    uint32_t menu_outcome_case_table[1282]; /* +828: four original long keys followed by branch instructions */
+    uint8_t unknown_1C30[2];
     uint16_t wheel_a; /* +1C32 */
     union GAME_PACKED {
         uint16_t wheel_b;
@@ -141,10 +141,8 @@ typedef struct GAME_PACKED Vars_C1 {
     uint16_t counter_y; /* +AC08 */
     uint8_t unknown_AC0A[3786];
     int8_t view_span_offsets[7438]; /* +BAD4 */
-    int16_t grid_adjust_words; /* +D7E2: 61 signed word pairs, $C1D7E2-$C1D8D5 ($C0941C) */
-    uint8_t unknown_D7E4[242];
-    uint8_t grid_adjust_bytes; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
-    uint8_t unknown_D8D7[257];
+    int16_t grid_adjust_words[122]; /* +D7E2: 61 signed word pairs, $C1D7E2-$C1D8D5 ($C0941C) */
+    uint8_t grid_adjust_bytes[258]; /* +D8D6: 129 signed byte pairs, $C1D8D6-$C1D9D7 ($C093E0) */
     uint16_t magnitude_table[695]; /* +D9D8: word[]: sqrt(1 + (i/256)^2), 2.14 */
     int8_t shift_table[472]; /* +DF46 */
     int16_t cache_thresholds; /* +E11E */
@@ -206,11 +204,9 @@ GAME_FIELD_AT(Vars_C1, at_C1AC02, at_C1AC02, 0xAC02);
 #define Vars_C2_base 0xC20000u
 typedef struct GAME_PACKED Vars_C2 {
     uint8_t unknown_00[8264];
-    uint32_t scene_pointer_table; /* +2048: scene pointer triplets, $C22048-$C22C74 */
-    uint8_t unknown_204C[56];
+    uint32_t scene_pointer_table[15]; /* +2048: scene pointer triplets, $C22048-$C22C74 */
     uint32_t scene_pointer_table_3c[65]; /* +2084 */
-    uint32_t scene_pointers[5]; /* +2188: long[5]: the scene's pointers, copied from that table */
-    uint8_t unknown_219C[60];
+    uint32_t scene_pointers[20]; /* +2188: long[5]: the scene's pointers, copied from that table */
     uint32_t scene_pointers_50[999]; /* +21D8 */
     int16_t var_C23174[3933]; /* +3174 */
     uint16_t month_names_226[290]; /* +502E */
@@ -237,8 +233,7 @@ typedef struct GAME_PACKED Vars_C2 {
     uint8_t at_C2BB98[4242]; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_CC98[550];
-    uint32_t shape_point_lists; /* +CEBE */
-    uint8_t unknown_CEC2[172];
+    uint32_t shape_point_lists[44]; /* +CEBE */
     uint8_t at_C2CF6E[39]; /* +CF6E */
     uint8_t at_C2CF95[39]; /* +CF95 */
     uint8_t at_C2CFBC[39]; /* +CFBC */
@@ -249,8 +244,7 @@ typedef struct GAME_PACKED Vars_C2 {
     uint8_t at_C2D025[12]; /* +D025 */
     uint8_t at_C2D031[13]; /* +D031 */
     uint16_t shape_point_sets[1858]; /* +D03E */
-    int16_t matrix_depth_scale_table; /* +DEC2: word scale table selected by $C2DD4E */
-    uint8_t unknown_DEC4[5246];
+    int16_t matrix_depth_scale_table[2624]; /* +DEC2: word scale table selected by $C2DD4E */
     uint16_t var_C2F342[36]; /* +F342 */
     uint16_t var_C2F38A[494]; /* +F38A */
     uint16_t pixel_masks; /* +F766: word[16]: one pixel at x & 15 */
@@ -300,8 +294,7 @@ typedef struct GAME_PACKED Vars_C3 {
     uint8_t at_C309E2[10]; /* +9E2 */
     uint8_t at_C309EC[822]; /* +9EC */
     uint32_t mode_masks[2347]; /* +D22 */
-    uint8_t key_table[128]; /* +31CE: byte[128]: raw key -> translated */
-    uint8_t unknown_324E[4882];
+    uint8_t key_table[5010]; /* +31CE: byte[128]: raw key -> translated */
     uint16_t hud_frame_points; /* +4560 */
     uint16_t hud_frame_points_02; /* +4562 */
     uint8_t unknown_4564[2];
@@ -309,8 +302,7 @@ typedef struct GAME_PACKED Vars_C3 {
     uint8_t unknown_4568[8];
     uint16_t hud_frame_points_10; /* +4570 */
     uint8_t unknown_4572[6];
-    uint16_t hud_frame_colours; /* +4578 */
-    uint8_t unknown_457A[33126];
+    uint16_t hud_frame_colours[16564]; /* +4578 */
     uint8_t at_C3C6E0[674]; /* +C6E0 */
     uint8_t at_C3C982[4]; /* +C982 */
     uint8_t at_C3C986[3350]; /* +C986 */
@@ -319,13 +311,11 @@ typedef struct GAME_PACKED Vars_C3 {
     int16_t small_glyphs[440]; /* +D790: word offsets from here, per character from ' ' */
     int16_t arctan_table[257]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree */
     uint8_t unknown_DD02[144];
-    int16_t matrix_angle_table_fine; /* +DD92: signed angle lookup in $C2DEE0 */
-    uint8_t unknown_DD94[2132];
-    int16_t sine_table[901]; /* +E5E8: word[901]: sin(i/10 degree), 2.14 ($C2E6DA) */
-    uint8_t unknown_ECF2[24];
+    int16_t matrix_angle_table_fine[1067]; /* +DD92: signed angle lookup in $C2DEE0 */
+    int16_t sine_table[913]; /* +E5E8: word[901]: sin(i/10 degree), 2.14 ($C2E6DA) */
     uint8_t at_C3ED0A[220]; /* +ED0A */
-    int16_t menu_selector_directory; /* +EDE6: signed relative words in C24FA4 */
-    uint8_t unknown_EDE8[493];
+    int16_t menu_selector_directory[247]; /* +EDE6: signed relative words in C24FA4 */
+    uint8_t unknown_EFD4[1];
     uint8_t challenge_text[536]; /* +EFD5 */
     uint8_t challenge_text_218[3005]; /* +F1ED */
     uint8_t date_line_14; /* +FDAA */
@@ -363,10 +353,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t at_C41066[202]; /* +1066 */
     int8_t depth_table; /* +1130 */
     uint8_t unknown_1131[6353];
-    int16_t scene_pose_table; /* +2A02: 16-byte scene pose entries ($C093A2) */
-    uint8_t unknown_2A04[1128];
-    int16_t fa18_map_packet_packet_runtime_base_1c4; /* +2E6C */
-    uint8_t unknown_2E6E[6674];
+    int16_t scene_pose_table[565]; /* +2A02: 16-byte scene pose entries ($C093A2) */
+    int16_t fa18_map_packet_packet_runtime_base_1c4[3338]; /* +2E6C */
     uint8_t at_C44880[3544]; /* +4880 */
     uint32_t var_C45658; /* +5658 */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
@@ -983,8 +971,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_5B6A[10];
     uint8_t posted_time; /* +5B74: byte: that message's time */
     uint8_t unknown_5B75[27];
-    int16_t matrix_transform_rotation; /* +5B90: nine-word rotation built by $C2DEE0 */
-    uint8_t unknown_5B92[52];
+    int16_t matrix_transform_rotation[27]; /* +5B90: nine-word rotation built by $C2DEE0 */
     int16_t bound_matrix[9]; /* +5BC6: word[9]: the bound record's own rotation (8 fraction bits) */
     uint16_t view_angle_matrix; /* +5BD8: word[9]: pan and rotate matrix, rows scaled, 8 fraction bits */
     uint8_t unknown_5BDA[100];
@@ -1085,8 +1072,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_BF92[1536];
     uint16_t segment_points; /* +C592: word[6]: two view-space points of a segment */
     uint16_t segment_points_02; /* +C594 */
-    uint16_t segment_points_04; /* +C596 */
-    uint8_t unknown_C598[4600];
+    uint16_t segment_points_04[2301]; /* +C596 */
     uint8_t *descriptor_pointers[715]; /* +D790 */
     union GAME_PACKED {
         int32_t list_buffer;
@@ -1102,8 +1088,7 @@ typedef struct GAME_PACKED Vars_C4 {
         uint16_t depth_keys_source_word; /* +E778: 22 words: keys of this frame, negative = unused */
     } uE778; /* +E778 */
     uint8_t unknown_E77C[40];
-    uint32_t depth_keys; /* +E7A4: working copy; values follow at +$2C */
-    uint8_t unknown_E7A8[40];
+    uint32_t depth_keys[11]; /* +E7A4: working copy; values follow at +$2C */
     uint16_t depth_values[44]; /* +E7D0 */
     int16_t depth_order[22]; /* +E828: output: values, far to near */
     union GAME_PACKED {
@@ -1120,8 +1105,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t cache_count; /* +E988 */
     int16_t selected_list; /* +E98A */
     uint8_t unknown_E98C[3390];
-    int16_t alternate_list; /* +F6CA */
-    uint8_t unknown_F6CC[1678];
+    int16_t alternate_list[840]; /* +F6CA */
     int16_t anchor_index; /* +FD5A */
     int16_t suffix_index; /* +FD5C */
     int16_t classified_count; /* +FD5E */

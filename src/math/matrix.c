@@ -133,7 +133,7 @@ uint32_t build_transform_product(const Matrix3 *source, uint16_t a, uint16_t b, 
             uint32_t sum = 0;
             for (k = 0; k < 3; ++k) {
                 int32_t term = (int32_t)source->m[k][col] *
-                               (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
+                               (*(int16_t *)((uint8_t *)native_game_image.page.c4.vars.matrix_transform_rotation + (int32_t)(6 * row + 2 * k)));
                 sum += (uint32_t)term;
                 if (row == 2 && col == 2 && k == 2) last_term = (uint32_t)term;
             }
@@ -170,7 +170,7 @@ static uint32_t transform_ratio(int32_t numerator, int16_t *divisor) {
 }
 
 static int16_t transform_table_angle(int16_t index) {
-    return (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_angle_table_fine + (int32_t)index));
+    return (*(int16_t *)((uint8_t *)native_game_image.page.c3.vars.matrix_angle_table_fine + (int32_t)index));
 }
 
 static int16_t transform_axis_angle(int32_t main, int32_t companion,
@@ -249,7 +249,7 @@ void extract_transform_angles(int16_t out[3], MatrixTransformAngleState *state) 
         angle = (int16_t)(0xE10 - value);
     }
     divisor = (int16_t)((uint16_t)(0x384 - value) << 1);
-    divisor = (*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.sine_table + (int32_t)divisor));
+    divisor = (*(int16_t *)((uint8_t *)native_game_image.page.c3.vars.sine_table + (int32_t)divisor));
     if (divisor < 0x8F) {
         angle = index < 0 ? 0xA82 : 0x38E;
         divisor = (int16_t)0xFEE2;
@@ -381,7 +381,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
         d5 &= 0xFFFF0000u;
     } else {
         d1 = (int16_t)((int16_t)(d1 >> 8) * 2);
-        scale = (*(int16_t *)((uint8_t *)&native_game_image.page.c2.vars.matrix_depth_scale_table + (int32_t)d1));
+        scale = (*(int16_t *)((uint8_t *)native_game_image.page.c2.vars.matrix_depth_scale_table + (int32_t)d1));
         d3 = (uint32_t)((int32_t)(int16_t)d3 * scale >> 8);
         d5 = (uint32_t)((int32_t)(int16_t)d5 * scale >> 8);
     }

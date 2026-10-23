@@ -82,7 +82,7 @@ void queue_indexed_menu_message(uint32_t mode,uint32_t position,uint32_t row,con
     const uint8_t *selected;
     uint8_t *destination;
 
-    selected=MENU_SELECTOR_RECORDS+(int32_t)(*(int16_t *)((uint8_t *)&native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
+    selected=MENU_SELECTOR_RECORDS+(int32_t)(*(int16_t *)((uint8_t *)native_game_image.page.c3.vars.menu_selector_directory + (int32_t)(int16_t)index));
 
     code=(uint16_t)*(const GameWord *)(selected + (int32_t)(int16_t)((uint16_t)row*2u));
 

@@ -185,7 +185,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int visible = 1;
 
         native_game_image.page.c4.vars.u5954.current_colour = kind ? k.colours[part] : 13;
-        points = GAME_PTR(Point3, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.shape_point_lists + (int32_t)set)));
+        points = GAME_PTR(Point3, (*(uint32_t *)((uint8_t *)native_game_image.page.c2.vars.shape_point_lists + (int32_t)set)));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {

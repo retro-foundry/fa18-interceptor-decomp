@@ -83,7 +83,7 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
         for(int index=24;;index-=8) {
             uint32_t key;
 if(index<0) return;
-            key=(*(uint32_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_outcome_case_table + (int32_t)index));
+            key=(*(uint32_t *)((uint8_t *)native_game_image.page.c1.vars.menu_outcome_case_table + (int32_t)index));
 if(key!=mode) continue;
             if(index==24) callback(h,STAGE_FOLLOW_MENU_RETURN_CONTEXT);
             else if(index) callback(h,STAGE_BEGIN_MENU_CONTEXT_READY);

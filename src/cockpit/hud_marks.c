@@ -42,7 +42,7 @@ static void frame_line(int i) {
     int16_t origin = native_game_image.page.c4.vars.span_origin_y;
     int32_t left = (int32_t)x0 + origin, right = (int32_t)x1 + origin;
 
-    native_game_image.page.c4.vars.u5954.current_colour = (*(uint16_t *)((uint8_t *)&native_game_image.page.c3.vars.hud_frame_colours + (int32_t)(4 * i)));
+    native_game_image.page.c4.vars.u5954.current_colour = (*(uint16_t *)((uint8_t *)native_game_image.page.c3.vars.hud_frame_colours + (int32_t)(4 * i)));
     x0 = (int16_t)left;
     x1 = (int16_t)right;
     if (left < 0) {
