@@ -12,6 +12,7 @@ set(FA18_CORE_SOURCES
     game/frontend.c
     game/storage.c
     game/image_pointers.c
+    data/game_data.c
     menu/menu.c
     flight/flight.c
     flight/records.c

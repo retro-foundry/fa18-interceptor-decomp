@@ -26,10 +26,8 @@
 #include "game/image_pointers.h"
 #include "assets/placement.h"
 #include "assets/media.h"
-#ifdef FA18_EMBEDDED_IMAGE
 extern const uint32_t native_game_low_first,native_game_low_size;
 extern const uint8_t native_game_low_init[];
-#endif
 #ifdef __EMSCRIPTEN__
 #include "platform/browser.h"
 #endif
@@ -206,13 +204,8 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     AmigaOfs disk={0}; AmigaHunks hunks={0}; FA18MediaInfo media;
     uint8_t *exe=NULL,*bytes=NULL; size_t size=0; int ok=0;
     memset(game,0,sizeof *game);
-#if defined(NATIVE_GAME_IMAGE_BYTES) && !defined(FA18_EMBEDDED_IMAGE)
-    memset(NATIVE_GAME_IMAGE_BYTES,0,0x80000);
-#endif
     native_storage_bind(&game->storage);
-#ifdef FA18_EMBEDDED_IMAGE
     native_image_relocate();
-#endif
     game->observe_frame=observer;game->frame_context=context;
 
     native_model_retain_result(0);
@@ -230,26 +223,10 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         game->fog_enabled=choice=='1';
     } else if(!native_file_missing(game->graphics_path)) return fail(error,cap,"cannot read saved graphics setting");
     if(!amiga_ofs_open(&disk,path)) return fail(error,cap,"cannot open OFS ADF");
-#ifdef FA18_EMBEDDED_IMAGE
-    /* The image was generated from the disk at build time (tools/native/gen_game_image.c);
-     * native_game_image already holds it. Only the disk's own resources are checked. */
+    /* The game's data is initialised by src/data/game_data.c; only the disk's own resources are checked. */
     (void)media;
     if(!fa18_media_resources_match(&disk)) { fail(error,cap,"unsupported or damaged game resources"); goto done; }
     if(native_game_low_size) memcpy(native_storage_range(native_game_low_first,native_game_low_size),native_game_low_init,native_game_low_size);
-#else
-    exe=fa18_media_read_executable(&disk,&size); fa18_media_inspect(&disk,exe,size,&media);
-    if(!media.supported) { fail(error,cap,"unsupported executable or damaged game resources"); goto done; }
-    if(!amiga_hunks_parse(&hunks,exe,size) || hunks.count!=sizeof fa18_placements/sizeof *fa18_placements) { fail(error,cap,"invalid executable hunks"); goto done; }
-    for(unsigned i=0;i<hunks.count;++i) {
-        AmigaHunkSegment *segment=&hunks.segments[i]; uint32_t base=fa18_placements[i].payload_base;
-        uint8_t *destination=native_storage_range(base,segment->size);
-        if(segment->kind!=AMIGA_HUNK_BSS) memcpy(destination,segment->data,segment->size);
-        for(unsigned j=0;j<segment->reloc_count;++j) {
-            AmigaHunkReloc *reloc=&segment->relocs[j];
-            *(GameLong *)(destination + reloc->offset) = *(GameLong *)(destination + reloc->offset) + fa18_placements[reloc->target].payload_base;
-        }
-    }
-#endif
     /* Disable the source protection check at C25273 and initialize its first
      * context request. CONTEXT_REQUEST is reused by flight transitions; the
      * native clearance adapter also handles later resets of that latch. */

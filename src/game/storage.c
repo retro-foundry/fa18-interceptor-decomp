@@ -4,9 +4,6 @@
 #include <stdio.h>
 #include <stdlib.h>
 static NativeStorage *active;
-#if defined(NATIVE_GAME_IMAGE_BYTES) && !defined(FA18_EMBEDDED_IMAGE)
-GameImage native_game_image __attribute__((aligned(4)));
-#endif
 /* The Amiga scalar inline path shares this binding; it owns no extra memory. */
 uint8_t *native_storage_source;
 uint8_t *native_storage_buffers;

@@ -43,11 +43,7 @@ static uint32_t from_original(uint32_t value) {
 }
 /* The pointer words the disk's relocations produce (tools/native/gen_game_image.c lists them, without the original code
  * addresses the game only compares). */
-#ifdef FA18_EMBEDDED_IMAGE
 extern const uint32_t native_image_reloc_count, native_image_reloc_offsets[];
-#else
-static const uint32_t native_image_reloc_count, native_image_reloc_offsets[1];
-#endif
 typedef void (*WordFunction)(uint32_t offset, void *context);
 static void each(uint32_t first, uint32_t length, WordFunction word, void *context) {
     for (unsigned i = 0; i < sizeof pointer_words / sizeof *pointer_words; ++i)
