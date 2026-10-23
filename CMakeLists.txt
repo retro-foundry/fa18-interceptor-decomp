@@ -5,7 +5,14 @@ set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 set_property(DIRECTORY PROPERTY VS_STARTUP_PROJECT fa18_native)
 set(CMAKE_C_STANDARD 11)
 set(CMAKE_C_STANDARD_REQUIRED ON)
-add_compile_options(-fms-extensions)
+if(NOT MSVC)
+    add_compile_options(-fms-extensions)   # anonymous struct members (game/game_image.h); MSVC has them
+endif()
+# The game's data (src/data/game_data.c) and structure layouts are the 68000's, with 32-bit pointers.
+if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+    message(FATAL_ERROR "This build needs 32-bit pointers. On Linux configure with -DCMAKE_C_FLAGS=-m32 "
+        "(scripts/build_native.py does this); on Windows use a Win32 generator (-A Win32).")
+endif()
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
 # Local CTest checks need no Continuous/Experimental/Nightly CDash projects.
 option(BUILD_TESTING "Build the testing tree" ON)
