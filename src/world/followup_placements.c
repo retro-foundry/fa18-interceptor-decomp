@@ -28,7 +28,7 @@ static int32_t shifted(int32_t a, unsigned n) {
 }
 ControlRecord *accumulate_selected_position(int workspace, uint16_t header, int32_t point[3]) {
     int16_t offset = (int16_t)(header & 0xff00u);
-    ControlRecord *record = workspace ? (ControlRecord *)(GAME_PTR(uint8_t, WORKSPACE_RECORDS) + (int32_t)(offset >> 3))
+    ControlRecord *record = workspace ? (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records) + (int32_t)(offset >> 3))
                             : control_record(header);
     accumulate_record_position(record, header & 15u, &point[0], &point[1], &point[2]);
     return record;

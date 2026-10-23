@@ -584,7 +584,7 @@ resolve_zone:
             w.viewer+=10;
         }
         B(value,FC_VALUE_BYTE,w.record->zone); if((int8_t)w.value<=0) { native_game_image.page.c4.vars.error_code = (uint16_t)(0x34); w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }
-        w.viewer=GAME_PTR(uint8_t, 0xc29720u); w.value=narrow_byte(w.value,(uint8_t)(w.value-1));
+        w.viewer=((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas); w.value=narrow_byte(w.value,(uint8_t)(w.value-1));
         w.value=narrow_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); w.value=narrow_word(w.value,(uint16_t)(w.value<<2));
         w.viewer=(*(GamePointer *)(w.viewer + (int32_t)(int16_t)w.value)); w.viewer+=10;
     }

@@ -80,7 +80,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     int16_t span;
     uint16_t row;
     event=h->consume(h->context,VIEW_COMMAND_ZOOM_MAXIMUM);
-    word(h,GAME_PTR(uint8_t,TARGET_MARK),0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
+    word(h,((uint8_t *)&native_game_image.page.c4.vars.u5936.target_mark),0xffff); native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff);
     native_game_image.page.c4.vars.view_mode_companion = (uint8_t)(0); native_game_image.page.c4.vars.mission_flags_b[5] = (uint8_t)(0xff);
     record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
 

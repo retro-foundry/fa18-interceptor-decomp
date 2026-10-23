@@ -113,17 +113,17 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
             const FlightCommandResult child=h->consume(h->context,FLIGHT_EJECT_TOGGLE,child_event,carried);
             event=child.event;output=child.output;
         }
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),5);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),5);
         store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.command_block_flags),(uint8_t)(native_game_image.page.c4.vars.command_block_flags|0x0a));
         break;
     case COMMAND_NEXT_TARGET:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C33186 preserves this output. */
         event=h->consume(h->context,FLIGHT_NEXT_TARGET,child_event,carried).event;
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),7);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),7);
         store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.command_next_target_flag),1); break;
     case COMMAND_RADAR_RANGE:
         event=h->consume(h->context,FLIGHT_RADAR_RANGE,child_event,carried).event;
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),6);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),6);
         record = control_record_at((int32_t)native_game_image.page.c4.vars.view_record);
 
         value=record->f63;
@@ -201,7 +201,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         store_word(h,((uint8_t *)&native_game_image.page.c4.vars.control_records),player_record()->u00.s00.u00.head^0x0800); break;
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),1);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),1);
         if(compare_byte(h,GAME_PTR(uint8_t,CONTROL_RECORDS+0x62),0x11)) break;
         event=h->consume(h->context,FLIGHT_HOOK,child_event,carried).event;
         store_word(h,GAME_PTR(uint8_t,CONTROL_RECORDS+2),player_record()->u00.s00.u02.f02w^0x8000);
@@ -226,7 +226,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         value&=0x0f;
         output=(FlightActionOutput){.kind=FLIGHT_ACTION_WEAPON_BLOCK,.weapon_block=value};
         if(value) break;
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),4);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),4);
         value=player_record()->f63;
         value&=0xf0;
 
@@ -245,7 +245,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         request_bit(h,GAME_PTR(uint8_t,CONTROL_RECORDS+2),3); break;
     case COMMAND_GEAR:
         output.kind=FLIGHT_ACTION_PRESERVE;
-        request_bit(h,GAME_PTR(uint8_t,PENDING_COMMAND_WORD_A),0);
+        request_bit(h,((uint8_t *)&native_game_image.page.c4.vars.u599A.event_flag_byte),0);
         if(!test_bit(h,GAME_PTR(uint8_t,CONTROL_RECORDS+3),7)) {
             old=native_game_image.page.c4.vars.command_block_flags; native_game_image.page.c4.vars.command_block_flags = old^0x80;
 

@@ -99,7 +99,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
     if(!native_game_image.page.c4.vars.post_input_event) {
         uint16_t last=0;
         for(slot=0;slot<16;++slot) {
-            GameWord *const counter=(GameWord *)(GAME_PTR(uint8_t,WORKSPACE_RECORDS)+4+slot*32u);
+            GameWord *const counter=(GameWord *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records)+4+slot*32u);
             last=(uint16_t)*counter; *counter = (int16_t)(last+native_simulation_delta(counter,-1));
         }
 

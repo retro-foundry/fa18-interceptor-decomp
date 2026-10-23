@@ -218,7 +218,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if(!chunky || chunky->presented) result.drawn=drawn;
         return result;
     }
-    uint8_t *out = GAME_PTR(uint8_t, POLY_VERTICES);
+    uint8_t *out = ((uint8_t *)&native_game_image.page.c4.vars.uB390.poly_vertices);
     int pass;
     SegmentDrawResult result={0};
 

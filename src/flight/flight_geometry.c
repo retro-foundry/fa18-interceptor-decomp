@@ -82,7 +82,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.page.c4.vars.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
     W(rate_x,FG_RATE_X,((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z);
-    w.scene=indexed(GAME_PTR(uint8_t,0xc29720u),w.primary); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
+    w.scene=indexed(((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas),w.primary); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
     CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }

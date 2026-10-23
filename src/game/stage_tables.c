@@ -153,7 +153,7 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
 }
 
 static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
-    uint8_t *copy = GAME_PTR(uint8_t, WORKSPACES);
+    uint8_t *copy = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base);
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
     for (i = 0; i < n; i++) (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source_word + (int32_t)(2 * i))) = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);

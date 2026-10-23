@@ -108,7 +108,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
         x >>= down;
         y >>= down;
         z >>= down;
-        out = GAME_PTR(uint8_t, WORKSPACES) + (int32_t)first;
+        out = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base) + (int32_t)first;
         do {
             int16_t px = (int16_t)(((Point3 *)in)->u00.s00.x >> shift), py = (int16_t)(((Point3 *)in)->u00.s00.y >> shift);
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
@@ -127,7 +127,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     z >>= down;
     frame_ref->l12 = (uint16_t)y;
     if (!(mode & 2)) {
-        out = GAME_PTR(uint8_t, WORKSPACES) + (int32_t)first;
+        out = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base) + (int32_t)first;
         do {
             int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
             int16_t py = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)y);
@@ -139,7 +139,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
         return;
     }
     /* Flat points: (x, z) pairs on the ground, moved by the frame's offset. */
-    out = GAME_PTR(uint8_t, WORKSPACES) + (int32_t)(int16_t)(first + (first >> 1));
+    out = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base) + (int32_t)(int16_t)(first + (first >> 1));
     do {
         int16_t px = (int16_t)((((Point3 *)in)->u00.s00.x >> shift) + (int16_t)x);
         int16_t pz = (int16_t)((((Point3 *)in)->u00.s00.y >> shift) + (int16_t)z);

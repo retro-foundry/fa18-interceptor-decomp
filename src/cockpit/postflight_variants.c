@@ -80,7 +80,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
     }
     native_game_image.page.c4.vars.postflight_prefix_tick = (uint8_t)(native_game_image.page.c4.vars.postflight_prefix_tick + 1u);
     native_game_image.page.c4.vars.postflight_prefix_bits = 0;
-    work->vector_stream = GAME_PTR(uint8_t, LIST_BUFFER) + 12;
+    work->vector_stream = ((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer) + 12;
     work->records_seen = 1;
     for (i = 0; i < 3; ++i)
         work->vector[i] = (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer + (int32_t)(4 * i)));

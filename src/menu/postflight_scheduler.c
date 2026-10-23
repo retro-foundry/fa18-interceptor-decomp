@@ -89,7 +89,7 @@ static void record_mode(const PostflightScheduleHooks *h,uint16_t event,int seve
     uint16_t value;
     uint8_t remaining;
     if(!start_or_continue(h,event)) return;
-store_word(h,GAME_PTR(uint8_t,STREAM_MODE),4);
+store_word(h,((uint8_t *)&native_game_image.page.c4.vars.u59B4.stream_mode),4);
     value=record->u04.s04.u06.s06.u06.cell_x;
     value|=((uint16_t)record->u0A.s0A.x_fraction);
     if(!value) return;

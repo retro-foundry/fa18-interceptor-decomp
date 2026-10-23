@@ -27,7 +27,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
     ContextPublicationResult child;
     ControlRecord *record;
     uint8_t type;
-    native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); word(h,GAME_PTR(uint8_t,SELECTION_MARKER),0xffff); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
+    native_game_image.page.c4.vars.update_mask = (uint8_t)(0xff); word(h,((uint8_t *)&native_game_image.page.c4.vars.u593A.selection_marker),0xffff); native_game_image.page.c4.vars.fire_state = (uint8_t)(0xfe);
     native_game_image.page.c4.vars.target_record = (uint16_t)((uint16_t)index);
 
     native_game_image.page.c4.vars.view_record = (int16_t)((uint16_t)((uint16_t)index<<9));

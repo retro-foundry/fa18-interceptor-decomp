@@ -166,7 +166,7 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = (const Point3 *)(GAME_PTR(uint8_t, CORNER_RECORDS) + 16 * to);
+        probe.q = (const Point3 *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.poly_vertices) + 16 * to);
         probe.p[0] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from))) + 1);
         probe.p[1] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 2)) + 1);
         probe.p[2] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 4));
