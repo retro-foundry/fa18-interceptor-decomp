@@ -27,6 +27,8 @@ typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
 typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
 /* A message-table entry (cockpit/message_line.c, game/messages.c). */
 typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
+/* A 256-byte descriptor packet. */
+typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 
 union GameImage {
     uint8_t bytes[0x80000];
@@ -83,7 +85,7 @@ union GameImage {
     GAME_TABLE(shift_table, uint8_t, 0xC1DF46u);
     GAME_TABLE(descriptor_pointers, uint32_t, 0xC4D790u);  /* eleven packet pointers */
     GAME_TABLE(menu_file_name, uint8_t, 0xC08028u);
-    GAME_TABLE(at_C084D0, uint8_t, 0xC084D0u);
+    GAME_TABLE(at_C084D0, int16_t, 0xC084D0u);
     GAME_TABLE(at_C08510, uint8_t, 0xC08510u);
     GAME_TABLE(conditions_a, uint8_t, 0xC09B48u);
     GAME_TABLE(conditions_b, uint8_t, 0xC09D78u);
@@ -100,8 +102,8 @@ union GameImage {
     GAME_TABLE(at_C2CC56, uint8_t, 0xC2CC56u);
     GAME_TABLE(at_C2CC6C, uint8_t, 0xC2CC6Cu);
     GAME_TABLE(at_C2CC82, uint8_t, 0xC2CC82u);
-    GAME_TABLE(matrix_route_table, uint8_t, 0xC2DCC2u);
-    GAME_TABLE(matrix_route_special_table, uint8_t, 0xC2DD04u);
+    GAME_TABLE(matrix_route_table, int16_t, 0xC2DCC2u);
+    GAME_TABLE(matrix_route_special_table, int16_t, 0xC2DD04u);
     GAME_TABLE(pair_masks, uint8_t, 0xC2F7C6u);
     GAME_TABLE(postflight_tuples, uint8_t, 0xC3128Au);
     GAME_TABLE(at_C31A4C, uint8_t, 0xC31A4Cu);
@@ -123,8 +125,8 @@ union GameImage {
     GAME_TABLE(altitude_label, uint8_t, 0xC33418u);
     GAME_TABLE(speed_label, uint8_t, 0xC33642u);
     GAME_TABLE(layout_heading_tick, uint8_t, 0xC33A16u);
-    GAME_TABLE(jitter_steps, uint8_t, 0xC34540u);
-    GAME_TABLE(box_corners, uint8_t, 0xC3458Cu);
+    GAME_TABLE(jitter_steps, Shape_w0_w2, 0xC34540u);
+    GAME_TABLE(box_corners, Shape_w0_w2, 0xC3458Cu);
     GAME_TABLE(range_ring, uint8_t, 0xC3494Cu);
     GAME_TABLE(range_point, uint8_t, 0xC34976u);
     GAME_TABLE(symbol_small, uint8_t, 0xC349D0u);
@@ -134,7 +136,7 @@ union GameImage {
     GAME_TABLE(at_C39E48, uint8_t, 0xC39E48u);
     GAME_TABLE(at_C39E68, uint8_t, 0xC39E68u);
     GAME_TABLE(message_table, MessageEntry, 0xC3D0A0u);
-    GAME_TABLE(matrix_side_zero_targets, uint8_t, 0xC3D690u);
+    GAME_TABLE(matrix_side_zero_targets, int16_t, 0xC3D690u);
     GAME_TABLE(at_C3D8FC, uint8_t, 0xC3D8FCu);
     GAME_TABLE(matrix_angle_table_mid, uint8_t, 0xC3DF98u);
     GAME_TABLE(matrix_angle_table_coarse, uint8_t, 0xC3E3E8u);
@@ -158,7 +160,7 @@ union GameImage {
     GAME_TABLE(selector_origin_middle, uint8_t, 0xC45C42u);
     GAME_TABLE(selector_origin_third, uint8_t, 0xC45C46u);
     GAME_TABLE(corner_screen, uint8_t, 0xC4B990u);
-    GAME_TABLE(descriptor_packets, uint8_t, 0xC4D7BCu);
+    GAME_TABLE(descriptor_packets, DescriptorPacket, 0xC4D7BCu);
     GAME_TABLE(at_C50C70, uint8_t, 0xC50C70u);
     GAME_TABLE(at_C50C74, uint8_t, 0xC50C74u);
     GAME_TABLE(at_C50C7C, uint8_t, 0xC50C7Cu);

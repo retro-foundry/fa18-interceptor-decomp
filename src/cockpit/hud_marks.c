@@ -176,8 +176,8 @@ static int16_t clamp_column(int32_t x) {
 /* One side of the box around (x, y), clipped to the HUD frame's inside; a
  * side lying wholly outside it is skipped. */
 static void box_side(int i, int16_t x, int16_t y) {
-    uint8_t *c = (native_game_image.box_corners.at + 4 * i);
-    Shape_w0_w2_w4_w6 *c_ref = ((Shape_w0_w2_w4_w6 *)c);
+    /* Each side is four words; consecutive sides overlap by one pair. */
+    Shape_w0_w2_w4_w6 *c_ref = (Shape_w0_w2_w4_w6 *)&native_game_image.box_corners.at[i];
     int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.page.c4.vars.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
     int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->w6));
@@ -216,7 +216,7 @@ void draw_target_box(void) {
         int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
         if (!native_game_image.page.c4.vars.post_input_event) step_seeker(x, y);
         if (player_record()->u56.s56.f56w) {
-            Shape_w0_w2 *step = (((Shape_w0_w2 *)(native_game_image.jitter_steps.at + ((player_record()->u14.s14.f16 & 0x1C)))));
+            Shape_w0_w2 *step = &native_game_image.jitter_steps.at[(player_record()->u14.s14.f16 & 0x1C) >> 2];
             x = (int16_t)(x + step->w0);
             y = (int16_t)(y + step->w2);
         }

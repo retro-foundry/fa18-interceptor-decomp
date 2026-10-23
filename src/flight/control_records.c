@@ -529,7 +529,7 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
+    table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
