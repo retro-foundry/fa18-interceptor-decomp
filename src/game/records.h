@@ -557,4 +557,24 @@ GAME_FIELD_AT(ModelDescriptor, f08, f08, 0x08);
 GAME_FIELD_AT(ModelDescriptor, f0C, f0C, 0x0C);
 GAME_FIELD_AT(ModelDescriptor, faces, faces, 0x10);
 
+
+/* The ILBM bitmap header (BMHD) of a cockpit picture, kept with the loaded bitmap; the fields are
+ * converted from the file's big-endian bytes when the picture is loaded. */
+typedef struct GAME_PACKED IlbmHeader {
+    uint16_t width;
+    uint16_t height;
+    int16_t x;
+    int16_t y;
+    uint8_t planes;
+    uint8_t masking;
+    uint8_t compression;
+    uint8_t pad;
+    uint16_t transparent;
+    uint8_t x_aspect;
+    uint8_t y_aspect;
+    int16_t page_width;
+    int16_t page_height;
+} IlbmHeader;
+GAME_RECORD_SIZE(IlbmHeader, 20);
+
 #endif

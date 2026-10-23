@@ -30,7 +30,7 @@ static uint8_t *reserve(uint8_t **cursor,const uint8_t *end,size_t bytes) {
 static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint8_t **cursor,const uint8_t *end,
                        char *error,size_t capacity) {
     GameLong *const slot=((asset) ? (GameLong *)((uint8_t *)&native_game_image.frame_object) : (GameLong *)((uint8_t *)&native_game_image.instrument_object));
-    uint8_t *const header=((asset) ? (uint8_t *)((uint8_t *)&native_game_image.frame_header) : (uint8_t *)((uint8_t *)&native_game_image.instrument_header));
+    IlbmHeader *const header=asset ? &native_game_image.frame_header : &native_game_image.instrument_header;
     size_t size=0;uint8_t *bytes=amiga_ofs_read(disk,path,&size);AmigaIlbm image={0};
     if(!bytes) { if(capacity) snprintf(error,capacity,"missing cockpit asset %s",path);return 0; }
     int ok=amiga_ilbm_decode(&image,bytes,size,error,capacity);free(bytes);
@@ -52,7 +52,14 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
     *slot = (uint32_t)(uintptr_t)object_bytes;   /* a game variable holding a native pointer (game_vars.h) */
     ((GameWord *)object_bytes)[0] = (int16_t)row_bytes;
     ((GameWord *)object_bytes)[1] = (int16_t)image.height;object_bytes[5] = (uint8_t)image.planes;
-    memcpy(header,image.header,20);
+    {   /* the file's BMHD is big-endian */
+        const uint8_t *h=image.header;
+        header->width=(uint16_t)(h[0]<<8|h[1]);header->height=(uint16_t)(h[2]<<8|h[3]);
+        header->x=(int16_t)(h[4]<<8|h[5]);header->y=(int16_t)(h[6]<<8|h[7]);
+        header->planes=h[8];header->masking=h[9];header->compression=h[10];header->pad=h[11];
+        header->transparent=(uint16_t)(h[12]<<8|h[13]);header->x_aspect=h[14];header->y_aspect=h[15];
+        header->page_width=(int16_t)(h[16]<<8|h[17]);header->page_height=(int16_t)(h[18]<<8|h[19]);
+    }
     for(unsigned p=0;p<image.planes;++p) {
         uint8_t *const pixels=reserve(cursor,end,plane_bytes);
         ((GameLong *)(object_bytes+8))[p] = (uint32_t)(uintptr_t)(pixels);
@@ -94,7 +101,7 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
         native_game_image.frame_planes[p] = (*(GamePointer *)((uint8_t *)&((Shape_l8 *)native_game_image.frame_object)->l8 + (4*p)));
     }
     native_game_image.panel_workspace = workspace;native_game_image.panel_mask = mask;
-    unsigned bytes=(unsigned)native_game_image.frame_header*native_game_image.frame_header_02>>3;
+    unsigned bytes=(unsigned)native_game_image.frame_header.width*native_game_image.frame_header.height>>3;
     for(unsigned i=0;i<bytes;++i) {
         uint8_t bits=0;
         for(unsigned p=0;p<4;++p) bits|=((ByteTable *)native_game_image.frame_planes[p])->b[i];
@@ -109,12 +116,12 @@ int native_cockpit_load(const AmigaOfs *disk,char *error,size_t capacity) {
     if(!load_bitmap(disk,"pix/inst5",0,&cursor,end,error,capacity) ||
        !load_bitmap(disk,"pix/frnt5",1,&cursor,end,error,capacity)) return 0;
     uint8_t *const workspace=reserve(&cursor,end,32);
-    unsigned bytes=(unsigned)native_game_image.frame_header*native_game_image.frame_header_02>>3;
+    unsigned bytes=(unsigned)native_game_image.frame_header.width*native_game_image.frame_header.height>>3;
     uint8_t *const mask=reserve(&cursor,end,bytes);
     native_cockpit_prepare(workspace,mask);return 1;
 }
 int native_cockpit_pixel_aspect(unsigned *x,unsigned *y) {
-    *x=native_game_image.instrument_header_0e;*y=native_game_image.instrument_header_0f;
+    *x=native_game_image.instrument_header.x_aspect;*y=native_game_image.instrument_header.y_aspect;
     return *x && *y;
 }
 static uint8_t panel_pixel(unsigned x,unsigned y) {
