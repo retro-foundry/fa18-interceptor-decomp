@@ -31,13 +31,9 @@ union GameImage {
         uint8_t before[CONTROL_RECORDS - 0xC00000u];
         ControlRecord control[16];
     } records;
-    GAME_OBJECT(observer, Observer, OBSERVER);
     GAME_OBJECT(clip_input_overlay, ClipInput, CLIP_INPUT);
     GAME_OBJECT(clip_point, Point3, CLIP_POINT);
     GAME_OBJECT(segment_points_overlay, SegmentPoints, SEGMENT_POINTS);
-    GAME_TABLE(grid_adjust_words_overlay, uint16_t, 0xC1D7E2u);    /* 61 word pairs */
-    GAME_TABLE(shift_table_overlay, uint8_t, 0xC1DF46u);
-    GAME_TABLE(descriptor_pointers_overlay, uint32_t, 0xC4D790u);  /* eleven packet pointers */
     GAME_TABLE(marker_shapes, uint8_t, 0xC2B7E4u);
     GAME_TABLE(class_twenty_stream, uint8_t, 0xC2B91Eu);
     GAME_TABLE(at_C2CC40, uint8_t, 0xC2CC40u);
@@ -45,7 +41,6 @@ union GameImage {
     GAME_TABLE(at_C2CC6C, uint8_t, 0xC2CC6Cu);
     GAME_TABLE(at_C2CC82, uint8_t, 0xC2CC82u);
     GAME_TABLE(pair_masks, uint8_t, 0xC2F7C6u);
-    GAME_TABLE(date_line_overlay, uint8_t, 0xC3FD96u);
     GAME_TABLE(descriptor_packets, DescriptorPacket, 0xC4D7BCu);
     GAME_TABLE(at_C50C70, uint8_t, 0xC50C70u);
     GAME_TABLE(at_C50C74, uint8_t, 0xC50C74u);

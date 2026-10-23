@@ -63,8 +63,8 @@ static ContextCommandResult context_child(void *context,enum ContextCommandChild
     if(which==CONTEXT_COMMAND_SET_OBSERVER) {
         set_observer_position(input->position[0],input->position[1],input->position[2]);
         /* C0915A returns the masked/negated observer X used by publication. */
-        return (ContextCommandResult){((uint32_t)native_game_image.observer.value.offset_x),
-            {native_game_image.observer.value.offset_x,native_game_image.observer.value.offset_y,native_game_image.observer.value.offset_z}};
+        return (ContextCommandResult){((uint32_t)native_game_image.observer.offset_x),
+            {native_game_image.observer.offset_x,native_game_image.observer.offset_y,native_game_image.observer.offset_z}};
     }
     /* Both source call sites invoke C0F4A6; map entry uses the same owner
      * as the already-connected request command. */

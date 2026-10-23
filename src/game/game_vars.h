@@ -314,8 +314,9 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C3F629[44]; /* $C3F629 */
     uint8_t at_C3F655[42]; /* $C3F655 */
     uint8_t at_C3F67F[30]; /* $C3F67F */
-    uint8_t at_C3F69D[1797]; /* $C3F69D */
-    uint8_t date_line[9]; /* +FDA2: the date, written backwards from +FDAA */    uint8_t unknown_C3FDAB[597];
+    uint8_t at_C3F69D[1785]; /* $C3F69D */
+    uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
+    uint8_t unknown_C3FDAE[594];
     /* $C40000 */
     uint8_t unknown_C40000[3711];
     uint8_t at_C40E7F[487]; /* +E7F */
@@ -954,10 +955,7 @@ typedef struct GAME_PACKED GameData {
     Matrix3 list_matrix; /* $C45BFC */
     Matrix3 view_matrix; /* $C45C0E */
     Matrix3 camera_matrix; /* $C45C20 */
-    uint8_t origin_negated_companion[12]; /* +5C32 */
-    uint32_t selector_origin[1]; /* $C45C3E */
-    uint8_t selector_origin_middle[4]; /* $C45C42 */
-    uint8_t selector_origin_third[4]; /* $C45C46 */
+    Observer observer; /* $C45C32 */
     int32_t origin_smoothed_delta; /* +5C4A */
     uint32_t origin_auxiliary_delta; /* +5C4E */
     uint32_t origin_auxiliary_delta_04; /* +5C52 */
@@ -1159,6 +1157,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C60000[0x20000];
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
 GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
 GAME_FIELD_AT(GameData, at_C084D0, at_C084D0, 0x84D0);
 GAME_FIELD_AT(GameData, at_C08510, at_C08510, 0x8510);
@@ -1266,8 +1265,6 @@ GAME_FIELD_AT(GameData, display_candidate_matrix_wide, display_candidate_matrix_
 GAME_FIELD_AT(GameData, list_matrix, list_matrix, 0x45BFC);
 GAME_FIELD_AT(GameData, view_matrix, view_matrix, 0x45C0E);
 GAME_FIELD_AT(GameData, camera_matrix, camera_matrix, 0x45C20);
-GAME_FIELD_AT(GameData, selector_origin_middle, selector_origin_middle, 0x45C42);
-GAME_FIELD_AT(GameData, selector_origin_third, selector_origin_third, 0x45C46);
 GAME_FIELD_AT(GameData, corner_screen, corner_screen, 0x4B990);
 GAME_FIELD_AT(GameData, random_seed, random_seed, 0x7288);
 GAME_FIELD_AT(GameData, menu_file_ready, menu_file_ready, 0x8010);
@@ -1405,7 +1402,7 @@ GAME_FIELD_AT(GameData, sine_table, sine_table, 0x3E5E8);
 GAME_FIELD_AT(GameData, menu_selector_directory, menu_selector_directory, 0x3EDE6);
 GAME_FIELD_AT(GameData, challenge_text, challenge_text, 0x3EFD5);
 GAME_FIELD_AT(GameData, challenge_text_218, challenge_text_218, 0x3F1ED);
-GAME_FIELD_AT(GameData, date_line, date_line, 0x3FDA2);
+GAME_FIELD_AT(GameData, date_text, date_text, 0x3FD96);
 GAME_FIELD_AT(GameData, at_C309E2, at_C309E2, 0x309E2);
 GAME_FIELD_AT(GameData, at_C309EC, at_C309EC, 0x309EC);
 GAME_FIELD_AT(GameData, at_C3C6E0, at_C3C6E0, 0x3C6E0);
@@ -1828,7 +1825,6 @@ GAME_FIELD_AT(GameData, sqrt_input, sqrt_input, 0x45B64);
 GAME_FIELD_AT(GameData, sqrt_result, sqrt_result, 0x45B68);
 GAME_FIELD_AT(GameData, posted_time, posted_time, 0x45B74);
 GAME_FIELD_AT(GameData, bound_matrix, bound_matrix, 0x45BC6);
-GAME_FIELD_AT(GameData, selector_origin, selector_origin, 0x45C3E);
 GAME_FIELD_AT(GameData, origin_smoothed_delta, origin_smoothed_delta, 0x45C4A);
 GAME_FIELD_AT(GameData, origin_auxiliary_delta, origin_auxiliary_delta, 0x45C4E);
 GAME_FIELD_AT(GameData, origin_auxiliary_delta_04, origin_auxiliary_delta_04, 0x45C52);
@@ -1930,7 +1926,6 @@ GAME_FIELD_AT(GameData, at_C458D4, at_C458D4, 0x458D4);
 GAME_FIELD_AT(GameData, group_list, group_list, 0x459CE);
 GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);
 GAME_FIELD_AT(GameData, previous_fraction, previous_fraction, 0x45B06);
-GAME_FIELD_AT(GameData, origin_negated_companion, origin_negated_companion, 0x45C32);
 GAME_FIELD_AT(GameData, at_C461BF, at_C461BF, 0x461BF);
 GAME_FIELD_AT(GameData, at_C461C2, at_C461C2, 0x461C2);
 GAME_FIELD_AT(GameData, at_C46998, at_C46998, 0x46998);

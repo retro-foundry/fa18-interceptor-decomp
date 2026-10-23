@@ -452,9 +452,14 @@ typedef struct GAME_PACKED Observer {
     int32_t offset_x; /* +00 */
     int32_t offset_y; /* +04 */
     int32_t offset_z; /* +08 */
-    int32_t position_x; /* +0C */
-    int32_t position_y; /* +10 */
-    int32_t position_z; /* +14 */
+    union GAME_PACKED {
+        struct GAME_PACKED {
+            int32_t position_x; /* +0C */
+            int32_t position_y; /* +10 */
+            int32_t position_z; /* +14 */
+        };
+        uint32_t position[3]; /* the same three longs by index */
+    };
 } Observer;
 GAME_RECORD_SIZE(Observer, 0x18);
 GAME_FIELD_AT(Observer, offset_x, offset_x, 0x00);

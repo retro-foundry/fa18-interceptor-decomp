@@ -104,7 +104,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
             c.templates = native_game_image.template_selector_x; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_x));
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.primary_list)); c.context = ((uint16_t *)&native_game_image.primary_offset);
         }
-        c.origin_pairs = native_game_image.origin_pairs_a; c.translation_pairs = native_game_image.grid_adjust_words_overlay.at;
+        c.origin_pairs = native_game_image.origin_pairs_a; c.translation_pairs = native_game_image.grid_adjust_words;
         terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.condition_key_a)); c.selector = native_game_image.condition_byte_a;
     }
     c.column_term = terms->w0; c.row_term = terms->w2;
@@ -210,7 +210,7 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
         native_game_image.error_code = 0x0F; fault_hook(); shift_index = 0xEF;
     }
     {
-        unsigned shift = (uint16_t)(int16_t)table_byte(native_game_image.shift_table_overlay.at, shift_index);
+        unsigned shift = (uint16_t)(int16_t)table_byte(native_game_image.shift_table, shift_index);
 
         return shift;
     }
@@ -256,13 +256,13 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->u02.descriptor = (uint32_t)(uintptr_t)(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.cell_checks) payload_x = (uint16_t)(payload_x << 2);
-        x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words_overlay.at, native_game_image.condition_byte_a * 4) * 4);
+        x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words, native_game_image.condition_byte_a * 4) * 4);
         x = long_add(long_add(x, translation[0]), origin[0]);
         native_game_image.work_x = x;
         native_game_image.work_y = 0;
         if (!(flags & 0x50u)) { (void)descriptor->data; payload_z = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.cell_checks) payload_z = (uint16_t)(payload_z << 2);
-        z = long_sub(payload_z, (int32_t)table_word(native_game_image.grid_adjust_words_overlay.at, word_add(native_game_image.condition_byte_a * 4, 2)) * 4);
+        z = long_sub(payload_z, (int32_t)table_word(native_game_image.grid_adjust_words, word_add(native_game_image.condition_byte_a * 4, 2)) * 4);
         z = long_add(long_add(z, translation[1]), origin[1]);
         native_game_image.work_z = z;
         shift = placement_shift(c, flags, index, x, z);
@@ -317,7 +317,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
         }
         for (k = 0; k < 2; ++k) {
             origin[k] = table_word(c->origin_pairs, word_add(mapped * 4, k * 2));
-            if (native_game_image.cell_checks) origin[k] = long_add(origin[k], table_word(native_game_image.grid_adjust_words_overlay.at, word_add(native_game_image.condition_byte_a * 4, k * 2)));
+            if (native_game_image.cell_checks) origin[k] = long_add(origin[k], table_word(native_game_image.grid_adjust_words, word_add(native_game_image.condition_byte_a * 4, k * 2)));
             origin[k] = (int32_t)((uint32_t)origin[k] << 2);
         }
         count = *cursor++;
@@ -426,13 +426,13 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
             if (packet) {
                 int16_t x = word_lsl(((uint16_t)entry->x), header & 15u) & 0x3FFF;
                 int16_t z = word_lsl(((uint16_t)entry->z), header & 15u) & 0x3FFF;
-                native_game_image.descriptor_pointers_overlay.at[accepted] = (uint32_t)(uintptr_t)packet;
+                native_game_image.descriptor_pointers[accepted] = (uint8_t *)packet;
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
                 copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets.at[accepted].bytes, 0), entry->u0C.extra, x, z);
             } else {
-                native_game_image.descriptor_pointers_overlay.at[accepted] = 0xFFFFFFFFu;
+                native_game_image.descriptor_pointers[accepted] = (uint8_t *)(uintptr_t)0xFFFFFFFFu;
 
             }
 

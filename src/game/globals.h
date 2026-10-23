@@ -414,7 +414,7 @@
 #define BOUND_OFFSET_Z     0xC45B2Eu /* word */
 
 /* ---- date line ($C24E2C) --------------------------------------------------- */
-#define DATE_LINE          native_game_image.date_line_overlay.at /* text: the month name (reversed) and day */
+#define DATE_LINE          native_game_image.date_text /* text: the month name (reversed) and day */
 #define MONTH_NAMES        native_game_image.month_names /* char[4][9] */
 
 /* ---- conditions and selection ($C09A78, $C09A98, $C12242) --------------- */
@@ -607,8 +607,8 @@
 #define ORIGIN_ANGLE_HISTORY        0xC4592Au
 #define ORIGIN_CANDIDATE_TRIPLE     0xC45C56u
 #define SELECTOR_ORIGIN             0xC45C3Eu
-#define SELECTOR_ORIGIN_MIDDLE      native_game_image.selector_origin_middle
-#define SELECTOR_ORIGIN_THIRD       native_game_image.selector_origin_third
+#define SELECTOR_ORIGIN_MIDDLE      ((uint8_t *)&native_game_image.observer.position_y)
+#define SELECTOR_ORIGIN_THIRD       ((uint8_t *)&native_game_image.observer.position_z)
 #define ORIGIN_NEGATED_COMPANION    0xC45C32u
 #define ORIGIN_SMOOTHED_DELTA       0xC45C4Au
 #define ORIGIN_AUXILIARY_DELTA      0xC45C4Eu

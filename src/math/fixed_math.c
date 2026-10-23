@@ -370,7 +370,7 @@ int flagged_slot_in_range(void) {
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
         Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(((uint8_t *)&native_game_image.slot_table) + ((SLOT_SIZE * i)))));
         ControlRecord *record;
-        Observer *observer = ((Observer *)((uint8_t *)&native_game_image.origin_negated_companion));
+        Observer *observer = (&native_game_image.observer);
         int16_t near, far;
         if (!(slot->b27 & 0x01)) continue;
         if (!(slot->b26 & 0x20) && !native_game_image.context_select) return 0;
@@ -389,7 +389,7 @@ int flagged_slot_in_range(void) {
 
 void update_target_point(void) {
     ControlRecord *record;
-    Observer *observer = ((Observer *)((uint8_t *)&native_game_image.origin_negated_companion));
+    Observer *observer = (&native_game_image.observer);
     int32_t d[3];
     int16_t length, beyond;
     int negative[3], i;
@@ -525,7 +525,7 @@ void seed_projection(void) {
 
     if (native_game_image.context_select) {
         update_target_point();
-        for (i = 0; i < 3; i++) native_game_image.projection_origin.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer.value)->position_x + ((int32_t)(4 * i))));
+        for (i = 0; i < 3; i++) native_game_image.projection_origin.l[i] = ((int32_t)*(GameLong *)((uint8_t *)&(&native_game_image.observer)->position_x + ((int32_t)(4 * i))));
         for (i = 0; i < 3; i++) d[i] = native_game_image.target_point.l[i];
     } else {
         ControlRecord *r = control_record_at((int32_t)native_game_image.view_record);

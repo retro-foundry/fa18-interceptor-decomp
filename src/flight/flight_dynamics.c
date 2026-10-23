@@ -49,7 +49,7 @@ static uint32_t action_target_at(const uint8_t *root,uint32_t offset) {
     return ((const GameLong *)root)[(int16_t)offset/4];
 }
 /* A packet pointer, by the signed byte offset (a multiple of four) the source computes; the root is $C4D790. */
-static uint32_t descriptor_pointer_at(uint32_t offset) { return native_game_image.descriptor_pointers_overlay.at[(int16_t)offset/4]; }
+static uint32_t descriptor_pointer_at(uint32_t offset) { return (uint32_t)(uintptr_t)native_game_image.descriptor_pointers[(int16_t)offset/4]; }
 static void word(const DynamicsHooks *h,uint16_t *a,uint16_t v) { *a = v; }
 static void longword(const DynamicsHooks *h,uint32_t *a,uint32_t v) { *a = v; }
 static int test_byte(const DynamicsHooks *h,const uint8_t *a) { return *a!=0; }

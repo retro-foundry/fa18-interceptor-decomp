@@ -72,7 +72,7 @@ void format_date_line(void) {
     const uint8_t *name = MONTH_NAMES + 9 * ((uint16_t)capped >> 5);
     int i;
 
-    for (i = 0; i < 9; i++) native_game_image.date_line[8 - i] = name[i];
+    for (i = 0; i < 9; i++) native_game_image.date_text[12 + 8 - i] = name[i];
     day = (int16_t)((days & 0x1F) + 1);
     if (day > 30) day = 30;
     print_number(DATE_LINE, 0x15, (uint32_t)(int32_t)day, 2);

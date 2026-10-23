@@ -43,8 +43,8 @@ void refresh_context_packet(const ContextRefreshHooks *hooks) {
             native_game_image.error_code = 0x27; fault_hook();
         }
         if(native_game_image.context_select) {
-            x=native_game_image.selector_origin[0]&0x1fffffffu;
-            z=native_game_image.selector_origin[2]&0x1fffffffu;
+            x=native_game_image.observer.position[0]&0x1fffffffu;
+            z=native_game_image.observer.position[2]&0x1fffffffu;
             x=(x<<16)|(x>>16); z=(z<<16)|(z>>16); shift=8;
         } else {
             record=control_record_at((int32_t)native_game_image.view_record);

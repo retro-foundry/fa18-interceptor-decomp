@@ -123,7 +123,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         if(((uint8_t)native_game_image.context_state)) break;
         request(h,0);
         if(((uint8_t)native_game_image.pause_a)) {
-            middle=native_game_image.selector_origin[1];
+            middle=native_game_image.observer.position[1];
 
             long_value(h,((uint8_t *)&native_game_image.context_map_middle_cache),middle);
             native_game_image.context_smooth = (uint8_t)(1);
@@ -132,13 +132,13 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         event=release_voices(r,h,CONTEXT_COMMAND_MAP_VOICES);
         middle=native_game_image.context_map_middle_cache;
 
-        long_value(h,((uint8_t *)&native_game_image.selector_origin),0x10c00000);
+        long_value(h,((uint8_t *)&native_game_image.observer.position),0x10c00000);
         long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
         long_value(h,SELECTOR_ORIGIN_THIRD,0x11400000);
 
-        long_value(h,((uint8_t *)((uint8_t *)&native_game_image.origin_negated_companion)),0);
-        long_value(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.origin_negated_companion) + 4)),0u-middle);
-        long_value(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.origin_negated_companion) + 8)),0);
+        long_value(h,((uint8_t *)&native_game_image.observer.offset_x),0);
+        long_value(h,((uint8_t *)&native_game_image.observer.offset_y),0u-middle);
+        long_value(h,((uint8_t *)&native_game_image.observer.offset_z),0);
         long_value(h,((uint8_t *)&native_game_image.origin_smoothed_delta),0);
         long_value(h,((uint8_t *)&native_game_image.origin_auxiliary_delta),0);
         long_value(h,((uint8_t *)((uint8_t *)&native_game_image.origin_auxiliary_delta_04)),0);

@@ -158,7 +158,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
 
     /* The map's origin, negated and packed as the transform wants it: the X
      * and Z cell words as a high/low pair, the height as a word. */
-    const uint32_t *origin = V.selector_origin;
+    const uint32_t *origin = V.observer.position;
     const uint16_t drop = (uint16_t)(0u - (origin[1] >> 16));
     const uint32_t origin_offset = ((uint32_t)(uint16_t)(0u - (origin[0] >> 16)) << 16) | (uint16_t)(0u - (origin[2] >> 16));
 
@@ -295,7 +295,7 @@ SceneLabelResult draw_scene_position_labels(void) {
         /* Position relative to the origin, scaled down 14 bits. */
         uint32_t origin[3];
         if (view) { origin[0] = view->u14.position_x; origin[1] = view->position_y; origin[2] = view->position_z; }
-        else for (int i = 0; i < 3; ++i) origin[i] = V.selector_origin[i];
+        else for (int i = 0; i < 3; ++i) origin[i] = V.observer.position[i];
         const int32_t px = (int32_t)(offset - origin[0]) >> 14;
         const int32_t py = (int32_t)(0u - origin[1]) >> 14;
         const int32_t pz = (int32_t)(screen_y - origin[2]) >> 14;

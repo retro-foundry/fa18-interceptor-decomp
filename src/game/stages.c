@@ -132,7 +132,7 @@ void update_view_controls(void) {
         native_game_image.command_word = native_game_image.command_word & (uint16_t)~0x10u;
         native_game_image.target_enabled = native_game_image.target_enabled ^ 1;
     }
-    if (native_game_image.context_state == 6 && ((int32_t)native_game_image.selector_origin[1]) < 0x24000 &&
+    if (native_game_image.context_state == 6 && ((int32_t)native_game_image.observer.position[1]) < 0x24000 &&
         native_game_image.line_last_row != 0xA7) {
         native_game_image.line_last_row = 0xA7;
         request_cockpit_redraw();

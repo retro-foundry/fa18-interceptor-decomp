@@ -66,7 +66,7 @@ after_origin:
         requests=f->result.requests;
 
         classify_stage_rate(hooks, player_record());
-        x=native_game_image.selector_origin[0]&0x1fffffffu; z=native_game_image.selector_origin[2]&0x1fffffffu;
+        x=native_game_image.observer.position[0]&0x1fffffffu; z=native_game_image.observer.position[2]&0x1fffffffu;
         coarse_x=(uint16_t)((x>>16)>>4); coarse_z=(uint16_t)((z>>16)>>4);
         first=reverse_cell(coarse_x,coarse_z);
         coarse_x=(uint16_t)(coarse_x>>2); coarse_z=(uint16_t)(coarse_z>>2);

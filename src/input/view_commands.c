@@ -47,7 +47,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};
     if(!increase) request(h, PENDING_B0, 3);
     if(((uint8_t)native_game_image.pause_a)) {
-        middle=native_game_image.selector_origin[1];
+        middle=native_game_image.observer.position[1];
 
         middle=increase?middle+0x02000000u:middle-0x02000000u;
 
@@ -55,7 +55,7 @@ static ViewActionOutput origin_range(const ViewCommandHooks *h,int increase) {
             middle=increase?0x08000000u:0x01000000u;
 
         }
-        native_game_image.selector_origin[1] = middle;
+        native_game_image.observer.position[1] = middle;
 
         native_game_image.update_mask = (uint8_t)(0xff);
         return (ViewActionOutput){.kind=VIEW_ACTION_ORIGIN_LEVEL,.origin_level=old};

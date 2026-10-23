@@ -110,8 +110,8 @@ static void follow_record(void) {
     if (!native_game_image.context_smooth) limit = -1;
     pan = ((int16_t)native_game_image.view_pan);
     rotate = ((int16_t)native_game_image.view_rotate);
-    track_direction(&pan, &rotate, relative(world[0], ((GameLong *)&native_game_image.observer.value.position_x)), relative(world[1], ((GameLong *)&native_game_image.observer.value.position_y)),
-                    relative(world[2], ((GameLong *)&native_game_image.observer.value.position_z)), limit);
+    track_direction(&pan, &rotate, relative(world[0], ((GameLong *)&native_game_image.observer.position_x)), relative(world[1], ((GameLong *)&native_game_image.observer.position_y)),
+                    relative(world[2], ((GameLong *)&native_game_image.observer.position_z)), limit);
     native_game_image.view_pan = native_game_image.tracked_pitch;
     native_game_image.view_rotate = native_game_image.tracked_heading;
 }
@@ -137,12 +137,12 @@ void aim_view(void) {
 }
 
 void set_observer_position(int32_t x, int32_t y, int32_t z) {
-    native_game_image.observer.value.position_x = x;
-    native_game_image.observer.value.position_y = y;
-    native_game_image.observer.value.position_z = z;
-    native_game_image.observer.value.offset_x = -(x & 0x3FFFFF);
-    native_game_image.observer.value.offset_y = (int32_t)(0u - (uint32_t)y);
-    native_game_image.observer.value.offset_z = -(z & 0x3FFFFF);
+    native_game_image.observer.position_x = x;
+    native_game_image.observer.position_y = y;
+    native_game_image.observer.position_z = z;
+    native_game_image.observer.offset_x = -(x & 0x3FFFFF);
+    native_game_image.observer.offset_y = (int32_t)(0u - (uint32_t)y);
+    native_game_image.observer.offset_z = -(z & 0x3FFFFF);
 }
 
 void start_position(int32_t out[3]) {

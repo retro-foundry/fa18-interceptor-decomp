@@ -30,10 +30,10 @@ static void companion(const SelectorOriginHooks *h,SelectorOriginTriple v) {
     unsigned i;
 
     for(i=0;i<3;++i) v.component[i]=0u-(v.component[i]&(i==1 ? UINT32_MAX : 0x3fffffu));
-    store_triple(((SelectorOriginTriple *)&native_game_image.observer.value),v);
+    store_triple(((SelectorOriginTriple *)&native_game_image.observer),v);
 }
 static void blend(const SelectorOriginHooks *h) {
-    SelectorOriginTriple v=load_triple(((SelectorOriginTriple *)native_game_image.selector_origin)),first,second,record;
+    SelectorOriginTriple v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)),first,second,record;
     const ControlRecord *active=control_record_at((int32_t)native_game_image.view_record);
     unsigned i;
 
@@ -96,14 +96,14 @@ static void adjust(const SelectorOriginHooks *h,SelectorOriginTriple delta,
     if(old.component[0]|old.component[1]|old.component[2])
         for(i=0;i<3;++i) delta.component[i]=old.component[i]+arithmetic_right(delta.component[i]-old.component[i],1);
     store_triple(((SelectorOriginTriple *)&native_game_image.origin_smoothed_delta),delta);
-    origin=load_triple(((SelectorOriginTriple *)native_game_image.selector_origin));
+    origin=load_triple(((SelectorOriginTriple *)native_game_image.observer.position));
 
     for(i=0;i<3;++i) origin.component[i]+=native_game_image.mode_select==1
-        ?(uint32_t)native_simulation_delta(((uint8_t *)&native_game_image.selector_origin[i]),(int32_t)delta.component[i]):delta.component[i];
-    store_triple(((SelectorOriginTriple *)native_game_image.selector_origin),origin); companion(h,origin);
+        ?(uint32_t)native_simulation_delta(((uint8_t *)&native_game_image.observer.position[i]),(int32_t)delta.component[i]):delta.component[i];
+    store_triple(((SelectorOriginTriple *)native_game_image.observer.position),origin); companion(h,origin);
 }
 static void adjustment_mode(const SelectorOriginHooks *h) {
-    SelectorOriginTriple delta=load_triple(((SelectorOriginTriple *)native_game_image.origin_candidate_triple)),origin=load_triple(((SelectorOriginTriple *)native_game_image.selector_origin));
+    SelectorOriginTriple delta=load_triple(((SelectorOriginTriple *)native_game_image.origin_candidate_triple)),origin=load_triple(((SelectorOriginTriple *)native_game_image.observer.position));
     uint32_t absolute[3],magnitude;
     unsigned i,shift=0,mode=native_game_image.origin_adjustment_mode;
     enum { FINALIZE, BLEND, PRESET, SMALL, ALTERNATE, ADJUST } route=FINALIZE;
@@ -120,8 +120,8 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(native_game_image.mode_select==1 && native_simulation_time_active() && !native_simulation_source_due()) {
         if(mode!=6 && (int32_t)magnitude>0x240) {
             const SelectorOriginTriple velocity=load_triple(((SelectorOriginTriple *)&native_game_image.origin_smoothed_delta));
-            for(i=0;i<3;++i) origin.component[i]+=(uint32_t)native_simulation_delta(((uint8_t *)&native_game_image.selector_origin[i]),(int32_t)velocity.component[i]);
-            store_triple(((SelectorOriginTriple *)native_game_image.selector_origin),origin);companion(h,origin);
+            for(i=0;i<3;++i) origin.component[i]+=(uint32_t)native_simulation_delta(((uint8_t *)&native_game_image.observer.position[i]),(int32_t)velocity.component[i]);
+            store_triple(((SelectorOriginTriple *)native_game_image.observer.position),origin);companion(h,origin);
         }
         return;
     }
@@ -196,9 +196,9 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(!((int)native_game_image.context_select) || !((int)native_game_image.context_smooth) || ((int)native_game_image.post_input_event)) return;
     if(((int)native_game_image.pause_a) && !((int)native_game_image.context_state)) {
         record=control_record_at((int32_t)native_game_image.view_record);
-        v=load_triple(((SelectorOriginTriple *)native_game_image.selector_origin)); v.component[0]=record->u14.position_x; v.component[2]=record->position_z;
+        v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)); v.component[0]=record->u14.position_x; v.component[2]=record->position_z;
 
-        store_triple(((SelectorOriginTriple *)native_game_image.selector_origin),v); companion(h,v); return;
+        store_triple(((SelectorOriginTriple *)native_game_image.observer.position),v); companion(h,v); return;
     }
     if(byte_compare(h,native_game_image.context_state,5)!=0 && byte_compare(h,native_game_image.context_state,2)>=0) { adjustment_mode(h); return; }
     record=control_record_at((int32_t)native_game_image.view_record);
@@ -237,7 +237,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
         uint32_t minimum=(uint32_t)(int32_t)floor<<8;
         if((int32_t)v.component[1]<(int32_t)minimum) v.component[1]=minimum;
     }
-    store_triple(((SelectorOriginTriple *)native_game_image.selector_origin),v); companion(h,v);
+    store_triple(((SelectorOriginTriple *)native_game_image.observer.position),v); companion(h,v);
 }
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
@@ -270,7 +270,7 @@ selected_record:
     native_game_image.origin_auxiliary_flag = (uint8_t)(0xff);
     v.component[0]=(*(GameLong *)((uint8_t *)control_record_at(0) + ((int32_t)(int16_t)selected + 0x14u)));
     v.component[2]=(*(GameLong *)((uint8_t *)control_record_at(0) + ((int32_t)(int16_t)selected + 0x1cu)));
-    v.component[1]=native_game_image.selector_origin[1];
+    v.component[1]=native_game_image.observer.position[1];
 
     v.component[1]-=arithmetic_right(v.component[1],2);
     store_triple(((SelectorOriginTriple *)native_game_image.origin_candidate_triple),v);
