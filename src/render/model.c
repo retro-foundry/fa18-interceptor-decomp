@@ -548,7 +548,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
         native_storage_store16(frame_bytes-0x7a,0); /* C1F7AA: per-surface flagged-view latch. */
         if(code&0x2000) {
             const uint8_t *commands;
-            if(code&0x1000) {commands=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;}
+            if(code&0x1000) {commands=((uint8_t *)*(const GamePointer *)stream);stream+=4;}
             else commands=parameters+(code&0xfff);
             drawn|=sequence(commands,frame_bytes);
             /* C1F7FA tests this before the single-stream completion gate.
@@ -557,11 +557,11 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
             break;
         }
         StreamPtr list;
-        if(code&0x1000) {list=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;}
+        if(code&0x1000) {list=((uint8_t *)*(const GamePointer *)stream);stream+=4;}
         else list=parameters+(code&0xfff);
         for(;;) {
             uint16_t entry=(uint16_t)word(&list); const uint8_t *commands;
-            if(entry&0x1000) {commands=GAME_PTR(uint8_t,*(const GameLong *)list);list+=4;}
+            if(entry&0x1000) {commands=((uint8_t *)*(const GamePointer *)list);list+=4;}
             else commands=parameters+(entry&0xfff);
             drawn|=sequence(commands,frame_bytes);
             if(native_storage_load16(frame_bytes-0x7a)) break;
@@ -704,7 +704,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
         if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
     }
     if(code==-1) return 0;
-    uint8_t *const bound=GAME_PTR(uint8_t,*(const GameLong *)stream);stream+=4;
+    uint8_t *const bound=((uint8_t *)*(const GamePointer *)stream);stream+=4;
     native_game_image.page.c4.vars.bound_record = bound;native_game_image.page.c4.vars.control_stream = stream;
     int shift=native_game_image.page.c4.vars.header_byte&15;native_storage_store16(frame_bytes-8,(int16_t)shift);
     NativeWidescreen *canvas=native_canvas_current();
@@ -731,7 +731,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
                 if(shift_word(code,native_game_image.page.c4.vars.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) {
                     code=word(&stream);
                     if(code<0 || shift_word(code,native_game_image.page.c4.vars.bound_shift)<(int16_t)native_storage_load16(frame_bytes-0x28)) return drawn;
-                    stream=GAME_PTR(uint8_t,*(const GameLong *)stream);
+                    stream=((uint8_t *)*(const GamePointer *)stream);
                 }
                 if(code!=0x7fff && word(&stream)>=0) stream+=2;
             }

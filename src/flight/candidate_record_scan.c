@@ -211,7 +211,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
         eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
     list = candidate->f62 == 0x20u ? GAME_IMAGE_AT(0xC39168u) : GAME_IMAGE_AT(0xC39E48u);
-    first = (const GameWord *)((uint8_t *)(uintptr_t)(*(const GameLong *)list));
+    first = (const GameWord *)(*(const GamePointer *)list);
     list += 4;
 
     probe->candidate_record = candidate;
@@ -361,7 +361,7 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
 int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) {
     ControlRecord *candidate = probe->candidate_record;
     StreamPtr list = candidate->f62 == 0x20u ? GAME_IMAGE_AT(0xC391E4u) : GAME_IMAGE_AT(0xC39E68u);
-    IndexedFace *face = GAME_PTR(IndexedFace, *(const GameLong *)list);
+    IndexedFace *face = ((IndexedFace *)*(const GamePointer *)list);
     int32_t selected_height = selected->height;
     int16_t offset = (int16_t)(face->first + 0xA4);
     int32_t height = (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 2))) >> probe->shift;
@@ -369,7 +369,7 @@ int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) 
     list += 4;
     if (selected_height >= height) {
         list += 0x12;
-        face = GAME_PTR(IndexedFace, *(const GameLong *)list);
+        face = ((IndexedFace *)*(const GamePointer *)list);
         list += 4;
         offset = (int16_t)(face->first + 0xA4);
         height = (int16_t)(((*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 2))) >>

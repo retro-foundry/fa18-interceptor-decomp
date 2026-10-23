@@ -154,7 +154,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
 
         pointers = ((uint8_t *)&native_game_image.page.c2.vars.scene_pointers) + 20u * index;
         for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
-        descriptor = ((uint8_t *)(uintptr_t)(*(const GameLong *)(pointers + 4)));
+        descriptor = (*(const GamePointer *)(pointers + 4));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.page.c4.vars.scene_dispatch_admitted) <= ((int8_t)native_game_image.page.c4.vars.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;

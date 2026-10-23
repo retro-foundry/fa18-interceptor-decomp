@@ -1257,7 +1257,7 @@ int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame) {
 
 int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
     DrawIndexedFaceListFrame *frame_ref3 = ((DrawIndexedFaceListFrame *)((frame) - 126));
-    const uint8_t *base = ((uint8_t *)(uintptr_t)(*(const GameLong *)*stream));
+    const uint8_t *base = (*(const GamePointer *)*stream);
 
     *stream += 4;
     native_game_image.clip_input.value.u00.s00.shift = 0;

@@ -15,5 +15,7 @@ typedef const uint8_t *StreamPtr; /* a cursor into a command stream; the stream 
 /* A big-endian word or long in the image, which streams read at any 2-byte step. */
 typedef int16_t GameWord __attribute__((aligned(1)));
 typedef uint32_t GameLong __attribute__((aligned(1)));
+/* A pointer stored in the image's data (command streams and tables), at any 2-byte step. */
+typedef uint8_t *GamePointer __attribute__((aligned(1)));
 
 #endif

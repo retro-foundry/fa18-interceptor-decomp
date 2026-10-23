@@ -92,7 +92,7 @@ void select_candidate_level(CandidateLevelWork *work) {
             next = *(const GameLong *)(bounds + 10);
             if ((int32_t)next < 0) break;
             bounds = ((uint8_t *)(uintptr_t)(next));
-            volume = ((uint8_t *)(uintptr_t)(*(const GameLong *)(volume + 10)));
+            volume = (*(const GamePointer *)(volume + 10));
         }
 next_level:
         if (iteration >= count || index >= 10) return;

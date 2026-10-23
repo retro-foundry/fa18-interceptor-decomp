@@ -586,7 +586,7 @@ resolve_zone:
         B(value,FC_VALUE_BYTE,w.record->zone); if((int8_t)w.value<=0) { native_game_image.page.c4.vars.error_code = (uint16_t)(0x34); w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }
         w.viewer=GAME_PTR(uint8_t, 0xc29720u); w.value=narrow_byte(w.value,(uint8_t)(w.value-1));
         w.value=narrow_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); w.value=narrow_word(w.value,(uint16_t)(w.value<<2));
-        w.viewer=((uint8_t *)(uintptr_t)(*(GameLong *)(w.viewer + (int32_t)(int16_t)w.value))); w.viewer+=10;
+        w.viewer=(*(GamePointer *)(w.viewer + (int32_t)(int16_t)w.value)); w.viewer+=10;
     }
 publish_zone:
     W(turn,FC_TURN_WORD,((ControlRecord *)w.viewer)->u04.s04.u06.s06.u06.cell_x); w.route=((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.turn)));

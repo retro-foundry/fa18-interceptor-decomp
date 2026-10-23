@@ -95,7 +95,7 @@ choose_stream:
 read_stream:
     L(primary,FA_PRIMARY,(*(GameLong *)((uint8_t *)&((Shape_b0_l0_l4 *)w.stream)->l4 + ((uint32_t)(int32_t)(int16_t)w.primary)))); if(!w.primary) return; if((int32_t)w.primary<0) goto negative_stream;
 read_command:
-    PT(stream,FA_STREAM,w.primary); w.stream=((uint8_t *)(uintptr_t)(*(GameLong *)w.stream)); w.stream+=2; PT(coefficients,FA_COEFFICIENTS,0xc4fda2u);
+    PT(stream,FA_STREAM,w.primary); w.stream=(*(GamePointer *)w.stream); w.stream+=2; PT(coefficients,FA_COEFFICIENTS,0xc4fda2u);
     w.stream+=(int32_t)(*(GameWord *)w.coefficients); B(primary,FA_PRIMARY,*w.stream); if((int8_t)w.primary<0) goto stream_end;
     w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 3); (w.record->controls = (uint8_t)w.primary); increment_word(h,((uint16_t *)w.coefficients)); CWORD(((uint16_t)(*(GameWord *)w.coefficients)),0x1fd);
     if((*(GameWord *)w.coefficients)<0x1fd) return; W(primary,FA_PRIMARY,29); consume_input(h,FA_STREAM_LIMIT_MESSAGE,w); w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); return;

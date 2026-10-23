@@ -89,9 +89,9 @@ void native_cockpit_prepare(uint8_t *workspace,uint8_t *mask) {
      * C168E0 releases the unused fifth planes in the original allocator;
      * host asset storage retains them outside all writable render buffers. */
     for(unsigned p=0;p<4;++p) {
-        uint8_t *const plane=((uint8_t *)(uintptr_t)(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.instrument_object)->l8 + (4*p))));
+        uint8_t *const plane=(*(GamePointer *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.instrument_object)->l8 + (4*p)));
         native_game_image.page.c1.vars.instrument_planes[p] = plane;native_game_image.page.c1.vars.panel_subimages[p] = plane+0x2d0;
-        native_game_image.page.c1.vars.frame_planes[p] = ((uint8_t *)(uintptr_t)(*(GameLong *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.frame_object)->l8 + (4*p))));
+        native_game_image.page.c1.vars.frame_planes[p] = (*(GamePointer *)((uint8_t *)&((Shape_l8 *)native_game_image.page.c1.vars.frame_object)->l8 + (4*p)));
     }
     native_game_image.page.c1.vars.panel_workspace = workspace;native_game_image.page.c1.vars.panel_mask = mask;
     unsigned bytes=(unsigned)native_game_image.page.c1.vars.frame_header*native_game_image.page.c1.vars.frame_header_02>>3;
