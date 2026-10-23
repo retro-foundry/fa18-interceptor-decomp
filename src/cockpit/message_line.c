@@ -132,7 +132,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 }
 
 static void copy_entry(uint16_t entry) {
-    const uint8_t *from = native_game_image.message_table.at + ENTRY_SIZE * (entry & 0xFF) + 1;
+    const uint8_t *from = native_game_image.message_table.at[entry & 0xFF].bytes + 1;
     int i;
     for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = from[i];
 }

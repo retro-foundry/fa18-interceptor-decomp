@@ -25,6 +25,8 @@
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;
 typedef struct GAME_PACKED { uint8_t type[24]; } TranslateRow;
+/* A message-table entry (cockpit/message_line.c, game/messages.c). */
+typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
 
 union GameImage {
     uint8_t bytes[0x80000];
@@ -131,7 +133,7 @@ union GameImage {
     GAME_TABLE(at_C391E4, uint8_t, 0xC391E4u);
     GAME_TABLE(at_C39E48, uint8_t, 0xC39E48u);
     GAME_TABLE(at_C39E68, uint8_t, 0xC39E68u);
-    GAME_TABLE(message_table, uint8_t, 0xC3D0A0u);
+    GAME_TABLE(message_table, MessageEntry, 0xC3D0A0u);
     GAME_TABLE(matrix_side_zero_targets, uint8_t, 0xC3D690u);
     GAME_TABLE(at_C3D8FC, uint8_t, 0xC3D8FCu);
     GAME_TABLE(matrix_angle_table_mid, uint8_t, 0xC3DF98u);
