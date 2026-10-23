@@ -177,11 +177,11 @@ static MenuTransitionResult field(const MenuTransitionHooks *h,enum MenuTransiti
     return consume_field(h,call,value,text,offset,width);
 }
 void format_menu_summary(const MenuTransitionHooks *h) {
-    static const struct { unsigned record_offset; uint32_t text; unsigned offset,width; } fields[]={
-        {0x36,0xc3f558u,0x25,3},{0x38,0xc3f583u,0x25,3},
-        {0x3a,0xc3f5d9u,0x17,5},{0x3c,0xc3f5d9u,0x20,4},
-        {0x3e,0xc3f601u,0x17,5},{0x40,0xc3f601u,0x20,4},
-        {0x42,0xc3f629u,0x17,5},{0x44,0xc3f629u,0x20,4}
+    const struct { unsigned record_offset; uint8_t *text; unsigned offset,width; } fields[]={
+        {0x36,GAME_IMAGE_AT(0xc3f558u),0x25,3},{0x38,GAME_IMAGE_AT(0xc3f583u),0x25,3},
+        {0x3a,GAME_IMAGE_AT(0xc3f5d9u),0x17,5},{0x3c,GAME_IMAGE_AT(0xc3f5d9u),0x20,4},
+        {0x3e,GAME_IMAGE_AT(0xc3f601u),0x17,5},{0x40,GAME_IMAGE_AT(0xc3f601u),0x20,4},
+        {0x42,GAME_IMAGE_AT(0xc3f629u),0x17,5},{0x44,GAME_IMAGE_AT(0xc3f629u),0x20,4}
     };
     MenuTransitionResult result={0,native_game_image.page.c1.vars.mode_table};
     uint32_t packed;
@@ -191,7 +191,7 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         result.value=(result.value&0xffff0000u)|((uint16_t)*(GameWord *)(result.record + fields[i].record_offset));
 
         result=field(h,(enum MenuTransitionCall)(MENU_FIELD_FIRST+i),result.value,
-                     GAME_PTR(uint8_t,fields[i].text),fields[i].offset,fields[i].width);
+                     fields[i].text,fields[i].offset,fields[i].width);
     }
     result.value=*(const GameLong *)(result.record + 8);
      packed=divide_word(result.value,3600);

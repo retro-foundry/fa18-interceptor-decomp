@@ -4,8 +4,8 @@
 /* The 512 KB source image ($C00000-$C7FFFF) as one object in BSS, laid out by
  * 64 KB page. Each page that has a game_vars.h struct is a union of it with the
  * raw bytes, so `native_game_image.page.c4.vars.view_mode` names the same bytes
- * as GAME_PTR(Vars_C4, Vars_C4_base)->view_mode. The object's address is fixed
- * at link time, which lets GAME_PTR fold constant addresses to absolute ones. */
+ * as a plain field access. The object's address is fixed at link time, which
+ * lets GAME_IMAGE_AT fold constant addresses to absolute ones. */
 
 #include "game/game_vars.h"
 #include "game/globals.h"
@@ -128,11 +128,9 @@ static inline ControlRecord *player_record(void) { return native_game_image.reco
 #define CONTROL_ADDR(record) game_control_addr(record)
 
 /* Any record by its game address, and back. Like the control-record pair, game
- * address 0 and a null pointer stand for each other. GAME_IMAGE_REF (the eager form behind GAME_PTR) has no null case. */
+ * address 0 and a null pointer stand for each other. This is the one boundary from original-numbered addresses held in data (sound programs) to pointers. */
 static inline void *game_ptr_checked(uint32_t address) {
     return address ? (void *)native_data_scalar(address, 1) : (void *)0;
 }
-#define GAME_PTR(T, address) \
-    ((T *)(__builtin_constant_p(address) ? (void *)GAME_IMAGE_REF(T, address) : game_ptr_checked(GAME_ARG(address))))
 
 #endif

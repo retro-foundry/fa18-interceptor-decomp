@@ -2,7 +2,7 @@
 #define FA18_GAME_GAME_VARS_H
 
 /* Game variables, by 64 KB page of RAM. Each struct names the variables the code
- * touches (docs from globals.h) and is read and written through GAME_PTR(Vars_xx, Vars_xx_base). */
+ * touches (docs from globals.h) and is read and written as native_game_image.page.cN.vars. */
 
 #include "game/record.h"
 #include "game/records.h"

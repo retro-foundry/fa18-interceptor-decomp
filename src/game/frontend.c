@@ -246,7 +246,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(segment->kind!=AMIGA_HUNK_BSS) memcpy(destination,segment->data,segment->size);
         for(unsigned j=0;j<segment->reloc_count;++j) {
             AmigaHunkReloc *reloc=&segment->relocs[j];
-            (*(GameLong *)(GAME_PTR(uint8_t, base) + (reloc->offset)) = ((*(GameLong *)(GAME_PTR(uint8_t, base) + (reloc->offset)))+fa18_placements[reloc->target].payload_base));
+            *(GameLong *)(destination + reloc->offset) = *(GameLong *)(destination + reloc->offset) + fa18_placements[reloc->target].payload_base;
         }
     }
 #endif

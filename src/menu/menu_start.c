@@ -21,7 +21,8 @@ static void menu_setup_child(void *context,enum MenuSetupCall call,uint32_t valu
         setup->ready_tick+=(unsigned)((value*66u*50+7093790-1)/7093790);
         setup->pending=1;
         break;
-    case MENU_SETUP_SCRIPT: load_long_table(GAME_PTR(uint8_t, value)); break;
+    case MENU_SETUP_SCRIPT: if(value!=0xc08490u) abort(); /* the only script the top-level menu supplies */
+        load_long_table((uint8_t *)GAME_IMAGE_AT(0xc08490u)); break;
     default: fprintf(stderr,"native menu setup child unavailable: %u\n",(unsigned)call);abort();
     }
 }

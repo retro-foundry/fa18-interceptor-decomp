@@ -19,7 +19,6 @@ static uint32_t consume(const RecordActionHooks *h,enum RecordActionChild c) {
     if(h && h->consume) return h->consume(h->context,c);
     abort();
 }
-static uint8_t *lookup(const RecordActionHooks *h,uint32_t a) { return GAME_PTR(uint8_t,a); }
 static uint16_t primary_word(const RecordActionHooks *h,const void *a) { return *(const uint16_t *)a; }
 static uint32_t primary_long(const RecordActionHooks *h,const void *a) { return *(const uint32_t *)a; }
 static void word(const RecordActionHooks *h,void *a,uint16_t v) { *(uint16_t *)a = v; }
@@ -188,7 +187,7 @@ void aim_control_record_action(const RecordActionHooks *h) {
     if(mode==2) w4=0;
     else { if(mode==1) w4=16;
         else { w4=mode?0xfff0:0; } }
-    value=((uint16_t)native_game_image.page.c4.vars.script_record_02); a=lookup(h,0xc46184u+((uint32_t)(int32_t)(int16_t)value<<9));
+    value=((uint16_t)native_game_image.page.c4.vars.script_record_02); a=(uint8_t *)control_record_at((int32_t)(int16_t)value<<9);
     heading=primary_word(h,a+108); heading=(uint16_t)(((int16_t)((ControlRecord *)a)->f6C)>>6);
     flags=native_game_image.page.c1.vars.selected_control; value=((ControlRecord *)flags)->f26;
     if(bit(h,value,12)) w2=13;

@@ -408,7 +408,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
     native_game_image.page.c4.vars.last_placement = (uint8_t *)entry; native_game_image.page.c4.vars.reverse_count = 0;
     for (;;) {
         uint16_t header = entry->head;
-        ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
+        ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->u02.descriptor);
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
             const uint8_t *flags = descriptor->data;

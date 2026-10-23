@@ -34,7 +34,7 @@ uint32_t check_postflight_volume(const PostflightFileHooks *h) {
 buffer+=3; buffer&=0xfffffffcu;
     native_game_image.page.c4.vars.mode_file_info_pointer = (uint8_t *)(uintptr_t)(buffer); consume(h,PFF_LOCK_CHECK); consume(h,PFF_INFO_CHECK); consume(h,PFF_UNLOCK_CHECK);
     buffer=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.mode_file_info_pointer;
-    const VolumeInfo *const info=GAME_PTR(VolumeInfo,buffer);
+    const VolumeInfo *const info=(const VolumeInfo *)(uintptr_t)buffer;
     const uint32_t tag=read_long(h,(const uint8_t *)&info->disk_type);
     if((int32_t)tag<0) { status=1; }
     else {

@@ -176,19 +176,19 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
         frame_ref2->l34 = (uint16_t)(frame_ref2->l34+1);
     native_game_image.page.c4.vars.u5954.current_colour = next_word(stream);
     frame_ref2->l0A = next_word(stream);
-    uint32_t pair_base=WORKSPACES;   /* a game address: a drawn segment's step replaces it below, as the register did */
+    uint8_t *pair_base=GAME_IMAGE_AT(WORKSPACES);   /* a game address: a drawn segment's step replaces it below, as the register did */
     for(;;) {
         const int16_t count=frame_ref2->l0A;
         frame_ref2->l0A = (uint16_t)(count-1);
         /* SUBQ/BLT uses signed overflow: 8000 -> 7FFF still exits. */
         if(count<=0) break;
-        const Vertex first=get(GAME_PTR(uint8_t,pair_base+(uint32_t)(int32_t)next_word(stream)));
-        const Vertex second=get(GAME_PTR(uint8_t,pair_base+(uint32_t)(int32_t)next_word(stream)));
+        const Vertex first=get((pair_base+(int32_t)next_word(stream)));
+        const Vertex second=get((pair_base+(int32_t)next_word(stream)));
         put(GAME_IMAGE_AT(SEGMENT_POINTS),first);put(GAME_IMAGE_AT(SEGMENT_POINTS)+6,second);
         if(!((uint16_t)first.z & (uint16_t)second.z)) {
             SegmentDrawResult result=draw_clipped_segment_result();
             if(result.line.kind==LINE_DRAW_SIZE)
-                pair_base=(uint32_t)(int32_t)result.line.step_both;
+                pair_base=(uint8_t *)(uintptr_t)(int32_t)result.line.step_both;
         }
     }
     return 1;
