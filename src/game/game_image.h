@@ -26,12 +26,6 @@
 #define GAME_IMAGE_AT(address) \
     (NATIVE_GAME_IMAGE_BYTES + ((address) - 0xC00000u) + 0u * sizeof(char[((address) - 0xC00000u) < 0x80000u ? 1 : -1]))
 
-/* A byte, word or long at a computed game address (a stream, a table entry, a field of a record
- * whose layout is not named yet). */
-#define GAME_BYTE(a) (GAME_IMAGE_REF(Shape_b0, a)->b0)
-#define GAME_WORD(a) (*GAME_IMAGE_REF(GameWord, a))
-#define GAME_LONG(a) (GAME_IMAGE_REF(Shape_l0, a)->l0)
-
 /* Row types of the template selection tables (world/template_placements.c). */
 typedef struct GAME_PACKED { uint8_t octant[8]; } RowHelperRow;
 typedef struct GAME_PACKED { uint8_t selector[16]; } GroupHelperRow;

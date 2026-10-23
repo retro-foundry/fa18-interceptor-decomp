@@ -139,6 +139,10 @@ BarDrawResult draw_mode_bar(void) {
     return result;
 }
 
+/* The image a table entry names: the entry is the game address of a cell that holds the image pointer. */
+static const uint8_t *plane_image(uint32_t cell,uint32_t skip) {
+    return (const uint8_t *)(uintptr_t)*(const GameLong *)game_ptr_checked(cell)+skip;
+}
 void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t rows, int16_t position, int16_t words, uint16_t size,
                        int16_t modulo) {
     int32_t cursor = (int32_t)(rows + native_game_image.page.c4.vars.redraw_state_long);
@@ -163,7 +167,7 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
         const uint8_t *sources[4];uint8_t *destinations[4];
         if(con0!=0x0fce) abort();
         for(k=0;k<4;++k) {
-            sources[k]=((uint8_t *)(uintptr_t)(GAME_LONG(images->l[k])+skip));
+            sources[k]=plane_image(images->l[k],skip);
             destinations[k]=plane_address((int16_t)(4*k))+cursor;
         }
         const unsigned width=(size&63u)?size&63u:64u,height=(size>>6)?size>>6:1024u;
@@ -173,9 +177,9 @@ void blit_image(uint16_t con0, uint32_t mask, const LongTable *images, uint32_t 
     }
     for (k = 0; k < 4; k++) {
         uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-        uint32_t image = GAME_LONG(images->l[k]) + skip;
+        const uint8_t *image = plane_image(images->l[k],skip);
         if(con0!=0x0fce) abort();
-        native_raster_panel_image(((uint8_t *)(uintptr_t)(mask)),((uint8_t *)(uintptr_t)(image)),dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
+        native_raster_panel_image(((uint8_t *)(uintptr_t)(mask)),image,dest,size,(int16_t)source_modulo,(int16_t)(source_modulo-1+modulo));
     }
 }
 
@@ -245,13 +249,13 @@ static void panel_frame(int fill_sides) {
             size = (uint16_t)((uint16_t)(height << 6) + 0x14 - cut);
             modulo = (uint16_t)(cut * 2 + 1);
             const uint8_t *sources[4];
-            for(k=0;k<4;++k) sources[k]=((uint8_t *)(uintptr_t)(GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k])+skip));
+            for(k=0;k<4;++k) sources[k]=plane_image(native_game_image.page.c3.vars.frame_plane_images[k],skip);
             const int copied=native_chunky_bitmap(sources,plane_address(0)+cursor,
                 size&63u,size>>6,2*(int)(size&63u)+(int16_t)(modulo&0xfffeu));
             for (k = 0; !copied && k < 4; k++) {
                 uint8_t *dest = plane_address((int16_t)(4 * k)) + cursor;
-                uint32_t image = GAME_LONG(native_game_image.page.c3.vars.frame_plane_images[k]) + skip;
-                native_raster_panel_copy(((uint8_t *)(uintptr_t)(image)),dest,size,(int16_t)modulo);
+                const uint8_t *image = plane_image(native_game_image.page.c3.vars.frame_plane_images[k],skip);
+                native_raster_panel_copy(image,dest,size,(int16_t)modulo);
             }
         }
     }
