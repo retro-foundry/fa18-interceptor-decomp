@@ -177,7 +177,7 @@ message:
 }
 void apply_flight_record_action_motion(FlightActionState w,const FlightActionHooks *h) {
     uint32_t last;
-    PT(coefficients,FA_COEFFICIENTS,((uint8_t *)&native_game_image.scene_pointer_table)); w.coefficients+=(int32_t)(int16_t)w.primary; PT(copy,FA_COPY,((uint8_t *)&native_game_image.scene_pointers));
+    PT(coefficients,FA_COEFFICIENTS,((uint8_t *)native_game_image.model_descriptors)); w.coefficients+=(int32_t)(int16_t)w.primary; PT(copy,FA_COPY,((uint8_t *)&native_game_image.model_descriptors[16]));
     W(x,FA_X,native_game_image.u59B4.stream_mode); AW(x,FA_X,w.x); AW(x,FA_X,w.x); W(y,FA_Y,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.x); AW(x,FA_X,w.y);
     w.copy+=(int32_t)(int16_t)w.x;
     w.detail=*(GameLong *)w.coefficients; w.x=*(GameLong *)(w.coefficients + 4); w.y=*(GameLong *)(w.coefficients + 8); w.z=*(GameLong *)(w.coefficients + 12); w.product_a=*(GameLong *)(w.coefficients + 16);

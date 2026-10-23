@@ -50,25 +50,6 @@ GAME_FIELD_AT(PlacementEntry, f12, f12, 0x12);
 GAME_FIELD_AT(PlacementEntry, f13, f13, 0x13);
 GAME_FIELD_AT(PlacementEntry, f14, f14, 0x14);
 
-/* A model descriptor: a pointer to the model's data (its header word picks
- * the attribute table) and its face list. */
-typedef struct GAME_PACKED ModelDescriptor {
-    union GAME_PACKED {
-        uint32_t f00l;
-        int16_t f00w;
-    } u00; /* +00 */
-    uint8_t *data; /* +04 */
-    uint8_t *f08; /* +08 */
-    uint8_t *f0C; /* +0C */
-    uint8_t *faces; /* +10 */
-} ModelDescriptor;
-GAME_RECORD_SIZE(ModelDescriptor, 0x14);
-GAME_FIELD_AT(ModelDescriptor, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(ModelDescriptor, f00w, u00.f00w, 0x00);
-GAME_FIELD_AT(ModelDescriptor, data, data, 0x04);
-GAME_FIELD_AT(ModelDescriptor, f08, f08, 0x08);
-GAME_FIELD_AT(ModelDescriptor, f0C, f0C, 0x0C);
-GAME_FIELD_AT(ModelDescriptor, faces, faces, 0x10);
 
 /* A plane of a plane-list model: a point (x, z) and its normal. */
 typedef struct GAME_PACKED PlacementPlane {

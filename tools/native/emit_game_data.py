@@ -194,9 +194,18 @@ def scalar_value(die, off):
     return str(v) if v >= 0 else '(%d)' % v if v > -2 ** 31 else '(-2147483647-1)'
 
 
+import os
+ZERO_LIST = set(open(os.environ['ZERO_FILLERS']).read().split()) if os.environ.get('ZERO_FILLERS') else set()
+dropped_words = set()
+
+
 def emit(die, base, path):
     die = strip(die)
     t = die.tag
+    if path.startswith('.unknown_') and path[1:] in ZERO_LIST:
+        for w in range(base, base + size_of(die)):
+            dropped_words.add(w)
+        return
     if t == 'DW_TAG_structure_type':
         for name, o, mt in members(die):
             emit(mt, base + o, path + ('.' + name if name else ''))
@@ -258,7 +267,7 @@ with open(out_path, 'w') as f:
     f.write('/* Every word of the image that holds an address of the image. Those with a typed member are initialised\n'
             ' * above; native_image_relocate() converts the rest (address words in byte regions) at start-up and the\n'
             ' * lockstep dump uses the list to translate back. */\n')
-    allr = sorted(relocs)
+    allr = sorted(r for r in relocs if not any((r + k) in dropped_words for k in range(4)))
     f.write('const uint32_t native_image_reloc_count = %d;\n' % len(allr))
     f.write('const uint32_t native_image_reloc_offsets[%d] = {\n' % max(len(allr), 1))
     for i in range(0, len(allr), 16):

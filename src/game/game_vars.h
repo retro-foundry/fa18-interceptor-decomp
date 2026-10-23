@@ -153,10 +153,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C20000[2260];
     uint8_t alignment_near[24]; /* +8D4 */
     uint8_t alignment_far[5980]; /* +8EC */
-    uint32_t scene_pointer_table[15]; /* +2048: scene pointer triplets, $C22048-$C22C74 */
-    uint32_t scene_pointer_table_3c[65]; /* +2084 */
-    uint32_t scene_pointers[20]; /* +2188: long[5]: the scene's pointers, copied from that table */
-    uint32_t scene_pointers_50[999]; /* +21D8 */
+    ModelDescriptor model_descriptors[219]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
+    uint8_t unknown_C23164[16];
     int16_t var_C23174[599]; /* $C23174 */
     uint8_t at_C23622[72]; /* $C23622 */
     uint8_t at_C2366A[956]; /* $C2366A */
@@ -1125,6 +1123,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, model_descriptors, model_descriptors, 0x22048);
 GAME_FIELD_AT(GameData, control, control, 0x46184);
 GAME_FIELD_AT(GameData, pair_masks, pair_masks, 0x2F7C6);
 GAME_FIELD_AT(GameData, descriptor_packets, descriptor_packets, 0x4D7BC);
@@ -1317,12 +1316,8 @@ GAME_FIELD_AT(GameData, template_gates_z, template_gates_z, 0x1A29C);
 GAME_FIELD_AT(GameData, instrument_header, instrument_header, 0x1AB0C);
 GAME_FIELD_AT(GameData, at_C1AB78, at_C1AB78, 0x1AB78);
 GAME_FIELD_AT(GameData, menu_time_request, menu_time_request, 0x1AB84);
-GAME_FIELD_AT(GameData, scene_pointer_table, scene_pointer_table, 0x22048);
 GAME_FIELD_AT(GameData, action_table, action_table, 0x2BAF8);
 GAME_FIELD_AT(GameData, turn_rate_tables, turn_rate_tables, 0x2CC2A);
-GAME_FIELD_AT(GameData, scene_pointer_table_3c, scene_pointer_table_3c, 0x22084);
-GAME_FIELD_AT(GameData, scene_pointers, scene_pointers, 0x22188);
-GAME_FIELD_AT(GameData, scene_pointers_50, scene_pointers_50, 0x221D8);
 GAME_FIELD_AT(GameData, var_C23174, var_C23174, 0x23174);
 GAME_FIELD_AT(GameData, month_names_226, month_names_226, 0x2502E);
 GAME_FIELD_AT(GameData, var_C25273, var_C25273, 0x25273);

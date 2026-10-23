@@ -252,7 +252,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         PlacementEntry *output_ref = (PlacementEntry *)*output;
         output_ref->head = (uint16_t)((index << 8) | flags);
         if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word((native_game_image.u8184.bytes), index * 32) + 2);
-        descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.scene_pointers), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
+        descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.model_descriptors[16]), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
         output_ref->u02.descriptor = (uint32_t)(uintptr_t)(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.cell_checks) payload_x = (uint16_t)(payload_x << 2);

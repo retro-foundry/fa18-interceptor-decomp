@@ -247,7 +247,7 @@ static void probe_shapes(ControlRecord *record, const RecordRegionProbeHooks *ho
         if (hooks && hooks->distance) hooks->distance(hooks->context, magnitude);
         if ((int32_t)magnitude > 0x180000) goto next_entry;
         selector = entry->w0;
-        polygon_address = (*(uint32_t *)((uint8_t *)native_game_image.scene_pointers + (int32_t)selector + 0x10u));
+        polygon_address = (*(uint32_t *)((uint8_t *)&native_game_image.model_descriptors[16] + (int32_t)selector + 0x10u));
         polygon = (const Point2 *)((uint8_t *)(uintptr_t)(polygon_address));
         if (hooks && hooks->stream) hooks->stream(hooks->context, selector, (const uint8_t *)polygon);
         if ((int32_t)polygon_address <= 0) goto next_entry;

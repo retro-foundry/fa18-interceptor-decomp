@@ -26,17 +26,17 @@ static int16_t grid_adjust(int16_t square, int second) {
 /* The scene pointers for the chosen input: the first is always the same
  * routine, the rest come from the table. */
 static void take_scene_pointers(uint8_t input) {
-    const uint8_t *from = ((uint8_t *)&native_game_image.scene_pointer_table) + (input == 0x10 ? 0x3C : 0x50);
-    int k;
+    const ModelDescriptor *from = &native_game_image.model_descriptors[input == 0x10 ? 3 : 4];
+    ModelDescriptor *scene = &native_game_image.model_descriptors[16];
 
-    native_game_image.scene_pointers[0] = 0x00C1ED4Cu;
-    for (k = 1; k < 5; k++) native_game_image.scene_pointers[k] = ((const LongTable *)from)->l[k];
+    scene->u00.f00l = 0x00C1ED4Cu;
+    scene->data = from->data; scene->f08 = from->f08; scene->f0C = from->f0C; scene->faces = from->faces;
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,
  * or one of the two after it, indexes a byte list. */
 static void take_root_kind(void) {
-    uint8_t *scene = (uint8_t *)(uintptr_t)native_game_image.scene_pointers[1];
+    uint8_t *scene = native_game_image.model_descriptors[16].data;
     Shape_w0_w2_w4_b6 *scene_ref = ((Shape_w0_w2_w4_b6 *)scene);
     int16_t word = scene_ref->w0, at;
 
@@ -113,7 +113,7 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)*(const GameLong *)(((uint8_t *)(uintptr_t)native_game_image.scene_pointers[4 + (int32_t)(int16_t)(index * 20) / 4]) + 2)), out[3], x, z;
+    int32_t height = ((int32_t)*(const GameLong *)((native_game_image.model_descriptors[16 + (int32_t)(int16_t)(index * 5) / 5].faces) + 2)), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

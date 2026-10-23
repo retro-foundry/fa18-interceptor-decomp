@@ -152,8 +152,8 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        pointers = ((uint8_t *)&native_game_image.scene_pointers) + 20u * index;
-        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)native_game_image.scene_pointer_table + (int32_t)template_offset + (int32_t)(4 * i)))));
+        pointers = ((uint8_t *)&native_game_image.model_descriptors[16]) + 20u * index;
+        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset + (int32_t)(4 * i)))));
         descriptor = (*(const GamePointer *)(pointers + 4));
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
@@ -188,8 +188,7 @@ static void initialize_special_scene_record(void) {
     native_game_image.u59B4.stream_mode = 4;
     native_game_image.script_record = 0x800;
     memcpy(record, source, 64 * 4);
-    for (i = 0; i < 5; ++i)
-        native_game_image.scene_pointers_50[i] = native_game_image.scene_pointer_table_3c[i];
+    native_game_image.model_descriptors[20] = native_game_image.model_descriptors[3];
     update_view_matrix();
     local_to_world(viewed, &native_game_image.view_matrix, 0, 0, 0x48, point);
     record->f62 = 0x10;
