@@ -3,7 +3,8 @@
 The game's data is compiled in (src/data/game_data.c, regenerated with
 tools/native/regen_game_data.sh); the build reads neither the ADF nor the executable.
 The structure layout is the 68000's, with 32-bit pointers, so the build is 32-bit: -m32 on Linux
-(build/linux32-cmake; needs a 32-bit libc and SDL3 for -m32), a Win32 generator elsewhere."""
+(build/linux32-cmake; needs a 32-bit libc and SDL3 for -m32), a Win32 generator elsewhere.
+With Nix: nix develop .#native32 --command python3 scripts/build_native.py (or nix build .#native)."""
 from pathlib import Path
 import argparse
 import shutil

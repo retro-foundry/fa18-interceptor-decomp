@@ -19,8 +19,10 @@
     in {
       packages = forAll (pkgs: {
         # Desktop build against nixpkgs' SDL3, then retargeted at the system
-        # loader with no rpath so a host-installed libSDL3.so.0 takes over.
-        native = pkgs.stdenv.mkDerivation {
+        # loader with no rpath so a host-installed libSDL3.so.0 takes over. The game's data structures
+        # have the 68000's layout with 32-bit pointers, so this is a 32-bit build (x86_64-linux hosts):
+        # gcc_multi for -m32 and the 32-bit SDL3 from pkgsi686Linux.
+        native = (pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi).mkDerivation {
           pname = "fa18-native";
           version = "0";
           src = src pkgs;
@@ -32,18 +34,15 @@
             pkgs.patchelf
           ];
           buildInputs = [
-            pkgs.sdl3
+            pkgs.pkgsi686Linux.sdl3
           ];
-          cmakeFlags = [ "-DBUILD_TESTING=OFF" "-DCMAKE_BUILD_TYPE=Release" ];
+          cmakeFlags = [ "-DBUILD_TESTING=OFF" "-DCMAKE_BUILD_TYPE=Release" "-DCMAKE_C_FLAGS=-m32" ];
           ninjaFlags = [ "fa18_native" ];
           installPhase = ''
             install -Dm755 native/fa18_native $out/bin/fa18_native
           '';
-          postFixup = let
-            loader = if pkgs.stdenv.hostPlatform.isAarch64
-              then "/lib/ld-linux-aarch64.so.1" else "/lib64/ld-linux-x86-64.so.2";
-          in ''
-            patchelf --set-interpreter ${loader} --remove-rpath $out/bin/fa18_native
+          postFixup = ''
+            patchelf --set-interpreter /lib/ld-linux.so.2 --remove-rpath $out/bin/fa18_native
           '';
         };
 
@@ -83,6 +82,19 @@
       });
 
       devShells = forAll (pkgs: {
+        # The 32-bit native build: nix develop .#native32 --command python3 scripts/build_native.py
+        # Normal 64-bit tools; gcc_multi supplies -m32 with a 32-bit glibc and libgcc, and only SDL3
+        # (the one library the game links) comes from pkgsi686Linux.
+        native32 = pkgs.mkShell.override { stdenv = pkgs.overrideCC pkgs.stdenv pkgs.gcc_multi; } {
+          packages = [
+            pkgs.cmake
+            pkgs.ninja
+            pkgs.pkg-config
+            (pkgs.python3.withPackages (ps: [ ps.pyelftools ]))
+          ];
+          buildInputs = [ pkgs.pkgsi686Linux.sdl3 ];
+        };
+
         default = pkgs.mkShell {
           packages = [
             pkgs.cmake
