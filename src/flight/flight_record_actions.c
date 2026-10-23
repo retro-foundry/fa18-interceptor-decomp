@@ -196,7 +196,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
             w.selector=byte_half(w.selector,(uint8_t)(w.selector-1)); B(primary,FA_PRIMARY,w.selector); AB(primary,FA_PRIMARY,2);
         }
         w.selector=byte_half(w.selector,w.selector|w.detail); byte(h,((uint8_t *)w.source+95),(uint8_t)w.selector); native_game_image.page.c4.vars.stores_redraws = (uint8_t)(3); native_game_image.page.c4.vars.weapon_redraws = (uint8_t)(3);
-        CBYTE(w.source->f62,16); w.coefficients=(w.source->f62==16)?(uint8_t *)GAME_IMAGE_AT(0xc23a32u):(uint8_t *)GAME_IMAGE_AT(0xc23a56u);
+        CBYTE(w.source->f62,16); w.coefficients=(w.source->f62==16)?(uint8_t *)((uint8_t *)&native_game_image.at_C23A32.at[0]):(uint8_t *)((uint8_t *)&native_game_image.at_C23A56.at[0]);
     }
     EW(primary,FA_PRIMARY); AW(primary,FA_PRIMARY,w.primary); W(selector,FA_SELECTOR,w.primary); AW(selector,FA_SELECTOR,w.selector); AW(primary,FA_PRIMARY,w.selector);
     Point3 *last_ref = (Point3 *)(w.coefficients+(int32_t)(int16_t)w.primary);

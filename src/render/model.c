@@ -739,7 +739,7 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
             if(count) {
                 int16_t first=word(&stream);
                 transform_ground_points((GroundPoint *)(bound+6+(int32_t)first),count,(int16_t)shift,offset,
-                    ((GameWord *)((uint8_t *)GAME_IMAGE_AT(WORKSPACES) + (uint32_t)(int32_t)(int16_t)(first+(first>>1)))));
+                    ((GameWord *)((uint8_t *)native_game_image.page.c4.vars.u8390.bytes + (uint32_t)(int32_t)(int16_t)(first+(first>>1)))));
             }
             code=word(&stream);
         }

@@ -80,7 +80,7 @@ void begin_main_loop_timers(const MainTimerHooks *h) {
             native_game_image.page.c4.vars.message_state = (uint16_t)(flags&0xfebf);
             longword(h,((uint8_t *)&native_game_image.page.c4.vars.elapsed_total),0); longword(h,((uint8_t *)&native_game_image.page.c4.vars.notified_total),0); return;
         }
-        delta=elapsed(h, previous, ((Shape_l0 *)GAME_IMAGE_AT(PREVIOUS_FRACTION)));
+        delta=elapsed(h, previous, ((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.previous_fraction)));
         old=native_game_image.page.c4.vars.elapsed_total; native_game_image.page.c4.vars.elapsed_total = old+delta;
         partial=native_game_image.page.c4.vars.partial_total; native_game_image.page.c4.vars.partial_total = (uint16_t)(partial+delta);
         partial=native_game_image.page.c4.vars.partial_total;
@@ -117,13 +117,13 @@ void begin_main_loop_timers(const MainTimerHooks *h) {
         byte(h,((uint8_t *)&native_game_image.page.c4.vars.player_flags_e),level);
     }
 save_fraction:
-    longword(h,((uint8_t *)GAME_IMAGE_AT(PREVIOUS_FRACTION)),native_game_image.page.c4.vars.u5AF6.sample_fraction);
+    longword(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.previous_fraction)),native_game_image.page.c4.vars.u5AF6.sample_fraction);
 }
 int poll_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta; uint16_t divisor,partial; uint8_t index;
     child(h,MT_SAMPLE_POLL); previous=native_game_image.page.c4.vars.readout_source_valid;
     if((int32_t)previous<0) return 1;
-    delta=elapsed(h, previous, ((Shape_l0 *)GAME_IMAGE_AT(POLL_FRACTION))); longword(h,((uint8_t *)&native_game_image.page.c4.vars.readout_divisor),delta);
+    delta=elapsed(h, previous, ((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.poll_fraction))); longword(h,((uint8_t *)&native_game_image.page.c4.vars.readout_divisor),delta);
     if((int32_t)delta>32767) return 1;
     divisor=native_game_image.page.c4.vars.u58DA.stream_skip;
     divisor=(uint16_t)((divisor&7)+1);
@@ -163,5 +163,5 @@ void sample_main_loop_readout(const MainTimerHooks *h) {
         word(h,((uint8_t *)&native_game_image.page.c4.vars.readout_value),(uint16_t)value);
     }
 latch:
-    longword(h,((uint8_t *)&native_game_image.page.c4.vars.readout_source_valid),native_game_image.page.c4.vars.readout_sample); longword(h,((uint8_t *)GAME_IMAGE_AT(POLL_FRACTION)),native_game_image.page.c4.vars.u5AF6.sample_fraction);
+    longword(h,((uint8_t *)&native_game_image.page.c4.vars.readout_source_valid),native_game_image.page.c4.vars.readout_sample); longword(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.poll_fraction)),native_game_image.page.c4.vars.u5AF6.sample_fraction);
 }

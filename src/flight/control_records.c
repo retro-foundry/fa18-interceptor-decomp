@@ -26,7 +26,7 @@ ControlRecord *control_record(uint16_t selector) {
 }
 
 ControlRecord *workspace_record(uint16_t selector) {
-    return (ControlRecord *)(GAME_IMAGE_AT(WORKSPACE_RECORDS) + ((selector & 0xFF00u) >> 3));
+    return (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word) + ((selector & 0xFF00u) >> 3));
 }
 
 void read_record_fields(ControlRecord *record, int32_t *field_0c, int32_t *field_10, int32_t *field_0e) {
@@ -134,7 +134,7 @@ void flag_all_records(void) {
         r->u00.s00.u00.s00.f00b = (uint8_t)(r->u00.s00.u00.s00.f00b | 0x10);
     }
     for (i = 0; i < 16; i++) {
-        Shape_b0 *w = (((Shape_b0 *)(GAME_IMAGE_AT(WORKSPACE_RECORDS) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
+        Shape_b0 *w = (((Shape_b0 *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
         w->b0 = (uint8_t)(w->b0 | 0x10);
     }
 }
@@ -376,7 +376,7 @@ uint8_t *collect_records_in_cell(int16_t column, int16_t row, int8_t level, uint
     if (level < 0 || !native_game_image.page.c4.vars.cell_checks) return events;
     native_game_image.page.c4.vars.cell_timer = 0x50;
     events = collect_in((uint8_t *)control_record_at(0), CONTROL_RECORD_BYTES, 0x10, column, row, level, events);
-    return collect_in(GAME_IMAGE_AT(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
+    return collect_in(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, level, events);
 }
 
 void accumulate_record_position(ControlRecord *record, int shift, int32_t *x, int32_t *y, int32_t *z) {
@@ -496,7 +496,7 @@ void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingSt
     if (!native_game_image.page.c4.vars.cell_checks) return;
     native_game_image.page.c4.vars.cell_timer = 0x51;
     if (!file_bank(player_record(), CONTROL_RECORD_BYTES, 0x10, column, row, lists, state, 0x0E)) return;
-    file_bank((ControlRecord *)GAME_IMAGE_AT(WORKSPACE_RECORDS), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
+    file_bank((ControlRecord *)((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records_word), WORKSPACE_RECORD_BYTES, 0x40, column, row, lists, state, 0x36);
 }
 
 int16_t ease_record_58(ControlRecord *r, int16_t target) {
@@ -529,7 +529,7 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)GAME_IMAGE_AT(MATRIX_SIDE_ZERO_TARGETS) : (int16_t *)GAME_IMAGE_AT(MATRIX_SIDE_ALT_TARGETS));
+    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)((uint8_t *)&native_game_image.matrix_side_zero_targets.at[0]) : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
@@ -696,7 +696,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */
-#define TEMPLATE_PAIRS GAME_IMAGE_AT(0xC1D8B6u)
+#define TEMPLATE_PAIRS ((uint8_t *)&native_game_image.at_C1D8B6.at[0])
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 
@@ -765,7 +765,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
         (record->u00.s00.u02.s02.f02b & 1u) || record->f4A > 0x480)
         return;
 
-    entry = (((ViewParams *)(GAME_IMAGE_AT(VIEW_PARAMETER_TABLE) + ((int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]))));
+    entry = (((ViewParams *)(((uint8_t *)&native_game_image.page.c2.vars.view_parameter_table) + ((int32_t)native_game_image.page.c2.vars.view_parameter_table[record->f3A]))));
     while (entry->u00.pair_ab != record->u2C.view_pair_ab ||
            entry->u04.pair_cd != record->u30.view_pair_cd) {
         ++entry;
@@ -848,7 +848,7 @@ done:
 }
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
-    uint8_t *table = GAME_IMAGE_AT(0xC2BB98u);
+    uint8_t *table = ((uint8_t *)&native_game_image.page.c2.vars.at_C2BB98);
     int16_t range = viewer->f4A;
     uint8_t kind;
     int16_t row;

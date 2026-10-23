@@ -215,7 +215,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
             index=(uint8_t)(index+4u); if((int8_t)index>=8) index=(uint8_t)(index-8u);
             native_game_image.page.c4.vars.view_side = index;
         }
-        table=((type==0x11) ? (uint8_t *)GAME_IMAGE_AT(ORIGIN_MATRIX_CLASS_11) : ((type==0x14) ? (uint8_t *)GAME_IMAGE_AT(ORIGIN_MATRIX_CLASS_14) : (uint8_t *)GAME_IMAGE_AT(ORIGIN_MATRIX_TABLE)));
+        table=((type==0x11) ? (uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.origin_matrix_class_11) : ((type==0x14) ? (uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.origin_matrix_class_14) : (uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.origin_matrix_table)));
     } else ((void)0);
     enable=((int8_t)native_game_image.page.c4.vars.context_select);
     /* Six-byte rows and original byte/word wrap precede the signed lookup. */

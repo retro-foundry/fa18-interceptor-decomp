@@ -152,7 +152,7 @@ void project_corner_edges(void) {
 
     for (i = 0; i <= 7; i++) {
         int from, to, plane = 0, end;
-        Shape_w0_l0_w2 *out = (((Shape_w0_l0_w2 *)(GAME_IMAGE_AT(CORNER_SCREEN) + ((8 * i)))));
+        Shape_w0_l0_w2 *out = (((Shape_w0_l0_w2 *)(((uint8_t *)&native_game_image.corner_screen.at[0]) + ((8 * i)))));
         CornerProbe probe;
         int16_t q[3];
         if (i & 1) {

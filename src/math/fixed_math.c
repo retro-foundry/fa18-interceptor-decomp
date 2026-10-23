@@ -368,9 +368,9 @@ static int16_t distance_part(int32_t a, int32_t b) {
 int flagged_slot_in_range(void) {
     int i;
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
-        Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(GAME_IMAGE_AT(SLOT_TABLE) + ((SLOT_SIZE * i)))));
+        Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(((uint8_t *)&native_game_image.page.c4.vars.slot_table) + ((SLOT_SIZE * i)))));
         ControlRecord *record;
-        Observer *observer = ((Observer *)GAME_IMAGE_AT(OBSERVER));
+        Observer *observer = ((Observer *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion));
         int16_t near, far;
         if (!(slot->b27 & 0x01)) continue;
         if (!(slot->b26 & 0x20) && !native_game_image.page.c4.vars.context_select) return 0;
@@ -389,7 +389,7 @@ int flagged_slot_in_range(void) {
 
 void update_target_point(void) {
     ControlRecord *record;
-    Observer *observer = ((Observer *)GAME_IMAGE_AT(OBSERVER));
+    Observer *observer = ((Observer *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion));
     int32_t d[3];
     int16_t length, beyond;
     int negative[3], i;

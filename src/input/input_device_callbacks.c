@@ -12,13 +12,13 @@
 #define INPUT_X 0xc45776u
 #define INPUT_Y 0xc45778u
 #define INPUT_TICKS 0xc45774u
-#define MIN_X GAME_IMAGE_AT(0xc081acu)
-#define MIN_Y GAME_IMAGE_AT(0xc081aeu)
-#define MAX_X GAME_IMAGE_AT(0xc081b0u)
-#define MAX_Y GAME_IMAGE_AT(0xc081b2u)
+#define MIN_X ((uint8_t *)&native_game_image.page.c0.vars.at_C081AC)
+#define MIN_Y ((uint8_t *)&native_game_image.page.c0.vars.at_C081AE)
+#define MAX_X ((uint8_t *)&native_game_image.page.c0.vars.at_C081B0)
+#define MAX_Y ((uint8_t *)&native_game_image.page.c0.vars.at_C081B2)
 #define VIEWPORT_COUNTDOWN 0xc458a3u
-#define SAVED_VIEW GAME_IMAGE_AT(0xc1821cu)
-#define SAVED_PALETTE GAME_IMAGE_AT(0xc18232u)
+#define SAVED_VIEW ((uint8_t *)&native_game_image.page.c1.vars.at_C1821C)
+#define SAVED_PALETTE ((uint8_t *)&native_game_image.page.c1.vars.at_C18232)
 static uint32_t consume(const InputDeviceHooks *h,enum InputDeviceChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
@@ -107,7 +107,7 @@ void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h)
         compare_byte(h,mode,target);
         if((int8_t)mode>(int8_t)target) { native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode-1)); byte(h,&native_game_image.page.c4.vars.viewport_countdown,1); }
         else { mode=read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0); native_game_image.page.c4.vars.viewport_mode = (uint8_t)((uint8_t)(mode+1)); byte(h,&native_game_image.page.c4.vars.viewport_countdown,2); }
-        src=((uint8_t *)GAME_IMAGE_AT(0xc08510)); signed_mode=(int8_t)read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0);
+        src=((uint8_t *)((uint8_t *)&native_game_image.at_C08510.at[0])); signed_mode=(int8_t)read_byte(h,&native_game_image.page.c4.vars.viewport_mode,0);
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=src+offset;
 state->palette_source=(const GameWord *)src;

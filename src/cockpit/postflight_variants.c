@@ -28,7 +28,7 @@ static int horizontal_visible(int16_t x) {
 }
 
 void draw_postflight_tuple_pairs(void) {
-    uint8_t *tuple = GAME_IMAGE_AT(POSTFLIGHT_TUPLES);
+    uint8_t *tuple = ((uint8_t *)&native_game_image.postflight_tuples.at[0]);
     int pair;
     native_game_image.page.c4.vars.u5954.current_colour = 3;
     for (pair = 0; pair < 2; ++pair, tuple += 8) {
@@ -317,7 +317,7 @@ void scan_postflight_variant_records(void) {
         }
     }
     for (;;) {
-        Shape_l0_l4_l8_wC *entry = (((Shape_l0_l4_l8_wC *)(GAME_IMAGE_AT(LIST_BUFFER) + (offset))));
+        Shape_l0_l4_l8_wC *entry = (((Shape_l0_l4_l8_wC *)(((uint8_t *)&native_game_image.page.c4.vars.uE2BC.list_buffer_word) + (offset))));
         uint32_t combined = entry->l0 | entry->l4 | entry->l8;
         uint16_t word, record_offset;
         ControlRecord *record;

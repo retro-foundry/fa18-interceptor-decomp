@@ -76,7 +76,7 @@ int prepare_polygon(void) { return prepare_polygon_to_row(((int16_t)native_game_
 
 int prepare_polygon_to_row(int16_t last) {
     int16_t minx, miny, maxx, maxy, height, width;
-    const PolyPoint *v = ((const PolyVertices *)GAME_IMAGE_AT(POLY_VERTICES))->points;
+    const PolyPoint *v = ((const PolyVertices *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word))->points;
     int16_t count = ((int16_t)native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word), i;
 
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
@@ -204,8 +204,8 @@ void draw_polygon(void) {
 #define MARK_POLYGON 0xC4B432u /* word count, then (x, y) word pairs at 1/256 scale */
 
 int scale_mark_polygon(void) {
-    const PolyVertices *from = (const PolyVertices *)GAME_IMAGE_AT(MARK_POLYGON);
-    PolyVertices *to = (PolyVertices *)GAME_IMAGE_AT(POLY_VERTICES);
+    const PolyVertices *from = (const PolyVertices *)((uint8_t *)&native_game_image.page.c4.vars.display_secondary_record);
+    PolyVertices *to = (PolyVertices *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word);
     int16_t count = from->count;
     int i;
 

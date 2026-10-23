@@ -181,7 +181,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
         uint16_t set = native_game_image.page.c2.vars.shape_point_sets[part + 2 * scale];
-        Shape_w0_w2 *out = (((Shape_w0_w2 *)(GAME_IMAGE_AT(POLY_VERTICES) + (2))));
+        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word) + (2))));
         int visible = 1;
 
         native_game_image.page.c4.vars.u5954.current_colour = kind ? k.colours[part] : 13;

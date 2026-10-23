@@ -294,7 +294,7 @@ static void copy_record(const PlacementEntry *from, PlacementEntry *to) {
 
 
 void order_placement_cache(void) {
-    PlacementEntry *entry = ((PlacementEntry *)GAME_IMAGE_AT(CACHE));
+    PlacementEntry *entry = ((PlacementEntry *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list));
     PlacementEntry *reference;
     int16_t last = -1, first, column, row, classified = -1;
     OrderPoint anchor, view;
@@ -368,13 +368,13 @@ void order_placement_cache(void) {
     if (classified > 0)
         ((void)0);
     if (classified > 0 && first >= 0) {
-        PlacementEntry *source = (((PlacementEntry *)(GAME_IMAGE_AT(CACHE) + ((int32_t)(int16_t)(first * RECORD_BYTES)))));
+        PlacementEntry *source = (((PlacementEntry *)(((uint8_t *)&native_game_image.page.c4.vars.alternate_list) + ((int32_t)(int16_t)(first * RECORD_BYTES)))));
         PlacementEntry *out = source;
-        PlacementEntry *scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
+        PlacementEntry *scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
         uint32_t i;
 
         for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
-        scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
+        scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == BEHIND) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
@@ -382,9 +382,9 @@ void order_placement_cache(void) {
                 scratch->head = -1;
             }
         }
-        copy_record((((PlacementEntry *)(GAME_IMAGE_AT(WORKSPACES) + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
+        copy_record((((PlacementEntry *)(native_game_image.page.c4.vars.u8390.bytes + ((int32_t)(int16_t)((last - first) * RECORD_BYTES))))), out);
         ++out;
-        scratch = ((PlacementEntry *)GAME_IMAGE_AT(WORKSPACES));
+        scratch = ((PlacementEntry *)native_game_image.page.c4.vars.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
             if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == FRONT) {
                 scratch->u02.relation = scratch->u02.relation & 0x0FFFu;

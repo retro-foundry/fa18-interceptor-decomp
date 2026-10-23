@@ -31,7 +31,7 @@
 #define LAYOUT_LOAD_G   0xC3190Cu /* after the "G" */
 #define LAYOUT_G        0xC31918u
 #define LAYOUT_STATUS   0xC3191Cu
-#define TEXT_G          GAME_IMAGE_AT(0xC31E5Eu) /* "G" */
+#define TEXT_G          ((uint8_t *)&native_game_image.at_C31E5E.at[0]) /* "G" */
 #define TEXT_IN_RANGE   0xC31E5Fu /* "IN RNG" */
 #define TEXT_SHOOT      0xC31E65u /* " SHOOT" */
 
@@ -272,7 +272,7 @@ void draw_load_readout(void) {
 
 void draw_shoot_cue(void) {
     int gun = (viewed()->f63 & 0xF0) == 0x10;
-    Text line = text_line(6, ((gun) ? (uint8_t *)GAME_IMAGE_AT(TEXT_SHOOT) : (uint8_t *)GAME_IMAGE_AT(TEXT_IN_RANGE)), text_layout(LAYOUT_EIGHT), 0x1440, 0x18);
+    Text line = text_line(6, ((gun) ? (uint8_t *)((uint8_t *)&native_game_image.text_shoot.at[0]) : (uint8_t *)((uint8_t *)&native_game_image.text_in_range.at[0])), text_layout(LAYOUT_EIGHT), 0x1440, 0x18);
 
     native_game_image.page.c4.vars.u5954.current_colour = 13;
     draw_text_in_view(&line);

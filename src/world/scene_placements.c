@@ -20,7 +20,7 @@ enum {
 };
 
 static uint8_t *selected_list(void) {
-    return ((native_game_image.page.c4.vars.refresh_alternate) ? (uint8_t *)GAME_IMAGE_AT(ALTERNATE_LIST) : (uint8_t *)GAME_IMAGE_AT(PRIMARY_LIST));
+    return ((native_game_image.page.c4.vars.refresh_alternate) ? (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list_at) : (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.primary_list));
 }
 static int32_t scaled_distance(int16_t distance, uint16_t shift) {
     return shift >= 32 ? 0 : (int32_t)((uint32_t)(int32_t)distance << shift);

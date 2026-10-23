@@ -59,7 +59,7 @@ int is_flight_command(enum CommandAction action) {
 
 static FlightCommandExecution countermeasure(const CommandRequest *request,int16_t carried,
                               const FlightCommandHooks *h,int flare) {
-    uint8_t *count=((flare) ? (uint8_t *)GAME_IMAGE_AT(MISSION_LEVEL_B) : (uint8_t *)GAME_IMAGE_AT(MISSION_LEVEL_A));
+    uint8_t *count=((flare) ? (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.mission_level_b) : (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.mission_level_a));
     uint8_t old,value;
     uint32_t event=request->raw_event,child_event=event;
     FlightCommandResult result;
@@ -70,7 +70,7 @@ static FlightCommandExecution countermeasure(const CommandRequest *request,int16
     /* BLE follows the subtraction flags, including overflow for $80-1;
      * comparing the wrapped result as a signed byte would choose wrongly. */
     if(deployed) {
-        store_byte(h,((flare) ? (uint8_t *)GAME_IMAGE_AT(COMMAND_FLARE_TIMER) : (uint8_t *)GAME_IMAGE_AT(COMMAND_CHAFF_TIMER)),0x1e);
+        store_byte(h,((flare) ? (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.command_flare_timer) : (uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.command_chaff_timer)),0x1e);
         carried=(int16_t)event;
         event=sound_word(event,flare?0x4026:0x4028,&child_event);
         store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.mission_flags_a),flare?2:1);

@@ -15,18 +15,18 @@
 #define LINE_LAYOUT  0xC31998u /* small text, 4 pixels a character */
 
 /* Strings in the game, each ending in a zero. */
-#define TEXT_BLANK   GAME_IMAGE_AT(0xC326B8u) /* 26 spaces */
-#define TEXT_ALT     GAME_IMAGE_AT(0xC326D3u) /* "ALT:" */
-#define TEXT_HDG     GAME_IMAGE_AT(0xC326D8u) /* "HDG:" */
-#define TEXT_SPD     GAME_IMAGE_AT(0xC326DDu) /* "SPD:" */
-#define TEXT_MIG29   GAME_IMAGE_AT(0xC326E2u)
-#define TEXT_MIG25   GAME_IMAGE_AT(0xC326E9u)
-#define TEXT_AF1     GAME_IMAGE_AT(0xC326F0u)
-#define TEXT_F16     GAME_IMAGE_AT(0xC326F7u)
-#define TEXT_CRUISE  GAME_IMAGE_AT(0xC326FEu)
-#define TEXT_NO_SIG  GAME_IMAGE_AT(0xC32705u)
-#define TEXT_707     GAME_IMAGE_AT(0xC3270Cu)
-#define TEXT_767     GAME_IMAGE_AT(0xC32713u)
+#define TEXT_BLANK   ((uint8_t *)&native_game_image.at_C326B8.at[0]) /* 26 spaces */
+#define TEXT_ALT     ((uint8_t *)&native_game_image.at_C326D3.at[0]) /* "ALT:" */
+#define TEXT_HDG     ((uint8_t *)&native_game_image.at_C326D8.at[0]) /* "HDG:" */
+#define TEXT_SPD     ((uint8_t *)&native_game_image.at_C326DD.at[0]) /* "SPD:" */
+#define TEXT_MIG29   ((uint8_t *)&native_game_image.at_C326E2.at[0])
+#define TEXT_MIG25   ((uint8_t *)&native_game_image.at_C326E9.at[0])
+#define TEXT_AF1     ((uint8_t *)&native_game_image.at_C326F0.at[0])
+#define TEXT_F16     ((uint8_t *)&native_game_image.at_C326F7.at[0])
+#define TEXT_CRUISE  ((uint8_t *)&native_game_image.at_C326FE.at[0])
+#define TEXT_NO_SIG  ((uint8_t *)&native_game_image.at_C32705.at[0])
+#define TEXT_707     ((uint8_t *)&native_game_image.at_C3270C.at[0])
+#define TEXT_767     ((uint8_t *)&native_game_image.at_C32713.at[0])
 
 #define SMALL_DRAW    0x0FCA
 #define SMALL_INVERSE 0x0F3A
@@ -119,7 +119,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
         native_game_image.page.c4.vars.info_redraws = 2;
     }
     page = native_game_image.page.c4.vars.info_page;
-    if (!(page & 0x8000)) return count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_REDRAWS))) >= 0;
+    if (!(page & 0x8000)) return count_down(((Shape_b0 *)((uint8_t *)&native_game_image.page.c4.vars.info_redraws))) >= 0;
     page &= 0x7FFF;
     native_game_image.page.c4.vars.info_page = page;
     copy_string(native_game_image.page.c4.vars.message_line, TEXT_BLANK);
@@ -132,7 +132,7 @@ static int info_line(int16_t selected,TextDrawResult *format) {
 }
 
 static void copy_entry(uint16_t entry) {
-    const uint8_t *from = ((uint8_t *)GAME_IMAGE_AT(MESSAGE_TABLE)) + ENTRY_SIZE * (entry & 0xFF) + 1;
+    const uint8_t *from = ((uint8_t *)((uint8_t *)&native_game_image.message_table.at[0])) + ENTRY_SIZE * (entry & 0xFF) + 1;
     int i;
     for (i = 0; i <= LINE_LENGTH; i++) native_game_image.page.c4.vars.message_line[i] = from[i];
 }
@@ -185,7 +185,7 @@ TextDrawResult draw_message_line(void) {
     int16_t selected = native_game_image.page.c4.vars.selected_record;
     TextDrawResult format={0};
 
-    if (selected >= 0 && !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)GAME_IMAGE_AT(INFO_DELAY))) < 0) {
+    if (selected >= 0 && !(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.page.c4.vars.info_delay))) < 0) {
         native_game_image.page.c4.vars.info_delay = 0xFF;
         if (!info_line(selected,&format)) return (TextDrawResult){0};
     } else if (!message_text()) {

@@ -167,9 +167,9 @@ consume(h,MC_POSITION_TRANSFORM);
     for(i=0;i<3;++i) native_game_image.page.c4.vars.origin_candidate_triple[i] = result[i];
 }
 void read_menu_time_sample(const MenuContextHooks *h) {
-    byte(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(MENU_TIME_REQUEST) + 8)),5); byte(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(MENU_TIME_REQUEST) + 9)),0);
-longword(h,((uint32_t *)((uint8_t *)GAME_IMAGE_AT(MENU_TIME_REQUEST) + 10)),0);
-    longword(h,((uint32_t *)((uint8_t *)GAME_IMAGE_AT(MENU_TIME_REQUEST) + 14)),0); word(h,((uint16_t *)((uint8_t *)GAME_IMAGE_AT(MENU_TIME_REQUEST) + 28)),10);
+    byte(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_time_request) + 8)),5); byte(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_time_request) + 9)),0);
+longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_time_request) + 10)),0);
+    longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_time_request) + 14)),0); word(h,((uint16_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.menu_time_request) + 28)),10);
     consume(h,MC_TIMER_REQUEST); native_game_image.page.c4.vars.readout_sample = (uint32_t)(native_game_image.page.c1.vars.menu_time_request_20);
     longword(h,(uint32_t *)&native_game_image.page.c4.vars.u5AF6.sample_fraction,native_game_image.page.c1.vars.menu_time_request_24);
 }

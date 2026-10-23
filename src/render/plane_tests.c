@@ -137,7 +137,7 @@ int edge_alignment(const uint8_t *edge, int16_t eye_x, int16_t eye_z, int16_t ra
 
     horizontal_unit((int16_t)(words[2] - words[0]), (int16_t)(words[3] - words[1]), along);
     horizontal_unit((int16_t)(eye_x - native_game_image.page.c4.vars.bound_offset_x[0]), (int16_t)(eye_z - ((int16_t)((uint16_t)native_game_image.page.c4.vars.bound_offset_x[2]))), toward);
-    table = ((native_game_image.page.c4.vars.projection_y > -0x80) ? (int16_t *)GAME_IMAGE_AT(ALIGNMENT_NEAR) : (int16_t *)GAME_IMAGE_AT(ALIGNMENT_FAR));
+    table = ((native_game_image.page.c4.vars.projection_y > -0x80) ? (int16_t *)((uint8_t *)&native_game_image.page.c2.vars.alignment_near) : (int16_t *)((uint8_t *)&native_game_image.page.c2.vars.alignment_far));
     index = (int16_t)(range >> 4);
     if (index > 10) index = 11;
     return abs_dot(along, toward) < table[(int16_t)index] ? -1 : 0;

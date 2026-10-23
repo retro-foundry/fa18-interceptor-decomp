@@ -11,21 +11,21 @@
 #undef CONTROL_RECORDS /* this file's table, not globals.h's control records */
 #define CONTROL_RECORDS 0xc45c72u
 #define CONTROL_REQUEST 0xc46201u
-#define CONTROL_COOLDOWN GAME_IMAGE_AT(0xc461bfu)
+#define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.page.c4.vars.at_C461BF)
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
-#define MESSAGE_SELECTORS GAME_IMAGE_AT(0xc4574au)
+#define MESSAGE_SELECTORS ((uint8_t *)&native_game_image.page.c4.vars.u574A.s574A.message_queue_word)
 #define MESSAGE_CURSOR 0xc457c6u
 #define MESSAGE_ACTIVE 0xc457c3u
 #define MESSAGE_MODE 0xc457e0u
 #define MESSAGE_DELAY 0xc45744u
-#define MESSAGE_WAIT GAME_IMAGE_AT(0xc45746u)
-#define MESSAGE_REPEAT GAME_IMAGE_AT(0xc45748u)
+#define MESSAGE_WAIT ((uint8_t *)&native_game_image.page.c4.vars.at_C45746)
+#define MESSAGE_REPEAT ((uint8_t *)&native_game_image.page.c4.vars.at_C45748)
 #undef MESSAGE_FLAGS
 #define MESSAGE_FLAGS 0xc457dcu
-#define MESSAGE_PACE GAME_IMAGE_AT(0xc457dbu)
+#define MESSAGE_PACE ((uint8_t *)&native_game_image.page.c4.vars.at_C457DB)
 #define MESSAGE_READY 0xc457deu
-#define MESSAGE_SEGMENT_DELAY GAME_IMAGE_AT(0xc457dfu)
+#define MESSAGE_SEGMENT_DELAY ((uint8_t *)&native_game_image.page.c4.vars.at_C457DF)
 #define MESSAGE_EVENTS 0xc457e1u
 #define MESSAGE_BUFFER 0xc457ebu
 #define MESSAGE_BUFFER_SPACE 0xc457f5u
@@ -33,8 +33,8 @@
 #define MESSAGE_EVENT_CURSOR 0xc457f8u
 #define MESSAGE_EVENT_COUNT 0xc457f9u
 #define MESSAGE_RESTART_STRIDE 0xc4573eu
-#define MESSAGE_RESTART_CURSOR GAME_IMAGE_AT(0xc4570au)
-#define MESSAGE_LIVE_CURSOR GAME_IMAGE_AT(0xc456feu)
+#define MESSAGE_RESTART_CURSOR ((uint8_t *)&native_game_image.page.c4.vars.at_C4570A)
+#define MESSAGE_LIVE_CURSOR ((uint8_t *)&native_game_image.page.c4.vars.at_C456FE)
 #define MESSAGE_COLOUR 0xc45952u
 static MessageWorking consume(const MainControlHooks *h,enum MainControlChild child) {
     if(h && h->consume) return h->consume(h->context,child);
@@ -106,7 +106,7 @@ remaining=(uint8_t)((packed&0xf0)-0x10);
             flags=flag_word; value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             index=loop_index; 
-            byte(h,(mode==1?((uint8_t *)GAME_IMAGE_AT(0xc4588du)):((uint8_t *)&native_game_image.page.c4.vars.mission_flags_b)),(uint8_t)(index+1)); native_game_image.page.c4.vars.mission_flags_a = (uint8_t)(0);
+            byte(h,(mode==1?((uint8_t *)((uint8_t *)&native_game_image.at_C4588D.at[0])):((uint8_t *)&native_game_image.page.c4.vars.mission_flags_b)),(uint8_t)(index+1)); native_game_image.page.c4.vars.mission_flags_a = (uint8_t)(0);
         } else {
             packed=((uint8_t)native_game_image.page.c4.vars.pause_a);
             if(!packed) {
@@ -222,7 +222,7 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
 restore_live:
     w=load_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR));
 emit_character:
-    set_glyph(h,&w,((uint8_t *)GAME_IMAGE_AT(0xc3d8fcu))); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
+    set_glyph(h,&w,((uint8_t *)((uint8_t *)&native_game_image.at_C3D8FC.at[0]))); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
     mode=native_game_image.page.c4.vars.message_state_c;
     if((int8_t)mode>=2) {
 if(!(uint8_t)w.character) goto publish_live;

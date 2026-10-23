@@ -78,7 +78,7 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.u5954.current_colour = 3;
     draw_marker_stream((uint16_t)native_game_image.projected_pair.value.u00.s00.x,
-                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, GAME_IMAGE_AT(CLASS_TWENTY_STREAM), out);
+                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, ((uint8_t *)&native_game_image.class_twenty_stream.at[0]), out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -147,7 +147,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
-    draw_marker_stream(x, y, GAME_IMAGE_AT(MARKER_SHAPES) + *(const GameWord *)(GAME_IMAGE_AT(MARKER_SHAPES) + (int32_t)shape), out);
+    draw_marker_stream(x, y, ((uint8_t *)&native_game_image.marker_shapes.at[0]) + *(const GameWord *)(((uint8_t *)&native_game_image.marker_shapes.at[0]) + (int32_t)shape), out);
 }
 
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {
@@ -239,7 +239,7 @@ SceneLabelResult draw_scene_position_labels(void) {
     const ControlRecord *view = V.context_select ? 0 :
         control_record_at((int32_t)(int16_t)V.view_record);
     const Matrix3 *m = &native_game_image.view_angle_matrix.value;
-    const GameWord *entry = (const GameWord *)GAME_IMAGE_AT(SCENE_POSE_TABLE);   /* 16-byte pose entries */
+    const GameWord *entry = (const GameWord *)((uint8_t *)&native_game_image.page.c4.vars.scene_pose_table);   /* 16-byte pose entries */
     V.hud_line_index = 0;
     for (;;) {
         int skip = 0;
@@ -273,7 +273,7 @@ SceneLabelResult draw_scene_position_labels(void) {
             /* The entry holds a position in the stream's own units. */
             offset = ((offset << 16) | (offset >> 16)) << 8;
             screen_y = ((screen_y << 16) | (screen_y >> 16)) << 8;
-            const GameWord *adjust = (const GameWord *)(GAME_IMAGE_AT(GRID_ADJUST_WORDS_BASE) + (int16_t)(uint16_t)(x << 2));
+            const GameWord *adjust = (const GameWord *)(((uint8_t *)&native_game_image.page.c1.vars.grid_adjust_words) + (int16_t)(uint16_t)(x << 2));
             uint32_t row_x = (uint32_t)(int32_t)adjust[0];
             uint32_t row_y = (uint32_t)(int32_t)adjust[1];
             row_x = (row_x << 8) << 2;

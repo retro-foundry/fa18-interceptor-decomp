@@ -82,7 +82,7 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
  return w;
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
- CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)GAME_IMAGE_AT(0xc45c72u) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
+ CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.slot_table) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
  native_game_image.page.c4.vars.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
  const ControlRecord *layer=(const ControlRecord *)w.workspaces;   /* the record index always names a record */
  if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
@@ -104,7 +104,7 @@ void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  if(drawing==CONTROL_RECORD_PAIRS) {
   /* C2CD94: three original template pairs, transformed with C2CE82. */
   const int16_t origin[3]={(int16_t)w.x,(int16_t)w.y,(int16_t)w.z};
-  uint8_t *stream = GAME_IMAGE_AT(0xc2ce5eu);
+  uint8_t *stream = ((uint8_t *)&native_game_image.page.c2.vars.at_C2CE5E);
   native_game_image.page.c4.vars.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour = 0xffff;native_game_image.page.c4.vars.u56EA.poly_complement = 0;
   for(unsigned pair=0;pair<3;++pair) {
    for(unsigned point=0;point<2;++point) {

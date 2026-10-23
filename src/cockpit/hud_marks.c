@@ -36,7 +36,7 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
 static void frame_line(int i) {
-    uint8_t *p = (GAME_IMAGE_AT(HUD_FRAME_POINTS) + 4 * i);
+    uint8_t *p = (((uint8_t *)&native_game_image.page.c3.vars.hud_frame_points) + 4 * i);
     Shape_w0_w2_w4_w6 *p_ref = ((Shape_w0_w2_w4_w6 *)p);
     int16_t x0 = p_ref->w0, y0 = p_ref->w2, x1 = p_ref->w4, y1 = p_ref->w6;
     int16_t origin = native_game_image.page.c4.vars.span_origin_y;
@@ -176,7 +176,7 @@ static int16_t clamp_column(int32_t x) {
 /* One side of the box around (x, y), clipped to the HUD frame's inside; a
  * side lying wholly outside it is skipped. */
 static void box_side(int i, int16_t x, int16_t y) {
-    uint8_t *c = (GAME_IMAGE_AT(BOX_CORNERS) + 4 * i);
+    uint8_t *c = (((uint8_t *)&native_game_image.box_corners.at[0]) + 4 * i);
     Shape_w0_w2_w4_w6 *c_ref = ((Shape_w0_w2_w4_w6 *)c);
     int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.page.c4.vars.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
@@ -216,7 +216,7 @@ void draw_target_box(void) {
         int16_t x = native_game_image.target_mark.value.u00.s00.x, y = native_game_image.target_mark.value.u00.s00.y;
         if (!native_game_image.page.c4.vars.post_input_event) step_seeker(x, y);
         if (player_record()->u56.s56.f56w) {
-            Shape_w0_w2 *step = (((Shape_w0_w2 *)(GAME_IMAGE_AT(JITTER_STEPS) + ((player_record()->u14.s14.f16 & 0x1C)))));
+            Shape_w0_w2 *step = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.jitter_steps.at[0]) + ((player_record()->u14.s14.f16 & 0x1C)))));
             x = (int16_t)(x + step->w0);
             y = (int16_t)(y + step->w2);
         }
@@ -240,13 +240,13 @@ static void set_bits(Shape_l0 *at, uint32_t bits, uint32_t clear) {
 /* $C33DA4. */
 static void drop_lock(void) {
     if (!(native_game_image.page.c4.vars.u5B50.warning_causes & (LOCKED | RELEASED))) return;
-    set_bits(((Shape_l0 *)GAME_IMAGE_AT(WARNING_CAUSES)), 0, LOCKED | RELEASED);
-    set_bits(((Shape_l0 *)GAME_IMAGE_AT(EVENT_BITS)), 8, 0);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), 0, LOCKED | RELEASED);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 8, 0);
 }
 
 static void lose_lock(void) {
-    set_bits(((Shape_l0 *)GAME_IMAGE_AT(WARNING_CAUSES)), RELEASED, LOCKED);
-    set_bits(((Shape_l0 *)GAME_IMAGE_AT(EVENT_BITS)), 0x100, 0);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), RELEASED, LOCKED);
+    set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 0x100, 0);
 }
 
 static int display_step_9(void) {
@@ -277,7 +277,7 @@ void update_missile_cue(void) {
         if ((causes & LOCKED) || !(causes & RELEASED) || display_step_9()) lose_lock();
     } else {
         on_target = 1;
-        set_bits(((Shape_l0 *)GAME_IMAGE_AT(WARNING_CAUSES)), LOCKED, RELEASED);
+        set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B50.warning_causes)), LOCKED, RELEASED);
         if (kind == 0x30) reach = 0x2700;
         else if (kind == 0x20) reach = 0x1800;
         else return;
@@ -286,11 +286,11 @@ void update_missile_cue(void) {
             if (display_step_9()) lose_lock();
         } else if (native_game_image.page.c4.vars.range_rate < -0x2A3) {
             if (native_game_image.page.c4.vars.shoot_cue != 2) {
-                set_bits(((Shape_l0 *)GAME_IMAGE_AT(EVENT_BITS)), 0x10, 0);
+                set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 0x10, 0);
                 native_game_image.page.c4.vars.shoot_cue = 2;
             }
         } else if (native_game_image.page.c4.vars.shoot_cue != 1 || display_step_9()) {
-            set_bits(((Shape_l0 *)GAME_IMAGE_AT(EVENT_BITS)), 4, 0);
+            set_bits(((Shape_l0 *)((uint8_t *)&native_game_image.page.c4.vars.u5B54.event_bits)), 4, 0);
             native_game_image.page.c4.vars.shoot_cue = 1;
         }
     }

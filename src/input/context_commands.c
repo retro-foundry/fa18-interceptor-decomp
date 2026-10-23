@@ -9,7 +9,7 @@
 
 #define CONTEXT_VIEW_REQUEST 0xc45833u
 #define CONTEXT_MAP_MIDDLE_CACHE 0xc45664u
-#define CONTEXT_POSITION_PRESETS GAME_IMAGE_AT(0xc42a54u)
+#define CONTEXT_POSITION_PRESETS ((uint8_t *)&native_game_image.at_C42A54.at[0])
 
 static void byte(const ContextCommandHooks *h,uint8_t *address,uint8_t value) {
     *address = value;
@@ -136,9 +136,9 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         long_value(h,SELECTOR_ORIGIN_MIDDLE,middle);
         long_value(h,SELECTOR_ORIGIN_THIRD,0x11400000);
 
-        long_value(h,((uint8_t *)GAME_IMAGE_AT(ORIGIN_NEGATED_COMPANION)),0);
-        long_value(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(ORIGIN_NEGATED_COMPANION) + 4)),0u-middle);
-        long_value(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(ORIGIN_NEGATED_COMPANION) + 8)),0);
+        long_value(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion)),0);
+        long_value(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion) + 4)),0u-middle);
+        long_value(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.origin_negated_companion) + 8)),0);
         long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_smoothed_delta),0);
         long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_auxiliary_delta),0);
         long_value(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.origin_auxiliary_delta_04)),0);

@@ -29,8 +29,8 @@ static uint8_t *reserve(uint8_t **cursor,const uint8_t *end,size_t bytes) {
 }
 static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint8_t **cursor,const uint8_t *end,
                        char *error,size_t capacity) {
-    GameLong *const slot=((asset) ? (GameLong *)GAME_IMAGE_AT(FRAME_OBJECT) : (GameLong *)GAME_IMAGE_AT(INSTRUMENT_OBJECT));
-    uint8_t *const header=((asset) ? (uint8_t *)GAME_IMAGE_AT(FRAME_HEADER) : (uint8_t *)GAME_IMAGE_AT(INSTRUMENT_HEADER));
+    GameLong *const slot=((asset) ? (GameLong *)((uint8_t *)&native_game_image.page.c1.vars.frame_object) : (GameLong *)((uint8_t *)&native_game_image.page.c1.vars.instrument_object));
+    uint8_t *const header=((asset) ? (uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.frame_header) : (uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.instrument_header));
     size_t size=0;uint8_t *bytes=amiga_ofs_read(disk,path,&size);AmigaIlbm image={0};
     if(!bytes) { if(capacity) snprintf(error,capacity,"missing cockpit asset %s",path);return 0; }
     int ok=amiga_ilbm_decode(&image,bytes,size,error,capacity);free(bytes);

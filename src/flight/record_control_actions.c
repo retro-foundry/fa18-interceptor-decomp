@@ -82,7 +82,7 @@ word(h,flags,value|2); record=native_game_image.page.c1.vars.selected_control; w
     } else {
         flags=flag_word; value=primary_word(h,flags);
         if(bit(h,value,8)) for(i=0;i<3;++i) {
-            result=primary_long(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(0xc461c2u) + 4*i))); result=shifted(result,2);
+            result=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.at_C461C2) + 4*i))); result=shifted(result,2);
             x=frame_pointer[i];
             add_long(h,(uint32_t *)(x),(uint32_t)native_simulation_delta(x,(int32_t)result));
         }
@@ -176,8 +176,8 @@ record=native_game_image.page.c1.vars.selected_control; longword(h,record+12+4*i
     }
     word(h,record+36,0); record=native_game_image.page.c1.vars.selected_control; value=primary_word(h,record+38); value&=0x3000;
     if(!value) return;
-    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(0xc461c2u) + 4*i))); if(i) record=native_game_image.page.c1.vars.selected_control; add_long(h,(uint32_t *)(record+12+4*i),v); }
-    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)GAME_IMAGE_AT(0xc461c2u) + 4*i))); record=native_game_image.page.c1.vars.selected_control; add_long(h,(uint32_t *)(record+24+4*i),shifted(v,3)); }
+    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.at_C461C2) + 4*i))); if(i) record=native_game_image.page.c1.vars.selected_control; add_long(h,(uint32_t *)(record+12+4*i),v); }
+    for(i=0;i<3;++i) { v=primary_long(h,((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.at_C461C2) + 4*i))); record=native_game_image.page.c1.vars.selected_control; add_long(h,(uint32_t *)(record+24+4*i),shifted(v,3)); }
 }
 void aim_control_record_action(const RecordActionHooks *h) {
     uint32_t mode,v; uint16_t heading,value,w2,w4; uint8_t *a;
@@ -206,6 +206,6 @@ void start_control_record_alert(StartControlRecordAlertFrame *frame, const Recor
     uint8_t *alert; uint32_t value;
     if(!native_game_image.page.c0.vars.sound_voices[10]) return;
     consume(h,RA_RESERVE_ALERT); alert=native_game_image.page.c0.vars.sound_voices[10]; longword(h,alert+44,0);
-    longword(h,((uint8_t *)GAME_IMAGE_AT(0xc50c74u)),frame->f08); value=frame->f0C; 
-    longword(h,((uint8_t *)GAME_IMAGE_AT(0xc50c7cu)),value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
+    longword(h,((uint8_t *)((uint8_t *)&native_game_image.at_C50C74.at[0])),frame->f08); value=frame->f0C; 
+    longword(h,((uint8_t *)((uint8_t *)&native_game_image.at_C50C7C.at[0])),value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }

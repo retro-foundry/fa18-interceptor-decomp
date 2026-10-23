@@ -98,7 +98,7 @@ last:
 
 /* The panel image: a pointer to its address, and pointers to each plane's. */
 #define PANEL_IMAGE        0xC309A2u
-#define PANEL_PLANE_IMAGES GAME_IMAGE_AT(0xC309A6u)
+#define PANEL_PLANE_IMAGES ((uint8_t *)&native_game_image.page.c3.vars.at_C309A6)
 
 /* The images $C30D34 shows by the record's +$7C bits 5-6. */
 #define MODE_IMAGE      0x129FCu

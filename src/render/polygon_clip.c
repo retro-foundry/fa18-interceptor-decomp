@@ -271,8 +271,8 @@ static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
 
 /* Project the clipped vertices into POLY_VERTICES; 0 at z <= 0. */
 static int project(const ClipOutput *out) {
-    const Point3 *src = ((Point3 *)GAME_IMAGE_AT(CLIP_OUTPUT));
-    uint8_t *dst = GAME_IMAGE_AT(POLY_VERTICES);
+    const Point3 *src = ((Point3 *)((uint8_t *)&native_game_image.corner_screen.at[0]));
+    uint8_t *dst = ((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word);
     int i;
     ((Shape_w0_w2 *)dst)->w0 = out->count;
     dst += 2;
@@ -296,9 +296,9 @@ static int project(const ClipOutput *out) {
 
 static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,ClipOutput *out) {
     int16_t i;
-    uint8_t *src = (GAME_IMAGE_AT(CLIP_INPUT) + 4);
+    uint8_t *src = ((uint8_t *)&native_game_image.clip_input.value.vertex[0]);
 
-    out->next = ((Point3 *)GAME_IMAGE_AT(CLIP_OUTPUT));
+    out->next = ((Point3 *)((uint8_t *)&native_game_image.corner_screen.at[0]));
     out->count = 0;
     for(i=0;i<8;++i) view->flags[i]=0;
 

@@ -178,7 +178,7 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
     for (;;) {
         int8_t index = (int8_t)(native_game_image.page.c4.vars.sort_list_next - 1);
         if (index >= 0) {
-            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(GAME_IMAGE_AT(SORT_LISTS) + ((6 * index)))));
+            Shape_w0_l0_w4 *slot = (((Shape_w0_l0_w4 *)(((uint8_t *)&native_game_image.page.c4.vars.group_list) + ((6 * index)))));
             int16_t count;
             if (((int16_t)slot->u00.w0) < 0) return;
             count = ((int16_t)slot->w4);
@@ -196,11 +196,11 @@ void sort_display_list_retained(int all, DisplaySortResult *result) {
 
 void clear_scene_startup_state(void) {
     /* $C090C2: CLR.B across 53 bytes, then CLR.W across 52 words. */
-    memset(GAME_IMAGE_AT(0xC45790u), 0, 0xC457C5u - 0xC45790u);
-    memset(GAME_IMAGE_AT(0xC458C0u), 0, 0xC45928u - 0xC458C0u);
+    memset(((uint8_t *)&native_game_image.page.c4.vars.schedule_blocked), 0, 0xC457C5u - 0xC45790u);
+    memset(((uint8_t *)&native_game_image.page.c4.vars.phase_word), 0, 0xC45928u - 0xC458C0u);
 }
 
 void enable_scene_record_updates(void) {
     /* $C090F2: twelve consecutive byte stores. */
-    memset(GAME_IMAGE_AT(RECORD_UPDATES_ON), 1, 0xC45790u - RECORD_UPDATES_ON);
+    memset(((uint8_t *)&native_game_image.page.c4.vars.record_updates_on), 1, 0xC45790u - RECORD_UPDATES_ON);
 }

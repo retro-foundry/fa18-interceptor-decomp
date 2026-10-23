@@ -7,7 +7,7 @@
 
 /* Word variables and tables of the code wheel (original addresses). */
 #define WHEEL_A 0xc11c32u
-#define WHEEL_B GAME_IMAGE_AT(0xc11c34u)
+#define WHEEL_B ((uint8_t *)&native_game_image.page.c1.vars.u1C34.wheel_b)
 #define WHEEL_C 0xc11c36u
 #define WHEEL_D 0xc11c38u
 #define WHEEL_LENGTH 0xc11c3au
@@ -62,7 +62,7 @@ void generate_countercode(void) {
     native_game_image.page.c4.vars.message_buffer_space = (uint8_t)(native_game_image.page.c1.vars.wheel_length+3u);
     native_game_image.page.c4.vars.challenge[1] = native_game_image.page.c1.vars.u1C34.s1C34.wheel_b_01; /* the wheel may have changed the second nibble */
     for(unsigned i=0;i<4;++i) native_game_image.page.c3.vars.challenge_text[i] = digit(native_game_image.page.c4.vars.challenge[i]);
-    uint8_t *out = GAME_IMAGE_AT(EXPECTED_CODE);
+    uint8_t *out = ((uint8_t *)&native_game_image.page.c4.vars.expected_code);
     for(int count=(int)native_game_image.page.c1.vars.wheel_length+2;count>=0;--count)
         ((Shape_b0 *)out++)->b0 = digit((uint8_t)((answer>>(3*count))&7u));
     ((Shape_b0 *)out)->b0 = 0;

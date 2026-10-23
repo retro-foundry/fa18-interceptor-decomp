@@ -8,7 +8,7 @@
 #include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
-#define MODE_FILE_READ_RESULT GAME_IMAGE_AT(0xc1ab78u)
+#define MODE_FILE_READ_RESULT ((uint8_t *)&native_game_image.page.c1.vars.at_C1AB78)
 /* AmigaDOS InfoData, the buffer Info() fills for the volume check. */
 typedef struct {
     GameLong soft_errors, unit, disk_state, blocks, blocks_used, bytes_per_block, disk_type, volume_node, in_use;
