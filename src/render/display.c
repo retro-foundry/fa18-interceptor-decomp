@@ -46,7 +46,7 @@ static int32_t consume(void *context,enum InputDisplayChild child) {
         if(game->displayed_page>1) abort();
         ++game->display_publications;
         return 0;
-    case IDS_LOAD_STATIC_PALETTE: palette=((WordTable *)((uint8_t *)&native_game_image.at_C084D0.at[0])); break;
+    case IDS_LOAD_STATIC_PALETTE: palette=((WordTable *)native_game_image.at_C084D0.at); break;
     case IDS_LOAD_DYNAMIC_PALETTE: case IDS_LOAD_CLEAR_PALETTE:
         palette=(const WordTable *)native_game_image.page.c4.vars.long_table; break;
     default: abort();

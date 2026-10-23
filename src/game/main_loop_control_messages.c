@@ -106,7 +106,7 @@ remaining=(uint8_t)((packed&0xf0)-0x10);
             flags=flag_word; value=primary_word(h,flags);
 word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
             index=loop_index; 
-            byte(h,(mode==1?((uint8_t *)((uint8_t *)&native_game_image.at_C4588D.at[0])):((uint8_t *)&native_game_image.page.c4.vars.mission_flags_b)),(uint8_t)(index+1)); native_game_image.page.c4.vars.mission_flags_a = (uint8_t)(0);
+            byte(h,(mode==1?native_game_image.at_C4588D.at:((uint8_t *)&native_game_image.page.c4.vars.mission_flags_b)),(uint8_t)(index+1)); native_game_image.page.c4.vars.mission_flags_a = (uint8_t)(0);
         } else {
             packed=((uint8_t)native_game_image.page.c4.vars.pause_a);
             if(!packed) {
@@ -222,7 +222,7 @@ byte(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor,0);
 restore_live:
     w=load_cursor(h,w,((uint32_t *)MESSAGE_LIVE_CURSOR));
 emit_character:
-    set_glyph(h,&w,((uint8_t *)((uint8_t *)&native_game_image.at_C3D8FC.at[0]))); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
+    set_glyph(h,&w,native_game_image.at_C3D8FC.at); w.planes=((GameLong *)native_game_image.page.c4.vars.page_plane_table); 
     mode=native_game_image.page.c4.vars.message_state_c;
     if((int8_t)mode>=2) {
 if(!(uint8_t)w.character) goto publish_live;

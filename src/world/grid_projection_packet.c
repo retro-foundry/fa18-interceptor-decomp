@@ -112,7 +112,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     GRID_FRAME_W16(-6, native_game_image.projection_words.value.u00.s00.x); GRID_FRAME_W16(-4, input);
     GRID_FRAME_W16(-2, native_game_image.projection_words.value.z);
     setup.shift = input >= -128 ? 3 : 0;
-    table = ((input >= -128) ? (uint8_t *)((uint8_t *)&native_game_image.at_C28124.at[0]) : ((input >= -224) ? (uint8_t *)((uint8_t *)&native_game_image.at_C28368.at[0]) : (uint8_t *)((uint8_t *)&native_game_image.at_C2854C.at[0])));
+    table = ((input >= -128) ? (uint8_t *)&native_game_image.at_C28124.at[0] : ((input >= -224) ? (uint8_t *)&native_game_image.at_C28368.at[0] : (uint8_t *)&native_game_image.at_C2854C.at[0]));
     setup.count = ((const GameWord *)table)[0]; setup.bounds_limit = ((const GameWord *)table)[1];
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);

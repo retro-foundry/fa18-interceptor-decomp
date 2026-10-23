@@ -529,7 +529,7 @@ void update_matrix_side_record(void) {
     int16_t x, y, z, target;
 
     native_game_image.page.c1.vars.current_record = (uint8_t *)record;
-    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)((uint8_t *)&native_game_image.matrix_side_zero_targets.at[0]) : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
+    table = (((index == 0 || ((*header) & 0x100))) ? (int16_t *)native_game_image.matrix_side_zero_targets.at : (int16_t *)((uint8_t *)&native_game_image.page.c3.vars.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
     if (!(native_game_image.page.c4.vars.u58CC.cockpit_flags & 0x40)) {
@@ -696,7 +696,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 
 /* Byte pairs a flagged template entry expands to, indexed by the record
  * header's high nibble ($C1D8B6). */
-#define TEMPLATE_PAIRS ((uint8_t *)&native_game_image.template_pairs.at[0])
+#define TEMPLATE_PAIRS native_game_image.template_pairs.at
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 

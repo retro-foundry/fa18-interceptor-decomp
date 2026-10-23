@@ -89,7 +89,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     if (native_game_image.page.c4.vars.cell_checks) {
         c.root = native_game_image.page.c4.vars.attitude_latch ? (const void *)native_game_image.root_route.at : (const void *)native_game_image.root_normal.at;
         c.cache = ((uint8_t *)&native_game_image.page.c4.vars.alternate_list); c.context = ((uint16_t *)&native_game_image.page.c4.vars.alternate_offset_59B0);
-        c.templates = ((uint8_t *)((uint8_t *)&native_game_image.template_selector_z.at[0])); c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_z));
+        c.templates = native_game_image.template_selector_z.at; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_z));
         c.origin_pairs = native_game_image.origin_pairs_b.at; c.translation_pairs = native_game_image.translation_pairs_b.at;
         terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.page.c4.vars.grid_origin_x)); c.selector = ((int8_t)native_game_image.page.c4.vars.selector_b);
     } else {
@@ -98,10 +98,10 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
             c.root = native_game_image.root_derived.at; native_game_image.page.c4.vars.derived_root = 1;
         } else if (native_game_image.page.c4.vars.attitude_latch) c.root = native_game_image.root_route.at;
         if (native_game_image.page.c4.vars.refresh_alternate) {
-            c.templates = ((uint8_t *)((uint8_t *)&native_game_image.template_selector_y.at[0])); c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_y));
+            c.templates = native_game_image.template_selector_y.at; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_y));
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.alternate_list_at)); c.context = ((uint16_t *)&native_game_image.page.c4.vars.alternate_offset);
         } else {
-            c.templates = ((uint8_t *)((uint8_t *)&native_game_image.template_selector_x.at[0])); c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_x));
+            c.templates = native_game_image.template_selector_x.at; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.page.c1.vars.template_gates_x));
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.primary_list)); c.context = ((uint16_t *)&native_game_image.page.c4.vars.primary_offset);
         }
         c.origin_pairs = native_game_image.origin_pairs_a.at; c.translation_pairs = native_game_image.grid_adjust_words.at;
@@ -167,7 +167,7 @@ static void expand_bands(const TemplateContext *c, const uint8_t *cursor) {
         column = band_term(c->column_term, table_byte(native_game_image.control_deltas.at, mapped), maximum);
         row = band_term(c->row_term, table_byte(native_game_image.control_deltas.at, word_add(mapped, 1)), maximum);
         if (c->hooks && c->hooks->expand) c->hooks->expand(c->hooks->context);
-        expand_cell_templates(row, column, c->templates, c->gates, band, ((uint8_t *)((uint8_t *)&native_game_image.control_deltas.at[0])), &filing);
+        expand_cell_templates(row, column, c->templates, c->gates, band, native_game_image.control_deltas.at, &filing);
 
         skip = (int8_t)*cursor++; cursor += skip;
         band += BAND_BYTES;
@@ -430,7 +430,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, at_word(((uint8_t *)((uint8_t *)&native_game_image.descriptor_packets.at[0])), accepted * 256), entry->u0C.extra, x, z);
+                copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets.at, accepted * 256), entry->u0C.extra, x, z);
             } else {
                 native_game_image.descriptor_pointers.at[accepted] = 0xFFFFFFFFu;
 

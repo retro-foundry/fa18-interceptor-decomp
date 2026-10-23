@@ -28,7 +28,7 @@ static int horizontal_visible(int16_t x) {
 }
 
 void draw_postflight_tuple_pairs(void) {
-    uint8_t *tuple = ((uint8_t *)&native_game_image.postflight_tuples.at[0]);
+    uint8_t *tuple = native_game_image.postflight_tuples.at;
     int pair;
     native_game_image.page.c4.vars.u5954.current_colour = 3;
     for (pair = 0; pair < 2; ++pair, tuple += 8) {

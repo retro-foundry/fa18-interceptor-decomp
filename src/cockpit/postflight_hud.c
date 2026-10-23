@@ -23,12 +23,12 @@
 #define LAYOUT_SPEED_LABEL    0xC332A8u
 #define LAYOUT_ALTITUDE_TICK  0xC33258u
 #define LAYOUT_SPEED_TICK     0xC33264u
-#define LAYOUT_HEADING_TICK   ((uint8_t *)&native_game_image.layout_heading_tick.at[0])
+#define LAYOUT_HEADING_TICK   native_game_image.layout_heading_tick.at
 
-#define ALTITUDE_LABEL        ((uint8_t *)&native_game_image.altitude_label.at[0]) /* "FT" */
-#define SPEED_LABEL           ((uint8_t *)&native_game_image.speed_label.at[0]) /* "KT" */
-#define RANGE_RING            ((uint8_t *)&native_game_image.range_ring.at[0])
-#define RANGE_POINT           ((uint8_t *)&native_game_image.range_point.at[0])
+#define ALTITUDE_LABEL        native_game_image.altitude_label.at /* "FT" */
+#define SPEED_LABEL           native_game_image.speed_label.at /* "KT" */
+#define RANGE_RING            native_game_image.range_ring.at
+#define RANGE_POINT           native_game_image.range_point.at
 
 /* DIVU.W leaves its dividend unchanged when its quotient will not fit in a
  * word.  The callers immediately EXT.L the result word. */
@@ -97,11 +97,11 @@ static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t orig
 }
 
 static void draw_altitude_tick(uint32_t rows) {
-    draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_altitude_tick.at[0])), rows, 0x1A, 3, 1);
+    draw_bcd_in_view(text_layout(native_game_image.layout_altitude_tick.at), rows, 0x1A, 3, 1);
 }
 
 static void draw_speed_tick(uint32_t rows) {
-    draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_speed_tick.at[0])), rows, 0xA, 3, 0);
+    draw_bcd_in_view(text_layout(native_game_image.layout_speed_tick.at), rows, 0xA, 3, 0);
 }
 
 /* $C33FB4: the two sweeps around HUD_CENTRE_X. */
@@ -225,9 +225,9 @@ static void draw_speed_tape(ControlRecord *record) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
-        draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_speed_value.at[0])), 0xD2Au, 0xA, 4, 0);
+        draw_bcd_in_view(text_layout(native_game_image.layout_speed_value.at), 0xD2Au, 0xA, 4, 0);
         {
-            Text label = text_line(2, SPEED_LABEL, text_layout(((uint8_t *)&native_game_image.layout_speed_label.at[0])), 0xE44u, 0xC);
+            Text label = text_line(2, SPEED_LABEL, text_layout(native_game_image.layout_speed_label.at), 0xE44u, 0xC);
             draw_text_in_view(&label);
         }
     } else {
@@ -326,9 +326,9 @@ void draw_postflight_tape(void) {
     if (record->f62 != 0x10) {
         native_game_image.page.c4.vars.display_value = (uint32_t)altitude;
         pack_display_value();
-        draw_bcd_in_view(text_layout(((uint8_t *)&native_game_image.layout_altitude_value.at[0])), 0xD38u, 0x18, 6, 0);
+        draw_bcd_in_view(text_layout(native_game_image.layout_altitude_value.at), 0xD38u, 0x18, 6, 0);
         {
-            Text label = text_line(2, ALTITUDE_LABEL, text_layout(((uint8_t *)&native_game_image.layout_altitude_label.at[0])), 0xE52u, 0x1A);
+            Text label = text_line(2, ALTITUDE_LABEL, text_layout(native_game_image.layout_altitude_label.at), 0xE52u, 0x1A);
             draw_text_in_view(&label);
         }
     } else {

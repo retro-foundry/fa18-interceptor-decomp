@@ -206,6 +206,6 @@ void start_control_record_alert(StartControlRecordAlertFrame *frame, const Recor
     uint8_t *alert; uint32_t value;
     if(!native_game_image.page.c0.vars.sound_voices[10]) return;
     consume(h,RA_RESERVE_ALERT); alert=native_game_image.page.c0.vars.sound_voices[10]; longword(h,alert+44,0);
-    longword(h,((uint8_t *)((uint8_t *)&native_game_image.at_C50C74.at[0])),frame->f08); value=frame->f0C; 
-    longword(h,((uint8_t *)((uint8_t *)&native_game_image.at_C50C7C.at[0])),value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
+    longword(h,native_game_image.at_C50C74.at,frame->f08); value=frame->f0C; 
+    longword(h,native_game_image.at_C50C7C.at,value<<16); longword(h,alert+52,0); longword(h,alert+44,1); consume(h,RA_START_ALERT);
 }

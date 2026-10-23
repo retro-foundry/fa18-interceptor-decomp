@@ -78,7 +78,7 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.u5954.current_colour = 3;
     draw_marker_stream((uint16_t)native_game_image.projected_pair.value.u00.s00.x,
-                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, ((uint8_t *)&native_game_image.class_twenty_stream.at[0]), out);
+                       (uint16_t)native_game_image.projected_pair.value.u00.s00.y, native_game_image.class_twenty_stream.at, out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -147,7 +147,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
-    draw_marker_stream(x, y, ((uint8_t *)&native_game_image.marker_shapes.at[0]) + *(const GameWord *)(((uint8_t *)&native_game_image.marker_shapes.at[0]) + (int32_t)shape), out);
+    draw_marker_stream(x, y, native_game_image.marker_shapes.at + *(const GameWord *)(native_game_image.marker_shapes.at + (int32_t)shape), out);
 }
 
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {
