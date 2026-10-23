@@ -176,10 +176,10 @@ TextDrawResult draw_text(const Text *text) {
         offset = (uint32_t)(int32_t)(int16_t)(at + column) + text->rows;
         glyph = (((uint8_t *)&native_game_image.page.c3.vars.small_glyphs) + (uint32_t)(int32_t)native_game_image.page.c3.vars.small_glyphs[(ch - 0x20)]);
         result=(TextDrawResult){TEXT_DRAW_GLYPH,ch,glyph}; /* C32B4C precedes odd-window skip. */
-        if ((planes->plane[0] + offset) & 1) continue;
+        if (((uintptr_t)(planes->plane[0] + offset) & 1)) continue;
         for (k = 0; k < 4; k++) {
             uint16_t bits = (uint16_t)(((colour >> (3 - k)) & 1 ? 0x0BFA : 0x0B0A) | mode);
-            plot_glyph8(glyph, ((uint8_t *)(uintptr_t)(planes->plane[k] + offset)), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
+            plot_glyph8(glyph, (planes->plane[k] + offset), (bits >> 12) & 15, 5, (bits & 0xF0) != 0);
         }
     }
     return result;

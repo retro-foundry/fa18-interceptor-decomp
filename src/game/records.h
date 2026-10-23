@@ -408,7 +408,7 @@ typedef struct GAME_PACKED ByteTable {
 
 /* The four bitplane pointers of one page (page_plane_table's entries), most significant plane first. */
 typedef struct GAME_PACKED PlaneTable {
-    uint32_t plane[4];
+    uint8_t *plane[4];
 } PlaneTable;
 GAME_RECORD_SIZE(PlaneTable, 0x10);
 

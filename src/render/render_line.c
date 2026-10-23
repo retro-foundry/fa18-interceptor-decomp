@@ -131,13 +131,13 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     planes = ((PlaneTable *)native_game_image.page.c4.vars.page_plane_table);
     int indexed=0;
     if(native_chunky_current()) {
-        uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=((uint8_t *)(uintptr_t)(planes->plane[c]));
+        uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=planes->plane[c];
         const uint8_t colour=((int16_t)native_game_image.page.c4.vars.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.page.c4.vars.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.page.c4.vars.u5956.s5956.poly_plane_bits_01;
         indexed=native_chunky_line(addresses,&line,native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {
         if(!((native_game_image.page.c4.vars.u56E6.s56E6.u56E6.s56E6.line_planes>>bit)&1)) continue;
-        native_raster_line(((uint8_t *)(uintptr_t)(planes->plane[3-bit])),&line,
+        native_raster_line(planes->plane[3-bit],&line,
                           colour_bit(bit)?PLANE_SET:PLANE_CLEAR,0);
     }
     /* C2FB4C also returns the signed blitter stride. C20656 retains it as

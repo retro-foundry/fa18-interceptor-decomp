@@ -14,7 +14,7 @@
 
 
 static void submit_plane(const PlaneTable *table, int index, uint16_t control, uint16_t size) {
-    uint8_t *plane = ((uint8_t *)(uintptr_t)(table->plane[index] + 0x28u));
+    uint8_t *plane = (table->plane[index] + 0x28u);
     NativeChunky *chunky=native_chunky_current();
     if(chunky && chunky->semantic_only) return;
     unsigned rows=size>>6;
@@ -43,7 +43,7 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     submit_plane(table, 3, 0x0100, size);
 
     saved_mask = native_game_image.page.c4.vars.render_buffers_b[4];
-    native_game_image.page.c4.vars.render_buffers_b[4] = ((uint8_t *)(uintptr_t)(table->plane[3]));
+    native_game_image.page.c4.vars.render_buffers_b[4] = table->plane[3];
     selected = select_record(0, hooks);
     if (!selected) {
         polygon = hooks && hooks->prepare_polygon
