@@ -179,7 +179,7 @@ static void settle_zero_class_velocity(CandidateLevelWork *work, const int32_t a
     level_flags = level->flags;
     linked = GAME_PTR(ModelDescriptor, level->linked);
     if (!(level_flags & 0x50u) && ((int32_t)linked->data) > 0) {
-        const uint8_t *data = ((uint8_t *)(uintptr_t)(linked->data));
+        const uint8_t *data = linked->data;
         int16_t word = *(const GameWord *)data;
         int16_t offset;
         if (word < 0) offset = word;

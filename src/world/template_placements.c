@@ -411,7 +411,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
         ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
-            const uint8_t *flags = ((uint8_t *)(uintptr_t)(descriptor->data));
+            const uint8_t *flags = descriptor->data;
             uint8_t *packet = NULL;   /* no packet */
             if ((int32_t)descriptor->data > 0) {
                 int16_t index = *(const GameWord *)flags;

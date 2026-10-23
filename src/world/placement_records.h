@@ -57,10 +57,10 @@ typedef struct GAME_PACKED ModelDescriptor {
         uint32_t f00l;
         int16_t f00w;
     } u00; /* +00 */
-    uint32_t data; /* +04 */
-    uint32_t f08; /* +08 */
-    uint32_t f0C; /* +0C */
-    uint32_t faces; /* +10 */
+    uint8_t *data; /* +04 */
+    uint8_t *f08; /* +08 */
+    uint8_t *f0C; /* +0C */
+    uint8_t *faces; /* +10 */
 } ModelDescriptor;
 GAME_RECORD_SIZE(ModelDescriptor, 0x14);
 GAME_FIELD_AT(ModelDescriptor, f00l, u00.f00l, 0x00);

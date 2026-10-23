@@ -88,7 +88,7 @@ static int outside(OrderPoint value, OrderPoint origin, int32_t limit) {
 
 static int eligible_reference(PlacementEntry *entry) {
     ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
-    int32_t flags = ((int32_t)descriptor->data);
+    int32_t flags = (int32_t)(uintptr_t)descriptor->data;
     int16_t at;
     uint8_t attribute;
 
@@ -98,7 +98,7 @@ static int eligible_reference(PlacementEntry *entry) {
     if (at >= 0) at = *(const GameWord *)(flag_bytes + ((at & 0x4000) ? 2u : 4u));
 
     if (at == -1) return 0;
-    attribute = (*(uint8_t *)((uint8_t *)&GAME_PTR(Shape_w0_b7, flags)->b7 + ((at & 0x0FFFu))));
+    attribute = (*(uint8_t *)((uint8_t *)&((Shape_w0_b7 *)(uintptr_t)flags)->b7 + ((at & 0x0FFFu))));
 
     return (attribute & 0x10u) != 0;
 }
@@ -190,7 +190,7 @@ static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsig
 static unsigned indexed_relation(const uint8_t *faces, uint16_t last_face, uint32_t metadata, ControlRecord *record, unsigned shift, OrderPoint candidate, OrderPoint view) {
     uint32_t i;
     for (i = 0; i <= last_face; ++i, faces += 4) {
-        IndexedFace *face = GAME_PTR(IndexedFace, long_at(faces));
+        IndexedFace *face = ((IndexedFace *)(uintptr_t)long_at(faces));
         Point3 *a = record_point(record, face->first);
         Point3 *b = record_point(record, face->second);
         Point3 *c = record_point(record, face->third & 0x0FFFu);
@@ -239,7 +239,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         candidate.x = add16(candidate.x, cell_step(sub16(record->u04.s04.u06.s06.u06.cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(record->u04.s04.u06.s06.u08.cell_z & 255u, row)));
         descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
-        faces = GAME_PTR(uint8_t, descriptor->faces);
+        faces = descriptor->faces;
         height = (int32_t)long_at(faces + 2);
         if ((head & 0x40u) || (record->u04.s04.u04.s04.state & 0xC0u)) {
 
@@ -253,7 +253,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         }
     } else candidate = position(entry, column, row, 1);
     descriptor = GAME_PTR(ModelDescriptor, reference_entry->u02.descriptor);
-    faces = GAME_PTR(uint8_t, descriptor->faces);
+    faces = descriptor->faces;
     header = (uint16_t)*(const GameWord *)faces; faces += 2;
     if ((int16_t)header >= 0) {
         int32_t out[3];
@@ -263,7 +263,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         grid_relative_position(reference_entry, 0, out);
 
         ref = (OrderPoint){out[0], out[1], out[2]};
-        return plane_relation(GAME_PTR(PlacementPlane, long_at(faces + 4)), header, ref, candidate, view);
+        return plane_relation(((PlacementPlane *)(uintptr_t)long_at(faces + 4)), header, ref, candidate, view);
     }
     {
         uint32_t metadata = long_at(faces);
@@ -272,7 +272,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         faces += 4;
         record = control_record(reference_entry->head);
         shift = record->detail_shift & 15u;
-        edges = GAME_PTR(uint8_t, long_at(faces));
+        edges = (const uint8_t *)(uintptr_t)long_at(faces);
 
         {
             Point3 *first = record_point(record, *(const GameWord *)edges);
