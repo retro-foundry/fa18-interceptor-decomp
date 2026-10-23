@@ -354,8 +354,8 @@ void transform_postflight_record(void) {
     y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.value.y) - ((uint32_t)record->position_y)) >> 8);
     z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.value.z - record->position_z) >> 8);
     {
-        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)((uint8_t *)&native_game_image.view_angle_matrix.value + 6)));
-        int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)((uint8_t *)&native_game_image.view_angle_matrix.value + 12)));
+        int16_t px = matrix_dot(x, y, z, ((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix)), py = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.value.m[1]));
+        int16_t depth = matrix_dot(x, y, z, ((MatrixRow *)native_game_image.view_angle_matrix.value.m[2]));
         if (project_view_point(px, py, depth)) {
             native_game_image.postflight_mark.value.u00.f00l = native_game_image.projected_pair.value.u00.f00l;
         } else {

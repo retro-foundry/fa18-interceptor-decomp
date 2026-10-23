@@ -686,9 +686,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
                 if((uint16_t)w.z) { ASW(primary,DY_PRIMARY,1); ASW(detail,DY_DETAIL,1); }
                 AW(x,DY_X,w.primary); AW(y,DY_Y,w.detail); SWAP(z,DY_Z);
             } else {
-                W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,1); AND_W(detail,DY_DETAIL,3); if(bit(h,((uint8_t *)&native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits + 1),4)) NEGW(detail,DY_DETAIL);
+                W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,1); AND_W(detail,DY_DETAIL,3); if(bit(h,((uint8_t *)&native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.s5AF8.scene_dispatch_bits_01),4)) NEGW(detail,DY_DETAIL);
                 native_game_image.page.c4.vars.scene_dispatch_shift_x = (int16_t)((uint16_t)w.detail); AND_W(primary,DY_PRIMARY,128); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(x,DY_X,w.detail);
-                W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,2); AND_W(detail,DY_DETAIL,3); if(bit(h,((uint8_t *)&native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits + 1),5)) NEGW(detail,DY_DETAIL);
+                W(detail,DY_DETAIL,native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.scene_dispatch_bits); LSW(detail,DY_DETAIL,2); AND_W(detail,DY_DETAIL,3); if(bit(h,((uint8_t *)&native_game_image.page.c4.vars.u5AF6.s5AF6.u5AF8.s5AF8.scene_dispatch_bits_01),5)) NEGW(detail,DY_DETAIL);
                 native_game_image.page.c4.vars.scene_dispatch_shift_z = (int16_t)((uint16_t)w.detail); if((uint16_t)w.primary) ASW(detail,DY_DETAIL,1); AW(y,DY_Y,w.detail);
             }
         }

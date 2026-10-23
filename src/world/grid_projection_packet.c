@@ -157,7 +157,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         if (record.admitted) {
             if (record.kind < 0) {
                 const GameWord *pairs = (const GameWord *)((uint8_t *)(uintptr_t)(GRID_FRAME_R32(record.kind)));
-                uint8_t *output = ((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.poly_vertices + 2));
+                uint8_t *output = ((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.uB392.poly_vertices_02));
                 for (i = 0; i < 3; ++i) {
                 GridProjectionPoint point = transform_point(&setup,
                         add_word(pairs[0], record.shifted_x),

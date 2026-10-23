@@ -164,7 +164,7 @@ static void step_seeker(int16_t tx, int16_t ty) {
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
         native_game_image.seeker_mark.value.u00.s00.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.value),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
-        native_game_image.seeker_mark.value.u00.s00.y = native_simulation_word(((uint8_t *)((uint8_t *)&native_game_image.seeker_mark.value + 2)),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
+        native_game_image.seeker_mark.value.u00.s00.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.value.u00.s00.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }
 

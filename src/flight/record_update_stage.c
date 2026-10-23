@@ -121,7 +121,7 @@ after_periodic:
 after_release:
     native_game_image.page.c4.vars.u59B4.stream_mode = 0; native_game_image.page.c4.vars.script_record = 0;
     gate=native_game_image.page.c4.vars.post_input_event; root_countdown=player_record()->f4C;
-    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)native_game_image.records.control + 0x4cu)),-1));
+    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.records.control[0].f4C)),-1));
     root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
     select_slot(hooks,player_record(),1);
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;

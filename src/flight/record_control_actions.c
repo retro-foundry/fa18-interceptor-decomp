@@ -100,7 +100,7 @@ expire_record:
         result=extend(h,(uint16_t)index); ++result;
         value=native_game_image.page.c4.vars.mission_flags_b[i]; 
 
-        if((uint32_t)(int32_t)(int8_t)value==result) byte(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.mission_flags_b + i)),0);
+        if((uint32_t)(int32_t)(int8_t)value==result) byte(h,(&native_game_image.page.c4.vars.mission_flags_b[i]),0);
     }
 }
 static uint32_t position_component(Point3 *coefficients, int16_t x, int16_t y, int16_t z, unsigned shift) {
@@ -133,7 +133,7 @@ w4=0xfff8; record=native_game_image.page.c1.vars.selected_control; word(h,record
     v=((uint32_t)native_game_image.page.c4.vars.u6198.origin_root_preset); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[0]; 
     record=native_game_image.page.c1.vars.selected_control; longword(h,record,mode+v);
-    v=primary_long(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.control_vector + 4))); v+=native_game_image.page.c4.vars.origin_root_preset_04;
+    v=primary_long(h,((uint8_t *)&native_game_image.page.c4.vars.control_vector[1])); v+=native_game_image.page.c4.vars.origin_root_preset_04;
     record=native_game_image.page.c1.vars.selected_control; longword(h,record+4,v);
     v=((uint32_t)native_game_image.page.c4.vars.origin_root_preset_08); v&=0x3fffff;
     mode=native_game_image.page.c4.vars.control_vector[2]; 

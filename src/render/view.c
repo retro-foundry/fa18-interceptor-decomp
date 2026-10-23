@@ -110,8 +110,8 @@ static void follow_record(void) {
     if (!native_game_image.page.c4.vars.context_smooth) limit = -1;
     pan = ((int16_t)native_game_image.page.c4.vars.view_pan);
     rotate = ((int16_t)native_game_image.page.c4.vars.view_rotate);
-    track_direction(&pan, &rotate, relative(world[0], ((GameLong *)((uint8_t *)&native_game_image.observer.value + 0xC))), relative(world[1], ((GameLong *)((uint8_t *)&native_game_image.observer.value + 0x10))),
-                    relative(world[2], ((GameLong *)((uint8_t *)&native_game_image.observer.value + 0x14))), limit);
+    track_direction(&pan, &rotate, relative(world[0], ((GameLong *)&native_game_image.observer.value.position_x)), relative(world[1], ((GameLong *)&native_game_image.observer.value.position_y)),
+                    relative(world[2], ((GameLong *)&native_game_image.observer.value.position_z)), limit);
     native_game_image.page.c4.vars.view_pan = native_game_image.page.c4.vars.tracked_pitch;
     native_game_image.page.c4.vars.view_rotate = native_game_image.page.c4.vars.tracked_heading;
 }

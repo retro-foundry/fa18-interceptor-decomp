@@ -229,7 +229,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
     uint16_t word;
     switch(mode) {
     case POSTFLIGHT_DISPATCH:
-        store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.space_command_latch),0); store_byte(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.space_command_latch + 1)),0);
+        store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.space_command_latch),0); store_byte(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.space_command_latch_01)),0);
         store_byte(h,((uint8_t *)&native_game_image.page.c4.vars.pair_override),0);
         /* C230B0 returns the selection word in D0.w. C09E30 replaces
          * only its low byte; the counted C0A364 outcome preserves the high. */
