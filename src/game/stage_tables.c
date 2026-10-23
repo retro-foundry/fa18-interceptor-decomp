@@ -156,7 +156,7 @@ static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
     uint8_t *copy = ((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base);
     int16_t n = count > MOST_SORTED ? MOST_SORTED : count, i;
 
-    for (i = 0; i < n; i++) (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uE778.depth_keys_source_word + (int32_t)(2 * i))) = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
+    for (i = 0; i < n; i++) native_game_image.page.c4.vars.uE778.words[i] = (uint16_t)entry_key((const PlacementEntry *)(list + ENTRY_BYTES * i), result);
     /* C1E4A6 saves the current planar value before sorting the keys. */
     result->retained_word = (uint16_t)(result->planar_factor >> 16);
     result->has_output = result->has_factor;

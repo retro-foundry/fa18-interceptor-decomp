@@ -1063,9 +1063,9 @@ typedef struct GAME_PACKED Vars_C4 {
                 } sB392;
             } uB392;
         } sB390;
+        int16_t words[81]; /* the whole polygon-vertex buffer by word ($B390-$B431) */
+        uint8_t bytes[162];
     } uB390; /* +B390 */
-    int16_t poly_vertices_08; /* +B398 */
-    uint8_t unknown_B39A[152];
     uint16_t display_secondary_record; /* +B432: selected wide record copy ($C2FF2E) */
     uint32_t display_secondary_record_02[727]; /* +B434 */
     uint16_t clip_input; /* +BF90: word shift, word count, then word[3] vertices */
@@ -1077,8 +1077,10 @@ typedef struct GAME_PACKED Vars_C4 {
     union GAME_PACKED {
         int32_t list_buffer;
         uint16_t list_buffer_word;
+        uint8_t bytes[1120]; /* the level list buffer ($E2BC-$E71B) */
+        uint16_t words[560];
+        int32_t longs[280];
     } uE2BC; /* +E2BC */
-    uint8_t unknown_E2C0[1116];
     uint16_t postflight_point_table; /* +E71C */
     uint8_t unknown_E71E[38];
     uint16_t postflight_point_table_28; /* +E744 */
@@ -1086,8 +1088,8 @@ typedef struct GAME_PACKED Vars_C4 {
     union GAME_PACKED {
         uint32_t depth_keys_source; /* +E778: 22 words: keys of this frame, negative = unused */
         uint16_t depth_keys_source_word; /* +E778: 22 words: keys of this frame, negative = unused */
+        uint16_t words[22];
     } uE778; /* +E778 */
-    uint8_t unknown_E77C[40];
     uint32_t depth_keys[11]; /* +E7A4: working copy; values follow at +$2C */
     uint16_t depth_values[44]; /* +E7D0 */
     int16_t depth_order[22]; /* +E828: output: values, far to near */
@@ -1619,7 +1621,6 @@ GAME_FIELD_AT(Vars_C4, poly_vertices_02_word, uB390.sB390.uB392.sB392.poly_verti
 GAME_FIELD_AT(Vars_C4, poly_vertices_04, uB390.sB390.uB392.sB392.uB394.poly_vertices_04, 0xB394);
 GAME_FIELD_AT(Vars_C4, poly_vertices_04_word, uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, 0xB394);
 GAME_FIELD_AT(Vars_C4, poly_vertices_06, uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06, 0xB396);
-GAME_FIELD_AT(Vars_C4, poly_vertices_08, poly_vertices_08, 0xB398);
 GAME_FIELD_AT(Vars_C4, display_secondary_record, display_secondary_record, 0xB432);
 GAME_FIELD_AT(Vars_C4, display_secondary_record_02, display_secondary_record_02, 0xB434);
 GAME_FIELD_AT(Vars_C4, clip_input, clip_input, 0xBF90);

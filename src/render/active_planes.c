@@ -61,5 +61,5 @@ void submit_active_planes(const ActivePlaneHooks *hooks) {
     }
     native_game_image.page.c4.vars.display_secondary_record = native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word;
     for (i = 0; i < 5; ++i)
-        native_game_image.page.c4.vars.display_secondary_record_02[i] = (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.uB392.poly_vertices_02 + (int32_t)(i * 4)));
+        native_game_image.page.c4.vars.display_secondary_record_02[i] = (*(uint32_t *)(native_game_image.page.c4.vars.uB390.bytes + 2 + (int32_t)(i * 4)));
 }

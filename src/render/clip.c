@@ -166,10 +166,10 @@ void project_corner_edges(void) {
             skip = 0;
             continue;
         }
-        probe.q = (const Point3 *)(((uint8_t *)&native_game_image.page.c4.vars.uB390.poly_vertices) + 16 * to);
-        probe.p[0] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from))) + 1);
-        probe.p[1] = (int16_t)((*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 2)) + 1);
-        probe.p[2] = (*(int16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * from) + 4));
+        probe.q = (const Point3 *)(native_game_image.page.c4.vars.uB390.bytes + 16 * to);
+        probe.p[0] = (int16_t)(native_game_image.page.c4.vars.uB390.words[8 * from] + 1);
+        probe.p[1] = (int16_t)(native_game_image.page.c4.vars.uB390.words[8 * from + 1] + 1);
+        probe.p[2] = native_game_image.page.c4.vars.uB390.words[8 * from + 2];
         q[0] = probe.q->u00.s00.x;
         q[1] = probe.q->u00.s00.y;
         q[2] = probe.q->z;
@@ -180,7 +180,7 @@ void project_corner_edges(void) {
         }
         if (end != CLIP_END_CROSSING) {
             out->u00.l0 = 0;
-            (*(uint16_t *)((uint8_t *)&native_game_image.page.c4.vars.uB390.sB390.poly_vertices_word + (int32_t)(16 * i) + 0xE)) = 0;
+            native_game_image.page.c4.vars.uB390.words[8 * i + 7] = 0;
             continue;
         }
         {

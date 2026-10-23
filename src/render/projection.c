@@ -204,7 +204,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         } while (kind != 3 && native_address((uint32_t)(uintptr_t)(out)) < POLY_VERTICES + 14);
         if (!visible) continue;
         if (kind == 0) draw_line(native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,
-                                 native_game_image.page.c4.vars.poly_vertices_08);
+                                 native_game_image.page.c4.vars.uB390.words[4]);
         else if (kind == 3) draw_filled_circle(native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.page.c4.vars.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, radius);
         else draw_polygon();
         drawn = 1;
