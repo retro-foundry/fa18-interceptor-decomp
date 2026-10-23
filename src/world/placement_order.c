@@ -231,7 +231,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         int32_t height;
         uint16_t index = head & 0xFF00u;
         record = (head & 0x40u)
-            ? (ControlRecord *)(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records) + (int16_t)((int16_t)index >> 3))
+            ? (ControlRecord *)(native_game_image.page.c4.vars.u8184.bytes + (int16_t)((int16_t)index >> 3))
             : control_record(head);
 
         candidate = (OrderPoint){record->u0A.s0A.x_fraction, record->height, record->z_fraction};

@@ -190,7 +190,7 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
     int16_t maximum, other;
     uint16_t shift_index;
     if (flags & 0x10u) {
-        components = (SharedRecordHead *)((flags & 0x40u) ? at_word(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records), index * 32)
+        components = (SharedRecordHead *)((flags & 0x40u) ? at_word((native_game_image.page.c4.vars.u8184.bytes), index * 32)
                                            : at_word(((uint8_t *)&native_game_image.page.c4.vars.control_records), index * 512));
         if (!(flags & 0x40u) && !native_game_image.page.c4.vars.retain_context)
             components->flags = components->flags & ~4u;
@@ -251,7 +251,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         if (index & 0x80u) fatal_error(0x26);
         PlacementEntry *output_ref = (PlacementEntry *)*output;
         output_ref->head = (uint16_t)((index << 8) | flags);
-        if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word(((uint8_t *)&native_game_image.page.c4.vars.u8184.workspace_records), index * 32) + 2);
+        if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word((native_game_image.page.c4.vars.u8184.bytes), index * 32) + 2);
         descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.page.c2.vars.scene_pointers), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
         output_ref->u02.descriptor = (uint32_t)(uintptr_t)(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }

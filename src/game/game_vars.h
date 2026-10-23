@@ -220,15 +220,14 @@ typedef struct GAME_PACKED Vars_C2 {
     union GAME_PACKED {
         uint32_t zone_areas;
         int16_t zone_areas_word;
+        uint32_t longs[4]; /* the zone area table: +9720 .. +972C */
     } u9720; /* +9720 */
-    uint8_t unknown_9724[8];
-    uint32_t zone_areas_0c; /* +972C */
     uint8_t unknown_9730[162];
     union GAME_PACKED {
         int16_t scene_dispatch_table; /* +97D2: mode/variant stream-offset table ($C28760) */
         uint8_t scene_dispatch_table_byte; /* +97D2: mode/variant stream-offset table ($C28760) */
+        uint8_t bytes[8998];
     } u97D2; /* +97D2 */
-    uint8_t unknown_97D4[8996];
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
     uint8_t at_C2BB98[4242]; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
@@ -264,7 +263,6 @@ GAME_FIELD_AT(Vars_C2, var_C286D0, var_C286D0, 0x86D0);
 GAME_FIELD_AT(Vars_C2, view_parameter_table, view_parameter_table, 0x95E0);
 GAME_FIELD_AT(Vars_C2, zone_areas, u9720.zone_areas, 0x9720);
 GAME_FIELD_AT(Vars_C2, zone_areas_word, u9720.zone_areas_word, 0x9720);
-GAME_FIELD_AT(Vars_C2, zone_areas_0c, zone_areas_0c, 0x972C);
 GAME_FIELD_AT(Vars_C2, scene_dispatch_table, u97D2.scene_dispatch_table, 0x97D2);
 GAME_FIELD_AT(Vars_C2, scene_dispatch_table_byte, u97D2.scene_dispatch_table_byte, 0x97D2);
 GAME_FIELD_AT(Vars_C2, shape_point_lists, shape_point_lists, 0xCEBE);
@@ -926,6 +924,7 @@ typedef struct GAME_PACKED Vars_C4 {
                 } s5B24;
             } u5B24;
         } s5B22;
+        uint8_t bytes[4];
     } u5B22; /* +5B22 */
     uint32_t postflight_bcd_tick; /* +5B26: long: postflight tape's BCD tick scratch */
     int16_t bound_offset_x[3]; /* +5B2A: word */
@@ -1004,9 +1003,8 @@ typedef struct GAME_PACKED Vars_C4 {
             uint8_t unknown_6198[2];
             uint16_t origin_root_preset_02;
         } s6198;
+        uint32_t longs[3]; /* the preset's three coordinates: +6198, +619C, +61A0 */
     } u6198; /* +6198 */
-    uint32_t origin_root_preset_04; /* +619C */
-    uint32_t origin_root_preset_08; /* +61A0 */
     uint8_t unknown_61A4[11];
     uint8_t button_command_level; /* +61AF */
     uint8_t unknown_61B0[42];
@@ -1036,8 +1034,9 @@ typedef struct GAME_PACKED Vars_C4 {
     union GAME_PACKED {
         uint32_t workspace_records; /* +8184: sixteen 32-byte records */
         int16_t workspace_records_word; /* +8184: sixteen 32-byte records */
+        uint8_t bytes[524]; /* the workspace records and what follows ($C48184-$C4838F) */
+        uint32_t longs[131];
     } u8184; /* +8184 */
-    uint8_t unknown_8188[520];
     union GAME_PACKED {
         int16_t display_vertex_base; /* +8390: packed view-space triplets for display stream */
         uint8_t display_vertex_base_byte; /* +8390: packed view-space triplets for display stream */
@@ -1594,8 +1593,6 @@ GAME_FIELD_AT(Vars_C4, button_command_flags_04, button_command_flags_04, 0x618A)
 GAME_FIELD_AT(Vars_C4, button_command_flags_06, button_command_flags_06, 0x618C);
 GAME_FIELD_AT(Vars_C4, origin_root_preset, u6198.origin_root_preset, 0x6198);
 GAME_FIELD_AT(Vars_C4, origin_root_preset_02, u6198.s6198.origin_root_preset_02, 0x619A);
-GAME_FIELD_AT(Vars_C4, origin_root_preset_04, origin_root_preset_04, 0x619C);
-GAME_FIELD_AT(Vars_C4, origin_root_preset_08, origin_root_preset_08, 0x61A0);
 GAME_FIELD_AT(Vars_C4, button_command_level, button_command_level, 0x61AF);
 GAME_FIELD_AT(Vars_C4, control_cooldown_1b, control_cooldown_1b, 0x61DA);
 GAME_FIELD_AT(Vars_C4, control_budget_02, control_budget_02, 0x61E6);

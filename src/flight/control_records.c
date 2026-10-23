@@ -842,7 +842,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             fault_hook();
             goto done;
         }
-        list = GAME_PTR(ZoneEntry, (*(uint32_t *)((uint8_t *)&native_game_image.page.c2.vars.u9720.zone_areas + (int32_t)((zone - 1u) * 4u)))) + 1;
+        list = GAME_PTR(ZoneEntry, native_game_image.page.c2.vars.u9720.longs[zone - 1u]) + 1;
     }
 done:
     native_game_image.page.c4.vars.fire_record_pending = 0;

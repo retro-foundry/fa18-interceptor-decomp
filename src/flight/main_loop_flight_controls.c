@@ -505,7 +505,7 @@ check_reference:
 select_nearest_reference:
     ((void)0); if(w.record->u04.s04.u04.s04.kind==8) goto prepare_view_projection;
     w.value=w.record->u14.position_x; w.speed=((uint32_t)w.record->position_y); w.turn=w.record->position_z;
-    w.x=native_game_image.page.c4.vars.u6198.origin_root_preset; w.y=native_game_image.page.c4.vars.origin_root_preset_04; w.z=native_game_image.page.c4.vars.origin_root_preset_08;
+    w.x=native_game_image.page.c4.vars.u6198.origin_root_preset; w.y=native_game_image.page.c4.vars.u6198.longs[1]; w.z=native_game_image.page.c4.vars.u6198.longs[2];
 
     if(((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit)>=3) L(rate,FC_RATE_LONG,0x300000);
     else { L(rate,FC_RATE_LONG,((int8_t)native_game_image.page.c4.vars.scene_dispatch_limit)>=2?0x240000:0x180000); }
