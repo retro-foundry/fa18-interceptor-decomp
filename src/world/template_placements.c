@@ -358,7 +358,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
 static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, uint8_t *destination, uint32_t tail, int16_t x, int16_t z) {
     const uint8_t *src = source;
     uint8_t *dst = destination, *link;
-    uint32_t next;
+    const uint8_t *next;
     uint32_t count, i;
 #define SRC_WORD(at) (*(const GameWord *)(src + (at)))
 #define DST_WORD(at) (*(GameWord *)(dst + (at)))
@@ -375,9 +375,9 @@ static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, ui
             DST_WORD(0) = word_add(((int16_t)SRC_WORD(0)), i < 2 ? x : z);
             src += 2; dst += 2;
         }
-        next = *(const GameLong *)src; src += 4;
+        next = *(const GamePointer *)src; src += 4;
         link = dst;
-        if ((int32_t)next <= 0) *(GameLong *)dst = next;
+        if ((int32_t)(intptr_t)next <= 0) *(GameLong *)dst = (uint32_t)(uintptr_t)next;
         dst += 4;
         count = (uint16_t)SRC_WORD(0); src += 2;
         if (!count) count = 65536; /* DBRA after count-1 still enters once. */
@@ -389,8 +389,8 @@ static void copy_descriptor_packet(const TemplateContext *c, uint8_t *source, ui
             src += 12; dst += 6;
         }
 
-        if ((int32_t)next <= 0) break;
-        *(GameLong *)link = (uint32_t)(uintptr_t)(dst); src = GAME_PTR(uint8_t, next);
+        if ((int32_t)(intptr_t)next <= 0) break;
+        *(GameLong *)link = (uint32_t)(uintptr_t)(dst); src = next;
 
     }
 #undef SRC_WORD

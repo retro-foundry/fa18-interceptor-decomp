@@ -700,8 +700,8 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     for(;;) {
         code=word(&stream);if(code<0) break;
         if(shift_word(code,native_game_image.page.c4.vars.bound_shift)>=(int16_t)native_storage_load16(frame_bytes-0x28)) {stream+=4;break;}
-        const uint32_t next=*(const GameLong *)stream;native_game_image.page.c4.vars.control_stream = (int32_t)next<0?(const uint8_t *)(uintptr_t)next:((uint8_t *)(uintptr_t)(next));
-        if((int32_t)next<0) return 0;stream=GAME_PTR(uint8_t,next);
+        const uint8_t *const next=*(const GamePointer *)stream;native_game_image.page.c4.vars.control_stream = next;
+        if((int32_t)(intptr_t)next<0) return 0;stream=next;
     }
     if(code==-1) return 0;
     uint8_t *const bound=((uint8_t *)*(const GamePointer *)stream);stream+=4;

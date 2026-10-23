@@ -50,7 +50,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
         plot_pixel_pair(x, y);
         return;
     }
-    table = GAME_PTR(CircleTable, native_game_image.page.c4.vars.circle_spans_ptr);
+    table = ((CircleTable *)native_game_image.page.c4.vars.circle_spans_ptr);
     if (radius == 1) {
         table->radius = 1;
         table->spans[0].left = -1;

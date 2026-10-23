@@ -106,7 +106,7 @@ uint32_t execute_context_command(const CommandRequest *r,const ContextCommandHoo
     return execute_context_command_result(r,h).event;
 }
 ContextCommandExecution execute_context_command_result(const CommandRequest *r,const ContextCommandHooks *h) {
-    uint32_t event=r->raw_event,middle,cursor;
+    uint32_t event=r->raw_event,middle; uint8_t *cursor;
     ContextActionOutput output={.kind=CONTEXT_ACTION_PRESERVE};
     if(!h || !h->consume || !is_context_command(r->action)) abort();
     switch(r->action) {
@@ -160,12 +160,12 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         }
         event=release_voices(r,h,CONTEXT_COMMAND_REQUEST_VOICES);
         if(!((uint8_t)native_game_image.page.c4.vars.recorder_mode)) {
-            cursor=(uint32_t)(uintptr_t)native_game_image.page.c4.vars.recorder_cursor;
-            if((int32_t)cursor>0 && ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) {
+            cursor=native_game_image.page.c4.vars.recorder_cursor;
+            if((int32_t)(intptr_t)cursor>0 && ((uint8_t)native_game_image.page.c4.vars.schedule_blocked)) {
                 unsigned i;
 
                 for(i=0;i<4;++i) {
-                    GAME_PTR(ByteTable, cursor)->b[i] = 0xff;
+                    cursor[i] = 0xff;
                 }
             }
         }

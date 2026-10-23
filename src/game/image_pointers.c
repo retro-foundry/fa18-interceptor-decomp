@@ -24,7 +24,7 @@ static const PointerWords pointer_words[] = {
     WORDS(page.c4.vars.render_buffers_a),
     WORDS(page.c4.vars.render_buffers_b),
     { (uint32_t)offsetof(union GameImage, page.c4.vars.descriptor_pointers), 11 },   /* the array is declared past its eleven packet pointers */
-    WORDS(page.c4.vars.poly_mask_source), WORDS(page.c4.vars.poly_mask_end),
+    WORDS(page.c4.vars.poly_mask_source), WORDS(page.c4.vars.poly_mask_end), WORDS(page.c4.vars.circle_spans_ptr),
     WORDS(page.c4.vars.recorder_start),
     WORDS(page.c4.vars.recorder_cursor),
     WORDS(page.c4.vars.recorder_words),

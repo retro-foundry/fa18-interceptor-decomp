@@ -56,12 +56,12 @@ int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,uns
         game->ticks,iteration,native_game_image.page.c4.vars.mode_select,native_game_image.page.c1.vars.stage_callback,
         game->audio.sample_frames,native_game_image.page.c4.vars.uFF26.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
-        uint32_t address=native_game_image.page.c4.vars.voice_slots[channel];
-        append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",address);
+        const uint8_t *address=native_game_image.page.c4.vars.voice_slots[channel];
+        append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",native_address((uint32_t)(uintptr_t)address));
         if(!address) append(&row,"null}");
         else {
             append(&row,"\"");
-            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",GAME_PTR(ByteTable, address)->b[byte]);
+            for(unsigned byte=0;byte<64;++byte) append(&row,"%02x",address[byte]);
             append(&row,"\"}");
         }
     }

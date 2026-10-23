@@ -1131,7 +1131,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t history_next; /* +FDD1: byte: 0-5 next slot */
     uint16_t history_record; /* +FDD2: word: record offset the history follows */
     uint8_t unknown_FDD4[72];
-    uint32_t circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
+    uint8_t *circle_spans_ptr; /* +FE1C: long: work table of left/right extents by row */
     uint8_t unknown_FE20[8];
     uint8_t *voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
     uint8_t *voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
