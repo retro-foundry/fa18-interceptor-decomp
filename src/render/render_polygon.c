@@ -29,7 +29,7 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
 
     native_game_image.page.c4.vars.u5956.poly_plane_bits = (uint16_t)(native_game_image.page.c4.vars.u5956.poly_plane_bits >> 1);
 
-    native_raster_composite(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),dest,native_game_image.page.c4.vars.poly_blit_size,op);
+    native_raster_composite(native_game_image.page.c4.vars.poly_mask_source,dest,native_game_image.page.c4.vars.poly_blit_size,op);
 }
 
 /* One-dot blitter lines draw a single pixel per raster row, so the area fill
@@ -44,7 +44,7 @@ void draw_polygon_edge(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t l
 }
 
 void clear_polygon_mask(void) {
-    native_raster_clear(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_end)),native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_clear(native_game_image.page.c4.vars.poly_mask_end,native_game_image.page.c4.vars.poly_blit_size);
 }
 
 static int16_t abs16(int16_t v) { return v < 0 ? (int16_t)-v : v; }
@@ -139,13 +139,13 @@ fill:
             cut = (int16_t)(clipped * 40);
         }
         native_game_image.page.c4.vars.poly_plane_offset = corner - cut;
-        native_game_image.page.c4.vars.poly_mask_end = corner + ((int32_t)native_game_image.page.c4.vars.render_buffers_b[4]) - cut;
-        native_game_image.page.c4.vars.poly_mask_source = ((int32_t)native_game_image.page.c4.vars.poly_mask_end);
+        native_game_image.page.c4.vars.poly_mask_end = native_game_image.page.c4.vars.render_buffers_b[4] + corner - cut;
+        native_game_image.page.c4.vars.poly_mask_source = native_game_image.page.c4.vars.poly_mask_end;
         size = (uint16_t)(((uint16_t)((int16_t)(maxy - miny + 1) - clipped) << 6) + (uint16_t)(words + 1));
         native_game_image.page.c4.vars.poly_blit_size = size;
 
         (void)modulo; /* Direct plane rows use the same effective stride. */
-        native_raster_fill(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_end)),size);
+        native_raster_fill(native_game_image.page.c4.vars.poly_mask_end,size);
     }
     return 0;
 }

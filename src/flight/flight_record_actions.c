@@ -236,7 +236,7 @@ void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHo
     ControlRecord *saved_source;
     L(selector,FA_SELECTOR,CONTROL_ADDR(w.record)); w.selector-=0xc46184u; native_game_image.page.c4.vars.context_record = (uint16_t)((uint16_t)w.selector);
     if(!(native_game_image.page.c4.vars.context_select != 0)) { W(selector,FA_SELECTOR,native_game_image.page.c4.vars.u59B4.stream_mode); w=consume_input(h,FA_REFRESH_ACTION_VIEW,w); }
-    copy_record(&w,h); w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 7); (w.record->f62 = 48); W(primary,FA_PRIMARY,0xe10); W(detail,FA_DETAIL,0x3840); W(y,FA_Y,0x3840); PT(coefficients,FA_COEFFICIENTS,CONTROL_ADDR(w.record)+128);
+    copy_record(&w,h); w.record->u00.s00.u00.s00.f00b &= (uint8_t)~(1u << 7); (w.record->f62 = 48); W(primary,FA_PRIMARY,0xe10); W(detail,FA_DETAIL,0x3840); W(y,FA_Y,0x3840); w.coefficients=(uint8_t *)w.record+128;
     saved_record=w.record; saved_source=w.source; w=consume_input(h,FA_ACTION_ROTATION,w);
     w.record->u66.s66.f66w = (uint16_t)w.y; w.record->u66.s66.f68 = (uint16_t)w.z; w.record->f6A = (uint16_t)w.product_a;
     w=consume_input(h,FA_ACTION_MATRIX,w); w.record=saved_record; w.source=saved_source;

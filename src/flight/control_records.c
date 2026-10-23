@@ -473,7 +473,7 @@ static int file_bank(ControlRecord *base, int stride, uint8_t kind, int16_t colu
             s->level_offset_valid = 1;
             s->cursor = lists + (int32_t)(int16_t)(level * 96);
             end = s->cursor + 0x5D;
-            native_game_image.page.c4.vars.list_end = (uint32_t)(uintptr_t)(end);
+            native_game_image.page.c4.vars.list_end = end;
             for (;;) {
                 int8_t b;
                 if (s->cursor >= end) return 0;
@@ -721,10 +721,10 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
                 left = 0x10;
                 previous = level;
                 cursor = lists + LEVEL_LIST_STRIDE * level;
-                native_game_image.page.c4.vars.list_end = (uint32_t)(uintptr_t)(cursor) + LEVEL_LIST_BYTES;
+                native_game_image.page.c4.vars.list_end = cursor + LEVEL_LIST_BYTES;
             }
             if (--left < 0) fatal_error(0x38);
-            if ((uint32_t)(uintptr_t)(cursor) >= native_game_image.page.c4.vars.list_end) break;
+            if (cursor >= native_game_image.page.c4.vars.list_end) break;
             flags = ((Shape_b0_l0 *)stream++)->u00.b0;
             {
                 uint8_t *out = cursor;
@@ -823,7 +823,7 @@ void resolve_record_zone_view(ControlRecord *record) {
     uint8_t zone;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x10u)) goto done;
-    list = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
+    list = ((ZoneEntry *)native_game_image.page.c4.vars.post_input_record_list);
     for (;;) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.page.c4.vars.u59B4.stream_mode) {

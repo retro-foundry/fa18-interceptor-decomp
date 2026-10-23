@@ -134,7 +134,7 @@ static void storage_child(void *context,enum SceneBootstrapChild child) {
 void native_flight_initialize(NativeFrontend *game) {
     /* C11B0E clears sixteen longs through this pointer. Ordinary host
      * allocation; contents are produced by game owners, never a capture. */
-    native_game_image.page.c4.vars.long_table = (uint32_t)(uintptr_t)(native_storage_buffers + 0x3000);
+    native_game_image.page.c4.vars.long_table = native_storage_buffers + 0x3000;
     int32_t position[3]={0};
     const SceneBootstrapHooks hooks={storage_child,position};
     initialize_scene_startup_defaults(); /* C0F550 -> C08EE4 */

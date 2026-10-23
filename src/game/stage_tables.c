@@ -16,7 +16,7 @@ void tick_timer(uint8_t *timer) {
 }
 
 void clear_long_table(void) {
-    uint8_t *p = GAME_PTR(uint8_t, native_game_image.page.c4.vars.long_table);
+    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.long_table);
     int i;
     native_game_image.page.c4.vars.table_clear_mode = 2;
     for (i = 0; i < 16; i++, p += 4) ((Shape_l0 *)p)->l0 = 0;
@@ -113,7 +113,7 @@ StreamPtr skip_word_for_mode_57(StreamPtr stream) {
 }
 
 void load_long_table(const uint8_t *src) {
-    uint8_t *p = GAME_PTR(uint8_t, native_game_image.page.c4.vars.long_table);
+    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.long_table);
     int i;
     for (i = 0; i < 16; i++, src += 4, p += 4) ((Shape_l0 *)p)->l0 = *(const GameLong *)src;
     native_game_image.page.c4.vars.table_clear_mode = 2;

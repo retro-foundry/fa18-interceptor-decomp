@@ -575,7 +575,7 @@ publish_status_row:
     (w.record->u04.s04.u04.s04.kind = (uint8_t)w.value); goto finish_pending;
 resolve_zone:
     if(!(w.record->u00.s00.u00.s00.f00b & (1u << 4))) goto keep_record;
-    w.viewer=((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.post_input_record_list));
+    w.viewer=native_game_image.page.c4.vars.post_input_record_list;
     for(;;) {
         for(;;) {
             ControlRecord *zone_ref = ((ControlRecord *)w.viewer);

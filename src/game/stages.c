@@ -62,7 +62,7 @@ void finish_post_input_followup(const PostInputFollowupHooks *hooks) {
 
 void reset_list(void) {
     native_game_image.page.c4.vars.list_count = 0;
-    native_game_image.page.c4.vars.list_write = LIST_BUFFER;
+    native_game_image.page.c4.vars.list_write = GAME_PTR(uint8_t, LIST_BUFFER);
 }
 
 void start_view_mode_zero(uint8_t raw_key) {

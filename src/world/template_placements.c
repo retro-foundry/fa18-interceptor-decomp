@@ -237,7 +237,7 @@ static void advance_context(const TemplateContext *c) {
 static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t origin[2], int32_t translation[2], uint8_t *cycle, uint8_t **output, uint8_t *ordinal) {
     const uint8_t *end = cell + CELL_BYTES;
     *ordinal = 0;
-    native_game_image.page.c4.vars.list_end = (uint32_t)(uintptr_t)(end);
+    native_game_image.page.c4.vars.list_end = end;
     while (cell < end && *cell != 0xFF) {
         uint16_t header = *(const uint16_t *)cell, index = header & 255u, descriptor_index = index;
         uint8_t flags = (uint8_t)(header >> 8);
@@ -405,7 +405,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
     if (output < append) fatal_error(0x10);
     if (output == append) return;
     entry = (const PlacementEntry *)(output - PLACEMENT_BYTES);
-    native_game_image.page.c4.vars.last_placement = (uint32_t)(uintptr_t)(entry); native_game_image.page.c4.vars.reverse_count = 0;
+    native_game_image.page.c4.vars.last_placement = (uint8_t *)entry; native_game_image.page.c4.vars.reverse_count = 0;
     for (;;) {
         uint16_t header = entry->head;
         ModelDescriptor *descriptor = GAME_PTR(ModelDescriptor, entry->u02.descriptor);
@@ -423,7 +423,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
                     if (offset >= 0) packet = at_word(flags, offset);
                 }
             }
-            if ((uint32_t)(uintptr_t)(packet)) {
+            if (packet) {
                 int16_t x = word_lsl(((uint16_t)entry->x), header & 15u) & 0x3FFF;
                 int16_t z = word_lsl(((uint16_t)entry->z), header & 15u) & 0x3FFF;
                 native_game_image.descriptor_pointers.at[accepted] = (uint32_t)(uintptr_t)packet;

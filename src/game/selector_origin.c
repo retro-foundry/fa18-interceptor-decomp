@@ -241,7 +241,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
 }
 void select_origin_control_record(const SelectorOriginHooks *h) {
     SelectorOriginTriple v;
-    const ZoneEntry *list = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *list = ((ZoneEntry *)native_game_image.page.c4.vars.post_input_record_list);
     uint16_t selected=0;
     native_game_image.page.c4.vars.origin_auxiliary_flag = (uint8_t)(1); native_game_image.page.c4.vars.origin_selected_offset = (uint16_t)(0); native_game_image.page.c4.vars.origin_adjustment_mode = (uint8_t)(7);
 

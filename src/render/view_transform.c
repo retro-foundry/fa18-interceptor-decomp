@@ -36,7 +36,7 @@ void grid_relative_position(PlacementEntry *record, int shift, int32_t out[3]) {
 }
 
 void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag) {
-    uint8_t *p = GAME_PTR(uint8_t, native_game_image.page.c4.vars.list_write);
+    uint8_t *p = ((uint8_t *)native_game_image.page.c4.vars.list_write);
     int count = shift & 63;
     int32_t a, b;
     a = (int32_t)((uint32_t)((int32_t)x * native_game_image.list_matrix.value.m00) + (uint32_t)((int32_t)y * native_game_image.list_matrix.value.m01) + (uint32_t)((int32_t)z * native_game_image.list_matrix.value.m02)) >> 8;
@@ -51,7 +51,7 @@ void append_list_point(int16_t x, int16_t y, int16_t z, int shift, uint16_t tag)
     ((Shape_l0_l4_l8_wC *)p)->l0 = 0;
     ((Shape_l0_l4_l8_wC *)p)->l4 = 0;
     ((Shape_l0_l4_l8_wC *)p)->l8 = 0;
-    native_game_image.page.c4.vars.list_write = (uint32_t)(uintptr_t)(p);
+    native_game_image.page.c4.vars.list_write = p;
 }
 
 void rotate_by_view_matrix(const int16_t v[3], int32_t out[3]) {

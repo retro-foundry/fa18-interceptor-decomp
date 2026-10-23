@@ -114,10 +114,10 @@ typedef struct GAME_PACKED Vars_C1 {
     uint8_t unknown_ABA2[2];
     uint32_t menu_time_request_20; /* +ABA4 */
     uint32_t menu_time_request_24; /* +ABA8 */
-    uint32_t keyboard_input_descriptor; /* +ABAC */
+    uint8_t *keyboard_input_descriptor; /* +ABAC */
     uint8_t unknown_ABB0[24];
     uint16_t raw_key_word; /* +ABC8 */
-    uint32_t external_input_descriptor; /* +ABCA */
+    uint8_t *external_input_descriptor; /* +ABCA */
     uint32_t external_input_release_handle; /* +ABCE */
     uint8_t unknown_ABD2[22];
     uint32_t gameport_buffer; /* +ABE8 */
@@ -254,7 +254,7 @@ GAME_FIELD_AT(Vars_C2, pixel_masks, pixel_masks, 0xF766);
 typedef struct GAME_PACKED Vars_C3 {
     uint8_t unknown_00[1874];
     uint32_t frame_plane_images[148]; /* +752 */
-    uint32_t panel_image; /* +9A2 */
+    uint8_t *panel_image; /* +9A2 */
     uint8_t unknown_9A6[892];
     uint32_t mode_masks[2347]; /* +D22 */
     uint8_t key_table[128]; /* +31CE: byte[128]: raw key -> translated */
@@ -315,7 +315,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint8_t unknown_2E6E[10218];
     uint32_t var_C45658; /* +5658 */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
-    uint32_t long_table; /* +5660: long: address of a 16-long table */
+    uint8_t *long_table; /* +5660: long: address of a 16-long table */
     uint32_t context_map_middle_cache; /* +5664 */
     uint32_t master_volume_target; /* +5668: long: level the master volume fades toward ($C24FE8) */
     uint16_t draw_page; /* +566C: word: nonzero when page 1 is the draw page */
@@ -325,7 +325,7 @@ typedef struct GAME_PACKED Vars_C4 {
             uint8_t unknown_5672[68];
         };
         struct GAME_PACKED {
-            uint32_t plane_table[2][4]; /* +566E: the four plane pointers of each page */
+            uint8_t *plane_table[2][4]; /* +566E: the four plane pointers of each page */
             uint32_t pointer_table[2][5]; /* +568E: each page's five-entry table ($C2F558) */
         };
     };
@@ -381,7 +381,7 @@ typedef struct GAME_PACKED Vars_C4 {
     uint32_t postflight_vector_previous_04; /* +5726 */
     uint32_t postflight_vector_previous_08; /* +572A */
     uint8_t unknown_572E[12];
-    uint32_t post_input_record_list; /* +573A: long: signed-word-terminated 10-byte entries scanned by $C25070 */
+    uint8_t *post_input_record_list; /* +573A: long: signed-word-terminated 10-byte entries scanned by $C25070 */
     uint32_t message_timer; /* +573E: long */
     uint8_t unknown_5742[2];
     uint16_t message_delay; /* +5744 */
@@ -707,8 +707,8 @@ typedef struct GAME_PACKED Vars_C4 {
     uint16_t projected_pair_02; /* +595A */
     uint16_t grid_z_shown; /* +595C: word: the grid row readout's value */
     uint16_t grid_x_shown; /* +595E: word: the grid column readout's value */
-    uint32_t poly_mask_end; /* +5960: long: last word of the mask buffer (descending blits) */
-    uint32_t poly_mask_source; /* +5964: long: mask word the compositing blit starts from */
+    uint8_t *poly_mask_end; /* +5960: long: last word of the mask buffer (descending blits) */
+    uint8_t *poly_mask_source; /* +5964: long: mask word the compositing blit starts from */
     uint32_t poly_plane_offset; /* +5968: long: byte offset of the same word within a plane */
     uint8_t unknown_596C[2];
     uint16_t poly_blit_size; /* +596E: word: BLTSIZE covering the polygon's bounding box */
@@ -762,10 +762,10 @@ typedef struct GAME_PACKED Vars_C4 {
     int16_t selected_record; /* +59C0: word: byte offset of the selected record, or -1 ($C230B0) */
     uint16_t context_record; /* +59C2: word: offset of the record a context view may follow */
     uint16_t info_page; /* +59C4: word: 1 altitude, 2 heading, 3 speed of the selected record (bit 15 new); 0 or -1 none */
-    uint32_t last_placement; /* +59C6 */
-    uint32_t list_write; /* +59CA: long: next free entry */
+    uint8_t *last_placement; /* +59C6 */
+    uint8_t *list_write; /* +59CA: long: next free entry */
     uint8_t unknown_59CE[96];
-    uint32_t list_end; /* +5A2E: long: end of the level list being scanned */
+    uint8_t *list_end; /* +5A2E: long: end of the level list being scanned */
     uint8_t *bound_record; /* +5A32: long: record whose component is tested */
     const uint8_t *control_stream; /* +5A36 */
     const uint8_t *aux; /* +5A3A */

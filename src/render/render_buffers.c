@@ -29,7 +29,7 @@ void blit_mask_between_planes(void) {
     Shape_l0_l4 *table_ref = ((Shape_l0_l4 *)table);
     uint32_t plane0 = table_ref->l0 + offset, plane1 = table_ref->l4 + offset;
 
-    native_raster_copy_masked(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),((uint8_t *)(uintptr_t)(plane0)),((uint8_t *)(uintptr_t)(plane1)),native_game_image.page.c4.vars.poly_blit_size);
+    native_raster_copy_masked(native_game_image.page.c4.vars.poly_mask_source,((uint8_t *)(uintptr_t)(plane0)),((uint8_t *)(uintptr_t)(plane1)),native_game_image.page.c4.vars.poly_blit_size);
 }
 
 uint32_t clear_page_plane_tops(void) {
@@ -45,7 +45,7 @@ uint32_t clear_page_plane_tops(void) {
     int page, plane, i;
     for (page = 0; page < 2; page++)
         for (plane = 0; plane < 4; plane++) {
-            LongTable *const p = (LongTable *)((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.plane_table[page][plane]));
+            LongTable *const p = (LongTable *)native_game_image.page.c4.vars.plane_table[page][plane];
             for (i = 0; i < 10; i++) p->l[i] = pattern;
         }
     return pattern;
@@ -68,5 +68,5 @@ void blit_lane(int16_t plane_offset, int pattern) {
     int16_t modulo;
 
     lane_source(size, &c, &modulo);
-    native_raster_lane(((uint8_t *)(uintptr_t)(native_game_image.page.c4.vars.poly_mask_source)),(native_storage_buffers+c),((uint8_t *)(uintptr_t)(plane)),size,modulo,pattern&1);
+    native_raster_lane(native_game_image.page.c4.vars.poly_mask_source,(native_storage_buffers+c),((uint8_t *)(uintptr_t)(plane)),size,modulo,pattern&1);
 }

@@ -18,7 +18,7 @@ static uint8_t decimal_sum(uint8_t source,uint8_t value,unsigned *carry) {
     return (uint8_t)sum;
 }
 int refresh_menu_heading(const MenuHeadingHooks *h) {
-    const ZoneEntry *item = GAME_PTR(ZoneEntry, native_game_image.page.c4.vars.post_input_record_list);
+    const ZoneEntry *item = ((ZoneEntry *)native_game_image.page.c4.vars.post_input_record_list);
     ControlRecord *record=NULL;
     uint8_t *text=POST_INPUT_HEADING_TEXT;
     uint8_t *digit_address=DISPLAY_VALUE_BCD+2;

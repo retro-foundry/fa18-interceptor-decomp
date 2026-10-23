@@ -238,7 +238,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     native_game_image.page.c4.vars.scene_dispatch_admitted = (*(uint8_t *)((uint8_t *)&native_game_image.page.c2.vars.u97D2.scene_dispatch_table_byte + (int32_t)entry_offset + 3));
     shift = mode_offset();
     stream = block + (int32_t)*(const GameWord *)(block + ((int32_t)shift));
-    native_game_image.page.c4.vars.post_input_record_list = (uint32_t)(uintptr_t)(stream);
+    native_game_image.page.c4.vars.post_input_record_list = stream;
     entry = (const ZoneEntry *)stream;
     if (hooks && hooks->selected) hooks->selected(stream, hooks->context);
 
