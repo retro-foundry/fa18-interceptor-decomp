@@ -30,8 +30,8 @@ VoiceOutput voice_output_levels(Voice *voice) {
 
 VoiceSample request_voice_sample(unsigned channel) {
     ChannelRecord *record = ((ChannelRecord *)native_game_image.page.c4.vars.voice_table[channel]);
-    uint32_t *slot = GAME_PTR(uint32_t, record->slot);
-    Voice *voice = GAME_PTR(Voice, *slot);
+    uint8_t **slot = record->slot;
+    Voice *voice = (Voice *)*slot;
     VoiceSample sample = {0, 0, {PAULA_MIN_PERIOD, 0}, 0};
     if (!voice) return sample;
     /* ASR.L followed by a word write drops the shared-allocation flag and
@@ -77,7 +77,7 @@ void clear_voice_interrupt(int channel) {
 /* One step of a voice program: a field offset (or the delay/loop command) and its operand. */
 typedef struct GAME_PACKED { uint32_t field, value; } VoiceStep;
 
-void step_voice_program(Voice *voice, uint32_t *slot, int channel) {
+void step_voice_program(Voice *voice, uint8_t **slot, int channel) {
     const uint8_t *program;
     const uint8_t *pc;
 
@@ -346,8 +346,8 @@ void advance_voice_channels(VoiceOutputSink publish, void *context) {
     int channel;
     for (channel = 0; channel < 4; channel++) {
         ChannelRecord *record = ((ChannelRecord *)native_game_image.page.c4.vars.voice_table[channel]);
-        uint32_t *slot = GAME_PTR(uint32_t, record->slot);
-        Voice *voice = GAME_PTR(Voice, *slot);
+        uint8_t **slot = record->slot;
+        Voice *voice = (Voice *)*slot;
         if (!(uint32_t)(uintptr_t)(voice)) continue;
         step_voice_program(voice, slot, channel);
         publish(context, record->f00, voice_output_levels(voice));

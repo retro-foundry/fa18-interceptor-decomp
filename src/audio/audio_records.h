@@ -17,7 +17,7 @@ typedef struct GAME_PACKED Voice {
     uint32_t repetitions_reload; /* +14 */
     uint32_t period_slide; /* +18 */
     uint32_t volume_slide; /* +1C */
-    uint32_t f20; /* +20 */
+    uint8_t *f20; /* +20 */
     uint8_t unknown_24[8];
     uint32_t delay; /* +2C */
     uint32_t program; /* +30 */
@@ -45,7 +45,7 @@ GAME_FIELD_AT(Voice, volume_ticks, volume_ticks, 0x3C);
  * channel's voice, and the INTREQ bits that acknowledge its interrupt. */
 typedef struct GAME_PACKED ChannelRecord {
     uint32_t f00; /* +00 */
-    uint32_t slot; /* +04 */
+    uint8_t **slot; /* +04: the VOICE_SLOTS entry of the channel */
     uint8_t unknown_08[12];
     uint16_t interrupt; /* +14 */
 } ChannelRecord;

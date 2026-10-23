@@ -90,7 +90,7 @@ GAME_FIELD_AT(VolumeBounds, f08, f08, 0x08);
  * descriptor it links to. */
 typedef struct GAME_PACKED LevelLink {
     uint16_t flags; /* +00 */
-    uint32_t linked; /* +02 */
+    struct ModelDescriptor *linked; /* +02 */
 } LevelLink;
 GAME_RECORD_SIZE(LevelLink, 0x06);
 GAME_FIELD_AT(LevelLink, flags, flags, 0x00);

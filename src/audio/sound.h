@@ -62,7 +62,7 @@ enum { VOICE_LOOP_COUNTERS = 0x24, VOICE_DELAY = 0x2C, VOICE_PROGRAM = 0x30, VOI
 
 /* Advance a voice program; when it ends, free `slot` and request channel
  * service to stop its samples. */
-void step_voice_program(Voice *voice, uint32_t *slot, int channel);
+void step_voice_program(Voice *voice, uint8_t **slot, int channel);
 
 /* Free the voice slot and request channel service. */
 void free_voice(int channel);
