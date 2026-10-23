@@ -267,13 +267,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t speed_label[980]; /* $C33642 */
     uint8_t layout_heading_tick[2858]; /* $C33A16 */
     Shape_w0_w2 jitter_steps[8]; /* $C34540 */
-    uint16_t hud_frame_points; /* +4560 */
-    uint16_t hud_frame_points_02; /* +4562 */
-    uint8_t unknown_C34564[2];
-    uint16_t hud_frame_points_06; /* +4566 */
-    uint8_t unknown_C34568[8];
-    uint16_t hud_frame_points_10; /* +4570 */
-    uint8_t unknown_C34572[6];
+    int16_t hud_frame_points[6][2]; /* $C34560: six (x, y) points; the frame is the box through points 0 and 4 */
     uint16_t hud_frame_colours[10]; /* $C34578 */
     Shape_w0_w2 box_corners[240]; /* $C3458C */
     uint8_t range_ring[42]; /* $C3494C */
@@ -327,8 +321,10 @@ typedef struct GAME_PACKED GameData {
     RowHelperRow row_helpers[4]; /* $C41180 */
     uint8_t cursor_map[16]; /* $C411A0 */
     GroupHelperRow group_helpers[4]; /* $C411B0 */
-    TranslateRow control_translate[3]; /* $C411F0 */
-    uint8_t unknown_C41238[22]; /* $C41238 */
+    struct GAME_PACKED {
+        TranslateRow row[3];
+        uint8_t last_row[22]; /* the fourth row is cut short by root_route */
+    } control_translate; /* $C411F0 */
     uint16_t root_route[305]; /* $C4124E */
     uint16_t root_normal[1521]; /* $C414B0 */
     uint16_t root_derived[255]; /* $C42092 */
@@ -1123,6 +1119,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, hud_frame_points, hud_frame_points, 0x34560);
 GAME_FIELD_AT(GameData, model_descriptors, model_descriptors, 0x22048);
 GAME_FIELD_AT(GameData, control, control, 0x46184);
 GAME_FIELD_AT(GameData, pair_masks, pair_masks, 0x2F7C6);
@@ -1358,10 +1355,6 @@ GAME_FIELD_AT(GameData, frame_plane_images, frame_plane_images, 0x30752);
 GAME_FIELD_AT(GameData, panel_image, panel_image, 0x309A2);
 GAME_FIELD_AT(GameData, mode_masks, mode_masks, 0x30D22);
 GAME_FIELD_AT(GameData, key_table, key_table, 0x331CE);
-GAME_FIELD_AT(GameData, hud_frame_points, hud_frame_points, 0x34560);
-GAME_FIELD_AT(GameData, hud_frame_points_02, hud_frame_points_02, 0x34562);
-GAME_FIELD_AT(GameData, hud_frame_points_06, hud_frame_points_06, 0x34566);
-GAME_FIELD_AT(GameData, hud_frame_points_10, hud_frame_points_10, 0x34570);
 GAME_FIELD_AT(GameData, hud_frame_colours, hud_frame_colours, 0x34578);
 GAME_FIELD_AT(GameData, matrix_side_zero_targets_0c, matrix_side_zero_targets_0c, 0x3D69C);
 GAME_FIELD_AT(GameData, small_glyphs, small_glyphs, 0x3D790);

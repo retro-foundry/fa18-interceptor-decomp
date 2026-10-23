@@ -36,7 +36,7 @@ static void dash(int16_t x, int16_t y, int16_t first) {
 /* A frame line from corner i to i + 1, its columns clamped to the screen
  * (one wholly off it is skipped). */
 static void frame_line(int i) {
-    uint8_t *p = (((uint8_t *)&native_game_image.hud_frame_points) + 4 * i);
+    uint8_t *p = (uint8_t *)native_game_image.hud_frame_points[i];
     Shape_w0_w2_w4_w6 *p_ref = ((Shape_w0_w2_w4_w6 *)p);
     int16_t x0 = p_ref->w0, y0 = p_ref->w2, x1 = p_ref->w4, y1 = p_ref->w6;
     int16_t origin = native_game_image.span_origin_y;
@@ -181,9 +181,9 @@ static void box_side(int i, int16_t x, int16_t y) {
     int16_t dx0 = c_ref->w0, dy0 = c_ref->w2, origin = native_game_image.span_origin_y;
     int16_t x0 = clamp_column((int32_t)x + dx0), x1 = clamp_column((int32_t)x + c_ref->w4);
     int16_t y0 = down((int16_t)(y + dy0)), y1 = down((int16_t)(y + c_ref->w6));
-    int16_t left = (int16_t)(((int16_t)native_game_image.hud_frame_points) + 1 + origin);
-    int32_t right = (int32_t)(int16_t)(((int16_t)native_game_image.hud_frame_points_10) - 1) + origin;
-    int16_t top = down(((int16_t)native_game_image.hud_frame_points_06)), bottom = down(((int16_t)native_game_image.hud_frame_points_02));
+    int16_t left = (int16_t)(native_game_image.hud_frame_points[0][0] + 1 + origin);
+    int32_t right = (int32_t)(int16_t)(native_game_image.hud_frame_points[4][0] - 1) + origin;
+    int16_t top = down(native_game_image.hud_frame_points[1][1]), bottom = down(native_game_image.hud_frame_points[0][1]);
 
     if (left > 0x13F) return;
     if (x0 < left) {

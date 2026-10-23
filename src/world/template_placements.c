@@ -111,7 +111,7 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     mapped = table_byte(native_game_image.selector_map, c.selector);
     c.row_helpers = table_at(native_game_image.row_helpers, mapped * 8);
     c.group_helpers = table_at(native_game_image.group_helpers, mapped * 16);
-    c.translate = table_at(native_game_image.control_translate, mapped * 24);
+    c.translate = table_at((uint8_t *)&native_game_image.control_translate, mapped * 24);
 
     return c;
 }
