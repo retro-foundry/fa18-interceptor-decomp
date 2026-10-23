@@ -111,7 +111,7 @@ void visit_scene_placements(int alternate, const ScenePlacementHooks *hooks) {
     negated = (int32_t)(0u - ((uint32_t)native_game_image.page.c4.vars.projection_y));
     if (negated > 0x7fff) comparison = 0x7ffe;
     else comparison = (int16_t)((uint16_t)(int16_t)
-        ((int8_t)*(uint8_t *)((uint8_t *)&GAME_PTR(Vars_C4, Vars_C4_base)->depth_table + ((int32_t)((int16_t)negated >> 7)))) << 8);
+        ((int8_t)*(uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.depth_table + ((int32_t)((int16_t)negated >> 7)))) << 8);
     native_game_image.page.c4.vars.comparison = comparison;
 
     for (;;) {

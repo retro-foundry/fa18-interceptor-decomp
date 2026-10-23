@@ -9,8 +9,8 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-static uint8_t *directory(int axis) { return GAME_PTR(uint8_t, axis == 0 ? TEMPLATE_SELECTOR_X : axis == 1 ? TEMPLATE_SELECTOR_Y : TEMPLATE_SELECTOR_Z); }
-static uint8_t *gates(int axis) { return GAME_PTR(uint8_t, axis == 0 ? TEMPLATE_GATES_X : axis == 1 ? TEMPLATE_GATES_Y : TEMPLATE_GATES_Z); }
+static uint8_t *directory(int axis) { return ((axis == 0) ? (uint8_t *)GAME_IMAGE_AT(TEMPLATE_SELECTOR_X) : ((axis == 1) ? (uint8_t *)GAME_IMAGE_AT(TEMPLATE_SELECTOR_Y) : (uint8_t *)GAME_IMAGE_AT(TEMPLATE_SELECTOR_Z))); }
+static uint8_t *gates(int axis) { return ((axis == 0) ? (uint8_t *)GAME_IMAGE_AT(TEMPLATE_GATES_X) : ((axis == 1) ? (uint8_t *)GAME_IMAGE_AT(TEMPLATE_GATES_Y) : (uint8_t *)GAME_IMAGE_AT(TEMPLATE_GATES_Z))); }
 
 void build_template_bit_gates(void) {
     int axis, row;
