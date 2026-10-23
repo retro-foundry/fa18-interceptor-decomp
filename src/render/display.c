@@ -94,7 +94,7 @@ void native_display_read_region(NativeFrontend *game,const NativePixelRegion *re
                 game->indices[y*320+x]=y<200?game->chunky->pages[game->displayed_page][y*320+x]:0;
         return;
     }
-    const PlaneTable *const table=GAME_PTR(PlaneTable, PAGE0_PLANE_TABLE+16*game->displayed_page);
+    const PlaneTable *const table=((PlaneTable *)((uint8_t *)&native_game_image.page.c4.vars.page0_plane_table + 16*game->displayed_page));
     const uint8_t *planes[4];
     for(unsigned p=0;p<4;++p) {
         planes[p]=region->width && region->height && region->y<200?

@@ -57,7 +57,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(r->action==COMMAND_FUNCTION_LEVEL) {
 
         if((int16_t)event>0x59) goto throttle_level;
-        if(((uint8_t)native_game_image.page.c4.vars.mode_select) && !test(h,GAME_PTR(uint8_t,KEY_STATE+1))) goto throttle_level;
+        if(((uint8_t)native_game_image.page.c4.vars.mode_select) && !test(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.key_state + 1)))) goto throttle_level;
         index=(int16_t)event;
         index=add_index(h,index,-0x50); index=add_index(h,index,10);
     } else if(r->action==COMMAND_LOW_INDEX) {

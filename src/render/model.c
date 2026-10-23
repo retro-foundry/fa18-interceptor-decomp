@@ -115,7 +115,7 @@ static int record_transform_begin(const uint8_t *input,uint8_t *output,uint8_t *
 static void record_transform_finish(RecordTransformCache *entry,const ControlRecord *record) {
     if(!entry)return;
     record_transform_copy(entry->local,(const uint8_t *)record+0xaa,3u*entry->local_count);
-    if(entry->visible)record_transform_copy(entry->shown,GAME_PTR(uint8_t, WORKSPACES+6),3u*entry->visible);
+    if(entry->visible)record_transform_copy(entry->shown,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.u8390.display_vertex_base + 6)),3u*entry->visible);
     entry->valid=1;
 }
 #endif

@@ -141,7 +141,7 @@ ContextCommandExecution execute_context_command_result(const CommandRequest *r,c
         long_value(h,GAME_PTR(uint8_t,ORIGIN_NEGATED_COMPANION+8),0);
         long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_smoothed_delta),0);
         long_value(h,((uint8_t *)&native_game_image.page.c4.vars.origin_auxiliary_delta),0);
-        long_value(h,GAME_PTR(uint8_t,ORIGIN_AUXILIARY_DELTA+4),0);
+        long_value(h,((uint8_t *)((uint8_t *)&native_game_image.page.c4.vars.origin_auxiliary_delta + 4)),0);
         native_game_image.page.c4.vars.view_pan = (uint16_t)(0x1c20); native_game_image.page.c4.vars.view_rotate = (uint16_t)(0);
         native_game_image.page.c4.vars.context_started = (uint8_t)(0); native_game_image.page.c4.vars.context_smooth = (uint8_t)(1); native_game_image.page.c4.vars.pause_a = (uint8_t)(1);
         if(!((uint8_t)native_game_image.page.c4.vars.context_select)) output=(ContextActionOutput){.kind=CONTEXT_ACTION_VIEW_RECORD,

@@ -72,10 +72,10 @@ offset=(uint32_t)(int32_t)(int16_t)index<<2;
         index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     }
-    longword(h,((uint32_t *)SAVED_VIEW),*GAME_PTR(uint32_t,0xc182ba+offset));
+    longword(h,((uint32_t *)SAVED_VIEW),*((uint32_t *)((uint8_t *)&native_game_image.page.c1.vars.at_C182BA + offset)));
     index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
-    longword(h,((uint32_t *)SAVED_PALETTE),*GAME_PTR(uint32_t,0xc182c2+offset));
+    longword(h,((uint32_t *)SAVED_PALETTE),*((uint32_t *)((uint8_t *)&native_game_image.page.c1.vars.at_C182C2 + offset)));
 }
 static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     uint8_t ready; uint16_t v,delta;

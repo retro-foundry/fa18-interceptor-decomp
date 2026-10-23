@@ -170,7 +170,7 @@ int draw_projected_segment(void) {
         return native_canvas_segment(points,0);
     }
     int16_t x0, y0, x1, y1;
-    if (!project_point(((Point3 *)&native_game_image.page.c4.vars.segment_points), &x0, &y0) || !project_point(GAME_PTR(Point3, SEGMENT_POINTS + 6), &x1, &y1)) return 0;
+    if (!project_point(((Point3 *)&native_game_image.page.c4.vars.segment_points), &x0, &y0) || !project_point(((Point3 *)((uint8_t *)&native_game_image.segment_points.value + 6)), &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
     return 1;
 }
@@ -190,7 +190,7 @@ static SegmentPoint segment_point(Point3 *a) {
 /* The truncated crossing with the segment's second point. */
 static int enters(void *context, int axis, int side) {
     const int16_t *p = context;
-    return !clip_to_view_plane(GAME_PTR(Point3, SEGMENT_POINTS + 6), p[0], p[1], p[2], axis, side, 0);
+    return !clip_to_view_plane(((Point3 *)((uint8_t *)&native_game_image.segment_points.value + 6)), p[0], p[1], p[2], axis, side, 0);
 }
 
 static int16_t divs_quotient(int32_t dividend, int16_t divisor) {
@@ -223,7 +223,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
     SegmentDrawResult result={0};
 
     for (pass = 0; pass < 2; pass++) {
-        SegmentPoint p = segment_point(((Point3 *)&native_game_image.page.c4.vars.segment_points)), q = segment_point(GAME_PTR(Point3, SEGMENT_POINTS + 6)), e;
+        SegmentPoint p = segment_point(((Point3 *)&native_game_image.page.c4.vars.segment_points)), q = segment_point(((Point3 *)((uint8_t *)&native_game_image.segment_points.value + 6))), e;
         int16_t pv[3], qv[3], sx, sy;
         int plane;
         result=(SegmentDrawResult){.kind=SEGMENT_DRAW_ENDPOINT_Y,.y=p.y}; /* C2EE60. */

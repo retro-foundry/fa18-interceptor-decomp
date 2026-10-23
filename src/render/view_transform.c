@@ -116,7 +116,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             if (frame_ref->l7F & 1) {
                 view_transform(((Point3 *)(in - 6)), frame_ref->l08, (int16_t *)out);
             } else {
-                rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 6), px, py, pz) + (int16_t)y), (int16_t)(row_dot(GAME_PTR(MatrixRow, BOUND_MATRIX + 12), px, py, pz) + (int16_t)z), (Point3 *)out);
+                rotate_store(((MatrixRow *)&native_game_image.page.c4.vars.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.page.c4.vars.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(((MatrixRow *)((uint8_t *)&native_game_image.page.c4.vars.bound_matrix + 6)), px, py, pz) + (int16_t)y), (int16_t)(row_dot(((MatrixRow *)((uint8_t *)&native_game_image.page.c4.vars.bound_matrix + 12)), px, py, pz) + (int16_t)z), (Point3 *)out);
             }
             out += 6;
         } while (--count > 0);

@@ -63,7 +63,7 @@ void advance_postflight_completion(const PostflightCompletionHooks *h) {
 void restart_postflight_completion(const PostflightCompletionHooks *h) {
     uint16_t flags; uint8_t selected;
 native_game_image.page.c4.vars.player_flags_b = (uint8_t)(0);
-    flags=read_word(h,GAME_PTR(uint8_t,CONTROL_RECORDS+2)); mask(h,GAME_PTR(uint8_t,CONTROL_RECORDS+2),flags,2,1);
+    flags=read_word(h,((uint8_t *)((uint8_t *)native_game_image.records.control + 2))); mask(h,((uint8_t *)((uint8_t *)native_game_image.records.control + 2)),flags,2,1);
     selected=((uint8_t)native_game_image.page.c4.vars.context_select);
     if(!selected) consume(h,PFC_VIEW_ZERO);
     consume(h,PFC_RESTART_SCENE); native_game_image.page.c4.vars.post_input_countdown = (uint16_t)(5); callback(h,STAGE_EXPIRE_POSTFLIGHT_COMPLETION,1);
