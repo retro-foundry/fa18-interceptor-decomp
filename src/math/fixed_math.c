@@ -309,7 +309,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             if(!(uint16_t)large) small=0;
             else { small=divu_w(small,(uint16_t)large); small=normalized_word(small,small*2); }
         }
-        s.planar_factor=normalized_word(small,(*(uint16_t *)((uint8_t *)&native_game_image.page.c1.vars.magnitude_table + (int32_t)(int16_t)small)));
+        s.planar_factor=normalized_word(small,native_game_image.page.c1.vars.magnitude_table[((int32_t)(int16_t)small) / 2]);
         large=(uint16_t)s.planar_factor*(uint32_t)(uint16_t)large;
         height=(uint32_t)(int32_t)(int16_t)height<<14;
         if((int32_t)height>(int32_t)large) { uint32_t swap=large; large=height; height=swap; }
@@ -321,7 +321,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             height=normalized_word(height,height*2);
         }
         s.height_ratio=height;
-        product=(*(uint16_t *)((uint8_t *)&native_game_image.page.c1.vars.magnitude_table + (int32_t)(int16_t)height))*(uint32_t)(uint16_t)s.shift;
+        product=native_game_image.page.c1.vars.magnitude_table[((int32_t)(int16_t)height) / 2]*(uint32_t)(uint16_t)s.shift;
         s.rounding_bit=(product>>13)&1u; s.rounding_valid=1;
         if((uint16_t)s.length) {
             int32_t factor=(int16_t)s.scale;

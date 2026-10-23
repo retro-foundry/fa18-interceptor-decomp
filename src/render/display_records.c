@@ -155,7 +155,7 @@ static int select_pairs(const Matrix3 *matrix) {
     case 5:
         output_pair(&at, 0, 179);
         output_pair(&at, 0, 0);
-        if (((int16_t)native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold) < 0x3840) {
+        if (((int16_t)native_game_image.page.c4.vars.u5A88.v.u5A90.s5A90.display_selection_threshold) < 0x3840) {
             at = (uint16_t *)(GAME_IMAGE_AT(CORNER_RECORDS) + 10);
             output_pair(&at, 319, 179);
             output_pair(&at, 319, 0);

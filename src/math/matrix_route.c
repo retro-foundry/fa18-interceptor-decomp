@@ -22,7 +22,7 @@ static void record_angles(ControlRecord *record, uint16_t tuple[3]) {
 static void publish_angles(const uint16_t tuple[3]) {
     int i;
     for (i = 0; i < 3; ++i)
-        (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * i))) = (int16_t)tuple[i]; /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
+        native_game_image.page.c4.vars.u5A88.attitude[i] = (int16_t)tuple[i]; /* C2DB9E's MOVEM.W sign extends before C2DBA4's long stores. */
 }
 
 void dispatch_matrix_route(void (*view_route)(void), void (*record_route)(void)) {
@@ -86,10 +86,10 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         extract_transform_angles(result, 0);
         if (hooks && hooks->after_transform) hooks->after_transform(hooks->context);
         native_game_image.page.c4.vars.u5A88.attitude_a = result[0];
-        native_game_image.page.c4.vars.u5A8C.heading_angle = result[1];
-        native_game_image.page.c4.vars.u5A90.attitude_b = result[2];
+        native_game_image.page.c4.vars.u5A88.v.u5A8C.heading_angle = result[1];
+        native_game_image.page.c4.vars.u5A88.v.u5A90.attitude_b = result[2];
     }
-    rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A8C.s5A8C.heading_angle_02, native_game_image.page.c4.vars.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix.value));
+    rotation_matrix8(native_game_image.page.c4.vars.u5A88.s5A88.display_mode_zero_threshold, native_game_image.page.c4.vars.u5A88.v.u5A8C.s5A8C.heading_angle_02, native_game_image.page.c4.vars.u5A88.v.u5A90.s5A90.display_selection_threshold, (&native_game_image.view_angle_matrix.value));
     if (hooks && hooks->before_final_scale) hooks->before_final_scale(hooks->context);
     scale_matrix_rows(&native_game_image.view_angle_matrix.value, (const int16_t *)&native_game_image.page.c4.vars.matrix_row_scales);
 }

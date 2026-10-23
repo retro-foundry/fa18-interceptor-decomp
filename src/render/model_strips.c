@@ -61,7 +61,7 @@ void transform_model_strips(const uint8_t *input,uint8_t *output,const int16_t o
                         output+=stride;
                     }
                 }
-                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = (*(uint32_t *)((uint8_t *)&native_game_image.page.c4.vars.strip_points_0c + 4*k));
+                for(int k=0;k<3;++k) native_game_image.page.c4.vars.strip_points[k] = native_game_image.page.c4.vars.strip_points_0c[k];
                 store_point(output,points);
                 output+=stride;
                 segments=(int16_t)(segments-1);

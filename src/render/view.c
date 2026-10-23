@@ -66,7 +66,7 @@ void pan_view_from_keys(void) {
 }
 
 void update_view_octant(void) {
-    int16_t angle = native_game_image.page.c4.vars.context_select ? ((int16_t)native_game_image.page.c4.vars.view_rotate) : (int16_t)native_game_image.page.c4.vars.u5A8C.heading_angle;
+    int16_t angle = native_game_image.page.c4.vars.context_select ? ((int16_t)native_game_image.page.c4.vars.view_rotate) : (int16_t)native_game_image.page.c4.vars.u5A88.v.u5A8C.heading_angle;
     int8_t octant = 0;
     while (octant < 7 && angle >= (int16_t)((octant + 1) * 0xE10)) octant++;
     native_game_image.page.c4.vars.view_octant = (uint8_t)octant;
@@ -122,7 +122,7 @@ int32_t view_pose_depth_factor(void) {
     two_angle_matrix(native_game_image.page.c4.vars.view_pan, native_game_image.page.c4.vars.view_rotate, (&native_game_image.view_angle_matrix.value));
     factor = scale_matrix_rows(&native_game_image.view_angle_matrix.value, (const int16_t *)&native_game_image.page.c4.vars.matrix_row_scales);
     y_rotation_matrix8(((int16_t)native_game_image.page.c4.vars.view_rotate), &native_game_image.list_matrix.value);
-    for (k = 0; k < 3; k++) (*(int32_t *)((uint8_t *)&native_game_image.page.c4.vars.u5A88.attitude_a + (int32_t)(4 * k))) = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.page.c4.vars.control_records)->u66.s66.f66w + ((int32_t)(2 * k))));
+    for (k = 0; k < 3; k++) native_game_image.page.c4.vars.u5A88.attitude[k] = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.page.c4.vars.control_records)->u66.s66.f66w + ((int32_t)(2 * k))));
     return factor;
 }
 

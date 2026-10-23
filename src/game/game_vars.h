@@ -840,21 +840,25 @@ typedef struct GAME_PACKED Vars_C4 {
             uint8_t unknown_5A88[2];
             uint16_t display_mode_zero_threshold; /* +5A8A: fallback limit in mode zero ($C0DA5A) */
         } s5A88;
+        int32_t attitude[3]; /* the three angles: +5A88, heading at +5A8C, +5A90 */
+        struct GAME_PACKED {
+            int32_t first;
+            union GAME_PACKED {
+                uint32_t heading_angle; /* +5A8C: long: low word is the heading used outside contexts */
+                struct GAME_PACKED {
+                    uint8_t unknown_5A8C[2];
+                    uint16_t heading_angle_02;
+                } s5A8C;
+            } u5A8C; /* +5A8C */
+            union GAME_PACKED {
+                int32_t attitude_b; /* +5A90: long: angle, 1/80 degree */
+                struct GAME_PACKED {
+                    uint8_t unknown_5A90[2];
+                    uint16_t display_selection_threshold; /* +5A92: branch-five selector limit ($C0D9B2) */
+                } s5A90;
+            } u5A90; /* +5A90 */
+        } v;
     } u5A88; /* +5A88 */
-    union GAME_PACKED {
-        uint32_t heading_angle; /* +5A8C: long: low word is the heading used outside contexts */
-        struct GAME_PACKED {
-            uint8_t unknown_5A8C[2];
-            uint16_t heading_angle_02;
-        } s5A8C;
-    } u5A8C; /* +5A8C */
-    union GAME_PACKED {
-        int32_t attitude_b; /* +5A90: long: angle, 1/80 degree */
-        struct GAME_PACKED {
-            uint8_t unknown_5A90[2];
-            uint16_t display_selection_threshold; /* +5A92: branch-five selector limit ($C0D9B2) */
-        } s5A90;
-    } u5A90; /* +5A90 */
     uint16_t view_pan; /* +5A94: word: 1/80 degree, limited to 270..90 through 0 */
     uint16_t view_rotate; /* +5A96: word: 1/80 degree, full circle */
     uint8_t unknown_5A98[8];
@@ -1504,10 +1508,10 @@ GAME_FIELD_AT(Vars_C4, projection_origin_04, projection_origin_04, 0x5A80);
 GAME_FIELD_AT(Vars_C4, projection_origin_08, projection_origin_08, 0x5A84);
 GAME_FIELD_AT(Vars_C4, attitude_a, u5A88.attitude_a, 0x5A88);
 GAME_FIELD_AT(Vars_C4, display_mode_zero_threshold, u5A88.s5A88.display_mode_zero_threshold, 0x5A8A);
-GAME_FIELD_AT(Vars_C4, heading_angle, u5A8C.heading_angle, 0x5A8C);
-GAME_FIELD_AT(Vars_C4, heading_angle_02, u5A8C.s5A8C.heading_angle_02, 0x5A8E);
-GAME_FIELD_AT(Vars_C4, attitude_b, u5A90.attitude_b, 0x5A90);
-GAME_FIELD_AT(Vars_C4, display_selection_threshold, u5A90.s5A90.display_selection_threshold, 0x5A92);
+GAME_FIELD_AT(Vars_C4, heading_angle, u5A88.v.u5A8C.heading_angle, 0x5A8C);
+GAME_FIELD_AT(Vars_C4, heading_angle_02, u5A88.v.u5A8C.s5A8C.heading_angle_02, 0x5A8E);
+GAME_FIELD_AT(Vars_C4, attitude_b, u5A88.v.u5A90.attitude_b, 0x5A90);
+GAME_FIELD_AT(Vars_C4, display_selection_threshold, u5A88.v.u5A90.s5A90.display_selection_threshold, 0x5A92);
 GAME_FIELD_AT(Vars_C4, view_pan, view_pan, 0x5A94);
 GAME_FIELD_AT(Vars_C4, view_rotate, view_rotate, 0x5A96);
 GAME_FIELD_AT(Vars_C4, view_rotate_0a, view_rotate_0a, 0x5AA0);
