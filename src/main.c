@@ -207,7 +207,8 @@ static void lockstep_emit(const NativeFrontend *game) {
     if(!game->glyph_log_count) fputc('-',lockstep_out);
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
-    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
+    static int palette_loaded;   /* the original's colour registers are zero until the driver's first palette: its first picture is black */
+    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;palette_loaded=1;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
 #ifdef FA18_COMPACT_VIDEO
     const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
 #endif
@@ -218,7 +219,7 @@ static void lockstep_emit(const NativeFrontend *game) {
     for(unsigned i=0;i<320*256;++i) {
         /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
         const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
-        const uint16_t c=lockstep_palette_late?palette_before[index]:game->palette[index];
+        const uint16_t c=!palette_loaded?0:lockstep_palette_late?palette_before[index]:game->palette[index];
         uint8_t *rgb=frame+3*i;
         rgb[0]=(uint8_t)(((c>>8)&15)*17);rgb[1]=(uint8_t)(((c>>4)&15)*17);rgb[2]=(uint8_t)((c&15)*17);
 #ifdef FA18_COMPACT_VIDEO
