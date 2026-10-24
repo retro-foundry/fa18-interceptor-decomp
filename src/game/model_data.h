@@ -22,9 +22,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t *p_C354EA;
     int16_t w_C354EE[488];
     uint8_t b_C358BE[4];
-    int16_t w_C358C2[29];
-    uint8_t b_C358FC[8];
-    int16_t w_C35904[21];
+    int16_t w_C358C2[54];
     uint8_t b_C3592E[4];
     int16_t w_C35932[54];
     uint8_t b_C3599E[4];

@@ -40,12 +40,16 @@ def blank(img, w):
     return bytes(img)
 
 
+PEER = None
+
+
 def read_exact(f, n):
     out = b''
     while len(out) < n:
         chunk = f.read(n - len(out))
         if not chunk:
-            raise EOFError('the peer closed its output')
+            code = PEER.wait() if PEER else None
+            raise EOFError('the peer closed its output (exit status %s)' % code)
         out += chunk
     return out
 
@@ -71,6 +75,8 @@ def main():
     if args.demo:
         cmd.append('--demo')
     peer = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+    global PEER
+    PEER = peer
     w, h = 320, 256
     pending, index, equal = [], 0, 0
     watched = {}
