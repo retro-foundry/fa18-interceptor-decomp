@@ -345,7 +345,7 @@ static void add_response_to_velocity(ControlRecord *record) {
     record->u00.s00.u02.s02.f03 = (uint8_t)(old | 0x04u);
     if (!(old & 0x04u) && !record->f28) return;
     velocity = (old & 0x04u) ? &record->u56.s56.f58 : (int16_t *)&record->u56.s56.f56w;
-    delta = native_game_image.matrix_side_zero_targets_0c;
+    delta = native_game_image.matrix_side_zero_targets[6];
     if (*velocity < 0) delta = (int16_t)-delta;
     *velocity = (int16_t)(*velocity + native_simulation_delta(velocity,delta));
 }

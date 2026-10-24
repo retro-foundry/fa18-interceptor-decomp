@@ -1428,7 +1428,7 @@ typedef struct GAME_PACKED GameData {
     ModelDescriptor model_descriptors[219]; /* $C22048: 20-byte descriptors; 0-15 the scene table, 16 the current scene, 20 a scratch copy */
     uint8_t unknown_C23164[16];
     int16_t var_C23174[599]; /* $C23174 */
-    uint8_t at_C23622[72]; /* $C23622 */
+    union GAME_PACKED { int16_t at_C23622_w[36]; uint8_t at_C23622[72]; }; /* $C23622 */
     union GAME_PACKED { int16_t at_C2366A_w[34]; uint8_t at_C2366A[68]; }; /* $C2366A */
     uint8_t * at_C2366A_0044[1];
     int16_t at_C2366A_0048[1];
@@ -2457,7 +2457,7 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED { int16_t layout_zoom_w[4]; uint8_t layout_zoom[8]; }; /* $C31A1C */
     union GAME_PACKED { int16_t layout_grid_x_w[10]; uint8_t layout_grid_x[20]; }; /* $C31A24 */
     union GAME_PACKED { int16_t layout_grid_z_w[10]; uint8_t layout_grid_z[20]; }; /* $C31A38 */
-    uint8_t at_C31A4C[1042]; /* $C31A4C */
+    union GAME_PACKED { int16_t at_C31A4C_w[521]; uint8_t at_C31A4C[1042]; }; /* $C31A4C */
     uint8_t text_g[1]; /* $C31E5E */
     uint8_t text_in_range[6]; /* $C31E5F */
     uint8_t text_shoot[2131]; /* $C31E65 */
@@ -3027,10 +3027,8 @@ typedef struct GAME_PACKED GameData {
     ModelData model_data; /* $C34A50: the models */
     MessageEntry message_table[54]; /* $C3D0A0 */
     uint8_t unknown_C3D688[8]; /* $C3D688 */
-    int16_t matrix_side_zero_targets[6]; /* $C3D690 */
-    int16_t matrix_side_zero_targets_0c; /* +D69C */
-    uint8_t unknown_C3D69E[110];
-    uint8_t matrix_side_alt_targets[132]; /* +D70C */
+    int16_t matrix_side_zero_targets[62]; /* $C3D690: word table up to the alternate table, indexed by the control lane */
+    union GAME_PACKED { int16_t matrix_side_alt_targets_w[66]; uint8_t matrix_side_alt_targets[132]; }; /* +D70C */
     int16_t small_glyphs[64]; /* $C3D790: glyph offsets from the table start */
     uint8_t small_glyph_rows[236]; /* $C3D810: five rows of one byte per glyph */
     int16_t large_glyphs[64]; /* $C3D8FC: glyph offsets from the table start */
@@ -4287,7 +4285,6 @@ GAME_FIELD_AT(GameData, panel_image, panel_image, 0x309A2);
 GAME_FIELD_AT(GameData, mode_masks, mode_masks, 0x30D22);
 GAME_FIELD_AT(GameData, key_table, key_table, 0x331CE);
 GAME_FIELD_AT(GameData, hud_frame_colours, hud_frame_colours, 0x34578);
-GAME_FIELD_AT(GameData, matrix_side_zero_targets_0c, matrix_side_zero_targets_0c, 0x3D69C);
 GAME_FIELD_AT(GameData, small_glyphs, small_glyphs, 0x3D790);
 GAME_FIELD_AT(GameData, small_glyph_rows, small_glyph_rows, 0x3D810);
 GAME_FIELD_AT(GameData, arctan_table, arctan_table, 0x3DB00);
