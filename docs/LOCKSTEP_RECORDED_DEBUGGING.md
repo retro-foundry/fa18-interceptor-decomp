@@ -1,0 +1,102 @@
+# Fixing the native build against the recorded lockstep (handover)
+
+Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
+12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
+Current: 1621 of the first 3001 steps equal (`demo1.fa18rec`). Next first diff: step 701
+(12 px at y=34, x=184..195: the mast base row, native draws background).
+
+## Rules (user-given)
+- No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
+  initialises natively, or convert once at load.
+- If a change is logically right (e.g. vertex pair as separate words), apply it on BOTH the
+  host and the 68000/RTG build; no `__m68k__`/host-only ifdefs for it.
+- Only the RTG-040 build and the 32-bit host build matter.
+- Never run `git stash` in the native tree. Do not `pkill -f` patterns matching your shell.
+- Commits end with:
+  `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` and
+  `Claude-Session: https://claude.ai/code/session_01VsDd8CpVjtXxGCrkXeWsTW`.
+  Push to `origin typed-record-accessors` (submodule). Framework pointer bumps go to
+  `git push origin HEAD:lockstep-typed-records`. Leave the untracked framework files alone.
+- Temp files go in `$CLAUDE_JOB_DIR/tmp`, not `/tmp`.
+
+## Build steps
+All commands run from `projects/fa18-interceptor/native`.
+
+Host lockstep peer (32-bit, clang, about 4 s; this is what the replay uses):
+```
+python3 scripts/build_native.py --lockstep --clang   # first time / copies build/native/fa18_native_lockstep
+cmake --build build/linux32-lockstep-clang --target fa18_native --parallel 12   # incremental
+# binary: build/linux32-lockstep-clang/native/fa18_native
+```
+"Text file busy" means a lockstep run is still using the copied binary.
+
+Normal planar native build (SDL, for playing it): `nix develop .#local --command python3 scripts/build_native.py`.
+Debug symbols: inside `nix develop .#local`,
+`cmake -S . -B build/debug -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=Debug -DCMAKE_C_FLAGS="-m32 -g"`.
+
+Amiga RTG-040 build (needs the CyberGraphX SDK headers under `build/amiga-rtg-sdk`, currently missing):
+`nix develop` then `scripts/build_amiga_gcc.sh` (parallel, incremental; keep `build/amiga-gcc-obj`),
+then `cp build/amiga-gcc-obj/FA18-RTG-040-gcc build/amiga-gcc/`.
+
+Regenerate committed game data after changing `src/game/game_vars.h` layouts (about 100 s):
+`sh tools/native/regen_game_data.sh` (writes `src/data/game_data.c`).
+
+## Recordings (committed)
+`tests/recordings/`:
+- `demo1.fa18rec` (3001 steps, 1.4 MB) and `demo1_12000.fa18rec` (12,001 steps, 6.2 MB), each with
+  a `.transcript.gz` beside it (the replay needs it).
+- sha256: demo1 `398de059...a556`, demo1_12000 `8c1a08b7...c376`.
+- They were recorded from the original through the emulator using `ADF = local/media/fa18-original.adf`
+  (not committed; supply your own) with `--demo`. The `--save-dir` may be an empty directory.
+- Replay example: `python3 tools/native/lockstep_replay.py tests/recordings/demo1.fa18rec --peer ... --adf <adf> --save-dir <dir> --demo`.
+
+## Replay the recording (no emulator)
+Run from `projects/fa18-interceptor/native`:
+```
+python3 tools/native/lockstep_replay.py tests/recordings/demo1.fa18rec \
+  --peer build/linux32-lockstep-clang/native/fa18_native \
+  --adf ../local/media/fa18-original.adf --save-dir ../local/save --demo \
+  [--steps N] [--pixels STEP] [--dump STEP out.png] [--watch OFF:LEN] [--mem-offset 45700]
+```
+- Output: `DIFF step pixels`, `MEMDIFF step bytes`, final "N of M steps equal".
+- `--pixels STEP` lists each differing pixel (`PIXEL x,y orig RGB native RGB`).
+- `--dump STEP f.png`: original above, native below, differences in red.
+- 3001 steps take about 36 s; `tests/recordings/demo1_12000.fa18rec` takes about 2 min (run in background).
+- `FA18_DEBUG_*` env vars pass through to the peer; its stderr appears in the output.
+- Re-record with
+  `host/fa18.lua` option `record_orig=DIR` and `tools/native/lockstep_record_pack.py`.
+
+## Method that works
+1. Replay; take the first step with `DIFF > 0`; list its pixels with `--pixels`.
+2. Add a temporary debug print (guard it with an env var) at the stage that produced the
+   region (line segments in `render_line.c`, commands in `render/model.c` `command()`,
+   polygons in `polygon_clip.c`). Use `backtrace()` + `addr2line` to find the caller.
+3. Compare against what the original would produce. Most bugs so far are little-endian
+   layout hazards.
+4. Remove the debug print with `git checkout <file>` (this also drops real uncommitted edits
+   to that file, so commit real fixes first), rebuild, re-replay, commit.
+
+## Bug classes found (check for more of these)
+- Value-semantic long unions: writing `x.u00.f00l = N` puts N in the wrong word on LE.
+  Set the word members instead. Example fixed last: `clip_input.u00.f00l = 4` became
+  `shift = 0; count = 4` (7 sites in `draw_stream.c`). This took 1088 to 1621 steps.
+  Grep other `*.f00l = <const>` and long-overlays on word pairs.
+- Planar bitplanes are bytes, leftmost 8 pixels first (`src/render/plane_bits.h`).
+- Words packed in a long (BCD, record heads) are accessed by value, not by byte position.
+- Face and region list end markers use `FACE_LIST_END()`.
+- Tables of words that were declared as bytes or longs (origin matrices, heading tape).
+- PIE load addresses corrupt pointers carrying flag bits, so the build uses `-fno-pie`.
+- Fast paths guarded by `FA18_AMIGA_RTG040 && __GNUC__` that assume big-endian pairs or
+  longs. Make them universal where sensible.
+
+## Open items
+- Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
+  (`draw_stream.c`); the fill is missing its last row on native. Look at `draw_polygon` and the
+  edge setup in `polygon_clip.c` / `render/raster.c`.
+- RTG re-validation is blocked: the CyberGraphX SDK headers are missing from `build/`.
+  Changes since the last validated RTG run (3000 ticks, 0 px different) are unvalidated there.
+- Red line artifacts on the demo map screen in the default planar native build.
+- Flight macros (L/W/B/PT/PS/PR/PF/CW) in `flight_*.c` are to be removed, starting with
+  `flight_dynamics.c`.
+- After more progress, bump the framework submodule pointer and update
+  `memory/project_host_lockstep_tools.md`.
