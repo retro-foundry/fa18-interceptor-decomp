@@ -54,12 +54,11 @@ GAME_FIELD_AT(ZoneEntry, f08, f08, 0x08);
  * record's +$4C and the kind it takes. */
 typedef struct GAME_PACKED StatusRow {
     uint16_t word; /* +00 */
-    uint8_t unknown_02[1];
-    uint8_t kind; /* +03 */
+    uint16_t kind_word; /* +02: the kind is its low byte */
 } StatusRow;
 GAME_RECORD_SIZE(StatusRow, 0x04);
 GAME_FIELD_AT(StatusRow, word, word, 0x00);
-GAME_FIELD_AT(StatusRow, kind, kind, 0x03);
+GAME_FIELD_AT(StatusRow, kind_word, kind_word, 0x02);
 
 /* A byte pair a flagged template entry expands to ($C1D8B6). */
 typedef struct GAME_PACKED TemplatePair {

@@ -895,7 +895,7 @@ select_row:
     if (row > 3) row = 3;
     table += (int32_t)(int16_t)(row * 4);
     record->f4C = ((StatusRow *)table)->word;
-    kind = ((StatusRow *)table)->kind;
+    kind = (uint8_t)((StatusRow *)table)->kind_word;
     if (record->u04.s04.u04.s04.kind == 8 && (record->u00.s00.u00.s00.flags & 8u)) {
         record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~8u);
         native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1u);
