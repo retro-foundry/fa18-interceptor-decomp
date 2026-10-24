@@ -58,6 +58,7 @@ def main():
     ap.add_argument('--save-dir', default='local/save')
     ap.add_argument('--demo', action='store_true')
     ap.add_argument('--steps', type=int, default=0)
+    ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
     ap.add_argument('--watch', action='append', default=[], help='OFFSET:LEN (hex, image offsets): print both sides when either changes')
@@ -92,6 +93,13 @@ def main():
             a, b = blank(a, w), blank(b, w)
         diff = sum(1 for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3]) if a != b else 0
         print('DIFF %d %d' % (index, diff))
+        if args.pixels is not None and index == args.pixels:
+            shown = 0
+            for i in range(0, len(a), 3):
+                if a[i:i + 3] != b[i:i + 3] and shown < 400:
+                    if shown % 20 == 0:
+                        print('PIXEL %d,%d orig %s native %s' % ((i // 3) % w, (i // 3) // w, b[i:i + 3].hex(), a[i:i + 3].hex()))
+                    shown += 1
         if args.dump and index == int(args.dump[0]):
             from PIL import Image
             im = Image.new('RGB', (w, 2 * 200))
