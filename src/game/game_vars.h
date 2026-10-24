@@ -3106,6 +3106,32 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED {
         uint32_t line_style; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            union GAME_PACKED {
+                uint16_t line_colour; /* +56E8: word: line colour in the low byte; negative: CURRENT_COLOUR */
+                struct GAME_PACKED {
+                    uint8_t unknown_C456E8[1];
+                    uint8_t line_colour_01;
+                } s56E8;
+            } u56E8;
+            union GAME_PACKED {
+                uint16_t line_style_word; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
+                struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t line_planes;
+                    uint8_t unknown_C456E6[1];
+#else
+
+                    uint8_t unknown_C456E6[1];
+                    uint8_t line_planes;
+#endif
+ /* +56E7: byte: planes a line is drawn into (bit n: table entry 3-n) */
+                } s56E6;
+            } u56E6;
+#else
+
             union GAME_PACKED {
                 uint16_t line_style_word; /* +56E6: long: $C456E6-$C456E9 (planes, colour) */
                 struct GAME_PACKED {
@@ -3128,11 +3154,16 @@ typedef struct GAME_PACKED GameData {
                     uint8_t line_colour_01;
                 } s56E8;
             } u56E8;
+#endif
+
         } s56E6;
     } u56E6; /* +56E6 */
     union GAME_PACKED {
         uint32_t poly_complement; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            uint16_t poly_mask_blit;
             union GAME_PACKED {
                 uint16_t poly_complement_word; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
                 struct GAME_PACKED {
@@ -3148,7 +3179,26 @@ typedef struct GAME_PACKED GameData {
  /* +56EB: byte: planes toggled instead of drawn (LINE_COLOUR >= 0) */
                 } s56EA;
             } u56EA;
-            uint16_t poly_mask_blit; /* +56EC: word: nonzero: blit the mask between planes instead */
+#else
+
+            union GAME_PACKED {
+                uint16_t poly_complement_word; /* +56EA: word: bit n complements plane entry 3 - n (with LINE_COLOUR) */
+                struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t point_xor_planes;
+                    uint8_t unknown_C456EA[1];
+#else
+
+                    uint8_t unknown_C456EA[1];
+                    uint8_t point_xor_planes;
+#endif
+ /* +56EB: byte: planes toggled instead of drawn (LINE_COLOUR >= 0) */
+                } s56EA;
+            } u56EA;
+            uint16_t poly_mask_blit;
+#endif
+ /* +56EC: word: nonzero: blit the mask between planes instead */
         } s56EA;
     } u56EA; /* +56EA */
     int32_t work_x; /* +56EE */
@@ -3174,6 +3224,7 @@ typedef struct GAME_PACKED GameData {
         struct GAME_PACKED {
             uint16_t message_queue_word; /* +574A: words: queued message codes */
             uint16_t message_queue_02;
+
 
         } s574A;
         uint16_t words[21]; /* the whole queue, +574A..+5773: message codes, 0 ends it */
@@ -3695,6 +3746,26 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED {
         uint32_t sample_fraction;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            union GAME_PACKED {
+                uint16_t scene_dispatch_bits; /* +5AF8: word: two small signed coordinate adjustments ($C28CAE) */
+                struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t scene_dispatch_bits_01;
+                    uint8_t unknown_C45AF8[1];
+#else
+
+                    uint8_t unknown_C45AF8[1];
+                    uint8_t scene_dispatch_bits_01;
+#endif
+
+                } s5AF8;
+            } u5AF8;
+            uint8_t unknown_C45AF6[2];
+#else
+
             uint8_t unknown_C45AF6[2];
             union GAME_PACKED {
                 uint16_t scene_dispatch_bits; /* +5AF8: word: two small signed coordinate adjustments ($C28CAE) */
@@ -3711,6 +3782,8 @@ typedef struct GAME_PACKED GameData {
 
                 } s5AF8;
             } u5AF8;
+#endif
+
         } s5AF6;
     } u5AF6; /* +5AF6 */
     uint32_t readout_source_valid; /* +5AFA: long: negative until a first sample */
@@ -3728,6 +3801,28 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED {
         uint32_t display_value_bcd; /* +5B22: long: the same as eight packed BCD digits */
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            union GAME_PACKED {
+                uint16_t display_value_bcd_02;
+                struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t display_value_bcd_03;
+                    uint8_t unknown_C45B24[1];
+#else
+
+                    uint8_t unknown_C45B24[1];
+                    uint8_t display_value_bcd_03;
+#endif
+
+                } s5B24;
+            } u5B24;
+ /* +5B22: long: the same as eight packed BCD digits */
+            uint8_t unknown_C45B23[1];
+            uint8_t display_value_bcd_byte;
+#else
+
             uint8_t display_value_bcd_byte; /* +5B22: long: the same as eight packed BCD digits */
             uint8_t unknown_C45B23[1];
             union GAME_PACKED {
@@ -3745,6 +3840,8 @@ typedef struct GAME_PACKED GameData {
 
                 } s5B24;
             } u5B24;
+#endif
+
         } s5B22;
         uint8_t bytes[4];
     } u5B22; /* +5B22 */
@@ -3859,6 +3956,7 @@ typedef struct GAME_PACKED GameData {
                         struct GAME_PACKED {
                             int16_t poly_vertices_04_word;
                             int16_t poly_vertices_06;
+
 
                         } sB394;
                     } uB394;
