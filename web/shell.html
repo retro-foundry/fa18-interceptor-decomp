@@ -96,7 +96,7 @@
     <p id="status" role="status" aria-live="polite">Loading the browser runtime…</p>
     <label for="display-aspect">Display aspect</label>
     <select id="display-aspect">
-      <option value="window">Window (automatic)</option>
+      <option value="window">Window / fullscreen (automatic)</option>
       <option value="screen">Screen at launch</option>
       <option value="16:9">16:9</option>
       <option value="16:10">16:10</option>
@@ -104,7 +104,7 @@
       <option value="21:9">21:9</option>
       <option value="32:9">32:9</option>
     </select>
-    <small>The view uses the browser window at launch. Choose Screen or a fixed ratio to use a different view.</small>
+    <small>Automatic follows the window and fullscreen view. Screen and fixed ratios keep their selected view.</small>
     <div class="actions">
       <button id="choose" type="button">Choose ADF</button>
       <button id="start" type="button" disabled>Start Game</button>
@@ -208,6 +208,10 @@
     }
     function fitCanvasToViewport() {
       if (!displayAspect) return;
+      // Automatic must follow fullscreen as well as ordinary window resizes.
+      // Publish the same exact ratio for native source geometry and CSS sizing.
+      if (displaySelector.value === 'window') displayAspect = launchAspect();
+      Module.fa18WindowAspect = displaySelector.value === 'window' ? displayAspect : null;
       const visible = window.visualViewport;
       const viewportWidth = visible ? visible.width : window.innerWidth;
       const viewportHeight = visible ? visible.height : window.innerHeight;
@@ -245,7 +249,7 @@
       const width = Math.floor(choice === 'window' ? viewport.width : window.screen.width);
       const height = Math.floor(choice === 'window' ? viewport.height : window.screen.height);
       if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1)
-        throw new Error('this browser did not report valid screen dimensions');
+        throw new Error('this browser did not report valid display dimensions');
       // Preserve arbitrary widescreen ratios; the native renderer checks its
       // pixel capacity instead of silently substituting a narrower view.
       if (width * 4 < height * 5) return [5, 4];

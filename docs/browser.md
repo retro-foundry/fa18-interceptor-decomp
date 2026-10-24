@@ -10,12 +10,13 @@ limit; browser execution alone does not establish new whole-game parity.
 ## Ownership
 
 - `web/shell.html` owns the launcher, ADF drop/chooser, localStorage and canvas
-  fitting. At launch `screen.width:screen.height` selects the game view within
-  the renderer's 5:4..48:9 interval. The tab's visible viewport controls
+  fitting. Automatic follows the visible viewport, including fullscreen, with
+  a minimum 5:4 view. Screen-at-launch and explicit ratios pin the source view.
+  Arbitrary wider ratios are bounded by renderer capacity. The viewport controls
   final physical display dimensions and letterboxing. SDL fills that fitted
   canvas, avoiding a second one-pixel border from source-width rounding.
   Raw disks are required.
-- `platform/browser.c` reports source aspect to the shell and updates SDL's
+- `platform/browser.c` reads the shell's automatic aspect and updates SDL's
   final physical display surface at the existing `requestAnimationFrame`
   boundary. It also exposes the original native media validator and suspends
   the frame waiter and AudioContext while the document is hidden.
@@ -37,11 +38,15 @@ limit; browser execution alone does not establish new whole-game parity.
 
 The runtime retains the original 32 MiB fixed SDL arena, upfront presentation
 snapshots, source texture capacity and gameplay heap guard. The game image
-retains 256 source rows and its screen-selected width. The output surface
+retains 256 source rows and the original pixel aspect. The output surface
 follows visible physical display pixels, including devicePixelRatio and
 visual-viewport zoom, so the shared resampler performs the final scaling.
-Resizing and fullscreen update only display dimensions; the source view,
-pixel aspect and upfront mip capacities stay fixed. See
+Automatic resizes also update the source width through the existing
+`native_extended_width` and `native_extended_draw` owners. Source textures and
+mip capacities remain allocated upfront: at least 1536 columns, or the initial
+source width if larger. A resize exceeding that reservation reports the existing
+capacity error; it requires restarting at the larger aspect. Screen/explicit
+choices retain their source view through resizing and fullscreen. See
 [pixel scaling](pixel-scaling.md) for the technique and storage limits.
 
 The pilot log is stored as base64 under `fa18-interceptor:pilot-config`. The

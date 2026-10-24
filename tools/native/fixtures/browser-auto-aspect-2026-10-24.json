@@ -1,0 +1,127 @@
+{
+  "schema": 1,
+  "date": "2026-10-24",
+  "source_base_commit": "d96bb15",
+  "scope": "Browser automatic field of view follows fullscreen/viewport changes. No original game routines changed; reuses native_extended_width/native_extended_draw.",
+  "baseline": {
+    "commit": "d96bb15",
+    "browser": "156.0.8078.48",
+    "failure": "Source upload remained 376x256 instead of 500x256 after fullscreen changed from 800x600 to 1280x720.",
+    "report_sha256": "e43420a09588c81346b68f2f894dcdf1e2a12d70ec53b2251e79238edd4e1288"
+  },
+  "web_sha256": {
+    "fa18.html": "f7c2aa4d8089f8cb31ad1c456b21dec750a1ec82e6c79e3a601458b18c71af5c",
+    "fa18.js": "85967e03bfbb435539978c87ff63c08d07bc3ceafdb62d348a0957f0a65bb6dc",
+    "flight-controls.js": "c1dd9a01caa1790e66113bffb0bc63698d69712b1772c149cd14b8eb2edf3a5b"
+  },
+  "wasm_sha256": "ec2822d5cc857c1618cb4188de920f3e61c9db24c979a724587fb6685109773b",
+  "text_hash_encoding": "UTF-8 with LF newlines",
+  "source_sha256": {
+    "src/main.c": "08312acae5fcd60815b7b99989ef3d3d93b1179d7d4d16432fb116ff68d3ea42",
+    "src/platform/browser.c": "38d577e8f85b6d8cca8d1af8c57714e8ccb4fc975d34e9f4e2a5d92d99b8b5e1",
+    "src/platform/browser.h": "68514c03ca43f61d753005b9b40fe02ce92e6b63007c925f96e4b8876a210316",
+    "web/shell.html": "f5bdada580e9548b3ce61d1fedc286b795e9a2d47236b23106e06f8eb376f5d0",
+    "tools/native/check_web_auto_aspect.py": "52e8460b910c4e70cf20b03a9359fa3ea862e1550d860b229ad1177bfdcf14fe"
+  },
+  "browser_checks": {
+    "brave": {
+      "browser": "156.0.8078.48",
+      "passed": true,
+      "errors": [],
+      "transitions_checked": 18,
+      "automatic_source_width": {
+        "initial": 376,
+        "fullscreen": 500,
+        "window-restored": 376,
+        "triple-monitor": 1520,
+        "portrait": 352,
+        "landscape-restored": 500
+      },
+      "pinned_source_width": {
+        "screen": [
+          376
+        ],
+        "16:9": [
+          500
+        ]
+      },
+      "all_fullscreen_scenes_visible": true,
+      "sdl_failures": 0,
+      "gameplay_heap_violations": 0
+    },
+    "edge": {
+      "browser": "155.0.4283.62",
+      "passed": true,
+      "errors": [],
+      "transitions_checked": 18,
+      "automatic_source_width": {
+        "initial": 376,
+        "fullscreen": 500,
+        "window-restored": 376,
+        "triple-monitor": 1520,
+        "portrait": 352,
+        "landscape-restored": 500
+      },
+      "pinned_source_width": {
+        "screen": [
+          376
+        ],
+        "16:9": [
+          500
+        ]
+      },
+      "all_fullscreen_scenes_visible": true,
+      "sdl_failures": 0,
+      "gameplay_heap_violations": 0
+    }
+  },
+  "controller_privacy_check": {
+    "passed": true,
+    "errors": [],
+    "held_button_relearned": true,
+    "discovery_and_access_recovery": true,
+    "amber_and_cancel": true
+  },
+  "audio": {
+    "fixed": {
+      "passed": false,
+      "reason": "Strict <80 ms assertion fails at 80.0 ms in both builds.",
+      "exact_device_pcm": true,
+      "observations": 37,
+      "max_delivery_ms": 80.0,
+      "underrun_frames": 0,
+      "late_frames": 0,
+      "errors": []
+    },
+    "published_baseline": {
+      "passed": false,
+      "reason": "Strict <80 ms assertion fails at 80.0 ms in both builds.",
+      "exact_device_pcm": true,
+      "observations": 37,
+      "max_delivery_ms": 80.0,
+      "underrun_frames": 0,
+      "late_frames": 0,
+      "errors": []
+    }
+  },
+  "screenshot_sha256": {
+    "brave-recovered/16-9-fullscreen.png": "99311001afeb55b991f06f46b192bcb600ced63f8b7ff4f91ee3e859c39f2240",
+    "brave-recovered/screen-fullscreen.png": "f606fd29df42bbb0c4ac8895cd0a2d5cf1f1d8a56813b6bb6c67a4c84ed2e3a9",
+    "brave-recovered/window-fullscreen.png": "8fe9aafc2057594a248568f8e6bfbb31e7080ae7b78dc375b40fec354eafc21d",
+    "edge-recovered/16-9-fullscreen.png": "99311001afeb55b991f06f46b192bcb600ced63f8b7ff4f91ee3e859c39f2240",
+    "edge-recovered/screen-fullscreen.png": "f606fd29df42bbb0c4ac8895cd0a2d5cf1f1d8a56813b6bb6c67a4c84ed2e3a9",
+    "edge-recovered/window-fullscreen.png": "e11723d35abf38fcf07c75b6affe501eabfd64cbf66922a210f33bb1d11ce692"
+  },
+  "report_sha256": {
+    "brave-recovered/report.json": "bf279ccf7c02ce2a590d2ffb08352f9673df38212a71a5790adadf70a6af57af",
+    "edge-recovered/report.json": "dccfe1c3e638bebd08ea49a8ae2e621cb2e863c6eca47500818db87b81087007",
+    "brave-compat/report.json": "ca439554a5d76f898eff5339f1e70db8bc6477029d181f006ef488cf7bac586b",
+    "brave-audio/report.json": "a4bf058a3e2aa260f239c619973a04582fd02a5e8f49930f23bb6d8fbc2310fa",
+    "brave-audio-deployed-baseline/report.json": "a71009d352d994bc671c2b6c811cacfb10ccc7a88edb5b1ac51306a2da6c41ca"
+  },
+  "limitations": [
+    "Headless fullscreen viewport size controlled explicitly; source texture upload and visible game image checked in real WASM.",
+    "Automatic changes are limited to source texture capacity reserved at startup, at least 1536 columns or the larger initial source width.",
+    "Physical reporter hardware remains unqualified; previous Opera headless scheduling limitation is separate."
+  ]
+}

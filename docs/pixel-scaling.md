@@ -38,11 +38,12 @@ initialization before the gameplay/audio clocks start; flushing only SDL command
 
 ## Browser output
 
-The source field of view is selected from the visible browser viewport at launch,
+The automatic source field of view follows the visible browser viewport,
 with 256 source rows and the original pixel aspect. This automatic mode uses
 `visualViewport`/`innerWidth`/`innerHeight`, without reading monitor dimensions.
 It follows the same window-based sizing used by the Stunt Car browser shell;
-the F/A-18 source view remains fixed for the session. The launcher fits that aspect
+including fullscreen transitions. Screen-at-launch and explicit ratios remain
+fixed for the session. The launcher fits the selected aspect
 inside the visible viewport and reports the final physical display dimensions
 using `devicePixelRatio` and visual-viewport zoom. Both CSS size and the
 canvas origin are snapped to that physical grid, preventing fractional CSS
@@ -79,6 +80,40 @@ that requirement, keep site changes local until the publishing mechanism is
 changed or automatic Pages publishing is explicitly permitted.
 
 ## Focused validation
+
+### Automatic fullscreen regression (2026-10-24)
+
+The first viewport-based launcher pinned its starting ratio. A game started in
+an 800x600 window retained a 376-column 4:3 source after entering 1280x720
+fullscreen. `check_web_auto_aspect.py` reproduces that failure in the previous
+Brave build. Automatic now publishes the current viewport ratio to the browser
+adapter, and the existing extended renderer changes source width within its
+upfront texture reservation. This fixes both the field of view and the fitted
+canvas. It adds no game rules, guessed screen size or runtime texture allocation.
+
+The focused check exercises initial 4:3, 16:9 fullscreen, return to the window,
+5826x1079, portrait and restored landscape, with reported screen dimensions
+restricted to 800x600 throughout. It observes actual source uploads, physical
+drawing dimensions, a visible rendered fullscreen scene and allocation guards.
+Separate runs retain Screen and explicit 16:9 views through the same changes.
+All 18 transitions pass in Brave and again in Edge, with visible fullscreen
+scenes and zero allocation-guard failures. The controller/privacy check also
+passes. The Brave AudioWorklet check retains exact PCM and zero missed/late
+frames across 37 observations, but its strict `<80 ms` delivery assertion fails
+at exactly 80.0 ms. The previously deployed build gives the same 80.0 ms failure
+in an independent comparison; this does not establish a new audio regression.
+Both failures are retained, without loosening the audio test.
+
+Results and build hashes are retained in
+[`browser-auto-aspect-2026-10-24.json`](../tools/native/fixtures/browser-auto-aspect-2026-10-24.json).
+
+```console
+python tools/native/check_web_auto_aspect.py --browser <chromium-browser> --output build/auto-aspect
+```
+
+This supersedes the fixed-session policy for automatic mode only. Ratios wider
+than the texture capacity reserved at startup still require restarting with
+that larger launch view; see [browser ownership](browser.md#ownership).
 
 ### Opera verification (2026-10-24)
 

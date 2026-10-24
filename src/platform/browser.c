@@ -75,8 +75,8 @@ EM_JS(void,browser_output_size,(int width,int height),{
     Module['fa18FitCanvas']();
 });
 int native_browser_prepare_window(SDL_Window *window,int width,int height) {
-    /* The game view retains its screen-selected aspect and source raster.
-     * Only the final display surface follows physical viewport pixels. */
+    /* Initialize the physical surface independently of source-raster rounding.
+     * The shell owns automatic versus pinned display-aspect selection. */
     if(width<1 || height<1) {
         SDL_SetError("Browser render buffer size was not initialized");return -1;
     }
@@ -85,6 +85,11 @@ int native_browser_prepare_window(SDL_Window *window,int width,int height) {
 }
 EM_JS(int,browser_pixel_width,(void),{return Module['fa18CanvasWidth'];});
 EM_JS(int,browser_pixel_height,(void),{return Module['fa18CanvasHeight'];});
+EM_JS(int,native_browser_window_aspect,(unsigned *width,unsigned *height),{
+    const aspect=Module['fa18WindowAspect'];
+    if(!aspect) return 0;
+    HEAPU32[width>>2]=aspect[0];HEAPU32[height>>2]=aspect[1];return 1;
+});
 int native_browser_update_window(SDL_Window *window) {
     int current_width,current_height;
     const int width=browser_pixel_width(),height=browser_pixel_height();

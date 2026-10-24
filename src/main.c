@@ -512,8 +512,8 @@ int main(int argc,char **argv) {
         }
         renderer=SDL_CreateRenderer(window,NULL); if(!renderer) goto sdl_error;
 #ifdef __EMSCRIPTEN__
-        /* Keep screen-selected geometry; the display surface follows physical
-         * browser pixels so there is no second CSS resampling pass. */
+        /* The display surface follows physical browser pixels so there is no
+         * second CSS resampling pass. The shell selects automatic/pinned FOV. */
         if(native_browser_prepare_window(window,(int)(view_width*pixel_x),(int)(256*pixel_y))) goto sdl_error;
 #endif
         renderer_name=SDL_GetRendererName(renderer); if(!renderer_name) goto sdl_error;
@@ -712,6 +712,13 @@ int main(int argc,char **argv) {
         }
         if(wide) {
             wide->atmosphere.enabled=extended_view && game->fog_enabled;
+#ifdef __EMSCRIPTEN__
+            unsigned browser_n,browser_d;
+            if(native_browser_window_aspect(&browser_n,&browser_d)) {
+                aspect_n=browser_n;aspect_d=browser_d;
+                view_width=native_extended_width(aspect_n,aspect_d,pixel_x,pixel_y);
+            } else
+#endif
             if(aspect_auto) {
                 int output_w,output_h;
                 if(!SDL_GetRenderOutputSize(renderer,&output_w,&output_h)) goto sdl_error;
