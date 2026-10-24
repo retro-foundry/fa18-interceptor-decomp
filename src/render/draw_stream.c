@@ -117,7 +117,7 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
 
 /* A vertex of the transformed workspace, the clipper input or a record's own bank: three words. */
 static Vertex get(const uint8_t *a) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && defined(__m68k__)  /* the (x,y) pair as one long is the 68000's order */
     const uint32_t xy=native_storage_load32(a);
     return (Vertex){(int16_t)(xy>>16),(int16_t)xy,(int16_t)native_storage_load16(a+4)};
 #else
@@ -130,7 +130,7 @@ static Vertex get(const uint8_t *a) {
 #endif
 }
 static void put(uint8_t *a, Vertex v) {
-#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
+#if defined(FA18_AMIGA_RTG040) && defined(__GNUC__) && defined(__m68k__)  /* the (x,y) pair as one long is the 68000's order */
     native_storage_store32(a,((uint32_t)(uint16_t)v.x<<16)|(uint16_t)v.y);
     native_storage_store16(a+4,(uint16_t)v.z);
 #else
