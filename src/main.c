@@ -274,8 +274,9 @@ int main(int argc,char **argv) {
     const char *clock_mode=NULL,*clock_report=NULL;
     HostClock host_clock={0};
     const char *timing_mode=NULL;unsigned render_hz=60;int fixed_timing=0,render_hz_given=0,auto_render_hz=0;
-    unsigned simulation_rate=60,simulation_numerator=60,simulation_denominator=1;
-    int source_x7=0,source_original=0,assist_demo=1,simulation_rate_given=0;
+    unsigned simulation_rate=50,simulation_numerator=50,simulation_denominator=1;
+    /* The original's own iteration cadence is the default: 60 Hz fine steps drift away from it (the player closes on the enemy early). */
+    int source_x7=0,source_original=1,assist_demo=1,simulation_rate_given=0;
     NativeDemoCorrections demo_corrections={0};demo_corrections.stride=1;
     const char *aspect=NULL;
     int atmosphere=-1;
@@ -298,7 +299,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
         else if(i+1<argc && !strcmp(argv[i],"--mem-path")) lockstep_mem_path=argv[++i];
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default original; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
