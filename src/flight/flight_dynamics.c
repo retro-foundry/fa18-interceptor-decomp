@@ -14,6 +14,7 @@
 #include <string.h>
 #include "game/game_image.h"
 #include "flight/autopilot_targets.h"
+#include "render/plane_tests.h"
 #include "game/stream.h"
 #include "world/placement_records.h"
 void update_dynamics_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *result,
@@ -595,7 +596,7 @@ void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     PS(scene,DY_SCENE,((uint8_t *)&native_game_image.u9720.zone_areas_word)); L(rate_z,DY_RATE_Z,0);
     for(;;) {
         const ControlRecord *zone=((ControlRecord *)w.scene);   /* the load_words below fill rate_x/rate_y only */
-        uint16_t marker=zone->u00.s00.u00.head; if((int16_t)marker<0) return;
+        if(FACE_LIST_END(zone)) return;   /* the list ends with a word of ones, not a pointer's high half */
         load_words(&w,((uint8_t *)&native_game_image.control[0].u04.s04.u06.s06.u06.cell_x),0x60,-1,h); occupied=bit(h,&native_game_image.command_status_byte_03,w.rate_z);
         PT(geometry,DY_GEOMETRY,zone->u00.f00l); load_words(&w,((uint8_t *)w.geometry),0x1e,2,h);
         CW(w.rate_x,w.detail); if((int16_t)w.rate_x<(int16_t)w.detail) goto outside;
