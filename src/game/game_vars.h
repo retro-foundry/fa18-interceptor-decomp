@@ -1959,10 +1959,11 @@ typedef struct GAME_PACKED GameData {
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[80][3]; } grid_table_mid; /* $C28368 */
     struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[64][3]; } grid_table_far; /* $C2854C */
     int16_t grid_pairs[1088]; /* $C286D0: the corner offset pairs the negative record kinds select */
-    uint8_t origin_matrix_table[60]; /* +8F50 */
-    uint8_t origin_matrix_class_11[60]; /* +8F8C */
-    uint8_t origin_matrix_class_14[60]; /* +8FC8 */
-    uint8_t at_C29004[1500]; /* +9004 */
+    int16_t origin_matrix_table[30]; /* +8F50: six-byte rows of three words */
+    int16_t origin_matrix_class_11[30]; /* +8F8C */
+    int16_t origin_matrix_class_14[30]; /* +8FC8 */
+    int16_t origin_matrix_class_30[30]; /* +9004 */
+    uint8_t at_C29040[1440]; /* +9040 */
     int16_t view_parameter_table[160]; /* +95E0: word offsets to five-word view parameter sets ($C28800) */
     union GAME_PACKED {
         uint32_t zone_areas;
@@ -4278,7 +4279,8 @@ GAME_FIELD_AT(GameData, at_C263DC, at_C263DC, 0x263DC);
 GAME_FIELD_AT(GameData, origin_matrix_table, origin_matrix_table, 0x28F50);
 GAME_FIELD_AT(GameData, origin_matrix_class_11, origin_matrix_class_11, 0x28F8C);
 GAME_FIELD_AT(GameData, origin_matrix_class_14, origin_matrix_class_14, 0x28FC8);
-GAME_FIELD_AT(GameData, at_C29004, at_C29004, 0x29004);
+GAME_FIELD_AT(GameData, origin_matrix_class_30, origin_matrix_class_30, 0x29004);
+GAME_FIELD_AT(GameData, at_C29040, at_C29040, 0x29040);
 GAME_FIELD_AT(GameData, at_C2CE5E, at_C2CE5E, 0x2CE5E);
 GAME_FIELD_AT(GameData, frame_plane_images, frame_plane_images, 0x30752);
 GAME_FIELD_AT(GameData, panel_image, panel_image, 0x309A2);

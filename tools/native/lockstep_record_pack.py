@@ -50,7 +50,9 @@ def main():
     transcript = os.path.join(directory, 'transcript.txt')
     if os.path.exists(transcript):
         import shutil
-        shutil.copyfile(transcript, out + '.transcript')
+        import gzip
+        with open(transcript, 'rb') as src, gzip.open(out + '.transcript.gz', 'wb') as dst:
+            shutil.copyfileobj(src, dst)
         os.remove(transcript)
     print('packed %d steps, %.1f MB' % (step, os.path.getsize(out) / 1e6))
 

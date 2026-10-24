@@ -625,7 +625,7 @@
 #define ORIGIN_MATRIX_TABLE         0xC28F50u
 #define ORIGIN_MATRIX_CLASS_11      0xC28F8Cu
 #define ORIGIN_MATRIX_CLASS_14      0xC28FC8u
-#define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.at_C29004)
+#define ORIGIN_MATRIX_CLASS_30      ((uint8_t *)&native_game_image.origin_matrix_class_30)
 #define ORIGIN_ROOT_PRESET          0xC46198u
 #define ORIGIN_ALTERNATE_PRESET     ((uint8_t *)&native_game_image.control[4].u14)
 

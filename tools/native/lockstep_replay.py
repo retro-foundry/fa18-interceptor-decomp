@@ -58,6 +58,9 @@ def main():
     ap.add_argument('--save-dir', default='local/save')
     ap.add_argument('--demo', action='store_true')
     ap.add_argument('--steps', type=int, default=0)
+    ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
+    ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
+    ap.add_argument('--watch', action='append', default=[], help='OFFSET:LEN (hex, image offsets): print both sides when either changes')
     args = ap.parse_args()
     steps = load(args.recording)
     transcript = (gzip.open(args.recording + '.transcript.gz', 'rt') if os.path.exists(args.recording + '.transcript.gz') else open(args.recording + '.transcript')).read().split('\n')
@@ -68,6 +71,7 @@ def main():
     peer = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
     w, h = 320, 256
     pending, index, equal = [], 0, 0
+    watched = {}
     for line in transcript:
         pending.append(line)
         if line not in ('step', 'image'):
@@ -88,6 +92,15 @@ def main():
             a, b = blank(a, w), blank(b, w)
         diff = sum(1 for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3]) if a != b else 0
         print('DIFF %d %d' % (index, diff))
+        if args.dump and index == int(args.dump[0]):
+            from PIL import Image
+            im = Image.new('RGB', (w, 2 * 200))
+            for y in range(200):
+                for x in range(w):
+                    o = (y * w + x) * 3
+                    im.putpixel((x, y), tuple(b[o:o + 3]))
+                    im.putpixel((x, y + 200), (255, 0, 0) if a[o:o + 3] != b[o:o + 3] else tuple(a[o:o + 3]))
+            im.save(args.dump[1])
         equal += diff == 0
         if mem:
             deadline = time.time() + 2
@@ -101,6 +114,13 @@ def main():
                 time.sleep(0.01)
             bad = sum(1 for x, y in zip(got, mem) if x != y)
             print('MEMDIFF %d %d' % (index, bad))
+            for spec in args.watch:
+                off, length = (int(v, 16) for v in spec.split(':'))
+                at = off - args.mem_offset
+                now = (mem[at:at + length].hex(), got[at:at + length].hex())
+                if watched.get(spec) != now:
+                    watched[spec] = now
+                    print('WATCH %d %s orig %s host %s' % (index, spec, now[0], now[1]))
         index += 1
         if args.steps and index >= args.steps:
             break
