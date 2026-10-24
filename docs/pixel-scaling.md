@@ -69,6 +69,15 @@ choices and a saved fixed-ratio choice across reload. These checks pass in the
 installed Brave and Edge builds. `check_web.py` explicitly selects Screen mode
 to retain its existing monitor-ratio, resize and physical-pixel coverage.
 
+The 2026-10-24 UI update is live in website commit `5c52605`; the published HTML
+and controller script match the tested files. All pushes used `[skip ci]` and
+no workflows were dispatched manually. However, the website's **dynamic Pages
+deployment** still ran automatically despite that tag ([observed run](https://github.com/retro-foundry/retro-foundry.github.io/actions/runs/40075422917)).
+The native and framework commits had no Actions runs. A website push therefore
+does not satisfy a strict no-workflow requirement with `[skip ci]` alone; under
+that requirement, keep site changes local until the publishing mechanism is
+changed or automatic Pages publishing is explicitly permitted.
+
 ## Focused validation
 
 Build `fa18_native` and `fa18_native_pixel_scale_test`, then run:
