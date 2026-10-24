@@ -63,9 +63,9 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     index=native_game_image.u59B4.stream_mode; base=control_record_at((int32_t)(int16_t)index<<9);
 
     FlightControlLocals f={0};
-    f.w36 = index; native_game_image.current_record = (uint8_t *)base; f.p40 = (uint8_t *)base;
+    f.w36 = index; native_game_image.current_record = (uint8_t *)base; f.p40 = (uint8_t *)&base->u00.s00.u00.head;
     native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0c = ((uint16_t)base->f9C); native_game_image.view_rotate_0e = ((uint16_t)base->fA2);
-    f.w34 = (uint16_t)(0u-base->f6E); f.p44 = f.p40+2; f.p48 = &base->u04.s04.u04.s04.state; f.p52 = f.p40+32;
+    f.w34 = (uint16_t)(0u-base->f6E); f.p44 = (uint8_t *)&base->u00.s00.u02.f02w; f.p48 = &base->u04.s04.u04.s04.state; f.p52 = (uint8_t *)&base->status;
     w.record= base;
     w.value=(uint32_t)(int32_t)(int16_t)(0u-base->f6E);
     w.z=(uint32_t)(int32_t)base->f96;
