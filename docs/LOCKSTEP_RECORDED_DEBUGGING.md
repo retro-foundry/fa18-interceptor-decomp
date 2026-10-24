@@ -2,7 +2,7 @@
 
 Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
 12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
-Current: 3468 of 12001 steps equal on `demo1_12000.fa18rec` (the peer no longer crashes; the plane takes off
+Current: 4295 of 12001 steps equal on `demo1_12000.fa18rec` (the peer no longer crashes; the plane takes off
 and follows the original). Remaining diffs: step 701 (12 px, mast base row y=34) and long clusters from
 1635 on (the whole chase-view plane/ground silhouette is shifted about 4 px left in native, so the
 view/camera or polygon edge set-up differs once the plane pitches; positions and the record matrix match).
@@ -104,6 +104,22 @@ python3 tools/native/lockstep_replay.py tests/recordings/demo1.fa18rec \
   bytes and break word streams (the strip data at 0xC358FC). Removed.
 - `lockstep_replay.py` prints the peer's exit status on a crash; run the peer under gdb with
   `set logging redirect on` to get a backtrace without corrupting the frame pipe.
+
+## Findings of the second session
+- The model frame's camera flag lives in the LOW byte of the word at frame-0x80 (byte -0x7f on the 68000);
+  reading `*(frame-0x7f)` on a little-endian host read the high byte, so the plane was drawn on the wrong
+  (non-attached) path: this was the "chase-view fins shifted 4 px" bug. Always read such flags through the word.
+- Value-semantic long unions (`f00l = 0x009F005B`) put the halves in the wrong order on LE: set the words.
+  Fixed `postflight_mark` (the HUD range ring was missing).
+- Byte tables must not be given a word view: `range_point` and `symbol_large` are (dx, dy) byte lists.
+  `conditions_a/b` mix words, longs and byte lists under a word-only union and are still suspect.
+- Original-side probes in `host/fa18.lua`: `polylog` (screen polygons at $C2FF48), `rvlog`/`rvmat`/`rvend`
+  (record transform inputs/matrices/workspace). The Capstone disassembly of the original image
+  (`gen_game_image.c` output image.bin) is the quickest way to read an original routine.
+- Remaining clusters are mostly few-pixel: thin mast polygon rows (701, 1786, 1978, 2164), a radar blip at
+  (162,163) around step 2953+, and from step 4693 a combat divergence: the target record's status bit 0x40
+  (distance <= 0x10000 from the viewer) differs from step 2459, and at step 6198 the original deselects its
+  target (selected_record 0xFFFF) while the native keeps it, which later changes the camera (step 7480).
 
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
