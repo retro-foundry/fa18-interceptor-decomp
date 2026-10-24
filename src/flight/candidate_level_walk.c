@@ -19,7 +19,8 @@ static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32
 
 void select_candidate_level(CandidateLevelWork *work) {
     ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-    const uint8_t *level = native_game_image.last_placement;
+    /* last_placement is still 0 before the first placement: the original then reads low memory, address 0. */
+    const uint8_t *level = native_game_image.last_placement ? native_game_image.last_placement : native_storage_buffers;
     int16_t count = ((int8_t)native_game_image.emitted_count);
     int16_t iteration = 0;
     int16_t index = -1;
