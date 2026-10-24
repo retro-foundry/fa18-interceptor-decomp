@@ -275,29 +275,15 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t view_pair_ab;
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint16_t view_b;
-            uint16_t view_a;
-#else
-
             uint16_t view_a;
             uint16_t view_b;
-#endif
 } s2C;
     } u2C; /* +2C */
     union GAME_PACKED {
         uint32_t view_pair_cd;
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint16_t view_d;
-            uint16_t view_c;
-#else
-
             uint16_t view_c;
             uint16_t view_d;
-#endif
 } s30;
     } u30; /* +30 */
     uint32_t view_e; /* +34 */
@@ -321,30 +307,16 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t pending_long;
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint16_t f52;
-            uint16_t pending;
-#else
-
             uint16_t pending;
             uint16_t f52;
-#endif
 } s50;
     } u50; /* +50 */
     int16_t pending_sign; /* +54 */
     union GAME_PACKED {
         uint32_t f56l;
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            int16_t f58;
-            uint16_t f56w;
-#else
-
             uint16_t f56w;
             int16_t f58;
-#endif
 } s56;
     } u56; /* +56 */
     uint16_t f5A; /* +5A */
@@ -360,15 +332,8 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t f66l;
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
-            uint16_t f68;
-            uint16_t f66w;
-#else
-
             uint16_t f66w;
             uint16_t f68;
-#endif
 } s66;
     } u66; /* +66 */
     uint16_t f6A; /* +6A */
