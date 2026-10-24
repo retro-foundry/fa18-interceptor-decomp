@@ -62,7 +62,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C081B2[734]; /* +81B2 */
     uint16_t max_y_2de[32]; /* $C08490 */
     int16_t at_C084D0[32]; /* $C084D0 */
-    uint8_t at_C08510[5688]; /* $C08510 */
+    uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
+    uint8_t at_C08710[5176]; /* $C08710 */
     uint8_t conditions_a[560]; /* $C09B48 */
     uint8_t conditions_b[1728]; /* $C09D78 */
     uint8_t *sound_voices[37]; /* +A438: long[]: voice record of each sound */
@@ -1094,7 +1095,8 @@ GAME_FIELD_AT(GameData, sample_bank_b, sample_bank_b, 0x7E000);
 GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
 GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
 GAME_FIELD_AT(GameData, at_C084D0, at_C084D0, 0x84D0);
-GAME_FIELD_AT(GameData, at_C08510, at_C08510, 0x8510);
+GAME_FIELD_AT(GameData, fade_palettes, fade_palettes, 0x8510);
+GAME_FIELD_AT(GameData, at_C08710, at_C08710, 0x8710);
 GAME_FIELD_AT(GameData, conditions_a, conditions_a, 0x9B48);
 GAME_FIELD_AT(GameData, conditions_b, conditions_b, 0x9D78);
 GAME_FIELD_AT(GameData, control_deltas, control_deltas, 0x1D764);

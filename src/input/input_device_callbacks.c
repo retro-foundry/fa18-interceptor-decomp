@@ -107,7 +107,7 @@ void advance_viewport_palette(InputDeviceState *state,const InputDeviceHooks *h)
         compare_byte(h,mode,target);
         if((int8_t)mode>(int8_t)target) { native_game_image.viewport_mode = (uint8_t)((uint8_t)(mode-1)); byte(h,&native_game_image.viewport_countdown,1); }
         else { mode=read_byte(h,&native_game_image.viewport_mode,0); native_game_image.viewport_mode = (uint8_t)((uint8_t)(mode+1)); byte(h,&native_game_image.viewport_countdown,2); }
-        src=native_game_image.at_C08510; signed_mode=(int8_t)read_byte(h,&native_game_image.viewport_mode,0);
+        src=(const uint8_t *)native_game_image.fade_palettes; signed_mode=(int8_t)read_byte(h,&native_game_image.viewport_mode,0);
 
         offset=(15u-(uint32_t)signed_mode)<<5; src=src+offset;
 state->palette_source=(const GameWord *)src;

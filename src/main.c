@@ -143,7 +143,7 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
 static FILE *lockstep_out;
 extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;
 extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
-extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
+extern uint16_t native_lockstep_palette[],native_lockstep_shown_palette[];extern int native_lockstep_palette_pending;
 static uint32_t lockstep_stage_value,lockstep_flights;   /* the original's stage routine and the main-loop updates it has made */
 static int hex_digit(int c) {return c<='9'?c-'0':(c|32)-'a'+10;}
 /* An "inject OFFSET HEX" line: bytes of the original's memory for the next step. The top offsets are not memory: they
@@ -204,14 +204,14 @@ static void lockstep_emit(const NativeFrontend *game) {
     if(!game->glyph_log_count) fputc('-',lockstep_out);
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
-    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
+    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) native_lockstep_shown_palette[i]=((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
 #ifdef FA18_COMPACT_VIDEO
     const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
 #endif
     for(unsigned i=0;i<320*256;++i) {
         /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
         const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
-        const uint16_t c=game->palette[index];
+        const uint16_t c=native_lockstep_shown_valid?native_lockstep_shown_palette[index]:game->palette[index];
         uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
 #ifdef FA18_COMPACT_VIDEO
         if(fog) {   /* the atmosphere palette carries the sky gradient the original's copper list makes */
