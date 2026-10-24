@@ -63,6 +63,7 @@ def main():
     ap.add_argument('--demo', action='store_true')
     ap.add_argument('--steps', type=int, default=0)
     ap.add_argument('--tick-adjust', type=int, default=0, help='add this to the frame counter the transcript injects at the start (the recording has +1)')
+    ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
@@ -80,6 +81,11 @@ def main():
     PEER = peer
     w, h = 320, 256
     pending, index, equal = [], 0, 0
+    if not args.no_clock and steps and steps[0][1]:
+        at = 0x45af2 - args.mem_offset   # READOUT_SAMPLE seconds, SAMPLE_FRACTION microseconds
+        if 0 <= at and at + 8 <= len(steps[0][1]):
+            first = steps[0][1]
+            pending.append('clock %d %d' % (int.from_bytes(first[at:at + 4], 'big'), int.from_bytes(first[at + 4:at + 8], 'big')))
     watched = {}
     for line in transcript:
         if args.tick_adjust and line.startswith('inject 458DA '):
