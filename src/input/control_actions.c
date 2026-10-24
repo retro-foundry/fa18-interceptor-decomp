@@ -120,7 +120,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
     ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.target_record)<<9)));
-    const uint16_t *const header=(const uint16_t *)((uint8_t *)record+2);
+    const uint16_t *const header=&record->u00.s00.u02.f02w;
     const uint8_t action=native_game_image.fire_state;
     native_game_image.current_record = (uint8_t *)record;
     if(native_game_image.context_state || native_game_image.pause_a || native_game_image.post_input_event || !native_game_image.post_input_aux) return;
