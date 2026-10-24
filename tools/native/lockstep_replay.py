@@ -58,6 +58,7 @@ def main():
     ap.add_argument('--save-dir', default='local/save')
     ap.add_argument('--demo', action='store_true')
     ap.add_argument('--steps', type=int, default=0)
+    ap.add_argument('--tick-adjust', type=int, default=0, help='add this to the frame counter the transcript injects at the start (the recording has +1)')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
@@ -74,6 +75,8 @@ def main():
     pending, index, equal = [], 0, 0
     watched = {}
     for line in transcript:
+        if args.tick_adjust and line.startswith('inject 458DA '):
+            line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
         pending.append(line)
         if line not in ('step', 'image'):
             continue
@@ -97,7 +100,7 @@ def main():
             shown = 0
             for i in range(0, len(a), 3):
                 if a[i:i + 3] != b[i:i + 3] and shown < 400:
-                    if shown % 20 == 0:
+                    if True:
                         print('PIXEL %d,%d orig %s native %s' % ((i // 3) % w, (i // 3) // w, b[i:i + 3].hex(), a[i:i + 3].hex()))
                     shown += 1
         if args.dump and index == int(args.dump[0]):
