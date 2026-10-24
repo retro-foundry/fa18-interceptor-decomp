@@ -521,7 +521,13 @@ static void demo_pose(void *context) {
 }
 int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
-    if(game->flight_timer_pending) return finish_frame_clock(game);
+    if(game->flight_timer_pending) {
+        /* Lockstep: the original waits out an iteration's timers at its end, which is the next iteration's step. */
+        if(!game->flight_cadence.external) return finish_frame_clock(game);
+        const MainTimerHooks timers={.consume=timer_child};
+        begin_main_loop_timers(&timers);
+        finish_frame_clock(game);
+    }
     const uint16_t saved_tick=native_game_image.u58DA.stream_skip;
     iteration_event=native_game_image.post_input_event;
     if(!stage_already_ran) {
@@ -566,6 +572,7 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
          * resume on later PAL ticks without repeating physics or drawing. */
         game->flight_saved_tick=saved_tick;
         game->flight_timer_pending=1;
+        if(game->flight_cadence.external) return 1;
         const MainTimerHooks timers={.consume=timer_child};
         begin_main_loop_timers(&timers);
         return finish_frame_clock(game);
