@@ -397,7 +397,7 @@ select_record_reference:
 autonomous_motion:
     B(speed,FC_SPEED_BYTE,native_game_image.context_aux); w.speed=narrow_byte(w.speed,w.speed|native_game_image.post_input_event); if((uint8_t)w.speed) goto keep_record;
     W(speed,FC_SPEED_WORD,w.record->u00.s00.u00.head); w.speed=narrow_word(w.speed,w.speed&0x400);
-    if((uint16_t)w.speed) { word(h,(w.auxiliary+2),((ControlRecord *)w.auxiliary)->u00.s00.u02.f02w|32); goto clear_record; }
+    if((uint16_t)w.speed) { word(h,(uint8_t *)&((ControlRecord *)w.auxiliary)->u00.s00.u02.f02w,((ControlRecord *)w.auxiliary)->u00.s00.u02.f02w|32); goto clear_record; }
     w.value=((uint32_t)w.record->f3E); w.speed=w.record->f42; w.turn=w.record->f46;
     if((w.record->u00.s00.u00.s00.f00b & (1u << 7))) {
         W(x,FC_X_WORD,w.record->f4C);
@@ -498,7 +498,7 @@ if((uint16_t)w.value==native_game_image.script_record) goto selected_reference_h
     w.value=narrow_byte(w.value,w.value|0x80); (w.record->view_link = (uint8_t)w.value); goto keep_record;
 check_reference:
     ((void)0); if(w.record->f7A==5) (w.record->f7A = 3);
-    if(!byte_bit(h,(w.viewer+1),6)) goto resolve_zone;
+    if(!byte_bit(h,&((ControlRecord *)w.viewer)->u00.s00.u00.s00.flags,6)) goto resolve_zone;
     w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|1); L(value,FC_VALUE_LONG,0xc46184u); if(w.value==native_address((uint32_t)(uintptr_t)(w.viewer))) goto prepare_view_projection;
 select_nearest_reference:
     ((void)0); if(w.record->u04.s04.u04.s04.kind==8) goto prepare_view_projection;
@@ -608,7 +608,7 @@ selected_control_target:
     L(x,FC_X_LONG,0); L(z,FC_Z_LONG,0); W(x,FC_X_WORD,target_viewer_ref->u30.s30.view_c); W(z,FC_Z_WORD,target_viewer_ref->u30.s30.view_d); (w.record->u2C.s2C.view_a = (uint16_t)w.x); (w.record->u2C.s2C.view_b = (uint16_t)w.z);
     w.x=narrow_word(w.x,(uint16_t)(w.x<<6)); w.z=narrow_word(w.z,(uint16_t)(w.z<<6));
     w.x=swap_words(w.x); w.z=swap_words(w.z);
-    w.value=target_viewer_ref->u00.f00l; w.speed=target_viewer_ref->u04.f04l; w.turn=((uint32_t)(*(uint32_t *)(w.viewer + 8)));
+    w.value=target_viewer_ref->u00.f00l; w.speed=target_viewer_ref->u04.f04l; w.turn=((uint32_t)target_viewer_ref->u04.s04.u06.s06.u08.cell_z<<16)|(target_viewer_ref->u0A.f0Al>>16);
     w.x+=w.value; w.z+=w.turn; L(y,FC_Y_LONG,w.speed);
     w.value=shift_right(w.value,8); w.speed=shift_right(w.speed,8); w.turn=shift_right(w.turn,8);
     (w.record->u30.s30.view_c = (uint16_t)w.value); (w.record->u30.s30.view_d = (uint16_t)w.turn); (w.record->view_e = w.speed); W(value,FC_VALUE_WORD,0x4800);

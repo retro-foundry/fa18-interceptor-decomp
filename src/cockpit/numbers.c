@@ -57,8 +57,7 @@ void unpack_display_value(void) {
     uint32_t value = 0;
     int i;
     for (i = 0; i < 8; i++) {
-        uint8_t pair = (native_game_image.u5B22.bytes[i / 2]);
-        int digit = (i & 1) ? (pair & 15) : (pair >> 4);
+        int digit = (int)((native_game_image.u5B22.display_value_bcd >> (28 - 4 * i)) & 15u);
         value += (uint32_t)digit * place_value[i];
     }
     native_game_image.display_value = value;

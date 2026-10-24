@@ -141,7 +141,8 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         uint16_t flags = (uint16_t)current->f08;
         uint8_t index = (uint8_t)(source_word & 0x7Fu);
         ControlRecord *record = control_record_at((int32_t)record_offset(index));
-        uint8_t *pointers;
+        ModelDescriptor *slot;
+        const ModelDescriptor *template_slot;
         uint8_t *descriptor;
         uint8_t kind;
         int i;
@@ -152,9 +153,10 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
-        pointers = ((uint8_t *)&native_game_image.model_descriptors[16]) + 20u * index;
-        for (i = 0; i < 5; i++) (*(GameLong *)(pointers + ((int32_t)(4 * i))) = ((*(uint32_t *)((uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset + (int32_t)(4 * i)))));
-        descriptor = (*(const GamePointer *)(pointers + 4));
+        slot = &native_game_image.model_descriptors[16 + index];
+        template_slot = (const ModelDescriptor *)((const uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset);
+        *slot = *template_slot;
+        descriptor = slot->data;
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
         if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;

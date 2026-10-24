@@ -22,11 +22,24 @@ for n in names: print('src/'+n)
 print('build/amiga-gcc-obj/atmosphere_assets.c'); print('build/amiga-gcc-obj/integer_tables.c')
 P
 FLAGS="-fno-aggressive-loop-optimizations -I$R/build/amiga-gcc-shim -mcrt=nix20 -m68040 -msoft-float -O2 -std=gnu11 -fms-extensions -DFA18_NATIVE -DFA18_AMIGA -DFA18_COMPACT_VIDEO -DFA18_AMIGA_PACKED_STORAGE -DFA18_AMIGA_RTG040 -fno-strict-aliasing -fwrapv -Isrc -I$SDK -include src/platform/runtime_memory.h"
-: > $O/errors.log
-while read s; do
-  o=$O/$(echo $s | tr / _).o
-  m68k-amigaos-gcc $FLAGS -c $s -o $o 2>>$O/errors.log || echo "FAIL $s"
-done < $O/sources.txt
+# A change of FLAGS rebuilds everything.
+if [ "$(cat $O/flags.txt 2>/dev/null)" != "$FLAGS" ]; then rm -f $O/*.o $O/*.d; echo "$FLAGS" > $O/flags.txt; fi
+# Objects are kept between builds: one is rebuilt only when its source or a header it includes (-MMD) is newer.
+# The compiles run in parallel.
+export FLAGS O
+cat > "$O/compile_one.sh" <<'C'
+#!/bin/sh
+s=$1; o=$O/$(echo $s | tr / _).o; d=$o.d
+if [ -f "$o" ] && [ -f "$d" ]; then
+  deps=$(sed -e 's/^[^:]*://' -e 's/\\$//' "$d" | tr -s ' ' '\n' | grep -v '^$')
+  [ -z "$(find $deps "$s" -newer "$o" -print -quit 2>/dev/null)" ] && exit 0
+fi
+m68k-amigaos-gcc $FLAGS -MMD -MF "$d" -c "$s" -o "$o" 2>>"$O/errors.$(echo $s | tr / _).log" || echo "FAIL $s"
+C
+chmod +x "$O/compile_one.sh"
+rm -f $O/errors.*.log
+xargs -P "$(nproc)" -n 1 "$O/compile_one.sh" < $O/sources.txt
+cat $O/errors.*.log > $O/errors.log 2>/dev/null || : > $O/errors.log
 grep -c 'error' $O/errors.log
 OBJS=$(sed "s#.*#$O/\$(echo & | tr / _).o#" $O/sources.txt | while read l; do eval echo $l; done)
 m68k-amigaos-gcc -mcrt=nix20 -m68040 -msoft-float $OBJS -o $O/FA18-RTG-040-gcc -lm 2>$O/link.log; echo "link exit $?"; head -20 $O/link.log

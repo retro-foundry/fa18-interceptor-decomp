@@ -158,11 +158,9 @@ def addr_path(die, base, off, path):
 
 
 def address_expr(addr):
-    off = addr - BASE
-    p, rem = addr_path(root_type, 0, off, 'native_game_image')
-    if rem == 0:
-        return '&' + p
-    return '(char *)&%s + %d' % (p, rem)
+    # An offset from the object: naming the member makes the compiler search the image's thousands of members
+    # for every address, which dominated the build time.
+    return '(char *)&native_game_image + %d' % (addr - BASE)
 
 
 root_type = target(root_die)
@@ -238,8 +236,10 @@ def emit(die, base, path):
             last = max((i for i, b in enumerate(raw) if b), default=-1)
             if last < 0:
                 return
-            body = ','.join(str(b) for b in raw[:last + 1])
-            lines.append('    %s = {%s},' % (path, body))
+            # one string literal parses far faster than a list of element initialisers
+            text = ''.join(chr(b) if (48 <= b < 58 or 65 <= b < 91 or 97 <= b < 123 or b == 32) else '\\%03o' % b
+                           for b in raw[:last + 1])
+            lines.append('    %s = "%s",' % (path, text))
             return
         # general: recurse over every element
         strides = []

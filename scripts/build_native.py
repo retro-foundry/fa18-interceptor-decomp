@@ -20,6 +20,8 @@ def main():
                         help='Build the indexed-video peer the lockstep harness drives (build/native/fa18_native_lockstep)')
     parser.add_argument('--sdl3-source-dir', type=Path,
                         help='Local SDL3 source tree when SDL3 is not installed')
+    parser.add_argument('--clang', action='store_true',
+                        help='Build with clang (game_data.c, one huge initialiser, takes gcc about 20 s and clang under a second)')
     args = parser.parse_args()
     configure = []
     flags = ['-m32'] if sys.platform == 'linux' else []
@@ -27,6 +29,8 @@ def main():
         # the renderer path the Amiga build runs (indexed pages, exact raster), on the host
         flags.append('-DFA18_AMIGA_RTG040')
         configure.append('-DFA18_COMPACT_VIDEO=ON')
+    if args.clang:
+        configure.append('-DCMAKE_C_COMPILER=clang')
     if flags:
         configure.append('-DCMAKE_C_FLAGS=' + ' '.join(flags))
     if args.sdl3_source_dir:
@@ -37,7 +41,7 @@ def main():
     # Windows and Linux can share a checkout (for example through WSL), but
     # compiler/generator caches cannot be shared between the two systems.
     if sys.platform == "linux":
-        build = ROOT / ("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake")
+        build = ROOT / (("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake") + ("-clang" if args.clang else ""))
     else:
         build = ROOT / ("build/native-lockstep-cmake" if args.lockstep else "build/native-cmake")
     subprocess.run([sys.executable, "scripts/prune_build_artifacts.py", "--quiet"],
