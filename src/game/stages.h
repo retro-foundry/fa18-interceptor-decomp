@@ -78,7 +78,8 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value);
 
 /* Index of `key` in a sorted word table (count word, then entries), or -1
  * (after raising error $1C) when it is absent. */
-int16_t find_sorted_word(const uint8_t *table, int16_t key);
+struct TemplateCellSet;
+int16_t find_sorted_key(const struct TemplateCellSet *set, int16_t key);
 
 /* Stream operation $C21940: a word operand, and a skip over that many bytes
  * when the shown record's flags (+2) have bit 3 set. Returns the stream

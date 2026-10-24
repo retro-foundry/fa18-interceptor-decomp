@@ -195,7 +195,7 @@ def scalar_value(die, off):
 
 
 import os
-ZERO_LIST = set(open(os.environ['ZERO_FILLERS']).read().split()) if os.environ.get('ZERO_FILLERS') else set()
+ZERO_LIST = set(w for l in open(os.environ['ZERO_FILLERS']) for w in l.split('#')[0].split()) if os.environ.get('ZERO_FILLERS') else set()
 dropped_words = set()
 
 

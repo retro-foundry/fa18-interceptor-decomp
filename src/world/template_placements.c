@@ -13,6 +13,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "world/template_cells.h"
 #include "game/stream.h"
 
 enum {
@@ -45,7 +46,7 @@ GAME_RECORD_SIZE(SharedRecordHead, 0x14);
 
 typedef struct {
     const void *root;                              /* word table: offsets of the template streams */
-    uint8_t *templates;
+    const TemplateCellSet *const *templates;
     uint8_t *gates;
     uint8_t *cache;
     uint16_t *context;
@@ -87,21 +88,21 @@ static TemplateContext select_context(const TemplatePlacementHooks *hooks) {
     c.hooks = hooks;
     native_game_image.derived_root = 0;
     if (native_game_image.cell_checks) {
-        c.root = native_game_image.attitude_latch ? (const void *)native_game_image.root_route : (const void *)native_game_image.root_normal;
+        c.root = native_game_image.attitude_latch ? (const void *)&native_game_image.root_route : (const void *)&native_game_image.root_normal;
         c.cache = ((uint8_t *)&native_game_image.alternate_list); c.context = ((uint16_t *)&native_game_image.alternate_offset_59B0);
-        c.templates = native_game_image.template_selector_z; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_z));
+        c.templates = template_directory[2]; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_z));
         c.origin_pairs = native_game_image.origin_pairs_b; c.translation_pairs = native_game_image.translation_pairs_b;
         terms = ((Shape_w0_w2 *)((uint8_t *)&native_game_image.grid_origin_x)); c.selector = ((int8_t)native_game_image.selector_b);
     } else {
-        c.root = native_game_image.root_normal;
+        c.root = &native_game_image.root_normal;
         if (!native_game_image.refresh_alternate && ((int32_t)native_game_image.target_point.y) > -0xA000) {
-            c.root = native_game_image.root_derived; native_game_image.derived_root = 1;
-        } else if (native_game_image.attitude_latch) c.root = native_game_image.root_route;
+            c.root = &native_game_image.root_derived; native_game_image.derived_root = 1;
+        } else if (native_game_image.attitude_latch) c.root = &native_game_image.root_route;
         if (native_game_image.refresh_alternate) {
-            c.templates = native_game_image.template_selector_y; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_y));
+            c.templates = template_directory[1]; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_y));
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.alternate_list_at)); c.context = ((uint16_t *)&native_game_image.alternate_offset);
         } else {
-            c.templates = native_game_image.template_selector_x; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_x));
+            c.templates = template_directory[0]; c.gates = ((uint8_t *)((uint8_t *)&native_game_image.template_gates_x));
             c.cache = ((uint8_t *)((uint8_t *)&native_game_image.primary_list)); c.context = ((uint16_t *)&native_game_image.primary_offset);
         }
         c.origin_pairs = native_game_image.origin_pairs_a; c.translation_pairs = native_game_image.grid_adjust_words;
@@ -239,8 +240,9 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
     *ordinal = 0;
     native_game_image.list_end = end;
     while (cell < end && *cell != 0xFF) {
-        uint16_t header = *(const uint16_t *)cell, index = header & 255u, descriptor_index = index;
-        uint8_t flags = (uint8_t)(header >> 8);
+        /* An item starts with two bytes (flags, then the model index), as the stream expansion and the record filing write them. */
+        uint16_t index = cell[1], descriptor_index = index;
+        uint8_t flags = cell[0];
         ModelDescriptor *descriptor;
         uint16_t payload_x = 0, payload_z = 0;
         int32_t x, z;

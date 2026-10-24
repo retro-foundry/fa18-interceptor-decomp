@@ -700,18 +700,19 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
 #define LEVEL_LIST_BYTES 0x5D
 #define LEVEL_LIST_STRIDE 96
 
-void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates, const uint8_t *bitmap, uint8_t *lists, uint8_t *cursor, FilingState *state) {
-    const uint8_t *cell = templates + (int32_t)*(const GameWord *)(templates + (int32_t)(int16_t)(2 * row));
+void expand_cell_templates(int16_t row, int16_t column, const TemplateCellSet *const *templates, const uint8_t *bitmap, uint8_t *lists, uint8_t *cursor, FilingState *state) {
+    const TemplateCellSet *cell = templates[row];
     int16_t word = (int16_t)(4 * (int16_t)(column >> 5) + (int16_t)(16 * row));
 
-    if (((int16_t)*(const GameWord *)cell) >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
-        const uint8_t *entries = cell + (int32_t)((int16_t)*(const GameWord *)cell) + 2;
-        uint8_t *stream = (*(const GamePointer *)(entries + (int32_t)(int16_t)(4 * find_sorted_word(cell, column))));
+    if (cell->count >= 0 && ((*(const GameLong *)(bitmap + (int32_t)word)) >> (column & 0x1F)) & 1) {
+        const int16_t index = find_sorted_key(cell, column);
+        const TemplateEntry *stream = index >= 0 ? cell->streams[index] : 0;
         uint8_t previous = 0xFF;
         int left = 0;
 
-        for (;;) {
-            uint8_t header = ((Shape_b0_l0 *)stream++)->u00.b0, level, flags;
+        for (; stream;) {
+            const uint8_t header = stream->header;
+            uint8_t level, flags;
 
             if (header == 0xFF) break;
             level = (uint8_t)(header & 0x0F);
@@ -724,7 +725,7 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
             }
             if (--left < 0) fatal_error(0x38);
             if (cursor >= native_game_image.list_end) break;
-            flags = ((Shape_b0_l0 *)stream++)->u00.b0;
+            flags = stream->flags;
             {
                 uint8_t *out = cursor;
                 out[0] = (uint8_t)(flags & 0x80);
@@ -739,10 +740,10 @@ void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates
                 *(int16_t *)cursor = (int16_t)((first & 0xFF00) | pair->second);
                 cursor += 2;
             } else {
-                *(uint32_t *)cursor = ((Shape_b0_l0 *)stream)->u00.l0;
-                stream += 4;
+                memcpy(cursor, &stream->x, 4);   /* the cell-relative x and z words */
                 cursor += 4;
             }
+            ++stream;
             *cursor = 0xFF;
         }
         cursor = collect_records_in_cell(column, row, (int8_t)previous, cursor);

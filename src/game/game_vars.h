@@ -320,12 +320,12 @@ typedef struct GAME_PACKED GameData {
         TranslateRow row[3];
         uint8_t last_row[22]; /* the fourth row is cut short by root_route */
     } control_translate; /* $C411F0 */
-    uint16_t root_route[305]; /* $C4124E */
-    uint16_t root_normal[1521]; /* $C414B0 */
-    uint16_t root_derived[255]; /* $C42092 */
-    uint8_t template_selector_x[256]; /* $C42290 */
-    uint8_t template_selector_y[256]; /* $C42390 */
-    uint8_t template_selector_z[1394]; /* $C42490 */
+    /* Each root table is a directory of word offsets (the first offset is the directory's own size) followed by the
+     * byte streams of band types, skip counts and cell selectors those offsets reach. */
+    struct GAME_PACKED { uint16_t offsets[4]; uint8_t streams[602]; } root_route; /* $C4124E */
+    struct GAME_PACKED { uint16_t offsets[32]; uint8_t streams[2978]; } root_normal; /* $C414B0 */
+    struct GAME_PACKED { uint16_t offsets[64]; uint8_t streams[382]; } root_derived; /* $C42092 */
+    uint8_t unknown_C42290[1906]; /* the template directories, now typed data in src/data/template_cells.c */
     int16_t scene_pose_table[41]; /* $C42A02 */
     uint8_t context_position_presets[66]; /* $C42A54 */
     uint8_t at_C42A96[982]; /* $C42A96 */
@@ -1219,9 +1219,6 @@ GAME_FIELD_AT(GameData, control_translate, control_translate, 0x411F0);
 GAME_FIELD_AT(GameData, root_route, root_route, 0x4124E);
 GAME_FIELD_AT(GameData, root_normal, root_normal, 0x414B0);
 GAME_FIELD_AT(GameData, root_derived, root_derived, 0x42092);
-GAME_FIELD_AT(GameData, template_selector_x, template_selector_x, 0x42290);
-GAME_FIELD_AT(GameData, template_selector_y, template_selector_y, 0x42390);
-GAME_FIELD_AT(GameData, template_selector_z, template_selector_z, 0x42490);
 GAME_FIELD_AT(GameData, context_position_presets, context_position_presets, 0x42A54);
 GAME_FIELD_AT(GameData, at_C42A96, at_C42A96, 0x42A96);
 GAME_FIELD_AT(GameData, at_C457FB, at_C457FB, 0x457FB);

@@ -1,0 +1,2 @@
+# Fillers whose bytes are superseded by typed tables (src/data/*.c); the generator leaves them out.
+unknown_C42290   # template directories: src/data/template_cells.c

@@ -20,5 +20,5 @@ P
 printf '#include "game/game_image.h"\nGameData probe_gamedata;\n' > "$T/probe.c"
 gcc -m32 -g -gdwarf-4 -fms-extensions -w -I src -c "$T/probe.c" -o "$T/probe.o"
 mkdir -p src/data
-python3 tools/native/emit_game_data.py "$T/probe.o" "$T/image.bin" "$T/relocs.txt" "$T/low.c" src/data/game_data.c
+ZERO_FILLERS=${ZERO_FILLERS:-tools/native/data_unused.txt} python3 tools/native/emit_game_data.py "$T/probe.o" "$T/image.bin" "$T/relocs.txt" "$T/low.c" src/data/game_data.c
 rm -rf "$T"

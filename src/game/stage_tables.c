@@ -1,4 +1,5 @@
 /* Source stage tables, counters and display-list ordering. */
+#include "world/template_cells.h"
 #include <string.h>
 #include "game/stages.h"
 #include "game/globals.h"
@@ -83,9 +84,8 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     return (int16_t)(cached & 0x7FFF);
 }
 
-int16_t find_sorted_word(const uint8_t *table, int16_t key) {
-    const uint8_t *entries = table + 2;
-    int16_t low = 0, high = (int16_t)(*(const GameWord *)table >> 1);
+int16_t find_sorted_key(const TemplateCellSet *set, int16_t key) {
+    int16_t low = 0, high = set->count;   /* the search also probes the element after the last key */
     for (;;) {
         int16_t mid, entry;
         if ((int32_t)high - low < 0) {
@@ -93,7 +93,7 @@ int16_t find_sorted_word(const uint8_t *table, int16_t key) {
             return -1;
         }
         mid = (int16_t)((int16_t)((int16_t)(high - low) >> 1) + low);
-        entry = *(const GameWord *)(entries + (int32_t)(int16_t)(mid * 2));
+        entry = set->keys[mid];
         if (key == entry) return mid;
         if (key < entry) high = (int16_t)(mid - 1);
         else low = (int16_t)(mid + 1);

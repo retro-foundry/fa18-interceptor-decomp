@@ -1,5 +1,6 @@
 #ifndef FA18_GAME_CONTROL_RECORDS_H
 #define FA18_GAME_CONTROL_RECORDS_H
+#include "world/template_cells.h"
 #include "world/placement_records.h"
 
 #include <stdint.h>
@@ -238,7 +239,7 @@ void file_records_by_level(int16_t column, int16_t row, uint8_t *lists, FilingSt
  * fatal error $38, and a full list ($5D bytes) ends the expansion. Each
  * level's records standing in the cell are collected as the level changes,
  * and the whole cell is then filed by level. */
-void expand_cell_templates(int16_t row, int16_t column, const uint8_t *templates, const uint8_t *bitmap,
+void expand_cell_templates(int16_t row, int16_t column, const TemplateCellSet *const *templates, const uint8_t *bitmap,
                            uint8_t *lists, uint8_t *cursor, FilingState *state);
 
 #endif
