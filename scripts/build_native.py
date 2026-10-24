@@ -4,7 +4,8 @@ The game's data is compiled in (src/data/game_data.c, regenerated with
 tools/native/regen_game_data.sh); the build reads neither the ADF nor the executable.
 The structure layout is the 68000's, with 32-bit pointers, so the build is 32-bit: -m32 on Linux
 (build/linux32-cmake; needs a 32-bit libc and SDL3 for -m32), a Win32 generator elsewhere.
-With Nix: nix develop --command python3 scripts/build_native.py (or nix build .#native)."""
+With Nix: nix develop --command python3 scripts/build_native.py (or nix build .#native).
+--lockstep builds the peer host/fa18.lua drives (fa18_native_lockstep, indexed pages like the Amiga build)."""
 from pathlib import Path
 import argparse
 import shutil
@@ -15,12 +16,19 @@ ROOT = Path(__file__).resolve().parents[1]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--lockstep', action='store_true',
+                        help='Build the indexed-video peer the lockstep harness drives (build/native/fa18_native_lockstep)')
     parser.add_argument('--sdl3-source-dir', type=Path,
                         help='Local SDL3 source tree when SDL3 is not installed')
     args = parser.parse_args()
     configure = []
-    if sys.platform == 'linux':
-        configure.append('-DCMAKE_C_FLAGS=-m32')
+    flags = ['-m32'] if sys.platform == 'linux' else []
+    if args.lockstep:
+        # the renderer path the Amiga build runs (indexed pages, exact raster), on the host
+        flags.append('-DFA18_AMIGA_RTG040')
+        configure.append('-DFA18_COMPACT_VIDEO=ON')
+    if flags:
+        configure.append('-DCMAKE_C_FLAGS=' + ' '.join(flags))
     if args.sdl3_source_dir:
         source = args.sdl3_source_dir.resolve()
         if not (source / 'CMakeLists.txt').is_file():
@@ -29,9 +37,9 @@ def main():
     # Windows and Linux can share a checkout (for example through WSL), but
     # compiler/generator caches cannot be shared between the two systems.
     if sys.platform == "linux":
-        build = ROOT / "build/linux32-cmake"
+        build = ROOT / ("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake")
     else:
-        build = ROOT / "build/native-cmake"
+        build = ROOT / ("build/native-lockstep-cmake" if args.lockstep else "build/native-cmake")
     subprocess.run([sys.executable, "scripts/prune_build_artifacts.py", "--quiet"],
                    cwd=ROOT, check=True)
     subprocess.run(["cmake", "-S", ".", "-B", str(build),
@@ -43,7 +51,7 @@ def main():
     source = next((path for path in candidates if path.is_file()), None)
     if source is None:
         raise SystemExit("Native build did not produce the executable")
-    output = ROOT / "build/native" / name
+    output = ROOT / "build/native" / (name.replace("fa18_native", "fa18_native_lockstep") if args.lockstep else name)
     output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, output)
     print(output)
