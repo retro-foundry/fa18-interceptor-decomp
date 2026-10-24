@@ -93,7 +93,22 @@ def main():
             first = steps[0][1]
             pending.append('clock %d %d' % (int.from_bytes(first[at:at + 4], 'big'), int.from_bytes(first[at + 4:at + 8], 'big')))
     watched = {}
-    early_pending = None
+    delay_back = None
+    flips = {}   # step -> delay for steps whose picture flip is off the usual one step after an update
+    seen = 0
+    updates = []
+    for l in transcript:
+        if l in ('step', 'image'):
+            seen += 1
+        elif l.startswith('update '):
+            updates.append(seen)
+    for u in updates:
+        if u > 2900 and u + 2 < len(steps):
+            changed = lambda k: steps[k][0] != steps[k - 1][0]
+            if changed(u):
+                flips[u] = 0
+            elif not changed(u + 1) and changed(u + 2):
+                flips[u + 1] = 2
     for line in transcript:
         if args.tick_adjust and line.startswith('inject 458DA '):
             line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
@@ -101,13 +116,13 @@ def main():
         if line not in ('step', 'image'):
             continue
         if not args.no_early and line == 'step' and index > 2900 and index < len(steps):
-            if early_pending:   # back to the delay of the transcript after an early step
-                pending.insert(len(pending) - 1, 'delay %d' % early_pending[0])
-                early_pending = None
-            elif any(p.startswith('update ') for p in pending) and steps[index][0] != steps[index - 1][0]:
-                # the original's page flip came within this very step: answer with this step's picture ('delay 0')
-                pending.insert(len(pending) - 1, 'delay 0')
-                early_pending = (1,)
+            if delay_back and delay_back[0] == index:   # back to the delay of the transcript after an early/late step
+                pending.insert(len(pending) - 1, 'delay %d' % delay_back[1])
+                delay_back = None
+            elif index in flips:
+                # the original's page flip came within the update's own step ('delay 0') or a step late ('delay 2')
+                pending.insert(len(pending) - 1, 'delay %d' % flips[index])
+                delay_back = (index + 1, 1)
         if args.clock_now is not None and index < len(steps) and steps[index][1]:
             at = 0x45af2 - args.mem_offset + 8 * args.clock_now
             first = steps[min(index + args.clock_now, len(steps) - 1)][1]
