@@ -566,14 +566,14 @@ convex_mesh:
     FRAME_WORD(-28)=8; w.geometry=w.root; w.table=(uint8_t *)w.record;
 mesh_retry:
     load_longs(&w,(w.scene+24),7,h); add_scene_motion(h,w.scene,w.primary); add_scene_motion(h,w.scene+4,w.detail); add_scene_motion(h,w.scene+8,w.x);
-    w.root=w.geometry+14; w.record=(ControlRecord *)(w.table+14); FRAME_WORD(-30)=((ControlRecord *)w.root)->u00.s00.u00.head; w.root=w.root+2;
+    w.root=w.geometry+14; w.record=(ControlRecord *)(w.table+14); FRAME_WORD(-30)=*(const GameWord *)w.root; w.root=w.root+2;
     load_longs(&w,w.scene,7,h); ASL(primary,DY_PRIMARY,8); ASL(detail,DY_DETAIL,8); ASL(x,DY_X,8); AL(primary,DY_PRIMARY,frame_ref->l38); AL(x,DY_X,frame_ref->l3C);
 plane:
     w.root=w.root+6; L(y,DY_Y,w.primary); L(z,DY_Z,w.detail); L(rate_x,DY_RATE_X,w.x);
-    W(rate_y,DY_RATE_Y,w.record->u00.s00.u00.head); w.record=(ControlRecord *)((uint8_t *)w.record+2); EL(rate_y,DY_RATE_Y); SL(y,DY_Y,w.rate_y);
-    SW(z,DY_Z,w.record->u00.s00.u00.head); w.record=(ControlRecord *)((uint8_t *)w.record+2); W(rate_y,DY_RATE_Y,w.record->u00.s00.u00.head); w.record=(ControlRecord *)((uint8_t *)w.record+2); EL(rate_y,DY_RATE_Y); SL(rate_x,DY_RATE_X,w.rate_y);
+    W(rate_y,DY_RATE_Y,*(const GameWord *)w.record); w.record=(ControlRecord *)((uint8_t *)w.record+2); EL(rate_y,DY_RATE_Y); SL(y,DY_Y,w.rate_y);
+    SW(z,DY_Z,*(const GameWord *)w.record); w.record=(ControlRecord *)((uint8_t *)w.record+2); W(rate_y,DY_RATE_Y,*(const GameWord *)w.record); w.record=(ControlRecord *)((uint8_t *)w.record+2); EL(rate_y,DY_RATE_Y); SL(rate_x,DY_RATE_X,w.rate_y);
     load_words(&w,w.root,0xc0,-1,h); w.root=w.root+4; MUL(rate_y,DY_RATE_Y,w.y); MUL(rate_z,DY_RATE_Z,w.z); AL(rate_z,DY_RATE_Z,w.rate_y);
-    W(rate_y,DY_RATE_Y,((ControlRecord *)w.root)->u00.s00.u00.head); w.root=w.root+2; MUL(rate_y,DY_RATE_Y,w.rate_x);
+    W(rate_y,DY_RATE_Y,*(const GameWord *)w.root); w.root=w.root+2; MUL(rate_y,DY_RATE_Y,w.rate_x);
     signed_sum=native_add_sign32((int32_t)w.rate_z,(int32_t)w.rate_y); AL(rate_z,DY_RATE_Z,w.rate_y);
     if(signed_sum<0) { difference=sub_frame_word(frame,-30,1); if(difference>0 && frame_ref->l1E) goto plane; goto hit; }
     difference=sub_frame_word(frame,-28,1); if(difference>0 && frame_ref->l1C) goto mesh_retry;
