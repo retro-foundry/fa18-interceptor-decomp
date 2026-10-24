@@ -10,6 +10,9 @@ static uint64_t clock_base;   /* lockstep: the original's time at tick 0, in mic
 void native_clock_set_base(uint64_t microseconds) { clock_base=microseconds; }
 static uint32_t clock_now_seconds,clock_now_fraction;static int clock_now_valid;   /* lockstep: the original's own reading (its raw fields), until the next one */
 void native_clock_set_now(uint32_t seconds,uint32_t fraction) { clock_now_seconds=seconds;clock_now_fraction=fraction;clock_now_valid=1; }
+/* The reading the original's timer pass began with (the main-loop timers sample once before waiting and again while waiting). */
+static uint32_t clock_begin_seconds,clock_begin_fraction;static int clock_begin_valid,clock_in_begin;
+void native_clock_set_begin(uint32_t seconds,uint32_t fraction) { clock_begin_seconds=seconds;clock_begin_fraction=fraction;clock_begin_valid=1; }
 static NativeClockRead clock_read;
 static void *clock_context;
 static NativeClockStats clock_stats;
@@ -20,7 +23,7 @@ NativeClockStats native_clock_stats(void) { return clock_stats; }
 void native_clock_set(unsigned pal_ticks) { clock_ticks=pal_ticks; }
 void native_clock_request(void) {
 #ifdef FA18_AMIGA
-    const NativeTimeSample sample=clock_now_valid?(NativeTimeSample){clock_now_seconds,clock_now_fraction}:clock_read?clock_read(clock_context):
+    const NativeTimeSample sample=(clock_in_begin&&clock_begin_valid)?(NativeTimeSample){clock_begin_seconds,clock_begin_fraction}:clock_now_valid?(NativeTimeSample){clock_now_seconds,clock_now_fraction}:clock_read?clock_read(clock_context):
         (NativeTimeSample){(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)/1000000u),(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)%1000000u)};
     native_game_image.menu_time_request_20 = sample.seconds;
     native_game_image.menu_time_request_24 = sample.microseconds;
@@ -29,8 +32,8 @@ void native_clock_request(void) {
     clock_stats.low_bits_seen|=(uint32_t)1u<<(micros&31u);
 #else
     const uint64_t sample=clock_read?clock_read(clock_context):(uint64_t)clock_ticks*20000u+clock_base;
-    native_game_image.menu_time_request_20 = clock_now_valid?clock_now_seconds:(uint32_t)(sample/1000000u);
-    native_game_image.menu_time_request_24 = clock_now_valid?clock_now_fraction:(uint32_t)(sample%1000000u);
+    native_game_image.menu_time_request_20 = (clock_in_begin&&clock_begin_valid)?clock_begin_seconds:clock_now_valid?clock_now_seconds:(uint32_t)(sample/1000000u);
+    native_game_image.menu_time_request_24 = (clock_in_begin&&clock_begin_valid)?clock_begin_fraction:clock_now_valid?clock_now_fraction:(uint32_t)(sample%1000000u);
     ++clock_stats.requests;clock_stats.last_microseconds=sample;
     clock_stats.low_bits_seen|=(uint32_t)1u<<(sample&31u);
 #endif
@@ -44,3 +47,5 @@ void native_clock_sample(void) {
     const MenuContextHooks hooks={.consume=request};
     read_menu_time_sample(&hooks); /* C16D04, including request/result stores. */
 }
+
+void native_clock_sample_begin(void) { clock_in_begin=1;native_clock_sample();clock_in_begin=0; }

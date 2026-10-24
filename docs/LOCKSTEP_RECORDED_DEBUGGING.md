@@ -2,10 +2,10 @@
 
 Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
 12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
-Current: 9740 of 12001 steps equal on `demo1_12000.fa18rec` (replay with `--clock-now 0`). Remaining diff ranges:
-3070, 3221, 3386, 3904-3910, 4024, 4596-4718, 4832-4898, 4975-6388 (a distant target aircraft the original draws at the
-screen edge every iteration is missing: its list entry is drawn only every 4th iteration, i.e. the model returns 0),
-7130-7154, 8343, 8759, 8999, 9288-9302 (two extra ground triangles at the left edge), 10026+ (dense from 10542).
+Current: 11586 of 12001 steps equal on `demo1_12000.fa18rec` (step 0 is always different: the original's first
+picture is black). `demo1.fa18rec`: 3000 of 3001. Remaining diff ranges: 5860-5888 and 6198-6330 (a small orange shape
+by the wing: the missile/flare record), 11311-11546 (a 17-pixel grey column next to the HUD frame), 11730-11747,
+11994-12000.
 
 ## Rules (user-given)
 - No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
@@ -146,6 +146,21 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Original iteration order (C0EFD4): input, stage, notifications, view controls, record pass C1C63E, ... C0D730 display
   decision, scene/HUD (C30764... message line C322EE last), then C12242/C25312 (timers)/C2548A/C53F9C, tick increment,
   C2B3C2.
+
+## Findings of the fourth session (9740 -> 11586)
+- Records and lists are not interchangeable on little-endian hosts: `selected_list` holds plain words (read them as words,
+  not through `ControlRecord::head`); `PlacementEntry::f14` is the word at +0x14 (it had been mapped to +0x16); the
+  selection marker is a memory-order copy of `target_mark` (the LE swap of its two words was wrong). 9740 -> 10607 -> 11214.
+- With f14 fixed the original's skip of list entries that drew nothing works, and the exact-raster build now uses cached
+  visibility like the original (the original does not revisit those entries every iteration). 11214 -> 11570.
+- The clock the timers see: the replay feeds the original's raw `$45AF2/$45AF6` (poll sample, `clocknow`) and its previous
+  pair `$45B02/$45B06` (the sample the timer pass began with, `clockbegin`). The raw fraction field has stale upper bits that
+  the elapsed-time arithmetic reads, so never normalise it. 10607 -> 10836 -> 11586.
+- The original's page flip lands inside the update's own step on a few iterations (the picture changes at the step of an
+  `update` line) or one step late: the replay answers those with `delay 0` / `delay 2` (`flips` in lockstep_replay.py).
+- `draw_gauge_bar` draws nothing at x<=0 (C30954). 9218 -> 9740.
+- Orig probes in host/fa18.lua: `pllog` (placement visits and results), `fclog` (offset face C2139E and its z test), `tklog`,
+  `f6log`. Native debug prints are env-gated one-off edits: put them in, compare, `git checkout` the file.
 
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`

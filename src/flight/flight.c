@@ -426,7 +426,8 @@ void native_flight_start_demo(NativeFrontend *game) {
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
     (void)context;(void)bounds;
     switch(child) {
-    case MT_SAMPLE_BEGIN: case MT_SAMPLE_POLL: native_clock_sample(); break;
+    case MT_SAMPLE_BEGIN: native_clock_sample_begin(); break;
+    case MT_SAMPLE_POLL: native_clock_sample(); break;
     case MT_COUNT_FIRST: tick_timer(&native_game_image.info_request); break;
     case MT_COUNT_SECOND: tick_timer(&native_game_image.mission_flags_b[5]); break;
     case MT_COUNT_THIRD: tick_timer(&native_game_image.tone_mute); break;

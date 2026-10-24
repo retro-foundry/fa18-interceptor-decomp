@@ -64,9 +64,10 @@ def main():
     ap.add_argument('--steps', type=int, default=0)
     ap.add_argument('--tick-adjust', type=int, default=0, help='add this to the frame counter the transcript injects at the start (the recording has +1)')
     ap.add_argument('--clock', type=int, nargs=2, metavar=('SEC', 'USEC'), help='the original\'s clock at step 0 (read from the recorded memory when it holds $45AF2)')
-    ap.add_argument('--clock-now', type=int, default=None, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
+    ap.add_argument('--clock-now', type=int, default=0, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
     ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
     ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
+    ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
@@ -125,9 +126,12 @@ def main():
                 delay_back = (index + 1, 1)
         if args.clock_now is not None and index < len(steps) and steps[index][1]:
             at = 0x45af2 - args.mem_offset + 8 * args.clock_now
-            first = steps[min(index + args.clock_now, len(steps) - 1)][1]
+            first = steps[max(0, min(index + args.clock_now, len(steps) - 1))][1]
             at = 0x45af2 - args.mem_offset
             pending.insert(len(pending) - 1, 'clocknow %d %d' % (int.from_bytes(first[at:at + 4], 'big'), int.from_bytes(first[at + 4:at + 8], 'big')))
+            if args.clock_begin:   # the sample the original's timer pass began with: its previous-seconds pair ($45B02/$45B06)
+                bat = 0x45b02 - args.mem_offset
+                pending.insert(len(pending) - 1, 'clockbegin %d %d' % (int.from_bytes(first[bat:bat + 4], 'big'), int.from_bytes(first[bat + 4:bat + 8], 'big')))
         peer.stdin.write(('\n'.join(pending) + '\n').encode())
         pending = []
         header = b''

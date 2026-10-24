@@ -256,6 +256,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         else if(sscanf(line,"stage %u",&code)==1) lockstep_stage_value=code;
         else if(sscanf(line,"delay %u",&code)==1) lockstep_delay=code;
         else if(sscanf(line,"clock %u %u",&code,&b)==2) native_clock_set_base((uint64_t)code*1000000u+(unsigned)b);   /* the original's time at tick 0 */
+        else if(sscanf(line,"clockbegin %u %u",&code,&b)==2) native_clock_set_begin(code,b);
         else if(sscanf(line,"clocknow %u %u",&code,&b)==2) native_clock_set_now(code,b);   /* the original's reading at this step */
         else if(sscanf(line,"update %u",&code)==1) lockstep_flights+=code;
         else if(!strncmp(line,"inject ",7)) lockstep_inject(game,line+7);
