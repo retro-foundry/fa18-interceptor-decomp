@@ -2,10 +2,10 @@
 
 Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
 12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
-Current: 11586 of 12001 steps equal on `demo1_12000.fa18rec` (step 0 is always different: the original's first
-picture is black). `demo1.fa18rec`: 3000 of 3001. Remaining diff ranges: 5860-5888 and 6198-6330 (a small orange shape
-by the wing: the missile/flare record), 11311-11546 (a 17-pixel grey column next to the HUD frame), 11730-11747,
-11994-12000.
+Current: 11936 of 12001 steps equal on `demo1_12000.fa18rec` (step 0 is always different: the original's first
+picture is black). `demo1.fa18rec`: 3000 of 3001. Remaining diff ranges: 5860-5888 (an orange wing-tip shape drawn on the
+plane that the original does not draw), 6198-6207 (one pixel of the exploding target), 11730-11747 (4 px), 11994-12000
+(one pixel where two thin faces meet: a shade boundary off by one).
 
 ## Rules (user-given)
 - No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
@@ -161,6 +161,12 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - `draw_gauge_bar` draws nothing at x<=0 (C30954). 9218 -> 9740.
 - Orig probes in host/fa18.lua: `pllog` (placement visits and results), `fclog` (offset face C2139E and its z test), `tklog`,
   `f6log`. Native debug prints are env-gated one-off edits: put them in, compare, `git checkout` the file.
+
+- More little-endian layout hazards found this way (all pictures were right except in rare states): `ScreenPair` led with
+  the long, so injected/dumped marks swapped as a long (the target box vanished when the target was left of the frame);
+  `shape_point_lists[44]` covered the point words that follow the 8 pointers, swapping every word pair (explosion
+  debris triangles too small). Audit idea: a `uint32_t name[N]` member whose entries are not pointers/longs
+  (script in the session notes: compare with image.bin) or a union that leads with a long over memory-order words.
 
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
