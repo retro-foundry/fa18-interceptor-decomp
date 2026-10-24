@@ -8,6 +8,8 @@
 static unsigned clock_ticks;
 static uint64_t clock_base;   /* lockstep: the original's time at tick 0, in microseconds */
 void native_clock_set_base(uint64_t microseconds) { clock_base=microseconds; }
+static uint64_t clock_now;static int clock_now_valid;   /* lockstep: the original's own reading, until the next one */
+void native_clock_set_now(uint64_t microseconds) { clock_now=microseconds;clock_now_valid=1; }
 static NativeClockRead clock_read;
 static void *clock_context;
 static NativeClockStats clock_stats;
@@ -18,7 +20,7 @@ NativeClockStats native_clock_stats(void) { return clock_stats; }
 void native_clock_set(unsigned pal_ticks) { clock_ticks=pal_ticks; }
 void native_clock_request(void) {
 #ifdef FA18_AMIGA
-    const NativeTimeSample sample=clock_read?clock_read(clock_context):
+    const NativeTimeSample sample=clock_now_valid?(NativeTimeSample){(uint32_t)(clock_now/1000000u),(uint32_t)(clock_now%1000000u)}:clock_read?clock_read(clock_context):
         (NativeTimeSample){(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)/1000000u),(uint32_t)((clock_base+(uint64_t)clock_ticks*20000u)%1000000u)};
     native_game_image.menu_time_request_20 = sample.seconds;
     native_game_image.menu_time_request_24 = sample.microseconds;
@@ -26,7 +28,7 @@ void native_clock_request(void) {
     ++clock_stats.requests;clock_stats.last_microseconds=micros;
     clock_stats.low_bits_seen|=(uint32_t)1u<<(micros&31u);
 #else
-    const uint64_t sample=clock_read?clock_read(clock_context):(uint64_t)clock_ticks*20000u+clock_base;
+    const uint64_t sample=clock_now_valid?clock_now:clock_read?clock_read(clock_context):(uint64_t)clock_ticks*20000u+clock_base;
     native_game_image.menu_time_request_20 = (uint32_t)(sample/1000000u);
     native_game_image.menu_time_request_24 = (uint32_t)(sample%1000000u);
     ++clock_stats.requests;clock_stats.last_microseconds=sample;

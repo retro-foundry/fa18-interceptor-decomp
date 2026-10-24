@@ -17,6 +17,7 @@ typedef struct {
 } NativeClockStats;
 void native_clock_set_source(NativeClockRead read,void *context);
 void native_clock_set_base(uint64_t microseconds);
+void native_clock_set_now(uint64_t microseconds);
 NativeClockStats native_clock_stats(void);
 void native_clock_set(unsigned pal_ticks);
 void native_clock_request(void);

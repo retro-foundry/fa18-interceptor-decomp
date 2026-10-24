@@ -64,6 +64,7 @@ def main():
     ap.add_argument('--steps', type=int, default=0)
     ap.add_argument('--tick-adjust', type=int, default=0, help='add this to the frame counter the transcript injects at the start (the recording has +1)')
     ap.add_argument('--clock', type=int, nargs=2, metavar=('SEC', 'USEC'), help='the original\'s clock at step 0 (read from the recorded memory when it holds $45AF2)')
+    ap.add_argument('--clock-now', type=int, default=None, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
@@ -96,6 +97,11 @@ def main():
         pending.append(line)
         if line not in ('step', 'image'):
             continue
+        if args.clock_now is not None and index < len(steps) and steps[index][1]:
+            at = 0x45af2 - args.mem_offset + 8 * args.clock_now
+            first = steps[min(index + args.clock_now, len(steps) - 1)][1]
+            at = 0x45af2 - args.mem_offset
+            pending.insert(len(pending) - 1, 'clocknow %d %d' % (int.from_bytes(first[at:at + 4], 'big'), int.from_bytes(first[at + 4:at + 8], 'big')))
         peer.stdin.write(('\n'.join(pending) + '\n').encode())
         pending = []
         header = b''
