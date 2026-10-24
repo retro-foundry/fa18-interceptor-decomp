@@ -554,12 +554,12 @@ GAME_FIELD_AT(ClipInput, count, u00.s00.count, 0x02);
  * PROJECTED_PAIR holds -1 in both when off screen. */
 typedef struct GAME_PACKED ScreenPair {
     union GAME_PACKED {
-        uint32_t f00l;
-        struct GAME_PACKED {
+        struct GAME_PACKED {   /* first: the pair is two words in memory order, so the original's bytes convert word by word */
             int16_t x;
             int16_t y;
 
 } s00;
+        uint32_t f00l;
     } u00; /* +00 */
 } ScreenPair;
 GAME_RECORD_SIZE(ScreenPair, 0x04);
