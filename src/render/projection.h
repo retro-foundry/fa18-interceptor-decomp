@@ -13,6 +13,9 @@ int project_view_point(int16_t x, int16_t y, int16_t depth);
  * circle from their mode and size ($C2EC94/$C2EC9C/$C2ECA4). */
 int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius);
+/* The same, but -1 when the original returns with the negative flag set. */
+int project_view_point_mode_flags(int16_t x, int16_t y, int16_t depth,
+                                  int16_t mode, int16_t size, int16_t radius);
 
 /* Transform the fixed tuple through the view matrix and submit its circle
  * ($C0DAEE). */

@@ -390,7 +390,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x004: case 0x0e8: {
         Point3 *point = workspace_point((int32_t)word(stream));
         native_game_image.u5954.current_colour = word(stream);
-        return project_view_point_mode(point->u00.s00.x,point->u00.s00.y,point->z,
+        return project_view_point_mode_flags(point->u00.s00.x,point->u00.s00.y,point->z,
             index==4?native_game_image.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
@@ -449,7 +449,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
         native_game_image.u5954.current_colour = kind;
-        return project_view_point_mode(native_game_image.clip_input.vertex[0].u00.s00.x,native_game_image.clip_input.vertex[0].u00.s00.y,
+        return project_view_point_mode_flags(native_game_image.clip_input.vertex[0].u00.s00.x,native_game_image.clip_input.vertex[0].u00.s00.y,
             native_game_image.clip_input.vertex[0].z,native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;

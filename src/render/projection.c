@@ -16,7 +16,10 @@
 #include "game/game_image.h"
 #include "game/stream.h"
 
-int project_view_point(int16_t x, int16_t y, int16_t depth) {
+/* 1 accepted, 0 refused with the flags clear ($C2EC70/$C2ED6C), -1 refused at
+ * $C2EC82, whose MOVE.L #-1 leaves the negative flag that makes a model
+ * command stream give up (BLT after the dispatch at $C1F944). */
+static int project_view_point_flags(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
     if(native_canvas_current()) {
         if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.u00.f00l = 0xffffffffu;return 0;}
@@ -24,7 +27,7 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     }
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
         native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
-        return 0;
+        return -1;
     }
     if (depth <= 0) {
         native_game_image.error_code = 0x1B;
@@ -41,17 +44,22 @@ int project_view_point(int16_t x, int16_t y, int16_t depth) {
     sy = (int16_t)(180 - sy);
     if (sy > ((int16_t)native_game_image.line_last_row)) {
         native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
-        return 0;
+        return -1;
     }
     native_game_image.projected_pair.u00.s00.x = (uint16_t)sx;
     native_game_image.projected_pair.u00.s00.y = (uint16_t)sy;
     return 1;
 }
 
-int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
+int project_view_point(int16_t x, int16_t y, int16_t depth) {
+    return project_view_point_flags(x, y, depth) > 0;
+}
+
+int project_view_point_mode_flags(int16_t x, int16_t y, int16_t depth,
                             int16_t mode, int16_t size, int16_t radius) {
     int16_t px, py;
-    if (!project_view_point(x, y, depth)) return 0;
+    int shown = project_view_point_flags(x, y, depth);
+    if (shown <= 0) return shown;
     px = native_game_image.projected_pair.u00.s00.x;
     py = native_game_image.projected_pair.u00.s00.y;
     if (mode >= 0) {
@@ -69,6 +77,11 @@ int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
     case -4: draw_filled_circle(px, py, radius); return 1;
     default: return 1;
     }
+}
+
+int project_view_point_mode(int16_t x, int16_t y, int16_t depth,
+                            int16_t mode, int16_t size, int16_t radius) {
+    return project_view_point_mode_flags(x, y, depth, mode, size, radius) > 0;
 }
 
 void draw_fixed_matrix_mark(void) {
