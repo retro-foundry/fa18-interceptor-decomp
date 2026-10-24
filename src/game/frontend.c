@@ -707,7 +707,7 @@ static unsigned intro_updates(NativeFrontend *game) {
     }
     return 1;
 }
-uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;extern int native_lockstep_hold;
+uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;unsigned native_lockstep_latency;extern int native_lockstep_hold;
 #ifndef FA18_AMIGA
 int native_lockstep_hold;   /* the first frames of the lockstep are held until the driver releases them */
 uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;   /* the original's two bitmap pages (planar), when the driver sends them */
@@ -738,8 +738,14 @@ static void run_updates(NativeFrontend *game) {
         /* Lockstep: the original shows an update's picture after the next iteration has run, so the picture on
          * show is the one as it stood before the update that is about to run. */
         if(game->flight_cadence.external && !native_lockstep_hold) {
-            if(game->chunky) memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
-            else {native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,sizeof native_lockstep_shown);}   /* no indexed pages: read the bitplanes */
+            /* The pictures as they stood before the last updates: the original sometimes shows one that is a further
+             * iteration old ("latency N" from the driver). */
+            static uint8_t history[3][320*200];static unsigned history_count;
+            memmove(history[1],history[0],sizeof history[0]*2);
+            if(game->chunky) memcpy(history[0],game->chunky->pages[game->displayed_page],sizeof history[0]);
+            else {native_display_read_pixels(game);memcpy(history[0],game->indices,sizeof history[0]);}   /* no indexed pages: read the bitplanes */
+            if(history_count<3) ++history_count;
+            memcpy(native_lockstep_shown,history[native_lockstep_latency<history_count?native_lockstep_latency:history_count-1],sizeof native_lockstep_shown);
             native_lockstep_shown_valid=1;
         }
         native_frontend_update(game);

@@ -54,6 +54,36 @@ def read_exact(f, n):
     return out
 
 
+def derive_latency(path, updates, count):
+    """Per update, how many iterations older than the peer's picture the original's was: {update step: 0|1|2}."""
+    native, orig = {}, {}
+    for line in open(path):
+        i, n, o = line.split()
+        native[int(i)], orig[int(i)] = n, o
+    gens, last, genat = [], None, {}
+    for i in range(count):
+        if i in native and native[i] != last:
+            gens.append(native[i]); last = native[i]
+        genat[i] = len(gens) - 1
+    result, carried, prev_orig = {}, 0, None
+    for i in range(count):
+        if i not in orig:
+            continue
+        if prev_orig is not None and orig[i] != prev_orig and i > 2900:
+            top = genat[i]
+            found = [top - k for k in range(3) if top - k >= 0 and gens[top - k] == orig[i]]
+            if found and len(found) == 1:
+                latency = top - found[0]
+                before = [u for u in updates if u <= i]
+                # A rise shows at the update before: that one's picture is held (it equals the one already on show).
+                at = len(before) - (2 if latency > carried else 1)
+                if at >= 0:
+                    result[before[at]] = latency
+                carried = latency
+        prev_orig = orig[i]
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('recording')
@@ -70,6 +100,10 @@ def main():
     ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
     ap.add_argument('--dump-range', metavar='OFF:LEN', help='have the peer dump only this (hex) range instead of the recorded one; use with --mem-offset (compared against the recorded bytes at that offset)')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
+    ap.add_argument('--frames', nargs=3, metavar=('FIRST', 'LAST', 'DIR'), help='save the raw RGB pictures (orig and native) of those steps, to compare one against another step')
+    ap.add_argument('--hashes', metavar='FILE', help='only write "STEP native-crc orig-crc" per step (the pass that derives the latency file)')
+    ap.add_argument('--latency-file', metavar='FILE', help='per-update picture latency derived from the recording (default RECORDING.latency; made by a first pass when missing)')
+    ap.add_argument('--no-latency', action='store_true', help='do not give the peer the original\'s extra picture latency')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
@@ -111,6 +145,25 @@ def main():
                 flips[u] = 0
             elif not changed(u + 1) and changed(u + 2):
                 flips[u + 1] = 2
+    latency_at = {}   # step -> latency to give the peer before that step's update
+    if not args.no_latency and not args.hashes and updates:
+        lat_path = args.latency_file or args.recording + '.latency'
+        if not os.path.exists(lat_path):
+            hash_path = os.path.join(tempfile.mkdtemp(), 'hashes.txt')
+            sub = [sys.executable, os.path.abspath(__file__), args.recording, '--peer', args.peer, '--adf', args.adf, '--save-dir', args.save_dir, '--hashes', hash_path, '--no-latency']
+            if args.demo: sub.append('--demo')
+            if args.tick_adjust: sub += ['--tick-adjust', str(args.tick_adjust)]
+            if args.steps: sub += ['--steps', str(args.steps)]
+            subprocess.run(sub, check=True, stdout=subprocess.DEVNULL)
+            import json
+            json.dump({str(k): v for k, v in derive_latency(hash_path, updates, len(steps)).items()}, open(lat_path, 'w'))
+        import json
+        found = {int(k): v for k, v in json.load(open(lat_path)).items()}
+        current = 0
+        for u in sorted(updates):
+            if u in found and found[u] != current:
+                current = found[u]
+                latency_at[u] = current
     for line in transcript:
         if args.tick_adjust and line.startswith('inject 458DA '):
             line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
@@ -119,6 +172,8 @@ def main():
         pending.append(line)
         if line not in ('step', 'image'):
             continue
+        if line == 'step' and index in latency_at:
+            pending.insert(len(pending) - 1, 'latency %d' % latency_at[index])
         if not args.no_early and line == 'step' and index > 2900 and index < len(steps):
             if delay_back and delay_back[0] == index:   # back to the delay of the transcript after an early/late step
                 pending.insert(len(pending) - 1, 'delay %d' % delay_back[1])
@@ -149,6 +204,9 @@ def main():
         a, b = native, emu
         if name == 'menu':
             a, b = blank(a, w), blank(b, w)
+        if args.hashes:
+            with open(args.hashes, 'a') as hf:
+                hf.write('%d %08x %08x\n' % (index, zlib.crc32(a), zlib.crc32(b)))
         diff = sum(1 for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3]) if a != b else 0
         print('DIFF %d %d' % (index, diff))
         if args.pixels is not None and index == args.pixels:
@@ -181,6 +239,10 @@ def main():
                 tops.append(top)
             print('COL %d %d %d' % (index, tops[0], tops[1]))
         equal += diff == 0
+        if args.frames and int(args.frames[0]) <= index <= int(args.frames[1]):
+            os.makedirs(args.frames[2], exist_ok=True)
+            open(os.path.join(args.frames[2], '%d_orig.rgb' % index), 'wb').write(b)
+            open(os.path.join(args.frames[2], '%d_native.rgb' % index), 'wb').write(a)
         if mem:
             deadline = time.time() + 2
             while time.time() < deadline:

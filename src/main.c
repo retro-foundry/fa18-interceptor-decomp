@@ -142,7 +142,7 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
  * the screen rows (scanlines) of the glyphs written since the previous frame, in order and comma-separated, or "-". The protocol owns the
  * original stdout; everything else the program prints goes to stderr. */
 static FILE *lockstep_out;
-extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;
+extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;extern unsigned native_lockstep_latency;
 extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
 extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
 static uint32_t lockstep_stage_value,lockstep_flights;   /* the original's stage routine and the main-loop updates it has made */
@@ -258,6 +258,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         else if(sscanf(line,"mem %x %x",&code,&b)==2) {lockstep_mem_offset=code;lockstep_mem_length=(unsigned)b;}
         else if(sscanf(line,"stage %u",&code)==1) lockstep_stage_value=code;
         else if(sscanf(line,"delay %u",&code)==1) lockstep_delay=code;
+        else if(sscanf(line,"latency %u",&code)==1) native_lockstep_latency=code<2u?code:2u;
         else if(sscanf(line,"clock %u %u",&code,&b)==2) native_clock_set_base((uint64_t)code*1000000u+(unsigned)b);   /* the original's time at tick 0 */
         else if(sscanf(line,"clockbegin %u %u",&code,&b)==2) native_clock_set_begin(code,b);
         else if(sscanf(line,"clocknow %u %u",&code,&b)==2) native_clock_set_now(code,b);   /* the original's reading at this step */
