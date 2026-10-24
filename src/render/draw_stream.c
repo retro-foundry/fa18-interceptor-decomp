@@ -617,7 +617,7 @@ int draw_quad_list(StreamPtr *stream) {
     native_game_image.u56E6.s56E6.u56E8.line_colour = 8;
     native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0;
     native_game_image.u56EA.s56EA.poly_mask_blit = 0;
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     for (;;) {
         int16_t o[4];
         uint8_t *in = clip_vertices();
@@ -658,7 +658,7 @@ int draw_quad_strip(StreamPtr *stream) {
         a = plus(tripled, minus(p0, p3));
         b = minus(get(q - 6), p3);
     }
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     for (;;) {
         Vertex p = get(q);
         put((uint8_t *)&native_game_image.clip_input.vertex[0], p);
@@ -675,7 +675,7 @@ int draw_quad_strip(StreamPtr *stream) {
 /* ---- grids of faces -------------------------------------------------------- */
 
 static int grid_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3) {
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     put((uint8_t *)&native_game_image.clip_input.vertex[0], p0);
     put((uint8_t *)&native_game_image.clip_input.vertex[1], p1);
     put((uint8_t *)&native_game_image.clip_input.vertex[2], p2);
@@ -727,7 +727,7 @@ int draw_face_grid_plain(StreamPtr *stream) {
 static int lattice_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3,
                         const LatticeFaceHooks *hooks, int back, Vertex along) {
     int drawn;
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     put((uint8_t *)&native_game_image.clip_input.vertex[0], p0);
     put((uint8_t *)&native_game_image.clip_input.vertex[1], p1);
     put((uint8_t *)&native_game_image.clip_input.vertex[2], p2);
@@ -854,7 +854,7 @@ int draw_split_square(StreamPtr *stream) {
     *stream += 4;
     if (reject_square_origin(corner))
         return -1;
-    native_game_image.clip_input.u00.f00l = 3;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 3;
     a = (int16_t)((uint16_t)native_game_image.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
@@ -963,7 +963,7 @@ int draw_square_faces(StreamPtr *stream) {
 
     *stream += 6;
     if (reject_square_origin(v1)) return -1;
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     if (square_diagonal(colours, &colour)) {
         native_game_image.u5954.current_colour = colour;
         put(in, v0);
@@ -1232,7 +1232,7 @@ int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame) {
     uint8_t *in = clip_vertices();
     Vertex p0, p1, p2, q;
 
-    native_game_image.clip_input.u00.f00l = 4;
+    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
     p0 = get(vertex_at(next_word(stream)));
     p1 = get(vertex_at(next_word(stream)));
     p2 = get(vertex_at(next_word(stream)));
