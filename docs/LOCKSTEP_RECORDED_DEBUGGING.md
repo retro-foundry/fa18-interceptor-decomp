@@ -2,10 +2,10 @@
 
 Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
 12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
-Current: 4295 of 12001 steps equal on `demo1_12000.fa18rec` (the peer no longer crashes; the plane takes off
-and follows the original). Remaining diffs: step 701 (12 px, mast base row y=34) and long clusters from
-1635 on (the whole chase-view plane/ground silhouette is shifted about 4 px left in native, so the
-view/camera or polygon edge set-up differs once the plane pitches; positions and the record matrix match).
+Current: 9740 of 12001 steps equal on `demo1_12000.fa18rec` (replay with `--clock-now 0`). Remaining diff ranges:
+3070, 3221, 3386, 3904-3910, 4024, 4596-4718, 4832-4898, 4975-6388 (a distant target aircraft the original draws at the
+screen edge every iteration is missing: its list entry is drawn only every 4th iteration, i.e. the model returns 0),
+7130-7154, 8343, 8759, 8999, 9288-9302 (two extra ground triangles at the left edge), 10026+ (dense from 10542).
 
 ## Rules (user-given)
 - No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
@@ -126,6 +126,26 @@ The recordings were made with the lua default `tickadjust=+1`, which made the pe
 ahead of the original's for the whole run (the HUD blink parity and several gates then differ). The committed
 transcripts now inject `458DA 0000` instead (`--tick-adjust -1` on the old files); the peer's counter then follows the
 original's exactly, one step late. 5137 -> 5609 equal steps.
+
+## Findings of the third session (8495 -> 9740)
+- The transcript's `update N` lines mark the start of the original's iterations; the original's iteration is 6-7 steps long
+  (its draw takes that many PAL ticks), the host runs a whole iteration in its start step. State compared per step therefore
+  differs by up to one iteration even when equal: compare per iteration, not per step. The memory dump read by the replay
+  can be stale/racy (the file is read after the picture): trust pictures first.
+- Main-loop timers (`begin_main_loop_timers`, C25312) run at the END of the original's iteration, i.e. at the step the next
+  iteration starts. In lockstep (`flight_cadence.external`) `native_flight_tick` now begins them (and finishes the frame
+  clock) at the start of the next call, with that step's clock. 8495 -> 9102.
+- The timers count whole seconds of the original's clock, so the sub-step phase matters. `lockstep_replay.py --clock-now 0`
+  sends `clocknow S U` before every step from the original's recorded $45AF2/$45AF6; the peer's clock source returns it
+  (`native_clock_set_now`). 9102 -> 9218.
+- `draw_gauge_bar` (C30918): the original draws nothing at all when the bar is panned to x<=0 or x>0x13C; the host drew a
+  clipped bar. Kept only for the widescreen canvas. 9218 -> 9740.
+- Probes added to `host/fa18.lua`: `tklog` (game tick, frame/increment/idle/reset points), `f6log` (writes of the
+  record speed word, plus frame/recpass/hud/msgline/post event order). `lockstep_replay.py --column X Y0 Y1` prints the
+  first gauge-green row per step for both sides.
+- Original iteration order (C0EFD4): input, stage, notifications, view controls, record pass C1C63E, ... C0D730 display
+  decision, scene/HUD (C30764... message line C322EE last), then C12242/C25312 (timers)/C2548A/C53F9C, tick increment,
+  C2B3C2.
 
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
