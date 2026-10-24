@@ -1,3 +1,4 @@
+#include <string.h>
 #include "input/pending_input.h"
 #include "game/globals.h"
 #include "game/game_vars.h"
@@ -39,18 +40,18 @@ h->consume(h->context,PENDING_DISPATCH_KEY,key);
     }
 
     if(!mode) {
-        value=native_game_image.u599A.event_flag_byte; native_game_image.record_word_a = value;
+        value=(uint16_t)(native_game_image.u599A.bytes[0]<<8|native_game_image.u599A.bytes[1]); native_game_image.record_word_a = value;
 
-        value=native_game_image.u599C.pending_command_word_b; native_game_image.record_word_b = value;
+        value=(uint16_t)(native_game_image.u599C.bytes[0]<<8|native_game_image.u599C.bytes[1]); native_game_image.record_word_b = value;
 
-        native_game_image.u599A.event_flag_byte = 0; native_game_image.u599C.pending_command_word_b = 0;
+        memset(native_game_image.u599A.bytes,0,2); memset(native_game_image.u599C.bytes,0,2);
 
     } else {
 
         if(mode==1) {
-            value=native_game_image.u599C.pending_command_word_b; native_game_image.record_word_b = value;
+            value=(uint16_t)(native_game_image.u599C.bytes[0]<<8|native_game_image.u599C.bytes[1]); native_game_image.record_word_b = value;
 
-            native_game_image.u599C.pending_command_word_b = 0;
+            memset(native_game_image.u599C.bytes,0,2);
         }
     }
 

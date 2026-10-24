@@ -32,7 +32,7 @@ static int16_t corner(int16_t width,int16_t height,int16_t x,int16_t y) {
     return (int16_t)(((int32_t)width*x+(int32_t)height*y)>>8);
 }
 void prepare_setup_bounds(const MainTimerHooks *h) {
-    uint8_t *const table=((uint8_t *)&native_game_image.at_C44880);
+    uint8_t *const table=((uint8_t *)&native_game_image.model_data_c)+(0xC44880-0xC44500);
     const uint8_t *cursor=table;
     SetupBounds *record; MainTimerBounds scaled; int16_t offset,width,height,points[6]; unsigned i;
 

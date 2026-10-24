@@ -20,7 +20,7 @@ static uint16_t copy_vertex(Point3 **dst, const Point3 *v) {
 static Point3 *start_input(int16_t count) {
     native_game_image.clip_input.u00.s00.shift = 0; /* no shift */
     native_game_image.clip_input.u00.s00.count = count;
-    return (Point3 *)(&native_game_image.clip_input + 1);
+    return native_game_image.clip_input.vertex;
 }
 
 int draw_indexed_face(StreamPtr *face) {

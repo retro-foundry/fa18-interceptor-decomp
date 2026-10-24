@@ -14,7 +14,8 @@ import sys
 image = open(sys.argv[1], 'rb').read()
 relocs = {int(x) for x in open(sys.argv[2]).read().split()}
 BASE = 0xC00000
-FIRST, END = 0x34A50, 0x3D0A0
+# the model regions: (suffix, first, end); the first is the main one, the others lie in code and variable gaps
+REGIONS = [('', 0x34A50, 0x3D0A0), ('8', 0x8718, 0x89F0), ('B', 0xDB50, 0xDDAE), ('C', 0x44500, 0x45624)]
 
 
 def sw(o): return int.from_bytes(image[o:o + 2], 'big', signed=True)
@@ -25,7 +26,9 @@ def lw(o): return int.from_bytes(image[o:o + 4], 'big')
 bytes_at = set()
 for i in range(219):
     d = lw(0x22048 + i * 20 + 4) - BASE
-    if not (FIRST <= d < END):
+    if lw(0x22048 + i * 20) in (0xC096BC, 0xC096CA):   # the ground descriptors carry no ModelBound
+        continue
+    if not any(f <= d < e for _, f, e in REGIONS):
         continue
     at = sw(d)
     if at >= 0:
@@ -35,35 +38,35 @@ for i in range(219):
     bound = d + (at & 0xFFF)
     bytes_at.add(bound + 6)
 
-segments = []   # (offset, kind, size)
-o = FIRST
-while o < END:
-    if o in relocs:
-        segments.append((o, 'p', 4)); o += 4
-    elif o in bytes_at:
-        segments.append((o, 'b', 4)); o += 4
-    else:
-        if segments and segments[-1][1] == 'w':
-            segments[-1] = (segments[-1][0], 'w', segments[-1][2] + 2)
+out = open(sys.argv[3], 'w')
+out.write('/* The model data, extracted by tools/native/extract_model_data.py: words, address cells and ModelBound bytes. */\n')
+out.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n\n')
+for suffix, FIRST, END in REGIONS:
+    segments = []   # (offset, kind, size)
+    o = FIRST
+    while o < END:
+        if o in relocs:
+            segments.append((o, 'p', 4)); o += 4
+        elif o in bytes_at:
+            segments.append((o, 'b', 4)); o += 4
         else:
-            segments.append((o, 'w', 2))
-        o += 2
-
-with open(sys.argv[3], 'w') as f:
-    f.write('/* The model data, extracted by tools/native/extract_model_data.py: words, address cells and ModelBound bytes. */\n')
-    f.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n\n')
-    f.write('typedef struct __attribute__((packed)) ModelData {\n')
+            if segments and segments[-1][1] == 'w':
+                segments[-1] = (segments[-1][0], 'w', segments[-1][2] + 2)
+            else:
+                segments.append((o, 'w', 2))
+            o += 2
+    out.write('typedef struct __attribute__((packed)) ModelData%s {\n' % suffix)
     for off, kind, size in segments:
         name = '%s_%05X' % (kind, BASE + off)
         if kind == 'w':
-            f.write('    int16_t %s[%d];\n' % (name, size // 2))
+            out.write('    int16_t %s[%d];\n' % (name, size // 2))
         elif kind == 'p':
-            f.write('    uint8_t *%s;\n' % name)
+            out.write('    uint8_t *%s;\n' % name)
         else:
-            f.write('    uint8_t %s[4];\n' % name)
-    f.write('} ModelData;\n\n')
-    f.write('/* The first byte of the model data region, and a game address within it. */\n')
-    f.write('#define MODEL_DATA_BASE 0x%06XU\n' % (BASE + FIRST))
-    f.write('#define MODEL_AT(address) ((uint8_t *)&native_game_image.model_data + ((address) - MODEL_DATA_BASE))\n')
-    f.write('#endif\n')
-print(len(segments), 'segments;', sum(1 for s in segments if s[1] == 'p'), 'address cells;', sum(1 for s in segments if s[1] == 'b'), 'bound byte groups')
+            out.write('    uint8_t %s[4];\n' % name)
+    out.write('} ModelData%s;\n\n' % suffix)
+    print('ModelData%s:' % suffix, len(segments), 'segments;', sum(1 for s in segments if s[1] == 'p'), 'address cells;', sum(1 for s in segments if s[1] == 'b'), 'bound byte groups')
+out.write('/* The first byte of the main model data region, and a game address within it. */\n')
+out.write('#define MODEL_DATA_BASE 0x%06XU\n' % (BASE + REGIONS[0][1]))
+out.write('#define MODEL_AT(address) ((uint8_t *)&native_game_image.model_data + ((address) - MODEL_DATA_BASE))\n')
+out.write('#endif\n')

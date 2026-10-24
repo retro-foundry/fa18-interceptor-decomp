@@ -269,6 +269,10 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         size_t limit=(size_t)native_game_image.recorder_size*(buffer?4u:1u);
         memcpy(((buffer) ? native_game_image.recorder_words : native_game_image.recorder_start),
             bytes,size<limit?size:limit);
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        /* textctl is a stream of big-endian words; the game reads them as 16-bit values of the target. */
+        if(buffer) for(uint8_t *at=native_game_image.recorder_words,*end=at+(size<limit?size:limit)-1;at<end;at+=2) {const uint8_t high=at[0];at[0]=at[1];at[1]=high;}
+#endif
     }
     if(!native_cockpit_load(&disk,error,cap)) goto done;
     if(!native_audio_load_resources(&disk,error,cap)) goto done;
@@ -701,8 +705,7 @@ static unsigned intro_updates(NativeFrontend *game) {
     }
     return 1;
 }
-uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;
-uint16_t native_lockstep_shown_palette[32];   /* the colours the picture on show has */extern int native_lockstep_hold;
+uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;extern int native_lockstep_hold;
 #ifndef FA18_AMIGA
 int native_lockstep_hold;   /* the first frames of the lockstep are held until the driver releases them */
 uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;   /* the original's two bitmap pages (planar), when the driver sends them */
@@ -735,7 +738,6 @@ static void run_updates(NativeFrontend *game) {
         if(game->flight_cadence.external && !native_lockstep_hold) {
             if(game->chunky) memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
             else {native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,sizeof native_lockstep_shown);}   /* no indexed pages: read the bitplanes */
-            memcpy(native_lockstep_shown_palette,game->palette,sizeof native_lockstep_shown_palette);
             native_lockstep_shown_valid=1;
         }
         native_frontend_update(game);

@@ -113,7 +113,8 @@ static uint8_t quadrant(int16_t across, int16_t along) {
  * angles, and the root stands at a point through that record's inverse
  * orientation. */
 static void place_root_from_record(ControlRecord *selected, int16_t index) {
-    int32_t height = ((int32_t)*(const GameLong *)((native_game_image.model_descriptors[16 + (int32_t)(int16_t)(index * 5) / 5].faces) + 2)), out[3], x, z;
+    const int16_t *const pair = (const int16_t *)((native_game_image.model_descriptors[16 + (int32_t)(int16_t)(index * 5) / 5].faces) + 2);   /* two model-data words */
+    int32_t height = (int32_t)((uint32_t)(uint16_t)pair[0] << 16 | (uint16_t)pair[1]), out[3], x, z;
     int16_t across, along;
 
     if (height >= 0) {

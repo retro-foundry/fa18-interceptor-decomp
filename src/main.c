@@ -46,6 +46,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "game/game_image.h"
+#include "diagnostics/read_trap.h"
 typedef struct { unsigned frame; char kind; int a,b,c,d; } HostEvent;
 typedef struct { uint64_t origin,frequency; } HostClock;
 static uint64_t host_microseconds(void *context) {
@@ -143,7 +144,7 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
 static FILE *lockstep_out;
 extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;
 extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
-extern uint16_t native_lockstep_palette[],native_lockstep_shown_palette[];extern int native_lockstep_palette_pending;
+extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
 static uint32_t lockstep_stage_value,lockstep_flights;   /* the original's stage routine and the main-loop updates it has made */
 static int hex_digit(int c) {return c<='9'?c-'0':(c|32)-'a'+10;}
 /* An "inject OFFSET HEX" line: bytes of the original's memory for the next step. The top offsets are not memory: they
@@ -197,6 +198,8 @@ static void lockstep_pages(NativeFrontend *game) {
     native_lockstep_hold=1;   /* until the driver says the first frames are over */
 }
 static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockstep_mem_length;   /* mem OFFSET LENGTH: dump this range of the game image with each frame */
+static uint8_t lockstep_ring[4][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
+static unsigned lockstep_count,lockstep_delay;
 static void lockstep_emit(const NativeFrontend *game) {
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
     /* the scanlines (offset / 40) of the glyphs written since the last frame, or "-" */
@@ -204,23 +207,28 @@ static void lockstep_emit(const NativeFrontend *game) {
     if(!game->glyph_log_count) fputc('-',lockstep_out);
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
-    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) native_lockstep_shown_palette[i]=((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
+    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
 #ifdef FA18_COMPACT_VIDEO
     const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
 #endif
+    uint8_t *frame=lockstep_ring[lockstep_count&3];
     for(unsigned i=0;i<320*256;++i) {
         /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
         const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
-        const uint16_t c=native_lockstep_shown_valid?native_lockstep_shown_palette[index]:game->palette[index];
-        uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
+        const uint16_t c=game->palette[index];
+        uint8_t *rgb=frame+3*i;
+        rgb[0]=(uint8_t)(((c>>8)&15)*17);rgb[1]=(uint8_t)(((c>>4)&15)*17);rgb[2]=(uint8_t)((c&15)*17);
 #ifdef FA18_COMPACT_VIDEO
         if(fog) {   /* the atmosphere palette carries the sky gradient the original's copper list makes */
             const uint32_t a=game->chunky->canvas->atmosphere.palette[index];
             rgb[0]=(uint8_t)(a>>16);rgb[1]=(uint8_t)(a>>8);rgb[2]=(uint8_t)a;
         }
 #endif
-        fwrite(rgb,1,3,lockstep_out);
     }
+    /* "delay N": the picture N steps earlier, as the Amiberry peer answers (the original shows an update a frame late) */
+    const unsigned back=lockstep_delay<lockstep_count?(lockstep_delay<3?lockstep_delay:3u):0u;
+    fwrite(lockstep_ring[(lockstep_count-back)&3],1,320*256*3,lockstep_out);
+    ++lockstep_count;
     fflush(lockstep_out);
     if(lockstep_mem_length && lockstep_mem_path) native_lockstep_write_dump(lockstep_mem_path,lockstep_mem_offset,lockstep_mem_length);
 }
@@ -246,6 +254,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         }
         else if(sscanf(line,"mem %x %x",&code,&b)==2) {lockstep_mem_offset=code;lockstep_mem_length=(unsigned)b;}
         else if(sscanf(line,"stage %u",&code)==1) lockstep_stage_value=code;
+        else if(sscanf(line,"delay %u",&code)==1) lockstep_delay=code;
         else if(sscanf(line,"update %u",&code)==1) lockstep_flights+=code;
         else if(!strncmp(line,"inject ",7)) lockstep_inject(game,line+7);
         else if(!strncmp(line,"quit",4)) return 0;
@@ -460,6 +469,7 @@ int main(int argc,char **argv) {
     }
     if(!game || !native_frontend_open(game,adf,save_dir,error,sizeof error)) { fprintf(stderr,"%s\n",game?error:"Allocation failed"); goto done; }
     if(atmosphere>=0) game->fog_enabled=atmosphere;
+    native_read_trap_start();
     if(!native_pcm_filter_begin(&game->audio.output_filter,audio_rate)) {
         fputs("Cannot configure native A500 PCM output filter\n",stderr);goto done;
     }

@@ -76,16 +76,30 @@ typedef struct GAME_PACKED ControlRecord {
             union GAME_PACKED {
                 uint16_t head;
                 struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t flags;
+                    uint8_t f00b;
+#else
+
                     uint8_t f00b;
                     uint8_t flags;
-                } s00;
+#endif
+} s00;
             } u00;
             union GAME_PACKED {
                 uint16_t f02w;
                 struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t f03;
+                    uint8_t f02b;
+#else
+
                     uint8_t f02b;
                     uint8_t f03;
-                } s02;
+#endif
+} s02;
             } u02;
         } s00;
     } u00; /* +00 */
@@ -95,9 +109,16 @@ typedef struct GAME_PACKED ControlRecord {
             union GAME_PACKED {
                 uint16_t f04w;
                 struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint8_t kind;
+                    uint8_t state;
+#else
+
                     uint8_t state;
                     uint8_t kind;
-                } s04;
+#endif
+} s04;
             } u04;
             union GAME_PACKED {
                 uint32_t f06l;
@@ -105,16 +126,30 @@ typedef struct GAME_PACKED ControlRecord {
                     union GAME_PACKED {
                         uint16_t cell_x;
                         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                            uint8_t f07;
+                            uint8_t unknown_06[1];
+#else
+
                             uint8_t unknown_06[1];
                             uint8_t f07;
-                        } s06;
+#endif
+} s06;
                     } u06;
                     union GAME_PACKED {
                         uint16_t cell_z;
                         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                            uint8_t f09;
+                            uint8_t unknown_08[1];
+#else
+
                             uint8_t unknown_08[1];
                             uint8_t f09;
-                        } s08;
+#endif
+} s08;
                     } u08;
                 } s06;
             } u06;
@@ -123,10 +158,18 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t f0Al;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            int16_t x_fraction;
+            uint8_t f0B;
+            uint8_t f0Ab;
+#else
+
             uint8_t f0Ab;
             uint8_t f0B;
             int16_t x_fraction;
-        } s0A;
+#endif
+} s0A;
     } u0A; /* +0A */
     int16_t z_fraction; /* +0E */
     int32_t height; /* +10 */
@@ -135,9 +178,16 @@ typedef struct GAME_PACKED ControlRecord {
             union GAME_PACKED {
                 uint32_t position_x;
                 struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+                    uint16_t f16;
+                    uint8_t unknown_14[2];
+#else
+
                     uint8_t unknown_14[2];
                     uint16_t f16;
-                } s14;
+#endif
+} s14;
             } u14; /* +14 */
             int32_t position_y; /* +18 */
             uint32_t position_z; /* +1C */
@@ -156,16 +206,30 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t view_pair_ab;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            uint16_t view_b;
+            uint16_t view_a;
+#else
+
             uint16_t view_a;
             uint16_t view_b;
-        } s2C;
+#endif
+} s2C;
     } u2C; /* +2C */
     union GAME_PACKED {
         uint32_t view_pair_cd;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            uint16_t view_d;
+            uint16_t view_c;
+#else
+
             uint16_t view_c;
             uint16_t view_d;
-        } s30;
+#endif
+} s30;
     } u30; /* +30 */
     uint32_t view_e; /* +34 */
     uint8_t view_link; /* +38 */
@@ -188,17 +252,31 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t pending_long;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            uint16_t f52;
+            uint16_t pending;
+#else
+
             uint16_t pending;
             uint16_t f52;
-        } s50;
+#endif
+} s50;
     } u50; /* +50 */
     int16_t pending_sign; /* +54 */
     union GAME_PACKED {
         uint32_t f56l;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            int16_t f58;
+            uint16_t f56w;
+#else
+
             uint16_t f56w;
             int16_t f58;
-        } s56;
+#endif
+} s56;
     } u56; /* +56 */
     uint16_t f5A; /* +5A */
     uint8_t unknown_5C[1];
@@ -213,9 +291,16 @@ typedef struct GAME_PACKED ControlRecord {
     union GAME_PACKED {
         uint32_t f66l;
         struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+
+            uint16_t f68;
+            uint16_t f66w;
+#else
+
             uint16_t f66w;
             uint16_t f68;
-        } s66;
+#endif
+} s66;
     } u66; /* +66 */
     uint16_t f6A; /* +6A */
     uint16_t f6C; /* +6C */
@@ -421,7 +506,7 @@ typedef struct GAME_PACKED ClipInput {
         struct GAME_PACKED {
             uint16_t shift;
             uint16_t count;
-        } s00;
+} s00;
     } u00; /* +00 */
     Point3 vertex[255]; /* +04: the polygon's vertices follow the header */
 } ClipInput;
@@ -438,7 +523,7 @@ typedef struct GAME_PACKED ScreenPair {
         struct GAME_PACKED {
             int16_t x;
             int16_t y;
-        } s00;
+} s00;
     } u00; /* +00 */
 } ScreenPair;
 GAME_RECORD_SIZE(ScreenPair, 0x04);
@@ -495,7 +580,7 @@ typedef struct GAME_PACKED SegmentPoints {
         struct GAME_PACKED {
             int16_t x0;
             int16_t y0;
-        } s00;
+} s00;
     } u00; /* +00 */
     uint16_t z0; /* +04 */
     union GAME_PACKED {
@@ -503,7 +588,7 @@ typedef struct GAME_PACKED SegmentPoints {
         struct GAME_PACKED {
             int16_t f06w;
             int16_t y1;
-        } s06;
+} s06;
     } u06; /* +06 */
     uint16_t z1; /* +0A */
 } SegmentPoints;
@@ -542,7 +627,11 @@ typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 typedef struct GAME_PACKED ModelDescriptor {
     union GAME_PACKED {
         uint32_t f00l;
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        struct GAME_PACKED { uint16_t f00_low; int16_t f00w; };   /* the long's high word, which sits first on the 68000 */
+#else
         int16_t f00w;
+#endif
     } u00; /* +00 */
     uint8_t *data; /* +04 */
     uint8_t *f08; /* +08 */

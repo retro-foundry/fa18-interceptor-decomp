@@ -168,7 +168,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
     for(unsigned point=0;point<3;++point)
         put(clip_vertices()+6*point,get(vertex_at(next_word(stream))));
         frame_ref2->l32 = (uint16_t)(frame_ref2->l32+1);
-    const uint16_t kind=(uint16_t)*(const GameLong *)*stream;
+    const uint16_t kind=(uint16_t)((const GameWord *)*stream)[1];   /* the long's low word is the stream's second */
     *stream+=4;
     int16_t eye[3];
     for(unsigned axis=0;axis<3;++axis) eye[axis]=frame_w(frame, (int)offsetof(DrawTestedSegmentPairsFrame, l26) - 52 + 2*(int)axis);
@@ -1166,7 +1166,7 @@ uint16_t test_stream_face_accumulation(StreamPtr *stream,uint8_t *frame) {
  * -1 when every vertex is behind, else 0 with the count stored. */
 static int build_face_vertices(StreamPtr *face) {
     uint8_t *in = clip_vertices();
-    const Point3 *vertices = (const Point3 *)(&native_game_image.clip_input + 1);   /* the same bytes as `in` */
+    const Point3 *vertices = native_game_image.clip_input.vertex;   /* the same bytes as `in` */
     int16_t count = 3, behind, offset;
 
     put(in, get(vertex_at(next_word(face))));

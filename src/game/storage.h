@@ -1,6 +1,7 @@
 #ifndef FA18_NATIVE_STORAGE_H
 #define FA18_NATIVE_STORAGE_H
 #include <stdint.h>
+#include <string.h>
 #include <stddef.h>
 /* Source data addresses identify ordinary host buffers. No bus, CPU, MMIO,
  * instruction fetch, chipset state or event clock exists in this backend. */
@@ -117,19 +118,11 @@ static inline void native_data_write32(uint32_t a,uint32_t v) {native_storage_st
 static inline uint8_t *native_data_scalar(uint32_t address,unsigned bytes) { return native_storage_range(address,bytes); }
 /* Access a view already checked by native_storage_range/span. Keep byte
  * storage aliasing and odd word addresses valid on portable hosts too. */
-static inline uint16_t native_storage_load16(const uint8_t *p) {
-    return (uint16_t)((unsigned)p[0]<<8|p[1]);
-}
-static inline uint32_t native_storage_load32(const uint8_t *p) {
-    return (uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
-}
-static inline void native_storage_store16(uint8_t *p,uint16_t value) {
-    p[0]=(uint8_t)(value>>8);p[1]=(uint8_t)value;
-}
-static inline void native_storage_store32(uint8_t *p,uint32_t value) {
-    p[0]=(uint8_t)(value>>24);p[1]=(uint8_t)(value>>16);
-    p[2]=(uint8_t)(value>>8);p[3]=(uint8_t)value;
-}
+/* The game's values are held in the target's byte order (its data is typed), so these are plain unaligned accesses. */
+static inline uint16_t native_storage_load16(const uint8_t *p) {uint16_t v;memcpy(&v,p,sizeof v);return v;}
+static inline uint32_t native_storage_load32(const uint8_t *p) {uint32_t v;memcpy(&v,p,sizeof v);return v;}
+static inline void native_storage_store16(uint8_t *p,uint16_t value) {memcpy(p,&value,sizeof value);}
+static inline void native_storage_store32(uint8_t *p,uint32_t value) {memcpy(p,&value,sizeof value);}
 uint8_t native_data_read8(uint32_t address);
 uint16_t native_data_read16(uint32_t address);
 uint32_t native_data_read32(uint32_t address);

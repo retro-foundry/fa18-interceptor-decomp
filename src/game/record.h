@@ -33,6 +33,12 @@
 #else
 #define GAME_PACKED
 #endif
+/* A word view of a long's first half: the 68000 holds the high half first, so on a little-endian target it follows the low half. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#define GAME_HIGH_WORD(type, name) struct GAME_PACKED { uint16_t name##_low; type name; }
+#else
+#define GAME_HIGH_WORD(type, name) type name
+#endif
 
 /* Layout checks. The condition is false -> an array of size -1 -> a diagnostic. */
 /* Offsets are the 68000 layout (32-bit pointers); a host with wider pointers lays structs out differently. */

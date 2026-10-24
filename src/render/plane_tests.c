@@ -60,7 +60,7 @@ int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, in
         *stream += 4;
         if (face < 0) break;
         if (!face_behind((IndexedFace *)face_at, record, shift, eye_x, eye_y, eye_z)) {
-            while ((int32_t)*(const GameLong *)*stream >= 0) *stream += 4;
+            while (((const GameWord *)*stream)[0] >= 0) *stream += 4;   /* the long's sign is its first word's */
             *stream += 2;
             return 0;
         }
