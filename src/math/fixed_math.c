@@ -372,8 +372,8 @@ int flagged_slot_in_range(void) {
         ControlRecord *record;
         Observer *observer = (&native_game_image.observer);
         int16_t near, far;
-        if (!(slot->b27 & 0x01)) continue;
-        if (!(slot->b26 & 0x20) && !native_game_image.context_select) return 0;
+        if (!(slot->w26 & 0x0001)) continue;
+        if (!(slot->w26 & 0x2000) && !native_game_image.context_select) return 0;
         record = control_record_at((int32_t)(int16_t)(slot->w2E << 9));
         near = (int16_t)magnitude3(distance_part(((int32_t)record->u14.position_x), observer->position_x),
                                    distance_part(record->position_y, observer->position_y),

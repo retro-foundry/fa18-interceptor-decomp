@@ -1111,39 +1111,7 @@ typedef struct GAME_PACKED GameData {
     uint32_t origin_auxiliary_delta; /* +5C4E */
     uint32_t origin_auxiliary_delta_04; /* +5C52 */
     uint32_t origin_candidate_triple[7]; /* +5C56 */
-    uint16_t slot_table; /* +5C72: 20 slots of 64 bytes */
-    uint8_t unknown_C45C74[6];
-    uint32_t slot_table_08; /* +5C7A */
-    union GAME_PACKED { int16_t unknown_C45C7E_w[45]; uint8_t unknown_C45C7E[90]; };
-    uint8_t unknown_C45C7E_005A[1];
-    uint8_t unknown_C45C7E_005B[63];
-    int16_t unknown_C45C7E_009A[32];
-    uint8_t unknown_C45C7E_00DA[1];
-    uint8_t unknown_C45C7E_00DB[63];
-    int16_t unknown_C45C7E_011A[32];
-    uint8_t unknown_C45C7E_015A[1];
-    uint8_t unknown_C45C7E_015B[63];
-    int16_t unknown_C45C7E_019A[32];
-    uint8_t unknown_C45C7E_01DA[1];
-    uint8_t unknown_C45C7E_01DB[63];
-    int16_t unknown_C45C7E_021A[32];
-    uint8_t unknown_C45C7E_025A[1];
-    uint8_t unknown_C45C7E_025B[63];
-    int16_t unknown_C45C7E_029A[32];
-    uint8_t unknown_C45C7E_02DA[1];
-    uint8_t unknown_C45C7E_02DB[63];
-    int16_t unknown_C45C7E_031A[32];
-    uint8_t unknown_C45C7E_035A[1];
-    uint8_t unknown_C45C7E_035B[63];
-    int16_t unknown_C45C7E_039A[32];
-    uint8_t unknown_C45C7E_03DA[1];
-    uint8_t unknown_C45C7E_03DB[63];
-    int16_t unknown_C45C7E_041A[32];
-    uint8_t unknown_C45C7E_045A[1];
-    uint8_t unknown_C45C7E_045B[63];
-    int16_t unknown_C45C7E_049A[32];
-    uint8_t unknown_C45C7E_04DA[1];
-    uint8_t unknown_C45C7E_04DB[25];
+    int16_t slot_table[640]; /* +5C72: 20 slots of 64 bytes; every field is a word or a long of words (the flag word is at +26) */
     uint8_t at_C46172[6]; /* +6172 */
     uint8_t at_C46178[8]; /* +6178 */
     uint16_t var_C46180; /* +6180 */
@@ -1929,7 +1897,6 @@ GAME_FIELD_AT(GameData, origin_auxiliary_delta, origin_auxiliary_delta, 0x45C4E)
 GAME_FIELD_AT(GameData, origin_auxiliary_delta_04, origin_auxiliary_delta_04, 0x45C52);
 GAME_FIELD_AT(GameData, origin_candidate_triple, origin_candidate_triple, 0x45C56);
 GAME_FIELD_AT(GameData, slot_table, slot_table, 0x45C72);
-GAME_FIELD_AT(GameData, slot_table_08, slot_table_08, 0x45C7A);
 GAME_FIELD_AT(GameData, var_C46180, var_C46180, 0x46180);
 GAME_FIELD_AT(GameData, list_count, list_count, 0x46182);
 GAME_FIELD_AT(GameData, workspace_records, u8184.workspace_records, 0x48184);
