@@ -288,6 +288,8 @@ def collect(die, base):
             return
         for i in range(total):
             collect(et, base + i * es)
+    elif t == 'DW_TAG_pointer_type':
+        leaves.append((base, 4))
     elif t == 'DW_TAG_base_type':
         sz = die.attributes['DW_AT_byte_size'].value
         if sz in (2, 4):

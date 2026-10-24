@@ -703,7 +703,10 @@ static unsigned intro_updates(NativeFrontend *game) {
 }
 uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;extern int native_lockstep_hold;
 #ifndef FA18_AMIGA
-int native_lockstep_hold;   /* the Amiga lockstep client holds frames; the host never does */
+int native_lockstep_hold;   /* the first frames of the lockstep are held until the driver releases them */
+uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;   /* the original's two bitmap pages (planar), when the driver sends them */
+uint16_t native_lockstep_palette[32];int native_lockstep_palette_pending;   /* the original's colour registers */
+
 #endif
 static void run_updates(NativeFrontend *game) {
     /* A key leaves the credits at once, as in the original (measured: typing stops within 4-5 frames of the key and

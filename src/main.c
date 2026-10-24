@@ -1,5 +1,6 @@
 #include "game/frontend.h"
 #include "diagnostics/lockstep_dump.h"
+#include "render/chunky.h"
 #include "flight/demo_corrections.h"
 #include "menu/menu.h"
 #include "game/clock.h"
@@ -131,11 +132,59 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
  *   step                                          run one original tick; its image is sent before the next command
  *   image                                         send the current image now
  *   ram ADDRESS LENGTH                            the line "ram ADDRESS LENGTH" and LENGTH bytes of the original address space
+ *   stage N | update N | inject OFFSET HEX | mem OFFSET LENGTH | delay N   as the Amiberry peer receives them (stage routine,
+ *                                                 flight updates the original made, bytes of its memory, a dump range)
  *   quit
  * A frame is the line "frame TICKS WIDTH HEIGHT SCREEN GLYPHS" followed by WIDTH*HEIGHT*3 bytes of RGB; GLYPHS lists
  * the screen rows (scanlines) of the glyphs written since the previous frame, in order and comma-separated, or "-". The protocol owns the
  * original stdout; everything else the program prints goes to stderr. */
 static FILE *lockstep_out;
+extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;
+extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
+extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
+static uint32_t lockstep_stage_value,lockstep_flights;   /* the original's stage routine and the main-loop updates it has made */
+static int hex_digit(int c) {return c<='9'?c-'0':(c|32)-'a'+10;}
+/* An "inject OFFSET HEX" line: bytes of the original's memory for the next step. The top offsets are not memory: they
+ * release the held first frames, set the colour registers and give the two bitmap pages (as the RTG build's driver does). */
+static void lockstep_inject(NativeFrontend *game,const char *text) {
+    uint32_t offset=0;
+    while(*text && *text!=' ' && *text!='\n') offset=offset*16+(uint32_t)hex_digit(*text++);
+    if(*text==' ') ++text;
+    if(offset==0xffffffdu) {native_lockstep_hold=0;return;}
+    if(offset==0xffffffeu) {
+        unsigned at=0;
+        while(text[0] && text[1] && text[2] && text[3] && text[0]!='\n' && at<32) {
+            uint16_t value=0;
+            for(unsigned d=0;d<4;++d) value=(uint16_t)(value*16+hex_digit(text[d]));
+            text+=4;native_lockstep_palette[at++]=value;
+        }
+        native_lockstep_palette_pending=1;return;
+    }
+    if(offset==0xfffffffu) {
+        unsigned at=0;
+        while(text[0] && text[1] && text[0]!='\n' && at<64000u) {native_lockstep_pages[at++]=(uint8_t)(hex_digit(text[0])*16+hex_digit(text[1]));text+=2;}
+        native_lockstep_pages_pending=1;return;
+    }
+    uint8_t bytes[0x80000];uint32_t length=0;
+    while(text[0] && text[1] && text[0]!='\n' && length<sizeof bytes) {bytes[length++]=(uint8_t)(hex_digit(text[0])*16+hex_digit(text[1]));text+=2;}
+    native_storage_bind(&game->storage);
+    native_lockstep_inject(offset,bytes,length);
+}
+/* The original's two bitmap pages at the start of the lockstep become the build's pages. */
+static void lockstep_pages(NativeFrontend *game) {
+    if(!native_lockstep_pages_pending || !game->chunky) return;
+    native_lockstep_pages_pending=0;
+    for(unsigned slot=0;slot<2;++slot) for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
+        const unsigned page=game->displayed_page^slot;
+        unsigned index=0;
+        for(unsigned c=0;c<4;++c)
+            if(native_lockstep_pages[(slot*4+c)*8000u+y*40u+(x>>3)]&(0x80u>>(x&7))) index|=1u<<(3-c);
+        game->chunky->pages[page][y*320u+x]=(uint8_t)index;game->chunky->materials[page][y*320u+x]=(uint8_t)index;
+    }
+    native_chunky_changed(game->chunky,0);native_chunky_changed(game->chunky,1);
+    memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],320*200);native_lockstep_shown_valid=1;
+    native_lockstep_hold=1;   /* until the driver says the first frames are over */
+}
 static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockstep_mem_length;   /* mem OFFSET LENGTH: dump this range of the game image with each frame */
 static void lockstep_emit(const NativeFrontend *game) {
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
@@ -144,8 +193,11 @@ static void lockstep_emit(const NativeFrontend *game) {
     if(!game->glyph_log_count) fputc('-',lockstep_out);
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
+    if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
     for(unsigned i=0;i<320*256;++i) {
-        const uint16_t c=game->palette[game->indices[i]];
+        /* the picture on show is the one before the last update (frontend.c); the 200 lines sit from row 16 */
+        const uint8_t index=native_lockstep_shown_valid && i>=320*16 && i<320*216?native_lockstep_shown[i-320*16]:game->indices[i];
+        const uint16_t c=game->palette[index];
         const uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
         fwrite(rgb,1,3,lockstep_out);
     }
@@ -158,7 +210,10 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
     char line[128];
     while(fgets(line,sizeof line,stdin)) {
         unsigned code;int a,b;
-        if(!strncmp(line,"step",4)) {*emit_pending=1;return 1;}
+        if(!strncmp(line,"step",4)) {
+            game->lockstep_stage=lockstep_stage_value;game->flight_cadence.granted=lockstep_flights;lockstep_pages(game);
+            *emit_pending=1;return 1;
+        }
         if(sscanf(line,"key %u %d",&code,&a)==2) native_frontend_event(game,(int)code,a!=0);
         else if(sscanf(line,"mouse %d %d",&a,&b)==2) native_frontend_mouse(game,a,b);
         else if(sscanf(line,"button %d %d",&a,&b)==2) native_frontend_button(game,(unsigned)a,b!=0);
@@ -170,6 +225,9 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
             fflush(lockstep_out);
         }
         else if(sscanf(line,"mem %x %x",&code,&b)==2) {lockstep_mem_offset=code;lockstep_mem_length=(unsigned)b;}
+        else if(sscanf(line,"stage %u",&code)==1) lockstep_stage_value=code;
+        else if(sscanf(line,"update %u",&code)==1) lockstep_flights+=code;
+        else if(!strncmp(line,"inject ",7)) lockstep_inject(game,line+7);
         else if(!strncmp(line,"quit",4)) return 0;
     }
     return 0;
@@ -488,6 +546,7 @@ int main(int argc,char **argv) {
 #endif
         if(protocol<0 || native_fd_dup2(2,1)<0 || !(lockstep_out=native_fd_open(protocol,"wb"))) {fputs("Cannot set up the lockstep protocol\n",stderr);goto done;}
     }
+    if(lockstep) {game->flight_cadence.external=1;native_exact_raster=1;}
     amiga_runtime_memory_lock(1);
     while(running && (!frames || game->ticks<frames) &&
           (loop.anchor_count?(!loop.anchor_complete && !loop.anchor_failed):(!iterations || loop.iteration<iterations))) {
@@ -539,6 +598,7 @@ int main(int argc,char **argv) {
             while(next<events && host_events[next].frame<=game->ticks) {deliver_event(game,&host_events[next]);++next;}
             if(fixed_timing)
                 native_frontend_step(game,pal_due,service_microseconds(&fixed,simulation_denominator));
+            else if(lockstep) native_frontend_service(game,1,1,20000);
             else native_frontend_tick(game);
             if(amiga_runtime_memory_violations()) goto memory_error;
             if(trace.failed || (delta && delta->failed)) goto done;
