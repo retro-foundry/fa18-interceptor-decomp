@@ -53,14 +53,16 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
     return native_add_sign32(sum,(int32_t)(n[1] * e[1])) < 0;
 }
 
+/* A list of face pointers ended by a word of ones. On the 68000 that word is read as the sign of a long whose first
+ * word it is; here the pointers are native longs, so the end is tested on the first word itself (a face address is
+ * even, so its low half is never all ones). */
 int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z) {
     for (;;) {
+        if (FACE_LIST_END(*stream)) { *stream += 4; break; }
         const uint8_t *face_at = *(const GamePointer *)*stream;
-        int32_t face = (int32_t)(intptr_t)face_at;
         *stream += 4;
-        if (face < 0) break;
         if (!face_behind((IndexedFace *)face_at, record, shift, eye_x, eye_y, eye_z)) {
-            while (((const GameWord *)*stream)[0] >= 0) *stream += 4;   /* the long's sign is its first word's */
+            while (!FACE_LIST_END(*stream)) *stream += 4;
             *stream += 2;
             return 0;
         }

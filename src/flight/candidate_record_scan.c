@@ -231,7 +231,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
 
 int scan_candidate_lower_faces(CandidateProbe *probe) {
     StreamPtr stream = probe->face_list;
-    while (*(const GameWord *)stream >= 0) {
+    while (!FACE_LIST_END(stream)) {
         probe->last_face_input = stream;
         if (faces_all_behind(&stream, probe->candidate_record, probe->shift, probe->eye_x, probe->eye_y, probe->eye_z)) {
             probe->face_list = stream;

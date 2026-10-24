@@ -15,6 +15,13 @@
  * word +$E), a face is behind when n . e < 0. Returns 1 when every face is
  * behind, 0 at the first that is not; `*stream` is left 2 bytes into the
  * ending long either way ($C27456). */
+/* A list's end: a negative first word on the 68000, where a face pointer's high half comes first; with native
+ * little-endian longs the pointers' first word is their low half, so the end is the word of ones itself. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+#define FACE_LIST_END(at) (*(const uint16_t *)(at) == 0xFFFFu)
+#else
+#define FACE_LIST_END(at) (*(const GameWord *)(at) < 0)
+#endif
 int faces_all_behind(StreamPtr *stream, ControlRecord *record, int16_t shift, int16_t eye_x, int32_t eye_y, int16_t eye_z);
 
 /* Whether a face turns toward the eye ($C1FB8C). With `kind` bits 12-13
