@@ -307,7 +307,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
         }
         if(!first) --visible;
         if(visible>=0) {
-            if(*(frame_bytes-0x7f)&1) {
+            if(native_storage_load16(frame_bytes-0x80)&1) {
                 /* C1F158 -> C1F2EE reloads the original vertex at A1-6.
                  * An attached camera uses model coordinates; the rotated
                  * cache is for the world-space branch below. */
@@ -318,7 +318,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
                 for(int row=0;row<3;++row)
                     native_storage_store16(output_words+2*row,(uint16_t)dot_view(view_matrix+6*row,point));
             }
-            if(first && !(*(frame_bytes-0x7f)&1) && native_game_image.selected_record>=0 && ((uint16_t)native_game_image.selected_record)==native_game_image.script_record) {
+            if(first && !(native_storage_load16(frame_bytes-0x80)&1) && native_game_image.selected_record>=0 && ((uint16_t)native_game_image.selected_record)==native_game_image.script_record) {
                 const Point3 *output_ref=(const Point3 *)output;
                 ReadoutState point={.x=(uint32_t)(int32_t)output_ref->u00.s00.x,.y=(uint32_t)(int32_t)output_ref->u00.s00.y,
                     .value=(uint32_t)(int32_t)output_ref->z};
@@ -627,7 +627,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         a->unit_shift=bound_shift+8-difference;a->ground_mode=0;
         /* Attached-view hull points use CAMERA_MATRIX/local coordinates
          * (C1F158), so their world distance comes from the placement itself. */
-        a->object_fog_only=(flags&1) && (*(frame_bytes-0x7f)&1);
+        a->object_fog_only=(flags&1) && (native_storage_load16(frame_bytes-0x80)&1);
         const int32_t target_y=a->altitude_m+native_atmosphere_metres(native_game_image.target_point.y);
         if((flags&2) && target_y>=-2 && target_y<=2) a->ground_mode=1;
         native_atmosphere_world_primitive(a,native_game_image.target_point.x,native_game_image.target_point.y,((int32_t)native_game_image.target_point.z));

@@ -8,6 +8,7 @@
 #include "world/placement_records.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
+#include "game/storage.h"
 
 void view_transform(Point3 *in, int16_t shift, int16_t *out) {
     int count = shift & 63;
@@ -113,7 +114,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
             int16_t px = (int16_t)(((Point3 *)in)->u00.s00.x >> shift), py = (int16_t)(((Point3 *)in)->u00.s00.y >> shift);
             int16_t pz = (int16_t)(((Point3 *)in)->z >> shift);
             in += 6;
-            if (frame_ref->l7F & 1) {
+            if (native_storage_load16((const uint8_t *)frame_ref - 1) & 1) {
                 view_transform(((Point3 *)(in - 6)), frame_ref->l08, (int16_t *)out);
             } else {
                 rotate_store(((MatrixRow *)&native_game_image.view_angle_matrix), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix), px, py, pz) + (int16_t)x), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[3]), px, py, pz) + (int16_t)y), (int16_t)(row_dot(((MatrixRow *)&native_game_image.bound_matrix[6]), px, py, pz) + (int16_t)z), (Point3 *)out);
