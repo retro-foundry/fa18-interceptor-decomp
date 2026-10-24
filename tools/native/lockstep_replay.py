@@ -68,6 +68,7 @@ def main():
     ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
     ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
     ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
+    ap.add_argument('--dump-range', metavar='OFF:LEN', help='have the peer dump only this (hex) range instead of the recorded one; use with --mem-offset (compared against the recorded bytes at that offset)')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
@@ -113,6 +114,8 @@ def main():
     for line in transcript:
         if args.tick_adjust and line.startswith('inject 458DA '):
             line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
+        if args.dump_range and line.startswith('mem '):
+            line = 'mem %s %s' % tuple(args.dump_range.split(':'))   # a sub-range of what was recorded: the peer dumps only this
         pending.append(line)
         if line not in ('step', 'image'):
             continue
@@ -124,7 +127,7 @@ def main():
                 # the original's page flip came within the update's own step ('delay 0') or a step late ('delay 2')
                 pending.insert(len(pending) - 1, 'delay %d' % flips[index])
                 delay_back = (index + 1, 1)
-        if args.clock_now is not None and index < len(steps) and steps[index][1]:
+        if args.clock_now is not None and index < len(steps) and steps[index][1] and 0 <= 0x45af2 - args.mem_offset and 0x45b0a - args.mem_offset <= len(steps[index][1]):
             at = 0x45af2 - args.mem_offset + 8 * args.clock_now
             first = steps[max(0, min(index + args.clock_now, len(steps) - 1))][1]
             at = 0x45af2 - args.mem_offset

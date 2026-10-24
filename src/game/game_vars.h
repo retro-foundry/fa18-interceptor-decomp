@@ -2136,7 +2136,8 @@ typedef struct GAME_PACKED GameData {
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_C2CC98[454];
     union GAME_PACKED { int16_t at_C2CE5E_w[48]; uint8_t at_C2CE5E[96]; }; /* +CE5E */
-    uint32_t shape_point_lists[44]; /* +CEBE */
+    uint32_t shape_point_lists[8]; /* +CEBE: pointers to the point lists below */
+    int16_t shape_point_data[72]; /* +CEDE: the lists' (x, y, z) word points */
     uint8_t at_C2CF6E[39]; /* +CF6E */
     uint8_t at_C2CF95[39]; /* +CF95 */
     uint8_t at_C2CFBC[39]; /* +CFBC */
