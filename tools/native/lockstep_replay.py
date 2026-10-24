@@ -65,6 +65,7 @@ def main():
     ap.add_argument('--tick-adjust', type=int, default=0, help='add this to the frame counter the transcript injects at the start (the recording has +1)')
     ap.add_argument('--clock', type=int, nargs=2, metavar=('SEC', 'USEC'), help='the original\'s clock at step 0 (read from the recorded memory when it holds $45AF2)')
     ap.add_argument('--clock-now', type=int, default=None, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
+    ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
@@ -136,6 +137,17 @@ def main():
             im.save(args.dump[1])
             for tag, data in (('orig', b), ('native', a)):   # the two pictures on their own
                 Image.frombytes('RGB', (w, 256), bytes(data[:w * 256 * 3])).save(args.dump[1].replace('.png', '_%s.png' % tag))
+        if args.column:
+            cx, y0, y1 = args.column
+            tops = []
+            for img in (b, a):
+                top = -1
+                for y in range(y0, y1 + 1):
+                    if img[(y * w + cx) * 3:(y * w + cx) * 3 + 3] == b'\x11\x55\x11':
+                        top = y
+                        break
+                tops.append(top)
+            print('COL %d %d %d' % (index, tops[0], tops[1]))
         equal += diff == 0
         if mem:
             deadline = time.time() + 2

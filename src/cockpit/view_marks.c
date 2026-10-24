@@ -4,6 +4,7 @@
 #include "game/globals.h"
 #include "game/memory.h"
 #include "render/plot.h"
+#include "render/canvas.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
@@ -32,7 +33,10 @@ void draw_gauge_bar(void) {
         if (native_game_image.u58DA.s58DA.display_force & 1) native_game_image.gauge_shown = level;
     }
     x = (int16_t)(0x70 + native_game_image.span_origin_y);
-    if (x < -2 || x > 0x140) return;
+    /* C30954: the original draws nothing once the bar is panned to the edge; only a widescreen canvas exposes part of it. */
+    if (x <= 0 || x > 0x13C) {
+        if (!native_canvas_current() || x < -2 || x > 0x140) return;
+    }
     y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
     for (row = 0; row < 22; row++, y--) {
         native_game_image.u5954.current_colour = level - 1 - row > 0 ? 4 : 0;
