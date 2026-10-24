@@ -130,12 +130,12 @@ void set_record_view(ControlRecord *record, int16_t a, int16_t b, int16_t c, int
 void flag_all_records(void) {
     int i;
     for (i = 0; i < 16; i++) {
-        ControlRecord *r = control_record_at((int32_t)(i * CONTROL_RECORD_BYTES) + REC_FLAGS);
-        r->u00.s00.u00.s00.f00b = (uint8_t)(r->u00.s00.u00.s00.f00b | 0x10);
+        ControlRecord *r = control_record_at((int32_t)(i * CONTROL_RECORD_BYTES));
+        r->u00.s00.u00.s00.flags = (uint8_t)(r->u00.s00.u00.s00.flags | 0x10);
     }
     for (i = 0; i < 16; i++) {
-        Shape_b0 *w = (((Shape_b0 *)(((uint8_t *)&native_game_image.u8184.workspace_records_word) + ((i * WORKSPACE_RECORD_BYTES) + 1))));
-        w->b0 = (uint8_t)(w->b0 | 0x10);
+        ControlRecord *w = (ControlRecord *)((uint8_t *)&native_game_image.u8184.workspace_records_word + i * WORKSPACE_RECORD_BYTES);
+        w->u00.s00.u00.s00.flags = (uint8_t)(w->u00.s00.u00.s00.flags | 0x10);
     }
 }
 

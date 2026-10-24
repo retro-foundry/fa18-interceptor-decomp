@@ -8,6 +8,7 @@
 #include "diagnostics/read_trap.h"
 #include "game/game_image.h"
 #include "game/image_pointers.h"
+#include <execinfo.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -29,6 +30,8 @@ static Mismatch mismatches[4096];
 static unsigned mismatch_count;
 static uint8_t *image;
 static uint8_t *armed_page;
+static uint32_t watch_offset = 0xffffffffu, last_eip;
+static uint16_t watch_value;
 typedef struct {uint32_t eip, count, first; uint8_t write, width;} Hit;
 static Hit hits[4096];
 static uint8_t kinds[IMAGE_BYTES];   /* per byte: 1 read word, 2 read long, 4 write word, 8 write long */
@@ -86,6 +89,7 @@ static void on_fault(int sig, siginfo_t *info, void *context) {
     const uint32_t offset = (uint32_t)(at - image);
     mismatch((uint32_t)uc->uc_mcontext.gregs[14], offset, (uc->uc_mcontext.gregs[13] & 2) != 0, access_width((const uint8_t *)(uintptr_t)uc->uc_mcontext.gregs[14]));
     if (!typed[offset]) record((uint32_t)uc->uc_mcontext.gregs[14], offset, (uc->uc_mcontext.gregs[13] & 2) != 0, access_width((const uint8_t *)(uintptr_t)uc->uc_mcontext.gregs[14]));
+    last_eip = (uint32_t)uc->uc_mcontext.gregs[14];
     protect(page, 0);
     armed_page = page;
     uc->uc_mcontext.gregs[16] |= 0x100;   /* single step the access */
@@ -93,6 +97,20 @@ static void on_fault(int sig, siginfo_t *info, void *context) {
 static void on_step(int sig, siginfo_t *info, void *context) {
     ucontext_t *uc = context;
     (void)sig; (void)info;
+    if (watch_offset != 0xffffffffu) {
+        uint16_t now;
+        uint8_t *const watch_page = (uint8_t *)((uintptr_t)(image + watch_offset) & ~(uintptr_t)4095);
+        mprotect(watch_page, 4096, PROT_READ | PROT_WRITE);
+        memcpy(&now, image + watch_offset, 2);
+        if (watch_page != armed_page) mprotect(watch_page, 4096, PROT_NONE);
+        if (now != watch_value) {
+            void *frames[16];
+            int n = backtrace(frames, 16);
+            fprintf(stderr, "WATCH %05x %04x -> %04x by %08x\n", watch_offset, watch_value, now, last_eip);
+            backtrace_symbols_fd(frames, n, 2);
+            watch_value = now;
+        }
+    }
     if (armed_page) {protect(armed_page, 1); armed_page = NULL;}
     uc->uc_mcontext.gregs[16] &= ~0x100;
 }
@@ -116,6 +134,7 @@ static void report(void) {
 }
 void native_read_trap_start(void) {
     log_path = getenv("FA18_READ_TRAP");
+    if (getenv("FA18_WATCH")) {watch_offset = (uint32_t)strtoul(getenv("FA18_WATCH"), NULL, 16); memcpy(&watch_value, (uint8_t *)&native_game_image + watch_offset, 2);}
     if (!log_path) return;
     image = (uint8_t *)&native_game_image;
     memset(typed, 0, sizeof typed);

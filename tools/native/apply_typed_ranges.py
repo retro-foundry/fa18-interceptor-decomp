@@ -11,6 +11,7 @@ import re, sys
 from elftools.elf.elffile import ELFFile
 
 log, probe, header = sys.argv[1:4]
+reloc_cells = set(int(x) for x in open(sys.argv[4]).read().split()) if len(sys.argv) > 4 else set()   # address cells stay pointers
 # the kinds seen per byte: 1 read word, 2 read long, 4 write word, 8 write long
 kinds = {}
 for line in open(log):
@@ -37,6 +38,7 @@ for die in dies.values():
 
 # the map packet payloads stay the original's big-endian bytes (world/map_packet_*.c parses them)
 BYTE_RANGES = [(0x29F00, 0x2B3BD), (0x42CA8, 0x44500)]
+reloc_bytes = {c + k for c in reloc_cells for k in range(4)}
 def split(base, size):
     """The pieces (kind, start, length) of a byte region: 'b' bytes, 'w' words, 'l' longs. Observed accesses give
     the types; the bytes between them take the type before them (tables are of one kind)."""
@@ -44,18 +46,32 @@ def split(base, size):
     for i in range(size):
         k = kinds.get(base + i, 0)
         if any(a <= base + i < b for a, b in BYTE_RANGES): unit.append('x'); continue
+        if (base + i) in reloc_bytes:
+            unit.append('p'); continue
         unit.append('l' if (k & 10) and not (k & 5) else 'w' if (k & 15) else 'b' if k else '')
     if not any(u in ('w', 'l') for u in unit):
         return None
-    last = next(u for u in unit if u and u != 'x')
+    last = next(u for u in unit if u and u not in ('x', 'p'))
     for i in range(size):
         if unit[i] == 'x': unit[i] = 'b'; last = 'b'
+        elif unit[i] == 'p': pass
         elif unit[i]: last = unit[i]
         else: unit[i] = last
-    # runs of one type; words and longs start on their own boundary
+    # runs of one type; words and longs start on their own boundary; address cells are pointers
     pieces = []
     i = 0
     while i < size:
+        if unit[i] == 'p':
+            j = i
+            while j < size and unit[j] == 'p': j += 1
+            start = i
+            while start < j and (base + start) not in reloc_cells: start += 1
+            if start > i: pieces.append(('b', i, start - i))
+            end = start
+            while end + 4 <= j and (base + end) in reloc_cells: end += 4
+            if end > start: pieces.append(('p', start, end - start))
+            if end < j: pieces.append(('b', end, j - end))
+            i = j; continue
         j = i
         while j < size and unit[j] == unit[i]: j += 1
         kind = unit[i]
@@ -106,7 +122,7 @@ while i < len(text):
                 if mm:
                     final = split(base + 0, int(mm.group(1)))
                     if final:
-                        pieces = ['            %s w_%04X[%d];' % ('int16_t' if kd == 'w' else 'uint32_t' if kd == 'l' else 'uint8_t', st, ln // {'w': 2, 'l': 4, 'b': 1}[kd]) if kd != 'b' else '            uint8_t b_%04X[%d];' % (st, ln) for kd, st, ln in final]
+                        pieces = ['            %s w_%04X[%d];' % ({'w': 'int16_t', 'l': 'uint32_t', 'p': 'uint8_t *'}[kd], st, ln // {'w': 2, 'l': 4, 'p': 4}[kd]) if kd != 'b' else '            uint8_t b_%04X[%d];' % (st, ln) for kd, st, ln in final]
                         out.extend(text[i:k])
                         out.append('        struct GAME_PACKED {')
                         out.extend(pieces)
@@ -133,7 +149,7 @@ for line in text:
         if kind == 'b':
             out.append('    uint8_t %s[%d];%s' % (label, length, tail if first else ''))
         else:
-            ctype, step = ('int16_t', 2) if kind == 'w' else ('uint32_t', 4)
+            ctype, step = {'w': ('int16_t', 2), 'l': ('uint32_t', 4), 'p': ('uint8_t *', 4)}[kind]
             if first:
                 out.append('    union GAME_PACKED { %s %s_%s[%d]; uint8_t %s[%d]; };%s' % (ctype, name, kind, length // step, name, length, tail))
             else:
