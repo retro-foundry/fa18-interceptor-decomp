@@ -121,6 +121,12 @@ python3 tools/native/lockstep_replay.py tests/recordings/demo1.fa18rec \
   (distance <= 0x10000 from the viewer) differs from step 2459, and at step 6198 the original deselects its
   target (selected_record 0xFFFF) while the native keeps it, which later changes the camera (step 7480).
 
+## Tick offset
+The recordings were made with the lua default `tickadjust=+1`, which made the peer's game tick (`$C458DA`) one count
+ahead of the original's for the whole run (the HUD blink parity and several gates then differ). The committed
+transcripts now inject `458DA 0000` instead (`--tick-adjust -1` on the old files); the peer's counter then follows the
+original's exactly, one step late. 5137 -> 5609 equal steps.
+
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
   (`draw_stream.c`); the fill is missing its last row on native. Look at `draw_polygon` and the
