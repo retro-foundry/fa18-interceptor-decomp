@@ -66,6 +66,7 @@ def main():
     ap.add_argument('--clock', type=int, nargs=2, metavar=('SEC', 'USEC'), help='the original\'s clock at step 0 (read from the recorded memory when it holds $45AF2)')
     ap.add_argument('--clock-now', type=int, default=None, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
     ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
+    ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
     ap.add_argument('--no-clock', action='store_true', help='do not give the peer the original\'s clock phase')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
@@ -92,12 +93,21 @@ def main():
             first = steps[0][1]
             pending.append('clock %d %d' % (int.from_bytes(first[at:at + 4], 'big'), int.from_bytes(first[at + 4:at + 8], 'big')))
     watched = {}
+    early_pending = None
     for line in transcript:
         if args.tick_adjust and line.startswith('inject 458DA '):
             line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
         pending.append(line)
         if line not in ('step', 'image'):
             continue
+        if not args.no_early and line == 'step' and index > 2900 and index < len(steps):
+            if early_pending:   # back to the delay of the transcript after an early step
+                pending.insert(len(pending) - 1, 'delay %d' % early_pending[0])
+                early_pending = None
+            elif any(p.startswith('update ') for p in pending) and steps[index][0] != steps[index - 1][0]:
+                # the original's page flip came within this very step: answer with this step's picture ('delay 0')
+                pending.insert(len(pending) - 1, 'delay 0')
+                early_pending = (1,)
         if args.clock_now is not None and index < len(steps) and steps[index][1]:
             at = 0x45af2 - args.mem_offset + 8 * args.clock_now
             first = steps[min(index + args.clock_now, len(steps) - 1)][1]
