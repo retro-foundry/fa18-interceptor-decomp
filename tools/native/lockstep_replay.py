@@ -112,15 +112,15 @@ def main():
                     shown += 1
         if args.dump and index == int(args.dump[0]):
             from PIL import Image
-            im = Image.new('RGB', (w, 2 * 200))
-            for y in range(200):
+            im = Image.new('RGB', (w, 2 * 256))
+            for y in range(256):
                 for x in range(w):
                     o = (y * w + x) * 3
                     im.putpixel((x, y), tuple(b[o:o + 3]))
-                    im.putpixel((x, y + 200), (255, 0, 0) if a[o:o + 3] != b[o:o + 3] else tuple(a[o:o + 3]))
+                    im.putpixel((x, y + 256), (255, 0, 0) if a[o:o + 3] != b[o:o + 3] else tuple(a[o:o + 3]))
             im.save(args.dump[1])
             for tag, data in (('orig', b), ('native', a)):   # the two pictures on their own
-                Image.frombytes('RGB', (w, 200), bytes(data[:w * 200 * 3])).save(args.dump[1].replace('.png', '_%s.png' % tag))
+                Image.frombytes('RGB', (w, 256), bytes(data[:w * 256 * 3])).save(args.dump[1].replace('.png', '_%s.png' % tag))
         equal += diff == 0
         if mem:
             deadline = time.time() + 2
