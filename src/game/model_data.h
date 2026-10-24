@@ -62,9 +62,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t b_C3621C[4];
     int16_t w_C36220[63];
     uint8_t b_C3629E[4];
-    int16_t w_C362A2[45];
-    uint8_t b_C362FC[8];
-    int16_t w_C36304[3];
+    int16_t w_C362A2[52];
     uint8_t b_C3630A[4];
     int16_t w_C3630E[43];
     uint8_t b_C36364[4];
@@ -238,9 +236,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t b_C37E6A[4];
     int16_t w_C37E6E[38];
     uint8_t b_C37EBA[4];
-    int16_t w_C37EBE[31];
-    uint8_t b_C37EFC[8];
-    int16_t w_C37F04[72];
+    int16_t w_C37EBE[107];
     uint8_t *p_C37F94;
     int16_t w_C37F98[13];
     uint8_t b_C37FB2[4];
@@ -387,9 +383,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t *p_C3923A;
     uint8_t *p_C3923E;
     uint8_t *p_C39242;
-    int16_t w_C39246[219];
-    uint8_t b_C393FC[8];
-    int16_t w_C39404[744];
+    int16_t w_C39246[967];
     uint8_t b_C399D4[4];
     int16_t w_C399D8[423];
     uint8_t b_C39D26[4];
@@ -423,9 +417,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t *p_C39EAA;
     uint8_t *p_C39EAE;
     uint8_t *p_C39EB2;
-    int16_t w_C39EB6[419];
-    uint8_t b_C3A1FC[8];
-    int16_t w_C3A204[374];
+    int16_t w_C39EB6[797];
     uint8_t b_C3A4F0[4];
     int16_t w_C3A4F4[303];
     uint8_t b_C3A752[4];
@@ -435,9 +427,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t b_C3A8A2[4];
     int16_t w_C3A8A6[27];
     uint8_t b_C3A8DC[4];
-    int16_t w_C3A8E0[14];
-    uint8_t b_C3A8FC[8];
-    int16_t w_C3A904[51];
+    int16_t w_C3A8E0[69];
     uint8_t b_C3A96A[4];
     int16_t w_C3A96E[27];
     uint8_t b_C3A9A4[4];
@@ -461,9 +451,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t b_C3AF5E[4];
     int16_t w_C3AF62[19];
     uint8_t *p_C3AF88;
-    int16_t w_C3AF8C[56];
-    uint8_t b_C3AFFC[8];
-    int16_t w_C3B004[99];
+    int16_t w_C3AF8C[159];
     uint8_t b_C3B0CA[4];
     int16_t w_C3B0CE[27];
     uint8_t b_C3B104[4];
@@ -511,9 +499,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t b_C3BFBA[4];
     int16_t w_C3BFBE[609];
     uint8_t b_C3C480[4];
-    int16_t w_C3C484[60];
-    uint8_t b_C3C4FC[8];
-    int16_t w_C3C504[65];
+    int16_t w_C3C484[129];
     uint8_t b_C3C586[4];
     int16_t w_C3C58A[69];
     uint8_t b_C3C614[4];
@@ -549,9 +535,7 @@ typedef struct __attribute__((packed)) ModelData {
     uint8_t *p_C3CE96;
     int16_t w_C3CE9A[18];
     uint8_t *p_C3CEBE;
-    int16_t w_C3CEC2[157];
-    uint8_t b_C3CFFC[8];
-    int16_t w_C3D004[78];
+    int16_t w_C3CEC2[239];
 } ModelData;
 
 typedef struct __attribute__((packed)) ModelData8 {
@@ -640,9 +624,7 @@ typedef struct __attribute__((packed)) ModelDataC {
     int16_t w_C4464A[19];
     uint8_t *p_C44670;
     uint8_t *p_C44674;
-    int16_t w_C44678[66];
-    uint8_t b_C446FC[8];
-    int16_t w_C44704[24];
+    int16_t w_C44678[94];
     uint8_t *p_C44734;
     uint8_t *p_C44738;
     int16_t w_C4473C[33];
