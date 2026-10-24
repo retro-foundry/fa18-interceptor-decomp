@@ -2,8 +2,10 @@
 
 Goal: the native host build (`fa18_native`, 32-bit little-endian, clang) must match all
 12,000 recorded steps of the original running demo (`demo1_12000.fa18rec`).
-Current: 1621 of the first 3001 steps equal (`demo1.fa18rec`). Next first diff: step 701
-(12 px at y=34, x=184..195: the mast base row, native draws background).
+Current: 3468 of 12001 steps equal on `demo1_12000.fa18rec` (the peer no longer crashes; the plane takes off
+and follows the original). Remaining diffs: step 701 (12 px, mast base row y=34) and long clusters from
+1635 on (the whole chase-view plane/ground silhouette is shifted about 4 px left in native, so the
+view/camera or polygon edge set-up differs once the plane pitches; positions and the record matrix match).
 
 ## Rules (user-given)
 - No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
@@ -88,6 +90,20 @@ python3 tools/native/lockstep_replay.py tests/recordings/demo1.fa18rec \
 - PIE load addresses corrupt pointers carrying flag bits, so the build uses `-fno-pie`.
 - Fast paths guarded by `FA18_AMIGA_RTG040 && __GNUC__` that assume big-endian pairs or
   longs. Make them universal where sensible.
+
+## More findings (latest session)
+- The replay compares the peer's memory dump, which byte-swaps typed integer leaves back to big endian
+  (`src/diagnostics/lockstep_dump.c`); byte arrays and union overlays are NOT swapped, so such members
+  show as bogus differences. Positions and angles of `control[0]` (image offset 0x46184) match once the
+  one-step lag between the orig snapshot and the peer snapshot is allowed for.
+- Tables of 16-bit words that were byte arrays in `game_vars.h` and read through `int16_t`/`GameWord`
+  were the cause of the plane falling into the ocean (roll target table beyond the first 7 lanes):
+  fixed by retyping (`matrix_side_zero_targets[62]`, `matrix_side_alt_targets`, `at_C23622`, `at_C31A4C`).
+  Audit idea: every `uint8_t name[N]` member whose uses cast to `int16_t *`/`GameWord *`.
+- `tools/native/model_bytes.txt` lists model-data bytes the original read singly; those runs are typed as
+  bytes and break word streams (the strip data at 0xC358FC). Removed.
+- `lockstep_replay.py` prints the peer's exit status on a crash; run the peer under gdb with
+  `set logging redirect on` to get a backtrace without corrupting the frame pipe.
 
 ## Open items
 - Step 701 mast-base row (y=34): polygon drawn by `draw_tested_parallelogram`
