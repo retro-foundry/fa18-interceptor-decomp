@@ -7,6 +7,12 @@ picture is black). `demo1.fa18rec`: 3000 of 3001. Remaining diff ranges: 5860-58
 plane that the original does not draw), 6198-6207 (one pixel of the exploding target), 11730-11747 (4 px), 11994-12000
 (one pixel where two thin faces meet: a shade boundary off by one).
 
+**Reference recording from now on: `tests/recordings/demo1_24000.fa18rec`** (24,001 steps, 12.5 MB, recorded from the
+original with `memcmp=45700:1600`; its transcript already has the tick adjustment applied). Replay: 17420 of 24001
+equal; steps 0-12000 behave exactly as in `demo1_12000` (only step 0 and 11730-11747 differ); the new diff ranges start at
+12895 (12895-13103, 13960-14135, 14649-15333, 16422-16659, 16886-17887, 18599-18971, 19436-20093, dense from 20122 and
+from 21393 to the end).
+
 ## Rules (user-given)
 - No accessors/byte-swap helpers/macros around game data. Type the data so the compiler
   initialises natively, or convert once at load.
