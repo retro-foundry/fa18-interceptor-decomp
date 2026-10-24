@@ -106,7 +106,7 @@ static int tile_background(int wide,void *context) {
 static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild child) {
     SceneDraw *draw=context;
     NativeFrontend *game=draw->game;
-    const enum PlacementVisibility visibility=(draw->canvas || native_exact_raster)?
+    const enum PlacementVisibility visibility=draw->canvas?
         PLACEMENT_VISIBILITY_CURRENT_IMAGE:PLACEMENT_VISIBILITY_CACHED;
     const ScenePlacementHooks placements={native_scene_placement,game,visibility};
     const FollowupPlacementHooks followups={followup,game,visibility};

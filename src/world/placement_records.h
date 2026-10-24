@@ -50,11 +50,8 @@ typedef struct GAME_PACKED PlacementEntry {
     uint8_t f13; /* +13 */
     union GAME_PACKED {
         uint32_t l14; /* +14 */
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-        struct GAME_PACKED { uint8_t unknown_16[2]; uint16_t f14; };   /* f14 is the high half of l14 */
-#else
+        /* The word at +14 is read and written in place (the previous result), so its member keeps memory order. */
         struct GAME_PACKED { uint16_t f14; uint8_t unknown_16[2]; };
-#endif
     };
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
