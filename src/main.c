@@ -696,6 +696,11 @@ int main(int argc,char **argv) {
 #endif
         }
         ++presentation_frames;
+        if(window && start_demo && !(presentation_frames&3)) {   /* --demo: show where in the run we are, to note what to capture */
+            char title[160];
+            snprintf(title,sizeof title,"F/A-18 demo - frame %u  update %u  game tick %u",presentation_frames,game->update_iterations,(unsigned)native_game_image.u58DA.stream_skip);
+            SDL_SetWindowTitle(window,title);
+        }
         if(timing) {
             times[7]=SDL_GetPerformanceCounter();
             if(fprintf(timing,"%u,%u,%u,%06X,%u,%u,%d,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%.3f,%s,%u,%llu,%u,%d,%u\n",
