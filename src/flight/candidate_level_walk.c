@@ -123,7 +123,7 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
 }
 
 static int16_t shift_point(const ControlRecord *selected, int offset, int shift) {
-    return (int16_t)((*(GameWord *)((uint8_t *)&selected->u00.s00.u00.head + ((int32_t)offset))) >> shift);
+    return (int16_t)((*(GameWord *)((uint8_t *)selected + ((int32_t)offset))) >> shift);
 }
 
 static void point_for_planes(const CandidateLevelWork *work, int point_offset,

@@ -302,12 +302,37 @@ collect(root_type, 0)
 pointer_words = {o for o in relocs}
 residual = sorted(o for o in pointer_words if o not in covered_words)
 
+def compact_lines(lines):
+    """Consecutive `.path[i] = v,` lines of one array become one `.path = {v, [j] = w, ...},` initialiser."""
+    import re
+    pat = re.compile(r'^    (\..*)\[(\d+)\] = (.*),$')
+    out = []
+    i = 0
+    while i < len(lines):
+        m = pat.match(lines[i])
+        if not m:
+            out.append(lines[i]); i += 1; continue
+        prefix = m.group(1)
+        items = []
+        nxt = 0
+        while i < len(lines):
+            m = pat.match(lines[i])
+            if not m or m.group(1) != prefix or int(m.group(2)) < nxt:
+                break
+            idx = int(m.group(2))
+            items.append(m.group(3) if idx == nxt else '[%d] = %s' % (idx, m.group(3)))
+            nxt = idx + 1
+            i += 1
+        out.append('    %s = {%s},' % (prefix, ','.join(items)))
+    return out
+
+
 with open(out_path, 'w') as f:
     f.write('/* The game\'s initial data, extracted by tools/native/emit_game_data.py. Values are in the target\'s byte order;\n'
             ' * words holding addresses are expressed as addresses of members. */\n')
     f.write('#include "game/game_image.h"\n#include <stdint.h>\n\n')
     f.write('GameImage native_game_image __attribute__((aligned(4))) = {\n')
-    f.write('\n'.join(l.replace('    .', '    .', 1) if l.strip().startswith('.') else l for l in lines))
+    f.write('\n'.join(compact_lines(lines)))
     f.write('\n};\n\n')
     f.write('/* Every word of the image that holds an address of the image. Those with a typed member are initialised\n'
             ' * above; native_image_relocate() converts the rest (address words in byte regions) at start-up and the\n'

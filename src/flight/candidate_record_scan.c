@@ -182,7 +182,7 @@ int candidate_terminal_result(ControlRecord *selected) {
         int offset;
         for (offset = 0xA6; offset <= 0xB2; offset += 6) {
             result = (int32_t)((uint32_t)height +
-                               (uint32_t)(int32_t)((*(GameWord *)((uint8_t *)&selected->u00.s00.u00.head + ((int32_t)offset))) >> shift));
+                               (uint32_t)(int32_t)((*(GameWord *)((uint8_t *)selected + ((int32_t)offset))) >> shift));
             if (result < 0) return 0x10;
         }
     }
@@ -222,7 +222,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
     probe->eye_y = eye_y;
     probe->eye_z = eye_z;
     probe->shift = shift;
-    probe->first_height = (int16_t)((*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)(int16_t)((int16_t)*first + 0xA4) + 2))) >> shift);
+    probe->first_height = (int16_t)((*(GameWord *)((uint8_t *)candidate + ((int32_t)(int16_t)((int16_t)*first + 0xA4) + 2))) >> shift);
     probe->below_first_height = (int16_t)eye_y < probe->first_height;
     probe->edge_cursor = first;
     probe->edge_a_offset = 0;
@@ -297,8 +297,8 @@ CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *se
     }
 }
 
-static int16_t point_x(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset))); }
-static int16_t point_z(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 4))); }
+static int16_t point_x(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)candidate + ((int32_t)offset))); }
+static int16_t point_z(const ControlRecord *candidate, int offset) { return (*(GameWord *)((uint8_t *)candidate + ((int32_t)offset + 4))); }
 
 static int16_t relative_point_x(const CandidateProbe *probe, int16_t x) {
     return (int16_t)((int16_t)((x >> probe->shift) +
@@ -364,7 +364,7 @@ int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) 
     IndexedFace *face = ((IndexedFace *)*(const GamePointer *)list);
     int32_t selected_height = selected->height;
     int16_t offset = (int16_t)(face->first + 0xA4);
-    int32_t height = (*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 2))) >> probe->shift;
+    int32_t height = (*(GameWord *)((uint8_t *)candidate + ((int32_t)offset + 2))) >> probe->shift;
 
     list += 4;
     if (selected_height >= height) {
@@ -372,7 +372,7 @@ int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) 
         face = ((IndexedFace *)*(const GamePointer *)list);
         list += 4;
         offset = (int16_t)(face->first + 0xA4);
-        height = (int16_t)(((*(GameWord *)((uint8_t *)&candidate->u00.s00.u00.head + ((int32_t)offset + 2))) >>
+        height = (int16_t)(((*(GameWord *)((uint8_t *)candidate + ((int32_t)offset + 2))) >>
                             probe->shift) + 7);
         if (selected_height >= height) {
             probe->face_list = list;

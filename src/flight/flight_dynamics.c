@@ -662,7 +662,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         if(bit(h,w.table+1,6)) goto skipped;
         W(y,DY_Y,w.detail); PT(root,DY_ROOT,((uint8_t *)&native_game_image.model_descriptors[16])); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); W(z,DY_Z,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.y); AW(y,DY_Y,w.z); w.root=indexed(w.root,w.y);
         load_longs(&w,(uint8_t *)w.record,0x7c,h); store_values(w,w.root,0x7c,1,h); PR(DY_RECORD,((ControlRecord *)w.root)->u04.f04l); W(x,DY_X,w.record->u00.s00.u00.head);
-        if((int16_t)w.x>=0) { AND_W(x,DY_X,0x4000); W(x,DY_X,((uint16_t)*(GameWord *)((uint8_t *)&w.record->u00.s00.u00.head + (((uint16_t)w.x?2:4))))); }
+        if((int16_t)w.x>=0) { AND_W(x,DY_X,0x4000); W(x,DY_X,(uint16_t)((uint16_t)w.x?w.record->u00.s00.u02.f02w:w.record->u04.s04.u04.f04w)); }
         AND_W(x,DY_X,0xfff); B(z,DY_Z,*indexed((uint8_t *)w.record+6,w.x)); AND_B(z,DY_Z,15);
         PT(root,DY_ROOT,((uint8_t *)&native_game_image.control[0])); W(y,DY_Y,w.detail); ALW(y,DY_Y,8); AW(y,DY_Y,w.y); w.root=indexed(w.root,w.y);
         B(y,DY_Y,native_game_image.scene_dispatch_admitted); CB(w.y,native_game_image.scene_dispatch_created); if((int8_t)w.y<=((int8_t)native_game_image.scene_dispatch_created)) goto skipped;

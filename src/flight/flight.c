@@ -422,6 +422,10 @@ void native_flight_start_demo(NativeFrontend *game) {
      * finish_post_input_followup. Only their preflight waits are skipped. */
     native_game_image.post_input_countdown = -1;stage(game,STAGE_ADVANCE_DELAYED_MENU);
     native_game_image.post_input_countdown = -1;stage(game,STAGE_FINISH_POST_INPUT_FOLLOWUP);
+#ifndef FA18_AMIGA
+    /* C0F992's mode-three branch, which the shortcut skips, sets the event flag that holds the frame counter (at zero) until C0FA80. */
+    native_game_image.post_input_event = 1; native_game_image.u58DA.stream_skip = 0;
+#endif
 }
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
     (void)context;(void)bounds;
@@ -434,6 +438,13 @@ static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainT
     }
     return (MainTimerBounds){0};
 }
+/* C0EFD4 tests the event flag once, before its stage tick can clear it. */
+static uint8_t iteration_event;
+#ifdef FA18_AMIGA
+#define FRAME_EVENT() native_game_image.post_input_event
+#else
+#define FRAME_EVENT() iteration_event
+#endif
 static int finish_frame_clock(NativeFrontend *game) {
     const MainTimerHooks hooks={.consume=timer_child};
     /* Lockstep: the original already waited out this iteration's timers; the grant is the proof. */
@@ -446,7 +457,7 @@ static int finish_frame_clock(NativeFrontend *game) {
         game->completed_input_return=(NativeInputReturn){(uint8_t)clear_page_plane_tops(),NATIVE_INPUT_RETURN_PAGE_CLEAR};
     else if(native_simulation_source_due() && !native_game_image.context_state && (saved_tick&31)==16)
         game->completed_input_return=(NativeInputReturn){(uint8_t)request_cockpit_redraw(),NATIVE_INPUT_RETURN_REDRAW};
-    if(native_simulation_source_due() && !native_game_image.post_input_event) native_game_image.u58DA.stream_skip = (uint16_t)(native_game_image.u58DA.stream_skip+1);
+    if(native_simulation_source_due() && !FRAME_EVENT()) native_game_image.u58DA.stream_skip = (uint16_t)(native_game_image.u58DA.stream_skip+1);
     game->flight_timer_pending=0;
     game->completed_input_return=native_frame_scene_labels(game->completed_input_return); /* C0F380, after the counter. */
     game->completed_input_return=native_frame_debug_overlay(game->completed_input_return);
@@ -520,6 +531,7 @@ int native_flight_tick(NativeFrontend *game,int stage_already_ran) {
     if(!native_flight_enabled(game)) return 1;
     if(game->flight_timer_pending) return finish_frame_clock(game);
     const uint16_t saved_tick=native_game_image.u58DA.stream_skip;
+    iteration_event=native_game_image.post_input_event;
     if(!stage_already_ran) {
         /* Independent reference dumps observe C0EFD4 before input/stage.
          * Keep that boundary separate from C0EFEA frame-body fixtures. */

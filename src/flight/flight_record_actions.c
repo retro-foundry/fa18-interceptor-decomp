@@ -203,7 +203,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.x=extended_word(((uint16_t)last_ref->u00.s00.x)); w.y=extended_word(((uint16_t)last_ref->u00.s00.y)); w.z=extended_word(((uint16_t)last_ref->z));
     /* MOVEM.W sign-extends all coefficients and leaves CCR unchanged. */
     ((void)0);
-#define MULT(field,id,offset) do { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)&w.source->u00.s00.u00.head + ((offset)))); w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)operand); } while(0)
+#define MULT(field,id,offset) do { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((offset)))); w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)operand); } while(0)
 #define AL(field,id,v) do { uint32_t n_=(uint32_t)(v); w.field+=n_; } while(0)
     W(product_a,FA_PRODUCT_A,w.x); W(primary,FA_PRIMARY,w.y); W(product_b,FA_PRODUCT_B,w.z); MULT(product_a,FA_PRODUCT_A,146); MULT(primary,FA_PRIMARY,148); MULT(product_b,FA_PRODUCT_B,150); AL(primary,FA_PRIMARY,w.product_a); AL(primary,FA_PRIMARY,w.product_b);
     W(product_a,FA_PRODUCT_A,w.x); W(selector,FA_SELECTOR,w.y); W(product_b,FA_PRODUCT_B,w.z); MULT(product_a,FA_PRODUCT_A,152); MULT(selector,FA_SELECTOR,154); MULT(product_b,FA_PRODUCT_B,156); AL(selector,FA_SELECTOR,w.product_a); AL(selector,FA_SELECTOR,w.product_b);

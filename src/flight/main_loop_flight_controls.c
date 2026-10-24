@@ -7,7 +7,6 @@
 #include "game/records.h"
 #include "game/shapes.h"
 #include "game/game_vars.h"
-#include <stdlib.h>
 #include "game/game_image.h"
 #include "game/stream.h"
 
@@ -66,7 +65,7 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
     FlightControlLocals f={0};
     f.w36 = index; native_game_image.current_record = (uint8_t *)base; f.p40 = (uint8_t *)base;
     native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0c = ((uint16_t)base->f9C); native_game_image.view_rotate_0e = ((uint16_t)base->fA2);
-    f.w34 = (uint16_t)(0u-base->f6E); f.p44 = f.p40+2; f.p48 = f.p40+4; f.p52 = f.p40+32;
+    f.w34 = (uint16_t)(0u-base->f6E); f.p44 = f.p40+2; f.p48 = &base->u04.s04.u04.s04.state; f.p52 = f.p40+32;
     w.record= base;
     w.value=(uint32_t)(int32_t)(int16_t)(0u-base->f6E);
     w.z=(uint32_t)(int32_t)base->f96;

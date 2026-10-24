@@ -101,7 +101,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);
                 if(pose[field]<0) pose[field]+=28800;if(pose[field]>=28800) pose[field]-=28800;
-                delta[field]=angle_difference(pose[field],((uint16_t)*(GameWord *)((uint8_t *)&r->u00.s00.u00.head + (offsets[field]))));
+                delta[field]=angle_difference(pose[field],((uint16_t)*(GameWord *)((uint8_t *)r + (offsets[field]))));
             }
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
