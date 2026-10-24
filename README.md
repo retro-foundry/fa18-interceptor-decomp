@@ -272,8 +272,10 @@ nearest supersampling followed by mip filtering, with exact nearest copies
 when displayed pixel dimensions are integral. This preserves sharp pixel
 interiors while fitting non-square source pixels to modern displays.
 
-At launch the browser game selects its widescreen view from screen aspect,
-including arbitrary ratios beyond 48:9. That source view and the
+At launch the browser game selects its widescreen view from the visible browser
+window, without using monitor dimensions. **Display aspect** can instead select
+the reported screen or a fixed ratio; the choice is saved in this browser.
+Arbitrary window/screen ratios beyond 48:9 remain supported. That source view and the
 original pixel aspect stay fixed for the session. Resizing, zooming and
 fullscreen fit the canvas into the visible tab with centred letterboxing and
 render the final image at physical display resolution, including high DPI.

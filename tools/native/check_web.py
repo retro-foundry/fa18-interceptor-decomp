@@ -93,6 +93,9 @@ def main():
 
             def ready():
                 page.wait_for_function("document.getElementById('status').textContent.includes('Drop your ADF')")
+                # This regression explicitly qualifies monitor-selected source
+                # widths. Automatic window sizing has its own browser check.
+                page.locator('#display-aspect').select_option('screen')
 
             def load_disk(drop=False):
                 if drop:
@@ -167,8 +170,9 @@ def main():
                 page.wait_for_function("document.getElementById('status').textContent.includes('unsupported or damaged disk')")
                 assert page.locator('#start').is_disabled()
             load_disk(drop=True)
-            # Preserve native bounded diagnostics instead of adding game telemetry.
-            page.evaluate("Module.arguments.push('--demo', '--frames', '650', '--memory-report', '/data/memory.json')")
+            # Leave enough bounded play time for GPU readback and repeated
+            # resizes on slower browser backends before collecting diagnostics.
+            page.evaluate("Module.arguments.push('--demo', '--frames', '1500', '--memory-report', '/data/memory.json')")
             page.locator('#start').click()
             page.wait_for_function("Module.fa18AudioContext.state === 'running' && Module.fa18Pcm")
             watch_buffer()

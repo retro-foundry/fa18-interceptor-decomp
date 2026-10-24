@@ -13,6 +13,14 @@ Other browser-visible USB sticks/throttles can use the same setup. These are
 device-family setup slots, not claims that every firmware variant shares a
 factory axis order or has been physically tested.
 
+Keep this tab focused and press a physical controller button or move a stick
+fully, then release it. **Detect controllers** and the live device list are
+available in Controller setup, including Gamepad / keyboard mode. The page
+listens for connection, disconnection and focus events as well as polling.
+The [Gamepad specification](https://w3c.github.io/gamepad/#dfn-gamepad-user-gesture)
+requires a physical controller gesture before a browser exposes a device;
+clicking a web button cannot grant that access by itself.
+
 There is no universal browser flight-stick mapping. SDL likewise makes no
 promise about which physical control a joystick axis represents. The setup
 learns the controls exposed by the user's driver instead of guessing model
@@ -22,7 +30,9 @@ Then:
 1. Choose the stick and throttle devices. The throttle can be part of the stick
    or a separate USB device, including a different manufacturer.
 2. Centre the stick, choose **Learn** for roll/pitch/rudder, and follow the
-   displayed sweep direction. Finish after moving through both endpoints.
+   displayed sweep direction. The active Learn button turns amber and reads
+   **Listening…**. Finish after moving through both endpoints, or choose
+   **Cancel learning** to keep existing assignments.
    Rudder is optional and can come from a twist grip or a pedal device selected
    in **Stick device** while learning that axis. Each binding keeps its own
    device identity, so this does not replace previously learned roll/pitch.
@@ -52,6 +62,31 @@ Keyboard/mouse events in the editor do not reach the game. Buttons or look hats
 held on resume must be released before they can activate a command. Analog
 flight axes and throttle resume at their current positions. Apply can switch
 between standard gamepad and learned flight controls without restarting.
+
+Button learning also accepts a control that was held when Learn was clicked,
+after release and a new press. Earlier code retained the initial held state
+indefinitely and could never learn that button. Pending button learning now
+reports a button-specific instruction rather than asking for an axis sweep.
+Controller access errors stay visible and no longer stop the setup polling loop.
+
+The 2026-10-24 browser report's held-button case reproduces on the preceding
+deployed UI and passes after this correction. `check_web_browser_compat.py`
+checks that case, amber/cancel/assignment state, device exposure, disconnect,
+permission-error recovery and automatic widescreen in actual Brave and Edge.
+Its controllers are synthetic; physical VelocityOne/CH HOTAS hardware was not
+newly qualified. The existing flight-stick setup check passes in Brave, and
+the live controller overlay check passes in Edge.
+
+The reported Brave crackles and Edge freeze remain unreproduced. Baseline
+headless AudioWorklet checks in both installed browsers reproduce the exact
+device-thread PCM with zero missed/late frames during their startup, flight,
+20 ms render-load, menu and post-stall recovery windows. Peak measured PCM
+lead is 72.0 ms in Brave and 70.7 ms in Edge. The deliberate 1.8-second stall
+itself exceeds the finite audio cushion and is excluded from those continuity
+windows. These checks do not establish RTX 3070 or reporter-machine behavior;
+browser versions and precise freeze steps were not supplied. Opera/Vivaldi
+were not installed here, and their reported graphics difference is not newly
+qualified. The already deployed cockpit/text correction is retained.
 
 The [stick diagram](../web/flightstick-controls.svg) and
 [HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles

@@ -76,7 +76,12 @@
     #flight-controls select { display: block; width: 100%; margin-top: .3rem; padding: .5rem;
       background: #192435; color: #e9eef7; border: 1px solid #63728a; border-radius: 4px; font: inherit; }
     #flight-controls a { color: #d7e6ff; }
+    #display-aspect { margin: .5rem; padding: .4rem; background: #192435; color: #e9eef7;
+      border: 1px solid #63728a; border-radius: 4px; font: inherit; }
     #flight-controls button { font-size: .8rem; padding: .4rem .6rem; margin: .25rem; }
+    #flight-controls .flight-learn[aria-pressed="true"] { background: #f4b942; color: #241900;
+      outline: 2px solid #ffdc8b; outline-offset: 1px; }
+    #controller-devices { overflow-wrap: anywhere; }
     .flight-binding { display: grid; grid-template-columns: minmax(0,1fr) auto auto;
       align-items: center; gap: .25rem; border-top: 1px solid #26364b; padding: .4rem 0; }
     .flight-binding small { margin: .2rem 0; font-size: .7rem; overflow-wrap: anywhere; }
@@ -89,6 +94,17 @@
     <h1>F/A-18 Interceptor</h1>
     <p>Drop your <strong>F/A-18 Interceptor .adf</strong> here.</p>
     <p id="status" role="status" aria-live="polite">Loading the browser runtime…</p>
+    <label for="display-aspect">Display aspect</label>
+    <select id="display-aspect">
+      <option value="window">Window (automatic)</option>
+      <option value="screen">Screen at launch</option>
+      <option value="16:9">16:9</option>
+      <option value="16:10">16:10</option>
+      <option value="4:3">4:3</option>
+      <option value="21:9">21:9</option>
+      <option value="32:9">32:9</option>
+    </select>
+    <small>The view uses the browser window at launch. Choose Screen or a fixed ratio to use a different view.</small>
     <div class="actions">
       <button id="choose" type="button">Choose ADF</button>
       <button id="start" type="button" disabled>Start Game</button>
@@ -153,7 +169,7 @@
       <button id="controller-apply" type="button">Apply</button>
     </footer>
   </dialog>
-  <script src="flight-controls.js?v=3"></script>
+  <script src="flight-controls.js?v=4"></script>
   <script src="controller-overlay.js?v=1"></script>
   <script>
     const launcher = document.getElementById('launcher');
@@ -166,6 +182,8 @@
     let displayAspect = null;
     const saveStorageKey = 'fa18-interceptor:pilot-config';
     const graphicsStorageKey = 'fa18-interceptor:graphics';
+    const displayStorageKey = 'fa18-interceptor:display-aspect';
+    const displaySelector = document.getElementById('display-aspect');
     let diskReady = false;
     let importing = false;
     let launching = false;
@@ -199,7 +217,7 @@
       gameViewport.style.top = `${visible ? visible.offsetTop : 0}px`;
       gameViewport.style.right = `${Math.max(0, window.innerWidth - viewportWidth - (visible ? visible.offsetLeft : 0))}px`;
       gameViewport.style.bottom = `${Math.max(0, window.innerHeight - viewportHeight - (visible ? visible.offsetTop : 0))}px`;
-      // Use the exact requested monitor ratio. The even source-pixel width
+      // Use the exact selected ratio. The even source-pixel width
       // can differ by one pixel; that rounding must not create display bars.
       const selected = displayAspect;
       const scale = Math.min(viewportWidth / selected[0], viewportHeight / selected[1]);
@@ -218,9 +236,14 @@
       const y = (viewportHeight * density - height) / 2;
       canvas.style.transform = `translate(${(Math.floor(x) - x) / density}px, ${(Math.floor(y) - y) / density}px)`;
     }
-    function screenAspect() {
-      const width = Math.floor(window.screen.width);
-      const height = Math.floor(window.screen.height);
+    function launchAspect() {
+      const choice = displaySelector.value;
+      if (choice !== 'screen' && choice !== 'window') return choice.split(':').map(Number);
+      // Screen dimensions can be restricted for privacy. An explicit ratio
+      // or the actual window is a user choice, never a guessed monitor size.
+      const viewport = window.visualViewport || {width: innerWidth, height: innerHeight};
+      const width = Math.floor(choice === 'window' ? viewport.width : window.screen.width);
+      const height = Math.floor(choice === 'window' ? viewport.height : window.screen.height);
       if (!Number.isFinite(width) || !Number.isFinite(height) || width < 1 || height < 1)
         throw new Error('this browser did not report valid screen dimensions');
       // Preserve arbitrary widescreen ratios; the native renderer checks its
@@ -261,7 +284,7 @@
       if (!diskReady || launching) return;
       // Validate learned controls before allocating the audio device or
       // hiding the launcher, so an incomplete setup remains editable.
-      try { Module.fa18FlightInput = flightControls.begin(); }
+      try { Module.fa18FlightInput = flightControls.begin(); displayAspect = launchAspect(); }
       catch (error) { setStatus(error.message, true); return; }
       try {
         // Create the device context in the click gesture. Native startup
@@ -272,11 +295,11 @@
         const sampleRate = rateOption < 0 ? 48000 : Number(Module.arguments[rateOption + 1]);
         Module.fa18AudioContext = new AudioContextClass({ sampleRate, latencyHint: 'interactive' });
         Module.fa18AudioContext.resume().catch(error => fail(`Could not start audio: ${error.message || error}`));
-        displayAspect = screenAspect();
         Module.arguments.push('--aspect', `${displayAspect[0]}:${displayAspect[1]}`);
         launching = true;
         startButton.disabled = true;
         chooser.disabled = true;
+        displaySelector.disabled = true;
         launcher.hidden = true;
         gameViewport.hidden = false;
         gameViewport.append(document.querySelector('.credit-overlay'), document.getElementById('controller-dialog'));
@@ -316,6 +339,17 @@
       if (saved !== '0' && saved !== '1') throw new Error(`stored graphics setting is invalid. Remove the ${graphicsStorageKey} localStorage entry to reset it`);
       Module.FS.writeFile('/save/graphics', new TextEncoder().encode(saved));
     }
+    function restoreDisplay() {
+      const saved = localStorage.getItem(displayStorageKey);
+      if (saved === null) return;
+      if (!Array.from(displaySelector.options).some(option => option.value === saved))
+        throw new Error(`stored display aspect is invalid. Remove the ${displayStorageKey} localStorage entry to reset it`);
+      displaySelector.value = saved;
+    }
+    displaySelector.addEventListener('change', () => {
+      try { localStorage.setItem(displayStorageKey, displaySelector.value); }
+      catch (error) { setStatus(`Could not save display choice: ${error.message || error}`, true); }
+    });
     document.getElementById('choose').addEventListener('click', () => chooser.click());
     startButton.addEventListener('click', startGame);
     chooser.addEventListener('change', () => importFiles(chooser.files));
@@ -354,7 +388,7 @@
       preRun: [function() {
         Module.FS.mkdir('/data');
         Module.FS.mkdir('/save');
-        try { restoreSaves(); restoreGraphics(); }
+        try { restoreSaves(); restoreGraphics(); restoreDisplay(); }
         catch (error) {
           addRunDependency('pilot-saves');
           rejectRuntime(error);

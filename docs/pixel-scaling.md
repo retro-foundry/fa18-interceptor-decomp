@@ -38,8 +38,11 @@ initialization before the gameplay/audio clocks start; flushing only SDL command
 
 ## Browser output
 
-The source field of view remains selected from screen aspect at launch, with
-256 source rows and the original pixel aspect. The launcher fits that aspect
+The source field of view is selected from the visible browser viewport at launch,
+with 256 source rows and the original pixel aspect. This automatic mode uses
+`visualViewport`/`innerWidth`/`innerHeight`, without reading monitor dimensions.
+It follows the same window-based sizing used by the Stunt Car browser shell;
+the F/A-18 source view remains fixed for the session. The launcher fits that aspect
 inside the visible viewport and reports the final physical display dimensions
 using `devicePixelRatio` and visual-viewport zoom. Both CSS size and the
 canvas origin are snapped to that physical grid, preventing fractional CSS
@@ -50,6 +53,21 @@ Desktop windows request high pixel density as well. Fullscreen, zoom, high-DPI
 changes and tab resizing now resample directly to the displayed pixels; CSS
 does not resize an already resampled fixed 3x image.
 This supersedes the previous fixed-backing-buffer browser presentation policy.
+
+**Display aspect** also offers **Screen at launch** and explicit ratios.
+Screen mode uses exactly what the browser exposes; it does not infer a hidden
+monitor size. The choice persists separately under
+`fa18-interceptor:display-aspect`. Some browsers restrict screen metrics for
+fingerprinting protection, so automatic window sizing avoids relying on those
+values. Brave's [screen-coordinate protection design](https://github.com/brave/brave-browser/issues/23170)
+documents that distinction.
+
+`check_web_browser_compat.py` exercises automatic window sizing with `screen`
+deliberately restricted to 800x600 while the viewport is 1280x720. The actual
+WASM source upload remains 500x256 at 16:9. It also checks explicit screen/window
+choices and a saved fixed-ratio choice across reload. These checks pass in the
+installed Brave and Edge builds. `check_web.py` explicitly selects Screen mode
+to retain its existing monitor-ratio, resize and physical-pixel coverage.
 
 ## Focused validation
 

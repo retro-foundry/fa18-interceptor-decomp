@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "date": "2026-10-24",
+  "source_base_commit": "25eadf5",
+  "scope": "Browser launcher/controller changes only. Headless Brave/Edge plus Chromium display checks; synthetic controller exposure, not physical hardware qualification.",
+  "wasm_unchanged": true,
+  "wasm_sha256": "5cf0b6346f81ae8ddeab10bae8e68119dbfa6bf5c00338027053a5ecc9a87323",
+  "web_sha256": {
+    "fa18.html": "482aafbb75f7de036360cd1d8608d0a8eb293a888d3f7bdb6081cfe44a5a1adc",
+    "fa18.js": "73b32453edf56d5a16b5183a5415edba9ddec43b308920b10c9ec20717c7e6a2",
+    "flight-controls.js": "15085e2e03f73dedcad487849bd9c207ac387d32f9042c1b990a0d7b22c15233"
+  },
+  "web_hash_encoding": "UTF-8 with LF newlines",
+  "source_sha256": {
+    "web/shell.html": "c399caaa2334306729d4b99d4b6e2afe3bf40b8d1a0f543b4fc1208f9913bfbf",
+    "web/flight-controls.js": "15085e2e03f73dedcad487849bd9c207ac387d32f9042c1b990a0d7b22c15233"
+  },
+  "source_hash_encoding": "UTF-8 with LF newlines",
+  "baseline_reproduction": {
+    "browser": "Brave",
+    "deployed_commit": "645031a",
+    "case": "Button held before Learn, released and pressed again",
+    "failure": "Released initial button could not be learned"
+  },
+  "browser_checks": {
+    "brave": {
+      "errors": [],
+      "passed": true,
+      "browser": "156.0.8078.48",
+      "reported_screen": {
+        "width": 1366,
+        "height": 768
+      },
+      "held_button_relearned": true,
+      "amber_and_cancel": true,
+      "discovery_and_access_recovery": true,
+      "aspect_reload_equal": true,
+      "memory": {
+        "sdl_arena_bytes": 33554432,
+        "sdl_startup_bytes": 1625712,
+        "sdl_peak_bytes": 1626336,
+        "sdl_gameplay_pool_requests": 0,
+        "sdl_gameplay_growth_bytes": 0,
+        "sdl_failures": 0,
+        "project_gameplay_heap_violations": 0,
+        "pcm_ring_frames": 131072,
+        "presentation_storage_bytes": 5243256,
+        "widescreen_storage_bytes": 29945704,
+        "display_width": 500,
+        "display_height": 256,
+        "display_pixel_aspect": [
+          10,
+          11
+        ],
+        "os_driver_allocations_observed": false
+      }
+    },
+    "edge": {
+      "errors": [],
+      "passed": true,
+      "browser": "155.0.4283.62",
+      "reported_screen": {
+        "width": 1920,
+        "height": 1080
+      },
+      "held_button_relearned": true,
+      "amber_and_cancel": true,
+      "discovery_and_access_recovery": true,
+      "aspect_reload_equal": true,
+      "memory": {
+        "sdl_arena_bytes": 33554432,
+        "sdl_startup_bytes": 1625712,
+        "sdl_peak_bytes": 1626336,
+        "sdl_gameplay_pool_requests": 0,
+        "sdl_gameplay_growth_bytes": 0,
+        "sdl_failures": 0,
+        "project_gameplay_heap_violations": 0,
+        "pcm_ring_frames": 131072,
+        "presentation_storage_bytes": 5243256,
+        "widescreen_storage_bytes": 29945704,
+        "display_width": 500,
+        "display_height": 256,
+        "display_pixel_aspect": [
+          10,
+          11
+        ],
+        "os_driver_allocations_observed": false
+      }
+    }
+  },
+  "pcm_baseline": {
+    "brave": {
+      "rate": 48000,
+      "observations": 37,
+      "max_delivery_ms": 72.0,
+      "underrun_frames": 0,
+      "late_frames": 0,
+      "errors": []
+    },
+    "edge": {
+      "rate": 48000,
+      "observations": 37,
+      "max_delivery_ms": 70.66666666666667,
+      "underrun_frames": 0,
+      "late_frames": 0,
+      "errors": []
+    }
+  },
+  "display_regression": {
+    "checks": 90,
+    "reload_exact": true,
+    "fog_reloaded": true,
+    "errors": []
+  },
+  "existing_controller_checks": {
+    "brave_flightstick_setup": true,
+    "edge_live_overlay": true,
+    "edge_cancel_restores_storage": true
+  },
+  "comparison": {
+    "project": "stuntcarremake",
+    "shell": "package/template.html: resize()",
+    "viewport": "window.innerWidth / window.innerHeight",
+    "native": "src/StuntCarRacer.cpp: ApplyWindowLayout()"
+  },
+  "remaining_unknowns": [
+    "Reporter Brave/Edge versions and precise freeze steps were not supplied.",
+    "Reporter RTX 3070, VelocityOne and CH HOTAS hardware were not available for qualification.",
+    "Brave crackles/short hangs and Edge freeze/audio-stop remain unreproduced.",
+    "Opera/Vivaldi are not installed here; their reported graphics difference is not newly qualified."
+  ]
+}
