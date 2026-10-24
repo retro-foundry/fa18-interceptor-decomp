@@ -118,6 +118,8 @@ def main():
                     im.putpixel((x, y), tuple(b[o:o + 3]))
                     im.putpixel((x, y + 200), (255, 0, 0) if a[o:o + 3] != b[o:o + 3] else tuple(a[o:o + 3]))
             im.save(args.dump[1])
+            for tag, data in (('orig', b), ('native', a)):   # the two pictures on their own
+                Image.frombytes('RGB', (w, 200), bytes(data[:w * 200 * 3])).save(args.dump[1].replace('.png', '_%s.png' % tag))
         equal += diff == 0
         if mem:
             deadline = time.time() + 2
