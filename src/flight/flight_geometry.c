@@ -88,11 +88,11 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
     if(!outside) { CW(w.rate_y,w.z); outside=(int16_t)w.rate_y>(int16_t)w.z; }
     if(!outside) { CB(((ControlRecord *)w.root)->f7A,5); if(((ControlRecord *)w.root)->f7A!=5) goto finished; }
-    W(primary,FG_PRIMARY,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
+    W(primary,FG_PRIMARY,*(const GameWord *)w.scene); w.scene+=2;
     { int32_t count=(int16_t)w.primary-1; SW(primary,FG_PRIMARY,1); if(count<0) goto finished; }
     do {
-        w.scene+=4; W(detail,FG_DETAIL,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=2;
-        W(x,FG_X,((ControlRecord *)w.scene)->u00.s00.u00.head); w.scene+=4;
+        w.scene+=4; W(detail,FG_DETAIL,*(const GameWord *)w.scene); w.scene+=2;
+        W(x,FG_X,*(const GameWord *)w.scene); w.scene+=4;
         PT(table,FG_TABLE,((uint8_t *)&native_game_image.view_parameter_table)); w.table=indexed(w.table,view_parameter_word((int16_t)w.x));
         load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.u59B4.stream_mode);
         if((uint16_t)w.detail!=native_game_image.u59B4.stream_mode) continue;
