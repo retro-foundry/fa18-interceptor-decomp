@@ -1507,7 +1507,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t * at_C2366A_039E[1];
     int16_t at_C2366A_03A2[13];
     uint8_t at_C23A26[12]; /* $C23A26 */
-    uint8_t at_C23A32[36]; /* $C23A32 */
+    union GAME_PACKED { int16_t at_C23A32_w[18]; uint8_t at_C23A32[36]; }; /* $C23A32 */
     union GAME_PACKED { int16_t at_C23A56_w[21]; uint8_t at_C23A56[42]; }; /* $C23A56 */
     uint8_t * at_C23A56_002A[1];
     int16_t at_C23A56_002E[23];
@@ -2135,7 +2135,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C2BB98[4242]; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_C2CC98[454];
-    uint8_t at_C2CE5E[96]; /* +CE5E */
+    union GAME_PACKED { int16_t at_C2CE5E_w[48]; uint8_t at_C2CE5E[96]; }; /* +CE5E */
     uint32_t shape_point_lists[44]; /* +CEBE */
     uint8_t at_C2CF6E[39]; /* +CF6E */
     uint8_t at_C2CF95[39]; /* +CF95 */
