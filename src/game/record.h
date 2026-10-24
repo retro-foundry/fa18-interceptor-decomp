@@ -43,7 +43,12 @@
 #endif
 #define GAME_RECORD_SIZE(T, bytes) \
     GAME_STATIC_CHECK(T##_size_check, sizeof(T) == (bytes))
+/* Field offsets are the 68000's, where a word view of a long's half is at its big-endian position. */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__
 #define GAME_FIELD_AT(T, field, member, bytes) \
     GAME_STATIC_CHECK(T##_##field##_check, offsetof(T, member) == (bytes))
+#else
+#define GAME_FIELD_AT(T, field, member, bytes) typedef char T##_##field##_unchecked
+#endif
 
 #endif

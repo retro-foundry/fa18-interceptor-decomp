@@ -779,9 +779,9 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
         const int16_t lifetime=((int16_t)record->f4C);
-        const uint8_t *const stream=(((uint8_t *)&native_game_image.at_C3C6E0)+(lifetime<0?0x3c:lifetime==0?0x40:lifetime<=2?0x2e:lifetime<5?0x20:0));
+        const uint8_t *const stream=(MODEL_AT(0xC3C6E0)+(lifetime<0?0x3c:lifetime==0?0x40:lifetime<=2?0x2e:lifetime<5?0x20:0));
         native_game_image.control_stream = stream;native_game_image.aux = stream;
-        return aircraft_descriptor(((uint8_t *)&native_game_image.at_C3C6E0),MODEL_FRAME);
+        return aircraft_descriptor(MODEL_AT(0xC3C6E0),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_STREAM_MODEL) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
@@ -791,10 +791,10 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         const uint8_t *stream;
         if(lifetime>0) {
             record->f7C = record->f7C|1;
-            stream=(((uint8_t *)&native_game_image.at_C3C982)+(lifetime>=5?0x4:lifetime<=2?0x32:0x24));
-        } else stream=(((uint8_t *)&native_game_image.at_C3C982)+(lifetime==0 && (record->f7C&15)?0:0x40));
+            stream=(MODEL_AT(0xC3C982)+(lifetime>=5?0x4:lifetime<=2?0x32:0x24));
+        } else stream=(MODEL_AT(0xC3C982)+(lifetime==0 && (record->f7C&15)?0:0x40));
         native_game_image.control_stream = stream;native_game_image.aux = stream;
-        return aircraft_descriptor(((uint8_t *)&native_game_image.at_C3C986),MODEL_FRAME);
+        return aircraft_descriptor(MODEL_AT(0xC3C986),MODEL_FRAME);
     }
     if(call->routine==PLACEMENT_RECORD_MODEL) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));

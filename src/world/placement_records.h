@@ -12,20 +12,37 @@
 typedef struct GAME_PACKED PlacementEntry {
     union GAME_PACKED {
         uint16_t head; /* +00: the model index in the high byte, the flags in the low */
+        /* The byte views of the word, in the order of its value (the 68000 stores the high byte first). */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        struct GAME_PACKED { uint8_t flags; uint8_t index; };
+#else
         struct GAME_PACKED { uint8_t index; uint8_t flags; };
+#endif
     };
     union GAME_PACKED {
-        uint32_t descriptor;
-        uint16_t relation;
+        uint32_t descriptor;   /* the model descriptor's address; the ordering pass keeps relation flags in the top bits */
+        /* The halves of that long: `relation` is the high half. */
+        struct GAME_PACKED {
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+            uint16_t descriptor_low; uint16_t relation;
+#else
+            uint16_t relation; uint16_t descriptor_low;
+#endif
+        };
     } u02; /* +02 */
     int16_t x; /* +06 */
     int16_t y; /* +08 */
     int16_t z; /* +0A */
     union GAME_PACKED {
         uint32_t extra;
-        struct GAME_PACKED {
+        struct GAME_PACKED {   /* the halves of that long, in the order of its value */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+            uint16_t cell;
+            uint8_t unknown_0C[2];
+#else
             uint8_t unknown_0C[2];
             uint16_t cell;
+#endif
         } s0C;
     } u0C; /* +0C */
     int16_t distance; /* +10 */
@@ -33,7 +50,11 @@ typedef struct GAME_PACKED PlacementEntry {
     uint8_t f13; /* +13 */
     union GAME_PACKED {
         uint32_t l14; /* +14 */
+#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
+        struct GAME_PACKED { uint8_t unknown_16[2]; uint16_t f14; };   /* f14 is the high half of l14 */
+#else
         struct GAME_PACKED { uint16_t f14; uint8_t unknown_16[2]; };
+#endif
     };
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);

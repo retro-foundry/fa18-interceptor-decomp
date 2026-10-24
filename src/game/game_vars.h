@@ -7,6 +7,7 @@
 #include "game/record.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "game/model_data.h"
 #include "audio/audio_records.h"
 
 /* Game variables in the 64 KB page at $000000, one field per address the code reads or writes. */
@@ -269,15 +270,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t range_ring[42]; /* $C3494C */
     uint8_t range_point[90]; /* $C34976 */
     uint8_t symbol_small[26]; /* $C349D0 */
-    uint8_t symbol_large[16714]; /* $C349EA */
-    uint8_t at_C38B34[1588]; /* $C38B34 */
-    uint8_t at_C39168[124]; /* $C39168 */
-    uint8_t at_C391E4[3172]; /* $C391E4 */
-    uint8_t at_C39E48[32]; /* $C39E48 */
-    uint8_t at_C39E68[10360]; /* $C39E68 */
-    uint8_t at_C3C6E0[674]; /* +C6E0 */
-    uint8_t at_C3C982[4]; /* +C982 */
-    uint8_t at_C3C986[1818]; /* $C3C986 */
+    uint8_t symbol_large[102]; /* $C349EA */
+    ModelData model_data; /* $C34A50: the models */
     MessageEntry message_table[54]; /* $C3D0A0 */
     uint8_t unknown_C3D688[8]; /* $C3D688 */
     int16_t matrix_side_zero_targets[6]; /* $C3D690 */
@@ -330,7 +324,7 @@ typedef struct GAME_PACKED GameData {
     int16_t scene_pose_table[41]; /* $C42A02 */
     uint8_t context_position_presets[66]; /* $C42A54 */
     uint8_t at_C42A96[982]; /* $C42A96 */
-    int16_t fa18_map_packet_packet_runtime_base_1c4[3338]; /* +2E6C */
+    uint8_t fa18_map_packet_packet_runtime_base_1c4[6676]; /* +2E6C: the map packet payload: bytes, parsed big-endian by world/map_packet_*.c */
     uint8_t at_C44880[3544]; /* +4880 */
     uint32_t var_C45658; /* +5658 */
     int32_t fixed_altitude; /* +565C: long: the altitude shown while FIXED_READOUTS is set */
@@ -1083,6 +1077,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, model_data, model_data, 0x34A50);
 GAME_FIELD_AT(GameData, grid_table_near, grid_table_near, 0x28124);
 GAME_FIELD_AT(GameData, grid_pairs, grid_pairs, 0x286D0);
 GAME_FIELD_AT(GameData, sound_programs, sound_programs, 0x50B78);
@@ -1160,12 +1155,6 @@ GAME_FIELD_AT(GameData, box_corners, box_corners, 0x3458C);
 GAME_FIELD_AT(GameData, range_ring, range_ring, 0x3494C);
 GAME_FIELD_AT(GameData, range_point, range_point, 0x34976);
 GAME_FIELD_AT(GameData, symbol_small, symbol_small, 0x349D0);
-GAME_FIELD_AT(GameData, symbol_large, symbol_large, 0x349EA);
-GAME_FIELD_AT(GameData, at_C38B34, at_C38B34, 0x38B34);
-GAME_FIELD_AT(GameData, at_C39168, at_C39168, 0x39168);
-GAME_FIELD_AT(GameData, at_C391E4, at_C391E4, 0x391E4);
-GAME_FIELD_AT(GameData, at_C39E48, at_C39E48, 0x39E48);
-GAME_FIELD_AT(GameData, at_C39E68, at_C39E68, 0x39E68);
 GAME_FIELD_AT(GameData, message_table, message_table, 0x3D0A0);
 GAME_FIELD_AT(GameData, matrix_side_zero_targets, matrix_side_zero_targets, 0x3D690);
 GAME_FIELD_AT(GameData, at_C3D8FC, at_C3D8FC, 0x3D8FC);
@@ -1324,9 +1313,6 @@ GAME_FIELD_AT(GameData, challenge_text_218, challenge_text_218, 0x3F1ED);
 GAME_FIELD_AT(GameData, date_text, date_text, 0x3FD96);
 GAME_FIELD_AT(GameData, at_C309E2, at_C309E2, 0x309E2);
 GAME_FIELD_AT(GameData, at_C309EC, at_C309EC, 0x309EC);
-GAME_FIELD_AT(GameData, at_C3C6E0, at_C3C6E0, 0x3C6E0);
-GAME_FIELD_AT(GameData, at_C3C982, at_C3C982, 0x3C982);
-GAME_FIELD_AT(GameData, at_C3C986, at_C3C986, 0x3C986);
 GAME_FIELD_AT(GameData, at_C3ED0A, at_C3ED0A, 0x3ED0A);
 GAME_FIELD_AT(GameData, at_C309A6, at_C309A6, 0x309A6);
 GAME_FIELD_AT(GameData, matrix_side_alt_targets, matrix_side_alt_targets, 0x3D70C);

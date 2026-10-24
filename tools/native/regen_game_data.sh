@@ -17,6 +17,7 @@ open(T+'/relocs.txt','w').write(' '.join(re.findall(r'\d+',body)))
 j=t.index('const uint32_t native_game_low_first')
 open(T+'/low.c','w').write(t[j:])
 P
+python3 tools/native/extract_model_data.py "$T/image.bin" "$T/relocs.txt" src/game/model_data.h
 printf '#include "game/game_image.h"\nGameData probe_gamedata;\n' > "$T/probe.c"
 gcc -m32 -g -gdwarf-4 -fms-extensions -w -I src -c "$T/probe.c" -o "$T/probe.o"
 mkdir -p src/data
