@@ -185,3 +185,20 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   `flight_dynamics.c`.
 - After more progress, bump the framework submodule pointer and update
   `memory/project_host_lockstep_tools.md`.
+
+## Fourth session (2026-10-25): demo1_12000 equal at all 12001 steps; demo1_24000 at 23064 of 24001
+- The reference recording is now `tests/recordings/demo1_24000.fa18rec` (24001 steps; `demo1_12000` and `demo1` still pass 12001/12001
+  and 3001/3001).
+- Model command streams end when a command returns with the negative flag set (BLT after the dispatch at C1F944). The point
+  commands (0x004/0x0e8) return through C2EC82 (`MOVE.L #-1`) when the projection is refused at the bounds test or the row limit, so
+  the rest of that stream is skipped (`project_view_point_mode_flags`, -1 = N set). The dots at step 11730 were such a skipped group.
+  Probes: `cmlog` (now with the stream address in capture terms and the point words) and `cmret` (d0 and SR after each dispatch).
+- The first picture is black (colour registers are zero until the driver's first palette).
+- Picture latency: in some stretches the original shows a picture one iteration older than usual. `lockstep_replay.py` derives it per
+  update from a first pass (picture hashes; writes `RECORDING.latency`, delete it to rederive) and sends `latency N`; the peer keeps
+  the last three pre-update pictures (`frontend.c` `history`). A rise shows at the update before the first changed picture. The cause
+  in the original is still unknown (take-off roll 20931-21120, 21272-21336 and 21403 on, end-of-mission text near 20352).
+- `--frames FIRST LAST DIR` saves raw orig/native pictures to compare a step with another step's.
+- Remaining demo1_24000 differences (starting 20267): end-of-mission typewriter text (20442-20548), a few stripes near 20666 and
+  20842-20891, periodic 2-pixel/radar-blip differences from 22753, and the cockpit message line cycling ALT/HDG/SPD pages out of
+  phase (23224-24000: the page shown differs; `$45884` counts seconds identically but offset by a constant).
