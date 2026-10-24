@@ -3033,8 +3033,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t small_glyph_rows[236]; /* $C3D810: five rows of one byte per glyph */
     int16_t large_glyphs[64]; /* $C3D8FC: glyph offsets from the table start */
     uint8_t large_glyph_rows[388]; /* $C3D97C: seven rows of one byte per glyph */
-    int16_t arctan_table[257]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree */
-    uint8_t unknown_C3DD02[144];
+    int16_t arctan_table[329]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree; the lookup can read the 72 words after it */
     int16_t matrix_angle_table_fine[259]; /* $C3DD92 */
     union GAME_PACKED { int16_t matrix_angle_table_mid_w[552]; uint8_t matrix_angle_table_mid[1104]; }; /* $C3DF98 */
     union GAME_PACKED { int16_t matrix_angle_table_coarse_w[255]; uint8_t matrix_angle_table_coarse[510]; }; /* $C3E3E8 */
