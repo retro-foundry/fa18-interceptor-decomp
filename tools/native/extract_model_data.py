@@ -23,6 +23,12 @@ def lw(o): return int.from_bytes(image[o:o + 4], 'big')
 
 
 # the models' ModelBound byte fields: bytes 6-9 of the record the header word leads to
+import os
+single = set()
+_p = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'model_bytes.txt')
+if os.path.exists(_p):
+    single = {int(x, 16) for x in open(_p).read().split() if not x.startswith('#') and all(c in '0123456789abcdefABCDEF' for c in x)}
+single = single | {o ^ 1 for o in single}   # whole words
 bytes_at = set()
 for i in range(219):
     d = lw(0x22048 + i * 20 + 4) - BASE
@@ -37,6 +43,24 @@ for i in range(219):
         continue
     bound = d + (at & 0xFFF)
     bytes_at.add(bound + 6)
+    # every bound the level-of-detail list at the descriptor's stream can lead to (draw_model's loop)
+    def u16(o): return int.from_bytes(image[o:o + 2], 'big')
+    def candidate(code):
+        b = d + (code & 0xFFF) + 6
+        if any(f <= b < e for _, f, e in REGIONS):
+            bytes_at.add(b)
+    pos, seen = lw(0x22048 + i * 20 + 8) - BASE, set()
+    while any(f <= pos < e for _, f, e in REGIONS) and pos not in seen:
+        seen.add(pos)
+        w = u16(pos)
+        if w & 0x8000:
+            candidate(w); break
+        if w & 0x4000:
+            candidate(u16(pos + 2)); pos += 6; continue
+        candidate(u16(pos + 4))
+        off = sw(pos + 2)
+        if off < 0: break
+        pos = d + off
 
 out = open(sys.argv[3], 'w')
 out.write('/* The model data, extracted by tools/native/extract_model_data.py: words, address cells and ModelBound bytes. */\n')
@@ -49,6 +73,10 @@ for suffix, FIRST, END in REGIONS:
             segments.append((o, 'p', 4)); o += 4
         elif o in bytes_at:
             segments.append((o, 'b', 4)); o += 4
+        elif o in single:
+            n = 1
+            while o + n in single and o + n < END and (o + n) not in relocs: n += 1
+            segments.append((o, 'b', n)); o += n
         else:
             if segments and segments[-1][1] == 'w':
                 segments[-1] = (segments[-1][0], 'w', segments[-1][2] + 2)
@@ -63,7 +91,7 @@ for suffix, FIRST, END in REGIONS:
         elif kind == 'p':
             out.write('    uint8_t *%s;\n' % name)
         else:
-            out.write('    uint8_t %s[4];\n' % name)
+            out.write('    uint8_t %s[%d];\n' % (name, size))
     out.write('} ModelData%s;\n\n' % suffix)
     print('ModelData%s:' % suffix, len(segments), 'segments;', sum(1 for s in segments if s[1] == 'p'), 'address cells;', sum(1 for s in segments if s[1] == 'b'), 'bound byte groups')
 out.write('/* The first byte of the main model data region, and a game address within it. */\n')

@@ -183,7 +183,7 @@ int run_map_packet_pass(int32_t metric, int wide, const MapPacketHooks *hooks) {
     runtime.metric = metric;
     runtime.hooks = hooks;
     runtime.component = native_game_image.context_select ? ((uint8_t *)&native_game_image.observer.position) :
-        ((uint8_t *)&native_game_image.control[0].u00.s00.u00.head) + (int32_t)native_game_image.view_record + 0x14u;
+        ((uint8_t *)&native_game_image.control[0]) + (int32_t)native_game_image.view_record + 0x14u;
     source_data(&runtime.data);
     runtime.original.static_data = &runtime.data;
     runtime.original.allow_negative_packet = native_game_image.update_map_override;

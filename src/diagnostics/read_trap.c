@@ -9,6 +9,7 @@
 #include "game/game_image.h"
 #include "game/image_pointers.h"
 #include <execinfo.h>
+#include <fcntl.h>
 #include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,6 +28,7 @@ static uint8_t typed[IMAGE_BYTES];
 static uint8_t leaf_size[IMAGE_BYTES];   /* the size of the typed value a byte belongs to */
 typedef struct {uint32_t eip, first; uint8_t width, leaf, write; uint32_t count;} Mismatch;
 static Mismatch mismatches[4096];
+static uint8_t byte_reads[IMAGE_BYTES];   /* single-byte reads of bytes that belong to typed words or longs */
 static unsigned mismatch_count;
 static uint8_t *image;
 static uint8_t *armed_page;
@@ -74,6 +76,7 @@ static void record(uint32_t eip, uint32_t address, int write, unsigned width) {
 static void mismatch(uint32_t eip, uint32_t offset, int write, unsigned width) {
     if (eip < (uint32_t)(uintptr_t)&__executable_start || eip >= (uint32_t)(uintptr_t)&etext) return;
     const unsigned leaf = leaf_size[offset];
+    if (leaf >= 2 && width == 1 && !write) byte_reads[offset] = 1;
     if (!leaf || leaf == width) return;
     for (unsigned i = 0; i < mismatch_count; ++i)
         if (mismatches[i].eip == eip && mismatches[i].width == width && mismatches[i].leaf == leaf) {++mismatches[i].count; return;}
@@ -115,23 +118,25 @@ static void on_step(int sig, siginfo_t *info, void *context) {
     uc->uc_mcontext.gregs[16] &= ~0x100;
 }
 static void report(void) {
-    FILE *file = fopen(log_path, "w");
-    if (!file) return;
+    const int file = open(log_path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (file < 0) return;
     for (unsigned i = 0; i < hit_count; ++i)
-        fprintf(file, "%08x %u %s w%u first=%05x\n", hits[i].eip, hits[i].count, hits[i].write ? "W" : "R", hits[i].width, hits[i].first);
+        dprintf(file, "%08x %u %s w%u first=%05x\n", hits[i].eip, hits[i].count, hits[i].write ? "W" : "R", hits[i].width, hits[i].first);
+    for (uint32_t i = 0; i < IMAGE_BYTES; ++i) if (byte_reads[i]) dprintf(file, "BYTEREAD %05x\n", i);
     for (unsigned i = 0; i < mismatch_count; ++i)
-        fprintf(file, "MISMATCH %08x %u %s w%u leaf%u first=%05x\n", mismatches[i].eip, mismatches[i].count, mismatches[i].write ? "W" : "R", mismatches[i].width, mismatches[i].leaf, mismatches[i].first);
+        dprintf(file, "MISMATCH %08x %u %s w%u leaf%u first=%05x\n", mismatches[i].eip, mismatches[i].count, mismatches[i].write ? "W" : "R", mismatches[i].width, mismatches[i].leaf, mismatches[i].first);
     for (uint32_t at = 0; at < IMAGE_BYTES;) {
         if (!kinds[at]) {++at; continue;}
         uint32_t end = at;
         while (end < IMAGE_BYTES && kinds[end]) ++end;
         uint8_t all = 0;
         for (uint32_t i = at; i < end; ++i) all |= kinds[i];
-        fprintf(file, "RANGE %05x %u kinds=%x\n", at, end - at, all);
+        dprintf(file, "RANGE %05x %u kinds=%x\n", at, end - at, all);
         at = end;
     }
-    fclose(file);
+    close(file);
 }
+static void report_and_die(int sig) {(void)sig; report(); _exit(134);}
 void native_read_trap_start(void) {
     log_path = getenv("FA18_READ_TRAP");
     if (getenv("FA18_WATCH")) {watch_offset = (uint32_t)strtoul(getenv("FA18_WATCH"), NULL, 16); memcpy(&watch_value, (uint8_t *)&native_game_image + watch_offset, 2);}
@@ -148,6 +153,7 @@ void native_read_trap_start(void) {
     sigaction(SIGSEGV, &fault, NULL);
     sigaction(SIGTRAP, &step, NULL);
     atexit(report);
+    signal(SIGABRT, (void (*)(int))report_and_die);
     const uint32_t skip = (uint32_t)((4096 - ((uintptr_t)image & 4095)) & 4095);
     for (uint32_t page = skip; page + 4096 <= IMAGE_BYTES; page += 4096) {
         unsigned bytes = 0;

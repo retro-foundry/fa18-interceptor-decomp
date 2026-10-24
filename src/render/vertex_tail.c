@@ -21,7 +21,7 @@ static void put(Vertex *w, int offset, Vertex v) { *(Vertex *)((uint8_t *)w + of
 static Vertex *workspace_at(int16_t offset) { return (Vertex *)(native_game_image.u8390.bytes + (int32_t)offset); }
 /* The shown record's own bank of vertices (record + $A4); ADDI.W wraps the record offset before ADDA.W. */
 static Vertex *shown_points(void) {
-    return (Vertex *)(((uint8_t *)&native_game_image.control[0].u00.s00.u00.head) + (int16_t)(((int16_t)native_game_image.script_record) + 0xa4));
+    return (Vertex *)(((uint8_t *)&native_game_image.control[0]) + (int16_t)(((int16_t)native_game_image.script_record) + 0xa4));
 }
 
 static Vertex add(Vertex a, Vertex b) {

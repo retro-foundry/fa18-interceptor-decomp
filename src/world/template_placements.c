@@ -192,7 +192,7 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
     uint16_t shift_index;
     if (flags & 0x10u) {
         components = (SharedRecordHead *)((flags & 0x40u) ? at_word((native_game_image.u8184.bytes), index * 32)
-                                           : at_word(((uint8_t *)&native_game_image.control[0].u00.s00.u00.head), index * 512));
+                                           : at_word(((uint8_t *)&native_game_image.control[0]), index * 512));
         if (!(flags & 0x40u) && !native_game_image.retain_context)
             components->flags = components->flags & ~4u;
         x = long_add(x, components->x_fraction & 0x0FFFu);

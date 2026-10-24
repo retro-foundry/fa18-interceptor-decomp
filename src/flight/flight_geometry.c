@@ -74,7 +74,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     if(f->phase==ZONE_AFTER_FAULT || f->phase==ZONE_COMPLETE) goto finished;
     if(f->phase==ZONE_AFTER_PLACE) { ((ControlRecord *)w.root)->view_link = (uint8_t)(255); goto finished; }
     int outside;
-    PT(root,FG_ROOT,((uint8_t *)&native_game_image.control[0].u00.s00.u00.head)); W(primary,FG_PRIMARY,native_game_image.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
+    PT(root,FG_ROOT,((uint8_t *)&native_game_image.control[0])); W(primary,FG_PRIMARY,native_game_image.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
     if(!(uint16_t)w.primary) goto finished;
     w.root=indexed(w.root,w.primary); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
     if((uint8_t)w.rate_x!=16) goto finished; CB(((ControlRecord *)w.root)->u04.s04.u04.s04.kind,8); if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;

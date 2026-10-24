@@ -318,11 +318,11 @@ if(w.record->f62!=20) goto default_heading;
         code=w.record->f7C; if((int8_t)code<0) memory_bit(h, &w.record->f7C, 7, FC_MEMORY_BIT_CHANGE);
         W(speed,FC_SPEED_WORD,0x600); goto minimum_heading;
     }
-    w.auxiliary=((uint8_t *)&native_game_image.control[0].u00.s00.u00.head); B(speed,FC_SPEED_BYTE,w.record->view_link);
+    w.auxiliary=((uint8_t *)&native_game_image.control[0]); B(speed,FC_SPEED_BYTE,w.record->view_link);
     if((uint8_t)w.speed!=255) {
         w.speed=narrow_word(w.speed,w.speed&0x7f); w.speed=narrow_word(w.speed,(uint16_t)(w.speed<<8));
         AW(speed,FC_SPEED_ADD_WORD,w.speed); w.auxiliary+=(int32_t)(int16_t)w.speed;
-        if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) { (w.record->view_link = 0x80); w.auxiliary=((uint8_t *)&native_game_image.control[0].u00.s00.u00.head); }
+        if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) { (w.record->view_link = 0x80); w.auxiliary=((uint8_t *)&native_game_image.control[0]); }
     }
     W(speed,FC_SPEED_WORD,((ControlRecord *)w.auxiliary)->f6C); W(value,FC_VALUE_WORD,w.speed);
     if(((w.record->u04.s04.u04.s04.state & (1u << 5)) != 0)) {
@@ -391,7 +391,7 @@ select_record_reference:
     ((void)0); if(w.record->u04.s04.u04.s04.kind==8) goto finish_view_status;
     W(value,FC_VALUE_WORD,w.record->u00.s00.u00.head); W(speed,FC_SPEED_WORD,w.value); w.value=narrow_word(w.value,w.value&8);
     if((uint16_t)w.value) { w.speed=narrow_word(w.speed,w.speed&2); if((uint16_t)w.speed) goto clear_reference_flag; goto keep_record; }
-    w.viewer=((uint8_t *)&native_game_image.control[0].u00.s00.u00.head); B(value,FC_VALUE_BYTE,w.record->view_link);
+    w.viewer=((uint8_t *)&native_game_image.control[0]); B(value,FC_VALUE_BYTE,w.record->view_link);
     if((uint8_t)w.value==255) goto select_nearest_reference;
     w.value=narrow_word(w.value,w.value&0x7f); w.value=narrow_word(w.value,(uint16_t)(w.value<<8)); AW(value,FC_VALUE_ADD_WORD,w.value);
     w.viewer+=(int32_t)(int16_t)w.value; goto check_reference;
@@ -491,7 +491,7 @@ clear_reference_flag:
 select_reference_target:
     W(value,FC_VALUE_WORD,((uint16_t)native_game_image.selected_record)); if((uint16_t)w.value==0xffff) goto selected_reference_heading;
 if((uint16_t)w.value==native_game_image.script_record) goto selected_reference_heading;
-    w.auxiliary=((uint8_t *)&native_game_image.control[0].u00.s00.u00.head); w.auxiliary+=(int32_t)(int16_t)w.value;
+    w.auxiliary=((uint8_t *)&native_game_image.control[0]); w.auxiliary+=(int32_t)(int16_t)w.value;
     (w.record->u2C.s2C.view_a = ((ControlRecord *)w.auxiliary)->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = ((ControlRecord *)w.auxiliary)->u04.s04.u06.s06.u08.cell_z);
     w.turn=sign_word(((uint16_t)((ControlRecord *)w.auxiliary)->u0A.s0A.x_fraction)); w.x=sign_word(((uint16_t)((ControlRecord *)w.auxiliary)->z_fraction)); L(y,FC_Y_LONG,((uint32_t)((ControlRecord *)w.auxiliary)->height));
     w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x; (w.record->view_e = w.y);
@@ -598,7 +598,7 @@ track_target:
     if(!(uint16_t)w.value) {
 B(speed,FC_SPEED_BYTE,((w.record->f62==0) ? native_game_image.mission_flags_b[0] : native_game_image.mission_flags_b[1])); if((uint8_t)w.speed) goto selected_control_target;
     }
-    w.viewer=((uint8_t *)&native_game_image.control[0].u00.s00.u00.head); w.viewer+=(int32_t)(int16_t)w.value;
+    w.viewer=((uint8_t *)&native_game_image.control[0]); w.viewer+=(int32_t)(int16_t)w.value;
     if(!((w.record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR);
     const ControlRecord *viewer_now=((ControlRecord *)w.viewer);
     (w.record->u2C.s2C.view_a = viewer_now->u04.s04.u06.s06.u06.cell_x); (w.record->u2C.s2C.view_b = viewer_now->u04.s04.u06.s06.u08.cell_z); (w.record->u30.s30.view_c = ((uint16_t)viewer_now->u0A.s0A.x_fraction)); (w.record->u30.s30.view_d = ((uint16_t)viewer_now->z_fraction)); (w.record->view_e = ((uint32_t)viewer_now->height)); goto keep_record;

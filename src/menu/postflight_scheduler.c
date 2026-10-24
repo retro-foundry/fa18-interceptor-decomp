@@ -253,7 +253,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
     case POSTFLIGHT_MODE_SEVEN: record_mode(h,event,1); return;
     case POSTFLIGHT_MODE_NINE:
         if(((uint8_t)native_game_image.player_phase)) return;
-        record=(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head);
+        record=(ControlRecord *)((uint8_t *)&native_game_image.control[0]);
         if(!bit(h,(uint8_t *)record+1,6)) return;
         word=record->u00.s00.u02.f02w;
         word&=0xc080;
@@ -262,7 +262,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
         outcome(h,0xff,0); return;
     case POSTFLIGHT_MODE_125:
         if(((uint8_t)native_game_image.player_phase)) return;
-        record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0].u00.s00.u00.head)+0x800);
+        record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0])+0x800);
         if(bit(h,(uint8_t *)record+1,6) || !compare_byte(h,native_game_image.sequence_phase,3)) return;
         outcome(h,0xfe,0); return;
     case POSTFLIGHT_MODE_OTHER:

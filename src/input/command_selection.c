@@ -209,14 +209,15 @@ static const enum CommandAction second_word[]={
     COMMAND_VIEW_EIGHT,COMMAND_VIEW_NINE,COMMAND_FIRE_REQUEST,COMMAND_CONTEXT_VIEW_INCREMENT
 };
 static int consume_word(CommandRequest *request, uint8_t *word, const enum CommandAction *actions, unsigned count) {
-    uint16_t value=*(GameWord *)word;
+    uint16_t *const value=(uint16_t *)word;
     unsigned i;
 
-    if(!value) return 0;
+    if(!*value) return 0;
+    /* Action i is bit i%8 of the word's first byte (i < 8), else of its second: the high byte of the value comes first. */
     for(i=0;i<count;++i) {
-        uint8_t *const address = word+i/8;
-        uint8_t old=*address,mask=(uint8_t)(1u<<(i%8));
-        *address=(uint8_t)(old&~mask);
+        const uint16_t mask=(uint16_t)(1u<<((i<8?8:0)+i%8));
+        const uint16_t old=*value;
+        *value=(uint16_t)(old&~mask);
 
         if(old&mask) { request->action=actions[i]; return 1; }
     }

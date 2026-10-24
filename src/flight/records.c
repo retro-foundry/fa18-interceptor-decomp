@@ -461,11 +461,11 @@ void native_records_update_with_pose(void (*pose)(void *),void *context) {
         if(frame.child==UPDATE_STAGE_RECORDS) {
             update_control_records(&records);
             if(pose) pose(context);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0]),frame.requests};
         } else {
             const SelectorOriginHooks origin={origin_child,NULL};
             publish_selector_origin(&origin);
-            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0].u00.s00.u00.head),frame.requests};
+            frame.result=(UpdateStageResult){(ControlRecord *)((uint8_t *)&native_game_image.control[0]),frame.requests};
         }
     }
 #ifndef FA18_AMIGA

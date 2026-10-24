@@ -85,7 +85,7 @@ int draw_coloured_face(StreamPtr *face) {
 }
 
 void split_record_and_stream_edges(StreamPtr *stream) {
-    split_edge((((EdgePoints *)(((uint8_t *)&native_game_image.control[0].u00.s00.u00.head) + ((int32_t)(int16_t)(((int16_t)native_game_image.script_record) + 0xA4))))));
+    split_edge((((EdgePoints *)(((uint8_t *)&native_game_image.control[0]) + ((int32_t)(int16_t)(((int16_t)native_game_image.script_record) + 0xA4))))));
     split_edge((((EdgePoints *)(native_game_image.u8390.bytes + ((int32_t)*(const GameWord *)*stream)))));
     *stream += 2;
 }

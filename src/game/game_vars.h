@@ -1970,7 +1970,7 @@ typedef struct GAME_PACKED GameData {
         uint32_t longs[4]; /* the zone area table: +9720 .. +972C */
         uint8_t *pointers[4];
     } u9720; /* +9720 */
-    uint8_t unknown_C29730[162];
+    int16_t unknown_C29730[81]; /* the zone boxes and exits, words */
     union GAME_PACKED {
         int16_t scene_dispatch_table; /* +97D2: mode/variant stream-offset table ($C28760) */
         uint8_t scene_dispatch_table_byte; /* +97D2: mode/variant stream-offset table ($C28760) */
