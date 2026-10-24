@@ -9,10 +9,24 @@ With Nix: nix develop --command python3 scripts/build_native.py (or nix build .#
 from pathlib import Path
 import argparse
 import shutil
+import os
 import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def system_environment():
+    """The environment without a Nix dev shell's compiler/library paths: the system clang must link the system SDL3
+    and libc (a Nix libSDL3 pulls in Nix's glibc, which the system linker cannot combine with the system one)."""
+    env = dict(os.environ)
+    env['PATH'] = os.pathsep.join(p for p in env.get('PATH', '').split(os.pathsep) if '/nix/store' not in p)
+    for name in list(env):
+        if name.startswith('NIX_') or name in ('PKG_CONFIG_PATH', 'CMAKE_PREFIX_PATH', 'CMAKE_LIBRARY_PATH',
+                                              'CMAKE_INCLUDE_PATH', 'LIBRARY_PATH', 'CPATH', 'C_INCLUDE_PATH',
+                                              'LD_LIBRARY_PATH', 'CC', 'CXX', 'LD'):
+            del env[name]
+    return env
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -44,12 +58,13 @@ def main():
         build = ROOT / (("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake") + ("-clang" if args.clang else ""))
     else:
         build = ROOT / ("build/native-lockstep-cmake" if args.lockstep else "build/native-cmake")
+    env = system_environment() if args.clang else None
     subprocess.run([sys.executable, "scripts/prune_build_artifacts.py", "--quiet"],
                    cwd=ROOT, check=True)
     subprocess.run(["cmake", "-S", ".", "-B", str(build),
-                    "-DBUILD_TESTING=OFF", "-DCMAKE_BUILD_TYPE=Release", *configure], cwd=ROOT, check=True)
+                    "-DBUILD_TESTING=OFF", "-DCMAKE_BUILD_TYPE=Release", *configure], cwd=ROOT, check=True, env=env)
     subprocess.run(["cmake", "--build", str(build), "--config", "Release",
-                    "--target", "fa18_native", "--parallel", "8"], cwd=ROOT, check=True)
+                    "--target", "fa18_native", "--parallel", "8"], cwd=ROOT, check=True, env=env)
     name = "fa18_native.exe" if sys.platform == "win32" else "fa18_native"
     candidates = [build / "native/Release" / name, build / "native" / name]
     source = next((path for path in candidates if path.is_file()), None)
