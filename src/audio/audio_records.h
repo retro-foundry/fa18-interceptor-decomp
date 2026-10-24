@@ -43,13 +43,21 @@ GAME_FIELD_AT(Voice, volume_ticks, volume_ticks, 0x3C);
 
 /* The per-channel record VOICE_TABLE points at: the slot holding the
  * channel's voice, and the INTREQ bits that acknowledge its interrupt. */
+/* One step of a voice program: a field offset (or the delay/loop command) and its operand. */
+typedef struct GAME_PACKED VoiceStep { uint32_t field, value; } VoiceStep;
+
 typedef struct GAME_PACKED ChannelRecord {
-    uint32_t f00; /* +00 */
+    uint32_t f00; /* +00: the Paula channel's register block address (a code-side id) */
     uint8_t **slot; /* +04: the VOICE_SLOTS entry of the channel */
-    uint8_t unknown_08[12];
+    uint8_t *f08; /* +08 */
+    uint32_t f0C; /* +0C */
+    uint16_t f10; /* +10 */
+    uint16_t f12; /* +12 */
     uint16_t interrupt; /* +14 */
+    uint16_t f16; /* +16 */
+    uint32_t f18; /* +18 */
 } ChannelRecord;
-GAME_RECORD_SIZE(ChannelRecord, 0x16);
+GAME_RECORD_SIZE(ChannelRecord, 0x1C);
 GAME_FIELD_AT(ChannelRecord, f00, f00, 0x00);
 GAME_FIELD_AT(ChannelRecord, slot, slot, 0x04);
 GAME_FIELD_AT(ChannelRecord, interrupt, interrupt, 0x14);

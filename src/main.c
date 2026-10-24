@@ -1,4 +1,5 @@
 #include "game/frontend.h"
+#include "diagnostics/lockstep_dump.h"
 #include "flight/demo_corrections.h"
 #include "menu/menu.h"
 #include "game/clock.h"
@@ -135,6 +136,7 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
  * the screen rows (scanlines) of the glyphs written since the previous frame, in order and comma-separated, or "-". The protocol owns the
  * original stdout; everything else the program prints goes to stderr. */
 static FILE *lockstep_out;
+static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockstep_mem_length;   /* mem OFFSET LENGTH: dump this range of the game image with each frame */
 static void lockstep_emit(const NativeFrontend *game) {
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
     /* the scanlines (offset / 40) of the glyphs written since the last frame, or "-" */
@@ -148,6 +150,7 @@ static void lockstep_emit(const NativeFrontend *game) {
         fwrite(rgb,1,3,lockstep_out);
     }
     fflush(lockstep_out);
+    if(lockstep_mem_length && lockstep_mem_path) native_lockstep_write_dump(lockstep_mem_path,lockstep_mem_offset,lockstep_mem_length);
 }
 /* Returns 1 when a step was requested, 0 on quit or end of input. */
 static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
@@ -166,6 +169,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
             fwrite(native_storage_range(code,(size_t)b),1,(size_t)b,lockstep_out);
             fflush(lockstep_out);
         }
+        else if(sscanf(line,"mem %x %x",&code,&b)==2) {lockstep_mem_offset=code;lockstep_mem_length=(unsigned)b;}
         else if(!strncmp(line,"quit",4)) return 0;
     }
     return 0;
@@ -202,6 +206,7 @@ int main(int argc,char **argv) {
     for(int i=1;i<argc;++i) {
         if(!strcmp(argv[i],"--headless")) headless=1;
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
+        else if(i+1<argc && !strcmp(argv[i],"--mem-path")) lockstep_mem_path=argv[++i];
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
         else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default 60; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];

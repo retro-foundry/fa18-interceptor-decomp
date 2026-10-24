@@ -1,6 +1,7 @@
 #include "game/image_pointers.h"
 #include "game/game_image.h"
 #include <stddef.h>
+#include <string.h>
 
 typedef struct { uint32_t offset, count; } PointerWords;
 #define WORDS(member) { (uint32_t)offsetof(union GameImage, member), sizeof(((union GameImage *)0)->member) / sizeof(void *) }
@@ -72,9 +73,24 @@ void native_image_pointers_to_original(uint8_t *copy, uint32_t first, uint32_t l
 void native_image_pointers_from_original(uint32_t first, uint32_t length) {
     each(first, length, in, 0);
 }
+extern const uint32_t native_image_residual_count, native_image_residual_offsets[], native_image_native_count, native_image_native_offsets[];
+/* The address cells that sit in byte regions of the image keep the original's big-endian bytes and addresses; this
+ * decodes each once and stores the native pointer, in the target's byte order. */
 void native_image_relocate(void) {
     static int done;
     if (done) return;
     done = 1;
-    each(0, 0x80000u, in, 0);
+    for (uint32_t i = 0; i < native_image_residual_count; ++i) {
+        uint8_t *p = NATIVE_GAME_IMAGE_BYTES + native_image_residual_offsets[i];
+        uint32_t value = (uint32_t)p[0] << 24 | (uint32_t)p[1] << 16 | (uint32_t)p[2] << 8 | p[3];
+        value = from_original(value);
+        memcpy(p, &value, sizeof value);
+    }
+    for (uint32_t i = 0; i < native_image_native_count; ++i) {
+        uint8_t *p = NATIVE_GAME_IMAGE_BYTES + native_image_native_offsets[i];
+        uint32_t value;
+        memcpy(&value, p, sizeof value);
+        value = from_original(value);
+        memcpy(p, &value, sizeof value);
+    }
 }

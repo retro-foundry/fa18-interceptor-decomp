@@ -74,8 +74,6 @@ void clear_voice_interrupt(int channel) {
     native_audio_request_channel(channel);
 }
 
-/* One step of a voice program: a field offset (or the delay/loop command) and its operand. */
-typedef struct GAME_PACKED { uint32_t field, value; } VoiceStep;
 
 void step_voice_program(Voice *voice, uint8_t **slot, int channel) {
     const uint8_t *program;
@@ -158,9 +156,9 @@ void start_sound_6(int32_t period, int32_t ticks) {
     }
     if (!voice) return;
     free_voice(2);
-    native_game_image.program_4_values_60 = (uint32_t)period << 16;
-    native_game_image.program_4_values_68 = long_divide((int32_t)(0u - ((uint32_t)period << 16)), ticks, &remainder);
-    native_game_image.program_4_values_70 = ticks;
+    native_game_image.sound_programs[12].value = (uint32_t)period << 16;
+    native_game_image.sound_programs[13].value = long_divide((int32_t)(0u - ((uint32_t)period << 16)), ticks, &remainder);
+    native_game_image.sound_programs[14].value = ticks;
     voice->position = 0;
     voice->period = (uint32_t)(random_bits(11) * 4 + 0x231E) << 16;
     voice->delay = 1;
@@ -172,8 +170,8 @@ void start_sound_12(int32_t period) {
     int32_t remainder;
     if (!(native_game_image.u5B58.s5B58.command_gear_gate_02 & 2) || !voice) return;
     free_voice(2);
-    native_game_image.scripted_sound_program_4c = (uint32_t)period << 16;
-    native_game_image.scripted_sound_program_54 = long_divide((int32_t)(0u - ((uint32_t)(period - 1) << 16)), 60, &remainder);
+    native_game_image.sound_programs[26].value = (uint32_t)period << 16;
+    native_game_image.sound_programs[27].value = long_divide((int32_t)(0u - ((uint32_t)(period - 1) << 16)), 60, &remainder);
     voice->position = 0;
     voice->period = (uint32_t)(random_bits(3) + 0x8C) << 16;
     voice->delay = 1;
@@ -257,15 +255,15 @@ void play_programmed_sound(const int32_t a[9]) {
     Voice *voice = sound_voice(SOUND_PROGRAMMED);
     if (!voice) return;
     free_voice(3);
-    native_game_image.program_4_values = a[7];
-    native_game_image.program_4_values_08 = a[6];
-    native_game_image.program_4_values_10 = (uint32_t)a[0] << 16;
-    native_game_image.program_4_values_18 = (uint32_t)a[1] << 16;
-    native_game_image.program_4_values_20 = a[2];
-    native_game_image.program_4_values_28 = (uint32_t)a[3] << 16;
-    native_game_image.program_4_values_30 = (uint32_t)a[4] << 16;
-    native_game_image.program_4_values_38 = a[5];
-    native_game_image.program_4_values_48 = a[8];
+    native_game_image.sound_programs[0].value = a[7];
+    native_game_image.sound_programs[1].value = a[6];
+    native_game_image.sound_programs[2].value = (uint32_t)a[0] << 16;
+    native_game_image.sound_programs[3].value = (uint32_t)a[1] << 16;
+    native_game_image.sound_programs[4].value = a[2];
+    native_game_image.sound_programs[5].value = (uint32_t)a[3] << 16;
+    native_game_image.sound_programs[6].value = (uint32_t)a[4] << 16;
+    native_game_image.sound_programs[7].value = a[5];
+    native_game_image.sound_programs[9].value = a[8];
     voice = sound_voice(SOUND_PROGRAMMED);
     voice->position = 0;
     voice->delay = 1;

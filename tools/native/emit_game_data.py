@@ -169,6 +169,7 @@ root_type = target(root_die)
 
 lines = []
 covered_words = set()
+native_cells = set()
 residual = []
 
 
@@ -189,12 +190,22 @@ def scalar_value(die, off):
     if size == 4 and off in relocs and BASE <= (v & 0xFFFFFFFF) < BASE + WINDOW:
         covered_words.add(off)
         return '(%s)(uintptr_t)(%s)' % ('int32_t' if signed else 'uint32_t', address_expr(v & 0xFFFFFFFF))
+    if size == 4 and off in relocs:
+        native_cells.add(off)   # an address outside the image (the low storage): converted at start-up, in native order
     if v == 0:
         return None
     return str(v) if v >= 0 else '(%d)' % v if v > -2 ** 31 else '(-2147483647-1)'
 
 
 import os
+ORIGINAL_ADDRESS_RANGES = []
+if os.environ.get('ORIGINAL_ADDRESS_RANGES'):
+    for line in open(os.environ['ORIGINAL_ADDRESS_RANGES']):
+        line = line.split('#')[0].split()
+        if len(line) == 2:
+            ORIGINAL_ADDRESS_RANGES.append((int(line[0], 16) - BASE, int(line[1], 16) - BASE))
+
+
 ZERO_LIST = set(w for l in open(os.environ['ZERO_FILLERS']) for w in l.split('#')[0].split()) if os.environ.get('ZERO_FILLERS') else set()
 dropped_words = set()
 
@@ -252,6 +263,38 @@ def emit(die, base, path):
 
 
 emit(root_type, 0, '')
+
+leaves = []   # (offset, size) of every 2- and 4-byte integer leaf, the union members chosen as above
+
+
+def collect(die, base):
+    die = strip(die)
+    t = die.tag
+    if t == 'DW_TAG_structure_type':
+        for name, o, mt in members(die):
+            collect(mt, base + o)
+    elif t == 'DW_TAG_union_type':
+        name, o, mt = choose(die, base)
+        collect(mt, base + o)
+    elif t == 'DW_TAG_array_type':
+        d = dims(die)
+        et = target(die)
+        es = size_of(et)
+        total = 1
+        for x in d:
+            total *= x
+        sest = strip(et)
+        if sest.tag == 'DW_TAG_base_type' and es == 1:
+            return
+        for i in range(total):
+            collect(et, base + i * es)
+    elif t == 'DW_TAG_base_type':
+        sz = die.attributes['DW_AT_byte_size'].value
+        if sz in (2, 4):
+            leaves.append((base, sz))
+
+
+collect(root_type, 0)
 # anonymous leading member path begins with '.', fine as a designator
 
 pointer_words = {o for o in relocs}
@@ -267,12 +310,53 @@ with open(out_path, 'w') as f:
     f.write('/* Every word of the image that holds an address of the image. Those with a typed member are initialised\n'
             ' * above; native_image_relocate() converts the rest (address words in byte regions) at start-up and the\n'
             ' * lockstep dump uses the list to translate back. */\n')
-    allr = sorted(r for r in relocs if not any((r + k) in dropped_words for k in range(4)))
+    allr = sorted(r for r in relocs if not any((r + k) in dropped_words for k in range(4))
+                  and not any(a <= r < b for a, b in ORIGINAL_ADDRESS_RANGES))
     f.write('const uint32_t native_image_reloc_count = %d;\n' % len(allr))
     f.write('const uint32_t native_image_reloc_offsets[%d] = {\n' % max(len(allr), 1))
     for i in range(0, len(allr), 16):
         f.write(','.join(str(x) for x in allr[i:i + 16]) + ',\n')
     f.write('};\n\n')
+    f.write('/* The address cells in byte regions (no typed member): native_image_relocate() decodes their big-endian bytes and\n'
+            ' * stores native pointers at start-up. */\n')
+    res = sorted(o for o in relocs if o not in covered_words and o not in native_cells and not any((o + k) in dropped_words for k in range(4))
+                 and not any(a <= o < b for a, b in ORIGINAL_ADDRESS_RANGES))
+    nat = sorted(native_cells)
+    f.write('/* Typed address cells that point outside the image: converted in native order at start-up. */\n')
+    f.write('const uint32_t native_image_native_count = %d;\n' % len(nat))
+    f.write('const uint32_t native_image_native_offsets[%d] = {\n' % max(len(nat), 1))
+    for i in range(0, len(nat), 16):
+        f.write(','.join(str(x) for x in nat[i:i + 16]) + ',\n')
+    f.write('};\n\n')
+    f.write('const uint32_t native_image_residual_count = %d;\n' % len(res))
+    f.write('const uint32_t native_image_residual_offsets[%d] = {\n' % max(len(res), 1))
+    for i in range(0, len(res), 16):
+        f.write(','.join(str(x) for x in res[i:i + 16]) + ',\n')
+    f.write('};\n\n')
     f.write('/* The executable\'s one hunk below the window, copied into storage at start-up. */\n')
     f.write(open(low_path).read())
+if os.environ.get('LAYOUT_OUT'):
+    runs = []
+    for off, sz in leaves:
+        if runs and runs[-1][3] == sz and runs[-1][2] == 1 and runs[-1][0] + sz == off:
+            runs[-1][0] = off; runs[-1][2] = 1
+            runs[-1][4] += 1
+        else:
+            runs.append([off, 0, 1, sz, 1])
+    # [last_offset, _, _, size, count] -> (first offset, size, count): leaves of one size back to back
+    out_runs = []
+    i = 0
+    cur = None
+    for off, sz in leaves:
+        if cur and cur[1] == sz and cur[0] + cur[2] * sz == off:
+            cur[2] += 1
+        else:
+            cur = [off, sz, 1]; out_runs.append(cur)
+    with open(os.environ['LAYOUT_OUT'], 'w') as lf:
+        lf.write('/* The 16- and 32-bit integer leaves of the game data, as runs {first offset, size, count}; generated by tools/native/emit_game_data.py. */\n')
+        lf.write('#include <stdint.h>\nconst uint32_t native_game_leaf_run_count = %d;\nconst uint32_t native_game_leaf_runs[][3] = {\n' % len(out_runs))
+        for r in out_runs:
+            lf.write('{%d,%d,%d},\n' % tuple(r))
+        lf.write('};\n')
+    print('leaves', len(leaves), 'runs', len(out_runs))
 print('designators', len(lines), 'pointer words', len(relocs), 'static', len(covered_words), 'residual', len(residual))

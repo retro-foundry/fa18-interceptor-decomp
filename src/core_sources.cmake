@@ -7,6 +7,8 @@ set(FA18_CORE_SOURCES
     diagnostics/frame_capture.c
     diagnostics/flight_trace.c
     diagnostics/audio_trace.c
+    diagnostics/lockstep_dump.c
+    diagnostics/game_data_layout.c
     menu/files.c
     menu/postflight_file_callers.c
     game/frontend.c

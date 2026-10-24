@@ -7,6 +7,7 @@
 #include "game/record.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "audio/audio_records.h"
 
 /* Game variables in the 64 KB page at $000000, one field per address the code reads or writes. */
 #define Vars_00_base 0x000000u
@@ -165,11 +166,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t at_C2639C[64]; /* +639C */
     uint8_t at_C263DC[6472]; /* +63DC */
     int8_t var_C27D24[1024]; /* $C27D24 */
-    uint8_t at_C28124[580]; /* $C28124 */
-    uint8_t at_C28368[484]; /* $C28368 */
-    uint8_t at_C2854C[388]; /* $C2854C */
-    int16_t var_C286D0; /* +86D0 */
-    uint8_t unknown_C286D2[2174];
+    /* The grid projection tables: a record count, a bounds limit and (x, y, kind) word triples, by distance. */
+    struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[96][3]; } grid_table_near; /* $C28124 */
+    struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[80][3]; } grid_table_mid; /* $C28368 */
+    struct GAME_PACKED { int16_t count, bounds_limit; int16_t records[64][3]; } grid_table_far; /* $C2854C */
+    int16_t grid_pairs[1088]; /* $C286D0: the corner offset pairs the negative record kinds select */
     uint8_t origin_matrix_table[60]; /* +8F50 */
     uint8_t origin_matrix_class_11[60]; /* +8F8C */
     uint8_t origin_matrix_class_14[60]; /* +8FC8 */
@@ -1065,7 +1066,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C4FE20[8];
     uint8_t *voice_table[4]; /* +FE28: long[4]: voice record per channel ($C4FFB4) */
     uint8_t *voice_slots[4]; /* +FE38: long[4]: the voice playing on each channel */
-    uint8_t unknown_C4FE48[222];
+    ChannelRecord channel_records[4]; /* $C4FE48 */
+    uint8_t unknown_C4FEB8[110];
     union GAME_PACKED {
         uint32_t master_volume; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */
         int16_t master_volume_word; /* +FF26: long: 0-63, 16.16; limits every voice ($C501E0) */
@@ -1074,46 +1076,17 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C50000[1042];
     uint16_t var_C50412; /* +412 */
     uint8_t unknown_C50414[1892];
-    uint8_t at_C50B78[4]; /* +B78 */
-    int32_t program_4_values; /* +B7C: long[]: sound 4 program values, 8 bytes apart */
-    uint8_t unknown_B80[4];
-    int32_t program_4_values_08; /* +B84 */
-    uint8_t unknown_B88[4];
-    uint32_t program_4_values_10; /* +B8C */
-    uint8_t unknown_B90[4];
-    uint32_t program_4_values_18; /* +B94 */
-    uint8_t unknown_B98[4];
-    int32_t program_4_values_20; /* +B9C */
-    uint8_t unknown_BA0[4];
-    uint32_t program_4_values_28; /* +BA4 */
-    uint8_t unknown_BA8[4];
-    uint32_t program_4_values_30; /* +BAC */
-    uint8_t unknown_BB0[4];
-    int32_t program_4_values_38; /* +BB4 */
-    uint8_t unknown_BB8[12];
-    int32_t program_4_values_48; /* +BC4 */
-    uint8_t unknown_C50BC8[16];
-    uint8_t at_C50BD8[4]; /* +BD8 */
-    uint32_t program_4_values_60; /* +BDC */
-    uint8_t unknown_BE0[4];
-    int32_t program_4_values_68; /* +BE4 */
-    uint8_t unknown_BE8[4];
-    int32_t program_4_values_70; /* +BEC */
-    uint8_t unknown_C50BF0[64];
-    uint8_t at_C50C30[28]; /* +C30 */
-    uint32_t scripted_sound_program_4c; /* +C4C */
-    uint8_t unknown_C50[4];
-    int32_t scripted_sound_program_54; /* +C54 */    uint8_t unknown_C50C58[24];
-    uint32_t at_C50C70; /* a cell the sound programs read */
-    uint32_t at_C50C74;
-    uint8_t unknown_C50C78[4];
-    uint32_t at_C50C7C;
-    uint8_t unknown_C50C80[17280];
+    VoiceStep sound_programs[43]; /* $C50B78: the voice programs (sounds 4, 6, 10, 11, 12); several operands are set at run time */
+    uint8_t unknown_C50CD0[17200];
     uint8_t sample_bank_a[0xB000]; /* $C55000: sound samples read from the disk */
     uint8_t unknown_C60000[0x1E000];
     uint8_t sample_bank_b[0x2000]; /* $C7E000 */
 } GameData;
 GAME_RECORD_SIZE(GameData, 0x80000);
+GAME_FIELD_AT(GameData, grid_table_near, grid_table_near, 0x28124);
+GAME_FIELD_AT(GameData, grid_pairs, grid_pairs, 0x286D0);
+GAME_FIELD_AT(GameData, sound_programs, sound_programs, 0x50B78);
+GAME_FIELD_AT(GameData, channel_records, channel_records, 0x4FE48);
 GAME_FIELD_AT(GameData, instrument_header, instrument_header, 0x1AB0C);
 GAME_FIELD_AT(GameData, frame_header, frame_header, 0x1AB3C);
 GAME_FIELD_AT(GameData, hud_frame_points, hud_frame_points, 0x34560);
@@ -1121,7 +1094,6 @@ GAME_FIELD_AT(GameData, model_descriptors, model_descriptors, 0x22048);
 GAME_FIELD_AT(GameData, control, control, 0x46184);
 GAME_FIELD_AT(GameData, pair_masks, pair_masks, 0x2F7C6);
 GAME_FIELD_AT(GameData, descriptor_packets, descriptor_packets, 0x4D7BC);
-GAME_FIELD_AT(GameData, at_C50C70, at_C50C70, 0x50C70);
 GAME_FIELD_AT(GameData, sample_bank_a, sample_bank_a, 0x55000);
 GAME_FIELD_AT(GameData, sample_bank_b, sample_bank_b, 0x7E000);
 GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
@@ -1141,9 +1113,6 @@ GAME_FIELD_AT(GameData, at_C23A26, at_C23A26, 0x23A26);
 GAME_FIELD_AT(GameData, at_C23A32, at_C23A32, 0x23A32);
 GAME_FIELD_AT(GameData, at_C23A56, at_C23A56, 0x23A56);
 GAME_FIELD_AT(GameData, month_names, month_names, 0x24E08);
-GAME_FIELD_AT(GameData, at_C28124, at_C28124, 0x28124);
-GAME_FIELD_AT(GameData, at_C28368, at_C28368, 0x28368);
-GAME_FIELD_AT(GameData, at_C2854C, at_C2854C, 0x2854C);
 GAME_FIELD_AT(GameData, matrix_route_table, matrix_route_table, 0x2DCC2);
 GAME_FIELD_AT(GameData, matrix_route_special_table, matrix_route_special_table, 0x2DD04);
 GAME_FIELD_AT(GameData, postflight_tuples, postflight_tuples, 0x3128A);
@@ -1308,7 +1277,6 @@ GAME_FIELD_AT(GameData, var_C23174, var_C23174, 0x23174);
 GAME_FIELD_AT(GameData, month_names_226, month_names_226, 0x2502E);
 GAME_FIELD_AT(GameData, var_C25273, var_C25273, 0x25273);
 GAME_FIELD_AT(GameData, var_C27D24, var_C27D24, 0x27D24);
-GAME_FIELD_AT(GameData, var_C286D0, var_C286D0, 0x286D0);
 GAME_FIELD_AT(GameData, view_parameter_table, view_parameter_table, 0x295E0);
 GAME_FIELD_AT(GameData, zone_areas, u9720.zone_areas, 0x29720);
 GAME_FIELD_AT(GameData, zone_areas_word, u9720.zone_areas_word, 0x29720);
@@ -1858,22 +1826,5 @@ GAME_FIELD_AT(GameData, primary_list, primary_list, 0x4E9AA);
 GAME_FIELD_AT(GameData, alternate_list_at, alternate_list_at, 0x4F03A);
 GAME_FIELD_AT(GameData, at_C4FDD4, at_C4FDD4, 0x4FDD4);
 GAME_FIELD_AT(GameData, var_C50412, var_C50412, 0x50412);
-GAME_FIELD_AT(GameData, program_4_values, program_4_values, 0x50B7C);
-GAME_FIELD_AT(GameData, program_4_values_08, program_4_values_08, 0x50B84);
-GAME_FIELD_AT(GameData, program_4_values_10, program_4_values_10, 0x50B8C);
-GAME_FIELD_AT(GameData, program_4_values_18, program_4_values_18, 0x50B94);
-GAME_FIELD_AT(GameData, program_4_values_20, program_4_values_20, 0x50B9C);
-GAME_FIELD_AT(GameData, program_4_values_28, program_4_values_28, 0x50BA4);
-GAME_FIELD_AT(GameData, program_4_values_30, program_4_values_30, 0x50BAC);
-GAME_FIELD_AT(GameData, program_4_values_38, program_4_values_38, 0x50BB4);
-GAME_FIELD_AT(GameData, program_4_values_48, program_4_values_48, 0x50BC4);
-GAME_FIELD_AT(GameData, program_4_values_60, program_4_values_60, 0x50BDC);
-GAME_FIELD_AT(GameData, program_4_values_68, program_4_values_68, 0x50BE4);
-GAME_FIELD_AT(GameData, program_4_values_70, program_4_values_70, 0x50BEC);
-GAME_FIELD_AT(GameData, scripted_sound_program_4c, scripted_sound_program_4c, 0x50C4C);
-GAME_FIELD_AT(GameData, scripted_sound_program_54, scripted_sound_program_54, 0x50C54);
-GAME_FIELD_AT(GameData, at_C50B78, at_C50B78, 0x50B78);
-GAME_FIELD_AT(GameData, at_C50BD8, at_C50BD8, 0x50BD8);
-GAME_FIELD_AT(GameData, at_C50C30, at_C50C30, 0x50C30);
 
 #endif

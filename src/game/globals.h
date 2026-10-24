@@ -360,7 +360,7 @@
 
 /* ---- sound programs ($C17EF2, $C18096) ---------------------------------- */
 #define PROGRAM_4_VALUES       0xC50B7Cu /* long[]: sound 4 program values, 8 bytes apart */
-#define SCRIPTED_SOUND_PROGRAM 0xC50C00u /* sound 11's voice program */
+#define SCRIPTED_SOUND_PROGRAM 0xC50C00u /* sound 11's voice program: sound_programs[17] */
 
 /* ---- world transforms and slots ($C091E0, $C265E8, $C25754) ------------- */
 #define RECORD_POSITION    0x14      /* long[3] in a control record: world x, y, z */

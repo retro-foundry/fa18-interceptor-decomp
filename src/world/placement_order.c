@@ -239,7 +239,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         candidate.x = add16(candidate.x, cell_step(sub16(record->u04.s04.u06.s06.u06.cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(record->u04.s04.u06.s06.u08.cell_z & 255u, row)));
         descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
-        faces = descriptor->faces;
+        faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
         height = (int32_t)long_at(faces + 2);
         if ((head & 0x40u) || (record->u04.s04.u04.s04.state & 0xC0u)) {
 
@@ -253,7 +253,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         }
     } else candidate = position(entry, column, row, 1);
     descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
-    faces = descriptor->faces;
+    faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
     header = (uint16_t)*(const GameWord *)faces; faces += 2;
     if ((int16_t)header >= 0) {
         int32_t out[3];

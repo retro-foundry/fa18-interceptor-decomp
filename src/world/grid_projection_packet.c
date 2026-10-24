@@ -112,7 +112,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     GRID_FRAME_W16(-6, native_game_image.projection_words.u00.s00.x); GRID_FRAME_W16(-4, input);
     GRID_FRAME_W16(-2, native_game_image.projection_words.z);
     setup.shift = input >= -128 ? 3 : 0;
-    table = ((input >= -128) ? (uint8_t *)&native_game_image.at_C28124[0] : ((input >= -224) ? (uint8_t *)&native_game_image.at_C28368[0] : (uint8_t *)&native_game_image.at_C2854C[0]));
+    table = ((input >= -128) ? (uint8_t *)&native_game_image.grid_table_near : ((input >= -224) ? (uint8_t *)&native_game_image.grid_table_mid : (uint8_t *)&native_game_image.grid_table_far));
     setup.count = ((const GameWord *)table)[0]; setup.bounds_limit = ((const GameWord *)table)[1];
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
@@ -120,7 +120,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     setup.component_x = align_component(native_game_image.projection_words.u00.s00.x);
     setup.component_y = align_component(native_game_image.projection_words.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
-    pair_table = (((uint8_t *)&native_game_image.var_C286D0)+(setup.shift ? 0xc : 0));
+    pair_table = (((uint8_t *)native_game_image.grid_pairs)+(setup.shift ? 0xc : 0));
     GRID_FRAME_W16(-6, setup.component_x); GRID_FRAME_W16(-2, setup.component_y);
     if (setup.shift) GRID_FRAME_W16(-4, setup.scaled_input);
     GRID_FRAME_W32(-0xc, (uint32_t)(uintptr_t)(pair_table)); GRID_FRAME_W32(-0x10, (uint32_t)(uintptr_t)(pair_table + 24));
