@@ -211,11 +211,14 @@ static void lockstep_emit(const NativeFrontend *game) {
 #ifdef FA18_COMPACT_VIDEO
     const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
 #endif
+    /* The original's colour registers are read before this step's palette load lands: use the previous step's. */
+    static uint16_t palette_before[32],palette_now[32];const int lockstep_palette_late=lockstep_count>100;
+    memcpy(palette_before,palette_now,sizeof palette_before);memcpy(palette_now,game->palette,sizeof palette_now);
     uint8_t *frame=lockstep_ring[lockstep_count&3];
     for(unsigned i=0;i<320*256;++i) {
         /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
         const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
-        const uint16_t c=game->palette[index];
+        const uint16_t c=lockstep_palette_late?palette_before[index]:game->palette[index];
         uint8_t *rgb=frame+3*i;
         rgb[0]=(uint8_t)(((c>>8)&15)*17);rgb[1]=(uint8_t)(((c>>4)&15)*17);rgb[2]=(uint8_t)((c&15)*17);
 #ifdef FA18_COMPACT_VIDEO
