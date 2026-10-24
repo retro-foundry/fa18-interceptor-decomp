@@ -107,10 +107,14 @@ static void on_step(int sig, siginfo_t *info, void *context) {
         memcpy(&now, image + watch_offset, 2);
         if (watch_page != armed_page) mprotect(watch_page, 4096, PROT_NONE);
         if (now != watch_value) {
-            void *frames[16];
-            int n = backtrace(frames, 16);
-            fprintf(stderr, "WATCH %05x %04x -> %04x by %08x\n", watch_offset, watch_value, now, last_eip);
-            backtrace_symbols_fd(frames, n, 2);
+            static unsigned seen;
+            const unsigned skip = getenv("FA18_WATCH_SKIP") ? (unsigned)strtoul(getenv("FA18_WATCH_SKIP"), NULL, 10) : 0;
+            if (seen++ >= skip) {
+                void *frames[16];
+                int n = backtrace(frames, 16);
+                fprintf(stderr, "WATCH %05x %04x -> %04x by %08x\n", watch_offset, watch_value, now, last_eip);
+                backtrace_symbols_fd(frames, n, 2);
+            }
             watch_value = now;
         }
     }

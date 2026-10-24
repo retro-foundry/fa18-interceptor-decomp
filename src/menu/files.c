@@ -1,6 +1,7 @@
 /* C11478/C114D2 -> C162E4 startup refresh and C1643A config writes.
  * Game decisions stay in existing domain owners. DOS/Exec file services reuse
  * port/amiga's host overlay; neither the source ADF nor a CPU is written/run. */
+#include "game/player_log.h"
 #include "menu/files.h"
 #include "game/globals.h"
 #include "menu/menu_followup.h"
@@ -52,10 +53,18 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_SAVE_TABLE: return (int32_t)create_postflight_mode_file(&hooks);
     case PFF_OPEN_SAVE: calls->handle=open_file(calls,((uint8_t *)&native_game_image.at_C08012),1006);return (int32_t)calls->handle;
     case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)&native_game_image.at_C0801D),1005);return (int32_t)calls->handle;
-    case PFF_WRITE_SAVE:
-        return amiga_host_write(host,calls->handle,native_game_image.mode_table,78);
-    case PFF_READ_LOAD:
-        return amiga_host_read(host,calls->handle,native_game_image.mode_table,78);
+    case PFF_WRITE_SAVE: {
+        int32_t written;
+        native_player_log_swap(native_game_image.mode_table);
+        written=amiga_host_write(host,calls->handle,native_game_image.mode_table,78);
+        native_player_log_swap(native_game_image.mode_table);
+        return written;
+    }
+    case PFF_READ_LOAD: {
+        int32_t count=amiga_host_read(host,calls->handle,native_game_image.mode_table,78);
+        native_player_log_swap(native_game_image.mode_table);
+        return count;
+    }
     case PFF_CLOSE_SAVE: return (int32_t)close_save(host,calls->handle);
     case PFF_CLOSE_LOAD:
         return amiga_host_file_close(host,calls->handle)?-1:0;
@@ -74,7 +83,13 @@ static uint32_t write_child(void *context,enum MenuFollowupChild child,uint32_t 
         return check_postflight_volume(&hooks);
     }
     case MF_FILE_OPEN: return open_file(calls,address,(int32_t)value);
-    case MF_FILE_WRITE: return (uint32_t)amiga_host_write(host,value,address,78);
+    case MF_FILE_WRITE: {
+        int32_t written;
+        native_player_log_swap(address);
+        written=amiga_host_write(host,value,address,78);
+        native_player_log_swap(address);
+        return (uint32_t)written;
+    }
     case MF_FILE_CLOSE: return close_save(host,value);
     default: fprintf(stderr,"native config child unavailable: %u\n",(unsigned)child);abort();
     }

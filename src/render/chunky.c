@@ -323,7 +323,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
         uint8_t *pixels=active->pages[page]+8*(offset+y*(unsigned)destination_stride);
         for(unsigned x=0;x<words;++x) {
             const unsigned at=from+2*x;
-            const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
+            const uint16_t a=*(const uint16_t *)(mask_data+at);
             if(cached) {
                 if(!a) continue;
                 if(a==65535u) {
@@ -346,7 +346,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
             }
             uint16_t ink[4];unsigned any=a;
             for(unsigned c=0;c<4;++c) {
-                ink[c]=(uint16_t)((unsigned)image[c][at]<<8|image[c][at+1]);any|=ink[c];
+                ink[c]=*(const uint16_t *)(image[c]+at);any|=ink[c];
             }
             if(!any) continue;
             /* $0FCE: clear A in every component, then OR the four B planes.

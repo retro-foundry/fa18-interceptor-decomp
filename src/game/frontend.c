@@ -2,6 +2,7 @@
  * C11446 select credits message 15; C11478 acknowledges; C115BA-C1175A
  * handle tour/name; C0FBE0 queues the main menu. C32CEE is reused directly.
  * Executable hunks supply only original tables, fonts, strings and BSS. */
+#include "game/player_log.h"
 #include "game/frontend.h"
 #include "platform/counter.h"
 #include "game/memory.h"
@@ -27,7 +28,7 @@
 #include "assets/placement.h"
 #include "assets/media.h"
 extern const uint32_t native_game_low_first,native_game_low_size;
-extern const uint8_t native_game_low_init[];
+extern const uint16_t native_game_low_init[];
 #ifdef __EMSCRIPTEN__
 #include "platform/browser.h"
 #endif
@@ -48,7 +49,7 @@ static void graphics_text(NativeFrontend *game,int x,int y,const char *text,uint
     uint8_t colour=0;
     for(unsigned i=1;i<16;++i) if(game->palette[i]==rgb) { colour=(uint8_t)i;break; }
     if(!colour) { fprintf(stderr,"Graphics menu colour %03X is absent from the original palette\n",rgb);abort(); }
-    const uint8_t *const font=native_game_image.at_C3D8FC;
+    const uint8_t *const font=(const uint8_t *)native_game_image.large_glyphs;
     for(;*text;++text,x+=7) {
         const unsigned ch=(unsigned char)*text;
         if(ch<32 || ch>126) abort();
@@ -244,6 +245,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(fclose(saved)) valid=0;
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
+    native_player_log_swap(native_storage_range(PLAYER_LOG,78));
     native_game_image.mode_table = ((uint8_t *)(native_storage_buffers + PLAYER_LOG)); native_game_image.page_plane_table = (const PlaneTable *)((uint8_t *)(native_storage_buffers + PLANE_TABLE));
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */

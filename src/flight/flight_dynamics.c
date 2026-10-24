@@ -354,7 +354,7 @@ if((uint16_t)w.detail) goto collision_class;
     B(y,DY_Y,w.record->f7C); AND_B(y,DY_Y,15); if((uint8_t)w.y) goto collision_status;
 if(w.primary&16) { w.record->u00.s00.u02.s02.f03 |= (uint8_t)(1u << 7); goto collision_speed; }
     if(!test_byte(h,&native_game_image.menu_context_flag)) goto record_timer; CW(w.primary,32); if((int16_t)w.primary>32) goto collision_speed;
-    if(change_bit(h,(uint8_t *)((uint8_t *)w.record),7,1)) goto collision_speed; CW(w.x,960); if((int16_t)w.x>960) goto collision_speed;
+    if(change_bit(h,&w.record->u00.s00.u00.s00.f00b,7,1)) goto collision_speed; CW(w.x,960); if((int16_t)w.x>960) goto collision_speed;
 if(!(w.primary&32)) goto collision_speed;
     saved_record=w.record; 
     DYNAMICS_WAIT(DY_COLLISION_SOUND,DYNAMICS_AFTER_SOUND);
@@ -404,7 +404,7 @@ no_collision:
     if((w.record->u00.s00.u00.s00.f00b & (1u << 1))) goto mark_expiry;
 request_flag:
     if((native_game_image.display_selection_flag_01 != 0)) { w.record->u00.s00.u02.s02.f03 |= (uint8_t)(1u << 1); goto record_timer; }
-    if(!change_bit(h,(uint8_t *)((uint8_t *)w.record+3),1,0)) goto record_timer;
+    if(!change_bit(h,&w.record->u00.s00.u02.s02.f03,1,0)) goto record_timer;
     B(primary,DY_PRIMARY,w.record->f62); AND_B(primary,DY_PRIMARY,240); CB(w.primary,0);
     if(!(uint8_t)w.primary) { w.record->status |= (uint8_t)(1u << 5); native_game_image.shoot_cue = (uint8_t)(0); }
 record_timer:

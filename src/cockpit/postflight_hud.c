@@ -83,12 +83,15 @@ static uint8_t bcd_sub_byte(uint8_t left, uint8_t right, int *borrow) {
 
 static void adjust_tape_bcd(int add) {
     int carry = 0, i;
+    uint32_t value = native_game_image.u5B22.display_value_bcd;
     for (i = 0; i < 3; i++) {
-        uint8_t *destination = DISPLAY_VALUE_BCD + 3u - i;
-        const uint8_t *step = ((uint8_t *)&native_game_image.bound_offset_x) - 1u - i;
-        *destination = add ? bcd_add_byte(*destination, *step, &carry)
-                           : bcd_sub_byte(*destination, *step, &carry);
+        const unsigned shift = 8u * (unsigned)i;
+        const uint8_t destination = (uint8_t)(value >> shift);
+        const uint8_t step = (uint8_t)(native_game_image.postflight_bcd_tick >> shift);
+        const uint8_t result = add ? bcd_add_byte(destination, step, &carry) : bcd_sub_byte(destination, step, &carry);
+        value = (value & ~(0xffu << shift)) | ((uint32_t)result << shift);
     }
+    native_game_image.u5B22.display_value_bcd = value;
 }
 
 static void draw_bcd_in_view(const GameWord *layout, uint32_t rows, int16_t origin, int digits, int keep_zeros) {

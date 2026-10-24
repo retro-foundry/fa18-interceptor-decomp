@@ -81,7 +81,7 @@ static void play_flight_record_stream(FlightActionState w,const FlightActionHook
     if((native_game_image.post_input_event != 0) || !((w.record->u00.s00.u02.s02.f02b & (1u << 0)) != 0)) return;
     CBYTE(native_game_image.mode_select,2); if(native_game_image.mode_select!=2) goto choose_stream;
     if(!(native_game_image.text_always != 0)) return;
-    old=bit_change(h,(uint8_t *)player_record()+2,3,0); if(!(old&8)) goto choose_stream;
+    old=bit_change(h,&player_record()->u00.s00.u02.s02.f02b,3,0); if(!(old&8)) goto choose_stream;
     saved_record = w.record; w.record->u00.s00.u00.head = (uint16_t)(0); w=consume_input(h,FA_RESET_STREAM_RECORD,w);
 w.record= saved_record; w.record->u00.s00.u02.s02.f02b |= (uint8_t)(1u << 0); (w.record->f2B = 0x60); w=consume_input(h,FA_BEGIN_STREAM,w);
     PT(stream,FA_STREAM,native_game_image.at_C2366A); B(primary,FA_PRIMARY,native_game_image.player_phase_01); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3); goto read_stream;
@@ -104,7 +104,7 @@ negative_stream:
     if((w.record->u04.s04.u04.s04.kind != 0)) return; (w.record->controls = w.record->controls&0xc3);
 stream_end:
     CBYTE(native_game_image.mode_select,2); if(native_game_image.mode_select==2) goto begin_next;
-    old=bit_change(h,(uint8_t *)w.record+2,3,0); if(old&8) goto begin_next;
+    old=bit_change(h,&w.record->u00.s00.u02.s02.f02b,3,0); if(old&8) goto begin_next;
     { uint8_t pending=native_game_image.command_status_byte; if((int8_t)pending<0) return; }
     native_game_image.command_status_byte = (uint8_t)(255); B(primary,FA_PRIMARY,native_game_image.player_phase_01); AB(primary,FA_PRIMARY,1); CBYTE(w.primary,7);
     if((int8_t)w.primary>7) B(primary,FA_PRIMARY,1); EW(primary,FA_PRIMARY); ALW(primary,FA_PRIMARY,3);
@@ -133,7 +133,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
     else byte(h,&native_game_image.magnitude_alert_latch,0);
     CBYTE(native_game_image.mode_select,125);
     if(native_game_image.mode_select==125) {
-        old=bit_change(h,(uint8_t *)w.record+2,3,0);
+        old=bit_change(h,&w.record->u00.s00.u02.s02.f02b,3,0);
         if(old&8) {
             B(primary,FA_PRIMARY,native_game_image.player_phase_01); CBYTE(native_game_image.command_status_byte,255);
             if(native_game_image.command_status_byte!=255) { AB(primary,FA_PRIMARY,1); CBYTE(w.primary,7); if((int8_t)w.primary>7) B(primary,FA_PRIMARY,1); }

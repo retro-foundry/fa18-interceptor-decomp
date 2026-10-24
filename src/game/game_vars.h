@@ -3030,8 +3030,10 @@ typedef struct GAME_PACKED GameData {
     int16_t matrix_side_zero_targets_0c; /* +D69C */
     uint8_t unknown_C3D69E[110];
     uint8_t matrix_side_alt_targets[132]; /* +D70C */
-    int16_t small_glyphs[182]; /* $C3D790 */
-    uint8_t at_C3D8FC[516]; /* $C3D8FC */
+    int16_t small_glyphs[64]; /* $C3D790: glyph offsets from the table start */
+    uint8_t small_glyph_rows[236]; /* $C3D810: five rows of one byte per glyph */
+    int16_t large_glyphs[64]; /* $C3D8FC: glyph offsets from the table start */
+    uint8_t large_glyph_rows[388]; /* $C3D97C: seven rows of one byte per glyph */
     int16_t arctan_table[257]; /* +DB00: word[257]: atan(i / 256) in tenths of a degree */
     uint8_t unknown_C3DD02[144];
     int16_t matrix_angle_table_fine[259]; /* $C3DD92 */
@@ -3056,7 +3058,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unknown_C3FDAE[594];
     /* $C40000 */
-    union GAME_PACKED { int16_t unknown_C40000_w[1855]; uint8_t unknown_C40000[3710]; };
+    union GAME_PACKED { uint8_t unknown_C40000[3710]; int16_t unknown_C40000_w[1855]; }; /* the end of the message strings: bytes first */
     uint8_t unknown_C40000_0E7E[1];
     uint8_t at_C40E7F[487]; /* +E7F */
     union GAME_PACKED { int16_t at_C41066_w[101]; uint8_t at_C41066[202]; }; /* +1066 */
@@ -4137,7 +4139,8 @@ GAME_FIELD_AT(GameData, range_point, range_point, 0x34976);
 GAME_FIELD_AT(GameData, symbol_small, symbol_small, 0x349D0);
 GAME_FIELD_AT(GameData, message_table, message_table, 0x3D0A0);
 GAME_FIELD_AT(GameData, matrix_side_zero_targets, matrix_side_zero_targets, 0x3D690);
-GAME_FIELD_AT(GameData, at_C3D8FC, at_C3D8FC, 0x3D8FC);
+GAME_FIELD_AT(GameData, large_glyphs, large_glyphs, 0x3D8FC);
+GAME_FIELD_AT(GameData, large_glyph_rows, large_glyph_rows, 0x3D97C);
 GAME_FIELD_AT(GameData, matrix_angle_table_mid, matrix_angle_table_mid, 0x3DF98);
 GAME_FIELD_AT(GameData, matrix_angle_table_coarse, matrix_angle_table_coarse, 0x3E3E8);
 GAME_FIELD_AT(GameData, menu_available_codes, menu_available_codes, 0x3ED00);
@@ -4284,6 +4287,7 @@ GAME_FIELD_AT(GameData, key_table, key_table, 0x331CE);
 GAME_FIELD_AT(GameData, hud_frame_colours, hud_frame_colours, 0x34578);
 GAME_FIELD_AT(GameData, matrix_side_zero_targets_0c, matrix_side_zero_targets_0c, 0x3D69C);
 GAME_FIELD_AT(GameData, small_glyphs, small_glyphs, 0x3D790);
+GAME_FIELD_AT(GameData, small_glyph_rows, small_glyph_rows, 0x3D810);
 GAME_FIELD_AT(GameData, arctan_table, arctan_table, 0x3DB00);
 GAME_FIELD_AT(GameData, matrix_angle_table_fine, matrix_angle_table_fine, 0x3DD92);
 GAME_FIELD_AT(GameData, sine_table, sine_table, 0x3E5E8);

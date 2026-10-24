@@ -117,7 +117,7 @@ void queue_menu_context_command(const MenuContextHooks *h) {
     mode=local.mode;
     if(mode==2) native_game_image.message_state_c = (uint8_t)(0xff);
     else {
-        flags=read_byte(h,(uint8_t *)player_record()+4);
+        flags=player_record()->u04.s04.u04.s04.state;
         queue_word(&local,h,(flags&8)?0x5a:0x59,1);
     }
     queue_word(&local,h,0,0); callback(h,STAGE_FINISH_MENU_CONTEXT_MESSAGE);

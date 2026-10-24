@@ -65,7 +65,7 @@ static int load_bitmap(const AmigaOfs *disk,const char *path,unsigned asset,uint
         ((GameLong *)(object_bytes+8))[p] = (uint32_t)(uintptr_t)(pixels);
         if(p<4) indexed_sources[asset][3-p]=pixels;
         for(unsigned y=0;y<image.height;++y) for(unsigned x=0;x<image.width;++x)
-            if(image.indices[y*image.width+x]&(1u<<p)) pixels[y*row_bytes+x/8]|=(uint8_t)(0x80u>>(x&7));
+            if(image.indices[y*image.width+x]&(1u<<p)) ((uint16_t *)pixels)[y*(row_bytes/2)+x/16]|=(uint16_t)(0x8000u>>(x&15)); /* plane words, read by the blits as words */
     }
     for(unsigned i=0;i<32;++i) native_game_image.var_C1AA9C[i] = image.palette[i];
     amiga_ilbm_free(&image);return 1;

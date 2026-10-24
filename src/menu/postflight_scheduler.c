@@ -97,7 +97,7 @@ store_word(h,((uint8_t *)&native_game_image.u59B4.stream_mode),4);
         if(seven) { if(((record->u00.s00.u00.s00.flags & (1u << 7)) != 0)) return; }
         else {
             if(!((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) || compare_word(h,record->f6C,0x320)>0 ||
-               bit(h,(uint8_t *)player_record()+0x1001,6) || bit(h,(uint8_t *)player_record()+0x1401,6)) return;
+               bit(h,&(player_record()+8)->u00.s00.u00.s00.flags,6) || bit(h,&(player_record()+10)->u00.s00.u00.s00.flags,6)) return;
         }
     }
     remaining=countdown(h,seven?2:5);
@@ -188,7 +188,7 @@ static void mode_six(const PostflightScheduleHooks *h,uint16_t event) {
     if(!offset) return;
     record = control_record_at((int32_t)(int16_t)offset);
 
-    if(!bit(h,(uint8_t *)record,7) || (int16_t)test_word(h,(const uint16_t *)((uint8_t *)record+0x4c))>0) return;
+    if(!bit(h,&record->u00.s00.u00.s00.f00b,7) || (int16_t)test_word(h,(const uint16_t *)((uint8_t *)record+0x4c))>0) return;
     x=((uint32_t)native_game_image.control[11].u14.position_x); z=((uint32_t)native_game_image.control[11].position_z);
 
     px=record->u14.position_x; pz=record->position_z;
@@ -254,7 +254,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
     case POSTFLIGHT_MODE_NINE:
         if(((uint8_t)native_game_image.player_phase)) return;
         record=(ControlRecord *)((uint8_t *)&native_game_image.control[0]);
-        if(!bit(h,(uint8_t *)record+1,6)) return;
+        if(!bit(h,&record->u00.s00.u00.s00.flags,6)) return;
         word=record->u00.s00.u02.f02w;
         word&=0xc080;
         if(compare_word(h,word,0xc080) || test_word(h,(const uint16_t *)((uint8_t *)record+0x6e)) ||
@@ -263,7 +263,7 @@ void schedule_postflight(enum PostflightSchedule mode,uint16_t event,ControlReco
     case POSTFLIGHT_MODE_125:
         if(((uint8_t)native_game_image.player_phase)) return;
         record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0])+0x800);
-        if(bit(h,(uint8_t *)record+1,6) || !compare_byte(h,native_game_image.sequence_phase,3)) return;
+        if(bit(h,&record->u00.s00.u00.s00.flags,6) || !compare_byte(h,native_game_image.sequence_phase,3)) return;
         outcome(h,0xfe,0); return;
     case POSTFLIGHT_MODE_OTHER:
         if(start_or_continue(h,event)) generic_mode(h,event);

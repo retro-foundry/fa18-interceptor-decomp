@@ -21,8 +21,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     const ZoneEntry *item = ((ZoneEntry *)native_game_image.post_input_record_list);
     ControlRecord *record=NULL;
     uint8_t *text=POST_INPUT_HEADING_TEXT;
-    uint8_t *digit_address=DISPLAY_VALUE_BCD+2;
-    const uint8_t *step=((uint8_t *)&native_game_image.bound_offset_x);
+    uint8_t bcd[4];
     uint8_t type,digit,source,value; uint16_t index,heading;
     uint32_t point[3],player_x,player_z,dividend,quotient,packed;
     unsigned carry=0,i;
@@ -56,28 +55,22 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
     native_game_image.display_value = (uint32_t)(int32_t)(int16_t)(quotient<=0xffffu?quotient:dividend);
     if(h && h->pack) h->pack(h->context); else pack_display_value();
     packed=native_game_image.u5B22.display_value_bcd;
-    value=(uint8_t)(native_game_image.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03&0xf0u); native_game_image.u5B22.s5B22.u5B24.s5B24.display_value_bcd_03 = value;
+    for(i=0;i<4;++i) bcd[i]=(uint8_t)(packed>>(24-8*i));  /* the digits in display order, as the original reads them */
+    bcd[3]&=0xf0u;
 
-    digit=(uint8_t)(packed&15u); 
+    digit=(uint8_t)(packed&15u);
     if(digit>=5) {
-        digit_address+=2; native_game_image.postflight_bcd_tick = 10;
+        native_game_image.postflight_bcd_tick = 10;
         for(i=0;i<2;++i) {
-            source=*--step; value=*--digit_address;
-
-            *digit_address = decimal_sum(source,value,&carry);
+            source=(uint8_t)(native_game_image.postflight_bcd_tick>>(8*i)); value=bcd[3-i];
+            bcd[3-i] = decimal_sum(source,value,&carry);
         }
-        packed=native_game_image.u5B22.display_value_bcd;
-        if((int32_t)packed>=0x360) { native_game_image.u5B22.s5B22.u5B24.display_value_bcd_02 = 0; }
+        if(((uint32_t)bcd[0]<<24|(uint32_t)bcd[1]<<16|(uint32_t)bcd[2]<<8|bcd[3])>=0x360) bcd[2]=bcd[3]=0;
     }
-    value=*digit_address++;
-    digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); *text++ = digit;
-    value=*digit_address;
-    value>>=4; digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); *text++ = digit;
-    value=*digit_address;
-    digit=(uint8_t)(value&15u);
-    digit=(uint8_t)(digit+0x30); *text = digit;
+    native_game_image.u5B22.display_value_bcd=(uint32_t)bcd[0]<<24|(uint32_t)bcd[1]<<16|(uint32_t)bcd[2]<<8|bcd[3];
+    *text++ = (uint8_t)((bcd[2]&15u)+0x30);
+    *text++ = (uint8_t)((bcd[3]>>4)+0x30);
+    *text = (uint8_t)((bcd[3]&15u)+0x30);
 return 0;
 }
 int refresh_post_input_heading(void) { return refresh_menu_heading(NULL); }
