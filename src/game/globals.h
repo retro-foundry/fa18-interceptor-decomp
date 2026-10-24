@@ -292,7 +292,7 @@
 /* ---- cockpit slide animation ($C2559A) ------------------------------------ */
 #define SLIDE_ANIMATION    0xC457C0u /* byte: 1-based animation number, 0 = none (also REDRAW_KEEP_STATE) */
 #define SLIDE_STEP         0xC4588Fu /* byte: current step */
-#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.u58CC.s58CC.cockpit_flags_byte) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
+#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.u58CC.cockpit_flags) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
 #define SLIDE_TABLE        0xC25572u /* per animation: long -> step count byte, long -> offsets */
 
 /* ---- position history ($C2651E) ------------------------------------------ */
