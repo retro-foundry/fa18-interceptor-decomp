@@ -14,10 +14,17 @@ static ControlRecord *record_at(unsigned slot) { return control_record_at((int32
 static void select_slot(const RecordUpdateHooks *hooks,ControlRecord *record,int root) {
     if(hooks->select) hooks->select(hooks->context,record,root);
 }
+/* The aircraft a weapon slot belongs to: the loop's A2 is the player for slots 1-3, the record before it for
+ * slot 5 and for the odd paired slots; a record that is not a weapon slot is its own. */
+static unsigned slot_owner(unsigned slot) {
+    if(slot>=1 && slot<4) return 0;
+    if(slot==5 || slot==9 || slot==11 || slot==13) return slot-1;
+    return slot;
+}
 static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot) {
     native_game_image.u59B4.stream_mode = (uint16_t)slot;
     native_game_image.script_record = (uint16_t)(slot*512u);
-    select_slot(hooks,record_at(slot),0);
+    select_slot(hooks,record_at(slot_owner(slot)),0);
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
     uint8_t header=record_at(slot)->u00.s00.u00.s00.flags;
