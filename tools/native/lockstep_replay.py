@@ -1,0 +1,113 @@
+#!/usr/bin/env python3
+"""Compare a native lockstep peer with a recording of the original (no emulator).
+
+    python3 tools/native/lockstep_replay.py ../local/recordings/demo1.fa18rec --peer build/native/fa18_native_lockstep \\
+        --adf ../local/media/fa18-original.adf [--steps N] [--demo]
+
+Prints `DIFF step pixels` per step (the picture) and `MEMDIFF step bytes` when the recording holds a memory range.
+"""
+import argparse, gzip, os, struct, subprocess, sys, tempfile, time, zlib
+
+IGNORE_MENU = (0, 150, 320, 14)   # native's "9 ... GRAPHICS OPTIONS" row, which the original lacks
+
+
+def xor(a, b):
+    if len(a) != len(b) or not b:
+        return a
+    return (int.from_bytes(a, 'little') ^ int.from_bytes(b, 'little')).to_bytes(len(a), 'little')
+
+
+def load(path):
+    data = open(path, 'rb').read()
+    assert data[:8] == b'FA18REC1'
+    at, steps, emu, mem = 8, [], b'', b''
+    while at < len(data):
+        step, n, m, ce, cm = struct.unpack_from('<IIIII', data, at)
+        at += 20
+        emu = xor(zlib.decompress(data[at:at + ce]), emu) if emu else zlib.decompress(data[at:at + ce])
+        at += ce
+        mem = xor(zlib.decompress(data[at:at + cm]), mem) if mem else zlib.decompress(data[at:at + cm])
+        at += cm
+        steps.append((emu, mem))
+    return steps
+
+
+def blank(img, w):
+    x, y, rw, rh = IGNORE_MENU
+    img = bytearray(img)
+    for row in range(y, y + rh):
+        img[(row * w + x) * 3:(row * w + x + rw) * 3] = bytes(rw * 3)
+    return bytes(img)
+
+
+def read_exact(f, n):
+    out = b''
+    while len(out) < n:
+        chunk = f.read(n - len(out))
+        if not chunk:
+            raise EOFError('the peer closed its output')
+        out += chunk
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('recording')
+    ap.add_argument('--peer', required=True)
+    ap.add_argument('--adf', required=True)
+    ap.add_argument('--save-dir', default='local/save')
+    ap.add_argument('--demo', action='store_true')
+    ap.add_argument('--steps', type=int, default=0)
+    args = ap.parse_args()
+    steps = load(args.recording)
+    transcript = (gzip.open(args.recording + '.transcript.gz', 'rt') if os.path.exists(args.recording + '.transcript.gz') else open(args.recording + '.transcript')).read().split('\n')
+    mem_path = os.path.join(tempfile.mkdtemp(), 'peer_mem.bin')
+    cmd = [args.peer, '--lockstep', '--adf', args.adf, '--save-dir', args.save_dir, '--mem-path', mem_path]
+    if args.demo:
+        cmd.append('--demo')
+    peer = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, bufsize=0)
+    w, h = 320, 256
+    pending, index, equal = [], 0, 0
+    for line in transcript:
+        pending.append(line)
+        if line not in ('step', 'image'):
+            continue
+        peer.stdin.write(('\n'.join(pending) + '\n').encode())
+        pending = []
+        header = b''
+        while not header.endswith(b'\n'):
+            header += read_exact(peer.stdout, 1)
+        parts = header.decode().split()
+        name = parts[4]
+        native = read_exact(peer.stdout, w * h * 3)
+        if index >= len(steps):
+            break
+        emu, mem = steps[index]
+        a, b = native, emu
+        if name == 'menu':
+            a, b = blank(a, w), blank(b, w)
+        diff = sum(1 for i in range(0, len(a), 3) if a[i:i + 3] != b[i:i + 3]) if a != b else 0
+        print('DIFF %d %d' % (index, diff))
+        equal += diff == 0
+        if mem:
+            deadline = time.time() + 2
+            while time.time() < deadline:
+                try:
+                    got = open(mem_path, 'rb').read()
+                except OSError:
+                    got = b''
+                if len(got) == len(mem):
+                    break
+                time.sleep(0.01)
+            bad = sum(1 for x, y in zip(got, mem) if x != y)
+            print('MEMDIFF %d %d' % (index, bad))
+        index += 1
+        if args.steps and index >= args.steps:
+            break
+    peer.stdin.close()
+    peer.kill()
+    print('%d of %d steps equal' % (equal, index))
+
+
+if __name__ == '__main__':
+    main()
