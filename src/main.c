@@ -521,6 +521,8 @@ int main(int argc,char **argv) {
         game->simulation_draw=1;
     }
     if(start_demo) native_frontend_start_demo(game);
+    /* C0F992's mode-three branch, which the demo shortcut skips, sets the event flag that holds the frame counter (at zero) until C0FA80. */
+    if(lockstep && start_demo) {native_game_image.post_input_event=1;native_game_image.u58DA.stream_skip=0;}
     game->flight_cadence.enabled=fixed_timing;
     const uint64_t frequency=SDL_GetPerformanceFrequency();
     if(!frequency || frequency>UINT64_MAX/1000000u) {fputs("Unsupported host counter frequency\n",stderr);goto done;}

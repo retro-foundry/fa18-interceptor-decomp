@@ -422,10 +422,6 @@ void native_flight_start_demo(NativeFrontend *game) {
      * finish_post_input_followup. Only their preflight waits are skipped. */
     native_game_image.post_input_countdown = -1;stage(game,STAGE_ADVANCE_DELAYED_MENU);
     native_game_image.post_input_countdown = -1;stage(game,STAGE_FINISH_POST_INPUT_FOLLOWUP);
-#ifndef FA18_AMIGA
-    /* C0F992's mode-three branch, which the shortcut skips, sets the event flag that holds the frame counter (at zero) until C0FA80. */
-    native_game_image.post_input_event = 1; native_game_image.u58DA.stream_skip = 0;
-#endif
 }
 static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainTimerBounds bounds) {
     (void)context;(void)bounds;
@@ -440,11 +436,7 @@ static MainTimerBounds timer_child(void *context,enum MainTimerChild child,MainT
 }
 /* C0EFD4 tests the event flag once, before its stage tick can clear it. */
 static uint8_t iteration_event;
-#ifdef FA18_AMIGA
-#define FRAME_EVENT() native_game_image.post_input_event
-#else
-#define FRAME_EVENT() iteration_event
-#endif
+#define FRAME_EVENT() (game->flight_cadence.external?iteration_event:native_game_image.post_input_event)
 static int finish_frame_clock(NativeFrontend *game) {
     const MainTimerHooks hooks={.consume=timer_child};
     /* Lockstep: the original already waited out this iteration's timers; the grant is the proof. */
