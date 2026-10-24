@@ -1,15 +1,15 @@
 #include "render/raster.h"
+#include "render/plane_bits.h"
 #include "render/chunky.h"
 #include "game/shapes.h"
 #include "game/game_image.h"
 static uint16_t source_word(const uint8_t *address) {
     uint32_t bits;
-    return native_chunky_read(address,2,&bits)?(uint16_t)bits:(uint16_t)*(const GameWord *)address;
+    return native_chunky_read(address,2,&bits)?(uint16_t)bits:plane_load(address);
 }
 static void pixel_word(uint8_t *address,uint16_t coverage,uint16_t ink) {
     if(!native_chunky_span(address,coverage,ink,2)) {
-        GameWord *word=(GameWord *)address;
-        *word = (int16_t)(coverage==0xffff?ink:(uint16_t)(((uint16_t)*word&~coverage)|(ink&coverage)));
+        plane_store(address,coverage==0xffff?ink:(uint16_t)((plane_load(address)&~coverage)|(ink&coverage)));
     }
 }
 static int semantic_only(void) {
@@ -62,8 +62,8 @@ void native_raster_line(uint8_t *plane,const LineSetup *line,PlaneOp op,int one_
             uint16_t bit=(uint16_t)(0x8000u>>(x&15));
             if(cpu) {
                 uint8_t *p=cpu+(y-line->row)*40+2*((x>>4)-first_word);
-                const uint16_t before=native_storage_load16(p);
-                native_storage_store16(p,op==PLANE_SET?(uint16_t)(before|bit):
+                const uint16_t before=plane_load(p);
+                plane_store(p,op==PLANE_SET?(uint16_t)(before|bit):
                     op==PLANE_CLEAR?(uint16_t)(before&~bit):(uint16_t)(before^bit));
             } else pixel_word(at,bit,op==PLANE_SET?bit:op==PLANE_CLEAR?0:(uint16_t)(source_word(at)^bit));
         }
@@ -149,7 +149,7 @@ void native_raster_mark_clear(uint8_t *image,uint8_t *dest,uint16_t size,int16_t
         for(unsigned x=0;x<words;++x) {
             uint8_t *at=dest+y*dest_stride+2*x;
             const unsigned from=y*2*words+2*x;
-            pixel_word(at,image_cpu?native_storage_load16(image_cpu+from):source_word(image+from),0);
+            pixel_word(at,image_cpu?plane_load(image_cpu+from):source_word(image+from),0);
         }
 }
 
@@ -160,7 +160,7 @@ void native_raster_fill(uint8_t *end,uint16_t size) {
         int inside=0;
         for(unsigned x=0;x<width(size);++x) {
             uint8_t *at=end-40*y-2*x;
-            const uint16_t original=cpu?native_storage_load16(cpu-40*y-2*x):source_word(at);
+            const uint16_t original=cpu?plane_load(cpu-40*y-2*x):source_word(at);
             /* Inclusive right-to-left fill uses the parity of all preceding
              * edge bits. Compute those sixteen carries together; a set edge
              * remains included regardless of the incoming carry. */
@@ -169,7 +169,7 @@ void native_raster_fill(uint8_t *end,uint16_t size) {
             parity^=(uint16_t)(parity<<4);parity^=(uint16_t)(parity<<8);
             const uint16_t filled=(uint16_t)(original|((uint16_t)(parity<<1)^(inside?0xffffu:0u)));
             inside^=parity>>15;
-            if(cpu) native_storage_store16(cpu-40*y-2*x,filled);else pixel_word(at,0xffff,filled);
+            if(cpu) plane_store(cpu-40*y-2*x,filled);else pixel_word(at,0xffff,filled);
         }
     }
 }
@@ -187,7 +187,7 @@ void native_raster_clear(uint8_t *end,uint16_t size) {
     uint8_t *cpu=cpu_words(end,-40,-2,width(size),height(size));
     for(unsigned y=0;y<height(size);++y)
         for(unsigned x=0;x<width(size);++x) {
-            if(cpu) native_storage_store16(cpu-40*y-2*x,0);
+            if(cpu) plane_store(cpu-40*y-2*x,0);
             else pixel_word(end-40*y-2*x,0xffff,0);
         }
 }
@@ -215,8 +215,8 @@ void native_raster_lane(uint8_t *mask,uint8_t *pattern,uint8_t *dest,uint16_t si
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;
             const int pattern_offset=(int)y*stride+2*(int)x;
-            uint16_t a=mask_cpu?native_storage_load16(mask_cpu-offset):source_word(mask-offset);
-            uint16_t c=pattern_cpu?native_storage_load16(pattern_cpu-pattern_offset):source_word(pattern-pattern_offset);
+            uint16_t a=mask_cpu?plane_load(mask_cpu-offset):source_word(mask-offset);
+            uint16_t c=pattern_cpu?plane_load(pattern_cpu-pattern_offset):source_word(pattern-pattern_offset);
             pixel_word(dest-offset,(uint16_t)(a&c),set?(uint16_t)(a&c):0);
         }
 }

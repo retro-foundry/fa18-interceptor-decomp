@@ -1,3 +1,4 @@
+#include "render/plane_bits.h"
 #include "render/plot.h"
 
 #include "game/globals.h"
@@ -41,7 +42,7 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
                 if ((toggle & (1 << bit)) && (planes & (1 << bit))) {
                     uint32_t value;
                     if(!native_chunky_read(w,2,&value) || !native_chunky_span(w,mask,value^mask,2))
-                        *(GameWord *)w = (int16_t)((uint16_t)*(GameWord *)w^mask);
+                        plane_store(w,(uint16_t)(plane_load(w)^mask));
                 }
             }
             return word[3];
@@ -53,9 +54,8 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
         for (row = 0; row < rows; row++) {
             uint8_t *w = word[3 - bit] + ROW_BYTES * row;
             if(!native_chunky_span(w,mask,colour&(1<<bit)?mask:0,2)) {
-                GameWord *const wp = (GameWord *)w;
-                if (colour & (1 << bit)) *wp = (int16_t)((uint16_t)*wp | mask);
-                else *wp = (int16_t)((uint16_t)*wp & ~mask);
+                if (colour & (1 << bit)) plane_store(w,(uint16_t)(plane_load(w) | mask));
+                else plane_store(w,(uint16_t)(plane_load(w) & ~mask));
             }
         }
     }

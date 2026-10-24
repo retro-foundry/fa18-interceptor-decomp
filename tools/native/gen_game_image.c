@@ -88,10 +88,8 @@ int main(int argc, char **argv) {
     fprintf(out, "};\n");
     const uint32_t n = low_last > low_first ? low_last - low_first : 0;
     fprintf(out, "const uint32_t native_game_low_first = %u, native_game_low_size = %u;\n", n ? low_first : 0, n);
-    /* The low data is word-sized bitmaps: typed as words, it is native-endian in memory. */
-    if ((n | low_first) & 1) { fprintf(stderr, "low data is not word aligned\n"); return 1; }
-    fprintf(out, "const uint16_t native_game_low_init[%u] = {\n", n ? n / 2 : 1);
-    for (uint32_t i = 0; i < n; i += 2) fprintf(out, "%u,%s", low[low_first + i] << 8 | low[low_first + i + 1], (i & 30) == 30 ? "\n" : "");
+    fprintf(out, "const uint8_t native_game_low_init[%u] = {\n", n ? n : 1);
+    for (uint32_t i = 0; i < n; ++i) fprintf(out, "%u,%s", low[low_first + i], (i & 31) == 31 ? "\n" : "");
     if (!n) fprintf(out, "0");
     fprintf(out, "};\n");
     if (fclose(out)) { perror(argv[2]); return 1; }

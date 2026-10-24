@@ -28,7 +28,7 @@
 #include "assets/placement.h"
 #include "assets/media.h"
 extern const uint32_t native_game_low_first,native_game_low_size;
-extern const uint16_t native_game_low_init[];
+extern const uint8_t native_game_low_init[];
 #ifdef __EMSCRIPTEN__
 #include "platform/browser.h"
 #endif

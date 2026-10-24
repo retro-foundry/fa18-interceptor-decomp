@@ -1,4 +1,5 @@
 /* Filled circle's symmetric span table and four-plane blit ($C2F1C0). */
+#include "render/plane_bits.h"
 #include "render/circle.h"
 #include "render/chunky.h"
 
@@ -118,15 +119,15 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
          * pointer. Preserve those addresses even when the supplied page
          * table has a different spacing; mode two reaches this source path. */
         for(plane=0;plane<4;++plane) {
-            GameWord *const target=(GameWord *)(dest+plane*0x1f40);
+            uint8_t *const target=dest+plane*0x1f40;
             unsigned words=size&63;
             for(unsigned i=0;i<words;++i) {
                 uint16_t mask=0xffff;
                 if(!i) mask&=first;
                 if(i+1==words) mask&=last;
-                if(native_chunky_span((uint8_t *)(target+i),mask,(colour&(1u<<plane))?0xffffu:0u,2)) continue;
-                const uint16_t value=(uint16_t)target[i];
-                target[i] = (int16_t)((colour&(1u<<plane))?(uint16_t)(value|mask):(uint16_t)(value&~mask));
+                if(native_chunky_span(target+2*i,mask,(colour&(1u<<plane))?0xffffu:0u,2)) continue;
+                const uint16_t value=plane_load(target+2*i);
+                plane_store(target+2*i,(uint16_t)((colour&(1u<<plane))?(uint16_t)(value|mask):(uint16_t)(value&~mask)));
             }
         }
         row_base += 40;

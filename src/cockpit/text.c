@@ -28,6 +28,17 @@ static void cover(const uint8_t *dest,uint32_t pixels,uint32_t cell) {
     }
 }
 
+/* Four bytes of a bitplane row, the leftmost eight pixels first, as the 32 bits of `cover`/`ink` read from the left:
+ * the bits under `cover` take `ink`, the others are kept. */
+static void plane_lanes(uint8_t *dest, uint32_t cover, uint32_t ink) {
+    unsigned lane;
+    for (lane = 0; lane < 4; ++lane) {
+        const unsigned shift = 24 - 8 * lane;
+        const uint8_t keep = (uint8_t)~(cover >> shift), put = (uint8_t)((ink & cover) >> shift);
+        dest[lane] = (uint8_t)((dest[lane] & keep) | put);
+    }
+}
+
 void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int draw) {
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
     if(!coverage && native_chunky_glyph8(glyph,dest,shift,rows,draw)) return;
@@ -37,8 +48,7 @@ void plot_glyph8(const uint8_t *glyph, uint8_t *dest, int shift, int rows, int d
         uint32_t pixels = ((uint32_t)*row++ << 24) >> shift;
         cover(dest,pixels,pixels);
         if(native_chunky_span(dest,pixels,draw?pixels:0,4)) {dest+=ROW_BYTES;continue;}
-        GameLong *plane = (GameLong *)dest;
-        *plane = draw ? (*plane | pixels) : (*plane & ~pixels);
+        plane_lanes(dest, pixels, draw ? pixels : 0);
         dest += ROW_BYTES;
     }
 }
@@ -54,12 +64,7 @@ void plot_glyph3(const uint8_t *glyph, uint8_t *dest, int shift, int rows, Glyph
         ++row;
         cover(dest,pixels,cell);
         if(native_chunky_span(dest,cell,mode==GLYPH_INVERSE?~pixels:pixels,4)) {dest+=ROW_BYTES;continue;}
-        GameLong *word = (GameLong *)dest;
-        uint32_t plane = *word & ~cell;
-        if (mode != GLYPH_CLEAR) {
-            plane |= (mode == GLYPH_DRAW ? pixels : ~pixels) & cell;
-        }
-        *word = plane;
+        plane_lanes(dest, cell, mode == GLYPH_CLEAR ? 0 : (mode == GLYPH_DRAW ? pixels : ~pixels));
         dest += ROW_BYTES;
     }
 }

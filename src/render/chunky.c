@@ -1,3 +1,4 @@
+#include "render/plane_bits.h"
 #include "render/chunky.h"
 #include "render/material_phase.h"
 #include "render/widescreen.h"
@@ -158,8 +159,8 @@ int native_chunky_mask_rows(uint8_t *dest,const uint8_t *mask,const uint8_t *pat
         const uint8_t *a=mask+(int)y*mask_row,*b=pattern?pattern+(int)y*pattern_row:NULL;
         for(unsigned x=0;x<words;++x) {
             const int at=(int)x*word_step;
-            unsigned value=native_storage_load16(a+at);
-            if(b) value&=native_storage_load16(b+at);
+            unsigned value=plane_load(a+at);
+            if(b) value&=plane_load(b+at);
             unsigned word_changed=0;
             for(unsigned g=0;g<4;++g) {
                 const unsigned n=(value>>(12-4*g))&15u;
@@ -323,7 +324,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
         uint8_t *pixels=active->pages[page]+8*(offset+y*(unsigned)destination_stride);
         for(unsigned x=0;x<words;++x) {
             const unsigned at=from+2*x;
-            const uint16_t a=*(const uint16_t *)(mask_data+at);
+            const uint16_t a=(uint16_t)((unsigned)mask_data[at]<<8|mask_data[at+1]);
             if(cached) {
                 if(!a) continue;
                 if(a==65535u) {
@@ -346,7 +347,7 @@ int native_chunky_panel_image(const uint8_t *mask,const uint8_t *const sources[4
             }
             uint16_t ink[4];unsigned any=a;
             for(unsigned c=0;c<4;++c) {
-                ink[c]=*(const uint16_t *)(image[c]+at);any|=ink[c];
+                ink[c]=(uint16_t)((unsigned)image[c][at]<<8|image[c][at+1]);any|=ink[c];
             }
             if(!any) continue;
             /* $0FCE: clear A in every component, then OR the four B planes.
