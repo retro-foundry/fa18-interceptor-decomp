@@ -1,3 +1,4 @@
+#include <string.h>
 /* Fixed-point trigonometry. */
 #include "math/fixed_math.h"
 #include "math/integer.h"
@@ -564,6 +565,55 @@ static const uint8_t *keyed_entry(const uint8_t *list, const uint8_t *base, int1
     return base + (int32_t)*(const GameWord *)(p + index);
 }
 
+/* The condition tables are stored as the original's big-endian bytes (header words, entry words and longs
+ * between byte lists). Convert each table's words and longs to native order once, walking the same structure
+ * condition_table_scan reads; entries shared by several offsets are converted once. */
+static uint16_t swap_word(uint8_t *p) {
+    const uint16_t value=(uint16_t)(p[0]<<8|p[1]);
+    memcpy(p,&value,sizeof value);return value;
+}
+static void swap_long(uint8_t *p) {
+    const uint32_t value=(uint32_t)p[0]<<24|(uint32_t)p[1]<<16|(uint32_t)p[2]<<8|p[3];
+    memcpy(p,&value,sizeof value);
+}
+static void convert_condition_entries(uint8_t *table,uint8_t *visited,unsigned offset) {
+    uint8_t *p=table+offset;
+    if(visited[offset]) return;
+    for(;;) {
+        visited[p-table]=1;
+        const int16_t mode=(int16_t)swap_word(p);
+        if(mode<0) return;
+        swap_long(p+2);
+        uint8_t *list=p+6;
+        for(;;) {
+            const int8_t b=(int8_t)*list++;
+            if(b<0) break;
+            while((int8_t)*list++>=0) {}
+        }
+        p=list;
+        if((uintptr_t)(p-table)&1) ++p;
+    }
+}
+static void convert_condition_table(uint8_t *table) {
+    uint8_t visited[1024]={0};
+    uint8_t *p=table;
+    unsigned keys=0;
+    uint8_t *tops[16];
+    /* top list: keys ended by -1, then one offset word per key */
+    while((int16_t)swap_word(p)>=0) {p+=2;++keys;}
+    p+=2;
+    for(unsigned i=0;i<keys;++i,p+=2) {tops[i]=table+swap_word(p);}
+    for(unsigned i=0;i<keys;++i) {
+        uint8_t *q=tops[i];unsigned n=0;
+        if(visited[q-table]) continue;
+        visited[q-table]=1;
+        while((int16_t)swap_word(q)>=0) {q+=2;++n;}
+        q+=2;
+        for(unsigned k=0;k<n;++k,q+=2) {
+            convert_condition_entries(table,visited,swap_word(q));
+        }
+    }
+}
 int condition_table_scan(const uint8_t *table, int *last_byte) {
     const uint8_t *p = keyed_entry(table, table, native_game_image.condition_key_b);
     int32_t value;
@@ -636,9 +686,13 @@ int component_beyond_bound(uint16_t selector, int16_t offset) {
 }
 
 void update_condition_a(void) {
+    static int converted;
+    if(!converted) {convert_condition_table(CONDITIONS_A);converted=1;}
     native_game_image.condition_met_a = (uint8_t)condition_table_matches(CONDITIONS_A);
 }
 
 void update_condition_b(void) {
+    static int converted;
+    if(!converted) {convert_condition_table(CONDITIONS_B);converted=1;}
     native_game_image.condition_met_b = (uint8_t)condition_table_matches(CONDITIONS_B);
 }

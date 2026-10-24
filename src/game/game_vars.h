@@ -164,8 +164,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C08710[8]; /* $C08710 */
     ModelData8 model_data_8; /* $C08718: models in a code gap */
     uint8_t at_C089F0[4440]; /* $C089F0 */
-    union GAME_PACKED { int16_t conditions_a_w[280]; uint8_t conditions_a[560]; }; /* $C09B48 */
-    union GAME_PACKED { int16_t conditions_b_w[46]; uint8_t conditions_b[92]; }; /* $C09D78 */
+    uint8_t conditions_a[560]; /* $C09B48 */
+    uint8_t conditions_b[92]; /* $C09D78 */
     uint8_t * conditions_b_005C[1];
     int16_t conditions_b_0060[4];
     uint8_t * conditions_b_0068[1];
