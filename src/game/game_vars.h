@@ -2655,7 +2655,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t * speed_label_02FA[1];
     uint8_t speed_label_02FE[20];
     uint8_t * speed_label_0312[1];
-    uint8_t speed_label_0316[126];
+    int16_t speed_label_0316[63]; /* layout words (after a code stub) that the heading tape reaches by negative offsets */
     int16_t speed_label_0394[32];
     union GAME_PACKED { int16_t layout_heading_tick_w[97]; uint8_t layout_heading_tick[194]; }; /* $C33A16 */
     uint8_t * layout_heading_tick_00C2[1];
