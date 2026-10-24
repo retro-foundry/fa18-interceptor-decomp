@@ -731,8 +731,9 @@ static void run_updates(NativeFrontend *game) {
                (intro_family(screen) && intro_family(game->screen)));--n) {
         /* Lockstep: the original shows an update's picture after the next iteration has run, so the picture on
          * show is the one as it stood before the update that is about to run. */
-        if(game->flight_cadence.external && game->chunky && !native_lockstep_hold) {
-            memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
+        if(game->flight_cadence.external && !native_lockstep_hold) {
+            if(game->chunky) memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],sizeof native_lockstep_shown);
+            else {native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,sizeof native_lockstep_shown);}   /* no indexed pages: read the bitplanes */
             native_lockstep_shown_valid=1;
         }
         native_frontend_update(game);

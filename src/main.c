@@ -1,6 +1,8 @@
 #include "game/frontend.h"
 #include "diagnostics/lockstep_dump.h"
 #include "render/chunky.h"
+#include "render/display.h"
+#include "flight/flight.h"
 #include "flight/demo_corrections.h"
 #include "menu/menu.h"
 #include "game/clock.h"
@@ -172,8 +174,17 @@ static void lockstep_inject(NativeFrontend *game,const char *text) {
 }
 /* The original's two bitmap pages at the start of the lockstep become the build's pages. */
 static void lockstep_pages(NativeFrontend *game) {
-    if(!native_lockstep_pages_pending || !game->chunky) return;
+    if(!native_lockstep_pages_pending) return;
     native_lockstep_pages_pending=0;
+    if(!game->chunky) {   /* planar pages: the original's bitplanes go to the build's */
+        native_storage_bind(&game->storage);
+        for(unsigned slot=0;slot<2;++slot) {
+            const PlaneTable *table=(const PlaneTable *)((const uint8_t *)&native_game_image+(PAGE0_PLANE_TABLE-0xC00000u)+16u*(game->displayed_page^slot));
+            for(unsigned c=0;c<4;++c) memcpy(table->plane[c],native_lockstep_pages+(slot*4+c)*8000u,8000u);
+        }
+        native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,320*200);native_lockstep_shown_valid=1;
+        native_lockstep_hold=1;return;
+    }
     for(unsigned slot=0;slot<2;++slot) for(unsigned y=0;y<200;++y) for(unsigned x=0;x<320;++x) {
         const unsigned page=game->displayed_page^slot;
         unsigned index=0;
@@ -194,11 +205,20 @@ static void lockstep_emit(const NativeFrontend *game) {
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
     if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
+#ifdef FA18_COMPACT_VIDEO
+    const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
+#endif
     for(unsigned i=0;i<320*256;++i) {
-        /* the picture on show is the one before the last update (frontend.c); the 200 lines sit from row 16 */
-        const uint8_t index=native_lockstep_shown_valid && i>=320*16 && i<320*216?native_lockstep_shown[i-320*16]:game->indices[i];
+        /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
+        const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
         const uint16_t c=game->palette[index];
-        const uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
+        uint8_t rgb[3]={(uint8_t)(((c>>8)&15)*17),(uint8_t)(((c>>4)&15)*17),(uint8_t)((c&15)*17)};
+#ifdef FA18_COMPACT_VIDEO
+        if(fog) {   /* the atmosphere palette carries the sky gradient the original's copper list makes */
+            const uint32_t a=game->chunky->canvas->atmosphere.palette[index];
+            rgb[0]=(uint8_t)(a>>16);rgb[1]=(uint8_t)(a>>8);rgb[2]=(uint8_t)a;
+        }
+#endif
         fwrite(rgb,1,3,lockstep_out);
     }
     fflush(lockstep_out);
@@ -207,7 +227,7 @@ static void lockstep_emit(const NativeFrontend *game) {
 /* Returns 1 when a step was requested, 0 on quit or end of input. */
 static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
     if(*emit_pending) {lockstep_emit(game);*emit_pending=0;}
-    char line[128];
+    static char line[0x200000];   /* an inject line can carry the whole 512 KB image as hex */
     while(fgets(line,sizeof line,stdin)) {
         unsigned code;int a,b;
         if(!strncmp(line,"step",4)) {
@@ -546,7 +566,19 @@ int main(int argc,char **argv) {
 #endif
         if(protocol<0 || native_fd_dup2(2,1)<0 || !(lockstep_out=native_fd_open(protocol,"wb"))) {fputs("Cannot set up the lockstep protocol\n",stderr);goto done;}
     }
-    if(lockstep) {game->flight_cadence.external=1;native_exact_raster=1;}
+#ifdef FA18_COMPACT_VIDEO
+    if(lockstep) {   /* the indexed pages and canvas the RTG build draws terrain, sky and models into */
+        NativeWidescreen *canvas=calloc(1,sizeof *canvas);NativeChunky *chunky=calloc(1,sizeof *chunky);
+        if(!canvas || !chunky) {fputs("Cannot reserve the lockstep indexed pages\n",stderr);goto done;}
+        native_chunky_attach(game,chunky,canvas,game);
+        chunky->defer_publication=1;
+        const unsigned title_page=game->displayed_page;
+        memcpy(chunky->pages[title_page],game->indices,NATIVE_CHUNKY_BYTES);
+        memcpy(chunky->materials[title_page],game->indices,NATIVE_CHUNKY_BYTES);
+        native_chunky_changed(chunky,title_page);
+    }
+#endif
+    if(lockstep) {game->flight_cadence.external=1;game->flight_cadence.enabled=1;native_exact_raster=1;}
     amiga_runtime_memory_lock(1);
     while(running && (!frames || game->ticks<frames) &&
           (loop.anchor_count?(!loop.anchor_complete && !loop.anchor_failed):(!iterations || loop.iteration<iterations))) {
