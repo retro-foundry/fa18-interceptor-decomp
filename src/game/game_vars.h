@@ -3527,17 +3527,8 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED {
         uint32_t selection_marker; /* +593A: word: set to -1 with the selection */
         struct GAME_PACKED {
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-
- /* +593A: word: set to -1 with the selection */
+            int16_t selection_marker_word; /* +593A: word: set to -1 with the selection; the marker's x (memory order, as copied from TARGET_MARK) */
             int16_t selection_marker_02;
-            int16_t selection_marker_word;
-#else
-
-            int16_t selection_marker_word; /* +593A: word: set to -1 with the selection */
-            int16_t selection_marker_02;
-#endif
-
         } s593A;
     } u593A; /* +593A */
     ScreenPair postflight_mark; /* merged */
