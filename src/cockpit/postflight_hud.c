@@ -398,7 +398,7 @@ void draw_postflight_variant(void) {
     record = viewed_control_record();
     if ((record->f63 & 0xF0) != 0x10) {
         if (native_game_image.selected_record < 0) goto transform;
-        if (native_game_image.u593A.s593A.selection_marker_word <= 0) native_game_image.postflight_mark.u00.f00l = 0x009F005Bu;
+        if (native_game_image.u593A.s593A.selection_marker_word <= 0) {native_game_image.postflight_mark.u00.s00.x = 0x9F; native_game_image.postflight_mark.u00.s00.y = 0x5B;}
         goto display;
     }
 

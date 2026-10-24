@@ -3021,9 +3021,9 @@ typedef struct GAME_PACKED GameData {
     uint16_t hud_frame_colours[10]; /* $C34578 */
     Shape_w0_w2 box_corners[240]; /* $C3458C */
     uint8_t range_ring[42]; /* $C3494C */
-    union GAME_PACKED { int16_t range_point_w[45]; uint8_t range_point[90]; }; /* $C34976 */
+    uint8_t range_point[90]; /* $C34976 */
     uint8_t symbol_small[26]; /* $C349D0 */
-    union GAME_PACKED { int16_t symbol_large_w[51]; uint8_t symbol_large[102]; }; /* $C349EA */
+    uint8_t symbol_large[102]; /* $C349EA */
     ModelData model_data; /* $C34A50: the models */
     MessageEntry message_table[54]; /* $C3D0A0 */
     uint8_t unknown_C3D688[8]; /* $C3D688 */

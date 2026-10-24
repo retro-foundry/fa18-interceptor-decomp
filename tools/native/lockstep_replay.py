@@ -66,6 +66,7 @@ def main():
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
+    ap.add_argument('--memlist', type=int, nargs='*', help='STEPS: list the differing recorded-memory bytes at those steps (image offset, orig, host)')
     ap.add_argument('--watch', action='append', default=[], help='OFFSET:LEN (hex, image offsets): print both sides when either changes')
     args = ap.parse_args()
     steps = load(args.recording)
@@ -133,6 +134,9 @@ def main():
                 time.sleep(0.01)
             bad = sum(1 for x, y in zip(got, mem) if x != y)
             print('MEMDIFF %d %d' % (index, bad))
+            if args.memlist and index in args.memlist:
+                for i, (x, y) in enumerate(zip(got, mem)):
+                    if x != y: print('MEMBYTE %d %06x orig %02x host %02x' % (index, args.mem_offset + i, y, x))
             for spec in args.watch:
                 off, length = (int(v, 16) for v in spec.split(':'))
                 at = off - args.mem_offset
