@@ -84,9 +84,11 @@ device-thread PCM with zero missed/late frames during their startup, flight,
 lead is 72.0 ms in Brave and 70.7 ms in Edge. The deliberate 1.8-second stall
 itself exceeds the finite audio cushion and is excluded from those continuity
 windows. These checks do not establish RTX 3070 or reporter-machine behavior;
-browser versions and precise freeze steps were not supplied. Opera/Vivaldi
-were not installed here, and their reported graphics difference is not newly
-qualified. The already deployed cockpit/text correction is retained.
+browser versions and precise freeze steps were not supplied. After Opera was
+installed, its controller-learning and discovery checks also passed using
+synthetic devices. Physical sticks and Vivaldi remain unqualified here. See
+[the Opera check](pixel-scaling.md#opera-verification-2026-10-24) for display
+coverage and the separate automation audio limitation.
 
 The [stick diagram](../web/flightstick-controls.svg) and
 [HOTAS diagram](../web/hotas-controls.svg) illustrate the physical control roles

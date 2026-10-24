@@ -1,0 +1,255 @@
+{
+  "schema": 1,
+  "date": "2026-10-24",
+  "source_base_commit": "fb209a0",
+  "scope": "Installed Opera headless browser checks. Synthetic controllers and inspected triple-monitor images; physical hardware and foreground audio remain unqualified.",
+  "opera_product_version": "138.0.6044.24",
+  "chromium_version": "154.0.8037.99",
+  "wasm_sha256": "5cf0b6346f81ae8ddeab10bae8e68119dbfa6bf5c00338027053a5ecc9a87323",
+  "adf_sha256": "e28e94698d68d0d2d3f009a67597a6bb70083e3ff2e4aea6c79369b76f93bfa2",
+  "controller_and_aspect": {
+    "errors": [],
+    "passed": true,
+    "browser": "154.0.8037.99",
+    "reported_screen": {
+      "width": 1920,
+      "height": 1080
+    },
+    "held_button_relearned": true,
+    "amber_and_cancel": true,
+    "discovery_and_access_recovery": true,
+    "aspect_reload_equal": true,
+    "memory": {
+      "sdl_arena_bytes": 33554432,
+      "sdl_startup_bytes": 1625712,
+      "sdl_peak_bytes": 1626336,
+      "sdl_gameplay_pool_requests": 0,
+      "sdl_gameplay_growth_bytes": 0,
+      "sdl_failures": 0,
+      "project_gameplay_heap_violations": 0,
+      "pcm_ring_frames": 131072,
+      "presentation_storage_bytes": 5243256,
+      "widescreen_storage_bytes": 29945704,
+      "display_width": 500,
+      "display_height": 256,
+      "display_pixel_aspect": [
+        10,
+        11
+      ],
+      "os_driver_allocations_observed": false
+    }
+  },
+  "display": {
+    "checks": 90,
+    "reload_exact": true,
+    "fog_reloaded": true,
+    "errors": []
+  },
+  "views": {
+    "viewport": [
+      5826,
+      1079
+    ],
+    "browser_args": [
+      "--disable-frame-rate-limit"
+    ],
+    "stats": [
+      {
+        "wall_elapsed_us": 96272000,
+        "simulation_hz": 60,
+        "simulation_steps": 1697,
+        "simulation_us": 80000000,
+        "interpolation_enabled": true,
+        "frame_owner_exit": false,
+        "frames": 4000,
+        "screen": "scene-setup",
+        "mode": 1,
+        "glyphs": 4696,
+        "record_updates": 1822,
+        "scene_frames": 1820,
+        "terrain_polygons": 5312,
+        "model_calls": 24698,
+        "hud_frames": 1820,
+        "control_frames": 3683,
+        "scene_selected": true,
+        "stage": "C10DAE",
+        "game_tick": 204,
+        "timer_pending": false,
+        "timer_yields": 0,
+        "display_publications": 1854,
+        "display_yields": 0,
+        "display_pending": false,
+        "displayed_page": 1,
+        "postflight_callbacks": 0,
+        "postflight_resets": 0,
+        "input_passes": 3682,
+        "input_events": 39,
+        "input_queued": 0,
+        "update_iterations": 5981,
+        "replay_iterations": 0,
+        "replay_events": 0,
+        "host_replay_events": 0,
+        "host_replay_pending": 0,
+        "replay_started": false,
+        "voice_ticks": 4000,
+        "voice_publications": 8429,
+        "voice_levels": [
+          [
+            764,
+            40
+          ],
+          [
+            766,
+            40
+          ],
+          [
+            124,
+            0
+          ],
+          [
+            124,
+            0
+          ]
+        ],
+        "sample_requests": 3631,
+        "sample_frames": 3840000,
+        "nonzero_sample_frames": 3725092,
+        "audio_device": true,
+        "frame_capture_complete": false,
+        "frame_before_tick": 0,
+        "frame_after_tick": 0,
+        "frame_saved_tick": 0,
+        "cpu_emulation": false,
+        "chipset_emulation": false
+      }
+    ],
+    "memory": {
+      "sdl_arena_bytes": 33554432,
+      "sdl_startup_bytes": 1622760,
+      "sdl_peak_bytes": 1631112,
+      "sdl_gameplay_pool_requests": 5,
+      "sdl_gameplay_growth_bytes": 8352,
+      "sdl_failures": 0,
+      "project_gameplay_heap_violations": 0,
+      "pcm_ring_frames": 131072,
+      "presentation_storage_bytes": 5243256,
+      "widescreen_storage_bytes": 29945704,
+      "display_width": 1520,
+      "display_height": 256,
+      "display_pixel_aspect": [
+        10,
+        11
+      ],
+      "os_driver_allocations_observed": false
+    },
+    "errors": [],
+    "visually_inspected": true,
+    "inspection": "No hidden cockpit fragment in external/rear views; external readouts legible.",
+    "screenshots": {
+      "clearance.png": "4526e50afe74f020a0408106c265eec97040abf55a31222d76c70f8ee65c15b1",
+      "external-readouts.png": "9c212bbec35c469819a06b1f0a03eb354ab1a6ff12d4f036baee158536a96ff7",
+      "external-right.png": "bfa01b45bb2d0b24c4f6404dc1446c75b7daf23dc533d7b20c81d00918d1d6d2",
+      "external.png": "8ff0abc3fdd637e3920c63c3784e8d3f4cd4ebd482e0a7884ad8a59ac62c84f6",
+      "forward.png": "982412feaf5fe58f73a80b050517792d2ce7bcfe7036a61affa90679a687738c",
+      "rear-via-left.png": "8ae6ee9de1c5509a0bd775d62143f3bcc1253e80fd7f06d49f5fbb0ee6b2b6ac",
+      "rear-via-right.png": "8ae6ee9de1c5509a0bd775d62143f3bcc1253e80fd7f06d49f5fbb0ee6b2b6ac"
+    }
+  },
+  "audio": {
+    "passed": false,
+    "reason": "Startup underruns with approximately one animation callback per second. Same slowdown reproduced in minimal WebGL page, independently of game code.",
+    "startup": {
+      "kind": "snapshot",
+      "id": 1,
+      "playedFrames": 0,
+      "underrunFrames": 79744,
+      "longestUnderrun": 79744,
+      "lateFrames": 12480,
+      "renderEnd": 120576,
+      "sourceEnd": 0,
+      "submitted": 12480,
+      "rate": 48000,
+      "context": 2.512,
+      "base_latency_ms": 10,
+      "phase": "startup",
+      "nonzero_frames": 0,
+      "delivery_ms": 260.0
+    },
+    "errors": [],
+    "minimal_webgl": [
+      {
+        "flags": [],
+        "callbacks": 6,
+        "intervals_ms": [
+          8.2,
+          8.5,
+          1008.1,
+          1008.3,
+          1008.3
+        ],
+        "max_interval_ms": 1008.3,
+        "hidden": false,
+        "focus": true
+      },
+      {
+        "flags": [
+          "--disable-features=CalculateNativeWinOcclusion"
+        ],
+        "callbacks": 4,
+        "intervals_ms": [
+          8.3,
+          1008.2,
+          1008.4
+        ],
+        "max_interval_ms": 1008.4,
+        "hidden": false,
+        "focus": true
+      },
+      {
+        "flags": [
+          "--disable-gpu"
+        ],
+        "callbacks": 7,
+        "intervals_ms": [
+          33.3,
+          333.3,
+          16.7,
+          1016.6,
+          1016.6,
+          1016.6
+        ],
+        "max_interval_ms": 1016.6,
+        "hidden": false,
+        "focus": true
+      },
+      {
+        "flags": [
+          "--disable-frame-rate-limit"
+        ],
+        "callbacks": 1646,
+        "intervals_ms": [],
+        "max_interval_ms": 1013.7,
+        "hidden": false,
+        "focus": true
+      }
+    ],
+    "focus_emulation_fixed": false,
+    "unmuting_fixed": false,
+    "max_gamepad_poll_ms": 0.10000002384185791,
+    "normal_foreground_audio_qualified": false
+  },
+  "artifacts": {
+    "opera-compat/report.json": "aee5fa872ac7d4d74bf97a721cbd83e4f5f509400b171938f1869bb340766040",
+    "opera-display/report.json": "79fc042545befabedbfbcdb02aedc972dc28b86f775be9482e3c28d3ec414a2e",
+    "opera-views/report.json": "3a158e1fc878784326b1230dd5638c9014f78b72e2fc5beb86ce0ad5ee25377f",
+    "opera-audio/report.json": "d3449fab17361c28ad5be56a600c45b29aea95189680398cc2220ddfbadba0b4",
+    "opera-raf.json": "2fbc525a200819fe295bda62280f2646cb303a16425fb3f18e2c406346601c21",
+    "opera-raf-flags.json": "b0a0d9c15bf67ef79af3a408e59c623b1a95c486fc75c75528ee06d5c8cb21af",
+    "check_opera_raf.py": "bf49e88d1a3975eeccbb515c5575e8fafa00ed47e211dd78ccfd7db862a022f6"
+  },
+  "limitations": [
+    "Frame-rate limiting disabled explicitly for view captures; these images do not qualify normal Opera pacing or audio.",
+    "RTX 3070, VelocityOne and CH HOTAS reporter hardware not available.",
+    "Reporter Opera version and precise graphics reproduction steps not supplied."
+  ]
+}

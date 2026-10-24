@@ -66,7 +66,7 @@ documents that distinction.
 deliberately restricted to 800x600 while the viewport is 1280x720. The actual
 WASM source upload remains 500x256 at 16:9. It also checks explicit screen/window
 choices and a saved fixed-ratio choice across reload. These checks pass in the
-installed Brave and Edge builds. `check_web.py` explicitly selects Screen mode
+installed Brave, Edge and Opera builds. `check_web.py` explicitly selects Screen mode
 to retain its existing monitor-ratio, resize and physical-pixel coverage.
 
 The 2026-10-24 UI update is live in website commit `5c52605`; the published HTML
@@ -79,6 +79,47 @@ that requirement, keep site changes local until the publishing mechanism is
 changed or automatic Pages publishing is explicitly permitted.
 
 ## Focused validation
+
+### Opera verification (2026-10-24)
+
+Installed Opera 138.0.6044.24 (Chromium 154.0.8037.99) passes the controller and
+viewport checks, plus all 90 display cases in `check_web.py`: fullscreen,
+resizing, zoom, high DPI, media import, saves and deliberate audio-failure
+reporting. Controller exposure is synthetic; physical hardware is unqualified.
+
+The retained `check_web_views.py` generalizes the earlier local triple-monitor
+capture. It enters Free Flight through the ordinary menus using the existing
+completed-enlistment save fixture, then captures forward, external, external
+side and rear views reached by turning in each direction. At 5826x1079 the
+source is 1520x256. Inspected Opera images show no hidden cockpit fragment or
+broken external readouts. Flight entry, browser errors and allocation guards
+pass. The WASM is unchanged. Run after building the web target:
+
+```console
+python tools/native/check_web_views.py --browser <opera-executable> --browser-arg=--disable-frame-rate-limit --output build/opera-views
+```
+
+That explicit flag is needed for these headless captures on this installation;
+it does not qualify ordinary foreground pacing. Without it, Opera animation
+callbacks settle at approximately one per second. The same behavior occurs
+with a minimal WebGL page that just clears its canvas on every animation
+callback, independently of the game. Disabling GPU acceleration, emulating
+focus and unmuting do not remove it. Gamepad polls take at most 0.1 ms.
+
+The normal `check_web_audio_latency.py` consequently fails during startup:
+79,744 underrun frames and 12,480 late frames, with no device-played PCM. This
+is retained as a failed check; ordinary Opera foreground audio is unqualified,
+and no game timing change is inferred from the headless result. The reporter
+described working Opera audio. Version/reproduction details from that machine
+were not supplied. The flag-enabled graphics captures also do not establish
+audio continuity.
+
+Compact results and screenshot hashes are in
+[`opera-browser-2026-10-24.json`](../tools/native/fixtures/opera-browser-2026-10-24.json).
+Full reports, screenshots and the minimal-page diagnostic remain under ignored
+`build/browser-report-2026-10-24/`. No runtime or website artifact changed.
+
+### Other focused checks
 
 Build `fa18_native` and `fa18_native_pixel_scale_test`, then run:
 
