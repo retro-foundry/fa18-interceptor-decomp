@@ -334,3 +334,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Deterministic numbers: `menu_k3` 3482, `menu_k4` 3477 (latency file with the opening `1`s at 1985, 2032, 2688, 3437 for the
   one-iteration picture holds), `menu_k5` 3472 (`1063:1, 1069:0`), `menu_demo1` 3493 of 3501; `menu_f1..f4` 2350/1580/1805/1803 of 2501; `demo1` 3001.
   k4 also has `1759:1` for the hold at 1760-1770 (the earlier "makes the rest worse" was the address-dependent runs): `menu_k4` 3488.
+- Frame 0 of a menu recording (the original's own menu screen) was black in the build: the transcript's first `image` precedes the palette and the bitmap
+  pages. `lockstep_replay.py --menu` now sends them before the first `image`, and the peer loads the pages at an `image` too (+1 step in every menu recording:
+  `menu_k3` 3483, `menu_k4` 3489, `menu_demo1` 3494, `menu_f1..f4` 2351/1581/1806/1804).
+- Steps 154-156 of the options (menu wipe): the hashes show the original passing through two pictures the build never has (154: 0a36f765, 155-156: 644b46ed)
+  before the common one (157), i.e. the menu is erased progressively inside the long key iteration; matching them needs that erase drawn per frame.

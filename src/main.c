@@ -251,7 +251,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         if(sscanf(line,"key %u %d",&code,&a)==2) native_frontend_event(game,(int)code,a!=0);
         else if(sscanf(line,"mouse %d %d",&a,&b)==2) native_frontend_mouse(game,a,b);
         else if(sscanf(line,"button %d %d",&a,&b)==2) native_frontend_button(game,(unsigned)a,b!=0);
-        else if(!strncmp(line,"image",5)) lockstep_emit(game);
+        else if(!strncmp(line,"image",5)) {lockstep_pages(game);lockstep_emit(game);}
         else if(sscanf(line,"ram %x %u",&code,&b)==2) { /* ram ADDRESS LENGTH: the bytes of the original address space */
             native_storage_bind(&game->storage);
             fprintf(lockstep_out,"ram %x %u\n",code,(unsigned)b);

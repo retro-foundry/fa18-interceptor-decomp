@@ -201,6 +201,12 @@ def main():
             json.dump(chosen, open(args.fit_delay, 'w'))
         import json
         fit = {int(k): v for k, v in json.load(open(args.fit_delay)).items()}
+    if args.menu and transcript and transcript[0] == 'image':
+        # a menu recording starts from the original's own screen: its colour registers and bitmap pages precede the first picture
+        first_step = transcript.index('step') if 'step' in transcript else len(transcript)
+        early = [l for l in transcript[1:first_step] if l.startswith('inject ffffffe ') or l.startswith('inject fffffff ')]
+        keep = [l for l in transcript[1:first_step] if l not in early[:2]]
+        transcript = early[:2] + ['image'] + keep + transcript[first_step:]
     palette_ranges = [tuple(int(v) for v in r.split('-')) for r in args.palette_range]
     for line in transcript:
         if line.startswith('inject ffffffe ') and index > 32 and not any(a <= index <= b for a, b in palette_ranges):
