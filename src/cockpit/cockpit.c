@@ -38,9 +38,9 @@ void step_cockpit_slide(void) {
     entry = (((Shape_l0_l4 *)(((uint8_t *)&native_game_image.slide_table) + ((int32_t)(int16_t)((animation - 1) * 8)))));
     if (*(int8_t *)game_ptr_checked(entry->l0) > (int8_t)native_game_image.mission_flags_b[3]) {
         int16_t rows;
-        if (!(native_game_image.u58CC.cockpit_flags & 0x400)) {
+        if (!(native_game_image.cockpit_flags & 0x400)) {
             native_game_image.mission_flags_b[3] = 0;
-            native_game_image.u58CC.cockpit_flags = (uint16_t)(native_game_image.u58CC.cockpit_flags | 0x400);
+            native_game_image.cockpit_flags = (uint16_t)(native_game_image.cockpit_flags | 0x400);
         }
         rows = ((int8_t)*(uint8_t *)((*(GamePointer *)&entry->l4) + ((int32_t)(int8_t)native_game_image.mission_flags_b[3])));
         native_game_image.mission_flags_b[3] = (uint8_t)(native_game_image.mission_flags_b[3] + 1);
@@ -50,7 +50,7 @@ void step_cockpit_slide(void) {
     } else {
         native_game_image.redraw_keep_state = 0;
         native_game_image.mission_flags_b[3] = 0;
-        native_game_image.u58CC.cockpit_flags = (uint16_t)(native_game_image.u58CC.cockpit_flags & ~0x400);
+        native_game_image.cockpit_flags = (uint16_t)(native_game_image.cockpit_flags & ~0x400);
         native_game_image.redraw_state_long = 0;
         native_game_image.line_last_row = 0x90;
     }

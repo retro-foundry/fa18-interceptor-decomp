@@ -44,7 +44,7 @@ void release_lost_selection(void) {
     if ((record->flags & 0x40) && !(record->status & 0x02)) return;
     native_game_image.selected_record = 0xFFFF;
     native_game_image.selection_active = 0;
-    native_game_image.u593A.s593A.selection_marker_word = 0xFFFF;
+    native_game_image.selection_marker_word = 0xFFFF;
 }
 
 void settle_record(ControlRecord *record) {
@@ -93,8 +93,8 @@ void reset_player_record(void) {
     p->controls = 0;
     p->phase_byte = 9;
     p->head = (uint16_t)(p->head & 0x7FFF);
-    native_game_image.u5B50.warning_causes = 0;
-    native_game_image.u5B54.event_bits = 0;
+    native_game_image.warning_causes = 0;
+    native_game_image.event_bits = 0;
     native_game_image.message_code = 0;
     native_game_image.message_shown = 0;
     native_game_image.message_drawn = 0xFFFF;
@@ -518,11 +518,11 @@ static int16_t matrix_side_target(const int16_t *table, int16_t lane) {
 }
 
 static void clear_matrix_side_status(void) {
-    native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status & (uint8_t)~0x80u);
+    native_game_image.matrix_side_status = (uint8_t)(native_game_image.matrix_side_status & (uint8_t)~0x80u);
 }
 
 void update_matrix_side_record(void) {
-    int16_t index = ((int16_t)native_game_image.u59B4.stream_mode);
+    int16_t index = ((int16_t)native_game_image.stream_mode);
     ControlRecord *record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     uint16_t *header = &record->f02w;
     const int16_t *table;
@@ -532,8 +532,8 @@ void update_matrix_side_record(void) {
     table = (((index == 0 || ((*header) & 0x100))) ? native_game_image.matrix_side_zero_targets : (int16_t *)((uint8_t *)&native_game_image.matrix_side_alt_targets));
     (*header) = (uint16_t)((*header) & 0xFFBF);
 
-    if (!(native_game_image.u58CC.cockpit_flags & 0x40)) {
-        native_game_image.u5B50.warning_causes = native_game_image.u5B50.warning_causes & 0xFFFFFFBCu;
+    if (!(native_game_image.cockpit_flags & 0x40)) {
+        native_game_image.warning_causes = native_game_image.warning_causes & 0xFFFFFFBCu;
         clear_matrix_side_status();
         return;
     }
@@ -541,19 +541,19 @@ void update_matrix_side_record(void) {
     if (index == 0) {
         if ((*(int32_t *)&native_game_image.control[0].fuel) <= 0) {
             (*(int32_t *)&native_game_image.control[0].fuel) = 0;
-            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x40)) {
-                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
+            if (!(native_game_image.matrix_side_status & 0x40)) {
+                native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFFCu) | 0x40u;
                 (*header) = (uint16_t)((*header) & 0xFFF7);
                 native_game_image.bar_redraws_a = 2;
             }
         } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0x70800) {
-            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x02))
-                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBEu) | 0x02u;
+            if (!(native_game_image.matrix_side_status & 0x02))
+                native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFBEu) | 0x02u;
         } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0xBB800) {
-            if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x01))
-                native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBDu) | 0x01u;
+            if (!(native_game_image.matrix_side_status & 0x01))
+                native_game_image.warning_causes = (native_game_image.warning_causes & 0xFFFFFFBDu) | 0x01u;
         } else {
-            native_game_image.u5B50.warning_causes = native_game_image.u5B50.warning_causes & 0xFFFFFFBCu;
+            native_game_image.warning_causes = native_game_image.warning_causes & 0xFFFFFFBCu;
         }
     }
 
@@ -632,11 +632,11 @@ void update_matrix_side_record(void) {
     }
 
     if (index != 0) return;
-    if ((native_game_image.u58CC.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].fuel) != 0 &&
+    if ((native_game_image.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].fuel) != 0 &&
         (record->status & 0x04) && !((*header) & 0x80)) {
-        if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x80)) {
-            native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status | 0x80);
-            native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x20);
+        if (!(native_game_image.matrix_side_status & 0x80)) {
+            native_game_image.matrix_side_status = (uint8_t)(native_game_image.matrix_side_status | 0x80);
+            native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x20);
         } else if (((int16_t)native_game_image.matrix_side_response) < 0) {
             native_game_image.matrix_side_response = 2;
         }
@@ -826,7 +826,7 @@ void resolve_record_zone_view(ControlRecord *record) {
     list = ((ZoneEntry *)native_game_image.post_input_record_list);
     for (;;) {
         while (list->f00 >= 0) {
-            if ((list->f04 & 0xFFu) == native_game_image.u59B4.stream_mode) {
+            if ((list->f04 & 0xFFu) == native_game_image.stream_mode) {
                 Waypoint *view = (Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) +
                              (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
                 set_record_view(record, view->cell_x, view->cell_z, view->x_fraction, view->z_fraction, (uint32_t)(int32_t)view->height);
@@ -943,7 +943,7 @@ void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint3
         }
         work->local[2] = -0x30;
     } else {
-        if (!(native_game_image.u58DA.stream_skip & 0xFFu)) {
+        if (!(native_game_image.stream_skip & 0xFFu)) {
             uint8_t first = viewer->f28;
             uint16_t d4_word;
             if ((int8_t)first < 0) first = (uint8_t)(0u - first);

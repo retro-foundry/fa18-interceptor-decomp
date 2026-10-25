@@ -11,7 +11,7 @@ void load_intro_sound_resources(const SoundResourceHooks *h) {
     if(!h->load(h->context,"text/text201",35) || !h->duplicate(h->context,35,36)) return;
     voice(35)->repetitions = 0xffffffffu;voice(36)->repetitions = 0xffffffffu;
     voice(35)->period = 0xb30000;voice(36)->period = 0xb50000;
-    native_game_image.u5B58.s5B58.command_gear_gate_02 = native_game_image.u5B58.s5B58.command_gear_gate_02|4u;
+    native_game_image.command_gear_gate_02 = native_game_image.command_gear_gate_02|4u;
 }
 void load_menu_sound_resources(const SoundResourceHooks *h) {
     h->load(h->context,"text/texti0a",13);h->duplicate(h->context,13,14);
@@ -42,7 +42,7 @@ void load_menu_sound_resources(const SoundResourceHooks *h) {
     voice(33)->repetitions = 3;voice(33)->repetitions_reload = 3;
     voice(34)->repetitions = 3;voice(34)->repetitions_reload = 3;
     voice(33)->next_voice = (uint8_t *)voice(17);voice(34)->next_voice = (uint8_t *)voice(18);
-    native_game_image.u5B58.s5B58.sound_flags = native_game_image.u5B58.s5B58.sound_flags|0x80u;
+    native_game_image.sound_flags = native_game_image.sound_flags|0x80u;
 }
 void initialize_square_wave_samples(uint8_t *samples,int32_t bytes) {
     for(int32_t i=0;i<bytes/2;++i) *samples++ = 0x7f;

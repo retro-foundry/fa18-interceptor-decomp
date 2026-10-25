@@ -139,7 +139,7 @@ void native_frontend_clear_text(void) {
 }
 static void select_screen(NativeFrontend *game,enum NativeScreen screen,uint16_t message,unsigned mode) {
     native_frontend_clear_text(); reset_message_sequence(); game->screen=screen; game->screen_ticks=0;
-    native_game_image.u574A.s574A.message_queue_word = message; native_game_image.message_state_c = (uint8_t)mode;
+    native_game_image.u574A.message_queue_word = message; native_game_image.message_state_c = (uint8_t)mode;
     for(unsigned i=0;i<32;++i) game->palette[i]=native_game_image.max_y_2de[i];
 }
 #define MENU_UPDATES_PER_TICK 4
@@ -287,7 +287,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
     native_game_image.scene_dispatch_limit_previous = 0;
     /* C0E3E6-C0E40C starts the disk music at full master volume before
      * the title/credits path. C17B96 owns its sample pair and sequencing. */
-    native_game_image.uFF26.master_volume = 0x3f0000u; native_game_image.master_volume_target = 0x3f0000u;
+    native_game_image.master_volume = 0x3f0000u; native_game_image.master_volume_target = 0x3f0000u;
     start_menu_sound_pair(50);
     game->screen=NATIVE_SPLASH; memcpy(game->palette,game->splash.palette,sizeof game->palette);
     for(unsigned y=0;y<game->splash.height;++y) memcpy(game->indices+y*320,game->splash.indices+y*game->splash.width,game->splash.width);

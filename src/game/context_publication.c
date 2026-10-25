@@ -27,7 +27,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
     ContextPublicationResult child;
     ControlRecord *record;
     uint8_t type;
-    native_game_image.update_mask = (uint8_t)(0xff); word(h,((uint8_t *)&native_game_image.u593A.selection_marker),0xffff); native_game_image.fire_state = (uint8_t)(0xfe);
+    native_game_image.update_mask = (uint8_t)(0xff); word(h,((uint8_t *)&native_game_image.selection_marker),0xffff); native_game_image.fire_state = (uint8_t)(0xfe);
     native_game_image.target_record = (uint16_t)((uint16_t)index);
 
     native_game_image.view_record = (int16_t)((uint16_t)((uint16_t)index<<9));
@@ -73,6 +73,6 @@ void clear_matching_record_selection(const ContextPublicationHooks *h) {
 
     consume(h,CONTEXT_PUBLISH_SELECTION_TONE);
     native_game_image.selected_record = (int16_t)(0xffff);
-    causes=native_game_image.u5B50.warning_causes&0xffffbdffu;
-    native_game_image.u5B50.warning_causes = causes;
+    causes=native_game_image.warning_causes&0xffffbdffu;
+    native_game_image.warning_causes = causes;
 }

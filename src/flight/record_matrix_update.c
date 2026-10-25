@@ -58,7 +58,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[0] = 0;
     d[2] = low_word(d[2], 0);
     d[4] = low_word(d[4], 0);
-    if (!native_game_image.u59B4.stream_mode) return native_game_image.post_input_event ? 0 : 2;
+    if (!native_game_image.stream_mode) return native_game_image.post_input_event ? 0 : 2;
 
     bit0 = (record->f02b & 1) != 0;
     if (!bit0) {
@@ -152,7 +152,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
     int i;
     if ((record->object_type & 0xF0u) == 0x10) {
         d[0] = low_byte(d[0], 0x10);
-        d[0] = low_word(d[0], native_game_image.u58CC.cockpit_flags & 0x40u);
+        d[0] = low_word(d[0], native_game_image.cockpit_flags & 0x40u);
         if ((uint16_t)d[0]) {
             run->used_matrix_side = 1;
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_BEFORE, d);
@@ -216,7 +216,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
             d[4] = low_word(d[4], 0);
         } else {
             d[3] = low_byte(d[3], record->object_type & 0xF0u);
-            if ((uint8_t)d[3] == 0x10 && (native_game_image.u59B4.stream_mode || native_game_image.menu_context_flag_03)) {
+            if ((uint8_t)d[3] == 0x10 && (native_game_image.stream_mode || native_game_image.menu_context_flag_03)) {
                 MatrixDepthAdjustment depth;
                 run->used_depth = 1;
                 d[7] = low_word(d[7], record->angle_z);
@@ -372,7 +372,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
     else if (flags & 0x40) angles[0] = move_first_angle(old_first, 0xA0);
     else {
-        if (native_game_image.record_updates_on && !native_game_image.u59B4.stream_mode &&
+        if (native_game_image.record_updates_on && !native_game_image.stream_mode &&
             (record->status & 0x02)) {
             angles[0] = speed_adjusted_first_angle(record, old_first);
             goto write_orientation;

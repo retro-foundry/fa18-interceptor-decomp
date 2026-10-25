@@ -236,7 +236,7 @@
 #define MISSION_LEVEL_B    0xC4584Du /* byte: reset to $10 */
 
 /* ---- message sequence (earlier port: message_sequence) -------------------- */
-#define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.u574A.s574A.message_queue_word) /* words: queued message codes */
+#define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.u574A.message_queue_word) /* words: queued message codes */
 #define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.message_directory) /* word tables selected by C24FA4 */
 #define MENU_SELECTOR_DIRECTORY 0xC3EDE6u /* signed relative words in C24FA4 */
 #define POSTFLIGHT_FAILURE_INPUT 0xC45849u /* byte: $10 selects queue code $62 ($C118A0) */
@@ -273,7 +273,7 @@
 #define PLAYER_PHASE       0xC45798u /* byte: set to 4 when nonzero */
 /* Complete postflight scheduler, C09E06-C0A42A. These are source roles;
  * SCHEDULE_TARGET aliases the mode-dependent MISSION_COUNTER word. */
-#define SCHEDULE_STATUS     ((uint8_t *)&native_game_image.u58CC.s58CC.schedule_status) /* byte: bit 6 enables C09E06 mode dispatch */
+#define SCHEDULE_STATUS     ((uint8_t *)&native_game_image.schedule_status) /* byte: bit 6 enables C09E06 mode dispatch */
 #define SCHEDULE_BLOCKED    0xC45790u /* byte: active recorder blocks dispatch */
 #define SCHEDULE_TARGET     0xC458C2u /* signed word: record offset in mode 6 */
 #define SCHEDULE_SAVED_VIEW 0xC457BEu /* byte: saved VIEW_SIDE, bit 7 marks it taken */
@@ -291,7 +291,7 @@
 /* ---- cockpit slide animation ($C2559A) ------------------------------------ */
 #define SLIDE_ANIMATION    0xC457C0u /* byte: 1-based animation number, 0 = none (also REDRAW_KEEP_STATE) */
 #define SLIDE_STEP         0xC4588Fu /* byte: current step */
-#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.u58CC.cockpit_flags) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
+#define COCKPIT_FLAGS      ((uint8_t *)&native_game_image.cockpit_flags) /* word: bit 0 posted message held, 2 keep message, 7 threat message, 10 slide animation started */
 #define SLIDE_TABLE        0xC25572u /* per animation: long -> step count byte, long -> offsets */
 
 /* ---- position history ($C2651E) ------------------------------------------ */

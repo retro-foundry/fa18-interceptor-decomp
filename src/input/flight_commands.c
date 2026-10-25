@@ -249,7 +249,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
         if(!test_bit(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f03)),7)) {
             old=native_game_image.control[0].f7C; native_game_image.control[0].f7C = old^0x80;
 
-            event=native_game_image.u5B58.command_gear_gate;
+            event=native_game_image.command_gear_gate;
             event&=0x40;
             output=(FlightActionOutput){.kind=FLIGHT_ACTION_GEAR_GATE,.gear_gate=event};
             if(event) { store_byte(h,((uint8_t *)&native_game_image.command_gear_message),0x83); event=r->raw_event; break; }

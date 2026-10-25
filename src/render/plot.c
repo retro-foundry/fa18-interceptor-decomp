@@ -25,7 +25,7 @@ static uint8_t *plot(int16_t x, int16_t y, uint8_t *masks, int rows) {
         if(y<=0) return masks;
         uint8_t *word[4];plane_words(x,y,word);return word[3];
     }
-    uint16_t mask, colour = native_game_image.u5954.current_colour & 15;
+    uint16_t mask, colour = native_game_image.current_colour & 15;
     uint8_t planes = native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes;
     uint8_t *word[4];
     int bit, row;

@@ -33,7 +33,7 @@ void set_menu_position_preset(const MenuColdHooks *h,int alternate) {
 void refresh_menu_cockpit(const MenuColdHooks *h) {
     uint16_t flags;
     consume(h,MENU_COLD_POSITION);
-    flags=native_game_image.u58CC.cockpit_flags|0x800u;
-native_game_image.u58CC.cockpit_flags = flags;
+    flags=native_game_image.cockpit_flags|0x800u;
+native_game_image.cockpit_flags = flags;
     consume(h,MENU_COLD_UPDATE);
 }

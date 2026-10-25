@@ -54,7 +54,7 @@ typedef struct {
 void advance_main_loop_flight_controls(const FlightHooks *h) {
     FlightWorking w={0}; uint8_t *record;
  uint8_t *pointer; uint16_t index,v; uint8_t code,status; uint32_t n,m,threshold; ControlRecord *base; unsigned i,scale,filtered=0;
-    index=native_game_image.u59B4.stream_mode; base=control_record_at((int32_t)(int16_t)index<<9);
+    index=native_game_image.stream_mode; base=control_record_at((int32_t)(int16_t)index<<9);
 
     FlightControlLocals f={0};
     f.w36 = index; native_game_image.current_record = (uint8_t *)base; f.p40 = (uint8_t *)&base->head;
@@ -181,7 +181,7 @@ continuing_contact:
     v=((uint16_t)native_game_image.control[0].speed);
     if(v) {
         v=((uint16_t)native_game_image.update_display_flags); if(!bit(h,v,1)) goto clear_inherited_height;
-        native_game_image.redraw_keep_state = 3; memory_bit(h, ((uint8_t *)&native_game_image.u5B54.s5B54.event_bits_02), 1, FC_MEMORY_BIT_SET); native_game_image.update_display_flags = (uint16_t)(v&0xfffd); goto clear_inherited_height;
+        native_game_image.redraw_keep_state = 3; memory_bit(h, ((uint8_t *)&native_game_image.event_bits_02), 1, FC_MEMORY_BIT_SET); native_game_image.update_display_flags = (uint16_t)(v&0xfffd); goto clear_inherited_height;
     }
     v=((uint16_t)native_game_image.update_display_flags);
     if(!bit(h,v,1)) {
@@ -416,7 +416,7 @@ if(((int16_t)w.record->maneuver_timer)<20) goto decelerate_motion;
 reset_motion:
     saved_value=w.value; saved_speed=w.speed; saved_turn=w.turn;
     if(native_game_image.context_smooth) {
-        working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(native_game_image.u59B4.stream_mode));
+        working_word(&w.speed,h,FC_SPEED_WORD,(uint16_t)(native_game_image.stream_mode));
         if((int16_t)w.speed!=(int16_t)native_game_image.target_record) { w=consume_input(h,FC_REFRESH_VIEW,w); native_game_image.context_readouts = 0; w=consume_input(h,FC_REFRESH_SCENE,w); }
     }
     w.value=saved_value; w.speed=saved_speed; w.turn=saved_turn;
@@ -508,7 +508,7 @@ prepare_view_projection:
         if((w.record->control_flags & (1u << 8))) { working_word(&w.y,h,FC_Y_WORD,(uint16_t)(((w.record->control_flags & (1u << 1)) != 0)?0x60:0xffa0)); working_long(&w.x,h,FC_X_LONG,0); working_word(&w.z,h,FC_Z_WORD,(uint16_t)(0xffd0)); }
         else { working_word(&w.x,h,FC_X_WORD,(uint16_t)(((w.record->control_flags & (1u << 1)) != 0)?0xa8:0xffa0)); working_long(&w.y,h,FC_Y_LONG,0); working_word(&w.z,h,FC_Z_WORD,(uint16_t)(0xffd0)); }
     } else {
-        working_word(&w.x,h,FC_X_WORD,(uint16_t)(native_game_image.u58DA.stream_skip)); w.x=narrow_word(w.x,w.x&255);
+        working_word(&w.x,h,FC_X_WORD,(uint16_t)(native_game_image.stream_skip)); w.x=narrow_word(w.x,w.x&255);
         if(!(uint16_t)w.x) {
             const ControlRecord *viewer_record=((ControlRecord *)w.viewer);   /* w.viewer holds still through this arm */
             working_byte(&w.x,h,FC_X_BYTE,20); working_byte(&w.y,h,FC_Y_BYTE,(uint8_t)(viewer_record->f28)); if((int8_t)w.y<0) { w.y=narrow_byte(w.y,(uint8_t)(0u-w.y)); }
@@ -567,7 +567,7 @@ resolve_zone:
         for(;;) {
             ControlRecord *zone_ref = ((ControlRecord *)w.viewer);
             value=zone_ref->head; if((int16_t)value<0) break;
-            working_word(&w.value,h,FC_VALUE_WORD,(uint16_t)(zone_ref->f04w)); w.value=narrow_word(w.value,w.value&255); if((uint16_t)w.value==native_game_image.u59B4.stream_mode) goto publish_zone;
+            working_word(&w.value,h,FC_VALUE_WORD,(uint16_t)(zone_ref->f04w)); w.value=narrow_word(w.value,w.value&255); if((uint16_t)w.value==native_game_image.stream_mode) goto publish_zone;
             w.viewer+=10;
         }
         working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->zone)); if((int8_t)w.value<=0) { native_game_image.error_code = 0x34; w=consume_input(h,FC_ZONE_FAULT,w); goto finish_pending; }

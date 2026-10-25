@@ -7,7 +7,7 @@
 
 /* Word variables and tables of the code wheel (original addresses). */
 #define WHEEL_A 0xc11c32u
-#define WHEEL_B ((uint8_t *)&native_game_image.u1C34.wheel_b)
+#define WHEEL_B ((uint8_t *)&native_game_image.wheel_b)
 #define WHEEL_C 0xc11c36u
 #define WHEEL_D 0xc11c38u
 #define WHEEL_LENGTH 0xc11c3au
@@ -38,19 +38,19 @@ static uint16_t wheel_answer(void) {
     const uint16_t d=native_game_image.wheel_d,a=native_game_image.wheel_a;
     const uint16_t slot=native_game_image.wheel_table_1[d],b=slot&7u,c=(uint16_t)((int16_t)slot>>4);
     if((d^a)&1u) {
-        const uint16_t index=(uint16_t)((b<<1)+(native_game_image.u1C34.wheel_b&1u));
-        native_game_image.u1C34.wheel_b = (uint16_t)((native_game_image.wheel_table_2[index]+a-c)&0xfu);
+        const uint16_t index=(uint16_t)((b<<1)+(native_game_image.wheel_b&1u));
+        native_game_image.wheel_b = (uint16_t)((native_game_image.wheel_table_2[index]+a-c)&0xfu);
     }
-    const uint16_t index=(uint16_t)(b<<1),e=(uint16_t)((native_game_image.u1C34.wheel_b-a+c)&0xfu);
+    const uint16_t index=(uint16_t)(b<<1),e=(uint16_t)((native_game_image.wheel_b-a+c)&0xfu);
     uint16_t result;
     if(native_game_image.wheel_table_2[index]==e || native_game_image.wheel_table_2[(index+1u)]==e)
         result=wheel_mix(native_game_image.wheel_c,8,d,a);
-    else result=wheel_mix(native_game_image.u1C34.wheel_b,0,d,a);
+    else result=wheel_mix(native_game_image.wheel_b,0,d,a);
     return (uint16_t)(native_game_image.wheel_table_3[native_game_image.wheel_length]&result);
 }
 static uint8_t digit(uint8_t value) { return (uint8_t)((int8_t)value>9?value+7+0x30:value+0x30); }
 void generate_countercode(void) {
-    int32_t clock=(int32_t)native_game_image.u5AF6.sample_fraction;
+    int32_t clock=(int32_t)native_game_image.sample_fraction;
     uint8_t *at=((uint8_t *)&native_game_image.challenge);
     GameWord *const variable[4]={((GameWord *)&native_game_image.wheel_a),((GameWord *)WHEEL_B),((GameWord *)&native_game_image.wheel_c),((GameWord *)&native_game_image.wheel_d)};
     for(unsigned i=0;i<4;++i) {
@@ -60,7 +60,7 @@ void generate_countercode(void) {
     }
     const uint16_t answer=wheel_answer();
     native_game_image.message_buffer_space = (uint8_t)(native_game_image.wheel_length+3u);
-    native_game_image.challenge[1] = native_game_image.u1C34.s1C34.wheel_b_01; /* the wheel may have changed the second nibble */
+    native_game_image.challenge[1] = native_game_image.wheel_b_01; /* the wheel may have changed the second nibble */
     for(unsigned i=0;i<4;++i) native_game_image.challenge_text[i] = digit(native_game_image.challenge[i]);
     uint8_t *out = ((uint8_t *)&native_game_image.expected_code);
     for(int count=(int)native_game_image.wheel_length+2;count>=0;--count)

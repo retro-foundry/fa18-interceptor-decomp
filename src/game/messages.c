@@ -29,7 +29,7 @@ static void clear_bits(uint16_t *a, uint16_t bits) { *a = (uint16_t)(*a & ~bits)
 
 /* The threat or warning to show, in priority order; `code` when none. */
 static uint16_t threat_message(uint16_t code) {
-    uint8_t threats = native_game_image.threat_events, causes = (uint8_t)native_game_image.u5B50.warning_causes;
+    uint8_t threats = native_game_image.threat_events, causes = (uint8_t)native_game_image.warning_causes;
 
     set_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     if (threats & 0x10) return 0x8010;     /* ALERT: IR MISSILE, flashing */
@@ -47,7 +47,7 @@ static uint16_t threat_message(uint16_t code) {
 static uint16_t wanted_message(void) {
     uint16_t code = native_game_image.message_code;
 
-    if (native_game_image.u58CC.cockpit_flags & POSTED_HELD) {
+    if (native_game_image.cockpit_flags & POSTED_HELD) {
         if (!native_game_image.message_code) {
             clear_bits(((uint16_t *)COCKPIT_FLAGS), POSTED_HELD);
             code = 0;
@@ -56,8 +56,8 @@ static uint16_t wanted_message(void) {
     }
     if (native_game_image.crash_flags & 0x8000) return 0x9C06;      /* CRASH IMMINENT */
     if (native_game_image.posted_flags & 0x20) return TIMED;
-    if (native_game_image.u5B50.warning_causes || native_game_image.threat_events) return threat_message(code);
-    if (!(native_game_image.u58CC.cockpit_flags & KEEP_MESSAGE)) code = 0;
+    if (native_game_image.warning_causes || native_game_image.threat_events) return threat_message(code);
+    if (!(native_game_image.cockpit_flags & KEEP_MESSAGE)) code = 0;
     clear_bits(((uint16_t *)COCKPIT_FLAGS), THREAT_SHOWN);
     return code;
 }
@@ -106,12 +106,12 @@ static void flash_message(uint16_t code) {
         /* Second phase: the next entry, or none for a timed flash. */
         clear_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
         native_game_image.message_shown = (code & (FLASH | TIMED)) == (FLASH | TIMED) ? 0 : (uint16_t)(code + 1);
-        if (native_game_image.message_sound) native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x08);
+        if (native_game_image.message_sound) native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x08);
         return;
     }
     set_bits(((uint16_t *)&native_game_image.message_state), SECOND_PHASE);
     native_game_image.message_shown = code;
-    if (native_game_image.message_sound) native_game_image.u5B54.s5B54.matrix_side_event_status = (uint8_t)(native_game_image.u5B54.s5B54.matrix_side_event_status | 0x04);
+    if (native_game_image.message_sound) native_game_image.matrix_side_event_status = (uint8_t)(native_game_image.matrix_side_event_status | 0x04);
     if (native_game_image.mission_flags_b[7] && count_down()) end_message(native_game_image.message_shown & ENTRY, 1);
 }
 

@@ -14,7 +14,7 @@
 #define CONTROL_COOLDOWN ((uint8_t *)&native_game_image.control[0].unknown_3B[0])
 #define CONTROL_BUDGET 0xc461e4u
 #define PLAYER_RECORD 0xc1ab74u
-#define MESSAGE_SELECTORS ((uint8_t *)&native_game_image.u574A.s574A.message_queue_word)
+#define MESSAGE_SELECTORS ((uint8_t *)&native_game_image.u574A.message_queue_word)
 #define MESSAGE_CURSOR 0xc457c6u
 #define MESSAGE_ACTIVE 0xc457c3u
 #define MESSAGE_MODE 0xc457e0u
@@ -110,7 +110,7 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
         } else {
             packed=((uint8_t)native_game_image.pause_a);
             if(!packed) {
-                if(bit(h,native_game_image.u5B58.s5B58.sound_flags,5)) {
+                if(bit(h,native_game_image.sound_flags,5)) {
                     if((native_game_image.context_select != 0)) consume(h,MC_CONTROL_ALERT_FIRST); else consume(h,MC_CONTROL_ALERT_SECOND);
                 } else consume(h,MC_CONTROL_FALLBACK_TONE);
             }

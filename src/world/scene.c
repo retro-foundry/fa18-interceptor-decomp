@@ -150,7 +150,7 @@ static UpdateSequenceResult scene_child(void *context,enum UpdateSequenceChild c
             .draw_polygon=shared?terrain_polygon:polygon};
         for(int wide=0;wide<2;++wide) {
             if(!wide && !depth.run_normal_pass) continue;
-            native_game_image.u5954.current_colour = 6;
+            native_game_image.current_colour = 6;
             if(run_map_packet_pass(depth.metric,wide,&hooks)) {
                 fprintf(stderr,"native map packet pass failed: wide=%d tick=%u height=%d metric=%d octant=%d table=%d\n",
                         wide,game->ticks,player_record()->position_y,

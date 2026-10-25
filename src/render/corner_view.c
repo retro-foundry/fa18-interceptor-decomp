@@ -70,7 +70,7 @@ static CornerViewState record_position(CornerViewState w,const CornerViewHooks *
 }
 void draw_control_record(int16_t index,enum ControlRecordDrawing drawing) {
  CornerViewState w={0};w.workspaces=((uint8_t *)((uint8_t *)((uint8_t *)&native_game_image.slot_table) + (uint32_t)(int32_t)(int16_t)((uint16_t)index<<6)));
- native_game_image.u5954.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
+ native_game_image.current_colour = drawing==CONTROL_RECORD_LAYERS?13:9;
  const ControlRecord *layer=(const ControlRecord *)w.workspaces;   /* the record index always names a record */
  if(drawing==CONTROL_RECORD_LAYERS && ((const Shape_l0_l4_l8_and_4_more_af48e0 *)layer)->w28<=58) {
   /* C2CD4C -> C2D082: one kind-0 layer; the original caller sets no shift. */

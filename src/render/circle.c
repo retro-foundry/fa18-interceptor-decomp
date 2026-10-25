@@ -84,7 +84,7 @@ void draw_filled_circle(int16_t x, int16_t y, int16_t radius) {
     }
 
     row_base = (*(GamePointer *)(((uint8_t *)native_game_image.page_plane_table) + 12)) + (int16_t)(top * 40);
-    colour = native_game_image.u5954.current_colour;
+    colour = native_game_image.current_colour;
     for (;;) {
         int16_t left = (int16_t)(span->left + x);
         int16_t right = (int16_t)(span->right + x);

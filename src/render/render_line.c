@@ -94,7 +94,7 @@ int setup_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1, int16_t last_row,
  * current polygon colour. */
 static int colour_bit(int plane_bit) {
     if (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >= 0) return (native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01 >> plane_bit) & 1;
-    return (native_game_image.u5956.s5956.poly_plane_bits_01 >> plane_bit) & 1;
+    return (native_game_image.poly_plane_bits_01 >> plane_bit) & 1;
 }
 
 void draw_line(int16_t x0, int16_t y0, int16_t x1, int16_t y1) {
@@ -110,7 +110,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     const PlaneTable *planes;
     int bit;
 
-    native_game_image.u5956.poly_plane_bits = native_game_image.u5954.current_colour;
+    native_game_image.poly_plane_bits = native_game_image.current_colour;
     if(native_canvas_current()) {
         native_canvas_line(x0,y0,x1,y1);
         /* Screen-only world callers discard the line return. The clipped
@@ -132,7 +132,7 @@ LineDrawResult draw_line_to_row_result(int16_t x0, int16_t y0, int16_t x1, int16
     int indexed=0;
     if(native_chunky_current()) {
         uint8_t *addresses[4];for(unsigned c=0;c<4;++c) addresses[c]=planes->plane[c];
-        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.u5956.s5956.poly_plane_bits_01;
+        const uint8_t colour=((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0?native_game_image.u56E6.s56E6.u56E8.s56E8.line_colour_01:native_game_image.poly_plane_bits_01;
         indexed=native_chunky_line(addresses,&line,native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes,colour);
     }
     for(bit=0;!indexed && bit<4;++bit) {
@@ -254,8 +254,8 @@ SegmentDrawResult draw_clipped_segment_result(void) {
             native_game_image.segment_points.f06w = first.x; native_game_image.segment_points.y1 = first.y; native_game_image.segment_points.z1 = first.z;
         }
     }
-    result.line=draw_line_to_row_result(((int16_t)native_game_image.uB390.sB390.poly_vertices_word), native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word,
-        native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,((int16_t)native_game_image.line_last_row));
+    result.line=draw_line_to_row_result(((int16_t)native_game_image.uB390.poly_vertices_word), native_game_image.uB390.poly_vertices_02_word,
+        native_game_image.uB390.poly_vertices_04_word, native_game_image.uB390.poly_vertices_06,((int16_t)native_game_image.line_last_row));
     if(result.line.kind!=LINE_DRAW_NONE) result.kind=SEGMENT_DRAW_LINE;
     result.drawn=1;
     return result;

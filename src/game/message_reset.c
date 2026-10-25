@@ -5,8 +5,8 @@
 #include "game/game_image.h"
 
 void reset_message_sequence(void) {
-    native_game_image.u574A.s574A.message_queue_word = 0;
-    native_game_image.u574A.s574A.message_queue_02 = 0;
+    native_game_image.u574A.message_queue_word = 0;
+    native_game_image.u574A.message_queue_02 = 0;
     native_game_image.message_timer = 0x1B8;
     native_game_image.message_state_a = 0;
     native_game_image.message_state_b = 0;

@@ -27,7 +27,7 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
     const PlaneTable *const planes = ((PlaneTable *)native_game_image.page_plane_table);
     uint8_t *const dest = planes->plane[(int16_t)plane_index] + native_game_image.poly_plane_offset;
 
-    native_game_image.u5956.poly_plane_bits = (uint16_t)(native_game_image.u5956.poly_plane_bits >> 1);
+    native_game_image.poly_plane_bits = (uint16_t)(native_game_image.poly_plane_bits >> 1);
 
     native_raster_composite(native_game_image.poly_mask_source,dest,native_game_image.poly_blit_size,op);
 }
@@ -76,8 +76,8 @@ int prepare_polygon(void) { return prepare_polygon_to_row(((int16_t)native_game_
 
 int prepare_polygon_to_row(int16_t last) {
     int16_t minx, miny, maxx, maxy, height, width;
-    const PolyPoint *v = ((const PolyVertices *)((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word))->points;
-    int16_t count = ((int16_t)native_game_image.uB390.sB390.poly_vertices_word), i;
+    const PolyPoint *v = ((const PolyVertices *)((uint8_t *)&native_game_image.uB390.poly_vertices_word))->points;
+    int16_t count = ((int16_t)native_game_image.uB390.poly_vertices_word), i;
 
     polygon_bounds(v, count, &minx, &miny, &maxx, &maxy);
     if (miny > last) return 1;
@@ -111,7 +111,7 @@ fill:
         native_game_image.poly_max_x = maxx;
         native_game_image.poly_min_y = miny;
         native_game_image.poly_max_y = maxy;
-        native_game_image.u5956.poly_plane_bits = native_game_image.u5954.current_colour;
+        native_game_image.poly_plane_bits = native_game_image.current_colour;
         native_game_image.poly_edges_left = (int16_t)(count - 1);
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
         NativeChunky *chunky=native_chunky_current();
@@ -168,7 +168,7 @@ void draw_polygon(void) {
            native_storage_cpu_buffer(table,16)) {
             if(!(((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour)>=0 && native_game_image.u56EA.s56EA.poly_mask_blit)) {
                 const unsigned shifts=3u+((native_game_image.u56E6.s56E6.u56E6.s56E6.line_planes>>3)&1u);
-                native_game_image.u5956.poly_plane_bits = (uint16_t)(native_game_image.u5956.poly_plane_bits>>shifts);
+                native_game_image.poly_plane_bits = (uint16_t)(native_game_image.poly_plane_bits>>shifts);
             }
             return;
         }
@@ -184,14 +184,14 @@ void draw_polygon(void) {
             if (!(planes & (1 << bit))) {
                 /* A skipped plane still consumes its colour bit, except the
                  * last: the original goes straight on to the mask clear. */
-                if (bit < 3) native_game_image.u5956.poly_plane_bits = (uint16_t)(native_game_image.u5956.poly_plane_bits >> 1);
+                if (bit < 3) native_game_image.poly_plane_bits = (uint16_t)(native_game_image.poly_plane_bits >> 1);
                 continue;
             }
             if (given) {
                 set = (((int16_t)native_game_image.u56E6.s56E6.u56E8.line_colour) >> bit) & 1;
                 complement = (((int16_t)native_game_image.u56EA.s56EA.u56EA.poly_complement_word) >> bit) & 1;
             } else {
-                set = native_game_image.u5956.poly_plane_bits & 1;
+                set = native_game_image.poly_plane_bits & 1;
                 if (bit == 0) complement_all = native_game_image.u56EA.s56EA.u56EA.poly_complement_word & 1;
                 complement = complement_all;
             }
@@ -205,7 +205,7 @@ void draw_polygon(void) {
 
 int scale_mark_polygon(void) {
     const PolyVertices *from = (const PolyVertices *)((uint8_t *)&native_game_image.display_secondary_record);
-    PolyVertices *to = (PolyVertices *)((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word);
+    PolyVertices *to = (PolyVertices *)((uint8_t *)&native_game_image.uB390.poly_vertices_word);
     int16_t count = from->count;
     int i;
 

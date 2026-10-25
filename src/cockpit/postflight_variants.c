@@ -30,7 +30,7 @@ static int horizontal_visible(int16_t x) {
 void draw_postflight_tuple_pairs(void) {
     uint8_t *tuple = native_game_image.postflight_tuples;
     int pair;
-    native_game_image.u5954.current_colour = 3;
+    native_game_image.current_colour = 3;
     for (pair = 0; pair < 2; ++pair, tuple += 8) {
         int16_t x0 = add_word(((LineSegment *)tuple)->x0, native_game_image.span_origin_y);
         int16_t x1 = add_word(((LineSegment *)tuple)->x1, native_game_image.span_origin_y);
@@ -47,7 +47,7 @@ void draw_postflight_fixed_quad(void) {
     x = add_word(0x9D, native_game_image.span_origin_y);
     if (!horizontal_visible(x)) return;
     y = add_word(0xA8, native_game_image.redraw_state_word);
-    native_game_image.u5954.current_colour = 0xC;
+    native_game_image.current_colour = 0xC;
     plot_pixel(x, y);
 
     x = add_word(0x9F, native_game_image.span_origin_y);
@@ -69,7 +69,7 @@ int begin_postflight_variant_tail(PostflightVariantWork *work) {
 
     work->table = ((uint8_t *)&native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x28u : 0u);
     cursor = (const GameWord *)work->table;
-    native_game_image.u5954.current_colour = 0;
+    native_game_image.current_colour = 0;
     for (i = 0; i < 11; ++i) {
         int16_t x = *cursor++;
         int16_t y;
@@ -202,7 +202,7 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
              (selected->status & 2u)) category = 8;
     else if (selected->flags & 8u) category = 4;
     else category = category == 0 ? 2 : 1;
-    native_game_image.u5954.current_colour = category;
+    native_game_image.current_colour = category;
 
     if (work->table >= ((uint8_t *)&native_game_image.postflight_point_table) + (native_game_image.draw_page ? 0x50u : 0x28u))
         return 1;
@@ -253,7 +253,7 @@ static void process_postflight_variant_records_with_hooks(
 }
 
 static void add_postflight_event(uint32_t bits) {
-    native_game_image.u5B54.event_bits = native_game_image.u5B54.event_bits | bits;
+    native_game_image.event_bits = native_game_image.event_bits | bits;
 }
 
 void resolve_postflight_variant_status(PostflightVariantWork *work) {
@@ -386,7 +386,7 @@ void draw_postflight_renderer_dispatch_with_hooks(const PostflightDispatchHooks 
         native_game_image.postflight_point_table = 0xFFFFu;
         native_game_image.postflight_point_table_28 = 0xFFFFu;
     } else if (native_game_image.gauge_refresh < 1) {
-        uint16_t route = native_game_image.u58DA.stream_skip & 0xEu;
+        uint16_t route = native_game_image.stream_skip & 0xEu;
         if (route == 0) {
             draw_postflight_tuple_variant_with_hooks(hooks ? hooks->tuple_hooks : 0);
             return;

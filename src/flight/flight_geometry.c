@@ -42,7 +42,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     if(f->phase==ZONE_AFTER_FAULT || f->phase==ZONE_COMPLETE) goto finished;
     if(f->phase==ZONE_AFTER_PLACE) { ((ControlRecord *)w.root)->view_link = (uint8_t)(255); goto finished; }
     int outside;
-    w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.primary=low_word(w.primary,(uint16_t)(native_game_image.u59B4.stream_mode)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
+    w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.primary=low_word(w.primary,(uint16_t)(native_game_image.stream_mode)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     if(!(uint16_t)w.primary) goto finished;
     w.root=indexed(w.root,w.primary); w.rate_x=low_byte(w.rate_x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.rate_x=low_byte(w.rate_x,(uint8_t)(w.rate_x&(240))); 
     if((uint8_t)w.rate_x!=16) goto finished; if(((ControlRecord *)w.root)->kind==8) goto finished;
@@ -63,7 +63,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         w.x=low_word(w.x,(uint16_t)(*(const GameWord *)w.scene)); w.scene+=4;
         w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.view_parameter_table))); w.table=indexed(w.table,view_parameter_word((int16_t)w.x));
         load_words(&w,w.table,0x7c,4,h); w.detail=low_word(w.detail,(uint16_t)(w.detail&(127))); 
-        if((uint16_t)w.detail!=native_game_image.u59B4.stream_mode) continue;
+        if((uint16_t)w.detail!=native_game_image.stream_mode) continue;
         if(!outside) goto finished;
         
         if(((ControlRecord *)w.root)->region_state==3) ((ControlRecord *)w.root)->region_state = 5;

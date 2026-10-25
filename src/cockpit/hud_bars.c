@@ -73,7 +73,7 @@ BarDrawResult draw_indicator_bars(void) {
         if (is_on_screen(x, 0x137)) {
             int16_t y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
             native_game_image.u56E6.line_style = 0xFFFFF;
-            native_game_image.u5954.current_colour = (record->f03 & 8) ? 9 : 0;
+            native_game_image.current_colour = (record->f03 & 8) ? 9 : 0;
             result=last_line(result,draw_line_to_row_result((int16_t)x, y, (int16_t)(x + 9), y, 0xC7));
         }
     }
@@ -107,7 +107,7 @@ last:
 BarDrawResult draw_mode_bar(void) {
     ControlRecord *record = viewed_control_record();
 
-    BarDrawResult result=fill_bar_result((int8_t)native_game_image.bar_redraws_f > 0 && (native_game_image.u58DA.s58DA.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
+    BarDrawResult result=fill_bar_result((int8_t)native_game_image.bar_redraws_f > 0 && (native_game_image.display_force & 2) ? BAR_SET : BAR_CLEAR, 0xC, 0x1C70, 0,
              2, 0x202, 0x25, 0x3F, 0xFFFE);
     if (!counts_down(&native_game_image.bar_redraws_d)) return result;
     {
@@ -132,7 +132,7 @@ BarDrawResult draw_mode_bar(void) {
         int32_t x0 = (int32_t)0xE + native_game_image.span_origin_y, x1 = (int32_t)0xC + native_game_image.span_origin_y;
         if (!is_on_screen(x0, 0x13F) || !is_on_screen(x1, 0x13F)) return result;
         native_game_image.u56E6.line_style = 0xFFFFF;
-        native_game_image.u5954.current_colour = 0;
+        native_game_image.current_colour = 0;
         result=last_line(result,draw_line_to_row_result((int16_t)x0, (int16_t)(0xC0 + native_game_image.redraw_state_word), (int16_t)x1,
                          (int16_t)(0xC3 + native_game_image.redraw_state_word), 0xC7));
     }
@@ -204,7 +204,7 @@ void draw_compass_tape(void) {
         tape = (int16_t)(((int16_t)native_game_image.tape_shown) & 0x7FFF);
         native_game_image.tape_shown = (uint16_t)tape;
     } else {
-        if (!refresh && (tape == ((int16_t)native_game_image.tape_shown) || (native_game_image.u58DA.s58DA.display_force & 1))) return;
+        if (!refresh && (tape == ((int16_t)native_game_image.tape_shown) || (native_game_image.display_force & 1))) return;
         native_game_image.tape_shown = (uint16_t)(tape | 0x8000);
     }
     cursor = (int32_t)(0x17B0 + native_game_image.redraw_state_long);
@@ -225,7 +225,7 @@ void draw_compass_tape(void) {
     native_game_image.u56E6.line_style = 0xFFFFF;
     across = (int32_t)0xD0 + native_game_image.span_origin_y;
     if (across < 0 || (int16_t)across >= 0x140) return;
-    native_game_image.u5954.current_colour = 1;
+    native_game_image.current_colour = 1;
     draw_line_to_row((int16_t)across, 0x96, (int16_t)across, 0x9D, 0xC7);
 }
 
@@ -326,7 +326,7 @@ void draw_panel_mark(void) {
     native_game_image.u56E6.line_style = 0x0007FFFF;
     x = (int16_t)(0xCC + native_game_image.span_origin_y);
     y = (int16_t)(0xAC + ((uint16_t)native_game_image.redraw_state_word));
-    native_game_image.u5954.current_colour = 2;
+    native_game_image.current_colour = 2;
     draw_line_to_row(x, y, (int16_t)(x + 0x0A), y, 0xC7);
 
     x = 0xD1;
@@ -334,7 +334,7 @@ void draw_panel_mark(void) {
     plot_in_view_from(&x, &y);
     plot_pixel(x, 0xAC);
 
-    native_game_image.u5954.current_colour = 0x0D;
+    native_game_image.current_colour = 0x0D;
     x = 0xCE;
     y = 0xA5;
     plot_in_view_from(&x, &y);

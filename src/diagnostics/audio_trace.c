@@ -54,7 +54,7 @@ int native_audio_trace_boundary(NativeAudioTrace *trace,NativeFrontend *game,uns
     AudioRow row={0};
     append(&row,"{\"kind\":\"boundary\",\"tick\":%u,\"iteration\":%u,\"mode\":%u,\"stage\":%u,\"sample_frames\":%u,\"master_volume\":\"%08x\",\"voices\":[",
         game->ticks,iteration,native_game_image.mode_select,native_game_image.stage_callback,
-        game->audio.sample_frames,native_game_image.uFF26.master_volume);
+        game->audio.sample_frames,native_game_image.master_volume);
     for(unsigned channel=0;channel<4;++channel) {
         const uint8_t *address=native_game_image.voice_slots[channel];
         append(&row,"%s{\"address\":%u,\"record\":",channel?",":"",native_address((uint32_t)(uintptr_t)address));

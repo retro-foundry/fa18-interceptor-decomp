@@ -95,7 +95,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
         {500,10,5,130,0,1,3,3,5}, {400,8,5,330,0,1,3,2,5},
         {500,10,5,130,0,1,3,1,5}
     };
-    uint32_t flags=native_game_image.u5B54.event_bits;
+    uint32_t flags=native_game_image.event_bits;
     int index=-1;
     if(flags&0x40) index=0;
     else if(!(record->f7C&15)) {
@@ -115,7 +115,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
         if(sink) sink(context,&call); else consume_control_sound(&call);
         if(index==2) native_game_image.tone_mute = 3;
     }
-    native_game_image.u5B54.event_bits = 0;
+    native_game_image.event_bits = 0;
 }
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
@@ -132,7 +132,7 @@ void update_control_actions(ControlSoundSink sink,void *context) {
     } else if((uint8_t)(native_game_image.command_gear_message-1)==0) {
         sound(sink,context,CONTROL_STOP_SCRIPT,0,0,0,0); native_game_image.command_gear_message = 0;
     }
-    if(native_game_image.u5B54.event_bits && ((int8_t)native_game_image.tone_mute)<=0) pending_sound(record, sink, context);
+    if(native_game_image.event_bits && ((int8_t)native_game_image.tone_mute)<=0) pending_sound(record, sink, context);
     if(native_game_image.fire_record_pending_01) {
         uint8_t count=(uint8_t)(native_game_image.fire_record_pending_01-1); native_game_image.fire_record_pending_01 = count;
         if((int8_t)count<=0) {
@@ -188,8 +188,8 @@ void update_control_actions(ControlSoundSink sink,void *context) {
             sound(sink,context,CONTROL_ENGINE,2,period+22,twice,0);break;
         }
         default:
-            if(native_game_image.fire_alert_countdown) magnitude=(native_game_image.u5B58.s5B58.sound_flags&1)?10:40;
-            else if((*header&8) && (native_game_image.u5B58.s5B58.sound_flags&1))
+            if(native_game_image.fire_alert_countdown) magnitude=(native_game_image.sound_flags&1)?10:40;
+            else if((*header&8) && (native_game_image.sound_flags&1))
                 magnitude=(int16_t)((magnitude>>2)+(magnitude>>3));
             sound(sink,context,CONTROL_MAIN_ENGINE_SLIDE,3,period,magnitude,32);break;
         }

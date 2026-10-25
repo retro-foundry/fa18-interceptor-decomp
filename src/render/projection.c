@@ -95,7 +95,7 @@ void draw_fixed_matrix_mark(void) {
         sum += (uint32_t)((int32_t)point[2] * m->z);
         result[row] = (int16_t)((int32_t)sum >> 8);
     }
-    native_game_image.u5954.current_colour = 9;
+    native_game_image.current_colour = 9;
     project_view_point_mode(result[0], result[1], result[2], -4,
                             0, 8);
 }
@@ -126,7 +126,7 @@ void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t rad
 void draw_scaled_stream_circle(StreamPtr stream, int16_t shift) {
     const GameWord *words = (const GameWord *)stream;
     Point3 *point = (Point3 *)(DISPLAY_VERTEX_BASE + (int32_t)words[0]);
-    native_game_image.u5954.current_colour = (uint16_t)words[1];
+    native_game_image.current_colour = (uint16_t)words[1];
     draw_scaled_view_circle(point, shift, words[2]);
 }
 
@@ -186,7 +186,7 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
     ShapeKind k = shape_kind(kind);
     int drawn = 0, part;
 
-    native_game_image.uB390.sB390.poly_vertices_word = 3;
+    native_game_image.uB390.poly_vertices_word = 3;
     for (part = k.parts - 1; part >= 0; part--) {
         const int8_t *offset_bytes = k.offsets + 3 * part;
         Point3 *points;
@@ -194,10 +194,10 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         int16_t py = (int16_t)(y + (int16_t)((int16_t)(offset_bytes[1] * scale) >> shift));
         int16_t pz = (int16_t)(z + (int16_t)((int16_t)(offset_bytes[2] * scale) >> shift));
         uint16_t set = native_game_image.shape_point_sets[part + scale];
-        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.uB390.sB390.poly_vertices_word) + (2))));
+        Shape_w0_w2 *out = (((Shape_w0_w2 *)(((uint8_t *)&native_game_image.uB390.poly_vertices_word) + (2))));
         int visible = 1;
 
-        native_game_image.u5954.current_colour = kind ? k.colours[part] : 13;
+        native_game_image.current_colour = kind ? k.colours[part] : 13;
         points = ((Point3 *)*(GamePointer *)((uint8_t *)native_game_image.shape_point_lists + (int32_t)set));
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
@@ -216,9 +216,9 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
             ++out;
         } while (kind != 3 && native_address((uint32_t)(uintptr_t)(out)) < POLY_VERTICES + 14);
         if (!visible) continue;
-        if (kind == 0) draw_line(native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_06,
+        if (kind == 0) draw_line(native_game_image.uB390.poly_vertices_02_word, native_game_image.uB390.poly_vertices_04_word, native_game_image.uB390.poly_vertices_06,
                                  native_game_image.uB390.words[4]);
-        else if (kind == 3) draw_filled_circle(native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word, native_game_image.uB390.sB390.uB392.sB392.uB394.sB394.poly_vertices_04_word, radius);
+        else if (kind == 3) draw_filled_circle(native_game_image.uB390.poly_vertices_02_word, native_game_image.uB390.poly_vertices_04_word, radius);
         else draw_polygon();
         drawn = 1;
     }

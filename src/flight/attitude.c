@@ -9,8 +9,8 @@ void attitude_angles(int16_t *a, int16_t *b) {
         *a = (int16_t)(((int16_t)native_game_image.view_pan) >> 3);
         *b = 0;
     } else {
-        *a = (int16_t)(native_game_image.u5A88.attitude_a >> 3);
-        *b = (int16_t)(native_game_image.u5A88.v.u5A90.attitude_b >> 3);
+        *a = (int16_t)(native_game_image.attitude_a >> 3);
+        *b = (int16_t)(native_game_image.v.attitude_b >> 3);
     }
 }
 

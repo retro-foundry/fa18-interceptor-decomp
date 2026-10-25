@@ -99,13 +99,13 @@ consume(h,PM_RESET_SEQUENCE);
 
                 switch(selected) {
                 case 0:
-                    phase_word=((uint16_t)native_game_image.u58DA.stream_skip);
+                    phase_word=((uint16_t)native_game_image.stream_skip);
                     result_append(locals,h,(phase_word&1)?0x24:0x25); break;
                 case 1: result_append(locals,h,0x2c); native_game_image.player_phase = (uint8_t)(0xf0); break;
                 case 2: result_append(locals,h,0x33); break;
                 case 3:
                     cursor=(result_cursor(locals)); word(h,cursor,0x39); cursor=(cursor+2);
-                    phase_word=((uint16_t)native_game_image.u58DA.stream_skip); result_store_cursor(locals,cursor,h);
+                    phase_word=((uint16_t)native_game_image.stream_skip); result_store_cursor(locals,cursor,h);
                     if(phase_word&1) { word(h,cursor,0x803a); result_advance(locals,h); native_game_image.player_phase = (uint8_t)(0xf0); }
                     else result_append(locals,h,0x805c);
                     break;

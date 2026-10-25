@@ -55,7 +55,7 @@ static int16_t divs_word(int32_t dividend, int16_t divisor) {
 
 /* In a context the readouts are drawn only while both allow it. */
 static int context_allows(void) {
-    return native_game_image.context_readouts && (native_game_image.u58CC.cockpit_flags & 0x40);
+    return native_game_image.context_readouts && (native_game_image.cockpit_flags & 0x40);
 }
 
 static void put(uint8_t *at, const char *s) {
@@ -106,7 +106,7 @@ TextDrawResult draw_zoom_readout(void) {
             colour = 0;
         }
     }
-    native_game_image.u5954.current_colour = colour;
+    native_game_image.current_colour = colour;
     native_game_image.u56E6.line_style = 0xFFFFF;
     plot_pixel_in_view(0xF6, 0xBC);
     show(shown);
@@ -151,7 +151,7 @@ TextDrawResult draw_altitude_readout(void) {
         altitude = ((int32_t)native_game_image.altitude_shown) & 0x7FFFFFFF;
         native_game_image.altitude_shown = (uint32_t)altitude;
     } else {
-        if (cached && (altitude == ((int32_t)native_game_image.altitude_shown) || (native_game_image.u58DA.s58DA.display_force & 1))) return (TextDrawResult){0};
+        if (cached && (altitude == ((int32_t)native_game_image.altitude_shown) || (native_game_image.display_force & 1))) return (TextDrawResult){0};
         native_game_image.altitude_shown = (uint32_t)altitude | 0x80000000u;
     }
     show(altitude);
@@ -210,7 +210,7 @@ void draw_weapon_readout(void) {
     uint8_t kind = record->f63 & 0xF0, stores = record->stores;
     Text line;
 
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     if (!kind) return;
     if (kind == 0x10) {
         put(native_game_image.text_line, "GUN ");
@@ -228,7 +228,7 @@ void draw_weapon_readout(void) {
 void draw_signed_readout(int16_t value) {
     Text line = text_line(5, native_game_image.text_line, text_layout(native_game_image.layout_eight), 0x134E, 0x16);
 
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     /* The sign is shown inverted: '-' for values at or above zero. */
     native_game_image.text_line[0] = value < 0 ? ' ' : '-';
     if (value < 0) value = (int16_t)-value;
@@ -243,7 +243,7 @@ void draw_load_readout(void) {
     int16_t load, trim = ((int16_t)native_game_image.load_trim), x_origin;
     Text line;
 
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     native_game_image.u56E6.line_style = 0xFFFFF;
     if (record->object_type != 0x11) {
         plot_pixel_in_view(0x72, 0x41); /* the decimal point */
@@ -274,7 +274,7 @@ void draw_shoot_cue(void) {
     int gun = (viewed()->f63 & 0xF0) == 0x10;
     Text line = text_line(6, ((gun) ? (uint8_t *)&native_game_image.text_shoot[0] : (uint8_t *)&native_game_image.text_in_range[0]), text_layout(native_game_image.layout_eight), 0x1440, 0x18);
 
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     draw_text_in_view(&line);
 }
 
@@ -324,7 +324,7 @@ void draw_weapon_status(void) {
 }
 
 static void light_colour(int on, uint16_t colour) {
-    native_game_image.u5954.current_colour = on ? colour : 3;
+    native_game_image.current_colour = on ? colour : 3;
 }
 
 void draw_threat_lights(void) {
@@ -346,7 +346,7 @@ void draw_threat_lights(void) {
     light_colour(events & 0x20, 2);
     plot_square(x, y);
     plot_square((int16_t)(x + 2), y);
-    light_colour((record->status & 4) && (native_game_image.u58DA.s58DA.display_force & 2), 1);
+    light_colour((record->status & 4) && (native_game_image.display_force & 2), 1);
     plot_square((int16_t)(x + 10), y);
     plot_square((int16_t)(x + 12), y);
 }

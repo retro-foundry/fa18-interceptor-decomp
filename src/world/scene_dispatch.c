@@ -30,7 +30,7 @@ static uint8_t template_kind(const uint8_t *descriptor) {
 
 static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
     int16_t value = (int16_t)((bits >> shift) & 3u);
-    if (native_game_image.u5AF6.s5AF6.u5AF8.s5AF8.scene_dispatch_bits_01 & sign_bit) value = (int16_t)-value;
+    if (native_game_image.u5AF8.s5AF8.scene_dispatch_bits_01 & sign_bit) value = (int16_t)-value;
     return value;
 }
 
@@ -76,7 +76,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
             add_x = native_game_image.scene_dispatch_shift_x;
             add_z = native_game_image.scene_dispatch_shift_z;
         } else {
-            uint16_t bits = native_game_image.u5AF6.s5AF6.u5AF8.scene_dispatch_bits;
+            uint16_t bits = native_game_image.u5AF8.scene_dispatch_bits;
             add_x = adjustment(bits, 1, 0x10u);
             add_z = adjustment(bits, 2, 0x20u);
             native_game_image.scene_dispatch_shift_x = add_x;
@@ -187,7 +187,7 @@ static void initialize_special_scene_record(void) {
     uint16_t x, z;
     int i;
 
-    native_game_image.u59B4.stream_mode = 4;
+    native_game_image.stream_mode = 4;
     native_game_image.script_record = 0x800;
     memcpy(record, source, 64 * 4);
     native_game_image.model_descriptors[20] = native_game_image.model_descriptors[3];
@@ -229,7 +229,7 @@ void initialize_scene_from_mode(const SceneDispatchHooks *hooks) {
     }
     mode = (raw_mode == 0x7Eu || raw_mode == 0x7Fu) ? 10 : (int8_t)raw_mode;
     if (mode > 9 && raw_mode != 0x7Eu && raw_mode != 0x7Fu) return;
-    variant = native_game_image.sequence_flag ? native_game_image.scene_dispatch_variant : (native_game_image.u5AF6.s5AF6.u5AF8.scene_dispatch_bits & 3u);
+    variant = native_game_image.sequence_flag ? native_game_image.scene_dispatch_variant : (native_game_image.u5AF8.scene_dispatch_bits & 3u);
     if (!native_game_image.sequence_flag && variant) {
         --variant;
         native_game_image.scene_dispatch_variant = variant;

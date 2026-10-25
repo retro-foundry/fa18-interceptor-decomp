@@ -372,10 +372,10 @@ static int ground_face(StreamPtr *stream, unsigned variant) {
         native_game_image.clip_input.vertex[i].f00l = point->f00l;native_game_image.clip_input.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
-    if(variant!=0x68) native_game_image.u5954.current_colour = word(stream);
+    if(variant!=0x68) native_game_image.current_colour = word(stream);
     if((int16_t)depths<0) return 0;
     if(variant==0x68) {
-        native_game_image.u5954.current_colour = 7;native_game_image.u56E6.s56E6.u56E6.line_style_word = 3;native_game_image.u56E6.s56E6.u56E8.line_colour = 3;
+        native_game_image.current_colour = 7;native_game_image.u56E6.s56E6.u56E6.line_style_word = 3;native_game_image.u56E6.s56E6.u56E8.line_colour = 3;
     }
     int drawn=clip_and_draw_polygon();
     if(variant==0x68) {native_game_image.u56E6.s56E6.u56E6.line_style_word = 15;native_game_image.u56E6.s56E6.u56E8.line_colour = 0xffff;}
@@ -389,7 +389,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x000: return 0;
     case 0x004: case 0x0e8: {
         Point3 *point = workspace_point((int32_t)word(stream));
-        native_game_image.u5954.current_colour = word(stream);
+        native_game_image.current_colour = word(stream);
         return project_view_point_mode_flags(point->x,point->y,point->z,
             index==4?native_game_image.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
@@ -448,7 +448,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
-        native_game_image.u5954.current_colour = kind;
+        native_game_image.current_colour = kind;
         return project_view_point_mode_flags(native_game_image.clip_input.vertex[0].x,native_game_image.clip_input.vertex[0].y,
             native_game_image.clip_input.vertex[0].z,native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
@@ -479,7 +479,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x120:
         /* C1FEE4: skip 18-byte entries using the source clock's low nibble.
          * The initial DBRA tests before advancing, so zero skips nothing. */
-        *stream+=18u*(native_game_image.u58DA.stream_skip&15u); return 0;
+        *stream+=18u*(native_game_image.stream_skip&15u); return 0;
     case 0x124: *stream=skip_word_for_mode_57(*stream); return 0;
     case 0x128: return draw_selected_segment_near(stream);
     case 0x12c: return draw_segment_pairs_near(stream);
@@ -603,10 +603,10 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     else if(!native_game_image.cell_checks) {
         if(((int16_t)native_game_image.zoom_scale)>=0x80) return 1;
         for(const uint8_t *p=((uint8_t *)&native_game_image.alternate_list);*(const GameWord *)p>=0;p+=24)
-            if(((uint16_t)*(const GameWord *)p>>8)==native_game_image.u59B4.stream_mode) return 1;
+            if(((uint16_t)*(const GameWord *)p>>8)==native_game_image.stream_mode) return 1;
     }
     int reject_first=!(code&0x4000);
-    if(reject_first && native_game_image.command_status_byte_04 && !(native_game_image.u58DA.stream_skip&1)) return 0;
+    if(reject_first && native_game_image.command_status_byte_04 && !(native_game_image.stream_skip&1)) return 0;
     native_storage_store16(frame_bytes-0x62,(int16_t)reject_first);
     bound = (ModelBound *)(parameters+(code&0xfff)); native_game_image.bound_record = (uint8_t *)bound;native_game_image.control_stream = stream;
     frame_bytes[-0x88]=(uint8_t)bound->f00;

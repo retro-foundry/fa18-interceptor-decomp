@@ -60,7 +60,7 @@ static void selected_records(const FollowupPlacementHooks *h) {
         uint16_t half;
         unsigned i;
 if (index <= 0) return;
-        native_game_image.u59B4.stream_mode = index; native_game_image.script_record = (uint16_t)(index*512u);
+        native_game_image.stream_mode = index; native_game_image.script_record = (uint16_t)(index*512u);
         e.record= control_record_at((int32_t)(int16_t)(index*512u));
         raw_x=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_x-native_game_image.grid_origin_x)<<22),
                     (int32_t)(e.record->position_x&0x3fffffu));
@@ -92,7 +92,7 @@ if (index <= 0) return;
         for (i=0;i<3;++i) native_game_image.shadow_offset[i] = e.point[i];
         for (i=0;i<3;++i) { e.point[i] >>= 8; native_game_image.bound_offset_x[i] = (int16_t)e.point[i]; }
         e.phase=FOLLOWUP_SELECTED_POINT; distance(h,0);
-        e.selected=1; e.index=native_game_image.u59B4.stream_mode;
+        e.selected=1; e.index=native_game_image.stream_mode;
         e.descriptor=(uint8_t *)&native_game_image.model_descriptors[16+(int16_t)e.index];
         dispatch(h,e);
         native_game_image.hud_line_index = (uint16_t)(native_game_image.hud_line_index+2);
@@ -113,7 +113,7 @@ if (header==0xffffu) return;
         if ((int32_t)alternate_ref->routine<0 ||
             (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
-        native_game_image.extra = ((PlacementEntry *)record)->extra; native_game_image.u59B4.stream_mode = header>>8; native_game_image.position_valid = 0;
+        native_game_image.extra = ((PlacementEntry *)record)->extra; native_game_image.stream_mode = header>>8; native_game_image.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
         e.transformed=(header&0x50u)!=0;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */
@@ -133,7 +133,7 @@ if (header==0xffffu) return;
         e.phase=FOLLOWUP_CACHE;
         if (e.value<0x100) distance(h,(uint16_t *)((uint8_t *)record+16));
         else if (e.value<0x400) {
-            e.value=native_game_image.u58DA.stream_skip&3u; e.phase=FOLLOWUP_REFRESH_PHASE;
+            e.value=native_game_image.stream_skip&3u; e.phase=FOLLOWUP_REFRESH_PHASE;
             e.prior_result=e.value; /* C1CF12/C1CF1A. */
             if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,(uint16_t *)((uint8_t *)record+16));
         }
@@ -170,7 +170,7 @@ static void relative_points(const FollowupPlacementHooks *h) {
     native_game_image.menu_context_saved_select_01 = 0; native_game_image.postflight_prefix_gate = 0;
     if (native_game_image.context_select) return;
     if (native_game_image.gauge_refresh<=1) {
-        e.value=native_game_image.u58DA.stream_skip; e.phase=FOLLOWUP_CLOCK;
+        e.value=native_game_image.stream_skip; e.phase=FOLLOWUP_CLOCK;
         if (!(e.value&2u)) native_game_image.postflight_prefix_gate = 1;
         if (e.value&3u) return;
     } else native_game_image.postflight_prefix_gate = 1;

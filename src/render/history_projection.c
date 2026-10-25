@@ -72,7 +72,7 @@ void prepare_history_projection_point(HistoryProjectionWork *work) {
         work->delta[i] >>= work->shift;
         work->absolute[i] >>= work->shift;
     }
-    native_game_image.u5954.current_colour = (work->slot_index & 1) ?
+    native_game_image.current_colour = (work->slot_index & 1) ?
            (alternate ? 3 : 8) : (alternate ? 12 : 10);
 }
 

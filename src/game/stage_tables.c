@@ -62,7 +62,7 @@ int16_t mode_offset(void) {
 }
 
 StreamPtr skip_stream_records(StreamPtr stream) {
-    int n = native_game_image.u58DA.stream_skip & 15;
+    int n = native_game_image.stream_skip & 15;
     return stream + n * 0x34;
 }
 
@@ -74,7 +74,7 @@ int16_t display_value_to_draw(uint16_t *cache, int16_t value) {
     }
     cached = ((int16_t)*cache);
     if (cached >= 0) {
-        if (cached == value || (native_game_image.u58DA.s58DA.display_force & 1)) return -1;
+        if (cached == value || (native_game_image.display_force & 1)) return -1;
         if (!native_game_image.post_input_event) {
             *cache = (uint16_t)(value | 0x8000);
             return value;
@@ -109,7 +109,7 @@ StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
 }
 
 StreamPtr skip_word_for_mode_57(StreamPtr stream) {
-    return native_game_image.u59B4.stream_mode == 0x57 ? stream + 2 : stream;
+    return native_game_image.stream_mode == 0x57 ? stream + 2 : stream;
 }
 
 void load_long_table(const uint8_t *src) {

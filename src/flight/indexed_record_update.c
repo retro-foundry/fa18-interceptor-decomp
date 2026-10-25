@@ -96,7 +96,7 @@ static void publish_control_words(ControlRecord *record, int16_t distance) {
 
 void prepare_indexed_record_context(IndexedRecordWork *work) {
     ControlRecord *record;
-    int16_t index = ((int16_t)native_game_image.u59B4.stream_mode);
+    int16_t index = ((int16_t)native_game_image.stream_mode);
     int16_t distance = 0;
     int16_t step = 0;
     uint8_t controls;
@@ -161,7 +161,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
 
     work->current_word_6c = current;
     work->attitude_adjustment = current < 0x800 ? 0 : attitude_term();
-    if (!(native_game_image.u58CC.cockpit_flags & 0x40u) || (native_game_image.message_state & 0x4000u))
+    if (!(native_game_image.cockpit_flags & 0x40u) || (native_game_image.message_state & 0x4000u))
         return INDEXED_COMMON_TAIL;
     if (!work->phase_byte_scaled && !(header(record) & 0x0008u))
         return INDEXED_EMPTY_ROUTE;

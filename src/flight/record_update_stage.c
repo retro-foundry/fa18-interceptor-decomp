@@ -22,7 +22,7 @@ static unsigned slot_owner(unsigned slot) {
     return slot;
 }
 static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot) {
-    native_game_image.u59B4.stream_mode = (uint16_t)slot;
+    native_game_image.stream_mode = (uint16_t)slot;
     native_game_image.script_record = (uint16_t)(slot*512u);
     select_slot(hooks,record_at(slot_owner(slot)),0);
 }
@@ -58,7 +58,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
         } else {
             if(!active(h,slot)) return 1;
             if(slot>=14) { ControlRecord *slot_ref = record_at(slot); slot_ref->flags = (uint8_t)(slot_ref->flags|4u); }
-            native_game_image.u59B4.stream_mode = (uint16_t)slot; native_game_image.script_record = (uint16_t)(slot*512u);
+            native_game_image.stream_mode = (uint16_t)slot; native_game_image.script_record = (uint16_t)(slot*512u);
 
             if(slot==4) {
                 f->child=RECORD_UPDATE_SECONDARY_CONTROL;
@@ -111,7 +111,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
         }
 
     }
-    periodic=native_game_image.u58DA.stream_skip&15u;
+    periodic=native_game_image.stream_skip&15u;
 
     if(native_simulation_source_due() && periodic==3) { f->child=RECORD_UPDATE_PERIODIC; f->phase=CONTROL_RECORDS_AFTER_PERIODIC; return 0; }
 after_periodic:
@@ -126,7 +126,7 @@ after_periodic:
 
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
-    native_game_image.u59B4.stream_mode = 0; native_game_image.script_record = 0;
+    native_game_image.stream_mode = 0; native_game_image.script_record = 0;
     gate=native_game_image.post_input_event; root_countdown=player_record()->maneuver_timer;
     if(!gate) player_record()->maneuver_timer = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.control[0].maneuver_timer)),-1));
     root_header=player_record()->head&0xfffdu; player_record()->head = root_header;

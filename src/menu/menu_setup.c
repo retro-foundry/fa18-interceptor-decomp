@@ -30,10 +30,10 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
     uint8_t flags;
 
     native_game_image.master_volume_target = (uint32_t)(0x1f0000);
-    flags=native_game_image.u5B58.s5B58.sound_flags;
+    flags=native_game_image.sound_flags;
     if(flags&0x80u) {
         flags=native_game_image.volume_fading;
-        if(!flags) native_game_image.uFF26.master_volume = 0x1f0000;
+        if(!flags) native_game_image.master_volume = 0x1f0000;
     }
     consume(h,MENU_SETUP_SOUND,15); native_game_image.volume_fading = (uint8_t)(1);
     consume(h,MENU_SETUP_CLEAR,0); consume(h,MENU_SETUP_RESET,0);
@@ -48,12 +48,12 @@ void select_menu_sound_pair(uint32_t volume,const MenuSetupHooks *h) {
     uint8_t value=native_game_image.volume_fading;
 
     if(value) return;
-    value=native_game_image.u5B58.s5B58.sound_flags;
+    value=native_game_image.sound_flags;
     if(value&0x80u) {
         consume(h,MENU_SOUND_FREE_BEFORE,0);
         consume(h,MENU_SOUND_FIXED_FIRST,63); consume(h,MENU_SOUND_FIXED_SECOND,63);
     } else {
-        value=native_game_image.u5B58.s5B58.command_gear_gate_02;
+        value=native_game_image.command_gear_gate_02;
         if(!(value&4u)) { consume(h,MENU_SOUND_FREE_OTHER,0); return; }
         consume(h,MENU_SOUND_ARGUMENT_FIRST,volume); consume(h,MENU_SOUND_ARGUMENT_SECOND,volume);
     }
@@ -64,7 +64,7 @@ void begin_menu_countdown(const MenuSetupHooks *h) {
     native_game_image.stage_callback = STAGE_CHOOSE_MENU_EXIT_AFTER_COUNTDOWN;
 }
 uint16_t filter_cockpit_message(uint16_t code,const MenuSetupHooks *h) {
-    uint16_t flags=native_game_image.u58CC.cockpit_flags,state;
+    uint16_t flags=native_game_image.cockpit_flags,state;
 
     if(!(flags&0x100u)) return code;
      native_game_image.message_code = (uint16_t)(code);

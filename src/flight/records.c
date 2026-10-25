@@ -343,7 +343,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
         RecordView state={((uint16_t)native_game_image.control[4].cell_x)|((uint16_t)native_game_image.control[4].x_fraction)};
         const ViewCommandHooks view={record_view_child,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
-        publish_context_record_command(state.event,((int16_t)native_game_image.u59B4.stream_mode),&hooks);
+        publish_context_record_command(state.event,((int16_t)native_game_image.stream_mode),&hooks);
         return (PostflightScheduleResult){state.event,0};
     }
     fprintf(stderr,"native record schedule child unavailable: %u\n",(unsigned)child); abort();

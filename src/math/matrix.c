@@ -298,7 +298,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
         out->d5 = d5 & 0xFFFF0000u;
         out->d6 = d6;
         out->d7 = d7;
-        if (((int16_t)native_game_image.u59B4.stream_mode) == 0) native_game_image.load_trim = 0;
+        if (((int16_t)native_game_image.stream_mode) == 0) native_game_image.load_trim = 0;
         return;
     }
 
@@ -389,7 +389,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     out->d5 = d5;
     out->d6 = d6;
     out->d7 = 13;
-    if (((int16_t)native_game_image.u59B4.stream_mode) == 0) native_game_image.load_trim = (uint16_t)d3;
+    if (((int16_t)native_game_image.stream_mode) == 0) native_game_image.load_trim = (uint16_t)d3;
 }
 
 /* A full turn in native angle units. */

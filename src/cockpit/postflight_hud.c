@@ -319,7 +319,7 @@ void draw_postflight_tape(void) {
     ControlRecord *record = viewed_control_record();
     int32_t altitude;
 
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     if (native_game_image.fixed_readouts) {
         altitude = native_game_image.fixed_altitude;
         if (altitude > 99999) altitude = 99999;
@@ -398,17 +398,17 @@ void draw_postflight_variant(void) {
     record = viewed_control_record();
     if ((record->f63 & 0xF0) != 0x10) {
         if (native_game_image.selected_record < 0) goto transform;
-        if (native_game_image.u593A.s593A.selection_marker_word <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
+        if (native_game_image.selection_marker_word <= 0) {native_game_image.postflight_mark.x = 0x9F; native_game_image.postflight_mark.y = 0x5B;}
         goto display;
     }
 
-    if (native_game_image.u593A.s593A.selection_marker_word > 0
-        && word_abs((int16_t)(native_game_image.u593A.s593A.selection_marker_word - native_game_image.postflight_mark.x)) <= 8
-        && word_abs((int16_t)(((int16_t)native_game_image.u593A.s593A.selection_marker_02) - native_game_image.postflight_mark.y)) <= 8
+    if (native_game_image.selection_marker_word > 0
+        && word_abs((int16_t)(native_game_image.selection_marker_word - native_game_image.postflight_mark.x)) <= 8
+        && word_abs((int16_t)(((int16_t)native_game_image.selection_marker_02) - native_game_image.postflight_mark.y)) <= 8
         && record->range <= 0x900) {
         if (!native_game_image.shoot_cue) {
             if (native_game_image.selected_record < 0) goto clear_cue;
-            native_game_image.u5B54.event_bits = native_game_image.u5B54.event_bits | 4;
+            native_game_image.event_bits = native_game_image.event_bits | 4;
             native_game_image.shoot_cue = 1;
         }
         draw_shoot_cue();
@@ -417,7 +417,7 @@ void draw_postflight_variant(void) {
 clear_cue:
     if (native_game_image.shoot_cue) {
         native_game_image.shoot_cue = 0;
-        native_game_image.u5B54.event_bits = native_game_image.u5B54.event_bits | 8;
+        native_game_image.event_bits = native_game_image.event_bits | 8;
     }
 dot:
     x = native_game_image.postflight_mark.x;
@@ -428,10 +428,10 @@ display:
     y = native_game_image.postflight_mark.y;
     if (x <= 0) goto transform;
     y = (int16_t)(y + native_game_image.redraw_state_word);
-    native_game_image.u5954.current_colour = 10;
+    native_game_image.current_colour = 10;
     plot_ring(x, y, 0x50, RANGE_RING);
     if (native_game_image.selected_record < 0) goto transform;
-    native_game_image.u5954.current_colour = 13;
+    native_game_image.current_colour = 13;
     plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->range) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
     if (record->range > 0x7F00) goto transform;
     if (native_game_image.post_input_event) {

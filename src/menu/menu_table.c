@@ -37,7 +37,7 @@ void consume_menu_table_action(const MenuColdHooks *h) {
             if(action==2) {
                 consume(h,MENU_COLD_CLEAR_TABLE); consume(h,MENU_COLD_RESET);
                 consume(h,MENU_COLD_CLEAR_SUMMARY); consume(h,MENU_COLD_SUMMARY);
-                native_game_image.u574A.s574A.message_queue_word = 0x57;
+                native_game_image.u574A.message_queue_word = 0x57;
             }
         }
         native_game_image.menu_table_action = (uint8_t)(0);

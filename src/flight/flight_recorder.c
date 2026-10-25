@@ -17,7 +17,7 @@ void record_flight_input(void) {
     uint8_t mode;
     uint8_t *cursor;
 
-    if (!native_simulation_source_due() || !native_game_image.schedule_blocked || !(native_game_image.u58CC.cockpit_flags & 0x40)) return;
+    if (!native_simulation_source_due() || !native_game_image.schedule_blocked || !(native_game_image.cockpit_flags & 0x40)) return;
     mode = native_game_image.recorder_mode;
     if (mode != RECORDING && mode != PLAYING) return;
     if (native_game_image.post_input_event) return;

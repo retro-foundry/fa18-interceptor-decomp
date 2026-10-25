@@ -63,7 +63,7 @@ static uint32_t elapsed(const MainTimerHooks *h, uint32_t seconds, Shape_l0 *fra
     delta-=native_game_image.readout_sample;
     delta=0u-delta;
     delta=(uint16_t)delta*1000u;
-    remainder=native_game_image.u5AF6.sample_fraction;
+    remainder=native_game_image.sample_fraction;
     remainder-=fraction->l0;
     quotient=(int32_t)remainder/1000;
     /* DIVS overflow preserves the dividend before EXT.L of its low word. */
@@ -117,7 +117,7 @@ void begin_main_loop_timers(const MainTimerHooks *h) {
         byte(h,((uint8_t *)&native_game_image.player_flags_e),level);
     }
 save_fraction:
-    longword(h,((uint8_t *)((uint8_t *)&native_game_image.previous_fraction)),native_game_image.u5AF6.sample_fraction);
+    longword(h,((uint8_t *)((uint8_t *)&native_game_image.previous_fraction)),native_game_image.sample_fraction);
 }
 int poll_main_loop_timers(const MainTimerHooks *h) {
     uint32_t previous,delta; uint16_t divisor,partial; uint8_t index;
@@ -125,7 +125,7 @@ int poll_main_loop_timers(const MainTimerHooks *h) {
     if((int32_t)previous<0) return 1;
     delta=elapsed(h, previous, ((Shape_l0 *)((uint8_t *)&native_game_image.poll_fraction))); longword(h,((uint8_t *)&native_game_image.readout_divisor),delta);
     if((int32_t)delta>32767) return 1;
-    divisor=native_game_image.u58DA.stream_skip;
+    divisor=native_game_image.stream_skip;
     divisor=(uint16_t)((divisor&7)+1);
     /* DIVU overflow leaves the dividend unchanged. */
     if(delta/divisor<=65535) delta=delta/divisor;
@@ -163,5 +163,5 @@ void sample_main_loop_readout(const MainTimerHooks *h) {
         word(h,((uint8_t *)&native_game_image.readout_value),(uint16_t)value);
     }
 latch:
-    longword(h,((uint8_t *)&native_game_image.readout_source_valid),native_game_image.readout_sample); longword(h,((uint8_t *)((uint8_t *)&native_game_image.poll_fraction)),native_game_image.u5AF6.sample_fraction);
+    longword(h,((uint8_t *)&native_game_image.readout_source_valid),native_game_image.readout_sample); longword(h,((uint8_t *)((uint8_t *)&native_game_image.poll_fraction)),native_game_image.sample_fraction);
 }

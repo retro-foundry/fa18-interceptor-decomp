@@ -55,7 +55,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
         refresh = cached < 0x100;
         if (cached >= 0x100 && cached < 0x400) {
-            uint16_t clock = native_game_image.u58DA.stream_skip & 3u;
+            uint16_t clock = native_game_image.stream_skip & 3u;
             prior_result=clock;
 
             refresh = (header & 0x100u) ? clock == 2 : clock == 0;
@@ -90,7 +90,7 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     native_game_image.magnitude = call.distance;
     native_game_image.control_stream = descriptor->control_stream;
     native_game_image.aux = descriptor->aux;
-    native_game_image.u59B4.stream_mode = call.kind;
+    native_game_image.stream_mode = call.kind;
 
     {
         int32_t result = hooks->consume(hooks->context, &call);

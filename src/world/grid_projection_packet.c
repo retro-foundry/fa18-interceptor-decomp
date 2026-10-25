@@ -103,7 +103,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     if (!hooks || !hooks->triangle || !hooks->pixel) abort();
     native_game_image.u56E6.s56E6.u56E6.line_style_word = 4; native_game_image.u56E6.s56E6.u56E8.line_colour = 0;
     native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0; native_game_image.u56EA.s56EA.poly_mask_blit = 0xffff;
-    native_game_image.u5954.current_colour = 3;
+    native_game_image.current_colour = 3;
     if (hooks->gate) hooks->gate(hooks->context, mode, threshold, depth);
     if (depth < threshold) goto complete;
     native_game_image.keep_line_style = 1;
@@ -130,7 +130,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
         setup.base[i] = (int16_t)setup.base_products[i];
         GRID_FRAME_W16(-0x20 + 2u * i, setup.base[i]);
     }
-    native_game_image.uB390.sB390.poly_vertices_word = 3;
+    native_game_image.uB390.poly_vertices_word = 3;
     if (hooks->setup) {hooks->setup(hooks->context, &setup);GRID_FRAME_REFRESH();}
     /* The source visits a record before testing the decremented count. */
     do {

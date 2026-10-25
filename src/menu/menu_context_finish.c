@@ -74,7 +74,7 @@ native_game_image.origin_adjustment_mode = (uint8_t)(0);
     if((int8_t)mode>=3) {
 
         if((int8_t)mode<=8) {
-            flags=native_game_image.u5B58.s5B58.sound_flags;
+            flags=native_game_image.sound_flags;
 consume(h,(flags&16)?MC_NOISE:MC_ENGINE);
         }
     }
@@ -126,12 +126,12 @@ void finish_menu_context_message(const MenuContextHooks *h) {
     uint8_t state=((uint8_t)native_game_image.message_state_c);
     if((int8_t)state>=0) return;
 native_game_image.post_input_aux = (uint8_t)(1);
-    mask_word(h,&native_game_image.u58CC.cockpit_flags,0x40,1); mask_word(h,&native_game_image.message_state,0x100,1);
+    mask_word(h,&native_game_image.cockpit_flags,0x40,1); mask_word(h,&native_game_image.message_state,0x100,1);
     mask_word(h,&native_game_image.update_display_flags,2,1);
     if(!subtract(h,((uint8_t)native_game_image.mode_select),2)) native_game_image.text_always = (uint8_t)(1);
     consume(h,MC_MESSAGE_TIME); native_game_image.menu_time_saved = (uint32_t)(((uint32_t)native_game_image.readout_sample));
     native_game_image.menu_time_optional = (uint32_t)(native_game_image.readout_sample);
-    native_game_image.u58DA.stream_skip = (uint16_t)(0); native_game_image.post_input_countdown = (uint16_t)(3); callback(h,STAGE_EXPIRE_MENU_CONTEXT);
+    native_game_image.stream_skip = (uint16_t)(0); native_game_image.post_input_countdown = (uint16_t)(3); callback(h,STAGE_EXPIRE_MENU_CONTEXT);
 }
 void expire_menu_context(const MenuContextHooks *h) {
     if(!expired(h)) return;
@@ -171,7 +171,7 @@ void read_menu_time_sample(const MenuContextHooks *h) {
 longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 10)),0);
     longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 14)),0); word(h,((uint16_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_request) + 28)),10);
     consume(h,MC_TIMER_REQUEST); native_game_image.readout_sample = (uint32_t)(native_game_image.menu_time_request_20);
-    longword(h,(uint32_t *)&native_game_image.u5AF6.sample_fraction,native_game_image.menu_time_request_24);
+    longword(h,(uint32_t *)&native_game_image.sample_fraction,native_game_image.menu_time_request_24);
 }
 void update_menu_context(const MenuContextHooks *h) {
     uint8_t phase=native_game_image.player_phase,value,selected; uint16_t status,offset;
@@ -187,7 +187,7 @@ void update_menu_context(const MenuContextHooks *h) {
 offset=(uint16_t)(offset+1);
                 word(h,(uint16_t *)(table+0x10),offset);
 native_game_image.mode_table_changed = (uint8_t)(1);
-                mask_word(h,&native_game_image.status_ca,0xfeff,0); mask_word(h,&native_game_image.u58CC.cockpit_flags,0xffbf,0);
+                mask_word(h,&native_game_image.status_ca,0xfeff,0); mask_word(h,&native_game_image.cockpit_flags,0xffbf,0);
                 mask_word(h,(uint16_t *)player_record(),0xfdff,0);
                 selected=((uint8_t)native_game_image.context_select);
                 if(!selected) {

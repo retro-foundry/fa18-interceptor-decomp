@@ -30,7 +30,7 @@ int draw_indexed_face(StreamPtr *face) {
     uint16_t behind = 0xFFFF;
 
     for (i = 0; i < reads; i++) behind &= copy_vertex(&dst, (const Point3 *)(native_game_image.u8390.bytes + (int16_t)words[1 + i]));
-    native_game_image.u5954.current_colour = (uint16_t)words[1 + reads];
+    native_game_image.current_colour = (uint16_t)words[1 + reads];
     *face += 2 * (2 + reads);
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();
@@ -48,7 +48,7 @@ int draw_outlined_face(StreamPtr *face) {
     *face += 4;
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, (const Point3 *)v);
     if ((int16_t)behind < 0) return 0;
-    native_game_image.u5954.current_colour = 7;
+    native_game_image.current_colour = 7;
     native_game_image.u56E6.s56E6.u56E6.line_style_word = 3;      /* planes */
     native_game_image.u56E6.s56E6.u56E8.line_colour = 3;  /* colour */
     drawn = clip_and_draw_polygon();
@@ -78,7 +78,7 @@ int draw_coloured_face(StreamPtr *face) {
     uint32_t i, copies = (uint32_t)(uint16_t)(count - 4) + 4; /* count, for four or more */
 
     for (i = 0; i < copies; i++, v += 6) behind &= copy_vertex(&dst, (const Point3 *)v);
-    native_game_image.u5954.current_colour = (uint16_t)head[1];
+    native_game_image.current_colour = (uint16_t)head[1];
     *face += 4;
     if ((int16_t)behind < 0) return 0;
     return clip_and_draw_polygon();

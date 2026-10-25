@@ -249,7 +249,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         uint32_t tail;
         unsigned shift;
         cell += 2; ++*ordinal;
-        native_game_image.u59B4.stream_mode = index; native_game_image.item_flags = flags;
+        native_game_image.stream_mode = index; native_game_image.item_flags = flags;
         if (index & 0x80u) fatal_error(0x26);
         PlacementEntry *output_ref = (PlacementEntry *)*output;
         output_ref->head = (uint16_t)((index << 8) | flags);
@@ -273,14 +273,14 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->y = word_asr(((int16_t)native_game_image.work_y), shift);
         output_ref->z = (int16_t)long_asr(z, shift);
         native_game_image.emitted_count = native_game_image.emitted_count + 1;
-        tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.u59B4.s59B4.stream_mode_01 << 24)
-                            : ((uint32_t)*ordinal << 20) | native_game_image.u59BC.cell_packet;
+        tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.stream_mode_01 << 24)
+                            : ((uint32_t)*ordinal << 20) | native_game_image.cell_packet;
         output_ref->extra = tail;
         output_ref->distance = 0; output_ref->rate_countdown = *cycle;
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
         output_ref->visit_counter = 0; output_ref->l14 = 0;
-        native_game_image.u59BC.cell_packet_word = (uint16_t)(tail >> 16);
+        native_game_image.cell_packet_word = (uint16_t)(tail >> 16);
         native_game_image.cache_count = native_game_image.cache_count + 1;
         *output += PLACEMENT_BYTES;
 
@@ -315,7 +315,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
             int16_t x = word_add(((int16_t)native_game_image.grid_origin_x), dx), z = word_add(((int16_t)native_game_image.grid_origin_z), dz);
             if ((int32_t)((int16_t)native_game_image.grid_origin_x) + dx < 0) x = word_add(x, 128);
             if ((int32_t)((int16_t)native_game_image.grid_origin_z) + dz < 0) z = word_add(z, 128);
-            native_game_image.u59BC.cell_packet = ((uint16_t)x << 8 & 0xFF00u) | ((uint16_t)z & 255u);
+            native_game_image.cell_packet = ((uint16_t)x << 8 & 0xFF00u) | ((uint16_t)z & 255u);
         }
         for (k = 0; k < 2; ++k) {
             origin[k] = table_word(c->origin_pairs, word_add(mapped * 4, k * 2));
@@ -332,7 +332,7 @@ static uint8_t *build_placements(const TemplateContext *c, const uint8_t *cursor
             const uint8_t *cell;
             if (selector > 15) fatal_error(0x12);
             selected = table_byte(c->group_helpers, selector);
-            native_game_image.u59BC.cell_packet_word = selected;
+            native_game_image.cell_packet_word = selected;
             for (k = 0; k < 2; ++k)
                 translation[k] = (int32_t)table_word(c->translation_pairs, word_add(selected * 4, k * 2)) * 4;
             cell = at_word(band, selected * CELL_BYTES);

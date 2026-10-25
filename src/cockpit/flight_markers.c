@@ -76,7 +76,7 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     const uint16_t *points = segment_points();
     if ((int8_t)V.menu_transition_flag < 0) return;
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
-    V.u5954.current_colour = 3;
+    V.current_colour = 3;
     draw_marker_stream((uint16_t)native_game_image.projected_pair.x,
                        (uint16_t)native_game_image.projected_pair.y, (native_game_image.u97D2.bytes + 0x214C), out);
 }
@@ -113,7 +113,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     uint8_t heading;
     int direct = 0;
     if (!V.context_smooth) {
-        uint16_t skip = V.u58DA.stream_skip;
+        uint16_t skip = V.stream_skip;
         const int8_t gate = (int8_t)V.menu_transition_flag;
         if (gate < 0) return;
         if (gate) skip &= (uint16_t)(int16_t)gate;
@@ -143,7 +143,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         record->marker_heading = heading;
         record->marker_position = (uint8_t)(((x & 15) << 4) | (y & 15));
         if (!V.context_smooth) return;
-        if (!(V.u58DA.s58DA.display_force & 1)) return;
+        if (!(V.display_force & 1)) return;
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
@@ -154,7 +154,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
     uint16_t *points = segment_points();
     if ((int8_t)V.pause_a <= 0 || !V.context_select) return 0;
     V.u56E6.line_style = 0xfffff;
-    V.u5954.current_colour = 8;
+    V.current_colour = 8;
 
     /* The map's origin, negated and packed as the transform wants it: the X
      * and Z cell words as a high/low pair, the height as a word. */
@@ -172,7 +172,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
             const int labelled = remaining & 1;
             output_depth(out, transform_point(offset, axis ? GRID_NEAR_AXIS1 : across, drop, axis ? across : GRID_DEPTH_AXIS0, points));
             output_depth(out, transform_point(offset, axis ? GRID_FAR_AXIS1 : across, drop, axis ? across : GRID_FAR_AXIS0, points + 3));
-            V.u5954.current_colour = 8;
+            V.current_colour = 8;
             const SegmentDrawResult segment = draw_clipped_segment_result();
             *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SEGMENT, .segment = segment};
             if (labelled && (uint16_t)segment.drawn) {
@@ -193,7 +193,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
                     if (lx < 0) lx = 0;
                 }
                 if (place) {
-                    V.u5954.current_colour = 2;
+                    V.current_colour = 2;
                     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_NUMBER,
                         .number = native_draw_position_number(lx, ly, (int16_t)number, axis ? 1 : 2)};
                 }
@@ -211,16 +211,16 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
         output_depth(out, transform_point(origin_offset, (uint16_t)(record->position_x >> 16), drop,
                                           (uint16_t)(record->position_z >> 16), points));
         if (n && (record->object_type & 0xf0) == 0x20) {
-            V.u5954.current_colour = 3;
+            V.current_colour = 3;
             draw_class_twenty_marker(out);
             continue;
         }
-        if (!n) V.u5954.current_colour = 13;
+        if (!n) V.current_colour = 13;
         else {
-            V.u5954.current_colour = 3;
+            V.current_colour = 3;
             if (!(V.mode_select == 3 && !(record->status & 0x40))) {
-                if (head & 8) V.u5954.current_colour = 13;
-                else V.u5954.current_colour = 1;
+                if (head & 8) V.current_colour = 13;
+                else V.current_colour = 1;
             }
         }
         draw_record_marker(record, drop, out);
@@ -307,11 +307,11 @@ SceneLabelResult draw_scene_position_labels(void) {
         result = (SceneLabelResult){SCENE_LABEL_MATRIX_Z, (int32_t)third, {0}};
         x = (uint32_t)((int32_t)((uint32_t)((int32_t)m->m20 * (int16_t)px) + (uint32_t)((int32_t)m->m21 * (int16_t)py) + third) >> 8);
 
-        V.u5954.current_colour = 2;
+        V.current_colour = 2;
         project_view_point_mode((int16_t)offset, (int16_t)screen_y, (int16_t)x, -1, 0, 0);
         const int16_t number = (int16_t)(V.hud_line_index + 1);
         if ((int16_t)V.projected_pair.x >= 0) {
-            V.u5954.current_colour = 9;
+            V.current_colour = 9;
             result.kind = SCENE_LABEL_NUMBER;
             result.number = native_draw_position_number((int16_t)V.projected_pair.x, (int16_t)V.projected_pair.y, number, 0);
         }

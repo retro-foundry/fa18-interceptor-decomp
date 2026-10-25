@@ -185,7 +185,7 @@ TextDrawResult draw_message_line(void) {
     int16_t selected = native_game_image.selected_record;
     TextDrawResult format={0};
 
-    if (selected >= 0 && !(native_game_image.u58CC.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_delay))) < 0) {
+    if (selected >= 0 && !(native_game_image.cockpit_flags & 0x81) && count_down(((Shape_b0 *)((uint8_t *)&native_game_image.info_delay))) < 0) {
         native_game_image.info_delay = 0xFF;
         if (!info_line(selected,&format)) return (TextDrawResult){0};
     } else if (!message_text()) {

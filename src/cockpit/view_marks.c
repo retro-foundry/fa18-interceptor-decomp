@@ -15,7 +15,7 @@ void draw_view_marker(void) {
 
     if (x <= 1 || x >= 0x13D) return;
     y = (int16_t)(0x81 + native_game_image.redraw_state_word);
-    native_game_image.u5954.current_colour = 8;
+    native_game_image.current_colour = 8;
     plot_pixel_pair(x, y);
     plot_pixel_pair(x, (int16_t)(y + 1));
     plot_pixel_pair(x, (int16_t)(y + 2));
@@ -30,7 +30,7 @@ void draw_gauge_bar(void) {
         native_game_image.gauge_shown = level;
     } else {
         if (level == native_game_image.gauge_shown) return;
-        if (native_game_image.u58DA.s58DA.display_force & 1) native_game_image.gauge_shown = level;
+        if (native_game_image.display_force & 1) native_game_image.gauge_shown = level;
     }
     x = (int16_t)(0x70 + native_game_image.span_origin_y);
     /* C30954: the original draws nothing once the bar is panned to the edge; only a widescreen canvas exposes part of it. */
@@ -39,7 +39,7 @@ void draw_gauge_bar(void) {
     }
     y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
     for (row = 0; row < 22; row++, y--) {
-        native_game_image.u5954.current_colour = level - 1 - row > 0 ? 4 : 0;
+        native_game_image.current_colour = level - 1 - row > 0 ? 4 : 0;
         if (x > 0 && x <= 0x13C) {
             plot_pixel_pair(x, y);
             plot_pixel_pair((int16_t)(x + 2), y);
@@ -166,7 +166,7 @@ void plot_symbol(int16_t x, int16_t y, int16_t large) {
         if (x <= 0x58 || x >= 0xE6 || y <= 0x27 || y >= 0x8D) return;
         shape = SYMBOL_SMALL;
     } else {
-        if (!(native_game_image.u58DA.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
+        if (!(native_game_image.stream_skip & 3) || x <= 0x60 || x >= 0xDE || y <= 0x2E || y >= 0x86) return;
         shape = SYMBOL_LARGE;
     }
     x = (int16_t)(x + native_game_image.span_origin_y);
