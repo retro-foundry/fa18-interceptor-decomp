@@ -225,13 +225,13 @@ def main():
         if line == 'step' and index in latency_at:
             pending.insert(len(pending) - 1, 'latency %d' % latency_at[index])
         if not args.no_early and line == 'step' and index > args.flight_from and index < len(steps):
-            if delay_back and delay_back[0] == index:   # back to the delay of the transcript after an early/late step
-                pending.insert(len(pending) - 1, 'delay %d' % delay_back[1])
-                delay_back = None
-            elif index in flips:
+            if index in flips:
                 # the original's page flip came within the update's own step ('delay 0') or a step late ('delay 2')
                 pending.insert(len(pending) - 1, 'delay %d' % flips[index])
                 delay_back = (index + 1, 1)
+            elif delay_back and delay_back[0] == index:   # back to the delay of the transcript after an early/late step
+                pending.insert(len(pending) - 1, 'delay %d' % delay_back[1])
+                delay_back = None
         if args.clock_now is not None and index < len(steps) and steps[index][1] and 0 <= 0x45af2 - args.mem_offset and 0x45b0a - args.mem_offset <= len(steps[index][1]):
             at = 0x45af2 - args.mem_offset + 8 * args.clock_now
             first = steps[max(0, min(index + args.clock_now, len(steps) - 1))][1]

@@ -347,3 +347,12 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   (`iterlen` hint from the replay). It does not reproduce the original: its frames 279-283 are not the finished terrain without the aircraft but the
   new terrain only partly drawn over the old picture (the coast differs from the final one), so the picture depends on how far the draw had got per frame.
   Result 3483 against 3486 without it, so it was dropped; a match needs the draw interleaved with the frames (snapshots at fractions of the polygon count).
+
+### Picture timing split from game state (2026-10-26, last)
+- `lockstep_replay.py`: an update's "page flip within its own step" (`delay 0`) now takes precedence over the return to the usual delay of the step before
+  (consecutive updates, as in the 6-per-frame scene stages, lost it). `menu_k4` with `--flight-from 300` replays at **3500 of 3501**; with that flag k3 and k5
+  lose 2 and 1 step (3484, 3474) against the previous rule, because their isolated glyph steps become pairs.
+- With the fitted picture delay (`--fit-delay tests/recordings/menu_kN.fa18rec.fit`, a model of when the original shows a finished iteration, see above):
+  `menu_k3` 3494 (`--flight-from 150`), `menu_k4` **3501 of 3501** (`--flight-from 300`), `menu_k5` 3496 (`--flight-from 150`). So in option 4 every one of the 3501
+  frames equals a frame of the build, i.e. the game state agrees completely and only the picture timing was ever off; in options 3 and 5 what is left is the
+  first C10678 frames (278-284 and 284-288), where the original shows the page half drawn.
