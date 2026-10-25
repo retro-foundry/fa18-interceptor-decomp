@@ -168,7 +168,7 @@ static void sort_list(uint8_t *list, int16_t count, DisplaySortResult *result) {
         for (k = 0; k < ENTRY_BYTES; k++) list[ENTRY_BYTES * i + k] = from[k];
         /* C1E472's six-long copy leaves the entry's fourth long for the
          * following list's cached-depth paths. */
-        result->planar_factor = ((const PlacementEntry *)from)->u0C.extra;
+        result->planar_factor = ((const PlacementEntry *)from)->extra;
         result->has_factor = 1;
     }
 }

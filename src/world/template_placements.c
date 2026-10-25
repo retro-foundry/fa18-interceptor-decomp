@@ -255,7 +255,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         output_ref->head = (uint16_t)((index << 8) | flags);
         if (flags & 0x40u) descriptor_index = (uint16_t)*(const GameWord *)(at_word((native_game_image.u8184.bytes), index * 32) + 2);
         descriptor = (ModelDescriptor *)at_word(((uint8_t *)&native_game_image.model_descriptors[16]), word_lsl(descriptor_index, 4) + word_lsl(descriptor_index, 2));
-        output_ref->u02.descriptor = (uint32_t)(uintptr_t)(descriptor);
+        output_ref->descriptor = (uint32_t)(uintptr_t)(descriptor);
         if (!(flags & 0x50u)) { payload_x = *(const uint16_t *)cell; cell += 2; }
         if (!native_game_image.cell_checks) payload_x = (uint16_t)(payload_x << 2);
         x = long_sub(payload_x, (int32_t)table_word(native_game_image.grid_adjust_words, native_game_image.condition_byte_a * 4) * 4);
@@ -275,7 +275,7 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         native_game_image.emitted_count = native_game_image.emitted_count + 1;
         tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.u59B4.s59B4.stream_mode_01 << 24)
                             : ((uint32_t)*ordinal << 20) | native_game_image.u59BC.cell_packet;
-        output_ref->u0C.extra = tail;
+        output_ref->extra = tail;
         output_ref->distance = 0; output_ref->rate_countdown = *cycle;
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
@@ -410,7 +410,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
     native_game_image.last_placement = (uint8_t *)entry; native_game_image.reverse_count = 0;
     for (;;) {
         uint16_t header = entry->head;
-        ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->u02.descriptor);
+        ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->descriptor);
         if (c->hooks && c->hooks->factor) c->hooks->factor(c->hooks->context, entry->y);
         if (!(header & 0x50u)) {
             const uint8_t *flags = descriptor->data;
@@ -432,7 +432,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
 
                 /* C1E228/C1E22A already multiply the slot by four before
                  * C1E236 shifts it another six bits: packets stride 256. */
-                copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets[accepted].bytes, 0), entry->u0C.extra, x, z);
+                copy_descriptor_packet(c, packet, at_word(native_game_image.descriptor_packets[accepted].bytes, 0), entry->extra, x, z);
             } else {
                 native_game_image.descriptor_pointers[accepted] = (uint8_t *)(uintptr_t)0xFFFFFFFFu;
 

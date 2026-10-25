@@ -450,7 +450,7 @@ scan_descriptor:
     w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.detail=low_word(w.detail,(uint16_t)(scan->head)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(64))); if(!(uint16_t)w.detail) goto next_descriptor;
     native_game_image.script_record_02 = (uint16_t)((uint16_t)w.x); w.x=low_word(w.x,(uint16_t)(scan->x_fraction)); w.y=(uint32_t)(scan->height); w.z=low_word(w.z,(uint16_t)(scan->z_fraction));
     }
-    w.root=((uint8_t *)(uintptr_t)(entry->u02.descriptor)); w.root=((uint8_t *)(uintptr_t)(((ControlRecord *)w.root)->f04l)); w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->head)); if((int16_t)w.rate_z>=0) w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->f04w));
+    w.root=((uint8_t *)(uintptr_t)(entry->descriptor)); w.root=((uint8_t *)(uintptr_t)(((ControlRecord *)w.root)->f04l)); w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->head)); if((int16_t)w.rate_z>=0) w.rate_z=low_word(w.rate_z,(uint16_t)(((ControlRecord *)w.root)->f04w));
     w.rate_z=low_word(w.rate_z,(uint16_t)(w.rate_z&(0x3fff))); w.rate_z=low_byte(w.rate_z,(uint8_t)(*indexed(w.root+7,w.rate_z))); frame_ref->model_flags=(uint8_t)w.rate_z; w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(16)));
     if((uint8_t)w.rate_z) w.rate_z=low_word(w.rate_z,0x800); else w.rate_z=low_word(w.rate_z,(uint16_t)(native_game_image.gauge_shown_02)); w.rate_z=sign_word(w.rate_z);
     load_longs(&w,w.scene,0x43,h); w.primary=asr_long(w.primary,8); difference=(int16_t)w.x-(int16_t)w.primary; w.x=low_word(w.x,(uint16_t)(w.x-(uint16_t)(w.primary))); if(difference<0) w.x=low_word(w.x,(uint16_t)(0u-w.x));

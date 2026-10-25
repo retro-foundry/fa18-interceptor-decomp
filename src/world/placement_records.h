@@ -29,7 +29,7 @@ typedef struct GAME_PACKED PlacementEntry {
             uint16_t relation; uint16_t descriptor_low;
 #endif
         };
-    } u02; /* +02 */
+    }; /* +02 */
     int16_t x; /* +06 */
     int16_t y; /* +08 */
     int16_t z; /* +0A */
@@ -43,8 +43,8 @@ typedef struct GAME_PACKED PlacementEntry {
             uint8_t unknown_0C[2];
             uint16_t cell;
 #endif
-        } s0C;
-    } u0C; /* +0C */
+        };
+    }; /* +0C */
     int16_t distance; /* +10 */
     uint8_t rate_countdown; /* +12 */
     uint8_t visit_counter; /* +13 */
@@ -56,13 +56,13 @@ typedef struct GAME_PACKED PlacementEntry {
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
 GAME_FIELD_AT(PlacementEntry, head, head, 0x00);
-GAME_FIELD_AT(PlacementEntry, descriptor, u02.descriptor, 0x02);
-GAME_FIELD_AT(PlacementEntry, relation, u02.relation, 0x02);
+GAME_FIELD_AT(PlacementEntry, descriptor, descriptor, 0x02);
+GAME_FIELD_AT(PlacementEntry, relation, relation, 0x02);
 GAME_FIELD_AT(PlacementEntry, x, x, 0x06);
 GAME_FIELD_AT(PlacementEntry, y, y, 0x08);
 GAME_FIELD_AT(PlacementEntry, z, z, 0x0A);
-GAME_FIELD_AT(PlacementEntry, extra, u0C.extra, 0x0C);
-GAME_FIELD_AT(PlacementEntry, cell, u0C.s0C.cell, 0x0E);
+GAME_FIELD_AT(PlacementEntry, extra, extra, 0x0C);
+GAME_FIELD_AT(PlacementEntry, cell, cell, 0x0E);
 GAME_FIELD_AT(PlacementEntry, distance, distance, 0x10);
 GAME_FIELD_AT(PlacementEntry, rate_countdown, rate_countdown, 0x12);
 GAME_FIELD_AT(PlacementEntry, visit_counter, visit_counter, 0x13);

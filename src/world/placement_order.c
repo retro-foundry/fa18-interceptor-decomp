@@ -65,7 +65,7 @@ static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, i
         p = (OrderPoint){out[0], out[1], out[2]};
 
         if (cells) {
-            uint16_t cell = entry->u0C.s0C.cell;
+            uint16_t cell = entry->cell;
             p.x = add32(p.x, cell_step(sub16(cell >> 8, column)));
             p.z = add32(p.z, cell_step(sub16(cell & 255u, row)));
         }
@@ -87,7 +87,7 @@ static int outside(OrderPoint value, OrderPoint origin, int32_t limit) {
 }
 
 static int eligible_reference(PlacementEntry *entry) {
-    ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->u02.descriptor);
+    ModelDescriptor *descriptor = (ModelDescriptor *)(uintptr_t)(entry->descriptor);
     int32_t flags = (int32_t)(uintptr_t)descriptor->data;
     int16_t at;
     uint8_t attribute;
@@ -238,7 +238,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
         /* These special paths retain only the adjusted words. */
         candidate.x = add16(candidate.x, cell_step(sub16(record->cell_x & 255u, column)));
         candidate.z = add16(candidate.z, cell_step(sub16(record->cell_z & 255u, row)));
-        descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
+        descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->descriptor);
         faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
         height = (int32_t)long_at(faces + 2);
         if ((head & 0x40u) || (record->state & 0xC0u)) {
@@ -252,7 +252,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
             if (!(head & 0x40u)) { native_game_image.error_code = 0x22; fault_hook(); return FRONT; }
         }
     } else candidate = position(entry, column, row, 1);
-    descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
+    descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->descriptor);
     faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
     header = (uint16_t)*(const GameWord *)faces; faces += 2;
     if ((int16_t)header >= 0) {
@@ -357,7 +357,7 @@ void order_placement_cache(void) {
                 p = position(entry, column, row, 1);
                 if (outside(p, ref, 0xA00)) break;
             }
-            entry->u02.relation = entry->u02.relation | relation(reference, entry, column, row, view);
+            entry->relation = entry->relation | relation(reference, entry, column, row, view);
         }
         classified = add16(classified, 1);
         native_game_image.classified_count = classified;
@@ -376,8 +376,8 @@ void order_placement_cache(void) {
         for (i = 0; i <= (uint16_t)classified; ++i) { copy_record(source, scratch); ++source; ++scratch; }
         scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
-            if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == BEHIND) {
-                scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
+            if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == BEHIND) {
+                scratch->relation = scratch->relation & 0x0FFFu;
                 copy_record(scratch, out); ++out;
                 scratch->head = -1;
             }
@@ -386,8 +386,8 @@ void order_placement_cache(void) {
         ++out;
         scratch = ((PlacementEntry *)native_game_image.u8390.bytes);
         for (i = 0; i <= (uint16_t)classified; ++i, ++scratch) {
-            if (((int16_t)scratch->head) >= 0 && (scratch->u02.relation & 0xC000u) == FRONT) {
-                scratch->u02.relation = scratch->u02.relation & 0x0FFFu;
+            if (((int16_t)scratch->head) >= 0 && (scratch->relation & 0xC000u) == FRONT) {
+                scratch->relation = scratch->relation & 0x0FFFu;
                 copy_record(scratch, out); ++out;
             }
         }

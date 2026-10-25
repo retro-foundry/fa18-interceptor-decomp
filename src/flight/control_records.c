@@ -142,7 +142,7 @@ void flag_all_records(void) {
 void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
     uint16_t head = entry->head;
     if (!(head & 0x10)) {
-        uint16_t pair = entry->u0C.s0C.cell;
+        uint16_t pair = entry->cell;
         *low = (int16_t)(pair & 0xFF);
         *high = (int16_t)(pair >> 8);
     } else {

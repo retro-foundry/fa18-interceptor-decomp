@@ -108,12 +108,12 @@ static void alternate_records(const FollowupPlacementHooks *h) {
         unsigned i;
 if (header==0xffffu) return;
         native_game_image.header_byte = (uint8_t)header; native_game_image.bound_shift = header&15u;
-        e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->u02.descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
+        e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const ModelDescriptor *alternate_ref = (const ModelDescriptor *)e.descriptor;
         if ((int32_t)alternate_ref->routine<0 ||
             (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
-        native_game_image.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.u59B4.stream_mode = header>>8; native_game_image.position_valid = 0;
+        native_game_image.extra = ((PlacementEntry *)record)->extra; native_game_image.u59B4.stream_mode = header>>8; native_game_image.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;
         e.transformed=(header&0x50u)!=0;
         e.prior_result=header&15u; /* C1CE62; position/distance preserve it. */

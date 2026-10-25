@@ -27,7 +27,7 @@ void view_transform(Point3 *in, int16_t shift, int16_t *out) {
 }
 
 void grid_relative_position(PlacementEntry *record, int shift, int32_t out[3]) {
-    uint16_t cell = record->u0C.s0C.cell;
+    uint16_t cell = record->cell;
     int16_t column = (int16_t)((cell >> 8) - (native_game_image.grid_origin_x & 0xFF));
     int16_t row = (int16_t)((cell & 0xFF) - (native_game_image.grid_origin_z & 0xFF));
     shift &= 15;
