@@ -33,6 +33,10 @@ static uint32_t divide_signed_word(uint32_t dividend, uint32_t divisor) {
     return ((uint32_t)((int32_t)dividend % word) << 16) | (uint16_t)quotient;
 }
 
+/* The directory and its edge lists are the map packet's byte payload, big-endian like the original's (world/map_packet_*.c parse it so). */
+static int16_t packet_word(const uint8_t *p) { return (int16_t)((uint16_t)p[0] << 8 | p[1]); }
+static Point2 packet_point(const uint8_t *p) { Point2 v; v.x = packet_word(p); v.y = packet_word(p + 2); return v; }
+
 static void set_record_bit(ControlRecord *record, unsigned bit, int enabled) {
     uint8_t flags = record->state;
     flags = enabled ? (uint8_t)(flags | (1u << bit)) :
@@ -134,7 +138,7 @@ static RegionSegmentProbe probe_segment(ControlRecord *record, const Point2 *ver
 static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks *hooks) {
     uint32_t x = record->position_x, y = record->position_z;
     uint16_t index = (uint16_t)(((x >> 24) * 2u) + ((y >> 24) << 6));
-    int16_t offset = (*(int16_t *)((uint8_t *)native_game_image.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index));
+    int16_t offset = packet_word((uint8_t *)native_game_image.fa18_map_packet_packet_runtime_base_1c4 + (int32_t)(int16_t)index);
     const uint8_t *cursor = ((uint8_t *)&native_game_image.fa18_map_packet_packet_runtime_base_1c4);
     if (hooks && hooks->directory)
         hooks->directory(hooks->context, record, x, y, index, offset);
@@ -144,13 +148,13 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
         return;
     }
     cursor += (int32_t)offset;
-    if (*(const GameWord *)cursor < 0) {
+    if (packet_word(cursor) < 0) {
         set_record_bit(record, 1, 0);
         return;
     }
     cursor += 4;
     for (;;) {
-        int16_t count = *(const GameWord *)cursor;
+        int16_t count = packet_word(cursor);
         const uint8_t *first;
         uint16_t crossings = 0;
         cursor += 2;
@@ -160,14 +164,15 @@ static void probe_directory(ControlRecord *record, const RecordRegionProbeHooks 
                 set_record_bit(record, 1, 0);
                 return;
             }
-            count = *(const GameWord *)cursor;
+            count = packet_word(cursor);
             cursor += 2;
             if (hooks && hooks->remaining) hooks->remaining(hooks->context, count);
         }
         first = cursor;
         if (hooks && hooks->group) hooks->group(hooks->context, (const Point2 *)first, crossings);
         while (count > 0) {
-            RegionSegmentProbe segment = probe_segment(record, (Point2 *)cursor, (Point2 *)(count > 1 ? cursor + 4 : first), y & 0x00ffffffu);
+            const Point2 vertex = packet_point(cursor), next = packet_point(count > 1 ? cursor + 4 : first);
+            RegionSegmentProbe segment = probe_segment(record, &vertex, &next, y & 0x00ffffffu);
             cursor += 4;
             if (hooks && hooks->segment) hooks->segment(hooks->context, &segment);
             crossings = (uint16_t)(crossings + segment.crossed);

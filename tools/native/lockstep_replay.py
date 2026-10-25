@@ -118,10 +118,7 @@ def main():
     steps = load(args.recording)
     transcript = (gzip.open(args.recording + '.transcript.gz', 'rt') if os.path.exists(args.recording + '.transcript.gz') else open(args.recording + '.transcript')).read().split('\n')
     mem_path = os.path.join(tempfile.mkdtemp(), 'peer_mem.bin')
-    # The peer's replays depend on where its memory lands (some runs diverge around the flight start of menu_k4 with address
-    # randomisation on), so pin the layout: the numbers in docs/LOCKSTEP_RECORDED_DEBUGGING.md are with it off.
-    pin = ['setarch', '-R'] if shutil.which('setarch') else []
-    cmd = pin + [args.peer, '--lockstep', '--adf', args.adf, '--save-dir', args.save_dir, '--mem-path', mem_path]
+    cmd = [args.peer, '--lockstep', '--adf', args.adf, '--save-dir', args.save_dir, '--mem-path', mem_path]
     if args.demo:
         cmd.append('--demo')
     if args.menu:

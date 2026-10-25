@@ -326,16 +326,12 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   (1961 steps), so they need the right update steps (the hold starts one iteration before the closing entry's window, check with
   `--pixels`).
 
-### Replays depend on the peer's memory layout (2026-10-26)
-- With address randomisation on, some runs of `menu_k4` diverge from step ~1950 (the demo aircraft's `f7C`/`state` take a different path through
-  `advance_main_loop_flight_controls`: 1950 against 1966 of 1990 steps, about one run in two). `lockstep_replay.py` now starts the peer under
-  `setarch -R`; with the layout pinned every run gives the same numbers. The cause in the peer (an address-dependent path, probably in the
-  pointer-keyed simulation-time fields or a read of an unset byte) is not found; the 68000 build has a fixed layout and does not see it.
-- Deterministic numbers: `menu_k3` 3482, `menu_k4` 3477 (latency file with the opening `1`s at 1985, 2032, 2688, 3437 for the
-  one-iteration picture holds), `menu_k5` 3472 (`1063:1, 1069:0`), `menu_demo1` 3493 of 3501; `menu_f1..f4` 2350/1580/1805/1803 of 2501; `demo1` 3001.
-  k4 also has `1759:1` for the hold at 1760-1770 (the earlier "makes the rest worse" was the address-dependent runs): `menu_k4` 3488.
-- Frame 0 of a menu recording (the original's own menu screen) was black in the build: the transcript's first `image` precedes the palette and the bitmap
-  pages. `lockstep_replay.py --menu` now sends them before the first `image`, and the peer loads the pages at an `image` too (+1 step in every menu recording:
-  `menu_k3` 3483, `menu_k4` 3489, `menu_demo1` 3494, `menu_f1..f4` 2351/1581/1806/1804).
-- Steps 154-156 of the options (menu wipe): the hashes show the original passing through two pictures the build never has (154: 0a36f765, 155-156: 644b46ed)
-  before the common one (157), i.e. the menu is erased progressively inside the long key iteration; matching them needs that erase drawn per frame.
+### Replays depended on the peer's memory layout: found and fixed (2026-10-26)
+- With address randomisation on, some runs of `menu_k4` diverged from step ~1950. Moving the game's allocation with a dummy `mmap` reproduced it at will
+  (game below about 0xf77d0000) and a per-step hash of the game image, with pointer words masked, put the first difference at step 1949-1950: the demo
+  aircraft's `state` got a bit written by `probe_record_regions` in one layout only.
+- Cause: `record_region_probe.c` read the map packet's directory and edge lists (`fa18_map_packet_packet_runtime_base_1c4`, a byte payload that
+  `world/map_packet_*.c` parse big-endian) with host-endian `int16_t`/`GameWord`/`Point2` reads. On a little-endian host the directory offsets were
+  byte-swapped, so the walk followed garbage offsets out of the array into whatever lay next to it, which depends on where the allocations sit.
+  It now reads the payload big-endian (`packet_word`/`packet_point`) like the other map packet code; five unpinned runs of k4 agree, and the numbers
+  are the same as the earlier pinned ones, so no recording depended on the garbage. The `setarch -R` pin in `lockstep_replay.py` is removed again.
