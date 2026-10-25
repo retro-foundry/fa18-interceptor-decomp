@@ -98,6 +98,8 @@ def main():
     ap.add_argument('--clock-now', type=int, default=0, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
     ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
     ap.add_argument('--flight-from', type=int, default=2900, help='step from which the original draws flight frames (the picture latency and early flips are derived after it)')
+    ap.add_argument('--fit-delay', metavar='FILE', help='per-step picture delay (0-15 steps back) fitted to the recording, for iterations the original shows late (made by a first pass when missing): a picture-timing model, not game state')
+    ap.add_argument('--force-delay', type=int, help='send this delay instead of the transcript\'s (the fitting pass)')
     ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
     ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
     ap.add_argument('--dump-range', metavar='OFF:LEN', help='have the peer dump only this (hex) range instead of the recorded one; use with --mem-offset (compared against the recorded bytes at that offset)')
@@ -151,7 +153,7 @@ def main():
             elif not changed(u + 1) and changed(u + 2):
                 flips[u + 1] = 2
     latency_at = {}   # step -> latency to give the peer before that step's update
-    if not args.no_latency and not args.hashes and updates:
+    if not args.no_latency and (not args.hashes or args.force_delay is not None) and updates:
         lat_path = args.latency_file or args.recording + '.latency'
         if not os.path.exists(lat_path):
             hash_path = os.path.join(tempfile.mkdtemp(), 'hashes.txt')
@@ -171,19 +173,49 @@ def main():
             if u in found and found[u] != current:
                 current = found[u]
                 latency_at[u] = current
+    fit = {}
+    if args.fit_delay:
+        args.no_early = True   # the fitted delays replace the early/late flips
+        if not os.path.exists(args.fit_delay):
+            hash_path = os.path.join(tempfile.mkdtemp(), 'fit_hashes.txt')
+            sub = [sys.executable, os.path.abspath(__file__), args.recording, '--peer', args.peer, '--adf', args.adf, '--save-dir', args.save_dir, '--hashes', hash_path, '--force-delay', '0', '--no-early', '--flight-from', str(args.flight_from)]
+            if args.demo: sub.append('--demo')
+            if args.menu: sub.append('--menu')
+            if args.latency_file: sub += ['--latency-file', args.latency_file]
+            if args.no_latency: sub.append('--no-latency')
+            if args.steps: sub += ['--steps', str(args.steps)]
+            subprocess.run(sub, check=True, stdout=subprocess.DEVNULL)
+            import json
+            raw, want = {}, {}
+            for l in open(hash_path):
+                i, n, o = l.split()
+                raw[int(i)], want[int(i)] = n, o
+            chosen = {}
+            for i in sorted(want):
+                base = 1 if i >= 33 else 0   # the transcript's own delay: the smallest departure from it that shows the original's picture
+                options = [d for d in range(0, 16) if i - d in raw and raw[i - d] == want[i]]
+                chosen[str(i)] = min(options, key=lambda k: (abs(k - base), k)) if options else base
+            json.dump(chosen, open(args.fit_delay, 'w'))
+        import json
+        fit = {int(k): v for k, v in json.load(open(args.fit_delay)).items()}
     palette_ranges = [tuple(int(v) for v in r.split('-')) for r in args.palette_range]
     for line in transcript:
         if line.startswith('inject ffffffe ') and index > 32 and not any(a <= index <= b for a, b in palette_ranges):
             if index == 33:   # what the recording does after its first palette steps: the usual delay, and the hold released
-                pending += ['delay 1', 'inject ffffffd 00']
+                pending += ['delay %d' % (1 if args.force_delay is None else args.force_delay), 'inject ffffffd 00']
             continue
         if args.tick_adjust and line.startswith('inject 458DA '):
             line = 'inject 458DA %04x' % ((int(line.split()[2], 16) + args.tick_adjust) & 0xffff)
         if args.dump_range and line.startswith('mem '):
             line = 'mem %s %s' % tuple(args.dump_range.split(':'))   # a sub-range of what was recorded: the peer dumps only this
+        if line.startswith('delay ') and (args.fit_delay or args.force_delay is not None):
+            if args.force_delay is not None: pending.append('delay %d' % args.force_delay)
+            continue
         pending.append(line)
         if line not in ('step', 'image'):
             continue
+        if line == 'step' and fit and index in fit and (index == 0 or fit.get(index - 1) != fit[index]):
+            pending.insert(len(pending) - 1, 'delay %d' % fit[index])
         if line == 'step' and index in latency_at:
             pending.insert(len(pending) - 1, 'latency %d' % latency_at[index])
         if not args.no_early and line == 'step' and index > args.flight_from and index < len(steps):

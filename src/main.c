@@ -198,7 +198,7 @@ static void lockstep_pages(NativeFrontend *game) {
     native_lockstep_hold=1;   /* until the driver says the first frames are over */
 }
 static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockstep_mem_length;   /* mem OFFSET LENGTH: dump this range of the game image with each frame */
-static uint8_t lockstep_ring[4][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
+static uint8_t lockstep_ring[16][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
 static unsigned lockstep_count,lockstep_delay;
 static void lockstep_emit(const NativeFrontend *game) {
     if(getenv("LSDBG")) fprintf(stderr,"LS vol %08x %u glyphs %u screen %s stage %x granted %u mode %u cd %d\n",native_game_image.master_volume,lockstep_count,game->glyphs,native_frontend_screen(game),(unsigned)native_game_image.stage_callback,game->flight_cadence.granted,native_game_image.mode_select,(int16_t)native_game_image.post_input_countdown);
@@ -217,7 +217,7 @@ static void lockstep_emit(const NativeFrontend *game) {
     /* The original's colour registers are read before this step's palette load lands: use the previous step's. */
     static uint16_t palette_before[32],palette_now[32];const int lockstep_palette_late=lockstep_count>100 && !palette_given;
     memcpy(palette_before,palette_now,sizeof palette_before);memcpy(palette_now,game->palette,sizeof palette_now);
-    uint8_t *frame=lockstep_ring[lockstep_count&3];
+    uint8_t *frame=lockstep_ring[lockstep_count&15];
     for(unsigned i=0;i<320*256;++i) {
         /* the picture on show is the one before the last update (frontend.c); the 200 lines are rows 0-199 */
         const uint8_t index=i>=320*200?0:native_lockstep_shown_valid?native_lockstep_shown[i]:game->chunky?game->chunky->pages[game->displayed_page][i]:game->indices[i];
@@ -232,8 +232,8 @@ static void lockstep_emit(const NativeFrontend *game) {
 #endif
     }
     /* "delay N": the picture N steps earlier, as the Amiberry peer answers (the original shows an update a frame late) */
-    const unsigned back=lockstep_delay<lockstep_count?(lockstep_delay<3?lockstep_delay:3u):0u;
-    fwrite(lockstep_ring[(lockstep_count-back)&3],1,320*256*3,lockstep_out);
+    const unsigned back=lockstep_delay<lockstep_count?(lockstep_delay<15?lockstep_delay:15u):0u;
+    fwrite(lockstep_ring[(lockstep_count-back)&15],1,320*256*3,lockstep_out);
     ++lockstep_count;
     fflush(lockstep_out);
     if(lockstep_mem_length && lockstep_mem_path) native_lockstep_write_dump(lockstep_mem_path,lockstep_mem_offset,lockstep_mem_length);

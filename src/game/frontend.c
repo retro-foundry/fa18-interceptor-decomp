@@ -350,7 +350,8 @@ static void delay_menu_key(NativeFrontend *game, int key, int down) {
     const unsigned index = game->menu_key_count++;
     game->menu_keys[index].key = key;
     game->menu_keys[index].down = down;
-    game->menu_keys[index].due = game->ticks + MENU_KEY_TICKS;
+    /* Lockstep: the original's iterations are given, and its menu reads the key at the next one. */
+    game->menu_keys[index].due = game->ticks + (game->flight_cadence.external ? 0u : MENU_KEY_TICKS);
 }
 static void deliver_menu_keys(NativeFrontend *game) {
     while (game->menu_key_count && game->ticks >= game->menu_keys[0].due &&

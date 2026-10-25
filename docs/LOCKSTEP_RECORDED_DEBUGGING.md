@@ -258,3 +258,20 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   one more iteration of latency than the scene ("TEXTLAT" experiment) gained only 40 steps, so the text phase is not simply a latency. Left in k3: the menu->transition frames 154-158,
   195-205, 278-284, 392-398, 1080-1087 and 1119-1126 (stage changes shown at the start of an iteration by the original) and typed-text
   glyphs. `menu_f1L` gets worse with it (3461 vs 3482), so it keeps its old latency file.
+
+### Menu key timing and the fitted picture delay (2026-10-25, later)
+- `delay_menu_key` modelled the original's ~5-tick key latency for the standalone build; in lockstep the original's iterations are given, so
+  the key is now read at the first granted iteration (`due = ticks`): `mode_select` is set at step 150 as the original's dump shows
+  at 151. This alone took `menu_demo1` from 637 to 3490 of 3501 steps.
+- `lockstep_replay.py --fit-delay FILE` (first pass fits `FILE`, give it the first time): the original often keeps showing the old picture for
+  the length of a long iteration (8-16 steps); the fit gives, per step, the smallest departure from the usual one-step delay at which an
+  earlier native frame equals the original's (`--force-delay 0` pass; the peer's ring is 16 frames). It is a picture-timing model, not game
+  state: use the plain run to judge the game. Files: `tests/recordings/menu_k{3,4,5}.fa18rec.{latency,fit}`.
+  `menu_k3` (latency/fit from step 150): `python3 tools/native/lockstep_replay.py tests/recordings/menu_k3.fa18rec --peer ... --menu
+  --flight-from 150 --fit-delay tests/recordings/menu_k3.fa18rec.fit`; k4 was derived with `--flight-from 1400`, k5 with 150.
+- Now (with the fit): `menu_k3` 3487, `menu_k4` 3275, `menu_k5` 3488, `menu_demo1` 3490 (all of 3501). Left in k3/k5: frame 0, the key-highlight
+  and menu wipe (151-156, the original is earlier than any native frame, so no delay fits) and the fade at 278-284.
+- k4's flashing message line (steps 1431-1750): the original shows the text steadily, the native alternates with the page shown: the text is
+  drawn into one page only (`info_redraws` 2 -> 0 in iterations that do not swap the draw page, e.g. the six-per-step stage iterations before
+  C10C08) while the original has it on both. `DRAW_PAGE` ($4566C) is equal and constant in both over 1300-1500 (checked with a 45600:200
+  recording), so the difference is in which page the native shows (`displayed_page`) during the cinematic. Not fixed.
