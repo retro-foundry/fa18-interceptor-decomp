@@ -17,13 +17,14 @@ for ln in lines[first - 1:last]:
     if not m:
         raise SystemExit('not a function-like define: ' + ln)
     name, params, body = m[1], [p.strip() for p in m[2].split(',')], m[3].strip()
-    d = re.match(r'do \{ (.*) \} while\(0\)$', body)
+    d = re.match(r'do ?\{ ?(.*?) ?\} ?while ?\(0\)$', body) or re.match(r'do (.*;) while\(0\)$', body)
     if d:
         inner = d[1].strip()
-        body = ('{ ' + inner + ' }') if re.match(r'(u?int\d+_t|unsigned) \w+=', inner) else inner
+        body = ('{ ' + inner + ' }') if re.match(r'(u?int\d+_t|unsigned|int) \w+=', inner) or inner.count(';') > 1 else inner
     elif body == '((void)0)':
         body = ''
-    defs[name] = (params, body)
+        d = True
+    defs[name] = (params, body, bool(d))
 text = '\n'.join(lines[:first - 1] + lines[last:])
 
 def split_args(s):
@@ -61,7 +62,7 @@ def expand(s):
         m = pat.search(s, pos)
         if not m: return out + s[pos:]
         close = find_close(s, m.end() - 1)
-        params, body = defs[m[1]]
+        params, body, stmt = defs[m[1]]
         args = [expand(a) for a in split_args(s[m.end():close])]
         if len(args) != len(params): raise SystemExit('arity of %s: %s' % (m[1], s[m.start():close + 1]))
         sub = dict(zip(params, args))
@@ -69,7 +70,7 @@ def expand(s):
         res = re.sub(r'\b(' + '|'.join(map(re.escape, params)) + r')\b', lambda g: sub[g[1]], body)
         before = (out + s[pos:m.start()]).rstrip(' \t')
         end = close + 1
-        if s[end:end + 1] == ';':   # the body is a whole statement: it carries its own terminator
+        if stmt and s[end:end + 1] == ';':   # the body is a whole statement: it carries its own terminator
             if res == '':
                 if before == '' or before[-1] in ';{}:\n':   # a free-standing check: drop it with its ';'
                     end += 1

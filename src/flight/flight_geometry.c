@@ -36,7 +36,6 @@ static void load_words(GeometryState *w,uint8_t *a,uint16_t mask,int advance,con
 
     if(advance==2) w->geometry=(uint8_t *)next; else if(advance==4) w->table=(uint8_t *)next;
 }
-#define NEGB(f,id) do { w.f=low_byte(w.f,(uint8_t)(0u-w.f)); } while(0)
 
 int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     GeometryState w=f->work;

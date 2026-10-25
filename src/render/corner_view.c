@@ -17,14 +17,6 @@ static CornerViewState restored(const CornerViewHooks *h) {if(h&&h->restored)ret
 static CornerViewState consume(const CornerViewHooks *h,enum CornerViewChild c) {if(h&&h->consume)return h->consume(h->context,c);abort();}
 static uint32_t low_word(uint32_t old,uint16_t n) {return (old&0xffff0000u)|n;}
 #define S(v) ((int16_t)(v))
-#define W(f,id,v) do {w.f=low_word(w.f,(uint16_t)(v));}while(0)
-#define L(f,id,v) do {w.f=(uint32_t)(v);}while(0)
-#define AW(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=low_word(w.f,(uint16_t)(w.f+n_));}while(0)
-#define SW(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=low_word(w.f,(uint16_t)(w.f-n_));}while(0)
-#define NEG(f,id) do {w.f=low_word(w.f,(uint16_t)(0u-w.f));}while(0)
-#define MUL(f,id,v) do {uint16_t n_=(uint16_t)(v);w.f=(uint32_t)((int32_t)S(w.f)*(int16_t)n_);}while(0)
-#define CW(src,dst) ((void)0)
-#define TW(v) ((void)0)
 static CornerViewState save(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {return restored(h);}
 static CornerViewState restore(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {(void)w;return restored(h);}
 static CornerViewState load_words(CornerViewState w,const CornerViewHooks *h,uint32_t at,uint16_t mask) {(void)w;return restored(h);}
@@ -37,11 +29,6 @@ static void subtract(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h
 static void swap(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h) {*v=(*v<<16)|(*v>>16);}
 static void multiply(uint32_t *v,enum CornerViewField f,const CornerViewHooks *h,uint16_t n) {*v=(uint32_t)((int32_t)S(*v)*(int16_t)n);}
 
-#define AL(f,id,v) do {uint32_t n_=(uint32_t)(v);int sum_=native_add_sign32((int32_t)w.f,(int32_t)n_);w.f+=n_;w.less=sum_<0;}while(0)
-#define ASL(f,id,n) do {w.f=low_word(w.f,(uint16_t)(w.f<<(n)));}while(0)
-#define ASR(f,id,n) do {unsigned n_=(n)&63u;w.f=n_<32?(uint32_t)((int32_t)w.f>>n_):((int32_t)w.f<0?0xffffffffu:0);}while(0)
-#define EXT(f,id) do {w.f=(uint32_t)(int32_t)S(w.f);}while(0)
-#define NL(f,id) do {w.f=0u-w.f;}while(0)
 static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint16_t mask) {
  if(h && h->restored){return restored(h);}
  uint32_t *values[]={&w.first_x,&w.first_y,&w.depth,&w.x,&w.y,&w.z,&w.scratch,&w.selector};
@@ -52,14 +39,14 @@ static CornerViewState load_post(CornerViewState w,const CornerViewHooks *h,uint
 /* C2CE82: retain all three exact row-product/sum orders and depth write. */
 CornerViewState corner_rotate_view(CornerViewState w,const CornerViewHooks *h) {
  w.cursor=((GameWord *)&native_game_image.view_angle_matrix);w=load_post(w,h,7);
- MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
- AL(first_x,CV_FIRST_X,w.first_y);AL(first_x,CV_FIRST_X,w.depth);ASR(first_x,CV_FIRST_X,8);W(scratch,CV_SCRATCH,w.first_x);
- w=load_post(w,h,7);MUL(first_x,CV_FIRST_X,w.x);MUL(first_y,CV_FIRST_Y,w.y);MUL(depth,CV_DEPTH,w.z);
- AL(depth,CV_DEPTH,w.first_x);AL(depth,CV_DEPTH,w.first_y);ASR(depth,CV_DEPTH,8);
- MUL(x,CV_X,*w.cursor);++w.cursor;
- MUL(y,CV_Y,*w.cursor);++w.cursor;
- MUL(z,CV_Z,*w.cursor);++w.cursor;
- AL(z,CV_Z,w.x);AL(z,CV_Z,w.y);ASR(z,CV_Z,8);native_game_image.view_depth = (uint16_t)((uint16_t)w.z);
+ { uint16_t n_=(uint16_t)(w.x);w.first_x=(uint32_t)((int32_t)S(w.first_x)*(int16_t)n_); }{ uint16_t n_=(uint16_t)(w.y);w.first_y=(uint32_t)((int32_t)S(w.first_y)*(int16_t)n_); }{ uint16_t n_=(uint16_t)(w.z);w.depth=(uint32_t)((int32_t)S(w.depth)*(int16_t)n_); }
+ { uint32_t n_=(uint32_t)(w.first_y);int sum_=native_add_sign32((int32_t)w.first_x,(int32_t)n_);w.first_x+=n_;w.less=sum_<0; }{ uint32_t n_=(uint32_t)(w.depth);int sum_=native_add_sign32((int32_t)w.first_x,(int32_t)n_);w.first_x+=n_;w.less=sum_<0; }{ unsigned n_=(8)&63u;w.first_x=n_<32?(uint32_t)((int32_t)w.first_x>>n_):((int32_t)w.first_x<0?0xffffffffu:0); }w.scratch=low_word(w.scratch,(uint16_t)(w.first_x));
+ w=load_post(w,h,7);{ uint16_t n_=(uint16_t)(w.x);w.first_x=(uint32_t)((int32_t)S(w.first_x)*(int16_t)n_); }{ uint16_t n_=(uint16_t)(w.y);w.first_y=(uint32_t)((int32_t)S(w.first_y)*(int16_t)n_); }{ uint16_t n_=(uint16_t)(w.z);w.depth=(uint32_t)((int32_t)S(w.depth)*(int16_t)n_); }
+ { uint32_t n_=(uint32_t)(w.first_x);int sum_=native_add_sign32((int32_t)w.depth,(int32_t)n_);w.depth+=n_;w.less=sum_<0; }{ uint32_t n_=(uint32_t)(w.first_y);int sum_=native_add_sign32((int32_t)w.depth,(int32_t)n_);w.depth+=n_;w.less=sum_<0; }{ unsigned n_=(8)&63u;w.depth=n_<32?(uint32_t)((int32_t)w.depth>>n_):((int32_t)w.depth<0?0xffffffffu:0); }
+ { uint16_t n_=(uint16_t)(*w.cursor);w.x=(uint32_t)((int32_t)S(w.x)*(int16_t)n_); }++w.cursor;
+ { uint16_t n_=(uint16_t)(*w.cursor);w.y=(uint32_t)((int32_t)S(w.y)*(int16_t)n_); }++w.cursor;
+ { uint16_t n_=(uint16_t)(*w.cursor);w.z=(uint32_t)((int32_t)S(w.z)*(int16_t)n_); }++w.cursor;
+ { uint32_t n_=(uint32_t)(w.x);int sum_=native_add_sign32((int32_t)w.z,(int32_t)n_);w.z+=n_;w.less=sum_<0; }{ uint32_t n_=(uint32_t)(w.y);int sum_=native_add_sign32((int32_t)w.z,(int32_t)n_);w.z+=n_;w.less=sum_<0; }{ unsigned n_=(8)&63u;w.z=n_<32?(uint32_t)((int32_t)w.z>>n_):((int32_t)w.z<0?0xffffffffu:0); }native_game_image.view_depth = (uint16_t)((uint16_t)w.z);
  return w;
 }
 

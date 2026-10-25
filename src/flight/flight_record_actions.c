@@ -189,11 +189,9 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.x=extended_word((uint16_t)last_ref->u00.s00.x); w.y=extended_word((uint16_t)last_ref->u00.s00.y); w.z=extended_word((uint16_t)last_ref->z);
     /* MOVEM.W sign-extends all coefficients and leaves CCR unchanged. */
     ((void)0);
-#define MULT(field,id,offset) do { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((offset)))); w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)operand); } while(0)
-#define AL(field,id,v) do w.field+=(uint32_t)(v); while(0)
-    w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.primary=word_half(w.primary,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); MULT(product_a,FA_PRODUCT_A,146); MULT(primary,FA_PRIMARY,148); MULT(product_b,FA_PRODUCT_B,150); AL(primary,FA_PRIMARY,w.product_a); AL(primary,FA_PRIMARY,w.product_b);
-    w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.selector=word_half(w.selector,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); MULT(product_a,FA_PRODUCT_A,152); MULT(selector,FA_SELECTOR,154); MULT(product_b,FA_PRODUCT_B,156); AL(selector,FA_SELECTOR,w.product_a); AL(selector,FA_SELECTOR,w.product_b);
-    w.detail=word_half(w.detail,(uint16_t)(w.y)); MULT(x,FA_X,158); MULT(detail,FA_DETAIL,160); MULT(z,FA_Z,162); AL(detail,FA_DETAIL,w.x); AL(detail,FA_DETAIL,w.z);
+    w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.primary=word_half(w.primary,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((146)))); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((148)))); w.primary=(uint32_t)((int32_t)(int16_t)w.primary*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((150)))); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)operand); } w.primary+=(uint32_t)(w.product_a); w.primary+=(uint32_t)(w.product_b);
+    w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.selector=word_half(w.selector,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((152)))); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((154)))); w.selector=(uint32_t)((int32_t)(int16_t)w.selector*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((156)))); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)operand); } w.selector+=(uint32_t)(w.product_a); w.selector+=(uint32_t)(w.product_b);
+    w.detail=word_half(w.detail,(uint16_t)(w.y)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((158)))); w.x=(uint32_t)((int32_t)(int16_t)w.x*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((160)))); w.detail=(uint32_t)((int32_t)(int16_t)w.detail*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((162)))); w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)operand); } w.detail+=(uint32_t)(w.x); w.detail+=(uint32_t)(w.z);
     w.primary=asr(w.primary,6); w.selector=asr(w.selector,6); w.detail=asr(w.detail,6);
     last=w.record->u14.position_x; w.record->u14.position_x = last+w.primary;
     last=((uint32_t)w.record->position_y); w.record->position_y = last+w.selector;
@@ -211,11 +209,9 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     if(w.record->object_type!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     w.primary=word_half(w.primary,960); w=consume_input(h,FA_ACTION_NORMALISE,w);
     w.primary=((uint32_t)w.record->f3E); w.selector=w.record->f42; w.detail=w.record->f46;
-    AL(z,FA_Z,w.primary); AL(product_a,FA_PRODUCT_A,w.selector); AL(product_b,FA_PRODUCT_B,w.detail);
+    w.z+=(uint32_t)(w.primary); w.product_a+=(uint32_t)(w.selector); w.product_b+=(uint32_t)(w.detail);
     w.record->f3E = w.z; w.record->f42 = w.product_a; w.record->f46 = w.product_b; w.record->maneuver_timer = 0xffec;
     initialized(h,w.record);
-#undef AL
-#undef MULT
 }
 void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHooks *h) {
     ControlRecord *saved_record;
@@ -281,24 +277,8 @@ w.primary=frame->u08.f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=f
     factor<<=2; shift=(uint16_t)(shift+2); factor<<=8; divisor=(uint16_t)length;
     if(!divisor) { if(!h || !h->divide_exception) abort(); w=h->divide_exception(h->context); quotient=w.primary; shift=(uint16_t)w.detail; }
     else { quotient=factor/divisor; quotient=quotient>0xffff?factor:((factor%divisor)<<16)|quotient; }
-#define PRODUCT(field,id) do { w.field=(uint32_t)((int32_t)(int16_t)w.field*(int32_t)(int16_t)quotient); } while(0)
-    PRODUCT(z,FA_Z); PRODUCT(product_a,FA_PRODUCT_A); PRODUCT(product_b,FA_PRODUCT_B); w.z=asr(w.z,shift); w.product_a=asr(w.product_a,shift); w.product_b=asr(w.product_b,shift);
+    w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)quotient); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)quotient); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)quotient); w.z=asr(w.z,shift); w.product_a=asr(w.product_a,shift); w.product_b=asr(w.product_b,shift);
 
     if(((int16_t)frame->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     native_game_image.normalized.w[0] = (uint16_t)w.z; native_game_image.normalized.w[1] = (uint16_t)w.product_a; native_game_image.normalized.w[2] = (uint16_t)w.product_b;
-#undef PRODUCT
 }
-#undef B
-#undef W
-#undef L
-#undef P
-#undef AW
-#undef AB
-#undef EW
-#undef EL
-#undef ASW
-#undef ASL
-#undef ALW
-#undef CWORD
-#undef CBYTE
-#undef CLONG
