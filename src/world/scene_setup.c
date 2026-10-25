@@ -29,8 +29,8 @@ static void take_scene_pointers(uint8_t input) {
     const ModelDescriptor *from = &native_game_image.model_descriptors[input == 0x10 ? 3 : 4];
     ModelDescriptor *scene = &native_game_image.model_descriptors[16];
 
-    scene->u00.f00l = 0x00C1ED4Cu;
-    scene->data = from->data; scene->f08 = from->f08; scene->f0C = from->f0C; scene->faces = from->faces;
+    scene->routine = 0x00C1ED4Cu;
+    scene->data = from->data; scene->control_stream = from->control_stream; scene->aux = from->aux; scene->faces = from->faces;
 }
 
 /* The root's kind byte, from the scene's second pointer: its first word,

@@ -660,28 +660,20 @@ typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
 typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 
 
-/* A model descriptor: a pointer to the model's data (its header word picks
- * the attribute table) and its face list. */
+/* A model descriptor: the placement routine that draws it, a pointer to the model's data (its header word picks
+ * the attribute table), its command stream and auxiliary data, and its face list. */
 typedef struct GAME_PACKED ModelDescriptor {
-    union GAME_PACKED {
-        uint32_t f00l;
-#if defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_LITTLE_ENDIAN__
-        struct GAME_PACKED { uint16_t f00_low; int16_t f00w; };   /* the long's high word, which sits first on the 68000 */
-#else
-        int16_t f00w;
-#endif
-    } u00; /* +00 */
+    uint32_t routine; /* +00: the placement routine; a negative value disables the entry */
     uint8_t *data; /* +04 */
-    uint8_t *f08; /* +08 */
-    uint8_t *f0C; /* +0C */
+    uint8_t *control_stream; /* +08: the model's command stream */
+    uint8_t *aux; /* +0C: its auxiliary data */
     uint8_t *faces; /* +10 */
 } ModelDescriptor;
 GAME_RECORD_SIZE(ModelDescriptor, 0x14);
-GAME_FIELD_AT(ModelDescriptor, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(ModelDescriptor, f00w, u00.f00w, 0x00);
+GAME_FIELD_AT(ModelDescriptor, routine, routine, 0x00);
 GAME_FIELD_AT(ModelDescriptor, data, data, 0x04);
-GAME_FIELD_AT(ModelDescriptor, f08, f08, 0x08);
-GAME_FIELD_AT(ModelDescriptor, f0C, f0C, 0x0C);
+GAME_FIELD_AT(ModelDescriptor, control_stream, control_stream, 0x08);
+GAME_FIELD_AT(ModelDescriptor, aux, aux, 0x0C);
 GAME_FIELD_AT(ModelDescriptor, faces, faces, 0x10);
 
 

@@ -110,8 +110,8 @@ if (header==0xffffu) return;
         native_game_image.header_byte = (uint8_t)header; native_game_image.bound_shift = header&15u;
         e.descriptor=((uint8_t *)(uintptr_t)(((PlacementEntry *)record)->u02.descriptor)); e.phase=FOLLOWUP_ALTERNATE_DESCRIPTOR;
         const ModelDescriptor *alternate_ref = (const ModelDescriptor *)e.descriptor;
-        if (alternate_ref->u00.f00w<0 ||
-            (alternate_ref->u00.f00l==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
+        if ((int32_t)alternate_ref->routine<0 ||
+            (alternate_ref->routine==0xC1ED48u && ((int32_t)native_game_image.target_point.y)<-0x400000)) goto advance;
         for(i=0;i<3;++i) e.point[i]=(*(GameWord *)((uint8_t *)&((PlacementEntry *)record)->x + (2*i)));
         native_game_image.extra = ((PlacementEntry *)record)->u0C.extra; native_game_image.u59B4.stream_mode = header>>8; native_game_image.position_valid = 0;
         e.phase=FOLLOWUP_ALTERNATE_POINT;

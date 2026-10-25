@@ -37,8 +37,8 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     native_game_image.header_byte = (uint8_t)header;
     native_game_image.bound_shift = header & 15u;
 
-    if (descriptor->u00.f00w < 0) return;
-    routine = descriptor->u00.f00l;
+    if ((int32_t)descriptor->routine < 0) return;
+    routine = descriptor->routine;
     if (routine == PLACEMENT_MODEL_NEAR && ((int32_t)native_game_image.target_point.y) < -0x380000) return;
     for (i = 0; i < 3; ++i) {
         point[i] = (*(GameWord *)((uint8_t *)&((PlacementEntry *)(record))->x + (2 * i)));
@@ -88,8 +88,8 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
     call = (ScenePlacementCall){.routine=routine, .parameters=descriptor->data, .header=header,
         .distance=record->distance, .kind=(int16_t)(int8_t)(header >> 8), .prior_result=prior_result};
     native_game_image.magnitude = call.distance;
-    native_game_image.control_stream = descriptor->f08;
-    native_game_image.aux = descriptor->f0C;
+    native_game_image.control_stream = descriptor->control_stream;
+    native_game_image.aux = descriptor->aux;
     native_game_image.u59B4.stream_mode = call.kind;
 
     {
