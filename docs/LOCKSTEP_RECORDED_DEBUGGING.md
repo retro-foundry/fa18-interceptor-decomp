@@ -383,8 +383,16 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   each snapshot (the original types its message at the start of the iteration) matched none of them. A match needs snapshots inside the polygon fill (the blitter's row progress).
 
 ## Practice bot (option 4)
-- `fa18_native --bot` (SDL or headless) flies practice mode itself: `src/diagnostics/practice_bot.c` reads the control records (player = record 0, lead aircraft = record 4)
-  once per update iteration and presses keys through `native_frontend_event`: throttle at 80% (F8, level $60 of $78; the instruction for the training), level wings, pitch 0 until speed 2000 then -1200, gear up above 150 ft, climb to
-  about 11,800 ft, then follow the lead's altitude, heading and speed and press the trigger every 30 decisions. Start practice from the menu with key 4 and watch the window;
-  it logs `bot: phase ...` lines to stderr. Presses made during the flight's start are lost, so held keys are pressed again every 20 decisions.
-- `tools/native/practice_bot.py` is the same bot driving the lockstep peer (no window).
+- The game's own instructions (practice part 2): "BRING THRUST TO 80%, FOLLOW LEAD AIRCRAFT, THEN PERFORM THE SAME MANEUVERS ... POSITION YOURSELF BEHIND LEAD AIRCRAFT OR PRESS (RETURN)
+  TO BE RE-POSITIONED. EACH NEXT (RETURN) WILL SKIP A MANEUVER."
+- `fa18_native --bot` (SDL or headless) follows them: `src/diagnostics/practice_bot.c` reads the control records (player = record 0, lead aircraft = record 4) once per update
+  iteration and presses keys through `native_frontend_event`. It takes off by itself (throttle level 80% with F8 = $60 of $78, level wings, pitch 0 until speed 2000 then -1200,
+  gear up above 150 ft, climb to about 11,800 ft). Then it presses Return once (re-position behind the lead) and only follows the lead: the lead's pitch and roll, plus a
+  correction of the heading and altitude drift. Start practice from the menu with key 4 and watch the window; it logs `bot: phase ...` to stderr. Presses made during the flight's
+  start are lost, so the F8 press is repeated until the aircraft moves.
+- `tools/native/practice_bot.py` is the older bot driving the lockstep peer (no window).
+- Found with it: the root control and view of the record loop (C22D5E) run with A1 = the player and A2 = $C46984 (record 4, the lead); the native loop used the player as the
+  companion, so the Return clone step (C232A4: copies A2 over A1, then places the clone at (9,1,-97) in A2's frame) copied the player onto itself. Now `select_slot(record_at(4),1)`:
+  Return puts the player beside the lead with its attitude and speed (measured: 100 right and 377 behind, same altitude). Replays unchanged (demo1 3001/3001, k4 3501, k3 3500, k5 3498).
+- Still open: in the native build the lead flies straight (heading 27192, pitch 0, roll 0, speed 6267, altitude falling ~10 ft per 600 decisions) for 4000+ decisions, with or
+  without Return; its maneuvers never start. Whether the original's lead maneuvers here is not yet checked (needs the original running the practice flight).

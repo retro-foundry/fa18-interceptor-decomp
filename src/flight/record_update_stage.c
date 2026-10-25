@@ -130,7 +130,7 @@ after_release:
     gate=native_game_image.post_input_event; root_countdown=player_record()->maneuver_timer;
     if(!gate) player_record()->maneuver_timer = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.control[0].maneuver_timer)),-1));
     root_header=player_record()->head&0xfffdu; player_record()->head = root_header;
-    select_slot(hooks,player_record(),1);
+    select_slot(hooks,record_at(4),1); /* C22D5E: A1 = the player, A2 = $C46984 (record 4, the lead aircraft) for the root control and view */
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;
 after_root_control:
     f->child=RECORD_UPDATE_ROOT_VIEW; f->phase=CONTROL_RECORDS_AFTER_ROOT_VIEW; return 0;
