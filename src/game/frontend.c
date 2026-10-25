@@ -734,6 +734,10 @@ static void run_updates(NativeFrontend *game) {
     if(intro_family(screen) && !n && native_game_image.stage_callback==STAGE_ADVANCE_DELAYED_MENU && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
         native_display_read_pixels(game); memset(game->indices,0,320*256);
     }
+    /* Lockstep: the original wipes the menu inside the iteration that reads the key, so until an iteration shows something else the
+     * screen on show is black (it would otherwise keep the menu's last picture while no iteration runs). */
+    if(game->flight_cadence.external && intro_family(screen) && !n && native_game_image.stage_callback==STAGE_ADVANCE_DELAYED_MENU && native_lockstep_shown_valid)
+        memset(native_lockstep_shown,0,sizeof native_lockstep_shown);
     /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
      * menu's rate; any other screen change ends the tick's iterations. */
     for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)) ||

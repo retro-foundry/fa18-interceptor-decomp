@@ -279,3 +279,17 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   `host/fa18.lua` gives the original's two pages at a step: both held the text at 1300 and 1500.) `menu_k4` 3275 -> 3449.
 - Plain runs without the fit (latency only; give the same `--flight-from`): k3 3457, k4 3090, k5 3428 of 3501. Commands:
   k3 and k5 `--flight-from 150`, k4 `--flight-from 1400` (the fit files were derived with these).
+
+### State after the page-cycle and menu-wipe fixes
+- The original wipes the menu inside the iteration that reads the key; with no iteration running afterwards the screen on show is black
+  (`run_updates` blanks `native_lockstep_shown` in lockstep while C0FECE waits). With the page cycle (draw page selected and swapped every
+  iteration in every stage) and the key read at the first granted iteration, with the fit and latency files in `tests/recordings`
+  (`--flight-from 150` for k3/k5, `1400` for k4, plus `--fit-delay tests/recordings/menu_kN.fa18rec.fit`):
+  `menu_k3` 3489, `menu_k4` 3450, `menu_k5` 3491, `menu_demo1` 3491 of 3501; plain latency-only k3 3457, k4 3090, k5 3428.
+  `demo1` 3001, `demo1_12000` 12001, `demo1_24000` 23064, `menu_f1..f4` 2182/1465/1608/1612 (1-2 below before the key change: the selected
+  line's highlight shows 3 steps before the original's), `menu_f1L` 3481. RTG-040 build compiles with 0 errors.
+- Left, all measured: the highlight of the chosen menu line (151-153, 311 px: the original shows that line blank), the countdown message
+  one step earlier (154), the first scene frames of C10678 (278-288: the original shows the half-drawn picture, sea blue before the
+  sky, so it needs mid-iteration drawing), k4's windscreen pips at the cinematic's end (1988-1997, 2033-2043) and a 2x2 blinking HUD
+  pixel at (120,186). `derive_latency` is fragile: the `latency 0` entries after short holds (k4 1997, 2043, 2699, 3448) can be lost when a
+  derivation pass differs by a frame; keep the committed `.latency` files.
