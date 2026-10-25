@@ -202,3 +202,27 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Remaining demo1_24000 differences (starting 20267): end-of-mission typewriter text (20442-20548), a few stripes near 20666 and
   20842-20891, periodic 2-pixel/radar-blip differences from 22753, and the cockpit message line cycling ALT/HDG/SPD pages out of
   phase (23224-24000: the page shown differs; `$45884` counts seconds identically but offset by a constant).
+
+## Menu transitions (2026-10-25): menu -> demo 1 and menu -> F1..F4
+- Snapshot of the original at the main menu: `host/fa18.lua` `snapshot=lockstep-start.state press=1300 record=menu1 save_at=3600 record_stop`
+  (writes `snapshots/menu1.state`, ignored by git; `record=` now counts steps in the plain protocol too). The build starts in the menu
+  with `--menu`; `menustart` in the script args selects the full protocol (stage/update/inject/mem lines) without `demo`.
+- Recording a path (key at step 150), from `projects/fa18-interceptor`:
+  `... --script-args "snapshot=menu1.state continue=all diffs ack_timeout=60 stop_steps=3500 peer=fa18_native_lockstep menustart palette=99999 pages pagesteps=29 tap=1@150 inject=45AE6:4,458E0:2,45890:1,45936:4 record_orig=/dev/shm/DIR memcmp=45700:1600"`
+  with `lockstep_record_pack.py /dev/shm/DIR tests/recordings/NAME.fa18rec` beside it (wait for the packer to exit before replaying).
+  `tap=f1@150`..`f4` for the function keys. `palette=99999` records the colour registers every step.
+- Replay: `lockstep_replay.py tests/recordings/menu_demo1.fa18rec --peer ... --menu [--palette-range A-B]`. The palette is given for the
+  first 32 steps only (the demo convention); `--palette-range 300-345` also gives it for the scene fade.
+- Recordings: `menu_demo1` (key 1, 3501 steps: 637 equal), `menu_f1`..`menu_f4` (2501 steps: about 333 equal each; the four paths are
+  the same screens up to the briefing map).
+- Fixed on the way: the mode-key table at C0FFDE was read as host longs over a byte array, so every key but the first failed
+  on little-endian and the demo selection fell into the briefing stages (now typed `mode_branch[6]`). With it the stage sequence
+  of menu -> demo equals the original's (C0FECE, C0FA04, C0FA4C, C0FA80, C10C08, ... C10DAE), only later.
+- Why most steps still differ: the original's visible state changes part-way through the long iterations (stage tick and the
+  palette fade target at the start, the erase of the menu and the typed text glyph by glyph, the first world frame), while the
+  build runs the whole iteration at the step the original finishes it (stage 25 steps late at C10D8A, fade starting 10 steps
+  late, whole messages typed at once). Needs either granting the iteration at its start (`grant=start` gave the same update steps:
+  C0EFD4 is entered at the end of the previous one in these stages) or revealing an iteration's glyph/page writes over the
+  steps the original takes (the `glyph_rows` hook in `fa18.lua` already logs the original's glyph rows per step).
+- F1..F4: the briefing map screen draws, but the grid labels sit at other positions and rows of the sea are black in places
+  (steps 348+, 136 to 1127 pixels).

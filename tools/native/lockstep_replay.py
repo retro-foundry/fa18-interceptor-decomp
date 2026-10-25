@@ -105,7 +105,7 @@ def main():
     ap.add_argument('--hashes', metavar='FILE', help='only write "STEP native-crc orig-crc" per step (the pass that derives the latency file)')
     ap.add_argument('--latency-file', metavar='FILE', help='per-update picture latency derived from the recording (default RECORDING.latency; made by a first pass when missing)')
     ap.add_argument('--no-latency', action='store_true', help='do not give the peer the original\'s extra picture latency')
-    ap.add_argument('--palette-steps', type=int, default=32, metavar='N', help='give the peer the recorded colour registers only for the first N steps (default 32; the recording may hold more)')
+    ap.add_argument('--palette-range', action='append', default=[], metavar='A-B', help='also give the peer the recorded colour registers at steps A..B (they are given for the first 32 only)')
     ap.add_argument('--pixels', type=int, help='list differing pixels of that step (orig vs native RGB)')
     ap.add_argument('--dump', nargs=2, metavar=('STEP', 'PNG'), help='save that step as a PNG: original above, native below, differences red')
     ap.add_argument('--mem-offset', type=lambda v: int(v, 16), default=0x45700, help='image offset the recorded memory range starts at')
@@ -169,9 +169,10 @@ def main():
             if u in found and found[u] != current:
                 current = found[u]
                 latency_at[u] = current
+    palette_ranges = [tuple(int(v) for v in r.split('-')) for r in args.palette_range]
     for line in transcript:
-        if line.startswith('inject ffffffe ') and index >= args.palette_steps:
-            if index == args.palette_steps:   # what the recording does after its last palette step: the usual delay, and the hold released
+        if line.startswith('inject ffffffe ') and index > 32 and not any(a <= index <= b for a, b in palette_ranges):
+            if index == 33:   # what the recording does after its first palette steps: the usual delay, and the hold released
                 pending += ['delay 1', 'inject ffffffd 00']
             continue
         if args.tick_adjust and line.startswith('inject 458DA '):
