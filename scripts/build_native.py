@@ -5,7 +5,9 @@ tools/native/regen_game_data.sh); the build reads neither the ADF nor the execut
 The structure layout is the 68000's, with 32-bit pointers, so the build is 32-bit: -m32 on Linux
 (build/linux32-cmake; needs a 32-bit libc and SDL3 for -m32), a Win32 generator elsewhere.
 With Nix: nix develop --command python3 scripts/build_native.py (or nix build .#native).
---lockstep builds the peer host/fa18.lua drives (fa18_native_lockstep, indexed pages like the Amiga build)."""
+--lockstep builds the peer host/fa18.lua drives (fa18_native_lockstep, indexed pages like the Amiga build).
+--debug builds with debug information and no optimisation (CMAKE_BUILD_TYPE=Debug) in its own build directory and
+copies the result to build/native/fa18_native_debug (fa18_native_lockstep_debug with --lockstep), so a release build is not overwritten."""
 from pathlib import Path
 import argparse
 import shutil
@@ -18,6 +20,8 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--lockstep', action='store_true',
                         help='Build the indexed-video peer the lockstep harness drives (build/native/fa18_native_lockstep)')
+    parser.add_argument('--debug', action='store_true',
+                        help='Debug build: debug information, no optimisation, separate build directory and output name')
     parser.add_argument('--sdl3-source-dir', type=Path,
                         help='Local SDL3 source tree when SDL3 is not installed')
     parser.add_argument('--clang', action='store_true',
@@ -41,21 +45,23 @@ def main():
     # Windows and Linux can share a checkout (for example through WSL), but
     # compiler/generator caches cannot be shared between the two systems.
     if sys.platform == "linux":
-        build = ROOT / (("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake") + ("-clang" if args.clang else ""))
+        build = ROOT / (("build/linux32-lockstep" if args.lockstep else "build/linux32-cmake") + ("-clang" if args.clang else "") + ("-debug" if args.debug else ""))
     else:
-        build = ROOT / ("build/native-lockstep-cmake" if args.lockstep else "build/native-cmake")
+        build = ROOT / (("build/native-lockstep-cmake" if args.lockstep else "build/native-cmake") + ("-debug" if args.debug else ""))
+    config = "Debug" if args.debug else "Release"
     subprocess.run([sys.executable, "scripts/prune_build_artifacts.py", "--quiet"],
                    cwd=ROOT, check=True)
     subprocess.run(["cmake", "-S", ".", "-B", str(build),
-                    "-DBUILD_TESTING=OFF", "-DCMAKE_BUILD_TYPE=Release", *configure], cwd=ROOT, check=True)
-    subprocess.run(["cmake", "--build", str(build), "--config", "Release",
+                    "-DBUILD_TESTING=OFF", "-DCMAKE_BUILD_TYPE=" + config, *configure], cwd=ROOT, check=True)
+    subprocess.run(["cmake", "--build", str(build), "--config", config,
                     "--target", "fa18_native", "--parallel", "8"], cwd=ROOT, check=True)
     name = "fa18_native.exe" if sys.platform == "win32" else "fa18_native"
-    candidates = [build / "native/Release" / name, build / "native" / name]
+    candidates = [build / "native" / config / name, build / "native" / name]
     source = next((path for path in candidates if path.is_file()), None)
     if source is None:
         raise SystemExit("Native build did not produce the executable")
-    output = ROOT / "build/native" / (name.replace("fa18_native", "fa18_native_lockstep") if args.lockstep else name)
+    suffix = "_debug" if args.debug else ""
+    output = ROOT / "build/native" / (name.replace("fa18_native", "fa18_native_lockstep" + suffix) if args.lockstep else name.replace("fa18_native", "fa18_native" + suffix))
     output.parent.mkdir(parents=True, exist_ok=True)
     shutil.copy2(source, output)
     print(output)
