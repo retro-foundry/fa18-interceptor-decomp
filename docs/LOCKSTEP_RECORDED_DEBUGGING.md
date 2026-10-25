@@ -362,3 +362,6 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   apart, so the original's time per op is far from uniform (changed pixels per op do not explain it either: 64%, 73%, 93%, 96% of the changed pixels).
   A per-op cost (polygon size, edges) would turn this into a rule; the debug code (`native_lockstep_draw_op` in `clip_and_draw_polygon_retained`, snapshots in
   `run_updates`, an `iterlen` hint from the replay) is not committed.
+- Per-op cost for the C10678 draw: the polygon ops at 276 and their blit areas (rows x words) put the original's frames 279-284 at 0%, 10%, 82%, 87%, 99%,
+  100% of the summed area (equal frame times would be 0, 20, 40, ...), so the blitter area alone is not the time; ops 1-8 are eight identical large
+  fills and fall inside one frame, so the time is dominated by something that is not in the draw ops (projection/clipping between the polygons).
