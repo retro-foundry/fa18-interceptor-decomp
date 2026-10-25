@@ -386,11 +386,14 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - The game's own instructions (practice part 2): "BRING THRUST TO 80%, FOLLOW LEAD AIRCRAFT, THEN PERFORM THE SAME MANEUVERS ... POSITION YOURSELF BEHIND LEAD AIRCRAFT OR PRESS (RETURN)
   TO BE RE-POSITIONED. EACH NEXT (RETURN) WILL SKIP A MANEUVER."
 - `fa18_native --bot` (SDL or headless) follows them and decides nothing on a schedule: `src/diagnostics/practice_bot.c` presses F8 (throttle level 80%, $60 of $78) and then
-  reads the lead aircraft's record (control record 4) once per update iteration and copies its moves through the cursor keys: the lead's pitch and roll, corrected by the drift in
-  altitude and heading. The lead starts its takeoff when the player's speed is non-zero (advance_flight_record_stream), so the bot does not rotate before it: it pulls up when the
-  lead's pitch says so (measured: both at ~2340 speed on the runway, the lead climbing at pitch -2096, the bot following, both level at ~9800 ft). The gear goes up when both are
-  off the ground; Return is pressed when the lead is more than 4000 away (re-position behind it). Start practice from the menu with key 4 and watch the window; it logs
-  `bot: me ... | lead ...` to stderr.
+  reads the lead aircraft's record (control record 4) once per update iteration. The lead starts its takeoff when the player's speed is non-zero, so the bot does not rotate
+  before it. The bot is behind the lead, so it keeps the lead's last 600 states and copies a move when it reaches the place where the lead made it (the stored state nearest to
+  its own position): that state's pitch and roll through the cursor keys, corrected by the drift in altitude and heading. The gear goes up when both are off the ground.
+  When the game prompts "TRIGGER FOR: <maneuver>" (messages $2E..$34) it presses Space, the trigger; Return (re-position behind the lead, which also skips a maneuver) only when
+  the lead is more than 4000 away. Start practice from the menu with key 4 and watch the window; it logs `bot: ...` to stderr (BOTV=1: every iteration).
+- Measured: after Space the lead flies the maneuvers (loops, rolls, turns; pitch to +-6000, roll -14400, heading changes of thousands) and the bot, with only keys and the 80%
+  thrust, loses it within a maneuver (several thousand units away, 10,000+ ft off) and gets back with Return, which also moves on a maneuver. Keeping up needs a better
+  controller (throttle changes against the instruction, a lead-pursuit law instead of copying attitude).
 - `tools/native/practice_bot.py` is the older bot driving the lockstep peer (no window).
 - Found with it: the root control and view of the record loop (C22D5E) run with A1 = the player and A2 = $C46984 (record 4, the lead); the native loop used the player as the
   companion, so the Return clone step (C232A4: copies A2 over A1, then places the clone at (9,1,-97) in A2's frame) copied the player onto itself. Now `select_slot(record_at(4),1)`:
