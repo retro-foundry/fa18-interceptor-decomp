@@ -338,3 +338,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - The menu wipe (measured on the original: 153 menu, 154 the top 124 rows cleared, 155-156 black, 157 the countdown message) is now reproduced in
   `run_updates` for the iteration that reads the key (stage C0FECE, no iteration for four frames): `menu_k3` 3486, `menu_k4` 3492, `menu_k5` 3475,
   `menu_demo1` 3495, `menu_f1..f4` 2353/1583/1808/1806.
+- Steps 278-284 of options 3 and 5 (the first C10678 frames): the update line at 276 starts an iteration that lasts nine frames (the next one is at 285). The
+  original draws it straight onto the page on show: frames 279-283 are the new terrain without the aircraft model (and 278 a small first part), the
+  complete picture is there from 284; the build shows the complete picture from 278. Matching it needs the draw order captured: snapshot the picture after
+  the terrain pass and before the first model, show it from start+3 to start+L-2 (L = frames to the next update) and the old picture before. The
+  recordings' other long iterations (k4 305-323, the one-iteration latency holds) are probably the same effect.
