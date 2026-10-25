@@ -728,6 +728,7 @@ static void run_updates(NativeFrontend *game) {
     const int credits_cleared=game->screen==NATIVE_CREDITS && game->credits_exit>CREDITS_CLEAR_TICKS;
     if(game->flight_cadence.external && !credits_cleared) n=game->flight_cadence.granted-game->flight_cadence.consumed;
     const enum NativeScreen screen=game->screen;
+    const unsigned n_total=n;
     if(screen==NATIVE_CREDITS && !n && (credits_cleared || !game->flight_cadence.external)) native_display_read_pixels(game); /* show the cleared text */
     /* The menu is wiped as soon as the key is read, but the countdown's message shows only
      * INTRO_COUNTDOWN_START_TICKS frames later: until then the screen is black. */
@@ -752,7 +753,9 @@ static void run_updates(NativeFrontend *game) {
             if(game->chunky) memcpy(history[0],game->chunky->pages[game->displayed_page],sizeof history[0]);
             else {native_display_read_pixels(game);memcpy(history[0],game->indices,sizeof history[0]);}   /* no indexed pages: read the bitplanes */
             if(history_count<3) ++history_count;
-            memcpy(native_lockstep_shown,history[native_lockstep_latency<history_count?native_lockstep_latency:history_count-1],sizeof native_lockstep_shown);
+            { unsigned L=native_lockstep_latency; if(n==1 && n_total>=2) ++L;   /* several iterations in one frame: the original shows the one before the last (its newest publication waits for the next vblank) */ if(L>=history_count) L=history_count-1;
+              /* a latency past the three kept pictures holds the one already on show */
+              if(L<3) memcpy(native_lockstep_shown,history[L<history_count?L:history_count-1],sizeof native_lockstep_shown); }
             native_lockstep_shown_valid=1;
         }
         native_frontend_update(game);

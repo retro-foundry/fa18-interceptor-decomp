@@ -298,3 +298,13 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   `menu_f1..f4` 2184/1467/1610/1614 of 2501 (above the original baselines 2183/1466/1609/1613).
 - 278-288 (C10678's first frames): the original already shows the typed green text lines over rows 67-88 where the native still shows the scene;
   the text appears in the native about 5 steps later (the typewriter runs its iteration at the end where the original types at its start).
+
+### The picture of a frame with several iterations (2026-10-25, last)
+- When the original ran two or more iterations in one frame the picture it shows is the one before the *second to last* (the newest publication
+  waits for the next vblank): `run_updates` now takes the history picture one older in those frames (`n_total>=2`). A latency past the three kept
+  pictures holds the picture already on show (the earlier unchecked `history[3]` read happened to do that). This is not a fit: it is a rule
+  from the recording's own update counts, and it fixed the every-other-step typed glyph of the menus (k4 576-1169) and most of the F1-F4 steps.
+- Plain runs (latency files, no `--fit-delay`; the fit files are removed as stale): `menu_k3` 3482, `menu_k4` 3432, `menu_k5` 3455, `menu_demo1` 3493 of
+  3501; `menu_f1..f4` 2350/1580/1805/1803 of 2501; `demo1` 3001, `demo1_12000` 12001, `demo1_24000` 23072.
+  Commands: k3 and k5 `--flight-from 150`, k4 `--flight-from 1400`.
+- `--fit-delay` stays in `lockstep_replay.py` as an explicit picture-timing model but is not used by the committed recordings.
