@@ -238,3 +238,17 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Still off: the typed briefing text is a glyph early/late every other step in places (1387-1695), and the map-zoom / chase-camera
   cinematic between C10C08 and C10CFE (orig 2642-3952) runs about 41-71 steps ahead of the original: the original's stage C10B1E
   (replace the player, 41 steps) shows its effects from the start of its iteration; same cause as for the menu -> demo path.
+
+### Menu options 3, 4, 5 (2026-10-25)
+- Recordings `menu_k3` (key 3 = TRAINING: DEMO OF MANEUVERS, mode_select 2), `menu_k4` (key 4 = PRACTICE MANEUVERS), `menu_k5` (key 5 =
+  QUALIFICATION), 3501 steps each; `menu_k3m` is key 3 again with the dump range `46184:2048` (control records 0..3) for record diffs.
+  Record with `recf.sh NAME KEY STEPS ""` (see above); delete `NAME.fa18rec.latency` after the build changes: it is derived from the first
+  replay, so a latency made with a wrong build is wrong.
+- Key 3 was a takeoff scene because (a) `advance_delayed_menu` mode 2 wrote the request word through `word(h,&control[4].f02b,..)`, which on a
+  little-endian host straddled +3/+4 instead of the word at +2 (record 4 never spawned, `drop_lost_selection_result` cleared the target), and
+  (b) the maneuver stream table `at_C2366A` (longs: flag, stream code) was initialised as words and read as longs (crash).
+- The memory dump swaps a union by its first widest member; `emit_game_data.py` now prefers a member with 2/4-byte leaves over a bytes-only
+  one, and unions the code writes as words (orientation matrix, `angle_x/heading`) list the word member first.
+- Now: `menu_k3` 1423, `menu_k4` 2651, `menu_k5` 3048 of 3501. k3 flight (1146-2800): the picture matches except edge pixels: the
+  maneuver demo runs one update ahead (native C10D8A leaves its countdown one iteration earlier: orig 1147, native 1140). k4: the runway
+  swoop cinematic (C10C08..C10D8A, steps 1400-1900) leads the original (C10C68 at 1806 vs 1820).
