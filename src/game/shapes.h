@@ -78,17 +78,17 @@ GAME_FIELD_AT(Shape_w0_l0, w0, u00.w0, 0x00);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w0_w2_w4_w6 {
-    int16_t w0; /* +00 */
-    int16_t w2; /* +02 */
-    int16_t w4; /* +04 */
-    int16_t w6; /* +06 */
-} Shape_w0_w2_w4_w6;
-GAME_RECORD_SIZE(Shape_w0_w2_w4_w6, 0x08);
-GAME_FIELD_AT(Shape_w0_w2_w4_w6, w0, w0, 0x00);
-GAME_FIELD_AT(Shape_w0_w2_w4_w6, w2, w2, 0x02);
-GAME_FIELD_AT(Shape_w0_w2_w4_w6, w4, w4, 0x04);
-GAME_FIELD_AT(Shape_w0_w2_w4_w6, w6, w6, 0x06);
+typedef struct GAME_PACKED LineSegment {
+    int16_t x0; /* +00 */
+    int16_t y0; /* +02 */
+    int16_t x1; /* +04 */
+    int16_t y1; /* +06 */
+} LineSegment;
+GAME_RECORD_SIZE(LineSegment, 0x08);
+GAME_FIELD_AT(LineSegment, x0, x0, 0x00);
+GAME_FIELD_AT(LineSegment, y0, y0, 0x02);
+GAME_FIELD_AT(LineSegment, x1, x1, 0x04);
+GAME_FIELD_AT(LineSegment, y1, y1, 0x06);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
@@ -170,13 +170,13 @@ GAME_FIELD_AT(Shape_l0_l4_l8_wC, wC, wC, 0x0C);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_b0_b1 {
-    uint8_t b0; /* +00 */
-    uint8_t b1; /* +01 */
-} Shape_b0_b1;
-GAME_RECORD_SIZE(Shape_b0_b1, 0x02);
-GAME_FIELD_AT(Shape_b0_b1, b0, b0, 0x00);
-GAME_FIELD_AT(Shape_b0_b1, b1, b1, 0x01);
+typedef struct GAME_PACKED MarkOffset {
+    uint8_t dx; /* +00 */
+    uint8_t dy; /* +01 */
+} MarkOffset;
+GAME_RECORD_SIZE(MarkOffset, 0x02);
+GAME_FIELD_AT(MarkOffset, dx, dx, 0x00);
+GAME_FIELD_AT(MarkOffset, dy, dy, 0x01);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
@@ -400,15 +400,15 @@ GAME_FIELD_AT(Shape_w0_l0_w4_and_14_more_c88487, w6C, w6C, 0x6C);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_w4_b1E {
+typedef struct GAME_PACKED PlayerLogHeader {
     uint8_t unknown_00[4];
-    uint16_t w4; /* +04 */
+    uint16_t enlistments; /* +04: zero until the first enlistment is finished */
     uint8_t unknown_06[24];
-    uint8_t b1E; /* +1E */
-} Shape_w4_b1E;
-GAME_RECORD_SIZE(Shape_w4_b1E, 0x1F);
-GAME_FIELD_AT(Shape_w4_b1E, w4, w4, 0x04);
-GAME_FIELD_AT(Shape_w4_b1E, b1E, b1E, 0x1E);
+    uint8_t callsign; /* +1E: the first character of the pilot name */
+} PlayerLogHeader;
+GAME_RECORD_SIZE(PlayerLogHeader, 0x1F);
+GAME_FIELD_AT(PlayerLogHeader, enlistments, enlistments, 0x04);
+GAME_FIELD_AT(PlayerLogHeader, callsign, callsign, 0x1E);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */

@@ -32,12 +32,12 @@ void draw_postflight_tuple_pairs(void) {
     int pair;
     native_game_image.u5954.current_colour = 3;
     for (pair = 0; pair < 2; ++pair, tuple += 8) {
-        int16_t x0 = add_word(((Shape_w0_w2_w4_w6 *)tuple)->w0, native_game_image.span_origin_y);
-        int16_t x1 = add_word(((Shape_w0_w2_w4_w6 *)tuple)->w4, native_game_image.span_origin_y);
+        int16_t x0 = add_word(((LineSegment *)tuple)->x0, native_game_image.span_origin_y);
+        int16_t x1 = add_word(((LineSegment *)tuple)->x1, native_game_image.span_origin_y);
         int16_t y0, y1;
         if (!horizontal_visible(x0) || !horizontal_visible(x1)) continue;
-        y0 = add_word(((Shape_w0_w2_w4_w6 *)tuple)->w2, native_game_image.redraw_state_word);
-        y1 = add_word(((Shape_w0_w2_w4_w6 *)tuple)->w6, native_game_image.redraw_state_word);
+        y0 = add_word(((LineSegment *)tuple)->y0, native_game_image.redraw_state_word);
+        y1 = add_word(((LineSegment *)tuple)->y1, native_game_image.redraw_state_word);
         draw_line_to_row(x0, y0, x1, y1, 0xC7);
     }
 }

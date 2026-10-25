@@ -115,9 +115,9 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline
     int8_t dx, dy;
 
     for (;;) { /* upper right */
-        Shape_b0_b1 *at_ref = ((Shape_b0_b1 *)at);
-    dx = (int8_t)at_ref->b0;
-        dy = (int8_t)at_ref->b1;
+        MarkOffset *at_ref = ((MarkOffset *)at);
+    dx = (int8_t)at_ref->dx;
+        dy = (int8_t)at_ref->dy;
         at += 2;
         if (dy < 0) break;
         dy = (int8_t)-dy;
@@ -127,15 +127,15 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline
     y = (int16_t)(y - 1);
     for (;;) { /* lower right, back up the table */
         at -= 2;
-        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
-        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
+        dy = (int8_t)((MarkOffset *)at)->dy;
+        dx = (int8_t)((MarkOffset *)at)->dx;
         if (dx < 0) break;
         if (--steps < 0) goto found;
     }
     at += 2;
     for (;;) { /* lower left */
-        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
-        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
+        dx = (int8_t)((MarkOffset *)at)->dx;
+        dy = (int8_t)((MarkOffset *)at)->dy;
         at += 2;
         if (dy < 0) break;
         dx = (int8_t)-dx;
@@ -145,8 +145,8 @@ void plot_ring_point(int16_t x, int16_t y, int16_t steps, const uint8_t *outline
     y = (int16_t)(y + 1);
     for (;;) { /* upper left */
         at -= 2;
-        dy = (int8_t)((Shape_b0_b1 *)at)->b1;
-        dx = (int8_t)((Shape_b0_b1 *)at)->b0;
+        dy = (int8_t)((MarkOffset *)at)->dy;
+        dx = (int8_t)((MarkOffset *)at)->dx;
         if (dx < 0) return;
         dx = (int8_t)-dx;
         dy = (int8_t)-dy;
