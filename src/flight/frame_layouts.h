@@ -6,56 +6,61 @@
 
 #include "game/record.h"
 
-/* The stack frame collide_scene_motion works in (flight/flight_dynamics.c):
- * arguments above the frame base, locals below it. */
-typedef struct GAME_PACKED CollideSceneMotionFrame {
-    uint32_t l3C; /* +00 */
-    uint32_t l38; /* +04 */
-    uint8_t unknown_08[22];
-    uint16_t l1E; /* +1E */
-    uint16_t l1C; /* +20 */
-    uint8_t unknown_22[16];
-    uint16_t l0A; /* +32 */
-    uint16_t l08; /* +34 */
-    uint16_t l06; /* +36 */
-    uint8_t l04; /* +38 */
-    uint8_t unknown_39[1];
-    uint8_t l02; /* +3A */
-    uint8_t unknown_3B[9];
-    uint32_t f08; /* +44 */
-} CollideSceneMotionFrame;
-GAME_RECORD_SIZE(CollideSceneMotionFrame, 0x48);
-/* The base address points 0x3C bytes into CollideSceneMotionFrame: locals lie below it. */
-GAME_FIELD_AT(CollideSceneMotionFrame, l3C, l3C, 0x00);
-GAME_FIELD_AT(CollideSceneMotionFrame, l38, l38, 0x04);
-GAME_FIELD_AT(CollideSceneMotionFrame, l1E, l1E, 0x1E);
-GAME_FIELD_AT(CollideSceneMotionFrame, l1C, l1C, 0x20);
-GAME_FIELD_AT(CollideSceneMotionFrame, l0A, l0A, 0x32);
-GAME_FIELD_AT(CollideSceneMotionFrame, l08, l08, 0x34);
-GAME_FIELD_AT(CollideSceneMotionFrame, l06, l06, 0x36);
-GAME_FIELD_AT(CollideSceneMotionFrame, l04, l04, 0x38);
-GAME_FIELD_AT(CollideSceneMotionFrame, l02, l02, 0x3A);
-GAME_FIELD_AT(CollideSceneMotionFrame, f08, f08, 0x44);
-
-/* The stack frame scene_reference_distance works in
- * (flight/flight_dynamics.c): arguments above the frame base, locals below
- * it. */
-typedef struct GAME_PACKED SceneReferenceDistanceFrame {
-    uint16_t l1A; /* +00 */
-    uint8_t unknown_02[2];
+/* The locals of collide_scene_motion (C266AE), which scene_reference_distance (its child) shares: the structure starts at
+ * the original's A6 minus 60 and ends with the record index it was handed, so the base address a pointer to it
+ * carries is 60 bytes in. Several fields overlap as they do in the 68000 code (a long cleared over two words). */
+typedef struct GAME_PACKED SceneMotionLocals {
+    int32_t shift_z;                    /* -3C: the cell offset in z, scaled to the position's fraction */
+    int32_t shift_x;                    /* -38 */
+    uint8_t unknown_34[22];
+    uint16_t plane_count;               /* -1E: the plane tests left for the current model */
+    uint16_t mesh_retries;              /* -1C: starts at 8 */
+    uint16_t player_x_fraction;         /* -1A: the player's x fraction, copied at the start */
+    uint8_t unknown_18[2];
     union GAME_PACKED {
-        uint32_t l16;
+        uint32_t player_height;         /* -16 */
         struct GAME_PACKED {
-            uint8_t unknown_04[2];
-            uint16_t l14;
-        } s04;
-    } u04; /* +04 */
-} SceneReferenceDistanceFrame;
-GAME_RECORD_SIZE(SceneReferenceDistanceFrame, 0x08);
-/* The base address points 0x1A bytes into SceneReferenceDistanceFrame: locals lie below it. */
-GAME_FIELD_AT(SceneReferenceDistanceFrame, l1A, l1A, 0x00);
-GAME_FIELD_AT(SceneReferenceDistanceFrame, l16, u04.l16, 0x04);
-GAME_FIELD_AT(SceneReferenceDistanceFrame, l14, u04.s04.l14, 0x06);
+            uint8_t unknown_16[2];
+            uint16_t player_z_fraction; /* -14: overwrites the low half of the height copy, as the original does */
+        } s16;
+    } u16;
+    uint8_t unknown_12[8];
+    union GAME_PACKED {
+        uint32_t counters;              /* -0A: cleared as one long */
+        struct GAME_PACKED {
+            uint16_t records_seen;      /* -0A: record descriptors visited (at most 6) */
+            uint16_t visited;           /* -08: descriptors scanned */
+        } s0A;
+    } u0A;
+    uint16_t limit;                     /* -06: the number of descriptors to scan (emitted count) */
+    uint8_t model_flags;                /* -04: the model's flag byte (bit 4 the convex mesh test) */
+    uint8_t unknown_03[1];
+    union GAME_PACKED {
+        uint16_t head;                  /* -02: the placement head word */
+        struct GAME_PACKED {
+            uint8_t head_index;         /* -02: its first byte, as the 68000 holds it */
+            uint8_t head_flags;         /* -01: its second byte (bit 4 a record, bit 6 skip) */
+        } s02;
+    } u02;
+    uint8_t unknown_3C[8];
+    uint32_t argument_index;            /* +08 from A6: the record index the routine was handed */
+} SceneMotionLocals;
+GAME_RECORD_SIZE(SceneMotionLocals, 0x48);
+GAME_FIELD_AT(SceneMotionLocals, shift_z, shift_z, 0x00);
+GAME_FIELD_AT(SceneMotionLocals, shift_x, shift_x, 0x04);
+GAME_FIELD_AT(SceneMotionLocals, plane_count, plane_count, 0x1E);
+GAME_FIELD_AT(SceneMotionLocals, mesh_retries, mesh_retries, 0x20);
+GAME_FIELD_AT(SceneMotionLocals, player_x_fraction, player_x_fraction, 0x22);
+GAME_FIELD_AT(SceneMotionLocals, player_height, u16.player_height, 0x26);
+GAME_FIELD_AT(SceneMotionLocals, player_z_fraction, u16.s16.player_z_fraction, 0x28);
+GAME_FIELD_AT(SceneMotionLocals, records_seen, u0A.s0A.records_seen, 0x32);
+GAME_FIELD_AT(SceneMotionLocals, visited, u0A.s0A.visited, 0x34);
+GAME_FIELD_AT(SceneMotionLocals, limit, limit, 0x36);
+GAME_FIELD_AT(SceneMotionLocals, model_flags, model_flags, 0x38);
+GAME_FIELD_AT(SceneMotionLocals, head, u02.head, 0x3A);
+GAME_FIELD_AT(SceneMotionLocals, head_index, u02.s02.head_index, 0x3A);
+GAME_FIELD_AT(SceneMotionLocals, head_flags, u02.s02.head_flags, 0x3B);
+GAME_FIELD_AT(SceneMotionLocals, argument_index, argument_index, 0x44);
 
 /* The stack frame project_scene_motion works in
  * (flight/flight_motion_helpers.c): arguments above the frame base, locals
