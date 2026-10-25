@@ -55,7 +55,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     if(!outside) { outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { outside=(int16_t)w.rate_y<(int16_t)w.y; }
     if(!outside) { outside=(int16_t)w.rate_y>(int16_t)w.z; }
-    if(!outside) { if(((ControlRecord *)w.root)->f7A!=5) goto finished; }
+    if(!outside) { if(((ControlRecord *)w.root)->region_state!=5) goto finished; }
     w.primary=low_word(w.primary,(uint16_t)(*(const GameWord *)w.scene)); w.scene+=2;
     { int32_t count=(int16_t)w.primary-1; w.primary=low_word(w.primary,(uint16_t)(w.primary-1)); if(count<0) goto finished; }
     do {
@@ -66,8 +66,8 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         if((uint16_t)w.detail!=native_game_image.u59B4.stream_mode) continue;
         if(!outside) goto finished;
         
-        if(((ControlRecord *)w.root)->f7A==3) ((ControlRecord *)w.root)->f7A = 5;
-        else { if(((ControlRecord *)w.root)->f7A==4) ((ControlRecord *)w.root)->f7A = 5; }
+        if(((ControlRecord *)w.root)->region_state==3) ((ControlRecord *)w.root)->region_state = 5;
+        else { if(((ControlRecord *)w.root)->region_state==4) ((ControlRecord *)w.root)->region_state = 5; }
         ((ControlRecord *)w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
     } while(decrement(&w.primary,FG_PRIMARY,h));
 finished:

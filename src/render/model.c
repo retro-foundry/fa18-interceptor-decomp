@@ -810,7 +810,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
             }
             return aircraft_descriptor(call->parameters,MODEL_FRAME);
         }
-        if(record->f7A!=5 && ((int16_t)record->maneuver_timer)<0) record->u00.s00.u00.head = flags|0x40;
+        if(record->region_state!=5 && ((int16_t)record->maneuver_timer)<0) record->u00.s00.u00.head = flags|0x40;
         /* C22B04-C22B18 touches only flags: retain the caller's actual
          * shift/refresh phase (or selected-position calculation). */
         return call->prior_result;

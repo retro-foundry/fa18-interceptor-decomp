@@ -91,7 +91,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     }
 
     record->zone = (uint8_t)(previous_status + 1);
-    record->f7A = 3;
+    record->region_state = 3;
     if ((type & 0xF0u) != 0x20u) record->u00.s00.u00.head = (uint16_t)(record->u00.s00.u00.head | 0x1080u);
 
     if ((int16_t)source_word < 0) {

@@ -492,7 +492,7 @@ if((uint16_t)w.value==native_game_image.script_record) goto selected_reference_h
     w.value=narrow_word(w.value,(uint16_t)w.value>>8); w.value=narrow_word(w.value,(uint16_t)w.value>>1);
     w.value=narrow_byte(w.value,w.value|0x80); w.record->view_link = (uint8_t)w.value; goto keep_record;
 check_reference:
-    ((void)0); if(w.record->f7A==5) w.record->f7A = 3;
+    ((void)0); if(w.record->region_state==5) w.record->region_state = 3;
     if(!byte_bit(h,&((ControlRecord *)w.viewer)->u00.s00.u00.s00.flags,6)) goto resolve_zone;
     w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|1); working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(0xc46184u)); if(w.value==native_address((uint32_t)(uintptr_t)(w.viewer))) goto prepare_view_projection;
 select_nearest_reference:

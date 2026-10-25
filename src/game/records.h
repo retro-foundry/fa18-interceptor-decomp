@@ -344,7 +344,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint32_t fuel; /* +72 */
     uint16_t f76; /* +76 */
     uint16_t f78; /* +78 */
-    uint8_t f7A; /* +7A */
+    uint8_t region_state; /* +7A: 3 once its region has placed it, 4 or 5 as it is released */
     uint8_t f7B; /* +7B */
     uint8_t f7C; /* +7C */
     uint8_t detail_shift; /* +7D */
@@ -463,7 +463,7 @@ GAME_FIELD_AT(ControlRecord, marker_heading, marker_heading, 0x71);
 GAME_FIELD_AT(ControlRecord, fuel, fuel, 0x72);
 GAME_FIELD_AT(ControlRecord, f76, f76, 0x76);
 GAME_FIELD_AT(ControlRecord, f78, f78, 0x78);
-GAME_FIELD_AT(ControlRecord, f7A, f7A, 0x7A);
+GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
 GAME_FIELD_AT(ControlRecord, f7B, f7B, 0x7B);
 GAME_FIELD_AT(ControlRecord, f7C, f7C, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);

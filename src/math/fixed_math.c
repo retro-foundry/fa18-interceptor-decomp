@@ -465,9 +465,9 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
         return;
     }
     if (distance > 0x1E00) {
-        if (r->f7A == 4) r->f7A = 3;
-    } else if (r->f7A == 3) {
-        r->f7A = 4;
+        if (r->region_state == 4) r->region_state = 3;
+    } else if (r->region_state == 3) {
+        r->region_state = 4;
     }
     if (!native_game_image.script_record) return;
     if (distance > 0x1800) {

@@ -910,7 +910,7 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
     int32_t limit;
     int i;
 
-    if (record->f7A == 5) record->f7A = 3;
+    if (record->region_state == 5) record->region_state = 3;
     if (!(viewer->u00.s00.u00.s00.flags & 0x40u)) return 0;
     record->u00.s00.u00.head = record->u00.s00.u00.head | 1u;
     if (viewer == player_record() || record->u04.s04.u04.s04.kind == 8) return 1;

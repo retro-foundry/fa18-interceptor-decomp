@@ -553,9 +553,23 @@ hit:
 miss:
     w.primary=0; return w;
 }
-/* One region of a scene's list (10 bytes): the template record to copy and the words that route it. The
- * routine reads them at fixed offsets from the entry while its cursor walks the same ten bytes. */
-typedef struct GAME_PACKED { uint16_t f0, f1, f2, f3, f4; } RegionEntry;
+/* One region of a scene area's list (10 bytes; C28A0E and C28B34 walk it): the template descriptor to copy, the record's
+ * object type, the control-record slot it takes (bits 0-6) and the slot it links to (bits 8-14), the offset of its
+ * start values in the view-parameter table, and the flags that pick its mode, jitter and placement. */
+/* A scene area (C28996): the player's cell box, then the regions inside it. */
+typedef struct GAME_PACKED {
+    int16_t x_min, x_max, z_min, z_max;   /* +0: the box, in cells */
+    uint16_t count;                       /* +8: the number of RegionEntry that follow */
+} SceneArea;
+GAME_RECORD_SIZE(SceneArea, 10);
+
+typedef struct GAME_PACKED {
+    uint16_t template_offset;   /* +0: offset into the model descriptors */
+    uint16_t type;              /* +2: the low byte becomes the record's object type */
+    uint16_t slot_link;         /* +4 */
+    uint16_t view_offset;       /* +6: offset into the view-parameter table */
+    uint16_t flags;             /* +8: bits 8-11 the mode the region belongs to */
+} RegionEntry;
 GAME_RECORD_SIZE(RegionEntry, 10);
 
 void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
@@ -563,10 +577,10 @@ void update_scene_regions(DynamicsState w,const DynamicsHooks *h) {
     if(native_game_image.schedule_blocked) return;
     w.scene=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.u9720.zone_areas_word))); w.rate_z=0;
     for(;;) {
-        const ControlRecord *zone=((ControlRecord *)w.scene);   /* the load_words below fill rate_x/rate_y only */
-        if(FACE_LIST_END(zone)) return;   /* the list ends with a word of ones, not a pointer's high half */
+        const GameLong *area_slot=(const GameLong *)w.scene;   /* the zone area table: pointers to SceneAreas, ended by a word of ones */
+        if(FACE_LIST_END(area_slot)) return;   /* the list ends with a word of ones, not a pointer's high half */
         load_words(&w,((uint8_t *)&native_game_image.control[0].u04.s04.u06.s06.u06.cell_x),0x60,-1,h); occupied=bit(h,&native_game_image.command_status_byte_03,w.rate_z);
-        w.geometry=((uint8_t *)(uintptr_t)(zone->u00.f00l)); load_words(&w,((uint8_t *)w.geometry),0x1e,2,h);
+        w.geometry=((uint8_t *)(uintptr_t)(*area_slot)); load_words(&w,((uint8_t *)w.geometry),0x1e,2,h);
         if((int16_t)w.rate_x<(int16_t)w.detail) goto outside;
         if((int16_t)w.rate_x>(int16_t)w.x) goto outside;
         if((int16_t)w.rate_y<(int16_t)w.y) goto outside;
@@ -581,8 +595,8 @@ outside:
         do {
             const RegionEntry *e=((RegionEntry *)w.geometry);
             w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.geometry+=4;
-            w.detail=low_word(w.detail,(uint16_t)(e->f2)); w.geometry+=2;
-            w.x=low_word(w.x,(uint16_t)(e->f3)); w.geometry+=4;
+            w.detail=low_word(w.detail,(uint16_t)(e->slot_link)); w.geometry+=2;
+            w.x=low_word(w.x,(uint16_t)(e->view_offset)); w.geometry+=4;
             w=geometry_table(w,w.x,h); load_words(&w,((uint8_t *)w.table),0x3c,4,h);
             w.rate_y=low_word(w.rate_y,(uint16_t)(w.detail)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(127))); w.detail=low_word(w.detail,(uint16_t)(w.detail<<(8))); w.detail=low_word(w.detail,(uint16_t)(w.detail+(uint16_t)(w.detail))); w.root=indexed(w.root,w.detail);
             w.detail=low_byte(w.detail,(uint8_t)(((ControlRecord *)w.root)->view_link));
@@ -593,15 +607,15 @@ outside:
             if((int16_t)w.rate_y<0) {
                 w.rate_y=low_word(w.rate_y,(uint16_t)(w.rate_y&(0x7f00))); if(!(uint16_t)w.rate_y) goto next_row;
                 w.rate_y=low_word(w.rate_y,asr_word(w.rate_y,7)); w=geometry_table(w,w.rate_y,h); load_words(&w,((uint8_t *)w.table),0x7c,4,h);
-                w=consume(h,DY_REGION_REPLACE,w); ((ControlRecord *)w.root)->view_link=(uint8_t)(255); ((ControlRecord *)w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); ((ControlRecord *)w.root)->f7A=3; goto next_row;
+                w=consume(h,DY_REGION_REPLACE,w); ((ControlRecord *)w.root)->view_link=(uint8_t)(255); ((ControlRecord *)w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); ((ControlRecord *)w.root)->region_state=3; goto next_row;
             }
             w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.rate_y=low_word(w.rate_y,(uint16_t)(w.rate_y&(0xff00))); w.rate_x=low_word(w.rate_x,(uint16_t)(w.rate_y)); w.rate_y=low_word(w.rate_y,(uint16_t)(w.rate_y+(uint16_t)(w.rate_y))); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.rate_y);
             w.detail=low_word(w.detail,(uint16_t)(w.record->u00.s00.u00.head)); w.detail=low_word(w.detail,(uint16_t)(w.detail&(64))); if(!(uint16_t)w.detail) goto release;
             ((ControlRecord *)w.root)->u2C.s2C.view_a=(uint16_t)(w.record->u04.s04.u06.s06.u06.cell_x); ((ControlRecord *)w.root)->u2C.s2C.view_b=(uint16_t)(w.record->u04.s04.u06.s06.u08.cell_z); ((ControlRecord *)w.root)->u30.s30.view_c=(uint16_t)((uint16_t)w.record->u0A.s0A.x_fraction); ((ControlRecord *)w.root)->u30.s30.view_d=(uint16_t)((uint16_t)w.record->z_fraction); ((ControlRecord *)w.root)->view_e=(uint32_t)((uint32_t)w.record->height);
-            ((ControlRecord *)w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); w.rate_x=low_word(w.rate_x,(uint16_t)w.rate_x>>(8)); w.rate_x=low_byte(w.rate_x,(uint8_t)(w.rate_x|(128))); ((ControlRecord *)w.root)->view_link=(uint8_t)((uint8_t)w.rate_x); ((ControlRecord *)w.root)->f7A=3; goto next_row;
+            ((ControlRecord *)w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe); w.rate_x=low_word(w.rate_x,(uint16_t)w.rate_x>>(8)); w.rate_x=low_byte(w.rate_x,(uint8_t)(w.rate_x|(128))); ((ControlRecord *)w.root)->view_link=(uint8_t)((uint8_t)w.rate_x); ((ControlRecord *)w.root)->region_state=3; goto next_row;
 release:
-            code=((ControlRecord *)w.root)->f7A; if(code!=3) { if(code!=4) goto release_position; }
-            ((ControlRecord *)w.root)->f7A=5;
+            code=((ControlRecord *)w.root)->region_state; if(code!=3) { if(code!=4) goto release_position; }
+            ((ControlRecord *)w.root)->region_state=5;
 release_position:
             w.rate_y=low_word(w.rate_y,(uint16_t)((*(uint16_t *)w.table))); w.table+=2; w.rate_y=sign_word(w.rate_y);
             w=consume(h,DY_REGION_RELEASE,w); ((ControlRecord *)w.root)->view_link=(uint8_t)(128); ((ControlRecord *)w.root)->u00.s00.u00.head&=(uint16_t)(0xfffe);
@@ -614,7 +628,7 @@ next_region:
 DynamicsState spawn_region_records(DynamicsState w,const DynamicsHooks *h) {
     w.primary=low_byte(w.primary,(uint8_t)(native_game_image.mode_select)); if((int8_t)w.primary<=2) return w;
     if((uint8_t)w.primary==125) return w;
-    w.geometry=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->u00.f00l)); w.geometry+=8; w.primary=low_word(w.primary,(uint16_t)(((uint16_t)*(const GameWord *)w.geometry))); w.geometry+=2;
+    w.geometry=((uint8_t *)(uintptr_t)(*(const GameLong *)w.scene)); w.geometry+=8; w.primary=low_word(w.primary,(uint16_t)(((uint16_t)*(const GameWord *)w.geometry))); w.geometry+=2;
     { int32_t count=(int16_t)w.primary-1; w.primary=low_word(w.primary,(uint16_t)(w.primary-1)); if(count<0) { w.rate_z=(uint32_t)(0xffffffffu); return w; } }
     return dispatch_region_records(w,h);
 }
@@ -623,11 +637,11 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
     uint8_t *saved_geometry; uint32_t saved_count;
     do {
         const RegionEntry *e=((RegionEntry *)w.geometry);
-        w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)native_game_image.model_descriptors)); w.record=(ControlRecord *)indexed((uint8_t *)w.record,e->f0); w.geometry+=2;
-        w.primary=swapped(w.primary); w.primary=low_word(w.primary,(uint16_t)(e->f1)); w.geometry+=2;
-        w.y=low_word(w.y,(uint16_t)((e->f4))); w.y=low_word(w.y,(uint16_t)(w.y&(0xf00)));
+        w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)native_game_image.model_descriptors)); w.record=(ControlRecord *)indexed((uint8_t *)w.record,e->template_offset); w.geometry+=2;
+        w.primary=swapped(w.primary); w.primary=low_word(w.primary,(uint16_t)(e->type)); w.geometry+=2;
+        w.y=low_word(w.y,(uint16_t)((e->flags))); w.y=low_word(w.y,(uint16_t)(w.y&(0xf00)));
         if((uint16_t)w.y) { w.y=low_word(w.y,(uint16_t)w.y>>(8)); if((uint8_t)w.y!=native_game_image.mode_select) goto skipped; }
-        w.y=low_word(w.y,(uint16_t)(e->f2)); w.y=low_word(w.y,(uint16_t)(w.y&(127))); w.detail=low_word(w.detail,(uint16_t)(w.y)); w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.y=low_word(w.y,(uint16_t)(w.y<<(8))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.table=indexed(w.table,w.y);
+        w.y=low_word(w.y,(uint16_t)(e->slot_link)); w.y=low_word(w.y,(uint16_t)(w.y&(127))); w.detail=low_word(w.detail,(uint16_t)(w.y)); w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.y=low_word(w.y,(uint16_t)(w.y<<(8))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.table=indexed(w.table,w.y);
         if(bit(h,w.table+1,6)) goto skipped;
         w.y=low_word(w.y,(uint16_t)(w.detail)); w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.model_descriptors[16]))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.z=low_word(w.z,(uint16_t)(w.y)); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.y))); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.z))); w.root=indexed(w.root,w.y);
         load_longs(&w,(uint8_t *)w.record,0x7c,h); store_values(w,w.root,0x7c,1,h); w.record=(ControlRecord *)(uintptr_t)(((ControlRecord *)w.root)->u04.f04l); w.x=low_word(w.x,(uint16_t)(w.record->u00.s00.u00.head));
@@ -641,9 +655,9 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
         do { w.record->u00.f00l = 0; w.record=(ControlRecord *)((uint8_t *)w.record+(4)); } while(decrement(&w.y,DY_Y,h));
         w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->detail_shift)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); w.x=low_byte(w.x,(uint8_t)(w.x|(w.z))); ((ControlRecord *)w.root)->detail_shift=(uint8_t)((uint8_t)w.x);
         ((ControlRecord *)w.root)->object_type=(uint8_t)((uint8_t)w.primary); w.primary=swapped(w.primary); ((ControlRecord *)w.root)->f5E=(uint8_t)((uint8_t)w.detail);
-        w.detail=low_word(w.detail,(uint16_t)(e->f2)); w.geometry+=2; w.x=low_word(w.x,(uint16_t)(w.detail)); w.x=low_word(w.x,(uint16_t)(w.x&(0x7f00))); w.x=low_word(w.x,(uint16_t)w.x>>(8)); ((ControlRecord *)w.root)->f3A=(uint8_t)((uint8_t)w.x);
-        w.x=low_word(w.x,(uint16_t)(e->f3)); w.geometry+=2; w=geometry_table(w,w.x,h);
-        w.x=low_word(w.x,(uint16_t)(e->f4)); w.geometry+=2; w.y=low_word(w.y,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x8000)));
+        w.detail=low_word(w.detail,(uint16_t)(e->slot_link)); w.geometry+=2; w.x=low_word(w.x,(uint16_t)(w.detail)); w.x=low_word(w.x,(uint16_t)(w.x&(0x7f00))); w.x=low_word(w.x,(uint16_t)w.x>>(8)); ((ControlRecord *)w.root)->f3A=(uint8_t)((uint8_t)w.x);
+        w.x=low_word(w.x,(uint16_t)(e->view_offset)); w.geometry+=2; w=geometry_table(w,w.x,h);
+        w.x=low_word(w.x,(uint16_t)(e->flags)); w.geometry+=2; w.y=low_word(w.y,(uint16_t)(w.x)); w.x=low_word(w.x,(uint16_t)(w.x&(0x8000)));
         if((uint16_t)w.x) ((ControlRecord *)w.root)->u00.s00.u00.s00.flags|=(uint8_t)(1u<<3);
         else { ((ControlRecord *)w.root)->u00.s00.u00.s00.flags&=(uint8_t)~(1u<<3); w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.x=low_byte(w.x,(uint8_t)(w.x&(240))); if((uint8_t)w.x==16) add_byte(h,&native_game_image.scene_dispatch_created,1); }
         w.x=low_word(w.x,(uint16_t)(w.y)); w.y=low_word(w.y,(uint16_t)(w.y&(0x4000))); if((uint16_t)w.y) ((ControlRecord *)w.root)->u04.s04.u04.s04.kind=8;
@@ -661,7 +675,7 @@ DynamicsState dispatch_region_records(DynamicsState w,const DynamicsHooks *h) {
                 native_game_image.scene_dispatch_shift_z = (int16_t)((uint16_t)w.detail); if((uint16_t)w.primary) w.detail=low_word(w.detail,asr_word(w.detail,1)); w.y=low_word(w.y,(uint16_t)(w.y+(uint16_t)(w.detail)));
             }
         }
-        w.detail=swapped(w.detail); w.primary=swapped(w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); ((ControlRecord *)w.root)->zone=(uint8_t)((uint8_t)w.rate_z); ((ControlRecord *)w.root)->f7A=3;
+        w.detail=swapped(w.detail); w.primary=swapped(w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); ((ControlRecord *)w.root)->zone=(uint8_t)((uint8_t)w.rate_z); ((ControlRecord *)w.root)->region_state=3;
         w.rate_z=low_byte(w.rate_z,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(240))); if((uint8_t)w.rate_z!=32) ((ControlRecord *)w.root)->u00.s00.u00.head|=0x1080;
 
         if((int16_t)w.detail<0) {
@@ -949,7 +963,7 @@ aircraft_turn:
     if((int16_t)w.primary>0x3000) w.primary=low_word(w.primary,0x3000);
     else { if((int16_t)w.primary<=32) { if((int16_t)w.primary<0x1000) w.primary=low_word(w.primary,0x1000); }
         else { if((int16_t)w.primary<0x1800) w.primary=low_word(w.primary,0x1800); } }
-    if(w.record->f7A!=3) { if(w.record->f7A!=4) goto apply_turn; }
+    if(w.record->region_state!=3) { if(w.record->region_state!=4) goto apply_turn; }
 
     if((int16_t)w.y<0) {
         w.x=low_byte(w.x,(uint8_t)(w.record->control_flags)); w.x=low_byte(w.x,(uint8_t)(w.x&(96))); 
