@@ -179,7 +179,7 @@ void project_corner_edges(void) {
             continue;
         }
         if (end != CLIP_END_CROSSING) {
-            out->u00.l0 = 0;
+            out->l0 = 0;
             native_game_image.uB390.words[8 * i + 7] = 0;
             continue;
         }
@@ -189,8 +189,8 @@ void project_corner_edges(void) {
             *n = (uint16_t)(*n + 1);
             native_game_image.uE854.words[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */
-            out->u00.s00.w0 = rounded_screen(x, z, 0xA0);
-            out->u00.s00.w2 = rounded_screen(y, z, 0x5A);
+            out->w0 = rounded_screen(x, z, 0xA0);
+            out->w2 = rounded_screen(y, z, 0x5A);
         }
     }
 }
