@@ -570,7 +570,7 @@ static void update(NativeFrontend *game) {
          * cursor 20. Insert the native-only row between those messages, one
          * character per update, rather than showing it before the source
          * menu has drawn. Resume the original help message afterward. */
-        if(game->screen==NATIVE_MENU && native_game_image.message_state_a==20 &&
+        if(game->screen==NATIVE_MENU && !game->flight_cadence.external && native_game_image.message_state_a==20 &&
            game->graphics_menu_chars<sizeof graphics_menu_label-1)
             ++game->graphics_menu_chars;
         else {
@@ -584,7 +584,7 @@ static void update(NativeFrontend *game) {
                             0,game->frame_context);
     if(game->display_drawing && complete) native_display_finish_frame(game);
     native_display_read_pixels(game);
-    if(game->screen==NATIVE_MENU) graphics_menu_row(game);
+    if(game->screen==NATIVE_MENU && !game->flight_cadence.external) graphics_menu_row(game);   /* the original's menu has no such row */
 }
 static int scene_stage_paced(const NativeFrontend *game);
 void native_frontend_update(NativeFrontend *game) {
