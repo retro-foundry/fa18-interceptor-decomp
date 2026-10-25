@@ -577,10 +577,10 @@ int draw_side_face(StreamPtr *stream) {
     b = next_word(stream);
     flagged = b < 0;
     b &= 0x7FFF;
-    ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a)));
-    az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
-    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
-    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)b))));
+    ax = (*(GameWord *)((uint8_t *)&bound->hull_x + ((int32_t)a)));
+    az = (*(GameWord *)((uint8_t *)&bound->hull_z + ((int32_t)a)));
+    ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->hull_x + ((int32_t)b))));
+    ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->hull_z + ((int32_t)b))));
     /* Which side of the edge a..b the eye is on. */
     ax = (int16_t)((ax >> shift) + native_game_image.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));
@@ -883,9 +883,9 @@ int draw_split_square(StreamPtr *stream) {
 static int eye_side(int16_t a, int16_t b) {
     ModelBound *bound = (ModelBound *)native_game_image.bound_record;
     int16_t shift = (int16_t)(bound->detail_levels & 15), grid = native_game_image.bound_shift;
-    int16_t ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
-    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
-    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)b))));
+    int16_t ax = (*(GameWord *)((uint8_t *)&bound->hull_x + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&bound->hull_z + ((int32_t)a)));
+    int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->hull_x + ((int32_t)b))));
+    int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->hull_z + ((int32_t)b))));
 
     ax = (int16_t)((ax >> shift) + native_game_image.bound_offset_x[0]);
     az = (int16_t)((az >> shift) + ((int16_t)((uint16_t)native_game_image.bound_offset_x[2])));

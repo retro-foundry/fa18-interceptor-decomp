@@ -64,7 +64,7 @@ for i in range(219):
 
 out = open(sys.argv[3], 'w')
 out.write('/* The model data, extracted by tools/native/extract_model_data.py: words, address cells and ModelBound bytes. */\n')
-out.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n\n')
+out.write('#ifndef FA18_GAME_MODEL_DATA_H\n#define FA18_GAME_MODEL_DATA_H\n#include <stdint.h>\n#include "render/render_layouts.h"\n\n')
 for suffix, FIRST, END in REGIONS:
     segments = []   # (offset, kind, size)
     o = FIRST
@@ -83,6 +83,23 @@ for suffix, FIRST, END in REGIONS:
             else:
                 segments.append((o, 'w', 2))
             o += 2
+    # a bound record is 16 bytes: three words before its four byte fields, three words after
+    merged, k = [], 0
+    while k < len(segments):
+        off, kind, size = segments[k]
+        if kind == 'b' and size == 4 and merged and merged[-1][1] == 'w' and merged[-1][0] + merged[-1][2] == off and merged[-1][2] >= 6 \
+                and k + 1 < len(segments) and segments[k + 1][1] == 'w' and segments[k + 1][0] == off + 4 and segments[k + 1][2] >= 6:
+            last = merged.pop()
+            if last[2] > 6:
+                merged.append((last[0], 'w', last[2] - 6))
+            merged.append((off - 6, 'B', 16))
+            nxt = segments[k + 1]
+            if nxt[2] > 6:
+                merged.append((nxt[0] + 6, 'w', nxt[2] - 6))
+            k += 2
+            continue
+        merged.append(segments[k]); k += 1
+    segments = merged
     out.write('typedef struct __attribute__((packed)) ModelData%s {\n' % suffix)
     for off, kind, size in segments:
         name = '%s_%05X' % (kind, BASE + off)
@@ -90,10 +107,12 @@ for suffix, FIRST, END in REGIONS:
             out.write('    int16_t %s[%d];\n' % (name, size // 2))
         elif kind == 'p':
             out.write('    uint8_t *%s;\n' % name)
+        elif kind == 'B':
+            out.write('    ModelBound bound_%05X;\n' % (BASE + off))
         else:
             out.write('    uint8_t %s[%d];\n' % (name, size))
     out.write('} ModelData%s;\n\n' % suffix)
-    print('ModelData%s:' % suffix, len(segments), 'segments;', sum(1 for s in segments if s[1] == 'p'), 'address cells;', sum(1 for s in segments if s[1] == 'b'), 'bound byte groups')
+    print('ModelData%s:' % suffix, len(segments), 'segments;', sum(1 for s in segments if s[1] == 'p'), 'address cells;', sum(1 for s in segments if s[1] == 'B'), 'bound records')
 out.write('/* The first byte of the main model data region, and a game address within it. */\n')
 out.write('#define MODEL_DATA_BASE 0x%06XU\n' % (BASE + REGIONS[0][1]))
 out.write('#define MODEL_AT(address) ((uint8_t *)&native_game_image.model_data + ((address) - MODEL_DATA_BASE))\n')
