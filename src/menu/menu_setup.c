@@ -33,7 +33,7 @@ void begin_top_level_menu(const MenuSetupHooks *h) {
     flags=native_game_image.u5B58.s5B58.sound_flags;
     if(flags&0x80u) {
         flags=native_game_image.volume_fading;
-        if(!flags) longword(h,MASTER_VOLUME,0x1f0000);
+        if(!flags) native_game_image.uFF26.master_volume = 0x1f0000;
     }
     consume(h,MENU_SETUP_SOUND,15); native_game_image.volume_fading = (uint8_t)(1);
     consume(h,MENU_SETUP_CLEAR,0); consume(h,MENU_SETUP_RESET,0);

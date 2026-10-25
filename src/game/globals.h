@@ -44,7 +44,6 @@
 #define MATRIX_DEPTH_SCALE_TABLE 0xC2DEC2u /* word scale table selected by $C2DD4E */
 
 /* ---- sound ---------------------------------------------------------------- */
-#define MASTER_VOLUME        ((uint8_t *)&native_game_image.uFF26.master_volume_word) /* long: 0-63, 16.16; limits every voice ($C501E0) */
 #define MASTER_VOLUME_TARGET 0xC45668u /* long: level the master volume fades toward ($C24FE8) */
 #define VOLUME_FADING        0xC457D7u /* byte: nonzero while the master volume fades */
 

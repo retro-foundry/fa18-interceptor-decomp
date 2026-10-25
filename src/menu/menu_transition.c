@@ -117,7 +117,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
 
     if(delay>=0) return;
     native_game_image.volume_fading = (uint8_t)(0); consume(h,MENU_STOP_ZERO,0); consume(h,MENU_STOP_ONE,1);
-    longword(h,MASTER_VOLUME,0x3f0000);
+    native_game_image.uFF26.master_volume = 0x3f0000;
 
     if((uint16_t)mode>=3 && (uint16_t)mode<=8) consume(h,MENU_SOUND_PAIR,40);
     else {
