@@ -226,3 +226,15 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   steps the original takes (the `glyph_rows` hook in `fa18.lua` already logs the original's glyph rows per step).
 - F1..F4: the briefing map screen draws, but the grid labels sit at other positions and rows of the sea are black in places
   (steps 348+, 136 to 1127 pixels).
+
+### F1..F4 briefing and level (same day, later)
+- Fixed: grid-label vertices were read as host longs (labels at wrong places); the marker shape table at +2012 and the selector
+  records' strings (`menu_selector_directory` was 247 words over text) were byte data read as words (garbled map markers, scrambled
+  briefing text); the native clearance-text replacement is gone, the supplied original types "ENTER SECURITY COUNTERCODE: xxxx -"
+  and "- CLEARANCE CONFIRMED -" by itself (`grant_security_clearance` only sets the context request).
+- `menu_f1` 2183/2501, `menu_f2` 1466, `menu_f3` 1609, `menu_f4` 1613 of 2501. `menu_f1L` (F1 at 150, then `1` = F/A-18 at 2600, 5501
+  steps): 3482 equal; from the flight start (orig stage C10DAE at step 4139) on the build matches (4200-5500: only 4641-4685,
+  5212-5256 differ).
+- Still off: the typed briefing text is a glyph early/late every other step in places (1387-1695), and the map-zoom / chase-camera
+  cinematic between C10C08 and C10CFE (orig 2642-3952) runs about 41-71 steps ahead of the original: the original's stage C10B1E
+  (replace the player, 41 steps) shows its effects from the start of its iteration; same cause as for the menu -> demo path.
