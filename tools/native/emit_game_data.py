@@ -266,7 +266,10 @@ def emit(die, base, path):
             # one string literal parses far faster than a list of element initialisers
             text = ''.join(chr(b) if (48 <= b < 58 or 65 <= b < 91 or 97 <= b < 123 or b == 32) else '\\%03o' % b
                            for b in raw[:last + 1])
-            lines.append('    %s = "%s",' % (path, text))
+            if last + 1 >= total:   # no room for the string's NUL: a brace list says so (a string literal would warn in gcc)
+                lines.append('    %s = {%s},' % (path, ','.join(str(b) for b in raw)))
+            else:
+                lines.append('    %s = "%s",' % (path, text))
             return
         # general: recurse over every element
         strides = []
