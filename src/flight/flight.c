@@ -289,20 +289,8 @@ static int32_t result_message_child(void *context,enum PostflightMessageChild ch
     }
 }
 static void grant_security_clearance(void) {
-    /* Native protection is disabled at startup. CONTEXT_REQUEST is a mutable
-     * flight latch, so it cannot stand in for that policy after a context reset.
-     * Replace message 71's wheel/crack text in the loaded copy only. Keep its
-     * original position/style and use the existing message sequencer. */
-    static const char text[]="   SECURITY CLEARANCE GRANTED   ";
-    uint8_t *const directory=((uint8_t *)&native_game_image.at_C3ED0A);
-    uint8_t *const message=directory+(int32_t)(*(GameWord *)(directory + (2u*70u)));
-    uint8_t *const next=directory+(int32_t)(*(GameWord *)(directory + (2u*71u)));
-    if(next<message+4u+sizeof text+2u) {
-        fputs("Native clearance message exceeds the original script storage\n",stderr);abort();
-    }
-    memcpy(message+4u,text,sizeof text);
-    message[4u+sizeof text]=20; /* Existing message's segment hold. */
-    message[5u+sizeof text]=0xff; /* End without a typed-code field. */
+    /* The supplied original accepts its code-wheel prompt by itself: message 71 types
+     * "ENTER SECURITY COUNTERCODE: <challenge> -" and "- CLEARANCE CONFIRMED -", and C1075A goes on. */
     native_game_image.context_request = 1;
 }
 static void stage(void *context,enum StageRoutine routine) {

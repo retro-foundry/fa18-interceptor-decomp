@@ -201,7 +201,7 @@ static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockste
 static uint8_t lockstep_ring[4][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
 static unsigned lockstep_count,lockstep_delay;
 static void lockstep_emit(const NativeFrontend *game) {
-    if(getenv("LSDBG")) fprintf(stderr,"LS %u screen %s stage %x granted %u mode %u cd %d\n",lockstep_count,native_frontend_screen(game),(unsigned)native_game_image.stage_callback,game->flight_cadence.granted,native_game_image.mode_select,(int16_t)native_game_image.post_input_countdown);
+    if(getenv("LSDBG")) fprintf(stderr,"LS %u glyphs %u screen %s stage %x granted %u mode %u cd %d\n",lockstep_count,game->glyphs,native_frontend_screen(game),(unsigned)native_game_image.stage_callback,game->flight_cadence.granted,native_game_image.mode_select,(int16_t)native_game_image.post_input_countdown);
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
     /* the scanlines (offset / 40) of the glyphs written since the last frame, or "-" */
     for(unsigned i=0;i<game->glyph_log_count;++i) fprintf(lockstep_out,"%s%u.%02u",i?",":"",game->glyph_log[i]/40,game->glyph_chars[i]%100u);

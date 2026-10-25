@@ -2090,7 +2090,9 @@ typedef struct GAME_PACKED GameData {
             uint8_t * w_1FE4[1];
             uint8_t b_1FE8[6];
             uint8_t * w_1FEE[1];
-            uint8_t b_1FF2[358];
+            uint8_t b_1FF2[32];
+            int16_t marker_shape_offsets[16]; /* +2012: C2B952's marker shapes, offsets from the table start to byte-triple streams */
+            uint8_t b_2032[294];
             uint8_t * w_2158[1];
             uint8_t b_215C[6];
             uint8_t * w_2162[1];
@@ -3043,7 +3045,8 @@ typedef struct GAME_PACKED GameData {
     int16_t sine_table[908]; /* $C3E5E8 */
     uint8_t menu_available_codes[10]; /* $C3ED00 */
     union GAME_PACKED { int16_t at_C3ED0A_w[110]; uint8_t at_C3ED0A[220]; }; /* +ED0A */
-    int16_t menu_selector_directory[247]; /* +EDE6: signed relative words in C24FA4 */
+    int16_t menu_selector_directory[37]; /* +EDE6: signed relative words in C24FA4 */
+    uint8_t menu_selector_texts[420]; /* +EE30: the selector records and their strings (bytes) */
     uint8_t unknown_C3EFD4[1];
     uint8_t challenge_text[536]; /* +EFD5 */
     union GAME_PACKED { int16_t challenge_text_218_w[437]; uint8_t challenge_text_218[875]; }; /* $C3F1ED */
@@ -4283,6 +4286,7 @@ GAME_FIELD_AT(GameData, arctan_table, arctan_table, 0x3DB00);
 GAME_FIELD_AT(GameData, matrix_angle_table_fine, matrix_angle_table_fine, 0x3DD92);
 GAME_FIELD_AT(GameData, sine_table, sine_table, 0x3E5E8);
 GAME_FIELD_AT(GameData, menu_selector_directory, menu_selector_directory, 0x3EDE6);
+GAME_FIELD_AT(GameData, menu_selector_texts, menu_selector_texts, 0x3EE30);
 GAME_FIELD_AT(GameData, challenge_text, challenge_text, 0x3EFD5);
 GAME_FIELD_AT(GameData, challenge_text_218, challenge_text_218, 0x3F1ED);
 GAME_FIELD_AT(GameData, date_text, date_text, 0x3FD96);

@@ -147,7 +147,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
     }
     const int16_t shape = (int16_t)(2 * (int8_t)heading);
     *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SHAPE_OFFSET, .shape_offset = shape};
-    draw_marker_stream(x, y, (native_game_image.u97D2.bytes + 0x2012) + *(const GameWord *)((native_game_image.u97D2.bytes + 0x2012) + (int32_t)shape), out);
+    draw_marker_stream(x, y, (const uint8_t *)native_game_image.u97D2.typed.marker_shape_offsets + native_game_image.u97D2.typed.marker_shape_offsets[(uint8_t)heading], out);
 }
 
 int draw_view_grid_and_markers(MarkerDrawOutput *out) {
@@ -177,8 +177,9 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
             *out = (MarkerDrawOutput){.kind = MARKER_DRAW_SEGMENT, .segment = segment};
             if (labelled && (uint16_t)segment.drawn) {
                 /* The label sits at the clipped line's first vertex. */
-                const uint32_t vertex = axis ? V.uB390.poly_vertices : V.uB390.sB390.uB392.sB392.uB394.poly_vertices_04;
-                int16_t lx = (int16_t)(vertex >> 16), ly = (int16_t)vertex;
+                /* The first word of the pair is the high half of the original's long. */
+                const int16_t *vertex = V.uB390.words + (axis ? 0 : 2);
+                int16_t lx = vertex[0], ly = vertex[1];
                 int place = 1;
                 if (!axis) {
                     lx = (int16_t)(lx - 12);
