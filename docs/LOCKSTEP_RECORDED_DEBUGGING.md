@@ -377,3 +377,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   peer would send differs, it sends the snapshot whose picture equals it (candidates are only the build's own pictures, so it cannot invent a frame the build never draws).
 - It replaces the missing per-op time model for the first C10678 frames: `menu_k3` 3494 plain / 3499 with the fit, `menu_k4` 3501 of 3501 with the fit, `menu_k5` 3486 plain /
   3497 with the fit (before: 3484/3494, 3500/3501, 3474/3496). Left: k3 278-279 (the original's 279 is the first snapshot plus 129 pixels of the typed text) and k5 284-288.
+- What is left of the first scene frames, measured with all snapshots dumped (k3 278-279, k5 284-288): the original's frames equal a snapshot except for 129-372 pixels (k3 278: 340 pixels
+  around the aircraft at rows 92-101, the old aircraft shape still there; k3 279: 129 pixels of terrain colour at rows 157-166; k5 285/287/288: 3, 206, 372 pixels) i.e. the original is
+  between two of the build's polygon boundaries (part of a polygon filled), and k5 284 is the old picture with a first polygon. Adding the message pixels of the finished page to
+  each snapshot (the original types its message at the start of the iteration) matched none of them. A match needs snapshots inside the polygon fill (the blitter's row progress).
