@@ -170,8 +170,8 @@ void project_corner_edges(void) {
         probe.p[0] = (int16_t)(native_game_image.uB390.words[8 * from] + 1);
         probe.p[1] = (int16_t)(native_game_image.uB390.words[8 * from + 1] + 1);
         probe.p[2] = native_game_image.uB390.words[8 * from + 2];
-        q[0] = probe.q->u00.s00.x;
-        q[1] = probe.q->u00.s00.y;
+        q[0] = probe.q->x;
+        q[1] = probe.q->y;
         q[2] = probe.q->z;
         end = clip_edge_end(probe.p, q, enters_rounded, &probe, &plane);
         if (end == CLIP_END_POINT && probe.p[2] >= 0) {
@@ -185,7 +185,7 @@ void project_corner_edges(void) {
         }
         {
             GameWord *n = (GameWord *)(CROSSING_COUNTS + 2 * counter[plane]);
-            int16_t x = native_game_image.clip_point.u00.s00.x, y = native_game_image.clip_point.u00.s00.y, z = native_game_image.clip_point.z;
+            int16_t x = native_game_image.clip_point.x, y = native_game_image.clip_point.y, z = native_game_image.clip_point.z;
             *n = (uint16_t)(*n + 1);
             native_game_image.uE854.words[4 + counter[plane]] = (uint16_t)i;
             if (z <= 0) for (;;) {} /* the original spins here */

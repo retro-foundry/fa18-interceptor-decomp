@@ -227,7 +227,7 @@ static int16_t asr16(int16_t v, int count) {
 
 DistanceResult target_distance_result(int16_t x, int16_t y, int16_t z) {
     int shift = native_game_image.bound_shift & 63;
-    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words.u00.s00.x, shift));
+    int16_t dx = (int16_t)(x + asr16(native_game_image.projection_words.x, shift));
     int16_t dz = (int16_t)(z + asr16(native_game_image.projection_words.z, shift));
     int32_t dy;
 
@@ -283,8 +283,8 @@ void normalize_vector(int32_t scale, int32_t x, int32_t y, int32_t z) {
             rz = (int16_t)-rz;
         }
     }
-    native_game_image.normalized.u00.s00.x = rx;
-    native_game_image.normalized.u00.s00.y = ry;
+    native_game_image.normalized.x = rx;
+    native_game_image.normalized.y = ry;
     native_game_image.normalized.z = rz;
 }
 
@@ -355,7 +355,7 @@ NormalizedVectorState normalize_record_vector(NormalizedVectorState s) {
             }
         } else s.x=s.y=s.z=0;
     } else s.x=s.y=s.z=0;
-    native_game_image.normalized.u00.s00.x = (uint16_t)s.x; native_game_image.normalized.u00.s00.y = (uint16_t)s.y; native_game_image.normalized.z = (uint16_t)s.z;
+    native_game_image.normalized.x = (uint16_t)s.x; native_game_image.normalized.y = (uint16_t)s.y; native_game_image.normalized.z = (uint16_t)s.z;
     s.x=(uint32_t)(int32_t)(int16_t)s.x; s.y=(uint32_t)(int32_t)(int16_t)s.y; s.z=(uint32_t)(int32_t)(int16_t)s.z;
     return s;
 }
@@ -672,7 +672,7 @@ static int bound_less(uint16_t selector, int16_t offset) {
     case 2: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0A) >> shift) +
                               (int16_t)(native_game_image.bound_offset_x[0] << (((uint16_t)native_game_image.bound_shift) & 63)));
-        return (int16_t)-native_game_image.projection_words.u00.s00.x < c;
+        return (int16_t)-native_game_image.projection_words.x < c;
     }
     default: {
         int16_t c = (int16_t)((*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0E) >> shift) +

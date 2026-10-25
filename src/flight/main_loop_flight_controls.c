@@ -361,17 +361,17 @@ if(w.record->range>0x480) goto select_record_reference;
     w.route=((uint8_t *)&native_game_image.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.value)));
     for(;;) {
         const Waypoint *row=((Waypoint *)w.route);
-        working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u00.cells));
-        if(w.value==w.record->view_pair_ab) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u04.fractions)); if(w.value==w.record->view_pair_cd) break; }
-        w.route+=10; value=row[1].u00.s00.cell_x;
+        working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->cells));
+        if(w.value==w.record->view_pair_ab) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->fractions)); if(w.value==w.record->view_pair_cd) break; }
+        w.route+=10; value=row[1].cell_x;
         if((int16_t)value<0) { native_game_image.error_code = 0x35; w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
     const Waypoint *found=((Waypoint *)w.route);   /* the row after it holds the heading words */
-    value=found[1].u00.s00.cell_x;
+    value=found[1].cell_x;
     if((int16_t)value<0) { if(!(memory_bit(h, &w.record->flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
 if(w.record->object_type==21) w.record->head = (uint16_t)(w.record->head|0x200); }
     else {
-w.value=sign_word(found[1].u00.s00.cell_x); w.speed=sign_word((uint16_t)found[1].u00.s00.cell_z); w.turn=sign_word((uint16_t)found[1].u04.s04.x_fraction); w.x=sign_word(found[1].u04.s04.z_fraction); w.y=sign_word(found[1].height);
+w.value=sign_word(found[1].cell_x); w.speed=sign_word((uint16_t)found[1].cell_z); w.turn=sign_word((uint16_t)found[1].x_fraction); w.x=sign_word(found[1].z_fraction); w.y=sign_word(found[1].height);
         w.record->view_a = (uint16_t)w.value; w.record->view_b = (uint16_t)w.speed; w.record->view_c = (uint16_t)w.turn; w.record->view_d = (uint16_t)w.x;
         w.y=sign_word(w.y); w.record->view_e = w.y; w.record->range = 0x7fff;
     }

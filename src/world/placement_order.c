@@ -118,17 +118,17 @@ static int dot_negative(const int16_t normal[3], OrderPoint p) {
 
 static OrderPoint from_candidate(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint candidate) {
     return (OrderPoint){
-        neg16(sub16(add16(asr16(vertex->u00.s00.x, shift), record->x_fraction), candidate.x)),
-        neg32(sub32(add32(asr32(vertex->u00.s00.y, shift), record->height), candidate.y)),
+        neg16(sub16(add16(asr16(vertex->x, shift), record->x_fraction), candidate.x)),
+        neg32(sub32(add32(asr32(vertex->y, shift), record->height), candidate.y)),
         neg16(sub16(add16(asr16(vertex->z, shift), record->z_fraction), candidate.z))
     };
 }
 
 static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint view) {
-    int16_t x = add16(asr16(vertex->u00.s00.x, shift), record->x_fraction);
+    int16_t x = add16(asr16(vertex->x, shift), record->x_fraction);
     int16_t z = add16(asr16(vertex->z, shift), record->z_fraction);
     return (OrderPoint){neg32(sub32(x, view.x)),
-        neg32(add32(add32(asr32(vertex->u00.s00.y, shift), record->height), native_game_image.projection_y)),
+        neg32(add32(add32(asr32(vertex->y, shift), record->height), native_game_image.projection_y)),
         neg32(sub32(z, view.z))};
 }
 
@@ -169,8 +169,8 @@ static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsig
             vertex = record_point(record, offset & 0x0FFFu);
             other = record_point(record, next);
             nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
-            nz = asr32(neg32((int32_t)sub16(other->u00.s00.x, vertex->u00.s00.x) * -256), 6);
-            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->x_fraction), native_game_image.projection_words.u00.s00.x));
+            nz = asr32(neg32((int32_t)sub16(other->x, vertex->x) * -256), 6);
+            x = neg16(add16(add16(asr16(vertex->x, shift), record->x_fraction), native_game_image.projection_words.x));
             z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words.z));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
@@ -194,8 +194,8 @@ static unsigned indexed_relation(const uint8_t *faces, uint16_t last_face, uint3
         Point3 *a = record_point(record, face->first);
         Point3 *b = record_point(record, face->second);
         Point3 *c = record_point(record, face->third & 0x0FFFu);
-        int16_t u[3] = {sub16(b->u00.s00.x, a->u00.s00.x), sub16(b->u00.s00.y, a->u00.s00.y), sub16(b->z, a->z)};
-        int16_t v[3] = {sub16(c->u00.s00.x, a->u00.s00.x), sub16(c->u00.s00.y, a->u00.s00.y), sub16(c->z, a->z)};
+        int16_t u[3] = {sub16(b->x, a->x), sub16(b->y, a->y), sub16(b->z, a->z)};
+        int16_t v[3] = {sub16(c->x, a->x), sub16(c->y, a->y), sub16(c->z, a->z)};
         int32_t cross[3] = {
             asr32(sub32((int32_t)u[1] * v[2], (int32_t)v[1] * u[2]), 6),
             asr32(sub32((int32_t)u[2] * v[0], (int32_t)u[0] * v[2]), 6),
@@ -208,7 +208,7 @@ static unsigned indexed_relation(const uint8_t *faces, uint16_t last_face, uint3
         if (candidate_dot >= 0) return FRONT;
         if ((int16_t)(metadata >> 16) < 0) {
             int16_t side[3];
-            int16_t dy = a->u00.s00.y;
+            int16_t dy = a->y;
             int32_t nz = asr32((int32_t)neg16(dy) * u[0], 6);
             int32_t nx = asr32((int32_t)dy * u[2], 6);
             OrderPoint p = from_candidate(a, record, shift, candidate);
@@ -276,7 +276,7 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
 
         {
             Point3 *first = record_point(record, *(const GameWord *)edges);
-            int16_t height = asr16(first->u00.s00.y, shift);
+            int16_t height = asr16(first->y, shift);
             if (neg16(native_game_image.projection_y) >= height && behind_edge_groups(edges, record, shift)) {
 
                 return BEHIND;
@@ -313,7 +313,7 @@ void order_placement_cache(void) {
     native_game_image.anchor_index = last;
     reference = entry;
     read_record_pair(reference, &column, &row);
-    view = (OrderPoint){add32(neg16(native_game_image.projection_words.u00.s00.x), cell_step(sub16(native_game_image.grid_origin_x & 255u, column))),
+    view = (OrderPoint){add32(neg16(native_game_image.projection_words.x), cell_step(sub16(native_game_image.grid_origin_x & 255u, column))),
                         0,
                        add32(neg16(native_game_image.projection_words.z), cell_step(sub16(native_game_image.grid_origin_z & 255u, row)))};
     /* The anchor route tests bit 4 only, as $C1E5D0 does. */

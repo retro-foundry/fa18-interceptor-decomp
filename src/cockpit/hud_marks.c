@@ -142,29 +142,29 @@ static int16_t seek(int16_t mark, int16_t target, int fast) {
 
 static void step_seeker(int16_t tx, int16_t ty) {
     uint8_t kind = control_record_at((int32_t)native_game_image.view_record)->f63 & 0xF0;
-    int16_t sx = native_game_image.seeker_mark.u00.s00.x, sy = native_game_image.seeker_mark.u00.s00.y;
+    int16_t sx = native_game_image.seeker_mark.x, sy = native_game_image.seeker_mark.y;
     int fast = (native_game_image.u5B50.warning_causes & 0x4000) != 0;
 
 #ifndef FA18_AMIGA
     if(presented_seeker && kind && tx>0) {
-        native_game_image.seeker_mark.u00.s00.x = presented_seeker[0];native_game_image.seeker_mark.u00.s00.y = presented_seeker[1];
+        native_game_image.seeker_mark.x = presented_seeker[0];native_game_image.seeker_mark.y = presented_seeker[1];
         return;
     }
 #endif
     if (!kind || tx <= 0) {
         if(sx>0) native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
-        native_game_image.seeker_mark.u00.s00.x = 0xFFFF;
-        native_game_image.seeker_mark.u00.s00.y = (uint16_t)sx; /* the old x, as the original stores it */
+        native_game_image.seeker_mark.x = 0xFFFF;
+        native_game_image.seeker_mark.y = (uint16_t)sx; /* the old x, as the original stores it */
     } else if (sx <= 0) {
         native_simulation_time_reset(((uint8_t *)&native_game_image.seeker_mark),4);
-        native_game_image.seeker_mark.u00.s00.x = 0x9F;
-        native_game_image.seeker_mark.u00.s00.y = 0x5B;
+        native_game_image.seeker_mark.x = 0x9F;
+        native_game_image.seeker_mark.y = 0x5B;
     } else {
         /* C342D0 makes four capped pixel steps per original update.
          * Retain its nonlinear seek and signed rounding, but integrate those
          * increments over the selected fine timestep (including subpixels). */
-        native_game_image.seeker_mark.u00.s00.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
-        native_game_image.seeker_mark.u00.s00.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.u00.s00.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
+        native_game_image.seeker_mark.x = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark),(uint16_t)sx,(uint16_t)seek(sx, tx, fast));
+        native_game_image.seeker_mark.y = native_simulation_word(((uint8_t *)&native_game_image.seeker_mark.y),(uint16_t)sy,(uint16_t)seek(sy, ty, fast));
     }
 }
 
@@ -213,7 +213,7 @@ void draw_target_box(void) {
     native_game_image.hud_line_index = 0;
     native_game_image.u5954.current_colour = HUD_COLOUR;
     for (i = 0; i < 4; i++) {
-        int16_t x = native_game_image.target_mark.u00.s00.x, y = native_game_image.target_mark.u00.s00.y;
+        int16_t x = native_game_image.target_mark.x, y = native_game_image.target_mark.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);
         if (player_record()->f56w) {
             OffsetPair *step = &native_game_image.jitter_steps[(player_record()->f16 & 0x1C) >> 2];
@@ -226,8 +226,8 @@ void draw_target_box(void) {
         box_side(i, x, y);
         native_game_image.hud_line_index = (uint16_t)(4 * (i + 1));
     }
-    native_game_image.u593A.selection_marker = native_game_image.target_mark.u00.f00l;
-    native_game_image.target_mark.u00.s00.x = 0xFFFF;
+    native_game_image.u593A.selection_marker = native_game_image.target_mark.f00l;
+    native_game_image.target_mark.x = 0xFFFF;
 }
 
 #define LOCKED   0x4000u /* WARNING_CAUSES: the seeker is on the target */
@@ -261,7 +261,7 @@ static int16_t distance(int16_t a, int16_t b) {
 void update_missile_cue(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
     uint8_t kind = record->f63 & 0xF0;
-    int16_t x = native_game_image.seeker_mark.u00.s00.x, y = native_game_image.seeker_mark.u00.s00.y, reach;
+    int16_t x = native_game_image.seeker_mark.x, y = native_game_image.seeker_mark.y, reach;
     int on_target = 0;
 
     if (native_game_image.selected_record < 0 || kind == 0x10 || x < 0) {

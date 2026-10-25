@@ -109,7 +109,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     native_game_image.keep_line_style = 1;
     GRID_FRAME_BEGIN();
     GRID_FRAME_W16(-0x22, negative_kind_flag);
-    GRID_FRAME_W16(-6, native_game_image.projection_words.u00.s00.x); GRID_FRAME_W16(-4, input);
+    GRID_FRAME_W16(-6, native_game_image.projection_words.x); GRID_FRAME_W16(-4, input);
     GRID_FRAME_W16(-2, native_game_image.projection_words.z);
     setup.shift = input >= -128 ? 3 : 0;
     table = ((input >= -128) ? (uint8_t *)&native_game_image.grid_table_near : ((input >= -224) ? (uint8_t *)&native_game_image.grid_table_mid : (uint8_t *)&native_game_image.grid_table_far));
@@ -117,7 +117,7 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
     setup.records = table + 4;
     GRID_FRAME_W16(-0x16, setup.shift);
     GRID_FRAME_W16(-8, setup.count); GRID_FRAME_W16(-0x1a, setup.bounds_limit);
-    setup.component_x = align_component(native_game_image.projection_words.u00.s00.x);
+    setup.component_x = align_component(native_game_image.projection_words.x);
     setup.component_y = align_component(native_game_image.projection_words.z);
     setup.scaled_input = (int16_t)((uint16_t)input << setup.shift);
     pair_table = (((uint8_t *)native_game_image.grid_pairs)+(setup.shift ? 0xc : 0));
@@ -165,9 +165,9 @@ void draw_grid_projection_packet(uint8_t *frame, const GridProjectionHooks *hook
                     pairs += 2; point.next_pair = (const uint8_t *)pairs; point.output = output;
                     point.triangle = 1;
                     if(native_canvas_current()) {
-                        native_game_image.clip_input.u00.s00.shift = 0;native_game_image.clip_input.u00.s00.count = 3;
-                        native_game_image.clip_input.vertex[i].u00.s00.x = point.horizontal_component;
-                        native_game_image.clip_input.vertex[i].u00.s00.y = (int16_t)point.vertical;
+                        native_game_image.clip_input.shift = 0;native_game_image.clip_input.count = 3;
+                        native_game_image.clip_input.vertex[i].x = point.horizontal_component;
+                        native_game_image.clip_input.vertex[i].y = (int16_t)point.vertical;
                         native_game_image.clip_input.vertex[i].z = (int16_t)point.depth;
                     }
                     if (point.accepted) {

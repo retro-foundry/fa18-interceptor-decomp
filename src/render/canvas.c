@@ -360,7 +360,7 @@ static __attribute__((noinline)) int scan_paired_edges(NativeCanvasScratch *s,un
         if(row!=(unsigned)last_y+1)return 0;
     }
     if(geometry) {
-        geometry->count=native_game_image.clip_input.u00.s00.count;geometry->height=height;geometry->subpixel=(unsigned)subpixel;
+        geometry->count=native_game_image.clip_input.count;geometry->height=height;geometry->subpixel=(unsigned)subpixel;
         geometry->clipped_count=clipped_count;
         geometry_copy(geometry->input,s->input,geometry->count*sizeof s->input[0]);
         geometry_copy(geometry->clipped,s->clipped,clipped_count*sizeof s->clipped[0]);
@@ -589,7 +589,7 @@ static NativeCanvasPoint crossing(NativeCanvasPoint a,NativeCanvasPoint b) {
 }
 static int canvas_input(NativeWidescreen *w, uint8_t *pixels, int subpixel CANVAS_PREPARED_PARAMETER) {
     NativeCanvasScratch *s=&w->scratch;
-    const unsigned count=native_game_image.clip_input.u00.s00.count,shift=native_game_image.clip_input.u00.s00.shift&63u;
+    const unsigned count=native_game_image.clip_input.count,shift=native_game_image.clip_input.shift&63u;
     if(count<3) return 0;
     if(count>NATIVE_CANVAS_VERTICES) abort();
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)

@@ -153,7 +153,7 @@ void reset_line_style(void) {
 /* A view-space point on the 320 x 180 view, mirrored as the clipper does;
  * 0 when it is behind or outside the view pyramid. */
 static int project_point(Point3 *p, int16_t *x, int16_t *y) {
-    int16_t px = p->u00.s00.x, py = p->u00.s00.y, pz = p->z, sx, sy;
+    int16_t px = p->x, py = p->y, pz = p->z, sx, sy;
     if (pz <= 0 || px > pz || -px > pz || py > pz || -py > pz) return 0;
     sx = (int16_t)((int32_t)px * 0xA0 / pz + 0xA0);
     if (sx < 0) sx = 0; else if (sx >= 0x140) sx = 0x13F;
@@ -166,11 +166,11 @@ static int project_point(Point3 *p, int16_t *x, int16_t *y) {
 
 int draw_projected_segment(void) {
     if(native_canvas_current()) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*i)));
         return native_canvas_segment(points,0);
     }
     int16_t x0, y0, x1, y1;
-    if (!project_point(((Point3 *)&native_game_image.segment_points), &x0, &y0) || !project_point(((Point3 *)&native_game_image.segment_points.u06), &x1, &y1)) return 0;
+    if (!project_point(((Point3 *)&native_game_image.segment_points), &x0, &y0) || !project_point(((Point3 *)&native_game_image.segment_points.x1), &x1, &y1)) return 0;
     draw_line(x0, y0, x1, y1);
     return 1;
 }
@@ -181,8 +181,8 @@ typedef struct { int16_t x, y, z; } SegmentPoint;
 
 static SegmentPoint segment_point(Point3 *a) {
     SegmentPoint p;
-    p.x = a->u00.s00.x;
-    p.y = a->u00.s00.y;
+    p.x = a->x;
+    p.y = a->y;
     p.z = a->z;
     return p;
 }
@@ -190,7 +190,7 @@ static SegmentPoint segment_point(Point3 *a) {
 /* The truncated crossing with the segment's second point. */
 static int enters(void *context, int axis, int side) {
     const int16_t *p = context;
-    return !clip_to_view_plane(((Point3 *)&native_game_image.segment_points.u06), p[0], p[1], p[2], axis, side, 0);
+    return !clip_to_view_plane(((Point3 *)&native_game_image.segment_points.x1), p[0], p[1], p[2], axis, side, 0);
 }
 
 static int16_t divs_quotient(int32_t dividend, int16_t divisor) {
@@ -205,7 +205,7 @@ int draw_clipped_segment(void) {
 SegmentDrawResult draw_clipped_segment_result(void) {
     struct NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
-        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->u00.s00.x0 + (2*i)));
+        int16_t points[6];for(unsigned i=0;i<6;++i) points[i]=(*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*i)));
         /* C20656 can consume the returned blitter stride as its next vertex
          * base. Preserve the original result and endpoint exchange exactly. */
         native_canvas_bind(NULL);
@@ -223,7 +223,7 @@ SegmentDrawResult draw_clipped_segment_result(void) {
     SegmentDrawResult result={0};
 
     for (pass = 0; pass < 2; pass++) {
-        SegmentPoint p = segment_point(((Point3 *)&native_game_image.segment_points)), q = segment_point(((Point3 *)&native_game_image.segment_points.u06)), e;
+        SegmentPoint p = segment_point(((Point3 *)&native_game_image.segment_points)), q = segment_point(((Point3 *)&native_game_image.segment_points.x1)), e;
         int16_t pv[3], qv[3], sx, sy;
         int plane;
         result=(SegmentDrawResult){.kind=SEGMENT_DRAW_ENDPOINT_Y,.y=p.y}; /* C2EE60. */
@@ -250,8 +250,8 @@ SegmentDrawResult draw_clipped_segment_result(void) {
         if (!pass) {
             /* The other end next: the two points change places. */
             SegmentPoint first = p;
-            native_game_image.segment_points.u00.s00.x0 = q.x; native_game_image.segment_points.u00.s00.y0 = q.y; native_game_image.segment_points.z0 = q.z;
-            native_game_image.segment_points.u06.s06.f06w = first.x; native_game_image.segment_points.u06.s06.y1 = first.y; native_game_image.segment_points.z1 = first.z;
+            native_game_image.segment_points.x0 = q.x; native_game_image.segment_points.y0 = q.y; native_game_image.segment_points.z0 = q.z;
+            native_game_image.segment_points.f06w = first.x; native_game_image.segment_points.y1 = first.y; native_game_image.segment_points.z1 = first.z;
         }
     }
     result.line=draw_line_to_row_result(((int16_t)native_game_image.uB390.sB390.poly_vertices_word), native_game_image.uB390.sB390.uB392.sB392.poly_vertices_02_word,

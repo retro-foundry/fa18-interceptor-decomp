@@ -197,7 +197,7 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
             components->flags = components->flags & ~4u;
         x = long_add(x, (uint16_t)components->x_fraction & 0x0FFFu);
     }
-    x_magnitude = magnitude_add(x, native_game_image.projection_words.u00.s00.x, 12);
+    x_magnitude = magnitude_add(x, native_game_image.projection_words.x, 12);
     maximum = (int16_t)x_magnitude;
     if (flags & 0x50u) z = long_add(z, (uint16_t)components->z_fraction & 0x0FFFu);
     z_magnitude = magnitude_add(z, native_game_image.projection_words.z, 12);

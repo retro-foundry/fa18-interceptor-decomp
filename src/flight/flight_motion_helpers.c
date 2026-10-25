@@ -33,12 +33,12 @@ static void load_position(MotionState *w,const void *a,const MotionHooks *h) {
 }
 static void load_normal(MotionState *w,const void *a,const MotionHooks *h) {
     const Point3 *a_ref = a;
-    w->x=sign_word((uint16_t)a_ref->u00.s00.x); w->y=sign_word((uint16_t)a_ref->u00.s00.y); w->z=sign_word((uint16_t)a_ref->z);
+    w->x=sign_word((uint16_t)a_ref->x); w->y=sign_word((uint16_t)a_ref->y); w->z=sign_word((uint16_t)a_ref->z);
 
 }
 static void load_vector(MotionState *w,const void *a,const MotionHooks *h) {
     const Point3 *a_ref = a;
-    w->nx=sign_word((uint16_t)a_ref->u00.s00.x); w->ny=sign_word((uint16_t)a_ref->u00.s00.y); w->nz=sign_word((uint16_t)a_ref->z);
+    w->nx=sign_word((uint16_t)a_ref->x); w->ny=sign_word((uint16_t)a_ref->y); w->nz=sign_word((uint16_t)a_ref->z);
 
 }
 static uint32_t divided(uint32_t value,int16_t divisor) {
@@ -108,7 +108,7 @@ void publish_motion_slot(MotionState w,const MotionHooks *h) {
 }
 static MotionState component_table(MotionState w,uint8_t *address,const MotionHooks *h) {
     w.table=address; w.face=((Point3 *)(uintptr_t)(*(uint32_t *)w.table)); w.table+=4;
-    w.nz=low_word(w.nz,(uint16_t)((uint16_t)w.face->u00.s00.y)); { uint16_t n_=164; w.nz=low_word(w.nz,(uint16_t)(w.nz+n_)); } return w;
+    w.nz=low_word(w.nz,(uint16_t)((uint16_t)w.face->y)); { uint16_t n_=164; w.nz=low_word(w.nz,(uint16_t)(w.nz+n_)); } return w;
 }
 /* The detail shift and the eye height the original kept in its frame (-90 and -66). */
 static MotionState component_faces(MotionState w,int16_t shift,int16_t eye_z,const MotionHooks *h,int upper) {
@@ -144,7 +144,7 @@ load_position(&w,w.scene,h);
         w.z=low_word(w.z,(uint16_t)(word_ref(indexed(w.scene+2,w.nz)))); w.z=sign_word(w.z); 
         if((int32_t)w.z<w.ref_y) {
             w.table+=18; w.face=((Point3 *)(uintptr_t)(long_ref(w.table))); w.table+=4;
-            w.nz=low_word(w.nz,(uint16_t)((uint16_t)w.face->u00.s00.y)); { uint16_t n_=164; w.nz=low_word(w.nz,(uint16_t)(w.nz+n_)); }
+            w.nz=low_word(w.nz,(uint16_t)((uint16_t)w.face->y)); { uint16_t n_=164; w.nz=low_word(w.nz,(uint16_t)(w.nz+n_)); }
             w.z=low_word(w.z,(uint16_t)(word_ref(indexed(w.scene+2,w.nz)))); w.z=sign_word(w.z); 
             if((int32_t)w.z<w.ref_y) goto done;
         }
@@ -179,14 +179,14 @@ load_position(&w,w.scene,h);
         if(!(old&0x4000u)) {
             load_vector(&w,indexed(w.root,w.z),h);
             const Point3 *normal=(const Point3 *)indexed(w.root,w.y);
-            { uint16_t n_=(uint16_t)(normal->u00.s00.x); w.nx=low_word(w.nx,(uint16_t)(w.nx-n_)); } { uint16_t n_=(uint16_t)(normal->u00.s00.y); w.ny=low_word(w.ny,(uint16_t)(w.ny-n_)); } { uint16_t n_=(uint16_t)(normal->z); w.nz=low_word(w.nz,(uint16_t)(w.nz-n_)); }
+            { uint16_t n_=(uint16_t)(normal->x); w.nx=low_word(w.nx,(uint16_t)(w.nx-n_)); } { uint16_t n_=(uint16_t)(normal->y); w.ny=low_word(w.ny,(uint16_t)(w.ny-n_)); } { uint16_t n_=(uint16_t)(normal->z); w.nz=low_word(w.nz,(uint16_t)(w.nz-n_)); }
         } else {
             /* load_normal and load_vector only write the x/y/z and nx/ny/nz registers, so w.face holds still */
             const Point3 *face=w.face;
             w.value=low_word(w.value,(uint16_t)(w.z)); load_normal(&w,indexed(w.root,w.y),h);
-            { uint16_t n_=(uint16_t)((uint16_t)face->u00.s00.x); w.x=low_word(w.x,(uint16_t)(w.x-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->u00.s00.y); w.y=low_word(w.y,(uint16_t)(w.y-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->z); w.z=low_word(w.z,(uint16_t)(w.z-n_)); }
+            { uint16_t n_=(uint16_t)((uint16_t)face->x); w.x=low_word(w.x,(uint16_t)(w.x-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->y); w.y=low_word(w.y,(uint16_t)(w.y-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->z); w.z=low_word(w.z,(uint16_t)(w.z-n_)); }
             load_vector(&w,indexed(w.root,w.value),h);
-            { uint16_t n_=(uint16_t)((uint16_t)face->u00.s00.x); w.nx=low_word(w.nx,(uint16_t)(w.nx-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->u00.s00.y); w.ny=low_word(w.ny,(uint16_t)(w.ny-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->z); w.nz=low_word(w.nz,(uint16_t)(w.nz-n_)); }
+            { uint16_t n_=(uint16_t)((uint16_t)face->x); w.nx=low_word(w.nx,(uint16_t)(w.nx-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->y); w.ny=low_word(w.ny,(uint16_t)(w.ny-n_)); } { uint16_t n_=(uint16_t)((uint16_t)face->z); w.nz=low_word(w.nz,(uint16_t)(w.nz-n_)); }
             w.value=low_word(w.value,(uint16_t)(w.z)); w.selector=low_word(w.selector,(uint16_t)(w.nz));
             { uint16_t n_=(uint16_t)(w.y); w.nz=(uint32_t)((int32_t)(int16_t)w.nz*(int32_t)(int16_t)n_); } { uint16_t n_=(uint16_t)(w.ny); w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)n_); } { uint32_t n_=(uint32_t)(w.z); w.nz-=n_; } w.nz>>=(4);
             { uint16_t n_=(uint16_t)(w.nx); w.value=(uint32_t)((int32_t)(int16_t)w.value*(int32_t)(int16_t)n_); } { uint16_t n_=(uint16_t)(w.x); w.selector=(uint32_t)((int32_t)(int16_t)w.selector*(int32_t)(int16_t)n_); } { uint32_t n_=(uint32_t)(w.selector); w.value-=n_; } w.value>>=(4);

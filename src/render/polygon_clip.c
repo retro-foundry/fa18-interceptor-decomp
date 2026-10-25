@@ -19,15 +19,15 @@
 
 static ClipPoint get(Point3 *a) {
     ClipPoint p;
-    p.x = a->u00.s00.x;
-    p.y = a->u00.s00.y;
+    p.x = a->x;
+    p.y = a->y;
     p.z = a->z;
     return p;
 }
 
 static void put(Point3 *a, ClipPoint p) {
-    a->u00.s00.x = p.x;
-    a->u00.s00.y = p.y;
+    a->x = p.x;
+    a->y = p.y;
     a->z = p.z;
 }
 
@@ -224,7 +224,7 @@ static int retained_overlaps(const uint16_t *word,const void *bytes,unsigned cou
     return word && (a>=b?a-b<count:b-a<2);
 }
 static int reuse_projection(NativeWidescreen *canvas,uint16_t *carry) {
-    const unsigned count=native_game_image.clip_input.u00.s00.count;
+    const unsigned count=native_game_image.clip_input.count;
     /* Keep the complete output list below the input header. */
     if(count<3 || count>(CLIP_INPUT-CLIP_OUTPUT)/6) return 0;
     const unsigned bytes=6*count;
@@ -307,8 +307,8 @@ static int prepare_clipped_polygon(int16_t shift,int16_t count,ClipAccess *view,
     for (i = 0; i < count; i++, src += 6) {
         ClipPoint cur;
         int s = shift & 63;
-        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->u00.s00.x << s);
-        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->u00.s00.y << s);
+        cur.x = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->x << s);
+        cur.y = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->y << s);
         cur.z = (int16_t)(s >= 32 ? 0 : (uint32_t)(int32_t)((Point3 *)src)->z << s);
         if (view->flags[0]) {
             ClipPoint prev = CLIP_LOAD(view->states);
@@ -422,7 +422,7 @@ int clip_and_draw_polygon_retained(uint16_t *model_carry) {
         native_canvas_bind(canvas);
         return chunky && !chunky->presented?canonical:drawn;
     }
-    const int16_t shift=((int16_t)native_game_image.clip_input.u00.s00.shift),count=((int16_t)native_game_image.clip_input.u00.s00.count);
+    const int16_t shift=((int16_t)native_game_image.clip_input.shift),count=((int16_t)native_game_image.clip_input.count);
     if(count<3) {
         native_game_image.error_code = 0x1f;fault_hook();return 0;
     }

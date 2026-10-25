@@ -198,7 +198,7 @@ static void transform_vertex(const uint8_t *input_words,uint8_t *output_words,ui
     }
 }
 static int first_visible(Point3 *p) {
-    int16_t z=p->z,x=p->u00.s00.x,y=p->u00.s00.y;
+    int16_t z=p->z,x=p->x,y=p->y;
     /* The source's +/-1.5z first-point gate is tied to the old viewport.
      * Canonical host drawing keeps positive-depth/range/LOD decisions and
      * clips each actual primitive against the final viewport instead. */
@@ -233,7 +233,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
                 if(radius>127) radius=127;
             }
             int16_t point[3];int shift=native_game_image.bound_shift;
-            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words.u00.s00.x);
+            world[0]=(int32_t)((uint32_t)world[0]+(uint32_t)(int32_t)native_game_image.projection_words.x);
             world[1]=vertical;
             world[2]=(int32_t)((uint32_t)world[2]+(uint32_t)(int32_t)native_game_image.projection_words.z);
             for(int k=0;k<3;++k) point[k]=(int16_t)shift_long(world[k],shift);
@@ -320,12 +320,12 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
             }
             if(first && !(native_storage_load16(frame_bytes-0x80)&1) && native_game_image.selected_record>=0 && ((uint16_t)native_game_image.selected_record)==native_game_image.script_record) {
                 const Point3 *output_ref=(const Point3 *)output;
-                ReadoutState point={.x=(uint32_t)(int32_t)output_ref->u00.s00.x,.y=(uint32_t)(int32_t)output_ref->u00.s00.y,
+                ReadoutState point={.x=(uint32_t)(int32_t)output_ref->x,.y=(uint32_t)(int32_t)output_ref->y,
                     .value=(uint32_t)(int32_t)output_ref->z};
                 const ReadoutHooks hooks={.consume=projection_child,.context=&point};
                 point=project_and_plot_point_result(point,-5,&hooks); /* C1F1D0 uses returned D0/D1, including rejection. */
-                native_game_image.target_mark.u00.s00.x = (int16_t)(point.x-((uint16_t)native_game_image.span_origin_y));
-                native_game_image.target_mark.u00.s00.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
+                native_game_image.target_mark.x = (int16_t)(point.x-((uint16_t)native_game_image.span_origin_y));
+                native_game_image.target_mark.y = (int16_t)(point.y-((uint16_t)native_game_image.redraw_state_word));
             }
             if(first && (int16_t)native_storage_load16(frame_bytes-0x62)>1 && !first_visible((Point3 *)output)) return 0;
 #if defined(FA18_AMIGA_RTG040) && defined(__GNUC__)
@@ -364,12 +364,12 @@ static Point3 *workspace_point(int32_t offset) { return (Point3 *)(native_game_i
 static int ground_face(StreamPtr *stream, unsigned variant) {
     int count=word(stream);int32_t input=0;
     if(variant==0x68) input+=(int32_t)word(stream);
-    native_game_image.clip_input.u00.s00.shift = 0;native_game_image.clip_input.u00.s00.count = (int16_t)count;
+    native_game_image.clip_input.shift = 0;native_game_image.clip_input.count = (int16_t)count;
     uint16_t depths=0xffff;
     int copied=variant==0x68?count+1:count;
     for(int i=0;i<copied;++i) {
         Point3 *point = workspace_point(variant==0x60?(int32_t)word(stream):input+6*i);
-        native_game_image.clip_input.vertex[i].u00.f00l = point->u00.f00l;native_game_image.clip_input.vertex[i].z = point->z;
+        native_game_image.clip_input.vertex[i].f00l = point->f00l;native_game_image.clip_input.vertex[i].z = point->z;
         depths&=((uint16_t)point->z);
     }
     if(variant!=0x68) native_game_image.u5954.current_colour = word(stream);
@@ -390,7 +390,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
     case 0x004: case 0x0e8: {
         Point3 *point = workspace_point((int32_t)word(stream));
         native_game_image.u5954.current_colour = word(stream);
-        return project_view_point_mode_flags(point->u00.s00.x,point->u00.s00.y,point->z,
+        return project_view_point_mode_flags(point->x,point->y,point->z,
             index==4?native_game_image.bound_shift:-2,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x008: return draw_selected_segment_clipped(stream);
@@ -442,14 +442,14 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         /* C1FF46: project the first face vertex when its side test rejects. */
         for(int i=0;i<3;++i) {
             Point3 *point = workspace_point((int32_t)word(stream));
-            native_game_image.clip_input.vertex[i].u00.f00l = point->u00.f00l;
+            native_game_image.clip_input.vertex[i].f00l = point->f00l;
             native_game_image.clip_input.vertex[i].z = point->z;
         }
         uint16_t kind=(uint16_t)word(stream);int16_t eye[3];
         for(int k=0;k<3;++k) eye[k]=(int16_t)native_storage_load16(frame_bytes-0x26+2*k);
         if(face_test_passes(kind,((uint8_t *)(uintptr_t)(native_storage_load32(frame_bytes-0x2c))),stream,eye)) return 0;
         native_game_image.u5954.current_colour = kind;
-        return project_view_point_mode_flags(native_game_image.clip_input.vertex[0].u00.s00.x,native_game_image.clip_input.vertex[0].u00.s00.y,
+        return project_view_point_mode_flags(native_game_image.clip_input.vertex[0].x,native_game_image.clip_input.vertex[0].y,
             native_game_image.clip_input.vertex[0].z,native_game_image.bound_shift,(int16_t)native_storage_load16(frame_bytes-0x28),0);
     }
     case 0x0c8: *stream=skip_to_type_block(*stream); return 0;
@@ -465,7 +465,7 @@ static int command(uint16_t code, StreamPtr *stream, uint8_t *frame_bytes) {
         draw_scaled_stream_circle(*stream,(int16_t)native_storage_load16(frame_bytes-8));*stream+=6;
         /* C2EC82 clears its result but sets N with the -1 pair store.
          * C1F944 consequently ends this command sequence on rejection. */
-        return native_game_image.projected_pair.u00.f00l==0xffffffffu?-1:1;
+        return native_game_image.projected_pair.f00l==0xffffffffu?-1:1;
     }
     case 0x0fc: derive_shown_parallelogram_vertices(); return 0;
     case 0x100: derive_shown_midpoint_vertices(); return 0;
@@ -635,7 +635,7 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
     if(native_game_image.projection_y>-0x140 && !native_game_image.attitude_near && (flags&0x42)==0x42 &&
        (((int16_t)native_game_image.distance_gate)<=0 || !(native_game_image.visit_clock&3)) &&
        edge_alignment((const uint8_t *)bound+10,(int16_t)native_storage_load16(frame_bytes-0x26),(int16_t)native_storage_load16(frame_bytes-0x22),range)<0) return 0;
-    native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.clip_input.shift = 0;
     if(flags&1) {
         int vertices=record_vertices(bound, frame_bytes);
         if(vertices<=0) return vertices<0?(int16_t)native_storage_load16(frame_bytes-0x7c):0;
@@ -711,10 +711,10 @@ static int ground_draw(uint8_t *frame_bytes,int32_t minimum_height) {
     if(canvas && canvas->atmosphere.active) {
         canvas->atmosphere.unit_shift=8+shift;canvas->atmosphere.ground_mode=1;
     }
-    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words.u00.s00.x),shift),
+    int16_t origin[3]={shift_word(((int16_t)native_game_image.projection_words.x),shift),
         (int16_t)shift_long(native_game_image.target_point.y>>8,shift),shift_word(((int16_t)native_game_image.projection_words.z),shift)};
     for(int k=0;k<3;++k) native_storage_store16(frame_bytes-0x86+2*k,origin[k]);
-    native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.clip_input.shift = 0;
     for(int row=0;row<3;++row) native_storage_store16(frame_bytes-0x78+2*row,(int16_t)(((int32_t)origin[1]*native_game_image.view_angle_matrix.m[row][1])>>8));
     int16_t offset[6]={origin[0],origin[1],origin[2],
         (int16_t)native_storage_load16(frame_bytes-0x78),(int16_t)native_storage_load16(frame_bytes-0x76),(int16_t)native_storage_load16(frame_bytes-0x74)};

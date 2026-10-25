@@ -20,7 +20,7 @@ FA18MapPacketDepthStageResult prepare_map_packet_depth(void) {
     };
     FA18MapPacketDepthStageResult result;
     unsigned i;
-    native_game_image.condition_met_b_01 = 0; native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.condition_met_b_01 = 0; native_game_image.clip_input.shift = 0;
     if (fa18_prepare_map_packet_depth_stage(&input, &result) != 0) abort();
     native_game_image.u56E6.s56E6.u56E6.line_style_word = result.renderer_words[0];
     native_game_image.u56E6.s56E6.u56E8.line_colour = result.renderer_words[1];
@@ -52,8 +52,8 @@ static int display_packet(void *context,
                           uint16_t count, uint16_t shift) {
     unsigned i, k;
     MapPacketRuntime *runtime = context;
-    native_game_image.clip_input.u00.s00.shift = shift;
-    native_game_image.clip_input.u00.s00.count = count;
+    native_game_image.clip_input.shift = shift;
+    native_game_image.clip_input.count = count;
     for (i = 0; i < count; ++i)
         for (k = 0; k < 3; ++k)
             native_game_image.clip_input.vertex[i].w[k] = records[i].value[k];
@@ -157,7 +157,7 @@ static int runtime_record(void *context, uint8_t encoded,
     record->packet_stage.selector.resolve_stream =
         fa18_resolve_map_packet_static_packet;
     record->packet_stage.selector.context = &runtime->data;
-    record->packet_stage.workspace_shift = native_game_image.clip_input.u00.s00.shift;
+    record->packet_stage.workspace_shift = native_game_image.clip_input.shift;
     record->packet_stage.display_stage = display_packet;
     record->packet_stage.display_context = runtime;
     record->packet_stage.publish_origin = publish_origin;

@@ -22,11 +22,11 @@
 static int project_view_point_flags(int16_t x, int16_t y, int16_t depth) {
     int16_t sx, sy;
     if(native_canvas_current()) {
-        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.u00.f00l = 0xffffffffu;return 0;}
-        native_game_image.projected_pair.u00.s00.x = sx;native_game_image.projected_pair.u00.s00.y = sy;return 1;
+        if(!native_canvas_project(x,y,depth,90,&sx,&sy)) {native_game_image.projected_pair.f00l = 0xffffffffu;return 0;}
+        native_game_image.projected_pair.x = sx;native_game_image.projected_pair.y = sy;return 1;
     }
     if (x >= depth || y >= depth || (int16_t)-x >= depth || (int16_t)-y >= depth) {
-        native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.f00l = 0xFFFFFFFFu;
         return -1;
     }
     if (depth <= 0) {
@@ -43,11 +43,11 @@ static int project_view_point_flags(int16_t x, int16_t y, int16_t depth) {
     sx = (int16_t)(319 - sx);
     sy = (int16_t)(180 - sy);
     if (sy > ((int16_t)native_game_image.line_last_row)) {
-        native_game_image.projected_pair.u00.f00l = 0xFFFFFFFFu;
+        native_game_image.projected_pair.f00l = 0xFFFFFFFFu;
         return -1;
     }
-    native_game_image.projected_pair.u00.s00.x = (uint16_t)sx;
-    native_game_image.projected_pair.u00.s00.y = (uint16_t)sy;
+    native_game_image.projected_pair.x = (uint16_t)sx;
+    native_game_image.projected_pair.y = (uint16_t)sy;
     return 1;
 }
 
@@ -60,8 +60,8 @@ int project_view_point_mode_flags(int16_t x, int16_t y, int16_t depth,
     int16_t px, py;
     int shown = project_view_point_flags(x, y, depth);
     if (shown <= 0) return shown;
-    px = native_game_image.projected_pair.u00.s00.x;
-    py = native_game_image.projected_pair.u00.s00.y;
+    px = native_game_image.projected_pair.x;
+    py = native_game_image.projected_pair.y;
     if (mode >= 0) {
         int16_t block = (int16_t)(0x30 >> (mode >= 16 ? 15 : mode));
         int16_t pair = (int16_t)(0x50 >> (mode >= 16 ? 15 : mode));
@@ -106,8 +106,8 @@ static int16_t shift_word(int16_t value, int16_t count) {
 }
 
 void draw_scaled_view_circle(const Point3 *point_ref, int16_t shift, int16_t radius) {
-    int16_t x = shift_word(point_ref->u00.s00.x, shift);
-    int16_t y = shift_word(point_ref->u00.s00.y, shift);
+    int16_t x = shift_word(point_ref->x, shift);
+    int16_t y = shift_word(point_ref->y, shift);
     int16_t z = shift_word(point_ref->z, shift);
     int16_t ax = x < 0 ? (int16_t)-x : x;
     int16_t ay = y < 0 ? (int16_t)-y : y;
@@ -202,8 +202,8 @@ int draw_shape(int16_t x, int16_t y, int16_t z, uint16_t scale, int8_t kind, int
         do {
             int16_t sx, sy, dx = 0, dy = 0, dz = 0;
             if (kind != 3) {
-                dx = points->u00.s00.x;
-                dy = points->u00.s00.y;
+                dx = points->x;
+                dy = points->y;
                 dz = points->z;
                 ++points;
             }

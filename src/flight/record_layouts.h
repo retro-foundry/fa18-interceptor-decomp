@@ -14,24 +14,24 @@ typedef struct GAME_PACKED Waypoint {
         struct GAME_PACKED {
             int16_t cell_x;
             int16_t cell_z;
-        } s00;
-    } u00; /* +00 */
+        };
+    }; /* +00 */
     union GAME_PACKED {
         uint32_t fractions;
         struct GAME_PACKED {
             int16_t x_fraction;
             int16_t z_fraction;
-        } s04;
-    } u04; /* +04 */
+        };
+    }; /* +04 */
     int16_t height; /* +08 */
 } Waypoint;
 GAME_RECORD_SIZE(Waypoint, 0x0A);
-GAME_FIELD_AT(Waypoint, cell_x, u00.s00.cell_x, 0x00);
-GAME_FIELD_AT(Waypoint, cells, u00.cells, 0x00);
-GAME_FIELD_AT(Waypoint, cell_z, u00.s00.cell_z, 0x02);
-GAME_FIELD_AT(Waypoint, x_fraction, u04.s04.x_fraction, 0x04);
-GAME_FIELD_AT(Waypoint, fractions, u04.fractions, 0x04);
-GAME_FIELD_AT(Waypoint, z_fraction, u04.s04.z_fraction, 0x06);
+GAME_FIELD_AT(Waypoint, cell_x, cell_x, 0x00);
+GAME_FIELD_AT(Waypoint, cells, cells, 0x00);
+GAME_FIELD_AT(Waypoint, cell_z, cell_z, 0x02);
+GAME_FIELD_AT(Waypoint, x_fraction, x_fraction, 0x04);
+GAME_FIELD_AT(Waypoint, fractions, fractions, 0x04);
+GAME_FIELD_AT(Waypoint, z_fraction, z_fraction, 0x06);
 GAME_FIELD_AT(Waypoint, height, height, 0x08);
 
 /* A 10-byte zone entry. The first of a zone's entries holds its bounds (f00

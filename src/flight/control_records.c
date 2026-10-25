@@ -767,18 +767,18 @@ void refresh_record_view_from_table(ControlRecord *record) {
         return;
 
     entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
-    while (entry->u00.cells != record->view_pair_ab ||
-           entry->u04.fractions != record->view_pair_cd) {
+    while (entry->cells != record->view_pair_ab ||
+           entry->fractions != record->view_pair_cd) {
         ++entry;
-        if (entry->u00.s00.cell_x < 0) {
+        if (entry->cell_x < 0) {
             native_game_image.error_code = 0x35;
             fault_hook();
             return;
         }
     }
 
-    if (((int16_t)entry[1].u00.s00.cell_x) >= 0) {
-        set_record_view(record, ((int16_t)entry[1].u00.s00.cell_x), ((int16_t)entry[1].u00.s00.cell_z), ((int16_t)entry[1].u04.s04.x_fraction), ((int16_t)entry[1].u04.s04.z_fraction), (uint32_t)(int32_t)((int16_t)entry[1].height));
+    if (((int16_t)entry[1].cell_x) >= 0) {
+        set_record_view(record, ((int16_t)entry[1].cell_x), ((int16_t)entry[1].cell_z), ((int16_t)entry[1].x_fraction), ((int16_t)entry[1].z_fraction), (uint32_t)(int32_t)((int16_t)entry[1].height));
         record->range = 0x7FFF;
         return;
     }
@@ -829,7 +829,7 @@ void resolve_record_zone_view(ControlRecord *record) {
             if ((list->f04 & 0xFFu) == native_game_image.u59B4.stream_mode) {
                 Waypoint *view = (Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) +
                              (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
-                set_record_view(record, view->u00.s00.cell_x, view->u00.s00.cell_z, view->u04.s04.x_fraction, view->u04.s04.z_fraction, (uint32_t)(int32_t)view->height);
+                set_record_view(record, view->cell_x, view->cell_z, view->x_fraction, view->z_fraction, (uint32_t)(int32_t)view->height);
                 record->view_link = 0xFF;
                 record->flags = (uint8_t)(record->flags & ~1u);
                 goto done;

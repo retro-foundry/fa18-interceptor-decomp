@@ -77,8 +77,8 @@ static void draw_class_twenty_marker(MarkerDrawOutput *out) {
     if ((int8_t)V.menu_transition_flag < 0) return;
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) return;
     V.u5954.current_colour = 3;
-    draw_marker_stream((uint16_t)native_game_image.projected_pair.u00.s00.x,
-                       (uint16_t)native_game_image.projected_pair.u00.s00.y, (native_game_image.u97D2.bytes + 0x214C), out);
+    draw_marker_stream((uint16_t)native_game_image.projected_pair.x,
+                       (uint16_t)native_game_image.projected_pair.y, (native_game_image.u97D2.bytes + 0x214C), out);
 }
 
 /* The wrapped difference between two 4-bit positions, negated: how far the
@@ -103,8 +103,8 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         V.origin_auxiliary_flag = 0;
         return;
     }
-    uint16_t x = (uint16_t)native_game_image.projected_pair.u00.s00.x;
-    uint16_t y = (uint16_t)native_game_image.projected_pair.u00.s00.y;
+    uint16_t x = (uint16_t)native_game_image.projected_pair.x;
+    uint16_t y = (uint16_t)native_game_image.projected_pair.y;
     if ((uint16_t)((const uint8_t *)record - (const uint8_t *)player_record()) == V.origin_selected_offset) {
         const int on_screen = (int8_t)V.origin_auxiliary_flag < 0 ||
             ((int16_t)x >= 20 && (int16_t)x <= 300 && (int16_t)y >= 14 && (int16_t)y <= 186);
@@ -310,10 +310,10 @@ SceneLabelResult draw_scene_position_labels(void) {
         V.u5954.current_colour = 2;
         project_view_point_mode((int16_t)offset, (int16_t)screen_y, (int16_t)x, -1, 0, 0);
         const int16_t number = (int16_t)(V.hud_line_index + 1);
-        if ((int16_t)V.projected_pair.u00.s00.x >= 0) {
+        if ((int16_t)V.projected_pair.x >= 0) {
             V.u5954.current_colour = 9;
             result.kind = SCENE_LABEL_NUMBER;
-            result.number = native_draw_position_number((int16_t)V.projected_pair.u00.s00.x, (int16_t)V.projected_pair.u00.s00.y, number, 0);
+            result.number = native_draw_position_number((int16_t)V.projected_pair.x, (int16_t)V.projected_pair.y, number, 0);
         }
         ++V.hud_line_index;
     }

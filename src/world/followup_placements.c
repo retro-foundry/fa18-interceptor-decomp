@@ -66,7 +66,7 @@ if (index <= 0) return;
                     (int32_t)(e.record->position_x&0x3fffffu));
         raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_z-native_game_image.grid_origin_z)<<22),
                     (int32_t)(e.record->position_z&0x3fffffu));
-        mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words.u00.s00.x)))>>12;
+        mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words.x)))>>12;
         mz=absolute(add32(raw_z>>8,((int16_t)native_game_image.projection_words.z)))>>12;
         /* ADD/BGE uses the mathematical signed sum through N/V. The depth
          * can overflow even though x/z terms are bounded after their shift. */

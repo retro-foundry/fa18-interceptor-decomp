@@ -186,7 +186,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     }
     w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.selector=word_half(w.selector,(uint16_t)(w.primary)); w.selector=word_half(w.selector,(uint16_t)(w.selector+(uint16_t)(w.selector))); w.primary=word_half(w.primary,(uint16_t)(w.primary+(uint16_t)(w.selector)));
     Point3 *last_ref = (Point3 *)(w.coefficients+(int32_t)(int16_t)w.primary);
-    w.x=extended_word((uint16_t)last_ref->u00.s00.x); w.y=extended_word((uint16_t)last_ref->u00.s00.y); w.z=extended_word((uint16_t)last_ref->z);
+    w.x=extended_word((uint16_t)last_ref->x); w.y=extended_word((uint16_t)last_ref->y); w.z=extended_word((uint16_t)last_ref->z);
     /* MOVEM.W sign-extends all coefficients and leaves CCR unchanged. */
     ((void)0);
     w.product_a=word_half(w.product_a,(uint16_t)(w.x)); w.primary=word_half(w.primary,(uint16_t)(w.y)); w.product_b=word_half(w.product_b,(uint16_t)(w.z)); { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((146)))); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((148)))); w.primary=(uint32_t)((int32_t)(int16_t)w.primary*(int32_t)(int16_t)operand); } { uint16_t operand=((uint16_t)*(GameWord *)((uint8_t *)w.source + ((150)))); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)operand); } w.primary+=(uint32_t)(w.product_a); w.primary+=(uint32_t)(w.product_b);
@@ -261,7 +261,7 @@ void try_primary_flight_record_action(FlightActionState w,const FlightActionHook
 void try_flight_record_action(FlightActionState w,const FlightActionHooks *h) { try_record_action(w,h,0); }
 void normalise_flight_record_direction(NormaliseFlightRecordDirectionFrame *frame, const FlightActionHooks *h) {
     FlightActionState w={0}; uint32_t factor,length,quotient; unsigned shift; uint16_t divisor;
-w.primary=frame->u08.f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame->f14;
+w.primary=frame->f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=frame->f14;
 
     if(!(uint16_t)w.primary) { for(;;) { native_game_image.error_code = 21; consume_input(h,FA_DIRECTION_FAULT,w); } }
     if((int16_t)w.primary<0) { w.primary=word_half(w.primary,(uint16_t)(0u-w.primary)); }
@@ -279,6 +279,6 @@ w.primary=frame->u08.f08l; w.z=frame->f0C; w.product_a=frame->f10; w.product_b=f
     else { quotient=factor/divisor; quotient=quotient>0xffff?factor:((factor%divisor)<<16)|quotient; }
     w.z=(uint32_t)((int32_t)(int16_t)w.z*(int32_t)(int16_t)quotient); w.product_a=(uint32_t)((int32_t)(int16_t)w.product_a*(int32_t)(int16_t)quotient); w.product_b=(uint32_t)((int32_t)(int16_t)w.product_b*(int32_t)(int16_t)quotient); w.z=asr(w.z,shift); w.product_a=asr(w.product_a,shift); w.product_b=asr(w.product_b,shift);
 
-    if(((int16_t)frame->u08.f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
+    if(((int16_t)frame->f08w)<0) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     native_game_image.normalized.w[0] = (uint16_t)w.z; native_game_image.normalized.w[1] = (uint16_t)w.product_a; native_game_image.normalized.w[2] = (uint16_t)w.product_b;
 }

@@ -103,8 +103,8 @@ expire_record:
     }
 }
 static uint32_t position_component(Point3 *coefficients, int16_t x, int16_t y, int16_t z, unsigned shift) {
-    uint32_t v=(uint32_t)((int32_t)coefficients->u00.s00.x*x);
-    v+=(uint32_t)((int32_t)coefficients->u00.s00.y*y); v+=(uint32_t)((int32_t)coefficients->z*z); return shifted(v,shift);
+    uint32_t v=(uint32_t)((int32_t)coefficients->x*x);
+    v+=(uint32_t)((int32_t)coefficients->y*y); v+=(uint32_t)((int32_t)coefficients->z*z); return shifted(v,shift);
 }
 /* The direction components (w2, w4, w6) and the flag-word pointer lived in the original's frame (-2, -4, -6, -10). */
 void initialise_control_record_action(const RecordActionHooks *h) {
@@ -163,7 +163,7 @@ static void publish_control_record_direction(const AimDirection *aim,const Recor
     uint8_t *record; uint16_t value; uint32_t v; unsigned i; int32_t direction[3];
     NormaliseFlightRecordDirectionFrame frame;
     memset(&frame,0,sizeof frame);
-    frame.u08.f08l=(uint32_t)aim->w2; frame.f0C=(uint32_t)aim->vector[0]; frame.f10=(uint32_t)aim->vector[1]; frame.f14=(uint32_t)aim->vector[2];
+    frame.f08l=(uint32_t)aim->w2; frame.f0C=(uint32_t)aim->vector[0]; frame.f10=(uint32_t)aim->vector[1]; frame.f14=(uint32_t)aim->vector[2];
     { const FlightActionHooks hooks={.consume_values=direction_length}; normalise_flight_record_direction(&frame,&hooks); }
     for(i=0;i<3;++i) {
         value=(uint16_t)native_game_image.normalized.w[i];

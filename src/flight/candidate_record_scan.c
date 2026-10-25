@@ -205,9 +205,9 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
         ControlRecord *selected = control_record_at((int32_t)other_offset);
         Point3 *point = (Point3 *)((uint8_t *)selected + (pass ? 0xB6u : 0xA4u));
         int offset_shift = selected->detail_shift & 0x0F;
-        eye_x = (int16_t)(eye_x + (point->u00.s00.x >> offset_shift));
+        eye_x = (int16_t)(eye_x + (point->x >> offset_shift));
         eye_y = (int32_t)((uint32_t)eye_y +
-                          (uint32_t)(int32_t)(point->u00.s00.y >> offset_shift));
+                          (uint32_t)(int32_t)(point->y >> offset_shift));
         eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
     list = candidate->object_type == 0x20u ? MODEL_AT(0xC39168) : MODEL_AT(0xC39E48);
@@ -246,8 +246,8 @@ int candidate_horizontal_edge_negative(const CandidateProbe *probe, int16_t poin
     ControlRecord *candidate = probe->candidate_record;
     Point3 *a = (Point3 *)((uint8_t *)candidate + (int32_t)(int16_t)(point_a_offset + 0xA4));
     Point3 *b = (Point3 *)((uint8_t *)candidate + (int32_t)(int16_t)(point_b_offset + 0xA4));
-    int16_t ax = a->u00.s00.x, az = a->z;
-    int16_t bx = b->u00.s00.x, bz = b->z;
+    int16_t ax = a->x, az = a->z;
+    int16_t bx = b->x, bz = b->z;
     int16_t dx = (int16_t)(bx - ax);
     int16_t dz = (int16_t)(az - bz);
     int16_t from_x = (int16_t)-(int16_t)((int16_t)((ax >> probe->shift) +

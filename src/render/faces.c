@@ -18,8 +18,8 @@ static uint16_t copy_vertex(Point3 **dst, const Point3 *v) {
 
 /* The vertices follow the clipper input's header. */
 static Point3 *start_input(int16_t count) {
-    native_game_image.clip_input.u00.s00.shift = 0; /* no shift */
-    native_game_image.clip_input.u00.s00.count = count;
+    native_game_image.clip_input.shift = 0; /* no shift */
+    native_game_image.clip_input.count = count;
     return native_game_image.clip_input.vertex;
 }
 

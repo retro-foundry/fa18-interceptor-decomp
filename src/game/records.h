@@ -15,17 +15,17 @@ typedef struct GAME_PACKED Point3 {
                     int16_t x;
                     int16_t y;
 
-                } s00;
-            } u00; /* +00 */
+                };
+            }; /* +00 */
             int16_t z; /* +04 */
         };
         int16_t w[3]; /* x, y, z by index */
     };
 } Point3;
 GAME_RECORD_SIZE(Point3, 0x06);
-GAME_FIELD_AT(Point3, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(Point3, x, u00.s00.x, 0x00);
-GAME_FIELD_AT(Point3, y, u00.s00.y, 0x02);
+GAME_FIELD_AT(Point3, f00l, f00l, 0x00);
+GAME_FIELD_AT(Point3, x, x, 0x00);
+GAME_FIELD_AT(Point3, y, y, 0x02);
 GAME_FIELD_AT(Point3, z, z, 0x04);
 
 /* A signed 16-bit (x, y) pair: the vertices of a flat polygon. */
@@ -541,14 +541,14 @@ typedef struct GAME_PACKED ClipInput {
             uint16_t shift;
             uint16_t count;
 
-} s00;
-    } u00; /* +00 */
+};
+    }; /* +00 */
     Point3 vertex[255]; /* +04: the polygon's vertices follow the header */
 } ClipInput;
 GAME_RECORD_SIZE(ClipInput, 0x5FE);
-GAME_FIELD_AT(ClipInput, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(ClipInput, shift, u00.s00.shift, 0x00);
-GAME_FIELD_AT(ClipInput, count, u00.s00.count, 0x02);
+GAME_FIELD_AT(ClipInput, f00l, f00l, 0x00);
+GAME_FIELD_AT(ClipInput, shift, shift, 0x00);
+GAME_FIELD_AT(ClipInput, count, count, 0x02);
 
 /* A screen position as two words (PROJECTED_PAIR, SEEKER_MARK);
  * PROJECTED_PAIR holds -1 in both when off screen. */
@@ -558,14 +558,14 @@ typedef struct GAME_PACKED ScreenPair {
             int16_t x;
             int16_t y;
 
-} s00;
+};
         uint32_t f00l;
-    } u00; /* +00 */
+    }; /* +00 */
 } ScreenPair;
 GAME_RECORD_SIZE(ScreenPair, 0x04);
-GAME_FIELD_AT(ScreenPair, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(ScreenPair, x, u00.s00.x, 0x00);
-GAME_FIELD_AT(ScreenPair, y, u00.s00.y, 0x02);
+GAME_FIELD_AT(ScreenPair, f00l, f00l, 0x00);
+GAME_FIELD_AT(ScreenPair, x, x, 0x00);
+GAME_FIELD_AT(ScreenPair, y, y, 0x02);
 
 /* The observer (OBSERVER): the viewpoint's negated in-cell offsets
  * (set_observer_position) and its world position at +$0C. */
@@ -617,8 +617,8 @@ typedef struct GAME_PACKED SegmentPoints {
             int16_t x0;
             int16_t y0;
 
-} s00;
-    } u00; /* +00 */
+};
+    }; /* +00 */
     uint16_t z0; /* +04 */
     union GAME_PACKED {
         uint32_t x1;
@@ -626,18 +626,18 @@ typedef struct GAME_PACKED SegmentPoints {
             int16_t f06w;
             int16_t y1;
 
-} s06;
-    } u06; /* +06 */
+};
+    }; /* +06 */
     uint16_t z1; /* +0A */
 } SegmentPoints;
 GAME_RECORD_SIZE(SegmentPoints, 0x0C);
-GAME_FIELD_AT(SegmentPoints, f00l, u00.f00l, 0x00);
-GAME_FIELD_AT(SegmentPoints, x0, u00.s00.x0, 0x00);
-GAME_FIELD_AT(SegmentPoints, y0, u00.s00.y0, 0x02);
+GAME_FIELD_AT(SegmentPoints, f00l, f00l, 0x00);
+GAME_FIELD_AT(SegmentPoints, x0, x0, 0x00);
+GAME_FIELD_AT(SegmentPoints, y0, y0, 0x02);
 GAME_FIELD_AT(SegmentPoints, z0, z0, 0x04);
-GAME_FIELD_AT(SegmentPoints, f06w, u06.s06.f06w, 0x06);
-GAME_FIELD_AT(SegmentPoints, x1, u06.x1, 0x06);
-GAME_FIELD_AT(SegmentPoints, y1, u06.s06.y1, 0x08);
+GAME_FIELD_AT(SegmentPoints, f06w, f06w, 0x06);
+GAME_FIELD_AT(SegmentPoints, x1, x1, 0x06);
+GAME_FIELD_AT(SegmentPoints, y1, y1, 0x08);
 GAME_FIELD_AT(SegmentPoints, z1, z1, 0x0A);
 
 /* A ground point as an (x, z) word pair (transform_ground_points). */

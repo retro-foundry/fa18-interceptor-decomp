@@ -54,8 +54,8 @@ static void record_components(ControlRecord *record, int16_t x, int16_t z, int16
 }
 
 static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, Waypoint *parameters, int8_t previous_status) {
-    int16_t x = parameters->u00.s00.cell_x, z = parameters->u00.s00.cell_z;
-    int16_t dx = parameters->u04.s04.x_fraction, dz = parameters->u04.s04.z_fraction;
+    int16_t x = parameters->cell_x, z = parameters->cell_z;
+    int16_t dx = parameters->x_fraction, dz = parameters->z_fraction;
     int32_t height = parameters->height;
     int i;
 
@@ -98,7 +98,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
             Waypoint *at = geometry((uint16_t)(selector >> 7));
-            memcpy(&record->view_a, &at->u00.s00.cell_x, 4 * 2);
+            memcpy(&record->view_a, &at->cell_x, 4 * 2);
             record->view_e = at->height;
         }
         record->view_link = 0xFF;

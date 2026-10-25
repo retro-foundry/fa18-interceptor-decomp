@@ -109,11 +109,11 @@ static int plane_is_nonnegative(CandidateLevelWork *work,
     const uint8_t *n = *normals + 6;
     const uint8_t *b = *bounds;
     const Point3 *normal = (const Point3 *)n, *bound = (const Point3 *)b;
-    dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->u00.s00.x);
-    dy = (int16_t)(y - bound->u00.s00.y);
+    dx = (int32_t)((uint32_t)x - (uint32_t)(int32_t)bound->x);
+    dy = (int16_t)(y - bound->y);
     dz = (int32_t)((uint32_t)z - (uint32_t)(int32_t)bound->z);
-    first = (int32_t)((uint32_t)((int32_t)normal->u00.s00.x * (int16_t)dx) +
-                      (uint32_t)((int32_t)normal->u00.s00.y * dy));
+    first = (int32_t)((uint32_t)((int32_t)normal->x * (int16_t)dx) +
+                      (uint32_t)((int32_t)normal->y * dy));
     third = (int32_t)normal->z * (int16_t)dz;
     work->plane_d3 = dx;
     work->plane_d4 = (int32_t)(((uint32_t)y & 0xFFFF0000u) | (uint16_t)dy);

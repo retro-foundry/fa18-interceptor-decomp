@@ -92,7 +92,7 @@ int draw_interpolated_segments(StreamPtr *stream,uint8_t *frame) {
         for(unsigned k=0;k<6;++k) {
             const int32_t value=(int32_t)point[k];
             /* C207B4-C207D6 round the shifted low word using ASR's carry. */
-            (*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->u00.s00.x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
+            (*(GameWord *)((uint8_t *)&(&native_game_image.segment_points)->x0 + (2*k)) = (int16_t)((int16_t)((value>>4)+((uint32_t)value>>3&1u))));
         }
         point+=6;
         frame_ref->l7E = (uint16_t)(frame_ref->l7E|draw_clipped_segment());
@@ -110,7 +110,7 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
         uint16_t radius=(uint16_t)next_word(stream);
         if(radius&0x8000u) { frame_ref->l6E = 1; radius&=0x7fffu; }
         draw_scaled_view_circle((const Point3 *)point,frame_ref->l08,(int16_t)radius);
-        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.u00.f00l!=0xffffffffu));
+        frame_ref->l7E = (uint16_t)(frame_ref->l7E|(native_game_image.projected_pair.f00l!=0xffffffffu));
     }
     return frame_ref->l7E;
 }
@@ -119,15 +119,15 @@ frame_ref->l7E = 0; frame_ref->l6E = 0;
 static Vertex get(const uint8_t *a) {
     const Point3 *p = (const Point3 *)a;
     Vertex v;
-    v.x = p->u00.s00.x;
-    v.y = p->u00.s00.y;
+    v.x = p->x;
+    v.y = p->y;
     v.z = p->z;
     return v;
 }
 static void put(uint8_t *a, Vertex v) {
     Point3 *p = (Point3 *)a;
-    p->u00.s00.x = v.x;
-    p->u00.s00.y = v.y;
+    p->x = v.x;
+    p->y = v.y;
     p->z = v.z;
 }
 
@@ -174,7 +174,7 @@ int draw_tested_segment_pairs(StreamPtr *stream,uint8_t *frame) {
         if(count<=0) break;
         const Vertex first=get((pair_base+(int32_t)next_word(stream)));
         const Vertex second=get((pair_base+(int32_t)next_word(stream)));
-        put((uint8_t *)&native_game_image.segment_points,first);put((uint8_t *)&native_game_image.segment_points.u06,second);
+        put((uint8_t *)&native_game_image.segment_points,first);put((uint8_t *)&native_game_image.segment_points.x1,second);
         if(!((uint16_t)first.z & (uint16_t)second.z)) {
             SegmentDrawResult result=draw_clipped_segment_result();
             if(result.line.kind==LINE_DRAW_SIZE)
@@ -190,11 +190,11 @@ static int selected_segment(StreamPtr *stream, int clipped) {
     uint16_t depth0, depth1;
     native_game_image.u56E6.line_style = 0xFFFFFFFFu;
     Point3 *first_ref = workspace_point(next_word(stream));
-    native_game_image.segment_points.u00.f00l = first_ref->u00.f00l;
+    native_game_image.segment_points.f00l = first_ref->f00l;
     depth0 = ((uint16_t)first_ref->z);
     native_game_image.segment_points.z0 = depth0;
     Point3 *second_ref = workspace_point(next_word(stream));
-    native_game_image.segment_points.u06.x1 = second_ref->u00.f00l;
+    native_game_image.segment_points.x1 = second_ref->f00l;
     depth1 = ((uint16_t)second_ref->z);
     native_game_image.u5954.current_colour = (uint16_t)next_word(stream);
     if ((int16_t)(depth0 & depth1) < 0) return 0;
@@ -231,7 +231,7 @@ int draw_segment_pairs(StreamPtr *stream) {
         va = vertex_at(a);
         put((uint8_t *)&native_game_image.segment_points, get(va));
         Point3 *vb_ref = workspace_point(b);
-        native_game_image.segment_points.u06.x1 = vb_ref->u00.f00l;
+        native_game_image.segment_points.x1 = vb_ref->f00l;
         if ((int16_t)(((uint16_t)workspace_point(a)->z) & ((uint16_t)vb_ref->z)) < 0) continue; /* both behind */
         native_game_image.segment_points.z1 = ((uint16_t)vb_ref->z);
         drawn |= draw_clipped_segment();
@@ -253,7 +253,7 @@ int draw_segment_run(StreamPtr *stream) {
     native_game_image.u5954.current_colour = head & 0x3F;
     do {
         put((uint8_t *)&native_game_image.segment_points, get(v));
-        put((uint8_t *)&native_game_image.segment_points.u06, get(v + 6));
+        put((uint8_t *)&native_game_image.segment_points.x1, get(v + 6));
         v += 12;
         drawn |= draw_clipped_segment();
     } while (--count > 0);
@@ -272,7 +272,7 @@ int draw_offset_segments(StreamPtr *stream) {
         if (*(const GameWord *)*stream < 0) last = 1;
         b = (int16_t)(next_word(stream) & 0x7FFF);
         put((uint8_t *)&native_game_image.segment_points, minus(get(vertex_at(a)), shift));
-        put((uint8_t *)&native_game_image.segment_points.u06, minus(get(vertex_at(b)), shift));
+        put((uint8_t *)&native_game_image.segment_points.x1, minus(get(vertex_at(b)), shift));
         drawn |= draw_clipped_segment();
     }
     return drawn;
@@ -282,8 +282,8 @@ int draw_offset_segments(StreamPtr *stream) {
 
 /* The clipper input header for four corners; returns where they go. */
 static uint8_t *four_corners(void) {
-    native_game_image.clip_input.u00.s00.shift = 0;
-    native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0;
+    native_game_image.clip_input.count = 4;
     return clip_vertices();
 }
 
@@ -452,7 +452,7 @@ static Vertex half(Vertex v) {
 
 static void segment(Vertex a, Vertex b, int *drawn) {
     put((uint8_t *)&native_game_image.segment_points, a);
-    put((uint8_t *)&native_game_image.segment_points.u06, b);
+    put((uint8_t *)&native_game_image.segment_points.x1, b);
     *drawn |= draw_clipped_segment();
 }
 
@@ -571,7 +571,7 @@ int draw_side_face(StreamPtr *stream) {
     int side, flagged, first_path;
     Vertex p0;
 
-    native_game_image.clip_input.u00.s00.count = 3; /* the shift word is left as it was */
+    native_game_image.clip_input.count = 3; /* the shift word is left as it was */
     native_game_image.u5954.current_colour = (uint16_t)next_word(stream);
     a = next_word(stream);
     b = next_word(stream);
@@ -587,7 +587,7 @@ int draw_side_face(StreamPtr *stream) {
     ax = (int16_t)((uint16_t)ax << (grid & 15)) ;
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words.u00.s00.x);
+    ax = (int16_t)(ax + native_game_image.projection_words.x);
     az = (int16_t)(az + native_game_image.projection_words.z);
     side = native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0 ? 1 : -1; /* BGE after ADD.L: the true sign */
     first = next_word(stream);
@@ -617,7 +617,7 @@ int draw_quad_list(StreamPtr *stream) {
     native_game_image.u56E6.s56E6.u56E8.line_colour = 8;
     native_game_image.u56EA.s56EA.u56EA.poly_complement_word = 0;
     native_game_image.u56EA.s56EA.poly_mask_blit = 0;
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     for (;;) {
         int16_t o[4];
         uint8_t *in = clip_vertices();
@@ -658,7 +658,7 @@ int draw_quad_strip(StreamPtr *stream) {
         a = plus(tripled, minus(p0, p3));
         b = minus(get(q - 6), p3);
     }
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     for (;;) {
         Vertex p = get(q);
         put((uint8_t *)&native_game_image.clip_input.vertex[0], p);
@@ -675,7 +675,7 @@ int draw_quad_strip(StreamPtr *stream) {
 /* ---- grids of faces -------------------------------------------------------- */
 
 static int grid_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3) {
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     put((uint8_t *)&native_game_image.clip_input.vertex[0], p0);
     put((uint8_t *)&native_game_image.clip_input.vertex[1], p1);
     put((uint8_t *)&native_game_image.clip_input.vertex[2], p2);
@@ -727,7 +727,7 @@ int draw_face_grid_plain(StreamPtr *stream) {
 static int lattice_face(Vertex p0, Vertex p1, Vertex p2, Vertex p3,
                         const LatticeFaceHooks *hooks, int back, Vertex along) {
     int drawn;
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     put((uint8_t *)&native_game_image.clip_input.vertex[0], p0);
     put((uint8_t *)&native_game_image.clip_input.vertex[1], p1);
     put((uint8_t *)&native_game_image.clip_input.vertex[2], p2);
@@ -803,8 +803,8 @@ int draw_block_face(StreamPtr *stream) {
     native_game_image.u5954.current_colour = (uint16_t)next_word(stream);
     block = vertex_at(next_word(stream));
     if (native_game_image.projection_y < -0x80) return 0;
-    native_game_image.clip_input.u00.s00.shift = 0;
-    native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0;
+    native_game_image.clip_input.count = 4;
     side = edge_after(block);
     across = edge_after(block + 6);
     p = get(block + 18);
@@ -835,7 +835,7 @@ int draw_offset_run(StreamPtr *stream) {
     points = vertex_at(next_word(stream));
     do {
         put((uint8_t *)&native_game_image.segment_points, minus(get(points), shift));
-        put((uint8_t *)&native_game_image.segment_points.u06, minus(get(points + 6), shift));
+        put((uint8_t *)&native_game_image.segment_points.x1, minus(get(points + 6), shift));
         points += 12;
         drawn |= draw_clipped_segment();
     } while (--count > 0);
@@ -854,12 +854,12 @@ int draw_split_square(StreamPtr *stream) {
     *stream += 4;
     if (reject_square_origin(corner))
         return -1;
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 3;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 3;
     a = (int16_t)((uint16_t)native_game_image.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
     /* The eye's offsets from the square's corner, with their true signs. */
-    sx = (int32_t)(int16_t)-native_game_image.projection_words.u00.s00.x - a;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words.x - a;
     sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
     dx = (int16_t)sx;
     dz = (int16_t)sz;
@@ -892,7 +892,7 @@ static int eye_side(int16_t a, int16_t b) {
     ax = (int16_t)((uint16_t)ax << (grid & 15));
     az = (int16_t)((uint16_t)az << (grid & 15));
     if ((grid & 63) >= 16) ax = az = 0;
-    ax = (int16_t)(ax + native_game_image.projection_words.u00.s00.x);
+    ax = (int16_t)(ax + native_game_image.projection_words.x);
     az = (int16_t)(az + native_game_image.projection_words.z);
     return native_add_sign32((int32_t)ax * ex,(int32_t)az * ez) >= 0;
 }
@@ -904,7 +904,7 @@ int draw_side_triangle(StreamPtr *stream) {
     int16_t a, b, c;
     int flagged, first_path;
 
-    native_game_image.clip_input.u00.s00.count = 3; /* the shift word is left as it was */
+    native_game_image.clip_input.count = 3; /* the shift word is left as it was */
     native_game_image.u5954.current_colour = (uint16_t)next_word(stream);
     edge = edge_after(vertex_at(next_word(stream)));
     a = next_word(stream);
@@ -944,7 +944,7 @@ int square_diagonal(uint32_t colours, uint16_t *colour) {
     a = (int16_t)((uint16_t)native_game_image.bound_offset_x[0] << (shift & 63));
     b = (int16_t)((uint16_t)((int16_t)((uint16_t)native_game_image.bound_offset_x[2])) << (shift & 63));
     if ((shift & 63) >= 16) a = b = 0;
-    sx = (int32_t)(int16_t)-native_game_image.projection_words.u00.s00.x - a;
+    sx = (int32_t)(int16_t)-native_game_image.projection_words.x - a;
     sz = (int32_t)(int16_t)-native_game_image.projection_words.z - b;
     dx = (int16_t)(sx < 0 ? -(int16_t)sx : (int16_t)sx);
     dz = (int16_t)(sz < 0 ? -(int16_t)sz : (int16_t)sz);
@@ -963,7 +963,7 @@ int draw_square_faces(StreamPtr *stream) {
 
     *stream += 6;
     if (reject_square_origin(v1)) return -1;
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     if (square_diagonal(colours, &colour)) {
         native_game_image.u5954.current_colour = colour;
         put(in, v0);
@@ -1094,7 +1094,7 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
         frame_store_w(frame, F_ORIGIN + 4, (uint16_t)(z >> down));
     }
     native_game_image.u5954.current_colour = 0;
-    native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.clip_input.shift = 0;
     for (;;) {
         StreamPtr face = *stream;
         const GameWord *face_words = (const GameWord *)face;
@@ -1113,7 +1113,7 @@ int draw_record_shadow(StreamPtr *stream, uint8_t *frame) {
             uint8_t *in = clip_vertices();
             int16_t left = count;
             *stream = face + 4;
-            native_game_image.clip_input.u00.s00.count = (uint16_t)count;
+            native_game_image.clip_input.count = (uint16_t)count;
             do {
                 put(in, shadow_vertex(hull, next_word(stream), frame));
                 in += 6;
@@ -1176,7 +1176,7 @@ static int build_face_vertices(StreamPtr *face) {
     put(in, get(vertex_at((int16_t)(offset & 0x7FFF))));
     behind &= vertices[count - 1].z;
     if (behind < 0) return -1;
-    native_game_image.clip_input.u00.s00.count = (uint16_t)count;
+    native_game_image.clip_input.count = (uint16_t)count;
     return 0;
 }
 
@@ -1223,7 +1223,7 @@ static int tested_face_tail(StreamPtr *stream, uint8_t *frame) {
 }
 
 int draw_tested_face(StreamPtr *stream, uint8_t *frame) {
-    native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.clip_input.shift = 0;
     if (build_face_vertices(stream)) return -1;
     return tested_face_tail(stream, frame);
 }
@@ -1232,7 +1232,7 @@ int draw_tested_parallelogram(StreamPtr *stream, uint8_t *frame) {
     uint8_t *in = clip_vertices();
     Vertex p0, p1, p2, q;
 
-    native_game_image.clip_input.u00.s00.shift = 0; native_game_image.clip_input.u00.s00.count = 4;
+    native_game_image.clip_input.shift = 0; native_game_image.clip_input.count = 4;
     p0 = get(vertex_at(next_word(stream)));
     p1 = get(vertex_at(next_word(stream)));
     p2 = get(vertex_at(next_word(stream)));
@@ -1250,7 +1250,7 @@ int draw_indexed_face_list(StreamPtr *stream, uint8_t *frame) {
     const uint8_t *base = (*(const GamePointer *)*stream);
 
     *stream += 4;
-    native_game_image.clip_input.u00.s00.shift = 0;
+    native_game_image.clip_input.shift = 0;
     frame_ref3->l7E = 0;
     for (;;) {
         int16_t at = next_word(stream);

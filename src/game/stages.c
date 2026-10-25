@@ -71,7 +71,7 @@ void start_view_mode_zero(uint8_t raw_key) {
     native_game_image.view_mode = 0;
     native_game_image.redraw_first = 3;
     set_zoom_maximum();
-    native_game_image.target_mark.u00.s00.x = 0xFFFF;
+    native_game_image.target_mark.x = 0xFFFF;
     native_game_image.update_mask = 0xFF;
     native_game_image.view_mode_companion = 0;
     native_game_image.mission_flags_b[5] = 0xFF;
