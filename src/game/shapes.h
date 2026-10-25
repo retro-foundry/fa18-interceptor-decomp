@@ -156,17 +156,19 @@ GAME_FIELD_AT(Shape_lnC_w0, w0, w0, 0x0C);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l0_l4_l8_wC {
-    uint32_t l0; /* +00 */
-    uint32_t l4; /* +04 */
-    uint32_t l8; /* +08 */
-    uint16_t wC; /* +0C */
-} Shape_l0_l4_l8_wC;
-GAME_RECORD_SIZE(Shape_l0_l4_l8_wC, 0x0E);
-GAME_FIELD_AT(Shape_l0_l4_l8_wC, l0, l0, 0x00);
-GAME_FIELD_AT(Shape_l0_l4_l8_wC, l4, l4, 0x04);
-GAME_FIELD_AT(Shape_l0_l4_l8_wC, l8, l8, 0x08);
-GAME_FIELD_AT(Shape_l0_l4_l8_wC, wC, wC, 0x0C);
+/* A 16-byte entry of the list buffer: the view-space x and depth of a point (y is unused), and the tag word that
+ * names the record it belongs to (a zero entry ends the list). */
+typedef struct GAME_PACKED ListPoint {
+    uint32_t x; /* +00 */
+    uint32_t y; /* +04 */
+    uint32_t z; /* +08 */
+    uint16_t tag; /* +0C */
+} ListPoint;
+GAME_RECORD_SIZE(ListPoint, 0x0E);
+GAME_FIELD_AT(ListPoint, x, x, 0x00);
+GAME_FIELD_AT(ListPoint, y, y, 0x04);
+GAME_FIELD_AT(ListPoint, z, z, 0x08);
+GAME_FIELD_AT(ListPoint, tag, tag, 0x0C);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */

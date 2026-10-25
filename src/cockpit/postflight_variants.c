@@ -317,8 +317,8 @@ void scan_postflight_variant_records(void) {
         }
     }
     for (;;) {
-        Shape_l0_l4_l8_wC *entry = (((Shape_l0_l4_l8_wC *)(((uint8_t *)&native_game_image.uE2BC.list_buffer_word) + (offset))));
-        uint32_t combined = entry->l0 | entry->l4 | entry->l8;
+        ListPoint *entry = (((ListPoint *)(((uint8_t *)&native_game_image.uE2BC.list_buffer_word) + (offset))));
+        uint32_t combined = entry->x | entry->y | entry->z;
         uint16_t word, record_offset;
         ControlRecord *record;
         uint8_t category;
@@ -327,7 +327,7 @@ void scan_postflight_variant_records(void) {
             native_game_image.selected_record = 0xFFFFu;
             return;
         }
-        word = entry->wC;
+        word = entry->tag;
         if ((word & 0x30u) != 0x30u) goto next;
         record_offset = (uint16_t)((word & 0xFF00u) << 1);
         record = control_record_at((int32_t)(int16_t)record_offset);
