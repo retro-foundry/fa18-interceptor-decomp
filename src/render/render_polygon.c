@@ -23,6 +23,7 @@
 
 /* Mask (A) combined with the page plane (B) into the plane (D). */
 
+extern void native_lockstep_draw_op(void);
 void composite_polygon_plane(int plane_index, PlaneOp op) {
     const PlaneTable *const planes = ((PlaneTable *)native_game_image.page_plane_table);
     uint8_t *const dest = planes->plane[(int16_t)plane_index] + native_game_image.poly_plane_offset;
@@ -30,6 +31,7 @@ void composite_polygon_plane(int plane_index, PlaneOp op) {
     native_game_image.poly_plane_bits = (uint16_t)(native_game_image.poly_plane_bits >> 1);
 
     native_raster_composite(native_game_image.poly_mask_source,dest,native_game_image.poly_blit_size,op);
+    native_lockstep_draw_op();   /* lockstep snapshots: one per plane of a polygon */
 }
 
 /* One-dot blitter lines draw a single pixel per raster row, so the area fill
