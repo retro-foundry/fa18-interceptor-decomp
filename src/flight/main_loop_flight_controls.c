@@ -6,17 +6,11 @@
 #include "flight/frame_layouts.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "flight/record_layouts.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
 #include "game/stream.h"
 
-/* A route row (10 bytes): the view pair the rows are matched on, then a spare word; the row after the match holds the heading words. */
-typedef struct GAME_PACKED {
-    union GAME_PACKED { uint32_t pair_ab; struct GAME_PACKED { int16_t head; int16_t speed; } s0; } u0;   /* +00 */
-    union GAME_PACKED { uint32_t pair_cd; struct GAME_PACKED { int16_t turn; int16_t x; } s4; } u4;      /* +04 */
-    int16_t y;   /* +08 */
-} RouteRow;
-GAME_RECORD_SIZE(RouteRow, 10);
 static FlightWorking consume(const FlightHooks *h,enum FlightChild child) {
     if(h && h->consume) return h->consume(h->context,child);
     abort();
@@ -366,18 +360,18 @@ if(w.record->range>0x480) goto select_record_reference;
     working_long(&w.value,h,FC_VALUE_LONG,0); working_byte(&w.value,h,FC_VALUE_BYTE,(uint8_t)(w.record->f3A)); working_add_word(&w.value,h,FC_VALUE_ADD_WORD,(uint16_t)(w.value));
     w.route=((uint8_t *)&native_game_image.view_parameter_table); w.route+=(uint32_t)(int32_t)(*(GameWord *)(((uint8_t *)w.route) + ((uint32_t)(int32_t)(int16_t)w.value)));
     for(;;) {
-        const RouteRow *row=((RouteRow *)w.route);
-        working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u0.pair_ab));
-        if(w.value==w.record->u2C.view_pair_ab) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u4.pair_cd)); if(w.value==w.record->u30.view_pair_cd) break; }
-        w.route+=10; value=row[1].u0.s0.head;
+        const Waypoint *row=((Waypoint *)w.route);
+        working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u00.cells));
+        if(w.value==w.record->u2C.view_pair_ab) { working_long(&w.value,h,FC_VALUE_LONG,(uint32_t)(row->u04.fractions)); if(w.value==w.record->u30.view_pair_cd) break; }
+        w.route+=10; value=row[1].u00.s00.cell_x;
         if((int16_t)value<0) { native_game_image.error_code = 0x35; w=consume_input(h,FC_ROUTE_FAULT,w); goto select_record_reference; }
     }
-    const RouteRow *found=((RouteRow *)w.route);   /* the row after it holds the heading words */
-    value=found[1].u0.s0.head;
+    const Waypoint *found=((Waypoint *)w.route);   /* the row after it holds the heading words */
+    value=found[1].u00.s00.cell_x;
     if((int16_t)value<0) { if(!(memory_bit(h, &w.record->u00.s00.u00.s00.flags, 7, FC_MEMORY_BIT_CLEAR)&0x80)) goto select_record_reference;
 if(w.record->object_type==21) w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x200); }
     else {
-w.value=sign_word(found[1].u0.s0.head); w.speed=sign_word((uint16_t)found[1].u0.s0.speed); w.turn=sign_word((uint16_t)found[1].u4.s4.turn); w.x=sign_word(found[1].u4.s4.x); w.y=sign_word(found[1].y);
+w.value=sign_word(found[1].u00.s00.cell_x); w.speed=sign_word((uint16_t)found[1].u00.s00.cell_z); w.turn=sign_word((uint16_t)found[1].u04.s04.x_fraction); w.x=sign_word(found[1].u04.s04.z_fraction); w.y=sign_word(found[1].height);
         w.record->u2C.s2C.view_a = (uint16_t)w.value; w.record->u2C.s2C.view_b = (uint16_t)w.speed; w.record->u30.s30.view_c = (uint16_t)w.turn; w.record->u30.s30.view_d = (uint16_t)w.x;
         w.y=sign_word(w.y); w.record->view_e = w.y; w.record->range = 0x7fff;
     }

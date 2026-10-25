@@ -759,26 +759,26 @@ static int32_t swapped_word(int16_t v) {
 }
 
 void refresh_record_view_from_table(ControlRecord *record) {
-    ViewParams *entry;
+    Waypoint *entry;
     uint16_t flags;
 
     if (native_game_image.post_input_event || record->u04.s04.u04.s04.kind != 8 ||
         (record->u00.s00.u02.s02.f02b & 1u) || record->range > 0x480)
         return;
 
-    entry = (((ViewParams *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
-    while (entry->u00.pair_ab != record->u2C.view_pair_ab ||
-           entry->u04.pair_cd != record->u30.view_pair_cd) {
+    entry = (((Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
+    while (entry->u00.cells != record->u2C.view_pair_ab ||
+           entry->u04.fractions != record->u30.view_pair_cd) {
         ++entry;
-        if (entry->u00.s00.a < 0) {
+        if (entry->u00.s00.cell_x < 0) {
             native_game_image.error_code = 0x35;
             fault_hook();
             return;
         }
     }
 
-    if (((int16_t)entry[1].u00.s00.a) >= 0) {
-        set_record_view(record, ((int16_t)entry[1].u00.s00.a), ((int16_t)entry[1].u00.s00.b), ((int16_t)entry[1].u04.s04.c), ((int16_t)entry[1].u04.s04.d), (uint32_t)(int32_t)((int16_t)entry[1].e));
+    if (((int16_t)entry[1].u00.s00.cell_x) >= 0) {
+        set_record_view(record, ((int16_t)entry[1].u00.s00.cell_x), ((int16_t)entry[1].u00.s00.cell_z), ((int16_t)entry[1].u04.s04.x_fraction), ((int16_t)entry[1].u04.s04.z_fraction), (uint32_t)(int32_t)((int16_t)entry[1].height));
         record->range = 0x7FFF;
         return;
     }
@@ -827,9 +827,9 @@ void resolve_record_zone_view(ControlRecord *record) {
     for (;;) {
         while (list->f00 >= 0) {
             if ((list->f04 & 0xFFu) == native_game_image.u59B4.stream_mode) {
-                ViewParams *view = (ViewParams *)(((uint8_t *)&native_game_image.view_parameter_table) +
+                Waypoint *view = (Waypoint *)(((uint8_t *)&native_game_image.view_parameter_table) +
                              (int32_t)native_game_image.view_parameter_table[((int32_t)list->f06) / 2]);
-                set_record_view(record, view->u00.s00.a, view->u00.s00.b, view->u04.s04.c, view->u04.s04.d, (uint32_t)(int32_t)view->e);
+                set_record_view(record, view->u00.s00.cell_x, view->u00.s00.cell_z, view->u04.s04.x_fraction, view->u04.s04.z_fraction, (uint32_t)(int32_t)view->height);
                 record->view_link = 0xFF;
                 record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~1u);
                 goto done;

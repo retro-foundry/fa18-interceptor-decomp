@@ -34,9 +34,9 @@ static int16_t adjustment(uint16_t bits, int shift, uint8_t sign_bit) {
     return value;
 }
 
-static ViewParams *geometry(uint16_t offset) {
+static Waypoint *geometry(uint16_t offset) {
     uint8_t *base = ((uint8_t *)&native_game_image.view_parameter_table);
-    return (ViewParams *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
+    return (Waypoint *)(base + (int32_t)*(GameWord *)(base + (int32_t)(int16_t)offset));
 }
 
 static void record_components(ControlRecord *record, int16_t x, int16_t z, int16_t dx, int16_t dz, int32_t height) {
@@ -53,10 +53,10 @@ static void record_components(ControlRecord *record, int16_t x, int16_t z, int16
     record->position_z = z_fixed;
 }
 
-static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, ViewParams *parameters, int8_t previous_status) {
-    int16_t x = parameters->u00.s00.a, z = parameters->u00.s00.b;
-    int16_t dx = parameters->u04.s04.c, dz = parameters->u04.s04.d;
-    int32_t height = parameters->e;
+static void create_record(ControlRecord *record, uint8_t type, uint8_t index, uint8_t kind, uint16_t source_word, uint16_t flags, Waypoint *parameters, int8_t previous_status) {
+    int16_t x = parameters->u00.s00.cell_x, z = parameters->u00.s00.cell_z;
+    int16_t dx = parameters->u04.s04.x_fraction, dz = parameters->u04.s04.z_fraction;
+    int32_t height = parameters->height;
     int i;
 
     memset(record, 0, 41 * 4);
@@ -97,9 +97,9 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     if ((int16_t)source_word < 0) {
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
-            ViewParams *at = geometry((uint16_t)(selector >> 7));
-            memcpy(&record->u2C.s2C.view_a, &at->u00.s00.a, 4 * 2);
-            record->view_e = at->e;
+            Waypoint *at = geometry((uint16_t)(selector >> 7));
+            memcpy(&record->u2C.s2C.view_a, &at->u00.s00.cell_x, 4 * 2);
+            record->view_e = at->height;
         }
         record->view_link = 0xFF;
     } else {

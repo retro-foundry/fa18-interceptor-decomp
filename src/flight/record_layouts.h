@@ -5,33 +5,34 @@
 
 #include "game/record.h"
 
-/* A five-word view set as stored in VIEW_PARAMETER_TABLE and the zone view
- * tables; set_record_view copies it into a record's +$2C..+$37. */
-typedef struct GAME_PACKED ViewParams {
+/* A waypoint: five words as stored in VIEW_PARAMETER_TABLE and the zone view tables. A record that takes one starts
+ * (create_record) or is held (set_record_view copies it into +$2C..+$37) at that cell, fraction and height; a table of
+ * them is a route, ended by a negative cell. */
+typedef struct GAME_PACKED Waypoint {
     union GAME_PACKED {
-        uint32_t pair_ab;
+        uint32_t cells;
         struct GAME_PACKED {
-            int16_t a;
-            int16_t b;
+            int16_t cell_x;
+            int16_t cell_z;
         } s00;
     } u00; /* +00 */
     union GAME_PACKED {
-        uint32_t pair_cd;
+        uint32_t fractions;
         struct GAME_PACKED {
-            int16_t c;
-            int16_t d;
+            int16_t x_fraction;
+            int16_t z_fraction;
         } s04;
     } u04; /* +04 */
-    int16_t e; /* +08 */
-} ViewParams;
-GAME_RECORD_SIZE(ViewParams, 0x0A);
-GAME_FIELD_AT(ViewParams, a, u00.s00.a, 0x00);
-GAME_FIELD_AT(ViewParams, pair_ab, u00.pair_ab, 0x00);
-GAME_FIELD_AT(ViewParams, b, u00.s00.b, 0x02);
-GAME_FIELD_AT(ViewParams, c, u04.s04.c, 0x04);
-GAME_FIELD_AT(ViewParams, pair_cd, u04.pair_cd, 0x04);
-GAME_FIELD_AT(ViewParams, d, u04.s04.d, 0x06);
-GAME_FIELD_AT(ViewParams, e, e, 0x08);
+    int16_t height; /* +08 */
+} Waypoint;
+GAME_RECORD_SIZE(Waypoint, 0x0A);
+GAME_FIELD_AT(Waypoint, cell_x, u00.s00.cell_x, 0x00);
+GAME_FIELD_AT(Waypoint, cells, u00.cells, 0x00);
+GAME_FIELD_AT(Waypoint, cell_z, u00.s00.cell_z, 0x02);
+GAME_FIELD_AT(Waypoint, x_fraction, u04.s04.x_fraction, 0x04);
+GAME_FIELD_AT(Waypoint, fractions, u04.fractions, 0x04);
+GAME_FIELD_AT(Waypoint, z_fraction, u04.s04.z_fraction, 0x06);
+GAME_FIELD_AT(Waypoint, height, height, 0x08);
 
 /* A 10-byte zone entry. The first of a zone's entries holds its bounds (f00
  * left, f02 right, f04 top, f06 bottom) and the exit count (f08); each exit
