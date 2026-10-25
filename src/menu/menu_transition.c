@@ -113,7 +113,6 @@ static void demonstration(const MenuTransitionHooks *h) {
 void advance_delayed_menu(const MenuTransitionHooks *h) {
     int16_t mode=(int8_t)native_game_image.mode_select,delay=((int16_t)native_game_image.post_input_countdown);
     int offset;
-    uint16_t request;
 
     if(delay>=0) return;
     native_game_image.volume_fading = (uint8_t)(0); consume(h,MENU_STOP_ZERO,0); consume(h,MENU_STOP_ONE,1);
@@ -149,9 +148,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
          native_game_image.pause_a = (uint8_t)(0);
          native_game_image.context_select = (uint8_t)(1); native_game_image.context_state = (uint8_t)(0);
         native_game_image.context_smooth = (uint8_t)(1); native_game_image.target_record = (uint16_t)(4); native_game_image.view_record = (int16_t)(0x800); native_game_image.view_side = (uint8_t)(3);
-        request=native_game_image.control[4].f02w|0x100u;
-
-        word(h,SECONDARY_REQUEST_FLAGS,request); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272); break;
+        native_game_image.control[4].f02w = (uint16_t)(native_game_image.control[4].f02w|0x100u); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272); break;
     case 32:
         consume(h,MENU_MODE_ONE_ROOT,0); native_game_image.postflight_reset_remaining = (uint8_t)(5); callback(h,STAGE_RESET_MENU_VIEWPORT_AFTER_COUNTDOWN); break;
     case 40: demonstration(h); break;

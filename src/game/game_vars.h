@@ -1431,7 +1431,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C23164[16];
     int16_t var_C23174[599]; /* $C23174 */
     union GAME_PACKED { int16_t at_C23622_w[36]; uint8_t at_C23622[72]; }; /* $C23622 */
-    union GAME_PACKED { int16_t at_C2366A_w[34]; uint8_t at_C2366A[68]; }; /* $C2366A */
+    union GAME_PACKED { int32_t at_C2366A_l[17]; int16_t at_C2366A_w[34]; uint8_t at_C2366A[68]; }; /* $C2366A */
     uint8_t * at_C2366A_0044[1];
     int16_t at_C2366A_0048[1];
     uint8_t * at_C2366A_004A[1];

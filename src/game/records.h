@@ -330,11 +330,11 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t control_flags; /* +64 */
     uint8_t controls; /* +65 */
     union GAME_PACKED {
-        uint32_t f66l;
         struct GAME_PACKED {
             uint16_t angle_x;
             uint16_t heading;
 };
+        uint32_t f66l;
     }; /* +66 */
     uint16_t angle_z; /* +6A */
     uint16_t target_speed; /* +6C: the speed the record is steering to; the autopilot picks its turn-rate table by it (it starts at $2000 with the speed) */
@@ -350,11 +350,11 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t detail_shift; /* +7D */
     int16_t f7E; /* +7E */
     union GAME_PACKED {
+        Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
         struct GAME_PACKED {
             int16_t f80; /* +80 */
             uint8_t unknown_82[16];
         };
-        Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     };
     union GAME_PACKED {
         struct GAME_PACKED {

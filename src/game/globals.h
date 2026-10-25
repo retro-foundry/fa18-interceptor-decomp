@@ -167,7 +167,6 @@
 #define EVENT_FLAG_BYTE    0xC4599Au /* byte: bit 3 set by $C08394 */
 #define COMMAND_WORD       0xC458C6u /* word: bit 3 cleared by $C08394 */
 #define COMMAND_STATUS_BYTE 0xC4579Au /* byte: sign tested by $C0833E */
-#define SECONDARY_REQUEST_FLAGS ((uint8_t *)&native_game_image.control[4].f02b) /* byte: bit 3 set by $C0833E */
 #define SPACE_COMMAND_MODE 0xC461E7u /* byte: high nibble tested by $C0833E */
 #define SPACE_COMMAND_LATCH 0xC457BAu /* byte: set by $C0833E */
 #define FIRE_RECORD_PENDING 0xC457B7u /* byte: set by selected-fire record initializer ($C23752) */

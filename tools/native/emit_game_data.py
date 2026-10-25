@@ -101,6 +101,33 @@ def has_pointer_at(die, base, offs):
     return False
 
 
+def word_leaves(die):
+    """How many 2- and 4-byte integer leaves a type holds (a union counts its best member)."""
+    die = strip(die)
+    if die.tag == 'DW_TAG_structure_type':
+        return sum(word_leaves(t) for _, _, t in members(die))
+    if die.tag == 'DW_TAG_union_type':
+        return max(word_leaves(t) for _, _, t in members(die))
+    if die.tag == 'DW_TAG_array_type':
+        n = 1
+        for x in dims(die):
+            n *= x
+        return n * word_leaves(target(die))
+    if die.tag in ('DW_TAG_base_type', 'DW_TAG_pointer_type'):
+        return 1 if die.tag == 'DW_TAG_pointer_type' or die.attributes['DW_AT_byte_size'].value in (2, 4) else 0
+    return 0
+
+
+def choose_leaves(die, base):
+    """The union member the memory dump swaps by: as `choose`, but of equally wide members one with 2- and 4-byte
+    leaves rather than only bytes, so words the game writes are swapped back (a long over two words stays ambiguous)."""
+    name, o, t = choose(die, base)
+    ms = members(die)
+    widest = max(size_of(m[2]) for m in ms)
+    best = max((m for m in ms if size_of(m[2]) == widest), key=lambda m: word_leaves(m[2]))
+    return best if word_leaves(t) == 0 and word_leaves(best[2]) > 0 else (name, o, t)
+
+
 def choose(die, base):
     """The union member that initialises its bytes: a widest one, one holding addresses first."""
     ms = members(die)
@@ -274,7 +301,7 @@ def collect(die, base):
         for name, o, mt in members(die):
             collect(mt, base + o)
     elif t == 'DW_TAG_union_type':
-        name, o, mt = choose(die, base)
+        name, o, mt = choose_leaves(die, base)
         collect(mt, base + o)
     elif t == 'DW_TAG_array_type':
         d = dims(die)
