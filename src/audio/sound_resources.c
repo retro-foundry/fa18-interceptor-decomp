@@ -31,7 +31,7 @@ void load_menu_sound_resources(const SoundResourceHooks *h) {
     }
     for(unsigned slot=13;slot<35;++slot) {
         voice(slot)->repetitions = 0;voice(slot)->repetitions_reload = 0;
-        voice(slot)->f20 = (uint8_t *)voice(slot+2);
+        voice(slot)->next_voice = (uint8_t *)voice(slot+2);
     }
     voice(13)->repetitions = 13;voice(14)->repetitions = 13;
     voice(15)->repetitions = 1;voice(16)->repetitions = 1;
@@ -41,7 +41,7 @@ void load_menu_sound_resources(const SoundResourceHooks *h) {
     }
     voice(33)->repetitions = 3;voice(33)->repetitions_reload = 3;
     voice(34)->repetitions = 3;voice(34)->repetitions_reload = 3;
-    voice(33)->f20 = (uint8_t *)voice(17);voice(34)->f20 = (uint8_t *)voice(18);
+    voice(33)->next_voice = (uint8_t *)voice(17);voice(34)->next_voice = (uint8_t *)voice(18);
     native_game_image.u5B58.s5B58.sound_flags = native_game_image.u5B58.s5B58.sound_flags|0x80u;
 }
 void initialize_square_wave_samples(uint8_t *samples,int32_t bytes) {

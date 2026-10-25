@@ -12,9 +12,9 @@
 #include "game/stream.h"
 
 static int point_inside_bounds(VolumeBounds *bounds, int32_t x, int32_t y, int32_t z) {
-    return (int16_t)y <= bounds->f00 &&
-           x > bounds->f02 && x < bounds->f04 &&
-           z > bounds->f06 && z < bounds->f08;
+    return (int16_t)y <= bounds->height_limit &&
+           x > bounds->x_min && x < bounds->x_max &&
+           z > bounds->z_min && z < bounds->z_max;
 }
 
 void select_candidate_level(CandidateLevelWork *work) {

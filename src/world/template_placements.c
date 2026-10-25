@@ -276,10 +276,10 @@ static void emit_cell(const TemplateContext *c, const uint8_t *cell, int32_t ori
         tail = flags & 0x50u ? 0x80000000u | ((uint32_t)native_game_image.u59B4.s59B4.stream_mode_01 << 24)
                             : ((uint32_t)*ordinal << 20) | native_game_image.u59BC.cell_packet;
         output_ref->u0C.extra = tail;
-        output_ref->distance = 0; output_ref->f12 = *cycle;
+        output_ref->distance = 0; output_ref->rate_countdown = *cycle;
         *cycle = (uint8_t)(*cycle - 1);
         if ((int8_t)*cycle < 0) *cycle = 3;
-        output_ref->f13 = 0; output_ref->l14 = 0;
+        output_ref->visit_counter = 0; output_ref->l14 = 0;
         native_game_image.u59BC.cell_packet_word = (uint16_t)(tail >> 16);
         native_game_image.cache_count = native_game_image.cache_count + 1;
         *output += PLACEMENT_BYTES;

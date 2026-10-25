@@ -138,18 +138,18 @@ if (header==0xffffu) return;
             if ((header&0x100u) ? e.value==2 : e.value==0) distance(h,(uint16_t *)((uint8_t *)record+16));
         }
         if (!e.transformed) {
-            native_game_image.distance_gate = ((PlacementEntry *)record)->f14;
+            native_game_image.distance_gate = ((PlacementEntry *)record)->previous_gate;
             if (((int16_t)native_game_image.distance_gate)<0) {
-                int countdown=((int8_t)((PlacementEntry *)record)->f12)-1;
-                ((PlacementEntry *)record)->f12 = (uint8_t)countdown;
+                int countdown=((int8_t)((PlacementEntry *)record)->rate_countdown)-1;
+                ((PlacementEntry *)record)->rate_countdown = (uint8_t)countdown;
                 if (countdown>=0) {
                     if(h->visibility==PLACEMENT_VISIBILITY_CACHED) goto advance;
                 } else {
-                    ((PlacementEntry *)record)->f12 = native_game_image.record_rate;
+                    ((PlacementEntry *)record)->rate_countdown = native_game_image.record_rate;
                 }
             }
         }
-        ((PlacementEntry *)record)->f13 = (uint8_t)(((PlacementEntry *)record)->f13-1); native_game_image.visit_clock = ((PlacementEntry *)record)->f13;
+        ((PlacementEntry *)record)->visit_counter = (uint8_t)(((PlacementEntry *)record)->visit_counter-1); native_game_image.visit_clock = ((PlacementEntry *)record)->visit_counter;
         e.value=((PlacementEntry *)record)->distance; native_game_image.magnitude = (int16_t)e.value;
         native_game_image.script_record = (uint16_t)((header&0xff00u)*2);
         if (native_game_image.script_record==((uint16_t)native_game_image.view_record)) {

@@ -17,7 +17,7 @@ typedef struct GAME_PACKED Voice {
     uint32_t repetitions_reload; /* +14 */
     uint32_t period_slide; /* +18 */
     uint32_t volume_slide; /* +1C */
-    uint8_t *f20; /* +20 */
+    uint8_t *next_voice; /* +20 */
     uint8_t unknown_24[8];
     uint32_t delay; /* +2C */
     uint32_t program; /* +30 */
@@ -34,7 +34,7 @@ GAME_FIELD_AT(Voice, repetitions, repetitions, 0x10);
 GAME_FIELD_AT(Voice, repetitions_reload, repetitions_reload, 0x14);
 GAME_FIELD_AT(Voice, period_slide, period_slide, 0x18);
 GAME_FIELD_AT(Voice, volume_slide, volume_slide, 0x1C);
-GAME_FIELD_AT(Voice, f20, f20, 0x20);
+GAME_FIELD_AT(Voice, next_voice, next_voice, 0x20);
 GAME_FIELD_AT(Voice, delay, delay, 0x2C);
 GAME_FIELD_AT(Voice, program, program, 0x30);
 GAME_FIELD_AT(Voice, position, position, 0x34);
@@ -47,7 +47,7 @@ GAME_FIELD_AT(Voice, volume_ticks, volume_ticks, 0x3C);
 typedef struct GAME_PACKED VoiceStep { uint32_t field, value; } VoiceStep;
 
 typedef struct GAME_PACKED ChannelRecord {
-    uint32_t f00; /* +00: the Paula channel's register block address (a code-side id) */
+    uint32_t registers; /* +00: the Paula channel's register block address (a code-side id) */
     uint8_t **slot; /* +04: the VOICE_SLOTS entry of the channel */
     uint8_t *f08; /* +08 */
     uint32_t f0C; /* +0C */
@@ -58,7 +58,7 @@ typedef struct GAME_PACKED ChannelRecord {
     uint32_t f18; /* +18 */
 } ChannelRecord;
 GAME_RECORD_SIZE(ChannelRecord, 0x1C);
-GAME_FIELD_AT(ChannelRecord, f00, f00, 0x00);
+GAME_FIELD_AT(ChannelRecord, registers, registers, 0x00);
 GAME_FIELD_AT(ChannelRecord, slot, slot, 0x04);
 GAME_FIELD_AT(ChannelRecord, interrupt, interrupt, 0x14);
 

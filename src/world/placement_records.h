@@ -46,12 +46,12 @@ typedef struct GAME_PACKED PlacementEntry {
         } s0C;
     } u0C; /* +0C */
     int16_t distance; /* +10 */
-    uint8_t f12; /* +12 */
-    uint8_t f13; /* +13 */
+    uint8_t rate_countdown; /* +12 */
+    uint8_t visit_counter; /* +13 */
     union GAME_PACKED {
         uint32_t l14; /* +14 */
         /* The word at +14 is read and written in place (the previous result), so its member keeps memory order. */
-        struct GAME_PACKED { uint16_t f14; uint8_t unknown_16[2]; };
+        struct GAME_PACKED { uint16_t previous_gate; uint8_t unknown_16[2]; };
     };
 } PlacementEntry;
 GAME_RECORD_SIZE(PlacementEntry, 0x18);
@@ -64,9 +64,9 @@ GAME_FIELD_AT(PlacementEntry, z, z, 0x0A);
 GAME_FIELD_AT(PlacementEntry, extra, u0C.extra, 0x0C);
 GAME_FIELD_AT(PlacementEntry, cell, u0C.s0C.cell, 0x0E);
 GAME_FIELD_AT(PlacementEntry, distance, distance, 0x10);
-GAME_FIELD_AT(PlacementEntry, f12, f12, 0x12);
-GAME_FIELD_AT(PlacementEntry, f13, f13, 0x13);
-GAME_FIELD_AT(PlacementEntry, f14, f14, 0x14);
+GAME_FIELD_AT(PlacementEntry, rate_countdown, rate_countdown, 0x12);
+GAME_FIELD_AT(PlacementEntry, visit_counter, visit_counter, 0x13);
+GAME_FIELD_AT(PlacementEntry, previous_gate, previous_gate, 0x14);
 
 
 /* A plane of a plane-list model: a point (x, z) and its normal. */

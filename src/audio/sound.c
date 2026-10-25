@@ -46,7 +46,7 @@ VoiceSample request_voice_sample(unsigned channel) {
         repetitions -= 1;
         voice->repetitions = repetitions;
         if (repetitions & 0x80000000u) {
-            *slot = voice->f20;
+            *slot = voice->next_voice;
             voice->repetitions = voice->repetitions_reload;
         }
     }
@@ -348,7 +348,7 @@ void advance_voice_channels(VoiceOutputSink publish, void *context) {
         Voice *voice = (Voice *)*slot;
         if (!voice) continue;
         step_voice_program(voice, slot, channel);
-        publish(context, record->f00, voice_output_levels(voice));
+        publish(context, record->registers, voice_output_levels(voice));
         apply_slide((uint8_t *)voice, VOICE_PERIOD, VOICE_PERIOD_SLIDE);
         apply_slide((uint8_t *)voice, VOICE_VOLUME, VOICE_VOLUME_SLIDE);
         if (voice->period_ticks) {

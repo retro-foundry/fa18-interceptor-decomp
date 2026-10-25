@@ -72,18 +72,18 @@ GAME_FIELD_AT(TemplatePair, second, second, 0x01);
 /* The bounds of a candidate volume (point_inside_bounds): a height limit at
  * +0 then x and z ranges. */
 typedef struct GAME_PACKED VolumeBounds {
-    int16_t f00; /* +00 */
-    int16_t f02; /* +02 */
-    int16_t f04; /* +04 */
-    int16_t f06; /* +06 */
-    int16_t f08; /* +08 */
+    int16_t height_limit; /* +00 */
+    int16_t x_min; /* +02 */
+    int16_t x_max; /* +04 */
+    int16_t z_min; /* +06 */
+    int16_t z_max; /* +08 */
 } VolumeBounds;
 GAME_RECORD_SIZE(VolumeBounds, 0x0A);
-GAME_FIELD_AT(VolumeBounds, f00, f00, 0x00);
-GAME_FIELD_AT(VolumeBounds, f02, f02, 0x02);
-GAME_FIELD_AT(VolumeBounds, f04, f04, 0x04);
-GAME_FIELD_AT(VolumeBounds, f06, f06, 0x06);
-GAME_FIELD_AT(VolumeBounds, f08, f08, 0x08);
+GAME_FIELD_AT(VolumeBounds, height_limit, height_limit, 0x00);
+GAME_FIELD_AT(VolumeBounds, x_min, x_min, 0x02);
+GAME_FIELD_AT(VolumeBounds, x_max, x_max, 0x04);
+GAME_FIELD_AT(VolumeBounds, z_min, z_min, 0x06);
+GAME_FIELD_AT(VolumeBounds, z_max, z_max, 0x08);
 
 /* A level-list entry: flags (bits $50 mark a record reference) and the model
  * descriptor it links to. */

@@ -70,21 +70,21 @@ static void visit_placement(PlacementEntry *record, uint16_t header, const Scene
 
             record->distance = (int16_t)distance;
         }
-        native_game_image.distance_gate = record->f14;
+        native_game_image.distance_gate = record->previous_gate;
         if (((int16_t)native_game_image.distance_gate) < 0) {
-            int countdown = ((int8_t)record->f12) - 1;
-            record->f12 = (uint8_t)countdown;
+            int countdown = ((int8_t)record->rate_countdown) - 1;
+            record->rate_countdown = (uint8_t)countdown;
             /* SUBQ/BGE tests the unwrapped signed subtraction: -128 - 1
              * takes the negative path even though its stored byte is +127. */
             if (countdown >= 0) {
                 if(hooks->visibility==PLACEMENT_VISIBILITY_CACHED) return;
             } else {
-                record->f12 = native_game_image.record_rate;
+                record->rate_countdown = native_game_image.record_rate;
             }
         }
     }
-    record->f13 = (uint8_t)(record->f13 - 1);
-    native_game_image.visit_clock = record->f13;
+    record->visit_counter = (uint8_t)(record->visit_counter - 1);
+    native_game_image.visit_clock = record->visit_counter;
     call = (ScenePlacementCall){.routine=routine, .parameters=descriptor->data, .header=header,
         .distance=record->distance, .kind=(int16_t)(int8_t)(header >> 8), .prior_result=prior_result};
     native_game_image.magnitude = call.distance;
