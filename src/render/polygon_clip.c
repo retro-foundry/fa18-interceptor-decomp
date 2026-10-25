@@ -404,7 +404,9 @@ static void clip_prepared_save(ClipPreparation *entry,unsigned count,ClipAccess 
 }
 #endif
 
+extern void native_lockstep_draw_op(void);
 int clip_and_draw_polygon_retained(uint16_t *model_carry) {
+    native_lockstep_draw_op();
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas) {
         /* Submit unsheared geometry once. Still execute C246A0 on the original

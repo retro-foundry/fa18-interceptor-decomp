@@ -481,6 +481,7 @@ static int lockstep_ahead(NativeFrontend *game) {
     for(unsigned i=0;i<8;++i) if(game->lockstep_history[i]==game->lockstep_stage) return 1;
     return 0;
 }
+void native_lockstep_draw_op(void);
 static void update(NativeFrontend *game) {
     native_storage_bind(&game->storage);native_audio_bind(&game->audio);
     native_clock_set(game->ticks);
@@ -561,7 +562,9 @@ static void update(NativeFrontend *game) {
         native_display_begin_frame(game);
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */
+    native_lockstep_draw_op();   /* the page before this iteration's flight work */
     const int complete=native_flight_tick(game,!flight);
+    native_lockstep_draw_op();   /* after it, before the message sequence */
     /* C32CEE is C0EFD4's final child, after the flight/HUD work. */
     if(complete==NATIVE_FLIGHT_OWNER_EXIT)
         game->completed_input_return.owner=NATIVE_INPUT_RETURN_UNKNOWN;
@@ -710,7 +713,21 @@ static unsigned intro_updates(NativeFrontend *game) {
     }
     return 1;
 }
-uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;unsigned native_lockstep_latency;extern int native_lockstep_hold;
+uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;unsigned native_lockstep_latency;
+/* The page being drawn, after each polygon of the last iteration: the original draws straight onto a page it shows, so a long iteration is on show part way
+ * (main.c matches them against the original's frames when asked to). */
+enum { SNAP_MAX=400 };
+uint8_t native_lockstep_snaps[SNAP_MAX][320*200];unsigned native_lockstep_snap_count;static NativeFrontend *snap_game;
+void native_lockstep_draw_op(void) {
+    NativeFrontend *game=snap_game;
+    if(!game || !game->flight_cadence.external || native_lockstep_snap_count>=SNAP_MAX) return;
+    if(game->chunky) {memcpy(native_lockstep_snaps[native_lockstep_snap_count++],game->chunky->pages[native_game_image.draw_page&1u],320*200);return;}
+    const unsigned shown=game->displayed_page;
+    game->displayed_page=(unsigned)(native_game_image.draw_page&1u);
+    native_display_read_pixels(game);memcpy(native_lockstep_snaps[native_lockstep_snap_count++],game->indices,320*200);
+    game->displayed_page=shown;
+}
+extern int native_lockstep_hold;
 #ifndef FA18_AMIGA
 int native_lockstep_hold;   /* the first frames of the lockstep are held until the driver releases them */
 uint8_t native_lockstep_pages[64000];int native_lockstep_pages_pending;   /* the original's two bitmap pages (planar), when the driver sends them */
@@ -754,6 +771,7 @@ static void run_updates(NativeFrontend *game) {
               if(L<3) memcpy(native_lockstep_shown,history[L<history_count?L:history_count-1],sizeof native_lockstep_shown); }
             native_lockstep_shown_valid=1;
         }
+        snap_game=game;native_lockstep_snap_count=0;
         native_frontend_update(game);
         if(intro_family(game->screen) && !game->flight_cadence.external) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }

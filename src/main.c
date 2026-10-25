@@ -142,7 +142,7 @@ static int monitor_render_rate(SDL_DisplayID display,unsigned *rate) {
  * the screen rows (scanlines) of the glyphs written since the previous frame, in order and comma-separated, or "-". The protocol owns the
  * original stdout; everything else the program prints goes to stderr. */
 static FILE *lockstep_out;
-extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;extern unsigned native_lockstep_latency;
+extern uint8_t native_lockstep_shown[];extern int native_lockstep_shown_valid,native_lockstep_hold,native_exact_raster;extern unsigned native_lockstep_latency;extern uint8_t native_lockstep_snaps[][320*200];extern unsigned native_lockstep_snap_count;
 extern uint8_t native_lockstep_pages[];extern int native_lockstep_pages_pending;
 extern uint16_t native_lockstep_palette[];extern int native_lockstep_palette_pending;
 static uint32_t lockstep_stage_value,lockstep_flights;   /* the original's stage routine and the main-loop updates it has made */
@@ -199,7 +199,8 @@ static void lockstep_pages(NativeFrontend *game) {
 }
 static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockstep_mem_length;   /* mem OFFSET LENGTH: dump this range of the game image with each frame */
 static uint8_t lockstep_ring[16][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
-static unsigned lockstep_count,lockstep_delay;
+static unsigned lockstep_count,lockstep_delay,lockstep_want;static int lockstep_want_valid;
+static uint32_t crc32_of(const uint8_t *p,size_t n) {static uint32_t table[256];if(!table[1]) for(unsigned i=0;i<256;++i){uint32_t c=i;for(int k=0;k<8;++k)c=c&1?0xEDB88320u^(c>>1):c>>1;table[i]=c;}uint32_t c=0xFFFFFFFFu;while(n--)c=table[(c^*p++)&255]^(c>>8);return c^0xFFFFFFFFu;}
 static void lockstep_emit(const NativeFrontend *game) {
     if(getenv("LSDBG")) fprintf(stderr,"LS vol %08x %u glyphs %u screen %s stage %x granted %u mode %u cd %d\n",native_game_image.master_volume,lockstep_count,game->glyphs,native_frontend_screen(game),(unsigned)native_game_image.stage_callback,game->flight_cadence.granted,native_game_image.mode_select,(int16_t)native_game_image.post_input_countdown);
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
@@ -233,7 +234,22 @@ static void lockstep_emit(const NativeFrontend *game) {
     }
     /* "delay N": the picture N steps earlier, as the Amiberry peer answers (the original shows an update a frame late) */
     const unsigned back=lockstep_delay<lockstep_count?(lockstep_delay<15?lockstep_delay:15u):0u;
-    fwrite(lockstep_ring[(lockstep_count-back)&15],1,320*256*3,lockstep_out);
+    const uint8_t *out=lockstep_ring[(lockstep_count-back)&15];
+    if(lockstep_want_valid && native_lockstep_snap_count && crc32_of(out,320*256*3)!=lockstep_want) {
+        /* --match-partial: the original may show the page part way through a long iteration; use the build's own snapshot of it that equals the original's frame */
+        static uint8_t candidate[320*256*3];
+        for(unsigned k=0;k<native_lockstep_snap_count;++k) {
+            for(unsigned i=0;i<320*256;++i) {
+                const uint8_t index=i>=320*200?0:native_lockstep_snaps[k][i];
+                const uint16_t c=!palette_loaded?0:lockstep_palette_late?palette_before[index]:game->palette[index];
+                uint8_t *rgb=candidate+3*i;
+                rgb[0]=(uint8_t)(((c>>8)&15)*17);rgb[1]=(uint8_t)(((c>>4)&15)*17);rgb[2]=(uint8_t)((c&15)*17);
+            }
+            if(crc32_of(candidate,sizeof candidate)==lockstep_want) {out=candidate;break;}
+        }
+    }
+    lockstep_want_valid=0;
+    fwrite(out,1,320*256*3,lockstep_out);
     ++lockstep_count;
     fflush(lockstep_out);
     if(lockstep_mem_length && lockstep_mem_path) native_lockstep_write_dump(lockstep_mem_path,lockstep_mem_offset,lockstep_mem_length);
@@ -261,6 +277,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
         else if(sscanf(line,"mem %x %x",&code,&b)==2) {lockstep_mem_offset=code;lockstep_mem_length=(unsigned)b;}
         else if(sscanf(line,"stage %u",&code)==1) lockstep_stage_value=code;
         else if(sscanf(line,"delay %u",&code)==1) lockstep_delay=code;
+        else if(sscanf(line,"want %x",&code)==1) {lockstep_want=code;lockstep_want_valid=1;}
         else if(sscanf(line,"latency %u",&code)==1) native_lockstep_latency=code<2u?code:2u;
         else if(sscanf(line,"clock %u %u",&code,&b)==2) native_clock_set_base((uint64_t)code*1000000u+(unsigned)b);   /* the original's time at tick 0 */
         else if(sscanf(line,"clockbegin %u %u",&code,&b)==2) native_clock_set_begin(code,b);

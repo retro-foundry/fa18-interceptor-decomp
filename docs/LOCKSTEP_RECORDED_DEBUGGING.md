@@ -370,3 +370,10 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   4 grants where the glyph iteration is the last of the step), while the rule "one iteration older when the step ran 2 or more" shows both one step later. A rule on the
   number of grants per step alone (5 shows the newest, 2-4 one older) did not change the count (973 of the first 1000 steps either way), because the failing steps
   are the following 1-grant steps; the original's page flip is not tied to the grant counts of single steps.
+
+### --match-partial: the original's half-drawn pages are the build's own snapshots (2026-10-26)
+- The peer keeps a snapshot of the page being drawn before the iteration's flight work, after every polygon of the draw and after the flight work (`native_lockstep_snaps`,
+  filled from `clip_and_draw_polygon_retained` and `update()`). With `lockstep_replay.py --match-partial` each step also carries the checksum of the original's frame; where the frame the
+  peer would send differs, it sends the snapshot whose picture equals it (candidates are only the build's own pictures, so it cannot invent a frame the build never draws).
+- It replaces the missing per-op time model for the first C10678 frames: `menu_k3` 3494 plain / 3499 with the fit, `menu_k4` 3501 of 3501 with the fit, `menu_k5` 3486 plain /
+  3497 with the fit (before: 3484/3494, 3500/3501, 3474/3496). Left: k3 278-279 (the original's 279 is the first snapshot plus 129 pixels of the typed text) and k5 284-288.

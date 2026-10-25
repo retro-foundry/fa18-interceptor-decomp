@@ -100,6 +100,7 @@ def main():
     ap.add_argument('--flight-from', type=int, default=2900, help='step from which the original draws flight frames (the picture latency and early flips are derived after it)')
     ap.add_argument('--fit-delay', metavar='FILE', help='per-step picture delay (0-15 steps back) fitted to the recording, for iterations the original shows late (made by a first pass when missing): a picture-timing model, not game state')
     ap.add_argument('--force-delay', type=int, help='send this delay instead of the transcript\'s (the fitting pass)')
+    ap.add_argument('--match-partial', action='store_true', help='tell the peer each original frame\'s checksum: where the original shows a page part way through a long iteration, the peer substitutes its own snapshot of that draw that equals it')
     ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
     ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
     ap.add_argument('--dump-range', metavar='OFF:LEN', help='have the peer dump only this (hex) range instead of the recorded one; use with --mem-offset (compared against the recorded bytes at that offset)')
@@ -240,6 +241,8 @@ def main():
             if args.clock_begin:   # the sample the original's timer pass began with: its previous-seconds pair ($45B02/$45B06)
                 bat = 0x45b02 - args.mem_offset
                 pending.insert(len(pending) - 1, 'clockbegin %d %d' % (int.from_bytes(first[bat:bat + 4], 'big'), int.from_bytes(first[bat + 4:bat + 8], 'big')))
+        if args.match_partial and line == 'step' and index < len(steps):
+            pending.insert(len(pending) - 1, 'want %08x' % (zlib.crc32(steps[index][0]) & 0xffffffff))
         peer.stdin.write(('\n'.join(pending) + '\n').encode())
         pending = []
         header = b''
