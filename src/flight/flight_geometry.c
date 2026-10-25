@@ -26,37 +26,6 @@ static int change_bit(const GeometryHooks *h, Shape_b0 *a, unsigned b, int set) 
     uint8_t old=a->b0; b&=7; a->b0 = set?(uint8_t)(old|(1u<<b)):(uint8_t)(old&~(1u<<b));
 return (old&(1u<<b))!=0;
 }
-#define B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(v)); } while(0)
-#define W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(v)); } while(0)
-#define L(f,id,v) do { w.f=(uint32_t)(v); } while(0)
-#define PT(f,id,v) do { w.f=((uint8_t *)(uintptr_t)(v)); } while(0)
-#define PS(f,id,v) do { w.f=((uint8_t *)(uintptr_t)(v)); } while(0)
-#define PR(id,v) do { w.record=(ControlRecord *)(uintptr_t)(v); } while(0)
-#define AB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f+n_)); } while(0)
-#define AW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f+n_)); } while(0)
-#define AL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f+=n_; } while(0)
-#define SB(f,id,v) do { uint8_t n_=(uint8_t)(v); w.f=low_byte(w.f,(uint8_t)(w.f-n_)); } while(0)
-#define SW(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=low_word(w.f,(uint16_t)(w.f-n_)); } while(0)
-#define SL(f,id,v) do { uint32_t n_=(uint32_t)(v); w.f-=n_; } while(0)
-#define AND_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f&(v))); } while(0)
-#define AND_W(f,id,v) do { w.f=low_word(w.f,(uint16_t)(w.f&(v))); } while(0)
-#define AND_L(f,id,v) do { w.f&=(v); } while(0)
-#define OR_B(f,id,v) do { w.f=low_byte(w.f,(uint8_t)(w.f|(v))); } while(0)
-#define EW(f,id) do { w.f=low_word(w.f,(uint16_t)(int16_t)(int8_t)w.f); } while(0)
-#define EL(f,id) do { w.f=sign_word(w.f); } while(0)
-#define SWAP(f,id) do { w.f=swapped(w.f); } while(0)
-#define ASW(f,id,n) do { unsigned n_=(unsigned)(n); w.f=low_word(w.f,asr_word(w.f,n_)); } while(0)
-#define ASL(f,id,n) do { unsigned n_=(unsigned)(n); w.f=asr_long(w.f,n_); } while(0)
-#define ALW(f,id,n) do { w.f=low_word(w.f,(uint16_t)(w.f<<(n))); } while(0)
-#define ALL(f,id,n) do { w.f<<=(n); } while(0)
-#define LSW(f,id,n) do { w.f=low_word(w.f,(uint16_t)w.f>>(n)); } while(0)
-#define ROL(f,id,n) do { w.f=(w.f<<(n))|(w.f>>(32-(n))); } while(0)
-#define NEGW(f,id) do { w.f=low_word(w.f,(uint16_t)(0u-w.f)); } while(0)
-#define NEGL(f,id) do { w.f=0u-w.f; } while(0)
-#define MUL(f,id,v) do { uint16_t n_=(uint16_t)(v); w.f=(uint32_t)((int32_t)(int16_t)w.f*(int32_t)(int16_t)n_); } while(0)
-#define CB(a,b) ((void)0)
-#define CW(a,b) ((void)0)
-#define CL(a,b) ((void)0)
 static int decrement(uint32_t *v,enum GeometryValue id,const GeometryHooks *h) {
     *v=low_word(*v,(uint16_t)(*v-1)); return (uint16_t)*v!=0xffff;
 }
@@ -74,32 +43,32 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     if(f->phase==ZONE_AFTER_FAULT || f->phase==ZONE_COMPLETE) goto finished;
     if(f->phase==ZONE_AFTER_PLACE) { ((ControlRecord *)w.root)->view_link = (uint8_t)(255); goto finished; }
     int outside;
-    PT(root,FG_ROOT,((uint8_t *)&native_game_image.control[0])); W(primary,FG_PRIMARY,native_game_image.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
+    w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.primary=low_word(w.primary,(uint16_t)(native_game_image.u59B4.stream_mode)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     if(!(uint16_t)w.primary) goto finished;
-    w.root=indexed(w.root,w.primary); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->object_type); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
-    if((uint8_t)w.rate_x!=16) goto finished; CB(((ControlRecord *)w.root)->u04.s04.u04.s04.kind,8); if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
-    B(primary,FG_PRIMARY,((ControlRecord *)w.root)->zone); if((int8_t)w.primary<0) goto finished;
-    { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
-    EW(primary,FG_PRIMARY); AW(primary,FG_PRIMARY,w.primary); AW(primary,FG_PRIMARY,w.primary);
-    W(rate_x,FG_RATE_X,((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x); W(rate_y,FG_RATE_Y,((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z);
-    w.scene=indexed(((uint8_t *)&native_game_image.u9720.zone_areas),w.primary); PS(scene,FG_SCENE,((ControlRecord *)w.scene)->u00.f00l); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
-    CW(w.rate_x,w.detail); outside=(int16_t)w.rate_x<(int16_t)w.detail;
-    if(!outside) { CW(w.rate_x,w.x); outside=(int16_t)w.rate_x>(int16_t)w.x; }
-    if(!outside) { CW(w.rate_y,w.y); outside=(int16_t)w.rate_y<(int16_t)w.y; }
-    if(!outside) { CW(w.rate_y,w.z); outside=(int16_t)w.rate_y>(int16_t)w.z; }
-    if(!outside) { CB(((ControlRecord *)w.root)->f7A,5); if(((ControlRecord *)w.root)->f7A!=5) goto finished; }
-    W(primary,FG_PRIMARY,*(const GameWord *)w.scene); w.scene+=2;
-    { int32_t count=(int16_t)w.primary-1; SW(primary,FG_PRIMARY,1); if(count<0) goto finished; }
+    w.root=indexed(w.root,w.primary); w.rate_x=low_byte(w.rate_x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.rate_x=low_byte(w.rate_x,(uint8_t)(w.rate_x&(240))); 
+    if((uint8_t)w.rate_x!=16) goto finished; if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
+    w.primary=low_byte(w.primary,(uint8_t)(((ControlRecord *)w.root)->zone)); if((int8_t)w.primary<0) goto finished;
+    { int32_t zone=(int8_t)w.primary-1; w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); if(zone<0) { native_game_image.error_code = 30; f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
+    w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
+    w.rate_x=low_word(w.rate_x,(uint16_t)(((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x)); w.rate_y=low_word(w.rate_y,(uint16_t)(((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z));
+    w.scene=indexed(((uint8_t *)&native_game_image.u9720.zone_areas),w.primary); w.scene=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->u00.f00l)); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
+    outside=(int16_t)w.rate_x<(int16_t)w.detail;
+    if(!outside) { outside=(int16_t)w.rate_x>(int16_t)w.x; }
+    if(!outside) { outside=(int16_t)w.rate_y<(int16_t)w.y; }
+    if(!outside) { outside=(int16_t)w.rate_y>(int16_t)w.z; }
+    if(!outside) { if(((ControlRecord *)w.root)->f7A!=5) goto finished; }
+    w.primary=low_word(w.primary,(uint16_t)(*(const GameWord *)w.scene)); w.scene+=2;
+    { int32_t count=(int16_t)w.primary-1; w.primary=low_word(w.primary,(uint16_t)(w.primary-1)); if(count<0) goto finished; }
     do {
-        w.scene+=4; W(detail,FG_DETAIL,*(const GameWord *)w.scene); w.scene+=2;
-        W(x,FG_X,*(const GameWord *)w.scene); w.scene+=4;
-        PT(table,FG_TABLE,((uint8_t *)&native_game_image.view_parameter_table)); w.table=indexed(w.table,view_parameter_word((int16_t)w.x));
-        load_words(&w,w.table,0x7c,4,h); AND_W(detail,FG_DETAIL,127); CW(w.detail,native_game_image.u59B4.stream_mode);
+        w.scene+=4; w.detail=low_word(w.detail,(uint16_t)(*(const GameWord *)w.scene)); w.scene+=2;
+        w.x=low_word(w.x,(uint16_t)(*(const GameWord *)w.scene)); w.scene+=4;
+        w.table=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.view_parameter_table))); w.table=indexed(w.table,view_parameter_word((int16_t)w.x));
+        load_words(&w,w.table,0x7c,4,h); w.detail=low_word(w.detail,(uint16_t)(w.detail&(127))); 
         if((uint16_t)w.detail!=native_game_image.u59B4.stream_mode) continue;
         if(!outside) goto finished;
-        CB(((ControlRecord *)w.root)->f7A,3);
-        if(((ControlRecord *)w.root)->f7A==3) ((ControlRecord *)w.root)->f7A = (uint8_t)(5);
-        else { CB(((ControlRecord *)w.root)->f7A,4); if(((ControlRecord *)w.root)->f7A==4) ((ControlRecord *)w.root)->f7A = (uint8_t)(5); }
+        
+        if(((ControlRecord *)w.root)->f7A==3) ((ControlRecord *)w.root)->f7A = 5;
+        else { if(((ControlRecord *)w.root)->f7A==4) ((ControlRecord *)w.root)->f7A = 5; }
         ((ControlRecord *)w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
     } while(decrement(&w.primary,FG_PRIMARY,h));
 finished:
