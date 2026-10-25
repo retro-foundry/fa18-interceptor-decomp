@@ -9,6 +9,7 @@ set(FA18_CORE_SOURCES
     diagnostics/audio_trace.c
     diagnostics/lockstep_dump.c
     diagnostics/read_trap.c
+    diagnostics/practice_bot.c
     diagnostics/game_data_layout.c
     menu/files.c
     menu/postflight_file_callers.c

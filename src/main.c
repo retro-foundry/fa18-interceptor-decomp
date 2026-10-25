@@ -14,6 +14,7 @@
 #include "render/widescreen.h"
 #include "cockpit/cockpit_assets.h"
 #include "diagnostics/replay.h"
+#include "diagnostics/practice_bot.h"
 #include "diagnostics/frame_capture.h"
 #include "diagnostics/flight_trace.h"
 #include "diagnostics/frame_delta.h"
@@ -308,7 +309,7 @@ int main(int argc,char **argv) {
     unsigned pixel_x=1,pixel_y=1,physical_height=256;
     const char *wave=NULL;AmigaPcmOutput audio_output={0};int16_t samples[960*2];
     unsigned audio_rate=48000;
-    const char *frame_times=NULL;FILE *timing=NULL;int hidden=0,recorded_input_only=0;
+    const char *frame_times=NULL;FILE *timing=NULL;int hidden=0,recorded_input_only=0,bot=0;
     char timing_buffer[4096];
     const char *memory_report=NULL;AmigaSdlMemoryStats startup_memory={0},gameplay_memory={0};
     const char *renderer_name=NULL;uint64_t previous_frame_start=0;
@@ -324,7 +325,7 @@ int main(int argc,char **argv) {
         else if(i+1<argc && !strcmp(argv[i],"--mem-path")) lockstep_mem_path=argv[++i];
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
         else if(!strcmp(argv[i],"--menu")) start_menu=1;
-        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default original; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
+        else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default original; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--bot (flies practice option 4 by itself)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--frames")) { char *end; unsigned long n=strtoul(argv[++i],&end,10); if(*end || n>10000000) { fputs("Invalid frame count\n",stderr); goto done; } frames=(unsigned)n; }
@@ -394,6 +395,7 @@ int main(int argc,char **argv) {
         }
         else if(!strcmp(argv[i],"--hidden")) hidden=1;
         else if(!strcmp(argv[i],"--recorded-input-only")) recorded_input_only=1;
+        else if(!strcmp(argv[i],"--bot")) bot=1;
         else if(!strcmp(argv[i],"--frame-capture-entry-only")) capture.entry_only=1;
         else if(i+1<argc && !strcmp(argv[i],"--capture-budget-mib")) {
             char *end;unsigned long n=strtoul(argv[++i],&end,10);
@@ -679,6 +681,7 @@ int main(int argc,char **argv) {
                 native_frontend_step(game,pal_due,service_microseconds(&fixed,simulation_denominator));
             else if(lockstep) native_frontend_service(game,1,1,20000);
             else native_frontend_tick(game);
+            if(bot) native_practice_bot_update(game);
             if(amiga_runtime_memory_violations()) goto memory_error;
             if(trace.failed || (delta && delta->failed)) goto done;
             if(!pal_due) continue;

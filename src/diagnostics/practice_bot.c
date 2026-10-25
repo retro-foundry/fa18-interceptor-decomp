@@ -1,0 +1,67 @@
+/* A player for the practice flight (menu option 4, mode 125). It watches the control records the way the pilot reads the
+ * instruments and presses keys through native_frontend_event: it takes off by itself, pulls the gear up, climbs, and then
+ * follows the lead aircraft (control record 4) in altitude, heading and speed, answering the "TRIGGER FOR:" prompts with the
+ * trigger. It decides once per update iteration. Keys are SDL1 codes, as the replay files use. */
+#include "diagnostics/practice_bot.h"
+#include "game/game_image.h"
+#include "game/records.h"
+#include "menu/menu.h"
+#include "flight/flight.h"
+#include <stdio.h>
+#include <stdlib.h>
+
+enum { KEY_UP=273,KEY_DOWN=274,KEY_RIGHT=275,KEY_LEFT=276,KEY_THROTTLE_UP=61,KEY_THROTTLE_DOWN=45,KEY_TRIGGER=13,KEY_GEAR='g' };
+enum { MODE_PRACTICE=125,LEAD_RECORD=4,CLIMB_ALT=12000,TRIGGER_EVERY=30 };
+enum Phase { TAKEOFF,CLIMB,FOLLOW };
+
+static struct { enum Phase phase; int gear_up; unsigned last_iteration,decisions; uint8_t held[6]; } bot;
+static const int held_keys[6]={KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_LEFT,KEY_THROTTLE_UP,KEY_THROTTLE_DOWN};
+
+static int16_t angle(uint16_t a) { return (int16_t)((a+14400)%28800-14400); } /* 28800 to a turn */
+static void hold(NativeFrontend *game,int key,int want) {
+    for(unsigned i=0;i<6;++i) if(held_keys[i]==key) {
+        /* Presses made while the flight is still starting are lost, so a held key is pressed again now and then. */
+        if(bot.held[i]==want && !(want && bot.decisions%20==0)) return;
+        bot.held[i]=(uint8_t)want;native_frontend_event(game,key,want);return;
+    }
+}
+/* The nose is up when the pitch is negative; DOWN pulls it up. */
+static void pitch_to(NativeFrontend *game,const ControlRecord *me,int target) {
+    const int err=angle(me->angle_x)-target;
+    hold(game,KEY_DOWN,err>250);hold(game,KEY_UP,err<-250);
+}
+static void roll_to(NativeFrontend *game,const ControlRecord *me,int target) {
+    const int err=angle(me->angle_z)-target;
+    hold(game,KEY_RIGHT,err>300);hold(game,KEY_LEFT,err<-300);
+}
+
+void native_practice_bot_update(NativeFrontend *game) {
+    if(!native_flight_enabled(game) || native_menu_selected_mode(game)!=MODE_PRACTICE) { bot.phase=TAKEOFF;bot.gear_up=0;return; }
+    if(game->update_iterations==bot.last_iteration) return;
+    bot.last_iteration=game->update_iterations;
+    const ControlRecord *me=&native_game_image.control[0],*lead=&native_game_image.control[LEAD_RECORD];
+    const int alt=(int)(me->position_y>>8),speed=me->speed;
+    ++bot.decisions;
+    if(bot.decisions%100==1) fprintf(stderr,"bot: phase %d speed %d altitude %d ft pitch %d heading %d\n",bot.phase,speed,alt,angle(me->angle_x),me->heading);
+    hold(game,KEY_THROTTLE_UP,1);
+    switch(bot.phase) {
+    case TAKEOFF:
+        roll_to(game,me,0);pitch_to(game,me,speed>2000?-1200:0);
+        if(alt>150) bot.phase=CLIMB;
+        break;
+    case CLIMB:
+        if(!bot.gear_up) { native_frontend_event(game,KEY_GEAR,1);native_frontend_event(game,KEY_GEAR,0);bot.gear_up=1; }
+        roll_to(game,me,0);pitch_to(game,me,alt<CLIMB_ALT-800?-1200:-300);
+        if(alt>=CLIMB_ALT-200) bot.phase=FOLLOW;
+        break;
+    case FOLLOW: {
+        const int herr=angle((uint16_t)(lead->heading-me->heading));
+        int bank=herr>4800?4800:herr<-4800?-4800:herr;
+        int climb=(alt-(int)(lead->position_y>>8))*2;
+        roll_to(game,me,abs(herr)>300?bank:0);
+        pitch_to(game,me,climb>600?600:climb<-600?-600:climb);
+        hold(game,KEY_THROTTLE_UP,speed<lead->speed);hold(game,KEY_THROTTLE_DOWN,speed>lead->speed+200);
+        if(bot.decisions%TRIGGER_EVERY==0) { native_frontend_event(game,KEY_TRIGGER,1);native_frontend_event(game,KEY_TRIGGER,0); }
+        break; }
+    }
+}

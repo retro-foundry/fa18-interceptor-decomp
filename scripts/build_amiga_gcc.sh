@@ -15,7 +15,7 @@ python3 - > $O/sources.txt <<'P'
 import re
 s=open('src/core_sources.cmake').read()
 names=re.search(r'set\(FA18_CORE_SOURCES\s+([^)]*)\)',s)[1].split()
-omit={'diagnostics/replay.c','diagnostics/frame_capture.c','diagnostics/flight_trace.c','diagnostics/audio_trace.c','diagnostics/lockstep_dump.c','diagnostics/game_data_layout.c','diagnostics/read_trap.c'}
+omit={'diagnostics/replay.c','diagnostics/frame_capture.c','diagnostics/flight_trace.c','diagnostics/audio_trace.c','diagnostics/lockstep_dump.c','diagnostics/game_data_layout.c','diagnostics/read_trap.c','diagnostics/practice_bot.c'}
 names=[n for n in names if n not in omit]
 names+=['platform/file_io_amiga.c','platform/amiga_rtg.c','platform/amiga_common.c','platform/amiga_audio.c','platform/amiga_memory.c','platform/amiga_main.c','render/atmosphere.c','platform/aga_video.c']
 for n in names: print('src/'+n)
