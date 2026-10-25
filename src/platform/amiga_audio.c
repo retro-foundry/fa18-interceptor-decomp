@@ -115,21 +115,17 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
     if(event->kind==NATIVE_AUDIO_STOP || !event->sample.active) {flush(a,c);return;}
     const unsigned bytes=event->buffer.bytes;
     if(!bytes || bytes>BUFFER_BYTES-2 || (bytes&1u) || !event->buffer.data) {a->failed=1;return;}
-    const unsigned previous=a->last[c],slot=a->next[c];
+    const unsigned previous=a->last[c];
     /* Identical next buffers are the original waveform loop. Keep DMA running;
      * period/volume publications still reach Paula every PAL tick. Compare
      * bytes directly: hashing every loop first adds a multiply per sample
      * without replacing this exact check, including mutable source buffers. */
     if(a->has_last[c] && a->lengths[c][previous]==bytes &&
         native_amiga_audio_equal(buffer(a,c,previous),event->buffer.data,bytes)) return;
-    if(!reap_ready(a,c,slot)) {
-        /* The waveform before the current one is still finishing its cycle. Dropping the handoff would leave the
-         * old buffer repeating (the music goes silent until some other voice event restarts it): cancel the old
-         * waveform instead, so the queued current one starts now, and reuse its buffer. */
-        if(a->failed) return;
-        AbortIO((struct IORequest *)a->request[c][slot]);
-        if(!reap(a,c,slot)) {a->failed=1;return;}
-    }
+    /* A different waveform replaces the playing one by a flush and a fresh write: a write queued behind a repeating
+     * one with ADCMD_FINISH never started on audio.device (the music stayed silent from the second buffer on). */
+    if(a->has_last[c]) {flush(a,c);if(a->failed) return;}
+    const unsigned slot=a->next[c];
     memcpy(buffer(a,c,slot),event->buffer.data,bytes);
     struct IOAudio *r=a->request[c][slot];
     r->ioa_Request.io_Command=CMD_WRITE;r->ioa_Request.io_Flags=ADIOF_PERVOL;
@@ -138,8 +134,6 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
     const unsigned volume=(uint16_t)event->sample.output.volume;
     r->ioa_Volume=volume&64u?64u:volume&63u;r->ioa_Cycles=0;
     SendIO((struct IORequest *)r);a->sent[c][slot]=1;++a->submissions;
-    /* Queue the replacement before finishing the previous waveform's cycle. */
-    if(a->has_last[c] && !command(a,1u<<c,ADCMD_FINISH,ADIOF_SYNCCYCLE,0,0)) a->failed=1;
     a->lengths[c][slot]=bytes;
     a->last[c]=slot;a->next[c]=slot^1u;a->has_last[c]=1;
 }
