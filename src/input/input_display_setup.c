@@ -91,9 +91,9 @@ void load_setup_text_resources(const InputDisplayHooks *h) {
 static void publish_outer_pair(OuterDisplayState *state,const InputDisplayHooks *h) {
     uint16_t index=((uint16_t)native_game_image.draw_page); uint32_t offset; uint8_t *a;
     state->page=index;   /* the page the display child publishes (the original kept it in a frame word) */
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.at_C182BA)+offset; longword(h,((uint8_t *)&native_game_image.at_C1821C),*(GameLong *)a);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.view_save_table)+offset; longword(h,((uint8_t *)&native_game_image.saved_view),*(GameLong *)a);
     index=state->page;
-    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.at_C182C2)+offset; longword(h,((uint8_t *)&native_game_image.at_C18232),*(GameLong *)a);
+    offset=(uint32_t)(int32_t)(int16_t)index<<2; a=((uint8_t *)&native_game_image.palette_save_table)+offset; longword(h,((uint8_t *)&native_game_image.saved_palette),*(GameLong *)a);
 }
 int advance_outer_display(const InputDisplayHooks *h,
     OuterDisplayState *state,int (*await_child)(void *,enum InputDisplayChild)) {

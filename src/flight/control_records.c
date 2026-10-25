@@ -849,7 +849,7 @@ done:
 }
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
-    uint8_t *table = ((uint8_t *)&native_game_image.at_C2BB98);
+    uint8_t *table = ((uint8_t *)&native_game_image.route_table);
     int16_t range = viewer->range;
     uint8_t kind;
     int16_t row;

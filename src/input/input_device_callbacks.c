@@ -12,13 +12,13 @@
 #define INPUT_X 0xc45776u
 #define INPUT_Y 0xc45778u
 #define INPUT_TICKS 0xc45774u
-#define MIN_X ((uint8_t *)&native_game_image.at_C081AC)
-#define MIN_Y ((uint8_t *)&native_game_image.at_C081AE)
-#define MAX_X ((uint8_t *)&native_game_image.at_C081B0)
-#define MAX_Y ((uint8_t *)&native_game_image.at_C081B2)
+#define MIN_X ((uint8_t *)&native_game_image.input_min_x)
+#define MIN_Y ((uint8_t *)&native_game_image.input_min_y)
+#define MAX_X ((uint8_t *)&native_game_image.input_max_x)
+#define MAX_Y ((uint8_t *)&native_game_image.input_max_y)
 #define VIEWPORT_COUNTDOWN 0xc458a3u
-#define SAVED_VIEW ((uint8_t *)&native_game_image.at_C1821C)
-#define SAVED_PALETTE ((uint8_t *)&native_game_image.at_C18232)
+#define SAVED_VIEW ((uint8_t *)&native_game_image.saved_view)
+#define SAVED_PALETTE ((uint8_t *)&native_game_image.saved_palette)
 static uint32_t consume(const InputDeviceHooks *h,enum InputDeviceChild child) {
     if(h && h->consume) return (uint32_t)h->consume(h->context,child);
     abort();
@@ -72,10 +72,10 @@ offset=(uint32_t)(int32_t)(int16_t)index<<2;
         index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
     }
-    longword(h,((uint32_t *)SAVED_VIEW),native_game_image.at_C182BA[offset / 4]);
+    longword(h,((uint32_t *)SAVED_VIEW),native_game_image.view_save_table[offset / 4]);
     index=state->view_index;
 offset=(uint32_t)(int32_t)(int16_t)index<<2;
-    longword(h,((uint32_t *)SAVED_PALETTE),native_game_image.at_C182C2[offset / 4]);
+    longword(h,((uint32_t *)SAVED_PALETTE),native_game_image.palette_save_table[offset / 4]);
 }
 static void advance_sampled_callback(InputDeviceState *state,const InputDeviceHooks *h,uint16_t raw) {
     uint8_t ready; uint16_t v,delta;

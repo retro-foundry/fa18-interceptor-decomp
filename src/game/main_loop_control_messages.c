@@ -19,13 +19,13 @@
 #define MESSAGE_ACTIVE 0xc457c3u
 #define MESSAGE_MODE 0xc457e0u
 #define MESSAGE_DELAY 0xc45744u
-#define MESSAGE_WAIT ((uint8_t *)&native_game_image.at_C45746)
-#define MESSAGE_REPEAT ((uint8_t *)&native_game_image.at_C45748)
+#define MESSAGE_WAIT ((uint8_t *)&native_game_image.message_wait)
+#define MESSAGE_REPEAT ((uint8_t *)&native_game_image.message_repeat)
 #undef MESSAGE_FLAGS
 #define MESSAGE_FLAGS 0xc457dcu
-#define MESSAGE_PACE ((uint8_t *)&native_game_image.at_C457DB)
+#define MESSAGE_PACE ((uint8_t *)&native_game_image.message_pace)
 #define MESSAGE_READY 0xc457deu
-#define MESSAGE_SEGMENT_DELAY ((uint8_t *)&native_game_image.at_C457DF)
+#define MESSAGE_SEGMENT_DELAY ((uint8_t *)&native_game_image.message_segment_delay)
 #define MESSAGE_EVENTS 0xc457e1u
 #define MESSAGE_BUFFER 0xc457ebu
 #define MESSAGE_BUFFER_SPACE 0xc457f5u
@@ -33,8 +33,8 @@
 #define MESSAGE_EVENT_CURSOR 0xc457f8u
 #define MESSAGE_EVENT_COUNT 0xc457f9u
 #define MESSAGE_RESTART_STRIDE 0xc4573eu
-#define MESSAGE_RESTART_CURSOR ((uint8_t *)&native_game_image.at_C4570A)
-#define MESSAGE_LIVE_CURSOR ((uint8_t *)&native_game_image.at_C456FE)
+#define MESSAGE_RESTART_CURSOR ((uint8_t *)&native_game_image.message_restart_cursor)
+#define MESSAGE_LIVE_CURSOR ((uint8_t *)&native_game_image.message_live_cursor)
 #define MESSAGE_COLOUR 0xc45952u
 static MessageWorking consume(const MainControlHooks *h,enum MainControlChild child) {
     if(h && h->consume) return h->consume(h->context,child);
@@ -156,7 +156,7 @@ MessageSequenceResult advance_main_loop_message_sequence(MessageWorking w,const 
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)w.control); if(!selector) goto count_delay;
 if(!(uint8_t)w.control) native_game_image.u574A.words[20] = (uint16_t)(selector);
     if((native_game_image.message_state_b != 0)) goto active_sequence;
-    native_game_image.key_translated_write = (uint8_t)(0); w.positions=((uint8_t *)&native_game_image.at_C41066); w.lookup=((uint8_t *)&native_game_image.at_C3ED0A);
+    native_game_image.key_translated_write = (uint8_t)(0); w.positions=((uint8_t *)&native_game_image.message_positions); w.lookup=((uint8_t *)&native_game_image.message_directory);
 
     if((int16_t)selector<0) { set_origin(h,&w,native_game_image.message_live_cursor_08); set_origin(h,&w,w.origin+440); }
     value=(int16_t)selector<0?(selector&0x3fff):selector;
@@ -301,7 +301,7 @@ word(h,MESSAGE_WAIT,(uint16_t)((int16_t)(int8_t)value*4)); flags=*w.text; native
     w.lookup=MESSAGE_SELECTORS; cursor=((uint8_t)native_game_image.message_state_a);
     selector=primary_word(h,w.lookup+(uint32_t)(int32_t)(int8_t)cursor);
     if(bit(h,selector,14)) byte(h,MESSAGE_PACE,2); else byte(h,MESSAGE_PACE,(uint8_t)w.control);
-    w.positions=((uint8_t *)&native_game_image.at_C41066); store_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); goto publish_live;
+    w.positions=((uint8_t *)&native_game_image.message_positions); store_cursor(h,w,((uint32_t *)MESSAGE_RESTART_CURSOR)); goto publish_live;
 count_delay:
     native_game_image.message_timer = (uint32_t)(440); value=native_game_image.message_delay;
     if((int16_t)value>0) { value=subtract_word(h,((uint8_t *)&native_game_image.message_delay),1); if((int16_t)value<=1) native_game_image.message_state_c = (uint8_t)((uint8_t)(native_game_image.message_state_c|0x80)); }

@@ -548,7 +548,7 @@ if((uint8_t)w.value==6) goto finish_pending;
     if((uint8_t)w.value==8) { if(native_game_image.mode_select!=5 || !(native_game_image.fire_record_pending != 0)) goto finish_pending; }
 select_status_row:
     if(!((w.record->u04.s04.u04.s04.state & (1u << 5)) != 0)) goto finish_pending;
-    w.route=((uint8_t *)&native_game_image.at_C2BB98); W(value,FC_VALUE_WORD,native_game_image.command_word); L(turn,FC_TURN_LONG,0);
+    w.route=((uint8_t *)&native_game_image.route_table); W(value,FC_VALUE_WORD,native_game_image.command_word); L(turn,FC_TURN_LONG,0);
 
     ControlRecord *status_viewer_ref = ((ControlRecord *)w.viewer);
     if(((int16_t)((uint16_t)status_viewer_ref->range))>0x300) { w.route+=96; 

@@ -56,110 +56,110 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C08160[34];
     uint16_t raw_key_latch; /* +8182 */
     uint8_t unknown_C08184[40];
-    union GAME_PACKED { int16_t at_C081AC_w[1]; uint8_t at_C081AC[2]; }; /* +81AC */
-    union GAME_PACKED { int16_t at_C081AE_w[1]; uint8_t at_C081AE[2]; }; /* +81AE */
-    union GAME_PACKED { int16_t at_C081B0_w[1]; uint8_t at_C081B0[2]; }; /* +81B0 */
-    union GAME_PACKED { int16_t at_C081B2_w[129]; uint8_t at_C081B2[258]; }; /* +81B2 */
-    uint8_t * at_C081B2_0102[1];
-    int16_t at_C081B2_0106[2];
-    uint8_t * at_C081B2_010A[1];
-    int16_t at_C081B2_010E[1];
-    uint8_t * at_C081B2_0110[1];
-    int16_t at_C081B2_0114[1];
-    uint8_t * at_C081B2_0116[1];
-    int16_t at_C081B2_011A[1];
-    uint8_t * at_C081B2_011C[1];
-    int16_t at_C081B2_0120[1];
-    uint8_t * at_C081B2_0122[1];
-    int16_t at_C081B2_0126[1];
-    uint8_t * at_C081B2_0128[1];
-    int16_t at_C081B2_012C[1];
-    uint8_t * at_C081B2_012E[1];
-    int16_t at_C081B2_0132[1];
-    uint8_t * at_C081B2_0134[1];
-    int16_t at_C081B2_0138[1];
-    uint8_t * at_C081B2_013A[1];
-    int16_t at_C081B2_013E[1];
-    uint8_t * at_C081B2_0140[1];
-    int16_t at_C081B2_0144[1];
-    uint8_t * at_C081B2_0146[1];
-    int16_t at_C081B2_014A[1];
-    uint8_t * at_C081B2_014C[1];
-    int16_t at_C081B2_0150[1];
-    uint8_t * at_C081B2_0152[1];
-    int16_t at_C081B2_0156[1];
-    uint8_t * at_C081B2_0158[1];
-    int16_t at_C081B2_015C[1];
-    uint8_t * at_C081B2_015E[1];
-    int16_t at_C081B2_0162[2];
-    uint8_t * at_C081B2_0166[1];
-    int16_t at_C081B2_016A[1];
-    uint8_t * at_C081B2_016C[1];
-    int16_t at_C081B2_0170[3];
-    uint8_t * at_C081B2_0176[1];
-    int16_t at_C081B2_017A[2];
-    uint8_t * at_C081B2_017E[1];
-    int16_t at_C081B2_0182[2];
-    uint8_t * at_C081B2_0186[1];
-    int16_t at_C081B2_018A[2];
-    uint8_t * at_C081B2_018E[1];
-    int16_t at_C081B2_0192[5];
-    uint8_t * at_C081B2_019C[1];
-    int16_t at_C081B2_01A0[2];
-    uint8_t * at_C081B2_01A4[1];
-    int16_t at_C081B2_01A8[3];
-    uint8_t * at_C081B2_01AE[1];
-    int16_t at_C081B2_01B2[3];
-    uint8_t * at_C081B2_01B8[1];
-    int16_t at_C081B2_01BC[1];
-    uint8_t * at_C081B2_01BE[1];
-    int16_t at_C081B2_01C2[8];
-    uint8_t * at_C081B2_01D2[1];
-    int16_t at_C081B2_01D6[3];
-    uint8_t * at_C081B2_01DC[1];
-    int16_t at_C081B2_01E0[3];
-    uint8_t * at_C081B2_01E6[1];
-    int16_t at_C081B2_01EA[2];
-    uint8_t * at_C081B2_01EE[1];
-    int16_t at_C081B2_01F2[10];
-    uint8_t * at_C081B2_0206[1];
-    int16_t at_C081B2_020A[1];
-    uint8_t * at_C081B2_020C[1];
-    int16_t at_C081B2_0210[20];
-    uint8_t * at_C081B2_0238[1];
-    int16_t at_C081B2_023C[3];
-    uint8_t * at_C081B2_0242[1];
-    int16_t at_C081B2_0246[2];
-    uint8_t * at_C081B2_024A[1];
-    int16_t at_C081B2_024E[5];
-    uint8_t * at_C081B2_0258[1];
-    int16_t at_C081B2_025C[3];
-    uint8_t * at_C081B2_0262[1];
-    int16_t at_C081B2_0266[2];
-    uint8_t * at_C081B2_026A[1];
-    int16_t at_C081B2_026E[2];
-    uint8_t * at_C081B2_0272[1];
-    int16_t at_C081B2_0276[2];
-    uint8_t * at_C081B2_027A[1];
-    int16_t at_C081B2_027E[2];
-    uint8_t * at_C081B2_0282[1];
-    int16_t at_C081B2_0286[2];
-    uint8_t * at_C081B2_028A[1];
-    int16_t at_C081B2_028E[2];
-    uint8_t * at_C081B2_0292[1];
-    int16_t at_C081B2_0296[1];
-    uint8_t * at_C081B2_0298[1];
-    int16_t at_C081B2_029C[1];
-    uint8_t * at_C081B2_029E[1];
-    int16_t at_C081B2_02A2[1];
-    uint8_t * at_C081B2_02A4[1];
-    int16_t at_C081B2_02A8[1];
-    uint8_t * at_C081B2_02AA[1];
-    int16_t at_C081B2_02AE[3];
-    uint8_t * at_C081B2_02B4[1];
-    int16_t at_C081B2_02B8[19];
+    union GAME_PACKED { int16_t input_min_x_w[1]; uint8_t input_min_x[2]; }; /* +81AC */
+    union GAME_PACKED { int16_t input_min_y_w[1]; uint8_t input_min_y[2]; }; /* +81AE */
+    union GAME_PACKED { int16_t input_max_x_w[1]; uint8_t input_max_x[2]; }; /* +81B0 */
+    union GAME_PACKED { int16_t input_max_y_w[129]; uint8_t input_max_y[258]; }; /* +81B2 */
+    uint8_t * input_max_y_0102[1];
+    int16_t input_max_y_0106[2];
+    uint8_t * input_max_y_010A[1];
+    int16_t input_max_y_010E[1];
+    uint8_t * input_max_y_0110[1];
+    int16_t input_max_y_0114[1];
+    uint8_t * input_max_y_0116[1];
+    int16_t input_max_y_011A[1];
+    uint8_t * input_max_y_011C[1];
+    int16_t input_max_y_0120[1];
+    uint8_t * input_max_y_0122[1];
+    int16_t input_max_y_0126[1];
+    uint8_t * input_max_y_0128[1];
+    int16_t input_max_y_012C[1];
+    uint8_t * input_max_y_012E[1];
+    int16_t input_max_y_0132[1];
+    uint8_t * input_max_y_0134[1];
+    int16_t input_max_y_0138[1];
+    uint8_t * input_max_y_013A[1];
+    int16_t input_max_y_013E[1];
+    uint8_t * input_max_y_0140[1];
+    int16_t input_max_y_0144[1];
+    uint8_t * input_max_y_0146[1];
+    int16_t input_max_y_014A[1];
+    uint8_t * input_max_y_014C[1];
+    int16_t input_max_y_0150[1];
+    uint8_t * input_max_y_0152[1];
+    int16_t input_max_y_0156[1];
+    uint8_t * input_max_y_0158[1];
+    int16_t input_max_y_015C[1];
+    uint8_t * input_max_y_015E[1];
+    int16_t input_max_y_0162[2];
+    uint8_t * input_max_y_0166[1];
+    int16_t input_max_y_016A[1];
+    uint8_t * input_max_y_016C[1];
+    int16_t input_max_y_0170[3];
+    uint8_t * input_max_y_0176[1];
+    int16_t input_max_y_017A[2];
+    uint8_t * input_max_y_017E[1];
+    int16_t input_max_y_0182[2];
+    uint8_t * input_max_y_0186[1];
+    int16_t input_max_y_018A[2];
+    uint8_t * input_max_y_018E[1];
+    int16_t input_max_y_0192[5];
+    uint8_t * input_max_y_019C[1];
+    int16_t input_max_y_01A0[2];
+    uint8_t * input_max_y_01A4[1];
+    int16_t input_max_y_01A8[3];
+    uint8_t * input_max_y_01AE[1];
+    int16_t input_max_y_01B2[3];
+    uint8_t * input_max_y_01B8[1];
+    int16_t input_max_y_01BC[1];
+    uint8_t * input_max_y_01BE[1];
+    int16_t input_max_y_01C2[8];
+    uint8_t * input_max_y_01D2[1];
+    int16_t input_max_y_01D6[3];
+    uint8_t * input_max_y_01DC[1];
+    int16_t input_max_y_01E0[3];
+    uint8_t * input_max_y_01E6[1];
+    int16_t input_max_y_01EA[2];
+    uint8_t * input_max_y_01EE[1];
+    int16_t input_max_y_01F2[10];
+    uint8_t * input_max_y_0206[1];
+    int16_t input_max_y_020A[1];
+    uint8_t * input_max_y_020C[1];
+    int16_t input_max_y_0210[20];
+    uint8_t * input_max_y_0238[1];
+    int16_t input_max_y_023C[3];
+    uint8_t * input_max_y_0242[1];
+    int16_t input_max_y_0246[2];
+    uint8_t * input_max_y_024A[1];
+    int16_t input_max_y_024E[5];
+    uint8_t * input_max_y_0258[1];
+    int16_t input_max_y_025C[3];
+    uint8_t * input_max_y_0262[1];
+    int16_t input_max_y_0266[2];
+    uint8_t * input_max_y_026A[1];
+    int16_t input_max_y_026E[2];
+    uint8_t * input_max_y_0272[1];
+    int16_t input_max_y_0276[2];
+    uint8_t * input_max_y_027A[1];
+    int16_t input_max_y_027E[2];
+    uint8_t * input_max_y_0282[1];
+    int16_t input_max_y_0286[2];
+    uint8_t * input_max_y_028A[1];
+    int16_t input_max_y_028E[2];
+    uint8_t * input_max_y_0292[1];
+    int16_t input_max_y_0296[1];
+    uint8_t * input_max_y_0298[1];
+    int16_t input_max_y_029C[1];
+    uint8_t * input_max_y_029E[1];
+    int16_t input_max_y_02A2[1];
+    uint8_t * input_max_y_02A4[1];
+    int16_t input_max_y_02A8[1];
+    uint8_t * input_max_y_02AA[1];
+    int16_t input_max_y_02AE[3];
+    uint8_t * input_max_y_02B4[1];
+    int16_t input_max_y_02B8[19];
     uint16_t max_y_2de[32]; /* $C08490 */
-    int16_t at_C084D0[32]; /* $C084D0 */
+    int16_t static_palette[32]; /* $C084D0 */
     uint16_t fade_palettes[256]; /* $C08510: sixteen rows of sixteen RGB4 colours */
     uint8_t unknown_C08710[8]; /* $C08710 */
     ModelData8 model_data_8; /* $C08718: models in a code gap */
@@ -911,11 +911,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t *current_record; /* +8210: long: address of the current control record (memory map) */
     uint8_t *selected_control; /* +8214 */
     uint8_t unknown_C18218[4];
-    union GAME_PACKED { uint32_t at_C1821C_l[5]; uint8_t at_C1821C[20]; }; /* +821C */
-    uint8_t at_C1821C_0014[2];
-    union GAME_PACKED { uint32_t at_C18232_l[34]; uint8_t at_C18232[136]; }; /* +8232 */
-    uint32_t at_C182BA[2]; /* +82BA */
-    uint32_t at_C182C2[54]; /* +82C2 */
+    union GAME_PACKED { uint32_t saved_view_l[5]; uint8_t saved_view[20]; }; /* +821C */
+    uint8_t saved_view_0014[2];
+    union GAME_PACKED { uint32_t saved_palette_l[34]; uint8_t saved_palette[136]; }; /* +8232 */
+    uint32_t view_save_table[2]; /* +82BA */
+    uint32_t palette_save_table[54]; /* +82C2 */
     uint8_t ciaa_port_copy; /* +839A: byte: last CIA-A port A; bit 6 = /FIR0 ($C1715C) */
     uint8_t unknown_C1839B[3841];
     union GAME_PACKED { uint32_t template_gates_x_l[512]; uint8_t template_gates_x[2048]; }; /* +929C */
@@ -932,7 +932,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t *panel_workspace; /* +AB60 */
     uint8_t *panel_subimages[4]; /* +AB64 */
     uint8_t *mode_table; /* +AB74: long: address of a table; bytes from +$12 */
-    uint8_t at_C1AB78[10]; /* +AB78 */
+    uint8_t mode_file_read_result[10]; /* +AB78 */
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t menu_time_request[8]; /* +AB84 */
     uint8_t menu_time_request_08; /* +AB8C */
@@ -2135,7 +2135,7 @@ typedef struct GAME_PACKED GameData {
         uint8_t bytes[8998];
     } u97D2; /* +97D2 */
     uint32_t action_table[40]; /* +BAF8: action index -> transfer target ($C2BAF8) */
-    union GAME_PACKED { int16_t at_C2BB98_w[2121]; uint8_t at_C2BB98[4242]; }; /* +BB98 */
+    union GAME_PACKED { int16_t route_table_w[2121]; uint8_t route_table[4242]; }; /* +BB98 */
     int16_t turn_rate_tables[5][11]; /* +CC2A: five 11-word rate tables ($C2CC2A, $C2CC40, $C2CC56, $C2CC6C, $C2CC82) */
     uint8_t unknown_C2CC98[454];
     union GAME_PACKED { int16_t at_C2CE5E_w[48]; uint8_t at_C2CE5E[96]; }; /* +CE5E */
@@ -2164,7 +2164,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C30000[1874];
     uint32_t frame_plane_images[148]; /* +752 */
     uint8_t *panel_image; /* +9A2 */
-    uint8_t at_C309A6[60]; /* +9A6 */
+    uint8_t panel_plane_images[60]; /* +9A6 */
     union GAME_PACKED { int16_t at_C309E2_w[5]; uint8_t at_C309E2[10]; }; /* +9E2 */
     union GAME_PACKED { int16_t at_C309EC_w[11]; uint8_t at_C309EC[22]; }; /* +9EC */
     uint8_t * at_C309EC_0016[1];
@@ -3044,7 +3044,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t matrix_angle_table_coarse_01FE[2];
     int16_t sine_table[908]; /* $C3E5E8 */
     uint8_t menu_available_codes[10]; /* $C3ED00 */
-    union GAME_PACKED { int16_t at_C3ED0A_w[110]; uint8_t at_C3ED0A[220]; }; /* +ED0A */
+    union GAME_PACKED { int16_t message_directory_w[110]; uint8_t message_directory[220]; }; /* +ED0A */
     int16_t menu_selector_directory[37]; /* +EDE6: signed relative words in C24FA4 */
     uint8_t menu_selector_texts[420]; /* +EE30: the selector records and their strings (bytes) */
     uint8_t unknown_C3EFD4[1];
@@ -3064,7 +3064,7 @@ typedef struct GAME_PACKED GameData {
     union GAME_PACKED { uint8_t unknown_C40000[3710]; int16_t unknown_C40000_w[1855]; }; /* the end of the message strings: bytes first */
     uint8_t unknown_C40000_0E7E[1];
     uint8_t at_C40E7F[487]; /* +E7F */
-    union GAME_PACKED { int16_t at_C41066_w[101]; uint8_t at_C41066[202]; }; /* +1066 */
+    union GAME_PACKED { int16_t message_positions_w[101]; uint8_t message_positions[202]; }; /* +1066 */
     int8_t depth_table[64]; /* $C41130 */
     uint8_t selector_map[16]; /* $C41170 */
     RowHelperRow row_helpers[4]; /* $C41180 */
@@ -3211,10 +3211,10 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C456F4[2];
     int32_t work_z; /* +56F6 */
     uint32_t reference_18; /* +56FA: long: compared with record field +$18 */
-    uint8_t at_C456FE[4]; /* +56FE */
+    uint8_t message_live_cursor[4]; /* +56FE */
     uint32_t message_live_cursor_04; /* +5702 */
     uint32_t message_live_cursor_08; /* +5706 */
-    union GAME_PACKED { uint32_t at_C4570A_l[3]; uint8_t at_C4570A[12]; }; /* +570A */
+    union GAME_PACKED { uint32_t message_restart_cursor_l[3]; uint8_t message_restart_cursor[12]; }; /* +570A */
     Point3L postflight_vector_current; /* merged */
     Point3L postflight_vector_previous; /* merged */
     uint8_t unknown_C4572E[12];
@@ -3222,8 +3222,8 @@ typedef struct GAME_PACKED GameData {
     uint32_t message_timer; /* +573E: long */
     uint8_t unknown_C45742[2];
     uint16_t message_delay; /* +5744 */
-    union GAME_PACKED { int16_t at_C45746_w[1]; uint8_t at_C45746[2]; }; /* +5746 */
-    union GAME_PACKED { int16_t at_C45748_w[1]; uint8_t at_C45748[2]; }; /* +5748 */
+    union GAME_PACKED { int16_t message_wait_w[1]; uint8_t message_wait[2]; }; /* +5746 */
+    union GAME_PACKED { int16_t message_repeat_w[1]; uint8_t message_repeat[2]; }; /* +5748 */
     union GAME_PACKED {
         uint32_t message_queue; /* +574A: words: queued message codes */
         struct GAME_PACKED {
@@ -3318,11 +3318,11 @@ typedef struct GAME_PACKED GameData {
     uint8_t player_ready; /* +57D8: byte: set to 1 */
     uint8_t context_readouts; /* +57D9: byte: with COCKPIT_FLAGS bit 6, readouts are drawn in a context */
     uint8_t unknown_C457DA[1];
-    uint8_t at_C457DB[1]; /* +57DB */
+    uint8_t message_pace[1]; /* +57DB */
     uint8_t message_flags; /* +57DC */
     uint8_t zoom_flags; /* +57DD: byte: bit 7 = zoom at $80 */
     uint8_t message_ready; /* +57DE */
-    uint8_t at_C457DF[1]; /* +57DF */
+    uint8_t message_segment_delay[1]; /* +57DF */
     uint8_t message_state_c; /* +57E0: byte */
     uint8_t key_raw[10]; /* +57E1: byte[10]: raw key codes */
     uint8_t key_translated[10]; /* +57EB: byte[]: translated keys */
@@ -4065,7 +4065,7 @@ GAME_FIELD_AT(GameData, sample_bank_a, sample_bank_a, 0x55000);
 GAME_FIELD_AT(GameData, sample_bank_b, sample_bank_b, 0x7E000);
 GAME_FIELD_AT(GameData, observer, observer, 0x45C32);
 GAME_FIELD_AT(GameData, menu_file_name, menu_file_name, 0x8028);
-GAME_FIELD_AT(GameData, at_C084D0, at_C084D0, 0x84D0);
+GAME_FIELD_AT(GameData, static_palette, static_palette, 0x84D0);
 GAME_FIELD_AT(GameData, fade_palettes, fade_palettes, 0x8510);
 GAME_FIELD_AT(GameData, model_data_8, model_data_8, 0x8718);
 GAME_FIELD_AT(GameData, at_C089F0, at_C089F0, 0x89F0);
@@ -4181,10 +4181,10 @@ GAME_FIELD_AT(GameData, at_C00000, at_C00000, 0x0);
 GAME_FIELD_AT(GameData, at_C07FE4, at_C07FE4, 0x7FE4);
 GAME_FIELD_AT(GameData, at_C08012, at_C08012, 0x8012);
 GAME_FIELD_AT(GameData, at_C0801D, at_C0801D, 0x801D);
-GAME_FIELD_AT(GameData, at_C081AC, at_C081AC, 0x81AC);
-GAME_FIELD_AT(GameData, at_C081AE, at_C081AE, 0x81AE);
-GAME_FIELD_AT(GameData, at_C081B0, at_C081B0, 0x81B0);
-GAME_FIELD_AT(GameData, at_C081B2, at_C081B2, 0x81B2);
+GAME_FIELD_AT(GameData, input_min_x, input_min_x, 0x81AC);
+GAME_FIELD_AT(GameData, input_min_y, input_min_y, 0x81AE);
+GAME_FIELD_AT(GameData, input_max_x, input_max_x, 0x81B0);
+GAME_FIELD_AT(GameData, input_max_y, input_max_y, 0x81B2);
 GAME_FIELD_AT(GameData, menu_outcome_case_table, menu_outcome_case_table, 0x10828);
 GAME_FIELD_AT(GameData, wheel_a, wheel_a, 0x11C32);
 GAME_FIELD_AT(GameData, wheel_b, u1C34.wheel_b, 0x11C34);
@@ -4224,10 +4224,10 @@ GAME_FIELD_AT(GameData, grid_adjust_bytes, grid_adjust_bytes, 0x1D8D6);
 GAME_FIELD_AT(GameData, magnitude_table, magnitude_table, 0x1D9D8);
 GAME_FIELD_AT(GameData, shift_table, shift_table, 0x1DF46);
 GAME_FIELD_AT(GameData, cache_thresholds, cache_thresholds, 0x1E11E);
-GAME_FIELD_AT(GameData, at_C1821C, at_C1821C, 0x1821C);
-GAME_FIELD_AT(GameData, at_C18232, at_C18232, 0x18232);
-GAME_FIELD_AT(GameData, at_C182BA, at_C182BA, 0x182BA);
-GAME_FIELD_AT(GameData, at_C182C2, at_C182C2, 0x182C2);
+GAME_FIELD_AT(GameData, saved_view, saved_view, 0x1821C);
+GAME_FIELD_AT(GameData, saved_palette, saved_palette, 0x18232);
+GAME_FIELD_AT(GameData, view_save_table, view_save_table, 0x182BA);
+GAME_FIELD_AT(GameData, palette_save_table, palette_save_table, 0x182C2);
 GAME_FIELD_AT(GameData, at_C1ABF8, at_C1ABF8, 0x1ABF8);
 GAME_FIELD_AT(GameData, at_C1ABF9, at_C1ABF9, 0x1ABF9);
 GAME_FIELD_AT(GameData, at_C1ABFA, at_C1ABFA, 0x1ABFA);
@@ -4235,7 +4235,7 @@ GAME_FIELD_AT(GameData, at_C1AC02, at_C1AC02, 0x1AC02);
 GAME_FIELD_AT(GameData, template_gates_x, template_gates_x, 0x1929C);
 GAME_FIELD_AT(GameData, template_gates_y, template_gates_y, 0x19A9C);
 GAME_FIELD_AT(GameData, template_gates_z, template_gates_z, 0x1A29C);
-GAME_FIELD_AT(GameData, at_C1AB78, at_C1AB78, 0x1AB78);
+GAME_FIELD_AT(GameData, mode_file_read_result, mode_file_read_result, 0x1AB78);
 GAME_FIELD_AT(GameData, menu_time_request, menu_time_request, 0x1AB84);
 GAME_FIELD_AT(GameData, action_table, action_table, 0x2BAF8);
 GAME_FIELD_AT(GameData, turn_rate_tables, turn_rate_tables, 0x2CC2A);
@@ -4254,7 +4254,7 @@ GAME_FIELD_AT(GameData, matrix_depth_scale_table, matrix_depth_scale_table, 0x2D
 GAME_FIELD_AT(GameData, var_C2F342, var_C2F342, 0x2F342);
 GAME_FIELD_AT(GameData, var_C2F38A, var_C2F38A, 0x2F38A);
 GAME_FIELD_AT(GameData, pixel_masks, pixel_masks, 0x2F766);
-GAME_FIELD_AT(GameData, at_C2BB98, at_C2BB98, 0x2BB98);
+GAME_FIELD_AT(GameData, route_table, route_table, 0x2BB98);
 GAME_FIELD_AT(GameData, at_C2CF6E, at_C2CF6E, 0x2CF6E);
 GAME_FIELD_AT(GameData, at_C2CF95, at_C2CF95, 0x2CF95);
 GAME_FIELD_AT(GameData, at_C2CFBC, at_C2CFBC, 0x2CFBC);
@@ -4292,8 +4292,8 @@ GAME_FIELD_AT(GameData, challenge_text_218, challenge_text_218, 0x3F1ED);
 GAME_FIELD_AT(GameData, date_text, date_text, 0x3FD96);
 GAME_FIELD_AT(GameData, at_C309E2, at_C309E2, 0x309E2);
 GAME_FIELD_AT(GameData, at_C309EC, at_C309EC, 0x309EC);
-GAME_FIELD_AT(GameData, at_C3ED0A, at_C3ED0A, 0x3ED0A);
-GAME_FIELD_AT(GameData, at_C309A6, at_C309A6, 0x309A6);
+GAME_FIELD_AT(GameData, message_directory, message_directory, 0x3ED0A);
+GAME_FIELD_AT(GameData, panel_plane_images, panel_plane_images, 0x309A6);
 GAME_FIELD_AT(GameData, matrix_side_alt_targets, matrix_side_alt_targets, 0x3D70C);
 GAME_FIELD_AT(GameData, depth_table, depth_table, 0x41130);
 GAME_FIELD_AT(GameData, scene_pose_table, scene_pose_table, 0x42A02);
@@ -4767,7 +4767,7 @@ GAME_FIELD_AT(GameData, voice_table, voice_table, 0x4FE28);
 GAME_FIELD_AT(GameData, voice_slots, voice_slots, 0x4FE38);
 GAME_FIELD_AT(GameData, master_volume, uFF26.master_volume, 0x4FF26);
 GAME_FIELD_AT(GameData, master_volume_word, uFF26.master_volume_word, 0x4FF26);
-GAME_FIELD_AT(GameData, at_C41066, at_C41066, 0x41066);
+GAME_FIELD_AT(GameData, message_positions, message_positions, 0x41066);
 GAME_FIELD_AT(GameData, model_data_c, model_data_c, 0x44500);
 GAME_FIELD_AT(GameData, at_C45624, at_C45624, 0x45624);
 GAME_FIELD_AT(GameData, at_C45834, at_C45834, 0x45834);
@@ -4775,12 +4775,12 @@ GAME_FIELD_AT(GameData, at_C46172, at_C46172, 0x46172);
 GAME_FIELD_AT(GameData, at_C46178, at_C46178, 0x46178);
 GAME_FIELD_AT(GameData, at_C40E7F, at_C40E7F, 0x40E7F);
 GAME_FIELD_AT(GameData, at_C4568E, at_C4568E, 0x4568E);
-GAME_FIELD_AT(GameData, at_C456FE, at_C456FE, 0x456FE);
-GAME_FIELD_AT(GameData, at_C4570A, at_C4570A, 0x4570A);
-GAME_FIELD_AT(GameData, at_C45746, at_C45746, 0x45746);
-GAME_FIELD_AT(GameData, at_C45748, at_C45748, 0x45748);
-GAME_FIELD_AT(GameData, at_C457DB, at_C457DB, 0x457DB);
-GAME_FIELD_AT(GameData, at_C457DF, at_C457DF, 0x457DF);
+GAME_FIELD_AT(GameData, message_live_cursor, message_live_cursor, 0x456FE);
+GAME_FIELD_AT(GameData, message_restart_cursor, message_restart_cursor, 0x4570A);
+GAME_FIELD_AT(GameData, message_wait, message_wait, 0x45746);
+GAME_FIELD_AT(GameData, message_repeat, message_repeat, 0x45748);
+GAME_FIELD_AT(GameData, message_pace, message_pace, 0x457DB);
+GAME_FIELD_AT(GameData, message_segment_delay, message_segment_delay, 0x457DF);
 GAME_FIELD_AT(GameData, at_C458D4, at_C458D4, 0x458D4);
 GAME_FIELD_AT(GameData, group_list, group_list, 0x459CE);
 GAME_FIELD_AT(GameData, poll_fraction, poll_fraction, 0x45AFE);

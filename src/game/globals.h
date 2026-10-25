@@ -237,7 +237,7 @@
 
 /* ---- message sequence (earlier port: message_sequence) -------------------- */
 #define MESSAGE_QUEUE      ((uint8_t *)&native_game_image.u574A.s574A.message_queue_word) /* words: queued message codes */
-#define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.at_C3ED0A) /* word tables selected by C24FA4 */
+#define MENU_SELECTOR_RECORDS ((uint8_t *)&native_game_image.message_directory) /* word tables selected by C24FA4 */
 #define MENU_SELECTOR_DIRECTORY 0xC3EDE6u /* signed relative words in C24FA4 */
 #define POSTFLIGHT_FAILURE_INPUT 0xC45849u /* byte: $10 selects queue code $62 ($C118A0) */
 #define MESSAGE_TIMER      0xC4573Eu /* long */
