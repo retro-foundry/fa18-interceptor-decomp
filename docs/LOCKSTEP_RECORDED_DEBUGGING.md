@@ -309,10 +309,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   Commands: k3 and k5 `--flight-from 150`, k4 `--flight-from 1400`.
 - `--fit-delay` stays in `lockstep_replay.py` as an explicit picture-timing model but is not used by the committed recordings.
 
-### Lead for option 5 1065-1070 / option 4 1986-1997 (not resolved)
+### Lead for option 5 1065-1070 / option 4 1986-1997 (checked: a dump artefact, not the cause)
 - From the flight start the original draws a set of white scene marks (171 pixels in k5: x97-228, y53-125) one iteration after the native does. Neither
-  the grid/marker pass nor the selection cleanup is the source (disabling them leaves the pixels). The sorted placement list at $C4F6CA
-  (`alternate_list`, 24-byte entries) is the likely owner: a recording with `memcmp=4F400:400` shows, from step 1040 on, word values at the
-  entry's +0x0C..0x0F that are byte-swapped between the original and the build (orig 8E00 where the build holds 008E) besides the expected
-  pointer differences, i.e. the `extra`/`cell` union order of `PlacementEntry` may be wrong on little-endian (cell is declared first there).
-  Check that union against the original's long (`extra` = cell:word, unknown:word in memory order) before looking at visibility.
+  the grid/marker pass nor the selection cleanup is the source (disabling them leaves the pixels).
+- The byte-swapped words at the placement entries' +0x0C..0x0F in a `memcmp=4F400:400` recording are only the dump: `alternate_list` is typed as
+  16-bit words, but `PlacementEntry.extra` is a long, so the dump swaps its two halves separately (orig bytes 8E 00 00 xx, build 00 xx 8E 00 after
+  the swap, which is the same long). The `extra`/`cell` union order is consistent with the original. The cause of the late marks is still open.
