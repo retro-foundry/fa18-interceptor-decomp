@@ -543,7 +543,9 @@ static void update(NativeFrontend *game) {
     if(game->menu_setup.pending) return;
     /* The C0FECE countdown draws nothing (the emulated original runs it 5.55
      * times per frame), so it does not wait for a display frame. */
-    if(native_flight_enabled(game) && native_game_image.stage_callback != STAGE_ADVANCE_DELAYED_MENU &&
+    /* Lockstep: the original's main loop selects the draw page, runs the iteration and publishes (swapping the page) for every
+     * iteration, whatever the stage: typed text then lands on both pages. */
+    if(native_flight_enabled(game) && (game->flight_cadence.external || (native_game_image.stage_callback != STAGE_ADVANCE_DELAYED_MENU &&
             native_game_image.stage_callback != STAGE_FINISH_MENU_CONTEXT_MESSAGE &&
             native_game_image.stage_callback != ROUTINE_CONTEXT_STAGE &&
             native_game_image.stage_callback != ROUTINE_AWAIT_VIEWPORT &&
@@ -555,7 +557,7 @@ static void update(NativeFrontend *game) {
             native_game_image.stage_callback != ROUTINE_LEAVE_ON_KEY &&
             native_game_image.stage_callback != STAGE_FOLLOW_MENU_SMOOTHING &&
             native_game_image.stage_callback != ROUTINE_START_OUTCOME &&
-            native_game_image.stage_callback != ROUTINE_OUTCOME)
+            native_game_image.stage_callback != ROUTINE_OUTCOME)))
         native_display_begin_frame(game);
     /* C0FCB4 can select flight here. C0F5F8 dispatches one stage per update:
      * continue this frame without ticking its newly published C0FECE. */

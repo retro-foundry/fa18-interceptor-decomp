@@ -271,7 +271,11 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   --flight-from 150 --fit-delay tests/recordings/menu_k3.fa18rec.fit`; k4 was derived with `--flight-from 1400`, k5 with 150.
 - Now (with the fit): `menu_k3` 3487, `menu_k4` 3275, `menu_k5` 3488, `menu_demo1` 3490 (all of 3501). Left in k3/k5: frame 0, the key-highlight
   and menu wipe (151-156, the original is earlier than any native frame, so no delay fits) and the fade at 278-284.
-- k4's flashing message line (steps 1431-1750): the original shows the text steadily, the native alternates with the page shown: the text is
-  drawn into one page only (`info_redraws` 2 -> 0 in iterations that do not swap the draw page, e.g. the six-per-step stage iterations before
-  C10C08) while the original has it on both. `DRAW_PAGE` ($4566C) is equal and constant in both over 1300-1500 (checked with a 45600:200
-  recording), so the difference is in which page the native shows (`displayed_page`) during the cinematic. Not fixed.
+- k4's flashing message line (steps 1431-1750) was a real bug, now fixed: the original's main loop (C15D96) selects the draw page, runs
+  C0EFD4 and publishes (C1612C swaps `DRAW_PAGE`) for *every* iteration, so a glyph the typewriter draws twice lands on both pages. The
+  native skipped that page cycle in the stages listed in `update()` (C0FECE countdown, menu smoothing, ...), so the typed training line existed
+  on one page only and the shown page alternated (743 pixels, half the steps). With the external cadence it now cycles the pages in every
+  stage. (`DRAW_PAGE` looked constant in the dump only because six iterations a step is an even number of swaps; `planedump=STEP` in
+  `host/fa18.lua` gives the original's two pages at a step: both held the text at 1300 and 1500.) `menu_k4` 3275 -> 3449.
+- Plain runs without the fit (latency only; give the same `--flight-from`): k3 3457, k4 3090, k5 3428 of 3501. Commands:
+  k3 and k5 `--flight-from 150`, k4 `--flight-from 1400` (the fit files were derived with these).
