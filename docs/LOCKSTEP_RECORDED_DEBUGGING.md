@@ -343,3 +343,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   complete picture is there from 284; the build shows the complete picture from 278. Matching it needs the draw order captured: snapshot the picture after
   the terrain pass and before the first model, show it from start+3 to start+L-2 (L = frames to the next update) and the old picture before. The
   recordings' other long iterations (k4 305-323, the one-iteration latency holds) are probably the same effect.
+- Tried for 278-284: snapshot the picture after the terrain pass and before the first model, and show it for frames 1..L-4 of a long single iteration
+  (`iterlen` hint from the replay). It does not reproduce the original: its frames 279-283 are not the finished terrain without the aircraft but the
+  new terrain only partly drawn over the old picture (the coast differs from the final one), so the picture depends on how far the draw had got per frame.
+  Result 3483 against 3486 without it, so it was dropped; a match needs the draw interleaved with the frames (snapshots at fractions of the polygon count).
