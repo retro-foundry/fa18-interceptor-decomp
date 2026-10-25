@@ -293,3 +293,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   sky, so it needs mid-iteration drawing), k4's windscreen pips at the cinematic's end (1988-1997, 2033-2043) and a 2x2 blinking HUD
   pixel at (120,186). `derive_latency` is fragile: the `latency 0` entries after short holds (k4 1997, 2043, 2699, 3448) can be lost when a
   derivation pass differs by a frame; keep the committed `.latency` files.
+- The "highlight" at 151-153 was the build's own `9 ... GRAPHICS OPTIONS` menu row, which the original's menu does not have; it is no longer typed or drawn
+  with the external cadence. Counts now (fit files as committed): `menu_k3` 3492, `menu_k4` 3453, `menu_k5` 3494, `menu_demo1` 3493,
+  `menu_f1..f4` 2184/1467/1610/1614 of 2501 (above the original baselines 2183/1466/1609/1613).
+- 278-288 (C10678's first frames): the original already shows the typed green text lines over rows 67-88 where the native still shows the scene;
+  the text appears in the native about 5 steps later (the typewriter runs its iteration at the end where the original types at its start).
