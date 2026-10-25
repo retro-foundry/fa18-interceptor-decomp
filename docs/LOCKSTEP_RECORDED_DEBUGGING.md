@@ -250,8 +250,11 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - The memory dump swaps a union by its first widest member; `emit_game_data.py` now prefers a member with 2/4-byte leaves over a bytes-only
   one, and unions the code writes as words (orientation matrix, `angle_x/heading`) list the word member first.
 - The "one update ahead" flight picture was the picture latency: the replay derived it only after step 2900 (the demo's flight start).
-  `--flight-from N` moves that start (k3 1150, k4 1990, k5 1070; the first pass derives `NAME.latency` from it, so pass it the first time).
-  With it `menu_k3` is 3172, `menu_k5` 3198, `menu_k4` 2651 of 3501: k3 and k5 match from the flight start to the end, k4 differs in the
-  runway swoop cinematic (C10C08..C10D8A, steps 1400-1900; C10C68 at 1806 vs 1820). Left in k3: the menu->transition frames 154-158,
+  `--flight-from N` moves that start (k3 1150, k4 1400, k5 1070; the first pass derives `NAME.latency` from it, so pass it the first time).
+  With it `menu_k3` is 3172, `menu_k5` 3198, `menu_k4` 2880 of 3501: k3 and k5 match from the flight start to the end. k4 starts the
+  runway swoop cinematic at C10C08 (step 1398) where the original makes one 16-step iteration per update (the picture is one iteration
+  old: native frame s equals the original's s+16); what is left there is the flashing message line (743 pixels, 14 of every ~32 steps):
+  the original's dump is taken mid-iteration (cadence flag set at the iteration start, consumed at its end), and giving the message rows
+  one more iteration of latency than the scene ("TEXTLAT" experiment) gained only 40 steps, so the text phase is not simply a latency. Left in k3: the menu->transition frames 154-158,
   195-205, 278-284, 392-398, 1080-1087 and 1119-1126 (stage changes shown at the start of an iteration by the original) and typed-text
   glyphs. `menu_f1L` gets worse with it (3461 vs 3482), so it keeps its old latency file.
