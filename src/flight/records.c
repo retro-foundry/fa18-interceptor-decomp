@@ -212,7 +212,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
         case DY_RECORD_SELECTOR: {
             IndexedRecordWork selected={0};update_dynamics_selected_record(&selected);
             w->primary=selected.record->speed;
-            w->detail=(w->detail&0xffff0000u)|selected.record->f6C;
+            w->detail=(w->detail&0xffff0000u)|selected.record->target_speed;
             w->root=(uint8_t *)selected.record;break;
         }
         case DY_ROOT_FLIGHT: {

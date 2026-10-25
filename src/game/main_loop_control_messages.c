@@ -92,7 +92,7 @@ consider_request:
         if(burst) goto wait_for_cooldown;
         request=request_pointer; packed=primary_byte(h,request); packed&=0xf0;
         if(!packed) goto wait_for_cooldown;
-        value=((uint16_t)player_record()->f60); if((int16_t)value<1) goto wait_for_cooldown;
+        value=((uint16_t)player_record()->gun_rounds); if((int16_t)value<1) goto wait_for_cooldown;
         burst=(uint8_t)(burst+1); packed=primary_byte(h,request); saved_request=packed;
 remaining=(uint8_t)((packed&0xf0)-0x10);
         packed=saved_request; 
@@ -114,8 +114,8 @@ word(h,flags,(uint16_t)(value|(mode==1?0x2000:0x1000)));
                     if((native_game_image.context_select != 0)) consume(h,MC_CONTROL_ALERT_FIRST); else consume(h,MC_CONTROL_ALERT_SECOND);
                 } else consume(h,MC_CONTROL_FALLBACK_TONE);
             }
-            value=((uint16_t)player_record()->f60); player_record()->f60 = (uint16_t)((uint16_t)(value-3));
-            if((int16_t)(value-3)<0) player_record()->f60 = (uint16_t)(0);
+            value=((uint16_t)player_record()->gun_rounds); player_record()->gun_rounds = (uint16_t)((uint16_t)(value-3));
+            if((int16_t)(value-3)<0) player_record()->gun_rounds = (uint16_t)(0);
             native_game_image.stores_redraws = (uint8_t)(3); cooldown=cooldown_pointer; byte(h,cooldown,20);
         }
         index=loop_index; consume_record(h,MC_BEGIN_RECORD,index); goto update_record;

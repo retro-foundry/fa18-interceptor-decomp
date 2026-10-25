@@ -499,7 +499,7 @@ void classify_record_range(ControlRecord *r) {
 
 void classify_selected_record_range(ControlRecord *r) {
     int16_t selected;
-    if (((int16_t)r->f6C) >= 0x1200 && !(r->f7C & 0x70)) {
+    if (((int16_t)r->target_speed) >= 0x1200 && !(r->f7C & 0x70)) {
         if (!native_game_image.bar_redraws_f) {
             native_game_image.bar_redraws_f = 1;
             play_context_tone_4(4);

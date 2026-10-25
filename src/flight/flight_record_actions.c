@@ -126,7 +126,7 @@ void advance_flight_record_control(FlightActionState w,const FlightActionHooks *
             native_game_image.player_phase_01 = (uint8_t)((uint8_t)w.primary); w.primary=byte_half(w.primary,(uint8_t)(w.primary+1)); if((int8_t)w.primary>7) w.primary=byte_half(w.primary,1);
             w.primary=word_half(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=word_half(w.primary,(uint16_t)(w.primary<<(3))); w.copy=((uint8_t *)(uintptr_t)(native_game_image.at_C23622)); w.primary=word_half(w.primary,(uint16_t)(((uint16_t)*(GameWord *)(((uint8_t *)w.copy) + ((uint32_t)(int32_t)(int16_t)w.primary))))); w=consume_input(h,FA_CLONE_MESSAGE,w);
             native_game_image.command_status_byte = (uint8_t)(0xfe); saved_class=w.record->f63; w.selector=byte_half(w.selector,(uint8_t)(saved_class)); copy_record(&w,h); w.record->f63 = saved_class;
-            w.record->f5E = 0; w.record->object_type = 17; w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); w.record->u04.s04.u04.s04.kind = 0; w.record->controls = 0;
+            w.record->record_index = 0; w.record->object_type = 17; w.record->u00.s00.u02.s02.f02b &= (uint8_t)~(1u << 0); w.record->u04.s04.u04.s04.kind = 0; w.record->controls = 0;
             w.x=9; w.y=1; w.z=word_half(w.z,(uint16_t)(0xff9f)); w=consume_input(h,FA_CLONE_PROJECTION,w);
             w.record->u14.position_x = w.primary; w.record->position_y = w.selector; w.record->position_z = w.detail;
             w.x=(uint32_t)(w.primary); w.y=(uint32_t)(w.detail); w.x=asr(w.x,8); w.y=asr(w.y,8);
@@ -173,7 +173,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     w.selector=byte_half(w.selector,(uint8_t)(w.record->object_type)); w.selector=byte_half(w.selector,w.selector&0xf0); 
     if((uint8_t)w.selector==48) { w.coefficients=((uint8_t *)(uintptr_t)(native_game_image.at_C23A26)); w.primary=0; if(w.record->object_type!=48) w.primary=1; }
     else {
-        w.selector=byte_half(w.selector,(uint8_t)(w.source->f5F)); w.detail=byte_half(w.detail,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
+        w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.detail=byte_half(w.detail,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
         if((uint8_t)w.primary!=48) {
             w.selector=byte_half(w.selector,w.selector&0xf0); w.detail=byte_half(w.detail,w.detail&15);
             w.selector=byte_half(w.selector,(uint8_t)(w.selector-16)); w.primary=byte_half(w.primary,(uint8_t)(w.selector)); w.primary=byte_half(w.primary,(uint8_t)w.primary>>4);
@@ -198,7 +198,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     last=w.record->position_z; w.record->position_z = last+w.detail;
     w.primary=word_half(w.primary,150); if(w.record->object_type!=0) w.primary=word_half(w.primary,200); w.record->maneuver_timer = (uint16_t)w.primary; w.record->f26 = 20;
     w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x10c0); w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|0x100); w.record->u00.s00.u00.head = (uint16_t)(w.record->u00.s00.u00.head|2); w.record->f76 = 0;
-    w.primary=word_half(w.primary,(uint16_t)(w.record->u00.s00.u02.f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->f42 = 0;
+    w.primary=word_half(w.primary,(uint16_t)(w.record->u00.s00.u02.f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->direction_y = 0;
     w.record->u00.s00.u02.f02w = w.record->u00.s00.u02.f02w&0xff7f; w.record->u2C.s2C.view_a = 0xffff; native_game_image.update_mask = (uint8_t)(0x8c); w.record->view_link = w.source->view_link;
     w.primary=byte_half(w.primary,(uint8_t)(w.record->object_type)); w.primary=byte_half(w.primary,w.primary&0xf0); 
     if((uint8_t)w.primary!=48) {
@@ -208,9 +208,9 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     
     if(w.record->object_type!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     w.primary=word_half(w.primary,960); w=consume_input(h,FA_ACTION_NORMALISE,w);
-    w.primary=((uint32_t)w.record->f3E); w.selector=w.record->f42; w.detail=w.record->f46;
+    w.primary=((uint32_t)w.record->direction_x); w.selector=w.record->direction_y; w.detail=w.record->direction_z;
     w.z+=(uint32_t)(w.primary); w.product_a+=(uint32_t)(w.selector); w.product_b+=(uint32_t)(w.detail);
-    w.record->f3E = w.z; w.record->f42 = w.product_a; w.record->f46 = w.product_b; w.record->maneuver_timer = 0xffec;
+    w.record->direction_x = w.z; w.record->direction_y = w.product_a; w.record->direction_z = w.product_b; w.record->maneuver_timer = 0xffec;
     initialized(h,w.record);
 }
 void initialise_flight_record_manoeuvre(FlightActionState w,const FlightActionHooks *h) {
@@ -246,7 +246,7 @@ static void try_record_action(FlightActionState w,const FlightActionHooks *h,int
     if(native_game_image.player_flags_g) { w.selector=word_half(w.selector,(uint16_t)w.selector>>1); }
     w.primary=word_half(w.primary,(uint16_t)(native_game_image.u58DA.stream_skip)); w.primary=word_half(w.primary,w.primary&w.selector); if((uint16_t)w.primary) goto inactive;
 source_stores:
-    w.selector=byte_half(w.selector,(uint8_t)(w.source->f5F)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
+    w.selector=byte_half(w.selector,(uint8_t)(w.source->stores)); w.primary=byte_half(w.primary,(uint8_t)(w.source->f63)); w.primary=byte_half(w.primary,w.primary&0xf0); 
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
     w.primary=(uint32_t)((uint32_t)(uintptr_t)(w.source)); w.primary-=0xc46184u; 
     if((uint16_t)w.primary==((uint16_t)native_game_image.view_record)) { native_game_image.fire_alert_countdown = 8; native_game_image.fire_state = (uint8_t)(0xfb); }

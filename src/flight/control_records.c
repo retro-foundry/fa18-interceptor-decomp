@@ -69,7 +69,7 @@ RecordRateResult classify_record_rate(ControlRecord *record) {
     result.maximum_rate=b>a?(b>c?b:c):(c>a?c:a);
     result.compared_rate=b;
     if(result.maximum_rate<=0x60) {
-        int16_t orientation=((int16_t)record->f6C);
+        int16_t orientation=((int16_t)record->target_speed);
         result.compared_rate=magnitude(orientation);
         if(orientation<0) result.discarded_bit=1;
         result.class_code=result.compared_rate>0x1000?3:5;
@@ -80,12 +80,12 @@ RecordRateResult classify_record_rate(ControlRecord *record) {
 
 void reset_player_record(void) {
     ControlRecord *p = player_record();
-    p->f6C = 0;
+    p->target_speed = 0;
     p->speed = 0;
     p->f78 = 0;
-    p->f3E = 0;
-    p->f42 = 0;
-    p->f46 = 0;
+    p->direction_x = 0;
+    p->direction_y = 0;
+    p->direction_z = 0;
     p->u56.f56l = 0;
     p->f5A = 0;
     p->u50.pending_long = 0;
@@ -177,7 +177,7 @@ void update_compass(void) {
 }
 
 void nudge_outside_dead_zone(ControlRecord *record, int16_t *value) {
-    int16_t step = (int16_t)(((int16_t)record->f6C) >> 7);
+    int16_t step = (int16_t)(((int16_t)record->target_speed) >> 7);
     int16_t v = *value;
     if (v >= 0) {
         if (v < 0x500) step = 0;
@@ -191,8 +191,8 @@ void nudge_outside_dead_zone(ControlRecord *record, int16_t *value) {
 void reset_mission_objects(void) {
     int record, i;
     player_record()->fuel = 6400000;
-    player_record()->f5F = 0x24;
-    player_record()->f60 = 500;
+    player_record()->stores = 0x24;
+    player_record()->gun_rounds = 500;
     native_game_image.stores_redraws = 3;
     native_game_image.weapon_redraws = 3;
     native_game_image.mission_level_a = 0x10;
@@ -406,7 +406,7 @@ void update_record_76_78(void) {
         r->f78 = 0;
         return;
     }
-    limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->f6C));
+    limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->target_speed));
     angle = (int16_t)(((int16_t)r->u66.s66.angle_x) >> 3);
     if (angle <= 0x708) {
         cosine_term = (int16_t)(0x100 - sine8((int16_t)(0x384 - angle)));
@@ -448,7 +448,7 @@ void update_record_56_from_66(ControlRecord *r) {
         r->u56.s56.f56w = 0;
         return;
     }
-    shift = ((int16_t)r->f6C) >= 0x6C0 ? 1 : 0;
+    shift = ((int16_t)r->target_speed) >= 0x6C0 ? 1 : 0;
     target = angle >= 0x3840 ? 0x40 : -0x40;
     value = ((int16_t)r->u56.s56.f56w);
     r->u56.s56.f56w = native_simulation_word((uint8_t *)(r)+0x56,(uint16_t)value,
@@ -570,7 +570,7 @@ void update_matrix_side_record(void) {
         } else if (record->status & 0x01) {
             update_record_56_from_66(record);
             update_record_5a(record);
-        } else if (((int16_t)record->f6C) > 0x300 &&
+        } else if (((int16_t)record->target_speed) > 0x300 &&
                    (((int16_t)record->u66.s66.angle_x) == 0 || ((int16_t)record->u66.s66.angle_x) > 0x6D60)) {
             if (x < 0) {
                 int16_t lane = (int16_t)(-x & ~1);
@@ -806,7 +806,7 @@ void update_linked_record_view(ControlRecord *record) {
 
 ease_angle:
     record->view_e = 0;
-    angle = record->f6C;
+    angle = record->target_speed;
     if ((int16_t)angle <= 0x4200) {
         angle = (uint16_t)(angle + 0x240u);
         if ((int16_t)angle > 0x4200) angle = 0x4200;
@@ -814,7 +814,7 @@ ease_angle:
         angle = (uint16_t)(angle - 0x240u);
         if ((int16_t)angle < 0x4200) angle = 0x4200;
     }
-    record->f6C = angle;
+    record->target_speed = angle;
     record->speed = angle;
 }
 
@@ -863,7 +863,7 @@ void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
     if (!(record->u04.s04.u04.s04.state & 0x20u)) goto done;
 
     if (range <= 0x300) {
-        int16_t difference = (int16_t)(record->f6C - viewer->f6C);
+        int16_t difference = (int16_t)(record->target_speed - viewer->target_speed);
         int negative = difference < 0;
         if (negative) difference = (int16_t)(0u - (uint16_t)difference);
         if (difference >= 0xC0) table += negative ? 0x20u : 0x40u;
@@ -877,7 +877,7 @@ void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
             }
         }
         {
-            int16_t difference = (int16_t)(record->f6C - viewer->f6C);
+            int16_t difference = (int16_t)(record->target_speed - viewer->target_speed);
             int negative = difference < 0;
             if (negative) difference = (int16_t)(0u - (uint16_t)difference);
             if (difference >= 0xC0) table += negative ? 0x20u : 0x40u;

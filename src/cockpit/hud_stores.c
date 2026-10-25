@@ -59,12 +59,12 @@ void draw_stores_icons(uint32_t count_state, uint8_t status) {
         plot_pixel(x, (int16_t)(y + 1));
     }
 
-    count = (count_state & 0xFFFFFF00u) | (record->f5F >> 4);
+    count = (count_state & 0xFFFFFF00u) | (record->stores >> 4);
     if (status == 0x20) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
     draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309E2), &count);
 
-    count = (count & 0xFFFFFF00u) | (record->f5F & 15);
+    count = (count & 0xFFFFFF00u) | (record->stores & 15);
     if (status == 0x30) count |= 0x80000000u;
     else count &= 0x7FFFFFFFu;
     draw_stores_icon_stream(((GameWord *)&native_game_image.at_C309EC), &count);

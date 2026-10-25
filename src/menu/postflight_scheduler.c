@@ -96,7 +96,7 @@ store_word(h,((uint8_t *)&native_game_image.u59B4.stream_mode),4);
     if(((record->u00.s00.u00.s00.flags & (1u << 6)) != 0)) {
         if(seven) { if(((record->u00.s00.u00.s00.flags & (1u << 7)) != 0)) return; }
         else {
-            if(!((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) || compare_word(h,record->f6C,0x320)>0 ||
+            if(!((record->u00.s00.u02.s02.f03 & (1u << 7)) != 0) || compare_word(h,record->target_speed,0x320)>0 ||
                bit(h,&(player_record()+8)->u00.s00.u00.s00.flags,6) || bit(h,&(player_record()+10)->u00.s00.u00.s00.flags,6)) return;
         }
     }

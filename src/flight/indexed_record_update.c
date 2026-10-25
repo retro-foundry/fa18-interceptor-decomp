@@ -104,7 +104,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     record = control_record_at((int32_t)(index * CONTROL_RECORD_BYTES));
     work->record = record;
     work->index = index;
-    work->neg_word_6c = (int16_t)-((int16_t)record->f6C);
+    work->neg_word_6c = (int16_t)-((int16_t)record->target_speed);
     native_game_image.current_record = (uint8_t *)record;
 
     if (!record->fuel) {
@@ -314,7 +314,7 @@ void update_indexed_record(IndexedRecordWork *work) {
 
 void finish_indexed_record_update(IndexedRecordWork *work) {
     ControlRecord *record = work->record;
-    int16_t *word_6c = (int16_t *)&record->f6C;
+    int16_t *word_6c = (int16_t *)&record->target_speed;
     const uint16_t before=(uint16_t)*word_6c;
     uint16_t h = header(record);
     int16_t value = (int16_t)-work->neg_word_6c;
@@ -348,11 +348,11 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     }
     *word_6c = (int16_t)native_simulation_word(word_6c,before,(uint16_t)*word_6c);
     work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.control[0]) + (int32_t)((int16_t)native_game_image.script_record));
-    work->helper_m6c = ((int16_t)work->helper_record->f6C);
+    work->helper_m6c = ((int16_t)work->helper_record->target_speed);
     work->helper_m6e = ((int16_t)work->helper_record->speed);
     work->helper_old76 = ((int16_t)work->helper_record->f76);
     work->helper_enabled = native_game_image.record_updates_on != 0;
     update_record_76_78();
     record = ((ControlRecord *)native_game_image.current_record);
-    record->speed = (uint16_t)(record->f78 + record->f6C);
+    record->speed = (uint16_t)(record->f78 + record->target_speed);
 }

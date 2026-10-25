@@ -20,9 +20,9 @@ void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *re
     if (result->class30) {
         result->tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
         result->old_azimuth = ((int16_t)record->u66.s66.heading);
-        result->x = record->f3E;
-        result->y = ((int32_t)record->f42);
-        result->z = ((int32_t)record->f46);
+        result->x = record->direction_x;
+        result->y = ((int32_t)record->direction_y);
+        result->z = ((int32_t)record->direction_z);
         result->snap = !(native_game_image.context_state | native_game_image.track_started);
         update_record_class30_matrix(record);
     } else {
@@ -113,7 +113,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     }
 
     record->u00.s00.u00.head = record->u00.s00.u00.head | 0x2000u;
-    angle = ((int16_t)record->f6C);
+    angle = ((int16_t)record->target_speed);
     d[4] = low_word(d[4], angle < 0x1000 ? 0xFD80u : angle < 0x2000 ? 0xFCE0u : 0xFBF0u);
     angle = ((int16_t)record->angle_z);
     d[3] = low_word(d[3], (uint16_t)angle);
@@ -275,8 +275,8 @@ int update_record_class30_matrix(ControlRecord *record) {
         }
         angle=native_simulation_angle((uint8_t *)(record)+0x6a,before,angle);
         record->angle_z = angle;
-        track_direction(&elevation, &azimuth, record->f3E,
-                        ((int32_t)record->f42), ((int32_t)record->f46), 0x7D0);
+        track_direction(&elevation, &azimuth, record->direction_x,
+                        ((int32_t)record->direction_y), ((int32_t)record->direction_z), 0x7D0);
         set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
         set_record_orientation(record, record->u66.s66.angle_x, record->u66.s66.heading, angle);

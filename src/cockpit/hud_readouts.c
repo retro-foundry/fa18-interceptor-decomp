@@ -207,14 +207,14 @@ void draw_grid_x_readout(void) {
 
 void draw_weapon_readout(void) {
     ControlRecord *record = viewed_control_record();
-    uint8_t kind = record->f63 & 0xF0, stores = record->f5F;
+    uint8_t kind = record->f63 & 0xF0, stores = record->stores;
     Text line;
 
     native_game_image.u5954.current_colour = 13;
     if (!kind) return;
     if (kind == 0x10) {
         put(native_game_image.text_line, "GUN ");
-        show(record->f60);
+        show(record->gun_rounds);
         line = text_line(7, native_game_image.text_line, text_layout(native_game_image.layout_eight), 0x1432, 0xA);
         print_bcd_in_view(native_game_image.text_line + 7, 3, 0, &line);
         return;
@@ -296,7 +296,7 @@ void draw_three_digits(const GameWord *layout, uint32_t rows) {
 
 void draw_weapon_status(void) {
     ControlRecord *record = viewed_control_record();
-    uint8_t kind = record->f63 & 0xF0, stores = record->f5F;
+    uint8_t kind = record->f63 & 0xF0, stores = record->stores;
     SmallText top = small_text_line(3, native_game_image.text_line, text_layout(native_game_image.layout_status), 0x1CC6, 6, 4, SMALL_DRAW, 1);
     SmallText bottom = small_text_line(3, native_game_image.text_line, text_layout(native_game_image.layout_status), 0x1B86, 6, 4, SMALL_DRAW, 1);
     int16_t left;
@@ -311,7 +311,7 @@ void draw_weapon_status(void) {
     }
     if (kind == 0x10) {
         put(native_game_image.text_line, "GUN");
-        left = ((int16_t)record->f60);
+        left = ((int16_t)record->gun_rounds);
     } else {
         put(native_game_image.text_line, kind == 0x30 ? " AM" : " SW");
         left = kind == 0x30 ? stores & 15 : stores >> 4;

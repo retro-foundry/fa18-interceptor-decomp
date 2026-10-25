@@ -39,7 +39,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
     ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     uint16_t selected_first = selected->u00.s00.u00.head;
     uint16_t selected_second = selected->u00.s00.u02.f02w;
-    uint8_t selected_byte_5e = selected->f5E;
+    uint8_t selected_byte_5e = selected->record_index;
     uint8_t selected_class = selected->object_type & 0xF0u;
 
     work->selected_record = selected;
@@ -62,7 +62,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
         first = candidate->u00.s00.u00.head;
         second = candidate->u00.s00.u02.f02w;
         if (!(first & 0x40u) || (first & 0x600u)) continue;
-        if (candidate->f5E == selected_byte_5e) continue;
+        if (candidate->record_index == selected_byte_5e) continue;
         if (!(selected_first & 0x08u) && !(first & 0x08u)) continue;
 
         kind = candidate->object_type;
@@ -145,7 +145,7 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     uint16_t candidate_first = candidate->u00.s00.u00.head;
 
     if (selected_first & 0x08u) {
-        if (!selected->f5E) {
+        if (!selected->record_index) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
             if (selected->object_type == 0 && !(candidate_first & 0x08u)) {
                 uint8_t *const metadata = native_game_image.mode_table;
@@ -267,7 +267,7 @@ CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *se
         int wrapped = 0;
         if (first < 0) {
             if (!pass && (selected->u04.s04.u04.s04.state & 0x40u))
-                selected->f42 = 0;
+                selected->direction_y = 0;
             probe->edge_cursor = cursor;
             return CANDIDATE_EDGE_NEXT_PASS;
         }

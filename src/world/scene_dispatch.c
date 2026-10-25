@@ -62,7 +62,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     memset(record, 0, 41 * 4);
     record->detail_shift = kind;
     record->object_type = type;
-    record->f5E = index;
+    record->record_index = index;
     record->f3A = (uint8_t)((source_word >> 8) & 0x7Fu);
     if (flags & 0x8000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 8u;
     else if ((type & 0xF0u) == 0x10u)
@@ -113,12 +113,12 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
 
     if (height) {
         record->f7C = (uint8_t)(record->f7C | 0xE0u);
-        record->f6C = 0x2000;
+        record->target_speed = 0x2000;
         record->speed = 0x2000;
     }
     record->u00.s00.u00.head = (uint16_t)((record->u00.s00.u00.head | 0x0140u) & 0x7FFFu);
-    record->f5F = 0x44;
-    record->f60 = 0x1F4;
+    record->stores = 0x44;
+    record->gun_rounds = 0x1F4;
     record->fuel = 0x0061A800u;
     record->f63 = 0x3D;
     record->marker_heading = 0xFF;
@@ -203,7 +203,7 @@ static void initialize_special_scene_record(void) {
     record->zone = 1;
     record->u2C.s2C.view_a = 0xFFFF;
     record->u04.s04.u04.s04.kind = 0;
-    record->f5E = 4;
+    record->record_index = 4;
     native_game_image.history_count = 0;
     native_game_image.history_next = 0;
 }

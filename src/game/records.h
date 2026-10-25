@@ -295,9 +295,9 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f3D; /* +3D */
     union GAME_PACKED {
         struct GAME_PACKED {
-            int32_t f3E; /* +3E */
-            uint32_t f42; /* +42 */
-            uint32_t f46; /* +46 */
+            int32_t direction_x; /* +3E: the direction it steers along (the matrix update tracks it, range $7D0) */
+            uint32_t direction_y; /* +42 */
+            uint32_t direction_z; /* +46 */
         };
         int32_t velocity[3]; /* the three longs by axis */
     };
@@ -322,9 +322,9 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t f5A; /* +5A */
     uint8_t unknown_5C[1];
     uint8_t zone; /* +5D */
-    uint8_t f5E; /* +5E */
-    uint8_t f5F; /* +5F */
-    uint16_t f60; /* +60 */
+    uint8_t record_index; /* +5E: its own slot, written when a region spawns it */
+    uint8_t stores; /* +5F: two four-bit store counts (the HUD shows the high and the low nibble) */
+    uint16_t gun_rounds; /* +60: 500 at the start; the cannon takes 3 per burst */
     uint8_t object_type; /* +62 */
     uint8_t f63; /* +63 */
     uint8_t control_flags; /* +64 */
@@ -337,7 +337,7 @@ typedef struct GAME_PACKED ControlRecord {
 } s66;
     } u66; /* +66 */
     uint16_t angle_z; /* +6A */
-    uint16_t f6C; /* +6C */
+    uint16_t target_speed; /* +6C: the speed the record is steering to; the autopilot picks its turn-rate table by it (it starts at $2000 with the speed) */
     uint16_t speed; /* +6E */
     uint8_t marker_position; /* +70 */
     uint8_t marker_heading; /* +71 */
@@ -430,9 +430,9 @@ GAME_FIELD_AT(ControlRecord, f39, f39, 0x39);
 GAME_FIELD_AT(ControlRecord, f3A, f3A, 0x3A);
 GAME_FIELD_AT(ControlRecord, f3C, f3C, 0x3C);
 GAME_FIELD_AT(ControlRecord, f3D, f3D, 0x3D);
-GAME_FIELD_AT(ControlRecord, f3E, f3E, 0x3E);
-GAME_FIELD_AT(ControlRecord, f42, f42, 0x42);
-GAME_FIELD_AT(ControlRecord, f46, f46, 0x46);
+GAME_FIELD_AT(ControlRecord, direction_x, direction_x, 0x3E);
+GAME_FIELD_AT(ControlRecord, direction_y, direction_y, 0x42);
+GAME_FIELD_AT(ControlRecord, direction_z, direction_z, 0x46);
 GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
 GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
 GAME_FIELD_AT(ControlRecord, f4E, f4E, 0x4E);
@@ -445,9 +445,9 @@ GAME_FIELD_AT(ControlRecord, f56w, u56.s56.f56w, 0x56);
 GAME_FIELD_AT(ControlRecord, f58, u56.s56.f58, 0x58);
 GAME_FIELD_AT(ControlRecord, f5A, f5A, 0x5A);
 GAME_FIELD_AT(ControlRecord, zone, zone, 0x5D);
-GAME_FIELD_AT(ControlRecord, f5E, f5E, 0x5E);
-GAME_FIELD_AT(ControlRecord, f5F, f5F, 0x5F);
-GAME_FIELD_AT(ControlRecord, f60, f60, 0x60);
+GAME_FIELD_AT(ControlRecord, record_index, record_index, 0x5E);
+GAME_FIELD_AT(ControlRecord, stores, stores, 0x5F);
+GAME_FIELD_AT(ControlRecord, gun_rounds, gun_rounds, 0x60);
 GAME_FIELD_AT(ControlRecord, object_type, object_type, 0x62);
 GAME_FIELD_AT(ControlRecord, f63, f63, 0x63);
 GAME_FIELD_AT(ControlRecord, control_flags, control_flags, 0x64);
@@ -456,7 +456,7 @@ GAME_FIELD_AT(ControlRecord, f66l, u66.f66l, 0x66);
 GAME_FIELD_AT(ControlRecord, angle_x, u66.s66.angle_x, 0x66);
 GAME_FIELD_AT(ControlRecord, heading, u66.s66.heading, 0x68);
 GAME_FIELD_AT(ControlRecord, angle_z, angle_z, 0x6A);
-GAME_FIELD_AT(ControlRecord, f6C, f6C, 0x6C);
+GAME_FIELD_AT(ControlRecord, target_speed, target_speed, 0x6C);
 GAME_FIELD_AT(ControlRecord, speed, speed, 0x6E);
 GAME_FIELD_AT(ControlRecord, marker_position, marker_position, 0x70);
 GAME_FIELD_AT(ControlRecord, marker_heading, marker_heading, 0x71);

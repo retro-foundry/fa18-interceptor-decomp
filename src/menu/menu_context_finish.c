@@ -191,7 +191,7 @@ native_game_image.mode_table_changed = (uint8_t)(1);
                 mask_word(h,(uint16_t *)player_record(),0xfdff,0);
                 selected=((uint8_t)native_game_image.context_select);
                 if(!selected) {
-                    native_game_image.player_flags_b = (uint8_t)(1); player_record()->f42 = (uint32_t)(0); native_game_image.player_flags_a = (uint8_t)(0x28);
+                    native_game_image.player_flags_b = (uint8_t)(1); player_record()->direction_y = (uint32_t)(0); native_game_image.player_flags_a = (uint8_t)(0x28);
                     consume(h,MC_STAGE_SETUP); consume(h,MC_STAGE_SOUND);
                 }
                 native_game_image.stage_callback = (uint32_t)(STAGE_ADVANCE_POSTFLIGHT_COMPLETION); return;
