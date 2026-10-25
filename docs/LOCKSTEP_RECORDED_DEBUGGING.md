@@ -356,3 +356,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   `menu_k3` 3494 (`--flight-from 150`), `menu_k4` **3501 of 3501** (`--flight-from 300`), `menu_k5` 3496 (`--flight-from 150`). So in option 4 every one of the 3501
   frames equals a frame of the build, i.e. the game state agrees completely and only the picture timing was ever off; in options 3 and 5 what is left is the
   first C10678 frames (278-284 and 284-288), where the original shows the page half drawn.
+- Steps 278-284 (k3), measured with a debug build that snapshots the page being drawn after every polygon op of the iteration (25 ops at 276): the original's frames
+  279-283 equal the build's own snapshots exactly (0 differing pixels at ops 1, 11, 14, 20 for frames 280-283; 279 is the state before the first op, 284 the finished
+  picture). So the partial pictures are reproducible; what is missing is the time model: frames 279..284 sit at ops 0, 1, 11, 14, 20, 24, i.e. 1, 10, 3, 6, 4 ops
+  apart, so the original's time per op is far from uniform (changed pixels per op do not explain it either: 64%, 73%, 93%, 96% of the changed pixels).
+  A per-op cost (polygon size, edges) would turn this into a rule; the debug code (`native_lockstep_draw_op` in `clip_and_draw_polygon_retained`, snapshots in
+  `run_updates`, an `iterlen` hint from the replay) is not committed.
