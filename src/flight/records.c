@@ -97,7 +97,14 @@ static FlightActionState action_child(void *context,enum FlightActionChild child
         /* C2340E/C23500 call C28722. The control owner saves/restores its
          * selected record and reloads the next stream after initialization. */
         initialize_scene_from_mode(NULL);break;
-    case FA_STREAM_END_MESSAGE: case FA_STREAM_LIMIT_MESSAGE: case FA_NEXT_MESSAGE:
+    case FA_CLONE_PROJECTION: {
+        /* C23500: the clone's start point is (9, 1, -97) in the source record's frame (C091E0, record + $92 matrix), D0-D2 = the world position. */
+        int32_t out[3];
+        local_to_world(w.source,&w.source->inverse,9,1,(int16_t)0xff9f,out);
+        w.primary=(uint32_t)out[0];w.selector=(uint32_t)out[1];w.detail=(uint32_t)out[2];
+        break;
+    }
+    case FA_CLONE_MESSAGE: case FA_STREAM_END_MESSAGE: case FA_STREAM_LIMIT_MESSAGE: case FA_NEXT_MESSAGE:
         post_message((uint16_t)w.primary); w.primary&=0xffffff00u; break; /* C25704 */
     case FA_ACTION_NORMALISE: {
         NormalizedVectorState v={w.primary,w.selector,w.detail,w.x,w.y,w.z,w.product_a,w.product_b,0,0};
