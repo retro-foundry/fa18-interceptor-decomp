@@ -365,3 +365,8 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - Per-op cost for the C10678 draw: the polygon ops at 276 and their blit areas (rows x words) put the original's frames 279-284 at 0%, 10%, 82%, 87%, 99%,
   100% of the summed area (equal frame times would be 0, 20, 40, ...), so the blitter area alone is not the time; ops 1-8 are eight identical large
   fills and fall inside one frame, so the time is dominated by something that is not in the draw ops (projection/clipping between the polygons).
+- Isolated glyph steps (k5 816-900), measured per typed glyph: the build changes the page every fifth iteration (cumulative iteration 3037, 3042, ...); the original shows
+  each glyph at the first step whose cumulative grants reach the glyph's iteration (steps with 5 grants: same step, "current picture") or one step later (steps with
+  4 grants where the glyph iteration is the last of the step), while the rule "one iteration older when the step ran 2 or more" shows both one step later. A rule on the
+  number of grants per step alone (5 shows the newest, 2-4 one older) did not change the count (973 of the first 1000 steps either way), because the failing steps
+  are the following 1-grant steps; the original's page flip is not tied to the grant counts of single steps.
