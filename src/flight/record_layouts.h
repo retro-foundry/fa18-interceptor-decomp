@@ -95,4 +95,30 @@ GAME_RECORD_SIZE(LevelLink, 0x06);
 GAME_FIELD_AT(LevelLink, flags, flags, 0x00);
 GAME_FIELD_AT(LevelLink, linked, linked, 0x02);
 
+/* The motion slot a control record gets in SLOT_TABLE (64 bytes, one per record index: C266AE and C28800 walk them
+ * while a record's wreckage or debris falls). Positions and velocities carry eight fraction bits; the cell
+ * and record fields name the control record the slot follows. */
+typedef struct GAME_PACKED RecordSlot {
+    int32_t x, y, z;                    /* +00: position */
+    int32_t velocity[3];                /* +0C: drifts with a gravity of $100 per step, damped by 1/64 or 1/4 */
+    int32_t step_velocity[3];           /* +18: the same in eight sub-steps with a gravity of $20 */
+    uint16_t started;                   /* +24: zero until the first step */
+    uint16_t flags;                     /* +26: bit 0 live, bits 4 and 5 pick the damping, bit 13 always in range */
+    uint8_t unknown_28[6];
+    uint16_t record;                    /* +2E: index of the control record (shifted left by 9 it is its offset) */
+    uint16_t cell_x, cell_z;            /* +30: the cell the slot sits in */
+    uint8_t unknown_34[12];
+} RecordSlot;
+GAME_RECORD_SIZE(RecordSlot, 0x40);
+GAME_FIELD_AT(RecordSlot, x, x, 0x00);
+GAME_FIELD_AT(RecordSlot, y, y, 0x04);
+GAME_FIELD_AT(RecordSlot, z, z, 0x08);
+GAME_FIELD_AT(RecordSlot, velocity, velocity, 0x0C);
+GAME_FIELD_AT(RecordSlot, step_velocity, step_velocity, 0x18);
+GAME_FIELD_AT(RecordSlot, started, started, 0x24);
+GAME_FIELD_AT(RecordSlot, flags, flags, 0x26);
+GAME_FIELD_AT(RecordSlot, record, record, 0x2E);
+GAME_FIELD_AT(RecordSlot, cell_x, cell_x, 0x30);
+GAME_FIELD_AT(RecordSlot, cell_z, cell_z, 0x32);
+
 #endif
