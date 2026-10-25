@@ -117,16 +117,16 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         const int8_t gate = (int8_t)V.menu_transition_flag;
         if (gate < 0) return;
         if (gate) skip &= (uint16_t)(int16_t)gate;
-        direct = (!gate || skip) && (int8_t)record->f71 >= 0;
+        direct = (!gate || skip) && (int8_t)record->marker_heading >= 0;
     }
     if (direct) {
-        x = (uint16_t)(x + nibble_step((uint8_t)(x & 15), (uint8_t)(record->f70 >> 4)));
-        y = (uint16_t)(y + nibble_step((uint8_t)(y & 15), (uint8_t)(record->f70 & 15)));
-        heading = record->f71;
+        x = (uint16_t)(x + nibble_step((uint8_t)(x & 15), (uint8_t)(record->marker_position >> 4)));
+        y = (uint16_t)(y + nibble_step((uint8_t)(y & 15), (uint8_t)(record->marker_position & 15)));
+        heading = record->marker_heading;
         *out = (MarkerDrawOutput){.kind = MARKER_DRAW_HEADING, .heading = (int8_t)heading};
     } else {
         /* Count 1800-unit turns in the record's angle, after the first 900. */
-        uint16_t angle = record->u66.s66.f68;
+        uint16_t angle = record->u66.s66.heading;
         int difference = (int16_t)angle - 900;
         angle = (uint16_t)(angle - 900);
         heading = 0;
@@ -140,8 +140,8 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
             }
         }
         *out = (MarkerDrawOutput){.kind = MARKER_DRAW_HEADING, .heading = (int8_t)heading};
-        record->f71 = heading;
-        record->f70 = (uint8_t)(((x & 15) << 4) | (y & 15));
+        record->marker_heading = heading;
+        record->marker_position = (uint8_t)(((x & 15) << 4) | (y & 15));
         if (!V.context_smooth) return;
         if (!(V.u58DA.s58DA.display_force & 1)) return;
     }
@@ -210,7 +210,7 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
         if ((head & 8) && (record->u00.s00.u02.s02.f03 & 0x80)) continue;
         output_depth(out, transform_point(origin_offset, (uint16_t)(record->u14.position_x >> 16), drop,
                                           (uint16_t)(record->position_z >> 16), points));
-        if (n && (record->f62 & 0xf0) == 0x20) {
+        if (n && (record->object_type & 0xf0) == 0x20) {
             V.u5954.current_colour = 3;
             draw_class_twenty_marker(out);
             continue;

@@ -39,7 +39,7 @@ int begin_history_projection(HistoryProjectionWork *work) {
         relative[i] = (int32_t)(record->position[i] -
                                 (uint32_t)native_game_image.projection_origin.l[i]);
         relative[i] >>= 8;
-        if (((int16_t)record->f6E) >= 0x100) velocity[i] >>= 8;
+        if (((int16_t)record->speed) >= 0x100) velocity[i] >>= 8;
     }
     dot = 0;
     for (i = 0; i < 3; ++i)

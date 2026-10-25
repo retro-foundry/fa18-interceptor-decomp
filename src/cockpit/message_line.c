@@ -62,7 +62,7 @@ static void write_type(ControlRecord *record) {
         name = TEXT_NO_SIG;
         set_kind(0);
     } else {
-        switch (record->f62) {
+        switch (record->object_type) {
         case 0x12: name = TEXT_MIG29; break;
         case 0x13: name = TEXT_MIG25; break;
         case 0x14: name = TEXT_AF1; set_kind(0x40); break;
@@ -84,14 +84,14 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
         copy_string(label, TEXT_HDG);
-        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.f68) >> 3, 10), 3,
+        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.heading) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
         int16_t speed = 0;
         copy_string(label, TEXT_SPD);
         if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
-            speed = ((int16_t)record->f6E);
+            speed = ((int16_t)record->speed);
             if (speed < 0) speed = (int16_t)-speed;
         }
         format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word(speed, 12), 4, 0);

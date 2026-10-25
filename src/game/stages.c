@@ -75,7 +75,7 @@ void start_view_mode_zero(uint8_t raw_key) {
     native_game_image.update_mask = 0xFF;
     native_game_image.view_mode_companion = 0;
     native_game_image.mission_flags_b[5] = 0xFF;
-    if ((record->f62 & 0xF0) != 0x30) {
+    if ((record->object_type & 0xF0) != 0x30) {
         int16_t origin = native_game_image.view_span_offsets[0];
         native_game_image.span_origin = origin;
         native_game_image.span_origin_y = (int16_t)(origin << 4);
@@ -93,7 +93,7 @@ void update_view_controls(void) {
     if (!native_game_image.context_select && !native_game_image.mission_flags_b[5])
         start_view_mode_zero(0);
     record = control_record_at((int32_t)((int32_t)((int32_t)((int16_t)native_game_image.target_record) << 9)));
-    type = record->f62 & 0xF0;
+    type = record->object_type & 0xF0;
     command = native_game_image.command_word;
     if (command & 2) {
         native_game_image.command_word = command & (uint16_t)~2u;

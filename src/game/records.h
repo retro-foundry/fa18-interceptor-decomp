@@ -271,7 +271,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f28; /* +28 */
     uint8_t f29; /* +29 */
     uint8_t f2A; /* +2A */
-    uint8_t f2B; /* +2B */
+    uint8_t phase_byte; /* +2B */
     union GAME_PACKED {
         uint32_t view_pair_ab;
         struct GAME_PACKED {
@@ -301,8 +301,8 @@ typedef struct GAME_PACKED ControlRecord {
         };
         int32_t velocity[3]; /* the three longs by axis */
     };
-    int16_t f4A; /* +4A */
-    uint16_t f4C; /* +4C */
+    int16_t range; /* +4A */
+    uint16_t maneuver_timer; /* +4C */
     uint16_t f4E; /* +4E */
     union GAME_PACKED {
         uint32_t pending_long;
@@ -325,23 +325,23 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f5E; /* +5E */
     uint8_t f5F; /* +5F */
     uint16_t f60; /* +60 */
-    uint8_t f62; /* +62 */
+    uint8_t object_type; /* +62 */
     uint8_t f63; /* +63 */
-    uint8_t f64; /* +64 */
+    uint8_t control_flags; /* +64 */
     uint8_t controls; /* +65 */
     union GAME_PACKED {
         uint32_t f66l;
         struct GAME_PACKED {
-            uint16_t f66w;
-            uint16_t f68;
+            uint16_t angle_x;
+            uint16_t heading;
 } s66;
     } u66; /* +66 */
-    uint16_t f6A; /* +6A */
+    uint16_t angle_z; /* +6A */
     uint16_t f6C; /* +6C */
-    uint16_t f6E; /* +6E */
-    uint8_t f70; /* +70 */
-    uint8_t f71; /* +71 */
-    uint32_t f72; /* +72 */
+    uint16_t speed; /* +6E */
+    uint8_t marker_position; /* +70 */
+    uint8_t marker_heading; /* +71 */
+    uint32_t fuel; /* +72 */
     uint16_t f76; /* +76 */
     uint16_t f78; /* +78 */
     uint8_t f7A; /* +7A */
@@ -417,7 +417,7 @@ GAME_FIELD_AT(ControlRecord, f26, f26, 0x26);
 GAME_FIELD_AT(ControlRecord, f28, f28, 0x28);
 GAME_FIELD_AT(ControlRecord, f29, f29, 0x29);
 GAME_FIELD_AT(ControlRecord, f2A, f2A, 0x2A);
-GAME_FIELD_AT(ControlRecord, f2B, f2B, 0x2B);
+GAME_FIELD_AT(ControlRecord, phase_byte, phase_byte, 0x2B);
 GAME_FIELD_AT(ControlRecord, view_a, u2C.s2C.view_a, 0x2C);
 GAME_FIELD_AT(ControlRecord, view_pair_ab, u2C.view_pair_ab, 0x2C);
 GAME_FIELD_AT(ControlRecord, view_b, u2C.s2C.view_b, 0x2E);
@@ -433,8 +433,8 @@ GAME_FIELD_AT(ControlRecord, f3D, f3D, 0x3D);
 GAME_FIELD_AT(ControlRecord, f3E, f3E, 0x3E);
 GAME_FIELD_AT(ControlRecord, f42, f42, 0x42);
 GAME_FIELD_AT(ControlRecord, f46, f46, 0x46);
-GAME_FIELD_AT(ControlRecord, f4A, f4A, 0x4A);
-GAME_FIELD_AT(ControlRecord, f4C, f4C, 0x4C);
+GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
+GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
 GAME_FIELD_AT(ControlRecord, f4E, f4E, 0x4E);
 GAME_FIELD_AT(ControlRecord, pending, u50.s50.pending, 0x50);
 GAME_FIELD_AT(ControlRecord, pending_long, u50.pending_long, 0x50);
@@ -448,19 +448,19 @@ GAME_FIELD_AT(ControlRecord, zone, zone, 0x5D);
 GAME_FIELD_AT(ControlRecord, f5E, f5E, 0x5E);
 GAME_FIELD_AT(ControlRecord, f5F, f5F, 0x5F);
 GAME_FIELD_AT(ControlRecord, f60, f60, 0x60);
-GAME_FIELD_AT(ControlRecord, f62, f62, 0x62);
+GAME_FIELD_AT(ControlRecord, object_type, object_type, 0x62);
 GAME_FIELD_AT(ControlRecord, f63, f63, 0x63);
-GAME_FIELD_AT(ControlRecord, f64, f64, 0x64);
+GAME_FIELD_AT(ControlRecord, control_flags, control_flags, 0x64);
 GAME_FIELD_AT(ControlRecord, controls, controls, 0x65);
 GAME_FIELD_AT(ControlRecord, f66l, u66.f66l, 0x66);
-GAME_FIELD_AT(ControlRecord, f66w, u66.s66.f66w, 0x66);
-GAME_FIELD_AT(ControlRecord, f68, u66.s66.f68, 0x68);
-GAME_FIELD_AT(ControlRecord, f6A, f6A, 0x6A);
+GAME_FIELD_AT(ControlRecord, angle_x, u66.s66.angle_x, 0x66);
+GAME_FIELD_AT(ControlRecord, heading, u66.s66.heading, 0x68);
+GAME_FIELD_AT(ControlRecord, angle_z, angle_z, 0x6A);
 GAME_FIELD_AT(ControlRecord, f6C, f6C, 0x6C);
-GAME_FIELD_AT(ControlRecord, f6E, f6E, 0x6E);
-GAME_FIELD_AT(ControlRecord, f70, f70, 0x70);
-GAME_FIELD_AT(ControlRecord, f71, f71, 0x71);
-GAME_FIELD_AT(ControlRecord, f72, f72, 0x72);
+GAME_FIELD_AT(ControlRecord, speed, speed, 0x6E);
+GAME_FIELD_AT(ControlRecord, marker_position, marker_position, 0x70);
+GAME_FIELD_AT(ControlRecord, marker_heading, marker_heading, 0x71);
+GAME_FIELD_AT(ControlRecord, fuel, fuel, 0x72);
 GAME_FIELD_AT(ControlRecord, f76, f76, 0x76);
 GAME_FIELD_AT(ControlRecord, f78, f78, 0x78);
 GAME_FIELD_AT(ControlRecord, f7A, f7A, 0x7A);

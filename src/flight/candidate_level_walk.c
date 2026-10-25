@@ -201,7 +201,7 @@ int walk_candidate_level_planes(CandidateLevelWork *work) {
     ControlRecord *selected = work->selected;
     int32_t xyz[3] = {work->x, (int16_t)work->y, work->z};
     int32_t accumulated[3] = {0, 0, 0};
-    uint8_t kind = selected->f62 & 0xF0u;
+    uint8_t kind = selected->object_type & 0xF0u;
     int remaining_steps = 8;
     int i;
 

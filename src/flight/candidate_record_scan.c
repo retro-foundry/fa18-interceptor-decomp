@@ -40,7 +40,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
     uint16_t selected_first = selected->u00.s00.u00.head;
     uint16_t selected_second = selected->u00.s00.u02.f02w;
     uint8_t selected_byte_5e = selected->f5E;
-    uint8_t selected_class = selected->f62 & 0xF0u;
+    uint8_t selected_class = selected->object_type & 0xF0u;
 
     work->selected_record = selected;
     work->candidate_record = NULL;
@@ -65,7 +65,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
         if (candidate->f5E == selected_byte_5e) continue;
         if (!(selected_first & 0x08u) && !(first & 0x08u)) continue;
 
-        kind = candidate->f62;
+        kind = candidate->object_type;
         candidate_class = kind & 0xF0u;
         if (kind != 0x15u && candidate_class == 0x30u) continue;
         if (kind == 0x15u) {
@@ -129,7 +129,7 @@ void scan_candidate_record(CandidateScanWork *work,
     work->near_bound_assigned = 0;
     native_game_image.display_selection_flag_01 = 0;
     selected->u04.s04.u04.s04.state = selected->u04.s04.u04.s04.state & 0x3Fu;
-    if ((selected->f62 & 0xF0u) == 0x20u) {
+    if ((selected->object_type & 0xF0u) == 0x20u) {
         work->selected_record = selected;
         work->candidate_record = NULL;
         work->candidate_offset = offset;
@@ -147,10 +147,10 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     if (selected_first & 0x08u) {
         if (!selected->f5E) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
-            if (selected->f62 == 0 && !(candidate_first & 0x08u)) {
+            if (selected->object_type == 0 && !(candidate_first & 0x08u)) {
                 uint8_t *const metadata = native_game_image.mode_table;
                 ++*(GameWord *)(metadata + 68);
-            } else if (selected->f62 == 1 && !(candidate_first & 0x08u)) {
+            } else if (selected->object_type == 1 && !(candidate_first & 0x08u)) {
                 uint8_t *const metadata = native_game_image.mode_table;
                 ++*(GameWord *)(metadata + 64);
             }
@@ -164,7 +164,7 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
 
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
-    if (!native_game_image.script_record && !(candidate->f62 & 0xF0u)) {
+    if (!native_game_image.script_record && !(candidate->object_type & 0xF0u)) {
         uint8_t *const metadata = native_game_image.mode_table;
         ++*(GameWord *)(metadata + 72);
     }
@@ -176,7 +176,7 @@ int candidate_terminal_result(ControlRecord *selected) {
     int32_t result = height;
 
     if (((int8_t)selected->f7B) >= 0 &&
-        (selected->f62 & 0xF0u) == 0x10u &&
+        (selected->object_type & 0xF0u) == 0x10u &&
         !(selected->f7B & 0x0Fu)) {
         int shift = selected->detail_shift & 0x0Fu;
         int offset;
@@ -210,7 +210,7 @@ void prepare_candidate_probe(CandidateProbe *probe, ControlRecord *candidate, in
                           (uint32_t)(int32_t)(point->u00.s00.y >> offset_shift));
         eye_z = (int16_t)(eye_z + (point->z >> offset_shift));
     }
-    list = candidate->f62 == 0x20u ? MODEL_AT(0xC39168) : MODEL_AT(0xC39E48);
+    list = candidate->object_type == 0x20u ? MODEL_AT(0xC39168) : MODEL_AT(0xC39E48);
     first = (const GameWord *)(*(const GamePointer *)list);
     list += 4;
 
@@ -320,7 +320,7 @@ static int edge_side_negative(const CandidateProbe *probe,
 
 void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *selected, int pass) {
     ControlRecord *candidate = probe->candidate_record;
-    int p = candidate->f62 == 0x20u ? 0x1E8 : 0x1AC;
+    int p = candidate->object_type == 0x20u ? 0x1E8 : 0x1AC;
     int m = p + 6, r = p + 12;
     uint16_t bits = selected->u00.s00.u02.f02w;
     int accepted = 0;
@@ -360,7 +360,7 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
 
 int scan_candidate_detail_faces(CandidateProbe *probe, ControlRecord *selected) {
     ControlRecord *candidate = probe->candidate_record;
-    StreamPtr list = candidate->f62 == 0x20u ? MODEL_AT(0xC391E4) : MODEL_AT(0xC39E68);
+    StreamPtr list = candidate->object_type == 0x20u ? MODEL_AT(0xC391E4) : MODEL_AT(0xC39E68);
     IndexedFace *face = ((IndexedFace *)*(const GamePointer *)list);
     int32_t selected_height = selected->height;
     int16_t offset = (int16_t)(face->first + 0xA4);

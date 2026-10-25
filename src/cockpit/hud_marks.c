@@ -77,7 +77,7 @@ void draw_hud_marks(void) {
     native_game_image.u5954.current_colour = HUD_COLOUR;
     dash(0x8D, 0x5A, 5);
     dash(0xAD, 0x5A, 5);
-    type = control_record_at((int32_t)native_game_image.view_record)->f62;
+    type = control_record_at((int32_t)native_game_image.view_record)->object_type;
     if (type != 0x10 && type != 0x11 && type != 0x12) return;
     for (i = 0; i < HUD_FRAME_LINES; i++) {
         native_game_image.hud_line_index = (uint16_t)(4 * i);
@@ -281,7 +281,7 @@ void update_missile_cue(void) {
         if (kind == 0x30) reach = 0x2700;
         else if (kind == 0x20) reach = 0x1800;
         else return;
-        if (record->f4A >= reach || native_game_image.selected_record < 0) {
+        if (record->range >= reach || native_game_image.selected_record < 0) {
             native_game_image.shoot_cue = 0;
             if (display_step_9()) lose_lock();
         } else if (native_game_image.range_rate < -0x2A3) {

@@ -79,7 +79,7 @@ static ControlRecord *followed_record(void) {
     if (offset) return control_record_at((int32_t)offset);
     offset = ((int16_t)native_game_image.context_record);
     if ((control_record_at((int32_t)offset)->u00.s00.u00.s00.flags & 0x40)
-        && control_record_at((int32_t)offset)->f62 == 0x30)
+        && control_record_at((int32_t)offset)->object_type == 0x30)
         return control_record_at((int32_t)offset);
     return player_record();
 }
@@ -101,7 +101,7 @@ static int32_t relative(int32_t world, const GameLong *observer) {
 
 static void follow_record(void) {
     ControlRecord *record = followed_record();
-    int16_t ahead = (record->f62 & 0xF0) == 0x30 ? -4 : native_game_image.context_state == 6 ? 5 : 1;
+    int16_t ahead = (record->object_type & 0xF0) == 0x30 ? -4 : native_game_image.context_state == 6 ? 5 : 1;
     int32_t world[3], limit, pan, rotate;
 
     local_to_world(record, &record->inverse, 0, 0, ahead, world);
@@ -122,7 +122,7 @@ int32_t view_pose_depth_factor(void) {
     two_angle_matrix(native_game_image.view_pan, native_game_image.view_rotate, (&native_game_image.view_angle_matrix));
     factor = scale_matrix_rows(&native_game_image.view_angle_matrix, (const int16_t *)&native_game_image.matrix_row_scales);
     y_rotation_matrix8(((int16_t)native_game_image.view_rotate), &native_game_image.list_matrix);
-    for (k = 0; k < 3; k++) native_game_image.u5A88.attitude[k] = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.control[0])->u66.s66.f66w + ((int32_t)(2 * k))));
+    for (k = 0; k < 3; k++) native_game_image.u5A88.attitude[k] = (*(GameWord *)((uint8_t *)&((ControlRecord *)&native_game_image.control[0])->u66.s66.angle_x + ((int32_t)(2 * k))));
     return factor;
 }
 

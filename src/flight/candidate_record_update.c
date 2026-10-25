@@ -17,7 +17,7 @@ int update_candidate_record(CandidateUpdateWork *work,
     work->had_probe = 0;
     work->final_geometry_a4 = 0;
     scan_candidate_record(&work->scan, relative_x, relative_y, relative_z);
-    if ((work->scan.selected_record->f62 & 0xF0u) == 0x20u)
+    if ((work->scan.selected_record->object_type & 0xF0u) == 0x20u)
         return 0;
 
     for (;;) {

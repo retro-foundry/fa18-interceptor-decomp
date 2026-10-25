@@ -221,11 +221,11 @@ static void draw_speed_tape(ControlRecord *record) {
     uint32_t bcd;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
-        speed = ((int16_t)record->f6E);
+        speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
     speed = (int16_t)divu_word((uint32_t)(int32_t)speed, 12);
-    if (record->f62 != 0x10) {
+    if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)(int32_t)speed;
         pack_display_value();
         draw_bcd_in_view(text_layout(native_game_image.layout_speed_value), 0xD2Au, 0xA, 4, 0);
@@ -286,7 +286,7 @@ static void draw_heading_tape(ControlRecord *record) {
     int16_t heading, centre, offset, initial_offset;
     uint32_t bcd;
 
-    heading = (int16_t)(((int16_t)record->u66.s66.f68) >> 3);
+    heading = (int16_t)(((int16_t)record->u66.s66.heading) >> 3);
     centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
     if (((int32_t)native_game_image.u5B22.display_value_bcd) >= 0x360) native_game_image.u5B22.display_value_bcd = 0;
     native_game_image.hud_centre_x = (int16_t)(centre + 0x9F);
@@ -326,7 +326,7 @@ void draw_postflight_tape(void) {
     } else {
         altitude = (record->position_y >> 10) * 5;
     }
-    if (record->f62 != 0x10) {
+    if (record->object_type != 0x10) {
         native_game_image.display_value = (uint32_t)altitude;
         pack_display_value();
         draw_bcd_in_view(text_layout(native_game_image.layout_altitude_value), 0xD38u, 0x18, 6, 0);
@@ -405,7 +405,7 @@ void draw_postflight_variant(void) {
     if (native_game_image.u593A.s593A.selection_marker_word > 0
         && word_abs((int16_t)(native_game_image.u593A.s593A.selection_marker_word - native_game_image.postflight_mark.u00.s00.x)) <= 8
         && word_abs((int16_t)(((int16_t)native_game_image.u593A.s593A.selection_marker_02) - native_game_image.postflight_mark.u00.s00.y)) <= 8
-        && record->f4A <= 0x900) {
+        && record->range <= 0x900) {
         if (!native_game_image.shoot_cue) {
             if (native_game_image.selected_record < 0) goto clear_cue;
             native_game_image.u5B54.event_bits = native_game_image.u5B54.event_bits | 4;
@@ -432,8 +432,8 @@ display:
     plot_ring(x, y, 0x50, RANGE_RING);
     if (native_game_image.selected_record < 0) goto transform;
     native_game_image.u5954.current_colour = 13;
-    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->f4A) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
-    if (record->f4A > 0x7F00) goto transform;
+    plot_ring_point(x, y, (int16_t)(((uint32_t)((uint16_t)record->range) * 0x4Cu) / 0x8CA0u), RANGE_POINT);
+    if (record->range > 0x7F00) goto transform;
     if (native_game_image.post_input_event) {
         draw_signed_readout(native_game_image.range_rate);
     } else if (!(record->u04.s04.u04.s04.state & 1) || !native_simulation_source_due()) {
@@ -443,7 +443,7 @@ display:
          * quantum, not per fine frame. Sample the live range at the original
          * elapsed cadence; keep the readout/cue units without dividing or
          * running another model. Projection and seeker movement remain fine. */
-        int16_t range = record->f4A;
+        int16_t range = record->range;
         record->u04.s04.u04.s04.state = (uint8_t)(record->u04.s04.u04.s04.state & ~1u);
         int16_t rate = (int16_t)(range - native_game_image.postflight_range_last);
         rate=native_simulation_range_rate(((uint8_t *)&native_game_image.postflight_range_last),rate);

@@ -202,10 +202,10 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     }
     if(byte_compare(h,native_game_image.context_state,5)!=0 && byte_compare(h,native_game_image.context_state,2)>=0) { adjustment_mode(h); return; }
     record=control_record_at((int32_t)native_game_image.view_record);
-    type=record->f62; index=native_game_image.view_side;
+    type=record->object_type; index=native_game_image.view_side;
     table=ORIGIN_MATRIX_CLASS_30;
     if((type&0xf0u)!=0x30u) {
-        int16_t angle=((int16_t)record->u66.s66.f68);
+        int16_t angle=((int16_t)record->u66.s66.heading);
         int16_t previous=((int16_t)native_game_image.origin_angle_history);
         int16_t change=(int16_t)((uint16_t)previous-(uint16_t)angle);
         if(previous<angle) change=(int16_t)(0u-(uint16_t)change);
@@ -252,7 +252,7 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
         offset=(uint16_t)(list->f04<<9); ++list;
         record=control_record_at((int32_t)(int16_t)offset);
 
-        if((record->f62&0xf0u)!=0x10u) continue;
+        if((record->object_type&0xf0u)!=0x10u) continue;
 
         if(!(record->u00.s00.u00.s00.flags&0x40u)) continue;
         selected=offset; native_game_image.origin_selected_offset = selected;

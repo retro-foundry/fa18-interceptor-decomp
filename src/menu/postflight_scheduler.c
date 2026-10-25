@@ -75,7 +75,7 @@ static void save_view(const PostflightScheduleHooks *h, ControlRecord *record, u
     store_byte(h,((uint8_t *)&native_game_image.view_side),7); store_byte(h,((uint8_t *)&native_game_image.context_smooth),1);
     store_byte(h,((uint8_t *)&native_game_image.context_started),1); store_byte(h,((uint8_t *)&native_game_image.pause_a),0);
     if(((uint8_t)native_game_image.context_select)) return;
-    store_word(h,((uint8_t *)&native_game_image.origin_angle_history),record->u66.s66.f68);
+    store_word(h,((uint8_t *)&native_game_image.origin_angle_history),record->u66.s66.heading);
     { uint16_t word=native_game_image.command_word; native_game_image.command_word = word|2;
 }
     store_byte(h,((uint8_t *)&native_game_image.context_publish_return_mode),refresh);

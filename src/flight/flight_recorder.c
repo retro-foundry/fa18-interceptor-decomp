@@ -119,14 +119,14 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
             if (function && mode != 3 && mode != 1) {
                 if (function < 0) function = 0;
                 uint8_t trim = player->f39 & 0x0F;
-                int8_t difference = (int8_t)(function - player->f2B);
+                int8_t difference = (int8_t)(function - player->phase_byte);
                 if (difference < 0) {
                     if (difference < -8 || trim < 2) set_throttle_input(2);
                     else set_throttle_input(0);
                 } else if (difference > 0) {
                     if (difference > 8 || trim < 2) set_throttle_input(1);
                     else set_throttle_input(0);
-                } else if (((int8_t)player->f2B) < 0x78 ||
+                } else if (((int8_t)player->phase_byte) < 0x78 ||
                            (player->u00.s00.u02.s02.f03 & 8) || !(player->u00.s00.u02.s02.f02b & 0x20)) {
                     release_throttle_keys();
                 }
@@ -136,7 +136,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
     }
 
     if (player->u04.s04.u04.s04.state & 0x10) {
-        if (((int16_t)player->f4C) >= 0) {
+        if (((int16_t)player->maneuver_timer) >= 0) {
             player->f28 = 0;
             player->f29 = 0;
             player->f2A = 0;

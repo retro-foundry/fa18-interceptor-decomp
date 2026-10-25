@@ -46,7 +46,7 @@ static int16_t divided_amount(int16_t value,int16_t divisor) {
 }
 int16_t control_sound_magnitude(ControlRecord *record, int16_t value) {
     /* C131BE's zero-input return bypasses all view-factor adjustments. */
-    if(!value) return (record->u00.s00.u02.f02w&0x80) && record->f6E?12:0;
+    if(!value) return (record->u00.s00.u02.f02w&0x80) && record->speed?12:0;
     if(native_game_image.fire_alert_countdown) value=63;
     else if(value>8) value=(int16_t)(63-((int16_t)(120-value)>>2));
     else value=(int16_t)(60-((int16_t)(120-value)>>1));
@@ -77,8 +77,8 @@ int16_t control_sound_magnitude(ControlRecord *record, int16_t value) {
     return value<=0?1:value;
 }
 int16_t control_sound_step(ControlRecord *record) {
-    if((record->f62&0xf0)==0x30) return 16;
-    int16_t value=((int16_t)record->f6E);
+    if((record->object_type&0xf0)==0x30) return 16;
+    int16_t value=((int16_t)record->speed);
     if(value<0) value=(int16_t)(0u-(uint16_t)value); /* -32768 remains negative. */
     value=(int16_t)(value>>9);
     if(value>63) value=63;
@@ -142,10 +142,10 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         }
     }
     if(!action && (native_game_image.tick_clock&3)) goto countdown;
-    if((record->f62&0xf0)==0x30) {
+    if((record->object_type&0xf0)==0x30) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
-    int16_t phase=absolute_word(((int8_t)record->f2B));
+    int16_t phase=absolute_word(((int8_t)record->phase_byte));
     int16_t maximum=61,magnitude=control_sound_magnitude(record, phase);
     if(!magnitude) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;

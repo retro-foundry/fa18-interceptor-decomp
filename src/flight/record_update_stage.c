@@ -127,8 +127,8 @@ after_periodic:
     f->child=RECORD_UPDATE_RELEASE_SELECTION; f->phase=CONTROL_RECORDS_AFTER_RELEASE; return 0;
 after_release:
     native_game_image.u59B4.stream_mode = 0; native_game_image.script_record = 0;
-    gate=native_game_image.post_input_event; root_countdown=player_record()->f4C;
-    if(!gate) player_record()->f4C = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.control[0].f4C)),-1));
+    gate=native_game_image.post_input_event; root_countdown=player_record()->maneuver_timer;
+    if(!gate) player_record()->maneuver_timer = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.control[0].maneuver_timer)),-1));
     root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
     select_slot(hooks,player_record(),1);
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;

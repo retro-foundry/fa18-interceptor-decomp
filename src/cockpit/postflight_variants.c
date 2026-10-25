@@ -143,7 +143,7 @@ void classify_postflight_variant_record(PostflightVariantWork *work) {
             goto finish;
         }
         record->status = (uint8_t)(record->status | 0x40u);
-        category = record->f62 & 0xF0u;
+        category = record->object_type & 0xF0u;
         if (category != 0x20u) {
             if (native_game_image.selected_record >= 0 && category == 0x10u &&
                 ((uint16_t)native_game_image.view_record) == 0) {
@@ -158,11 +158,11 @@ void classify_postflight_variant_record(PostflightVariantWork *work) {
                 if (category == 0) {
                     if (!(record->u00.s00.u00.s00.flags & 8u) &&
                         (record->view_link & 0x7Fu) == native_game_image.target_record) {
-                        set_prefix_bit(record->f62 == 0 ? 4 : 5);
+                        set_prefix_bit(record->object_type == 0 ? 4 : 5);
                     }
                 } else if (record->u00.s00.u00.s00.flags & 8u) {
                     set_prefix_bit(1);
-                } else if (record->f62 == 0x15u) {
+                } else if (record->object_type == 0x15u) {
                     set_prefix_bit(3);
                 } else {
                     set_prefix_bit(2);
@@ -196,7 +196,7 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
         !(native_game_image.postflight_prefix_tick & 1u)) return 1;
 
     pair = (int32_t)(0u - (uint32_t)native_game_image.projection_y) <= selected->height;
-    category = selected->f62 & 0xF0u;
+    category = selected->object_type & 0xF0u;
     if (category == 0x20u || category == 0x30u) category = 5;
     else if (!(selected->status & 0x40u) ||
              (selected->status & 2u)) category = 8;
@@ -331,7 +331,7 @@ void scan_postflight_variant_records(void) {
         if ((word & 0x30u) != 0x30u) goto next;
         record_offset = (uint16_t)((word & 0xFF00u) << 1);
         record = control_record_at((int32_t)(int16_t)record_offset);
-        category = record->f62 & 0xF0u;
+        category = record->object_type & 0xF0u;
         if (category == 0 || category == 0x20u || category == 0x30u ||
             (record->status & 2u)) goto next;
         native_game_image.selected_record = record_offset;

@@ -119,7 +119,7 @@ TextDrawResult draw_speed_readout(void) {
     int16_t speed = 0;
 
     if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
-        speed = ((int16_t)record->f6E);
+        speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
     if (native_game_image.context_select) {
@@ -163,7 +163,7 @@ TextDrawResult draw_altitude_readout(void) {
 }
 
 void draw_record_72_readout(void) {
-    int16_t value = (int16_t)((int32_t)viewed()->f72 >> 8);
+    int16_t value = (int16_t)((int32_t)viewed()->fuel >> 8);
 
     value = display_value_to_draw(&native_game_image.gauge_source, value);
     if (value < 0) return;
@@ -172,7 +172,7 @@ void draw_record_72_readout(void) {
 }
 
 void draw_record_2b_readout(void) {
-    int16_t value = (int16_t)((int8_t)viewed()->f2B << 8);
+    int16_t value = (int16_t)((int8_t)viewed()->phase_byte << 8);
 
     if (value < 0) value = (int16_t)-value;
     value = display_value_to_draw(&native_game_image.byte_2b_shown, divu_word(value, 0x133));
@@ -245,7 +245,7 @@ void draw_load_readout(void) {
 
     native_game_image.u5954.current_colour = 13;
     native_game_image.u56E6.line_style = 0xFFFFF;
-    if (record->f62 != 0x11) {
+    if (record->object_type != 0x11) {
         plot_pixel_in_view(0x72, 0x41); /* the decimal point */
         layout = text_layout(native_game_image.layout_load);
         rows = 0x994;
@@ -282,7 +282,7 @@ TextDrawResult draw_heading_readout(void) {
     int16_t degrees;
 
     if (!native_game_image.context_select || !context_allows()) return (TextDrawResult){0};
-    degrees = divu_word((int32_t)(int16_t)viewed()->u66.s66.f68 >> 3, 10);
+    degrees = divu_word((int32_t)(int16_t)viewed()->u66.s66.heading >> 3, 10);
     native_game_image.compass_degrees = (uint16_t)degrees;
     show(degrees);
     put(native_game_image.text_line, "HDG");

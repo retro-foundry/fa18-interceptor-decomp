@@ -81,7 +81,7 @@ RecordRateResult classify_record_rate(ControlRecord *record) {
 void reset_player_record(void) {
     ControlRecord *p = player_record();
     p->f6C = 0;
-    p->f6E = 0;
+    p->speed = 0;
     p->f78 = 0;
     p->f3E = 0;
     p->f42 = 0;
@@ -91,7 +91,7 @@ void reset_player_record(void) {
     p->u50.pending_long = 0;
     p->pending_sign = 0;
     p->controls = 0;
-    p->f2B = 9;
+    p->phase_byte = 9;
     p->u00.s00.u00.head = (uint16_t)(p->u00.s00.u00.head & 0x7FFF);
     native_game_image.u5B50.warning_causes = 0;
     native_game_image.u5B54.event_bits = 0;
@@ -101,7 +101,7 @@ void reset_player_record(void) {
 }
 
 void update_record_5a(ControlRecord *r) {
-    int16_t level = ((int16_t)r->f6A);
+    int16_t level = ((int16_t)r->angle_z);
     if (level == 0) r->f5A = 0;
     else r->f5A = level > 14400 ? 0x20 : -0x20;
 }
@@ -157,13 +157,13 @@ void read_record_pair(PlacementEntry *entry, int16_t *high, int16_t *low) {
 
 void update_view_matrix(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
-    int16_t heading = ((int16_t)record->u66.s66.f68);
+    int16_t heading = ((int16_t)record->u66.s66.heading);
     y_rotation_matrix(heading ? (int16_t)(FULL_TURN - heading) : 0, (&native_game_image.view_matrix));
 }
 
 void update_compass(void) {
     ControlRecord *record = control_record_at((int32_t)native_game_image.view_record);
-    uint32_t tenths = (uint32_t)((int32_t)((int16_t)record->u66.s66.f68) >> 3);
+    uint32_t tenths = (uint32_t)((int32_t)((int16_t)record->u66.s66.heading) >> 3);
     uint16_t degrees = (uint16_t)tenths;
     int16_t tape;
 
@@ -190,7 +190,7 @@ void nudge_outside_dead_zone(ControlRecord *record, int16_t *value) {
 
 void reset_mission_objects(void) {
     int record, i;
-    player_record()->f72 = 6400000;
+    player_record()->fuel = 6400000;
     player_record()->f5F = 0x24;
     player_record()->f60 = 500;
     native_game_image.stores_redraws = 3;
@@ -232,7 +232,7 @@ void prepare_player_record(void) {
     native_game_image.player_flags_g = 0;
     native_game_image.player_limit = 0x7FFF;
     native_game_image.player_ready = 1;
-    p->f71 = 0xFF;
+    p->marker_heading = 0xFF;
     native_game_image.selected_record = 0xFFFF;
     native_game_image.selection_active = 0;
     if (native_game_image.player_phase) native_game_image.player_phase = 4;
@@ -271,7 +271,7 @@ int16_t steer_record_56(ControlRecord *r, int16_t target) {
 int16_t steer_record_5a(ControlRecord *r, int16_t target) {
     target = five_eighths(target);
     if (r->status & 0x04) target = (int16_t)(target >> 1);
-    ease_field(r, (int16_t *)&r->f5A, target, r->f62 == 0x14 ? 2 : 1);
+    ease_field(r, (int16_t *)&r->f5A, target, r->object_type == 0x14 ? 2 : 1);
     return target;
 }
 
@@ -290,7 +290,7 @@ int paired_record_ready(ControlRecord *record) {
         if (other->status & 0x02) return 0;
         if (other->u00.s00.u00.s00.flags & 0x01) return 0;
     }
-    if ((record->f64 & 0x60) != 0x60) return 0;
+    if ((record->control_flags & 0x60) != 0x60) return 0;
     if (!(record->u00.s00.u00.s00.flags & 0x01)) return 0;
     cls = (uint8_t)(record->f63 & 0xF0);
     if (cls != 0x20 && cls != 0x30) return 0;
@@ -301,12 +301,12 @@ ready:
 
 int16_t attitude_term(void) {
     ControlRecord *r = ((ControlRecord *)native_game_image.current_record);
-    int16_t angle_66 = ((int16_t)r->u66.s66.f66w), angle_6a, size_56, sum;
+    int16_t angle_66 = ((int16_t)r->u66.s66.angle_x), angle_6a, size_56, sum;
     int32_t offset_18;
 
     if (angle_66 >= 0x3840) angle_66 = (int16_t)(angle_66 - 0x7080);
     angle_66 = (int16_t)(angle_66 >> 1);
-    angle_6a = ((int16_t)r->f6A);
+    angle_6a = ((int16_t)r->angle_z);
     if (angle_6a >= 0x3840) angle_6a = (int16_t)(0x7080 - angle_6a);
     if (angle_6a >= 0x1C20) angle_6a = (int16_t)(0x3840 - angle_6a);
     angle_6a = (int16_t)(angle_6a >> 3);
@@ -341,7 +341,7 @@ void record_position_history(void) {
     if ((int8_t)native_game_image.history_next > 5) native_game_image.history_next = 0;
     if ((int8_t)native_game_image.history_count < 6) native_game_image.history_count = (uint8_t)(native_game_image.history_count + 1);
 
-    if (record->f6E && (record->u00.s00.u02.s02.f02b & 0x10)) {
+    if (record->speed && (record->u00.s00.u02.s02.f02b & 0x10)) {
         length = (int8_t)(native_game_image.history_count - 1);
         if (length >= 5) length = 4;
     } else {
@@ -407,7 +407,7 @@ void update_record_76_78(void) {
         return;
     }
     limit = table_by_magnitude(((int16_t *)TABLE_78_LIMIT), ((int16_t)r->f6C));
-    angle = (int16_t)(((int16_t)r->u66.s66.f66w) >> 3);
+    angle = (int16_t)(((int16_t)r->u66.s66.angle_x) >> 3);
     if (angle <= 0x708) {
         cosine_term = (int16_t)(0x100 - sine8((int16_t)(0x384 - angle)));
     } else {
@@ -431,11 +431,11 @@ void update_record_76_78(void) {
         }
     }
     r->f78 = (int16_t)native_simulation_word((uint8_t *)(r)+0x78,(uint16_t)current,(uint16_t)next);
-    r->f76 = table_by_magnitude(((int16_t *)TABLE_76_TARGET), ((int16_t)r->f6E));
+    r->f76 = table_by_magnitude(((int16_t *)TABLE_76_TARGET), ((int16_t)r->speed));
 }
 
 void update_record_56_from_66(ControlRecord *r) {
-    int16_t angle = ((int16_t)r->u66.s66.f66w), target, value;
+    int16_t angle = ((int16_t)r->u66.s66.angle_x), target, value;
     int shift;
 
     if (angle <= 0) return;
@@ -539,17 +539,17 @@ void update_matrix_side_record(void) {
     }
 
     if (index == 0) {
-        if ((*(int32_t *)&native_game_image.control[0].f72) <= 0) {
-            (*(int32_t *)&native_game_image.control[0].f72) = 0;
+        if ((*(int32_t *)&native_game_image.control[0].fuel) <= 0) {
+            (*(int32_t *)&native_game_image.control[0].fuel) = 0;
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x40)) {
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFFCu) | 0x40u;
                 (*header) = (uint16_t)((*header) & 0xFFF7);
                 native_game_image.bar_redraws_a = 2;
             }
-        } else if ((*(int32_t *)&native_game_image.control[0].f72) < 0x70800) {
+        } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0x70800) {
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x02))
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBEu) | 0x02u;
-        } else if ((*(int32_t *)&native_game_image.control[0].f72) < 0xBB800) {
+        } else if ((*(int32_t *)&native_game_image.control[0].fuel) < 0xBB800) {
             if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x01))
                 native_game_image.u5B50.warning_causes = (native_game_image.u5B50.warning_causes & 0xFFFFFFBDu) | 0x01u;
         } else {
@@ -571,7 +571,7 @@ void update_matrix_side_record(void) {
             update_record_56_from_66(record);
             update_record_5a(record);
         } else if (((int16_t)record->f6C) > 0x300 &&
-                   (((int16_t)record->u66.s66.f66w) == 0 || ((int16_t)record->u66.s66.f66w) > 0x6D60)) {
+                   (((int16_t)record->u66.s66.angle_x) == 0 || ((int16_t)record->u66.s66.angle_x) > 0x6D60)) {
             if (x < 0) {
                 int16_t lane = (int16_t)(-x & ~1);
                 steer_record_56(record, (int16_t)-(*(const GameWord *)((const uint8_t *)table + (int32_t)lane)));
@@ -595,7 +595,7 @@ void update_matrix_side_record(void) {
     if (y != 0) {
         target = matrix_side_target(table, y);
         native_game_image.matrix_side_target_y = target;
-        if (!(record->u04.s04.u04.s04.state & 0x02) && ((int16_t)record->f6E) != 0)
+        if (!(record->u04.s04.u04.s04.state & 0x02) && ((int16_t)record->speed) != 0)
             ease_record_58(record, target);
         else
             decay_control_response(record,&record->u56.s56.f58, 1);
@@ -613,13 +613,13 @@ void update_matrix_side_record(void) {
         native_game_image.matrix_side_target_z = target;
         if (!((*header) & 0x80)) {
             steer_record_5a(record, (int16_t)-target);
-        } else if ((record->u04.s04.u04.s04.state & 0x02) || ((int16_t)record->f6E) == 0) {
+        } else if ((record->u04.s04.u04.s04.state & 0x02) || ((int16_t)record->speed) == 0) {
             decay_control_response(record,&record->u56.s56.f58, 1);
             decay_control_response(record,(int16_t *)&record->f5A, 1);
         } else {
-            int16_t angle = ((int16_t)record->f6A);
+            int16_t angle = ((int16_t)record->angle_z);
             ease_record_58(record, target);
-            if (angle < 0x50 || angle > 0x7030 || ((int16_t)record->f6E) <= 0x360 ||
+            if (angle < 0x50 || angle > 0x7030 || ((int16_t)record->speed) <= 0x360 ||
                 (angle < 0x3840 ? z >= 0 : z <= 0))
                 steer_record_5a(record, (int16_t)-target);
             else
@@ -632,7 +632,7 @@ void update_matrix_side_record(void) {
     }
 
     if (index != 0) return;
-    if ((native_game_image.u58CC.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].f72) != 0 &&
+    if ((native_game_image.u58CC.cockpit_flags & 0x40) && (*(int32_t *)&native_game_image.control[0].fuel) != 0 &&
         (record->status & 0x04) && !((*header) & 0x80)) {
         if (!(native_game_image.u5B50.s5B50.matrix_side_status & 0x80)) {
             native_game_image.u5B50.s5B50.matrix_side_status = (uint8_t)(native_game_image.u5B50.s5B50.matrix_side_status | 0x80);
@@ -669,7 +669,7 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
     int k;
 
     if ((target->f39 & 0xF0) != 0x10) return;
-    if (viewer->f4A <= 0x3000) {
+    if (viewer->range <= 0x3000) {
         for (k = 0; k < 3; k++)
             d[k] = (int32_t)((uint32_t)viewer->position[k] - (uint32_t)target->position[k]) >> 8;
         normalize_vector(0xC0, d[0], d[1], d[2]);
@@ -763,7 +763,7 @@ void refresh_record_view_from_table(ControlRecord *record) {
     uint16_t flags;
 
     if (native_game_image.post_input_event || record->u04.s04.u04.s04.kind != 8 ||
-        (record->u00.s00.u02.s02.f02b & 1u) || record->f4A > 0x480)
+        (record->u00.s00.u02.s02.f02b & 1u) || record->range > 0x480)
         return;
 
     entry = (((ViewParams *)(((uint8_t *)&native_game_image.view_parameter_table) + ((int32_t)native_game_image.view_parameter_table[record->f3A]))));
@@ -779,12 +779,12 @@ void refresh_record_view_from_table(ControlRecord *record) {
 
     if (((int16_t)entry[1].u00.s00.a) >= 0) {
         set_record_view(record, ((int16_t)entry[1].u00.s00.a), ((int16_t)entry[1].u00.s00.b), ((int16_t)entry[1].u04.s04.c), ((int16_t)entry[1].u04.s04.d), (uint32_t)(int32_t)((int16_t)entry[1].e));
-        record->f4A = 0x7FFF;
+        record->range = 0x7FFF;
         return;
     }
     flags = record->u00.s00.u00.head;
     record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~0x80u);
-    if ((flags & 0x80u) && record->f62 == 0x15)
+    if ((flags & 0x80u) && record->object_type == 0x15)
         record->u00.s00.u00.head = record->u00.s00.u00.head | 0x0200u;
 }
 
@@ -815,7 +815,7 @@ ease_angle:
         if ((int16_t)angle < 0x4200) angle = 0x4200;
     }
     record->f6C = angle;
-    record->f6E = angle;
+    record->speed = angle;
 }
 
 void resolve_record_zone_view(ControlRecord *record) {
@@ -850,7 +850,7 @@ done:
 
 void finish_record_view_status(ControlRecord *record, ControlRecord *viewer) {
     uint8_t *table = ((uint8_t *)&native_game_image.at_C2BB98);
-    int16_t range = viewer->f4A;
+    int16_t range = viewer->range;
     uint8_t kind;
     int16_t row;
 
@@ -894,7 +894,7 @@ select_row:
     row = ((int8_t)native_game_image.scene_dispatch_limit);
     if (row > 3) row = 3;
     table += (int32_t)(int16_t)(row * 4);
-    record->f4C = ((StatusRow *)table)->word;
+    record->maneuver_timer = ((StatusRow *)table)->word;
     kind = (uint8_t)((StatusRow *)table)->kind_word;
     if (record->u04.s04.u04.s04.kind == 8 && (record->u00.s00.u00.s00.flags & 8u)) {
         record->u00.s00.u00.s00.flags = (uint8_t)(record->u00.s00.u00.s00.flags & ~8u);
@@ -933,7 +933,7 @@ int prepare_record_viewer(ControlRecord *record, ControlRecord *viewer, uint32_t
 
 void place_record_view_point(ControlRecord *record, ControlRecord *viewer, uint32_t d4_state, RecordViewPointWork *work) {
     if (record->u00.s00.u02.s02.f02b & 1u) {
-        uint8_t control = record->f64;
+        uint8_t control = record->control_flags;
         if (control & 1u) {
             work->local[0] = 0;
             work->local[1] = (control & 2u) ? 0x60 : -0x60;

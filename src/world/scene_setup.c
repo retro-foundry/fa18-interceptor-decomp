@@ -128,7 +128,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state | 0x08);
     player_record()->fB8 = 0;
     player_record()->u66.f66l = selected->u66.f66l;
-    player_record()->f6A = selected->f6A;
+    player_record()->angle_z = selected->angle_z;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
     player_record()->u14.position_x = (uint32_t)out[0];
@@ -147,7 +147,7 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     player_record()->u04.s04.u06.s06.u08.cell_z = along;
     player_record()->u0A.s0A.f0B = quadrant(across, along);
 
-    set_record_orientation(player_record(), player_record()->u66.s66.f66w, player_record()->u66.s66.f68, player_record()->f6A);
+    set_record_orientation(player_record(), player_record()->u66.s66.angle_x, player_record()->u66.s66.heading, player_record()->angle_z);
 }
 
 void place_scene_root(void) {
@@ -158,12 +158,12 @@ void place_scene_root(void) {
     prepare_player_record();
     reset_player_record();
     native_game_image.context_record = 0;
-    player_record()->f2B = 9;
+    player_record()->phase_byte = 9;
     native_game_image.input_ticks[2] = 9 << 3;
     native_game_image.control_accumulator_companion = 9 << 3;
     native_game_image.fire_state = 0xFE;
     input = native_game_image.postflight_failure_input;
-    player_record()->f62 = input;
+    player_record()->object_type = input;
     take_scene_pointers(input);
     take_root_kind();
     native_game_image.scene_root_ready = 0;

@@ -211,7 +211,7 @@ static ControlRecord *dynamics(ControlRecord *record, ControlRecord *reference) 
             fault_hook();break; /* C06C02 is empty in the release executable. */
         case DY_RECORD_SELECTOR: {
             IndexedRecordWork selected={0};update_dynamics_selected_record(&selected);
-            w->primary=selected.record->f6E;
+            w->primary=selected.record->speed;
             w->detail=(w->detail&0xffff0000u)|selected.record->f6C;
             w->root=(uint8_t *)selected.record;break;
         }

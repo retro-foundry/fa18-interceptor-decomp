@@ -98,7 +98,7 @@ void transform_bound_points(int16_t count, int16_t first, uint8_t *frame) {
     ModelBound *bound = ((ModelBound *)native_game_image.bound_record);
     uint8_t *in = (uint8_t *)bound + 0xA + (int32_t)first;
     uint8_t *out;
-    uint8_t mode = bound->f07;
+    uint8_t mode = bound->draw_flags;
     TransformBoundPointsFrame *frame_ref = ((TransformBoundPointsFrame *)((frame) - 127));
     int down = (8 - frame_ref->l06) & 63, shift = frame_ref->l08 & 63;
     int32_t x = frame_ref->l20 + ((int32_t)native_game_image.shadow_offset_x);

@@ -37,8 +37,8 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
     } else {
 
         record = control_record_at((int32_t)child.record_offset);
-        native_game_image.origin_angle_history = (uint16_t)(record->u66.s66.f68);
-        type=record->f62;
+        native_game_image.origin_angle_history = (uint16_t)(record->u66.s66.heading);
+        type=record->object_type;
         type&=0xf0;
 
         if(type!=0x30) event=select_zero_view_mode(event,h->view);

@@ -374,7 +374,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     d3 = (uint32_t)((((-(int32_t)(int16_t)d3 * 128) >> 13) * d4) >> 13);
     d5 = (uint32_t)((((-(int32_t)(int16_t)d5 * 128) >> 13) * d4) >> 13);
 
-    d1 = ((int16_t)record->u66.s66.f66w);
+    d1 = ((int16_t)record->u66.s66.angle_x);
     if (d1 >= 0x3840) d1 = (int16_t)(0x7080 - d1);
     if (d1 > 0xE10) {
         d3 &= 0xFFFF0000u;
@@ -404,9 +404,9 @@ void inverse_orientation_matrix(ControlRecord *record, uint16_t x, uint16_t y, u
 }
 
 void set_record_orientation(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z) {
-    record->u66.s66.f66w = x;
-    record->u66.s66.f68 = y;
-    record->f6A = z;
+    record->u66.s66.angle_x = x;
+    record->u66.s66.heading = y;
+    record->angle_z = z;
     rotation_matrix(x, y, z, &record->orientation);
     inverse_orientation_matrix(record, x, y, z);
 }

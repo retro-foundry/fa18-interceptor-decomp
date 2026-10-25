@@ -213,7 +213,7 @@ static void record_finish(ControlRecord *record, int16_t timer) {
         int32_t world[3]={record->u0A.s0A.x_fraction,record->height,record->z_fraction};
         world[0]=(int32_t)((uint32_t)world[0]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->u04.s04.u06.s06.u06.cell_x)-((int16_t)native_game_image.grid_origin_x))<<14));
         world[2]=(int32_t)((uint32_t)world[2]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->u04.s04.u06.s06.u08.cell_z)-((int16_t)native_game_image.grid_origin_z))<<14));
-        int kind=record->f62==0x15?3:(record->u04.s04.u04.s04.state&2)?2:1;
+        int kind=record->object_type==0x15?3:(record->u04.s04.u04.s04.state&2)?2:1;
         reset_line_style();native_game_image.u56EA.poly_complement = 0;
         int32_t vertical=(int32_t)((uint32_t)world[1]+((uint32_t)native_game_image.projection_y));
         int32_t absolute=vertical<0?(int32_t)(0u-(uint32_t)vertical):vertical;
@@ -262,7 +262,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
     if(!(record->u00.s00.u00.head&0x40)) return 0;
     record->f7B = *(frame_bytes-0x88);
     if(record->u00.s00.u00.head&0x400) {
-        int16_t timer=((int16_t)record->f4C);
+        int16_t timer=((int16_t)record->maneuver_timer);
         if(timer==14) {
             unsigned count=((uint16_t)native_game_image.bound_shift)&63;
             uint32_t scaled=count>=32?0:(uint32_t)(int32_t)(int16_t)native_storage_load16(frame_bytes-0x28)<<count;
@@ -574,8 +574,8 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     }
     if(!(native_game_image.header_byte&0x40) && (native_game_image.header_byte&0x10)) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-        if((record->u00.s00.u00.head&0x400) && ((int16_t)record->f4C)>=0 && ((int16_t)record->f4C)<16)
-            record_finish(record, ((int16_t)record->f4C));
+        if((record->u00.s00.u00.head&0x400) && ((int16_t)record->maneuver_timer)>=0 && ((int16_t)record->maneuver_timer)<16)
+            record_finish(record, ((int16_t)record->maneuver_timer));
         else {HistoryProjectionWork history={0};draw_history_projection(&history);}
     }
     return (int16_t)drawn;
@@ -615,12 +615,12 @@ static int draw_model(uint8_t *parameters, uint8_t *frame_bytes, uint16_t camera
         native_storage_store32(frame_bytes-0x20+4*k,origin);native_storage_store16(frame_bytes-0x86+2*k,(int16_t)(origin>>8));
         native_storage_store16(frame_bytes-0x26+2*k,(int16_t)-(int16_t)(origin>>8));
     }
-    int low=bound->f06&15,high=bound->f06>>4,extra=0,difference=low;
-    if(shift_word(bound->f04,bound_shift)<native_game_image.magnitude) {extra=low;difference=0;}
-    else if(shift_word(bound->f02,bound_shift)<native_game_image.magnitude) {extra=high;difference=low-high;}
+    int low=bound->detail_levels&15,high=bound->detail_levels>>4,extra=0,difference=low;
+    if(shift_word(bound->far_distance,bound_shift)<native_game_image.magnitude) {extra=low;difference=0;}
+    else if(shift_word(bound->mid_distance,bound_shift)<native_game_image.magnitude) {extra=high;difference=low-high;}
     native_storage_store16(frame_bytes-4,(int16_t)low);native_storage_store16(frame_bytes-6,(int16_t)difference);
     native_storage_store16(frame_bytes-8,(int16_t)(extra+bound_shift));
-    uint8_t flags=bound->f07;frame_bytes[-0x64]=flags;
+    uint8_t flags=bound->draw_flags;frame_bytes[-0x64]=flags;
     NativeWidescreen *canvas=native_canvas_current();
     if(canvas && canvas->atmosphere.active) {
         NativeAtmosphere *a=&canvas->atmosphere;
@@ -778,7 +778,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         /* C22B1A selects the action record's model by its source lifetime;
          * every arm joins C22AFE/C1ED4C with A0 fixed at C3C6E0. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-        const int16_t lifetime=((int16_t)record->f4C);
+        const int16_t lifetime=((int16_t)record->maneuver_timer);
         const uint8_t *const stream=(MODEL_AT(0xC3C6E0)+(lifetime<0?0x3c:lifetime==0?0x40:lifetime<=2?0x2e:lifetime<5?0x20:0));
         native_game_image.control_stream = stream;native_game_image.aux = stream;
         return aircraft_descriptor(MODEL_AT(0xC3C6E0),MODEL_FRAME);
@@ -787,7 +787,7 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
         /* C22BBA-C22C6C: the released record's lifetime and action nibble
          * choose the original disk-backed stream before C22AFE/C1ED4C. */
         ControlRecord *const record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-        const int16_t lifetime=((int16_t)record->f4C);
+        const int16_t lifetime=((int16_t)record->maneuver_timer);
         const uint8_t *stream;
         if(lifetime>0) {
             record->f7C = record->f7C|1;
@@ -804,13 +804,13 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
                 /* C22ADE-C22AFC. C22C70 is an empty render hook. Preserve
                  * the parameters while C09DD0 clears only this selection. */
                 const ContextPublicationHooks hooks={.consume=expiry_selection_child};
-                record->f4C = 15;
+                record->maneuver_timer = 15;
                 record->u00.s00.u00.head = (flags&0xfdffu)|0x400u;
                 clear_matching_record_selection(&hooks);
             }
             return aircraft_descriptor(call->parameters,MODEL_FRAME);
         }
-        if(record->f7A!=5 && ((int16_t)record->f4C)<0) record->u00.s00.u00.head = flags|0x40;
+        if(record->f7A!=5 && ((int16_t)record->maneuver_timer)<0) record->u00.s00.u00.head = flags|0x40;
         /* C22B04-C22B18 touches only flags: retain the caller's actual
          * shift/refresh phase (or selected-position calculation). */
         return call->prior_result;

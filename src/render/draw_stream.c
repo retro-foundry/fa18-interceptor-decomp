@@ -566,7 +566,7 @@ int draw_side_face(StreamPtr *stream) {
     ModelBound *bound = (ModelBound *)native_game_image.bound_record;
     uint8_t *in = clip_vertices();
     uint8_t *v;
-    int16_t a, b, first, second, shift = (int16_t)(bound->f06 & 15), grid = native_game_image.bound_shift;
+    int16_t a, b, first, second, shift = (int16_t)(bound->detail_levels & 15), grid = native_game_image.bound_shift;
     int16_t ax, az, ex, ez;
     int side, flagged, first_path;
     Vertex p0;
@@ -882,7 +882,7 @@ int draw_split_square(StreamPtr *stream) {
  * front of it (the BGE after ADD.L takes the true sign). */
 static int eye_side(int16_t a, int16_t b) {
     ModelBound *bound = (ModelBound *)native_game_image.bound_record;
-    int16_t shift = (int16_t)(bound->f06 & 15), grid = native_game_image.bound_shift;
+    int16_t shift = (int16_t)(bound->detail_levels & 15), grid = native_game_image.bound_shift;
     int16_t ax = (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)a))), az = (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)a)));
     int16_t ex = (int16_t)(ax - (*(GameWord *)((uint8_t *)&bound->f0A + ((int32_t)b))));
     int16_t ez = (int16_t)(az - (*(GameWord *)((uint8_t *)&bound->f0E + ((int32_t)b))));
@@ -1032,7 +1032,7 @@ static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height)
             if (!native_game_image.attitude_band) return 0;
             limit = -0x2000;
         } else {
-            if (record->f62 == 0x30 || level >= -0x10000 || record->f62 == 0x14) return 1;
+            if (record->object_type == 0x30 || level >= -0x10000 || record->object_type == 0x14) return 1;
             if ((int8_t)native_game_image.attitude_band <= 1) return 0;
             limit = -0xA0000;
         }

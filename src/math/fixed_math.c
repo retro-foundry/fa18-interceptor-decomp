@@ -453,12 +453,12 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     dy = height - r->height;
     if (dy < 0) dy = -dy;
     if (dx > 0x7F00 || dy > 0x7F00 || dz > 0x7F00) {
-        r->f4A = 0x7FFF;
+        r->range = 0x7FFF;
         if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
         return;
     }
     distance = (int16_t)magnitude3((int16_t)dx, (int16_t)dy, (int16_t)dz);
-    r->f4A = distance;
+    r->range = distance;
     r->u04.s04.u04.s04.state = (uint8_t)(r->u04.s04.u04.s04.state | 0x01);
     if (distance > 0x36C0) {
         if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
@@ -471,7 +471,7 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     }
     if (!native_game_image.script_record) return;
     if (distance > 0x1800) {
-        r->f4A = 0x7FFF;
+        r->range = 0x7FFF;
         r->f63 = (uint8_t)(r->f63 | 0xF0);
         return;
     }
@@ -486,8 +486,8 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
 void classify_record_range(ControlRecord *r) {
     int16_t band_x;
     r->f39 = (uint8_t)(r->f39 + 0x10);
-    if (r->f4A >= 0x480) {
-        int8_t period = r->f4A >= 0x900 ? 0x50 : 0x20;
+    if (r->range >= 0x480) {
+        int8_t period = r->range >= 0x900 ? 0x50 : 0x20;
         if (period >= (int8_t)(r->f39 & 0xF0)) return;
     }
     r->f39 = (uint8_t)(r->f39 & 0x0F);
@@ -509,8 +509,8 @@ void classify_selected_record_range(ControlRecord *r) {
     selected = native_game_image.selected_record;
     if (selected <= 0) return;
     r->f39 = (uint8_t)(r->f39 + 0x10);
-    if (r->f4A >= 0x480) {
-        int8_t period = r->f4A >= 0x900 ? 0x50 : 0x20;
+    if (r->range >= 0x480) {
+        int8_t period = r->range >= 0x900 ? 0x50 : 0x20;
         if (period >= (int8_t)(r->f39 & 0xF0)) return;
     }
     r->f39 = (uint8_t)(r->f39 & 0x0F);
@@ -531,7 +531,7 @@ void seed_projection(void) {
     } else {
         ControlRecord *r = control_record_at((int32_t)native_game_image.view_record);
         int16_t eye[3] = {0, 4, 18};
-        uint8_t type = r->f62;
+        uint8_t type = r->object_type;
         if (type == 0x30) { eye[1] = 1; eye[2] = -5; }
         else if (type == 0x11) { eye[1] = 5; eye[2] = 20; }
         for (i = 0; i < 3; i++) {
@@ -664,7 +664,7 @@ int condition_table_matches(const uint8_t *table) {
 /* The component and bound $C1FC42 compares; 1 when bound < component. */
 static int bound_less(uint16_t selector, int16_t offset) {
     ModelBound *r = ((ModelBound *)native_game_image.bound_record);
-    int shift = r->f06 & 15;
+    int shift = r->detail_levels & 15;
     switch ((selector & 0x0C00) >> 10) {
     case 1:
         return -native_game_image.projection_y < (int32_t)(int16_t)(*(const int16_t *)((const uint8_t *)r + (int32_t)offset + 0x0C) >> shift);

@@ -115,7 +115,7 @@ uint16_t poll_raw_keyboard_event(const InputEventHooks *h) {
 /* C13D34: both button bits consume the mirror only after both readiness
  * gates. Command $77 takes priority; signed values $78..$7F select $79. */
 void consume_changed_buttons(const InputEventHooks *h) {
-    uint32_t metric=((uint32_t)(*(int32_t *)&native_game_image.control[0].f72));
+    uint32_t metric=((uint32_t)(*(int32_t *)&native_game_image.control[0].fuel));
     uint16_t buttons, flags;
     uint8_t ready, level;
 
@@ -132,7 +132,7 @@ void consume_changed_buttons(const InputEventHooks *h) {
         native_game_image.function_key_level = 0x77;
 
     } else {
-        level=native_game_image.control[0].f2B;
+        level=native_game_image.control[0].phase_byte;
 
         if ((int8_t)level>=0x78) {
             native_game_image.function_key_level = 0x79;

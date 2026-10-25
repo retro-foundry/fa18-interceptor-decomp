@@ -22,7 +22,7 @@ RecordSteeringState select_record_roll(RecordSteeringState w){
  L(selection,(int16_t)w.turn==0?0:(int16_t)w.turn<0?4:8);return publish_roll(w);
 }
 RecordSteeringState select_record_turn(RecordSteeringState w){
- B(selection,w.record->f64);AND(selection,0x60);
+ B(selection,w.record->control_flags);AND(selection,0x60);
  if((uint8_t)w.selection==0x60){
   if(!(uint16_t)w.turn){return select_record_neutral(w);}
   if((int16_t)w.turn<0){
@@ -32,14 +32,14 @@ RecordSteeringState select_record_turn(RecordSteeringState w){
    if((int16_t)w.turn<=w.record->u56.s56.f58){return select_record_neutral(w);}
    B(selection,0x80);
   }
-  W(turn,w.record->f6A);
+  W(turn,w.record->angle_z);
   if((int16_t)w.turn>0x3840){if((int16_t)w.turn<=0x7030)OR(selection,8);}
   else{if((int16_t)w.turn>0x50)OR(selection,4);}
   return publish_roll(w);
  }
- {uint8_t flags=w.record->f64;
+ {uint8_t flags=w.record->control_flags;
   if(flags&0x80){
-   W(selection,w.record->f6A);
+   W(selection,w.record->angle_z);
    if((int16_t)w.selection>0x3840){if((int16_t)w.selection<=0x6ef0){L(selection,8);return publish_roll(w);}}
    else{if((int16_t)w.selection>=0x190){L(selection,4);return publish_roll(w);}}
   }

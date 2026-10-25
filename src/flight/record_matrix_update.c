@@ -16,10 +16,10 @@ void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *re
                           RecordMatrixSideHook side_hook, void *context) {
     ControlRecord *record = input->record;
     int i;
-    result->class30 = (record->f62 & 0xF0u) == 0x30;
+    result->class30 = (record->object_type & 0xF0u) == 0x30;
     if (result->class30) {
-        result->tracked = ((int16_t)record->f4C) > 0 && !native_game_image.post_input_event;
-        result->old_azimuth = ((int16_t)record->u66.s66.f68);
+        result->tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
+        result->old_azimuth = ((int16_t)record->u66.s66.heading);
         result->x = record->f3E;
         result->y = ((int32_t)record->f42);
         result->z = ((int32_t)record->f46);
@@ -62,7 +62,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
 
     bit0 = (record->u00.s00.u02.s02.f02b & 1) != 0;
     if (!bit0) {
-        d[1] = low_byte(d[1], record->f64);
+        d[1] = low_byte(d[1], record->control_flags);
         d[3] = low_byte(d[3], (uint8_t)d[1] & 0x10u);
         if (!((uint8_t)d[3])) {
             record->controls = record->controls & 0xC3u;
@@ -93,10 +93,10 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
             d[3] = low_byte(d[3], controls & 0x40u);
             if (!(controls & 0x40)) return 2;
         }
-        d[0] = low_byte(d[0], record->f62 & 0xF0u);
+        d[0] = low_byte(d[0], record->object_type & 0xF0u);
         if (((uint8_t)d[0]) != 0x10) {
             d[4] = low_word(d[4], 0xFC40u);
-            angle = ((int16_t)record->f6A);
+            angle = ((int16_t)record->angle_z);
             d[3] = low_word(d[3], (uint16_t)angle);
             if (angle > 0x3840) {
                 d[4] = low_word(d[4], (uint16_t)-(int16_t)d[4]);
@@ -108,14 +108,14 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
         if (state != 0 && state != 1 && state != 8) return 2;
         if (state == 0 || state == 1) {
             record->u04.s04.u04.s04.kind = 6;
-            record->f4C = 0x1E;
+            record->maneuver_timer = 0x1E;
         }
     }
 
     record->u00.s00.u00.head = record->u00.s00.u00.head | 0x2000u;
     angle = ((int16_t)record->f6C);
     d[4] = low_word(d[4], angle < 0x1000 ? 0xFD80u : angle < 0x2000 ? 0xFCE0u : 0xFBF0u);
-    angle = ((int16_t)record->f6A);
+    angle = ((int16_t)record->angle_z);
     d[3] = low_word(d[3], (uint16_t)angle);
     if (angle > 0x3840) {
         d[4] = low_word(d[4], (uint16_t)-(int16_t)d[4]);
@@ -128,7 +128,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[1] = low_byte(d[1], record->controls & 3u);
     d[1] = low_byte(d[1], (uint8_t)d[1] | (uint8_t)d[2]);
     record->controls = (uint8_t)d[1];
-    d[1] = low_byte(d[1], record->f64 & 6u);
+    d[1] = low_byte(d[1], record->control_flags & 6u);
     if ((uint8_t)d[1] == 6) record->u00.s00.u02.s02.f03 = record->u00.s00.u02.s02.f03 | 0x10u;
     return 2;
 }
@@ -150,7 +150,7 @@ static void smooth_record_velocity(ControlRecord *record, uint32_t d[8]) {
 
 static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMatrixSideHook side_hook, void *context, RecordMatrixRun *run) {
     int i;
-    if ((record->f62 & 0xF0u) == 0x10) {
+    if ((record->object_type & 0xF0u) == 0x10) {
         d[0] = low_byte(d[0], 0x10);
         d[0] = low_word(d[0], native_game_image.u58CC.cockpit_flags & 0x40u);
         if ((uint16_t)d[0]) {
@@ -176,7 +176,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
             if ((int16_t)d[3] == 0) {
                 d[3] = low_word(d[3], (uint16_t)d[3] << 8);
                 d[3] = low_word(d[3], (uint16_t)d[3] + (uint16_t)d[3]);
-                if (native_game_image.player_flags_g && record->f62 != 1) {
+                if (native_game_image.player_flags_g && record->object_type != 1) {
                     d[3] = 5;
                     goto divide;
                 }
@@ -187,7 +187,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
          * Its fine stored word truncates the negative carried fraction.
          * Select the lower integer divisor for that fractional countdown;
          * the stored timer/lifetime and every guidance update are retained. */
-        if((record->f62&0xf0u)==0)
+        if((record->object_type&0xf0u)==0)
             d[3]=low_word(d[3],(uint16_t)native_simulation_countdown_floor((uint8_t *)(record)+0x26,(int16_t)d[3]));
         if ((int16_t)d[3] <= 0) goto smoothing;
         if ((int16_t)d[3] > 15) d[3] = 15;
@@ -215,11 +215,11 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
             d[2] = low_word(d[2], 0);
             d[4] = low_word(d[4], 0);
         } else {
-            d[3] = low_byte(d[3], record->f62 & 0xF0u);
+            d[3] = low_byte(d[3], record->object_type & 0xF0u);
             if ((uint8_t)d[3] == 0x10 && (native_game_image.u59B4.stream_mode || native_game_image.menu_context_flag_03)) {
                 MatrixDepthAdjustment depth;
                 run->used_depth = 1;
-                d[7] = low_word(d[7], record->f6A);
+                d[7] = low_word(d[7], record->angle_z);
                 adjust_matrix_record_depth(record, d[3], d[5], d[6], d[7], &depth);
                 d[0] = low_word(d[0], (uint16_t)((int16_t)d[0] + (int16_t)depth.d3));
                 d[2] = low_word(d[2], (uint16_t)((int16_t)d[2] + (int16_t)depth.d5));
@@ -245,7 +245,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
     for (i = 0; i < 3; i++) {
         int angle=run->transformed_angles[i];
         if(native_simulation_time_active()) {
-            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->u66.s66.f66w + (2*i)))-baseline[i];
+            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->u66.s66.angle_x + (2*i)))-baseline[i];
             if(angle<0) angle+=28800;
             if(angle>=28800) angle-=28800;
         }
@@ -255,13 +255,13 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
 }
 
 int update_record_class30_matrix(ControlRecord *record) {
-    uint16_t angle = record->f6A;
+    uint16_t angle = record->angle_z;
     const uint16_t before=angle;
-    int tracked = ((int16_t)record->f4C) > 0 && !native_game_image.post_input_event;
+    int tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
 
     if (tracked) {
-        int32_t elevation = ((int16_t)record->u66.s66.f66w);
-        int32_t azimuth = ((int16_t)record->u66.s66.f68);
+        int32_t elevation = ((int16_t)record->u66.s66.angle_x);
+        int32_t azimuth = ((int16_t)record->u66.s66.heading);
         if (!native_game_image.context_select) {
             if (sw(angle) <= 0x3840) {
                 angle = (uint16_t)(angle - 0x7D0);
@@ -274,12 +274,12 @@ int update_record_class30_matrix(ControlRecord *record) {
             angle = 0;
         }
         angle=native_simulation_angle((uint8_t *)(record)+0x6a,before,angle);
-        record->f6A = angle;
+        record->angle_z = angle;
         track_direction(&elevation, &azimuth, record->f3E,
                         ((int32_t)record->f42), ((int32_t)record->f46), 0x7D0);
         set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
-        set_record_orientation(record, record->u66.s66.f66w, record->u66.s66.f68, angle);
+        set_record_orientation(record, record->u66.s66.angle_x, record->u66.s66.heading, angle);
     }
     return tracked;
 }
@@ -301,7 +301,7 @@ static uint16_t settle_third_angle(ControlRecord *record, uint16_t angle) {
     if (!(flags & 0x10)) return angle;
     /* C2D70C replaces the extracted angle with the record's previous roll
      * before settling it. The unrequested path retains the extracted angle. */
-    angle = record->f6A;
+    angle = record->angle_z;
     if (angle == 0x3840) return angle;
 
     if (sw(angle) > 0x3840) {
@@ -364,7 +364,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
 }
 
 int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
-    uint16_t old_first = record->u66.s66.f66w;
+    uint16_t old_first = record->u66.s66.angle_x;
     uint8_t state = record->u04.s04.u04.s04.kind;
     uint8_t flags = record->u00.s00.u02.s02.f03;
 
@@ -378,7 +378,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
             goto write_orientation;
         }
         if (native_game_image.record_updates_on && !(flags & 0x80) &&
-            (record->f62 & 0xF0) == 0x10) {
+            (record->object_type & 0xF0) == 0x10) {
             int16_t half = (int16_t)(sw(old_first) >> 1);
             int16_t threshold;
             if (half < 0x1C20) {
@@ -389,22 +389,22 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
             threshold = (int16_t)(((uint32_t)(uint16_t)threshold * 0x6Cu) >> 8);
             threshold = (int16_t)(threshold + (int16_t)(((uint32_t)(uint16_t)(record->f22 >> 8) *
                                                         (uint16_t)threshold) >> 6));
-            if (threshold < ((int16_t)record->f6E)) {
+            if (threshold < ((int16_t)record->speed)) {
                 record->f26 = 0;
                 record->status = (uint8_t)(record->status & ~0x04u);
             } else {
                 record->status = (uint8_t)(record->status | 0x04u);
                 if (!(record->u56.s56.f56w | ((uint16_t)record->u56.s56.f58) | record->f5A) ||
-                    (int16_t)(threshold >> 1) >= ((int16_t)record->f6E)) {
+                    (int16_t)(threshold >> 1) >= ((int16_t)record->speed)) {
                     angles[0] = speed_adjusted_first_angle(record, old_first);
                     goto write_orientation;
                 }
             }
         }
         if (sw(old_first) > 0x1770 && sw(old_first) < 0x5910) {
-            int16_t yaw_distance = abs_word((int16_t)(angles[1] - record->u66.s66.f68));
+            int16_t yaw_distance = abs_word((int16_t)(angles[1] - record->u66.s66.heading));
             int yaw_far = yaw_distance > 0x4B0 && yaw_distance < 0x6BD0;
-            int16_t roll_distance = abs_word((int16_t)(angles[2] - record->f6A));
+            int16_t roll_distance = abs_word((int16_t)(angles[2] - record->angle_z));
             if (yaw_far) yaw_distance = abs_word((int16_t)(yaw_distance - 0x3840));
             if (roll_distance > 0x4B0 && roll_distance < 0x6BD0) {
                 roll_distance = abs_word((int16_t)(roll_distance - 0x3840));
@@ -422,7 +422,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
-        const uint16_t *angle=(const uint16_t *)&record->u66.s66.f66w+i;   /* the three orientation words +66, +68, +6A */
+        const uint16_t *angle=(const uint16_t *)&record->u66.s66.angle_x+i;   /* the three orientation words +66, +68, +6A */
         angles[i]=native_simulation_angle(angle,*angle,angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);

@@ -76,7 +76,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     int outside;
     PT(root,FG_ROOT,((uint8_t *)&native_game_image.control[0])); W(primary,FG_PRIMARY,native_game_image.u59B4.stream_mode); ALW(primary,FG_PRIMARY,8); AW(primary,FG_PRIMARY,w.primary);
     if(!(uint16_t)w.primary) goto finished;
-    w.root=indexed(w.root,w.primary); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->f62); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
+    w.root=indexed(w.root,w.primary); B(rate_x,FG_RATE_X,((ControlRecord *)w.root)->object_type); AND_B(rate_x,FG_RATE_X,240); CB(w.rate_x,16);
     if((uint8_t)w.rate_x!=16) goto finished; CB(((ControlRecord *)w.root)->u04.s04.u04.s04.kind,8); if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
     B(primary,FG_PRIMARY,((ControlRecord *)w.root)->zone); if((int8_t)w.primary<0) goto finished;
     { int32_t zone=(int8_t)w.primary-1; SB(primary,FG_PRIMARY,1); if(zone<0) { native_game_image.error_code = (uint16_t)(30); f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }

@@ -61,7 +61,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
 
     memset(record, 0, 41 * 4);
     record->detail_shift = kind;
-    record->f62 = type;
+    record->object_type = type;
     record->f5E = index;
     record->f3A = (uint8_t)((source_word >> 8) & 0x7Fu);
     if (flags & 0x8000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 8u;
@@ -114,16 +114,16 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     if (height) {
         record->f7C = (uint8_t)(record->f7C | 0xE0u);
         record->f6C = 0x2000;
-        record->f6E = 0x2000;
+        record->speed = 0x2000;
     }
     record->u00.s00.u00.head = (uint16_t)((record->u00.s00.u00.head | 0x0140u) & 0x7FFFu);
     record->f5F = 0x44;
     record->f60 = 0x1F4;
-    record->f72 = 0x0061A800u;
+    record->fuel = 0x0061A800u;
     record->f63 = 0x3D;
-    record->f71 = 0xFF;
-    record->f64 = 0x06;
-    record->f64 = 0x10;
+    record->marker_heading = 0xFF;
+    record->control_flags = 0x06;
+    record->control_flags = 0x10;
     record_components(record, x, z, dx, dz, height);
     set_record_orientation(record, 0, 0, 0);
 }
@@ -159,7 +159,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         descriptor = slot->data;
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
-        if (record->f62 == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
+        if (record->object_type == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
         if (record->u00.s00.u00.s00.flags & 0x40u) continue;
 
         create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->f06), incoming_status);
@@ -193,7 +193,7 @@ static void initialize_special_scene_record(void) {
     native_game_image.model_descriptors[20] = native_game_image.model_descriptors[3];
     update_view_matrix();
     local_to_world(viewed, &native_game_image.view_matrix, 0, 0, 0x48, point);
-    record->f62 = 0x10;
+    record->object_type = 0x10;
     for (i = 0; i < 3; ++i) record->position[i] = point[i];
     x = (uint16_t)((uint16_t)((uint32_t)point[0] >> 16) >> 6);
     z = (uint16_t)((uint16_t)((uint32_t)point[2] >> 16) >> 6);

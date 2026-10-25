@@ -30,7 +30,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         if(item->f00<0) { return -1; }
         index=item->f04; ++item;
         record=(ControlRecord *)(((uint8_t *)&native_game_image.control[0])+(int32_t)(int16_t)(uint16_t)(index<<9));
-        type=record->f62; 
+        type=record->object_type; 
         if(type==0x15) continue;
         type&=0xf0u; 
         if(type!=0x10) continue;

@@ -120,7 +120,7 @@ w4=0xfff8; record=native_game_image.selected_control; word(h,record+40,30); w6=0
         if(bit(h,value,13)) {
             w2=0; w4=0xfff8; w6=0xffc8; record=native_game_image.selected_control; word(h,record+40,60);
         } else {
-            value=native_game_image.control[0].f62; 
+            value=native_game_image.control[0].object_type; 
             if(value==17) { w6=56; w4=0; w2=0; }
             else { w2=6; w4=1; w6=24; }
             record=native_game_image.selected_control; word(h,record+40,20);

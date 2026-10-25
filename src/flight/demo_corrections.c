@@ -86,7 +86,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         }
         ControlRecord *const r = control_record_at((int32_t)(512*slots[actor]));
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
-           !(r->u00.s00.u00.head&0x40) || r->f62!=a->kind || (unsigned)damaged(r)!=a->damaged ||
+           !(r->u00.s00.u00.head&0x40) || r->object_type!=a->kind || (unsigned)damaged(r)!=a->damaged ||
            ((r->u00.s00.u02.s02.f03&0x80)!=0)!=a->ground) {
             s->pose_step[actor]=0;
             ++s->skipped;continue;

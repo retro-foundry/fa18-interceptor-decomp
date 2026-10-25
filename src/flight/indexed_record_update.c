@@ -10,8 +10,8 @@
 #include "game/game_vars.h"
 #include "game/game_image.h"
 
-static uint8_t phase(ControlRecord *record) { return record->f2B; }
-static void set_phase(ControlRecord *record, uint8_t value) { record->f2B = value; }
+static uint8_t phase(ControlRecord *record) { return record->phase_byte; }
+static void set_phase(ControlRecord *record, uint8_t value) { record->phase_byte = value; }
 static uint16_t header(ControlRecord *record) { return record->u00.s00.u02.f02w; }
 static void set_header(ControlRecord *record, uint16_t value) { record->u00.s00.u02.f02w = value; }
 
@@ -107,7 +107,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     work->neg_word_6c = (int16_t)-((int16_t)record->f6C);
     native_game_image.current_record = (uint8_t *)record;
 
-    if (!record->f72) {
+    if (!record->fuel) {
         set_phase(record, 0);
         if (index == 0 && native_game_image.player_ready) {
             native_game_image.control_accumulator_companion = 0;
@@ -136,7 +136,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
             else if (controls == 2) phase_fall(record, index, step);
 
             if (index == 0) {
-                int16_t clipped = ((int8_t)record->f2B);
+                int16_t clipped = ((int8_t)record->phase_byte);
                 if (clipped < 0) clipped = 0;
                 if (native_game_image.player_ready &&
                     (((int16_t)native_game_image.input_ticks[2]) >= 0x3C0 || distance < 0x10)) {
@@ -151,7 +151,7 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
     }
 
     work->reference_distance = distance;
-    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)((int8_t)record->f2B) << 8);
+    work->phase_byte_scaled = (int16_t)((uint32_t)(int32_t)((int8_t)record->phase_byte) << 8);
 }
 
 IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
@@ -165,10 +165,10 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
         return INDEXED_COMMON_TAIL;
     if (!work->phase_byte_scaled && !(header(record) & 0x0008u))
         return INDEXED_EMPTY_ROUTE;
-    if (!record->f72) return INDEXED_EMPTY_ROUTE;
+    if (!record->fuel) return INDEXED_EMPTY_ROUTE;
     if (!(header(record) & 0x0008u)) return INDEXED_OTHER_ROUTE;
 
-    record->f72 = record->f72 + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-0x600);
+    record->fuel = record->fuel + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-0x600);
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
     if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
@@ -244,7 +244,7 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
     uint8_t flags = record->u04.s04.u04.s04.state;
 
     bound = (int16_t)(bound - (bound >> 2));
-    if (!(flags & 0x08u) && ((int8_t)record->f2B) < 0x0C) bound = 0;
+    if (!(flags & 0x08u) && ((int8_t)record->phase_byte) < 0x0C) bound = 0;
     if (!(flags & 0x44u)) bound = (int16_t)(bound >> 1);
     else if (record->status & 1u) bound = 0;
     work->comparison_bound = bound;
@@ -266,7 +266,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
     int16_t reduction = (int16_t)(magnitude >> 9);
     uint16_t h = header(record);
 
-    record->f72 = record->f72 + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-reduction);
+    record->fuel = record->fuel + (uint32_t)native_simulation_delta((uint8_t *)(record)+0x72,-reduction);
     if (phase_value >= 0) {
         work->current_word_6c = (int16_t)-work->neg_word_6c;
         if (h & 0x0080u) {
@@ -342,17 +342,17 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     else *word_6c = (int16_t)value;
 
     if (use_bounded_decay) {
-        int32_t phase_value = ((int8_t)record->f2B);
+        int32_t phase_value = ((int8_t)record->phase_byte);
         if (phase_value < 0x6C && phase_value > -0x6C) decay_outside_limit(word_6c, 7, 3);
         else *word_6c = (int16_t)value;
     }
     *word_6c = (int16_t)native_simulation_word(word_6c,before,(uint16_t)*word_6c);
     work->helper_record = (ControlRecord *)(((uint8_t *)&native_game_image.control[0]) + (int32_t)((int16_t)native_game_image.script_record));
     work->helper_m6c = ((int16_t)work->helper_record->f6C);
-    work->helper_m6e = ((int16_t)work->helper_record->f6E);
+    work->helper_m6e = ((int16_t)work->helper_record->speed);
     work->helper_old76 = ((int16_t)work->helper_record->f76);
     work->helper_enabled = native_game_image.record_updates_on != 0;
     update_record_76_78();
     record = ((ControlRecord *)native_game_image.current_record);
-    record->f6E = (uint16_t)(record->f78 + record->f6C);
+    record->speed = (uint16_t)(record->f78 + record->f6C);
 }

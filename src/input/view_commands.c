@@ -84,7 +84,7 @@ static ViewCommandExecution finish_mode(uint32_t event,const ViewCommandHooks *h
     native_game_image.view_mode_companion = (uint8_t)(0); native_game_image.mission_flags_b[5] = (uint8_t)(0xff);
     record = control_record_at((int32_t)native_game_image.view_record);
 
-    type=record->f62;
+    type=record->object_type;
     type&=0xf0;
     if(!compare(h,type,0x30))
         return (ViewCommandExecution){event,{.kind=VIEW_ACTION_RECORD_TYPE,.record_type=type}};

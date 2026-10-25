@@ -202,7 +202,7 @@ FlightCommandExecution execute_flight_command_result(const CommandRequest *r,int
     case COMMAND_HOOK:
         output.kind=FLIGHT_ACTION_PRESERVE; /* C25704 changes D0, preserves D4. */
         request_bit(h,native_game_image.u599A.bytes,1);
-        if(compare_byte(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].f62)),0x11)) break;
+        if(compare_byte(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].object_type)),0x11)) break;
         event=h->consume(h->context,FLIGHT_HOOK,child_event,carried).event;
         store_word(h,((uint8_t *)((uint8_t *)&native_game_image.control[0].u00.s00.u02.f02w)),player_record()->u00.s00.u02.f02w^0x8000);
         old=native_game_image.script_count; native_game_image.script_count = old^0x80;

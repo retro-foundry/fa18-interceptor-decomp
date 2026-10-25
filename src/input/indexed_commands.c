@@ -166,7 +166,7 @@ throttle_level:
     if(!compare(h,index,1)) {
         value=((uint8_t)native_game_image.function_key_level);
         if(!value) {
-            if(!compare_byte(h,player_record()->f2B,0x0c)) {
+            if(!compare_byte(h,player_record()->phase_byte,0x0c)) {
                 native_game_image.function_key_level = (uint8_t)(0xff); return selection_result(event,index);
             }
         }
