@@ -333,4 +333,4 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   pointer-keyed simulation-time fields or a read of an unset byte) is not found; the 68000 build has a fixed layout and does not see it.
 - Deterministic numbers: `menu_k3` 3482, `menu_k4` 3477 (latency file with the opening `1`s at 1985, 2032, 2688, 3437 for the
   one-iteration picture holds), `menu_k5` 3472 (`1063:1, 1069:0`), `menu_demo1` 3493 of 3501; `menu_f1..f4` 2350/1580/1805/1803 of 2501; `demo1` 3001.
-  The hold at 1759-1770 of k4 is still open (adding `1759:1` makes the rest worse).
+  k4 also has `1759:1` for the hold at 1760-1770 (the earlier "makes the rest worse" was the address-dependent runs): `menu_k4` 3488.
