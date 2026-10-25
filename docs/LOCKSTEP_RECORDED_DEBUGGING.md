@@ -315,3 +315,13 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 - The byte-swapped words at the placement entries' +0x0C..0x0F in a `memcmp=4F400:400` recording are only the dump: `alternate_list` is typed as
   16-bit words, but `PlacementEntry.extra` is a long, so the dump swaps its two halves separately (orig bytes 8E 00 00 xx, build 00 xx 8E 00 after
   the swap, which is the same long). The `extra`/`cell` union order is consistent with the original. The cause of the late marks is still open.
+
+### Option 5 1065-1070 / 1089-1094: the original holds the older picture for one iteration (fixed in the latency file)
+- The white marks (171 px) and the (120,186) gauge pixel (16 px) are not game state: the original shows the picture of the previous iteration
+  for exactly one iteration at the flight start (and once more later), i.e. `latency 1` for one update. `derive_latency` loses such single-iteration holds;
+  `menu_k5.fa18rec.latency` now has `1063:1, 1069:0`, which removes both windows (3455 -> 3472). The scene objects, the placement list, the draw
+  page and the frame counter were checked first and are equal (the `stream_skip&3` symbol gate and the placement refresh phase were tried with
+  offsets and made no difference). The same single-iteration holds are likely behind option 4's 1760-1770, 1986-1997 and 2033-2043 (its
+  `.latency` has the closing `0` entries but not the opening `1`); adding the openings at the update before each window broke the file
+  (1961 steps), so they need the right update steps (the hold starts one iteration before the closing entry's window, check with
+  `--pixels`).
