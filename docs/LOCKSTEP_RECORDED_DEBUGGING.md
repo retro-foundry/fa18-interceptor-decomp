@@ -249,6 +249,9 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   (b) the maneuver stream table `at_C2366A` (longs: flag, stream code) was initialised as words and read as longs (crash).
 - The memory dump swaps a union by its first widest member; `emit_game_data.py` now prefers a member with 2/4-byte leaves over a bytes-only
   one, and unions the code writes as words (orientation matrix, `angle_x/heading`) list the word member first.
-- Now: `menu_k3` 1423, `menu_k4` 2651, `menu_k5` 3048 of 3501. k3 flight (1146-2800): the picture matches except edge pixels: the
-  maneuver demo runs one update ahead (native C10D8A leaves its countdown one iteration earlier: orig 1147, native 1140). k4: the runway
-  swoop cinematic (C10C08..C10D8A, steps 1400-1900) leads the original (C10C68 at 1806 vs 1820).
+- The "one update ahead" flight picture was the picture latency: the replay derived it only after step 2900 (the demo's flight start).
+  `--flight-from N` moves that start (k3 1150, k4 1990, k5 1070; the first pass derives `NAME.latency` from it, so pass it the first time).
+  With it `menu_k3` is 3172, `menu_k5` 3198, `menu_k4` 2651 of 3501: k3 and k5 match from the flight start to the end, k4 differs in the
+  runway swoop cinematic (C10C08..C10D8A, steps 1400-1900; C10C68 at 1806 vs 1820). Left in k3: the menu->transition frames 154-158,
+  195-205, 278-284, 392-398, 1080-1087 and 1119-1126 (stage changes shown at the start of an iteration by the original) and typed-text
+  glyphs. `menu_f1L` gets worse with it (3461 vs 3482), so it keeps its old latency file.

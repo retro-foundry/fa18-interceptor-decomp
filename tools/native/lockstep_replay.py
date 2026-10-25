@@ -54,7 +54,7 @@ def read_exact(f, n):
     return out
 
 
-def derive_latency(path, updates, count):
+def derive_latency(path, updates, count, first=2900):
     """Per update, how many iterations older than the peer's picture the original's was: {update step: 0|1|2}."""
     native, orig = {}, {}
     for line in open(path):
@@ -69,7 +69,7 @@ def derive_latency(path, updates, count):
     for i in range(count):
         if i not in orig:
             continue
-        if prev_orig is not None and orig[i] != prev_orig and i > 2900:
+        if prev_orig is not None and orig[i] != prev_orig and i > first:
             top = genat[i]
             found = [top - k for k in range(3) if top - k >= 0 and gens[top - k] == orig[i]]
             if found and len(found) == 1:
@@ -97,6 +97,7 @@ def main():
     ap.add_argument('--clock', type=int, nargs=2, metavar=('SEC', 'USEC'), help='the original\'s clock at step 0 (read from the recorded memory when it holds $45AF2)')
     ap.add_argument('--clock-now', type=int, default=0, metavar='LEAD', help='give the peer the original\'s own clock reading recorded LEAD steps after the step (0 = the same step)')
     ap.add_argument('--column', type=int, nargs=3, metavar=('X', 'Y0', 'Y1'), help='print each step the first row in X between Y0 and Y1 whose pixel is the gauge green (orig, native); -1 = none')
+    ap.add_argument('--flight-from', type=int, default=2900, help='step from which the original draws flight frames (the picture latency and early flips are derived after it)')
     ap.add_argument('--no-early', action='store_true', help='do not tell the peer which steps the original flipped within (an update line and a changed picture at the same step)')
     ap.add_argument('--no-clock-begin', dest='clock_begin', action='store_false', help='do not give the timers\' begin sample (the recorded previous-seconds pair) separately from the poll sample')
     ap.add_argument('--dump-range', metavar='OFF:LEN', help='have the peer dump only this (hex) range instead of the recorded one; use with --mem-offset (compared against the recorded bytes at that offset)')
@@ -143,7 +144,7 @@ def main():
         elif l.startswith('update '):
             updates.append(seen)
     for u in updates:
-        if u > 2900 and u + 2 < len(steps):
+        if u > args.flight_from and u + 2 < len(steps):
             changed = lambda k: steps[k][0] != steps[k - 1][0]
             if changed(u):
                 flips[u] = 0
@@ -157,11 +158,12 @@ def main():
             sub = [sys.executable, os.path.abspath(__file__), args.recording, '--peer', args.peer, '--adf', args.adf, '--save-dir', args.save_dir, '--hashes', hash_path, '--no-latency']
             if args.demo: sub.append('--demo')
             if args.menu: sub.append('--menu')
+            sub += ['--flight-from', str(args.flight_from)]
             if args.tick_adjust: sub += ['--tick-adjust', str(args.tick_adjust)]
             if args.steps: sub += ['--steps', str(args.steps)]
             subprocess.run(sub, check=True, stdout=subprocess.DEVNULL)
             import json
-            json.dump({str(k): v for k, v in derive_latency(hash_path, updates, len(steps)).items()}, open(lat_path, 'w'))
+            json.dump({str(k): v for k, v in derive_latency(hash_path, updates, len(steps), args.flight_from).items()}, open(lat_path, 'w'))
         import json
         found = {int(k): v for k, v in json.load(open(lat_path)).items()}
         current = 0
@@ -184,7 +186,7 @@ def main():
             continue
         if line == 'step' and index in latency_at:
             pending.insert(len(pending) - 1, 'latency %d' % latency_at[index])
-        if not args.no_early and line == 'step' and index > 2900 and index < len(steps):
+        if not args.no_early and line == 'step' and index > args.flight_from and index < len(steps):
             if delay_back and delay_back[0] == index:   # back to the delay of the transcript after an early/late step
                 pending.insert(len(pending) - 1, 'delay %d' % delay_back[1])
                 delay_back = None
