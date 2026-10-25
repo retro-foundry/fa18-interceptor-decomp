@@ -497,26 +497,6 @@ GAME_FIELD_AT(Shape_w0_b6, b6, b6, 0x06);
 
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
-typedef struct GAME_PACKED Shape_l0_l4_l8_and_5_more_009f6f {
-    int32_t l0; /* +00 */
-    int32_t l4; /* +04 */
-    int32_t l8; /* +08 */
-    uint8_t unknown_0C[26];
-    uint16_t w26; /* +26: the flag word (bit 13 and bit 0 are tested) */
-    uint8_t unknown_28[6];
-    int16_t w2E; /* +2E */
-    int16_t w30; /* +30 */
-    int16_t w32; /* +32 */
-} Shape_l0_l4_l8_and_5_more_009f6f;
-GAME_RECORD_SIZE(Shape_l0_l4_l8_and_5_more_009f6f, 0x34);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, l0, l0, 0x00);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, l4, l4, 0x04);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, l8, l8, 0x08);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, w26, w26, 0x26);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, w2E, w2E, 0x2E);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, w30, w30, 0x30);
-GAME_FIELD_AT(Shape_l0_l4_l8_and_5_more_009f6f, w32, w32, 0x32);
-
 /* Placeholder: the offsets and widths the code reads through a pointer;
  * fields are named by width (b w l) and offset until the data is understood. */
 typedef struct GAME_PACKED Shape_l14 {

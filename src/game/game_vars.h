@@ -9,6 +9,7 @@
 #include "game/shapes.h"
 #include "game/model_data.h"
 #include "audio/audio_records.h"
+#include "flight/record_layouts.h"
 
 /* Game variables in the 64 KB page at $000000, one field per address the code reads or writes. */
 #define Vars_00_base 0x000000u
@@ -3920,7 +3921,7 @@ typedef struct GAME_PACKED GameData {
     uint32_t origin_auxiliary_delta; /* +5C4E */
     uint32_t origin_auxiliary_delta_04; /* +5C52 */
     uint32_t origin_candidate_triple[7]; /* +5C56 */
-    int16_t slot_table[640]; /* +5C72: 20 slots of 64 bytes; every field is a word or a long of words (the flag word is at +26) */
+    RecordSlot slot_table[20]; /* +5C72: the motion slots, one per control record index */
     uint8_t at_C46172[6]; /* +6172 */
     uint8_t at_C46178[8]; /* +6178 */
     uint16_t var_C46180; /* +6180 */

@@ -8,6 +8,7 @@
 #include "game/memory.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "flight/record_layouts.h"
 #include "game/game_vars.h"
 #include "game/game_image.h"
 #include "render/render_layouts.h"
@@ -369,20 +370,20 @@ static int16_t distance_part(int32_t a, int32_t b) {
 int flagged_slot_in_range(void) {
     int i;
     for (i = SLOT_COUNT - 1; i >= 0; i--) {
-        Shape_l0_l4_l8_and_5_more_009f6f *slot = (((Shape_l0_l4_l8_and_5_more_009f6f *)(((uint8_t *)&native_game_image.slot_table) + ((SLOT_SIZE * i)))));
+        RecordSlot *slot = (((RecordSlot *)(((uint8_t *)&native_game_image.slot_table) + ((SLOT_SIZE * i)))));
         ControlRecord *record;
         Observer *observer = (&native_game_image.observer);
         int16_t near, far;
-        if (!(slot->w26 & 0x0001)) continue;
-        if (!(slot->w26 & 0x2000) && !native_game_image.context_select) return 0;
-        record = control_record_at((int32_t)(int16_t)(slot->w2E << 9));
+        if (!(slot->flags & 0x0001)) continue;
+        if (!(slot->flags & 0x2000) && !native_game_image.context_select) return 0;
+        record = control_record_at((int32_t)(int16_t)(slot->record << 9));
         near = (int16_t)magnitude3(distance_part(((int32_t)record->u14.position_x), observer->position_x),
                                    distance_part(record->position_y, observer->position_y),
                                    distance_part(((int32_t)record->position_z), observer->position_z));
         far = (int16_t)magnitude3(
-            distance_part(slot->l0 + (int32_t)((uint32_t)(int32_t)slot->w30 << 22), observer->position_x),
-            distance_part(slot->l4, observer->position_y),
-            distance_part(slot->l8 + (int32_t)((uint32_t)(int32_t)slot->w32 << 22), observer->position_z));
+            distance_part(slot->x + (int32_t)((uint32_t)(int32_t)slot->cell_x << 22), observer->position_x),
+            distance_part(slot->y, observer->position_y),
+            distance_part(slot->z + (int32_t)((uint32_t)(int32_t)slot->cell_z << 22), observer->position_z));
         return near > far ? 0 : 1;
     }
     return 0;
