@@ -122,7 +122,14 @@ void native_amiga_audio_event(void *context,const NativeAudioEvent *event) {
      * without replacing this exact check, including mutable source buffers. */
     if(a->has_last[c] && a->lengths[c][previous]==bytes &&
         native_amiga_audio_equal(buffer(a,c,previous),event->buffer.data,bytes)) return;
-    if(!reap_ready(a,c,slot)) return;
+    if(!reap_ready(a,c,slot)) {
+        /* The waveform before the current one is still finishing its cycle. Dropping the handoff would leave the
+         * old buffer repeating (the music goes silent until some other voice event restarts it): cancel the old
+         * waveform instead, so the queued current one starts now, and reuse its buffer. */
+        if(a->failed) return;
+        AbortIO((struct IORequest *)a->request[c][slot]);
+        if(!reap(a,c,slot)) {a->failed=1;return;}
+    }
     memcpy(buffer(a,c,slot),event->buffer.data,bytes);
     struct IOAudio *r=a->request[c][slot];
     r->ioa_Request.io_Command=CMD_WRITE;r->ioa_Request.io_Flags=ADIOF_PERVOL;
