@@ -416,9 +416,10 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C0D730[1056];
     ModelDataB model_data_b; /* $C0DB50: models in a code gap */
     uint8_t at_C0DDAE[8752]; /* $C0DDAE */
-    uint32_t var_C0FFDE; /* +FFDE */    uint8_t unknown_C0FFE2[30];
-    /* $C10000 */
-    union GAME_PACKED { uint32_t unknown_C10000_l[4]; uint8_t unknown_C10000[16]; };
+    /* +FFDE: C0FECE's table of mode keys (9, 7D, 3, 2, 1, 7F), each with the BRA to its arm; scanned from the last */
+    struct GAME_PACKED { uint32_t key; uint16_t branch; int16_t displacement; } mode_branch[6];
+    /* $C1000E */
+    uint8_t unknown_C1000E[2];
     uint8_t unknown_C10000_0010[2];
     uint8_t * unknown_C10000_0012[1];
     uint32_t unknown_C10000_0016[1];
@@ -4172,7 +4173,7 @@ GAME_FIELD_AT(GameData, raw_key_latch, raw_key_latch, 0x8182);
 GAME_FIELD_AT(GameData, max_y_2de, max_y_2de, 0x8490);
 GAME_FIELD_AT(GameData, sound_voices, sound_voices, 0xA438);
 GAME_FIELD_AT(GameData, display_candidate_inputs, display_candidate_inputs, 0xD720);
-GAME_FIELD_AT(GameData, var_C0FFDE, var_C0FFDE, 0xFFDE);
+GAME_FIELD_AT(GameData, mode_branch, mode_branch, 0xFFDE);
 GAME_FIELD_AT(GameData, at_C00000, at_C00000, 0x0);
 GAME_FIELD_AT(GameData, at_C07FE4, at_C07FE4, 0x7FE4);
 GAME_FIELD_AT(GameData, at_C08012, at_C08012, 0x8012);

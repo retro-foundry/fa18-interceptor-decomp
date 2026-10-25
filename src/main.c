@@ -201,6 +201,7 @@ static const char *lockstep_mem_path;static uint32_t lockstep_mem_offset,lockste
 static uint8_t lockstep_ring[4][320*256*3];   /* the last frames: a later "delay" answers with an earlier picture */
 static unsigned lockstep_count,lockstep_delay;
 static void lockstep_emit(const NativeFrontend *game) {
+    if(getenv("LSDBG")) fprintf(stderr,"LS %u screen %s stage %x granted %u mode %u cd %d\n",lockstep_count,native_frontend_screen(game),(unsigned)native_game_image.stage_callback,game->flight_cadence.granted,native_game_image.mode_select,(int16_t)native_game_image.post_input_countdown);
     fprintf(lockstep_out,"frame %u 320 256 %s ",game->ticks,native_frontend_screen(game));
     /* the scanlines (offset / 40) of the glyphs written since the last frame, or "-" */
     for(unsigned i=0;i<game->glyph_log_count;++i) fprintf(lockstep_out,"%s%u.%02u",i?",":"",game->glyph_log[i]/40,game->glyph_chars[i]%100u);
@@ -208,12 +209,13 @@ static void lockstep_emit(const NativeFrontend *game) {
     fputc('\n',lockstep_out);
     ((NativeFrontend *)game)->glyph_log_count=0;
     static int palette_loaded;   /* the original's colour registers are zero until the driver's first palette: its first picture is black */
+    const int palette_given=native_lockstep_palette_pending;   /* the driver's registers of this step are the picture's own */
     if(native_lockstep_palette_pending) {native_lockstep_palette_pending=0;palette_loaded=1;for(unsigned i=0;i<32;++i) ((NativeFrontend *)game)->palette[i]=native_lockstep_palette[i];}
 #ifdef FA18_COMPACT_VIDEO
     const int fog=game->chunky && game->chunky->canvas && game->chunky->canvas->atmosphere.active && native_flight_enabled(game);
 #endif
     /* The original's colour registers are read before this step's palette load lands: use the previous step's. */
-    static uint16_t palette_before[32],palette_now[32];const int lockstep_palette_late=lockstep_count>100;
+    static uint16_t palette_before[32],palette_now[32];const int lockstep_palette_late=lockstep_count>100 && !palette_given;
     memcpy(palette_before,palette_now,sizeof palette_before);memcpy(palette_now,game->palette,sizeof palette_now);
     uint8_t *frame=lockstep_ring[lockstep_count&3];
     for(unsigned i=0;i<320*256;++i) {
@@ -272,7 +274,7 @@ static int lockstep_commands(NativeFrontend *game,int *emit_pending) {
 int main(int argc,char **argv) {
     if(!amiga_sdl_memory_install()) {fputs("Cannot install fixed SDL memory arena before startup\n",stderr);return 1;}
     const char *adf="local/media/fa18.adf",*save_dir="saves-native",*ppm=NULL,*replay=NULL,*data_out=NULL; int headless=0,running=1,result=1,lockstep=0,lockstep_emit_pending=0;
-    unsigned frames=0,iterations=0,presentation_frames=0;int start_demo=0;
+    unsigned frames=0,iterations=0,presentation_frames=0;int start_demo=0,start_menu=0;
     size_t events=0,next=0,event_capacity=0; HostEvent *host_events=NULL; char error[256];
     const char *input=NULL;NativeReplay loop={0};
     const char *input_anchors=NULL,*input_anchor_report=NULL;
@@ -304,6 +306,7 @@ int main(int argc,char **argv) {
         else if(!strcmp(argv[i],"--lockstep")) {lockstep=1;headless=1;}
         else if(i+1<argc && !strcmp(argv[i],"--mem-path")) lockstep_mem_path=argv[++i];
         else if(!strcmp(argv[i],"--demo")) start_demo=1;
+        else if(!strcmp(argv[i],"--menu")) start_menu=1;
         else if(!strcmp(argv[i],"--help")) { puts("fa18_native [--adf PATH] [--lockstep (headless; a peer drives it over stdin/stdout, see main.c)] [--demo (start directly in the recorded flight)] [--save-dir PATH] [--headless --frames N] [--replay E9K] [--input FA18_LOOP_INPUT_V1|FA18_GAME_INPUT_V1 --iterations N] [--input-anchors FILE --input-anchors-out PATH (diagnostics)] [--timing fixed|original (window default fixed; headless default original)] [--simulation-hz original|50|60|x7 (original ~7.2 Hz; default original; selects fixed timing)] [--demo-corrections on|off (default on; original disk demo only)] [--render-hz N (window default monitor refresh; headless default 60; 0 uncapped window)] [--aspect original|amiga (amiga: 320x256 at 4:3; default original)] [--atmosphere on|off (overrides saved fog at startup; default off)] [--presentation-ppm PATH] [--clock host|pal (fixed requires pal)] [--clock-report PATH] [--ppm PATH] [--data-out PATH] [--wav PATH] [--audio-rate 44100|48000 (startup; default 48000)] [--frame-times PATH] [--memory-report PATH] [--hidden (window diagnostics)] [--recorded-input-only (replay diagnostics)] [--frame-capture FIRST[+COUNT] PREFIX] [--frame-capture-entry-only] [--flight-trace PATH] [--frame-delta FIRST[+COUNT] PATH] [--audio-trace PATH] [--capture-budget-mib N (default 512)]"); free(game); return 0; }
         else if(i+1<argc && !strcmp(argv[i],"--adf")) adf=argv[++i];
         else if(i+1<argc && !strcmp(argv[i],"--save-dir")) save_dir=argv[++i];
@@ -530,6 +533,12 @@ int main(int argc,char **argv) {
         game->simulation_draw=1;
     }
     if(start_demo) native_frontend_start_demo(game);
+    else if(start_menu) {   /* --menu: the main menu, its startup pause over (lockstep from a snapshot taken there) */
+        native_storage_bind(&game->storage);native_audio_bind(&game->audio);
+        native_frontend_start_menu(game);
+        native_menu_resume(&game->menu_setup,game->menu_setup.ready_tick);
+        native_menu_tick(game);
+    }
     /* C0F992's mode-three branch, which the demo shortcut skips, sets the event flag that holds the frame counter (at zero) until C0FA80. */
     if(lockstep && start_demo) {native_game_image.post_input_event=1;native_game_image.u58DA.stream_skip=0;}
     game->flight_cadence.enabled=fixed_timing;
