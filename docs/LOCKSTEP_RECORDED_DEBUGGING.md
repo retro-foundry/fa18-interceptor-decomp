@@ -335,3 +335,6 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
   byte-swapped, so the walk followed garbage offsets out of the array into whatever lay next to it, which depends on where the allocations sit.
   It now reads the payload big-endian (`packet_word`/`packet_point`) like the other map packet code; five unpinned runs of k4 agree, and the numbers
   are the same as the earlier pinned ones, so no recording depended on the garbage. The `setarch -R` pin in `lockstep_replay.py` is removed again.
+- The menu wipe (measured on the original: 153 menu, 154 the top 124 rows cleared, 155-156 black, 157 the countdown message) is now reproduced in
+  `run_updates` for the iteration that reads the key (stage C0FECE, no iteration for four frames): `menu_k3` 3486, `menu_k4` 3492, `menu_k5` 3475,
+  `menu_demo1` 3495, `menu_f1..f4` 2353/1583/1808/1806.

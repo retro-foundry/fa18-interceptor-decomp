@@ -735,15 +735,6 @@ static void run_updates(NativeFrontend *game) {
     if(intro_family(screen) && !n && native_game_image.stage_callback==STAGE_ADVANCE_DELAYED_MENU && game->ticks-game->stage_since<INTRO_COUNTDOWN_START_TICKS) {
         native_display_read_pixels(game); memset(game->indices,0,320*256);
     }
-    /* Lockstep: the iteration that reads the key is long (about four frames): the original shows its picture, the wiped menu with the
-     * countdown message, when it finishes, so until then the menu's last picture stays on show. */
-    static unsigned idle_steps;
-    if(n) idle_steps=0;
-    else if(game->flight_cadence.external && intro_family(screen) && native_game_image.stage_callback==STAGE_ADVANCE_DELAYED_MENU &&
-            native_lockstep_shown_valid && ++idle_steps>=4) {
-        if(game->chunky) memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],320*200);
-        else {native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,320*200);}
-    }
     /* The menu publishes its missions and pilot-log pages without leaving the same sequencer, so they keep the
      * menu's rate; any other screen change ends the tick's iterations. */
     for(;n && (game->screen==screen || (menu_family(screen) && menu_family(game->screen)) ||
@@ -766,6 +757,19 @@ static void run_updates(NativeFrontend *game) {
         native_frontend_update(game);
         if(intro_family(game->screen) && !game->flight_cadence.external) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }
+    /* Lockstep: the iteration that reads the key is long (about four frames) and the original wipes the menu inside it, band by band:
+     * the menu stays on show, then its top part is cleared (rows 0-123), then the screen is black for two frames, and then the
+     * countdown message appears (measured on the options 3-5 recordings and the F-keys: 153 menu, 154 half, 155-156 black, 157 message). */
+    static unsigned idle_steps,black_left;
+    if(game->flight_cadence.external && intro_family(screen) && native_game_image.stage_callback==STAGE_ADVANCE_DELAYED_MENU && native_lockstep_shown_valid) {
+        if(n) idle_steps=0; else ++idle_steps;
+        if(idle_steps==2) {memset(native_lockstep_shown,0,320*124);black_left=3;}
+        else if(black_left) {
+            if(--black_left) memset(native_lockstep_shown,0,sizeof native_lockstep_shown);
+            else if(game->chunky) memcpy(native_lockstep_shown,game->chunky->pages[game->displayed_page],320*200);
+            else {native_display_read_pixels(game);memcpy(native_lockstep_shown,game->indices,320*200);}
+        }
+    } else {idle_steps=0;black_left=0;}
     /* Iterations the original made that this screen has no update for (the title) are not banked. */
     if(game->flight_cadence.external) game->flight_cadence.consumed=game->flight_cadence.granted;
     /* C0FA04 shows nothing; the update that handed over to it would otherwise show the last page drawn. */
