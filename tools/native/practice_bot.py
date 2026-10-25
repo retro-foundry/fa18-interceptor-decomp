@@ -131,8 +131,9 @@ def main():
         me = record(peer.ram(PLAYER, 0x100))
         decisions += 1
         control(peer, me, args)
+        if state['phase'] == 'level' and decisions % 30 == 0:
+            peer.key(TRIGGER, True); peer.key(TRIGGER, False)    # answers the maneuver prompt (the message cycles $2E..$34)
         if os.environ.get('LEAD') and state['phase'] == 'level' and decisions % 5 == 0:
-            if decisions % 30 == 0: peer.key(TRIGGER, True); peer.key(TRIGGER, False)
             msg = struct.unpack('<H', peer.ram(0xC45ADE, 2))[0]
             r4 = record(peer.ram(PLAYER + 4 * RECORD, 0x100))
             print('rec4', peer.step_no, 'msg %04x' % msg, 'd(x,y,z)=(%d,%d,%d) hdg %d pitch %d roll %d spd %d head %04x' % ((r4['x'] - me['x']) >> 8, (r4['y'] - me['y']) >> 8, (r4['z'] - me['z']) >> 8, r4['heading'], signed(r4['pitch']), signed(r4['roll']), r4['speed'], r4['head']), flush=True)
