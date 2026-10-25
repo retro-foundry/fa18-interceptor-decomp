@@ -43,5 +43,5 @@ StreamPtr skip_to_type_block(StreamPtr script) {
 
 int viewed_record_flagged(void) {
     if (native_game_image.context_select) return 0;
-    return (control_record_at((int32_t)native_game_image.view_record)->u04.s04.u04.s04.state & 0x40) != 0;
+    return (control_record_at((int32_t)native_game_image.view_record)->state & 0x40) != 0;
 }

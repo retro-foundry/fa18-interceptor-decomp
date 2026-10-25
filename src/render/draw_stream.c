@@ -1013,10 +1013,10 @@ int draw_square_faces(StreamPtr *stream) {
  * 0 not (the command returns 1), -1 far below (the command returns -1). */
 static int shadow_wanted(ControlRecord *record, uint8_t *frame, int32_t *height) {
     int32_t level = ((int32_t)native_game_image.target_point.y), floor;
-    uint8_t kind = record->u04.s04.u04.s04.state & 0xC0;
+    uint8_t kind = record->state & 0xC0;
 
     if (kind != 0 && kind != 0xC0) return 0;
-    if (record->u04.s04.u04.s04.state & 0x40) {
+    if (record->state & 0x40) {
         floor = (int32_t)(int16_t)-((int16_t)record->f4E) << 8;
         if (level >= floor) return 0;
         level = (level - floor) >> (native_game_image.bound_shift & 63);

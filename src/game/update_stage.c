@@ -51,9 +51,9 @@ after_records:
         uint16_t x,z;
 
         classify_stage_rate(hooks, record);
-        x=record->u04.s04.u06.s06.u06.cell_x; native_game_image.grid_origin_x = x;
-        z=record->u04.s04.u06.s06.u08.cell_z; native_game_image.grid_origin_z = z;
-        native_game_image.selector_b = record->u0A.s0A.f0Ab;
+        x=record->cell_x; native_game_image.grid_origin_x = x;
+        z=record->cell_z; native_game_image.grid_origin_z = z;
+        native_game_image.selector_b = record->f0Ab;
         native_game_image.condition_byte_a = reverse_cell(x,z);
 
     } else {

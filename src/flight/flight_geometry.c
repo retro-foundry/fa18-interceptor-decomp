@@ -45,12 +45,12 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
     w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.primary=low_word(w.primary,(uint16_t)(native_game_image.u59B4.stream_mode)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
     if(!(uint16_t)w.primary) goto finished;
     w.root=indexed(w.root,w.primary); w.rate_x=low_byte(w.rate_x,(uint8_t)(((ControlRecord *)w.root)->object_type)); w.rate_x=low_byte(w.rate_x,(uint8_t)(w.rate_x&(240))); 
-    if((uint8_t)w.rate_x!=16) goto finished; if(((ControlRecord *)w.root)->u04.s04.u04.s04.kind==8) goto finished;
+    if((uint8_t)w.rate_x!=16) goto finished; if(((ControlRecord *)w.root)->kind==8) goto finished;
     w.primary=low_byte(w.primary,(uint8_t)(((ControlRecord *)w.root)->zone)); if((int8_t)w.primary<0) goto finished;
     { int32_t zone=(int8_t)w.primary-1; w.primary=low_byte(w.primary,(uint8_t)(w.primary-1)); if(zone<0) { native_game_image.error_code = 30; f->work=w; f->phase=ZONE_AFTER_FAULT; return 0; } }
     w.primary=low_word(w.primary,(uint16_t)(int16_t)(int8_t)w.primary); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary)));
-    w.rate_x=low_word(w.rate_x,(uint16_t)(((ControlRecord *)w.root)->u04.s04.u06.s06.u06.cell_x)); w.rate_y=low_word(w.rate_y,(uint16_t)(((ControlRecord *)w.root)->u04.s04.u06.s06.u08.cell_z));
-    w.scene=indexed(((uint8_t *)&native_game_image.u9720.zone_areas),w.primary); w.scene=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->u00.f00l)); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
+    w.rate_x=low_word(w.rate_x,(uint16_t)(((ControlRecord *)w.root)->cell_x)); w.rate_y=low_word(w.rate_y,(uint16_t)(((ControlRecord *)w.root)->cell_z));
+    w.scene=indexed(((uint8_t *)&native_game_image.u9720.zone_areas),w.primary); w.scene=((uint8_t *)(uintptr_t)(((ControlRecord *)w.scene)->f00l)); load_words(&w,w.scene,0x1e,-1,h); w.scene+=8;
     outside=(int16_t)w.rate_x<(int16_t)w.detail;
     if(!outside) { outside=(int16_t)w.rate_x>(int16_t)w.x; }
     if(!outside) { outside=(int16_t)w.rate_y<(int16_t)w.y; }
@@ -68,7 +68,7 @@ int advance_record_zone_exit(ZoneExitFrame *f,const GeometryHooks *h) {
         
         if(((ControlRecord *)w.root)->region_state==3) ((ControlRecord *)w.root)->region_state = 5;
         else { if(((ControlRecord *)w.root)->region_state==4) ((ControlRecord *)w.root)->region_state = 5; }
-        ((ControlRecord *)w.root)->u00.s00.u00.head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
+        ((ControlRecord *)w.root)->head &= (uint16_t)(0xfffe); f->work=w; f->phase=ZONE_AFTER_PLACE; return 0;
     } while(decrement(&w.primary,FG_PRIMARY,h));
 finished:
     f->work=w; f->phase=ZONE_COMPLETE; return 1;

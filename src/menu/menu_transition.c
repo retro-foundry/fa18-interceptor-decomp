@@ -149,7 +149,7 @@ void advance_delayed_menu(const MenuTransitionHooks *h) {
          native_game_image.pause_a = (uint8_t)(0);
          native_game_image.context_select = (uint8_t)(1); native_game_image.context_state = (uint8_t)(0);
         native_game_image.context_smooth = (uint8_t)(1); native_game_image.target_record = (uint16_t)(4); native_game_image.view_record = (int16_t)(0x800); native_game_image.view_side = (uint8_t)(3);
-        request=native_game_image.control[4].u00.s00.u02.f02w|0x100u;
+        request=native_game_image.control[4].f02w|0x100u;
 
         word(h,SECONDARY_REQUEST_FLAGS,request); callback(h,STAGE_LEAVE_MENU_AFTER_COUNTDOWN_C10272); break;
     case 32:

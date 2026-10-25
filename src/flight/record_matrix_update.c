@@ -19,7 +19,7 @@ void update_record_matrix(const RecordMatrixInput *input, RecordMatrixResult *re
     result->class30 = (record->object_type & 0xF0u) == 0x30;
     if (result->class30) {
         result->tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
-        result->old_azimuth = ((int16_t)record->u66.s66.heading);
+        result->old_azimuth = ((int16_t)record->heading);
         result->x = record->direction_x;
         result->y = ((int32_t)record->direction_y);
         result->z = ((int32_t)record->direction_z);
@@ -60,7 +60,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[4] = low_word(d[4], 0);
     if (!native_game_image.u59B4.stream_mode) return native_game_image.post_input_event ? 0 : 2;
 
-    bit0 = (record->u00.s00.u02.s02.f02b & 1) != 0;
+    bit0 = (record->f02b & 1) != 0;
     if (!bit0) {
         d[1] = low_byte(d[1], record->control_flags);
         d[3] = low_byte(d[3], (uint8_t)d[1] & 0x10u);
@@ -69,7 +69,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
             return 2;
         }
     }
-    state = record->u04.s04.u04.s04.kind;
+    state = record->kind;
     if (state != 6 && state != 10) {
         if (bit0) return 2;
         controls = (uint8_t)d[1];
@@ -77,7 +77,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
         if (controls & 0x08) {
             d[3] = low_byte(d[3], controls & 0x04u);
             if (!(controls & 0x04)) {
-                record->u00.s00.u00.head = record->u00.s00.u00.head & 0xDFFFu;
+                record->head = record->head & 0xDFFFu;
                 d[3] = low_byte(d[3], controls & 0x40u);
                 if (!(controls & 0x40)) return 2;
             }
@@ -86,7 +86,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
         } else {
             d[3] = low_byte(d[3], controls & 0x02u);
             if (!(controls & 0x02)) {
-                record->u00.s00.u00.head = record->u00.s00.u00.head & 0xDFFFu;
+                record->head = record->head & 0xDFFFu;
                 d[3] = low_byte(d[3], controls & 0x20u);
                 if (!(controls & 0x20)) return 2;
             }
@@ -107,12 +107,12 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
         d[0] = low_byte(d[0], state);
         if (state != 0 && state != 1 && state != 8) return 2;
         if (state == 0 || state == 1) {
-            record->u04.s04.u04.s04.kind = 6;
+            record->kind = 6;
             record->maneuver_timer = 0x1E;
         }
     }
 
-    record->u00.s00.u00.head = record->u00.s00.u00.head | 0x2000u;
+    record->head = record->head | 0x2000u;
     angle = ((int16_t)record->target_speed);
     d[4] = low_word(d[4], angle < 0x1000 ? 0xFD80u : angle < 0x2000 ? 0xFCE0u : 0xFBF0u);
     angle = ((int16_t)record->angle_z);
@@ -129,7 +129,7 @@ static int choose_record_motion(ControlRecord *record, uint32_t d[8]) {
     d[1] = low_byte(d[1], (uint8_t)d[1] | (uint8_t)d[2]);
     record->controls = (uint8_t)d[1];
     d[1] = low_byte(d[1], record->control_flags & 6u);
-    if ((uint8_t)d[1] == 6) record->u00.s00.u02.s02.f03 = record->u00.s00.u02.s02.f03 | 0x10u;
+    if ((uint8_t)d[1] == 6) record->f03 = record->f03 | 0x10u;
     return 2;
 }
 
@@ -137,7 +137,7 @@ static void smooth_record_velocity(ControlRecord *record, uint32_t d[8]) {
     int i;
     for (i = 0; i < 3; i++) {
         int lane = i * 2;
-        uint16_t *field=(uint16_t *)&record->u56.s56.f56w+i;   /* the three velocity words +56, +58, +5A */
+        uint16_t *field=(uint16_t *)&record->f56w+i;   /* the three velocity words +56, +58, +5A */
         const void *const at=field;const uint16_t before=*field;
         d[5 + i] = signed_word(before);
         d[5 + i] = halve_sum_word(d[5 + i], d[lane]);
@@ -160,13 +160,13 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
             if (side_hook) side_hook(context, RECORD_MATRIX_SIDE_AFTER, d);
         }
         for(i=0;i<3;i++) {
-            const uint16_t *field=(const uint16_t *)&record->u56.s56.f56w+i;
+            const uint16_t *field=(const uint16_t *)&record->f56w+i;
             d[2*i]=low_word(d[2*i],i==2?native_simulation_control_motion(field,*field):*field);
         }
         return;
     }
 
-    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], ((uint16_t)*(GameWord *)((uint8_t *)&record->u50.s50.pending + ((int32_t)(2 * i)))));
+    for (i = 0; i < 3; i++) d[2 * i] = low_word(d[2 * i], ((uint16_t)*(GameWord *)((uint8_t *)&record->pending + ((int32_t)(2 * i)))));
     if (record->status & 0x20) d[3] = 10;
     else {
         int8_t selector = ((int8_t)record->view_link);
@@ -245,7 +245,7 @@ void update_record_nonclass_matrix(ControlRecord *record, RecordMatrixRun *run, 
     for (i = 0; i < 3; i++) {
         int angle=run->transformed_angles[i];
         if(native_simulation_time_active()) {
-            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->u66.s66.angle_x + (2*i)))-baseline[i];
+            angle+=((uint16_t)*(GameWord *)((uint8_t *)&record->angle_x + (2*i)))-baseline[i];
             if(angle<0) angle+=28800;
             if(angle>=28800) angle-=28800;
         }
@@ -260,8 +260,8 @@ int update_record_class30_matrix(ControlRecord *record) {
     int tracked = ((int16_t)record->maneuver_timer) > 0 && !native_game_image.post_input_event;
 
     if (tracked) {
-        int32_t elevation = ((int16_t)record->u66.s66.angle_x);
-        int32_t azimuth = ((int16_t)record->u66.s66.heading);
+        int32_t elevation = ((int16_t)record->angle_x);
+        int32_t azimuth = ((int16_t)record->heading);
         if (!native_game_image.context_select) {
             if (sw(angle) <= 0x3840) {
                 angle = (uint16_t)(angle - 0x7D0);
@@ -279,7 +279,7 @@ int update_record_class30_matrix(ControlRecord *record) {
                         ((int32_t)record->direction_y), ((int32_t)record->direction_z), 0x7D0);
         set_record_orientation(record, native_game_image.tracked_pitch, native_game_image.tracked_heading, angle);
     } else {
-        set_record_orientation(record, record->u66.s66.angle_x, record->u66.s66.heading, angle);
+        set_record_orientation(record, record->angle_x, record->heading, angle);
     }
     return tracked;
 }
@@ -296,8 +296,8 @@ static uint16_t half_capped_step(uint16_t distance) {
 /* Bit 4 of the record's third byte asks the source to move its third angle
  * toward the nearest end of the half-turn interval. */
 static uint16_t settle_third_angle(ControlRecord *record, uint16_t angle) {
-    uint8_t flags = record->u00.s00.u02.s02.f03;
-    record->u00.s00.u02.s02.f03 = (uint8_t)(flags & ~0x10u);
+    uint8_t flags = record->f03;
+    record->f03 = (uint8_t)(flags & ~0x10u);
     if (!(flags & 0x10)) return angle;
     /* C2D70C replaces the extracted angle with the record's previous roll
      * before settling it. The unrequested path retains the extracted angle. */
@@ -338,13 +338,13 @@ static int16_t abs_word(int16_t value) {
 }
 
 static void add_response_to_velocity(ControlRecord *record) {
-    uint8_t old = record->u00.s00.u02.s02.f03;
+    uint8_t old = record->f03;
     int16_t *velocity;
     int16_t delta;
 
-    record->u00.s00.u02.s02.f03 = (uint8_t)(old | 0x04u);
+    record->f03 = (uint8_t)(old | 0x04u);
     if (!(old & 0x04u) && !record->f28) return;
-    velocity = (old & 0x04u) ? &record->u56.s56.f58 : (int16_t *)&record->u56.s56.f56w;
+    velocity = (old & 0x04u) ? &record->f58 : (int16_t *)&record->f56w;
     delta = native_game_image.matrix_side_zero_targets[6];
     if (*velocity < 0) delta = (int16_t)-delta;
     *velocity = (int16_t)(*velocity + native_simulation_delta(velocity,delta));
@@ -354,7 +354,7 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
     uint16_t speed = (uint16_t)(record->f26 +
                       (uint16_t)((int16_t)(0x50 - ((int16_t)record->f26)) >> 2));
     uint16_t angle = (uint16_t)(old_first + speed);
-    record->u56.s56.f56w = 0;
+    record->f56w = 0;
     speed=native_simulation_word((uint8_t *)(record)+0x26,record->f26,speed);
     record->f26 = speed;
     if (sw(angle) >= 0x7080) angle = 0;
@@ -364,9 +364,9 @@ static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_f
 }
 
 int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
-    uint16_t old_first = record->u66.s66.angle_x;
-    uint8_t state = record->u04.s04.u04.s04.kind;
-    uint8_t flags = record->u00.s00.u02.s02.f03;
+    uint16_t old_first = record->angle_x;
+    uint8_t state = record->kind;
+    uint8_t flags = record->f03;
 
     angles[2] = settle_third_angle(record, angles[2]);
     if (state == 10) angles[0] = move_first_angle(old_first, 0x50);
@@ -394,7 +394,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
                 record->status = (uint8_t)(record->status & ~0x04u);
             } else {
                 record->status = (uint8_t)(record->status | 0x04u);
-                if (!(record->u56.s56.f56w | ((uint16_t)record->u56.s56.f58) | record->f5A) ||
+                if (!(record->f56w | ((uint16_t)record->f58) | record->f5A) ||
                     (int16_t)(threshold >> 1) >= ((int16_t)record->speed)) {
                     angles[0] = speed_adjusted_first_angle(record, old_first);
                     goto write_orientation;
@@ -402,7 +402,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
             }
         }
         if (sw(old_first) > 0x1770 && sw(old_first) < 0x5910) {
-            int16_t yaw_distance = abs_word((int16_t)(angles[1] - record->u66.s66.heading));
+            int16_t yaw_distance = abs_word((int16_t)(angles[1] - record->heading));
             int yaw_far = yaw_distance > 0x4B0 && yaw_distance < 0x6BD0;
             int16_t roll_distance = abs_word((int16_t)(angles[2] - record->angle_z));
             if (yaw_far) yaw_distance = abs_word((int16_t)(yaw_distance - 0x3840));
@@ -417,12 +417,12 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
                 return 0;
             }
         }
-        record->u00.s00.u02.s02.f03 = (uint8_t)(record->u00.s00.u02.s02.f03 & ~0x04u);
+        record->f03 = (uint8_t)(record->f03 & ~0x04u);
     }
 
 write_orientation:
     for(unsigned i=0;i<3;++i) {
-        const uint16_t *angle=(const uint16_t *)&record->u66.s66.angle_x+i;   /* the three orientation words +66, +68, +6A */
+        const uint16_t *angle=(const uint16_t *)&record->angle_x+i;   /* the three orientation words +66, +68, +6A */
         angles[i]=native_simulation_angle(angle,*angle,angles[i]);
     }
     set_record_orientation(record, angles[0], angles[1], angles[2]);

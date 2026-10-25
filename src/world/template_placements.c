@@ -194,8 +194,8 @@ static unsigned placement_shift(const TemplateContext *c, uint8_t flags, uint16_
         components = (ControlRecord *)((flags & 0x40u) ? at_word((native_game_image.u8184.bytes), index * 32)
                                            : at_word(((uint8_t *)&native_game_image.control[0]), index * 512));
         if (!(flags & 0x40u) && !native_game_image.retain_context)
-            components->u00.s00.u00.s00.flags = components->u00.s00.u00.s00.flags & ~4u;
-        x = long_add(x, (uint16_t)components->u0A.s0A.x_fraction & 0x0FFFu);
+            components->flags = components->flags & ~4u;
+        x = long_add(x, (uint16_t)components->x_fraction & 0x0FFFu);
     }
     x_magnitude = magnitude_add(x, native_game_image.projection_words.u00.s00.x, 12);
     maximum = (int16_t)x_magnitude;
@@ -453,7 +453,7 @@ static void publish_control_list(const TemplateContext *c) {
     uint16_t index;
     *output = 0xFFFF;
     for (index = 0; index < 16; ++index, record = (const ControlRecord *)((const uint8_t *)record + CONTROL_RECORD_BYTES)) {
-        if ((record->u00.s00.u00.s00.flags & 0x44u) == 0x44u) {
+        if ((record->flags & 0x44u) == 0x44u) {
             *output = index; ++output; *output = 0xFFFF;
         }
     }

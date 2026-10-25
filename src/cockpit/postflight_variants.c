@@ -108,10 +108,10 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
 
     offset = (uint16_t)((work->record_word & 0xFF00u) << 1);
     work->record = control_record_at((int32_t)(int16_t)offset);
-    flags = work->record->u00.s00.u00.s00.f00b;
+    flags = work->record->f00b;
     work->record_flags_before_select = flags;
-    if (offset == ((uint16_t)native_game_image.view_record) || !(work->record->u00.s00.u00.s00.flags & 0x40u) ||
-        (work->record->u00.s00.u02.s02.f03 & 0x80u)) goto reject;
+    if (offset == ((uint16_t)native_game_image.view_record) || !(work->record->flags & 0x40u) ||
+        (work->record->f03 & 0x80u)) goto reject;
 
     work->screen_x = (int32_t)(0u - (uint32_t)work->screen_x);
     if (work->screen_x > 0x1B || work->screen_x < -0x1B) goto reject;
@@ -120,7 +120,7 @@ int select_postflight_variant_record(PostflightVariantWork *work) {
     return 1;
 
 reject:
-    work->record->u00.s00.u00.s00.f00b = (uint8_t)(flags & (uint8_t)~0x40u);
+    work->record->f00b = (uint8_t)(flags & (uint8_t)~0x40u);
     return 0;
 }
 
@@ -153,14 +153,14 @@ void classify_postflight_variant_record(PostflightVariantWork *work) {
                     native_game_image.player_flags_f = (uint8_t)(countdown == 1 ? 0xFF : countdown - 1);
             }
             if (!(record->status & 2u) &&
-                !(record->u00.s00.u00.head & 0x0600u) &&
-                !(record->u00.s00.u02.s02.f03 & 0x80u) && category != 0x30u) {
+                !(record->head & 0x0600u) &&
+                !(record->f03 & 0x80u) && category != 0x30u) {
                 if (category == 0) {
-                    if (!(record->u00.s00.u00.s00.flags & 8u) &&
+                    if (!(record->flags & 8u) &&
                         (record->view_link & 0x7Fu) == native_game_image.target_record) {
                         set_prefix_bit(record->object_type == 0 ? 4 : 5);
                     }
-                } else if (record->u00.s00.u00.s00.flags & 8u) {
+                } else if (record->flags & 8u) {
                     set_prefix_bit(1);
                 } else if (record->object_type == 0x15u) {
                     set_prefix_bit(3);
@@ -172,7 +172,7 @@ void classify_postflight_variant_record(PostflightVariantWork *work) {
     }
 finish:
     if (work->record_word & 0x10u)
-        record->u00.s00.u00.s00.f00b = (uint8_t)(record->u00.s00.u00.s00.f00b | 0x40u);
+        record->f00b = (uint8_t)(record->f00b | 0x40u);
 }
 
 int submit_postflight_variant_record(PostflightVariantWork *work) {
@@ -200,7 +200,7 @@ int submit_postflight_variant_record(PostflightVariantWork *work) {
     if (category == 0x20u || category == 0x30u) category = 5;
     else if (!(selected->status & 0x40u) ||
              (selected->status & 2u)) category = 8;
-    else if (selected->u00.s00.u00.s00.flags & 8u) category = 4;
+    else if (selected->flags & 8u) category = 4;
     else category = category == 0 ? 2 : 1;
     native_game_image.u5954.current_colour = category;
 

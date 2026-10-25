@@ -215,8 +215,8 @@ void draw_target_box(void) {
     for (i = 0; i < 4; i++) {
         int16_t x = native_game_image.target_mark.u00.s00.x, y = native_game_image.target_mark.u00.s00.y;
         if (!native_game_image.post_input_event) step_seeker(x, y);
-        if (player_record()->u56.s56.f56w) {
-            OffsetPair *step = &native_game_image.jitter_steps[(player_record()->u14.s14.f16 & 0x1C) >> 2];
+        if (player_record()->f56w) {
+            OffsetPair *step = &native_game_image.jitter_steps[(player_record()->f16 & 0x1C) >> 2];
             x = (int16_t)(x + step->x);
             y = (int16_t)(y + step->y);
         }

@@ -84,13 +84,13 @@ static TextDrawResult write_page(ControlRecord *record, uint16_t page) {
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=0}; /* C32494 */
     } else if (page == 2) {
         copy_string(label, TEXT_HDG);
-        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->u66.s66.heading) >> 3, 10), 3,
+        format_decimal(native_game_image.message_line + 0x16, (uint32_t)(int32_t)divu_word((int32_t)((int16_t)record->heading) >> 3, 10), 3,
                        1);
         return (TextDrawResult){.kind=TEXT_DRAW_FORMAT_POLICY,.keep_zeros=1}; /* C324C6 */
     } else if (page == 3) {
         int16_t speed = 0;
         copy_string(label, TEXT_SPD);
-        if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
+        if (!(record->f00b & 0x80)) {
             speed = ((int16_t)record->speed);
             if (speed < 0) speed = (int16_t)-speed;
         }

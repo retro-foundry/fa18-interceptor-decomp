@@ -57,8 +57,8 @@ static OrderPoint position(PlacementEntry *entry, int16_t column, int16_t row, i
         read_record_fields(record, &p.x, &p.y, &p.z);
 
         if (cells) {
-            p.x = add32(p.x, cell_step(sub16(record->u04.s04.u06.s06.u06.cell_x & 255u, column)));
-            p.z = add32(p.z, cell_step(sub16(record->u04.s04.u06.s06.u08.cell_z & 255u, row)));
+            p.x = add32(p.x, cell_step(sub16(record->cell_x & 255u, column)));
+            p.z = add32(p.z, cell_step(sub16(record->cell_z & 255u, row)));
         }
     } else {
         grid_relative_position(entry, head & 15u, out);
@@ -118,14 +118,14 @@ static int dot_negative(const int16_t normal[3], OrderPoint p) {
 
 static OrderPoint from_candidate(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint candidate) {
     return (OrderPoint){
-        neg16(sub16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), candidate.x)),
+        neg16(sub16(add16(asr16(vertex->u00.s00.x, shift), record->x_fraction), candidate.x)),
         neg32(sub32(add32(asr32(vertex->u00.s00.y, shift), record->height), candidate.y)),
         neg16(sub16(add16(asr16(vertex->z, shift), record->z_fraction), candidate.z))
     };
 }
 
 static OrderPoint from_view(Point3 *vertex, ControlRecord *record, unsigned shift, OrderPoint view) {
-    int16_t x = add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction);
+    int16_t x = add16(asr16(vertex->u00.s00.x, shift), record->x_fraction);
     int16_t z = add16(asr16(vertex->z, shift), record->z_fraction);
     return (OrderPoint){neg32(sub32(x, view.x)),
         neg32(add32(add32(asr32(vertex->u00.s00.y, shift), record->height), native_game_image.projection_y)),
@@ -170,7 +170,7 @@ static int behind_edge_groups(const uint8_t *edges, ControlRecord *record, unsig
             other = record_point(record, next);
             nx = asr32((int32_t)sub16(other->z, vertex->z) * -256, 6);
             nz = asr32(neg32((int32_t)sub16(other->u00.s00.x, vertex->u00.s00.x) * -256), 6);
-            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->u0A.s0A.x_fraction), native_game_image.projection_words.u00.s00.x));
+            x = neg16(add16(add16(asr16(vertex->u00.s00.x, shift), record->x_fraction), native_game_image.projection_words.u00.s00.x));
             z = neg16(add16(add16(asr16(vertex->z, shift), record->z_fraction), native_game_image.projection_words.z));
             px = (int32_t)(int16_t)nx * x;
             pz = (int32_t)(int16_t)nz * z;
@@ -234,14 +234,14 @@ static unsigned relation(PlacementEntry *reference_entry, PlacementEntry *entry,
             ? (ControlRecord *)(native_game_image.u8184.bytes + (int16_t)((int16_t)index >> 3))
             : control_record(head);
 
-        candidate = (OrderPoint){record->u0A.s0A.x_fraction, record->height, record->z_fraction};
+        candidate = (OrderPoint){record->x_fraction, record->height, record->z_fraction};
         /* These special paths retain only the adjusted words. */
-        candidate.x = add16(candidate.x, cell_step(sub16(record->u04.s04.u06.s06.u06.cell_x & 255u, column)));
-        candidate.z = add16(candidate.z, cell_step(sub16(record->u04.s04.u06.s06.u08.cell_z & 255u, row)));
+        candidate.x = add16(candidate.x, cell_step(sub16(record->cell_x & 255u, column)));
+        candidate.z = add16(candidate.z, cell_step(sub16(record->cell_z & 255u, row)));
         descriptor = (ModelDescriptor *)(uintptr_t)(reference_entry->u02.descriptor);
         faces = descriptor->faces ? descriptor->faces : native_storage_buffers;   /* a descriptor without faces: the original reads address 0 */
         height = (int32_t)long_at(faces + 2);
-        if ((head & 0x40u) || (record->u04.s04.u04.s04.state & 0xC0u)) {
+        if ((head & 0x40u) || (record->state & 0xC0u)) {
 
             if (height < 0) {
                 ControlRecord *base = (head & 0x40u) ? player_record() : control_record(reference_entry->head);

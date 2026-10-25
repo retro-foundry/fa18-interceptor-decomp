@@ -12,8 +12,8 @@
 
 static uint8_t phase(ControlRecord *record) { return record->phase_byte; }
 static void set_phase(ControlRecord *record, uint8_t value) { record->phase_byte = value; }
-static uint16_t header(ControlRecord *record) { return record->u00.s00.u02.f02w; }
-static void set_header(ControlRecord *record, uint16_t value) { record->u00.s00.u02.f02w = value; }
+static uint16_t header(ControlRecord *record) { return record->f02w; }
+static void set_header(ControlRecord *record, uint16_t value) { record->f02w = value; }
 
 /* Throttle phase and its hold counter are discrete input history. Scaling
  * both turns a one-sample pulse into a fraction of a fraction, and changes
@@ -61,7 +61,7 @@ static void phase_fall(ControlRecord *record, int16_t index, int16_t step) {
         value = (int8_t)(value - (native_simulation_source_due()?4:0));
         set_phase(record, (uint8_t)value);
         if (value >= 0) return;
-        if (record->u04.s04.u04.s04.state & 0x08u) {
+        if (record->state & 0x08u) {
             set_phase(record, 0);
             return;
         }
@@ -172,7 +172,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
     bound = (int16_t)(0x3A98 - work->attitude_adjustment);
     if (bound > 0x4650) bound = 0x4650;
     if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
-    if (record->u00.s00.u00.head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
+    if (record->head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
     if (current < bound) {
@@ -222,7 +222,7 @@ static int16_t toward_bound_without_flag(IndexedRecordWork *work, int16_t bound)
     if (record->status & 1u) bound = (int16_t)(bound >> 2);
     if (bound > 0x1FEF) bound = 0x1FEF;
     bound = (int16_t)(bound - work->attitude_adjustment);
-    if (record->u00.s00.u00.head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
+    if (record->head & 0x0800u) bound = (int16_t)(bound - (bound >> 2));
     if (!(record->f7C & 0x70u)) bound = (int16_t)(bound - (bound >> 2));
     work->comparison_bound = bound;
 
@@ -241,7 +241,7 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
     ControlRecord *record = work->record;
     int16_t current = work->current_word_6c;
     int16_t delta = 0;
-    uint8_t flags = record->u04.s04.u04.s04.state;
+    uint8_t flags = record->state;
 
     bound = (int16_t)(bound - (bound >> 2));
     if (!(flags & 0x08u) && ((int8_t)record->phase_byte) < 0x0C) bound = 0;
@@ -293,7 +293,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
         else {
             int16_t bound = (int16_t)((int16_t)-phase_value >> 4);
             bound = (int16_t)(bound - (bound >> 2));
-            if (!(record->u04.s04.u04.s04.state & 0x04u)) bound = (int16_t)(bound >> 1);
+            if (!(record->state & 0x04u)) bound = (int16_t)(bound >> 1);
             if (work->neg_word_6c > bound) delta = -0x16;
             else if (work->neg_word_6c < (int16_t)(bound - 0x16)) delta = 0x16;
             work->comparison_bound = bound;
@@ -333,12 +333,12 @@ void finish_indexed_record_update(IndexedRecordWork *work) {
     }
 
     if ((h & 0xC000u) == 0xC000u) decay_outside_limit(word_6c, 7, 3);
-    else if ((h & 0x0080u) && (record->u00.s00.u00.head & 0x0800u) && *word_6c > 0x40)
+    else if ((h & 0x0080u) && (record->head & 0x0800u) && *word_6c > 0x40)
         decay_outside_limit(word_6c, 15, 4);
     else if ((h & 0x0080u) && (record->f7C & 0x80u))
         decay_outside_limit(word_6c, 31, 5);
     else if (record->status & 1u) decay_outside_limit(word_6c, 3, 2);
-    else if (record->u04.s04.u04.s04.state & 0x08u) use_bounded_decay = 1;
+    else if (record->state & 0x08u) use_bounded_decay = 1;
     else *word_6c = (int16_t)value;
 
     if (use_bounded_decay) {

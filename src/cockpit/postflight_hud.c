@@ -220,7 +220,7 @@ static void draw_speed_tape(ControlRecord *record) {
     int32_t rows, initial_rows;
     uint32_t bcd;
 
-    if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
+    if (!(record->f00b & 0x80)) {
         speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
@@ -286,7 +286,7 @@ static void draw_heading_tape(ControlRecord *record) {
     int16_t heading, centre, offset, initial_offset;
     uint32_t bcd;
 
-    heading = (int16_t)(((int16_t)record->u66.s66.heading) >> 3);
+    heading = (int16_t)(((int16_t)record->heading) >> 3);
     centre = (int16_t)-divs_word(prepare_tape_value(heading, 0x40, 0x40, 0, -100), 5);
     if (((int32_t)native_game_image.u5B22.display_value_bcd) >= 0x360) native_game_image.u5B22.display_value_bcd = 0;
     native_game_image.hud_centre_x = (int16_t)(centre + 0x9F);
@@ -353,7 +353,7 @@ void transform_postflight_record(void) {
     int16_t x, y, z;
     int32_t current[3];
 
-    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->u14.position_x) >> 8);
+    x = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.x) - record->position_x) >> 8);
     y = (int16_t)((int32_t)(((uint32_t)native_game_image.postflight_vector_previous.y) - ((uint32_t)record->position_y)) >> 8);
     z = (int16_t)((int32_t)(native_game_image.postflight_vector_previous.z - record->position_z) >> 8);
     {
@@ -379,7 +379,7 @@ void transform_postflight_record(void) {
     current[0] = ((int32_t)0x600 * ((int16_t)record->f94) + (int32_t)0x4000 * record->f96) >> 6;
     current[1] = ((int32_t)0x600 * ((int16_t)record->f9A) + (int32_t)0x4000 * record->f9C) >> 6;
     current[2] = ((int32_t)0x600 * ((int16_t)record->fA0) + (int32_t)0x4000 * record->fA2) >> 6;
-    current[0] = (int32_t)((uint32_t)current[0] + record->u14.position_x);
+    current[0] = (int32_t)((uint32_t)current[0] + record->position_x);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
     current[2] = (int32_t)((uint32_t)current[2] + record->position_z);
     native_game_image.postflight_vector_previous.x = ((uint32_t)native_game_image.postflight_vector_current.x);
@@ -436,7 +436,7 @@ display:
     if (record->range > 0x7F00) goto transform;
     if (native_game_image.post_input_event) {
         draw_signed_readout(native_game_image.range_rate);
-    } else if (!(record->u04.s04.u04.s04.state & 1) || !native_simulation_source_due()) {
+    } else if (!(record->state & 1) || !native_simulation_source_due()) {
         draw_signed_readout(native_game_image.range_rate);
     } else {
         /* C33B38's closing-speed thresholds are in range per original
@@ -444,7 +444,7 @@ display:
          * elapsed cadence; keep the readout/cue units without dividing or
          * running another model. Projection and seeker movement remain fine. */
         int16_t range = record->range;
-        record->u04.s04.u04.s04.state = (uint8_t)(record->u04.s04.u04.s04.state & ~1u);
+        record->state = (uint8_t)(record->state & ~1u);
         int16_t rate = (int16_t)(range - native_game_image.postflight_range_last);
         rate=native_simulation_range_rate(((uint8_t *)&native_game_image.postflight_range_last),rate);
         native_game_image.range_rate = rate;

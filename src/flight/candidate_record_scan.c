@@ -37,8 +37,8 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
                                 int32_t relative_z) {
     int16_t offset = start_offset;
     ControlRecord *selected = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-    uint16_t selected_first = selected->u00.s00.u00.head;
-    uint16_t selected_second = selected->u00.s00.u02.f02w;
+    uint16_t selected_first = selected->head;
+    uint16_t selected_second = selected->f02w;
     uint8_t selected_byte_5e = selected->record_index;
     uint8_t selected_class = selected->object_type & 0xF0u;
 
@@ -59,8 +59,8 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
             return;
         }
         candidate = control_record_at((int32_t)offset);
-        first = candidate->u00.s00.u00.head;
-        second = candidate->u00.s00.u02.f02w;
+        first = candidate->head;
+        second = candidate->f02w;
         if (!(first & 0x40u) || (first & 0x600u)) continue;
         if (candidate->record_index == selected_byte_5e) continue;
         if (!(selected_first & 0x08u) && !(first & 0x08u)) continue;
@@ -92,7 +92,7 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
         if (!inside_cube(candidate, relative_x, relative_y, relative_z,
                          far_bound, 0)) continue;
         native_game_image.display_selection_flag_01 = 1;
-        candidate->u00.s00.u02.f02w = second | 1u;
+        candidate->f02w = second | 1u;
         work->candidate_record = candidate;
         work->candidate_offset = offset;
         work->candidate_class = candidate_class;
@@ -107,12 +107,12 @@ void scan_candidate_record_from(CandidateScanWork *work, int16_t start_offset,
                          near_bound, 1)) continue;
 
         if (first & 0x1000u) {
-            candidate->u00.s00.u00.head = first | 0x0200u;
+            candidate->head = first | 0x0200u;
             if (candidate_class) {
                 candidate->status = candidate->status | 2u;
                 native_game_image.history_record = (uint16_t)offset;
-                candidate->u00.s00.u02.s02.f02b = candidate->u00.s00.u02.s02.f02b | 0x10u;
-                candidate->u04.s04.u04.s04.kind = 1;
+                candidate->f02b = candidate->f02b | 0x10u;
+                candidate->kind = 1;
             }
         }
         work->route = CANDIDATE_SCAN_SIDE_RESULT;
@@ -128,7 +128,7 @@ void scan_candidate_record(CandidateScanWork *work,
     work->near_bound = 0;
     work->near_bound_assigned = 0;
     native_game_image.display_selection_flag_01 = 0;
-    selected->u04.s04.u04.s04.state = selected->u04.s04.u04.s04.state & 0x3Fu;
+    selected->state = selected->state & 0x3Fu;
     if ((selected->object_type & 0xF0u) == 0x20u) {
         work->selected_record = selected;
         work->candidate_record = NULL;
@@ -141,8 +141,8 @@ void scan_candidate_record(CandidateScanWork *work,
 }
 
 int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
-    uint16_t selected_first = selected->u00.s00.u00.head;
-    uint16_t candidate_first = candidate->u00.s00.u00.head;
+    uint16_t selected_first = selected->head;
+    uint16_t candidate_first = candidate->head;
 
     if (selected_first & 0x08u) {
         if (!selected->record_index) {
@@ -251,7 +251,7 @@ int candidate_horizontal_edge_negative(const CandidateProbe *probe, int16_t poin
     int16_t dx = (int16_t)(bx - ax);
     int16_t dz = (int16_t)(az - bz);
     int16_t from_x = (int16_t)-(int16_t)((int16_t)((ax >> probe->shift) +
-                                  candidate->u0A.s0A.x_fraction) - probe->eye_x);
+                                  candidate->x_fraction) - probe->eye_x);
     int16_t from_z = (int16_t)-(int16_t)((int16_t)((az >> probe->shift) +
                                   candidate->z_fraction) - probe->eye_z);
     int32_t first = (int32_t)dx * from_z;
@@ -266,7 +266,7 @@ CandidateEdgeRoute walk_candidate_edges(CandidateProbe *probe, ControlRecord *se
         int16_t first = *cursor;
         int wrapped = 0;
         if (first < 0) {
-            if (!pass && (selected->u04.s04.u04.s04.state & 0x40u))
+            if (!pass && (selected->state & 0x40u))
                 selected->direction_y = 0;
             probe->edge_cursor = cursor;
             return CANDIDATE_EDGE_NEXT_PASS;
@@ -302,7 +302,7 @@ static int16_t point_z(const ControlRecord *candidate, int offset) { return (*(G
 
 static int16_t relative_point_x(const CandidateProbe *probe, int16_t x) {
     return (int16_t)((int16_t)((x >> probe->shift) +
-                      (int16_t)probe->candidate_record->u0A.s0A.x_fraction) - probe->eye_x);
+                      (int16_t)probe->candidate_record->x_fraction) - probe->eye_x);
 }
 
 static int16_t relative_point_z(const CandidateProbe *probe, int16_t z) {
@@ -322,7 +322,7 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
     ControlRecord *candidate = probe->candidate_record;
     int p = candidate->object_type == 0x20u ? 0x1E8 : 0x1AC;
     int m = p + 6, r = p + 12;
-    uint16_t bits = selected->u00.s00.u02.f02w;
+    uint16_t bits = selected->f02w;
     int accepted = 0;
 
     if (pass && (bits & 0x0080u)) {
@@ -352,9 +352,9 @@ void settle_candidate_edge_detail(const CandidateProbe *probe, ControlRecord *se
     if (pass) {
         if (accepted) bits |= 0x4000u;
         else if ((bits & 0xC000u) != 0xC000u) bits &= (uint16_t)~0x4000u;
-        selected->u00.s00.u02.f02w = bits;
+        selected->f02w = bits;
     }
-    selected->u04.s04.u04.s04.state = selected->u04.s04.u04.s04.state | (pass ? 0x80u : 0x40u);
+    selected->state = selected->state | (pass ? 0x80u : 0x40u);
     selected->f4E = (uint16_t)probe->first_height;
 }
 

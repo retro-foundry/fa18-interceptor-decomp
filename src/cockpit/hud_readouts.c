@@ -118,7 +118,7 @@ TextDrawResult draw_speed_readout(void) {
     uint8_t *chars = native_game_image.text_line + 5;
     int16_t speed = 0;
 
-    if (!(record->u00.s00.u00.s00.f00b & 0x80)) {
+    if (!(record->f00b & 0x80)) {
         speed = ((int16_t)record->speed);
         if (speed < 0) speed = (int16_t)-speed;
     }
@@ -201,7 +201,7 @@ void draw_grid_z_readout(void) {
 }
 
 void draw_grid_x_readout(void) {
-    int32_t x = (int32_t)(viewed()->u14.position_x - 0x0F000000u) >> 8;
+    int32_t x = (int32_t)(viewed()->position_x - 0x0F000000u) >> 8;
     grid_readout((int16_t)(divs_word(x, 0x5999) + 0x4C4), &native_game_image.grid_x_shown, &native_game_image.grid_x_redraws, text_layout(native_game_image.layout_grid_x), 0x1D84);
 }
 
@@ -258,7 +258,7 @@ void draw_load_readout(void) {
         rows = 0x12F2;
         x_origin = 0xA;
     }
-    load = ((int16_t)record->u56.s56.f56w);
+    load = ((int16_t)record->f56w);
     load = (int16_t)(load + (load >> 3));
     if ((trim < 0 ? (int16_t)-trim : trim) > 1) load = (int16_t)(load + trim);
     load = (int16_t)(load >> 3);
@@ -282,7 +282,7 @@ TextDrawResult draw_heading_readout(void) {
     int16_t degrees;
 
     if (!native_game_image.context_select || !context_allows()) return (TextDrawResult){0};
-    degrees = divu_word((int32_t)(int16_t)viewed()->u66.s66.heading >> 3, 10);
+    degrees = divu_word((int32_t)(int16_t)viewed()->heading >> 3, 10);
     native_game_image.compass_degrees = (uint16_t)degrees;
     show(degrees);
     put(native_game_image.text_line, "HDG");

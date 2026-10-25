@@ -56,10 +56,10 @@ void select_candidate_level(CandidateLevelWork *work) {
         if ((int32_t)volume_address < 0) goto next_level;
         volume = ((uint8_t *)(uintptr_t)(volume_address));
         bounds = native_game_image.descriptor_packets[index].bytes + 2;
-        delta_x = (int8_t)(selected->u04.s04.u06.s06.u06.s06.f07 - *bounds);
+        delta_x = (int8_t)(selected->f07 - *bounds);
         bounds += 1;
         if (delta_x > 1 || delta_x < -1) goto next_level;
-        delta_z = (int8_t)(selected->u04.s04.u06.s06.u08.s08.f09 - *bounds);
+        delta_z = (int8_t)(selected->f09 - *bounds);
         bounds += 1;
         if (delta_z > 1 || delta_z < -1) goto next_level;
 
@@ -68,7 +68,7 @@ void select_candidate_level(CandidateLevelWork *work) {
          * computes this offset ($C27592-$C275AE). */
         work->z_adjustment = (int32_t)(((uint32_t)(uint16_t)(int16_t)delta_z << 16) |
                                        (volume_address >> 16)) >> 2;
-        x = (int32_t)((uint32_t)(int32_t)selected->u0A.s0A.x_fraction +
+        x = (int32_t)((uint32_t)(int32_t)selected->x_fraction +
                       (uint32_t)work->x_adjustment);
         y = selected->height;
         z = (int32_t)((uint32_t)(int32_t)selected->z_fraction +
@@ -86,7 +86,7 @@ void select_candidate_level(CandidateLevelWork *work) {
             if (point_inside_bounds((const VolumeBounds *)bounds, x, y, z)) {
                 work->volume_stream = volume;
                 work->bounds_stream = bounds;
-                work->route = (selected->u00.s00.u02.f02w & 2u) ?
+                work->route = (selected->f02w & 2u) ?
                               CANDIDATE_LEVEL_PLANES : CANDIDATE_LEVEL_STOP_ZERO;
                 return;
             }
@@ -129,7 +129,7 @@ static int16_t shift_point(const ControlRecord *selected, int offset, int shift)
 static void point_for_planes(const CandidateLevelWork *work, int point_offset,
                              int32_t xyz[3]) {
     int shift = work->selected->detail_shift & 0x0F;
-    xyz[0] = (int16_t)(work->selected->u0A.s0A.x_fraction +
+    xyz[0] = (int16_t)(work->selected->x_fraction +
                        shift_point(work->selected, point_offset, shift));
     xyz[1] = (int32_t)((uint32_t)work->selected->height +
                        (uint32_t)(int32_t)shift_point(work->selected,

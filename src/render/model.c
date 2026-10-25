@@ -142,7 +142,7 @@ void native_model_prepare_ground_bounds(void) {
 static void missing(const char *part,uint32_t at) {
     fprintf(stderr,"native model missing %s at %06X\n",part,at);
     fprintf(stderr,"native model player position in source units x=%ld y=%ld z=%ld; pose_index=%u mode=%u stage=%06X\n",
-        (long)((int32_t)player_record()->u14.position_x),(long)player_record()->position_y,
+        (long)((int32_t)player_record()->position_x),(long)player_record()->position_y,
         (long)((int32_t)player_record()->position_z),native_game_image.scene_pose_entry,native_game_image.mode_select,native_game_image.stage_callback);
     fflush(stderr);abort();
 }
@@ -210,10 +210,10 @@ static void record_finish(ControlRecord *record, int16_t timer) {
     /* C1F87A -> C2D082: expiry shape layers, then C0D04C history points. */
     int scale=15-timer;
     if(scale<=15) {
-        int32_t world[3]={record->u0A.s0A.x_fraction,record->height,record->z_fraction};
-        world[0]=(int32_t)((uint32_t)world[0]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->u04.s04.u06.s06.u06.cell_x)-((int16_t)native_game_image.grid_origin_x))<<14));
-        world[2]=(int32_t)((uint32_t)world[2]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->u04.s04.u06.s06.u08.cell_z)-((int16_t)native_game_image.grid_origin_z))<<14));
-        int kind=record->object_type==0x15?3:(record->u04.s04.u04.s04.state&2)?2:1;
+        int32_t world[3]={record->x_fraction,record->height,record->z_fraction};
+        world[0]=(int32_t)((uint32_t)world[0]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->cell_x)-((int16_t)native_game_image.grid_origin_x))<<14));
+        world[2]=(int32_t)((uint32_t)world[2]+((uint32_t)(int32_t)(int16_t)(((int16_t)record->cell_z)-((int16_t)native_game_image.grid_origin_z))<<14));
+        int kind=record->object_type==0x15?3:(record->state&2)?2:1;
         reset_line_style();native_game_image.u56EA.poly_complement = 0;
         int32_t vertical=(int32_t)((uint32_t)world[1]+((uint32_t)native_game_image.projection_y));
         int32_t absolute=vertical<0?(int32_t)(0u-(uint32_t)vertical):vertical;
@@ -259,9 +259,9 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
      * then shift and place the visible subset through the view matrix. The
      * source consumes one extra cached point when the visible subset is full. */
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-    if(!(record->u00.s00.u00.head&0x40)) return 0;
+    if(!(record->head&0x40)) return 0;
     record->f7B = *(frame_bytes-0x88);
-    if(record->u00.s00.u00.head&0x400) {
+    if(record->head&0x400) {
         int16_t timer=((int16_t)record->maneuver_timer);
         if(timer==14) {
             unsigned count=((uint16_t)native_game_image.bound_shift)&63;
@@ -574,7 +574,7 @@ static int control(uint8_t *parameters,uint8_t *frame_bytes) {
     }
     if(!(native_game_image.header_byte&0x40) && (native_game_image.header_byte&0x10)) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-        if((record->u00.s00.u00.head&0x400) && ((int16_t)record->maneuver_timer)>=0 && ((int16_t)record->maneuver_timer)<16)
+        if((record->head&0x400) && ((int16_t)record->maneuver_timer)>=0 && ((int16_t)record->maneuver_timer)<16)
             record_finish(record, ((int16_t)record->maneuver_timer));
         else {HistoryProjectionWork history={0};draw_history_projection(&history);}
     }
@@ -798,19 +798,19 @@ static int32_t scene_placement(void *context,const ScenePlacementCall *call) {
     }
     if(call->routine==PLACEMENT_RECORD_MODEL) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
-        uint16_t flags=record->u00.s00.u00.head;
+        uint16_t flags=record->head;
         if(flags&0x40) {
             if(flags&0x200) {
                 /* C22ADE-C22AFC. C22C70 is an empty render hook. Preserve
                  * the parameters while C09DD0 clears only this selection. */
                 const ContextPublicationHooks hooks={.consume=expiry_selection_child};
                 record->maneuver_timer = 15;
-                record->u00.s00.u00.head = (flags&0xfdffu)|0x400u;
+                record->head = (flags&0xfdffu)|0x400u;
                 clear_matching_record_selection(&hooks);
             }
             return aircraft_descriptor(call->parameters,MODEL_FRAME);
         }
-        if(record->region_state!=5 && ((int16_t)record->maneuver_timer)<0) record->u00.s00.u00.head = flags|0x40;
+        if(record->region_state!=5 && ((int16_t)record->maneuver_timer)<0) record->head = flags|0x40;
         /* C22B04-C22B18 touches only flags: retain the caller's actual
          * shift/refresh phase (or selected-position calculation). */
         return call->prior_result;

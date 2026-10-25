@@ -173,7 +173,7 @@ static void adjustment_mode(const SelectorOriginHooks *h) {
     if(route==BLEND) blend(h);
     else if(route==PRESET) {
 
-        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.control[0].u14.position_x);
+        load_origin_candidate_preset(h,(const SelectorOriginTriple *)&native_game_image.control[0].position_x);
     } else if(route==SMALL || route==ALTERNATE) small_candidate(h,route==ALTERNATE);
     if(route!=ADJUST) {
 
@@ -196,7 +196,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     if(!((int)native_game_image.context_select) || !((int)native_game_image.context_smooth) || ((int)native_game_image.post_input_event)) return;
     if(((int)native_game_image.pause_a) && !((int)native_game_image.context_state)) {
         record=control_record_at((int32_t)native_game_image.view_record);
-        v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)); v.component[0]=record->u14.position_x; v.component[2]=record->position_z;
+        v=load_triple(((SelectorOriginTriple *)native_game_image.observer.position)); v.component[0]=record->position_x; v.component[2]=record->position_z;
 
         store_triple(((SelectorOriginTriple *)native_game_image.observer.position),v); companion(h,v); return;
     }
@@ -205,7 +205,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     type=record->object_type; index=native_game_image.view_side;
     table=ORIGIN_MATRIX_CLASS_30;
     if((type&0xf0u)!=0x30u) {
-        int16_t angle=((int16_t)record->u66.s66.heading);
+        int16_t angle=((int16_t)record->heading);
         int16_t previous=((int16_t)native_game_image.origin_angle_history);
         int16_t change=(int16_t)((uint16_t)previous-(uint16_t)angle);
         if(previous<angle) change=(int16_t)(0u-(uint16_t)change);
@@ -233,7 +233,7 @@ void publish_selector_origin(const SelectorOriginHooks *h) {
     store_triple(((SelectorOriginTriple *)native_game_image.origin_candidate_triple),v);
 
     {
-        int16_t floor=(int16_t)(((record->u04.s04.u04.s04.state&0xc0u)?record->f4E:0)+7u);
+        int16_t floor=(int16_t)(((record->state&0xc0u)?record->f4E:0)+7u);
         uint32_t minimum=(uint32_t)(int32_t)floor<<8;
         if((int32_t)v.component[1]<(int32_t)minimum) v.component[1]=minimum;
     }
@@ -254,10 +254,10 @@ void select_origin_control_record(const SelectorOriginHooks *h) {
 
         if((record->object_type&0xf0u)!=0x10u) continue;
 
-        if(!(record->u00.s00.u00.s00.flags&0x40u)) continue;
+        if(!(record->flags&0x40u)) continue;
         selected=offset; native_game_image.origin_selected_offset = selected;
 
-        if(!(record->u00.s00.u00.s00.flags&8u)) goto selected_record;
+        if(!(record->flags&8u)) goto selected_record;
     }
 
     if(!selected) {

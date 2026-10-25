@@ -34,7 +34,7 @@ void native_demo_corrections_reset(NativeDemoCorrections *s) {
     const unsigned stride=s->stride,actor_mask=s->actor_mask;
     memset(s,0,sizeof *s);s->stride=stride;s->actor_mask=actor_mask;
 }
-static int damaged(ControlRecord *r) {return (r->u00.s00.u00.head&0x200)!=0 || (r->status&2)!=0;}
+static int damaged(ControlRecord *r) {return (r->head&0x200)!=0 || (r->status&2)!=0;}
 static int running(NativeDemoCorrections *s,const NativeSimulationTime *t) {
     if(!s || !t->rate || !t->steps || s->stopped || native_game_image.mode_select!=3 || native_game_image.recorder_mode!=3) return 0;
     const uint8_t *const cursor=native_game_image.playback_bytes,*const start=native_game_image.recorder_start;
@@ -86,8 +86,8 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
         }
         ControlRecord *const r = control_record_at((int32_t)(512*slots[actor]));
         if(!a->active || !b->active || a->kind!=b->kind || a->damaged!=b->damaged || a->ground!=b->ground ||
-           !(r->u00.s00.u00.head&0x40) || r->object_type!=a->kind || (unsigned)damaged(r)!=a->damaged ||
-           ((r->u00.s00.u02.s02.f03&0x80)!=0)!=a->ground) {
+           !(r->head&0x40) || r->object_type!=a->kind || (unsigned)damaged(r)!=a->damaged ||
+           ((r->f03&0x80)!=0)!=a->ground) {
             s->pose_step[actor]=0;
             ++s->skipped;continue;
         }
@@ -96,7 +96,7 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             if(field<3) {
                 const int32_t difference=(int32_t)((uint32_t)b->position[field]-(uint32_t)a->position[field]);
                 pose[field]=(int32_t)((uint32_t)a->position[field]+(uint32_t)fraction(difference,alpha));
-                delta[field]=(int32_t)((uint32_t)pose[field]-(*(GameLong *)((uint8_t *)&r->u00.f00l + (offsets[field]))));
+                delta[field]=(int32_t)((uint32_t)pose[field]-(*(GameLong *)((uint8_t *)&r->f00l + (offsets[field]))));
             } else {
                 const unsigned lane=field-3;
                 pose[field]=a->angle[lane]+fraction(angle_difference(b->angle[lane],a->angle[lane]),alpha);
@@ -106,11 +106,11 @@ void native_demo_corrections_after(NativeDemoCorrections *s,const NativeSimulati
             const uint32_t magnitude=delta[field]<0?0u-(uint32_t)delta[field]:(uint32_t)delta[field];
             if(magnitude>s->maximum_error[actor][field]) s->maximum_error[actor][field]=magnitude;
         }
-        const uint32_t cell=r->u04.s04.u06.f06l;const uint8_t quarter=r->u0A.s0A.f0Ab;
+        const uint32_t cell=r->f06l;const uint8_t quarter=r->f0Ab;
         native_record_pose_position(r,pose[0],pose[1],pose[2]);
-        if(cell!=r->u04.s04.u06.f06l || quarter!=r->u0A.s0A.f0Ab) {
+        if(cell!=r->f06l || quarter!=r->f0Ab) {
             /* C22C80 invalidates the region cache on cell changes. */
-            native_game_image.update_mask = 255;r->u0A.s0A.f0B = 15;
+            native_game_image.update_mask = 255;r->f0B = 15;
         }
         set_record_orientation(r, (uint16_t)pose[3], (uint16_t)pose[4], (uint16_t)pose[5]);
         if(s->pose_step[actor] && s->pose_step[actor]+1==t->steps) s->continuous_mask|=1u<<slots[actor];

@@ -126,7 +126,7 @@ void consume_changed_buttons(const InputEventHooks *h) {
     buttons=native_game_image.input_state_mirror;
 
     if ((buttons&3)!=3) return;
-    flags=native_game_image.control[0].u00.s00.u02.f02w;
+    flags=native_game_image.control[0].f02w;
 
     if (flags&8) {
         native_game_image.function_key_level = 0x77;

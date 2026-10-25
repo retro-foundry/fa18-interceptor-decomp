@@ -62,9 +62,9 @@ static void selected_records(const FollowupPlacementHooks *h) {
 if (index <= 0) return;
         native_game_image.u59B4.stream_mode = index; native_game_image.script_record = (uint16_t)(index*512u);
         e.record= control_record_at((int32_t)(int16_t)(index*512u));
-        raw_x=add32((int32_t)((uint32_t)(uint16_t)(e.record->u04.s04.u06.s06.u06.cell_x-native_game_image.grid_origin_x)<<22),
-                    (int32_t)(e.record->u14.position_x&0x3fffffu));
-        raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->u04.s04.u06.s06.u08.cell_z-native_game_image.grid_origin_z)<<22),
+        raw_x=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_x-native_game_image.grid_origin_x)<<22),
+                    (int32_t)(e.record->position_x&0x3fffffu));
+        raw_z=add32((int32_t)((uint32_t)(uint16_t)(e.record->cell_z-native_game_image.grid_origin_z)<<22),
                     (int32_t)(e.record->position_z&0x3fffffu));
         mx=absolute(add32(raw_x>>8,((int16_t)native_game_image.projection_words.u00.s00.x)))>>12;
         mz=absolute(add32(raw_z>>8,((int16_t)native_game_image.projection_words.z)))>>12;
@@ -180,7 +180,7 @@ static void relative_points(const FollowupPlacementHooks *h) {
         ControlRecord *other = control_record_at((int32_t)(offset));
         const ControlRecord *selected=viewed_control_record();
         e.phase=FOLLOWUP_RELATIVE_SCAN; e.index=offset; e.header=((uint16_t)native_game_image.view_record);
-        if (offset==((uint16_t)native_game_image.view_record) || !(other->u00.s00.u00.s00.flags&0x40u)) goto next;
+        if (offset==((uint16_t)native_game_image.view_record) || !(other->flags&0x40u)) goto next;
         for(i=0;i<3;++i) { e.point[i]=sub32(other->position[i],selected->position[i]); e.terms[i]=absolute(e.point[i]); }
         maximum=e.terms[0]; if(e.terms[1]>=maximum) maximum=e.terms[1];
         if(e.terms[2]>maximum) maximum=e.terms[2];

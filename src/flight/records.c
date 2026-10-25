@@ -34,11 +34,11 @@
 #include <stdlib.h>
 void native_record_pose_position(ControlRecord *r,int32_t x,int32_t y,int32_t z) {
     /* C22C80: full position, coarse cells and masked fractional companions. */
-    r->u14.position_x = x;r->position_y = y;r->position_z = z;
-    r->u04.s04.u06.s06.u06.cell_x = (int16_t)(x>>22);r->u04.s04.u06.s06.u08.cell_z = (int16_t)(z>>22);
-    r->u0A.s0A.x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
+    r->position_x = x;r->position_y = y;r->position_z = z;
+    r->cell_x = (int16_t)(x>>22);r->cell_z = (int16_t)(z>>22);
+    r->x_fraction = (uint16_t)(((uint32_t)x&0x3fffffu)>>8);
     r->z_fraction = (uint16_t)(((uint32_t)z&0x3fffffu)>>8);r->height = y>>8;
-    r->u0A.s0A.f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
+    r->f0Ab = (uint8_t)((3u-(((uint32_t)x>>20)&3u))+4u*(3u-(((uint32_t)z>>20)&3u)));
 }
 #ifndef FA18_AMIGA
 static NativeRecordsObserver records_observer;
@@ -340,7 +340,7 @@ static PostflightScheduleResult schedule_child(void *context,enum PostflightSche
     if(child==SCHEDULE_PREPARE_FOUR || child==SCHEDULE_PREPARE_SEVEN) {
         /* C09EC4/C0A1E0 retain record 4's +6 OR +12 word before C1BEE8;
          * only its low byte reaches the command queue. D1 is STREAM_MODE. */
-        RecordView state={((uint16_t)native_game_image.control[4].u04.s04.u06.s06.u06.cell_x)|((uint16_t)native_game_image.control[4].u0A.s0A.x_fraction)};
+        RecordView state={((uint16_t)native_game_image.control[4].cell_x)|((uint16_t)native_game_image.control[4].x_fraction)};
         const ViewCommandHooks view={record_view_child,&state};
         const ContextPublicationHooks hooks={.view=&view,.consume=record_publication_child,.context=&state};
         publish_context_record_command(state.event,((int16_t)native_game_image.u59B4.stream_mode),&hooks);

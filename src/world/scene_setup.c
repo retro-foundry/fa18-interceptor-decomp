@@ -47,14 +47,14 @@ static void take_root_kind(void) {
 
 /* The flags the root starts a scene with. */
 static void clear_root_flags(void) {
-    player_record()->u00.s00.u00.head = (uint16_t)(player_record()->u00.s00.u00.head & 0xF9FF);
-    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w & 0xDEFF);
-    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w & 0x7FF7);
-    player_record()->u00.s00.u02.s02.f02b = (uint8_t)(player_record()->u00.s00.u02.s02.f02b & (uint8_t)~0x10u);
-    player_record()->u00.s00.u02.f02w = (uint16_t)(player_record()->u00.s00.u02.f02w | 0x80);
-    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & 0x3F);
-    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & (uint8_t)~0x02u);
-    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state & 0xF7);
+    player_record()->head = (uint16_t)(player_record()->head & 0xF9FF);
+    player_record()->f02w = (uint16_t)(player_record()->f02w & 0xDEFF);
+    player_record()->f02w = (uint16_t)(player_record()->f02w & 0x7FF7);
+    player_record()->f02b = (uint8_t)(player_record()->f02b & (uint8_t)~0x10u);
+    player_record()->f02w = (uint16_t)(player_record()->f02w | 0x80);
+    player_record()->state = (uint8_t)(player_record()->state & 0x3F);
+    player_record()->state = (uint8_t)(player_record()->state & (uint8_t)~0x02u);
+    player_record()->state = (uint8_t)(player_record()->state & 0xF7);
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x01u);
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x04u);
     player_record()->status = (uint8_t)(player_record()->status & (uint8_t)~0x02u);
@@ -74,13 +74,13 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
 
     native_game_image.condition_key_a = v[0];
     native_game_image.condition_key_b = v[1];
-    record->u0A.s0A.f0B = (uint8_t)square;
+    record->f0B = (uint8_t)square;
     for (k = 0; k < 3; k++) tail[k] = *(const GameWord *)(entry + 0x0A + 2 * k);
 
-    record->u04.s04.u06.s06.u06.cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
-    native_game_image.grid_origin_x = ((int16_t)record->u04.s04.u06.s06.u06.cell_x);
+    record->cell_x = (int16_t)((int16_t)(v[0] << 2) + grid_adjust(square, 0));
+    native_game_image.grid_origin_x = ((int16_t)record->cell_x);
     native_game_image.grid_origin_z = (int16_t)((int16_t)(v[1] << 2) + grid_adjust(square, 1));
-    record->u04.s04.u06.s06.u08.cell_z = ((int16_t)native_game_image.grid_origin_z);
+    record->cell_z = ((int16_t)native_game_image.grid_origin_z);
 
     x = (int32_t)((uint32_t)swapped_word(v[0]) << 8);
     z = (int32_t)((uint32_t)swapped_word(v[1]) << 8);
@@ -91,12 +91,12 @@ static void place_root_from_entry(ControlRecord *record, const uint8_t *entry, c
     record->position_y = 0x708;
     x += dx;
     z += dz;
-    record->u14.position_x = (uint32_t)x;
+    record->position_x = (uint32_t)x;
     record->position_z = (uint32_t)z;
     native_game_image.target_point.x = (uint32_t)-dx;
     native_game_image.target_point.z = (uint32_t)-dz;
     native_game_image.target_point.y = 0xFFFFF8F8u;
-    record->u0A.s0A.x_fraction = (int16_t)(dx >> 8);
+    record->x_fraction = (int16_t)(dx >> 8);
     record->z_fraction = (int16_t)(dz >> 8);
     record->height = 0xFFFFFFF9u;
     set_record_orientation(record, 0, (uint16_t)((uint16_t)((uint16_t)tail[2] * 10) << 3), 0);
@@ -124,30 +124,30 @@ static void place_root_from_record(ControlRecord *selected, int16_t index) {
     height &= 0x7FFFFFFF;
     player_record()->height = (uint32_t)(height + 7);
     player_record()->position_y = (uint32_t)((int32_t)((uint32_t)height << 8) + 0x708);
-    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state | 0xC0);
-    player_record()->u04.s04.u04.s04.state = (uint8_t)(player_record()->u04.s04.u04.s04.state | 0x08);
+    player_record()->state = (uint8_t)(player_record()->state | 0xC0);
+    player_record()->state = (uint8_t)(player_record()->state | 0x08);
     player_record()->fB8 = 0;
-    player_record()->u66.f66l = selected->u66.f66l;
+    player_record()->f66l = selected->f66l;
     player_record()->angle_z = selected->angle_z;
 
     local_to_world(selected, &selected->inverse, 0x0B, 0, 0x68, out);
-    player_record()->u14.position_x = (uint32_t)out[0];
+    player_record()->position_x = (uint32_t)out[0];
     player_record()->position_z = (uint32_t)out[2];
-    player_record()->u0A.s0A.x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
+    player_record()->x_fraction = (int16_t)((out[0] & 0x3FFFFF) >> 8);
     player_record()->z_fraction = (int16_t)((out[2] & 0x3FFFFF) >> 8);
 
     x = out[0] & 0x1FFFFFFF;
     z = out[2] & 0x1FFFFFFF;
     across = (int16_t)((int16_t)(x >> 16) >> 4);
     along = (int16_t)((int16_t)(z >> 16) >> 4);
-    player_record()->u0A.s0A.f0Ab = quadrant(across, along);
+    player_record()->f0Ab = quadrant(across, along);
     across = (int16_t)(across >> 2);
     along = (int16_t)(along >> 2);
-    player_record()->u04.s04.u06.s06.u06.cell_x = across;
-    player_record()->u04.s04.u06.s06.u08.cell_z = along;
-    player_record()->u0A.s0A.f0B = quadrant(across, along);
+    player_record()->cell_x = across;
+    player_record()->cell_z = along;
+    player_record()->f0B = quadrant(across, along);
 
-    set_record_orientation(player_record(), player_record()->u66.s66.angle_x, player_record()->u66.s66.heading, player_record()->angle_z);
+    set_record_orientation(player_record(), player_record()->angle_x, player_record()->heading, player_record()->angle_z);
 }
 
 void place_scene_root(void) {
@@ -187,7 +187,7 @@ void place_scene_root(void) {
         }
         index = (int16_t)(v[0] & 0x7FFF);
         record = (ControlRecord *)((uint8_t *)record + (int32_t)(int16_t)((int16_t)(index << 8) * 2));
-        if (!(record->u00.s00.u00.s00.flags & 0x40)) {
+        if (!(record->flags & 0x40)) {
             native_game_image.scene_pose_entry = 0;
             continue;
         }

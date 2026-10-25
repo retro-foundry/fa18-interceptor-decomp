@@ -117,7 +117,7 @@ void queue_menu_context_command(const MenuContextHooks *h) {
     mode=local.mode;
     if(mode==2) native_game_image.message_state_c = (uint8_t)(0xff);
     else {
-        flags=player_record()->u04.s04.u04.s04.state;
+        flags=player_record()->state;
         queue_word(&local,h,(flags&8)?0x5a:0x59,1);
     }
     queue_word(&local,h,0,0); callback(h,STAGE_FINISH_MENU_CONTEXT_MESSAGE);
@@ -176,7 +176,7 @@ longword(h,((uint32_t *)((uint8_t *)((uint8_t *)&native_game_image.menu_time_req
 void update_menu_context(const MenuContextHooks *h) {
     uint8_t phase=native_game_image.player_phase,value,selected; uint16_t status,offset;
     uint8_t saved=phase;
-    status=((uint16_t)native_game_image.control[0].u00.s00.u00.head);
+    status=((uint16_t)native_game_image.control[0].head);
     if(status&0x200) {
         value=((uint8_t)native_game_image.control[0].f7C); value&=15;
 

@@ -43,7 +43,7 @@ static int face_behind(IndexedFace *face, ControlRecord *record, int16_t shift, 
     n[1] = (int16_t)asr_long((int32_t)((uint32_t)(u[2] * v[0]) - (uint32_t)(u[0] * v[2])), count);
     n[2] = (int16_t)asr_long((int32_t)((uint32_t)(u[0] * v[1]) - (uint32_t)(u[1] * v[0])), count);
 
-    e[0] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 0), shift) + record->u0A.s0A.x_fraction - eye_x);
+    e[0] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 0), shift) + record->x_fraction - eye_x);
     e[1] = (int16_t)-(int16_t)((uint32_t)asr_long(word_at(record, p, 1), shift) + (uint32_t)record->height
                                - (uint32_t)eye_y);
     e[2] = (int16_t)-(int16_t)(asr_word(word_at(record, p, 2), shift) + record->z_fraction - eye_z);

@@ -377,7 +377,7 @@ int flagged_slot_in_range(void) {
         if (!(slot->flags & 0x0001)) continue;
         if (!(slot->flags & 0x2000) && !native_game_image.context_select) return 0;
         record = control_record_at((int32_t)(int16_t)(slot->record << 9));
-        near = (int16_t)magnitude3(distance_part(((int32_t)record->u14.position_x), observer->position_x),
+        near = (int16_t)magnitude3(distance_part(((int32_t)record->position_x), observer->position_x),
                                    distance_part(record->position_y, observer->position_y),
                                    distance_part(((int32_t)record->position_z), observer->position_z));
         far = (int16_t)magnitude3(
@@ -401,7 +401,7 @@ void update_target_point(void) {
         return;
     }
     record = control_record_at((int32_t)native_game_image.view_record);
-    d[0] = (((int32_t)record->u14.position_x) & 0x3FFFFF) + observer->offset_x;
+    d[0] = (((int32_t)record->position_x) & 0x3FFFFF) + observer->offset_x;
     d[1] = record->position_y + observer->offset_y;
     d[2] = (((int32_t)record->position_z) & 0x3FFFFF) + observer->offset_z;
     for (i = 0; i < 3; i++) {
@@ -427,7 +427,7 @@ void update_target_point(void) {
             d[i] = ((int32_t)scaled >> 8) + (int32_t)((scaled >> 7) & 1); /* ASR.L, rounded */
             if (negative[i]) d[i] = -d[i];
         }
-        d[0] -= ((int32_t)record->u14.position_x) & 0x3FFFFF;
+        d[0] -= ((int32_t)record->position_x) & 0x3FFFFF;
         d[1] -= record->position_y;
         d[2] -= ((int32_t)record->position_z) & 0x3FFFFF;
         for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = d[i];
@@ -449,8 +449,8 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     int16_t distance;
     int32_t dx, dy, dz;
 
-    dx = cell_distance(r->u04.s04.u06.s06.u06.cell_x, r->u0A.s0A.x_fraction, band_x, fine_x);
-    dz = cell_distance(r->u04.s04.u06.s06.u08.cell_z, r->z_fraction, band_z, fine_z);
+    dx = cell_distance(r->cell_x, r->x_fraction, band_x, fine_x);
+    dz = cell_distance(r->cell_z, r->z_fraction, band_z, fine_z);
     dy = height - r->height;
     if (dy < 0) dy = -dy;
     if (dx > 0x7F00 || dy > 0x7F00 || dz > 0x7F00) {
@@ -460,7 +460,7 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
     }
     distance = (int16_t)magnitude3((int16_t)dx, (int16_t)dy, (int16_t)dz);
     r->range = distance;
-    r->u04.s04.u04.s04.state = (uint8_t)(r->u04.s04.u04.s04.state | 0x01);
+    r->state = (uint8_t)(r->state | 0x01);
     if (distance > 0x36C0) {
         if (native_game_image.script_record) r->f63 = (uint8_t)(r->f63 | 0xF0);
         return;
@@ -492,9 +492,9 @@ void classify_record_range(ControlRecord *r) {
         if (period >= (int8_t)(r->f39 & 0xF0)) return;
     }
     r->f39 = (uint8_t)(r->f39 & 0x0F);
-    band_x = ((int16_t)r->u2C.s2C.view_a);
+    band_x = ((int16_t)r->view_a);
     if (band_x < 0) return;
-    classify_record_range_point(r, band_x, ((int16_t)r->u2C.s2C.view_b), ((int16_t)r->u30.s30.view_c), ((int16_t)r->u30.s30.view_d), ((int32_t)r->view_e));
+    classify_record_range_point(r, band_x, ((int16_t)r->view_b), ((int16_t)r->view_c), ((int16_t)r->view_d), ((int32_t)r->view_e));
 }
 
 void classify_selected_record_range(ControlRecord *r) {
@@ -517,7 +517,7 @@ void classify_selected_record_range(ControlRecord *r) {
     r->f39 = (uint8_t)(r->f39 & 0x0F);
     {
         ControlRecord *source = control_record_at((int32_t)selected);
-        classify_record_range_point(r, ((int16_t)source->u04.s04.u06.s06.u06.cell_x), ((int16_t)source->u04.s04.u06.s06.u08.cell_z), source->u0A.s0A.x_fraction, source->z_fraction, source->height);
+        classify_record_range_point(r, ((int16_t)source->cell_x), ((int16_t)source->cell_z), source->x_fraction, source->z_fraction, source->height);
     }
 }
 
@@ -541,7 +541,7 @@ void seed_projection(void) {
             d[i] = sum >> 6;
             native_game_image.projection_origin.l[i] = r->position[i] + d[i];
         }
-        d[0] = -(d[0] + (((int32_t)r->u14.position_x) & 0x3FFFFF));
+        d[0] = -(d[0] + (((int32_t)r->position_x) & 0x3FFFFF));
         d[1] = -(d[1] + r->position_y);
         d[2] = -(d[2] + (((int32_t)r->position_z) & 0x3FFFFF));
         for (i = 0; i < 3; i++) native_game_image.target_point.l[i] = d[i];

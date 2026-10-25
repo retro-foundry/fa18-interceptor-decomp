@@ -97,7 +97,7 @@ static int16_t nibble_step(uint8_t position, uint8_t stored) {
  * +$71), and draws the marker shape the heading selects. */
 static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawOutput *out) {
     uint16_t *points = segment_points();
-    output_depth(out, transform_point((uint32_t)(int32_t)(int16_t)points[0], (uint16_t)(record->u14.position_x >> 16), drop,
+    output_depth(out, transform_point((uint32_t)(int32_t)(int16_t)points[0], (uint16_t)(record->position_x >> 16), drop,
                                       (uint16_t)(record->position_z >> 16), points + 3));
     if (!project_view_point_mode((int16_t)points[0], (int16_t)points[1], (int16_t)points[2], -5, 0, 0)) {
         V.origin_auxiliary_flag = 0;
@@ -126,7 +126,7 @@ static void draw_record_marker(ControlRecord *record, uint16_t drop, MarkerDrawO
         *out = (MarkerDrawOutput){.kind = MARKER_DRAW_HEADING, .heading = (int8_t)heading};
     } else {
         /* Count 1800-unit turns in the record's angle, after the first 900. */
-        uint16_t angle = record->u66.s66.heading;
+        uint16_t angle = record->heading;
         int difference = (int16_t)angle - 900;
         angle = (uint16_t)(angle - 900);
         heading = 0;
@@ -205,10 +205,10 @@ int draw_view_grid_and_markers(MarkerDrawOutput *out) {
 
     for (unsigned n = 0; n < 16; ++n) {
         ControlRecord *record = &native_game_image.control[n];
-        const uint16_t head = record->u00.s00.u00.head;
+        const uint16_t head = record->head;
         if (!(head & 64)) continue;
-        if ((head & 8) && (record->u00.s00.u02.s02.f03 & 0x80)) continue;
-        output_depth(out, transform_point(origin_offset, (uint16_t)(record->u14.position_x >> 16), drop,
+        if ((head & 8) && (record->f03 & 0x80)) continue;
+        output_depth(out, transform_point(origin_offset, (uint16_t)(record->position_x >> 16), drop,
                                           (uint16_t)(record->position_z >> 16), points));
         if (n && (record->object_type & 0xf0) == 0x20) {
             V.u5954.current_colour = 3;
@@ -267,8 +267,8 @@ SceneLabelResult draw_scene_position_labels(void) {
             entry += 3;
             const uint16_t index = (uint16_t)(((uint16_t)offset & 0x7fff) << 9);
             const ControlRecord *named = control_record_at((int32_t)(int16_t)index);
-            if (!(named->u00.s00.u00.s00.flags & 0x40)) { ++V.hud_line_index; continue; }
-            offset = named->u14.position_x;
+            if (!(named->flags & 0x40)) { ++V.hud_line_index; continue; }
+            offset = named->position_x;
             screen_y = named->position_z;
         } else {
             /* The entry holds a position in the stream's own units. */
@@ -295,7 +295,7 @@ SceneLabelResult draw_scene_position_labels(void) {
         }
         /* Position relative to the origin, scaled down 14 bits. */
         uint32_t origin[3];
-        if (view) { origin[0] = view->u14.position_x; origin[1] = view->position_y; origin[2] = view->position_z; }
+        if (view) { origin[0] = view->position_x; origin[1] = view->position_y; origin[2] = view->position_z; }
         else for (int i = 0; i < 3; ++i) origin[i] = V.observer.position[i];
         const int32_t px = (int32_t)(offset - origin[0]) >> 14;
         const int32_t py = (int32_t)(0u - origin[1]) >> 14;

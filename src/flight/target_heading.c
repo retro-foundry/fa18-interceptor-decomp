@@ -34,7 +34,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         if(type==0x15) continue;
         type&=0xf0u; 
         if(type!=0x10) continue;
-        value=record->u00.s00.u00.s00.flags;
+        value=record->flags;
         if(value&0x40u) break;
     }
 
@@ -43,7 +43,7 @@ int refresh_menu_heading(const MenuHeadingHooks *h) {
         int32_t native_point[3]; local_to_world(record,&record->inverse,0,0,0x1f4,native_point);
         for(i=0;i<3;++i) point[i]=(uint32_t)native_point[i];
     }
-    player_x=player_record()->u14.position_x; player_z=player_record()->position_z;
+    player_x=player_record()->position_x; player_z=player_record()->position_z;
 
     if(h && h->track) h->track(h->context,(uint32_t)((int32_t)(point[0]-player_x)>>8),(uint32_t)((int32_t)(point[2]-player_z)>>8));
     else {

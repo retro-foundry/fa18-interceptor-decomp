@@ -27,7 +27,7 @@ static void prepare_slot(const RecordUpdateHooks *hooks,unsigned slot) {
     select_slot(hooks,record_at(slot_owner(slot)),0);
 }
 static int active(const RecordUpdateHooks *hooks,unsigned slot) {
-    uint8_t header=record_at(slot)->u00.s00.u00.s00.flags;
+    uint8_t header=record_at(slot)->flags;
 
     return (header&0x40u)!=0;
 }
@@ -57,7 +57,7 @@ static int advance_record_slot(ControlRecordsFrame *f,const RecordUpdateHooks *h
             }
         } else {
             if(!active(h,slot)) return 1;
-            if(slot>=14) { ControlRecord *slot_ref = record_at(slot); slot_ref->u00.s00.u00.s00.flags = (uint8_t)(slot_ref->u00.s00.u00.s00.flags|4u); }
+            if(slot>=14) { ControlRecord *slot_ref = record_at(slot); slot_ref->flags = (uint8_t)(slot_ref->flags|4u); }
             native_game_image.u59B4.stream_mode = (uint16_t)slot; native_game_image.script_record = (uint16_t)(slot*512u);
 
             if(slot==4) {
@@ -117,7 +117,7 @@ int advance_control_records(ControlRecordsFrame *f,const RecordUpdateHooks *hook
 after_periodic:
     /* The original clears bit zero in slots 0..14, leaving slot 15 alone. */
     for(slot=0;slot<15;++slot)
-        { uint16_t *slot_ref = &record_at(slot)->u00.s00.u02.f02w; *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
+        { uint16_t *slot_ref = &record_at(slot)->f02w; *slot_ref = (uint16_t)(*slot_ref&0xfffeu); }
     gate=native_game_image.post_input_event; first=native_game_image.command_flare_timer; second=native_game_image.command_chaff_timer;
     if(!gate) {
         if((int8_t)first>0) native_game_image.command_flare_timer = (uint8_t)(first+native_simulation_delta(((uint8_t *)&native_game_image.command_flare_timer),-1));
@@ -129,7 +129,7 @@ after_release:
     native_game_image.u59B4.stream_mode = 0; native_game_image.script_record = 0;
     gate=native_game_image.post_input_event; root_countdown=player_record()->maneuver_timer;
     if(!gate) player_record()->maneuver_timer = (uint16_t)(root_countdown+native_simulation_delta(((uint8_t *)((uint8_t *)&native_game_image.control[0].maneuver_timer)),-1));
-    root_header=player_record()->u00.s00.u00.head&0xfffdu; player_record()->u00.s00.u00.head = root_header;
+    root_header=player_record()->head&0xfffdu; player_record()->head = root_header;
     select_slot(hooks,player_record(),1);
     f->child=RECORD_UPDATE_ROOT_CONTROL; f->phase=CONTROL_RECORDS_AFTER_ROOT_CONTROL; return 0;
 after_root_control:

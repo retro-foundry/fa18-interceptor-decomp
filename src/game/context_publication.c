@@ -37,7 +37,7 @@ void publish_context_record_command(uint32_t event,int16_t index,const ContextPu
     } else {
 
         record = control_record_at((int32_t)child.record_offset);
-        native_game_image.origin_angle_history = (uint16_t)(record->u66.s66.heading);
+        native_game_image.origin_angle_history = (uint16_t)(record->heading);
         type=record->object_type;
         type&=0xf0;
 
@@ -57,7 +57,7 @@ void set_selected_record_request(uint8_t level,const ContextPublicationHooks *h)
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     uint8_t value;
 
-    value=record->u00.s00.u02.s02.f03;
+    value=record->f03;
     if(value&0x80u) return;
 
     value=record->f7C; record->f7C = level?value|0x80u:value&0x7fu;

@@ -73,12 +73,12 @@ BarDrawResult draw_indicator_bars(void) {
         if (is_on_screen(x, 0x137)) {
             int16_t y = (int16_t)(0xB4 + native_game_image.redraw_state_word);
             native_game_image.u56E6.line_style = 0xFFFFF;
-            native_game_image.u5954.current_colour = (record->u00.s00.u02.s02.f03 & 8) ? 9 : 0;
+            native_game_image.u5954.current_colour = (record->f03 & 8) ? 9 : 0;
             result=last_line(result,draw_line_to_row_result((int16_t)x, y, (int16_t)(x + 9), y, 0xC7));
         }
     }
     if (counts_down(&native_game_image.bar_redraws_b)) {
-        bar=fill_bar_result(record->u00.s00.u00.head & 0x800 ? BAR_SET : BAR_CLEAR, 0xC, 0x1A68, 0, 3, 0x1C3, 0x23, 0x7F, 0x8000);
+        bar=fill_bar_result(record->head & 0x800 ? BAR_SET : BAR_CLEAR, 0xC, 0x1A68, 0, 3, 0x1C3, 0x23, 0x7F, 0x8000);
         result=last_bar(result,bar);
         if (bar.kind==BAR_DRAW_NONE)
             goto last;
@@ -128,7 +128,7 @@ BarDrawResult draw_mode_bar(void) {
         result=(BarDrawResult){BAR_DRAW_DESTINATION,dest}; /* C30DEC/C30DEE */
         native_raster_panel_inverted((native_storage_buffers+MODE_IMAGE+skip),((uint8_t *)(uintptr_t)(mask+skip)),dest,size,(int16_t)modulo,(int16_t)(modulo-1+0x25));
     }
-    if (record->u00.s00.u02.s02.f02b & 0x80) {
+    if (record->f02b & 0x80) {
         int32_t x0 = (int32_t)0xE + native_game_image.span_origin_y, x1 = (int32_t)0xC + native_game_image.span_origin_y;
         if (!is_on_screen(x0, 0x13F) || !is_on_screen(x1, 0x13F)) return result;
         native_game_image.u56E6.line_style = 0xFFFFF;

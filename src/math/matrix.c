@@ -293,7 +293,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     int16_t d4, d1, scale;
     Fixed14 sine, cosine;
 
-    if (record->u00.s00.u00.s00.f00b & 0x80) {
+    if (record->f00b & 0x80) {
         out->d3 = d3 & 0xFFFF0000u;
         out->d5 = d5 & 0xFFFF0000u;
         out->d6 = d6;
@@ -349,20 +349,20 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     if (d4 < 0) {
         d4 = (int16_t)-d4;
         if ((int16_t)d5 < 0) {
-            record->u50.s50.f52 = record->u50.s50.pending;
+            record->f52 = record->pending;
         } else if ((int16_t)d5 >= 0x100) {
-            d6 = replace_low_word(d6, ((int16_t)record->u50.s50.pending));
-            d7 = replace_low_word(d7, ((int16_t)record->u50.s50.f52));
+            d6 = replace_low_word(d6, ((int16_t)record->pending));
+            d7 = replace_low_word(d7, ((int16_t)record->f52));
             if (((int16_t)d6 ^ (int16_t)d7) >= 0) {
                 d3 = replace_low_word(d3, (int16_t)-(int16_t)d3);
                 d5 = replace_low_word(d5, (int16_t)-(int16_t)d5);
             }
         }
     } else if ((int16_t)d5 > 0) {
-        record->u50.s50.f52 = record->u50.s50.pending;
+        record->f52 = record->pending;
     } else if ((int16_t)d5 <= -0x100) {
-        d6 = replace_low_word(d6, ((int16_t)record->u50.s50.pending));
-        d7 = replace_low_word(d7, ((int16_t)record->u50.s50.f52));
+        d6 = replace_low_word(d6, ((int16_t)record->pending));
+        d7 = replace_low_word(d7, ((int16_t)record->f52));
         if (((int16_t)d6 ^ (int16_t)d7) >= 0) {
             d3 = replace_low_word(d3, (int16_t)-(int16_t)d3);
             d5 = replace_low_word(d5, (int16_t)-(int16_t)d5);
@@ -374,7 +374,7 @@ void adjust_matrix_record_depth(ControlRecord *record, uint32_t d3, uint32_t d5,
     d3 = (uint32_t)((((-(int32_t)(int16_t)d3 * 128) >> 13) * d4) >> 13);
     d5 = (uint32_t)((((-(int32_t)(int16_t)d5 * 128) >> 13) * d4) >> 13);
 
-    d1 = ((int16_t)record->u66.s66.angle_x);
+    d1 = ((int16_t)record->angle_x);
     if (d1 >= 0x3840) d1 = (int16_t)(0x7080 - d1);
     if (d1 > 0xE10) {
         d3 &= 0xFFFF0000u;
@@ -404,8 +404,8 @@ void inverse_orientation_matrix(ControlRecord *record, uint16_t x, uint16_t y, u
 }
 
 void set_record_orientation(ControlRecord *record, uint16_t x, uint16_t y, uint16_t z) {
-    record->u66.s66.angle_x = x;
-    record->u66.s66.heading = y;
+    record->angle_x = x;
+    record->heading = y;
     record->angle_z = z;
     rotation_matrix(x, y, z, &record->orientation);
     inverse_orientation_matrix(record, x, y, z);

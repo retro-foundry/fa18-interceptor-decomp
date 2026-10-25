@@ -195,7 +195,7 @@ load_position(&w,w.scene,h);
         }
         load_normal(&w,w.face,h); w.value=low_word(w.value,(uint16_t)(shift));
         { unsigned n_=(unsigned)(w.value); w.x=low_word(w.x,asr_word(w.x,n_)); } { unsigned n_=(unsigned)(w.value); w.y=low_word(w.y,asr_word(w.y,n_)); } { unsigned n_=(unsigned)(w.value); w.z=low_word(w.z,asr_word(w.z,n_)); } w.y=sign_word(w.y);
-        { uint16_t n_=(uint16_t)(((uint16_t)((ControlRecord *)w.root)->u0A.s0A.x_fraction)); w.x=low_word(w.x,(uint16_t)(w.x+n_)); } { uint32_t n_=(uint32_t)(((uint32_t)((ControlRecord *)w.root)->height)); w.y+=n_; } { uint16_t n_=(uint16_t)(((uint16_t)((ControlRecord *)w.root)->z_fraction)); w.z=low_word(w.z,(uint16_t)(w.z+n_)); }
+        { uint16_t n_=(uint16_t)(((uint16_t)((ControlRecord *)w.root)->x_fraction)); w.x=low_word(w.x,(uint16_t)(w.x+n_)); } { uint32_t n_=(uint32_t)(((uint32_t)((ControlRecord *)w.root)->height)); w.y+=n_; } { uint16_t n_=(uint16_t)(((uint16_t)((ControlRecord *)w.root)->z_fraction)); w.z=low_word(w.z,(uint16_t)(w.z+n_)); }
         { uint16_t n_=(uint16_t)(w.ref_x); w.x=low_word(w.x,(uint16_t)(w.x-n_)); } { uint32_t n_=(uint32_t)(w.ref_y); w.y-=n_; } { uint16_t n_=(uint16_t)(w.ref_z); w.z=low_word(w.z,(uint16_t)(w.z-n_)); } w.x=low_word(w.x,(uint16_t)(0u-w.x)); w.y=low_word(w.y,(uint16_t)(0u-w.y)); w.z=low_word(w.z,(uint16_t)(0u-w.z));
         { uint16_t n_=(uint16_t)(w.x); w.nx=(uint32_t)((int32_t)(int16_t)w.nx*(int32_t)(int16_t)n_); } { uint16_t n_=(uint16_t)(w.y); w.ny=(uint32_t)((int32_t)(int16_t)w.ny*(int32_t)(int16_t)n_); } { uint16_t n_=(uint16_t)(w.z); w.nz=(uint32_t)((int32_t)(int16_t)w.nz*(int32_t)(int16_t)n_); } { uint32_t n_=(uint32_t)(w.nx); w.nz+=n_; }
         /* BGE consumes N xor V from the last signed ADD, including overflow. */

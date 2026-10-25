@@ -43,12 +43,12 @@ static void record_components(ControlRecord *record, int16_t x, int16_t z, int16
     uint32_t x_fixed = ((uint32_t)(int32_t)x<<22)+((uint32_t)(int32_t)dx<<8);
     uint32_t z_fixed = ((uint32_t)(int32_t)z<<22)+((uint32_t)(int32_t)dz<<8);
 
-    record->u04.s04.u06.s06.u06.cell_x = x;
-    record->u04.s04.u06.s06.u08.cell_z = z;
-    record->u0A.s0A.x_fraction = dx;
+    record->cell_x = x;
+    record->cell_z = z;
+    record->x_fraction = dx;
     record->z_fraction = dz;
     record->height = height;
-    record->u14.position_x = x_fixed;
+    record->position_x = x_fixed;
     record->position_y = (uint32_t)height << 8;
     record->position_z = z_fixed;
 }
@@ -64,11 +64,11 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
     record->object_type = type;
     record->record_index = index;
     record->f3A = (uint8_t)((source_word >> 8) & 0x7Fu);
-    if (flags & 0x8000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 8u;
+    if (flags & 0x8000u) record->flags = record->flags | 8u;
     else if ((type & 0xF0u) == 0x10u)
         native_game_image.scene_dispatch_created = (uint8_t)(native_game_image.scene_dispatch_created + 1);
-    if (flags & 0x4000u) record->u04.s04.u04.s04.kind = 8;
-    if (flags & 0x2000u) record->u00.s00.u00.s00.flags = record->u00.s00.u00.s00.flags | 1u;
+    if (flags & 0x4000u) record->kind = 8;
+    if (flags & 0x2000u) record->flags = record->flags | 1u;
 
     if (flags & 0x1000u) {
         int16_t add_x, add_z;
@@ -92,21 +92,21 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
 
     record->zone = (uint8_t)(previous_status + 1);
     record->region_state = 3;
-    if ((type & 0xF0u) != 0x20u) record->u00.s00.u00.head = (uint16_t)(record->u00.s00.u00.head | 0x1080u);
+    if ((type & 0xF0u) != 0x20u) record->head = (uint16_t)(record->head | 0x1080u);
 
     if ((int16_t)source_word < 0) {
         uint16_t selector = source_word & 0x7F00u;
         if (selector) {
             Waypoint *at = geometry((uint16_t)(selector >> 7));
-            memcpy(&record->u2C.s2C.view_a, &at->u00.s00.cell_x, 4 * 2);
+            memcpy(&record->view_a, &at->u00.s00.cell_x, 4 * 2);
             record->view_e = at->height;
         }
         record->view_link = 0xFF;
     } else {
-        record->u2C.s2C.view_a = x;
-        record->u2C.s2C.view_b = z;
-        record->u30.s30.view_c = dx;
-        record->u30.s30.view_d = dz;
+        record->view_a = x;
+        record->view_b = z;
+        record->view_c = dx;
+        record->view_d = dz;
         record->view_e = height;
         record->view_link = (uint8_t)((source_word >> 8) | 0x80u);
     }
@@ -116,7 +116,7 @@ static void create_record(ControlRecord *record, uint8_t type, uint8_t index, ui
         record->target_speed = 0x2000;
         record->speed = 0x2000;
     }
-    record->u00.s00.u00.head = (uint16_t)((record->u00.s00.u00.head | 0x0140u) & 0x7FFFu);
+    record->head = (uint16_t)((record->head | 0x0140u) & 0x7FFFu);
     record->stores = 0x44;
     record->gun_rounds = 0x1F4;
     record->fuel = 0x0061A800u;
@@ -151,7 +151,7 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         status = -1;
         previous_status = -1;
         if ((flags & 0x0F00u) && (uint8_t)((flags >> 8) & 15u) != native_game_image.mode_select) continue;
-        if (record->u00.s00.u00.s00.flags & 0x40u) continue;
+        if (record->flags & 0x40u) continue;
 
         slot = &native_game_image.model_descriptors[16 + index];
         template_slot = (const ModelDescriptor *)((const uint8_t *)native_game_image.model_descriptors + (int32_t)template_offset);
@@ -159,8 +159,8 @@ int dispatch_scene_records(const ZoneEntry *entry, uint16_t count, int8_t previo
         descriptor = slot->data;
         kind = template_kind(descriptor);
         if (((int8_t)native_game_image.scene_dispatch_admitted) <= ((int8_t)native_game_image.scene_dispatch_created)) continue;
-        if (record->object_type == 0x15 && record->u04.s04.u06.s06.u06.cell_x) continue;
-        if (record->u00.s00.u00.s00.flags & 0x40u) continue;
+        if (record->object_type == 0x15 && record->cell_x) continue;
+        if (record->flags & 0x40u) continue;
 
         create_record(record, type, index, kind, source_word, flags, geometry((uint16_t)current->f06), incoming_status);
         status = 0;
@@ -197,12 +197,12 @@ static void initialize_special_scene_record(void) {
     for (i = 0; i < 3; ++i) record->position[i] = point[i];
     x = (uint16_t)((uint16_t)((uint32_t)point[0] >> 16) >> 6);
     z = (uint16_t)((uint16_t)((uint32_t)point[2] >> 16) >> 6);
-    record->u04.s04.u06.s06.u06.cell_x = x;
-    record->u04.s04.u06.s06.u08.cell_z = z;
-    record->u0A.s0A.f0Ab = (uint8_t)((3u - (x & 3u)) + 4u * (3u - (z & 3u)));
+    record->cell_x = x;
+    record->cell_z = z;
+    record->f0Ab = (uint8_t)((3u - (x & 3u)) + 4u * (3u - (z & 3u)));
     record->zone = 1;
-    record->u2C.s2C.view_a = 0xFFFF;
-    record->u04.s04.u04.s04.kind = 0;
+    record->view_a = 0xFFFF;
+    record->kind = 0;
     record->record_index = 4;
     native_game_image.history_count = 0;
     native_game_image.history_next = 0;

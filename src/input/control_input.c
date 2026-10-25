@@ -28,7 +28,7 @@ SelectionCleanupResult drop_lost_selection_result(void) {
     ControlRecord *record;
     if (!native_game_image.target_record) return (SelectionCleanupResult){0};
     record = control_record_at((int32_t)((int32_t)((uint32_t)(int32_t)((int16_t)native_game_image.target_record) << 9)));
-    if (record->u00.s00.u00.head & 0x40) return (SelectionCleanupResult){0};
+    if (record->head & 0x40) return (SelectionCleanupResult){0};
     native_game_image.target_record = 0;
     native_game_image.view_record = 0;
     native_game_image.update_mask = 0xFF;

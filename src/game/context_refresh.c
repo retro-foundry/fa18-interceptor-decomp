@@ -48,7 +48,7 @@ void refresh_context_packet(const ContextRefreshHooks *hooks) {
             x=(x<<16)|(x>>16); z=(z<<16)|(z>>16); shift=8;
         } else {
             record=control_record_at((int32_t)native_game_image.view_record);
-            x=record->u04.s04.u06.s06.u06.cell_x; z=record->u04.s04.u06.s06.u08.cell_z; shift=2;
+            x=record->cell_x; z=record->cell_z; shift=2;
         }
 
         native_game_image.condition_key_a = (int16_t)((int16_t)x>>shift);

@@ -14,8 +14,8 @@
 
 
 static void record_angles(ControlRecord *record, uint16_t tuple[3]) {
-    tuple[0] = record->u66.s66.angle_x;
-    tuple[1] = record->u66.s66.heading;
+    tuple[0] = record->angle_x;
+    tuple[1] = record->heading;
     tuple[2] = record->angle_z;
 }
 
@@ -42,7 +42,7 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
     uint8_t record_class = record->object_type & 0xF0u;
     int generate = 1;
 
-    y_rotation_matrix8(((int16_t)record->u66.s66.heading), &native_game_image.list_matrix);
+    y_rotation_matrix8(((int16_t)record->heading), &native_game_image.list_matrix);
     if (!native_game_image.context_select) {
         record_angles(record, tuple);
         rotation_matrix8(tuple[0], tuple[1], tuple[2], (&native_game_image.display_candidate_matrix_wide));
@@ -66,13 +66,13 @@ void update_control_record_matrix_route(const MatrixRouteHooks *hooks) {
         tuple[2] = (uint16_t)table->w[index * 3 + 2];
     } else if (record_class == 0x30) {
         int8_t shifted = (int8_t)(mode - 11);
-        int16_t heading = ((int16_t)record->u66.s66.angle_x);
+        int16_t heading = ((int16_t)record->angle_x);
         int in_band = heading > 0x19F0 && heading < 0x1E50;
         tuple[0] = shifted == 1 ? (in_band ? 0x3610 : 0x3840)
                                 : (in_band ? 0x0230 : 0);
     } else {
         int8_t shifted = (int8_t)(mode - 11);
-        int16_t heading = ((int16_t)record->u66.s66.angle_x);
+        int16_t heading = ((int16_t)record->angle_x);
         int in_band = heading >= 0x0230 && heading < 0x6E50;
         tuple[0] = shifted == 1 ? (in_band ? 0x5460 : 0x5690)
                                 : (in_band ? 0x1C20 : 0x19F0);

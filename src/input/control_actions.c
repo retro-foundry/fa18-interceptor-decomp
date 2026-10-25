@@ -46,7 +46,7 @@ static int16_t divided_amount(int16_t value,int16_t divisor) {
 }
 int16_t control_sound_magnitude(ControlRecord *record, int16_t value) {
     /* C131BE's zero-input return bypasses all view-factor adjustments. */
-    if(!value) return (record->u00.s00.u02.f02w&0x80) && record->speed?12:0;
+    if(!value) return (record->f02w&0x80) && record->speed?12:0;
     if(native_game_image.fire_alert_countdown) value=63;
     else if(value>8) value=(int16_t)(63-((int16_t)(120-value)>>2));
     else value=(int16_t)(60-((int16_t)(120-value)>>1));
@@ -73,7 +73,7 @@ int16_t control_sound_magnitude(ControlRecord *record, int16_t value) {
         value=divided_amount(value,((int16_t)native_game_image.player_limit));
         if(value>84) value=84;
     }
-    if(!(record->u00.s00.u02.f02w&8)) value=(int16_t)(value-(value>>2));
+    if(!(record->f02w&8)) value=(int16_t)(value-(value>>2));
     return value<=0?1:value;
 }
 int16_t control_sound_step(ControlRecord *record) {
@@ -120,7 +120,7 @@ static void pending_sound(ControlRecord *record, ControlSoundSink sink, void *co
 static int16_t absolute_word(int16_t value) { return value<0?(int16_t)(0u-(uint16_t)value):value; }
 void update_control_actions(ControlSoundSink sink,void *context) {
     ControlRecord *const record = control_record_at((int32_t)(((uint32_t)(int32_t)((int16_t)native_game_image.target_record)<<9)));
-    const uint16_t *const header=&record->u00.s00.u02.f02w;
+    const uint16_t *const header=&record->f02w;
     const uint8_t action=native_game_image.fire_state;
     native_game_image.current_record = (uint8_t *)record;
     if(native_game_image.context_state || native_game_image.pause_a || native_game_image.post_input_event || !native_game_image.post_input_aux) return;
@@ -151,8 +151,8 @@ void update_control_actions(ControlSoundSink sink,void *context) {
         sound(sink,context,CONTROL_NOISE,1,control_sound_step(record),0,0);goto consumed;
     }
     int16_t bank=absolute_word((int16_t)(((int16_t)record->f5A)>>4));
-    int16_t pitch=absolute_word((int16_t)(((int16_t)record->u56.s56.f56w)>>4));
-    if(bank<pitch) bank=(int16_t)(bank+(((int16_t)record->u56.s56.f56w)>>4));
+    int16_t pitch=absolute_word((int16_t)(((int16_t)record->f56w)>>4));
+    if(bank<pitch) bank=(int16_t)(bank+(((int16_t)record->f56w)>>4));
     if(phase>=120) phase=(int16_t)(phase-bank);
     else { phase=(int16_t)(phase+bank); if(phase>120) phase=120; }
     if(native_game_image.context_select) {

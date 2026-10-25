@@ -127,7 +127,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
                     if (difference > 8 || trim < 2) set_throttle_input(1);
                     else set_throttle_input(0);
                 } else if (((int8_t)player->phase_byte) < 0x78 ||
-                           (player->u00.s00.u02.s02.f03 & 8) || !(player->u00.s00.u02.s02.f02b & 0x20)) {
+                           (player->f03 & 8) || !(player->f02b & 0x20)) {
                     release_throttle_keys();
                 }
             }
@@ -135,14 +135,14 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
         if (mode == 0 || mode == 1) record_flight_input();
     }
 
-    if (player->u04.s04.u04.s04.state & 0x10) {
+    if (player->state & 0x10) {
         if (((int16_t)player->maneuver_timer) >= 0) {
             player->f28 = 0;
             player->f29 = 0;
             player->f2A = 0;
             return;
         }
-        player->u04.s04.u04.s04.state = player->u04.s04.u04.s04.state & (uint8_t)~0x10u;
+        player->state = player->state & (uint8_t)~0x10u;
     }
     stick = player->controls;
     /* These bytes are discrete input history, not angular displacement.

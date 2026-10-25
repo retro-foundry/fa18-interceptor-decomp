@@ -104,7 +104,7 @@ StreamPtr skip_if_shown_record_flag(StreamPtr stream) {
     int16_t skip = *(const GameWord *)stream;
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     stream += 2;
-    if (record->u00.s00.u02.f02w & 0x08) stream += skip;
+    if (record->f02w & 0x08) stream += skip;
     return stream;
 }
 
@@ -138,7 +138,7 @@ static int16_t entry_key(const PlacementEntry *entry, DisplaySortResult *result)
     if (flags & 0x10) {
         ControlRecord *record = control_record_at((int32_t)((int32_t)(int16_t)((flags & 0xFF00) * 2)));
         int s = flags & 15;
-        x = (int16_t)(x + ((record->u0A.s0A.x_fraction & 0xFFF) >> s));
+        x = (int16_t)(x + ((record->x_fraction & 0xFFF) >> s));
         z = (int16_t)(z + ((record->z_fraction & 0xFFF) >> s));
         y = (int16_t)(record->height >> s);
         native_game_image.position_level = (uint32_t)((int32_t)(((uint32_t)record->height) + ((uint32_t)native_game_image.projection_y)) >> s);
