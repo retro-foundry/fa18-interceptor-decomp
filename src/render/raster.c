@@ -173,14 +173,17 @@ void native_raster_fill(uint8_t *end,uint16_t size) {
         }
     }
 }
+extern void native_lockstep_draw_op(void);
 void native_raster_composite(uint8_t *mask,uint8_t *dest,uint16_t size,PlaneOp op) {
     if(semantic_only()) return;
-    for(unsigned y=0;y<height(size);++y)
+    for(unsigned y=0;y<height(size);++y) {
         for(unsigned x=0;x<width(size);++x) {
             unsigned offset=40*y+2*x;
             uint16_t a=source_word(mask-offset);
             pixel_word(dest-offset,a,op==PLANE_SET?a:op==PLANE_CLEAR?0:(uint16_t)(source_word(dest-offset)^a));
         }
+        native_lockstep_draw_op();   /* lockstep snapshots: the blitter's progress, row by row */
+    }
 }
 void native_raster_clear(uint8_t *end,uint16_t size) {
     if(semantic_only()) return;

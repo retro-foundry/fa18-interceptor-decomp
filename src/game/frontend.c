@@ -716,7 +716,7 @@ static unsigned intro_updates(NativeFrontend *game) {
 uint8_t native_lockstep_shown[320*200];int native_lockstep_shown_valid;unsigned native_lockstep_latency;
 /* The page being drawn, after each polygon of the last iteration: the original draws straight onto a page it shows, so a long iteration is on show part way
  * (main.c matches them against the original's frames when asked to). */
-enum { SNAP_MAX=400 };
+enum { SNAP_MAX=2600 };
 uint8_t native_lockstep_snaps[SNAP_MAX][320*200];unsigned native_lockstep_snap_count;static NativeFrontend *snap_game;
 void native_lockstep_draw_op(void) {
     NativeFrontend *game=snap_game;
@@ -773,6 +773,7 @@ static void run_updates(NativeFrontend *game) {
         }
         snap_game=game;native_lockstep_snap_count=0;
         native_frontend_update(game);
+        native_lockstep_draw_op();
         if(intro_family(game->screen) && !game->flight_cadence.external) { const unsigned next=intro_updates(game); if(next<n-1) n=next+1; }
     }
     /* Lockstep: the iteration that reads the key is long (about four frames) and the original wipes the menu inside it, band by band:
