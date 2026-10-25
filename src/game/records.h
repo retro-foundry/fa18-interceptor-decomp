@@ -660,6 +660,12 @@ typedef struct GAME_PACKED { uint8_t bytes[28]; } MessageEntry;
 typedef struct GAME_PACKED { uint8_t bytes[256]; } DescriptorPacket;
 
 
+/* A signed (x, y) offset in screen pixels. */
+typedef struct GAME_PACKED OffsetPair { int16_t x, y; } OffsetPair;
+GAME_RECORD_SIZE(OffsetPair, 0x04);
+GAME_FIELD_AT(OffsetPair, x, x, 0x00);
+GAME_FIELD_AT(OffsetPair, y, y, 0x02);
+
 /* A model descriptor: the placement routine that draws it, a pointer to the model's data (its header word picks
  * the attribute table), its command stream and auxiliary data, and its face list. */
 typedef struct GAME_PACKED ModelDescriptor {

@@ -3020,10 +3020,11 @@ typedef struct GAME_PACKED GameData {
     int16_t layout_heading_tick_0B20[2];
     uint8_t * layout_heading_tick_0B24[1];
     int16_t layout_heading_tick_0B28[1];
-    Shape_w0_w2 jitter_steps[8]; /* $C34540 */
+    OffsetPair jitter_steps[8]; /* $C34540: the target box's jitter offsets */
     int16_t hud_frame_points[6][2]; /* $C34560: six (x, y) points; the frame is the box through points 0 and 4 */
     uint16_t hud_frame_colours[10]; /* $C34578 */
-    Shape_w0_w2 box_corners[240]; /* $C3458C */
+    OffsetPair box_corners[5]; /* $C3458C: the target box's corners, a closed square of (x, y) offsets around the mark */
+    uint8_t unknown_C345A0[940]; /* code, up to the range ring */
     uint8_t range_ring[42]; /* $C3494C */
     uint8_t range_point[90]; /* $C34976 */
     uint8_t symbol_small[26]; /* $C349D0 */
