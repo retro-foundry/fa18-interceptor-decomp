@@ -384,7 +384,7 @@ original's exactly, one step late. 5137 -> 5609 equal steps.
 
 ## Practice bot (option 4)
 - `fa18_native --bot` (SDL or headless) flies practice mode itself: `src/diagnostics/practice_bot.c` reads the control records (player = record 0, lead aircraft = record 4)
-  once per update iteration and presses keys through `native_frontend_event`: throttle up, level wings, pitch 0 until speed 2000 then -1200, gear up above 150 ft, climb to
+  once per update iteration and presses keys through `native_frontend_event`: throttle at 80% (F8, level $60 of $78; the instruction for the training), level wings, pitch 0 until speed 2000 then -1200, gear up above 150 ft, climb to
   about 11,800 ft, then follow the lead's altitude, heading and speed and press the trigger every 30 decisions. Start practice from the menu with key 4 and watch the window;
   it logs `bot: phase ...` lines to stderr. Presses made during the flight's start are lost, so held keys are pressed again every 20 decisions.
 - `tools/native/practice_bot.py` is the same bot driving the lockstep peer (no window).

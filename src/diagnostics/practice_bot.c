@@ -10,16 +10,16 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-enum { KEY_UP=273,KEY_DOWN=274,KEY_RIGHT=275,KEY_LEFT=276,KEY_THROTTLE_UP=61,KEY_THROTTLE_DOWN=45,KEY_TRIGGER=13,KEY_GEAR='g' };
+enum { KEY_UP=273,KEY_DOWN=274,KEY_RIGHT=275,KEY_LEFT=276,KEY_F8=289,KEY_TRIGGER=13,KEY_GEAR='g' };
 enum { MODE_PRACTICE=125,LEAD_RECORD=4,CLIMB_ALT=12000,TRIGGER_EVERY=30 };
 enum Phase { TAKEOFF,CLIMB,FOLLOW };
 
-static struct { enum Phase phase; int gear_up; unsigned last_iteration,decisions; uint8_t held[6]; } bot;
-static const int held_keys[6]={KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_LEFT,KEY_THROTTLE_UP,KEY_THROTTLE_DOWN};
+static struct { enum Phase phase; int gear_up; unsigned last_iteration,decisions; uint8_t held[4]; } bot;
+static const int held_keys[4]={KEY_UP,KEY_DOWN,KEY_RIGHT,KEY_LEFT};
 
 static int16_t angle(uint16_t a) { return (int16_t)((a+14400)%28800-14400); } /* 28800 to a turn */
 static void hold(NativeFrontend *game,int key,int want) {
-    for(unsigned i=0;i<6;++i) if(held_keys[i]==key) {
+    for(unsigned i=0;i<4;++i) if(held_keys[i]==key) {
         /* Presses made while the flight is still starting are lost, so a held key is pressed again now and then. */
         if(bot.held[i]==want && !(want && bot.decisions%20==0)) return;
         bot.held[i]=(uint8_t)want;native_frontend_event(game,key,want);return;
@@ -43,7 +43,9 @@ void native_practice_bot_update(NativeFrontend *game) {
     const int alt=(int)(me->position_y>>8),speed=me->speed;
     ++bot.decisions;
     if(bot.decisions%100==1) fprintf(stderr,"bot: phase %d speed %d altitude %d ft pitch %d heading %d\n",bot.phase,speed,alt,angle(me->angle_x),me->heading);
-    hold(game,KEY_THROTTLE_UP,1);
+    /* The instruction is to fly at 80% thrust: F8 sets the throttle level to 8 tenths ($60 of $78). Pressed again every 20
+     * decisions until the aircraft moves, as presses during the flight's start are lost. */
+    if(speed<500 && bot.decisions%20==1) { native_frontend_event(game,KEY_F8,1);native_frontend_event(game,KEY_F8,0); }
     switch(bot.phase) {
     case TAKEOFF:
         roll_to(game,me,0);pitch_to(game,me,speed>2000?-1200:0);
@@ -60,7 +62,6 @@ void native_practice_bot_update(NativeFrontend *game) {
         int climb=(alt-(int)(lead->position_y>>8))*2;
         roll_to(game,me,abs(herr)>300?bank:0);
         pitch_to(game,me,climb>600?600:climb<-600?-600:climb);
-        hold(game,KEY_THROTTLE_UP,speed<lead->speed);hold(game,KEY_THROTTLE_DOWN,speed>lead->speed+200);
         if(bot.decisions%TRIGGER_EVERY==0) { native_frontend_event(game,KEY_TRIGGER,1);native_frontend_event(game,KEY_TRIGGER,0); }
         break; }
     }
