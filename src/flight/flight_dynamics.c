@@ -341,7 +341,7 @@ if(!(w.primary&64)) goto collision_damage;
 resume_message: w.primary=swapped(w.primary); native_game_image.redraw_keep_state = 1; goto record_timer;
 collision_damage:
     w.record->head |= 0x200;
-    if(!(w.primary&64)) { w.root=native_game_image.mode_table; add_word(h,(uint16_t *)(w.root+70),1); native_game_image.mode_table_changed = 1; native_game_image.player_phase = 4; }
+    if(!(w.primary&64)) { add_word(h,&native_game_image.player_log->crashes,1); native_game_image.mode_table_changed = 1; native_game_image.player_phase = 4; }
     if(!native_game_image.context_select) goto record_timer;
 collision_class:
     if((uint16_t)w.primary!=64) w.record->head |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 7)) << 8);
@@ -522,7 +522,7 @@ if((uint16_t)w.rate_z) goto component_hit;
     load_longs(&w,w.scene+offsetof(RecordSlot,velocity),7,h); subtract_scene_motion(h,w.scene,w.primary); subtract_scene_motion(h,w.scene+offsetof(RecordSlot,y),w.detail); subtract_scene_motion(h,w.scene+offsetof(RecordSlot,z),w.x); goto next_descriptor;
 component_hit:
     w.primary=low_byte(w.primary,(uint8_t)(frame_ref->model_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(16))); if((uint8_t)w.primary) goto hit;
-    w.record=(ControlRecord *)native_game_image.mode_table; add_word(h,(uint16_t *)((uint8_t *)w.record+60),1); w.primary=low_word(w.primary,(uint16_t)(native_game_image.script_record_02)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.primary)); w.rate_z=swapped(w.rate_z);
+    add_word(h,&native_game_image.player_log->cannon_hits,1); w.primary=low_word(w.primary,(uint16_t)(native_game_image.script_record_02)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.primary)); w.rate_z=swapped(w.rate_z);
     w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.record->damage_hits)); w.primary=low_byte(w.primary,(uint8_t)(w.rate_z)); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(15))); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); 
     if((int8_t)w.rate_z<3) { w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.rate_z))); w.record->damage_hits = (uint8_t)w.primary; goto hit; }
     w.record->head |= 0x200; w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); if((uint8_t)w.primary==21) goto hit;

@@ -20,7 +20,7 @@ void queue_available_menu_modes(const MenuColdHooks *h) {
     for(mode=3;mode<9;++mode) {
         uint8_t enabled;
 
-        enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.mode_table)->b12 + (mode)));
+        enabled=native_game_image.player_log->mode_attempts[mode];
 
         if(enabled) {
             *cursor++ = (uint16_t)*code_cursor++;

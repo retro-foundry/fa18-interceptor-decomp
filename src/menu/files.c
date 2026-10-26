@@ -63,14 +63,14 @@ static int32_t file_child(void *context,enum PostflightFileChild child) {
     case PFF_OPEN_LOAD: calls->handle=open_file(calls,((uint8_t *)&native_game_image.at_C0801D),1005);return (int32_t)calls->handle;
     case PFF_WRITE_SAVE: {
         int32_t written;
-        native_player_log_swap(native_game_image.mode_table);
-        written=amiga_host_write(host,calls->handle,native_game_image.mode_table,78);
-        native_player_log_swap(native_game_image.mode_table);
+        native_player_log_swap((uint8_t *)native_game_image.player_log);
+        written=amiga_host_write(host,calls->handle,(uint8_t *)native_game_image.player_log,78);
+        native_player_log_swap((uint8_t *)native_game_image.player_log);
         return written;
     }
     case PFF_READ_LOAD: {
-        int32_t count=amiga_host_read(host,calls->handle,native_game_image.mode_table,78);
-        native_player_log_swap(native_game_image.mode_table);
+        int32_t count=amiga_host_read(host,calls->handle,(uint8_t *)native_game_image.player_log,78);
+        native_player_log_swap((uint8_t *)native_game_image.player_log);
         return count;
     }
     case PFF_CLOSE_SAVE: return (int32_t)close_save(host,calls->handle);

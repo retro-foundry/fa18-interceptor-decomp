@@ -21,7 +21,7 @@ static const PointerWords pointer_words[] = {
     WORDS( frame_planes),
     WORDS( panel_workspace),
     WORDS( panel_subimages),
-    WORDS( mode_table),
+    WORDS( player_log),
     WORDS( render_buffers_a),
     WORDS( render_buffers_b),
     { (uint32_t)offsetof(struct GameImage, descriptor_pointers), 11 },   /* the array is declared past its eleven packet pointers */

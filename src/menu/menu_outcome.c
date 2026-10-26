@@ -46,7 +46,7 @@ native_game_image.post_input_event = (uint8_t)(0); latch(h);
 
         if(mode<=8) {
             native_game_image.message_queue[0] = (uint16_t)(0x5b);
-            enabled=(*(uint8_t *)((uint8_t *)&((Shape_b12 *)native_game_image.mode_table)->b12 + (mode)));
+            enabled=native_game_image.player_log->mode_attempts[mode];
 
             consume(h,enabled?MO_DELAYED_MESSAGE_ENABLED:MO_DELAYED_MESSAGE_DISABLED,mode);
         }
@@ -71,10 +71,9 @@ void finish_menu_outcome(const MenuOutcomeHooks *h) {
                 uint16_t count; uint8_t *table;
                 native_game_image.message_queue[0] = (uint16_t)(0x5d); consume(h,MO_OUTCOME_MESSAGE,mode);
                 /* The actual message child may replace the mode-table pointer. */
-                table=native_game_image.mode_table; count=(uint16_t)*(GameWord *)(table + 54);
+                count=native_game_image.player_log->training_outcomes;
 
-                table=native_game_image.mode_table;
-                word(h,table+0x36,(uint16_t)(count+1u)); native_game_image.mode_table_changed = (uint8_t)(1); return;
+                word(h,(uint8_t *)&native_game_image.player_log->training_outcomes,(uint16_t)(count+1u)); native_game_image.mode_table_changed = (uint8_t)(1); return;
             }
         }
         /* Read and search the original keys in reverse, as the source does.

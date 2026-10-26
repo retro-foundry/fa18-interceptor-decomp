@@ -7,6 +7,7 @@
 #include "game/record.h"
 #include "game/records.h"
 #include "game/shapes.h"
+#include "game/player_log.h"
 #include "game/model_data.h"
 #include "audio/audio_records.h"
 #include "flight/record_layouts.h"
@@ -918,7 +919,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t *frame_planes[4]; /* +AB50 */
     uint8_t *panel_workspace; /* +AB60 */
     uint8_t *panel_subimages[4]; /* +AB64 */
-    uint8_t *mode_table; /* +AB74: long: address of a table; bytes from +$12 */
+    PlayerLog *player_log; /* +AB74: long: address of the pilot log */
     uint8_t mode_file_read_result[10]; /* +AB78 */
     int16_t expected_length; /* +AB82: word: its length less 2 */
     uint8_t menu_time_request[8]; /* +AB84 */
@@ -3749,7 +3750,7 @@ GAME_FIELD_AT(GameData, frame_object, frame_object, 0x1AB38);
 GAME_FIELD_AT(GameData, frame_planes, frame_planes, 0x1AB50);
 GAME_FIELD_AT(GameData, panel_workspace, panel_workspace, 0x1AB60);
 GAME_FIELD_AT(GameData, panel_subimages, panel_subimages, 0x1AB64);
-GAME_FIELD_AT(GameData, mode_table, mode_table, 0x1AB74);
+GAME_FIELD_AT(GameData, player_log, player_log, 0x1AB74);
 GAME_FIELD_AT(GameData, expected_length, expected_length, 0x1AB82);
 GAME_FIELD_AT(GameData, menu_time_request_08, menu_time_request_08, 0x1AB8C);
 GAME_FIELD_AT(GameData, menu_time_request_1c, menu_time_request_1c, 0x1ABA0);

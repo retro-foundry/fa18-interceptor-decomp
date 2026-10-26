@@ -93,8 +93,7 @@ IndexedCommandExecution execute_indexed_command_result(const CommandRequest *r,i
     if(!compare_byte(h,(uint8_t)index,4)) { index=select_constant(h,9); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,5)) { index=select_constant(h,-1); goto store_mode; }
     if(!compare_byte(h,(uint8_t)index,7)) { index=select_constant(h,-2); goto store_mode; }
-    table=native_game_image.mode_table;
-    entry=(uint16_t)*(const GameWord *)table;
+    entry=native_game_image.player_log->started;
     if(!entry) return selection_result(h->mode_changed(h->context),index);
     if(!compare_byte(h,(uint8_t)index,6)) {
         native_game_image.menu_table_action = (uint8_t)(1);

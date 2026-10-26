@@ -38,7 +38,7 @@ static void account_offset(const PostInputTickHooks *hooks) {
         native_game_image.error_code = 0x3f;
         fault_hook();
     } else {
-        *(GameLong *)(native_game_image.mode_table + 8) += offset;
+        native_game_image.player_log->flight_seconds += offset;
         native_game_image.mode_table_changed = 1;
     }
     native_game_image.menu_time_saved = 0;

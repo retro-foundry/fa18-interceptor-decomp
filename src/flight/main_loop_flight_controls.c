@@ -167,8 +167,8 @@ word(h,pointer,v|0x80); record=native_game_image.current_record; word(h,record+3
     if((int16_t)v>=0x240) {
         code=((uint8_t)native_game_image.player_flags_b); if(code) goto clear_inherited_height;
         pointer=f.p40; v=value_word(h,pointer); word(h,pointer,v|0x200);
-        record=native_game_image.mode_table; v=value_word(h,record+70); ++v;
-        record=native_game_image.mode_table; word(h,record+70,v); native_game_image.mode_table_changed = 1; native_game_image.player_phase = 4; goto clear_inherited_height;
+        v=value_word(h,&native_game_image.player_log->crashes); ++v;
+        word(h,&native_game_image.player_log->crashes,v); native_game_image.mode_table_changed = 1; native_game_image.player_phase = 4; goto clear_inherited_height;
     }
     if(!(native_game_image.control[0].speed != 0)) goto clear_inherited_height;
     player_record()->target_speed = (uint16_t)(native_game_image.control[0].speed); native_game_image.fire_state = (uint8_t)(0xfe); pointer=f.p48; code=value_byte(h,pointer);

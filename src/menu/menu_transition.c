@@ -177,7 +177,7 @@ void format_menu_summary(const MenuTransitionHooks *h) {
         {0x3e,native_game_image.log_text_amraam,0x17,5},{0x40,native_game_image.log_text_amraam,0x20,4},
         {0x42,native_game_image.log_text_sidewinder,0x17,5},{0x44,native_game_image.log_text_sidewinder,0x20,4}
     };
-    MenuTransitionResult result={0,native_game_image.mode_table};
+    MenuTransitionResult result={0,(uint8_t *)native_game_image.player_log};
     uint32_t packed;
     unsigned i;
 

@@ -246,7 +246,7 @@ int native_frontend_open_observed(NativeFrontend *game,const char *path,const ch
         if(!valid) { fail(error,cap,"invalid saved 78-byte config"); goto done; }
     } else if(!native_file_missing(game->config_path)) { fail(error,cap,"cannot read saved config"); goto done; }
     native_player_log_swap(native_storage_range(PLAYER_LOG,78));
-    native_game_image.mode_table = ((uint8_t *)(native_storage_buffers + PLAYER_LOG)); native_game_image.page_plane_table = (const PlaneTable *)((uint8_t *)(native_storage_buffers + PLANE_TABLE));
+    native_game_image.player_log = (PlayerLog *) ((uint8_t *)(native_storage_buffers + PLAYER_LOG)); native_game_image.page_plane_table = (const PlaneTable *)((uint8_t *)(native_storage_buffers + PLANE_TABLE));
     /* The original 320x200 bitmap stores table entries in descending
      * address order. C2F1C0 relies on their fixed $1F40 spacing. */
     for(unsigned i=0;i<4;++i) ((PlaneTable *)(native_storage_buffers + PLANE_TABLE))->plane[i] = native_storage_buffers + PLANE_FIRST+(3-i)*PLANE_BYTES;

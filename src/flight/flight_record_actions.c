@@ -250,7 +250,7 @@ source_stores:
     mask=(uint8_t)w.primary==48?15:0xf0; w.selector=byte_half(w.selector,w.selector&mask); if(!(uint8_t)w.selector) goto inactive;
     w.primary=(uint32_t)((uint32_t)(uintptr_t)(w.source)); w.primary-=0xc46184u; 
     if((uint16_t)w.primary==((uint16_t)native_game_image.view_record)) { native_game_image.fire_alert_countdown = 8; native_game_image.fire_state = (uint8_t)(0xfb); }
-    copy_record(&w,h); w.record->kind = 0; w.stats=native_game_image.mode_table; w.primary=byte_half(w.primary,(uint8_t)(w.record->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; 
+    copy_record(&w,h); w.record->kind = 0; w.stats=(uint8_t *)native_game_image.player_log; w.primary=byte_half(w.primary,(uint8_t)(w.record->weapon_state)); w.primary=byte_half(w.primary,w.primary&0xf0); kind=(uint8_t)w.primary; 
     w.record->object_type = kind==48?1:0; w.primary=word_half(w.primary,(uint16_t)(kind==48?20:0));
     if(w.source==player_record()) { increment_word(h,(uint16_t *)(w.stats+(kind==48?62:66))); native_game_image.mode_table_changed = 1; }
     apply_flight_record_action_motion(w,h); return;

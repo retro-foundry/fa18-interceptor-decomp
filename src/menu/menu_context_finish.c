@@ -182,10 +182,9 @@ void update_menu_context(const MenuContextHooks *h) {
 
         if(!value) {
             if(test_byte(h,&native_game_image.menu_context_flag)) {
-                uint8_t *table=native_game_image.mode_table;
-                offset=*(uint16_t *)(table + 16);
+                offset=native_game_image.player_log->counter_10;
 offset=(uint16_t)(offset+1);
-                word(h,(uint16_t *)(table+0x10),offset);
+                word(h,&native_game_image.player_log->counter_10,offset);
 native_game_image.mode_table_changed = (uint8_t)(1);
                 mask_word(h,&native_game_image.status_ca,0xfeff,0); mask_word(h,&native_game_image.cockpit_flags,0xffbf,0);
                 mask_word(h,(uint16_t *)player_record(),0xfdff,0);

@@ -148,11 +148,9 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
         if (!selected->record_index) {
             /* the table is only dereferenced on the two counted cases: its address may be stale otherwise */
             if (selected->object_type == 0 && !(candidate_first & 0x08u)) {
-                uint8_t *const metadata = native_game_image.mode_table;
-                ++*(GameWord *)(metadata + 68);
+                ++native_game_image.player_log->candidates_type_0;
             } else if (selected->object_type == 1 && !(candidate_first & 0x08u)) {
-                uint8_t *const metadata = native_game_image.mode_table;
-                ++*(GameWord *)(metadata + 64);
+                ++native_game_image.player_log->candidates_type_1;
             }
         }
         if (candidate_first & 0x08u) {
@@ -165,8 +163,7 @@ int candidate_side_result(ControlRecord *candidate, ControlRecord *selected) {
     candidate->status = candidate->status & 0x7Fu;
     selected->status = selected->status & 0x7Fu;
     if (!native_game_image.script_record && !(candidate->object_type & 0xF0u)) {
-        uint8_t *const metadata = native_game_image.mode_table;
-        ++*(GameWord *)(metadata + 72);
+        ++native_game_image.player_log->statistics_48;
     }
     return 0x40;
 }
