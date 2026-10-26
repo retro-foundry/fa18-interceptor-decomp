@@ -3026,7 +3026,7 @@ typedef struct GAME_PACKED GameData {
     int16_t message_directory[110]; /* +ED0A */
     int16_t menu_selector_directory[37]; /* +EDE6: signed relative words in C24FA4 */
     uint8_t menu_selector_texts[420]; /* +EE30: the selector records and their strings (bytes) */
-    uint8_t unknown_C3EFD4[1];
+    uint8_t menu_selector_texts_end; /* +EFD4: the byte after the texts */
     uint8_t challenge_text[536]; /* +EFD5 */
     uint8_t challenge_text_218[875]; /* $C3F1ED */
     uint8_t log_text_missions_started[43]; /* $C3F558 */
@@ -3173,8 +3173,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t mode_table_changed; /* +57C5: byte: mode-table counter changed ($C23832/$C23852) */
     uint8_t message_state_a; /* +57C6: byte */
     uint8_t challenge[4]; /* +57C7 */
-    uint8_t expected_code; /* +57CB: byte[]: the code to type; a byte <= 0 ends it */
-    uint8_t unknown_C457CC[7];
+    uint8_t expected_code[8]; /* +57CB: the code to type; a byte <= 0 ends it */
     uint8_t command_return_state; /* +57D3 */
     uint8_t command_return_state_01; /* +57D4 */
     uint8_t command_event_counter; /* +57D5 */
