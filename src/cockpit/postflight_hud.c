@@ -376,9 +376,9 @@ void transform_postflight_record(void) {
         }
     }
 
-    current[0] = ((int32_t)0x600 * ((int16_t)record->f94) + (int32_t)0x4000 * record->f96) >> 6;
-    current[1] = ((int32_t)0x600 * ((int16_t)record->f9A) + (int32_t)0x4000 * record->f9C) >> 6;
-    current[2] = ((int32_t)0x600 * ((int16_t)record->fA0) + (int32_t)0x4000 * record->fA2) >> 6;
+    current[0] = ((int32_t)0x600 * ((int16_t)record->inverse.m01) + (int32_t)0x4000 * record->inverse.m02) >> 6;
+    current[1] = ((int32_t)0x600 * ((int16_t)record->inverse.m11) + (int32_t)0x4000 * record->inverse.m12) >> 6;
+    current[2] = ((int32_t)0x600 * ((int16_t)record->inverse.m21) + (int32_t)0x4000 * record->inverse.m22) >> 6;
     current[0] = (int32_t)((uint32_t)current[0] + record->position_x);
     current[1] = (int32_t)((uint32_t)current[1] + ((uint32_t)record->position_y));
     current[2] = (int32_t)((uint32_t)current[2] + record->position_z);

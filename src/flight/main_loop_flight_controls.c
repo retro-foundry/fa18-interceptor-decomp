@@ -58,13 +58,13 @@ void advance_main_loop_flight_controls(const FlightHooks *h) {
 
     FlightControlLocals f={0};
     f.w36 = index; native_game_image.current_record = (uint8_t *)base; f.p40 = (uint8_t *)&base->head;
-    native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0a = ((uint16_t)base->f96); native_game_image.view_rotate_0c = ((uint16_t)base->f9C); native_game_image.view_rotate_0e = ((uint16_t)base->fA2);
+    native_game_image.view_rotate_0a = ((uint16_t)base->inverse.m02); native_game_image.view_rotate_0a = ((uint16_t)base->inverse.m02); native_game_image.view_rotate_0c = ((uint16_t)base->inverse.m12); native_game_image.view_rotate_0e = ((uint16_t)base->inverse.m22);
     f.w34 = (uint16_t)(0u-base->speed); f.p44 = (uint8_t *)&base->f02w; f.p48 = &base->state; f.p52 = (uint8_t *)&base->status;
     w.record= base;
     w.value=(uint32_t)(int32_t)(int16_t)(0u-base->speed);
-    w.z=(uint32_t)(int32_t)base->f96;
-    w.rate=(uint32_t)(int32_t)base->f9C;
-    w.depth=(uint32_t)(int32_t)base->fA2;
+    w.z=(uint32_t)(int32_t)base->inverse.m02;
+    w.rate=(uint32_t)(int32_t)base->inverse.m12;
+    w.depth=(uint32_t)(int32_t)base->inverse.m22;
     consume_input(h,FC_NORMALISE_CONTROL,w);
     f.w2=(uint16_t)native_game_image.normalized.w[0]; f.w4=(uint16_t)native_game_image.normalized.w[1]; f.w6=(uint16_t)native_game_image.normalized.w[2];
     pointer=f.p44; v=value_word(h,pointer);

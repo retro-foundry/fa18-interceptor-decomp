@@ -292,17 +292,6 @@ typedef struct GAME_PACKED ControlRecord {
         };
     };
     union GAME_PACKED {
-        struct GAME_PACKED {
-            int16_t f92; /* +92 */
-            uint16_t f94; /* +94 */
-            int16_t f96; /* +96 */
-            int16_t f98; /* +98 */
-            uint16_t f9A; /* +9A */
-            int16_t f9C; /* +9C */
-            uint16_t f9E; /* +9E */
-            uint16_t fA0; /* +A0 */
-            int16_t fA2; /* +A2 */
-        };
         int16_t matrix[9]; /* the nine words, row by row */
         Matrix3 inverse; /* +92: the inverse orientation matrix */
     };
@@ -400,15 +389,6 @@ GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
 GAME_FIELD_AT(ControlRecord, f7E, f7E, 0x7E);
 GAME_FIELD_AT(ControlRecord, f80, f80, 0x80);
-GAME_FIELD_AT(ControlRecord, f92, f92, 0x92);
-GAME_FIELD_AT(ControlRecord, f94, f94, 0x94);
-GAME_FIELD_AT(ControlRecord, f96, f96, 0x96);
-GAME_FIELD_AT(ControlRecord, f98, f98, 0x98);
-GAME_FIELD_AT(ControlRecord, f9A, f9A, 0x9A);
-GAME_FIELD_AT(ControlRecord, f9C, f9C, 0x9C);
-GAME_FIELD_AT(ControlRecord, f9E, f9E, 0x9E);
-GAME_FIELD_AT(ControlRecord, fA0, fA0, 0xA0);
-GAME_FIELD_AT(ControlRecord, fA2, fA2, 0xA2);
 GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
 GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
 GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);

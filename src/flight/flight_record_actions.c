@@ -204,7 +204,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     if((uint8_t)w.primary!=48) {
         initialized(h,w.record);return;
     }
-    w.z=word_half(w.z,(uint16_t)(w.source->f94)); w.product_a=word_half(w.product_a,(uint16_t)(w.source->f9A)); w.product_b=word_half(w.product_b,(uint16_t)(w.source->fA0)); w.z=word_half(w.z,(uint16_t)((int16_t)w.z>>(2))); w.product_a=word_half(w.product_a,(uint16_t)((int16_t)w.product_a>>(2))); w.product_b=word_half(w.product_b,(uint16_t)((int16_t)w.product_b>>(2)));
+    w.z=word_half(w.z,(uint16_t)(w.source->inverse.m01)); w.product_a=word_half(w.product_a,(uint16_t)(w.source->inverse.m11)); w.product_b=word_half(w.product_b,(uint16_t)(w.source->inverse.m21)); w.z=word_half(w.z,(uint16_t)((int16_t)w.z>>(2))); w.product_a=word_half(w.product_a,(uint16_t)((int16_t)w.product_a>>(2))); w.product_b=word_half(w.product_b,(uint16_t)((int16_t)w.product_b>>(2)));
     
     if(w.record->object_type!=48) { w.z=word_half(w.z,(uint16_t)(0u-w.z)); w.product_a=word_half(w.product_a,(uint16_t)(0u-w.product_a)); w.product_b=word_half(w.product_b,(uint16_t)(0u-w.product_b)); }
     w.primary=word_half(w.primary,960); w=consume_input(h,FA_ACTION_NORMALISE,w);

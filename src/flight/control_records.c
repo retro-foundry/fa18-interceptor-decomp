@@ -680,11 +680,11 @@ void update_in_sight(ControlRecord *target, ControlRecord *viewer) {
             axis[k] = target->matrix[2 + 3 * k];
         }
         facing = column_dot(viewer, n);
-        if (true_sum_negative((int32_t)viewer->fA2 * n[2], (int32_t)viewer->f96 * n[0],
-                              (int32_t)viewer->f9C * n[1]) && facing <= -0x2C0000) {
+        if (true_sum_negative((int32_t)viewer->inverse.m22 * n[2], (int32_t)viewer->inverse.m02 * n[0],
+                              (int32_t)viewer->inverse.m12 * n[1]) && facing <= -0x2C0000) {
             along = column_dot(viewer, axis);
-            if (!true_sum_negative((int32_t)viewer->fA2 * axis[2], (int32_t)viewer->f96 * axis[0],
-                                   (int32_t)viewer->f9C * axis[1]) && along >= 0xD000000) {
+            if (!true_sum_negative((int32_t)viewer->inverse.m22 * axis[2], (int32_t)viewer->inverse.m02 * axis[0],
+                                   (int32_t)viewer->inverse.m12 * axis[1]) && along >= 0xD000000) {
                 target->state = (uint8_t)(target->state | 0x20);
                 return;
             }
