@@ -3016,8 +3016,8 @@ typedef struct GAME_PACKED GameData {
     uint8_t date_text[24]; /* $C3FD96: the date line; the month name is written reversed at +12..+20, the day at +21 */
     uint8_t unknown_C3FDAE[594];
     /* $C40000 */
-    uint8_t unknown_C40000[3710]; /* the end of the message strings */ /* the end of the message strings: bytes first */
-    uint8_t unknown_C40000_0E7E[1];
+    uint8_t unknown_C40000[3694]; /* the message strings: bytes first */
+    uint8_t heading_message_prefix[17]; /* +0E6E: the message "YOUR VECTOR " ahead of the three heading digits in heading_text_bytes */
     uint8_t heading_text_bytes[487]; /* +E7F */
     int16_t message_positions[101]; /* +1066 */
     int8_t depth_table[64]; /* $C41130 */
