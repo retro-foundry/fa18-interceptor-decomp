@@ -53,7 +53,7 @@ static int32_t dispatch(const FollowupPlacementHooks *h, FollowupPlacementEvent 
 static void selected_records(const FollowupPlacementHooks *h) {
     for (;;) {
         /* The list is plain words: a record's head sits at +2 on little-endian hosts. */
-        const GameWord *cursor = (const GameWord *)(((uint8_t *)&native_game_image.selected_list) + (int32_t)((int16_t)native_game_image.hud_line_index));
+        const GameWord *cursor = (const GameWord *)(((uint8_t *)native_game_image.selected_list) + (int32_t)((int16_t)native_game_image.hud_line_index));
         int16_t index=(int16_t)*cursor;
         FollowupPlacementEvent e={.phase=FOLLOWUP_SELECTED_SCAN,.record= (ControlRecord *)cursor,.index=(uint16_t)index};
         int32_t raw_x,raw_z,mx,mz,my;

@@ -448,7 +448,7 @@ static void publish_descriptor_packets(const TemplateContext *c, const uint8_t *
 }
 
 static void publish_control_list(const TemplateContext *c) {
-    uint16_t *output = ((uint16_t *)&native_game_image.selected_list);
+    uint16_t *output = ((uint16_t *)native_game_image.selected_list);
     const ControlRecord *record = player_record();
     uint16_t index;
     *output = 0xFFFF;

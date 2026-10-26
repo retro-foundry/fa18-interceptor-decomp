@@ -3550,8 +3550,7 @@ typedef struct GAME_PACKED GameData {
     uint8_t unknown_C4E87C[148];
     int16_t unknown_C4E879_0097[60];
     uint16_t cache_count; /* +E988 */
-    int16_t selected_list; /* +E98A */
-    uint8_t unknown_C4E98C[30];
+    int16_t selected_list[16]; /* +E98A: the list being built, up to the primary list at +E9AA */
     int16_t primary_list[840]; /* +E9AA */
     int16_t alternate_list_at[840]; /* +F03A */
     int16_t alternate_list[840]; /* +F6CA */
