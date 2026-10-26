@@ -118,7 +118,7 @@ void update_flight_input(ControlRecord *player, uint32_t incoming_d0) {
              * $FF must still release a matching zero throttle phase. */
             if (function && mode != 3 && mode != 1) {
                 if (function < 0) function = 0;
-                uint8_t trim = player->f39 & 0x0F;
+                uint8_t trim = player->trim_period & 0x0F;
                 int8_t difference = (int8_t)(function - player->phase_byte);
                 if (difference < 0) {
                     if (difference < -8 || trim < 2) set_throttle_input(2);

@@ -196,7 +196,7 @@ void apply_flight_record_action_motion(FlightActionState w,const FlightActionHoo
     last=w.record->position[0]; w.record->position[0] = last+w.primary;
     last=((uint32_t)w.record->position[1]); w.record->position[1] = last+w.selector;
     last=w.record->position[2]; w.record->position[2] = last+w.detail;
-    w.primary=word_half(w.primary,150); if(w.record->object_type!=0) w.primary=word_half(w.primary,200); w.record->maneuver_timer = (uint16_t)w.primary; w.record->f26 = 20;
+    w.primary=word_half(w.primary,150); if(w.record->object_type!=0) w.primary=word_half(w.primary,200); w.record->maneuver_timer = (uint16_t)w.primary; w.record->eased_rate = 20;
     w.record->head = (uint16_t)(w.record->head|0x10c0); w.record->head = (uint16_t)(w.record->head|0x100); w.record->head = (uint16_t)(w.record->head|2); w.record->speed_offset_target = 0;
     w.primary=word_half(w.primary,(uint16_t)(w.record->f02w)); w.primary=word_half(w.primary,w.primary&0x80); if((uint16_t)w.primary) w.record->velocity[1] = 0;
     w.record->f02w = w.record->f02w&0xff7f; w.record->view_a = 0xffff; native_game_image.update_mask = (uint8_t)(0x8c); w.record->view_link = w.source->view_link;

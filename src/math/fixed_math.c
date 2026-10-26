@@ -486,12 +486,12 @@ static void classify_record_range_point(ControlRecord *r, int16_t band_x, int16_
 
 void classify_record_range(ControlRecord *r) {
     int16_t band_x;
-    r->f39 = (uint8_t)(r->f39 + 0x10);
+    r->trim_period = (uint8_t)(r->trim_period + 0x10);
     if (r->range >= 0x480) {
         int8_t period = r->range >= 0x900 ? 0x50 : 0x20;
-        if (period >= (int8_t)(r->f39 & 0xF0)) return;
+        if (period >= (int8_t)(r->trim_period & 0xF0)) return;
     }
-    r->f39 = (uint8_t)(r->f39 & 0x0F);
+    r->trim_period = (uint8_t)(r->trim_period & 0x0F);
     band_x = ((int16_t)r->view_a);
     if (band_x < 0) return;
     classify_record_range_point(r, band_x, ((int16_t)r->view_b), ((int16_t)r->view_c), ((int16_t)r->view_d), ((int32_t)r->view_e));
@@ -509,12 +509,12 @@ void classify_selected_record_range(ControlRecord *r) {
     }
     selected = native_game_image.selected_record;
     if (selected <= 0) return;
-    r->f39 = (uint8_t)(r->f39 + 0x10);
+    r->trim_period = (uint8_t)(r->trim_period + 0x10);
     if (r->range >= 0x480) {
         int8_t period = r->range >= 0x900 ? 0x50 : 0x20;
-        if (period >= (int8_t)(r->f39 & 0xF0)) return;
+        if (period >= (int8_t)(r->trim_period & 0xF0)) return;
     }
-    r->f39 = (uint8_t)(r->f39 & 0x0F);
+    r->trim_period = (uint8_t)(r->trim_period & 0x0F);
     {
         ControlRecord *source = control_record_at((int32_t)selected);
         classify_record_range_point(r, ((int16_t)source->cell_x), ((int16_t)source->cell_z), source->x_fraction, source->z_fraction, source->height);

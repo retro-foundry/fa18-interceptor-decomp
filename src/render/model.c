@@ -260,7 +260,7 @@ static int record_vertices(ModelBound *bound, uint8_t *frame_bytes) {
      * source consumes one extra cached point when the visible subset is full. */
     ControlRecord *record = control_record_at((int32_t)((int32_t)((int16_t)native_game_image.script_record)));
     if(!(record->head&0x40)) return 0;
-    record->f7B = *(frame_bytes-0x88);
+    record->model_flags = *(frame_bytes-0x88);
     if(record->head&0x400) {
         int16_t timer=((int16_t)record->maneuver_timer);
         if(timer==14) {

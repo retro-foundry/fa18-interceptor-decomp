@@ -175,9 +175,9 @@ int candidate_terminal_result(ControlRecord *selected) {
     int32_t height = selected->height;
     int32_t result = height;
 
-    if (((int8_t)selected->f7B) >= 0 &&
+    if (((int8_t)selected->model_flags) >= 0 &&
         (selected->object_type & 0xF0u) == 0x10u &&
-        !(selected->f7B & 0x0Fu)) {
+        !(selected->model_flags & 0x0Fu)) {
         int shift = selected->detail_shift & 0x0Fu;
         int offset;
         for (offset = 0xA6; offset <= 0xB2; offset += 6) {

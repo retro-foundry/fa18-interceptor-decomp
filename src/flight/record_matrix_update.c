@@ -182,7 +182,7 @@ static void load_record_velocity(ControlRecord *record, uint32_t d[8], RecordMat
                 }
             }
         }
-        d[3] = low_word(d[3], record->f26);
+        d[3] = low_word(d[3], record->eased_rate);
         /* C2D496 divides by the post-decrement launch response countdown.
          * Its fine stored word truncates the negative carried fraction.
          * Select the lower integer divisor for that fractional countdown;
@@ -351,12 +351,12 @@ static void add_response_to_velocity(ControlRecord *record) {
 }
 
 static uint16_t speed_adjusted_first_angle(ControlRecord *record, uint16_t old_first) {
-    uint16_t speed = (uint16_t)(record->f26 +
-                      (uint16_t)((int16_t)(0x50 - ((int16_t)record->f26)) >> 2));
+    uint16_t speed = (uint16_t)(record->eased_rate +
+                      (uint16_t)((int16_t)(0x50 - ((int16_t)record->eased_rate)) >> 2));
     uint16_t angle = (uint16_t)(old_first + speed);
     record->pitch_rate = 0;
-    speed=native_simulation_word((uint8_t *)(record)+0x26,record->f26,speed);
-    record->f26 = speed;
+    speed=native_simulation_word((uint8_t *)(record)+0x26,record->eased_rate,speed);
+    record->eased_rate = speed;
     if (sw(angle) >= 0x7080) angle = 0;
     else if (sw(angle) < 0x3840 && sw(angle) > 0x12C0)
         angle = (uint16_t)(angle - 0x50);
@@ -390,7 +390,7 @@ int finish_record_matrix_angles(ControlRecord *record, uint16_t angles[3]) {
             threshold = (int16_t)(threshold + (int16_t)(((uint32_t)(uint16_t)(record->depth_sin >> 8) *
                                                         (uint16_t)threshold) >> 6));
             if (threshold < ((int16_t)record->speed)) {
-                record->f26 = 0;
+                record->eased_rate = 0;
                 record->status = (uint8_t)(record->status & ~0x04u);
             } else {
                 record->status = (uint8_t)(record->status | 0x04u);

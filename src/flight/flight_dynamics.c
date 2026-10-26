@@ -523,8 +523,8 @@ if((uint16_t)w.rate_z) goto component_hit;
 component_hit:
     w.primary=low_byte(w.primary,(uint8_t)(frame_ref->model_flags)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(16))); if((uint8_t)w.primary) goto hit;
     w.record=(ControlRecord *)native_game_image.mode_table; add_word(h,(uint16_t *)((uint8_t *)w.record+60),1); w.primary=low_word(w.primary,(uint16_t)(native_game_image.script_record_02)); w.primary=low_word(w.primary,(uint16_t)(w.primary<<(8))); w.primary=low_word(w.primary,(uint16_t)(w.primary+(uint16_t)(w.primary))); w.rate_z=low_word(w.rate_z,(uint16_t)(w.primary)); w.rate_z=swapped(w.rate_z);
-    w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.record->f3C)); w.primary=low_byte(w.primary,(uint8_t)(w.rate_z)); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(15))); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); 
-    if((int8_t)w.rate_z<3) { w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.rate_z))); w.record->f3C = (uint8_t)w.primary; goto hit; }
+    w.record=(ControlRecord *)(uintptr_t)(((uint8_t *)&native_game_image.control[0])); w.record=(ControlRecord *)indexed((uint8_t *)w.record,w.primary); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.record->damage_hits)); w.primary=low_byte(w.primary,(uint8_t)(w.rate_z)); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z&(15))); w.rate_z=low_byte(w.rate_z,(uint8_t)(w.rate_z+1)); 
+    if((int8_t)w.rate_z<3) { w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); w.primary=low_byte(w.primary,(uint8_t)(w.primary|(w.rate_z))); w.record->damage_hits = (uint8_t)w.primary; goto hit; }
     w.record->head |= 0x200; w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); if((uint8_t)w.primary==21) goto hit;
     w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); if(!(uint8_t)w.primary) goto hit;
     w.record->status |= (uint8_t)(1u << 1); w.rate_z=swapped(w.rate_z); native_game_image.history_record = (uint16_t)((uint16_t)w.rate_z); w.rate_z=swapped(w.rate_z); w.record->f02w |= (uint16_t)((uint16_t)(uint8_t)((uint8_t)(1u << 4)) << 8); w.record->kind = 1; goto hit;
@@ -755,7 +755,7 @@ int advance_record_autopilot(AutopilotFrame *f,const DynamicsHooks *h) {
 
     w.primary=low_byte(w.primary,(uint8_t)(w.record->object_type)); w.primary=low_byte(w.primary,(uint8_t)(w.primary&(240))); 
     if((uint8_t)w.primary==48) goto clear_control_flags;
-    w.record->f7E = 0x1400; w.primary=low_word(w.primary,(uint16_t)(w.record->head)); w.primary=low_word(w.primary,(uint16_t)(w.primary&(128)));
+    w.record->matrix_limit = 0x1400; w.primary=low_word(w.primary,(uint16_t)(w.record->head)); w.primary=low_word(w.primary,(uint16_t)(w.primary&(128)));
     if(!(uint16_t)w.primary) goto clear_control_flags;
     w.primary=low_byte(w.primary,(uint8_t)(native_game_image.post_input_event_01)); w.primary=low_byte(w.primary,(uint8_t)(w.primary|(native_game_image.post_input_event)));
     if((uint8_t)w.primary) goto finished;
@@ -859,7 +859,7 @@ aim_target:
     w.primary=low_word(w.primary,(uint16_t)(w.record->view_a)); if((int16_t)w.primary<0) goto clear_control_flags;
     w.detail=low_byte(w.detail,(uint8_t)(w.record->object_type)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); 
     if(!(uint8_t)w.detail) {
-        sub_word(h,(uint16_t *)((uint8_t *)w.record+38),(uint16_t)-native_simulation_delta((uint8_t *)(w.record)+38,-1)); if(((int16_t)w.record->f26)>=10) goto clear_control_flags;
+        sub_word(h,(uint16_t *)((uint8_t *)w.record+38),(uint16_t)-native_simulation_delta((uint8_t *)(w.record)+38,-1)); if(((int16_t)w.record->eased_rate)>=10) goto clear_control_flags;
     }
     w.primary=low_word(w.primary,(uint16_t)(w.primary-(uint16_t)(w.record->cell_x))); w.primary=sign_word(w.primary); w.rate_x=14; w.primary<<=(14);
     w.detail=low_word(w.detail,(uint16_t)(w.record->view_b)); w.detail=low_word(w.detail,(uint16_t)(w.detail-(uint16_t)(w.record->cell_z))); w.detail=sign_word(w.detail); w.detail<<=(14);
@@ -988,7 +988,7 @@ publish_turn:
     w.detail=low_byte(w.detail,(uint8_t)(w.record->object_type)); w.detail=low_byte(w.detail,(uint8_t)(w.detail&(240))); 
     if((uint8_t)w.detail!=16) { w.record->pending_sign = (uint16_t)w.y; w.record->previous_pending = 0; w.record->pending = 0; }
     if(w.record->kind==8) w.primary=low_word(w.primary,asr_word(w.primary,1));
-    w.record->f7E = (uint16_t)w.primary; goto finished;
+    w.record->matrix_limit = (uint16_t)w.primary; goto finished;
 choose_roll_input:
     ((void)0);
     if(!(uint16_t)w.y) w.x=0;

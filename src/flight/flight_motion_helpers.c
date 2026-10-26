@@ -162,12 +162,12 @@ load_position(&w,w.scene,h);
     w.x>>=(8); w.y>>=(8); w.z>>=(8);
     w.ref_x=(int32_t)sign_word(w.x); w.ref_y=(int32_t)w.y; w.ref_z=(int32_t)sign_word(w.z);
     w.root=((uint8_t *)(uintptr_t)(((uint8_t *)&native_game_image.control[0]))); w.value=low_word(w.value,(uint16_t)(native_game_image.script_record_02)); w.value=low_word(w.value,(uint16_t)(w.value<<(8))); { uint16_t n_=(uint16_t)(w.value); w.value=low_word(w.value,(uint16_t)(w.value+n_)); } w.root=indexed(w.root,w.value);
-    w.scene=((uint8_t *)(uintptr_t)(MODEL_AT(0xC38B34))); w.value=low_byte(w.value,(uint8_t)(((ControlRecord *)w.root)->f7B)); if((int8_t)w.value<0) goto done;
+    w.scene=((uint8_t *)(uintptr_t)(MODEL_AT(0xC38B34))); w.value=low_byte(w.value,(uint8_t)(((ControlRecord *)w.root)->model_flags)); if((int8_t)w.value<0) goto done;
     w.x=low_byte(w.x,(uint8_t)(((ControlRecord *)w.root)->detail_shift)); w.x=low_word(w.x,(uint16_t)(w.x&(15)));
     w.value=low_byte(w.value,(uint8_t)w.value>>4); w.value=low_word(w.value,(uint16_t)(w.value&(15)));
     old=w.x; { uint16_t n_=(uint16_t)(w.value); w.x=low_word(w.x,(uint16_t)(w.x-n_)); } if((int16_t)old<(int16_t)w.value) w.x=0;
     shift=(uint16_t)w.x;
-    w.value=low_byte(w.value,(uint8_t)(((ControlRecord *)w.root)->f7B)); w.value=low_word(w.value,(uint16_t)(w.value&(15))); w.value=low_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); { uint16_t n_=(uint16_t)(w.value); w.value=low_word(w.value,(uint16_t)(w.value+n_)); } { uint16_t n_=(uint16_t)(w.value); w.value=low_word(w.value,(uint16_t)(w.value+n_)); }
+    w.value=low_byte(w.value,(uint8_t)(((ControlRecord *)w.root)->model_flags)); w.value=low_word(w.value,(uint16_t)(w.value&(15))); w.value=low_word(w.value,(uint16_t)(int16_t)(int8_t)w.value); { uint16_t n_=(uint16_t)(w.value); w.value=low_word(w.value,(uint16_t)(w.value+n_)); } { uint16_t n_=(uint16_t)(w.value); w.value=low_word(w.value,(uint16_t)(w.value+n_)); }
     w.scene=((uint8_t *)(uintptr_t)(long_ref(indexed(w.scene,w.value))));
     for(;;) {
         uint8_t *a=w.scene; load_normal(&w,a,h); w.scene=a+6;

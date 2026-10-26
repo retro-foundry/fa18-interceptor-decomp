@@ -123,11 +123,11 @@ void prepare_indexed_record_context(IndexedRecordWork *work) {
 
         controls = record->controls & 3u;
         if (controls == 0) {
-            record->f39 = (record->f39 & 0xF0u) | 1u;
+            record->trim_period = (record->trim_period & 0xF0u) | 1u;
         } else {
-            uint8_t count = (uint8_t)((record->f39 & 0x0Fu) + native_simulation_source_due());
+            uint8_t count = (uint8_t)((record->trim_period & 0x0Fu) + native_simulation_source_due());
             if (count > 8) count = 8;
-            else record->f39 = (record->f39 & 0xF0u) | count;
+            else record->trim_period = (record->trim_period & 0xF0u) | count;
             step = (int16_t)(count >> 1);
             if (step && !phase(record) && index == ((int16_t)native_game_image.target_record))
                 native_game_image.fire_state = 0xFE;
@@ -182,7 +182,7 @@ IndexedSignedRoute prepare_indexed_signed_terms(IndexedRecordWork *work) {
                                         (current > 0x1D4C ? 0x2D : 0x36));
         } else {
             ease_record_26(-0x25);
-            work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
+            work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
         }
     } else if ((int32_t)current > (int32_t)bound + 0x3C) {
         work->neg_word_6c = (int16_t)(work->neg_word_6c + 0x3C);
@@ -255,7 +255,7 @@ static int16_t toward_bound_with_flag(IndexedRecordWork *work, int16_t bound) {
                                  ((flags & 0x08u) ? 0x42 : 0x16));
     } else if ((int32_t)current > (int32_t)bound + 15) delta = 15;
     ease_record_26(delta);
-    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
+    if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
     return bound;
 }
 
@@ -299,7 +299,7 @@ void update_indexed_other_route(IndexedRecordWork *work) {
             work->comparison_bound = bound;
         }
         ease_record_26(delta);
-        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->f26));
+        if (delta) work->neg_word_6c = (int16_t)(work->neg_word_6c + ((int16_t)record->eased_rate));
     }
 }
 

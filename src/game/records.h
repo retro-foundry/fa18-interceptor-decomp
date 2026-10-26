@@ -72,7 +72,7 @@ typedef struct GAME_PACKED ControlRecord {
     uint8_t f21; /* +21 */
     int16_t depth_sin; /* +22 */
     uint16_t depth_cos; /* +24 */
-    uint16_t f26; /* +26 */
+    uint16_t eased_rate; /* +26: eased toward a target by an eighth of the difference per step; the first angle advances by it, scaled */
     uint8_t pitch_ramp; /* +28: stick Y response ramp, limit 20 */
     uint8_t yaw_ramp; /* +29: rudder keys (bits 6-7), limit 20 */
     uint8_t roll_ramp; /* +2A: stick X response ramp, limit 60 */
@@ -83,10 +83,10 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t view_d; /* +32 */
     uint32_t view_e; /* +34 */
     uint8_t view_link; /* +38 */
-    uint8_t f39; /* +39 */
+    uint8_t trim_period; /* +39: low nibble the throttle trim count, high nibble a period counter */
     uint8_t view_entry; /* +3A: index into the view parameter table */
     uint8_t unknown_3B[1];
-    uint8_t f3C; /* +3C */
+    uint8_t damage_hits; /* +3C: low nibble the hits taken (3 destroys it) */
     uint8_t history_length; /* +3D: samples in the position history */
     int32_t velocity[3]; /* +3E: the direction it steers along, by axis (the matrix update tracks it, range $7D0) */
     int16_t range; /* +4A */
@@ -118,10 +118,10 @@ typedef struct GAME_PACKED ControlRecord {
     uint16_t speed_offset_target; /* +76: looked up from the speed (TABLE_76_TARGET) */
     uint16_t speed_offset; /* +78: ramps to the target; speed = speed_offset + target_speed */
     uint8_t region_state; /* +7A: 3 once its region has placed it, 4 or 5 as it is released */
-    uint8_t f7B; /* +7B */
+    uint8_t model_flags; /* +7B: the model frame flags (bit 7 clear and no low nibble: eligible) */
     uint8_t command_flags; /* +7C: command (low nibble), level (bits 4-6), bit 7 flag */
     uint8_t detail_shift; /* +7D */
-    int16_t f7E; /* +7E */
+    int16_t matrix_limit; /* +7E: clamp of the matrix update's term, $1400 at the start */
     Matrix3 orientation; /* +80: the rotation matrix, 2.14 */
     Matrix3 inverse; /* +92: the inverse orientation matrix */
     uint16_t fA4; /* +A4 */
@@ -151,7 +151,7 @@ GAME_FIELD_AT(ControlRecord, status, status, 0x20);
 GAME_FIELD_AT(ControlRecord, f21, f21, 0x21);
 GAME_FIELD_AT(ControlRecord, depth_sin, depth_sin, 0x22);
 GAME_FIELD_AT(ControlRecord, depth_cos, depth_cos, 0x24);
-GAME_FIELD_AT(ControlRecord, f26, f26, 0x26);
+GAME_FIELD_AT(ControlRecord, eased_rate, eased_rate, 0x26);
 GAME_FIELD_AT(ControlRecord, pitch_ramp, pitch_ramp, 0x28);
 GAME_FIELD_AT(ControlRecord, yaw_ramp, yaw_ramp, 0x29);
 GAME_FIELD_AT(ControlRecord, roll_ramp, roll_ramp, 0x2A);
@@ -162,9 +162,9 @@ GAME_FIELD_AT(ControlRecord, view_c, view_c, 0x30);
 GAME_FIELD_AT(ControlRecord, view_d, view_d, 0x32);
 GAME_FIELD_AT(ControlRecord, view_e, view_e, 0x34);
 GAME_FIELD_AT(ControlRecord, view_link, view_link, 0x38);
-GAME_FIELD_AT(ControlRecord, f39, f39, 0x39);
+GAME_FIELD_AT(ControlRecord, trim_period, trim_period, 0x39);
 GAME_FIELD_AT(ControlRecord, view_entry, view_entry, 0x3A);
-GAME_FIELD_AT(ControlRecord, f3C, f3C, 0x3C);
+GAME_FIELD_AT(ControlRecord, damage_hits, damage_hits, 0x3C);
 GAME_FIELD_AT(ControlRecord, history_length, history_length, 0x3D);
 GAME_FIELD_AT(ControlRecord, range, range, 0x4A);
 GAME_FIELD_AT(ControlRecord, maneuver_timer, maneuver_timer, 0x4C);
@@ -194,10 +194,10 @@ GAME_FIELD_AT(ControlRecord, fuel, fuel, 0x72);
 GAME_FIELD_AT(ControlRecord, speed_offset_target, speed_offset_target, 0x76);
 GAME_FIELD_AT(ControlRecord, speed_offset, speed_offset, 0x78);
 GAME_FIELD_AT(ControlRecord, region_state, region_state, 0x7A);
-GAME_FIELD_AT(ControlRecord, f7B, f7B, 0x7B);
+GAME_FIELD_AT(ControlRecord, model_flags, model_flags, 0x7B);
 GAME_FIELD_AT(ControlRecord, command_flags, command_flags, 0x7C);
 GAME_FIELD_AT(ControlRecord, detail_shift, detail_shift, 0x7D);
-GAME_FIELD_AT(ControlRecord, f7E, f7E, 0x7E);
+GAME_FIELD_AT(ControlRecord, matrix_limit, matrix_limit, 0x7E);
 GAME_FIELD_AT(ControlRecord, fA4, fA4, 0xA4);
 GAME_FIELD_AT(ControlRecord, fA6, fA6, 0xA6);
 GAME_FIELD_AT(ControlRecord, fA8, fA8, 0xA8);
